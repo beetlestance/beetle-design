@@ -1,0 +1,64 @@
+---
+title: Push your first bundle
+description: Create a push token, build the beetle-design command and send a bundle to Home.
+sidebar:
+  order: 2
+---
+
+A bundle is a folder of screenshots with a `manifest.json` that lists every case, skin
+and viewport. Each bundle you push becomes a revision of a project, and Home lists it.
+
+## 1. Create a push token
+
+Run this in the folder where you started the installation:
+
+```sh
+docker compose run --rm setup token
+```
+
+It prints a new token once. Keep it somewhere safe. Any earlier token stops working.
+
+## 2. Build the command
+
+The `beetle-design` command is built from the same source:
+
+```sh
+npm ci
+npm run build:cli
+```
+
+This writes one file, `dist/cli/beetle-design.js`.
+
+## 3. Push
+
+Give the token in `BEETLE_DESIGN_TOKEN`, and the folder to push:
+
+```sh
+export BEETLE_DESIGN_TOKEN=<token>
+node dist/cli/beetle-design.js push bundle ./my-bundle --to http://127.0.0.1:4570
+```
+
+To push a Beetle Lab screenshot suite instead, see [Push a Beetle Lab suite](/guides/push-beetle-lab/).
+
+The command prints what it does as it goes:
+
+```text
+Bundle Shop app 1f2e3d4: 12 cases, 30 shots, 0 boards; 31 files, 4.1 MB.
+The installation needs 31 of 31 files (4.1 MB).
+Sent 31 of 31 files, 4.1 MB of 4.1 MB.
+Checking the bundle on the installation.
+Decoded 0 of 30 images and made thumbnails.
+Published Shop app 1f2e3d4 as revision … of project shop-app.
+12 cases, 30 shots (6 expected shots missing), 0 boards,
+30 shots scanned and 0 not scanned, 4 findings.
+```
+
+Push the same bundle again and the installation needs 0 files. It adds no revision and prints the latest one again.
+
+## 4. See it on Home
+
+Open [http://127.0.0.1:4570](http://127.0.0.1:4570). The project is listed with its
+revision, when it arrived, and its counts.
+
+If the installation refuses the bundle, the command prints the reason and exits with
+code 1. See [Troubleshooting](/reference/troubleshooting/).

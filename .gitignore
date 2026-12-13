@@ -7,6 +7,9 @@ node_modules/
 coverage/
 **/dist/
 *.tsbuildinfo
+# Docs site build output: Astro's cache and the generated CSP snippet for Nginx.
+site/.astro/
+site/csp/
 .agent-work/
 .agent-output/
 prototypes/viewer/sample/

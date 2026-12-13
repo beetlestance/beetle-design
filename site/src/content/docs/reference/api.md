@@ -1,0 +1,126 @@
+---
+title: HTTP API
+description: The operations under /api/v1, and the upload protocol that pushes a bundle in chunks.
+sidebar:
+  order: 2
+---
+
+The API is under `/api/v1` on the installation's address. Bodies are JSON. The schemas
+are in [`contracts/schemas/`](https://github.com/beetlestance/beetle-design/tree/main/contracts/schemas)
+and the operations in
+[`contracts/operations.json`](https://github.com/beetlestance/beetle-design/blob/main/contracts/operations.json).
+
+## Operations
+
+| Operation                                          | Needs            | Answer                                                |
+| -------------------------------------------------- | ---------------- | ----------------------------------------------------- |
+| `GET /api/v1/health`                               | Nothing          | 200 `{ status: "ok", version, schema }`               |
+| `POST /api/v1/session`                             | Same-origin page | 201 `{ csrf, expiresAt, access }` and the session cookie |
+| `GET /api/v1/session`                              | Session          | 200 `{ csrf, expiresAt, access }`                     |
+| `DELETE /api/v1/session`                           | Session and CSRF | 204; signs out this browser only                      |
+| `GET /api/v1/projects`                             | Session          | 200 `{ projects: [{ id, name, createdAt, latest }] }` |
+| `POST /api/v1/uploads`                             | Push token       | 201 `{ id, missing, chunkSize }`                      |
+| `PUT /api/v1/uploads/{id}/blobs/{sha256}?offset=n` | Push token       | 200 `{ sha256, offset, size, complete }`              |
+| `POST /api/v1/uploads/{id}/seal`                   | Push token       | 202 upload status                                     |
+| `GET /api/v1/uploads/{id}`                         | Push token       | 200 upload status                                     |
+
+In the project list, `latest` is the newest revision with its counts, or `null`.
+Projects with the most recent activity come first.
+
+## Rules for every request
+
+- Uploads need the push token: `Authorization: Bearer <token>`. See [the push token](/guides/push-token/).
+- Browser routes need a session (below). Browser writes also need `X-CSRF-Token` and the
+  exact `Origin`; a request whose `Sec-Fetch-Site` is not `same-origin` is refused.
+- The `Host` header must be the host of `BEETLE_DESIGN_ORIGIN`. Any other host gets
+  403 `host_not_allowed`.
+- Every answer has `Cache-Control: no-store`.
+- An error answers `{ error, message }`. `error` is a stable code; `message` is a sentence.
+  The codes are listed in [Troubleshooting](/reference/troubleshooting/).
+
+## Browser sessions
+
+The page starts a session itself: `POST /api/v1/session` with the header
+`X-Beetle-Design: session`, the installation's exact address as `Origin`, and
+`Sec-Fetch-Site: same-origin`. Each browser gets its own session in the `bd_session`
+cookie (`HttpOnly`, `SameSite=Strict`, 8 hours). The installation stores only a hash of it.
+`GET /api/v1/session` gives a reloaded page its CSRF token again; it never starts a session.
+
+With network access, the exchange also needs `{ "pairingCode": "…" }`, a code from
+`docker compose run --rm setup pair`. See [Open from other machines](/guides/network-access/).
+At most 10 exchanges a minute are accepted from one address.
+
+## Upload protocol
+
+A push has four steps. The `beetle-design` command follows them; any other client can too.
+
+### 1. Start
+
+`POST /api/v1/uploads` with every file of the bundle:
+
+```json
+{
+  "project": "shop-app",
+  "files": [
+    { "path": "manifest.json", "size": 2048, "sha256": "…" },
+    { "path": "shots/dark/home-desktop.png", "size": 183204, "sha256": "…" }
+  ]
+}
+```
+
+`project` is optional. The list must include `manifest.json`. The body may be at most 9 MiB.
+The answer gives the upload `id`, the hashes the installation does not have yet in
+`missing`, and the `chunkSize` in bytes (8 MiB). Send only the files in `missing`.
+
+### 2. Send chunks
+
+`PUT /api/v1/uploads/{id}/blobs/{sha256}?offset=n` with `Content-Type: application/octet-stream`
+and at most `chunkSize` bytes. `offset` is where the chunk starts in the file.
+
+- The answer's `offset` is how many bytes have arrived. `complete` is true when the whole
+  file has arrived and its SHA-256 matched.
+- A chunk may start before the end of what has arrived. The overlap must match the bytes
+  already received, or the answer is 409 `chunk_conflict`.
+- A chunk that starts after the end answers 409 `offset_mismatch`. Send from the offset it names.
+- If the finished file does not hash to its SHA-256, the answer is 422 `hash_mismatch` and the
+  file is dropped. Send it again from offset 0.
+
+### 3. Seal
+
+`POST /api/v1/uploads/{id}/seal` when every file has arrived. Until then it answers
+409 `upload_incomplete`.
+
+The seal checks the manifest and the files at once. A problem answers 422 `bundle_refused`
+with a sentence that names the file and the value found. Otherwise it answers
+**202** with the state `checking`, and the installation decodes the images in the background.
+
+### 4. Poll
+
+`GET /api/v1/uploads/{id}` until the state is no longer `checking`. The command asks once a second.
+
+| State      | Means                                                                       |
+| ---------- | --------------------------------------------------------------------------- |
+| `open`     | Files can still be sent. Also after a backend restart during checks: seal again to resume. |
+| `checking` | Images are being decoded. `images` gives `checked` and `total`.             |
+| `sealed`   | Published. `project` and `revision` with its `summary` of counts.           |
+| `refused`  | Refused as a whole. `reason` says why.                                      |
+
+```json
+{
+  "id": "6f1c…",
+  "state": "sealed",
+  "project": { "id": "shop-app", "name": "Shop app" },
+  "revision": {
+    "id": "…",
+    "label": "1f2e3d4",
+    "createdAt": "2026-12-13T05:00:00Z",
+    "summary": {
+      "cases": 12, "shots": 30, "skins": 1, "viewports": 2, "boards": 0,
+      "scannedShots": 30, "findings": 4, "missingShots": 6
+    }
+  }
+}
+```
+
+Pushing the same manifest again, in a new upload, publishes nothing new: the seal returns the
+latest revision. Sealing an upload that is not `open` answers 409 `upload_closed`.

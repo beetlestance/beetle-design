@@ -1,0 +1,7 @@
+---
+// Replaces Starlight's social icons in the header with a link back to the app: its root when
+// the docs ship inside the installation, DOCS_APP_URL on the public build, nothing when empty.
+const appUrl = import.meta.env.DOCS_APP_URL;
+---
+
+{appUrl && <a class="bd-app-link" href={appUrl}>Open Beetle Design</a>}

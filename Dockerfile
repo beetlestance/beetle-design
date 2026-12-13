@@ -1,5 +1,6 @@
 # syntax=docker/dockerfile:1
-# One build stage, two runtime images: `backend` (also runs setup) and `web` (Nginx).
+# Build stages for the app and the docs, two runtime images: `backend` (also runs setup) and
+# `web` (Nginx, serving the app and the docs at /docs).
 
 FROM node:24-alpine@sha256:0b019592717d952c939500c73f855a8441f7b6d0b9ad4b4cdcaf086c7de477c4 AS build
 WORKDIR /src
@@ -15,6 +16,15 @@ COPY backend backend
 COPY web web
 COPY cli cli
 COPY tools tools
+RUN npm run build
+
+# The user docs (site/, its own package and lock). Static output, so it builds once on the
+# build machine's platform for every image platform.
+FROM --platform=$BUILDPLATFORM node:24-alpine AS docs
+WORKDIR /site
+COPY site/package.json site/package-lock.json ./
+RUN npm ci --ignore-scripts --include=optional --no-audit --no-fund
+COPY site ./
 RUN npm run build
 
 # The backend's only runtime package: sharp with the libvips build for this image's platform.
@@ -57,6 +67,8 @@ USER root
 RUN apk upgrade --no-cache
 USER 101
 COPY web/container/nginx.conf /etc/nginx/conf.d/default.conf
-COPY web/container/security-headers.conf /etc/nginx/snippets/security-headers.conf
+COPY web/container/security-headers.conf web/container/common-headers.conf web/container/docs-headers.conf /etc/nginx/snippets/
+COPY --from=docs /site/csp/docs-csp.conf /etc/nginx/snippets/docs-csp.conf
 COPY --from=build /src/dist/web /usr/share/nginx/html
+COPY --from=docs /site/dist /usr/share/nginx/html/docs
 EXPOSE 8080

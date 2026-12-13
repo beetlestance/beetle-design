@@ -3,3 +3,5 @@
 package-lock.json
 docs/
 *.md
+site/.astro/
+site/csp/

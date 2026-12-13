@@ -2,7 +2,7 @@
 
 **Review every screen and state of a product before anyone builds its API.**
 
-Status: planning. Nothing is built yet. The plans are in [docs/plans/](docs/plans/README.md).
+Status: early development (phase D0). It installs with Docker Compose, accepts bundles from the command line and lists projects on Home; the review screens are next. What is built is in [docs/system/](docs/system/README.md), the plans in [docs/plans/](docs/plans/README.md).
 
 Beetle Design is a self-hosted workbench for reviewing user interfaces. AI agents can
 produce screens faster than people can review them, so the hard part is no longer
@@ -19,6 +19,12 @@ what to approve. Beetle Design is built for that part.
 | **Approve, then build** | An approved design exports a contract: tokens, data schema, states and fixtures. Implementation, in any framework, is checked against the same fixtures. |
 | **Agents as first-class users** | Agents read and write designs through a local API, with no editor tab kept open. A person can always take over. |
 | **Your files stay yours** | Designs are plain files in a Git repository on your machine. |
+
+## Documentation
+
+User documentation is at [beetlestance.com/design/docs](https://www.beetlestance.com/design/docs/).
+The same docs ship in every installation at `/docs`, for example
+`http://127.0.0.1:4570/docs/`. Their source is in [site/](site/astro.config.mjs).
 
 ## Relation to Beetle Lab
 

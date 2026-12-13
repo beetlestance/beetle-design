@@ -47,6 +47,18 @@ BEETLE_DESIGN_DATA=.agent-work/data BEETLE_DESIGN_LISTEN_HOST=127.0.0.1 npm run 
 npm run dev:web                     → http://127.0.0.1:4570, /api proxied to 4571
 ```
 
+## Docs site
+
+`site/` is a separate package (Astro Starlight), not an npm workspace:
+
+```text
+cd site && npm ci --ignore-scripts --include=optional
+npm run dev                         → http://127.0.0.1:4321/docs/
+npm run build                       site/dist and site/csp/docs-csp.conf; fails on a broken link
+```
+
+`npm run dev:web` does not serve `/docs/`; the `web` image does.
+
 ## Check
 
 | Command | Checks |
