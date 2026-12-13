@@ -15,10 +15,10 @@ export function renderHome() {
 }
 
 /* A fetch stand-in that answers by method and path, so tests do not depend on call order. */
-export const json = (body: unknown, status = 200) =>
+export const json = (body: unknown, status = 200, headers: Record<string, string> = {}) =>
   new Response(status === 204 ? null : JSON.stringify(body), {
     status,
-    headers: { 'content-type': 'application/json' },
+    headers: { 'content-type': 'application/json', ...headers },
   });
 
 export type Handler = (init: RequestInit) => Response | Promise<Response>;

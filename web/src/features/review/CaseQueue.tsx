@@ -3,7 +3,16 @@ import type { QueueEntry, ReviewModel } from './model.js';
 import { hasProblems } from './model.js';
 import { RevisionCounts } from './RevisionCounts.js';
 
-const GROUPS = { problems: 'Problems', rest: 'Everything else' } as const;
+const GROUPS: Record<QueueEntry['group'], string> = {
+  waiting: 'Fixed, waiting for you',
+  changed: 'Changed since comment',
+  problems: 'Problems',
+  open: 'Open comments',
+  rest: 'Everything else',
+};
+
+/** A case's review status as short marks with their status tone. */
+export type Marks = (caseId: string) => [tone: string, text: string][];
 
 /** Up and Down move between cases, Home and End jump to the ends. */
 function moveFocus(event: KeyboardEvent<HTMLOListElement>) {
@@ -21,13 +30,21 @@ function moveFocus(event: KeyboardEvent<HTMLOListElement>) {
   items[next]?.focus();
 }
 
-function Rows({ model, current, onPick }: { model: ReviewModel; current: string; onPick: (id: string) => void }) {
+interface RowsProps {
+  model: ReviewModel;
+  queue: QueueEntry[];
+  marksOf: Marks;
+  current: string;
+  onPick: (id: string) => void;
+}
+
+function Rows({ model, queue, marksOf, current, onPick }: RowsProps) {
   const rows: ReactNode[] = [];
   let group: QueueEntry['group'] | undefined;
-  for (const { item, group: g } of model.queue) {
+  for (const { item, group: g } of queue) {
     if (g !== group) {
       group = g;
-      const n = model.queue.filter((e) => e.group === g).length;
+      const n = queue.filter((e) => e.group === g).length;
       rows.push(
         <li key={`group-${g}`} className="q-group">
           <span>{GROUPS[g]}</span>
@@ -36,6 +53,7 @@ function Rows({ model, current, onPick }: { model: ReviewModel; current: string;
       );
     }
     const problems = hasProblems(model.problemsOf(item.id));
+    const marks = marksOf(item.id);
     rows.push(
       <li key={item.id}>
         <button
@@ -46,7 +64,14 @@ function Rows({ model, current, onPick }: { model: ReviewModel; current: string;
         >
           <span className="qi-name">{item.title}</span>
           <span className="qi-id">{item.id}</span>
-          {problems && <span className="qi-flag">problems</span>}
+          <span className="qi-flags">
+            {problems && <span className="is-warn">problems</span>}
+            {marks.map(([tone, text]) => (
+              <span key={text} className={tone}>
+                {text}
+              </span>
+            ))}
+          </span>
         </button>
       </li>,
     );
@@ -57,11 +82,13 @@ function Rows({ model, current, onPick }: { model: ReviewModel; current: string;
 /** All cases, dropped below the review loop. Opens with focus on the current case. */
 export function CaseQueue(props: {
   model: ReviewModel;
+  queue: QueueEntry[];
+  marksOf: Marks;
   current: string;
   onPick: (id: string) => void;
   onClose: () => void;
 }) {
-  const { model, current, onPick, onClose } = props;
+  const { model, queue, marksOf, current, onPick, onClose } = props;
   const list = useRef<HTMLOListElement>(null);
   useEffect(() => {
     const here = list.current?.querySelector<HTMLButtonElement>('button[aria-current="true"]');
@@ -78,8 +105,8 @@ export function CaseQueue(props: {
       </div>
       <RevisionCounts summary={model.revision.summary} />
       {/* eslint-disable-next-line jsx-a11y-x/no-noninteractive-element-interactions -- arrow keys move focus between the buttons inside */}
-      <ol ref={list} aria-label="Cases, problems first" onKeyDown={moveFocus}>
-        <Rows model={model} current={current} onPick={onPick} />
+      <ol ref={list} aria-label="Cases, in review order" onKeyDown={moveFocus}>
+        <Rows model={model} queue={queue} marksOf={marksOf} current={current} onPick={onPick} />
       </ol>
     </section>
   );

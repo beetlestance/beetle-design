@@ -20,6 +20,8 @@ Query 5, Geist from `@fontsource-variable/geist`. No Node APIs (architecture che
   (`coverage.ts`, `findings.ts`) shown in `WindowedList`, which reuses the Matrix windowing
   with one tab stop per list. `finding=` in Review is a manifest index; boxes are drawn
   over the shot in its own proportions (`FindingMarks.tsx`).
+  Comments and decisions: `reviewState.ts` (checks on load, queue groups) and `reviewEdits.ts`
+  (edits re-applied after a 409) are pure; `useReview.ts` holds the query and the save.
 - Home (`src/features/home`): projects with thumbnails, the upload activity (polled while an
   upload is open or checking) with Remove on refused uploads through `deletePath` (session
   CSRF token), and Add project with the push commands and **Open the sample** while project

@@ -42,9 +42,11 @@ interface FigureProps {
   shot: Shot;
   prefs: ViewPrefs;
   highlight?: number | undefined;
+  /** Laid over the main screenshot: comment pins. */
+  overlay?: ReactNode;
 }
 
-function ShotFigure({ model, item, shot, prefs, highlight }: FigureProps) {
+function ShotFigure({ model, item, shot, prefs, highlight, overlay }: FigureProps) {
   const picture = model.picture(shot);
   const caption = `Screenshot · ${labelOf(model.skins, shot.skin)} · ${labelOf(model.viewports, shot.viewport)}`;
   const scan = model.scanned(shot.id) ? 'scanned' : 'not scanned';
@@ -62,16 +64,19 @@ function ShotFigure({ model, item, shot, prefs, highlight }: FigureProps) {
         size={prefs.size}
       >
         <FindingMarks model={model} shot={shot} highlight={highlight} />
+        {overlay}
       </ShotImage>
     </Figure>
   );
 }
 
-function Compared({ model, item, shot, prefs, highlight }: FigureProps) {
+function Compared({ model, item, shot, prefs, highlight, overlay }: FigureProps) {
   const mode = shownCompare(model, shot, prefs.compare);
   const board = model.board(shot.case, shot.viewport);
   const other = otherSkin(model, shot);
-  const main = <ShotFigure model={model} item={item} shot={shot} prefs={prefs} highlight={highlight} />;
+  const main = (
+    <ShotFigure model={model} item={item} shot={shot} prefs={prefs} highlight={highlight} overlay={overlay} />
+  );
   if (mode === 'board' && board) {
     const name = item.board ?? item.title;
     return (
@@ -117,11 +122,11 @@ function NoShot({ model, item }: { model: ReviewModel; item: Case }) {
 
 /** The canvas: the chosen surround, and the case's screenshot beside its board or other skin. */
 export function Stage(props: Omit<FigureProps, 'shot'> & { shot: Shot | undefined }) {
-  const { model, item, shot, prefs, highlight } = props;
+  const { model, item, shot, prefs, highlight, overlay } = props;
   return (
     <div className={`rv-stage surround-${prefs.surround} size-${prefs.size}`}>
       {shot ? (
-        <Compared model={model} item={item} shot={shot} prefs={prefs} highlight={highlight} />
+        <Compared model={model} item={item} shot={shot} prefs={prefs} highlight={highlight} overlay={overlay} />
       ) : (
         <NoShot model={model} item={item} />
       )}

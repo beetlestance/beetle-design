@@ -147,12 +147,13 @@ Home fetches the project list and the upload activity, each checked against its 
 
 Chrome links **Docs** (`/docs/`) at the top right; a project's name links to Review. Review (`/projects/{p}/review?case=&shot=&finding=&revision=`, `src/features/review`) opens
 the latest revision unless the link names one, checks it and its manifest, and shows one case
-at a time (Nginx serves `index.html` for any path). Problem cases first, then section order.
-The shot sits beside its board or other skin, fitted, at width or 1:1, on a dark, mid or light
-surround (choices in `localStorage`); images only from `/api/v1/blobs/{sha256}`, thumbnail
-first. `finding` (a manifest index) draws that finding's box stronger than the shot's others.
-Keys: `j`/`k`/arrows, `s`, `v`, `b`, `g`, `l`, `i`, `f`, Escape, `1` to `4` (screens). Each
-state says what is wrong: unknown project, case or image, no shot.
+at a time (Nginx serves `index.html` for any path). The shot sits beside its board or other
+skin, fitted, at width or 1:1, on a chosen surround; images only by hash, thumbnail first.
+`finding` (a manifest index) draws that finding's box stronger than the shot's others.
+Comments (pinned or not, Resolve and Reopen) and decisions are saved to `review.json`; the
+queue and Matrix rows follow comment state ([review](review.md)). Keys: `j`/`k`/arrows, `s`,
+`v`, `b`, `g`, `l`, `i`, `f`, `t`, `c`, `r`, `a`, Escape, `1` to `4`. Each state says what is
+wrong.
 
 Matrix (`?view=matrix`, `review/matrix`): cases down by section, a row per variant, skin × viewport
 across; lazy thumbnails in three scales, cropped or whole, marked for findings, not scanned and

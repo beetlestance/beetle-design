@@ -1,14 +1,20 @@
-import { useRef } from 'react';
-import { CaseQueue } from './CaseQueue.js';
-import type { ReviewModel } from './model.js';
+import { useRef, type ReactNode } from 'react';
+import { CaseQueue, type Marks } from './CaseQueue.js';
+import type { QueueEntry, ReviewModel } from './model.js';
 
 interface LoopProps {
   model: ReviewModel;
+  /** The queue in review order (comment groups included once the review has loaded). */
+  queue: QueueEntry[];
+  marksOf: Marks;
   current: string;
   listOpen: boolean;
   onList: (open: boolean) => void;
   onGo: (delta: number) => void;
   onPick: (id: string) => void;
+  /** Comments, before previous; Request changes and Approve, after next. */
+  before?: ReactNode;
+  after?: ReactNode;
 }
 
 const Chevron = ({ d }: { d: string }) => (
@@ -17,12 +23,13 @@ const Chevron = ({ d }: { d: string }) => (
   </svg>
 );
 
-/** The review loop at the top right: previous, the position (which opens All cases), next.
-    Comments and decisions join with the review file. */
-export function ReviewLoop({ model, current, listOpen, onList, onGo, onPick }: LoopProps) {
+/** The review loop at the top right, in the order the work happens: comments, previous, the
+    position (which opens All cases), next, then the decision buttons. */
+export function ReviewLoop(props: LoopProps) {
+  const { model, queue, marksOf, current, listOpen, onList, onGo, onPick, before, after } = props;
   const position = useRef<HTMLButtonElement>(null);
-  const index = model.queue.findIndex((e) => e.item.id === current);
-  const total = model.queue.length;
+  const index = queue.findIndex((e) => e.item.id === current);
+  const total = queue.length;
   const close = () => {
     onList(false);
     position.current?.focus();
@@ -30,6 +37,7 @@ export function ReviewLoop({ model, current, listOpen, onList, onGo, onPick }: L
   return (
     <>
       <nav className="rv-loop" aria-label="Cases">
+        {before}
         <button
           type="button"
           className="icon-btn"
@@ -61,10 +69,13 @@ export function ReviewLoop({ model, current, listOpen, onList, onGo, onPick }: L
         >
           <Chevron d="M9 18l6-6-6-6" />
         </button>
+        {after}
       </nav>
       {listOpen && (
         <CaseQueue
           model={model}
+          queue={queue}
+          marksOf={marksOf}
           current={current}
           onClose={close}
           onPick={(id) => {

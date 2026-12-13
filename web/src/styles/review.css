@@ -267,7 +267,7 @@ a.hp-name:hover {
   font: 400 11px/1.4 var(--mono);
   color: var(--mute);
 }
-.qi-flag {
+.qi-flags {
   grid-column: 2;
   grid-row: 1 / span 2;
   align-self: center;
