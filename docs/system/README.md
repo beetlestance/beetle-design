@@ -28,7 +28,8 @@ Operations are listed in `contracts/operations.json`; bodies follow `contracts/s
 | `GET /api/v1/projects` | `{ projects: [{ id, name, createdAt, latest }] }`; `latest` is the newest revision with its counts, or `null`; most recent activity first |
 | `POST /api/v1/uploads` | Push token. Body: every file's path, size and SHA-256. Answer: upload id, the hashes not stored yet, `chunkSize` (8 MiB) |
 | `PUT /api/v1/uploads/{id}/blobs/{sha256}?offset=n` | Push token. One chunk as `application/octet-stream`. Answer: bytes received, `complete` |
-| `POST /api/v1/uploads/{id}/seal` | Push token. Checks the whole bundle and publishes it as a revision, or refuses it |
+| `POST /api/v1/uploads/{id}/seal` | Push token. Quick checks, then 202 with the upload's status while images are decoded |
+| `GET /api/v1/uploads/{id}` | Push token. `open`, `checking` with images checked of total, `sealed` with the revision, or `refused` with the reason |
 | Anything else | 404 `{ error: "not_found", message }` |
 
 Every response is `no-store`. A request whose `Host` is not the configured origin's host
@@ -38,7 +39,7 @@ answer 500 `internal_error`.
 
 ## Uploads
 
-`beetle-design push` and any other client use the same three steps:
+`beetle-design push` and any other client use the same steps:
 
 - **Start.** The file list must include `manifest.json` (at most 16 MiB) and no image over
   40 MiB; paths are relative and stay inside the bundle. Open uploads older than 24 hours
@@ -48,26 +49,40 @@ answer 500 `internal_error`.
   (`chunk_conflict` otherwise), a gap answers `offset_mismatch`. When the file is complete
   its SHA-256 is checked (`hash_mismatch` drops it) and it is renamed to
   `blobs/sha256/ab/cd/<hash>`. Blobs are written once and shared by every revision.
-- **Seal.** Refuses with `upload_incomplete` until every file has arrived. Then checks the
-  manifest against its schema; that every shot and board file was sent, shot hashes match,
-  ids are unique and no unnamed file was sent; that every image is a PNG no larger than
-  16,384 px per side, and shots have the size the manifest gives. Any problem refuses the
-  whole bundle with `bundle_refused` and a sentence naming the file and the value found;
-  the upload keeps the reason. Otherwise one transaction creates the project (id from the
-  product name unless the upload names one) and the revision with its counts: cases,
+- **Seal.** Refuses with `upload_incomplete` until every file has arrived. Then, in the
+  request, checks the manifest against its schema; that every shot and board file was
+  sent, shot hashes match, ids are unique and no unnamed file was sent; that every image
+  has a PNG header no larger than 16,384 px per side, and shots have the size the manifest
+  gives. Any problem answers 422 `bundle_refused` with a sentence naming the file and the
+  value found.
+- **Decode.** Otherwise the seal answers 202 `checking` and the backend decodes, in the
+  background, every image it has not decoded before, with `sharp` (libvips), one at a
+  time: every pixel is read, and any decoder error or more than 16,384² pixels refuses the
+  whole bundle naming the file. Each decoded image gets one WebP thumbnail that fits in
+  480 × 4,096 px; the image's size and its thumbnail are recorded in `images`, so an image
+  shared by later revisions is never decoded again. Clients poll `GET /uploads/{id}`.
+- **Publish.** When every image is decoded, one transaction creates the project (id from
+  the product name unless the upload names one) and the revision with its counts: cases,
   shots, skins, viewports, boards, scanned shots, findings and expected shots missing.
-  Pushing the same manifest again returns the latest revision unchanged.
+  Pushing the same manifest again returns the latest revision unchanged. A refused
+  upload keeps its reason.
+
+Checking runs in the backend's memory. If the backend restarts mid-check the upload is
+`open` again; sealing it again resumes, decoding only what was not yet recorded.
+Measured on Beetle Lab's suite: a first push of 613 images took 22 s in all on the
+backend's one CPU, peak 186 MiB, 10.8 MB of thumbnails ([evidence](../evidence/2026-12-13-image-checks.md)).
 
 Writes need the push token as `Authorization: Bearer`. `docker compose run --rm setup
 token` creates one, prints it once and invalidates the previous one; only its SHA-256 is
-stored. Known gaps: images are checked by their PNG header only, and thumbnails are not
-made yet; both come with `sharp`. Refused uploads are not listed on Home yet.
+stored. Known gaps: thumbnails are made but not served yet (the viewer port serves them),
+and refused uploads are not listed on Home yet.
 
 ## Database
 
 SQLite through `node:sqlite`, WAL, `synchronous = FULL`. The schema version is
-`PRAGMA user_version`, now 2: `projects`, `push_tokens`, `blobs`, `uploads`,
-`upload_files`, `revisions`, `revision_files`. `setup` applies missing steps, each in one
+`PRAGMA user_version`, now 3: `projects`, `push_tokens`, `blobs`, `uploads` (with the
+revision a sealed upload published), `upload_files`, `revisions`, `revision_files`,
+`images`. `setup` applies missing steps, each in one
 transaction; the backend refuses to start on a database behind or ahead of its release.
 
 Known gap: the database runs on the backend's main thread; the plan's single owner worker

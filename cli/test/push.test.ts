@@ -6,7 +6,10 @@ import { sampleBundle } from '@beetle-design/backend/fixture';
 import { testInstallation } from '@beetle-design/backend/installation';
 import { readBundle } from '../src/adapters/bundle.js';
 import { client, InstallationError } from '../src/client.js';
-import { describe as summary, push } from '../src/push.js';
+import type { Client } from '../src/client.js';
+import { describe as summary, push, type Waiting } from '../src/push.js';
+
+const quick: Waiting = { sleep: () => new Promise((r) => setTimeout(r, 5)), every: 5 };
 
 let dir: string;
 let base: URL;
@@ -48,12 +51,12 @@ describe('beetle-design push', () => {
     const folder = join(dir, 'bundle');
     writeBundle(folder, 'r1');
     const lines: string[] = [];
-    const first = await push(client(base, token), await readBundle(folder), (l) => lines.push(l));
+    const first = await push(client(base, token), await readBundle(folder), (l) => lines.push(l), undefined, quick);
     expect(lines).toContain('The installation needs 5 of 5 files (0.0 MB).');
     expect(summary(first)).toContain('3 shots (1 expected shot missing)');
     writeBundle(folder, 'r2');
     lines.length = 0;
-    const second = await push(client(base, token), await readBundle(folder), (l) => lines.push(l));
+    const second = await push(client(base, token), await readBundle(folder), (l) => lines.push(l), undefined, quick);
     expect(lines).toContain('The installation needs 1 of 5 files (0.0 MB).');
     expect(second.revision.label).toBe('r2');
   });
@@ -74,5 +77,37 @@ describe('beetle-design push', () => {
     const attempt = push(client(base, `bdp_${'x'.repeat(43)}`), await readBundle(folder), () => undefined);
     await expect(attempt).rejects.toMatchObject({ code: 'token_invalid' });
     await expect(attempt).rejects.toBeInstanceOf(InstallationError);
+  });
+
+  it('reports decoding progress, then the refusal the installation found while checking', async () => {
+    const folder = join(dir, 'bundle');
+    writeBundle(folder, 'r1');
+    const id = 'a'.repeat(32);
+    const answers: unknown[] = [
+      { id, missing: [], chunkSize: 8 },
+      { id, state: 'checking', images: { checked: 0, total: 20 } },
+      { id, state: 'checking', images: { checked: 1, total: 20 } },
+      { id, state: 'checking', images: { checked: 2, total: 20 } },
+      { id, state: 'checking', images: { checked: 9, total: 20 } },
+      { id, state: 'refused', reason: 'shots/a.png could not be decoded: vipspng: libpng read error.' },
+    ];
+    const fake: Client = {
+      call: async (_method, _path, check) => {
+        const checked = check(answers.shift());
+        if (!checked.ok) throw new Error(checked.errors.join());
+        return checked.value;
+      },
+    };
+    const lines: string[] = [];
+    const attempt = push(fake, await readBundle(folder), (l) => lines.push(l), undefined, quick);
+    await expect(attempt).rejects.toMatchObject({
+      code: 'bundle_refused',
+      message: expect.stringMatching(/could not be decoded/),
+    });
+    expect(lines.filter((l) => l.startsWith('Decoded'))).toEqual([
+      'Decoded 0 of 20 images and made thumbnails.',
+      'Decoded 2 of 20 images and made thumbnails.',
+      'Decoded 9 of 20 images and made thumbnails.',
+    ]);
   });
 });

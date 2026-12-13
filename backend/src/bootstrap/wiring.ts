@@ -3,10 +3,12 @@ import { randomBytes } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import { buildServer } from '../adapters/http/server.js';
 import { fsBlobStore } from '../adapters/blobs/fs-blob-store.js';
+import { sharpImages } from '../adapters/images/sharp-images.js';
 import { sqliteProjectStore } from '../adapters/sqlite/project-store.js';
 import { sqlitePushTokens } from '../adapters/sqlite/push-tokens.js';
 import { sqliteUploadStore } from '../adapters/sqlite/upload-store.js';
 import { schemaVersion } from '../adapters/sqlite/migrations.js';
+import type { Images } from '../ports/images.js';
 import type { Runtime } from '../ports/runtime.js';
 
 export interface Wiring {
@@ -15,9 +17,14 @@ export interface Wiring {
   version: string;
   allowedHosts: readonly string[];
   runtime?: Runtime;
+  images?: Images;
 }
 
-export const systemRuntime: Runtime = { now: () => new Date(), newId: () => randomBytes(16).toString('hex') };
+export const systemRuntime: Runtime = {
+  now: () => new Date(),
+  newId: () => randomBytes(16).toString('hex'),
+  report: (context, error) => console.error(`${context}:`, error),
+};
 
 export function wire(options: Wiring) {
   return buildServer({
@@ -29,7 +36,9 @@ export function wire(options: Wiring) {
     uploads: {
       uploads: sqliteUploadStore(options.db),
       blobs: fsBlobStore(options.dataDir),
+      images: options.images ?? sharpImages(),
       runtime: options.runtime ?? systemRuntime,
+      jobs: new Map(),
     },
   });
 }

@@ -4,6 +4,6 @@ export * from './chunk-response.js';
 export * from './error-response.js';
 export * from './health-response.js';
 export * from './projects-response.js';
-export * from './seal-response.js';
 export * from './upload-request.js';
 export * from './upload-response.js';
+export * from './upload-status.js';

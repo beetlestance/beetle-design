@@ -8,8 +8,8 @@ Built by `tools/build-cli.ts` into one file, `dist/cli/beetle-design.js`.
   (case lists, baselines, accessibility results, board exports). Playwright comes next.
 - Tests use a synthetic Beetle Lab suite in `test/fixtures/beetle-lab/`, never the real one.
 - `push`: hashes every file, `POST /uploads`, sends only the blobs the installation lacks
-  in chunks of its `chunkSize`, then seals. Prints counts as it goes and the revision's
-  summary at the end.
+  in chunks of its `chunkSize`, then seals and polls `GET /uploads/{id}` once a second
+  while images are decoded. Prints counts as it goes and the revision's summary at the end.
 - Inputs: `--to <url>`, push token from `BEETLE_DESIGN_TOKEN` or `--token-file`.
 - Failure: no answer or a server error is retried three times; a refusal prints its code
   and reason and exits 1; usage errors exit 2. Every answer is checked against contracts.

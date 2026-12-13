@@ -1,3 +1,4 @@
+import type { RevisionInfo } from './project.js';
 import type { FileEntry } from './bundle.js';
 
 export type UploadState = 'open' | 'sealed' | 'refused';
@@ -24,3 +25,21 @@ export const fail = (status: number, error: string, message: string): { ok: fals
   ok: false,
   failure: { error, message, status },
 });
+
+/** An image decoded once: its size and its thumbnail, both stored by SHA-256. */
+export interface ImageRecord {
+  sha256: string;
+  width: number;
+  height: number;
+  thumbnail: { sha256: string; width: number; height: number };
+}
+
+/** What a client polling an upload sees. `checking` lives only while the backend decodes images. */
+export interface UploadStatus {
+  id: string;
+  state: 'open' | 'checking' | 'sealed' | 'refused';
+  images?: { checked: number; total: number };
+  reason?: string;
+  project?: { id: string; name: string };
+  revision?: RevisionInfo;
+}

@@ -1,8 +1,8 @@
 /* Blobs on the data volume: blobs/sha256/ab/cd/<hash>, written once by rename from
    staging/<upload>/<hash>.part on the same filesystem, so a reader never sees half a file. */
-import { createHash } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 import { createReadStream } from 'node:fs';
-import { appendFile, mkdir, open, readFile, rename, rm, stat } from 'node:fs/promises';
+import { appendFile, mkdir, open, readFile, rename, rm, stat, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import type { BlobStore } from '../../ports/blob-store.js';
 
@@ -72,5 +72,16 @@ export function fsBlobStore(dataDir: string): BlobStore {
     },
     read: (sha) => readFile(blobPath(sha)),
     discard: (upload) => rm(stageDir(upload), { recursive: true, force: true }),
+    put: async (bytes) => {
+      const sha = createHash('sha256').update(bytes).digest('hex');
+      if ((await size(blobPath(sha))) === bytes.length) return sha;
+      const made = join(dataDir, 'staging', 'made');
+      const temp = join(made, `${randomBytes(8).toString('hex')}.part`);
+      await mkdir(made, { recursive: true, mode: 0o700 });
+      await writeFile(temp, bytes, { mode: 0o600 });
+      await mkdir(dirname(blobPath(sha)), { recursive: true, mode: 0o700 });
+      await rename(temp, blobPath(sha));
+      return sha;
+    },
   };
 }

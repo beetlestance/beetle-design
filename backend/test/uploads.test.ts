@@ -1,11 +1,12 @@
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { checkProjectsResponse, checkSealResponse, checkUploadResponse } from '@beetle-design/contracts';
+import { checkProjectsResponse, checkUploadResponse } from '@beetle-design/contracts';
 import { openDatabase, migrate } from '../src/adapters/sqlite/database.js';
 import { sqlitePushTokens } from '../src/adapters/sqlite/push-tokens.js';
 import { wire } from '../src/bootstrap/wiring.js';
 import { png, sampleBundle, sha256, type FixtureFile } from './fixture.js';
+import { untilSettled } from './installation.js';
 
 const host = '127.0.0.1:4570';
 let dir: string;
@@ -56,6 +57,13 @@ async function sendAll(id: string, files: FixtureFile[], missing: string[]) {
 
 const seal = (id: string) => app.inject({ method: 'POST', url: `/api/v1/uploads/${id}/seal`, headers: headers() });
 
+/** Seals and waits for the background checks; returns the settled upload status. */
+async function published(id: string) {
+  const res = await seal(id);
+  expect(res.statusCode).toBe(202);
+  return untilSettled(app, id, headers());
+}
+
 describe('upload protocol', () => {
   it('refuses writes without a valid push token', async () => {
     const none = await app.inject({ method: 'POST', url: '/api/v1/uploads', headers: { host }, payload: {} });
@@ -75,10 +83,9 @@ describe('upload protocol', () => {
     const upload = await start(files);
     expect(upload.missing).toHaveLength(files.length);
     await sendAll(upload.id, files, upload.missing);
-    const sealed = await seal(upload.id);
-    expect(sealed.statusCode).toBe(201);
-    const body = checkSealResponse(sealed.json());
-    expect(body.ok && body.value.project).toEqual({ id: 'sample-app', name: 'Sample App' });
+    const body = await published(upload.id);
+    expect(body.state).toBe('sealed');
+    expect(body.project).toEqual({ id: 'sample-app', name: 'Sample App' });
     const summary = {
       cases: 2,
       shots: 3,
@@ -89,7 +96,7 @@ describe('upload protocol', () => {
       findings: 1,
       missingShots: 1,
     };
-    expect(body.ok && body.value.revision.summary).toEqual(summary);
+    expect(body.revision?.summary).toEqual(summary);
     const listed = checkProjectsResponse((await app.inject({ url: '/api/v1/projects', headers: { host } })).json());
     expect(listed.ok && listed.value.projects[0]?.latest).toMatchObject({ label: 'r1', summary });
   });
@@ -98,12 +105,12 @@ describe('upload protocol', () => {
     const first = sampleBundle('r1');
     const one = await start(first.files);
     await sendAll(one.id, first.files, one.missing);
-    expect((await seal(one.id)).statusCode).toBe(201);
+    expect((await published(one.id)).state).toBe('sealed');
     const second = sampleBundle('r2');
     const two = await start(second.files);
     expect(two.missing).toEqual([sha256((second.files[0] as FixtureFile).bytes)]);
     await sendAll(two.id, second.files, two.missing);
-    expect((await seal(two.id)).statusCode).toBe(201);
+    expect((await published(two.id)).state).toBe('sealed');
     const listed = checkProjectsResponse((await app.inject({ url: '/api/v1/projects', headers: { host } })).json());
     expect(listed.ok && listed.value.projects.map((p) => [p.id, p.latest?.label])).toEqual([['sample-app', 'r2']]);
   });
@@ -130,10 +137,10 @@ describe('upload protocol', () => {
     const { files } = sampleBundle();
     const one = await start(files);
     await sendAll(one.id, files, one.missing);
-    const first = (await seal(one.id)).json();
+    const first = await published(one.id);
     const two = await start(files);
     expect(two.missing).toEqual([]);
-    expect((await seal(two.id)).json().revision.id).toBe(first.revision.id);
+    expect((await published(two.id)).revision?.id).toBe(first.revision?.id);
   });
 
   it('refuses a seal before every file has arrived', async () => {
@@ -157,6 +164,8 @@ describe('upload protocol', () => {
       message: expect.stringContaining('16 × 10 px; the manifest says 17 × 10'),
     });
     expect((await seal(upload.id)).json()).toMatchObject({ error: 'upload_closed' });
+    const status = await app.inject({ url: `/api/v1/uploads/${upload.id}`, headers: headers() });
+    expect(status.json()).toMatchObject({ state: 'refused', reason: expect.stringContaining('the manifest says') });
     const listed = checkProjectsResponse((await app.inject({ url: '/api/v1/projects', headers: { host } })).json());
     expect(listed.ok && listed.value.projects).toEqual([]);
   });

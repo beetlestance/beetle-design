@@ -46,6 +46,17 @@ export const migrations: readonly string[] = [
      sha256 TEXT NOT NULL REFERENCES blobs(sha256),
      PRIMARY KEY (revision_id, path)
    ) STRICT, WITHOUT ROWID;`,
+  // 3: images decoded once with their thumbnails; the revision a sealed upload published.
+  `CREATE TABLE images (
+     sha256 TEXT PRIMARY KEY REFERENCES blobs(sha256),
+     width INTEGER NOT NULL CHECK (width > 0),
+     height INTEGER NOT NULL CHECK (height > 0),
+     thumbnail_sha256 TEXT NOT NULL REFERENCES blobs(sha256),
+     thumbnail_width INTEGER NOT NULL CHECK (thumbnail_width > 0),
+     thumbnail_height INTEGER NOT NULL CHECK (thumbnail_height > 0),
+     created_at TEXT NOT NULL
+   ) STRICT, WITHOUT ROWID;
+   ALTER TABLE uploads ADD COLUMN revision_id TEXT REFERENCES revisions(id);`,
 ];
 
 export const schemaVersion = migrations.length;
