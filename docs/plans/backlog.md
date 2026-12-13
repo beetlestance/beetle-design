@@ -22,6 +22,7 @@ Status: active. Open product work and questions only. Built so far: [system](../
 | D0 browser sessions | Agent | Done: one session per browser, CSRF on writes, pairing codes for network access ([decision 015](../decisions/015-browser-sessions.md)) |
 | Docs site | Agent | Done: `site/` (Starlight) ships in the web image at `/docs/` with a hashed CSP; public build at `/design/docs` |
 | D0 revision and image API | Agent | Done: the viewer opens a revision by id or `latest` and loads images and thumbnails by hash, cached for good |
+| Release pipeline | Agent | Done (built, not yet run): native amd64 and arm64 candidates, one approval, GHCR images and a draft release made public after anonymous pulls ([release](../system/release.md)) |
 | D0 refused uploads on Home | Agent | Refused uploads listed on Home with Details and Remove |
 
 ## Questions for review

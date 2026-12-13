@@ -8,4 +8,7 @@ Repository checks and builds, run with `node --import tsx`. Never shipped in an 
   link resolves.
 - `build-backend.ts`: bundles `main` and `setup` into `dist/backend` with every dependency
   inlined, so the backend image needs no `node_modules`.
+- `release/`: scripts the release workflow runs (`docs/system/release.md`): `smoke.sh`
+  (Compose smoke with a real push, using `sample-bundle.ts`), `push-candidate.sh`,
+  `manifests.sh`, `read-env.sh`, `pull-anonymous.sh`, `notes.sh`.
 - Test: `npx vitest run tools`.
