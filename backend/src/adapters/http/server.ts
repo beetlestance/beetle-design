@@ -4,6 +4,8 @@ import { listProjects } from '../../application/list-projects.js';
 import type { UploadDeps } from '../../application/deps.js';
 import type { PushTokens } from '../../ports/push-tokens.js';
 import { uploadRoutes } from './upload-routes.js';
+import { clientErrorHandler, sendRefusal } from './http-errors.js';
+import { checkRawHeaders, maxHeaderBytes } from './raw-headers.js';
 
 export interface ServerOptions {
   store: ProjectStore;
@@ -17,14 +19,47 @@ export interface ServerOptions {
 
 const error = (code: string, message: string) => ({ error: code, message });
 
+/**
+ * Socket limits. Chunks are PUT bodies of up to 8 MiB. The published path is nginx, which
+ * buffers a whole body before passing it on, but a client may also reach the listen address
+ * directly or through a proxy that streams. So the whole-request limit is 5 minutes: an 8 MiB
+ * chunk then needs about 28 KB/s (≈ 230 kbit/s), and a slower link should send smaller pieces
+ * (the protocol accepts any chunk up to 8 MiB). A connection that sends nothing for 30 s is
+ * closed, headers must arrive within 10 s, and 64 connections at once is far above what
+ * `push` (one request at a time) and the web app need, while bounding slow-client attacks.
+ */
+export const serverLimits = {
+  requestTimeout: 300_000,
+  connectionTimeout: 30_000,
+  headersTimeout: 10_000,
+  keepAliveTimeout: 5_000,
+  maxRequestsPerSocket: 1_000,
+  maxConnections: 64,
+  maxHeaderSize: maxHeaderBytes,
+} as const;
+
 /** The HTTP API under /api/v1. Every response is JSON and `no-store`. */
 export function buildServer(options: ServerOptions): FastifyInstance {
-  const app = Fastify({ logger: false, bodyLimit: 1024 * 1024 });
+  const app = Fastify({
+    logger: false,
+    bodyLimit: 1024 * 1024,
+    requestTimeout: serverLimits.requestTimeout,
+    connectionTimeout: serverLimits.connectionTimeout,
+    keepAliveTimeout: serverLimits.keepAliveTimeout,
+    maxRequestsPerSocket: serverLimits.maxRequestsPerSocket,
+    http: { maxHeaderSize: serverLimits.maxHeaderSize, headersTimeout: serverLimits.headersTimeout },
+    clientErrorHandler,
+    frameworkErrors: sendRefusal,
+  });
+  app.server.maxConnections = serverLimits.maxConnections;
   const hosts = new Set(options.allowedHosts);
 
   // An exact Host check blocks DNS rebinding: a page on another name cannot read this API.
+  // Node keeps only the first of repeated Host headers, so repeats are refused from the raw list.
   app.addHook('onRequest', async (request, reply) => {
     reply.header('Cache-Control', 'no-store');
+    const refused = checkRawHeaders(request.raw.rawHeaders);
+    if (refused) return reply.code(refused.status).send(error(refused.error, refused.message));
     if (!hosts.has(request.headers.host ?? '')) {
       return reply.code(403).send(error('host_not_allowed', 'This installation does not answer to that host name.'));
     }
@@ -36,15 +71,7 @@ export function buildServer(options: ServerOptions): FastifyInstance {
   uploadRoutes(app, options.uploads, options.tokens);
 
   app.setNotFoundHandler(async (_request, reply) => reply.code(404).send(error('not_found', 'No such API operation.')));
-  app.setErrorHandler(async (failure: { statusCode?: number; message?: string }, request, reply) => {
-    const status = failure.statusCode ?? 500;
-    // Fastify's own refusals (body too large, bad JSON, wrong media type) are the client's to fix.
-    if (status >= 400 && status < 500) {
-      const code = status === 413 ? 'body_too_large' : status === 415 ? 'unsupported_media_type' : 'invalid_request';
-      return reply.code(status).send(error(code, failure.message ?? 'The request was refused.'));
-    }
-    console.error(`${request.method} ${request.url} failed:`, failure);
-    return reply.code(500).send(error('internal_error', 'The request failed inside the backend; see its log.'));
-  });
+  // Fixed codes and sentences only: no exception text, path or stack reaches a client.
+  app.setErrorHandler(async (failure, request, reply) => sendRefusal(failure, request, reply));
   return app;
 }

@@ -34,8 +34,17 @@ Operations are listed in `contracts/operations.json`; bodies follow `contracts/s
 
 Every response is `no-store`. A request whose `Host` is not the configured origin's host
 (`BEETLE_DESIGN_ORIGIN`, default `http://127.0.0.1:4570`) or the internal listen address
-gets 403 `host_not_allowed`, which blocks DNS rebinding. Unexpected errors are logged and
-answer 500 `internal_error`.
+gets 403 `host_not_allowed`, which blocks DNS rebinding. A repeated `Host` or `Origin`
+header answers 400 `duplicate_header`; headers over 16 KiB answer 431 `headers_too_large`.
+
+Errors carry fixed codes and sentences only, never exception text, paths or stacks
+(`backend/src/adapters/http/http-errors.ts`): `body_too_large` (413), `unsupported_media_type`
+(415), `invalid_request` (400, also for bad JSON) and `request_timeout` (408). Unexpected
+errors are logged and answer 500 `internal_error`.
+
+Socket limits (`serverLimits` in `server.ts`): a whole request within 5 minutes, so an 8 MiB
+chunk needs about 28 KB/s; headers within 10 s; a silent connection closes after 30 s;
+keep-alive 5 s, at most 1,000 requests per connection and 64 connections at once.
 
 ## Uploads
 

@@ -17,6 +17,7 @@ Status: active. Open product work and questions only. Built so far: [system](../
 | D0 uploads and `push` | Agent | Done (#1): `push bundle` sends only missing blobs in chunks; Home lists real counts; limits refuse the whole bundle with the reason |
 | D0 Beetle Lab adapter | Agent | Done: `push beetle-lab` reproduces the viewer plan's acceptance counts on the real suite ([evidence](../evidence/2026-12-13-beetle-lab-push.md)) |
 | D0 images with `sharp` | Agent | Done: every image decoded at seal, thumbnails made once ([evidence](../evidence/2026-12-13-image-checks.md)) |
+| Hardening: backend HTTP | Agent | Done: socket timeouts and a 64-connection cap, repeated `Host`/`Origin` refused, fixed error sentences |
 | D0 refused uploads on Home | Agent | Refused uploads listed on Home with Details and Remove |
 
 ## Questions for review
