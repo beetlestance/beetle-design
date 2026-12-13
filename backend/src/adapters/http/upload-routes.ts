@@ -1,9 +1,9 @@
-/* The upload protocol under /api/v1/uploads: start, send chunks, seal. Push token required. */
+/* The upload protocol under /api/v1/uploads: start, send chunks, seal, poll. Push token required. */
 import type { FastifyInstance, FastifyReply } from 'fastify';
 import { checkUploadRequest } from '@beetle-design/contracts';
 import { createUpload } from '../../application/create-upload.js';
 import { receiveChunk } from '../../application/receive-chunk.js';
-import { sealUpload } from '../../application/seal-upload.js';
+import { sealUpload, uploadStatus } from '../../application/seal-upload.js';
 import type { UploadDeps } from '../../application/deps.js';
 import { limits } from '../../domain/limits.js';
 import type { Outcome } from '../../domain/upload.js';
@@ -63,7 +63,13 @@ export function uploadRoutes(app: FastifyInstance, deps: UploadDeps, tokens: Pus
     scope.post<{ Params: { upload: string } }>('/api/v1/uploads/:upload/seal', async (request, reply) => {
       if (!/^[0-9a-f]{32}$/.test(request.params.upload))
         return reply.code(400).send(error('invalid_request', 'Need an upload id.'));
-      return send(reply, await sealUpload(deps, request.params.upload), 201);
+      return send(reply, await sealUpload(deps, request.params.upload), 202);
+    });
+
+    scope.get<{ Params: { upload: string } }>('/api/v1/uploads/:upload', async (request, reply) => {
+      if (!/^[0-9a-f]{32}$/.test(request.params.upload))
+        return reply.code(400).send(error('invalid_request', 'Need an upload id.'));
+      return send(reply, uploadStatus(deps, request.params.upload), 200);
     });
   });
 }

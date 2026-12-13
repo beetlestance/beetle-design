@@ -1,7 +1,7 @@
 import type { DatabaseSync } from 'node:sqlite';
 import type { FileEntry, RevisionSummary } from '../../domain/bundle.js';
-import type { Upload, UploadState } from '../../domain/upload.js';
-import type { NewRevision, UploadStore } from '../../ports/upload-store.js';
+import type { ImageRecord, Upload, UploadState } from '../../domain/upload.js';
+import type { NewRevision, StoredOutcome, UploadStore } from '../../ports/upload-store.js';
 import { transaction } from './transaction.js';
 
 interface RevisionRow {
@@ -28,7 +28,20 @@ function statements(db: DatabaseSync) {
     insertBlob: db.prepare('INSERT OR IGNORE INTO blobs (sha256, size, created_at) VALUES (?, ?, ?)'),
     refuse: db.prepare("UPDATE uploads SET state = 'refused', reason = ? WHERE id = ? AND state = 'open'"),
     stale: db.prepare("SELECT id FROM uploads WHERE state = 'open' AND created_at < ?"),
-    seal: db.prepare("UPDATE uploads SET state = 'sealed' WHERE id = ? AND state = 'open'"),
+    seal: db.prepare("UPDATE uploads SET state = 'sealed', revision_id = ? WHERE id = ? AND state = 'open'"),
+    image: db.prepare(
+      `SELECT sha256, width, height, thumbnail_sha256 AS thumb, thumbnail_width AS tw, thumbnail_height AS th
+       FROM images WHERE sha256 = ?`,
+    ),
+    insertImage: db.prepare(
+      `INSERT OR IGNORE INTO images (sha256, width, height, thumbnail_sha256, thumbnail_width, thumbnail_height, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?)`,
+    ),
+    outcome: db.prepare(
+      `SELECT u.state, u.reason, r.id, r.label, r.created_at AS createdAt, r.summary, p.id AS projectId, p.name AS projectName
+       FROM uploads u LEFT JOIN revisions r ON r.id = u.revision_id LEFT JOIN projects p ON p.id = r.project_id
+       WHERE u.id = ?`,
+    ),
     project: db.prepare('INSERT OR IGNORE INTO projects (id, name, created_at) VALUES (?, ?, ?)'),
     revision: db.prepare(
       `INSERT INTO revisions (id, project_id, upload_id, label, manifest_sha256, summary, created_at)
@@ -46,28 +59,32 @@ export function sqliteUploadStore(db: DatabaseSync): UploadStore {
   const q = statements(db);
   const publish = (r: NewRevision) =>
     transaction(db, () => {
-      if (Number(q.seal.run(r.uploadId).changes) !== 1) throw new Error(`upload ${r.uploadId} is not open`);
       // Pushing the same manifest again is a no-op: the latest revision is returned unchanged.
       const latest = q.latest.get(r.projectId) as (RevisionRow & { manifest: string }) | undefined;
-      if (latest?.manifest === r.manifestSha256)
-        return {
-          id: latest.id,
-          label: latest.label,
-          createdAt: latest.createdAt,
-          summary: JSON.parse(latest.summary) as RevisionSummary,
-        };
-      q.project.run(r.projectId, r.projectName, r.createdAt);
-      q.revision.run(
-        r.revisionId,
-        r.projectId,
-        r.uploadId,
-        r.label,
-        r.manifestSha256,
-        JSON.stringify(r.summary),
-        r.createdAt,
-      );
-      for (const file of r.files) q.revisionFile.run(r.revisionId, file.path, file.sha256);
-      return { id: r.revisionId, label: r.label, createdAt: r.createdAt, summary: r.summary };
+      const same = latest?.manifest === r.manifestSha256 ? latest : undefined;
+      if (!same) {
+        q.project.run(r.projectId, r.projectName, r.createdAt);
+        q.revision.run(
+          r.revisionId,
+          r.projectId,
+          r.uploadId,
+          r.label,
+          r.manifestSha256,
+          JSON.stringify(r.summary),
+          r.createdAt,
+        );
+        for (const file of r.files) q.revisionFile.run(r.revisionId, file.path, file.sha256);
+      }
+      const id = same?.id ?? r.revisionId;
+      if (Number(q.seal.run(id, r.uploadId).changes) !== 1) throw new Error(`upload ${r.uploadId} is not open`);
+      return same
+        ? {
+            id: same.id,
+            label: same.label,
+            createdAt: same.createdAt,
+            summary: JSON.parse(same.summary) as RevisionSummary,
+          }
+        : { id: r.revisionId, label: r.label, createdAt: r.createdAt, summary: r.summary };
     });
   return {
     create: (u: Upload) =>
@@ -82,12 +99,71 @@ export function sqliteUploadStore(db: DatabaseSync): UploadStore {
     knownBlobs: (hashes) => new Set(hashes.filter((h) => q.blob.get(h) !== undefined)),
     recordBlob: (sha256, size, at) => void q.insertBlob.run(sha256, size, at),
     refuse: (id, reason) => void q.refuse.run(reason, id),
-    expire: (before) =>
+    expire: (before, keep) =>
       transaction(db, () => {
-        const ids = (q.stale.all(before) as { id: string }[]).map((row) => row.id);
+        const ids = (q.stale.all(before) as { id: string }[]).map((row) => row.id).filter((id) => !keep.has(id));
         for (const id of ids) q.refuse.run('Expired before it was sealed.', id);
         return ids;
       }),
     publish,
+    images: (hashes) => {
+      const found = new Map<string, ImageRecord>();
+      for (const sha of hashes) {
+        const row = q.image.get(sha) as ImageRow | undefined;
+        if (row)
+          found.set(sha, {
+            sha256: row.sha256,
+            width: row.width,
+            height: row.height,
+            thumbnail: { sha256: row.thumb, width: row.tw, height: row.th },
+          });
+      }
+      return found;
+    },
+    recordImage: (image, thumbnailSize, at) =>
+      transaction(db, () => {
+        q.insertBlob.run(image.thumbnail.sha256, thumbnailSize, at);
+        const t = image.thumbnail;
+        q.insertImage.run(image.sha256, image.width, image.height, t.sha256, t.width, t.height, at);
+      }),
+    outcome: (id) => {
+      const row = q.outcome.get(id) as OutcomeRow | undefined;
+      return row && outcomeOf(row);
+    },
+  };
+}
+
+interface ImageRow {
+  sha256: string;
+  width: number;
+  height: number;
+  thumb: string;
+  tw: number;
+  th: number;
+}
+
+interface OutcomeRow {
+  state: UploadState;
+  reason: string | null;
+  id: string | null;
+  label: string;
+  createdAt: string;
+  summary: string;
+  projectId: string;
+  projectName: string;
+}
+
+function outcomeOf(row: OutcomeRow): StoredOutcome {
+  if (row.id === null) return { state: row.state, reason: row.reason };
+  return {
+    state: row.state,
+    reason: row.reason,
+    project: { id: row.projectId, name: row.projectName },
+    revision: {
+      id: row.id,
+      label: row.label,
+      createdAt: row.createdAt,
+      summary: JSON.parse(row.summary) as RevisionSummary,
+    },
   };
 }

@@ -16,7 +16,7 @@ export async function createUpload(deps: UploadDeps, request: UploadRequest): Pr
   if (problem) return fail(422, 'bundle_refused', problem);
   const now = deps.runtime.now();
   const cutoff = new Date(now.getTime() - limits.uploadHours * 3_600_000).toISOString();
-  for (const stale of deps.uploads.expire(cutoff)) await deps.blobs.discard(stale);
+  for (const stale of deps.uploads.expire(cutoff, new Set(deps.jobs.keys()))) await deps.blobs.discard(stale);
   const files = request.files.map((f) => ({ path: f.path, size: f.size, sha256: f.sha256 }));
   const hashes = [...new Set(files.map((f) => f.sha256))];
   const known = deps.uploads.knownBlobs(hashes);

@@ -2,13 +2,13 @@ import { checkBundleManifest, type BundleManifest } from '@beetle-design/contrac
 import { manifestProblem, projectIdFrom, summarize, type FileEntry } from '../domain/bundle.js';
 import { limits, manifestPath } from '../domain/limits.js';
 import { pngHeadBytes, pngSize } from '../domain/png.js';
-import type { RevisionInfo } from '../domain/project.js';
-import { fail, type Outcome, type Upload } from '../domain/upload.js';
-import type { UploadDeps } from './deps.js';
+import { fail, type ImageRecord, type Outcome, type Upload, type UploadStatus } from '../domain/upload.js';
+import type { StoredOutcome } from '../ports/upload-store.js';
+import type { SealJob, UploadDeps } from './deps.js';
 
-export interface Sealed {
-  project: { id: string; name: string };
-  revision: RevisionInfo;
+interface Image {
+  sha256: string;
+  file: string;
 }
 
 async function readManifest(deps: UploadDeps, file: FileEntry): Promise<Outcome<BundleManifest>> {
@@ -23,7 +23,8 @@ async function readManifest(deps: UploadDeps, file: FileEntry): Promise<Outcome<
   return fail(422, 'bundle_refused', `${manifestPath} breaks the schema: ${checked.errors.slice(0, 5).join('; ')}`);
 }
 
-async function imageProblem(deps: UploadDeps, manifest: BundleManifest, files: readonly FileEntry[]) {
+/** Header checks, quick enough to answer the seal request: format, size limit, manifest size. */
+async function headerProblem(deps: UploadDeps, manifest: BundleManifest, files: readonly FileEntry[]) {
   const byPath = new Map(files.map((f) => [f.path, f]));
   const images = [
     ...manifest.shots.map((s) => ({
@@ -51,12 +52,91 @@ async function verify(deps: UploadDeps, upload: Upload): Promise<Outcome<BundleM
   const manifest = await readManifest(deps, upload.files.find((f) => f.path === manifestPath) as FileEntry);
   if (!manifest.ok) return manifest;
   const problem =
-    manifestProblem(manifest.value, upload.files) ?? (await imageProblem(deps, manifest.value, upload.files));
+    manifestProblem(manifest.value, upload.files) ?? (await headerProblem(deps, manifest.value, upload.files));
   return problem ? fail(422, 'bundle_refused', problem) : manifest;
 }
 
-/** Checks the whole bundle and publishes it as a revision, or refuses all of it with the reason. */
-export async function sealUpload(deps: UploadDeps, uploadId: string): Promise<Outcome<Sealed>> {
+/** Every shot and board image, once per SHA-256. */
+function imagesOf(manifest: BundleManifest, files: readonly FileEntry[]): Image[] {
+  const byPath = new Map(files.map((f) => [f.path, f.sha256]));
+  const unique = new Map<string, Image>();
+  for (const file of [...manifest.shots.map((s) => s.file), ...manifest.boards.map((b) => b.file)]) {
+    const sha256 = byPath.get(file) as string;
+    if (!unique.has(sha256)) unique.set(sha256, { sha256, file });
+  }
+  return [...unique.values()];
+}
+
+/** Decodes one image and stores its thumbnail; a decoder error is the image's problem. */
+async function decodeOne(deps: UploadDeps, image: Image): Promise<string | undefined> {
+  let decoded;
+  try {
+    decoded = await deps.images.decode(await deps.blobs.read(image.sha256));
+  } catch (error) {
+    return `${image.file} could not be decoded: ${(error as Error).message}.`;
+  }
+  const { thumbnail } = decoded;
+  const record: ImageRecord = {
+    sha256: image.sha256,
+    width: decoded.width,
+    height: decoded.height,
+    thumbnail: { sha256: await deps.blobs.put(thumbnail.bytes), width: thumbnail.width, height: thumbnail.height },
+  };
+  deps.uploads.recordImage(record, thumbnail.bytes.length, deps.runtime.now().toISOString());
+  return undefined;
+}
+
+/** Decodes the images not seen before, then publishes the revision in one transaction. */
+async function check(deps: UploadDeps, upload: Upload, manifest: BundleManifest, images: Image[], job: SealJob) {
+  const known = deps.uploads.images(images.map((i) => i.sha256));
+  for (const image of images) {
+    const problem = known.has(image.sha256) ? undefined : await decodeOne(deps, image);
+    if (problem) {
+      deps.uploads.refuse(upload.id, problem);
+      return;
+    }
+    job.checked++;
+  }
+  const manifestFile = upload.files.find((f) => f.path === manifestPath) as FileEntry;
+  deps.uploads.publish({
+    uploadId: upload.id,
+    projectId: upload.project ?? projectIdFrom(manifest.product.name),
+    projectName: manifest.product.name,
+    revisionId: deps.runtime.newId(),
+    label: manifest.product.revision,
+    manifestSha256: manifestFile.sha256,
+    summary: summarize(manifest),
+    files: upload.files,
+    createdAt: deps.runtime.now().toISOString(),
+  });
+  await deps.blobs.discard(upload.id);
+}
+
+function start(deps: UploadDeps, upload: Upload, manifest: BundleManifest): SealJob {
+  const images = imagesOf(manifest, upload.files);
+  const job: SealJob = { checked: 0, total: images.length };
+  deps.jobs.set(upload.id, job);
+  check(deps, upload, manifest, images, job).then(
+    () => deps.jobs.delete(upload.id),
+    (error: unknown) => {
+      // Not the bundle's fault (a full disk, say): the upload stays open and can be sealed again.
+      deps.runtime.report(`checking upload ${upload.id}`, error);
+      job.failed = `Checking stopped inside the installation (${(error as Error).message}); seal again to retry.`;
+    },
+  );
+  return job;
+}
+
+const checking = (id: string, job: SealJob): UploadStatus => ({
+  id,
+  state: 'checking',
+  images: { checked: job.checked, total: job.total },
+});
+
+/** Checks the bundle; quick problems refuse it at once, then images are decoded in the background. */
+export async function sealUpload(deps: UploadDeps, uploadId: string): Promise<Outcome<UploadStatus>> {
+  const running = deps.jobs.get(uploadId);
+  if (running && !running.failed) return { ok: true, value: checking(uploadId, running) };
   const upload = deps.uploads.get(uploadId);
   if (!upload) return fail(404, 'upload_not_found', 'No such upload; start a new one.');
   if (upload.state !== 'open') return fail(409, 'upload_closed', `This upload is ${upload.state}; start a new one.`);
@@ -65,19 +145,21 @@ export async function sealUpload(deps: UploadDeps, uploadId: string): Promise<Ou
     if (verified.failure.error === 'bundle_refused') deps.uploads.refuse(upload.id, verified.failure.message);
     return verified;
   }
-  const manifest = verified.value;
-  const project = { id: upload.project ?? projectIdFrom(manifest.product.name), name: manifest.product.name };
-  const revision = deps.uploads.publish({
-    uploadId: upload.id,
-    projectId: project.id,
-    projectName: project.name,
-    revisionId: deps.runtime.newId(),
-    label: manifest.product.revision,
-    manifestSha256: (upload.files.find((f) => f.path === manifestPath) as FileEntry).sha256,
-    summary: summarize(manifest),
-    files: upload.files,
-    createdAt: deps.runtime.now().toISOString(),
-  });
-  await deps.blobs.discard(upload.id);
-  return { ok: true, value: { project, revision } };
+  return { ok: true, value: checking(uploadId, start(deps, upload, verified.value)) };
+}
+
+function fromStore(id: string, stored: StoredOutcome, failed: string | undefined): UploadStatus {
+  const { state, reason, project, revision } = stored;
+  if (state === 'open') return { id, state, ...(failed ? { reason: failed } : {}) };
+  if (state === 'refused') return { id, state, reason: reason ?? 'Refused.' };
+  return { id, state, ...(project && revision ? { project, revision } : {}) };
+}
+
+/** Where an upload stands: open, checking with a count, sealed with its revision, or refused with the reason. */
+export function uploadStatus(deps: UploadDeps, uploadId: string): Outcome<UploadStatus> {
+  const job = deps.jobs.get(uploadId);
+  if (job && !job.failed) return { ok: true, value: checking(uploadId, job) };
+  const stored = deps.uploads.outcome(uploadId);
+  if (!stored) return fail(404, 'upload_not_found', 'No such upload; start a new one.');
+  return { ok: true, value: fromStore(uploadId, stored, job?.failed) };
 }

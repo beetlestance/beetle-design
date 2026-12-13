@@ -8,3 +8,7 @@ export const limits = {
 } as const;
 
 export const manifestPath = 'manifest.json';
+
+/** Thumbnails fit inside this box, keep their aspect and are never enlarged: 480 px covers the
+    Matrix's largest tile at twice its CSS size, and the height cap keeps a full-page shot small. */
+export const thumbnailBox = { width: 480, height: 4096, quality: 80 } as const;

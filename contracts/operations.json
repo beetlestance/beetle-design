@@ -26,8 +26,16 @@
       "name": "sealUpload",
       "method": "POST",
       "path": "/uploads/{upload}/seal",
-      "response": "seal-response",
-      "status": 201,
+      "response": "upload-status",
+      "status": 202,
+      "auth": "push-token"
+    },
+    {
+      "name": "uploadStatus",
+      "method": "GET",
+      "path": "/uploads/{upload}",
+      "response": "upload-status",
+      "status": 200,
       "auth": "push-token"
     }
   ]
