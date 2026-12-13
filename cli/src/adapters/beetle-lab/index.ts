@@ -160,11 +160,9 @@ function notesFor({ listed, unlisted, scans, boards, skipped }: Report): string[
 }
 
 export async function readBeetleLab(folder: string, options: BeetleLabOptions): Promise<LocalBundle> {
-  const [caseLists, found, revision] = await Promise.all([
-    readCases(folder),
-    readShots(folder),
-    revisionOf(folder, options.revision),
-  ]);
+  // Shots first: a folder that is not a suite at all should say so, not that it lacks a case list.
+  const found = await readShots(folder);
+  const [caseLists, revision] = await Promise.all([readCases(folder), revisionOf(folder, options.revision)]);
   const listed = caseLists.cases;
   const listedIds = new Set(listed.map((c) => c.id));
   const unlisted = [...new Set(found.shots.map((s) => s.case).filter((id) => !listedIds.has(id)))].sort();
