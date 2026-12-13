@@ -1,13 +1,9 @@
 import { useRef, type ReactNode } from 'react';
-import { CaseQueue, type Marks } from './CaseQueue.js';
-import type { QueueEntry, ReviewModel } from './model.js';
+import { tip } from '../../components/HoverLabel.js';
+import { CaseQueue, type QueueProps } from './CaseQueue.js';
 
-interface LoopProps {
-  model: ReviewModel;
-  /** The queue in review order (comment groups included once the review has loaded). */
-  queue: QueueEntry[];
-  marksOf: Marks;
-  current: string;
+/** The queue is in the chosen order (comment groups included once the review has loaded). */
+interface LoopProps extends QueueProps {
   listOpen: boolean;
   onList: (open: boolean) => void;
   onGo: (delta: number) => void;
@@ -26,7 +22,7 @@ const Chevron = ({ d }: { d: string }) => (
 /** The review loop at the top right, in the order the work happens: comments, previous, the
     position (which opens All cases), next, then the decision buttons. */
 export function ReviewLoop(props: LoopProps) {
-  const { model, queue, marksOf, current, listOpen, onList, onGo, onPick, before, after } = props;
+  const { queue, current, listOpen, onList, onGo, onPick, before, after } = props;
   const position = useRef<HTMLButtonElement>(null);
   const index = queue.findIndex((e) => e.item.id === current);
   const total = queue.length;
@@ -36,13 +32,13 @@ export function ReviewLoop(props: LoopProps) {
   };
   return (
     <>
-      <nav className="rv-loop" aria-label="Cases">
+      <nav className="rv-loop" aria-label="Cases" data-part="loop">
         {before}
         <button
           type="button"
           className="icon-btn"
           aria-label="Previous case"
-          title="Previous case (k or ←)"
+          {...tip('Previous case (k or ←)')}
           disabled={index <= 0}
           onClick={() => onGo(-1)}
         >
@@ -54,7 +50,7 @@ export function ReviewLoop(props: LoopProps) {
           className="pos"
           aria-expanded={listOpen}
           aria-label={`Case ${index + 1} of ${total}, all cases`}
-          title="All cases (l)"
+          {...tip('All cases (l)')}
           onClick={() => onList(!listOpen)}
         >
           {index + 1} of {total}
@@ -63,7 +59,7 @@ export function ReviewLoop(props: LoopProps) {
           type="button"
           className="icon-btn"
           aria-label="Next case"
-          title="Next case (j or →)"
+          {...tip('Next case (j or →)')}
           disabled={index >= total - 1}
           onClick={() => onGo(1)}
         >
@@ -73,10 +69,12 @@ export function ReviewLoop(props: LoopProps) {
       </nav>
       {listOpen && (
         <CaseQueue
-          model={model}
+          model={props.model}
           queue={queue}
-          marksOf={marksOf}
+          marksOf={props.marksOf}
           current={current}
+          order={props.order}
+          onOrder={props.onOrder}
           onClose={close}
           onPick={(id) => {
             onPick(id);

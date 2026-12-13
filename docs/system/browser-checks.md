@@ -18,6 +18,7 @@ screens (`browser/screens.ts`) at 1440 × 900:
 | `home-remove-project` | `/`, **Remove** on Release Smoke open (never confirmed) |
 | `review` | `/projects/sample/review?case=inbox` |
 | `review-comments` | The same, comments panel open |
+| `review-guide` | The same, first-use guide open at step 1 (`?`) |
 | `matrix`, `coverage`, `findings` | `?view=matrix`, `coverage`, `findings` |
 | `docs` | `/docs/` |
 
@@ -28,14 +29,16 @@ screens (`browser/screens.ts`) at 1440 × 900:
   **Add project**, each project and its **Remove** on Home, and the path, screens, review loop and
   **Approve** in Review, in that order; arrow keys and End move focus cell by cell in the
   Matrix grid; Escape closes **Add project** (focus back on its button), the comments panel
-  and the case list; the Remove dialog keeps Tab inside and Escape cancels it, focus back on **Remove**.
+  and the case list; the Remove dialog keeps Tab inside and Escape cancels it, focus back on **Remove**;
+  `?` opens the guide with focus on **Next**, and Escape closes it, focus back where it was.
 - **Screenshots** (`npm run visual`, `checks/visual.spec.ts`): each screen in the dark theme
   against `browser/baselines/<screen>.png`. Up to 0.2% of pixels may differ (per-pixel
   threshold 0.2) for anti-aliasing. Arrival times and the push commands, which name the
   installation's port, are masked.
 
 All runs share one browser session (`session.setup.ts`): the backend allows ten session
-exchanges a minute per address.
+exchanges a minute per address. The session marks the first-use guide as seen, so it shows
+only in `review-guide`.
 
 ## Where it runs
 

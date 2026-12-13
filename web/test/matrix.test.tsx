@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createMemoryRouter, RouterProvider } from 'react-router-dom';
 import { routes } from '../src/app/App.js';
+import { resetStorage } from './helpers.js';
 import { nextCell } from '../src/features/review/matrix/gridKeys.js';
 import { indexAt, indicesOf, offsetsOf, rangeOf, scrollToShow } from '../src/features/review/matrix/windowing.js';
 
@@ -101,7 +102,7 @@ const rowIndex = (el: Element) => Number(el.closest('[role="row"]')?.getAttribut
 const press = (el: Element, key: string, extra: object = {}) =>
   act(() => void fireEvent.keyDown(el, { key, ...extra }));
 
-beforeEach(() => localStorage.clear());
+beforeEach(resetStorage);
 
 describe('Matrix', () => {
   it('renders a bounded window of a 20,000-shot revision and moves focus past its edge', async () => {

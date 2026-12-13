@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createMemoryRouter, RouterProvider } from 'react-router-dom';
 import { routes } from '../src/app/App.js';
 import { findingKeys } from '../src/features/review/findingKeys.js';
+import { resetStorage } from './helpers.js';
 
 const hex = (n: number) => n.toString(16).padStart(64, '0');
 const SKINS = ['scarab', 'darkroom'];
@@ -123,7 +124,7 @@ const finding = (shot: string, rule: string, impact: string, box?: object) => ({
 const keyOf = (body: ReturnType<typeof revisionOf>, index: number) =>
   [...findingKeys(body.manifest.findings as never).values()][index];
 
-beforeEach(() => localStorage.clear());
+beforeEach(resetStorage);
 
 describe('Coverage', () => {
   const body = () =>

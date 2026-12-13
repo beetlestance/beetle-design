@@ -1,3 +1,4 @@
+import { tip } from '../../components/HoverLabel.js';
 import type { Case, ReviewModel, Shot } from './model.js';
 import { labelOf } from './selection.js';
 import {
@@ -121,10 +122,10 @@ export function CommentsPanel(
     <section className="rv-comments" aria-labelledby="comments-title">
       <div className="queue-head">
         <h2 id="comments-title">Comments on {item.title}</h2>
-        <button type="button" className="btn" onClick={onNew} title="New comment (c)" disabled={!shot}>
+        <button type="button" className="btn" onClick={onNew} {...tip('New comment (c)')} disabled={!shot}>
           New comment
         </button>
-        <button type="button" className="btn ghost" onClick={onClose} title="Close (t or Escape)">
+        <button type="button" className="btn ghost" onClick={onClose} {...tip('Close (t or Escape)')}>
           Close
         </button>
       </div>

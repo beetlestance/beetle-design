@@ -496,6 +496,7 @@ a.hp-name:hover {
 /* Focus mode: the screenshot only; Escape or f leaves it. */
 .rv.is-focus .rv-top,
 .rv.is-focus .rv-dock,
+.rv.is-focus .rv-dock-zone,
 .rv.is-focus .rv-queue,
 .rv.is-focus .rv-case {
   display: none;

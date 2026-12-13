@@ -3,6 +3,7 @@ import { act, cleanup, fireEvent, render, screen, within } from '@testing-librar
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createMemoryRouter, RouterProvider } from 'react-router-dom';
 import { routes } from '../src/app/App.js';
+import { resetStorage } from './helpers.js';
 import { buildModel } from '../src/features/review/model.js';
 import { manifest, revision, sha, summary } from './revision-fixture.js';
 
@@ -40,7 +41,7 @@ function open(path: string) {
 const key = (k: string) => act(() => void fireEvent.keyDown(document.body, { key: k }));
 const search = (router: ReturnType<typeof open>) => new URLSearchParams(router.state.location.search);
 
-beforeEach(() => localStorage.clear());
+beforeEach(resetStorage);
 
 describe('Review', () => {
   it('opens from Home on the first case with problems, under its revision', async () => {

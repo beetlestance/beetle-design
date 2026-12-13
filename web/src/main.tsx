@@ -7,6 +7,7 @@ import './styles/review.css';
 import './styles/matrix.css';
 import './styles/lists.css';
 import './styles/comments.css';
+import './styles/guide.css';
 import { App } from './app/App.js';
 
 const root = document.getElementById('root');

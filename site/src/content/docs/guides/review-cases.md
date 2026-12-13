@@ -9,22 +9,35 @@ Click a project's name on Home to open its **Review** screen. It shows the lates
 revision, one case at a time. The link has the case and shot in it, so a reload or
 a pasted link opens the same view.
 
+The first time you open Review in a browser, a five-step guide points out each part:
+the path, the screens, the review loop, the screenshot and the dock. Everything but the
+part it explains is dimmed; the screenshot itself is never dimmed or covered with a
+tint. **Next** and **Back** move through it, and **Skip**, `Escape` or **Start
+reviewing** close it. Press `?`, or the **?** beside the screens, to see it again. The
+sample project on Home is a good place to try it.
+
 ## What you see
 
 - **Top left:** Home, the project, its revision label and when it arrived, then the
   case. Click the case, or press `i`, for its section, note, board and every problem.
 - **Top middle:** the screens: Review, [Matrix](/guides/matrix/),
-  [Coverage and Findings](/guides/coverage-findings/) (`1` to `4`).
+  [Coverage and Findings](/guides/coverage-findings/) (`1` to `4`), then **?** for the guide.
 - **Top right:** **Comments** with the number still open, previous case, the
   position ("1 of 205"), next case, then **Request changes** and **Approve**. Click the
   position, or press `l`, for **All cases** with the revision's counts.
 - **Bottom:** the view dock. Pick the skin, viewport and variant, the comparison
   (with board, alone, or both skins), the size (fit, width or 1:1) and the surround.
+  The pin at its end (`p`) unpins it: it then hides, leaving a small handle, and comes
+  back when you point at the bottom edge, Tab into it or press a dock key.
+
+Point at any control, or Tab to it, for its name and its keys.
 
 **All cases** comes in this order: comments an agent marked fixed, waiting for you;
 comments whose screenshot changed since; cases with problems (findings, known issues,
 missing shots, cases not in the case list); cases with open comments; the rest. Each
 group is in section order, and each case shows its decision and comment counts.
+**Sections** at the top of the list shows the cases in the case list's own order
+instead, under their section names; **Review order** goes back.
 
 Each image shows its thumbnail until the full image arrives. A caption above it says
 which skin and viewport it is, and whether the shot was scanned. A shot that was not
@@ -70,11 +83,14 @@ saved.
 | `c` | New comment |
 | `r` | Request changes |
 | `a` | Approve |
+| `p` | Pin or unpin the view dock |
+| `?` | The guide |
 | `2` | Matrix: every case at once |
 | `3` / `4` | Coverage / Findings |
 | `Escape` | Close panels and the comment box, and leave focus mode |
 
-Your surround, size and comparison are remembered in this browser.
+Your surround, size, comparison, the dock's pin and the order of All cases are
+remembered in this browser, and so is having seen the guide.
 
 ## When something is wrong
 

@@ -66,6 +66,15 @@ export const SCREENS: Screen[] = [
     },
   },
   {
+    name: 'review-guide',
+    path: `${review}?case=inbox`,
+    ready: async (page) => {
+      await reviewCase(page);
+      await page.keyboard.press('?');
+      await expect(page.getByRole('dialog', { name: 'Review guide' })).toBeVisible();
+    },
+  },
+  {
     name: 'matrix',
     path: `${review}?view=matrix`,
     ready: async (page) => {

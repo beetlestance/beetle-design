@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { tip } from '../../components/HoverLabel.js';
 import type { ReviewModel, Shot } from './model.js';
 import { otherSkin, shotAt, shotOfVariant, variantsOf } from './selection.js';
 import { shownCompare } from './Stage.js';
@@ -11,6 +12,8 @@ interface DockProps {
   onPrefs: (change: Partial<ViewPrefs>) => void;
   onShot: (shot: Shot) => void;
   onFocus: () => void;
+  /** Unpinned and not wanted: the dock hides, leaving a handle, until hovered, focused or woken. */
+  awake: boolean;
 }
 
 export interface Choice {
@@ -29,7 +32,7 @@ export function Segment({ label, choices }: { label: string; choices: Choice[] }
         <button
           key={c.key}
           type="button"
-          title={c.title}
+          {...tip(c.title)}
           aria-pressed={c.pressed}
           disabled={c.disabled}
           onClick={c.onPick}
@@ -109,9 +112,14 @@ function compareChoices(model: ReviewModel, shot: Shot, prefs: ViewPrefs, onPref
   const hasBoard = model.board(shot.case, shot.viewport) !== undefined;
   const hasOther = otherSkin(model, shot) !== undefined;
   const modes: [Compare, string, string, boolean][] = [
-    ['board', 'With board', hasBoard ? 'Beside its board (b)' : 'No board for this viewport', !hasBoard],
+    ['board', 'With board', hasBoard ? 'Beside its board (b)' : 'With board: no board for this viewport', !hasBoard],
     ['shot', 'Alone', 'Screenshot alone (b)', false],
-    ['skins', 'Both skins', hasOther ? 'Beside the other skin (b)' : 'No other skin for this shot', !hasOther],
+    [
+      'skins',
+      'Both skins',
+      hasOther ? 'Beside the other skin (b)' : 'Both skins: no other skin for this shot',
+      !hasOther,
+    ],
   ];
   return modes.map(([key, label, title, disabled]) => ({
     key,
@@ -143,7 +151,7 @@ export function Surrounds({ value, onPick }: { value: Surround; onPick: (surroun
           key={key}
           type="button"
           className={`sw sw-${key}`}
-          title={label}
+          {...tip(label)}
           aria-label={label}
           aria-pressed={value === key}
           onClick={() => onPick(key)}
@@ -153,8 +161,40 @@ export function Surrounds({ value, onPick }: { value: Surround; onPick: (surroun
   );
 }
 
-/** The view dock at the bottom of the canvas: what to show, how big, and the surround. */
-export function Dock({ model, shot, prefs, onPrefs, onShot, onFocus }: DockProps) {
+const PinIcon = () => (
+  <svg viewBox="0 0 24 24" className="ico" aria-hidden="true">
+    <path d="M12 17v5M9 3h6l-1 7 4 4H6l4-4z" />
+  </svg>
+);
+
+/** The dock's pin (`p`): pinned, it always shows; unpinned, it hides until wanted. */
+function PinButton({ pinned, onPrefs }: { pinned: boolean; onPrefs: DockProps['onPrefs'] }) {
+  return (
+    <button
+      type="button"
+      className="icon-btn"
+      aria-label="Pin the dock"
+      aria-pressed={pinned}
+      {...tip(pinned ? 'Unpin the dock (p): it hides until you point near it' : 'Pin the dock (p): always show it')}
+      onClick={() => onPrefs({ dock: pinned ? 'auto' : 'pinned' })}
+    >
+      <PinIcon />
+    </button>
+  );
+}
+
+/** The view dock at the bottom of the canvas: what to show, how big, the surround and its pin.
+    Unpinned, its zone reaches the bottom edge, so pointing there brings it back. */
+export function Dock(props: DockProps) {
+  const away = props.prefs.dock === 'auto' && !props.awake;
+  return (
+    <div className={`rv-dock-zone ${away ? 'is-away' : ''}`} data-part="dock">
+      <DockControls {...props} />
+    </div>
+  );
+}
+
+function DockControls({ model, shot, prefs, onPrefs, onShot, onFocus }: DockProps) {
   return (
     <div className="rv-dock" role="group" aria-label="View">
       {shot && <ShotChoices model={model} shot={shot} onShot={onShot} />}
@@ -173,9 +213,10 @@ export function Dock({ model, shot, prefs, onPrefs, onShot, onFocus }: DockProps
       />
       <Surrounds value={prefs.surround} onPick={(surround) => onPrefs({ surround })} />
       <Sep />
-      <button type="button" className="dock-btn" title="Focus mode: the screenshot only (f)" onClick={onFocus}>
+      <button type="button" className="dock-btn" {...tip('Focus mode (f): the screenshot only')} onClick={onFocus}>
         Focus
       </button>
+      <PinButton pinned={prefs.dock === 'pinned'} onPrefs={onPrefs} />
     </div>
   );
 }

@@ -1,0 +1,187 @@
+/* Hover labels, the dock's pin and the first-use guide. Neutral and still (decision 012). */
+
+/* A control's label, its shortcut keys as key caps, and a hint. */
+.hover-label {
+  position: fixed;
+  z-index: 50;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+  max-width: 320px;
+  padding: 6px 8px;
+  border-radius: var(--r-sm);
+  background: var(--float);
+  color: var(--ink);
+  box-shadow:
+    0 0 0 1px var(--ring-strong),
+    var(--shadow-float);
+  font: 500 12px/1.35 var(--sans);
+  pointer-events: none;
+}
+.hover-label kbd,
+.guide kbd {
+  min-width: 18px;
+  text-align: center;
+  color: var(--ink);
+  box-shadow: inset 0 -1px 0 var(--ring-strong);
+}
+.hover-hint {
+  color: var(--body);
+  font-weight: 400;
+}
+
+/* The middle pill: the screens, then the guide. */
+.tab-list {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.guide-btn {
+  color: var(--body);
+  font-weight: 600;
+}
+
+/* The dock's zone. Unpinned, it reaches the bottom edge: pointing there, focusing a control or
+   pressing a dock key brings the dock back; otherwise only a handle shows. */
+.rv-dock-zone {
+  position: fixed;
+  z-index: 8;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: calc(100% - 2 * var(--edge));
+  padding-bottom: var(--edge);
+  pointer-events: none;
+}
+/* In the zone the dock is placed by it; Matrix's dock stands alone. */
+.rv-dock-zone > .rv-dock {
+  position: static;
+  transform: none;
+  max-width: 100%;
+  pointer-events: auto;
+}
+.rv-dock-zone.is-away {
+  padding-top: 32px;
+  pointer-events: auto;
+}
+.rv-dock-zone.is-away:not(:hover, :focus-within) > .rv-dock {
+  opacity: 0;
+}
+.rv-dock-zone.is-away:not(:hover, :focus-within)::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: 6px;
+  width: 48px;
+  height: 4px;
+  margin-left: -24px;
+  border-radius: var(--pill);
+  background: var(--mute);
+}
+
+/* The guide dims every chrome layer but the one it explains. It never lays a scrim over the
+   screenshot: the screenshot keeps exactly its look (decision 012). */
+.rv[data-guide] [data-part] {
+  opacity: 0.3;
+}
+.rv[data-guide='path'] [data-part='path'],
+.rv[data-guide='tabs'] [data-part='tabs'],
+.rv[data-guide='loop'] [data-part='loop'],
+.rv[data-guide='dock'] [data-part='dock'] {
+  opacity: 1;
+}
+.rv[data-guide='path'] .rv-path,
+.rv[data-guide='tabs'] .rv-tabs,
+.rv[data-guide='loop'] .rv-loop,
+.rv[data-guide='dock'] .rv-dock {
+  box-shadow:
+    0 0 0 2px var(--ink),
+    var(--shadow-float);
+}
+
+.guide {
+  position: fixed;
+  z-index: 40;
+  width: min(360px, calc(100% - 2 * var(--edge)));
+  padding: 16px;
+  border-radius: var(--r-lg);
+  background: var(--float);
+  color: var(--ink);
+  box-shadow:
+    0 0 0 1px var(--ring-strong),
+    var(--shadow-float);
+  font-size: 14px;
+  line-height: 1.45;
+}
+.guide p {
+  margin: 0 0 10px;
+  color: var(--body);
+}
+.guide .guide-count {
+  margin-bottom: 4px;
+  color: var(--mute);
+  font-size: 12px;
+}
+.guide-title {
+  margin: 0 0 6px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.guide-keys {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px 12px;
+  margin: 0 0 14px;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+  color: var(--body);
+}
+.guide-keys li {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.guide-keys span {
+  margin-left: 4px;
+}
+.guide-foot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.guide-gap {
+  flex: 1;
+}
+.guide-at-path,
+.guide-at-tabs,
+.guide-at-loop {
+  top: calc(var(--edge) + 64px);
+}
+.guide-at-path {
+  left: var(--edge);
+}
+.guide-at-tabs,
+.guide-at-dock {
+  left: 50%;
+  transform: translateX(-50%);
+}
+.guide-at-loop {
+  right: var(--edge);
+}
+.guide-at-stage {
+  top: 50%;
+  left: var(--edge);
+  transform: translateY(-50%);
+}
+.guide-at-dock {
+  bottom: calc(var(--edge) + 64px);
+}
+
+/* The queue sheet's order: review order or section order. */
+.queue-order .seg button {
+  height: 30px;
+  padding: 0 10px;
+  font-size: 12px;
+}

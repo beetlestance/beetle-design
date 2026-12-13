@@ -1,3 +1,4 @@
+import { tip } from '../../components/HoverLabel.js';
 import type { MouseEvent } from 'react';
 import type { Pin } from './Composer.js';
 import type { Shot } from './model.js';
@@ -36,7 +37,7 @@ export function PinLayer(props: {
         type="button"
         className="pin-layer"
         aria-label="Comment on this screenshot"
-        title="Click to pin a comment here (c comments without a pin)"
+        {...tip('Comment (c): click the screenshot to pin it to a spot', { focusOnly: true })}
         onClick={(event) => onPoint(pointOf(event, shot))}
       />
       {pins.map(({ n, comment }) => (
