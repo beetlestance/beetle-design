@@ -18,6 +18,9 @@ Every service is read-only, drops all capabilities, has no new privileges, a 16 
 and CPU, memory and process limits. Data lives in the named volume
 `beetle-design-<instance>-data`, owned by the image's `node` user (1000).
 
+Releases (multi-arch images on GHCR and a GitHub release with a digest-pinned `.env`) are
+built by the [release pipeline](release.md).
+
 ## API
 
 Browser sessions, access modes and the supply chain are in [security](security.md).
