@@ -149,8 +149,8 @@ the latest revision unless the link names one, checks it and its manifest, and s
 at a time (Nginx serves `index.html` for any path). The shot sits beside its board or other
 skin, fitted, at width or 1:1, on a chosen surround; images only by hash, thumbnail first.
 `finding` (a manifest index) draws that finding's box stronger than the shot's others.
-Comments (pinned or not, Resolve and Reopen) and decisions are saved to `review.json`; the
-queue and Matrix rows follow comment state ([review](review.md)). Keys: `j`/`k`/arrows, `s`,
+Comments (pinned, Resolve, Reopen) and decisions (with the revision and shots decided on) go to
+`review.json`; the queue and Matrix rows follow comment state ([review](review.md)). Keys: `j`/`k`/arrows, `s`,
 `v`, `b`, `g`, `l`, `i`, `f`, `t`, `c`, `r`, `a`, Escape, `1` to `4`. Each state says what is
 wrong.
 

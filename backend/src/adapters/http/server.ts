@@ -84,7 +84,12 @@ export function buildServer(options: ServerOptions): FastifyInstance {
     activityRoutes(scope, options.uploads);
   });
   uploadRoutes(app, options.uploads, options.tokens, session.guard);
-  const reviewDeps = { projects: options.store, reviews: options.reviews, now: () => options.uploads.runtime.now() };
+  const reviewDeps = {
+    projects: options.store,
+    reviews: options.reviews,
+    blobs: options.uploads.blobs,
+    now: () => options.uploads.runtime.now(),
+  };
   reviewRoutes(app, reviewDeps, options.tokens, session.guard);
 
   app.setNotFoundHandler(async (_request, reply) => reply.code(404).send(error('not_found', 'No such API operation.')));

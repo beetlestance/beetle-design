@@ -7,7 +7,7 @@ export const reviewFileSchema = {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://raw.githubusercontent.com/beetlestance/beetle-design/main/contracts/schemas/review-file.schema.json",
   "title": "ReviewFile",
-  "description": "review.json: a project's review decisions and comments, keyed by case id. Fields set by the installation (at, by, decidedAt, decidedBy) may be left out when writing; the installation fills them for every new or changed item.",
+  "description": "review.json: a project's review decisions and comments, keyed by case id. Fields set by the installation (at, by, decidedAt, decidedBy, decidedOn) may be left out when writing; the installation fills them for every new or changed item.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -17,7 +17,7 @@ export const reviewFileSchema = {
   ],
   "properties": {
     "version": {
-      "const": 1
+      "const": 2
     },
     "product": {
       "type": "string",
@@ -41,9 +41,19 @@ export const reviewFileSchema = {
       "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,199}$"
     },
     "revision": {
+      "description": "An installation revision id. The bundle's own revision label is looked up from it.",
+      "type": "string",
+      "pattern": "^[0-9a-f]{32}$"
+    },
+    "label": {
+      "description": "A revision as the agent names it.",
       "type": "string",
       "minLength": 1,
       "maxLength": 120
+    },
+    "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
     },
     "actor": {
       "description": "Who made the change: admin for a browser session, token:push for the push token. Set by the installation.",
@@ -74,6 +84,9 @@ export const reviewFileSchema = {
         "decidedBy": {
           "$ref": "#/$defs/actor"
         },
+        "decidedOn": {
+          "$ref": "#/$defs/decidedOn"
+        },
         "comments": {
           "type": "array",
           "maxItems": 50000,
@@ -81,10 +94,44 @@ export const reviewFileSchema = {
             "$ref": "#/$defs/comment"
           }
         }
+      },
+      "dependentRequired": {
+        "decidedAt": [
+          "decision"
+        ],
+        "decidedBy": [
+          "decision"
+        ],
+        "decidedOn": [
+          "decision"
+        ]
+      }
+    },
+    "decidedOn": {
+      "description": "The revision a decision was made on and the case's shots in it (shot id to SHA-256). Set by the installation from that revision's manifest; a reviewer may name another revision to decide on again.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "revision"
+      ],
+      "properties": {
+        "revision": {
+          "$ref": "#/$defs/revision"
+        },
+        "shots": {
+          "type": "object",
+          "maxProperties": 20000,
+          "propertyNames": {
+            "$ref": "#/$defs/id"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/sha256"
+          }
+        }
       }
     },
     "comment": {
-      "description": "Exactly what the reviewer saw (revision, shot, sha256) and said. fixed and resolved need a resolution; open has none.",
+      "description": "Exactly what the reviewer saw (revision id, shot, sha256) and said. fixed and resolved need a resolution; open has none.",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -112,8 +159,7 @@ export const reviewFileSchema = {
           "$ref": "#/$defs/id"
         },
         "sha256": {
-          "type": "string",
-          "pattern": "^[0-9a-f]{64}$"
+          "$ref": "#/$defs/sha256"
         },
         "pin": {
           "description": "A point in screenshot pixels.",
@@ -191,7 +237,7 @@ export const reviewFileSchema = {
       ]
     },
     "resolution": {
-      "description": "Set by the agent: the revision with the fix and a one-line note.",
+      "description": "Set by the agent: the revision with the fix, as the agent names it (its label or id), and a one-line note.",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -200,7 +246,7 @@ export const reviewFileSchema = {
       ],
       "properties": {
         "revision": {
-          "$ref": "#/$defs/revision"
+          "$ref": "#/$defs/label"
         },
         "note": {
           "type": "string",

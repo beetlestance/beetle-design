@@ -1,6 +1,8 @@
 /* Applies a written review.json to the stored review: the lifecycle rules of the review-file plan
    decide what each role may change, and the installation stamps who changed what and when. */
 import { fail, type Outcome } from './upload.js';
+import type { Anchors } from './review-anchors.js';
+import { mergeDecision, sameStamp, type DecisionContext } from './review-decision.js';
 import {
   commentCount,
   reviewLimits,
@@ -12,16 +14,11 @@ import {
   type ReviewFile,
 } from './review.js';
 
-interface Context {
-  actor: Actor;
-  now: string;
-  problems: string[];
+interface Context extends DecisionContext {
   /** Stored comments by id, with their case. */
   known: Map<string, { caseId: string; comment: ReviewComment }>;
   seen: Set<string>;
 }
-
-type Decision = Pick<ReviewCase, 'decision' | 'decidedAt' | 'decidedBy'>;
 
 const noCase: ReviewCase = { comments: [] };
 const own = (cases: ReviewFile['cases'], id: string): ReviewCase =>
@@ -41,8 +38,6 @@ function index(file: ReviewFile): Context['known'] {
     for (const comment of entry.comments) known.set(comment.id, { caseId, comment });
   return known;
 }
-
-const sameStamp = (sent: string | undefined, stored: string | undefined) => sent === undefined || sent === stored;
 
 function sameResolution(stored: Resolution | undefined, sent: Resolution | undefined): boolean {
   if (!stored || !sent) return stored === sent;
@@ -96,13 +91,30 @@ function changedComment(ctx: Context, stored: ReviewComment, sent: ReviewComment
   return { ...stored, status: sent.status };
 }
 
-function newComment(ctx: Context, sent: ReviewComment): ReviewComment | undefined {
+/** Why a new comment does not point at a shot the named revision has, if it does not. */
+function anchorProblem(ctx: Context, caseId: string, sent: ReviewComment): string | undefined {
+  const byCase = ctx.anchors.shots(sent.revision);
+  if (!byCase) return `Comment ${sent.id} names revision ${sent.revision}, which is not a revision of this project.`;
+  const sha256 = byCase.get(caseId)?.get(sent.shot);
+  if (sha256 === undefined)
+    return `Comment ${sent.id} names shot ${sent.shot}, which case ${caseId} does not have in that revision.`;
+  if (sha256 !== sent.sha256)
+    return `Comment ${sent.id} names a SHA-256 that shot ${sent.shot} does not have in that revision.`;
+  return undefined;
+}
+
+function newComment(ctx: Context, caseId: string, sent: ReviewComment): ReviewComment | undefined {
   if (ctx.actor.role !== 'reviewer') {
     ctx.problems.push(`Comment ${sent.id} is new; only a reviewer adds comments.`);
     return undefined;
   }
   if (sent.status !== 'open' || sent.resolution) {
     ctx.problems.push(`New comment ${sent.id} must be open, with no resolution.`);
+    return undefined;
+  }
+  const problem = anchorProblem(ctx, caseId, sent);
+  if (problem) {
+    ctx.problems.push(problem);
     return undefined;
   }
   const { id, revision, shot, sha256, pin, text } = sent;
@@ -120,7 +132,7 @@ function mergeComments(ctx: Context, caseId: string, stored: ReviewCase, sent: R
       ctx.problems.push(`Comment ${comment.id} moved from case ${known.caseId} to ${caseId}.`);
     else if (known) updated.set(comment.id, changedComment(ctx, known.comment, comment));
     else {
-      const fresh = newComment(ctx, comment);
+      const fresh = newComment(ctx, caseId, comment);
       if (fresh) added.push(fresh);
     }
     ctx.seen.add(comment.id);
@@ -128,36 +140,22 @@ function mergeComments(ctx: Context, caseId: string, stored: ReviewCase, sent: R
   return [...stored.comments.map((c) => updated.get(c.id) ?? c), ...added];
 }
 
-const decisionOf = (entry: ReviewCase): Decision =>
-  entry.decision && entry.decidedAt && entry.decidedBy
-    ? { decision: entry.decision, decidedAt: entry.decidedAt, decidedBy: entry.decidedBy }
-    : {};
-
-function mergeDecision(ctx: Context, caseId: string, stored: ReviewCase, sent: ReviewCase, comments: number) {
-  if (sent.decision === stored.decision) {
-    if (!sameStamp(sent.decidedAt, stored.decidedAt) || !sameStamp(sent.decidedBy, stored.decidedBy))
-      ctx.problems.push(`Case ${caseId} changes decidedAt or decidedBy; the installation sets them.`);
-    return decisionOf(stored);
-  }
-  if (ctx.actor.role !== 'reviewer') {
-    ctx.problems.push(`Case ${caseId} changes its decision; only a reviewer decides.`);
-    return decisionOf(stored);
-  }
-  if (!sent.decision) return {};
-  if (sent.decision === 'changes' && comments === 0)
-    ctx.problems.push(`Case ${caseId} requests changes without a comment; add one first.`);
-  return { decision: sent.decision, decidedAt: ctx.now, decidedBy: ctx.actor.name };
-}
-
 /**
  * The review after `actor` writes `sent` over `stored`, or a 422 naming up to five problems.
  * Comments are never deleted or moved; what the reviewer saw and wrote never changes; only the
- * status moves the plan allows for the actor's role. Cases come out sorted, empty ones dropped.
+ * status moves the plan allows for the actor's role. New comments and decisions point at shots
+ * the named revision has (`anchors`). Cases come out sorted, empty ones dropped.
  */
-export function mergeReview(stored: ReviewFile, sent: ReviewFile, actor: Actor, now: string): Outcome<ReviewFile> {
+export function mergeReview(
+  stored: ReviewFile,
+  sent: ReviewFile,
+  actor: Actor,
+  now: string,
+  anchors: Anchors,
+): Outcome<ReviewFile> {
   if (sent.product !== stored.product)
     return refuse([`This review is for ${JSON.stringify(sent.product)}, not ${JSON.stringify(stored.product)}.`]);
-  const ctx: Context = { actor, now, problems: [], known: index(stored), seen: new Set() };
+  const ctx: Context = { actor, now, anchors, problems: [], known: index(stored), seen: new Set() };
   const cases: ReviewFile['cases'] = {};
   for (const id of [...new Set([...Object.keys(stored.cases), ...Object.keys(sent.cases)])].sort()) {
     const before = own(stored.cases, id);
@@ -168,7 +166,7 @@ export function mergeReview(stored: ReviewFile, sent: ReviewFile, actor: Actor, 
   }
   for (const [id, { caseId }] of ctx.known)
     if (!ctx.seen.has(id)) ctx.problems.push(`Comment ${id} in case ${caseId} is missing; comments are never deleted.`);
-  const file: ReviewFile = { version: 1, product: stored.product, cases };
+  const file: ReviewFile = { version: 2, product: stored.product, cases };
   const count = commentCount(file);
   if (count > reviewLimits.comments)
     ctx.problems.push(`The review has ${count.toLocaleString('en')} comments; the limit is 50,000.`);

@@ -11,6 +11,7 @@ export type ReviewEdit = (file: ReviewFile) => EditResult;
 
 export interface NewComment {
   caseId: string;
+  /** The installation's id of the revision on screen. */
   revision: string;
   shot: Shot;
   text: string;
@@ -23,9 +24,10 @@ function withCase(file: ReviewFile, caseId: string, change: (entry: ReviewCase) 
   return { ...file, cases: { ...file.cases, [caseId]: change(caseOf(file, caseId)) } };
 }
 
-/** A decision changed by the reviewer; the installation stamps `decidedAt` and `decidedBy`. */
-function decided(entry: ReviewCase, decision: Decision | undefined): ReviewCase {
-  return decision ? { comments: entry.comments, decision } : { comments: entry.comments };
+/** A decision made on `revision`; the installation stamps `decidedAt` and `decidedBy` and
+    records that revision's shots in `decidedOn`. */
+function decided(entry: ReviewCase, decision: Decision, revision: string): ReviewCase {
+  return { comments: entry.comments, decision, decidedOn: { revision } };
 }
 
 /** A new open comment on exactly the shot and image the reviewer sees. */
@@ -42,7 +44,7 @@ export function addComment(input: NewComment, id: string): ReviewEdit {
     };
     const next = withCase(file, input.caseId, (entry) => {
       const added = { ...entry, comments: [...entry.comments, comment] };
-      return input.requestChanges && entry.decision !== 'changes' ? decided(added, 'changes') : added;
+      return input.requestChanges && entry.decision !== 'changes' ? decided(added, 'changes', input.revision) : added;
     });
     return { ok: true, file: next };
   };
@@ -63,14 +65,15 @@ export function moveComment(caseId: string, commentId: string, to: 'resolved' | 
   };
 }
 
-/** Approve or request changes; requesting changes needs a comment in the case. */
-export function decide(caseId: string, decision: Decision): ReviewEdit {
+/** Approve or request changes on the revision on screen; requesting changes needs a comment in the
+    case. The same decision on another revision is recorded again, with that revision's shots. */
+export function decide(caseId: string, decision: Decision, revision: string): ReviewEdit {
   return (file) => {
     const entry = caseOf(file, caseId);
     if (decision === 'changes' && entry.comments.length === 0)
       return { ok: false, reason: 'Requesting changes needs a comment first.' };
-    if (entry.decision === decision) return { ok: true, file };
-    return { ok: true, file: withCase(file, caseId, (e) => decided(e, decision)) };
+    if (entry.decision === decision && entry.decidedOn?.revision === revision) return { ok: true, file };
+    return { ok: true, file: withCase(file, caseId, (e) => decided(e, decision, revision)) };
   };
 }
 

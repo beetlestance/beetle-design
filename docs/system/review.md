@@ -8,9 +8,11 @@ decisions [014](../decisions/014-review-state-in-the-installation.md) and
 
 One review per project, in `reviews` (project, version, JSON body, updated at). It is read
 and written as `review.json` through any revision of the project. Version 0 means nobody has
-written it yet: `GET` answers `{ version: 1, product, cases: {} }`. Code:
-`domain/review.ts`, `domain/review-merge.ts`, `application/review.ts`,
-`adapters/http/review-routes.ts`, `adapters/sqlite/review-store.ts`.
+written it yet: `GET` answers `{ version: 2, product, cases: {} }`. A body stored as version 1
+is read as version 2 (`domain/review-legacy.ts`): a comment's label becomes the revision with
+that label, a decision gets the revision current when it was made. Code: `domain/review.ts`,
+`domain/review-merge.ts`, `domain/review-decision.ts`, `domain/review-anchors.ts`,
+`application/review.ts`, `adapters/http/review-routes.ts`, `adapters/sqlite/review-store.ts`.
 
 ## Operations
 
@@ -39,9 +41,15 @@ The written file is compared with the stored one (`mergeReview`). Problems answe
   `fixed` → `resolved` or `reopened`, leaving the resolution as it is. Nothing else.
 - Only the reviewer adds comments (status `open`, no resolution) and sets, changes or
   clears a decision. `changes` needs at least one comment in the case.
+- A new comment's `revision` is a revision id of this project, and its `shot` and `sha256`
+  are the case's shot in that revision's manifest.
+- A new decision records `decidedOn`: the revision named there, or the one in the URL, and
+  the case's shots in it from its manifest (none when the case has none). Sent `shots` must
+  match. The same decision with another `decidedOn.revision` is recorded again.
+- One write reads at most 20 revisions for new comments and decisions.
 - At most 50,000 comments in all; at most 4,000 characters each (schema).
-- The installation stamps `at` and `by` on new comments and resolutions, and `decidedAt`
-  and `decidedBy` on decisions; values sent for unchanged items must match. Cases are
+- The installation stamps `at` and `by` on new comments and resolutions, and `decidedAt`,
+  `decidedBy` and `decidedOn` on decisions; values sent for unchanged items must match. Cases are
   sorted by id; a case with no comment and no decision is dropped.
 
 ## Command line
@@ -55,13 +63,15 @@ success writes back what the installation stored. A conflict or refusal prints
 ## Review screen
 
 `web/src/features/review` reads the review with the revision (`useReview.ts`) and writes one
-edit at a time (`reviewEdits.ts`): a new comment carries the shot, its SHA-256 and the bundle's
-revision label; Resolve or Reopen moves a fixed comment; Approve or Request changes sets the
-decision. On 409 it reads the review again and applies the same edit once more, or says why it
+edit at a time (`reviewEdits.ts`): a new comment carries the shot, its SHA-256 and the revision
+id on screen; Resolve or Reopen moves a fixed comment; Approve or Request changes sets the
+decision with `decidedOn.revision` on screen. Comments show the revision's label
+(`useRevisionLabel.ts`: the one on screen at once, others from the revision API; an unknown id
+shows its first 8 characters). On 409 it reads the review again and applies the same edit once more, or says why it
 no longer fits. A comment whose SHA-256 differs from the shot on screen says the image changed.
-A decision records no screenshot, so the screen says the screenshot changed after it only when
-a comment made before the decision proves it, and otherwise that a later revision may have
-changed it (decision 016). The queue runs: fixed comments waiting for the reviewer, open
+A decision whose recorded shots differ from the case's shots on screen says "The screenshot
+changed since you approved" (or "since you requested changes") and lists the shots, marking
+new and removed ones (decision 016). The queue runs: fixed comments waiting for the reviewer, open
 comments whose image changed, cases with problems, open comments, the rest. Keys: `t`
 comments, `c` comment, `r` request changes, `a` approve (with a check when comments are open).
 

@@ -32,7 +32,7 @@ export function useCommenting(model: ReviewModel, project: string, item: Case | 
   };
   const send = (text: string, requestChanges: boolean) => {
     if (!item || !shot) return Promise.resolve(false);
-    const input = { caseId: item.id, revision: model.revision.label, shot, text, pin: composer?.pin, requestChanges };
+    const input = { caseId: item.id, revision: model.revision.id, shot, text, pin: composer?.pin, requestChanges };
     return saver.save(
       addComment(input, newCommentId()),
       requestChanges ? 'Comment saved and changes requested.' : 'Comment saved.',
@@ -42,12 +42,12 @@ export function useCommenting(model: ReviewModel, project: string, item: Case | 
     if (!ready || !item) return;
     if (open > 0 && !confirmed) return setConfirmFor(item.id);
     setConfirmFor(undefined);
-    void saver.save(decide(item.id, 'approved'), `Approved ${item.title}.`);
+    void saver.save(decide(item.id, 'approved', model.revision.id), `Approved ${item.title}.`);
   };
   const requestChanges = () => {
     if (!ready || !item) return;
     if (open === 0) return compose(undefined, 'changes');
-    void saver.save(decide(item.id, 'changes'), `Changes requested on ${item.title}.`);
+    void saver.save(decide(item.id, 'changes', model.revision.id), `Changes requested on ${item.title}.`);
   };
   const move = (comment: ReviewComment, to: 'resolved' | 'reopened') => {
     if (item)

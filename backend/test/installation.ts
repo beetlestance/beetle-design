@@ -1,7 +1,8 @@
 /* A migrated installation in a temporary folder with one push token, for tests. */
 import { checkUploadStatus, type UploadStatus } from '@beetle-design/contracts';
 import { createHash } from 'node:crypto';
-import { join } from 'node:path';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 import type { DatabaseSync } from 'node:sqlite';
 import { openDatabase, migrate } from '../src/adapters/sqlite/database.js';
 import { sqlitePushTokens } from '../src/adapters/sqlite/push-tokens.js';
@@ -53,13 +54,33 @@ export async function browserHeaders(app: Exchanger, host: string): Promise<Reco
   return { host, origin, cookie, 'sec-fetch-site': 'same-origin', 'x-csrf-token': csrf };
 }
 
-/** Records a published revision directly in the database, for tests that need no images. */
-export function seedRevision(db: DatabaseSync, label: string, project = 'sample-app', name = 'Sample app'): string {
-  const at = '2026-12-13T00:00:00.000Z';
+/** A shot as a manifest names it, for `seedRevision`. */
+export interface SeedShot {
+  id: string;
+  case: string;
+  sha256: string;
+}
+
+/** Records a published revision directly in the database, for tests that need no images. With
+    `dataDir`, its manifest is stored as a blob too, naming `shots`. */
+export function seedRevision(
+  db: DatabaseSync,
+  label: string,
+  options: { project?: string; name?: string; at?: string; dataDir?: string; shots?: SeedShot[] } = {},
+): string {
+  const { project = 'sample-app', name = 'Sample app', at = '2026-12-13T00:00:00.000Z' } = options;
   const id = createHash('md5').update(`${project}/${label}`).digest('hex');
-  const manifest = createHash('sha256').update(id).digest('hex');
+  const body = new TextEncoder().encode(JSON.stringify({ revision: label, shots: options.shots ?? [] }));
+  const manifest = options.dataDir
+    ? createHash('sha256').update(body).digest('hex')
+    : createHash('sha256').update(id).digest('hex');
+  if (options.dataDir) {
+    const path = join(options.dataDir, 'blobs', 'sha256', manifest.slice(0, 2), manifest.slice(2, 4), manifest);
+    mkdirSync(dirname(path), { recursive: true });
+    writeFileSync(path, body);
+  }
   db.prepare('INSERT OR IGNORE INTO projects (id, name, created_at) VALUES (?, ?, ?)').run(project, name, at);
-  db.prepare('INSERT INTO blobs (sha256, size, created_at) VALUES (?, 1, ?)').run(manifest, at);
+  db.prepare('INSERT OR IGNORE INTO blobs (sha256, size, created_at) VALUES (?, ?, ?)').run(manifest, body.length, at);
   db.prepare("INSERT INTO uploads (id, state, project, created_at) VALUES (?, 'sealed', ?, ?)").run(id, project, at);
   db.prepare(
     'INSERT INTO revisions (id, project_id, upload_id, label, manifest_sha256, summary, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
