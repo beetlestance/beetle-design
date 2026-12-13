@@ -2,5 +2,9 @@
 
 What was measured, at which commit. Each record is a new file that never changes.
 
-No evidence yet. The first records will be the viewer's acceptance run against a Beetle
-Lab bundle and the large-bundle grid measurement ([viewer plan](../plans/active/viewer.md#acceptance)).
+| Date | Record |
+| --- | --- |
+| 2026-12-13 | [Beetle Lab push](2026-12-13-beetle-lab-push.md): the real suite through the adapter |
+
+Still to come: the viewer's acceptance run and the large-bundle grid measurement
+([viewer plan](../plans/active/viewer.md#acceptance)).
