@@ -5,6 +5,7 @@ import { checkErrorResponse, checkHealthResponse, checkProjectsResponse } from '
 import { openDatabase, migrate, schemaState } from '../src/adapters/sqlite/database.js';
 import { schemaVersion } from '../src/adapters/sqlite/migrations.js';
 import { wire } from '../src/bootstrap/wiring.js';
+import { browserHeaders } from './installation.js';
 
 const health = checkHealthResponse;
 const projects = checkProjectsResponse;
@@ -53,7 +54,7 @@ describe('http', () => {
 
   it('lists projects newest first, and an empty installation as an empty list', async () => {
     const { app, db } = server();
-    const empty = await app.inject({ url: '/api/v1/projects', headers: { host } });
+    const empty = await app.inject({ url: '/api/v1/projects', headers: await browserHeaders(app, host) });
     expect(projects(empty.json())).toEqual({ ok: true, value: { projects: [] } });
     db.prepare('INSERT INTO projects (id, name, created_at) VALUES (?, ?, ?)').run(
       'old',
@@ -65,7 +66,7 @@ describe('http', () => {
       'New',
       '2026-12-13T00:00:00.000Z',
     );
-    const listed = (await app.inject({ url: '/api/v1/projects', headers: { host } })).json() as {
+    const listed = (await app.inject({ url: '/api/v1/projects', headers: await browserHeaders(app, host) })).json() as {
       projects: { id: string }[];
     };
     expect(projects(listed).ok).toBe(true);

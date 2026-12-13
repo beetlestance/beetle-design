@@ -31,6 +31,10 @@ Add `--dry-run` to see the counts without sending anything.
 Change the port with `BEETLE_DESIGN_PORT`. If people open it under another address, set
 `BEETLE_DESIGN_ORIGIN` to exactly that address, or the API answers 403.
 
+To open it from other machines, put a TLS proxy in front and set
+`BEETLE_DESIGN_ACCESS=network` with an `https://` `BEETLE_DESIGN_ORIGIN`. Each browser then
+pairs once with a code that `docker compose run --rm setup pair` prints, valid 10 minutes.
+
 ## Develop
 
 Needs Node 24.12 or later (`node:sqlite` and the toolchain need it).

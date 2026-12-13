@@ -3,7 +3,32 @@
   "basePath": "/api/v1",
   "operations": [
     { "name": "health", "method": "GET", "path": "/health", "response": "health-response", "status": 200 },
-    { "name": "listProjects", "method": "GET", "path": "/projects", "response": "projects-response", "status": 200 },
+    {
+      "name": "startSession",
+      "method": "POST",
+      "path": "/session",
+      "request": "session-request",
+      "response": "session-response",
+      "status": 201,
+      "auth": "same-origin exchange"
+    },
+    {
+      "name": "readSession",
+      "method": "GET",
+      "path": "/session",
+      "response": "session-response",
+      "status": 200,
+      "auth": "session"
+    },
+    { "name": "endSession", "method": "DELETE", "path": "/session", "status": 204, "auth": "session + csrf" },
+    {
+      "name": "listProjects",
+      "method": "GET",
+      "path": "/projects",
+      "response": "projects-response",
+      "status": 200,
+      "auth": "session"
+    },
     {
       "name": "createUpload",
       "method": "POST",

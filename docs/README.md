@@ -46,6 +46,7 @@ Each folder answers one question and owns its facts once.
 | [012](decisions/012-neutral-viewer-chrome.md) | The viewer's own interface is neutral grey, colour only for status, surround chosen by the reviewer |
 | [013](decisions/013-compose-installation.md) | A Docker Compose installation that runs anywhere: Nginx, Fastify, SQLite, screenshots stored once, port 4570 |
 | [014](decisions/014-review-state-in-the-installation.md) | Review state lives in the installation; `review.json` is how agents read and write it |
+| [015](decisions/015-browser-sessions.md) | One browser session per client; network access needs HTTPS and a one-time pairing code |
 
 Authored pages stay within 180 lines, contracts within 220, decisions within 80 and
 CONTEXT.md within 40.

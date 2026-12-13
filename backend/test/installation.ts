@@ -26,3 +26,27 @@ export async function untilSettled(app: Injector, id: string, headers: Record<st
   }
   throw new Error(`upload ${id} was still checking after five seconds`);
 }
+
+interface Exchanger {
+  inject(options: {
+    method: 'POST';
+    url: string;
+    headers: Record<string, string>;
+    payload: unknown;
+  }): Promise<{ statusCode: number; headers: Record<string, unknown>; json(): unknown }>;
+}
+
+/** Starts a browser session the way the viewer does; returns headers that carry it. */
+export async function browserHeaders(app: Exchanger, host: string): Promise<Record<string, string>> {
+  const origin = `http://${host}`;
+  const res = await app.inject({
+    method: 'POST',
+    url: '/api/v1/session',
+    headers: { host, origin, 'sec-fetch-site': 'same-origin', 'x-beetle-design': 'session' },
+    payload: {},
+  });
+  if (res.statusCode !== 201) throw new Error(`session exchange answered ${res.statusCode}`);
+  const cookie = String(res.headers['set-cookie']).split(';')[0] as string;
+  const { csrf } = res.json() as { csrf: string };
+  return { host, origin, cookie, 'sec-fetch-site': 'same-origin', 'x-csrf-token': csrf };
+}

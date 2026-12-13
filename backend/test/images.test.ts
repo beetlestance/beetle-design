@@ -9,7 +9,7 @@ import { sqlitePushTokens } from '../src/adapters/sqlite/push-tokens.js';
 import { wire } from '../src/bootstrap/wiring.js';
 import type { Images } from '../src/ports/images.js';
 import { sampleBundle, sha256, type FixtureFile } from './fixture.js';
-import { untilSettled } from './installation.js';
+import { untilSettled, browserHeaders } from './installation.js';
 
 const host = '127.0.0.1:4570';
 let dir: string;
@@ -115,7 +115,7 @@ describe('images at seal', () => {
     const settled = await untilSettled(app, id, headers());
     expect(settled.state).toBe('refused');
     expect(settled.reason).toMatch(/^shots\/settings-desktop\.png could not be decoded: /);
-    const listed = (await app.inject({ url: '/api/v1/projects', headers: { host } })).json();
+    const listed = (await app.inject({ url: '/api/v1/projects', headers: await browserHeaders(app, host) })).json();
     expect(listed).toEqual({ projects: [] });
   });
 

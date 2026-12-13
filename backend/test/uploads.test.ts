@@ -6,7 +6,7 @@ import { openDatabase, migrate } from '../src/adapters/sqlite/database.js';
 import { sqlitePushTokens } from '../src/adapters/sqlite/push-tokens.js';
 import { wire } from '../src/bootstrap/wiring.js';
 import { png, sampleBundle, sha256, type FixtureFile } from './fixture.js';
-import { untilSettled } from './installation.js';
+import { untilSettled, browserHeaders } from './installation.js';
 
 const host = '127.0.0.1:4570';
 let dir: string;
@@ -97,7 +97,9 @@ describe('upload protocol', () => {
       missingShots: 1,
     };
     expect(body.revision?.summary).toEqual(summary);
-    const listed = checkProjectsResponse((await app.inject({ url: '/api/v1/projects', headers: { host } })).json());
+    const listed = checkProjectsResponse(
+      (await app.inject({ url: '/api/v1/projects', headers: await browserHeaders(app, host) })).json(),
+    );
     expect(listed.ok && listed.value.projects[0]?.latest).toMatchObject({ label: 'r1', summary });
   });
 
@@ -111,7 +113,9 @@ describe('upload protocol', () => {
     expect(two.missing).toEqual([sha256((second.files[0] as FixtureFile).bytes)]);
     await sendAll(two.id, second.files, two.missing);
     expect((await published(two.id)).state).toBe('sealed');
-    const listed = checkProjectsResponse((await app.inject({ url: '/api/v1/projects', headers: { host } })).json());
+    const listed = checkProjectsResponse(
+      (await app.inject({ url: '/api/v1/projects', headers: await browserHeaders(app, host) })).json(),
+    );
     expect(listed.ok && listed.value.projects.map((p) => [p.id, p.latest?.label])).toEqual([['sample-app', 'r2']]);
   });
 
@@ -166,7 +170,9 @@ describe('upload protocol', () => {
     expect((await seal(upload.id)).json()).toMatchObject({ error: 'upload_closed' });
     const status = await app.inject({ url: `/api/v1/uploads/${upload.id}`, headers: headers() });
     expect(status.json()).toMatchObject({ state: 'refused', reason: expect.stringContaining('the manifest says') });
-    const listed = checkProjectsResponse((await app.inject({ url: '/api/v1/projects', headers: { host } })).json());
+    const listed = checkProjectsResponse(
+      (await app.inject({ url: '/api/v1/projects', headers: await browserHeaders(app, host) })).json(),
+    );
     expect(listed.ok && listed.value.projects).toEqual([]);
   });
 

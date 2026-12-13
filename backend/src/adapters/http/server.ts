@@ -4,6 +4,7 @@ import { listProjects } from '../../application/list-projects.js';
 import type { UploadDeps } from '../../application/deps.js';
 import type { PushTokens } from '../../ports/push-tokens.js';
 import { uploadRoutes } from './upload-routes.js';
+import { sessions, type SessionOptions } from './session/index.js';
 import { clientErrorHandler, sendRefusal } from './http-errors.js';
 import { checkRawHeaders, maxHeaderBytes } from './raw-headers.js';
 
@@ -15,6 +16,7 @@ export interface ServerOptions {
   allowedHosts: readonly string[];
   uploads: UploadDeps;
   tokens: PushTokens;
+  session: SessionOptions;
 }
 
 const error = (code: string, message: string) => ({ error: code, message });
@@ -67,7 +69,13 @@ export function buildServer(options: ServerOptions): FastifyInstance {
   });
 
   app.get('/api/v1/health', async () => ({ status: 'ok' as const, version: options.version, schema: options.schema }));
-  app.get('/api/v1/projects', async () => listProjects(options.store));
+  const session = sessions(options.session);
+  app.register(async (scope) => session.routes(scope));
+  // Browser routes: every one needs a session (decision 015).
+  app.register(async (scope) => {
+    scope.addHook('onRequest', session.guard);
+    scope.get('/api/v1/projects', async () => listProjects(options.store));
+  });
   uploadRoutes(app, options.uploads, options.tokens);
 
   app.setNotFoundHandler(async (_request, reply) => reply.code(404).send(error('not_found', 'No such API operation.')));

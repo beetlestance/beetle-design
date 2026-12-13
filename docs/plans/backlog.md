@@ -19,6 +19,7 @@ Status: active. Open product work and questions only. Built so far: [system](../
 | D0 images with `sharp` | Agent | Done: every image decoded at seal, thumbnails made once ([evidence](../evidence/2026-12-13-image-checks.md)) |
 | Hardening: backend HTTP | Agent | Done: socket timeouts and a 64-connection cap, repeated `Host`/`Origin` refused, fixed error sentences |
 | Hardening: CI and supply chain | Agent | Done: actions pinned by SHA, images by digest, audit, image scan and SBOMs in `ci/supply-chain`, Dependabot |
+| D0 browser sessions | Agent | Done: one session per browser, CSRF on writes, pairing codes for network access ([decision 015](../decisions/015-browser-sessions.md)) |
 | D0 refused uploads on Home | Agent | Refused uploads listed on Home with Details and Remove |
 
 ## Questions for review

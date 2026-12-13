@@ -1,11 +1,11 @@
 /* Backend entry: refuses to start unless setup has migrated the database to this release. */
-import { readConfig } from './config.js';
+import { loadConfig } from './config.js';
 import { openDatabase, schemaState } from '../adapters/sqlite/database.js';
 import { schemaVersion } from '../adapters/sqlite/migrations.js';
 import { wire } from './wiring.js';
 import pkg from '../../package.json' with { type: 'json' };
 
-const config = readConfig(process.env);
+const config = loadConfig(process.env);
 const db = openDatabase(config.databasePath);
 const state = schemaState(db);
 if (state.kind !== 'current') {
@@ -21,10 +21,12 @@ const app = wire({
   dataDir: config.dataDir,
   version: pkg.version,
   allowedHosts: [config.origin.host, `127.0.0.1:${config.listenPort}`],
+  origin: config.origin,
+  access: config.access,
 });
 await app.listen({ host: config.listenHost, port: config.listenPort });
 console.log(
-  `Beetle Design backend ${pkg.version} on ${config.listenHost}:${config.listenPort}, origin ${config.origin.origin}`,
+  `Beetle Design backend ${pkg.version} on ${config.listenHost}:${config.listenPort}, origin ${config.origin.origin}, ${config.access} access`,
 );
 const stop = () =>
   void app.close().then(() => {
