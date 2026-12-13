@@ -16,6 +16,7 @@ Status: active. Open product work and questions only. Built so far: [system](../
 | D0 walking skeleton | Agent | Done: `docker compose up -d` serves Home on 127.0.0.1:4570 |
 | D0 uploads and `push` | Agent | Done (#1): `push bundle` sends only missing blobs in chunks; Home lists real counts; limits refuse the whole bundle with the reason |
 | D0 Beetle Lab adapter | Agent | Done: `push beetle-lab` reproduces the viewer plan's acceptance counts on the real suite ([evidence](../evidence/2026-12-13-beetle-lab-push.md)) |
+| D0 Playwright adapter | Agent | Done: `push playwright` builds a bundle from a JSON report's PNG attachments or from snapshot folders, projects mapped to viewport and skin by an optional `beetle-design.playwright.json`; no scans, so every shot is not scanned |
 | D0 images with `sharp` | Agent | Done: every image decoded at seal, thumbnails made once ([evidence](../evidence/2026-12-13-image-checks.md)) |
 | Hardening: backend HTTP | Agent | Done: socket timeouts and a 64-connection cap, repeated `Host`/`Origin` refused, fixed error sentences |
 | Hardening: CI and supply chain | Agent | Done: actions pinned by SHA, images by digest, audit, image scan and SBOMs in `ci/supply-chain`, Dependabot |

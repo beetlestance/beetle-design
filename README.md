@@ -2,7 +2,7 @@
 
 **Review every screen and state of a product before anyone builds its API.**
 
-Status: early development (phase D0). It installs with Docker Compose, accepts bundles from the command line and lists projects on Home; the review screens are next. What is built is in [docs/system/](docs/system/README.md), the plans in [docs/plans/](docs/plans/README.md).
+Status: early development (phase D0). It installs with Docker Compose, accepts bundles from the command line (a bundle folder, a Beetle Lab suite or a Playwright run) and lists projects on Home; the review screens are next. What is built is in [docs/system/](docs/system/README.md), the plans in [docs/plans/](docs/plans/README.md).
 
 Beetle Design is a self-hosted workbench for reviewing user interfaces. AI agents can
 produce screens faster than people can review them, so the hard part is no longer

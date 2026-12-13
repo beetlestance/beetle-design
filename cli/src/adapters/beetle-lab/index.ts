@@ -1,13 +1,12 @@
 /* The `beetle-lab` adapter: builds a bundle from Beetle Lab's screenshot suite (web/visual):
    baselines/<skin>/…/<case>-<viewport>.png, the CASES*.md lists, accessibility results and,
    optionally, a folder of Penpot board exports. */
-import { execFile } from 'node:child_process';
 import { readdir, readFile, stat } from 'node:fs/promises';
 import { join, relative, sep } from 'node:path';
-import { promisify } from 'node:util';
 import { checkBundleManifest, type BundleManifest } from '@beetle-design/contracts';
 import { sha256File } from '../../hash.js';
 import { pngSize, type LocalBundle, type LocalFile } from '../../local-bundle.js';
+import { revisionOf } from '../revision.js';
 import { boardCandidates } from './boards.js';
 import { parseCases, type CaseLine } from './cases.js';
 import { readScans } from './scans.js';
@@ -29,20 +28,6 @@ async function walk(dir: string): Promise<string[]> {
     entries.map((e) => (e.isDirectory() ? walk(join(dir, e.name)) : [join(dir, e.name)])),
   );
   return nested.flat().sort();
-}
-
-async function revisionOf(folder: string, given?: string): Promise<string> {
-  if (given) return given;
-  try {
-    const run = (args: string[]) => promisify(execFile)('git', ['-C', folder, ...args]).then((r) => r.stdout.trim());
-    const [head, dirty] = await Promise.all([
-      run(['rev-parse', '--short', 'HEAD']),
-      run(['status', '--porcelain', '--', '.']),
-    ]);
-    return dirty ? `${head}-dirty` : head;
-  } catch {
-    return 'local';
-  }
 }
 
 async function readShots(folder: string) {
