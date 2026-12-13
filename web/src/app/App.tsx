@@ -1,10 +1,12 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createBrowserRouter, RouterProvider, type RouteObject } from 'react-router-dom';
 import { Home } from '../features/home/Home.js';
+import { Review } from '../features/review/Review.js';
 import { NotFound } from './NotFound.js';
 
 export const routes: RouteObject[] = [
   { path: '/', element: <Home /> },
+  { path: '/projects/:project/review', element: <Review /> },
   { path: '*', element: <NotFound /> },
 ];
 

@@ -94,8 +94,8 @@ backend's one CPU, peak 186 MiB, 10.8 MB of thumbnails ([evidence](../evidence/2
 
 Writes need the push token as `Authorization: Bearer`. `docker compose run --rm setup
 token` creates one, prints it once and invalidates the previous one; only its SHA-256 is
-stored. Known gaps: thumbnails are made but not served yet (the viewer port serves them),
-and refused uploads are not listed on Home yet.
+stored. Thumbnails and images are served by `GET /api/v1/blobs/:sha256`. Known gap:
+refused uploads are not listed on Home yet.
 
 ## Database
 
@@ -133,7 +133,7 @@ revision's summary at the end. A refusal prints its code and reason and exits 1.
 
 ## Web
 
-Home only. It fetches the project list and checks it against the contract:
+Home fetches the project list and checks it against the contract:
 
 - no answer for 400 ms: the line "Opening projects";
 - no projects: the first-run card with the two commands to push a bundle, each with a
@@ -143,7 +143,22 @@ Home only. It fetches the project list and checks it against the contract:
 - no answer, or an answer that breaks the contract: the banner "Beetle Design is not
   answering" with **Retry**.
 
-Chrome has a **Docs** link at the top right to `/docs/`.
+Chrome has a **Docs** link at the top right to `/docs/`. A project's name links to Review.
+
+Review (`/projects/{p}/review?case=&shot=&revision=`, `src/features/review`) opens the
+latest revision unless the link names one, checks it and its manifest against their
+contracts, and shows one case at a time. Nginx serves `index.html` for any path, so links
+survive a reload. Cases with findings, known issues, missing shots or no case-list entry
+come first, then the rest in section order. The shot sits beside its board or other skin,
+fitted, at width or 1:1, on a dark, mid or light surround (remembered in `localStorage`).
+Images come only from `/api/v1/blobs/{sha256}`: the thumbnail until the full image loads,
+in a box sized from the manifest. Keys: `j`/`k`/arrows, `s`, `v`, `b`, `g`, `l` (All
+cases, with the revision's counts), `i`, `f`, Escape. States: "Opening the revision"
+after 400 ms, "Nothing to review" for an unknown project or revision, "No case … in this
+revision", "No screenshot for this case" with the expected shots, "Image could not be
+read" with the file, and the not-answering banner. Matrix, Coverage and Findings are
+disabled tabs; comments, decisions, finding boxes, the guide and the theme switch are
+still to come.
 
 Nginx sends a strict CSP (`default-src 'self'`, no inline script, no eval), `nosniff`,
 `frame-ancestors 'none'`; hashed assets are immutable and `index.html` is `no-cache`.

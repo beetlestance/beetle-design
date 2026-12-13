@@ -1,0 +1,113 @@
+import { Link } from 'react-router-dom';
+import { PanesMark } from '../../components/PanesMark.js';
+import type { Case, Problems, ReviewModel } from './model.js';
+import { labelOf } from './selection.js';
+
+const when = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+
+/** Every problem of a case as one short line each; none is hidden. */
+export function problemLines(model: ReviewModel, p: Problems): string[] {
+  return [
+    ...p.findings.map((f) => `${f.impact} · ${f.rule}: ${f.message}`),
+    ...(p.known ? ['Known issue'] : []),
+    ...(p.unlisted ? ['Not in the case list'] : []),
+    ...p.missing.map((m) => `Missing ${labelOf(model.skins, m.skin)} ${labelOf(model.viewports, m.viewport)}`),
+  ];
+}
+
+function Revision({ model }: { model: ReviewModel }) {
+  const r = model.revision;
+  return (
+    <span className="crumb-rev">
+      {r.label}, <time dateTime={r.createdAt}>{when.format(new Date(r.createdAt))}</time>
+    </span>
+  );
+}
+
+/** The path at the top left: home / project and revision / case. The case opens its details. */
+export function PathBar(props: {
+  project: string;
+  model?: ReviewModel | undefined;
+  item?: Case | undefined;
+  detailsOpen: boolean;
+  onDetails: () => void;
+}) {
+  const { project, model, item, detailsOpen, onDetails } = props;
+  const lines = model && item ? problemLines(model, model.problemsOf(item.id)) : [];
+  return (
+    <nav className="rv-path" aria-label="Path">
+      <Link to="/" className="crumb-home" aria-label="Home: all projects" title="All projects">
+        <PanesMark />
+      </Link>
+      <span className="crumb-sep" aria-hidden="true">
+        /
+      </span>
+      <span className="crumb-project">{model?.project.name ?? project}</span>
+      {model && <Revision model={model} />}
+      {item && (
+        <>
+          <span className="crumb-sep" aria-hidden="true">
+            /
+          </span>
+          <button
+            type="button"
+            className="crumb-case"
+            aria-expanded={detailsOpen}
+            aria-controls="case-details"
+            title="Case details (i)"
+            onClick={onDetails}
+          >
+            <span className="crumb-name">{item.id}</span>
+            {lines[0] && <span className="crumb-prob">{lines.length > 1 ? `${lines.length} problems` : lines[0]}</span>}
+          </button>
+        </>
+      )}
+    </nav>
+  );
+}
+
+const STATUS: Record<Case['status'], string> = {
+  captured: 'Captured',
+  'known-issue': 'Known issue',
+  'not-written': 'Not written',
+  unlisted: 'Not in the case list',
+};
+
+/** Section, note, board and every problem of the case. */
+export function CaseDetails({ model, item, onClose }: { model: ReviewModel; item: Case; onClose: () => void }) {
+  const lines = problemLines(model, model.problemsOf(item.id));
+  return (
+    <section id="case-details" className="rv-case" aria-labelledby="case-details-title">
+      <div className="queue-head">
+        <h2 id="case-details-title">{item.title}</h2>
+        <button type="button" className="btn ghost" onClick={onClose} title="Close (i or Escape)">
+          Close
+        </button>
+      </div>
+      <dl>
+        <dt>Case</dt>
+        <dd>
+          <code>{item.id}</code>
+        </dd>
+        <dt>Section</dt>
+        <dd>{item.section}</dd>
+        <dt>Status</dt>
+        <dd>{STATUS[item.status]}</dd>
+        <dt>Board</dt>
+        <dd>{item.board || 'None named'}</dd>
+        <dt>Note</dt>
+        <dd>{item.note || 'No note.'}</dd>
+      </dl>
+      <h3>Problems</h3>
+      {lines.length ? (
+        <ul className="rv-problems">
+          {lines.map((line, i) => (
+            <li key={i}>{line}</li>
+          ))}
+        </ul>
+      ) : (
+        <p className="quiet">None recorded. Findings come only from scanned shots.</p>
+      )}
+    </section>
+  );
+}

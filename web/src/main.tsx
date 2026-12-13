@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import '@fontsource-variable/geist';
 import './styles/tokens.css';
 import './styles/app.css';
+import './styles/review.css';
 import { App } from './app/App.js';
 
 const root = document.getElementById('root');

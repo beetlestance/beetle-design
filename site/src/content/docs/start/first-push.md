@@ -58,7 +58,8 @@ Push the same bundle again and the installation needs 0 files. It adds no revisi
 ## 4. See it on Home
 
 Open [http://127.0.0.1:4570](http://127.0.0.1:4570). The project is listed with its
-revision, when it arrived, and its counts.
+revision, when it arrived, and its counts. Click its name to review it case by case:
+see [Review cases](/guides/review-cases/).
 
 If the installation refuses the bundle, the command prints the reason and exits with
 code 1. See [Troubleshooting](/reference/troubleshooting/).
