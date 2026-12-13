@@ -40,7 +40,7 @@ export function reviewRoutes(app: FastifyInstance, deps: ReviewDeps, tokens: Pus
 
     scope.get<{ Params: Params }>(path, async (request, reply) => {
       if (badParams(request.params)) return paramsRefused(reply);
-      return answer(reply, readReview(deps, request.params.project, request.params.revision));
+      return answer(reply, await readReview(deps, request.params.project, request.params.revision));
     });
 
     scope.put<{ Params: Params }>(path, { bodyLimit: reviewLimits.bytes }, async (request, reply) => {
@@ -51,7 +51,7 @@ export function reviewRoutes(app: FastifyInstance, deps: ReviewDeps, tokens: Pus
       const ifMatch = request.headers['if-match'];
       return answer(
         reply,
-        writeReview(deps, {
+        await writeReview(deps, {
           projectId: request.params.project,
           revisionId: request.params.revision,
           ifMatch,

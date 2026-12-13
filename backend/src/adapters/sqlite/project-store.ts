@@ -3,6 +3,7 @@ import type { ProjectStore, RevisionDetail } from '../../ports/project-store.js'
 import type { ImageRecord } from '../../domain/upload.js';
 import type { ProjectSummary } from '../../domain/project.js';
 import type { RevisionSummary } from '../../domain/bundle.js';
+import type { RevisionRef } from '../../domain/review-legacy.js';
 
 interface Row {
   id: string;
@@ -42,6 +43,9 @@ function statements(db: DatabaseSync) {
     byId: db.prepare(`SELECT ${revisionColumns} WHERE r.project_id = ? AND r.id = ?`),
     latest: db.prepare(
       `SELECT ${revisionColumns} WHERE r.project_id = ? ORDER BY r.created_at DESC, r.id DESC LIMIT 1`,
+    ),
+    refs: db.prepare(
+      'SELECT id, label, created_at AS createdAt FROM revisions WHERE project_id = ? ORDER BY created_at, id',
     ),
     files: db.prepare('SELECT path, sha256 FROM revision_files WHERE revision_id = ? ORDER BY path'),
     image: db.prepare(
@@ -92,6 +96,7 @@ export function sqliteProjectStore(db: DatabaseSync): ProjectStore {
         files: q.files.all(row.id) as unknown as { path: string; sha256: string }[],
       };
     },
+    revisionRefs: (projectId) => q.refs.all(projectId) as unknown as RevisionRef[],
     images: (hashes) => images(q, hashes),
     servable: (sha) => q.servable.get(sha) !== undefined,
     list: () =>

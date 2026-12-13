@@ -21,17 +21,18 @@ any agent in the repository, and `review push` sends an agent's changes back
 
 ```json
 {
-  "version": 1,
+  "version": 2,
   "product": "Beetle Lab",
   "cases": {
     "engines-unavailable": {
       "decision": "changes",
       "decidedAt": "2026-12-13T10:20:00Z",
+      "decidedOn": { "revision": "7f3a…", "shots": { "scarab:engines-unavailable-desktop": "4f4bd76fa23e8410…" } },
       "comments": [
         {
           "id": "c-01HF3…",
           "at": "2026-12-13T10:20:00Z",
-          "revision": "25a32ec5",
+          "revision": "7f3a…",
           "shot": "scarab:engines-unavailable-desktop",
           "sha256": "4f4bd76fa23e8410…",
           "pin": { "x": 412, "y": 384 },
@@ -48,7 +49,8 @@ any agent in the repository, and `review push` sends an agent's changes back
 | Field | Meaning |
 | --- | --- |
 | `decision` | `approved`, `changes` or absent (not reviewed) |
-| `revision`, `shot`, `sha256` | Exactly what the reviewer saw when commenting |
+| `decidedOn` | The revision id the decision was made on and the case's shots in it; set by the installation |
+| `revision`, `shot`, `sha256` | Exactly what the reviewer saw when commenting; `revision` is the installation's revision id (32 hex), its label is looked up |
 | `pin` | Optional point in screenshot pixels |
 | `status` | `open`, `fixed`, `resolved`, `reopened` |
 | `resolution` | Set by the agent: the revision with the fix and a one-line note |

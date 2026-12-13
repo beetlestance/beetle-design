@@ -8,6 +8,7 @@ import {
   type ReviewCase,
   type ReviewComment,
 } from './reviewState.js';
+import { useRevisionLabel } from './useRevisionLabel.js';
 
 const when = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
 const at = (iso: string | undefined) => (iso ? when.format(new Date(iso)) : undefined);
@@ -49,7 +50,8 @@ function CommentItem(
   const { model, comment: c, n, current, saving, onMove, onShowShot } = props;
   const shot = model.shotById(c.shot);
   const line = checkLine(model, c);
-  const where = [`revision ${c.revision}`, at(c.at), c.pin && `pinned at ${c.pin.x}, ${c.pin.y}`].filter(Boolean);
+  const revision = useRevisionLabel(model, c.revision);
+  const where = [`revision ${revision}`, at(c.at), c.pin && `pinned at ${c.pin.x}, ${c.pin.y}`].filter(Boolean);
   return (
     <li className={`cm st-${c.status}`} aria-label={`Comment ${n}, ${STATUS[c.status]}`}>
       <div className="cm-head">
@@ -85,9 +87,9 @@ function CommentItem(
   );
 }
 
-function DecisionLine({ model, entry }: { model: ReviewModel; entry: ReviewCase }) {
+function DecisionLine({ model, item, entry }: { model: ReviewModel; item: Case; entry: ReviewCase }) {
   if (!entry.decision) return <p className="quiet">Not decided yet.</p>;
-  const note = decisionNote(model, entry);
+  const note = decisionNote(model, item.id, entry, (shot) => shotLabel(model, shot));
   const by = entry.decidedBy ? ` by ${entry.decidedBy}` : '';
   return (
     <p className={`cm-decision is-${entry.decision}`}>
@@ -126,7 +128,7 @@ export function CommentsPanel(
           Close
         </button>
       </div>
-      <DecisionLine model={model} entry={entry} />
+      <DecisionLine model={model} item={item} entry={entry} />
       {entry.comments.length === 0 ? (
         <p className="quiet">No comments yet. Click the screenshot to pin one, or press c.</p>
       ) : (

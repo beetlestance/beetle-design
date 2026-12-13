@@ -29,7 +29,7 @@ export interface StoredReview {
   file: ReviewFile;
 }
 
-export const emptyReview = (product: string): ReviewFile => ({ version: 1, product, cases: {} });
+export const emptyReview = (product: string): ReviewFile => ({ version: 2, product, cases: {} });
 
 export const commentCount = (file: ReviewFile): number =>
   Object.values(file.cases).reduce((sum, c) => sum + c.comments.length, 0);

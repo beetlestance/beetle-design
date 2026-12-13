@@ -1,7 +1,7 @@
 /* The project's review (review.json, decision 016) read against the revision on screen: the
    review-file plan's checks on load, each case's review status, and the queue order. */
 import type { ReviewFile } from '@beetle-design/contracts';
-import type { QueueEntry, ReviewModel } from './model.js';
+import type { QueueEntry, ReviewModel, Shot } from './model.js';
 import { hasProblems } from './model.js';
 
 export type ReviewCase = ReviewFile['cases'][string];
@@ -80,18 +80,43 @@ export function reviewQueue(model: ReviewModel, file: ReviewFile | undefined): Q
   return order.flatMap((g) => entries.filter((e) => e.group === g));
 }
 
-/**
- * Decision 016: a decision stays on the case across revisions, so say when its screenshot changed
- * afterwards. A comment made up to the decision names the image it was made on; if that image is
- * no longer the shot's, it changed. Without such a comment, a revision pushed after the decision
- * may have changed it, and that is said as a possibility.
- */
-export function decisionNote(model: ReviewModel, entry: ReviewCase): string | undefined {
-  const decidedAt = entry.decidedAt;
-  if (!entry.decision || !decidedAt) return undefined;
-  const before = entry.comments.filter((c) => c.at !== undefined && c.at <= decidedAt);
-  if (before.some((c) => checkComment(model, c) === 'changed')) return 'The screenshot changed after this decision.';
-  if (model.revision.createdAt > decidedAt && before.length === 0)
-    return 'Decided before this revision was pushed; its screenshots may have changed since.';
-  return undefined;
+/** A shot whose image is not the one the decision was made on. */
+export interface ShotChange {
+  id: string;
+  /** The shot in this revision; undefined when it was removed. */
+  shot: Shot | undefined;
+  kind: 'changed' | 'new' | 'removed';
+}
+
+/** The case's shots that differ from those recorded with its decision (decision 016). */
+export function decisionChanges(model: ReviewModel, caseId: string, entry: ReviewCase): ShotChange[] {
+  const recorded = entry.decidedOn?.shots;
+  if (!entry.decision || !recorded) return [];
+  const now = model.shotsOf(caseId);
+  const changes: ShotChange[] = [];
+  for (const shot of now) {
+    if (!Object.hasOwn(recorded, shot.id)) changes.push({ id: shot.id, shot, kind: 'new' });
+    else if (recorded[shot.id] !== shot.sha256) changes.push({ id: shot.id, shot, kind: 'changed' });
+  }
+  const here = new Set(now.map((s) => s.id));
+  for (const id of Object.keys(recorded)) if (!here.has(id)) changes.push({ id, shot: undefined, kind: 'removed' });
+  return changes;
+}
+
+const SINCE: Record<Decision, string> = { approved: 'since you approved', changes: 'since you requested changes' };
+
+/** One sentence saying which shots changed since the decision, or nothing when none did. */
+export function decisionNote(
+  model: ReviewModel,
+  caseId: string,
+  entry: ReviewCase,
+  label: (shot: Shot) => string,
+): string | undefined {
+  const changes = decisionChanges(model, caseId, entry);
+  if (!entry.decision || changes.length === 0) return undefined;
+  const names = changes.map((c) => {
+    if (c.kind === 'removed' || !c.shot) return `${c.id} (removed)`;
+    return c.kind === 'new' ? `${label(c.shot)} (new)` : label(c.shot);
+  });
+  return `The screenshot changed ${SINCE[entry.decision]}: ${names.join(', ')}.`;
 }

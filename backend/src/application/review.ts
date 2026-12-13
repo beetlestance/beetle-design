@@ -1,14 +1,19 @@
-/* Reads and writes a project's review.json through one of its revisions (decision 014). */
+/* Reads and writes a project's review.json through one of its revisions (decision 014). New
+   comments and decisions point at revisions by id; their shots come from those manifests. */
 import { emptyReview, reviewLimits, versionFromIfMatch, type Actor, type ReviewFile } from '../domain/review.js';
 import type { StoredReview } from '../domain/review.js';
+import { maxNamedRevisions, namedRevisions, shotsByCase, type RevisionShots } from '../domain/review-anchors.js';
+import { isLegacy, legacyDecisionRevisions, upgradeLegacy } from '../domain/review-legacy.js';
 import { mergeReview } from '../domain/review-merge.js';
 import { fail, type Outcome } from '../domain/upload.js';
-import type { ProjectStore } from '../ports/project-store.js';
+import type { BlobStore } from '../ports/blob-store.js';
+import type { ProjectStore, RevisionDetail } from '../ports/project-store.js';
 import type { ReviewStore } from '../ports/review-store.js';
 
 export interface ReviewDeps {
   projects: ProjectStore;
   reviews: ReviewStore;
+  blobs: Pick<BlobStore, 'read'>;
   now: () => Date;
 }
 
@@ -24,26 +29,81 @@ export interface ReviewWrite {
 const changed = () =>
   fail(409, 'review_changed', 'The review changed since it was read; pull it again and redo your changes.');
 
-/** The review of the revision's project; version 0 and no cases when nobody has written one. */
-export function readReview(deps: ReviewDeps, projectId: string, revisionId: string): Outcome<StoredReview> {
+/* Manifests are content-addressed and never change, so a few parsed ones are kept by hash. */
+const parsed = new Map<string, RevisionShots>();
+const keep = 8;
+
+async function shotsOf(deps: ReviewDeps, manifestSha256: string): Promise<RevisionShots> {
+  const cached = parsed.get(manifestSha256);
+  if (cached) return cached;
+  const shots = shotsByCase(JSON.parse(new TextDecoder().decode(await deps.blobs.read(manifestSha256))));
+  parsed.set(manifestSha256, shots);
+  for (const key of parsed.keys()) if (parsed.size > keep) parsed.delete(key);
+  return shots;
+}
+
+/** Each named revision of the project, read from its manifest; unknown ids are left out. */
+async function loadShots(deps: ReviewDeps, projectId: string, ids: Iterable<string>) {
+  const loaded = new Map<string, RevisionShots>();
+  for (const id of new Set(ids)) {
+    const detail = deps.projects.revision(projectId, id);
+    if (detail && detail.revision.id === id) loaded.set(id, await shotsOf(deps, detail.manifestSha256));
+  }
+  return loaded;
+}
+
+/** A review stored before version 2, as version 2 (domain/review-legacy.ts). */
+async function upgraded(deps: ReviewDeps, projectId: string, file: ReviewFile): Promise<ReviewFile> {
+  const revisions = deps.projects.revisionRefs(projectId);
+  const loaded = await loadShots(deps, projectId, legacyDecisionRevisions(file, revisions).values());
+  return upgradeLegacy(file, revisions, (id) => loaded.get(id));
+}
+
+async function load(
+  deps: ReviewDeps,
+  projectId: string,
+  revisionId: string,
+): Promise<Outcome<{ detail: RevisionDetail; stored: StoredReview }>> {
   const detail = deps.projects.revision(projectId, revisionId);
   if (!detail) return fail(404, 'revision_not_found', 'No such project or revision.');
-  return { ok: true, value: deps.reviews.read(projectId) ?? { version: 0, file: emptyReview(detail.project.name) } };
+  const stored = deps.reviews.read(projectId) ?? { version: 0, file: emptyReview(detail.project.name) };
+  if (isLegacy(stored.file)) stored.file = await upgraded(deps, projectId, stored.file);
+  return { ok: true, value: { detail, stored } };
+}
+
+/** The review of the revision's project; version 0 and no cases when nobody has written one. */
+export async function readReview(
+  deps: ReviewDeps,
+  projectId: string,
+  revisionId: string,
+): Promise<Outcome<StoredReview>> {
+  const loaded = await load(deps, projectId, revisionId);
+  return loaded.ok ? { ok: true, value: loaded.value.stored } : loaded;
 }
 
 /** Applies a written review if it was read at the current version and follows the lifecycle rules. */
-export function writeReview(deps: ReviewDeps, request: ReviewWrite): Outcome<StoredReview> {
+export async function writeReview(deps: ReviewDeps, request: ReviewWrite): Promise<Outcome<StoredReview>> {
   if (request.ifMatch === undefined)
     return fail(428, 'precondition_required', 'Send If-Match with the ETag the review was read with.');
   const expected = versionFromIfMatch(request.ifMatch);
   if (expected === undefined) return fail(400, 'invalid_request', 'If-Match must be one ETag such as "v3".');
-  const current = readReview(deps, request.projectId, request.revisionId);
-  if (!current.ok) return current;
-  if (current.value.version !== expected) return changed();
-  const merged = mergeReview(current.value.file, request.file, request.actor, deps.now().toISOString());
+  const loaded = await load(deps, request.projectId, request.revisionId);
+  if (!loaded.ok) return loaded;
+  const { detail, stored: current } = loaded.value;
+  if (current.version !== expected) return changed();
+  const named = namedRevisions(current.file, request.file, detail.revision.id);
+  if (named.size > maxNamedRevisions)
+    return fail(
+      422,
+      'review_refused',
+      `New comments and decisions name ${named.size} revisions; at most 20 at a time.`,
+    );
+  const shots = await loadShots(deps, request.projectId, named);
+  const anchors = { current: detail.revision.id, shots: (id: string) => shots.get(id) };
+  const merged = mergeReview(current.file, request.file, request.actor, deps.now().toISOString(), anchors);
   if (!merged.ok) return merged;
   const text = JSON.stringify(merged.value);
-  if (text === JSON.stringify(current.value.file)) return current;
+  if (text === JSON.stringify(current.file)) return { ok: true, value: current };
   if (new TextEncoder().encode(text).length > reviewLimits.bytes)
     return fail(413, 'review_too_large', 'The review would be larger than 8 MiB.');
   if (!deps.reviews.write(request.projectId, expected, merged.value, deps.now().toISOString())) return changed();

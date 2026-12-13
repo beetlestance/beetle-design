@@ -1,6 +1,6 @@
 # Decision 016: one review per project, two credentials on one URL
 
-Status: accepted, 13 December 2026. Implements
+Status: accepted, 13 December 2026; amended 14 December 2026 (see Amendment). Implements
 [decision 014](014-review-state-in-the-installation.md) and the
 [review file plan](../plans/active/review-file.md).
 
@@ -43,8 +43,22 @@ Stamping actors on the server means a client cannot claim to be someone else.
 
 ## Consequences
 
-A decision stays on a case across revisions; the Review screen should show when the shot
-changed after `decidedAt`. Several projects never share a review.
+A decision stays on a case across revisions; the Review screen shows which shots changed
+since it (see Amendment). Several projects never share a review.
+
+## Amendment: revisions by id, decisions with their shots
+
+`review.json` is now version 2. A comment's `revision` is the installation's revision id
+(32 hex), checked to be a revision of the project; the screen looks its label up. A new
+comment's `shot` and `sha256` must be the case's shot in that revision. Each decision has
+`decidedOn`: the revision id and the case's shots in it (shot id → SHA-256), read by the
+installation from that revision's manifest, so a client cannot claim another revision's
+hashes. A reviewer may name the revision (the screen sends the one on screen), and naming
+another revision records the same decision again. The screen says exactly "The screenshot
+changed since you approved" (or "since you requested changes") and which shots.
+`resolution.revision` stays free text, as the agent names its push. Reviews stored as
+version 1 are read as version 2: labels map to the revision with that label, decisions to
+the revision current when made. This replaces the earlier guess from comment times.
 
 ## Review triggers
 

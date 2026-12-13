@@ -8,13 +8,17 @@ import { revision, sha } from './revision-fixture.js';
 
 const REVISION = 'GET /api/v1/projects/scarab-app/revisions/latest';
 const REVIEW_PATH = `/api/v1/projects/scarab-app/revisions/${'f'.repeat(32)}/review.json`;
+const CURRENT = 'f'.repeat(32);
+const OLD = 'e'.repeat(32);
+const GONE = '0123456789abcdef'.repeat(2);
+const oldRevision = { ...revision, revision: { ...revision.revision, id: OLD, label: 'old1' } };
 const session = { csrf: 's'.repeat(43), expiresAt: '2026-12-14T08:00:00Z', access: 'local' };
 
 const fixed = {
   id: 'c-home',
   at: '2026-12-13T03:00:00Z',
   by: 'admin',
-  revision: 'old1',
+  revision: OLD,
   shot: 'home-scarab-desktop',
   sha256: sha('9'),
   pin: { x: 720, y: 450 },
@@ -26,36 +30,60 @@ const changedOpen = {
   id: 'c-checkout',
   at: '2026-12-13T03:00:00Z',
   by: 'admin',
-  revision: 'old1',
+  revision: OLD,
   shot: 'checkout-error-scarab-desktop',
   sha256: sha('8'),
   text: 'Error text is too faint.',
   status: 'open',
 };
-const removed = { ...changedOpen, id: 'c-upgrade', shot: 'upgrade-gone', text: 'Banner overlaps the menu.' };
+const removed = {
+  ...changedOpen,
+  id: 'c-upgrade',
+  revision: GONE,
+  shot: 'upgrade-gone',
+  text: 'Banner overlaps the menu.',
+};
 
 const stored = {
-  version: 1,
+  version: 2,
   product: 'Scarab app',
   cases: {
     'checkout-error': {
       decision: 'approved',
       decidedAt: '2026-12-13T04:00:00Z',
       decidedBy: 'admin',
+      decidedOn: { revision: OLD, shots: { 'checkout-error-scarab-desktop': sha('8') } },
       comments: [changedOpen],
     },
-    home: { comments: [fixed] },
-    upgrade: { decision: 'changes', decidedAt: '2026-12-13T04:00:00Z', decidedBy: 'admin', comments: [removed] },
+    home: {
+      decision: 'approved',
+      decidedAt: '2026-12-13T04:00:00Z',
+      decidedBy: 'admin',
+      decidedOn: {
+        revision: CURRENT,
+        shots: { 'home-scarab-desktop': sha('a'), 'home-darkroom-desktop': sha('b'), 'home-scarab-phone': sha('c') },
+      },
+      comments: [fixed],
+    },
+    upgrade: {
+      decision: 'changes',
+      decidedAt: '2026-12-13T04:00:00Z',
+      decidedBy: 'admin',
+      decidedOn: { revision: GONE, shots: { 'upgrade-gone': sha('8') } },
+      comments: [removed],
+    },
   },
 };
-const empty = { version: 1, product: 'Scarab app', cases: {} };
+const empty = { version: 2, product: 'Scarab app', cases: {} };
 
 const tagged =
   (body: unknown, version: number): Handler =>
   () =>
     json(body, 200, { etag: `"v${version}"` });
 
-type Sent = { cases: Record<string, { decision?: string; comments: Record<string, unknown>[] }> };
+type Sent = {
+  cases: Record<string, { decision?: string; decidedOn?: unknown; comments: Record<string, unknown>[] }>;
+};
 
 /** The PUT bodies and headers sent so far. */
 function puts(spy: ReturnType<typeof mockApi>) {
@@ -70,6 +98,7 @@ function puts(spy: ReturnType<typeof mockApi>) {
 function open(path: string, review: Handler | Handler[], put?: Handler | Handler[]) {
   const spy = mockApi({
     [REVISION]: () => json(revision),
+    [`GET /api/v1/projects/scarab-app/revisions/${OLD}`]: () => json(oldRevision),
     [`GET ${REVIEW_PATH}`]: review,
     'GET /api/v1/session': () => json(session),
     ...(put ? { [`PUT ${REVIEW_PATH}`]: put } : {}),
@@ -113,17 +142,21 @@ describe('Review comments', () => {
     expect(home).toHaveTextContent('Fixed, waiting for you: the image changed since this comment.');
     expect(home).toHaveTextContent('Fixed in abc123: Title wraps now.');
     expect(home).toHaveTextContent('pinned at 720, 450');
+    expect(await within(home).findByText(/revision old1/)).toBeInTheDocument();
     expect(document.querySelector('.pin')).toHaveTextContent('1');
-    expect(within(panel).getByText('Not decided yet.')).toBeInTheDocument();
+    expect(panel).toHaveTextContent('Approved by admin');
+    expect(panel).not.toHaveTextContent('The screenshot changed');
 
     key('j');
     const next = await screen.findByRole('region', { name: 'Comments on Checkout error' });
     expect(next).toHaveTextContent('Image changed since this comment.');
-    expect(next).toHaveTextContent('The screenshot changed after this decision.');
+    expect(next).toHaveTextContent('The screenshot changed since you approved: Scarab · Desktop.');
     expect(screen.getByRole('button', { name: 'Approve' })).toHaveAttribute('aria-pressed', 'true');
     key('j');
     const last = await screen.findByRole('region', { name: 'Comments on Upgrade' });
     expect(last).toHaveTextContent('Shot removed: it is not in this revision.');
+    expect(last).toHaveTextContent('The screenshot changed since you requested changes: upgrade-gone (removed).');
+    expect(last).toHaveTextContent('revision 01234567');
     expect(screen.getByRole('button', { name: 'Request changes' })).toHaveAttribute('aria-pressed', 'true');
   });
 
@@ -142,7 +175,7 @@ describe('Review comments', () => {
     expect(sent?.headers).toMatchObject({ 'if-match': '"v0"', 'x-csrf-token': session.csrf });
     const comment = sent?.body.cases.home?.comments[0];
     expect(comment).toMatchObject({
-      revision: 'abc123',
+      revision: CURRENT,
       shot: 'home-scarab-desktop',
       sha256: sha('a'),
       pin: { x: 720, y: 450 },
@@ -226,7 +259,11 @@ describe('Review decisions', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Approve' }));
     fireEvent.click(screen.getByRole('button', { name: 'Approve anyway' }));
     expect(await saved()).toHaveTextContent('Approved Upgrade.');
-    expect(puts(spy)[0]?.body.cases.upgrade).toEqual({ decision: 'approved', comments: [removed] });
+    expect(puts(spy)[0]?.body.cases.upgrade).toEqual({
+      decision: 'approved',
+      decidedOn: { revision: CURRENT },
+      comments: [removed],
+    });
   });
 
   it('requests changes with r: a case without comments asks for one first', async () => {
@@ -241,6 +278,7 @@ describe('Review decisions', () => {
     expect(await saved()).toHaveTextContent('Comment saved and changes requested.');
     const body = puts(spy)[0]?.body.cases.home;
     expect(body?.decision).toBe('changes');
+    expect(body?.decidedOn).toEqual({ revision: CURRENT });
     expect(body?.comments[0]).toMatchObject({ text: 'Needs a title.', status: 'open' });
     expect(body?.comments[0]).not.toHaveProperty('pin');
   });

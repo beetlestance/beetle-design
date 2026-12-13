@@ -11,7 +11,7 @@ const json = (body: unknown, status = 200) =>
 
 const REVIEW_URL = `/api/v1/projects/scarab-app/revisions/${'f'.repeat(32)}/review.json`;
 const noReview = () =>
-  new Response(JSON.stringify({ version: 1, product: 'Scarab app', cases: {} }), {
+  new Response(JSON.stringify({ version: 2, product: 'Scarab app', cases: {} }), {
     headers: { 'content-type': 'application/json', etag: '"v0"' },
   });
 

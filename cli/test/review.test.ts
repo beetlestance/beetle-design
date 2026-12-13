@@ -13,6 +13,7 @@ let token: string;
 let close: () => Promise<void>;
 let reviewerWrite: (body: object, ifMatch: string) => Promise<number>;
 let target: ReviewTarget;
+let revision: string;
 
 const freePort = () =>
   new Promise<number>((resolve) => {
@@ -22,10 +23,10 @@ const freePort = () =>
     });
   });
 
-const comment = (id: string) => ({
+const comment = (id: string, shot = 'home-desktop') => ({
   id,
-  revision: 'r1',
-  shot: 'home-desktop',
+  revision,
+  shot,
   sha256: 'b'.repeat(64),
   text: 'The heading wraps on phones.',
   status: 'open',
@@ -36,7 +37,8 @@ beforeEach(async () => {
   const port = await freePort();
   const host = `127.0.0.1:${port}`;
   const installation = testInstallation(dir, [host]);
-  seedRevision(installation.db, 'r1');
+  const shots = ['home', 'about'].map((c) => ({ id: `${c}-desktop`, case: c, sha256: 'b'.repeat(64) }));
+  revision = seedRevision(installation.db, 'r1', { dataDir: dir, shots });
   const { app } = installation;
   token = installation.token;
   const browser = await browserHeaders(app, host);
@@ -50,7 +52,7 @@ beforeEach(async () => {
       })
     ).statusCode;
   expect(
-    await reviewerWrite({ version: 1, product: 'Sample app', cases: { home: { comments: [comment('c-1')] } } }, '"v0"'),
+    await reviewerWrite({ version: 2, product: 'Sample app', cases: { home: { comments: [comment('c-1')] } } }, '"v0"'),
   ).toBe(200);
   await app.listen({ host: '127.0.0.1', port });
   base = new URL(`http://${host}`);
@@ -96,8 +98,8 @@ describe('beetle-design review', () => {
 
   it('reports a review that changed since the pull, and saves nothing', async () => {
     await pullReview(client(base, token), target, () => undefined);
-    const both = { home: { comments: [comment('c-1')] }, about: { comments: [comment('c-2')] } };
-    expect(await reviewerWrite({ version: 1, product: 'Sample app', cases: both }, '"v1"')).toBe(200);
+    const both = { home: { comments: [comment('c-1')] }, about: { comments: [comment('c-2', 'about-desktop')] } };
+    expect(await reviewerWrite({ version: 2, product: 'Sample app', cases: both }, '"v1"')).toBe(200);
     edit(fix);
     const attempt = pushReview(client(base, token), target, () => undefined);
     await expect(attempt).rejects.toBeInstanceOf(InstallationError);
@@ -124,9 +126,9 @@ describe('beetle-design review', () => {
   it('checks the file before sending anything', async () => {
     writeFileSync(target.file, '{');
     await expect(pushReview(client(base, token), target, () => undefined)).rejects.toThrow(/is not valid JSON/);
-    writeFileSync(target.file, JSON.stringify({ version: 2 }));
+    writeFileSync(target.file, JSON.stringify({ version: 1 }));
     await expect(pushReview(client(base, token), target, () => undefined)).rejects.toThrow(/breaks the schema/);
-    writeFileSync(target.file, JSON.stringify({ version: 1, product: 'Sample app', cases: {} }));
+    writeFileSync(target.file, JSON.stringify({ version: 2, product: 'Sample app', cases: {} }));
     await expect(pushReview(client(base, token), target, () => undefined)).rejects.toThrow(
       /\.etag is missing; run review pull first/,
     );

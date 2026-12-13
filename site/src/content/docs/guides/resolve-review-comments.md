@@ -27,12 +27,15 @@ version of the review you pulled.
 ## 2. Give the agent these instructions
 
 > Read `review.json`. Take every comment with `status` `open` or `reopened`. Each one names
-> the `shot` and `sha256` the reviewer saw, an optional `pin` in screenshot pixels, and
-> the `text`. Fix it. Then set `status` to `fixed` and add
+> the `revision` id, `shot` and `sha256` the reviewer saw, an optional `pin` in screenshot
+> pixels, and the `text`. Fix it. Then set `status` to `fixed` and add
 > `"resolution": { "revision": "<the revision with the fix>", "note": "<one line>" }`.
 > Change nothing else: do not add, delete or reword comments, and do not touch decisions.
 
-The revision is the label your next push will have, for example the Git commit of the suite.
+A comment's `revision` is the installation's id for the revision the reviewer saw (32 hex
+characters). The resolution's `revision` is free text: use the label your next push will
+have, for example the Git commit of the suite. Each decision's `decidedOn` records the
+revision and screenshots it was made on; the installation sets it, so leave it alone.
 
 ## 3. Push the new screenshots, then the review
 

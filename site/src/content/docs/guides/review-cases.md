@@ -38,14 +38,16 @@ names its rule. Other findings with a box on the same shot get a fainter outline
 Click a point on the screenshot to write a comment pinned there, or press `c` for one
 without a pin. **Comment** saves it; **Comment and request changes** also sets the
 decision. Press `t` for the case's comments: each shows open, fixed, resolved or
-reopened, the agent's note when fixed, and **Image changed since this comment** when the
-screenshot is no longer the one you commented on. Fixed comments have **Resolve** and
+reopened, the revision label it was made on, the agent's note when fixed, and **Image
+changed since this comment** when the screenshot is no longer the one you commented on. Fixed comments have **Resolve** and
 **Reopen**.
 
 **Approve** (`a`) asks first when the case still has open comments. **Request changes**
-(`r`) needs a comment; with none yet, it opens the comment box. A decision stays on the
-case in later revisions, and the comments panel says when the screenshot may have
-changed since.
+(`r`) needs a comment; with none yet, it opens the comment box. A decision records the
+revision and the case's screenshots it was made on. It stays on the case in later
+revisions, and when a screenshot differs the comments panel says **The screenshot changed
+since you approved** (or **since you requested changes**) and names the shots. Approve or
+request changes again to decide on the revision you see.
 
 Everything is saved in the installation at once, where an agent reads it as
 `review.json`. If someone else saved first, your change is applied to their version; if

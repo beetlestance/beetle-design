@@ -17,6 +17,8 @@ let db: DatabaseSync;
 let token: string;
 let app: ReturnType<typeof wire>;
 let clock: number;
+let rev: string;
+const shot = 'scarab:home-desktop';
 const runtime: Runtime = {
   now: () => new Date(clock),
   newId: () => 'id',
@@ -30,7 +32,7 @@ beforeEach(() => {
   token = sqlitePushTokens(db).replace('2026-12-13T00:00:00.000Z');
   clock = Date.parse('2026-12-13T10:20:00Z');
   app = wire({ db, dataDir: dir, version: '0.1.0', allowedHosts: [host], runtime });
-  seedRevision(db, '25a32ec5');
+  rev = seedRevision(db, '25a32ec5', { dataDir: dir, shots: [{ id: shot, case: 'home', sha256: sha }] });
 });
 afterEach(() => rmSync(dir, { recursive: true, force: true }));
 
@@ -41,15 +43,15 @@ const put = (headers: Record<string, string>, payload: object, ifMatch?: string)
 
 const comment = (id: string, extra: Record<string, unknown> = {}) => ({
   id,
-  revision: '25a32ec5',
-  shot: 'scarab:home-desktop',
+  revision: rev,
+  shot,
   sha256: sha,
   pin: { x: 412, y: 384 },
   text: 'Unavailable should read as a warning, not success.',
   status: 'open',
   ...extra,
 });
-const file = (cases: Record<string, unknown>, product = 'Sample app') => ({ version: 1, product, cases });
+const file = (cases: Record<string, unknown>, product = 'Sample app') => ({ version: 2, product, cases });
 const read = async (headers: Record<string, string>) => {
   const res = await get(headers);
   const body = checkReviewFile(res.json());
@@ -80,7 +82,7 @@ describe('review.json', () => {
     expect(res.statusCode).toBe(200);
     expect(res.headers.etag).toBe('"v0"');
     expect(res.headers['cache-control']).toBe('no-store');
-    expect(res.json()).toEqual({ version: 1, product: 'Sample app', cases: {} });
+    expect(res.json()).toEqual({ version: 2, product: 'Sample app', cases: {} });
     const id = seedRevision(db, '9b1c0d2e');
     const browser = await get(
       await browserHeaders(app, host),
@@ -107,6 +109,7 @@ describe('review.json', () => {
       decision: 'changes',
       decidedAt: '2026-12-13T10:20:00.000Z',
       decidedBy: 'admin',
+      decidedOn: { revision: rev, shots: { [shot]: sha } },
       comments: [{ ...comment('c-1'), at: '2026-12-13T10:20:00.000Z', by: 'admin' }],
     });
   });
@@ -242,5 +245,97 @@ describe('review.json', () => {
     const again = wire({ db, dataDir: dir, version: '0.1.0', allowedHosts: [host], runtime });
     const res = await again.inject({ method: 'GET', url, headers: agent() });
     expect(res.headers.etag).toBe('"v1"');
+  });
+});
+
+describe('review.json revisions and shots', () => {
+  const sha2 = 'b'.repeat(64);
+  const next = () =>
+    seedRevision(db, '9b1c0d2e', {
+      dataDir: dir,
+      at: '2026-12-13T09:00:00.000Z',
+      shots: [{ id: shot, case: 'home', sha256: sha2 }],
+    });
+  let session: Record<string, string> | undefined;
+  /** One browser session per test: the test runtime gives every session the same id. */
+  const browser = async () => (session ??= await browserHeaders(app, host));
+  beforeEach(() => {
+    session = undefined;
+  });
+  const message = async (body: object, ifMatch = '"v0"') => {
+    const res = await put(await browser(), body, ifMatch);
+    expect(res.statusCode).toBe(422);
+    return String((res.json() as { message: string }).message);
+  };
+
+  it('refuses a new comment on a revision the project does not have, or on a shot it does not show', async () => {
+    const unknown = '0'.repeat(32);
+    expect(await message(file({ home: { comments: [comment('c-1', { revision: unknown })] } }))).toBe(
+      `Comment c-1 names revision ${unknown}, which is not a revision of this project.`,
+    );
+    expect(await message(file({ home: { comments: [comment('c-1', { sha256: sha2 })] } }))).toMatch(
+      /names a SHA-256 that shot scarab:home-desktop does not have/,
+    );
+    expect(await message(file({ about: { comments: [comment('c-1')] } }))).toMatch(
+      /case about does not have in that revision/,
+    );
+    const other = seedRevision(db, 'other', { project: 'other-app', name: 'Other', dataDir: dir });
+    expect(await message(file({ home: { comments: [comment('c-1', { revision: other })] } }))).toMatch(
+      /not a revision of this project/,
+    );
+  });
+
+  it('records the decision on the revision named, with its shots, and refuses forged shots', async () => {
+    const id = next();
+    const forged = { decision: 'approved', decidedOn: { revision: id, shots: { [shot]: sha } }, comments: [] };
+    expect(await message(file({ home: forged }))).toMatch(/sends shots that revision .* does not have/);
+    const res = await put(
+      await browser(),
+      file({ home: { decision: 'approved', decidedOn: { revision: id }, comments: [] } }),
+      '"v0"',
+    );
+    expect(res.json()).toMatchObject({ cases: { home: { decidedOn: { revision: id, shots: { [shot]: sha2 } } } } });
+  });
+
+  it('records the same decision again when the reviewer names another revision, and keeps it otherwise', async () => {
+    const { reviewer, etag, file: body } = await reviewed();
+    const id = next();
+    clock += 60_000;
+    const same = await put(reviewer, body, etag);
+    expect(same.headers.etag).toBe(etag);
+    const home = { ...body.cases.home, decidedOn: { revision: id } };
+    const again = await put(reviewer, file({ home }), etag);
+    expect(again.json()).toMatchObject({
+      cases: { home: { decidedAt: '2026-12-13T10:21:00.000Z', decidedOn: { revision: id, shots: { [shot]: sha2 } } } },
+    });
+    const agent2 = await put(agent(), file({ home: { ...home, decidedOn: { revision: rev } } }), '"v2"');
+    expect(agent2.json()).toMatchObject({ message: expect.stringMatching(/only a reviewer decides/) });
+  });
+
+  it('reads a review stored before version 2 as version 2', async () => {
+    const id = next();
+    const legacy = {
+      version: 1,
+      product: 'Sample app',
+      cases: {
+        home: {
+          decision: 'approved',
+          decidedAt: '2026-12-13T08:00:00.000Z',
+          decidedBy: 'admin',
+          comments: [{ ...comment('c-1'), revision: '9b1c0d2e', at: '2026-12-13T09:30:00.000Z', by: 'admin' }],
+        },
+      },
+    };
+    db.prepare('INSERT INTO reviews (project_id, version, body, updated_at) VALUES (?, 3, ?, ?)').run(
+      'sample-app',
+      JSON.stringify(legacy),
+      '2026-12-13T09:30:00.000Z',
+    );
+    const { etag, file: body } = await read(agent());
+    expect(etag).toBe('"v3"');
+    expect(body).toMatchObject({
+      version: 2,
+      cases: { home: { decidedOn: { revision: rev, shots: { [shot]: sha } }, comments: [{ revision: id }] } },
+    });
   });
 });
