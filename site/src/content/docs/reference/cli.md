@@ -11,6 +11,8 @@ sidebar:
 ```text
 beetle-design push bundle <folder> --to <url> [--project <id>]
 beetle-design push beetle-lab <web/visual folder> --to <url> [--boards <folder>] [--revision <label>] [--project <id>]
+beetle-design review pull --to <url> --project <id> [--revision <id>] [--file <path>]
+beetle-design review push --to <url> --project <id> [--revision <id>] [--file <path>]
 ```
 
 ## Adapters
@@ -30,6 +32,8 @@ beetle-design push beetle-lab <web/visual folder> --to <url> [--boards <folder>]
 | `--token-file <f>`   | Read the push token from a file instead of `BEETLE_DESIGN_TOKEN`.                      |
 | `--boards <folder>`  | `beetle-lab` only: a folder of board exports.                                          |
 | `--revision <label>` | `beetle-lab` only: the revision label. Default: the suite's Git commit.                |
+| `--file <path>`      | `review` only: where `review.json` is. Default: `./review.json`. The `ETag` is kept in `<path>.etag`. |
+| `--revision <id>`    | `review` only: a revision id or `latest` (the default).                                |
 | `--help`             | Print the usage.                                                                       |
 
 ## Environment
@@ -49,10 +53,19 @@ beetle-design push beetle-lab <web/visual folder> --to <url> [--boards <folder>]
 A missing answer, a server error or a 429 answer is tried again, up to three tries in all.
 Every answer is checked against the API's schemas.
 
+## Review
+
+`review pull` writes the project's `review.json` and its `ETag`, then prints the number of
+cases and comments, and how many are open or reopened. `review push` checks the file against
+the schema, sends it with that `ETag`, and on success writes back what the installation
+stored. If the review changed after the pull, or the file changes something an agent may
+not, it prints `Refused (<code>):` with what to do, saves nothing and exits 1. See
+[Resolve review comments](/guides/resolve-review-comments/).
+
 ## Exit codes
 
 | Code | Means                                                                       |
 | ---- | --------------------------------------------------------------------------- |
-| `0`  | Published, dry run done, or `--help`.                                       |
+| `0`  | Published, dry run done, review pulled or pushed, or `--help`.              |
 | `1`  | Refused or failed. It prints `Refused (<code>): <reason>` or `Failed: <reason>`. |
-| `2`  | Wrong usage: unknown adapter, missing folder or missing `--to`.             |
+| `2`  | Wrong usage: unknown adapter, missing folder, `--to` or `--project`.        |

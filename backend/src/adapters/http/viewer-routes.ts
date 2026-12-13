@@ -5,10 +5,9 @@ import type { FastifyInstance } from 'fastify';
 import { openRevision } from '../../application/open-revision.js';
 import type { BlobStore } from '../../ports/blob-store.js';
 import type { ProjectStore } from '../../ports/project-store.js';
+import { projectIdPattern, revisionIdPattern } from './params.js';
 
 const error = (code: string, message: string) => ({ error: code, message });
-const id = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,199}$/;
-const revisionId = /^(latest|[0-9a-f]{32})$/;
 const hex = /^[0-9a-f]{64}$/;
 
 /** The media type from the first bytes; only PNG screenshots and WebP thumbnails are served. */
@@ -24,7 +23,7 @@ export function viewerRoutes(app: FastifyInstance, store: ProjectStore, blobs: B
     '/api/v1/projects/:project/revisions/:revision',
     async (request, reply) => {
       const { project, revision } = request.params;
-      if (!id.test(project) || !revisionId.test(revision))
+      if (!projectIdPattern.test(project) || !revisionIdPattern.test(revision))
         return reply.code(400).send(error('invalid_request', 'Need a project id and a revision id or latest.'));
       const opened = await openRevision(store, blobs, project, revision);
       if (!opened.ok)

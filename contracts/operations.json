@@ -38,6 +38,23 @@
       "auth": "session"
     },
     {
+      "name": "readReview",
+      "method": "GET",
+      "path": "/projects/{project}/revisions/{revision}/review.json",
+      "response": "review-file",
+      "status": 200,
+      "auth": "push-token or session"
+    },
+    {
+      "name": "writeReview",
+      "method": "PUT",
+      "path": "/projects/{project}/revisions/{revision}/review.json",
+      "request": "review-file",
+      "response": "review-file",
+      "status": 200,
+      "auth": "push-token, or session + csrf; If-Match required"
+    },
+    {
       "name": "readBlob",
       "method": "GET",
       "path": "/blobs/{sha256}",

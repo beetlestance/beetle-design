@@ -21,6 +21,8 @@ and the operations in
 | `GET /api/v1/projects`                             | Session          | 200 `{ projects: [{ id, name, createdAt, latest }] }` |
 | `GET /api/v1/activity`                             | Session          | 200 `{ uploads, total }`: uploads not published yet   |
 | `DELETE /api/v1/activity/uploads/{id}`             | Session and CSRF | 204; removes a refused upload                         |
+| `GET /api/v1/projects/{p}/revisions/{r}/review.json` | Push token or session | 200 the project's `review.json`, with `ETag` |
+| `PUT /api/v1/projects/{p}/revisions/{r}/review.json` | Push token, or session and CSRF; `If-Match` | 200 the stored `review.json`, with its new `ETag` |
 | `POST /api/v1/uploads`                             | Push token       | 201 `{ id, missing, chunkSize }`                      |
 | `PUT /api/v1/uploads/{id}/blobs/{sha256}?offset=n` | Push token       | 200 `{ sha256, offset, size, complete }`              |
 | `POST /api/v1/uploads/{id}/seal`                   | Push token       | 202 upload status                                     |
@@ -59,6 +61,26 @@ cookie (`HttpOnly`, `SameSite=Strict`, 8 hours). The installation stores only a 
 With network access, the exchange also needs `{ "pairingCode": "…" }`, a code from
 `docker compose run --rm setup pair`. See [Open from other machines](/guides/network-access/).
 At most 10 exchanges a minute are accepted from one address.
+
+## Review file
+
+A project has one review: every decision and comment, as
+[`review-file.schema.json`](https://github.com/beetlestance/beetle-design/blob/main/contracts/schemas/review-file.schema.json).
+Read and write it through any of the project's revisions; `r` is a revision id or `latest`.
+
+- With `Authorization: Bearer <push token>` you act as an agent (`token:push`). Without it,
+  you need a browser session and act as the reviewer (`admin`).
+- `ETag` is `"v<n>"`; `"v0"` means nobody has written the review yet. A `PUT` needs
+  `If-Match` with the `ETag` you read. If the review changed since, the answer is
+  409 `review_changed`; without `If-Match` it is 428 `precondition_required`.
+- An agent may only move a comment from `open` or `reopened` to `fixed`, with a
+  `resolution` of `revision` and a one-line `note`. The reviewer adds comments, decides,
+  and moves `fixed` to `resolved` or `reopened`. Comments are never deleted, and what a
+  comment says and points at never changes. Anything else answers 422 `review_refused`.
+- The installation fills `at`, `by`, `decidedAt` and `decidedBy`; you may leave them out.
+- At most 8 MiB, 50,000 comments and 4,000 characters per comment.
+
+See [Resolve review comments](/guides/resolve-review-comments/) for the agent's loop.
 
 ## Upload protocol
 

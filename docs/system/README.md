@@ -23,9 +23,8 @@ built by the [release pipeline](release.md).
 
 ## API
 
-Browser sessions, access modes and the supply chain are in [security](security.md).
-
-Operations are listed in `contracts/operations.json`; bodies follow `contracts/schemas/`.
+Browser sessions, access modes and the supply chain are in [security](security.md); review
+state in [review](review.md). Operations: `contracts/operations.json`; bodies: `contracts/schemas/`.
 
 | Operation | Answer |
 | --- | --- |
@@ -35,6 +34,7 @@ Operations are listed in `contracts/operations.json`; bodies follow `contracts/s
 | `DELETE /api/v1/session` | Session and CSRF. Signs out this browser only |
 | `GET /api/v1/projects` | Session. `{ projects: [{ id, name, createdAt, latest }] }`; `latest` is the newest revision with its counts, or `null`; most recent activity first |
 | `GET /api/v1/projects/{p}/revisions/{r}` | Session. `r` is a revision id or `latest`. `{ project, revision, manifest, files, images }`: the manifest as checked at seal, bundle path → SHA-256, and per image its size and thumbnail |
+| `GET`, `PUT /api/v1/projects/{p}/revisions/{r}/review.json` | Push token, or session (CSRF on `PUT`). The project's review; `ETag`, and `PUT` needs `If-Match` ([review](review.md)) |
 | `GET /api/v1/activity` | Session. `{ uploads, total }`: the newest 50 uploads that are `open`, `checking` or `refused`, with files and bytes received of total, the manifest's product once read, images checked, and the reason |
 | `DELETE /api/v1/activity/uploads/{id}` | Session and CSRF. Removes a refused upload (below); an open one answers 409 `upload_open` (it expires after 24 hours), one being checked `upload_checking`, a sealed one `upload_closed`; 404 `upload_not_found` |
 | `GET /api/v1/blobs/{sha256}` | Session. A shot, board or thumbnail named by a published revision (PNG or WebP, sniffed). `private, max-age=31536000, immutable`, `ETag`, `nosniff`, `sandbox` CSP. Manifests and anything else answer 404 |
@@ -102,10 +102,10 @@ with its image record and unused thumbnail. Deleting and publishing a hash share
 ## Database
 
 SQLite through `node:sqlite`, WAL, `synchronous = FULL`. The schema version is
-`PRAGMA user_version`, now 5: `projects`, `push_tokens`, `blobs`, `uploads` (with the
+`PRAGMA user_version`, now 6: `projects`, `push_tokens`, `blobs`, `uploads` (with the
 revision a sealed upload published, and the manifest's product once read), `upload_files`,
-`revisions`, `revision_files`, `images`, `sessions`, `pairing_codes`. `setup` applies missing
-steps, each in one transaction; the backend refuses a database behind or ahead of it.
+`revisions`, `revision_files`, `images`, `sessions`, `pairing_codes`, `reviews`. `setup`
+applies missing steps, each in one transaction; the backend refuses a database behind or ahead.
 Known gap: it runs on the backend's main thread; the single owner worker is still to come.
 
 ## Command line
@@ -113,7 +113,7 @@ Known gap: it runs on the backend's main thread; the single owner worker is stil
 `cli/`, built into `dist/cli/beetle-design.js`:
 `beetle-design push <adapter> <folder> --to <url> [--project <id>] [--dry-run]`, token from
 `BEETLE_DESIGN_TOKEN` or `--token-file`. `--dry-run` builds and checks the bundle, prints its
-counts and sends nothing.
+counts and sends nothing. `review pull` and `review push` exchange `review.json` ([review](review.md)).
 
 | Adapter | Reads |
 | --- | --- |
@@ -126,10 +126,9 @@ with no baseline is counted and left out. The revision is the suite's Git commit
 `-dirty` for local changes) unless `--revision` is given, and `generatedAt` is the newest
 input's time, so pushing unchanged inputs again sends nothing and adds no revision.
 
-The client checks the manifest and that every named file exists before sending anything,
-hashes every file, sends only what the installation lacks, retries a missing answer or server
-error three times, and prints counts as it goes and the revision's summary at the end. A
-refusal prints its code and reason and exits 1.
+The client checks the manifest and named files before sending, hashes every file, sends only
+what the installation lacks, retries a missing answer or server error three times, and prints
+counts and the revision's summary. A refusal prints its code and reason and exits 1.
 
 ## Web
 

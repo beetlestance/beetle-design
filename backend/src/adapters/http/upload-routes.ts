@@ -8,6 +8,7 @@ import type { UploadDeps } from '../../application/deps.js';
 import { limits } from '../../domain/limits.js';
 import type { Outcome } from '../../domain/upload.js';
 import type { PushTokens } from '../../ports/push-tokens.js';
+import { pushTokenGuard } from './push-token-guard.js';
 
 const error = (code: string, message: string) => ({ error: code, message });
 
@@ -24,17 +25,7 @@ export function uploadRoutes(app: FastifyInstance, deps: UploadDeps, tokens: Pus
       { parseAs: 'buffer', bodyLimit: limits.chunkBytes },
       (_req, body, done) => done(null, body),
     );
-    scope.addHook('onRequest', async (request, reply) => {
-      const header = request.headers.authorization ?? '';
-      const token = header.startsWith('Bearer ') ? header.slice(7) : '';
-      if (!token)
-        return reply.code(401).send(error('token_required', 'Send the push token as "Authorization: Bearer <token>".'));
-      if (!tokens.valid(token))
-        return reply
-          .code(401)
-          .send(error('token_invalid', 'That push token is not valid here; create one with setup token.'));
-      return undefined;
-    });
+    scope.addHook('onRequest', pushTokenGuard(tokens));
 
     scope.post('/api/v1/uploads', { bodyLimit: 9 * 1024 * 1024 }, async (request, reply) => {
       const body = checkUploadRequest(request.body);

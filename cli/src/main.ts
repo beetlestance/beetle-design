@@ -7,15 +7,20 @@ import { readBundle } from './adapters/bundle.js';
 import { client, InstallationError } from './client.js';
 import type { LocalBundle } from './local-bundle.js';
 import { bundleLine, describe, push } from './push.js';
+import { pullReview, pushReview } from './review.js';
 import pkg from '../package.json' with { type: 'json' };
 
 const usage = `Usage:
   beetle-design push bundle <folder> --to <url> [--project <id>]
   beetle-design push beetle-lab <web/visual folder> --to <url> [--boards <folder>] [--revision <label>] [--project <id>]
+  beetle-design review pull --to <url> --project <id> [--revision <id>] [--file <path>]
+  beetle-design review push --to <url> --project <id> [--revision <id>] [--file <path>]
 
 Options:
   --dry-run          build and check the bundle, print its counts, send nothing (--to not needed)
   --token-file <f>   read the push token from a file instead of BEETLE_DESIGN_TOKEN
+  --file <path>      review only: where review.json is (default ./review.json); its ETag goes to <path>.etag
+  --revision <x>     review: a revision id or latest (default); beetle-lab: the revision label
 
 Create a push token on the installation with: docker compose run --rm setup token`;
 
@@ -24,6 +29,7 @@ const options = {
   project: { type: 'string' },
   boards: { type: 'string' },
   revision: { type: 'string' },
+  file: { type: 'string' },
   'token-file': { type: 'string' },
   'dry-run': { type: 'boolean' },
   help: { type: 'boolean' },
@@ -52,8 +58,24 @@ function usageProblem(values: { help?: boolean; to?: string; 'dry-run'?: boolean
   return undefined;
 }
 
+type Values = ReturnType<
+  typeof parseArgs<{ args: string[]; allowPositionals: true; options: typeof options }>
+>['values'];
+
+async function review(values: Values, action: string | undefined): Promise<number> {
+  if (values.help || (action !== 'pull' && action !== 'push') || !values.to || !values.project) {
+    console.error(usage);
+    return values.help ? 0 : 2;
+  }
+  const api = client(new URL(values.to), await token(values['token-file']));
+  const target = { project: values.project, revision: values.revision ?? 'latest', file: values.file ?? 'review.json' };
+  await (action === 'pull' ? pullReview : pushReview)(api, target, (line) => console.log(line));
+  return 0;
+}
+
 async function run(argv: string[]): Promise<number> {
   const { values, positionals } = parseArgs({ args: argv, allowPositionals: true, options });
+  if (positionals[0] === 'review') return review(values, positionals[1]);
   const problem = usageProblem(values, positionals);
   if (problem) {
     console.error(problem);

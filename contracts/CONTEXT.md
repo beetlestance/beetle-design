@@ -7,6 +7,8 @@ JSON Schema 2020-12 is the source of every wire and file shape.
   `check<Name>()`; `validators.js`, Ajv standalone code, so nothing compiles code at run
   time (the page's CSP forbids eval). `src/index.ts` re-exports them with `operations`.
 - Effects: `npm run generate:contracts` rewrites `src/generated/`; nothing else writes.
+- `review-file` is `review.json`; fields the installation stamps (`at`, `by`, `decidedAt`,
+  `decidedBy`) are optional so writers may leave them out.
 - Limits: the bundle manifest carries the viewer limits (20,000 shots and cases, 100,000
   findings and scans, 16,384 px, relative paths only).
 - Failure: `npm run check:contracts` fails on a missing, stale or orphaned generated file,

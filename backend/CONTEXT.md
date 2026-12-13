@@ -11,9 +11,12 @@ no Node, Fastify or SQLite; `ports` name what the core needs; `adapters` impleme
   The seal decodes images with `sharp` in the background (`application/seal-upload.ts`) and
   stores WebP thumbnails as blobs; `sharp` is the one package the image installs. Removing
   a refused upload (`application/upload-activity.ts`) deletes only blobs nothing else names.
+  `review.json` is one row per project in `reviews`; `domain/review-merge.ts` applies the
+  lifecycle rules per role, and the `UPDATE` checks the version (`If-Match`).
 - Limits: 1 MiB JSON bodies (9 MiB to start an upload), 8 MiB chunks, viewer limits at
   seal (`domain/limits.ts`); exact `Host` check, no repeated `Host`/`Origin`, 16 KiB of
-  headers; 5 min per request, 64 connections (`serverLimits`); push token on uploads.
+  headers; 5 min per request, 64 connections (`serverLimits`); push token on uploads;
+  review: 8 MiB, 50,000 comments, push token or session (CSRF on writes) on one URL.
 - Failure: start refuses a database behind or ahead of this release; errors answer
   `{ error, message }` with fixed sentences (`http-errors.ts`) and are logged, never hidden.
 - Test: `npx vitest run backend`.
