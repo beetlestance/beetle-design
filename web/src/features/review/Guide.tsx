@@ -1,0 +1,174 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+
+/** The part of Review a guide step explains; the layer carries it as `data-part`. */
+export type GuidePart = 'path' | 'tabs' | 'loop' | 'stage' | 'dock';
+
+interface Step {
+  part: GuidePart;
+  title: string;
+  text: string;
+  keys: [key: string, does: string][];
+}
+
+/** The viewer plan's first-use guide: path, screens, review loop, screenshot, dock. */
+export const STEPS: Step[] = [
+  {
+    part: 'path',
+    title: 'Where you are',
+    text: 'Home, the project and its revision, then the case. The case opens its note and every problem.',
+    keys: [['i', 'case details']],
+  },
+  {
+    part: 'tabs',
+    title: 'What you are looking at',
+    text: 'Review shows one case at a time. Matrix, Coverage and Findings show the whole project.',
+    keys: [
+      ['1–4', 'switch screens'],
+      ['?', 'this guide'],
+    ],
+  },
+  {
+    part: 'loop',
+    title: 'What to do next',
+    text: 'Comments, then previous, the position (which opens All cases) and next. Request changes needs a comment; Approve does not.',
+    keys: [
+      ['j k', 'next, previous'],
+      ['l', 'all cases'],
+      ['t', 'comments'],
+      ['r', 'request changes'],
+      ['a', 'approve'],
+    ],
+  },
+  {
+    part: 'stage',
+    title: 'The screenshot',
+    text: 'Click it to pin a comment to that spot. Nothing around it tints or resizes it, this guide included.',
+    keys: [
+      ['c', 'comment'],
+      ['f', 'focus mode'],
+    ],
+  },
+  {
+    part: 'dock',
+    title: 'How you see it',
+    text: 'Skin, viewport, comparison, size and the surround. Unpin the dock to let it hide.',
+    keys: [
+      ['s v', 'skin, viewport'],
+      ['b', 'comparison'],
+      ['g', 'surround'],
+      ['p', 'pin the dock'],
+    ],
+  },
+];
+
+const SEEN_KEY = 'beetle-design.review.guide';
+
+function seen(): boolean {
+  try {
+    return localStorage.getItem(SEEN_KEY) === 'seen';
+  } catch {
+    return true;
+  }
+}
+
+function markSeen() {
+  try {
+    localStorage.setItem(SEEN_KEY, 'seen');
+  } catch {
+    // Blocked storage: the guide may show again next time, which does no harm.
+  }
+}
+
+/** The guide's step, shown once per browser on the first Review with a case, and again on `?`.
+    Closing returns focus to where it was. */
+export function useGuide(ready: boolean) {
+  const [step, setStep] = useState<number>();
+  const returnTo = useRef<HTMLElement | null>(null);
+  const open = useCallback(() => {
+    returnTo.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    markSeen();
+    setStep(0);
+  }, []);
+  useEffect(() => {
+    if (ready && !seen()) open();
+  }, [ready, open]);
+  useEffect(() => {
+    if (step !== undefined) return;
+    returnTo.current?.focus();
+    returnTo.current = null;
+  }, [step]);
+  const go = (delta: number) =>
+    setStep((at) => (at === undefined ? at : Math.min(STEPS.length - 1, Math.max(0, at + delta))));
+  return {
+    step,
+    part: step === undefined ? undefined : STEPS[step]?.part,
+    open,
+    close: () => setStep(undefined),
+    go,
+  };
+}
+
+export type GuideState = ReturnType<typeof useGuide>;
+
+function Keys({ keys }: { keys: Step['keys'] }) {
+  return (
+    <ul className="guide-keys">
+      {keys.map(([key, does]) => (
+        <li key={key}>
+          {key.split(' ').map((k) => (
+            <kbd key={k}>{k}</kbd>
+          ))}
+          <span>{does}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** One step: a card beside the part it explains. Everything else in the chrome is dimmed and
+    inert; the screenshot is never covered or tinted (decision 012). */
+export function Guide({ guide }: { guide: GuideState }) {
+  const primary = useRef<HTMLButtonElement>(null);
+  const at = guide.step ?? 0;
+  const step = STEPS[at];
+  const last = at === STEPS.length - 1;
+  useEffect(() => {
+    primary.current?.focus();
+  }, [guide.step]);
+  if (guide.step === undefined || !step) return null;
+  return (
+    <section
+      className={`guide guide-at-${step.part}`}
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="guide-title"
+      aria-describedby="guide-step"
+    >
+      <h2 id="guide-title" className="sr-only">
+        Review guide
+      </h2>
+      <div id="guide-step" aria-live="polite">
+        <p className="guide-count">
+          Step {at + 1} of {STEPS.length}
+        </p>
+        <h3 className="guide-title">{step.title}</h3>
+        <p>{step.text}</p>
+        <Keys keys={step.keys} />
+      </div>
+      <div className="guide-foot">
+        <button type="button" className="btn ghost" onClick={guide.close}>
+          Skip
+        </button>
+        <span className="guide-gap" />
+        {at > 0 && (
+          <button type="button" className="btn ghost" onClick={() => guide.go(-1)}>
+            Back
+          </button>
+        )}
+        <button ref={primary} type="button" className="btn" onClick={last ? guide.close : () => guide.go(1)}>
+          {last ? 'Start reviewing' : 'Next'}
+        </button>
+      </div>
+    </section>
+  );
+}

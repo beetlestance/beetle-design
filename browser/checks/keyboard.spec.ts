@@ -115,3 +115,19 @@ test('Escape closes the comments panel and the case list', async ({ page }) => {
   await page.keyboard.press('Escape');
   await expect(list).toBeHidden();
 });
+
+test('The guide opens with ?, keeps focus on its buttons, and Escape returns focus', async ({ page }) => {
+  await open(page, screen('review'));
+  const button = page.getByRole('button', { name: 'Guide' });
+  await button.focus();
+  await page.keyboard.press('?');
+  const guide = page.getByRole('dialog', { name: 'Review guide' });
+  await expect(guide.getByRole('button', { name: 'Next' })).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(guide).toContainText('Step 2 of 5');
+  await page.keyboard.press('Shift+Tab');
+  await expect(guide.getByRole('button', { name: 'Back' })).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(guide).toBeHidden();
+  await expect(button).toBeFocused();
+});

@@ -3,7 +3,7 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createMemoryRouter, RouterProvider } from 'react-router-dom';
 import { routes } from '../src/app/App.js';
-import { json, mockApi, type Handler } from './helpers.js';
+import { json, mockApi, resetStorage, type Handler } from './helpers.js';
 import { revision, sha } from './revision-fixture.js';
 
 const REVISION = 'GET /api/v1/projects/scarab-app/revisions/latest';
@@ -116,7 +116,7 @@ function open(path: string, review: Handler | Handler[], put?: Handler | Handler
 const key = (k: string) => act(() => void fireEvent.keyDown(document.body, { key: k }));
 const saved = () => screen.findByText(/saved|resolved|Approved|requested/, { selector: '[role="status"]' });
 
-beforeEach(() => localStorage.clear());
+beforeEach(resetStorage);
 
 describe('Review comments', () => {
   it('orders the queue by comment state and marks each case', async () => {

@@ -1,3 +1,4 @@
+import { tip } from '../../components/HoverLabel.js';
 import { useSearchParams } from 'react-router-dom';
 import type { KeyMap } from './useReviewKeys.js';
 
@@ -53,11 +54,33 @@ export function screenKeys(current: Screen, go: (screen: Screen) => void): KeyMa
   return Object.fromEntries(SCREENS.map(([id], i) => [String(i + 1), id === current ? () => undefined : () => go(id)]));
 }
 
-/** The middle pill: the four screens. */
-export function ScreenTabs() {
+/** The middle pill: the four screens, and on Review the guide (`?`). */
+export function ScreenTabs({ onGuide }: { onGuide?: (() => void) | undefined }) {
   const [screen, go] = useScreen();
   return (
-    <div className="rv-tabs" role="tablist" aria-label="Screens">
+    <div className="rv-tabs" data-part="tabs">
+      <div className="tab-list" role="tablist" aria-label="Screens">
+        <Tabs screen={screen} go={go} />
+      </div>
+      {onGuide && (
+        <button
+          type="button"
+          className="icon-btn guide-btn"
+          aria-label="Guide"
+          aria-haspopup="dialog"
+          {...tip('Guide (?): what each part of Review does')}
+          onClick={onGuide}
+        >
+          ?
+        </button>
+      )}
+    </div>
+  );
+}
+
+function Tabs({ screen, go }: { screen: Screen; go: (screen: Screen) => void }) {
+  return (
+    <>
       {SCREENS.map(([id, name, title]) => (
         <button
           key={id}
@@ -66,12 +89,12 @@ export function ScreenTabs() {
           aria-selected={screen === id}
           aria-controls="review-main"
           className="tab"
-          title={title}
+          {...tip(title)}
           onClick={() => screen !== id && go(id)}
         >
           {name}
         </button>
       ))}
-    </div>
+    </>
   );
 }

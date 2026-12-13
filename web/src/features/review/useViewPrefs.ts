@@ -5,12 +5,16 @@ export const SIZES = ['fit', 'width', 'actual'] as const;
 export const COMPARES = ['board', 'shot', 'skins'] as const;
 export const SCALES = ['small', 'medium', 'large'] as const;
 export const FRAMES = ['crop', 'whole'] as const;
+export const DOCKS = ['pinned', 'auto'] as const;
+export const ORDERS = ['review', 'section'] as const;
 
 export type Surround = (typeof SURROUNDS)[number];
 export type Size = (typeof SIZES)[number];
 export type Compare = (typeof COMPARES)[number];
 export type Scale = (typeof SCALES)[number];
 export type Frame = (typeof FRAMES)[number];
+export type DockMode = (typeof DOCKS)[number];
+export type QueueOrder = (typeof ORDERS)[number];
 
 export interface ViewPrefs {
   surround: Surround;
@@ -19,10 +23,22 @@ export interface ViewPrefs {
   /** Matrix: thumbnail size, and whether a tile is cropped from the top or shows the whole page. */
   scale: Scale;
   frame: Frame;
+  /** Review: the dock pinned (always shown) or hiding until wanted (`p`). */
+  dock: DockMode;
+  /** Review: the queue in review order (comment and problem groups) or in section order. */
+  order: QueueOrder;
 }
 
 const KEY = 'beetle-design.review.view';
-const DEFAULTS: ViewPrefs = { surround: 'dark', size: 'fit', compare: 'board', scale: 'medium', frame: 'crop' };
+const DEFAULTS: ViewPrefs = {
+  surround: 'dark',
+  size: 'fit',
+  compare: 'board',
+  scale: 'medium',
+  frame: 'crop',
+  dock: 'pinned',
+  order: 'review',
+};
 
 function pickOne<T extends string>(value: unknown, allowed: readonly T[], fallback: T): T {
   return allowed.includes(value as T) ? (value as T) : fallback;
@@ -38,6 +54,8 @@ function read(): ViewPrefs {
       compare: pickOne(raw.compare, COMPARES, DEFAULTS.compare),
       scale: pickOne(raw.scale, SCALES, DEFAULTS.scale),
       frame: pickOne(raw.frame, FRAMES, DEFAULTS.frame),
+      dock: pickOne(raw.dock, DOCKS, DEFAULTS.dock),
+      order: pickOne(raw.order, ORDERS, DEFAULTS.order),
     };
   } catch {
     return DEFAULTS;
@@ -46,7 +64,8 @@ function read(): ViewPrefs {
 
 export const nextOf = <T>(list: readonly T[], value: T): T => list[(list.indexOf(value) + 1) % list.length] as T;
 
-/** Surround, size, comparison, and the matrix's scale and framing, remembered in this browser
+/** Surround, size, comparison, the dock's pin, the queue order, and the matrix's scale and
+    framing, remembered in this browser
     (decision 012: the reviewer chooses). */
 export function useViewPrefs(): [ViewPrefs, (change: Partial<ViewPrefs>) => void] {
   const [prefs, setPrefs] = useState(read);

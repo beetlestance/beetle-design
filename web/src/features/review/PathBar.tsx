@@ -1,3 +1,4 @@
+import { tip } from '../../components/HoverLabel.js';
 import { Link } from 'react-router-dom';
 import { PanesMark } from '../../components/PanesMark.js';
 import type { Case, Problems, ReviewModel } from './model.js';
@@ -35,8 +36,8 @@ export function PathBar(props: {
   const { project, model, item, detailsOpen, onDetails } = props;
   const lines = model && item ? problemLines(model, model.problemsOf(item.id)) : [];
   return (
-    <nav className="rv-path" aria-label="Path">
-      <Link to="/" className="crumb-home" aria-label="Home: all projects" title="All projects">
+    <nav className="rv-path" aria-label="Path" data-part="path">
+      <Link to="/" className="crumb-home" aria-label="Home: all projects" {...tip('All projects')}>
         <PanesMark />
       </Link>
       <span className="crumb-sep" aria-hidden="true">
@@ -54,7 +55,7 @@ export function PathBar(props: {
             className="crumb-case"
             aria-expanded={detailsOpen}
             aria-controls="case-details"
-            title="Case details (i)"
+            {...tip('Case details (i)')}
             onClick={onDetails}
           >
             <span className="crumb-name">{item.id}</span>
@@ -80,7 +81,7 @@ export function CaseDetails({ model, item, onClose }: { model: ReviewModel; item
     <section id="case-details" className="rv-case" aria-labelledby="case-details-title">
       <div className="queue-head">
         <h2 id="case-details-title">{item.title}</h2>
-        <button type="button" className="btn ghost" onClick={onClose} title="Close (i or Escape)">
+        <button type="button" className="btn ghost" onClick={onClose} {...tip('Close (i or Escape)')}>
           Close
         </button>
       </div>

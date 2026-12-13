@@ -39,3 +39,13 @@ export function mockApi(routes: Record<string, Handler | Handler[]>) {
 }
 
 export const noActivity: Handler = () => json({ uploads: [], total: 0 });
+
+/** The first-use guide's mark in this browser. Tests start with it set, so the guide stays
+    closed unless a test clears it to see the guide. */
+export const GUIDE_SEEN = ['beetle-design.review.guide', 'seen'] as const;
+
+/** Empties the browser's storage between tests, keeping the guide closed. */
+export function resetStorage() {
+  localStorage.clear();
+  localStorage.setItem(...GUIDE_SEEN);
+}

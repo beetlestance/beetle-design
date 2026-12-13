@@ -1,5 +1,6 @@
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { Banner } from '../../components/Banner.js';
+import { HoverLabel } from '../../components/HoverLabel.js';
 import { useDelayed } from '../../components/useDelayed.js';
 import { ApiError } from '../../app/api.js';
 import { PathBar } from './PathBar.js';
@@ -70,6 +71,7 @@ export function Review() {
   return (
     <>
       {query.data ? <Screen model={query.data} project={project} /> : <Waiting project={project} query={query} />}
+      <HoverLabel />
       {banner && (
         <Banner
           tone="fail"

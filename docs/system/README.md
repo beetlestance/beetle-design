@@ -150,9 +150,9 @@ at a time (Nginx serves `index.html` for any path). The shot sits beside its boa
 skin, fitted, at width or 1:1, on a chosen surround; images only by hash, thumbnail first.
 `finding` (a stable key from rule, shot and box) draws that box stronger, or says it is gone.
 Comments (pinned, Resolve, Reopen) and decisions (with the revision and shots decided on) go to
-`review.json`; the queue and Matrix rows follow comment state ([review](review.md)). Keys: `j`/`k`/arrows, `s`,
-`v`, `b`, `g`, `l`, `i`, `f`, `t`, `c`, `r`, `a`, Escape, `1` to `4`. Each state says what is
-wrong.
+`review.json`; the queue follows comment state or section order ([review](review.md)). Keys: `j`/`k`/arrows, `s`,
+`v`, `b`, `g`, `l`, `i`, `f`, `t`, `c`, `r`, `a`, `p` (pin the dock), `?` (guide), Escape, `1` to `4`; hover labels show
+them as key caps. A five-step guide opens on the first Review in a browser. Each state says what is wrong.
 
 Matrix (`?view=matrix`, `review/matrix`): cases down by section, a row per variant, skin × viewport
 across; lazy thumbnails in three scales, cropped or whole, marked for findings, not scanned and

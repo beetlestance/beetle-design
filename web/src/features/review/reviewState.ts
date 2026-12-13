@@ -66,8 +66,13 @@ export type ReviewGroup = 'waiting' | 'changed' | 'problems' | 'open' | 'rest';
 
 /** The viewer plan's queue order: fixed comments waiting for the reviewer, then comments whose
     screenshot changed, then cases with problems, then open comments, then the rest. Within a
-    group, section and manifest order as before. */
-export function reviewQueue(model: ReviewModel, file: ReviewFile | undefined): QueueEntry[] {
+    group, section and manifest order as before. Section order, the alternative, is the case list
+    as written; each case keeps its group for its marks. */
+export function reviewQueue(
+  model: ReviewModel,
+  file: ReviewFile | undefined,
+  by: 'review' | 'section' = 'review',
+): QueueEntry[] {
   const order: ReviewGroup[] = ['waiting', 'changed', 'problems', 'open', 'rest'];
   const groupOf = (caseId: string): ReviewGroup => {
     const r = caseReview(model, file, caseId);
@@ -77,6 +82,7 @@ export function reviewQueue(model: ReviewModel, file: ReviewFile | undefined): Q
     return r.open ? 'open' : 'rest';
   };
   const entries = model.bySection.map((item) => ({ item, group: groupOf(item.id) }));
+  if (by === 'section') return entries;
   return order.flatMap((g) => entries.filter((e) => e.group === g));
 }
 

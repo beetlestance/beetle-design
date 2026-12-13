@@ -1,3 +1,4 @@
+import { tip } from '../../components/HoverLabel.js';
 import type { ReactNode } from 'react';
 import { useFocusWhileOpen } from './Composer.js';
 import type { Commenting } from './useCommenting.js';
@@ -17,7 +18,7 @@ export function CommentsButton({ work, open, onToggle }: { work: Commenting; ope
       className="pos"
       aria-expanded={open}
       aria-label={label}
-      title="Comments (t)"
+      {...tip('Comments (t)')}
       onClick={onToggle}
     >
       Comments{work.open > 0 && <span className="loop-count"> {work.open}</span>}
@@ -37,7 +38,7 @@ export function DecideButtons({ work }: { work: Commenting }) {
         className="icon-btn decide"
         aria-label="Request changes"
         aria-pressed={decision === 'changes'}
-        title="Request changes (r): needs a comment"
+        {...tip('Request changes (r): needs a comment')}
         disabled={off}
         onClick={work.requestChanges}
       >
@@ -48,7 +49,7 @@ export function DecideButtons({ work }: { work: Commenting }) {
         className="icon-btn decide is-approve"
         aria-label="Approve"
         aria-pressed={decision === 'approved'}
-        title="Approve (a)"
+        {...tip('Approve (a)')}
         disabled={off}
         onClick={() => work.approve()}
       >

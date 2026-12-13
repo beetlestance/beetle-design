@@ -1,7 +1,10 @@
 import { useEffect, useRef, type KeyboardEvent, type ReactNode } from 'react';
+import { tip } from '../../components/HoverLabel.js';
+import { Segment } from './Dock.js';
 import type { QueueEntry, ReviewModel } from './model.js';
 import { hasProblems } from './model.js';
 import { RevisionCounts } from './RevisionCounts.js';
+import type { QueueOrder } from './useViewPrefs.js';
 
 const GROUPS: Record<QueueEntry['group'], string> = {
   waiting: 'Fixed, waiting for you',
@@ -35,19 +38,23 @@ interface RowsProps {
   queue: QueueEntry[];
   marksOf: Marks;
   current: string;
+  order: QueueOrder;
   onPick: (id: string) => void;
 }
 
-function Rows({ model, queue, marksOf, current, onPick }: RowsProps) {
+function Rows({ model, queue, marksOf, current, order, onPick }: RowsProps) {
   const rows: ReactNode[] = [];
-  let group: QueueEntry['group'] | undefined;
-  for (const { item, group: g } of queue) {
-    if (g !== group) {
-      group = g;
-      const n = queue.filter((e) => e.group === g).length;
+  const headingOf = (e: QueueEntry) => (order === 'section' ? e.item.section : GROUPS[e.group]);
+  let heading: string | undefined;
+  for (const entry of queue) {
+    const { item } = entry;
+    const h = headingOf(entry);
+    if (h !== heading) {
+      heading = h;
+      const n = queue.filter((e) => headingOf(e) === h).length;
       rows.push(
-        <li key={`group-${g}`} className="q-group">
-          <span>{GROUPS[g]}</span>
+        <li key={`group-${h}`} className="q-group">
+          <span>{h}</span>
           <span>{n}</span>
         </li>,
       );
@@ -79,16 +86,39 @@ function Rows({ model, queue, marksOf, current, onPick }: RowsProps) {
   return rows;
 }
 
-/** All cases, dropped below the review loop. Opens with focus on the current case. */
-export function CaseQueue(props: {
+const ORDERS: [QueueOrder, string, string][] = [
+  ['review', 'Review order', 'Review order: fixed and changed comments, then problems, then open comments'],
+  ['section', 'Sections', 'Section order: the case list as written'],
+];
+
+/** The two queue orders of the viewer plan, chosen here and remembered. */
+function OrderChoice({ order, onOrder }: { order: QueueOrder; onOrder: (order: QueueOrder) => void }) {
+  return (
+    <Segment
+      label="Order"
+      choices={ORDERS.map(([key, label, title]) => ({
+        key,
+        label,
+        title,
+        pressed: order === key,
+        onPick: () => onOrder(key),
+      }))}
+    />
+  );
+}
+
+export interface QueueProps {
   model: ReviewModel;
   queue: QueueEntry[];
   marksOf: Marks;
   current: string;
-  onPick: (id: string) => void;
-  onClose: () => void;
-}) {
-  const { model, queue, marksOf, current, onPick, onClose } = props;
+  order: QueueOrder;
+  onOrder: (order: QueueOrder) => void;
+}
+
+/** All cases, dropped below the review loop. Opens with focus on the current case. */
+export function CaseQueue(props: QueueProps & { onPick: (id: string) => void; onClose: () => void }) {
+  const { model, queue, marksOf, current, order, onOrder, onPick, onClose } = props;
   const list = useRef<HTMLOListElement>(null);
   useEffect(() => {
     const here = list.current?.querySelector<HTMLButtonElement>('button[aria-current="true"]');
@@ -99,14 +129,21 @@ export function CaseQueue(props: {
     <section className="rv-queue" aria-labelledby="queue-title">
       <div className="queue-head">
         <h2 id="queue-title">All cases</h2>
-        <button type="button" className="btn ghost" onClick={onClose} title="Close (l or Escape)">
+        <button type="button" className="btn ghost" onClick={onClose} {...tip('Close (l or Escape)')}>
           Close
         </button>
       </div>
+      <div className="queue-order">
+        <OrderChoice order={order} onOrder={onOrder} />
+      </div>
       <RevisionCounts summary={model.revision.summary} />
       {/* eslint-disable-next-line jsx-a11y-x/no-noninteractive-element-interactions -- arrow keys move focus between the buttons inside */}
-      <ol ref={list} aria-label="Cases, in review order" onKeyDown={moveFocus}>
-        <Rows model={model} queue={queue} marksOf={marksOf} current={current} onPick={onPick} />
+      <ol
+        ref={list}
+        aria-label={order === 'section' ? 'Cases, in section order' : 'Cases, in review order'}
+        onKeyDown={moveFocus}
+      >
+        <Rows model={model} queue={queue} marksOf={marksOf} current={current} order={order} onPick={onPick} />
       </ol>
     </section>
   );
