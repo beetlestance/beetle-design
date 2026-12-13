@@ -1,0 +1,26 @@
+import { useQuery } from '@tanstack/react-query';
+import { checkBundleManifest, checkRevisionResponse } from '@beetle-design/contracts';
+import { ApiError, getJson } from '../../app/api.js';
+import { buildModel, type ReviewModel } from './model.js';
+
+/** One revision (an id or `latest`) as a review model. The manifest passed its check at seal and
+    is checked again here: nothing unchecked reaches a view. */
+export async function loadRevision(project: string, revision: string): Promise<ReviewModel> {
+  const response = await getJson(
+    `/projects/${encodeURIComponent(project)}/revisions/${encodeURIComponent(revision)}`,
+    checkRevisionResponse,
+  );
+  const manifest = checkBundleManifest(response.manifest);
+  if (!manifest.ok)
+    throw new ApiError('bad_response', `The installation sent an unexpected manifest: ${manifest.errors[0] ?? ''}`);
+  return buildModel(response, manifest.value);
+}
+
+export function useRevision(project: string, revision: string) {
+  return useQuery({
+    queryKey: ['revision', project, revision],
+    queryFn: () => loadRevision(project, revision),
+    // A revision never changes; `latest` is asked again when the window regains focus.
+    staleTime: revision === 'latest' ? 5_000 : Infinity,
+  });
+}

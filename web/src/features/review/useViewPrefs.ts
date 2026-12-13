@@ -1,0 +1,55 @@
+import { useCallback, useState } from 'react';
+
+export const SURROUNDS = ['dark', 'mid', 'light'] as const;
+export const SIZES = ['fit', 'width', 'actual'] as const;
+export const COMPARES = ['board', 'shot', 'skins'] as const;
+
+export type Surround = (typeof SURROUNDS)[number];
+export type Size = (typeof SIZES)[number];
+export type Compare = (typeof COMPARES)[number];
+
+export interface ViewPrefs {
+  surround: Surround;
+  size: Size;
+  compare: Compare;
+}
+
+const KEY = 'beetle-design.review.view';
+const DEFAULTS: ViewPrefs = { surround: 'dark', size: 'fit', compare: 'board' };
+
+function pickOne<T extends string>(value: unknown, allowed: readonly T[], fallback: T): T {
+  return allowed.includes(value as T) ? (value as T) : fallback;
+}
+
+/** Stored values are checked like any input; an unknown value falls back to the default. */
+function read(): ViewPrefs {
+  try {
+    const raw = JSON.parse(localStorage.getItem(KEY) ?? '{}') as Partial<Record<keyof ViewPrefs, unknown>>;
+    return {
+      surround: pickOne(raw.surround, SURROUNDS, DEFAULTS.surround),
+      size: pickOne(raw.size, SIZES, DEFAULTS.size),
+      compare: pickOne(raw.compare, COMPARES, DEFAULTS.compare),
+    };
+  } catch {
+    return DEFAULTS;
+  }
+}
+
+export const nextOf = <T>(list: readonly T[], value: T): T => list[(list.indexOf(value) + 1) % list.length] as T;
+
+/** Surround, size and comparison, remembered in this browser (decision 012: the reviewer chooses). */
+export function useViewPrefs(): [ViewPrefs, (change: Partial<ViewPrefs>) => void] {
+  const [prefs, setPrefs] = useState(read);
+  const update = useCallback((change: Partial<ViewPrefs>) => {
+    setPrefs((old) => {
+      const next = { ...old, ...change };
+      try {
+        localStorage.setItem(KEY, JSON.stringify(next));
+      } catch {
+        // Storage can be full or blocked; the choice still applies to this page.
+      }
+      return next;
+    });
+  }, []);
+  return [prefs, update];
+}

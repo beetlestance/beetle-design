@@ -12,4 +12,6 @@ Query 5, Geist from `@fontsource-variable/geist`. No Node APIs (architecture che
   colour is for status only, amber for the mark only. Components use tokens, never hex.
 - States follow [app-states](../docs/plans/active/app-states.md): no loading line before
   400 ms; an unreachable installation is a banner with Retry, never an empty list.
+- Review (`src/features/review`): the model (`model.ts`) is built once per revision; the
+  case and shot live in the URL, view choices in `localStorage`. Images only by hash.
 - Test: `npx vitest run web`.

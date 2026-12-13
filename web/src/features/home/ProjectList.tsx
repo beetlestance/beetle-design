@@ -1,4 +1,5 @@
 import type { ProjectsResponse } from '@beetle-design/contracts';
+import { Link } from 'react-router-dom';
 
 type Project = ProjectsResponse['projects'][number];
 
@@ -39,7 +40,9 @@ export function ProjectList({ projects }: { projects: ProjectsResponse['projects
         {projects.map((project) => (
           <li key={project.id} className="hp-row">
             <div>
-              <div className="hp-name">{project.name}</div>
+              <Link className="hp-name" to={`/projects/${encodeURIComponent(project.id)}/review`}>
+                {project.name}
+              </Link>
               <div className="quiet">
                 {project.latest ? `${project.latest.label}, arrived ` : 'Created '}
                 <time dateTime={project.latest?.createdAt ?? project.createdAt}>
