@@ -6,80 +6,7 @@ import { routes } from '../src/app/App.js';
 import { resetStorage } from './helpers.js';
 import { nextCell } from '../src/features/review/matrix/gridKeys.js';
 import { indexAt, indicesOf, offsetsOf, rangeOf, scrollToShow } from '../src/features/review/matrix/windowing.js';
-
-const hex = (n: number) => n.toString(16).padStart(64, '0');
-const SKINS = ['scarab', 'darkroom'];
-const VIEWPORTS = [
-  { id: 'desktop', label: 'Desktop', width: 1440 },
-  { id: 'laptop', label: 'Laptop', width: 1280 },
-  { id: 'tablet', label: 'Tablet', width: 820 },
-  { id: 'phone', label: 'Phone', width: 390 },
-];
-
-/** A revision with `cases` cases in 10 sections, each shot at every skin and viewport. The
-    first case has a finding and its first shot is the only one scanned; the last case is missing
-    its Darkroom Phone shot. */
-function revisionOf(cases: number) {
-  const shots: { id: string; file: string; sha256: string }[] = [];
-  const files: Record<string, string> = {};
-  const images: Record<string, unknown> = {};
-  const thumb = hex(999_999);
-  for (let c = 0; c < cases; c++)
-    for (const skin of SKINS)
-      for (const vp of VIEWPORTS) {
-        if (c === cases - 1 && skin === 'darkroom' && vp.id === 'phone') continue;
-        const n = shots.length + 1;
-        const height = vp.id === 'phone' ? 844 : 900;
-        const s = {
-          id: `c${c}-${skin}-${vp.id}`,
-          case: `c${c}`,
-          variant: '',
-          skin,
-          viewport: vp.id,
-          file: `shots/${n}.png`,
-          width: vp.width,
-          height,
-          sha256: hex(n),
-        };
-        shots.push(s);
-        files[s.file] = s.sha256;
-        images[s.sha256] = { width: vp.width, height, thumbnail: { sha256: thumb, width: 480, height: 300 } };
-      }
-  const manifest = {
-    version: 1,
-    product: { name: 'Big app', revision: 'r1', generatedAt: '2026-12-13T05:00:00Z', generator: 'test 1' },
-    skins: SKINS.map((id) => ({ id, label: id[0]?.toUpperCase() + id.slice(1) })),
-    viewports: VIEWPORTS,
-    cases: Array.from({ length: cases }, (_, c) => ({
-      id: `c${c}`,
-      section: `Section ${Math.floor((c * 10) / cases)}`,
-      title: `Case ${c}`,
-      status: 'captured',
-      expectedViewports: VIEWPORTS.map((v) => v.id),
-    })),
-    shots,
-    scans: [{ shot: shots[0]?.id, tool: 'axe' }],
-    findings: [{ shot: shots[0]?.id, tool: 'axe', rule: 'color-contrast', impact: 'serious', message: 'Low contrast' }],
-    boards: [],
-  };
-  const summary = {
-    cases,
-    shots: shots.length,
-    skins: 2,
-    viewports: 4,
-    boards: 0,
-    scannedShots: 1,
-    findings: 1,
-    missingShots: 1,
-  };
-  return {
-    project: { id: 'big-app', name: 'Big app' },
-    revision: { id: 'r'.repeat(32), label: 'r1', createdAt: '2026-12-13T05:00:00Z', summary },
-    manifest,
-    files,
-    images,
-  };
-}
+import { hex, revisionOf } from './matrix-fixture.js';
 
 const URL = '/api/v1/projects/big-app/revisions/latest';
 
@@ -169,18 +96,158 @@ describe('Matrix', () => {
     expect(search().get('view')).toBe('matrix');
   });
 
-  it('changes scale with - and =, remembered with the other view choices', async () => {
+  it('fits the width by default, steps with - and =, and remembers the choice', async () => {
     open('/projects/big-app/review?view=matrix', revisionOf(30));
-    await screen.findByRole('grid');
-    expect(screen.getByRole('button', { name: 'Medium' })).toHaveAttribute('aria-pressed', 'true');
+    const grid = await screen.findByRole('grid');
+    const fit = screen.getByRole('button', { name: 'Fit' });
+    expect(fit).toHaveAttribute('aria-pressed', 'true');
+    // jsdom's window is 1024 wide: Fit makes tiles 81px high, so Desktop (1440 × 900) is 130 wide.
+    const desktop = () => within(grid).getByRole('columnheader', { name: 'Scarab · Desktop' });
+    expect(desktop()).toHaveStyle({ width: '130px' });
     act(() => void fireEvent.keyDown(document.body, { key: '=' }));
-    expect(screen.getByRole('button', { name: 'Large' })).toHaveAttribute('aria-pressed', 'true');
+    expect(fit).toHaveAttribute('aria-pressed', 'false');
+    expect(desktop()).toHaveStyle({ width: '154px' });
+    fireEvent.click(screen.getByRole('button', { name: 'Smaller thumbnails' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Smaller thumbnails' }));
+    expect(screen.getByRole('button', { name: 'Smaller thumbnails' })).toBeDisabled();
     fireEvent.click(screen.getByRole('button', { name: 'Whole' }));
     expect(JSON.parse(localStorage.getItem('beetle-design.review.view') ?? '{}')).toMatchObject({
-      scale: 'large',
+      scale: 64,
       frame: 'whole',
     });
     expect(screen.getByRole('grid')).toHaveClass('frame-whole');
+    fireEvent.click(fit);
+    expect(desktop()).toHaveStyle({ width: '130px' });
+  });
+
+  it('maps the old fixed sizes onto steps', async () => {
+    localStorage.setItem('beetle-design.review.view', JSON.stringify({ scale: 'large' }));
+    open('/projects/big-app/review?view=matrix', revisionOf(30));
+    const grid = await screen.findByRole('grid');
+    expect(screen.getByRole('button', { name: 'Fit' })).toHaveAttribute('aria-pressed', 'false');
+    expect(within(grid).getByRole('columnheader', { name: 'Scarab · Desktop' })).toHaveStyle({ width: '384px' });
+  });
+
+  it('filters from the link and the card, with counts, and keeps focus on the same shot', async () => {
+    const router = open('/projects/big-app/review?view=matrix&problem=findings', revisionOf(30));
+    const grid = await screen.findByRole('grid');
+    expect(within(grid).getByRole('columnheader', { name: '1 of 30 cases' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Filters · 1' })).toHaveAttribute('aria-expanded', 'false');
+    const search = () => new URLSearchParams(router.state.location.search);
+
+    // / opens the card on the search field; counts are faceted: each group ignores its own choices.
+    act(() => void fireEvent.keyDown(document.body, { key: '/' }));
+    const card = screen.getByRole('region', { name: 'Filters' });
+    expect(within(card).getByRole('checkbox', { name: 'Findings 1' })).toBeChecked();
+    expect(within(card).getByRole('checkbox', { name: 'Missing shots 1' })).not.toBeChecked();
+    expect(within(card).getByRole('checkbox', { name: 'Not scanned 30' })).toBeInTheDocument();
+    expect(within(card).getByRole('checkbox', { name: 'Not reviewed 1' })).toBeInTheDocument();
+    expect(within(card).getByRole('checkbox', { name: 'Section 0 1' })).toBeInTheDocument();
+    expect(within(card).getByRole('checkbox', { name: 'Section 1 0' })).toBeInTheDocument();
+    fireEvent.click(within(card).getByRole('checkbox', { name: 'Findings 1' }));
+    expect(search().getAll('problem')).toEqual([]);
+
+    // Focus Case 0, Darkroom, Phone; showing Darkroom only keeps it focused in its new column.
+    const cell = within(grid).getByRole('gridcell', { name: /^Case 0, Scarab, Desktop/ });
+    press(cell, 'End');
+    expect(document.activeElement).toHaveAccessibleName('Case 0, Darkroom, Phone: not scanned');
+    fireEvent.click(within(card).getByRole('checkbox', { name: /^Scarab / }));
+    fireEvent.click(within(card).getByRole('checkbox', { name: /^Scarab / }));
+    fireEvent.click(within(card).getByRole('checkbox', { name: /^Darkroom / }));
+    expect(search().getAll('skin')).toEqual(['darkroom']);
+    expect(grid).toHaveAttribute('aria-colcount', '5');
+    expect(within(grid).getByRole('gridcell', { name: 'Case 0, Darkroom, Phone: not scanned' })).toHaveAttribute(
+      'tabindex',
+      '0',
+    );
+
+    // Search by id; a case filtered out moves focus to the first one still shown.
+    fireEvent.change(within(card).getByRole('searchbox', { name: 'Search cases' }), { target: { value: 'c7' } });
+    expect(search().get('q')).toBe('c7');
+    expect(within(grid).getByRole('columnheader', { name: '1 of 30 cases' })).toBeInTheDocument();
+    expect(grid.querySelectorAll('[tabindex="0"]')).toHaveLength(1);
+    expect(within(grid).getByRole('gridcell', { name: /^Case 7, Darkroom, Phone/ })).toHaveAttribute('tabindex', '0');
+
+    // Nothing matches: the screen says so and offers to clear.
+    fireEvent.change(within(card).getByRole('searchbox'), { target: { value: 'no such case' } });
+    expect(screen.getByText('No case matches the filters')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }));
+    expect(await screen.findByRole('grid')).toHaveAttribute('aria-colcount', '9');
+    expect(search().get('view')).toBe('matrix');
+    expect(search().get('q')).toBeNull();
+
+    // Escape closes the card and returns focus to its button.
+    act(
+      () =>
+        void fireEvent.keyDown(within(screen.getByRole('region', { name: 'Filters' })).getByRole('searchbox'), {
+          key: 'Escape',
+        }),
+    );
+    expect(screen.queryByRole('region', { name: 'Filters' })).toBeNull();
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Filters' }));
+  });
+
+  it('stays windowed at 20,000 shots with filters on', async () => {
+    const path = '/projects/big-app/review?view=matrix&viewport=desktop&viewport=phone&problem=unscanned';
+    open(path, revisionOf(2500));
+    const grid = await screen.findByRole('grid', {}, { timeout: 5000 });
+    expect(grid).toHaveAttribute('aria-colcount', '5');
+    expect(within(grid).getAllByRole('gridcell').length).toBeLessThan(500);
+    fireEvent.click(screen.getByRole('button', { name: 'Filters · 3' }));
+    // Cases whose number contains 24: 24, 124, 240 to 249, 2400 to 2499 and so on.
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Search cases' }), { target: { value: 'Case 24' } });
+    expect(within(grid).getByRole('columnheader', { name: '154 of 2,500 cases' })).toBeInTheDocument();
+    expect(grid).toHaveAttribute('aria-rowcount', String(154 + 10 + 1));
+    const cells = within(grid).getAllByRole('gridcell');
+    expect(cells.length).toBeGreaterThan(4);
+    expect(cells.length).toBeLessThan(500);
+    expect(grid.querySelectorAll('img').length).toBeLessThan(500);
+  });
+
+  it('folds viewports shot for under 5% of the cases into one toggle', async () => {
+    open('/projects/big-app/review?view=matrix', revisionOf(30, { viewport: 'watch', cases: 1 }));
+    const grid = await screen.findByRole('grid');
+    expect(grid).toHaveAttribute('aria-colcount', String(8 + 2));
+    const toggle = within(grid).getByRole('button', { name: '1 more viewport' });
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(within(grid).queryByRole('columnheader', { name: 'Scarab · Watch' })).toBeNull();
+    fireEvent.click(toggle);
+    expect(grid).toHaveAttribute('aria-colcount', String(10 + 2));
+    expect(within(grid).getByRole('columnheader', { name: 'Darkroom · Watch' })).toHaveAttribute('aria-colindex', '11');
+    expect(within(grid).getByRole('button', { name: 'Fold 1 viewport' })).toHaveAttribute('aria-expanded', 'true');
+  });
+
+  it('magnifies the focused cell with z, follows focus, and closes with Escape', async () => {
+    open('/projects/big-app/review?view=matrix', revisionOf(30));
+    const grid = await screen.findByRole('grid');
+    const cell = within(grid).getByRole('gridcell', { name: /^Case 0, Scarab, Desktop/ });
+    act(() => cell.focus());
+    const status = screen.getByRole('status');
+    expect(status).toHaveTextContent('');
+    press(cell, 'z');
+    expect(status).toHaveTextContent('Magnifier: Case 0, Scarab, Desktop');
+    const loupe = document.querySelector('.mx-loupe');
+    expect(loupe).toHaveAttribute('aria-hidden', 'true');
+    expect(loupe?.querySelector('img:last-child')).toHaveAttribute('src', `/api/v1/blobs/${hex(1)}`);
+    act(() => void fireEvent.keyUp(cell, { key: 'z' }));
+    press(cell, 'ArrowRight');
+    expect(status).toHaveTextContent('Magnifier: Case 0, Scarab, Laptop');
+    press(document.activeElement!, 'Escape');
+    expect(status).toHaveTextContent('');
+    expect(document.querySelector('.mx-loupe')).toBeNull();
+
+    // Held ⌥ over a cell shows that cell until it is released.
+    const other = within(grid).getByRole('gridcell', { name: /^Case 2, Darkroom, Tablet/ });
+    fireEvent.pointerMove(other);
+    press(document.body, 'Alt');
+    expect(status).toHaveTextContent('Magnifier: Case 2, Darkroom, Tablet');
+    act(() => void fireEvent.keyUp(document.body, { key: 'Alt' }));
+    expect(status).toHaveTextContent('');
+
+    // z typed in the search field types; it does not open the magnifier.
+    fireEvent.click(screen.getByRole('button', { name: 'Filters' }));
+    press(screen.getByRole('searchbox'), 'z');
+    expect(status).toHaveTextContent('');
   });
 });
 

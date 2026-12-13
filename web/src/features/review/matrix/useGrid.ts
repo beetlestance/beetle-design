@@ -1,7 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { nextCell, type Cell } from './gridKeys.js';
-import { HEAD_HEIGHT, ROW_GAP, ROW_HEAD_WIDTH, sizesOf, type MatrixLayout } from './layout.js';
-import type { Scale } from '../useViewPrefs.js';
+import { HEAD_HEIGHT, remapCell, ROW_GAP, ROW_HEAD_WIDTH, sizesOf, type MatrixLayout } from './layout.js';
 import { useWindow } from './useWindow.js';
 import { indicesOf, offsetsOf, rangeOf, scrollToShow } from './windowing.js';
 
@@ -13,13 +12,20 @@ export const cellId = (at: Cell) => `${at.row}:${at.col}`;
 
 /** The matrix's windowing and keyboard focus. `active` is a case row (an index into
     `layout.caseRows`) and a column; it holds the one tab stop (roving tabindex) and is always
-    rendered, so focus never falls out of the DOM. */
-export function useGrid(layout: MatrixLayout, scale: Scale, start: Cell) {
-  const sizes = useMemo(() => sizesOf(layout, scale), [layout, scale]);
+    rendered, so focus never falls out of the DOM. When the layout changes (a filter, a fold),
+    focus stays on the same shot if it is still shown, otherwise at the same place. */
+export function useGrid(layout: MatrixLayout, tile: number, start: Cell) {
+  const sizes = useMemo(() => sizesOf(layout, tile), [layout, tile]);
   const rowOffsets = useMemo(() => offsetsOf(sizes.rows), [sizes]);
   const colOffsets = useMemo(() => offsetsOf(sizes.cols), [sizes]);
   const { ref, view, latest, scrollTo } = useWindow<HTMLDivElement>();
-  const [active, setActive] = useState<Cell>(start);
+  const [state, setState] = useState({ layout, active: start });
+  let active = state.active;
+  if (state.layout !== layout) {
+    active = remapCell(state.layout, layout, state.active);
+    setState({ layout, active });
+  }
+  const setActive = (at: Cell) => setState({ layout, active: at });
   const wantFocus = useRef(false);
 
   const show = (at: Cell) => {
@@ -35,8 +41,9 @@ export function useGrid(layout: MatrixLayout, scale: Scale, start: Cell) {
     setActive(at);
   };
 
-  // Open on the cell the link names (the case just reviewed), scrolled into view.
-  useLayoutEffect(() => show(start), []);
+  // Open on the cell the link names (the case just reviewed), scrolled into view; after a
+  // filter, keep the focused cell in view.
+  useLayoutEffect(() => show(active), [layout]);
   useEffect(() => {
     if (!wantFocus.current) return;
     wantFocus.current = false;

@@ -82,6 +82,15 @@ export const SCREENS: Screen[] = [
     },
   },
   {
+    name: 'matrix-filters',
+    path: `${review}?view=matrix&problem=unscanned`,
+    ready: async (page) => {
+      await expect(page.getByRole('grid', { name: /^Matrix/ })).toBeVisible();
+      await page.getByRole('button', { name: /^Filters/ }).click();
+      await expect(page.getByRole('region', { name: 'Filters' })).toBeVisible();
+    },
+  },
+  {
     name: 'coverage',
     path: `${review}?view=coverage`,
     ready: async (page) => {
