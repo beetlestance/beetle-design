@@ -5,7 +5,13 @@ Status: current. Part of [what is built](README.md).
 ## Browser sessions
 
 [Decision 015](../decisions/015-browser-sessions.md). Every browser route needs a session;
-upload routes need the push token instead; health needs neither.
+health needs neither. Upload and review.json routes take the push token or a session
+([decision 017](../decisions/017-browser-zip-upload.md)): a request with `Authorization` is
+checked as a token only; one with a cookie and no `Authorization` as a session.
+
+- **Upload a bundle.** The page unpacks the .zip itself; the server never parses an
+  archive. The reader refuses links, odd paths, duplicates, overlaps, encryption, ZIP64
+  and bomb-like sizes before sending, and every file then meets the push checks.
 
 - **Exchange.** `POST /api/v1/session` with `X-Beetle-Design: session`, the exact origin as
   `Origin` and `Sec-Fetch-Site: same-origin`. Each exchange mints a new 256-bit token in

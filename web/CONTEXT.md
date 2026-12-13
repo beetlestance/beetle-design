@@ -24,6 +24,8 @@ Query 5, Geist from `@fontsource-variable/geist`. No Node APIs (architecture che
   (edits re-applied after a 409) are pure; `useReview.ts` holds the query and the save.
 - Home (`src/features/home`): projects with thumbnails, the upload activity (polled while an
   upload is open or checking) with Remove on refused uploads through `deletePath` (session
-  CSRF token), and Add project with the push commands and **Open the sample** while project
-  `sample` is listed; the first-run card stays until a project other than the sample arrives.
+  CSRF token), and Add project with the push commands, **Upload a bundle** and **Open the
+  sample** while project `sample` is listed; the first-run card stays until a project other
+  than the sample arrives. `home/upload` is a small .zip reader (`zip.ts`, `unpack.ts`) with
+  hard limits, and `send.ts` runs the push protocol with `write` (CSRF); decision 017.
 - Test: `npx vitest run web`; `test/helpers.tsx` answers fetch by method and path.

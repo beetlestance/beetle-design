@@ -11,6 +11,9 @@ and viewport. Each bundle you push becomes a revision of a project, and Home lis
 Before pushing your own, you can open the sample project from Home: **Open the sample**
 shows a small made-up app in Review, with each state the viewer has.
 
+Have a bundle as a .zip already? Skip the token and the command: on Home, use
+**Upload a bundle** (below).
+
 ## 1. Create a push token
 
 Run this in the folder where you started the installation:
@@ -64,8 +67,17 @@ Open [http://127.0.0.1:4570](http://127.0.0.1:4570). The project is listed with 
 revision, when it arrived, its counts and three thumbnails. Click its name to review it
 case by case: see [Review cases](/guides/review-cases/). While a push is under way, Home
 shows it under **Uploads** with the files and bytes that have arrived, then the images
-checked. **Add project** shows these push commands again, and **Open the sample**.
+checked. **Add project** shows these push commands again, **Upload a bundle** and **Open the sample**.
 
 If the installation refuses the bundle, the command prints the reason and exits with
 code 1. Home keeps the refused upload under **Uploads**: **Details** shows the reason and
 **Remove** deletes it. See [Troubleshooting](/reference/troubleshooting/).
+
+## Or upload a .zip
+
+On Home, **Upload a bundle** takes one .zip of a bundle folder: choose it with
+**Choose a .zip** or drop it on the card. It needs no push token. `manifest.json` may be at
+the top of the archive or inside one folder. The page reads and checks the archive, then
+sends it through the same steps and checks as a push, and shows how far it has got. When
+the revision is published it links to it. See [Bundles](/concepts/bundles/#upload-a-zip)
+for what the page refuses. A refused upload stays under **Uploads** with its reason, as a refused push does.

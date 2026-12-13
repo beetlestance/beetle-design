@@ -12,6 +12,7 @@ import { ProjectList } from './ProjectList.js';
 import { findSample } from './SampleWay.js';
 import { useProjects } from './useProjects.js';
 import { inProgress, useActivity } from './useActivity.js';
+import { useBundleUpload, type BundleUpload } from './upload/useBundleUpload.js';
 
 type Projects = ReturnType<typeof useProjects>;
 type Uploads = ReturnType<typeof useActivity>;
@@ -30,7 +31,7 @@ function useProjectsFollowUploads(activity: Uploads) {
 }
 
 /** What the page holds: loading line, first run, the lists, or the pairing card. */
-function Content({ projects, activity }: { projects: Projects; activity: Uploads }) {
+function Content({ projects, activity, upload }: { projects: Projects; activity: Uploads; upload: BundleUpload }) {
   const slow = useDelayed(projects.isPending);
   const list = projects.data?.projects;
   if (projects.isPending)
@@ -48,7 +49,7 @@ function Content({ projects, activity }: { projects: Projects; activity: Uploads
     return (
       <>
         {uploads}
-        <FirstRun sample={sample} />
+        <FirstRun sample={sample} upload={upload} />
         {sample && <ProjectList projects={[sample]} />}
       </>
     );
@@ -56,7 +57,7 @@ function Content({ projects, activity }: { projects: Projects; activity: Uploads
     <>
       <div className="home-head home-title">
         <h1>Home</h1>
-        <AddProject sample={sample} />
+        <AddProject sample={sample} upload={upload} />
       </div>
       {uploads}
       <ProjectList projects={list} />
@@ -68,13 +69,14 @@ function Content({ projects, activity }: { projects: Projects; activity: Uploads
 export function Home() {
   const projects = useProjects();
   const activity = useActivity();
+  const upload = useBundleUpload();
   useProjectsFollowUploads(activity);
   const failed = [projects, activity].filter((q) => q.isError && !isUnpaired(q.error));
   const fetching = failed.some((q) => q.isFetching);
   return (
     <Chrome>
       <main className="page">
-        <Content projects={projects} activity={activity} />
+        <Content projects={projects} activity={activity} upload={upload} />
       </main>
       {failed.length > 0 && (
         <Banner

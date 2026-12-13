@@ -37,10 +37,10 @@ state in [review](review.md). Operations: `contracts/operations.json`; bodies: `
 | `GET /api/v1/activity` | Session. `{ uploads, total }`: the newest 50 uploads that are `open`, `checking` or `refused`, with files and bytes received of total, the manifest's product once read, images checked, and the reason |
 | `DELETE /api/v1/activity/uploads/{id}` | Session and CSRF. Removes a refused upload (below); an open one answers 409 `upload_open` (it expires after 24 hours), one being checked `upload_checking`, a sealed one `upload_closed`; 404 `upload_not_found` |
 | `GET /api/v1/blobs/{sha256}` | Session. A shot, board or thumbnail named by a published revision (PNG or WebP, sniffed). `private, max-age=31536000, immutable`, `ETag`, `nosniff`, `sandbox` CSP. Manifests and anything else answer 404 |
-| `POST /api/v1/uploads` | Push token. Body: every file's path, size and SHA-256. Answer: upload id, the hashes not stored yet, `chunkSize` (8 MiB) |
-| `PUT /api/v1/uploads/{id}/blobs/{sha256}?offset=n` | Push token. One chunk as `application/octet-stream`. Answer: bytes received, `complete` |
-| `POST /api/v1/uploads/{id}/seal` | Push token. Quick checks, then 202 with the upload's status while images are decoded |
-| `GET /api/v1/uploads/{id}` | Push token. `open`, `checking` with images checked of total, `sealed` with the revision, or `refused` with the reason |
+| `POST /api/v1/uploads` | Push token or session (below). Body: every file's path, size and SHA-256. Answer: upload id, the hashes not stored yet, `chunkSize` (8 MiB) |
+| `PUT /api/v1/uploads/{id}/blobs/{sha256}?offset=n` | As above. One chunk as `application/octet-stream`. Answer: bytes received, `complete` |
+| `POST /api/v1/uploads/{id}/seal` | As above. Quick checks, then 202 with the upload's status while images are decoded |
+| `GET /api/v1/uploads/{id}` | As above. `open`, `checking` with images checked of total, `sealed` with the revision, or `refused` with the reason |
 | Anything else | 404 `{ error: "not_found", message }` |
 
 Every response is `no-store`. A request whose `Host` is not the configured origin's host
@@ -58,7 +58,7 @@ Socket limits (`serverLimits` in `server.ts`): a request within 5 min (8 MiB chu
 
 ## Uploads
 
-`beetle-design push` and any other client use the same steps:
+`beetle-design push`, **Upload a bundle** and any other client use the same steps:
 
 - **Start.** The file list must include `manifest.json` (at most 16 MiB) and no image over
   40 MiB; paths are relative and stay inside the bundle. Open uploads older than 24 hours
@@ -86,20 +86,19 @@ Socket limits (`serverLimits` in `server.ts`): a request within 5 min (8 MiB chu
   Pushing the same manifest again returns the latest revision unchanged. A refused
   upload keeps its reason.
 
-Checking runs in the backend's memory. If the backend restarts mid-check the upload is
-`open` again; sealing it again resumes, decoding only what was not yet recorded. A first
-push of 613 images took 22 s, peak 186 MiB ([evidence](../evidence/2026-12-13-image-checks.md)).
+Checking runs in the backend's memory; after a restart mid-check the upload is `open` and
+sealing it again decodes only what was not recorded. 613 images took 22 s, peak 186 MiB ([evidence](../evidence/2026-12-13-image-checks.md)).
 
-**Sample.** `setup` installs `/app/sample` (`backend/sample`, from `tools/sample/build.ts`)
-as project `sample` through the same start, chunk, seal and image checks as a push
-(`application/install-sample.ts`). It skips a manifest that is already the latest revision and
-never reinstalls a sample installed once and gone (marker `data/backend/sample-installed`).
+**Sample.** `setup` installs `/app/sample` (`backend/sample`, from `tools/sample/build.ts`) as
+project `sample` through the push steps (`application/install-sample.ts`); it skips a manifest
+already latest and never reinstalls one removed (marker `data/backend/sample-installed`).
 A refusal fails setup; `BEETLE_DESIGN_SAMPLE=off` turns it off.
 
-Writes need the push token as `Authorization: Bearer`; `setup token` replaces it and prints
-it once; only its SHA-256 is stored. **Remove** (`application/upload-activity.ts`) deletes a
-refused upload, its file list, staging and each blob, image record and thumbnail nothing else
-names. Deleting and publishing a hash share a lock.
+Upload routes need the push token (`Authorization: Bearer`; `setup token` replaces it, only its
+SHA-256 is stored) or, with a cookie and no `Authorization`, a session with CSRF on writes
+([decision 017](../decisions/017-browser-zip-upload.md)). **Remove** (`application/upload-activity.ts`)
+deletes a refused upload with its files, staging, and blobs, images and thumbnails nothing
+else names; deleting and publishing a hash share a lock.
 
 ## Database
 
@@ -137,8 +136,9 @@ counts and the revision's summary. A refusal prints its code and reason and exit
 Home fetches the project list and the upload activity, each checked against its contract:
 
 - no answer for 400 ms: "Opening projects"; no project but the sample: the first-run card
-  with the push commands, copy buttons and **Open the sample** while it is installed, the
-  sample listed below; **Add project** offers the same ways;
+  with the push commands, **Upload a bundle** (one .zip, picked or dropped, read and checked
+  in the page by `home/upload`, then sent like a push, with progress and a sentence for any
+  refusal) and **Open the sample**, the sample listed below; **Add project** offers the same;
 - projects: three thumbnails (first shot of the first three cases), name, revision and
   arrival, cases, shots, expected shots missing (warning colour), scanned and not scanned, findings;
 - **Uploads** first: open with files and bytes received, checking with images checked (asked

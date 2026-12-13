@@ -84,7 +84,7 @@
       "request": "upload-request",
       "response": "upload-response",
       "status": 201,
-      "auth": "push-token"
+      "auth": "push-token, or session + csrf"
     },
     {
       "name": "sendChunk",
@@ -93,7 +93,7 @@
       "request": "application/octet-stream, at most chunkSize bytes",
       "response": "chunk-response",
       "status": 200,
-      "auth": "push-token"
+      "auth": "push-token, or session + csrf"
     },
     {
       "name": "sealUpload",
@@ -101,7 +101,7 @@
       "path": "/uploads/{upload}/seal",
       "response": "upload-status",
       "status": 202,
-      "auth": "push-token"
+      "auth": "push-token, or session + csrf"
     },
     {
       "name": "uploadStatus",
@@ -109,7 +109,7 @@
       "path": "/uploads/{upload}",
       "response": "upload-status",
       "status": 200,
-      "auth": "push-token"
+      "auth": "push-token or session"
     }
   ]
 }
