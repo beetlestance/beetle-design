@@ -6,7 +6,8 @@ import {
   checkUploadResponse,
   type SealResponse,
 } from '@beetle-design/contracts';
-import type { LocalBundle, LocalFile } from './adapters/bundle.js';
+import { createHash } from 'node:crypto';
+import type { LocalBundle, LocalFile } from './local-bundle.js';
 import type { Client } from './client.js';
 import { sha256File } from './hash.js';
 
@@ -15,37 +16,61 @@ export type Log = (line: string) => void;
 const mb = (bytes: number) => `${(bytes / 1024 / 1024).toFixed(1)} MB`;
 const n = (count: number, one: string, many = `${one}s`) => `${count.toLocaleString('en')} ${count === 1 ? one : many}`;
 
-async function sendFile(api: Client, upload: string, file: LocalFile & { sha256: string }, chunkSize: number) {
-  const handle = await open(file.absolute, 'r');
+/** The file's bytes in order, `size` at a time, from memory or from disk. */
+async function* pieces(file: LocalFile, size: number): AsyncGenerator<[number, Uint8Array]> {
+  if ('bytes' in file.source) {
+    for (let offset = 0; offset < file.size; offset += size)
+      yield [offset, file.source.bytes.subarray(offset, offset + size)];
+    return;
+  }
+  const handle = await open(file.source.file, 'r');
   try {
-    for (let offset = 0; offset < file.size;) {
-      const length = Math.min(chunkSize, file.size - offset);
-      const buffer = new Uint8Array(length);
-      const { bytesRead } = await handle.read(buffer, 0, length, offset);
-      if (bytesRead !== length) throw new Error(`${file.path} changed while it was being sent.`);
-      const answer = await api.call(
-        'PUT',
-        `/uploads/${upload}/blobs/${file.sha256}?offset=${offset}`,
-        checkChunkResponse,
-        buffer,
-      );
-      offset = answer.offset;
-      if (answer.complete) return;
+    for (let offset = 0; offset < file.size; offset += size) {
+      const buffer = new Uint8Array(Math.min(size, file.size - offset));
+      const { bytesRead } = await handle.read(buffer, 0, buffer.length, offset);
+      if (bytesRead !== buffer.length) throw new Error(`${file.path} changed while it was being sent.`);
+      yield [offset, buffer];
     }
   } finally {
     await handle.close();
   }
 }
 
-export async function push(api: Client, bundle: LocalBundle, log: Log, project?: string): Promise<SealResponse> {
+async function sendFile(api: Client, upload: string, file: LocalFile & { sha256: string }, chunkSize: number) {
+  for await (const [offset, bytes] of pieces(file, chunkSize)) {
+    const answer = await api.call(
+      'PUT',
+      `/uploads/${upload}/blobs/${file.sha256}?offset=${offset}`,
+      checkChunkResponse,
+      bytes,
+    );
+    if (answer.complete) return;
+    if (answer.offset !== offset + bytes.length)
+      throw new Error(
+        `The installation holds ${answer.offset} bytes of ${file.path}; expected ${offset + bytes.length}.`,
+      );
+  }
+}
+
+const hashOf = (file: LocalFile) =>
+  file.sha256 ??
+  ('bytes' in file.source
+    ? Promise.resolve(createHash('sha256').update(file.source.bytes).digest('hex'))
+    : sha256File(file.source.file));
+
+/** One line naming the bundle and its size, printed before anything is sent. */
+export function bundleLine(bundle: LocalBundle): string {
   const total = bundle.files.reduce((sum, f) => sum + f.size, 0);
   const { manifest } = bundle;
   const counts = `${n(manifest.cases.length, 'case')}, ${n(manifest.shots.length, 'shot')}, ${n(manifest.boards.length, 'board')}`;
-  log(
-    `Bundle ${manifest.product.name} ${manifest.product.revision}: ${counts}; ${n(bundle.files.length, 'file')}, ${mb(total)}.`,
-  );
+  return `Bundle ${manifest.product.name} ${manifest.product.revision}: ${counts}; ${n(bundle.files.length, 'file')}, ${mb(total)}.`;
+}
+
+export async function push(api: Client, bundle: LocalBundle, log: Log, project?: string): Promise<SealResponse> {
+  log(bundleLine(bundle));
+  for (const note of bundle.notes ?? []) log(note);
   const files = [];
-  for (const file of bundle.files) files.push({ ...file, sha256: await sha256File(file.absolute) });
+  for (const file of bundle.files) files.push({ ...file, sha256: await hashOf(file) });
   const request = {
     files: files.map(({ path, size, sha256 }) => ({ path, size, sha256 })),
     ...(project ? { project } : {}),

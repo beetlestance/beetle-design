@@ -13,9 +13,9 @@ Status: active. Open product work and questions only. Built so far: [system](../
 | Move the viewer plan to `active/` | Agent | Done: decisions 001–012 accepted, 13 December 2026 |
 | Foundations | Maintainer | Done: approved 13 December 2026, decisions 013 and 014; mark Panes in amber, port 4570 |
 | Home, empty, loading and error states | Maintainer | Done: [app-states](active/app-states.md) approved 13 December 2026; sample ships in the image and installs by default |
-| D0 walking skeleton | Agent | Done on branch `d0/skeleton`: `docker compose up -d` serves an empty Home on 127.0.0.1:4570; merged 13 December 2026 |
-| D0 uploads and `push` | Agent | Done on branch `d0/uploads`: `push bundle` sends only missing blobs in chunks; Home lists real counts; limits refuse the whole bundle with the reason |
-| D0 Beetle Lab adapter | Agent | `push beetle-lab <web/visual>` builds the manifest from its baselines, case list, scans and boards with the counts the viewer plan's acceptance gives |
+| D0 walking skeleton | Agent | Done: `docker compose up -d` serves Home on 127.0.0.1:4570 |
+| D0 uploads and `push` | Agent | Done (#1): `push bundle` sends only missing blobs in chunks; Home lists real counts; limits refuse the whole bundle with the reason |
+| D0 Beetle Lab adapter | Agent | Done: `push beetle-lab` reproduces the viewer plan's acceptance counts on the real suite ([evidence](../evidence/2026-12-13-beetle-lab-push.md)) |
 | D0 images with `sharp` | Agent | Every image decoded at seal; thumbnails made once; refused uploads listed on Home with Details and Remove |
 
 ## Questions for review

@@ -76,8 +76,22 @@ thread is still to come.
 ## Command line
 
 `cli/`, built into `dist/cli/beetle-design.js`:
-`beetle-design push bundle <folder> --to <url> [--project <id>]`, token from
-`BEETLE_DESIGN_TOKEN` or `--token-file`. It checks the manifest and that every named file
+`beetle-design push <adapter> <folder> --to <url> [--project <id>] [--dry-run]`, token from
+`BEETLE_DESIGN_TOKEN` or `--token-file`. `--dry-run` builds and checks the bundle, prints its
+counts and sends nothing.
+
+| Adapter | Reads |
+| --- | --- |
+| `bundle` | A folder with `manifest.json` and the files it names |
+| `beetle-lab` | Beetle Lab's `web/visual`: `baselines/<skin>/…/<case>-<viewport>.png`, the `CASES*.md` lists (`[x]` captured, `[!]` known issue, `[ ]` not written; Board, note, `D P T U` viewports), `dist/a11y/raw/*.json` as scans and findings, and with `--boards <folder>` board exports named by the slug of the Board column, as Beetle Lab's gallery names them |
+
+The Beetle Lab adapter matches a shot to a case by exact id; a captured case missing from the
+lists becomes an `unlisted` case with no expected viewports. A scan result for a capture
+with no baseline is counted and left out. The revision is the suite's Git commit (with
+`-dirty` for local changes) unless `--revision` is given, and `generatedAt` is the newest
+input's time, so pushing unchanged inputs again sends nothing and adds no revision.
+
+The client checks the manifest and that every named file
 exists before sending anything, hashes every file, sends only what the installation lacks,
 retries a missing answer or server error three times, and prints counts as it goes and the
 revision's summary at the end. A refusal prints its code and reason and exits 1.

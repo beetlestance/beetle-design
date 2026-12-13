@@ -20,6 +20,14 @@ npm ci && npm run build:cli
 BEETLE_DESIGN_TOKEN=<token> node dist/cli/beetle-design.js push bundle <folder> --to http://127.0.0.1:4570
 ```
 
+From Beetle Lab's screenshot suite, with optional board exports:
+
+```text
+node dist/cli/beetle-design.js push beetle-lab ../beetle-lab/web/visual --boards <exports> --to http://127.0.0.1:4570
+```
+
+Add `--dry-run` to see the counts without sending anything.
+
 Change the port with `BEETLE_DESIGN_PORT`. If people open it under another address, set
 `BEETLE_DESIGN_ORIGIN` to exactly that address, or the API answers 403.
 
