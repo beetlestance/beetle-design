@@ -5,7 +5,8 @@ JSON Schema 2020-12 is the source of every wire and file shape.
 - Inputs: `schemas/*.schema.json`, `operations.json` (the HTTP operations list).
 - Outputs: `src/generated/<name>.ts`, each schema as a const, its TypeScript type and
   `check<Name>()`; `validators.js`, Ajv standalone code, so nothing compiles code at run
-  time (the page's CSP forbids eval). `src/index.ts` re-exports them with `operations`.
+  time (the page's CSP forbids eval). `src/index.ts` re-exports them with `operations` and
+  `src/batch.ts`, the batch body encoder and send planner shared by `push` and the page.
 - Effects: `npm run generate:contracts` rewrites `src/generated/`; nothing else writes.
 - `review-file` is `review.json` version 2; revisions are installation ids (32 hex). Fields
   the installation stamps (`at`, `by`, `decidedAt`, `decidedBy`, `decidedOn`) are optional so

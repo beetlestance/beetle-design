@@ -12,8 +12,8 @@ The installation stores every file by its SHA-256 hash. A stored file is called 
 - **Only what is missing is sent.** When an upload starts, the client lists every file's
   hash. The installation answers with the hashes it does not have, and the client sends
   only those. A push where few screens changed sends only those screens.
-- **Checked on arrival.** Files arrive in chunks of up to 8 MiB. When a file is complete,
-  its bytes are hashed. If they do not match the hash it was sent under, the file is dropped.
+- **Checked on arrival.** Small files arrive many to a request, larger ones in chunks of up
+  to 8 MiB. When a file is complete, its bytes are hashed. If they do not match the hash it was sent under, the file is dropped.
 - **Resumable.** A chunk may repeat bytes that already arrived, as long as they match, so a
   client can resend after a lost answer.
 - **Decoded once.** An image's size and thumbnail are recorded by its hash, so an image

@@ -18,7 +18,7 @@ no Node, Fastify or SQLite; `ports` name what the core needs; `adapters` impleme
   `review.json` is one row per project in `reviews`; `domain/review-merge.ts` applies the
   lifecycle rules per role, new comments and decisions are checked against the named
   revision's manifest, and the `UPDATE` checks the version (`If-Match`).
-- Limits: 1 MiB JSON bodies (9 MiB to start an upload), 8 MiB chunks, viewer limits at
+- Limits: 1 MiB JSON bodies (9 MiB to start an upload), 8 MiB chunks and batches (1,000 files), viewer limits at
   seal (`domain/limits.ts`); exact `Host` check, no repeated `Host`/`Origin`, 16 KiB of
   headers; 5 min per request, 64 connections (`serverLimits`); push token on uploads;
   review: 8 MiB, 50,000 comments, push token or session (CSRF on writes) on one URL.

@@ -8,6 +8,8 @@ export interface CreatedUpload {
   id: string;
   missing: string[];
   chunkSize: number;
+  /** Several whole small files per request: at most `bytes` per body and `files` per batch. */
+  batch: { bytes: number; files: number };
 }
 
 /** Starts an upload and answers which blobs the installation does not have yet. */
@@ -22,5 +24,7 @@ export async function createUpload(deps: UploadDeps, request: UploadRequest): Pr
   const known = deps.uploads.knownBlobs(hashes);
   const id = deps.runtime.newId();
   deps.uploads.create({ id, state: 'open', project: request.project ?? null, files, createdAt: now.toISOString() });
-  return { ok: true, value: { id, missing: hashes.filter((h) => !known.has(h)), chunkSize: limits.chunkBytes } };
+  const batch = { bytes: limits.chunkBytes, files: limits.batchFiles };
+  const missing = hashes.filter((h) => !known.has(h));
+  return { ok: true, value: { id, missing, chunkSize: limits.chunkBytes, batch } };
 }

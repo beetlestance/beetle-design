@@ -37,8 +37,9 @@ state in [review](review.md). Operations: `contracts/operations.json`; bodies: `
 | `GET /api/v1/activity` | Session. `{ uploads, total }`: the newest 50 uploads that are `open`, `checking` or `refused`, with files and bytes received of total, the manifest's product once read, images checked, and the reason |
 | `DELETE /api/v1/activity/uploads/{id}` | Session and CSRF. Removes a refused upload (below); an open one answers 409 `upload_open` (it expires after 24 hours), one being checked `upload_checking`, a sealed one `upload_closed`; 404 `upload_not_found` |
 | `GET /api/v1/blobs/{sha256}` | Session. A shot, board or thumbnail named by a published revision (PNG or WebP, sniffed). `private, max-age=31536000, immutable`, `ETag`, `nosniff`, `sandbox` CSP. Manifests and anything else answer 404 |
-| `POST /api/v1/uploads` | Push token or session (below). Body: every file's path, size and SHA-256. Answer: upload id, the hashes not stored yet, `chunkSize` (8 MiB) |
+| `POST /api/v1/uploads` | Push token or session (below). Body: every file's path, size and SHA-256. Answer: upload id, the hashes not stored yet, `chunkSize` (8 MiB), `batch` limits |
 | `PUT /api/v1/uploads/{id}/blobs/{sha256}?offset=n` | As above. One chunk as `application/octet-stream`. Answer: bytes received, `complete` |
+| `POST /api/v1/uploads/{id}/batch` | As above. Up to 1,000 whole files in one 8 MiB body ([decision 018](../decisions/018-upload-batches.md)). Answer: files and bytes stored |
 | `POST /api/v1/uploads/{id}/seal` | As above. Quick checks, then 202 with the upload's status while images are decoded |
 | `GET /api/v1/uploads/{id}` | As above. `open`, `checking` with images checked of total, `sealed` with the revision, or `refused` with the reason |
 | Anything else | 404 `{ error: "not_found", message }` |
@@ -63,17 +64,16 @@ Socket limits (`serverLimits` in `server.ts`): a request within 5 min (8 MiB chu
 - **Start.** The file list must include `manifest.json` (at most 16 MiB) and no image over
   40 MiB; paths are relative and stay inside the bundle. Open uploads older than 24 hours
   are refused and their staging is deleted when the next upload starts.
-- **Chunks.** Bytes go to `staging/<upload>/<hash>.part`. A chunk must start at or before
-  the bytes already received; an overlapping resend is accepted if the overlap matches
-  (`chunk_conflict` otherwise), a gap answers `offset_mismatch`. When the file is complete
-  its SHA-256 is checked (`hash_mismatch` drops it) and it is renamed to
-  `blobs/sha256/ab/cd/<hash>`. Blobs are written once and shared by every revision.
+- **Chunks and batches.** Bytes go to `staging/<upload>/<hash>.part`. A chunk must start at
+  or before the bytes received; an overlap must match (`chunk_conflict`), a gap answers
+  `offset_mismatch`. A complete file's SHA-256 is checked (`hash_mismatch` drops it); it is
+  renamed to `blobs/sha256/ab/cd/<hash>`, written once, shared by every revision. A batch
+  (`domain/batch.ts`) is checked whole (`invalid_batch`), then each file takes the chunk path.
 - **Seal.** Refuses with `upload_incomplete` until every file has arrived. Then, in the
   request, checks the manifest against its schema; that every shot and board file was
   sent, shot hashes match, ids are unique and no unnamed file was sent; that every image
   has a PNG header no larger than 16,384 px per side, and shots have the size the manifest
-  gives. Any problem answers 422 `bundle_refused` with a sentence naming the file and the
-  value found.
+  gives. Any problem answers 422 `bundle_refused` naming the file and the value found.
 - **Decode.** Otherwise the seal answers 202 `checking` and the backend decodes, in the
   background, every image it has not decoded before, with `sharp` (libvips), one at a
   time: every pixel is read, and any decoder error or more than 16,384² pixels refuses the
@@ -82,9 +82,8 @@ Socket limits (`serverLimits` in `server.ts`): a request within 5 min (8 MiB chu
   shared by later revisions is never decoded again. Clients poll `GET /uploads/{id}`.
 - **Publish.** When every image is decoded, one transaction creates the project (id from
   the product name unless the upload names one) and the revision with its counts: cases,
-  shots, skins, viewports, boards, scanned shots, findings and expected shots missing.
-  Pushing the same manifest again returns the latest revision unchanged. A refused
-  upload keeps its reason.
+  shots, skins, viewports, boards, scanned shots, findings and expected shots missing. The
+  same manifest again returns the latest revision unchanged. A refusal keeps its reason.
 
 Checking runs in the backend's memory; after a restart mid-check the upload is `open` and
 sealing it again decodes only what was not recorded. 613 images took 22 s, peak 186 MiB ([evidence](../evidence/2026-12-13-image-checks.md)).
@@ -127,8 +126,9 @@ unless `--revision` is given; `generatedAt` is the newest input's time, so uncha
 push nothing.
 
 The client checks the manifest and named files before sending, hashes every file, sends only
-what the installation lacks, retries a missing answer or server error three times, and prints
-counts and the revision's summary. A refusal prints its code and reason and exits 1.
+what the installation lacks (files up to 1 MiB in batches, larger ones in chunks, four
+requests in flight, `cli/src/send.ts`; the page does the same), retries a missing answer or
+server error three times per request, and prints counts and the revision's summary.
 
 ## Web
 

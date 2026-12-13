@@ -12,7 +12,8 @@ Built by `tools/build-cli.ts` into one file, `dist/cli/beetle-design.js`.
 - Tests use a synthetic Beetle Lab suite in `test/fixtures/beetle-lab/`, never the real one;
   Playwright inputs are written by the test itself.
 - `push`: hashes every file, `POST /uploads`, sends only the blobs the installation lacks
-  in chunks of its `chunkSize`, then seals and polls `GET /uploads/{id}` once a second
+  (`src/send.ts`: files up to 1 MiB in batches, larger ones in chunks of its `chunkSize`,
+  four requests in flight), then seals and polls `GET /uploads/{id}` once a second
   while images are decoded. Prints counts as it goes and the revision's summary at the end.
 - `review pull` writes `review.json` (`--file`, default `./review.json`) and its ETag to
   `<file>.etag`; `review push` checks the file, sends it with `If-Match`, and writes back what

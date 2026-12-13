@@ -12,6 +12,9 @@ checked as a token only; one with a cookie and no `Authorization` as a session.
 - **Upload a bundle.** The page unpacks the .zip itself; the server never parses an
   archive. The reader refuses links, odd paths, duplicates, overlaps, encryption, ZIP64
   and bomb-like sizes before sending, and every file then meets the push checks.
+- **Batches.** `POST /api/v1/uploads/{id}/batch` is an upload route with the same
+  credentials. Its body is split with exact bounds before anything is written, and each
+  file is hashed and stored as a chunk is ([decision 018](../decisions/018-upload-batches.md)).
 
 - **Exchange.** `POST /api/v1/session` with `X-Beetle-Design: session`, the exact origin as
   `Origin` and `Sec-Fetch-Site: same-origin`. Each exchange mints a new 256-bit token in

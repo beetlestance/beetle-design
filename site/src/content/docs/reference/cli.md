@@ -48,7 +48,8 @@ beetle-design review push --to <url> --project <id> [--revision <id>] [--file <p
 
 1. Builds the bundle and checks the manifest and that every named file exists.
 2. Hashes every file with SHA-256.
-3. Starts an upload and sends only the files the installation does not have yet, in chunks.
+3. Starts an upload and sends only the files the installation does not have yet: files up to
+   1 MiB several to a request, larger ones in chunks, four requests at a time.
 4. Seals the upload, then asks once a second how the image checks are going.
 5. Prints the published revision's counts, or the reason it was refused.
 

@@ -2,6 +2,7 @@
 import type { ErrorObject } from 'ajv';
 type Validate = ((value: unknown) => boolean) & { errors?: ErrorObject[] | null };
 export declare const activityResponse: Validate;
+export declare const batchResponse: Validate;
 export declare const bundleManifest: Validate;
 export declare const chunkResponse: Validate;
 export declare const errorResponse: Validate;

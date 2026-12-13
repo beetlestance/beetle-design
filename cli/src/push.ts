@@ -1,56 +1,16 @@
-/* push: hash the bundle, start an upload, send only the missing blobs in chunks, then seal. */
-import { open } from 'node:fs/promises';
-import {
-  checkChunkResponse,
-  checkUploadResponse,
-  checkUploadStatus,
-  type UploadStatus,
-} from '@beetle-design/contracts';
+/* push: hash the bundle, start an upload, send only the missing blobs (batches of small files,
+   chunks of large ones; send.ts), then seal. */
+import { checkUploadResponse, checkUploadStatus, type UploadStatus } from '@beetle-design/contracts';
 import { createHash } from 'node:crypto';
 import type { LocalBundle, LocalFile } from './local-bundle.js';
 import { InstallationError, type Client } from './client.js';
 import { sha256File } from './hash.js';
+import { sendFiles } from './send.js';
 
 export type Log = (line: string) => void;
 
 const mb = (bytes: number) => `${(bytes / 1024 / 1024).toFixed(1)} MB`;
 const n = (count: number, one: string, many = `${one}s`) => `${count.toLocaleString('en')} ${count === 1 ? one : many}`;
-
-/** The file's bytes in order, `size` at a time, from memory or from disk. */
-async function* pieces(file: LocalFile, size: number): AsyncGenerator<[number, Uint8Array]> {
-  if ('bytes' in file.source) {
-    for (let offset = 0; offset < file.size; offset += size)
-      yield [offset, file.source.bytes.subarray(offset, offset + size)];
-    return;
-  }
-  const handle = await open(file.source.file, 'r');
-  try {
-    for (let offset = 0; offset < file.size; offset += size) {
-      const buffer = new Uint8Array(Math.min(size, file.size - offset));
-      const { bytesRead } = await handle.read(buffer, 0, buffer.length, offset);
-      if (bytesRead !== buffer.length) throw new Error(`${file.path} changed while it was being sent.`);
-      yield [offset, buffer];
-    }
-  } finally {
-    await handle.close();
-  }
-}
-
-async function sendFile(api: Client, upload: string, file: LocalFile & { sha256: string }, chunkSize: number) {
-  for await (const [offset, bytes] of pieces(file, chunkSize)) {
-    const answer = await api.call(
-      'PUT',
-      `/uploads/${upload}/blobs/${file.sha256}?offset=${offset}`,
-      checkChunkResponse,
-      bytes,
-    );
-    if (answer.complete) return;
-    if (answer.offset !== offset + bytes.length)
-      throw new Error(
-        `The installation holds ${answer.offset} bytes of ${file.path}; expected ${offset + bytes.length}.`,
-      );
-  }
-}
 
 const hashOf = (file: LocalFile) =>
   file.sha256 ??
@@ -132,13 +92,20 @@ export async function push(
   const toSend = files.filter((f) => missing.has(f.sha256) && missing.delete(f.sha256));
   const bytes = toSend.reduce((sum, f) => sum + f.size, 0);
   log(`The installation needs ${toSend.length} of ${files.length} files (${mb(bytes)}).`);
+  let arrived = 0;
   let sent = 0;
-  for (const [index, file] of toSend.entries()) {
-    await sendFile(api, upload.id, file, upload.chunkSize);
-    sent += file.size;
-    if (index === toSend.length - 1 || index % 50 === 49)
-      log(`Sent ${index + 1} of ${toSend.length} files, ${mb(sent)} of ${mb(bytes)}.`);
-  }
+  await sendFiles(
+    api,
+    { upload: upload.id, chunkSize: upload.chunkSize, batch: upload.batch },
+    toSend,
+    (count, size) => {
+      const before = arrived;
+      arrived += count;
+      sent += size;
+      if (arrived === toSend.length || Math.floor(before / 50) !== Math.floor(arrived / 50))
+        log(`Sent ${arrived} of ${toSend.length} files, ${mb(sent)} of ${mb(bytes)}.`);
+    },
+  );
   log('Checking the bundle on the installation.');
   const sealing = await api.call('POST', `/uploads/${upload.id}/seal`, checkUploadStatus);
   return awaitSeal(api, sealing, log, waiting);

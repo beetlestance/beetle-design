@@ -1,8 +1,9 @@
-/* The upload protocol under /api/v1/uploads: start, send chunks, seal, poll. Two credentials on
+/* The upload protocol under /api/v1/uploads: start, send chunks or batches of small files, seal, poll. Two credentials on
    the same routes (decision 017): the push token, or a browser session with CSRF on writes. */
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { checkUploadRequest } from '@beetle-design/contracts';
 import { createUpload } from '../../application/create-upload.js';
+import { receiveBatch } from '../../application/receive-batch.js';
 import { receiveChunk } from '../../application/receive-chunk.js';
 import { sealUpload, uploadStatus } from '../../application/seal-upload.js';
 import type { UploadDeps } from '../../application/deps.js';
@@ -62,6 +63,14 @@ export function uploadRoutes(app: FastifyInstance, deps: UploadDeps, tokens: Pus
         return send(reply, await receiveChunk(deps, { uploadId: upload, sha256, offset, bytes: request.body }), 200);
       },
     );
+
+    scope.post<{ Params: { upload: string } }>('/api/v1/uploads/:upload/batch', async (request, reply) => {
+      if (!/^[0-9a-f]{32}$/.test(request.params.upload))
+        return reply.code(400).send(error('invalid_request', 'Need an upload id.'));
+      if (!Buffer.isBuffer(request.body))
+        return reply.code(415).send(error('invalid_request', 'Send the batch as application/octet-stream.'));
+      return send(reply, await receiveBatch(deps, request.params.upload, request.body), 200);
+    });
 
     scope.post<{ Params: { upload: string } }>('/api/v1/uploads/:upload/seal', async (request, reply) => {
       if (!/^[0-9a-f]{32}$/.test(request.params.upload))
