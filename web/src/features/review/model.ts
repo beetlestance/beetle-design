@@ -25,7 +25,8 @@ export interface Problems {
 
 export interface QueueEntry {
   item: Case;
-  group: 'problems' | 'rest';
+  /** Problems or the rest from the bundle alone; the review file adds comment groups. */
+  group: 'waiting' | 'changed' | 'problems' | 'open' | 'rest';
 }
 
 export interface ReviewModel {
@@ -35,6 +36,8 @@ export interface ReviewModel {
   viewports: Viewport[];
   /** Every case in manifest order. */
   cases: Case[];
+  /** Every case in section order, then manifest order. */
+  bySection: Case[];
   queue: QueueEntry[];
   caseById: (id: string) => Case | undefined;
   shotsOf: (caseId: string) => Shot[];
@@ -87,15 +90,23 @@ function problemsFor(manifest: BundleManifest, shots: Map<string, Shot[]>, findi
 
 export const hasProblems = (p: Problems) => p.findings.length > 0 || p.known || p.unlisted || p.missing.length > 0;
 
-/** Problems first (findings, known issues, missing shots, unlisted cases), then the rest; each
-    group in section order, then manifest order. Comment groups join with the review file. */
-function queueOf(cases: Case[], problems: (id: string) => Problems): QueueEntry[] {
+/** Cases in section order (sections as they first appear), then manifest order. */
+function sectionOrder(cases: Case[]): Case[] {
   const sections = [...new Set(cases.map((c) => c.section))];
-  const bySection = cases
+  return cases
     .map((item, index) => ({ item, index, section: sections.indexOf(item.section) }))
     .sort((a, b) => a.section - b.section || a.index - b.index)
-    .map(({ item }) => ({ item, group: hasProblems(problems(item.id)) ? ('problems' as const) : ('rest' as const) }));
-  return [...bySection.filter((e) => e.group === 'problems'), ...bySection.filter((e) => e.group === 'rest')];
+    .map(({ item }) => item);
+}
+
+/** Problems first (findings, known issues, missing shots, unlisted cases), then the rest; each
+    group in section order. `reviewQueue` adds the comment groups. */
+function queueOf(bySection: Case[], problems: (id: string) => Problems): QueueEntry[] {
+  const entries = bySection.map((item) => ({
+    item,
+    group: hasProblems(problems(item.id)) ? ('problems' as const) : ('rest' as const),
+  }));
+  return [...entries.filter((e) => e.group === 'problems'), ...entries.filter((e) => e.group === 'rest')];
 }
 
 /** Builds lookups once per revision so moving between cases does no scanning. */
@@ -119,13 +130,15 @@ export function buildModel(response: RevisionResponse, manifest: BundleManifest)
   const boardCases = new Set(manifest.boards.map((b) => b.case));
   const boards = new Map(manifest.boards.map((b) => [`${b.case}\u0000${b.viewport}`, b.file]));
   const thumb = (sha: string) => response.images[sha]?.thumbnail.sha256;
+  const bySection = sectionOrder(manifest.cases);
   return {
     project: response.project,
     revision: response.revision,
     skins: manifest.skins,
     viewports: manifest.viewports,
     cases: manifest.cases,
-    queue: queueOf(manifest.cases, problemsOf),
+    bySection,
+    queue: queueOf(bySection, problemsOf),
     caseById: (id) => cases.get(id),
     shotsOf: (id) => shots.get(id) ?? [],
     shotById: (id) => shotIds.get(id),

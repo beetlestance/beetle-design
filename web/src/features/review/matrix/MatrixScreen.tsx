@@ -5,6 +5,8 @@ import type { ReviewModel } from '../model.js';
 import { PathBar } from '../PathBar.js';
 import { screenKeys, ScreenTabs, useScreen } from '../ScreenTabs.js';
 import { StageNote } from '../Stage.js';
+import { caseReview, reviewMarks } from '../reviewState.js';
+import { useReviewFile } from '../useReview.js';
 import { useReviewKeys } from '../useReviewKeys.js';
 import { FRAMES, nextOf, SCALES, SURROUNDS, useViewPrefs, type Scale, type ViewPrefs } from '../useViewPrefs.js';
 import type { Cell } from './gridKeys.js';
@@ -64,6 +66,7 @@ export function MatrixScreen({ model, project }: { model: ReviewModel; project: 
   const [prefs, setPrefs] = useViewPrefs();
   const layout = useMemo(() => buildLayout(model), [model]);
   const start = startCell(model, layout, params.get('case'), params.get('shot'));
+  const review = useReviewFile(project, model.revision.id).data?.value;
   useReviewKeys({
     ...screenKeys('matrix', go),
     '-': () => setPrefs({ scale: step(prefs.scale, -1) }),
@@ -88,6 +91,7 @@ export function MatrixScreen({ model, project }: { model: ReviewModel; project: 
             surround={prefs.surround}
             start={start}
             onOpen={(row, shot) => go('review', { case: row.item.id, shot })}
+            marksOf={(id) => reviewMarks(caseReview(model, review, id))}
           />
         ) : (
           <StageNote surround={prefs.surround}>

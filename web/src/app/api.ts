@@ -58,9 +58,8 @@ export async function startSession(pairingCode?: string): Promise<SessionRespons
   return checked(body, checkSessionResponse);
 }
 
-/** GETs one /api/v1 path and checks the body against its contract; nothing unchecked reaches a view.
-    Without a session on loopback it starts one and asks once more. */
-export async function getJson<T>(path: string, check: Check<T>): Promise<T> {
+/** GETs one /api/v1 path, starting a session on loopback and asking once more when there is none. */
+async function getWithSession(path: string): Promise<{ response: Response; body: unknown }> {
   let answer = await call(path);
   if (answer.response.status === 401 && isError(answer.body).ok) {
     const code = (answer.body as { error: string }).error;
@@ -70,7 +69,31 @@ export async function getJson<T>(path: string, check: Check<T>): Promise<T> {
     }
   }
   if (!answer.response.ok) throw failure(answer.response, answer.body);
-  return checked(answer.body, check);
+  return answer;
+}
+
+/** GETs one /api/v1 path and checks the body against its contract; nothing unchecked reaches a view.
+    Without a session on loopback it starts one and asks once more. */
+export async function getJson<T>(path: string, check: Check<T>): Promise<T> {
+  return checked((await getWithSession(path)).body, check);
+}
+
+/** A body with the version it was read at, for a later write with `If-Match`. */
+export interface Tagged<T> {
+  value: T;
+  etag: string;
+}
+
+function etagOf(response: Response): string {
+  const etag = response.headers.get('etag');
+  if (!etag) throw new ApiError('bad_response', 'The installation sent an answer without its version (ETag).');
+  return etag;
+}
+
+/** Like `getJson`, and keeps the answer's `ETag`. */
+export async function getTagged<T>(path: string, check: Check<T>): Promise<Tagged<T>> {
+  const { response, body } = await getWithSession(path);
+  return { value: checked(body, check), etag: etagOf(response) };
 }
 
 /** The CSRF token of this browser's session, starting one on loopback if there is none. */
@@ -81,6 +104,18 @@ async function csrfToken(): Promise<string> {
     return (await startSession()).csrf;
   if (!answer.response.ok) throw failure(answer.response, answer.body);
   return checked(answer.body, checkSessionResponse).csrf;
+}
+
+/** PUTs a JSON body with the session's CSRF token and `If-Match`; the answer is checked like a GET's. */
+export async function putTagged<T>(path: string, value: unknown, etag: string, check: Check<T>): Promise<Tagged<T>> {
+  const csrf = await csrfToken();
+  const { response, body } = await call(path, {
+    method: 'PUT',
+    headers: { 'content-type': 'application/json', 'x-csrf-token': csrf, 'if-match': etag },
+    body: JSON.stringify(value),
+  });
+  if (!response.ok) throw failure(response, body);
+  return { value: checked(body, check), etag: etagOf(response) };
 }
 
 /** DELETEs one /api/v1 path with the session's CSRF token; anything but 204 is an ApiError. */

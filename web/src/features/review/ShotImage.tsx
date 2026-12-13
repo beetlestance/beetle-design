@@ -4,7 +4,7 @@ import type { Size } from './useViewPrefs.js';
 
 /** One image at review size. The box keeps the image's aspect ratio (`--w` and `--h`, set by the
     figure), so nothing moves when the image arrives; the thumbnail shows until it has loaded.
-    `children` draw over the image, in the image's own proportions (finding boxes). */
+    `children` draw over the image, in the image's own proportions (finding boxes, comment pins). */
 export function ShotImage(props: { picture: Picture; alt: string; size: Size; children?: ReactNode }) {
   const { picture, alt, size, children } = props;
   const [state, setState] = useState<'loading' | 'ready' | 'failed'>('loading');

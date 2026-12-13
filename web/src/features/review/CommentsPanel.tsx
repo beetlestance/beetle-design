@@ -1,0 +1,141 @@
+import type { Case, ReviewModel, Shot } from './model.js';
+import { labelOf } from './selection.js';
+import {
+  checkComment,
+  DECISION_LABEL,
+  decisionNote,
+  type CommentStatus,
+  type ReviewCase,
+  type ReviewComment,
+} from './reviewState.js';
+
+const when = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+const at = (iso: string | undefined) => (iso ? when.format(new Date(iso)) : undefined);
+
+const STATUS: Record<CommentStatus, string> = {
+  open: 'Open',
+  fixed: 'Fixed',
+  resolved: 'Resolved',
+  reopened: 'Reopened',
+};
+
+/** The plan's checks on load, as one sentence; nothing when the image is the one commented on
+    and the comment is not waiting for the reviewer. */
+function checkLine(model: ReviewModel, c: ReviewComment): string | undefined {
+  const check = checkComment(model, c);
+  if (check === 'removed') return 'Shot removed: it is not in this revision.';
+  if (c.status === 'fixed')
+    return check === 'changed'
+      ? 'Fixed, waiting for you: the image changed since this comment.'
+      : 'Fixed, but the screenshot did not change.';
+  return check === 'changed' ? 'Image changed since this comment.' : undefined;
+}
+
+function shotLabel(model: ReviewModel, shot: Shot): string {
+  return [labelOf(model.skins, shot.skin), labelOf(model.viewports, shot.viewport), shot.variant]
+    .filter(Boolean)
+    .join(' · ');
+}
+
+interface Actions {
+  saving: boolean;
+  onMove: (comment: ReviewComment, to: 'resolved' | 'reopened') => void;
+  onShowShot: (shot: Shot) => void;
+}
+
+function CommentItem(
+  props: { model: ReviewModel; comment: ReviewComment; n: number; current: Shot | undefined } & Actions,
+) {
+  const { model, comment: c, n, current, saving, onMove, onShowShot } = props;
+  const shot = model.shotById(c.shot);
+  const line = checkLine(model, c);
+  const where = [`revision ${c.revision}`, at(c.at), c.pin && `pinned at ${c.pin.x}, ${c.pin.y}`].filter(Boolean);
+  return (
+    <li className={`cm st-${c.status}`} aria-label={`Comment ${n}, ${STATUS[c.status]}`}>
+      <div className="cm-head">
+        <span className="cm-n" aria-hidden="true">
+          {n}
+        </span>
+        <span className="cm-status">{STATUS[c.status]}</span>
+        {shot && shot.id !== current?.id && (
+          <button type="button" className="btn ghost" onClick={() => onShowShot(shot)}>
+            Show {shotLabel(model, shot)}
+          </button>
+        )}
+      </div>
+      {line && <p className="cm-check">{line}</p>}
+      <p className="cm-text">{c.text}</p>
+      <p className="cm-where">{where.join(' · ')}</p>
+      {c.resolution && (
+        <p className="cm-res">
+          Fixed in {c.resolution.revision}: {c.resolution.note}
+        </p>
+      )}
+      {c.status === 'fixed' && (
+        <div className="cm-acts">
+          <button type="button" className="btn" disabled={saving} onClick={() => onMove(c, 'resolved')}>
+            Resolve
+          </button>
+          <button type="button" className="btn ghost" disabled={saving} onClick={() => onMove(c, 'reopened')}>
+            Reopen
+          </button>
+        </div>
+      )}
+    </li>
+  );
+}
+
+function DecisionLine({ model, entry }: { model: ReviewModel; entry: ReviewCase }) {
+  if (!entry.decision) return <p className="quiet">Not decided yet.</p>;
+  const note = decisionNote(model, entry);
+  const by = entry.decidedBy ? ` by ${entry.decidedBy}` : '';
+  return (
+    <p className={`cm-decision is-${entry.decision}`}>
+      <span>
+        {DECISION_LABEL[entry.decision][0]?.toUpperCase()}
+        {DECISION_LABEL[entry.decision].slice(1)}
+        {by}
+        {entry.decidedAt && `, ${at(entry.decidedAt)}`}.
+      </span>
+      {note && <span className="cm-check"> {note}</span>}
+    </p>
+  );
+}
+
+/** The comments panel (`t`): the case's decision and every comment in the order made,
+    numbered as their pins are, with Resolve and Reopen on fixed ones. */
+export function CommentsPanel(
+  props: {
+    model: ReviewModel;
+    item: Case;
+    entry: ReviewCase;
+    shot: Shot | undefined;
+    onNew: () => void;
+    onClose: () => void;
+  } & Actions,
+) {
+  const { model, item, entry, shot, onNew, onClose, ...actions } = props;
+  return (
+    <section className="rv-comments" aria-labelledby="comments-title">
+      <div className="queue-head">
+        <h2 id="comments-title">Comments on {item.title}</h2>
+        <button type="button" className="btn" onClick={onNew} title="New comment (c)" disabled={!shot}>
+          New comment
+        </button>
+        <button type="button" className="btn ghost" onClick={onClose} title="Close (t or Escape)">
+          Close
+        </button>
+      </div>
+      <DecisionLine model={model} entry={entry} />
+      {entry.comments.length === 0 ? (
+        <p className="quiet">No comments yet. Click the screenshot to pin one, or press c.</p>
+      ) : (
+        <ol className="cm-list">
+          {entry.comments.map((c, i) => (
+            <CommentItem key={c.id} model={model} comment={c} n={i + 1} current={shot} {...actions} />
+          ))}
+        </ol>
+      )}
+    </section>
+  );
+}

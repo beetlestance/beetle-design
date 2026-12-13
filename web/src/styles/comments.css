@@ -1,0 +1,254 @@
+/* Comments and decisions on the Review screen (decision 012): neutral chrome; colour only on
+   status words and comment pins. */
+.qi-flags {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  color: var(--body);
+}
+.qi-flags .is-warn {
+  color: var(--warn);
+}
+.is-ok {
+  color: var(--ok);
+}
+.mx-flags .is-warn {
+  color: var(--warn);
+}
+.loop-count {
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.icon-btn.decide[aria-pressed='true'] {
+  background: var(--press);
+}
+.icon-btn.decide.is-approve {
+  background: var(--ink);
+  color: var(--bg);
+}
+.icon-btn.decide.is-approve:not(:disabled):hover {
+  background: var(--body);
+}
+
+.rv-comments,
+.rv-composer,
+.rv-confirm,
+.saved-ok,
+.saved-fail {
+  background: var(--float);
+  box-shadow:
+    0 0 0 1px var(--ring-strong),
+    var(--shadow-float);
+}
+.rv-comments {
+  position: fixed;
+  z-index: 9;
+  top: calc(var(--edge) + 56px);
+  right: var(--edge);
+  width: min(400px, calc(100% - 2 * var(--edge)));
+  max-height: calc(100dvh - 56px - 3 * var(--edge) - 72px);
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px 14px;
+  border-radius: var(--r-lg);
+}
+.rv-comments h2 {
+  flex: 1;
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+.rv-comments p {
+  margin: 0;
+}
+.cm-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.cm {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px;
+  border-radius: var(--r-sm);
+  font-size: 13px;
+}
+.cm:hover {
+  background: var(--hover);
+}
+.cm-head,
+.cm-acts {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.cm-head .btn {
+  margin-left: auto;
+}
+.cm-n {
+  font-variant-numeric: tabular-nums;
+  color: var(--mute);
+}
+.cm-status {
+  font-weight: 600;
+}
+.st-open .cm-status,
+.st-reopened .cm-status {
+  color: var(--fail);
+}
+.st-fixed .cm-status {
+  color: var(--warn);
+}
+.st-resolved .cm-status {
+  color: var(--ok);
+}
+.cm-check {
+  color: var(--warn);
+}
+.cm-text {
+  color: var(--ink);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.cm-where,
+.cm-res {
+  color: var(--body);
+  font-size: 12px;
+}
+.cm-decision.is-approved > span:first-child {
+  color: var(--ok);
+}
+.cm-decision.is-changes > span:first-child {
+  color: var(--warn);
+}
+
+.pin-layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  padding: 0;
+  background: none;
+  cursor: crosshair;
+}
+.pin-layer:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.pin {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  margin: -11px 0 0 -11px;
+  border-radius: var(--pill);
+  background: var(--fail);
+  color: var(--brand-ink);
+  font: 600 11px/1 var(--sans);
+  pointer-events: none;
+  box-shadow: 0 0 0 2px var(--float);
+}
+.pin.st-fixed {
+  background: var(--warn);
+}
+.pin.st-resolved {
+  background: var(--ok);
+  opacity: 0.7;
+}
+.pin.is-draft {
+  background: var(--ink);
+  color: var(--bg);
+}
+
+.rv-composer,
+.rv-confirm {
+  position: fixed;
+  z-index: 11;
+  left: 50%;
+  bottom: 96px;
+  transform: translateX(-50%);
+  width: min(480px, calc(100% - 2 * var(--edge)));
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  border-radius: var(--r-lg);
+  font-size: 13px;
+}
+.rv-confirm p {
+  margin: 0;
+}
+.composer-head,
+.composer-foot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.composer-head label {
+  flex: 1;
+  font-weight: 600;
+}
+.composer-foot .quiet {
+  flex: 1;
+  font-size: 12px;
+}
+.rv-composer textarea {
+  width: 100%;
+  resize: vertical;
+  padding: 8px;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: var(--track);
+  color: var(--ink);
+  font: 14px/1.4 var(--sans);
+}
+kbd {
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--track);
+  font: 11px var(--mono);
+}
+
+.rv-saved {
+  position: fixed;
+  z-index: 12;
+  left: 50%;
+  top: calc(var(--edge) + 56px);
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-width: min(560px, calc(100% - 2 * var(--edge)));
+  font-size: 13px;
+  pointer-events: none;
+}
+.saved-ok,
+.saved-fail {
+  margin: 0;
+  padding: 8px 14px;
+  border-radius: var(--r);
+  pointer-events: auto;
+}
+.saved-fail p,
+.saved-fail ul {
+  margin: 0 0 6px;
+}
+.saved-fail p {
+  color: var(--fail);
+}
+.saved-fail ul {
+  padding-left: 18px;
+}
+.rv.is-focus .rv-comments,
+.rv.is-focus .pin {
+  display: none;
+}

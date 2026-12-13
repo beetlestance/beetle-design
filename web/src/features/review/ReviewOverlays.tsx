@@ -1,0 +1,67 @@
+import { CommentsPanel } from './CommentsPanel.js';
+import { Composer, type Pin } from './Composer.js';
+import type { Case, ReviewModel, Shot } from './model.js';
+import { PinLayer } from './PinLayer.js';
+import { ConfirmApprove, SaveStatus } from './ReviewWork.js';
+import type { Commenting } from './useCommenting.js';
+
+/** Pins of the shot's comments over the screenshot, and the click that pins a new one. Shown once
+    the review has loaded, since nothing can be written before. */
+export function ShotPins({ work, shot }: { work: Commenting; shot: Shot | undefined }) {
+  if (!shot || !work.ready) return null;
+  const pins = work.entry.comments
+    .map((comment, i) => ({ n: i + 1, comment }))
+    .filter(({ comment }) => comment.shot === shot.id && comment.pin);
+  return (
+    <PinLayer
+      shot={shot}
+      pins={pins}
+      draft={work.composer?.pin}
+      onPoint={(pin: Pin | undefined) => work.compose(pin, work.composer?.primary)}
+    />
+  );
+}
+
+/** What opens on demand over the screenshot: the comments panel, the comment popover, the
+    approval check, and the save results. */
+export function ReviewOverlays(props: {
+  model: ReviewModel;
+  work: Commenting;
+  item: Case | undefined;
+  shot: Shot | undefined;
+  commentsOpen: boolean;
+  onCloseComments: () => void;
+  onShot: (shot: Shot) => void;
+}) {
+  const { model, work, item, shot, commentsOpen, onCloseComments, onShot } = props;
+  return (
+    <>
+      {commentsOpen && item && (
+        <CommentsPanel
+          model={model}
+          item={item}
+          entry={work.entry}
+          shot={shot}
+          saving={work.saver.saving}
+          onNew={() => work.compose()}
+          onClose={onCloseComments}
+          onMove={work.move}
+          onShowShot={onShot}
+        />
+      )}
+      {work.composer && (
+        <Composer
+          key={work.composer.shot}
+          pin={work.composer.pin}
+          primary={work.composer.primary}
+          saving={work.saver.saving}
+          onClearPin={work.clearPin}
+          onSend={work.send}
+          onClose={work.closeComposer}
+        />
+      )}
+      {work.confirming && <ConfirmApprove work={work} />}
+      <SaveStatus work={work} />
+    </>
+  );
+}

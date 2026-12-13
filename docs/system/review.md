@@ -52,5 +52,17 @@ writes the review to `--file` (default `./review.json`) and its `ETag` to `<file
 success writes back what the installation stored. A conflict or refusal prints
 `Refused (<code>):` and a sentence saying what to do, and exits 1.
 
-Known gaps: the Review screen does not show comments or decisions yet; a comment's shot and
-revision are not checked against the bundle.
+## Review screen
+
+`web/src/features/review` reads the review with the revision (`useReview.ts`) and writes one
+edit at a time (`reviewEdits.ts`): a new comment carries the shot, its SHA-256 and the bundle's
+revision label; Resolve or Reopen moves a fixed comment; Approve or Request changes sets the
+decision. On 409 it reads the review again and applies the same edit once more, or says why it
+no longer fits. A comment whose SHA-256 differs from the shot on screen says the image changed.
+A decision records no screenshot, so the screen says the screenshot changed after it only when
+a comment made before the decision proves it, and otherwise that a later revision may have
+changed it (decision 016). The queue runs: fixed comments waiting for the reviewer, open
+comments whose image changed, cases with problems, open comments, the rest. Keys: `t`
+comments, `c` comment, `r` request changes, `a` approve (with a check when comments are open).
+
+Known gap: no Section order choice in the queue sheet yet.

@@ -1,0 +1,97 @@
+/* The project's review (review.json, decision 016) read against the revision on screen: the
+   review-file plan's checks on load, each case's review status, and the queue order. */
+import type { ReviewFile } from '@beetle-design/contracts';
+import type { QueueEntry, ReviewModel } from './model.js';
+import { hasProblems } from './model.js';
+
+export type ReviewCase = ReviewFile['cases'][string];
+export type ReviewComment = ReviewCase['comments'][number];
+export type CommentStatus = ReviewComment['status'];
+export type Decision = NonNullable<ReviewCase['decision']>;
+
+const EMPTY: ReviewCase = { comments: [] };
+
+export function caseOf(file: ReviewFile | undefined, caseId: string): ReviewCase {
+  return file && Object.hasOwn(file.cases, caseId) ? (file.cases[caseId] ?? EMPTY) : EMPTY;
+}
+
+/** How a comment relates to the shot on screen: the plan's "Checks on load". */
+export type CommentCheck = 'removed' | 'changed' | 'unchanged';
+
+export function checkComment(model: ReviewModel, comment: ReviewComment): CommentCheck {
+  const shot = model.shotById(comment.shot);
+  if (!shot) return 'removed';
+  return shot.sha256 === comment.sha256 ? 'unchanged' : 'changed';
+}
+
+export const isOpen = (c: ReviewComment) => c.status === 'open' || c.status === 'reopened';
+
+/** What a case's review says, in a few words for the queue and the Matrix row. */
+export interface CaseReview {
+  decision: Decision | undefined;
+  open: number;
+  /** Fixed comments the reviewer has to resolve or reopen. */
+  fixed: number;
+  /** Open comments whose screenshot changed since. */
+  changed: number;
+}
+
+export function caseReview(model: ReviewModel, file: ReviewFile | undefined, caseId: string): CaseReview {
+  const entry = caseOf(file, caseId);
+  let open = 0;
+  let fixed = 0;
+  let changed = 0;
+  for (const c of entry.comments) {
+    if (c.status === 'fixed') fixed++;
+    if (isOpen(c)) {
+      open++;
+      if (checkComment(model, c) === 'changed') changed++;
+    }
+  }
+  return { decision: entry.decision, open, fixed, changed };
+}
+
+export const DECISION_LABEL: Record<Decision, string> = { approved: 'approved', changes: 'changes requested' };
+
+/** Short marks for a case, with the status tone each is shown in; empty when nothing is recorded. */
+export function reviewMarks(r: CaseReview): [tone: string, text: string][] {
+  const marks: [string, string][] = [];
+  if (r.decision) marks.push([r.decision === 'approved' ? 'is-ok' : 'is-warn', DECISION_LABEL[r.decision]]);
+  if (r.fixed) marks.push(['is-warn', `${r.fixed} fixed`]);
+  if (r.open) marks.push(['', `${r.open} open`]);
+  return marks;
+}
+
+export type ReviewGroup = 'waiting' | 'changed' | 'problems' | 'open' | 'rest';
+
+/** The viewer plan's queue order: fixed comments waiting for the reviewer, then comments whose
+    screenshot changed, then cases with problems, then open comments, then the rest. Within a
+    group, section and manifest order as before. */
+export function reviewQueue(model: ReviewModel, file: ReviewFile | undefined): QueueEntry[] {
+  const order: ReviewGroup[] = ['waiting', 'changed', 'problems', 'open', 'rest'];
+  const groupOf = (caseId: string): ReviewGroup => {
+    const r = caseReview(model, file, caseId);
+    if (r.fixed) return 'waiting';
+    if (r.changed) return 'changed';
+    if (hasProblems(model.problemsOf(caseId))) return 'problems';
+    return r.open ? 'open' : 'rest';
+  };
+  const entries = model.bySection.map((item) => ({ item, group: groupOf(item.id) }));
+  return order.flatMap((g) => entries.filter((e) => e.group === g));
+}
+
+/**
+ * Decision 016: a decision stays on the case across revisions, so say when its screenshot changed
+ * afterwards. A comment made up to the decision names the image it was made on; if that image is
+ * no longer the shot's, it changed. Without such a comment, a revision pushed after the decision
+ * may have changed it, and that is said as a possibility.
+ */
+export function decisionNote(model: ReviewModel, entry: ReviewCase): string | undefined {
+  const decidedAt = entry.decidedAt;
+  if (!entry.decision || !decidedAt) return undefined;
+  const before = entry.comments.filter((c) => c.at !== undefined && c.at <= decidedAt);
+  if (before.some((c) => checkComment(model, c) === 'changed')) return 'The screenshot changed after this decision.';
+  if (model.revision.createdAt > decidedAt && before.length === 0)
+    return 'Decided before this revision was pushed; its screenshots may have changed since.';
+  return undefined;
+}

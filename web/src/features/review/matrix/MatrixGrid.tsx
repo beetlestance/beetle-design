@@ -1,6 +1,6 @@
+import type { Marks } from '../CaseQueue.js';
 import type { ReviewModel } from '../model.js';
 import type { Frame, Scale } from '../useViewPrefs.js';
-import { hasProblems } from '../model.js';
 import type { Cell } from './gridKeys.js';
 import { HEAD_HEIGHT, ROW_HEAD_WIDTH, type CaseRow, type MatrixLayout, type Row } from './layout.js';
 import { MatrixCell } from './MatrixCell.js';
@@ -17,6 +17,8 @@ interface GridProps {
   surround: string;
   start: Cell;
   onOpen: (row: CaseRow, shotId: string | undefined) => void;
+  /** Each case's review status (decision, fixed and open comments). */
+  marksOf: Marks;
 }
 
 type Grid = ReturnType<typeof useGrid>;
@@ -48,14 +50,16 @@ function Head({ model, layout, grid }: { model: ReviewModel; layout: MatrixLayou
   );
 }
 
-/** The case, its variant and every problem it has, as short marks in the status colours. */
-function RowHead({ model, row }: { model: ReviewModel; row: CaseRow }) {
+/** The case, its variant, every problem it has and its review status, as short marks in the
+    status colours. */
+function RowHead({ model, row, marksOf }: { model: ReviewModel; row: CaseRow; marksOf: Marks }) {
   const p = model.problemsOf(row.item.id);
   const marks: [string, string][] = [
     ...(p.findings.length ? [['is-fail', `${p.findings.length} findings`] as [string, string]] : []),
     ...(p.known ? [['is-warn', 'known issue'] as [string, string]] : []),
     ...(p.unlisted ? [['is-warn', 'not in the case list'] as [string, string]] : []),
     ...(p.missing.length ? [['is-warn', `${p.missing.length} missing`] as [string, string]] : []),
+    ...marksOf(row.item.id),
   ];
   return (
     <div role="rowheader" aria-colindex={1} className="mx-rowhead" style={{ width: ROW_HEAD_WIDTH }}>
@@ -64,7 +68,7 @@ function RowHead({ model, row }: { model: ReviewModel; row: CaseRow }) {
         {row.item.id}
         {row.variant && ` / ${row.variant}`}
       </span>
-      {row.firstVariant && hasProblems(p) && (
+      {row.firstVariant && marks.length > 0 && (
         <span className="mx-flags">
           {marks.map(([tone, text]) => (
             <span key={text} className={tone}>
@@ -83,8 +87,9 @@ function GridRow(props: {
   grid: Grid;
   index: number;
   onOpen: GridProps['onOpen'];
+  marksOf: Marks;
 }) {
-  const { model, layout, grid, index, onOpen } = props;
+  const { model, layout, grid, index, onOpen, marksOf } = props;
   const row = layout.rows[index] as Row;
   const top = HEAD_HEIGHT + (grid.rowOffsets[index] ?? 0);
   if (row.kind === 'section')
@@ -98,7 +103,7 @@ function GridRow(props: {
   const nav = row.nav;
   return (
     <div role="row" aria-rowindex={index + 2} className="mx-row" style={{ top, height: grid.sizes.tile }}>
-      <RowHead model={model} row={row} />
+      <RowHead model={model} row={row} marksOf={marksOf} />
       {grid.cols.map((c) => {
         const col = layout.columns[c];
         if (!col) return null;
@@ -128,7 +133,7 @@ function GridRow(props: {
 
 /** The matrix as an ARIA grid. Only the rows and columns on screen are in the DOM, plus the
     focused cell; each row is one strip of touching tiles on the chosen surround. */
-export function MatrixGrid({ model, layout, scale, frame, surround, start, onOpen }: GridProps) {
+export function MatrixGrid({ model, layout, scale, frame, surround, start, onOpen, marksOf }: GridProps) {
   const grid = useGrid(layout, scale, start);
   const width = ROW_HEAD_WIDTH + (grid.colOffsets.at(-1) ?? 0);
   const height = HEAD_HEIGHT + (grid.rowOffsets.at(-1) ?? 0) + TAIL;
@@ -146,7 +151,15 @@ export function MatrixGrid({ model, layout, scale, frame, surround, start, onOpe
       <div className="mx-sizer" style={{ width, height }}>
         <Head model={model} layout={layout} grid={grid} />
         {grid.rows.map((index) => (
-          <GridRow key={index} model={model} layout={layout} grid={grid} index={index} onOpen={onOpen} />
+          <GridRow
+            key={index}
+            model={model}
+            layout={layout}
+            grid={grid}
+            index={index}
+            onOpen={onOpen}
+            marksOf={marksOf}
+          />
         ))}
       </div>
     </div>

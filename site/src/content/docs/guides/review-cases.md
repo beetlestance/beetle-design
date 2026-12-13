@@ -15,13 +15,16 @@ a pasted link opens the same view.
   case. Click the case, or press `i`, for its section, note, board and every problem.
 - **Top middle:** the screens: Review, [Matrix](/guides/matrix/),
   [Coverage and Findings](/guides/coverage-findings/) (`1` to `4`).
-- **Top right:** previous case, the position ("1 / 205") and next case. Click the
+- **Top right:** **Comments** with the number still open, previous case, the
+  position ("1 / 205"), next case, then **Request changes** and **Approve**. Click the
   position, or press `l`, for **All cases** with the revision's counts.
 - **Bottom:** the view dock. Pick the skin, viewport and variant, the comparison
   (with board, alone, or both skins), the size (fit, width or 1:1) and the surround.
 
-Cases with problems come first: findings, known issues, missing shots and cases not
-in the case list. The rest follow in section order.
+**All cases** comes in this order: comments an agent marked fixed, waiting for you;
+comments whose screenshot changed since; cases with problems (findings, known issues,
+missing shots, cases not in the case list); cases with open comments; the rest. Each
+group is in section order, and each case shows its decision and comment counts.
 
 Each image shows its thumbnail until the full image arrives. A caption above it says
 which skin and viewport it is, and whether the shot was scanned. A shot that was not
@@ -29,6 +32,25 @@ scanned says **not scanned**: that is not the same as clean.
 
 Opened from Findings, the finding's box is outlined on the screenshot, and the caption
 names its rule. Other findings with a box on the same shot get a fainter outline.
+
+## Comments and decisions
+
+Click a point on the screenshot to write a comment pinned there, or press `c` for one
+without a pin. **Comment** saves it; **Comment and request changes** also sets the
+decision. Press `t` for the case's comments: each shows open, fixed, resolved or
+reopened, the agent's note when fixed, and **Image changed since this comment** when the
+screenshot is no longer the one you commented on. Fixed comments have **Resolve** and
+**Reopen**.
+
+**Approve** (`a`) asks first when the case still has open comments. **Request changes**
+(`r`) needs a comment; with none yet, it opens the comment box. A decision stays on the
+case in later revisions, and the comments panel says when the screenshot may have
+changed since.
+
+Everything is saved in the installation at once, where an agent reads it as
+`review.json`. If someone else saved first, your change is applied to their version; if
+it no longer fits, or the installation refuses it, a message says why and nothing is
+saved.
 
 ## Keys
 
@@ -42,9 +64,13 @@ names its rule. Other findings with a box on the same shot get a fainter outline
 | `l` | All cases; `↑` `↓` `Home` `End` move in the list |
 | `i` | Case details |
 | `f` | Focus mode: the screenshot only |
+| `t` | Comments on this case |
+| `c` | New comment |
+| `r` | Request changes |
+| `a` | Approve |
 | `2` | Matrix: every case at once |
 | `3` / `4` | Coverage / Findings |
-| `Escape` | Close panels and leave focus mode |
+| `Escape` | Close panels and the comment box, and leave focus mode |
 
 Your surround, size and comparison are remembered in this browser.
 
@@ -54,5 +80,5 @@ Your surround, size and comparison are remembered in this browser.
 - **Image could not be read** names the file. The rest of the screen still works.
 - **Nothing to review**: the project or revision does not exist. Check the link.
 - **Beetle Design is not answering**: press **Retry** once the installation is back.
-
-Comments and decisions are not built yet.
+- **Comments and decisions could not be loaded**: press **Retry**. Review works
+  without them.
