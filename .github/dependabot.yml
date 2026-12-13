@@ -1,0 +1,23 @@
+# Weekly update PRs, including the pinned action SHAs and base image digests.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: weekly }
+    groups:
+      actions: { patterns: ['*'] }
+
+  - package-ecosystem: npm
+    directory: /
+    schedule: { interval: weekly }
+    # Wait a week after a release before proposing it.
+    cooldown: { default-days: 7 }
+    groups:
+      npm-minor-and-patch: { update-types: [minor, patch] }
+
+  - package-ecosystem: docker
+    directory: /
+    schedule: { interval: weekly }
+    ignore:
+      # Node majors are chosen on purpose (engines, CI node-version).
+      - { dependency-name: node, update-types: [version-update:semver-major] }
