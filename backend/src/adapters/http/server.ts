@@ -1,9 +1,10 @@
 import Fastify, { type FastifyInstance } from 'fastify';
 import type { ProjectStore } from '../../ports/project-store.js';
-import { listProjects } from '../../application/list-projects.js';
 import type { UploadDeps } from '../../application/deps.js';
 import type { PushTokens } from '../../ports/push-tokens.js';
 import type { ReviewStore } from '../../ports/review-store.js';
+import type { ProjectRemoval } from '../../ports/project-removal.js';
+import { projectRoutes } from './project-routes.js';
 import { reviewRoutes } from './review-routes.js';
 import { uploadRoutes } from './upload-routes.js';
 import { viewerRoutes } from './viewer-routes.js';
@@ -22,6 +23,7 @@ export interface ServerOptions {
   tokens: PushTokens;
   session: SessionOptions;
   reviews: ReviewStore;
+  removal: ProjectRemoval;
 }
 
 const error = (code: string, message: string) => ({ error: code, message });
@@ -79,7 +81,7 @@ export function buildServer(options: ServerOptions): FastifyInstance {
   // Browser routes: every one needs a session (decision 015).
   app.register(async (scope) => {
     scope.addHook('onRequest', session.guard);
-    scope.get('/api/v1/projects', async () => listProjects(options.store));
+    projectRoutes(scope, options.store, { ...options.uploads, removal: options.removal });
     viewerRoutes(scope, options.store, options.uploads.blobs);
     activityRoutes(scope, options.uploads);
   });

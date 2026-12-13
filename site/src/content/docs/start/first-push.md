@@ -69,6 +69,10 @@ case by case: see [Review cases](/guides/review-cases/). While a push is under w
 shows it under **Uploads** with the files and bytes that have arrived, then the images
 checked. **Add project** shows these push commands again, **Upload a bundle** and **Open the sample**.
 
+To delete a project, use **Remove** on its row. A dialog names the project and what goes:
+its revisions, its review and its uploads, and the stored files no other project uses.
+Removing the sample is final too: `setup` does not add it back.
+
 If the installation refuses the bundle, the command prints the reason and exits with
 code 1. Home keeps the refused upload under **Uploads**: **Details** shows the reason and
 **Remove** deletes it. See [Troubleshooting](/reference/troubleshooting/).

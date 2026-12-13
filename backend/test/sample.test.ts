@@ -1,4 +1,6 @@
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
+import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -8,6 +10,8 @@ import { sqliteProjectStore } from '../src/adapters/sqlite/project-store.js';
 import { readConfig } from '../src/bootstrap/config.js';
 import { describeSample, runSample } from '../src/bootstrap/sample.js';
 
+const run = promisify(execFile);
+const setupEntry = fileURLToPath(new URL('../src/bootstrap/setup.ts', import.meta.url));
 const shipped = fileURLToPath(new URL('../sample', import.meta.url));
 let dir: string;
 let db: DatabaseSync;
@@ -90,9 +94,34 @@ describe('the sample project', () => {
       reason:
         'shots/light/inbox-desktop.png does not match the SHA-256 the manifest gives for shot inbox-light-desktop.',
     });
-    expect(describeSample(result)).toMatchObject({ ok: false });
+    // Setup warns with the reason and goes on; the CI smoke test still fails on this line.
+    const { line, warning } = describeSample(result);
+    expect(warning).toBe(true);
+    expect(line).toContain('shots/light/inbox-desktop.png does not match');
+    expect(line).not.toContain('Sample project installed');
     expect(projects()).toEqual([]);
+    expect(await install(copy)).toMatchObject({ kind: 'refused' });
+    expect([count('uploads'), count('blobs'), count('images')]).toEqual([0, 0, 0]);
   });
+
+  it('setup warns about a refused sample, exits 0, and leaves no refused upload after two restarts', async () => {
+    const copy = copyOfSample();
+    writeFileSync(join(copy, 'notes.txt'), 'stray');
+    db.close();
+    const env = { ...process.env, BEETLE_DESIGN_DATA: dir, BEETLE_DESIGN_SAMPLE_DIR: copy, BEETLE_DESIGN_SAMPLE: 'on' };
+    for (let start = 0; start < 2; start++) {
+      const { stdout, stderr } = await run(process.execPath, ['--import', 'tsx', setupEntry], { env });
+      expect(stdout).toMatch(/Database (is current|migrated)/);
+      expect(stderr).toContain('Warning: the sample project was refused');
+      expect(stderr).toContain('notes.txt was sent but the manifest does not name it.');
+      expect(`${stdout}${stderr}`).not.toContain('Sample project installed');
+    }
+    db = openDatabase(join(dir, 'backend', 'design.sqlite'));
+    expect(projects()).toEqual([]);
+    expect(count('uploads')).toBe(0);
+    expect(count('blobs')).toBe(0);
+    expect(readdirSync(join(dir, 'staging'))).toEqual([]);
+  }, 30_000);
 
   it('refuses a file the manifest does not name', async () => {
     const copy = copyOfSample();

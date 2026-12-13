@@ -74,8 +74,9 @@ The image carries a small sample: six cases of a made-up task app on two skins a
 viewports, with boards, a contrast finding, a known issue, missing shots and shots that
 were not scanned. `setup` installs it as the project `sample`, with the same checks as a
 pushed bundle. Starting again adds nothing. Once installed, it is never put back if its
-project is gone. Set `BEETLE_DESIGN_SAMPLE=off` in `.env` before the first start to
-skip it.
+project is gone, for example after **Remove** on Home. If the sample fails a check, setup
+logs a warning with the reason, removes what it sent, and the installation starts without it. Set
+`BEETLE_DESIGN_SAMPLE=off` in `.env` before the first start to skip it.
 
 The installation listens on your own machine only. Opening it to a network is not
 supported yet.

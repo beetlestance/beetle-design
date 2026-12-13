@@ -36,6 +36,15 @@ upload it again. A bundle over 4 GiB or a ZIP64 archive goes through `push`.
 **Upload a bundle stops with `csrf_invalid` or `session_required`.** The browser session
 ended. Reload the page and upload again.
 
+**Remove on Home says an upload for the project is open (`project_busy`).** A push or an
+upload to that project has not finished. Let it finish, or wait for its checks to end, then
+remove the project. An upload nobody finishes is refused after 24 hours.
+
+**Setup logs "Warning: the sample project was refused".** The sample shipped in the image
+failed a check. Setup removes its upload, the installation starts without it, and setup
+tries again at the next start. The line gives the reason; please report it. `BEETLE_DESIGN_SAMPLE=off` stops the
+attempt.
+
 **The push says `seal_stopped`.** The installation stopped checking the upload, most likely
 because the backend restarted. Push again; images already decoded are not decoded again.
 
@@ -65,6 +74,8 @@ because the backend restarted. Push again; images already decoded are not decode
 | `hash_mismatch`          | 422    | The file's bytes do not match its SHA-256. It was dropped; send it again. |
 | `chunk_too_large`        | 413, 422 | The chunk is over 8 MiB, or ends past the end of the file.            |
 | `revision_not_found`     | 404    | No such project or revision.                                             |
+| `project_not_found`      | 404    | No such project. It may have been removed already; reload Home.          |
+| `project_busy`           | 409    | An upload for the project is open or being checked. Remove it once that ends. |
 | `review_changed`         | 409    | The review changed after you read it. Pull it again, redo your changes and push. |
 | `review_refused`         | 422    | The review breaks a rule of who may change what. The message names up to five problems. |
 | `precondition_required`  | 428    | A review write had no `If-Match`. Send the `ETag` you read it with.      |

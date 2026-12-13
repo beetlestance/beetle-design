@@ -30,6 +30,13 @@
       "auth": "session"
     },
     {
+      "name": "removeProject",
+      "method": "DELETE",
+      "path": "/projects/{project}",
+      "status": 204,
+      "auth": "session + csrf"
+    },
+    {
       "name": "openRevision",
       "method": "GET",
       "path": "/projects/{project}/revisions/{revision}",

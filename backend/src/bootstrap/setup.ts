@@ -2,7 +2,8 @@
    the database forward; safe to run again. `setup token`: replaces the push token and prints
    it once (docker compose run --rm setup token). `setup pair`: prints a one-time code that
    pairs one browser when network access is on; it expires after 10 minutes. The default run
-   also installs the sample project unless BEETLE_DESIGN_SAMPLE=off (./sample.ts). */
+   also installs the sample project unless BEETLE_DESIGN_SAMPLE=off (./sample.ts); a refused sample
+   is a warning, not a failure. */
 import { mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { loadConfig } from './config.js';
@@ -29,11 +30,11 @@ try {
     );
     if (!config.sample) console.log('Sample project is off (BEETLE_DESIGN_SAMPLE=off).');
     else {
-      const { line, ok } = describeSample(
+      // A refused sample is logged as a warning; setup still succeeds (exit 0).
+      const { line, warning } = describeSample(
         await runSample({ db, dataDir: config.dataDir, sampleDir: config.sampleDir }),
       );
-      (ok ? console.log : console.error)(line);
-      if (!ok) process.exitCode = 1;
+      (warning ? console.warn : console.log)(line);
     }
   } else if (schemaState(db).kind !== 'current') {
     console.error('The database is not at this release; run setup first.');
