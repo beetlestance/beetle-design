@@ -95,7 +95,7 @@ Coverage and Findings flow into columns about 620px wide: three on an ultrawide,
 - The review loop is one pill at the top right, in the order the work happens:
   **Comments** (`t`, with a count of open comments), previous, the position ("3 of 40", which
   opens **All cases**, `l`), next, then two round icon buttons with tooltips:
-  **Request changes** (pencil, `c`) and **Approve** (check, `a`, the one strong fill on
+  **Request changes** (pencil, `r`) and **Approve** (check, `a`, the one strong fill on
   screen). The queue and comments panel drop below it, one at a time, over the screenshot.
 - Queue order, by default: comments marked fixed and waiting for the reviewer, then
   comments whose screenshot changed, then cases with findings, known issues or missing
@@ -107,14 +107,14 @@ Coverage and Findings flow into columns about 620px wide: three on an ultrawide,
   visible, the default), fit to width, or 1:1. Surround is the grey around the
   screenshot: dark, mid or light ([decision 012](../../decisions/012-neutral-viewer-chrome.md)).
 - Commenting takes no permanent space: clicking the screenshot opens a comment popover
-  there, like a line comment on GitHub; **Request changes** (`c`) opens it without a pin.
+  there, like a line comment on GitHub; `c` opens it without a pin. **Request changes** (`r`) sets the decision, or opens the comment box first if the case has no open comment.
   Requesting changes needs text; **Approve** does not.
 - The comments panel floats on the right and has a **New comment** button. Each comment shows its state (open, fixed, resolved, reopened), with **Resolve**
   and **Reopen** for fixed ones.
 - Review works without deciding anything. Keys: `→`/`j` next, `←`/`k` previous, `s` skin, `v` viewport, `b` comparison, `c`
-  comment, `a` approve, `l` queue, `i` case details, `t` comments panel, `g` surround, `f` focus mode (screenshot only; Escape leaves it), `p` pin or unpin the dock, `?` guide.
+  comment, `r` request changes, `a` approve, `l` queue, `i` case details, `t` comments panel, `g` surround, `f` focus mode (screenshot only; Escape leaves it), `p` pin or unpin the dock, `?` guide.
 - Every control shows a hover label with its shortcut keys as key caps, and a hint where one
-  helps ("Request changes `c`, or click the screenshot to pin a comment").
+  helps ("Comment `c`, or click the screenshot to pin a comment").
 - **First use.** A five-step guide dims all but the control it explains (path, screens,
   review loop, screenshot, dock), then shows the keys. Skip, Escape or **Start reviewing**
   close it; **?** reopens it.
