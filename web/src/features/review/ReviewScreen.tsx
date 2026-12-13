@@ -4,7 +4,7 @@ import { Dock } from './Dock.js';
 import type { ReviewModel, Shot } from './model.js';
 import { CaseDetails, PathBar } from './PathBar.js';
 import { ReviewLoop } from './ReviewLoop.js';
-import { ScreenTabs, useScreen } from './ScreenTabs.js';
+import { screenKeys, ScreenTabs, useScreen, withChange } from './ScreenTabs.js';
 import { currentShot, cycleShot } from './selection.js';
 import { Stage, StageNote } from './Stage.js';
 import { useReviewKeys } from './useReviewKeys.js';
@@ -17,14 +17,10 @@ function useSelection(model: ReviewModel) {
   const caseId = asked ?? model.queue[0]?.item.id;
   const item = caseId ? model.caseById(caseId) : undefined;
   const shot = item ? currentShot(model, item.id, params.get('shot')) : undefined;
-  const set = (change: Record<string, string | undefined>) => {
-    const next = new URLSearchParams(params);
-    for (const [k, v] of Object.entries(change)) {
-      if (v === undefined) next.delete(k);
-      else next.set(k, v);
-    }
-    setParams(next, { replace: true });
-  };
+  // A finding from the link is highlighted until the reviewer moves to another case or shot.
+  const set = (change: Record<string, string | undefined>) =>
+    setParams(withChange(params, { finding: undefined, ...change }), { replace: true });
+  const finding = Number(params.get('finding') ?? 'NaN');
   const go = (delta: number) => {
     const at = model.queue.findIndex((e) => e.item.id === caseId);
     const target = model.queue[Math.max(0, Math.min(model.queue.length - 1, at + delta))];
@@ -34,6 +30,7 @@ function useSelection(model: ReviewModel) {
     asked,
     item,
     shot,
+    finding: Number.isInteger(finding) ? finding : undefined,
     go,
     open: (id: string) => set({ case: id, shot: undefined }),
     pickShot: (s: Shot) => set({ shot: s.id }),
@@ -72,7 +69,7 @@ export function ReviewScreen({ model, project }: { model: ReviewModel; project: 
     b: () => setPrefs({ compare: nextOf(COMPARES, prefs.compare) }),
     g: () => setPrefs({ surround: nextOf(SURROUNDS, prefs.surround) }),
     Escape: layers.closeAll,
-    '2': () => goScreen('matrix'),
+    ...screenKeys('review', goScreen),
   });
   return (
     <div className={`rv ${layers.focus ? 'is-focus' : ''}`}>
@@ -128,7 +125,7 @@ function Body({
   sel: Selection;
   prefs: ReturnType<typeof useViewPrefs>[0];
 }) {
-  if (sel.item) return <Stage model={model} item={sel.item} shot={sel.shot} prefs={prefs} />;
+  if (sel.item) return <Stage model={model} item={sel.item} shot={sel.shot} prefs={prefs} highlight={sel.finding} />;
   const first = model.queue[0]?.item.id;
   return (
     <StageNote surround={prefs.surround}>

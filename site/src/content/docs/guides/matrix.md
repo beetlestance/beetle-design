@@ -41,6 +41,7 @@ See [Review cases](/guides/review-cases/) for that screen. Press `2` in Review t
 | `-` / `=` | Smaller / larger thumbnails |
 | `g` | Next surround: dark, mid grey, light |
 | `1` | Back to Review |
+| `3` / `4` | [Coverage / Findings](/guides/coverage-findings/) |
 
 The dock at the bottom sets the thumbnail size (small, medium, large), the framing
 (**Crop** fills each tile from the top, **Whole** shows the whole page) and the

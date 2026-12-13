@@ -145,22 +145,21 @@ Home fetches the project list and the upload activity, each checked against its 
   again every 2 s), refused in the error colour with **Details** (the reason) and **Remove**;
 - no answer, or one that breaks the contract: "Beetle Design is not answering" with **Retry**.
 
-Chrome has a **Docs** link at the top right to `/docs/`. A project's name links to Review.
+Chrome links **Docs** (`/docs/`) at the top right; a project's name links to Review. Review (`/projects/{p}/review?case=&shot=&finding=&revision=`, `src/features/review`) opens
+the latest revision unless the link names one, checks it and its manifest, and shows one case
+at a time (Nginx serves `index.html` for any path). Problem cases first, then section order.
+The shot sits beside its board or other skin, fitted, at width or 1:1, on a dark, mid or light
+surround (choices in `localStorage`); images only from `/api/v1/blobs/{sha256}`, thumbnail
+first. `finding` (a manifest index) draws that finding's box stronger than the shot's others.
+Keys: `j`/`k`/arrows, `s`, `v`, `b`, `g`, `l`, `i`, `f`, Escape, `1` to `4` (screens). Each
+state says what is wrong: unknown project, case or image, no shot.
 
-Review (`/projects/{p}/review?case=&shot=&revision=`, `src/features/review`) opens the
-latest revision unless the link names one, checks it and its manifest against their
-contracts and shows one case at a time; Nginx serves `index.html` for any path, so links
-survive a reload. Problem cases come first, then section order. The shot sits beside its
-board or other skin, fitted, at width or 1:1, on a dark, mid or light surround (view choices
-in `localStorage`); images come only from `/api/v1/blobs/{sha256}`, the thumbnail first.
-Keys: `j`/`k`/arrows, `s`, `v`, `b`, `g`, `l` (All cases), `i`, `f`, Escape, `1`/`2`
-(screens). Each state says what is wrong: unknown project, case or image, no shot.
-
-Matrix (`?view=matrix`, `src/features/review/matrix`): cases down by section, one row per
-variant, skin × viewport across; lazy thumbnails in three scales, cropped or whole, marked
-for findings, not scanned and missing. An ARIA grid that renders only what is on screen plus
-the focused cell (tested with 20,000 shots); arrows, Home/End and Page Up/Down move focus,
-Enter or a click opens Review. Still to come: Coverage, Findings, filters, comments, decisions.
+Matrix (`?view=matrix`, `review/matrix`): cases down by section, a row per variant, skin × viewport
+across; lazy thumbnails in three scales, cropped or whole, marked for findings, not scanned and
+missing; an ARIA grid that renders only what is on screen plus the focused cell (20,000 shots).
+Coverage (`?view=coverage`): missing shots, unlisted cases, known issues, unscanned shots per
+case, cases with no board. Findings (`?view=findings`): by rule, worst first, then case. Lists
+window their rows with the Matrix hooks, keep one tab stop and link to Review. Next: filters.
 
 Nginx sends a strict CSP (`default-src 'self'`, no inline script, no eval), `nosniff`,
 `frame-ancestors 'none'`; hashed assets are immutable, `index.html` is `no-cache`. Schema

@@ -13,8 +13,8 @@ a pasted link opens the same view.
 
 - **Top left:** Home, the project, its revision label and when it arrived, then the
   case. Click the case, or press `i`, for its section, note, board and every problem.
-- **Top middle:** the screens. Review and [Matrix](/guides/matrix/) work today (`1`
-  and `2`). Coverage and Findings are shown but turned off.
+- **Top middle:** the screens: Review, [Matrix](/guides/matrix/),
+  [Coverage and Findings](/guides/coverage-findings/) (`1` to `4`).
 - **Top right:** previous case, the position ("1 / 205") and next case. Click the
   position, or press `l`, for **All cases** with the revision's counts.
 - **Bottom:** the view dock. Pick the skin, viewport and variant, the comparison
@@ -26,6 +26,9 @@ in the case list. The rest follow in section order.
 Each image shows its thumbnail until the full image arrives. A caption above it says
 which skin and viewport it is, and whether the shot was scanned. A shot that was not
 scanned says **not scanned**: that is not the same as clean.
+
+Opened from Findings, the finding's box is outlined on the screenshot, and the caption
+names its rule. Other findings with a box on the same shot get a fainter outline.
 
 ## Keys
 
@@ -40,6 +43,7 @@ scanned says **not scanned**: that is not the same as clean.
 | `i` | Case details |
 | `f` | Focus mode: the screenshot only |
 | `2` | Matrix: every case at once |
+| `3` / `4` | Coverage / Findings |
 | `Escape` | Close panels and leave focus mode |
 
 Your surround, size and comparison are remembered in this browser.

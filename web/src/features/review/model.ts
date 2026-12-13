@@ -38,9 +38,17 @@ export interface ReviewModel {
   queue: QueueEntry[];
   caseById: (id: string) => Case | undefined;
   shotsOf: (caseId: string) => Shot[];
+  shotById: (shotId: string) => Shot | undefined;
   problemsOf: (caseId: string) => Problems;
   findingsOf: (shotId: string) => Finding[];
+  /** Every finding in manifest order; its index is its id in links (`finding=`). */
+  findings: Finding[];
+  /** The finding's index in `findings`, or -1. */
+  findingIndex: (finding: Finding) => number;
   scanned: (shotId: string) => boolean;
+  scannedCount: number;
+  shotCount: number;
+  hasBoard: (caseId: string) => boolean;
   picture: (shot: Shot) => Picture;
   board: (caseId: string, viewport: string) => Picture | undefined;
 }
@@ -105,7 +113,10 @@ export function buildModel(response: RevisionResponse, manifest: BundleManifest)
     problemCache.set(id, value);
     return value;
   };
-  const scanned = new Set(manifest.scans.map((s) => s.shot));
+  const shotIds = new Map(manifest.shots.map((s) => [s.id, s]));
+  const scanned = new Set(manifest.scans.map((s) => s.shot).filter((id) => shotIds.has(id)));
+  const findingIndex = new Map(manifest.findings.map((f, i) => [f, i]));
+  const boardCases = new Set(manifest.boards.map((b) => b.case));
   const boards = new Map(manifest.boards.map((b) => [`${b.case}\u0000${b.viewport}`, b.file]));
   const thumb = (sha: string) => response.images[sha]?.thumbnail.sha256;
   return {
@@ -117,9 +128,15 @@ export function buildModel(response: RevisionResponse, manifest: BundleManifest)
     queue: queueOf(manifest.cases, problemsOf),
     caseById: (id) => cases.get(id),
     shotsOf: (id) => shots.get(id) ?? [],
+    shotById: (id) => shotIds.get(id),
     problemsOf,
     findingsOf: (id) => findings.get(id) ?? [],
+    findings: manifest.findings,
+    findingIndex: (f) => findingIndex.get(f) ?? -1,
     scanned: (id) => scanned.has(id),
+    scannedCount: scanned.size,
+    shotCount: manifest.shots.length,
+    hasBoard: (id) => boardCases.has(id),
     picture: (shot) => {
       const t = thumb(shot.sha256);
       return {
