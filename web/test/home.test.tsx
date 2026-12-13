@@ -104,4 +104,10 @@ describe('Home', () => {
       pairingCode: 'ABCDE-FGHJK-MNPQR',
     });
   });
+
+  it('links to the user docs that ship with the installation', async () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(json({ projects: [] }));
+    renderHome();
+    expect(await screen.findByRole('link', { name: 'Docs' })).toHaveAttribute('href', '/docs/');
+  });
 });

@@ -5,7 +5,7 @@ Query 5, Geist from `@fontsource-variable/geist`. No Node APIs (architecture che
 
 - Layout: `src/app` (router, query client, API client), `src/features/<name>`,
   `src/components` (shared chrome), `src/styles` (tokens, then app styles), `container/`
-  (Nginx config and security headers).
+  (Nginx config and security headers; `/docs/` serves the built `site/` with its own CSP).
 - Inputs: `/api/v1` only, through `getJson`, which checks every body with the contract's
   precompiled check; nothing unchecked reaches a view.
 - Chrome is neutral grey ([decision 012](../docs/decisions/012-neutral-viewer-chrome.md));

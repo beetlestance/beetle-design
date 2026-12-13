@@ -1,0 +1,70 @@
+---
+title: Install
+description: Start Beetle Design with Docker Compose on your own machine and open Home.
+sidebar:
+  order: 1
+---
+
+Beetle Design runs as three Linux containers. You start them with Docker Compose from
+a copy of the source.
+
+## Requirements
+
+- Docker with Compose v2, on amd64 or arm64.
+- Git, to get the source.
+- Node.js 24.12 or later, only to build the `beetle-design` command that pushes bundles.
+
+## Start the installation
+
+```sh
+git clone https://github.com/beetlestance/beetle-design.git
+cd beetle-design
+cp .env.example .env
+docker compose up -d --build
+```
+
+The first start builds both images, so it takes a few minutes. Then open
+[http://127.0.0.1:4570](http://127.0.0.1:4570). An empty installation shows a first-run
+card with the two commands to push a bundle.
+
+These docs are part of every installation, at `/docs/` on the same address.
+
+## What runs
+
+| Service   | Does                                                                                    |
+| --------- | --------------------------------------------------------------------------------------- |
+| `setup`   | Runs once at start, with no network. Creates the data folders and updates the database. |
+| `backend` | The API. It is on an internal network only and has no route out.                        |
+| `web`     | Nginx. Serves the app and these docs, and forwards `/api/` to the backend.              |
+
+Every container is read-only, drops all Linux capabilities and has CPU, memory and
+process limits.
+
+## Your data
+
+Data lives in a Docker volume named `beetle-design-main-data`. Stopping the installation
+keeps it:
+
+```sh
+docker compose down
+```
+
+Do not add `-v` unless you want to delete every project.
+
+## Settings
+
+Docker Compose reads `.env`. Every value in `.env.example` is the default.
+
+| Setting                  | Default                 | Does                                                        |
+| ------------------------ | ----------------------- | ----------------------------------------------------------- |
+| `BEETLE_DESIGN_INSTANCE` | `main`                  | Names the Compose project and the data volume.              |
+| `BEETLE_DESIGN_BIND`     | `127.0.0.1`             | The host address the web service listens on.                |
+| `BEETLE_DESIGN_PORT`     | `4570`                  | The host port.                                              |
+| `BEETLE_DESIGN_ORIGIN`   | `http://127.0.0.1:4570` | The exact address people open. The API answers only to it. |
+
+If you change the port, or open the installation under another name, set
+`BEETLE_DESIGN_ORIGIN` to exactly that address. Otherwise every API call answers
+403 `host_not_allowed`. This check blocks DNS rebinding attacks.
+
+The installation listens on your own machine only. Opening it to a network is not
+supported yet.

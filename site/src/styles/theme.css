@@ -1,0 +1,61 @@
+/* Neutral achromatic chrome, as in the app (decision 012): greys with zero chroma, no brand
+   colour. Emphasis comes from lightness; amber appears only in the Panes mark. */
+:root {
+  --sl-font: 'Geist Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --sl-font-mono: ui-monospace, 'SF Mono', Menlo, monospace;
+  --sl-color-accent-low: #2f2f2f;
+  --sl-color-accent: #d4d4d4;
+  --sl-color-accent-high: #f2f2f2;
+  --sl-color-white: #ededed;
+  --sl-color-gray-1: #e3e3e3;
+  --sl-color-gray-2: #c4c4c4;
+  --sl-color-gray-3: #a3a3a3;
+  --sl-color-gray-4: #787878;
+  --sl-color-gray-5: #3a3a3a;
+  --sl-color-gray-6: #222222;
+  --sl-color-black: #1c1c1c;
+}
+
+:root[data-theme='light'] {
+  --sl-color-accent-low: #e0e0e0;
+  --sl-color-accent: #3a3a3a;
+  --sl-color-accent-high: #171717;
+  --sl-color-white: #171717;
+  --sl-color-gray-1: #262626;
+  --sl-color-gray-2: #404040;
+  --sl-color-gray-3: #525252;
+  --sl-color-gray-4: #737373;
+  --sl-color-gray-5: #c4c4c4;
+  --sl-color-gray-6: #e8e8e8;
+  --sl-color-gray-7: #efefef;
+  --sl-color-black: #f4f4f4;
+}
+
+/* Links are told apart by an underline, not by colour. */
+.sl-markdown-content a:not(:where(.not-content *)) {
+  color: var(--sl-color-white);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+.sl-markdown-content table {
+  font-size: var(--sl-text-sm);
+}
+
+.bd-app-link {
+  color: var(--sl-color-gray-2);
+  font-size: var(--sl-text-sm);
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.bd-app-link:hover {
+  color: var(--sl-color-white);
+}
+
+/* Asides are grey panels: decision 012 keeps status colour to small marks, never fills. */
+.starlight-aside {
+  --sl-color-asides-text-accent: var(--sl-color-white);
+  --sl-color-asides-border: var(--sl-color-gray-4);
+  background-color: var(--sl-color-gray-6);
+}

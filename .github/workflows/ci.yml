@@ -34,6 +34,32 @@ jobs:
       - run: npm test
       - run: npm run build
 
+  docs:
+    name: ci/docs
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: site/package-lock.json
+      - name: Build the docs site (fails on a broken link)
+        working-directory: site
+        run: |
+          npm ci --ignore-scripts --include=optional --no-audit --no-fund
+          npm run build
+      - name: Build the public copy
+        working-directory: site
+        env:
+          DOCS_SITE: https://www.beetlestance.com
+          DOCS_BASE: /design/docs
+          DOCS_APP_URL: ''
+        run: npm run build
+
   images:
     name: ci/container
     runs-on: ubuntu-latest
@@ -55,6 +81,7 @@ jobs:
           docker compose up -d --no-build --wait --wait-timeout 90
           curl -fsS http://127.0.0.1:4570/api/v1/health
           curl -fsS http://127.0.0.1:4570/ | grep -q '<div id="root">'
+          curl -fsS http://127.0.0.1:4570/docs/ | grep -q 'Beetle Design'
       - name: Logs on failure
         if: failure()
         env:

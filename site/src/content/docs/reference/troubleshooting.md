@@ -1,0 +1,61 @@
+---
+title: Troubleshooting
+description: What each error code means and what to do about it.
+sidebar:
+  order: 5
+---
+
+## Common problems
+
+**Home says "Beetle Design is not answering".** The backend is not running or not healthy.
+Run `docker compose ps`, then `docker compose logs backend`. Press **Retry** once it is up.
+
+**Every API call answers 403 `host_not_allowed`.** You opened the installation under an
+address other than `BEETLE_DESIGN_ORIGIN`. Set it in `.env` to exactly the address you
+open, then run `docker compose up -d`.
+
+**Setup or the backend stops with `network_access_required`.** `BEETLE_DESIGN_ORIGIN` or
+`BEETLE_DESIGN_BIND` is not a loopback address. Either keep both on `127.0.0.1`, or set
+`BEETLE_DESIGN_ACCESS=network` with an `https://` origin. See
+[Open from other machines](/guides/network-access/).
+
+**Home asks for a pairing code.** The installation has network access on. Run
+`docker compose run --rm setup pair` on its machine and enter the code within 10 minutes.
+
+**The push says `No push token`.** Set `BEETLE_DESIGN_TOKEN` or pass `--token-file`.
+See [the push token](/guides/push-token/).
+
+**The push says `seal_stopped`.** The installation stopped checking the upload, most likely
+because the backend restarted. Push again; images already decoded are not decoded again.
+
+## Error codes
+
+| Code                     | Status | Means and what to do                                                     |
+| ------------------------ | ------ | ------------------------------------------------------------------------ |
+| `bundle_refused`         | 422    | The bundle breaks a rule. The message names the file and the value found. Fix the bundle and push again. |
+| `token_required`         | 401    | No push token was sent.                                                  |
+| `token_invalid`          | 401    | The token is wrong or was replaced. Create a new one.                    |
+| `host_not_allowed`       | 403    | The `Host` is not the configured origin. Set `BEETLE_DESIGN_ORIGIN`.     |
+| `session_required`       | 401    | No browser session. The page starts one by itself; reload it.            |
+| `pairing_required`       | 401    | Network access is on and this browser is not paired. Use `setup pair`.   |
+| `pairing_invalid`        | 403    | The pairing code is wrong, used or older than 10 minutes. Make a new one. |
+| `exchange_refused`       | 403    | A session was asked for from outside the installation's own page.        |
+| `csrf_invalid`           | 403    | A browser write lacked the CSRF token or the exact `Origin`. Reload.     |
+| `cross_site`             | 403    | The request came from another site.                                      |
+| `too_many_attempts`      | 429    | More than 10 session exchanges in a minute from one address. Wait.       |
+| `upload_not_found`       | 404    | No such upload. Start a new one.                                         |
+| `blob_not_in_upload`     | 404    | That SHA-256 is not in the upload's file list.                           |
+| `upload_closed`          | 409    | The upload is already checking, sealed or refused. Start a new one.      |
+| `upload_incomplete`      | 409    | Some files have not arrived. The message names the first one.            |
+| `offset_mismatch`        | 409    | The chunk starts after the bytes received. Send from the offset given.   |
+| `chunk_conflict`         | 409    | The chunk's bytes differ from those already received at that offset.     |
+| `hash_mismatch`          | 422    | The file's bytes do not match its SHA-256. It was dropped; send it again. |
+| `chunk_too_large`        | 413, 422 | The chunk is over 8 MiB, or ends past the end of the file.            |
+| `body_too_large`         | 413    | The request body is too large.                                           |
+| `unsupported_media_type` | 415    | Wrong `Content-Type`.                                                    |
+| `invalid_request`        | 400, 415 | The request does not match the API's schema. The message says where.   |
+| `not_found`              | 404    | No such API operation.                                                   |
+| `internal_error`         | 500    | The backend failed. Its log has the details: `docker compose logs backend`. |
+
+The command line adds two codes of its own: `seal_stopped`, above, and `unexpected_answer`
+when an answer does not match the API's schema.
