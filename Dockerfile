@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 # One build stage, two runtime images: `backend` (also runs setup) and `web` (Nginx).
 
-FROM node:24-alpine AS build
+FROM node:24-alpine@sha256:0b019592717d952c939500c73f855a8441f7b6d0b9ad4b4cdcaf086c7de477c4 AS build
 WORKDIR /src
 COPY package.json package-lock.json ./
 COPY contracts/package.json contracts/
@@ -18,7 +18,7 @@ COPY tools tools
 RUN npm run build
 
 # The backend's only runtime package: sharp with the libvips build for this image's platform.
-FROM node:24-alpine AS backend-deps
+FROM node:24-alpine@sha256:0b019592717d952c939500c73f855a8441f7b6d0b9ad4b4cdcaf086c7de477c4 AS backend-deps
 WORKDIR /deps
 COPY package.json package-lock.json ./
 COPY contracts/package.json contracts/
@@ -29,10 +29,15 @@ RUN npm ci --omit=dev --workspace=@beetle-design/backend --ignore-scripts --no-a
  && rm -rf node_modules/@beetle-design \
  && test -d node_modules/@img/sharp-libvips-linuxmusl-$(node -p "process.arch")
 
-FROM node:24-alpine AS backend
+FROM node:24-alpine@sha256:0b019592717d952c939500c73f855a8441f7b6d0b9ad4b4cdcaf086c7de477c4 AS backend
 ARG VCS_REF=local
 LABEL org.opencontainers.image.licenses="MIT" \
       org.opencontainers.image.revision="${VCS_REF}"
+# Alpine fixes published after the base image was built. The backend runs only `node`, so the
+# bundled npm, corepack and yarn (and their dependencies' advisories) are removed.
+RUN apk upgrade --no-cache \
+ && rm -rf /usr/local/lib/node_modules /opt/yarn-* \
+           /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack /usr/local/bin/yarn /usr/local/bin/yarnpkg
 # A new named volume copies this folder's owner, so the data volume starts owned by node (1000).
 RUN mkdir -p /data && chown node:node /data && chmod 0700 /data
 COPY --from=build /src/dist/backend /app
@@ -42,10 +47,15 @@ USER node
 EXPOSE 4571
 CMD ["node", "/app/main.js"]
 
-FROM nginxinc/nginx-unprivileged:1.29-alpine AS web
+# nginx mainline: the 1.29 branch gets no more image updates.
+FROM nginxinc/nginx-unprivileged:1.31-alpine@sha256:b5047b9b76845eac124358373c6852377c52e4b05834a47647e955dd91cb8f1e AS web
 ARG VCS_REF=local
 LABEL org.opencontainers.image.licenses="MIT" \
       org.opencontainers.image.revision="${VCS_REF}"
+# Alpine fixes published after the base image was built.
+USER root
+RUN apk upgrade --no-cache
+USER 101
 COPY web/container/nginx.conf /etc/nginx/conf.d/default.conf
 COPY web/container/security-headers.conf /etc/nginx/snippets/security-headers.conf
 COPY --from=build /src/dist/web /usr/share/nginx/html

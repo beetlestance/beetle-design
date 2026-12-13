@@ -18,6 +18,19 @@ Every service is read-only, drops all capabilities, has no new privileges, a 16 
 and CPU, memory and process limits. Data lives in the named volume
 `beetle-design-<instance>-data`, owned by the image's `node` user (1000).
 
+## Supply chain
+
+- `.github/workflows/ci.yml` pins every action by commit SHA; checkouts keep no credentials
+  and the workflow token is read-only. `npm ci --ignore-scripts` everywhere: `sharp` and
+  `esbuild` ship prebuilt platform packages, so no install script runs.
+- The `Dockerfile` pins base images by multi-arch digest (amd64 and arm64). Runtime images
+  apply Alpine's published fixes at build time; the backend image has no npm, npx,
+  corepack or yarn. The web image uses nginx mainline (1.31).
+- `ci/supply-chain` (not a required check yet) runs `npm audit --omit=dev
+  --audit-level=high`, writes a CycloneDX SBOM per image with a digest-pinned Trivy and
+  uploads them as the `sbom` artifact, then fails on fixable HIGH or CRITICAL findings.
+- `.github/dependabot.yml` proposes weekly updates for actions, npm packages and images.
+
 ## API
 
 Operations are listed in `contracts/operations.json`; bodies follow `contracts/schemas/`.
