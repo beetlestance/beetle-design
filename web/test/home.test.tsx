@@ -67,4 +67,41 @@ describe('Home', () => {
     expect(await screen.findByRole('alert')).toBeInTheDocument();
     expect(screen.queryByText(/Review every screen/)).not.toBeInTheDocument();
   });
+
+  it('starts a session on loopback without asking, then lists projects', async () => {
+    const session = { csrf: 'c'.repeat(43), expiresAt: '2026-12-14T08:00:00Z', access: 'local' };
+    const fetch = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(json({ error: 'session_required', message: 'Start a session first.' }, 401))
+      .mockResolvedValueOnce(json(session, 201))
+      .mockResolvedValueOnce(json({ projects: [] }));
+    renderHome();
+    expect(await screen.findByRole('heading', { name: /Review every screen/ })).toBeInTheDocument();
+    const [path, init] = fetch.mock.calls[1] as [string, RequestInit];
+    expect([path, init.method]).toEqual(['/api/v1/session', 'POST']);
+    expect(init.headers).toMatchObject({ 'x-beetle-design': 'session' });
+  });
+
+  it('asks a browser on a network installation for its pairing code, and shows a wrong code', async () => {
+    const session = { csrf: 'c'.repeat(43), expiresAt: '2026-12-14T08:00:00Z', access: 'network' };
+    const fetch = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(json({ error: 'pairing_required', message: 'Pair this browser.' }, 401))
+      .mockResolvedValueOnce(
+        json({ error: 'pairing_invalid', message: 'That pairing code is wrong, used or expired.' }, 403),
+      )
+      .mockResolvedValueOnce(json(session, 201))
+      .mockResolvedValueOnce(json({ projects: [] }));
+    renderHome();
+    const input = await screen.findByLabelText('Pairing code');
+    expect(screen.queryByText('Beetle Design is not answering')).not.toBeInTheDocument();
+    fireEvent.change(input, { target: { value: 'ABCDE-FGHJK-MNPQR' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Pair' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('wrong, used or expired');
+    fireEvent.click(screen.getByRole('button', { name: 'Pair' }));
+    expect(await screen.findByRole('heading', { name: /Review every screen/ })).toBeInTheDocument();
+    expect(JSON.parse((fetch.mock.calls[2]?.[1] as RequestInit).body as string)).toEqual({
+      pairingCode: 'ABCDE-FGHJK-MNPQR',
+    });
+  });
 });

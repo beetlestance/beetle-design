@@ -4,8 +4,8 @@ import type { Refusal } from './http-errors.js';
 /** Node's parser limit too (`maxHeaderSize`); this check also covers injected requests. */
 export const maxHeaderBytes = 16 * 1024;
 const maxHeaderCount = 100;
-/** Node keeps the first `Host` and joins `Origin` values, so a repeat could hide a second value. */
-const singleHeaders = new Set(['host', 'origin']);
+/** Node keeps the first `Host` and joins `Origin` and `Cookie` values, so a repeat could hide a second value. */
+const singleHeaders = new Set(['host', 'origin', 'cookie']);
 
 const tooLarge: Refusal = {
   status: 431,
@@ -15,7 +15,7 @@ const tooLarge: Refusal = {
 const duplicate: Refusal = {
   status: 400,
   error: 'duplicate_header',
-  message: 'Send the Host and Origin headers at most once each.',
+  message: 'Send the Host, Origin and Cookie headers at most once each.',
 };
 
 /** The refusal for a raw header list (`[name, value, name, value, …]`), or undefined when it is fine. */

@@ -246,3 +246,39 @@ code {
     justify-content: flex-start;
   }
 }
+
+.pair {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px;
+  width: min(420px, 100%);
+  margin-top: 8px;
+}
+.pair label {
+  grid-column: 1 / -1;
+  font-size: 13px;
+  color: var(--body);
+}
+.pair input {
+  height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--ring-strong);
+  border-radius: var(--r-sm);
+  background: var(--panel);
+  color: var(--ink);
+  font: 500 14px/1 var(--mono);
+  letter-spacing: 0.04em;
+}
+.pair input:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.pair .btn {
+  height: 32px;
+}
+.pair-problem {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: 13px;
+  color: var(--fail);
+}

@@ -38,7 +38,10 @@ Operations are listed in `contracts/operations.json`; bodies follow `contracts/s
 | Operation | Answer |
 | --- | --- |
 | `GET /api/v1/health` | `{ status: "ok", version, schema }` |
-| `GET /api/v1/projects` | `{ projects: [{ id, name, createdAt, latest }] }`; `latest` is the newest revision with its counts, or `null`; most recent activity first |
+| `POST /api/v1/session` | Same-origin exchange (below). Sets the session cookie; answer `{ csrf, expiresAt, access }` |
+| `GET /api/v1/session` | Session. The same answer again, so a reloaded page gets its CSRF token; never mints a session |
+| `DELETE /api/v1/session` | Session and CSRF. Signs out this browser only |
+| `GET /api/v1/projects` | Session. `{ projects: [{ id, name, createdAt, latest }] }`; `latest` is the newest revision with its counts, or `null`; most recent activity first |
 | `POST /api/v1/uploads` | Push token. Body: every file's path, size and SHA-256. Answer: upload id, the hashes not stored yet, `chunkSize` (8 MiB) |
 | `PUT /api/v1/uploads/{id}/blobs/{sha256}?offset=n` | Push token. One chunk as `application/octet-stream`. Answer: bytes received, `complete` |
 | `POST /api/v1/uploads/{id}/seal` | Push token. Quick checks, then 202 with the upload's status while images are decoded |
@@ -58,6 +61,26 @@ errors are logged and answer 500 `internal_error`.
 Socket limits (`serverLimits` in `server.ts`): a whole request within 5 minutes, so an 8 MiB
 chunk needs about 28 KB/s; headers within 10 s; a silent connection closes after 30 s;
 keep-alive 5 s, at most 1,000 requests per connection and 64 connections at once.
+
+## Browser sessions
+
+[Decision 015](../decisions/015-browser-sessions.md). Every browser route needs a session;
+upload routes need the push token instead; health needs neither.
+
+- **Exchange.** `POST /api/v1/session` with `X-Beetle-Design: session`, the exact origin as
+  `Origin` and `Sec-Fetch-Site: same-origin`. Each exchange mints a new 256-bit token in
+  the `bd_session` cookie (`HttpOnly`, `SameSite=Strict`, `Path=/api/`, `Secure` on HTTPS,
+  8 hours). Only its SHA-256 is stored. The CSRF token is derived from the session token.
+- **Writes** from a browser also need `X-CSRF-Token` and the exact `Origin`; any request
+  with `Sec-Fetch-Site` other than `same-origin` is refused. A cookie sent twice is ignored.
+- **Access.** `BEETLE_DESIGN_ACCESS=local` (default) needs a loopback origin and bind, and
+  the exchange needs nothing more. `network` needs an `https://` origin, and the exchange
+  needs a pairing code from `docker compose run --rm setup pair`: one code at a time, used
+  once, valid 10 minutes. Setup and the backend refuse a non-loopback origin or bind
+  without `network`.
+- **Limits.** 10 exchanges a minute per client address (nginx sets `X-Real-IP`). Codes:
+  `session_required` or `pairing_required` (401), `exchange_refused`, `pairing_invalid`,
+  `csrf_invalid`, `cross_site` (403), `too_many_attempts` (429).
 
 ## Uploads
 
@@ -102,9 +125,9 @@ and refused uploads are not listed on Home yet.
 ## Database
 
 SQLite through `node:sqlite`, WAL, `synchronous = FULL`. The schema version is
-`PRAGMA user_version`, now 3: `projects`, `push_tokens`, `blobs`, `uploads` (with the
+`PRAGMA user_version`, now 4: `projects`, `push_tokens`, `blobs`, `uploads` (with the
 revision a sealed upload published), `upload_files`, `revisions`, `revision_files`,
-`images`. `setup` applies missing steps, each in one
+`images`, `sessions`, `pairing_codes`. `setup` applies missing steps, each in one
 transaction; the backend refuses to start on a database behind or ahead of its release.
 
 Known gap: the database runs on the backend's main thread; the plan's single owner worker

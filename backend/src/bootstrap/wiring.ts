@@ -7,6 +7,7 @@ import { sharpImages } from '../adapters/images/sharp-images.js';
 import { sqliteProjectStore } from '../adapters/sqlite/project-store.js';
 import { sqlitePushTokens } from '../adapters/sqlite/push-tokens.js';
 import { sqliteUploadStore } from '../adapters/sqlite/upload-store.js';
+import { sqliteSessionStore } from '../adapters/sqlite/session-store.js';
 import { schemaVersion } from '../adapters/sqlite/migrations.js';
 import type { Images } from '../ports/images.js';
 import type { Runtime } from '../ports/runtime.js';
@@ -18,6 +19,9 @@ export interface Wiring {
   allowedHosts: readonly string[];
   runtime?: Runtime;
   images?: Images;
+  /** The address people open; defaults to http:// and the first allowed host. */
+  origin?: URL;
+  access?: 'local' | 'network';
 }
 
 export const systemRuntime: Runtime = {
@@ -27,7 +31,15 @@ export const systemRuntime: Runtime = {
 };
 
 export function wire(options: Wiring) {
+  const runtime = options.runtime ?? systemRuntime;
   return buildServer({
+    session: {
+      store: sqliteSessionStore(options.db),
+      origin: options.origin ?? new URL(`http://${options.allowedHosts[0] ?? '127.0.0.1'}`),
+      access: options.access ?? 'local',
+      now: () => runtime.now(),
+      newId: () => runtime.newId(),
+    },
     store: sqliteProjectStore(options.db),
     version: options.version,
     schema: schemaVersion,
@@ -37,7 +49,7 @@ export function wire(options: Wiring) {
       uploads: sqliteUploadStore(options.db),
       blobs: fsBlobStore(options.dataDir),
       images: options.images ?? sharpImages(),
-      runtime: options.runtime ?? systemRuntime,
+      runtime,
       jobs: new Map(),
     },
   });

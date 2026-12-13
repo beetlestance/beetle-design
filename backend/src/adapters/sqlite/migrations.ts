@@ -57,6 +57,18 @@ export const migrations: readonly string[] = [
      created_at TEXT NOT NULL
    ) STRICT, WITHOUT ROWID;
    ALTER TABLE uploads ADD COLUMN revision_id TEXT REFERENCES revisions(id);`,
+  // 4: browser sessions, one per client, and one-time pairing codes; only hashes are stored.
+  `CREATE TABLE sessions (
+     id TEXT PRIMARY KEY,
+     token_hash TEXT NOT NULL UNIQUE,
+     created_at TEXT NOT NULL,
+     expires_at TEXT NOT NULL
+   ) STRICT;
+   CREATE INDEX sessions_by_expiry ON sessions(expires_at);
+   CREATE TABLE pairing_codes (
+     hash TEXT PRIMARY KEY,
+     expires_at TEXT NOT NULL
+   ) STRICT, WITHOUT ROWID;`,
 ];
 
 export const schemaVersion = migrations.length;

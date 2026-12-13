@@ -11,6 +11,12 @@ x-runtime: &runtime
     driver: local
     options: { max-size: 1m, max-file: '2' }
 
+# Who may reach the installation (decision 015); setup and the backend both check it.
+x-access: &access
+  BEETLE_DESIGN_ORIGIN: ${BEETLE_DESIGN_ORIGIN:-http://127.0.0.1:${BEETLE_DESIGN_PORT:-4570}}
+  BEETLE_DESIGN_ACCESS: ${BEETLE_DESIGN_ACCESS:-local}
+  BEETLE_DESIGN_BIND: ${BEETLE_DESIGN_BIND:-127.0.0.1}
+
 x-build: &build
   context: .
   args: { VCS_REF: '${BEETLE_DESIGN_SOURCE_REVISION:-local}' }
@@ -22,6 +28,7 @@ services:
     image: ${BEETLE_DESIGN_BACKEND_IMAGE:-beetle-design-backend:local}
     build: { <<: *build, target: backend }
     entrypoint: [node, /app/setup.js]
+    environment: *access
     network_mode: none
     volumes: [data:/data]
     cpus: 0.5
@@ -34,8 +41,7 @@ services:
     image: ${BEETLE_DESIGN_BACKEND_IMAGE:-beetle-design-backend:local}
     depends_on:
       setup: { condition: service_completed_successfully }
-    environment:
-      BEETLE_DESIGN_ORIGIN: ${BEETLE_DESIGN_ORIGIN:-http://127.0.0.1:${BEETLE_DESIGN_PORT:-4570}}
+    environment: *access
     networks: [control]
     volumes: [data:/data]
     cpus: 1

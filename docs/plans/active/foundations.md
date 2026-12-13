@@ -135,12 +135,12 @@ the size the manifest gives, so nothing moves.
 
 ## Access
 
-Beetle Lab's model until accounts exist: loopback by default; the viewer gets a
-single-administrator session (its decision 015: custom-header exchange, strict cookie,
-exact `Host` and `Origin`, CSRF token, no CORS). The command line and CI use a **push
+Beetle Lab's model until accounts exist, with one session per browser
+([decision 015](../../decisions/015-browser-sessions.md)): loopback by default; a
+custom-header exchange, strict cookie, exact `Host` and `Origin`, CSRF token, no CORS. The command line and CI use a **push
 token** that `setup token` creates and the installation stores hashed. Network access is
-opt-in (`BEETLE_DESIGN_ACCESS=network`) and needs an HTTPS origin. Until accounts, put it
-behind an authenticating proxy (for example oauth2-proxy).
+opt-in (`BEETLE_DESIGN_ACCESS=network`), needs an HTTPS origin, and each browser pairs
+once with a code from `setup pair`.
 
 ## Upgrades and backup
 
