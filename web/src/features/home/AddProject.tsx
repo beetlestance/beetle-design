@@ -1,9 +1,10 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { PushWays } from './PushWays.js';
+import { SampleWay, type Project } from './SampleWay.js';
 
-/** "Add project": push is the only way in today, so the panel explains it. Escape or Close
-    hides it and puts focus back on the button. */
-export function AddProject() {
+/** "Add project": the push commands, and the sample while it is installed. Escape or Close hides
+    it and puts focus back on the button. */
+export function AddProject({ sample }: { sample: Project | undefined }) {
   const [open, setOpen] = useState(false);
   const panelId = useId();
   const button = useRef<HTMLButtonElement>(null);
@@ -43,7 +44,10 @@ export function AddProject() {
               Close
             </button>
           </div>
-          <PushWays />
+          <div className="ways">
+            <PushWays />
+            <SampleWay sample={sample} />
+          </div>
         </section>
       )}
     </>

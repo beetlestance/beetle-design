@@ -27,6 +27,7 @@ Status: active. Open product work and questions only. Built so far: [system](../
 | D0 Home activity | Agent | Done: uploads in progress and refused ones on Home, with Details and Remove; thumbnails per project; Add project explains push |
 | D0 Matrix | Agent | First part done: every case as thumbnails, cases down and skin × viewport across, windowed for 20,000 shots, keyboard grid, opens Review; filters, more-viewports fold, Fit scale and magnifier next |
 | Review state: `review.json`, `review pull`, `review push` | Agent | Done (backend, contracts, command line): one review per project with `If-Match`, lifecycle rules per role ([decision 016](../decisions/016-one-review-per-project.md)); comments and decisions on the Review screen next |
+| Sample project in the image | Agent | Done: `setup` installs a made-up six-case project through the push checks, once; **Open the sample** on Home; `BEETLE_DESIGN_SAMPLE=off` skips it |
 
 ## Questions for review
 

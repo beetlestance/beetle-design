@@ -8,6 +8,9 @@ sidebar:
 A bundle is a folder of screenshots with a `manifest.json` that lists every case, skin
 and viewport. Each bundle you push becomes a revision of a project, and Home lists it.
 
+Before pushing your own, you can open the sample project from Home: **Open the sample**
+shows a small made-up app in Review, with each state the viewer has.
+
 ## 1. Create a push token
 
 Run this in the folder where you started the installation:
@@ -61,7 +64,7 @@ Open [http://127.0.0.1:4570](http://127.0.0.1:4570). The project is listed with 
 revision, when it arrived, its counts and three thumbnails. Click its name to review it
 case by case: see [Review cases](/guides/review-cases/). While a push is under way, Home
 shows it under **Uploads** with the files and bytes that have arrived, then the images
-checked. **Add project** shows these push commands again.
+checked. **Add project** shows these push commands again, and **Open the sample**.
 
 If the installation refuses the bundle, the command prints the reason and exits with
 code 1. Home keeps the refused upload under **Uploads**: **Details** shows the reason and

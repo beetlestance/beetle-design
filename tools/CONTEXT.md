@@ -8,6 +8,9 @@ Repository checks and builds, run with `node --import tsx`. Never shipped in an 
   link resolves.
 - `build-backend.ts`: bundles `main` and `setup` into `dist/backend` with every dependency
   inlined, so the backend image needs no `node_modules`.
+- `sample/build.ts`: draws the sample project's screens (a made-up task app, pixel font, no
+  copied art) and writes them with the manifest to `backend/sample`. Deterministic; run it
+  again after changing a screen and commit the output.
 - `release/`: scripts the release workflow runs (`docs/system/release.md`): `smoke.sh`
   (Compose smoke with a real push, using `sample-bundle.ts`), `push-candidate.sh`,
   `manifests.sh`, `read-env.sh`, `pull-anonymous.sh`, `notes.sh`.

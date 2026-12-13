@@ -5,3 +5,5 @@ docs/
 *.md
 site/.astro/
 site/csp/
+# Written by tools/sample/build.ts.
+backend/sample/

@@ -24,18 +24,19 @@ docker compose up -d --build
 ```
 
 The first start builds both images, so it takes a few minutes. Then open
-[http://127.0.0.1:4570](http://127.0.0.1:4570). An empty installation shows a first-run
-card with the two commands to push a bundle.
+[http://127.0.0.1:4570](http://127.0.0.1:4570). A new installation shows a first-run
+card with the commands to push a bundle and **Open the sample**: a small made-up project
+to learn the viewer on, installed by `setup`.
 
 These docs are part of every installation, at `/docs/` on the same address.
 
 ## What runs
 
-| Service   | Does                                                                                    |
-| --------- | --------------------------------------------------------------------------------------- |
-| `setup`   | Runs once at start, with no network. Creates the data folders and updates the database. |
-| `backend` | The API. It is on an internal network only and has no route out.                        |
-| `web`     | Nginx. Serves the app and these docs, and forwards `/api/` to the backend.              |
+| Service   | Does                                                                                                            |
+| --------- | --------------------------------------------------------------------------------------------------------------- |
+| `setup`   | Runs once at start, with no network. Creates the data folders, updates the database and installs the sample. |
+| `backend` | The API. It is on an internal network only and has no route out.                                                |
+| `web`     | Nginx. Serves the app and these docs, and forwards `/api/` to the backend.                                      |
 
 Every container is read-only, drops all Linux capabilities and has CPU, memory and
 process limits.
@@ -61,10 +62,20 @@ Docker Compose reads `.env`. Every value in `.env.example` is the default.
 | `BEETLE_DESIGN_BIND`     | `127.0.0.1`             | The host address the web service listens on.                |
 | `BEETLE_DESIGN_PORT`     | `4570`                  | The host port.                                              |
 | `BEETLE_DESIGN_ORIGIN`   | `http://127.0.0.1:4570` | The exact address people open. The API answers only to it. |
+| `BEETLE_DESIGN_SAMPLE`   | `on`                    | `off` stops `setup` from installing the sample project.     |
 
 If you change the port, or open the installation under another name, set
 `BEETLE_DESIGN_ORIGIN` to exactly that address. Otherwise every API call answers
 403 `host_not_allowed`. This check blocks DNS rebinding attacks.
+
+## The sample project
+
+The image carries a small sample: six cases of a made-up task app on two skins and two
+viewports, with boards, a contrast finding, a known issue, missing shots and shots that
+were not scanned. `setup` installs it as the project `sample`, with the same checks as a
+pushed bundle. Starting again adds nothing. Once installed, it is never put back if its
+project is gone. Set `BEETLE_DESIGN_SAMPLE=off` in `.env` before the first start to
+skip it.
 
 The installation listens on your own machine only. Opening it to a network is not
 supported yet.
