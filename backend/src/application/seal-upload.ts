@@ -51,6 +51,8 @@ async function verify(deps: UploadDeps, upload: Upload): Promise<Outcome<BundleM
     return fail(409, 'upload_incomplete', `${missing.length} files have not been sent, first ${missing[0]?.path}.`);
   const manifest = await readManifest(deps, upload.files.find((f) => f.path === manifestPath) as FileEntry);
   if (!manifest.ok) return manifest;
+  const { name, revision } = manifest.value.product;
+  deps.uploads.describe(upload.id, { name, revision });
   const problem =
     manifestProblem(manifest.value, upload.files) ?? (await headerProblem(deps, manifest.value, upload.files));
   return problem ? fail(422, 'bundle_refused', problem) : manifest;

@@ -1,5 +1,6 @@
 import type { ProjectsResponse } from '@beetle-design/contracts';
 import { Link } from 'react-router-dom';
+import { Thumbs } from './Thumbs.js';
 
 type Project = ProjectsResponse['projects'][number];
 
@@ -28,18 +29,20 @@ function Counts({ project }: { project: Project }) {
   );
 }
 
-/** Projects, most recent activity first. Review progress and thumbnails join with the viewer. */
+/** Projects, most recent activity first, each with a strip of thumbnails from its latest revision.
+    Review progress joins with the viewer. */
 export function ProjectList({ projects }: { projects: ProjectsResponse['projects'] }) {
   return (
-    <section aria-labelledby="projects-title">
+    <section className="home-section" aria-labelledby="projects-title">
       <div className="home-head">
-        <h1 id="projects-title">Projects</h1>
+        <h2 id="projects-title">Projects</h2>
         <span className="quiet">{projects.length}</span>
       </div>
       <ul className="hp-list">
         {projects.map((project) => (
           <li key={project.id} className="hp-row">
-            <div>
+            <Thumbs project={project.id} revision={project.latest?.id} />
+            <div className="hp-body">
               <Link className="hp-name" to={`/projects/${encodeURIComponent(project.id)}/review`}>
                 {project.name}
               </Link>

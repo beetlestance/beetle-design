@@ -73,6 +73,7 @@ export function fsBlobStore(dataDir: string): BlobStore {
     read: (sha) => readFile(blobPath(sha)),
     stream: (sha) => createReadStream(blobPath(sha), { highWaterMark: 256 * 1024 }),
     size: (sha) => size(blobPath(sha)),
+    remove: (sha) => rm(blobPath(sha), { force: true }),
     discard: (upload) => rm(stageDir(upload), { recursive: true, force: true }),
     put: async (bytes) => {
       const sha = createHash('sha256').update(bytes).digest('hex');

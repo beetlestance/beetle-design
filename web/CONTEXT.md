@@ -14,4 +14,7 @@ Query 5, Geist from `@fontsource-variable/geist`. No Node APIs (architecture che
   400 ms; an unreachable installation is a banner with Retry, never an empty list.
 - Review (`src/features/review`): the model (`model.ts`) is built once per revision; the
   case and shot live in the URL, view choices in `localStorage`. Images only by hash.
-- Test: `npx vitest run web`.
+- Home (`src/features/home`): projects with thumbnails, the upload activity (polled while an
+  upload is open or checking) with Remove on refused uploads through `deletePath` (session
+  CSRF token), and Add project with the push commands.
+- Test: `npx vitest run web`; `test/helpers.tsx` answers fetch by method and path.

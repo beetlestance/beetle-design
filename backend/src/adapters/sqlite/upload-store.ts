@@ -3,6 +3,7 @@ import type { FileEntry, RevisionSummary } from '../../domain/bundle.js';
 import type { ImageRecord, Upload, UploadState } from '../../domain/upload.js';
 import type { NewRevision, StoredOutcome, UploadStore } from '../../ports/upload-store.js';
 import { transaction } from './transaction.js';
+import { sqliteUploadActivity } from './upload-activity.js';
 
 interface RevisionRow {
   id: string;
@@ -87,6 +88,7 @@ export function sqliteUploadStore(db: DatabaseSync): UploadStore {
         : { id: r.revisionId, label: r.label, createdAt: r.createdAt, summary: r.summary };
     });
   return {
+    ...sqliteUploadActivity(db),
     create: (u: Upload) =>
       transaction(db, () => {
         q.insertUpload.run(u.id, u.state, u.project, u.createdAt);

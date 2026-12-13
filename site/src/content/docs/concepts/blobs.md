@@ -21,3 +21,6 @@ The installation stores every file by its SHA-256 hash. A stored file is called 
 
 Partly sent files wait in a staging folder. An upload left open for 24 hours is refused,
 and its staging is deleted when the next upload starts.
+
+Removing a refused upload on Home deletes its partly sent files and the files only it used.
+A file that a revision or another upload uses is kept.

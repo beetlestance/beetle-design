@@ -1,0 +1,41 @@
+import { render } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MemoryRouter } from 'react-router-dom';
+import { Home } from '../src/features/home/Home.js';
+
+export function renderHome() {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return render(
+    <QueryClientProvider client={client}>
+      <MemoryRouter>
+        <Home />
+      </MemoryRouter>
+    </QueryClientProvider>,
+  );
+}
+
+/* A fetch stand-in that answers by method and path, so tests do not depend on call order. */
+export const json = (body: unknown, status = 200) =>
+  new Response(status === 204 ? null : JSON.stringify(body), {
+    status,
+    headers: { 'content-type': 'application/json' },
+  });
+
+export type Handler = (init: RequestInit) => Response | Promise<Response>;
+
+/** Routes are keyed "GET /api/v1/projects"; a route given as a list answers each call with the
+    next item and repeats the last. An unknown route rejects as a network failure would. */
+export function mockApi(routes: Record<string, Handler | Handler[]>) {
+  const used = new Map<string, number>();
+  return vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init = {}) => {
+    const key = `${init.method ?? 'GET'} ${String(input)}`;
+    const route = routes[key];
+    if (!route) throw new TypeError(`Failed to fetch ${key}`);
+    if (!Array.isArray(route)) return route(init);
+    const index = used.get(key) ?? 0;
+    used.set(key, index + 1);
+    return (route[Math.min(index, route.length - 1)] as Handler)(init);
+  });
+}
+
+export const noActivity: Handler = () => json({ uploads: [], total: 0 });

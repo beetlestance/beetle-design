@@ -69,6 +69,15 @@ export const migrations: readonly string[] = [
      hash TEXT PRIMARY KEY,
      expires_at TEXT NOT NULL
    ) STRICT, WITHOUT ROWID;`,
+  // 5: what an upload says it is, once its manifest was read, for Home's activity list; and
+  // lookups by hash, so removing an upload can tell which blobs nothing else uses.
+  `ALTER TABLE uploads ADD COLUMN product_name TEXT;
+   ALTER TABLE uploads ADD COLUMN revision_label TEXT;
+   CREATE INDEX uploads_by_state ON uploads(state, created_at);
+   CREATE INDEX upload_files_by_sha256 ON upload_files(sha256);
+   CREATE INDEX revision_files_by_sha256 ON revision_files(sha256);
+   CREATE INDEX revisions_by_manifest ON revisions(manifest_sha256);
+   CREATE INDEX images_by_thumbnail ON images(thumbnail_sha256);`,
 ];
 
 export const schemaVersion = migrations.length;

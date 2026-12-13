@@ -5,6 +5,7 @@ import type { UploadDeps } from '../../application/deps.js';
 import type { PushTokens } from '../../ports/push-tokens.js';
 import { uploadRoutes } from './upload-routes.js';
 import { viewerRoutes } from './viewer-routes.js';
+import { activityRoutes } from './activity-routes.js';
 import { sessions, type SessionOptions } from './session/index.js';
 import { clientErrorHandler, sendRefusal } from './http-errors.js';
 import { checkRawHeaders, maxHeaderBytes } from './raw-headers.js';
@@ -77,6 +78,7 @@ export function buildServer(options: ServerOptions): FastifyInstance {
     scope.addHook('onRequest', session.guard);
     scope.get('/api/v1/projects', async () => listProjects(options.store));
     viewerRoutes(scope, options.store, options.uploads.blobs);
+    activityRoutes(scope, options.uploads);
   });
   uploadRoutes(app, options.uploads, options.tokens);
 

@@ -46,6 +46,21 @@
       "auth": "session"
     },
     {
+      "name": "listActivity",
+      "method": "GET",
+      "path": "/activity",
+      "response": "activity-response",
+      "status": 200,
+      "auth": "session"
+    },
+    {
+      "name": "removeUpload",
+      "method": "DELETE",
+      "path": "/activity/uploads/{upload}",
+      "status": 204,
+      "auth": "session + csrf"
+    },
+    {
       "name": "createUpload",
       "method": "POST",
       "path": "/uploads",

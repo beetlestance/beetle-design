@@ -19,6 +19,8 @@ and the operations in
 | `GET /api/v1/session`                              | Session          | 200 `{ csrf, expiresAt, access }`                     |
 | `DELETE /api/v1/session`                           | Session and CSRF | 204; signs out this browser only                      |
 | `GET /api/v1/projects`                             | Session          | 200 `{ projects: [{ id, name, createdAt, latest }] }` |
+| `GET /api/v1/activity`                             | Session          | 200 `{ uploads, total }`: uploads not published yet   |
+| `DELETE /api/v1/activity/uploads/{id}`             | Session and CSRF | 204; removes a refused upload                         |
 | `POST /api/v1/uploads`                             | Push token       | 201 `{ id, missing, chunkSize }`                      |
 | `PUT /api/v1/uploads/{id}/blobs/{sha256}?offset=n` | Push token       | 200 `{ sha256, offset, size, complete }`              |
 | `POST /api/v1/uploads/{id}/seal`                   | Push token       | 202 upload status                                     |
@@ -26,6 +28,14 @@ and the operations in
 
 In the project list, `latest` is the newest revision with its counts, or `null`.
 Projects with the most recent activity come first.
+
+The activity lists the newest 50 uploads that are `open`, `checking` or `refused`, with
+`files` and `bytes` as `{ received, total }`, the manifest's `product` name and revision
+once the seal read it (else `null`), `images` while checking and the `reason` of a refusal.
+`total` counts them all. Only a refused upload can be removed: that deletes its partly sent
+files and every stored file that no revision or other upload uses. An open upload answers
+409 `upload_open` (one nobody finishes expires after 24 hours); one being checked 409
+`upload_checking`; a sealed one 409 `upload_closed`; an unknown one 404 `upload_not_found`.
 
 ## Rules for every request
 

@@ -13,6 +13,8 @@ export interface BlobStore {
   stream(sha256: string): AsyncIterable<Uint8Array>;
   size(sha256: string): Promise<number>;
   discard(upload: string): Promise<void>;
+  /** Deletes a stored blob; a blob already gone is not an error. */
+  remove(sha256: string): Promise<void>;
   /** Stores bytes the installation made itself (a thumbnail) and returns their SHA-256. */
   put(bytes: Uint8Array): Promise<string>;
 }

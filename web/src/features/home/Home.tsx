@@ -1,18 +1,35 @@
+import { useEffect } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { Chrome } from '../../components/Chrome.js';
 import { Banner } from '../../components/Banner.js';
 import { useDelayed } from '../../components/useDelayed.js';
 import { ApiError } from '../../app/api.js';
+import { Activity } from './Activity.js';
+import { AddProject } from './AddProject.js';
 import { FirstRun } from './FirstRun.js';
 import { Pair } from './Pair.js';
 import { ProjectList } from './ProjectList.js';
 import { useProjects } from './useProjects.js';
+import { inProgress, useActivity } from './useActivity.js';
 
 type Projects = ReturnType<typeof useProjects>;
+type Uploads = ReturnType<typeof useActivity>;
 
 const isUnpaired = (error: unknown) => error instanceof ApiError && error.code === 'pairing_required';
 
-/** What the page holds: loading line, first run, the list, or the pairing card. */
-function Content({ projects }: { projects: Projects }) {
+/** When an upload in progress finishes or a new one starts, the project list may have changed. */
+function useProjectsFollowUploads(activity: Uploads) {
+  const client = useQueryClient();
+  const running = inProgress(activity.data?.uploads)
+    .map((u) => u.id)
+    .join(',');
+  useEffect(() => {
+    void client.invalidateQueries({ queryKey: ['projects'] });
+  }, [client, running]);
+}
+
+/** What the page holds: loading line, first run, the lists, or the pairing card. */
+function Content({ projects, activity }: { projects: Projects; activity: Uploads }) {
   const slow = useDelayed(projects.isPending);
   const list = projects.data?.projects;
   if (projects.isPending)
@@ -23,28 +40,49 @@ function Content({ projects }: { projects: Projects }) {
     ) : null;
   if (isUnpaired(projects.error)) return <Pair onPaired={() => void projects.refetch()} />;
   if (!list) return null;
-  return list.length === 0 ? <FirstRun /> : <ProjectList projects={list} />;
+  const uploads = activity.data && <Activity activity={activity.data} />;
+  if (list.length === 0)
+    return (
+      <>
+        {uploads}
+        <FirstRun />
+      </>
+    );
+  return (
+    <>
+      <div className="home-head home-title">
+        <h1>Home</h1>
+        <AddProject />
+      </div>
+      {uploads}
+      <ProjectList projects={list} />
+    </>
+  );
 }
 
-/** Home: the projects on this installation, or the first-run card when there are none. */
+/** Home: uploads not yet published, the projects on this installation, or the first-run card. */
 export function Home() {
   const projects = useProjects();
+  const activity = useActivity();
+  useProjectsFollowUploads(activity);
+  const failed = [projects, activity].filter((q) => q.isError && !isUnpaired(q.error));
+  const fetching = failed.some((q) => q.isFetching);
   return (
     <Chrome>
       <main className="page">
-        <Content projects={projects} />
+        <Content projects={projects} activity={activity} />
       </main>
-      {projects.isError && !isUnpaired(projects.error) && (
+      {failed.length > 0 && (
         <Banner
           tone="fail"
           action={
             <button
               type="button"
               className="btn"
-              onClick={() => void projects.refetch()}
-              disabled={projects.isFetching}
+              onClick={() => failed.forEach((q) => void q.refetch())}
+              disabled={fetching}
             >
-              {projects.isFetching ? 'Retrying' : 'Retry'}
+              {fetching ? 'Retrying' : 'Retry'}
             </button>
           }
         >
