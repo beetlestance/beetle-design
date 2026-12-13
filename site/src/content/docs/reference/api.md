@@ -23,10 +23,10 @@ and the operations in
 | `DELETE /api/v1/activity/uploads/{id}`             | Session and CSRF | 204; removes a refused upload                         |
 | `GET /api/v1/projects/{p}/revisions/{r}/review.json` | Push token or session | 200 the project's `review.json`, with `ETag` |
 | `PUT /api/v1/projects/{p}/revisions/{r}/review.json` | Push token, or session and CSRF; `If-Match` | 200 the stored `review.json`, with its new `ETag` |
-| `POST /api/v1/uploads`                             | Push token       | 201 `{ id, missing, chunkSize }`                      |
-| `PUT /api/v1/uploads/{id}/blobs/{sha256}?offset=n` | Push token       | 200 `{ sha256, offset, size, complete }`              |
-| `POST /api/v1/uploads/{id}/seal`                   | Push token       | 202 upload status                                     |
-| `GET /api/v1/uploads/{id}`                         | Push token       | 200 upload status                                     |
+| `POST /api/v1/uploads`                             | Push token, or session and CSRF | 201 `{ id, missing, chunkSize }`                      |
+| `PUT /api/v1/uploads/{id}/blobs/{sha256}?offset=n` | Push token, or session and CSRF | 200 `{ sha256, offset, size, complete }`              |
+| `POST /api/v1/uploads/{id}/seal`                   | Push token, or session and CSRF | 202 upload status                                     |
+| `GET /api/v1/uploads/{id}`                         | Push token or session | 200 upload status                                     |
 
 In the project list, `latest` is the newest revision with its counts, or `null`.
 Projects with the most recent activity come first.
@@ -41,7 +41,9 @@ files and every stored file that no revision or other upload uses. An open uploa
 
 ## Rules for every request
 
-- Uploads need the push token: `Authorization: Bearer <token>`. See [the push token](/guides/push-token/).
+- Uploads need the push token, `Authorization: Bearer <token>` (see [the push token](/guides/push-token/)),
+  or a browser session, which Home's **Upload a bundle** uses. A request that sends
+  `Authorization` is checked as a token only.
 - Browser routes need a session (below). Browser writes also need `X-CSRF-Token` and the
   exact `Origin`; a request whose `Sec-Fetch-Site` is not `same-origin` is refused.
 - The `Host` header must be the host of `BEETLE_DESIGN_ORIGIN`. Any other host gets

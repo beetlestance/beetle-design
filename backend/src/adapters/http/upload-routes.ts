@@ -1,5 +1,6 @@
-/* The upload protocol under /api/v1/uploads: start, send chunks, seal, poll. Push token required. */
-import type { FastifyInstance, FastifyReply } from 'fastify';
+/* The upload protocol under /api/v1/uploads: start, send chunks, seal, poll. Two credentials on
+   the same routes (decision 017): the push token, or a browser session with CSRF on writes. */
+import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { checkUploadRequest } from '@beetle-design/contracts';
 import { createUpload } from '../../application/create-upload.js';
 import { receiveChunk } from '../../application/receive-chunk.js';
@@ -10,7 +11,15 @@ import type { Outcome } from '../../domain/upload.js';
 import type { PushTokens } from '../../ports/push-tokens.js';
 import { pushTokenGuard } from './push-token-guard.js';
 
+type Guard = (request: FastifyRequest, reply: FastifyReply) => Promise<unknown>;
+
 const error = (code: string, message: string) => ({ error: code, message });
+
+/** A request with a session cookie and no Authorization header is the browser's **Upload a
+    bundle**; anything else is a client of the push token, as before, so a missing token still
+    answers `token_required`. A request that sends Authorization never falls back to the cookie. */
+const fromBrowser = (request: FastifyRequest) =>
+  request.headers.authorization === undefined && request.headers.cookie !== undefined;
 
 function send<T>(reply: FastifyReply, outcome: Outcome<T>, status: number) {
   if (outcome.ok) return reply.code(status).send(outcome.value);
@@ -18,14 +27,17 @@ function send<T>(reply: FastifyReply, outcome: Outcome<T>, status: number) {
   return reply.code(outcome.failure.status).send(error(code, message));
 }
 
-export function uploadRoutes(app: FastifyInstance, deps: UploadDeps, tokens: PushTokens): void {
+export function uploadRoutes(app: FastifyInstance, deps: UploadDeps, tokens: PushTokens, session: Guard): void {
+  const token = pushTokenGuard(tokens);
   app.register(async (scope) => {
     scope.addContentTypeParser(
       'application/octet-stream',
       { parseAs: 'buffer', bodyLimit: limits.chunkBytes },
       (_req, body, done) => done(null, body),
     );
-    scope.addHook('onRequest', pushTokenGuard(tokens));
+    scope.addHook('onRequest', async (request, reply) =>
+      fromBrowser(request) ? session(request, reply) : token(request, reply),
+    );
 
     scope.post('/api/v1/uploads', { bodyLimit: 9 * 1024 * 1024 }, async (request, reply) => {
       const body = checkUploadRequest(request.body);

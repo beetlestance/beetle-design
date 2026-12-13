@@ -31,4 +31,22 @@ Each refusal is a sentence that names the file and the value found.
 Decoding also makes one small WebP thumbnail for each image. An image that was decoded
 for an earlier revision is not decoded again.
 
+## Upload a .zip
+
+**Upload a bundle** on Home reads a .zip in the browser and sends its files through the
+same checks as a push; the installation never unpacks an archive. Before anything is sent
+the page refuses an archive that:
+
+- is encrypted, split, ZIP64, or packed with a method other than deflate or none;
+- has a symbolic link or any entry that is not a regular file or folder;
+- has an absolute path, a drive letter, a backslash, a control character, or an empty,
+  `.` or `..` part in a path;
+- has a name twice (in any letter case), or a file where a folder of that name is;
+- has entries whose names disagree or whose bytes overlap, or a damaged entry;
+- has an empty file, a file over 40 MiB, more than 40,001 files, over 4 GiB in all, or a
+  file that unpacks to over 200 times its packed size.
+
+`__MACOSX/` folders and `.DS_Store` files that some tools add are skipped. Push a ZIP64
+archive or a bundle over 4 GiB with the command line.
+
 See [Limits](/reference/limits/) for every size and count.

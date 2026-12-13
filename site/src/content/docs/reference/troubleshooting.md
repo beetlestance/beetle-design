@@ -28,6 +28,14 @@ See [the push token](/guides/push-token/).
 **`review push` says `review_changed`.** Someone changed the review after you pulled it.
 Run `review pull` (it replaces your file), redo your changes, and push again.
 
+**Upload a bundle says the archive is refused.** The page names the entry and the reason
+(see [Bundles](/concepts/bundles/#upload-a-zip)). Make a plain .zip of the bundle folder
+with UTF-8 names and no links, for example `cd my-bundle && zip -r ../my-bundle.zip .`, and
+upload it again. A bundle over 4 GiB or a ZIP64 archive goes through `push`.
+
+**Upload a bundle stops with `csrf_invalid` or `session_required`.** The browser session
+ended. Reload the page and upload again.
+
 **The push says `seal_stopped`.** The installation stopped checking the upload, most likely
 because the backend restarted. Push again; images already decoded are not decoded again.
 
@@ -36,7 +44,7 @@ because the backend restarted. Push again; images already decoded are not decode
 | Code                     | Status | Means and what to do                                                     |
 | ------------------------ | ------ | ------------------------------------------------------------------------ |
 | `bundle_refused`         | 422    | The bundle breaks a rule. The message names the file and the value found. Fix the bundle and push again. |
-| `token_required`         | 401    | No push token was sent.                                                  |
+| `token_required`         | 401    | No push token and no browser session was sent.                           |
 | `token_invalid`          | 401    | The token is wrong or was replaced. Create a new one.                    |
 | `host_not_allowed`       | 403    | The `Host` is not the configured origin. Set `BEETLE_DESIGN_ORIGIN`.     |
 | `session_required`       | 401    | No browser session. The page starts one by itself; reload it.            |

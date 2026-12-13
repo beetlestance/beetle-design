@@ -97,7 +97,7 @@ export async function getTagged<T>(path: string, check: Check<T>): Promise<Tagge
 }
 
 /** The CSRF token of this browser's session, starting one on loopback if there is none. */
-async function csrfToken(): Promise<string> {
+export async function csrfToken(): Promise<string> {
   const answer = await call('/session');
   const parsed = isError(answer.body);
   if (answer.response.status === 401 && parsed.ok && parsed.value.error === 'session_required')
@@ -123,4 +123,13 @@ export async function deletePath(path: string): Promise<void> {
   const csrf = await csrfToken();
   const { response, body } = await call(path, { method: 'DELETE', headers: { 'x-csrf-token': csrf } });
   if (response.status !== 204) throw failure(response, body);
+}
+
+/** One browser write with the session's CSRF token (from `csrfToken`), its answer checked against
+    the contract; any status but 2xx is an ApiError. */
+export async function write<T>(path: string, init: RequestInit & { csrf: string }, check: Check<T>): Promise<T> {
+  const { csrf, ...rest } = init;
+  const { response, body } = await call(path, { ...rest, headers: { ...rest.headers, 'x-csrf-token': csrf } });
+  if (!response.ok) throw failure(response, body);
+  return checked(body, check);
 }

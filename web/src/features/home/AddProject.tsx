@@ -1,10 +1,12 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { PushWays } from './PushWays.js';
 import { SampleWay, type Project } from './SampleWay.js';
+import { UploadWay } from './UploadWay.js';
+import type { BundleUpload } from './upload/useBundleUpload.js';
 
-/** "Add project": the push commands, and the sample while it is installed. Escape or Close hides
-    it and puts focus back on the button. */
-export function AddProject({ sample }: { sample: Project | undefined }) {
+/** "Add project": the push commands, Upload a bundle, and the sample while it is installed. Escape or
+    Close hides it and puts focus back on the button; an upload carries on and stays under Uploads. */
+export function AddProject({ sample, upload }: { sample: Project | undefined; upload: BundleUpload }) {
   const [open, setOpen] = useState(false);
   const panelId = useId();
   const button = useRef<HTMLButtonElement>(null);
@@ -39,13 +41,14 @@ export function AddProject({ sample }: { sample: Project | undefined }) {
       {open && (
         <section ref={panel} id={panelId} className="add-panel" aria-label="Add project" tabIndex={-1}>
           <div className="add-head">
-            <p className="lead">Each bundle you push becomes a project, or a new revision of one.</p>
+            <p className="lead">Each bundle you push or upload becomes a project, or a new revision of one.</p>
             <button type="button" className="btn ghost" onClick={close}>
               Close
             </button>
           </div>
           <div className="ways">
             <PushWays />
+            <UploadWay upload={upload} />
             <SampleWay sample={sample} />
           </div>
         </section>

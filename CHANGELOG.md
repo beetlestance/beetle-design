@@ -15,6 +15,8 @@ see projects on Home.
   send a review bundle with a push token from `docker compose run --rm setup token`. Only
   blobs the installation lacks are sent, in chunks. `--dry-run` checks a bundle and sends
   nothing.
+- **Upload a bundle.** Pick or drop a bundle .zip on Home. The page reads and checks it,
+  refusing hostile archives, then sends it through the same steps and checks as a push.
 - **Checks at seal.** The whole bundle is refused, with a sentence naming the file, if its
   manifest, hashes, sizes or any image fail. Every image is decoded once with `sharp` and
   gets one thumbnail.

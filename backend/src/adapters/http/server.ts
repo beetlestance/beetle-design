@@ -83,7 +83,7 @@ export function buildServer(options: ServerOptions): FastifyInstance {
     viewerRoutes(scope, options.store, options.uploads.blobs);
     activityRoutes(scope, options.uploads);
   });
-  uploadRoutes(app, options.uploads, options.tokens);
+  uploadRoutes(app, options.uploads, options.tokens, session.guard);
   const reviewDeps = { projects: options.store, reviews: options.reviews, now: () => options.uploads.runtime.now() };
   reviewRoutes(app, reviewDeps, options.tokens, session.guard);
 
