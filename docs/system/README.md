@@ -69,8 +69,8 @@ answer 500 `internal_error`.
 
 Checking runs in the backend's memory. If the backend restarts mid-check the upload is
 `open` again; sealing it again resumes, decoding only what was not yet recorded.
-Measured on Beetle Lab's suite: 613 images in about 22 s on the backend's one CPU, peak
-192 MiB, 10.8 MB of thumbnails ([evidence](../evidence/2026-12-13-image-checks.md)).
+Measured on Beetle Lab's suite: a first push of 613 images took 22 s in all on the
+backend's one CPU, peak 186 MiB, 10.8 MB of thumbnails ([evidence](../evidence/2026-12-13-image-checks.md)).
 
 Writes need the push token as `Authorization: Bearer`. `docker compose run --rm setup
 token` creates one, prints it once and invalidates the previous one; only its SHA-256 is
