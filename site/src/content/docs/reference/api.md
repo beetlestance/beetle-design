@@ -19,6 +19,7 @@ and the operations in
 | `GET /api/v1/session`                              | Session          | 200 `{ csrf, expiresAt, access }`                     |
 | `DELETE /api/v1/session`                           | Session and CSRF | 204; signs out this browser only                      |
 | `GET /api/v1/projects`                             | Session          | 200 `{ projects: [{ id, name, createdAt, latest }] }` |
+| `DELETE /api/v1/projects/{p}`                     | Session and CSRF | 204; removes the project and everything stored for it |
 | `GET /api/v1/activity`                             | Session          | 200 `{ uploads, total }`: uploads not published yet   |
 | `DELETE /api/v1/activity/uploads/{id}`             | Session and CSRF | 204; removes a refused upload                         |
 | `GET /api/v1/projects/{p}/revisions/{r}/review.json` | Push token or session | 200 the project's `review.json`, with `ETag` |
@@ -38,6 +39,12 @@ once the seal read it (else `null`), `images` while checking and the `reason` of
 files and every stored file that no revision or other upload uses. An open upload answers
 409 `upload_open` (one nobody finishes expires after 24 hours); one being checked 409
 `upload_checking`; a sealed one 409 `upload_closed`; an unknown one 404 `upload_not_found`.
+
+Removing a project deletes its revisions, its review, the uploads that published them and
+its refused uploads, then every stored file and thumbnail that no other project or upload
+uses. While an upload for the project is open or being checked the answer is
+409 `project_busy`; an unknown project answers 404 `project_not_found`. Removing the sample
+keeps the record that it was installed, so `setup` never adds it back.
 
 ## Rules for every request
 

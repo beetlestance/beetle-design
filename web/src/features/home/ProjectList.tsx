@@ -1,5 +1,7 @@
 import type { ProjectsResponse } from '@beetle-design/contracts';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { RemoveProject, type Removing } from './RemoveProject.js';
 import { Thumbs } from './Thumbs.js';
 
 type Project = ProjectsResponse['projects'][number];
@@ -29,13 +31,16 @@ function Counts({ project }: { project: Project }) {
   );
 }
 
-/** Projects, most recent activity first, each with a strip of thumbnails from its latest revision.
-    Review progress joins with the viewer. */
+/** Projects, most recent activity first, each with a strip of thumbnails from its latest revision
+    and Remove, which asks first. Review progress joins with the viewer. */
 export function ProjectList({ projects }: { projects: ProjectsResponse['projects'] }) {
+  const [removing, setRemoving] = useState<Removing>();
   return (
     <section className="home-section" aria-labelledby="projects-title">
       <div className="home-head">
-        <h2 id="projects-title">Projects</h2>
+        <h2 id="projects-title" tabIndex={-1}>
+          Projects
+        </h2>
         <span className="quiet">{projects.length}</span>
       </div>
       <ul className="hp-list">
@@ -54,9 +59,18 @@ export function ProjectList({ projects }: { projects: ProjectsResponse['projects
               </div>
             </div>
             <Counts project={project} />
+            <button
+              type="button"
+              className="btn ghost hp-remove"
+              aria-label={`Remove ${project.name}`}
+              onClick={(event) => setRemoving({ project, opener: event.currentTarget })}
+            >
+              Remove
+            </button>
           </li>
         ))}
       </ul>
+      {removing && <RemoveProject removing={removing} onClose={() => setRemoving(undefined)} />}
     </section>
   );
 }

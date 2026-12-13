@@ -28,11 +28,12 @@ Status: active. Open product work and questions only. Built so far: [system](../
 | D0 Home activity | Agent | Done: uploads in progress and refused ones on Home, with Details and Remove; thumbnails per project; Add project explains push |
 | D0 Matrix | Agent | First part done: every case as thumbnails, cases down and skin × viewport across, windowed for 20,000 shots, keyboard grid, opens Review; filters, more-viewports fold, Fit scale and magnifier next |
 | Review state: `review.json`, `review pull`, `review push` | Agent | Done (backend, contracts, command line): one review per project with `If-Match`, lifecycle rules per role ([decision 016](../decisions/016-one-review-per-project.md)); comments and decisions on the Review screen done; version 2: comments name revisions by id, decisions record the revision and shots they were made on |
-| Sample project in the image | Agent | Done: `setup` installs a made-up six-case project through the push checks, once; **Open the sample** on Home; `BEETLE_DESIGN_SAMPLE=off` skips it |
+| Sample project in the image | Agent | Done: `setup` installs a made-up six-case project through the push checks, once; **Open the sample** on Home; `BEETLE_DESIGN_SAMPLE=off` skips it; a refused sample is a setup warning, not a failure |
 | D0 Coverage and Findings | Agent | Done: both list screens (`3`, `4`), windowed for 20,000 shots, each line opens Review; a finding opens with its box drawn |
 | Accessibility, plus axe and visual CI jobs | Agent | Done: axe (WCAG 2.2 AA, both themes), keyboard paths and screenshots of every screen in `ci/a11y` and `ci/visual`, not required yet; first-run violations fixed ([browser checks](../system/browser-checks.md)) |
 | Acceptance run and the 20,000-shot Matrix measurement | Agent | Done: `npm run measure:matrix`; Matrix opens in under half a second and scrolls all 20,000 shots with no frame over 17 ms and at most 104 cells in the DOM ([evidence](../evidence/2026-12-13-matrix-20000.md)) |
 | Upload a bundle | Agent | Done: a .zip picked or dropped on Home is read and checked in the page, then sent through the push protocol with the browser session ([decision 017](../decisions/017-browser-zip-upload.md)) |
+| Remove a project | Agent | Done: **Remove** on Home asks in a dialog, then deletes the project, its revisions, review and uploads and the blobs nothing else uses; refused while an upload for it is open; a removed sample stays gone |
 
 ## Questions for review
 

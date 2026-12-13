@@ -1,0 +1,67 @@
+/* Deleting a project with its revisions, review and uploads, in one transaction, and the blob
+   and image records that nothing names afterwards (./orphans.ts). */
+import type { DatabaseSync } from 'node:sqlite';
+import type { PendingUpload, ProjectRemoval } from '../../ports/project-removal.js';
+import { blobOrphans } from './orphans.js';
+import { transaction } from './transaction.js';
+
+const ofProject = 'SELECT id FROM revisions WHERE project_id = ?1';
+
+function statements(db: DatabaseSync) {
+  return {
+    pending: db.prepare(
+      `SELECT id, state, project, product_name AS product FROM uploads WHERE state IN ('open', 'refused')`,
+    ),
+    exists: db.prepare('SELECT 1 FROM projects WHERE id = ?'),
+    uploads: db.prepare('SELECT upload_id AS id FROM revisions WHERE project_id = ?'),
+    revisionHashes: db.prepare(
+      `SELECT sha256 FROM revision_files WHERE revision_id IN (${ofProject})
+       UNION SELECT manifest_sha256 FROM revisions WHERE project_id = ?1`,
+    ),
+    uploadHashes: db.prepare('SELECT DISTINCT sha256 FROM upload_files WHERE upload_id = ?'),
+    unlink: db.prepare(`UPDATE uploads SET revision_id = NULL WHERE revision_id IN (${ofProject})`),
+    dropRevisionFiles: db.prepare(`DELETE FROM revision_files WHERE revision_id IN (${ofProject})`),
+    dropRevisions: db.prepare('DELETE FROM revisions WHERE project_id = ?'),
+    dropSealed: db.prepare("DELETE FROM uploads WHERE id = ? AND state = 'sealed'"),
+    dropRefused: db.prepare("DELETE FROM uploads WHERE id = ? AND state = 'refused'"),
+    dropReview: db.prepare('DELETE FROM reviews WHERE project_id = ?'),
+    dropProject: db.prepare('DELETE FROM projects WHERE id = ?'),
+    orphans: blobOrphans(db),
+  };
+}
+
+type Statements = ReturnType<typeof statements>;
+
+const column = (rows: unknown[], key: string) => rows.map((row) => (row as Record<string, string>)[key] as string);
+
+/** Deletes the upload if it is in the expected state (its file list goes with it by cascade);
+    answers the hashes that list named. */
+function dropUpload(q: Statements, id: string, drop: Statements['dropSealed']): string[] {
+  const hashes = column(q.uploadHashes.all(id), 'sha256');
+  return Number(drop.run(id).changes) === 1 ? hashes : [];
+}
+
+function remove(db: DatabaseSync, q: Statements, projectId: string, refused: readonly string[]) {
+  return transaction(db, () => {
+    if (q.exists.get(projectId) === undefined) return undefined;
+    const sealed = column(q.uploads.all(projectId), 'id');
+    const hashes = column(q.revisionHashes.all(projectId), 'sha256');
+    // uploads.revision_id and revisions.upload_id name each other: unlink before deleting.
+    q.unlink.run(projectId);
+    q.dropRevisionFiles.run(projectId);
+    q.dropRevisions.run(projectId);
+    for (const id of sealed) hashes.push(...dropUpload(q, id, q.dropSealed));
+    for (const id of refused) hashes.push(...dropUpload(q, id, q.dropRefused));
+    q.dropReview.run(projectId);
+    q.dropProject.run(projectId);
+    return { orphans: q.orphans(hashes) };
+  });
+}
+
+export function sqliteProjectRemoval(db: DatabaseSync): ProjectRemoval {
+  const q = statements(db);
+  return {
+    pending: () => q.pending.all() as unknown as PendingUpload[],
+    remove: (projectId, refused) => remove(db, q, projectId, refused),
+  };
+}

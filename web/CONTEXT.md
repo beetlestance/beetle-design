@@ -23,7 +23,8 @@ Query 5, Geist from `@fontsource-variable/geist`. No Node APIs (architecture che
   Comments and decisions: `reviewState.ts` (checks on load, queue groups, shots changed since
   a decision) and `reviewEdits.ts` (edits re-applied after a 409) are pure; `useReview.ts`
   holds the query and the save; `useRevisionLabel.ts` turns a revision id into its label.
-- Home (`src/features/home`): projects with thumbnails, the upload activity (polled while an
+- Home (`src/features/home`): projects with thumbnails and Remove (`RemoveProject.tsx`, in the
+  shared modal `components/ConfirmDialog.tsx`), the upload activity (polled while an
   upload is open or checking) with Remove on refused uploads through `deletePath` (session
   CSRF token), and Add project with the push commands, **Upload a bundle** and **Open the
   sample** while project `sample` is listed; the first-run card stays until a project other

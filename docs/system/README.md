@@ -31,6 +31,7 @@ state in [review](review.md). Operations: `contracts/operations.json`; bodies: `
 | `GET /api/v1/session` | Session. The same answer again, so a reloaded page gets its CSRF token; never mints a session |
 | `DELETE /api/v1/session` | Session and CSRF. Signs out this browser only |
 | `GET /api/v1/projects` | Session. `{ projects: [{ id, name, createdAt, latest }] }`; `latest` is the newest revision with its counts, or `null`; most recent activity first |
+| `DELETE /api/v1/projects/{p}` | Session and CSRF. Removes the project, its revisions, review and uploads, and blobs nothing else names (below); 409 `project_busy` while an upload for it is open or checking; 404 `project_not_found` |
 | `GET /api/v1/projects/{p}/revisions/{r}` | Session. `r` is a revision id or `latest`. `{ project, revision, manifest, files, images }`: the manifest as checked at seal, bundle path → SHA-256, and per image its size and thumbnail |
 | `GET`, `PUT /api/v1/projects/{p}/revisions/{r}/review.json` | Push token, or session (CSRF on `PUT`). The project's review; `ETag`, and `PUT` needs `If-Match` ([review](review.md)) |
 | `GET /api/v1/activity` | Session. `{ uploads, total }`: the newest 50 uploads that are `open`, `checking` or `refused`, with files and bytes received of total, the manifest's product once read, images checked, and the reason |
@@ -88,16 +89,15 @@ Socket limits (`serverLimits` in `server.ts`): a request within 5 min (8 MiB chu
 Checking runs in the backend's memory; after a restart mid-check the upload is `open` and
 sealing it again decodes only what was not recorded. 613 images took 22 s, peak 186 MiB ([evidence](../evidence/2026-12-13-image-checks.md)).
 
-**Sample.** `setup` installs `/app/sample` (`backend/sample`, from `tools/sample/build.ts`) as
-project `sample` through the push steps (`application/install-sample.ts`); it skips a manifest
-already latest and never reinstalls one removed (marker `data/backend/sample-installed`).
-A refusal fails setup; `BEETLE_DESIGN_SAMPLE=off` turns it off.
+**Sample.** `setup` installs `/app/sample` (from `tools/sample/build.ts`) as project `sample`
+via the push steps (`application/install-sample.ts`), once (marker `data/backend/sample-installed`);
+a refusal warns with the reason, removes its upload and exits 0. `BEETLE_DESIGN_SAMPLE=off`.
 
 Upload routes need the push token (`Authorization: Bearer`; `setup token` replaces it, only its
 SHA-256 is stored) or, with a cookie and no `Authorization`, a session with CSRF on writes
-([decision 017](../decisions/017-browser-zip-upload.md)). **Remove** (`application/upload-activity.ts`)
-deletes a refused upload with its files, staging, and blobs, images and thumbnails nothing
-else names; deleting and publishing a hash share a lock.
+([decision 017](../decisions/017-browser-zip-upload.md)). **Remove** deletes a refused upload
+(`application/upload-activity.ts`) or a project with its revisions, review and uploads
+(`remove-project.ts`), then blobs and thumbnails nothing names, under the hash's publish lock.
 
 ## Database
 
@@ -138,8 +138,8 @@ Home fetches the project list and the upload activity, each checked against its 
   with the push commands, **Upload a bundle** (one .zip, picked or dropped, read and checked
   in the page by `home/upload`, then sent like a push, with progress and a sentence for any
   refusal) and **Open the sample**, the sample listed below; **Add project** offers the same;
-- projects: three thumbnails (first shot of the first three cases), name, revision and
-  arrival, cases, shots, expected shots missing (warning colour), scanned and not scanned, findings;
+- projects: three thumbnails (first shot of the first three cases), name, revision and arrival,
+  counts (missing shots in warning colour, not scanned shown), **Remove** behind a modal dialog;
 - **Uploads** first: open with files and bytes received, checking with images checked (asked
   again every 2 s), refused in the error colour with **Details** (the reason) and **Remove**;
 - no answer, or one that breaks the contract: "Beetle Design is not answering" with **Retry**.

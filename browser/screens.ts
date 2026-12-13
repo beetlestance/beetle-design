@@ -46,6 +46,15 @@ export const SCREENS: Screen[] = [
       await expect(page.getByRole('region', { name: 'Add project' })).toBeVisible();
     },
   },
+  {
+    name: 'home-remove-project',
+    path: '/',
+    ready: async (page) => {
+      await home(page);
+      await page.getByRole('button', { name: 'Remove Release Smoke' }).click();
+      await expect(page.getByRole('dialog', { name: 'Remove Release Smoke?' })).toBeVisible();
+    },
+  },
   { name: 'review', path: `${review}?case=inbox`, ready: reviewCase },
   {
     name: 'review-comments',

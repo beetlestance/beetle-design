@@ -1,7 +1,7 @@
 import { activityListed, type Activity, type UploadActivity } from '../domain/activity.js';
 import { fail, type Outcome } from '../domain/upload.js';
 import type { StoredActivity } from '../ports/upload-store.js';
-import { blobLock } from './blob-lock.js';
+import { deleteUnusedBlobs } from './blob-lock.js';
 import type { UploadDeps } from './deps.js';
 
 /** The stored state, with `checking` and its count while the backend decodes this upload's images. */
@@ -34,10 +34,6 @@ export async function removeUpload(deps: UploadDeps, uploadId: string): Promise<
     return fail(409, 'upload_closed', 'This upload is sealed; it is part of a revision now.');
   deps.jobs.delete(uploadId);
   await deps.blobs.discard(uploadId);
-  for (const sha of removal.orphans)
-    // A blob stored again since the records were deleted belongs to a newer upload: keep it.
-    await blobLock(sha, async () => {
-      if (!deps.uploads.knownBlobs([sha]).has(sha)) await deps.blobs.remove(sha);
-    });
+  await deleteUnusedBlobs(deps, removal.orphans);
   return { ok: true, value: null };
 }

@@ -41,7 +41,15 @@ function expectInOrder(stops: string[], wanted: RegExp[]) {
 test('Home: Tab reaches the chrome, Add project and every project', async ({ page }) => {
   await open(page, screen('home'));
   const stops = await tabStops(page, 12);
-  expectInOrder(stops, [/^Beetle Design$/, /^Docs$/, /^Add project$/, /^Release Smoke$/, /^Sample: Mossy$/]);
+  expectInOrder(stops, [
+    /^Beetle Design$/,
+    /^Docs$/,
+    /^Add project$/,
+    /^Release Smoke$/,
+    /^Remove Release Smoke$/,
+    /^Sample: Mossy$/,
+    /^Remove Sample: Mossy$/,
+  ]);
 });
 
 test('Review: Tab reaches the path, the screens, the review loop and the dock', async ({ page }) => {
@@ -79,6 +87,22 @@ test('Escape closes Add project and returns focus to its button', async ({ page 
   await page.keyboard.press('Escape');
   await expect(page.getByRole('region', { name: 'Add project' })).toBeHidden();
   await expect(page.getByRole('button', { name: 'Add project' })).toBeFocused();
+});
+
+test('Remove asks in a dialog that keeps focus inside; Escape cancels and focus returns', async ({ page }) => {
+  await open(page, screen('home-remove-project'));
+  const dialog = page.getByRole('dialog', { name: 'Remove Release Smoke?' });
+  await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(dialog.getByRole('button', { name: 'Remove project' })).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeFocused();
+  await page.keyboard.press('Shift+Tab');
+  await expect(dialog.getByRole('button', { name: 'Remove project' })).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+  await expect(page.getByRole('button', { name: 'Remove Release Smoke' })).toBeFocused();
+  await expect(page.getByRole('link', { name: 'Release Smoke' })).toBeVisible();
 });
 
 test('Escape closes the comments panel and the case list', async ({ page }) => {

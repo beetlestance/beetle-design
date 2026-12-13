@@ -13,7 +13,8 @@ no Node, Fastify or SQLite; `ports` name what the core needs; `adapters` impleme
   (`data/backend/sample-installed`); `setup token` replaces the push token. Uploads stage in `staging/`, publish to `blobs/`.
   The seal decodes images with `sharp` in the background (`application/seal-upload.ts`) and
   stores WebP thumbnails as blobs; `sharp` is the one package the image installs. Removing
-  a refused upload (`application/upload-activity.ts`) deletes only blobs nothing else names.
+  a refused upload or a project (`upload-activity.ts`, `remove-project.ts`) deletes only blobs
+  nothing else names (`sqlite/orphans.ts`, under `blobLock`). A refused sample is a setup warning; its upload is removed.
   `review.json` is one row per project in `reviews`; `domain/review-merge.ts` applies the
   lifecycle rules per role, new comments and decisions are checked against the named
   revision's manifest, and the `UPDATE` checks the version (`If-Match`).

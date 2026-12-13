@@ -2,6 +2,7 @@
    the blob and image records that nothing else names. */
 import type { DatabaseSync } from 'node:sqlite';
 import type { Removal, StoredActivity, UploadStore } from '../../ports/upload-store.js';
+import { blobOrphans } from './orphans.js';
 import { transaction } from './transaction.js';
 
 interface ActivityRow {
@@ -31,14 +32,6 @@ const listQuery = `
   GROUP BY u.id
   ORDER BY u.created_at DESC, u.id DESC`;
 
-// Every place a blob can be named. An image's own record does not count: it goes with the blob.
-const namedQuery = `
-  SELECT 1 FROM revision_files WHERE sha256 = ?1
-  UNION ALL SELECT 1 FROM revisions WHERE manifest_sha256 = ?1
-  UNION ALL SELECT 1 FROM upload_files WHERE sha256 = ?1
-  UNION ALL SELECT 1 FROM images WHERE thumbnail_sha256 = ?1
-  LIMIT 1`;
-
 function statements(db: DatabaseSync) {
   return {
     list: db.prepare(listQuery),
@@ -48,11 +41,7 @@ function statements(db: DatabaseSync) {
     hashes: db.prepare('SELECT DISTINCT sha256 FROM upload_files WHERE upload_id = ?'),
     dropFiles: db.prepare('DELETE FROM upload_files WHERE upload_id = ?'),
     dropUpload: db.prepare('DELETE FROM uploads WHERE id = ?'),
-    named: db.prepare(namedQuery),
-    decodedAs: db.prepare('SELECT 1 FROM images WHERE sha256 = ?'),
-    thumbnail: db.prepare('SELECT thumbnail_sha256 AS sha FROM images WHERE sha256 = ?'),
-    dropImage: db.prepare('DELETE FROM images WHERE sha256 = ?'),
-    dropBlob: db.prepare('DELETE FROM blobs WHERE sha256 = ?'),
+    orphans: blobOrphans(db),
   };
 }
 
@@ -72,23 +61,6 @@ const activityOf = (row: ActivityRow): StoredActivity => ({
   reason: row.reason,
 });
 
-/** Deletes the blob record if nothing names it; true when it was deleted. */
-function dropIfUnnamed(q: Statements, sha: string, image: boolean): boolean {
-  if (q.named.get(sha) !== undefined) return false;
-  if (!image && q.decodedAs.get(sha) !== undefined) return false;
-  return Number(q.dropBlob.run(sha).changes) === 1;
-}
-
-/** A blob of the removed upload: unnamed, it goes with its image record and, if unnamed too, its thumbnail. */
-function orphansOf(q: Statements, sha: string): string[] {
-  if (q.named.get(sha) !== undefined) return [];
-  const thumbnail = (q.thumbnail.get(sha) as { sha: string } | undefined)?.sha;
-  q.dropImage.run(sha);
-  const orphans = Number(q.dropBlob.run(sha).changes) === 1 ? [sha] : [];
-  if (thumbnail && thumbnail !== sha && dropIfUnnamed(q, thumbnail, false)) orphans.push(thumbnail);
-  return orphans;
-}
-
 function remove(db: DatabaseSync, q: Statements, id: string): Removal {
   return transaction(db, () => {
     const row = q.state.get(id) as { state: string } | undefined;
@@ -98,7 +70,7 @@ function remove(db: DatabaseSync, q: Statements, id: string): Removal {
     const hashes = (q.hashes.all(id) as { sha256: string }[]).map((r) => r.sha256);
     q.dropFiles.run(id);
     q.dropUpload.run(id);
-    return { kind: 'removed', orphans: hashes.flatMap((sha) => orphansOf(q, sha)) };
+    return { kind: 'removed', orphans: q.orphans(hashes) };
   });
 }
 

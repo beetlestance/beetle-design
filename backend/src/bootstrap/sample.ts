@@ -31,19 +31,23 @@ export function runSample(options: SampleSetup): Promise<SampleResult> {
   });
 }
 
-/** One line for the setup log. A refused sample is a fault in this release, so setup fails. */
-export function describeSample(result: SampleResult): { line: string; ok: boolean } {
+/** One line for the setup log. A refused sample is a fault in this release, but not in the
+    installation: setup warns with the reason and goes on, and the installation starts without it.
+    The warning never contains "Sample project installed", which the CI smoke test looks for. */
+export function describeSample(result: SampleResult): { line: string; warning: boolean } {
   switch (result.kind) {
     case 'current':
-      return { line: 'Sample project is installed and current.', ok: true };
+      return { line: 'Sample project is installed and current.', warning: false };
     case 'removed':
-      return { line: 'Sample project was removed here; it is not installed again.', ok: true };
+      return { line: 'Sample project was removed here; it is not installed again.', warning: false };
     case 'installed':
-      return { line: `Sample project installed (revision ${result.label}).`, ok: true };
+      return { line: `Sample project installed (revision ${result.label}).`, warning: false };
     case 'refused':
       return {
-        line: `Sample project could not be installed: ${result.reason} Set BEETLE_DESIGN_SAMPLE=off to skip it.`,
-        ok: false,
+        line:
+          `Warning: the sample project was refused, so this installation starts without it: ${result.reason} ` +
+          'Setup tries again at the next start; set BEETLE_DESIGN_SAMPLE=off to skip it.',
+        warning: true,
       };
   }
 }

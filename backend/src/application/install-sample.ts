@@ -4,6 +4,7 @@ import type { ProjectStore } from '../ports/project-store.js';
 import type { SampleBundle } from '../ports/sample.js';
 import type { UploadDeps } from './deps.js';
 import { installBundle } from './install-bundle.js';
+import { removeUpload } from './upload-activity.js';
 
 /** The sample's project id; Home links to it by this id. */
 export const sampleProjectId = 'sample';
@@ -19,13 +20,24 @@ export interface SampleDeps extends UploadDeps {
   sample: SampleBundle;
 }
 
+/** A refused sample leaves nothing behind: its upload is refused if still open (a chunk failed),
+    then removed the safe way, keeping blobs anything else names. So setup, which tries again at
+    every start, never piles refused sample uploads up on Home. */
+async function dropUpload(deps: SampleDeps, uploadId: string | undefined, reason: string): Promise<SampleResult> {
+  if (!uploadId) return { kind: 'refused', reason };
+  if (deps.uploads.get(uploadId)?.state === 'open') deps.uploads.refuse(uploadId, reason);
+  const removed = await removeUpload(deps, uploadId);
+  if (removed.ok) return { kind: 'refused', reason };
+  return { kind: 'refused', reason: `${reason} Its refused upload stays on Home: ${removed.failure.message}` };
+}
+
 /** Pushes the sample through every check a pushed bundle meets and records that it was installed. */
 async function install(deps: SampleDeps, files: readonly BundleFile[]): Promise<SampleResult> {
-  const outcome = await installBundle(deps, files, sampleProjectId);
-  if (!outcome.ok) return { kind: 'refused', reason: outcome.failure.message };
+  const { uploadId, outcome } = await installBundle(deps, files, sampleProjectId);
+  if (!outcome.ok) return dropUpload(deps, uploadId, outcome.failure.message);
   const status = outcome.value;
   if (status.state !== 'sealed' || !status.revision)
-    return { kind: 'refused', reason: status.reason ?? `The sample's upload ended ${status.state}.` };
+    return dropUpload(deps, uploadId, status.reason ?? `The sample's upload ended ${status.state}.`);
   await deps.sample.recordInstalled();
   return { kind: 'installed', label: status.revision.label };
 }
