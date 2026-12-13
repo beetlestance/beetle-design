@@ -1,6 +1,21 @@
-import type { ProjectSummary } from '../domain/project.js';
+import type { FileEntry } from '../domain/bundle.js';
+import type { ProjectSummary, RevisionInfo } from '../domain/project.js';
+import type { ImageRecord } from '../domain/upload.js';
 
-/** Reads projects with their latest revision. Implemented by the SQLite adapter. */
+/** One published revision with what the viewer needs to open it. */
+export interface RevisionDetail {
+  project: { id: string; name: string };
+  revision: RevisionInfo;
+  manifestSha256: string;
+  files: Pick<FileEntry, 'path' | 'sha256'>[];
+}
+
+/** Reads projects, revisions and images. Implemented by the SQLite adapter. */
 export interface ProjectStore {
   list(): ProjectSummary[];
+  /** A revision by id, or the project's newest with `latest`; undefined when unknown. */
+  revision(projectId: string, revisionId: string): RevisionDetail | undefined;
+  images(sha256s: readonly string[]): Map<string, ImageRecord>;
+  /** True when a published revision names this blob as an image, or it is a thumbnail. */
+  servable(sha256: string): boolean;
 }

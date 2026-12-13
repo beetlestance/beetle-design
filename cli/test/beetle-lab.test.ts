@@ -168,7 +168,15 @@ describe('beetle-lab adapter', () => {
         revision: 'abc123',
         boards: join(dir, 'boards'),
       });
-      const result = await push(client(new URL(`http://127.0.0.1:${port}`), token), bundle, () => undefined);
+      // Poll the seal every 10 ms, not once a second, so the test does not depend on suite load.
+      const quick = { sleep: (ms: number) => new Promise<void>((r) => setTimeout(r, ms)), every: 10 };
+      const result = await push(
+        client(new URL(`http://127.0.0.1:${port}`), token),
+        bundle,
+        () => undefined,
+        undefined,
+        quick,
+      );
       expect(result.project).toEqual({ id: 'beetle-lab', name: 'Beetle Lab' });
       expect(result.revision.summary).toEqual({
         cases: 9,

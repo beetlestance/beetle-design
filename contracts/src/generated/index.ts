@@ -4,6 +4,7 @@ export * from './chunk-response.js';
 export * from './error-response.js';
 export * from './health-response.js';
 export * from './projects-response.js';
+export * from './revision-response.js';
 export * from './session-request.js';
 export * from './session-response.js';
 export * from './upload-request.js';
