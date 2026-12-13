@@ -1,0 +1,28 @@
+import type { DatabaseSync } from 'node:sqlite';
+import type { ReviewFile } from '../../domain/review.js';
+import type { ReviewStore } from '../../ports/review-store.js';
+
+/** Reviews as one JSON document per project. The version check is in the statement itself. */
+export function sqliteReviewStore(db: DatabaseSync): ReviewStore {
+  const q = {
+    read: db.prepare('SELECT version, body FROM reviews WHERE project_id = ?'),
+    insert: db.prepare(
+      `INSERT INTO reviews (project_id, version, body, updated_at) VALUES (?, 1, ?, ?)
+       ON CONFLICT (project_id) DO NOTHING`,
+    ),
+    update: db.prepare(
+      'UPDATE reviews SET version = version + 1, body = ?, updated_at = ? WHERE project_id = ? AND version = ?',
+    ),
+  };
+  return {
+    read: (projectId) => {
+      const row = q.read.get(projectId) as { version: number; body: string } | undefined;
+      return row && { version: row.version, file: JSON.parse(row.body) as ReviewFile };
+    },
+    write: (projectId, expected, file, at) => {
+      const body = JSON.stringify(file);
+      const result = expected === 0 ? q.insert.run(projectId, body, at) : q.update.run(body, at, projectId, expected);
+      return Number(result.changes) === 1;
+    },
+  };
+}

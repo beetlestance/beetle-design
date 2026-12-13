@@ -8,6 +8,7 @@ import { sqliteProjectStore } from '../adapters/sqlite/project-store.js';
 import { sqlitePushTokens } from '../adapters/sqlite/push-tokens.js';
 import { sqliteUploadStore } from '../adapters/sqlite/upload-store.js';
 import { sqliteSessionStore } from '../adapters/sqlite/session-store.js';
+import { sqliteReviewStore } from '../adapters/sqlite/review-store.js';
 import { schemaVersion } from '../adapters/sqlite/migrations.js';
 import type { Images } from '../ports/images.js';
 import type { Runtime } from '../ports/runtime.js';
@@ -45,6 +46,7 @@ export function wire(options: Wiring) {
     schema: schemaVersion,
     allowedHosts: options.allowedHosts,
     tokens: sqlitePushTokens(options.db),
+    reviews: sqliteReviewStore(options.db),
     uploads: {
       uploads: sqliteUploadStore(options.db),
       blobs: fsBlobStore(options.dataDir),

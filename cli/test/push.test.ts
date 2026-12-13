@@ -97,6 +97,7 @@ describe('beetle-design push', () => {
         if (!checked.ok) throw new Error(checked.errors.join());
         return checked.value;
       },
+      exchange: () => Promise.reject(new Error('push does not exchange headers')),
     };
     const lines: string[] = [];
     const attempt = push(fake, await readBundle(folder), (l) => lines.push(l), undefined, quick);

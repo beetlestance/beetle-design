@@ -3,6 +3,8 @@ import type { ProjectStore } from '../../ports/project-store.js';
 import { listProjects } from '../../application/list-projects.js';
 import type { UploadDeps } from '../../application/deps.js';
 import type { PushTokens } from '../../ports/push-tokens.js';
+import type { ReviewStore } from '../../ports/review-store.js';
+import { reviewRoutes } from './review-routes.js';
 import { uploadRoutes } from './upload-routes.js';
 import { viewerRoutes } from './viewer-routes.js';
 import { activityRoutes } from './activity-routes.js';
@@ -19,6 +21,7 @@ export interface ServerOptions {
   uploads: UploadDeps;
   tokens: PushTokens;
   session: SessionOptions;
+  reviews: ReviewStore;
 }
 
 const error = (code: string, message: string) => ({ error: code, message });
@@ -81,6 +84,8 @@ export function buildServer(options: ServerOptions): FastifyInstance {
     activityRoutes(scope, options.uploads);
   });
   uploadRoutes(app, options.uploads, options.tokens);
+  const reviewDeps = { projects: options.store, reviews: options.reviews, now: () => options.uploads.runtime.now() };
+  reviewRoutes(app, reviewDeps, options.tokens, session.guard);
 
   app.setNotFoundHandler(async (_request, reply) => reply.code(404).send(error('not_found', 'No such API operation.')));
   // Fixed codes and sentences only: no exception text, path or stack reaches a client.

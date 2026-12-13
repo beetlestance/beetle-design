@@ -1,0 +1,58 @@
+import { checkReviewFile as check } from '@beetle-design/contracts';
+
+/** The example in docs/plans/active/review-file.md, with the actors the installation adds. */
+const example = {
+  version: 1,
+  product: 'Beetle Lab',
+  cases: {
+    'engines-unavailable': {
+      decision: 'changes',
+      decidedAt: '2026-12-13T10:20:00Z',
+      decidedBy: 'admin',
+      comments: [
+        {
+          id: 'c-01HF3',
+          at: '2026-12-13T10:20:00Z',
+          by: 'admin',
+          revision: '25a32ec5',
+          shot: 'scarab:engines-unavailable-desktop',
+          sha256: '4f4bd76fa23e8410'.repeat(4),
+          pin: { x: 412, y: 384 },
+          text: 'Unavailable should read as a warning, not success.',
+          status: 'fixed',
+          resolution: {
+            revision: '9b1c0d2e',
+            note: 'Status uses the warning tone in both skins.',
+            at: '2026-12-13T11:02:00Z',
+            by: 'token:push',
+          },
+        },
+      ],
+    },
+  },
+};
+
+describe('review file schema', () => {
+  it('accepts the plan’s example', () => {
+    expect(check(example)).toMatchObject({ ok: true });
+  });
+
+  it('accepts a file without the fields the installation sets', () => {
+    const comment: Record<string, unknown> = { ...example.cases['engines-unavailable'].comments[0] };
+    delete comment.at;
+    delete comment.by;
+    expect(check({ version: 1, product: 'P', cases: { a: { comments: [comment] } } })).toMatchObject({ ok: true });
+  });
+
+  it.each([
+    ['an unknown decision', { decision: 'maybe', comments: [] }],
+    ['an unknown actor', { decision: 'approved', decidedBy: 'someone', comments: [] }],
+    ['a case without comments', { decision: 'approved' }],
+  ])('refuses %s', (_name, entry) => {
+    expect(check({ version: 1, product: 'P', cases: { a: entry } })).toMatchObject({ ok: false });
+  });
+
+  it('refuses a case id that is not an id', () => {
+    expect(check({ version: 1, product: 'P', cases: { '../x': { comments: [] } } })).toMatchObject({ ok: false });
+  });
+});

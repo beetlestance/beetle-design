@@ -78,6 +78,13 @@ export const migrations: readonly string[] = [
    CREATE INDEX revision_files_by_sha256 ON revision_files(sha256);
    CREATE INDEX revisions_by_manifest ON revisions(manifest_sha256);
    CREATE INDEX images_by_thumbnail ON images(thumbnail_sha256);`,
+  // 6: one review per project (review.json), versioned for If-Match.
+  `CREATE TABLE reviews (
+     project_id TEXT PRIMARY KEY REFERENCES projects(id),
+     version INTEGER NOT NULL CHECK (version > 0),
+     body TEXT NOT NULL,
+     updated_at TEXT NOT NULL
+   ) STRICT, WITHOUT ROWID;`,
 ];
 
 export const schemaVersion = migrations.length;

@@ -25,6 +25,9 @@ open, then run `docker compose up -d`.
 **The push says `No push token`.** Set `BEETLE_DESIGN_TOKEN` or pass `--token-file`.
 See [the push token](/guides/push-token/).
 
+**`review push` says `review_changed`.** Someone changed the review after you pulled it.
+Run `review pull` (it replaces your file), redo your changes, and push again.
+
 **The push says `seal_stopped`.** The installation stopped checking the upload, most likely
 because the backend restarted. Push again; images already decoded are not decoded again.
 
@@ -53,6 +56,11 @@ because the backend restarted. Push again; images already decoded are not decode
 | `chunk_conflict`         | 409    | The chunk's bytes differ from those already received at that offset.     |
 | `hash_mismatch`          | 422    | The file's bytes do not match its SHA-256. It was dropped; send it again. |
 | `chunk_too_large`        | 413, 422 | The chunk is over 8 MiB, or ends past the end of the file.            |
+| `revision_not_found`     | 404    | No such project or revision.                                             |
+| `review_changed`         | 409    | The review changed after you read it. Pull it again, redo your changes and push. |
+| `review_refused`         | 422    | The review breaks a rule of who may change what. The message names up to five problems. |
+| `precondition_required`  | 428    | A review write had no `If-Match`. Send the `ETag` you read it with.      |
+| `review_too_large`       | 413    | The review would be larger than 8 MiB.                                   |
 | `body_too_large`         | 413    | The request body is too large.                                           |
 | `unsupported_media_type` | 415    | Wrong `Content-Type`.                                                    |
 | `invalid_request`        | 400, 415 | The request does not match the API's schema. The message says where.   |
