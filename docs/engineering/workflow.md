@@ -1,0 +1,30 @@
+# Task execution
+
+Open work is in the [backlog](../plans/backlog.md); code rules in
+[conventions](conventions.md).
+
+## Before code
+
+1. A plan in `plans/proposed/` is reviewed and approved.
+2. For interface work, an HTML prototype with two to four options is reviewed and one
+   option approved.
+3. The plan moves to `plans/active/`, its decisions are marked accepted, and the first
+   task is cut with one observable outcome.
+
+## During a task
+
+Integrate through squash pull requests to `main`, the only long-lived branch. For each
+task, record the outcome, base commit, owned paths, required decisions and scoped checks.
+Use one task branch or worktree. Do not weaken gates to save time.
+
+A pull request that changes the interface shows each changed screen as before and after.
+Once the viewer exists, it reviews its own screenshots with a bundle.
+
+Do not push, merge or release without explicit approval. Passing checks do not authorise
+promotion.
+
+## Handoff
+
+Current commit and dirty state, accepted evidence with its scope, open failures, the next
+ready action and cleanup state. Remove clean task branches and worktrees after
+integration.

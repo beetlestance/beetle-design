@@ -1,0 +1,38 @@
+# Backlog
+
+Status: active. Open product work and questions only. Built so far: [system](../system/README.md).
+
+## Next actions
+
+| Step | Owner | Done when |
+| --- | --- | --- |
+| Review these documents | Maintainer | Done, 13 December 2026 |
+| Viewer prototype | Agent | Done: four options built, 13 December 2026 |
+| Choose one option | Maintainer | Done: Review for focus plus Matrix for overview ([decision 011](../decisions/011-review-comments-as-agent-tasks.md)) |
+| Merged prototype | Maintainer | Done: `prototypes/viewer/viewer.html` approved, 13 December 2026 |
+| Move the viewer plan to `active/` | Agent | Done: decisions 001–012 accepted, 13 December 2026 |
+| Foundations | Maintainer | Done: approved 13 December 2026, decisions 013 and 014; mark Panes in amber, port 4570 |
+| Home, empty, loading and error states | Maintainer | Done: [app-states](active/app-states.md) approved 13 December 2026; sample ships in the image and installs by default |
+| D0 walking skeleton | Agent | Done on branch `d0/skeleton`: `docker compose up -d` serves an empty Home on 127.0.0.1:4570; merged 13 December 2026 |
+| D0 uploads and `push` | Agent | `beetle-design push` sends a bundle; Home lists it with real counts; limits refuse with the reason |
+
+## Questions for review
+
+| Question | Proposed answer | Where it matters |
+| --- | --- | --- |
+| Product name | Beetle Design, repository `beetle-design` | README, packages, images |
+| How the viewer is delivered | Decided: a Docker Compose installation on port 4570 ([decision 013](../decisions/013-compose-installation.md)) | [Foundations](active/foundations.md) |
+| Where review decisions are stored | Decided: in the installation's database, exchanged as `review.json` ([decision 014](../decisions/014-review-state-in-the-installation.md)) | [Review file](active/review-file.md) |
+| Is "compare two bundles" in D0 or D1 | D1 | [Roadmap](roadmap.md) |
+| Penpot board import | Keep Beetle Lab's existing board export naming; no live Penpot connection in D0 | [Viewer plan](active/viewer.md) |
+| Which adapter ships first | Beetle Lab `web/visual` output, then a generic Playwright folder layout | [Viewer plan](active/viewer.md) |
+| Beetle Lab integration timing | After D3: run Beetle Design's checks as Beetle Lab engines when Beetle Lab is installed | [Decision 003](../decisions/003-standalone-product.md) |
+
+## Known risks
+
+| Risk | Mitigation |
+| --- | --- |
+| Large bundles (thousands of screenshots) make the grid slow | Thumbnails generated once at import, virtualised grid, bounded file counts ([viewer limits](active/viewer.md#limits)) |
+| Bundles from other tools don't fit the manifest | The manifest is the only input; each tool gets a small adapter that writes it |
+| "0 findings" misread as "checked and clean" | The manifest records which shots were scanned; the viewer shows "not scanned" separately |
+| Canvas-rendered apps (Flutter web, Compose for web) have no DOM text | Later: accessibility tree or pixel checks; D0 only displays screenshots, so it is unaffected |

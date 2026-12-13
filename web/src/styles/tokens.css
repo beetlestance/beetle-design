@@ -1,0 +1,50 @@
+/* Neutral achromatic chrome (decision 012). Colour is for status only; amber is the mark alone. */
+:root {
+  color-scheme: dark;
+  --bg: #161616;
+  --panel: #1b1b1b;
+  --float: #222222;
+  --hover: rgba(255, 255, 255, 0.06);
+  --press: rgba(255, 255, 255, 0.1);
+  --ring: rgba(255, 255, 255, 0.08);
+  --ring-strong: rgba(255, 255, 255, 0.14);
+  --ink: #ededed;
+  --body: #a3a3a3;
+  --mute: #787878;
+  --track: rgba(255, 255, 255, 0.06);
+  --fail: #e5807a;
+  --warn: #d6b46a;
+  --ok: #82c294;
+  --focus: #ededed;
+  --brand: #f2a541;
+  --brand-ink: #161412;
+  --shadow-float: 0 1px 2px rgba(0, 0, 0, 0.3), 0 12px 32px -8px rgba(0, 0, 0, 0.55);
+  --sans: 'Geist Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --mono: ui-monospace, 'SF Mono', Menlo, monospace;
+  --r: 10px;
+  --r-sm: 8px;
+  --r-lg: 16px;
+  --pill: 999px;
+  --edge: 16px;
+}
+@media (prefers-color-scheme: light) {
+  :root {
+    color-scheme: light;
+    --bg: #f4f4f4;
+    --panel: #fafafa;
+    --float: #ffffff;
+    --hover: rgba(0, 0, 0, 0.05);
+    --press: rgba(0, 0, 0, 0.08);
+    --ring: rgba(0, 0, 0, 0.08);
+    --ring-strong: rgba(0, 0, 0, 0.14);
+    --ink: #171717;
+    --body: #525252;
+    --mute: #737373;
+    --track: rgba(0, 0, 0, 0.05);
+    --fail: #c0392f;
+    --warn: #946a12;
+    --ok: #2e7d4a;
+    --focus: #171717;
+    --shadow-float: 0 1px 2px rgba(0, 0, 0, 0.05), 0 12px 32px -8px rgba(0, 0, 0, 0.14);
+  }
+}

@@ -1,0 +1,39 @@
+# Guides
+
+How to run and develop Beetle Design from source.
+
+## Run the installation
+
+Needs Docker with Compose v2.
+
+```text
+cp .env.example .env
+docker compose up -d --build        → http://127.0.0.1:4570
+docker compose down                 stops it; the data volume stays
+```
+
+Change the port with `BEETLE_DESIGN_PORT`. If people open it under another address, set
+`BEETLE_DESIGN_ORIGIN` to exactly that address, or the API answers 403.
+
+## Develop
+
+Needs Node 24.12 or later (`node:sqlite` and the toolchain need it).
+
+```text
+npm ci
+npm run generate:contracts          after changing contracts/schemas/
+BEETLE_DESIGN_DATA=.agent-work/data node --import tsx backend/src/bootstrap/setup.ts
+BEETLE_DESIGN_DATA=.agent-work/data BEETLE_DESIGN_LISTEN_HOST=127.0.0.1 npm run dev:backend
+npm run dev:web                     → http://127.0.0.1:4570, /api proxied to 4571
+```
+
+## Check
+
+| Command | Checks |
+| --- | --- |
+| `npm run check` | Contract drift, types, format, lint, import boundaries and cycles, file and doc limits, doc links |
+| `npm test` | Contracts, backend and web tests (Vitest) |
+| `npm run build` | `dist/web` (Vite) and `dist/backend` (tsup, one file per entry) |
+
+CI runs the same commands, then builds both images and starts the installation
+(`.github/workflows/ci.yml`).

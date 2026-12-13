@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "basePath": "/api/v1",
+  "operations": [
+    { "name": "health", "method": "GET", "path": "/health", "response": "health-response", "status": 200 },
+    { "name": "listProjects", "method": "GET", "path": "/projects", "response": "projects-response", "status": 200 }
+  ]
+}

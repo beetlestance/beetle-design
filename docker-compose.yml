@@ -1,0 +1,84 @@
+# Beetle Design installation (decision 013): cp .env.example .env && docker compose up -d
+name: beetle-design-${BEETLE_DESIGN_INSTANCE:-main}
+
+x-runtime: &runtime
+  read_only: true
+  init: true
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  tmpfs: ['/tmp:rw,noexec,nosuid,nodev,size=16777216']
+  logging:
+    driver: local
+    options: { max-size: 1m, max-file: '2' }
+
+x-build: &build
+  context: .
+  args: { VCS_REF: '${BEETLE_DESIGN_SOURCE_REVISION:-local}' }
+
+services:
+  # One-shot: prepares the data volume and migrates the database, then exits.
+  setup:
+    <<: *runtime
+    image: ${BEETLE_DESIGN_BACKEND_IMAGE:-beetle-design-backend:local}
+    build: { <<: *build, target: backend }
+    command: [node, /app/setup.js]
+    network_mode: none
+    volumes: [data:/data]
+    cpus: 0.5
+    mem_limit: 256m
+    pids_limit: 32
+    restart: 'no'
+
+  backend:
+    <<: *runtime
+    image: ${BEETLE_DESIGN_BACKEND_IMAGE:-beetle-design-backend:local}
+    depends_on:
+      setup: { condition: service_completed_successfully }
+    environment:
+      BEETLE_DESIGN_ORIGIN: ${BEETLE_DESIGN_ORIGIN:-http://127.0.0.1:${BEETLE_DESIGN_PORT:-4570}}
+    networks: [control]
+    volumes: [data:/data]
+    cpus: 1
+    mem_limit: 512m
+    pids_limit: 64
+    stop_grace_period: 20s
+    healthcheck:
+      test:
+        [
+          CMD,
+          node,
+          -e,
+          "fetch('http://127.0.0.1:4571/api/v1/health').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))",
+        ]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 5s
+    restart: unless-stopped
+
+  web:
+    <<: *runtime
+    image: ${BEETLE_DESIGN_WEB_IMAGE:-beetle-design-web:local}
+    build: { <<: *build, target: web }
+    depends_on:
+      backend: { condition: service_healthy }
+    ports: ['${BEETLE_DESIGN_BIND:-127.0.0.1}:${BEETLE_DESIGN_PORT:-4570}:8080']
+    networks: [control, edge]
+    cpus: 0.5
+    mem_limit: 128m
+    pids_limit: 64
+    healthcheck:
+      test: [CMD, wget, -q, -O, /dev/null, 'http://127.0.0.1:8080/']
+      interval: 10s
+      timeout: 3s
+      retries: 3
+    restart: unless-stopped
+
+volumes:
+  data:
+    name: beetle-design-${BEETLE_DESIGN_INSTANCE:-main}-data
+
+networks:
+  # Backend has no route out; web joins edge only to publish its port.
+  control: { internal: true }
+  edge: {}

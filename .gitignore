@@ -1,0 +1,15 @@
+node_modules/
+.env
+.env.*
+!.env.example
+*.log
+.DS_Store
+coverage/
+**/dist/
+*.tsbuildinfo
+.agent-work/
+.agent-output/
+prototypes/viewer/sample/
+
+# git-sentinel config: runtime-only, never committed
+sentinel.yml

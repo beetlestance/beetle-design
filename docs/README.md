@@ -1,0 +1,51 @@
+# Documentation map
+
+**This folder is internal.** It is for people and agents working on the code: plans,
+decisions, contracts and evidence. User documentation will live separately once there
+is something to use ([decision 009](decisions/009-documentation-structure.md)).
+
+Each folder answers one question and owns its facts once.
+
+| Folder | Answers | Changes when |
+| --- | --- | --- |
+| [system/](system/README.md) | What is built now | The code changes, in the same commit |
+| [plans/](plans/README.md) | What will be built | The plan changes; deleted when it ships |
+| [decisions/](decisions/) | Why a choice was made | Never; superseded by a new record |
+| [evidence/](evidence/README.md) | What was measured, at which commit | Never; new evidence is a new file |
+| [guides/](guides/README.md) | How to develop from source | The development workflow changes |
+| [engineering/](engineering/conventions.md) | How to work on the code | The process changes |
+
+## Start here
+
+| Need | Read |
+| --- | --- |
+| What the product is for | [Decision 001: product boundary](decisions/001-review-before-implementation.md) |
+| Phases and direction | [Roadmap](plans/roadmap.md) |
+| The first thing to build | [Foundations](plans/active/foundations.md), [viewer plan](plans/active/viewer.md), [review file](plans/active/review-file.md), [states](plans/active/app-states.md) |
+| The file format designs use | [Design package plan](plans/proposed/design-package.md) |
+| Open work and questions | [Backlog](plans/backlog.md) |
+| Code rules | [Conventions](engineering/conventions.md) |
+| Required checks | [Verification](engineering/verification.md) |
+| Task execution and handoff | [Workflow](engineering/workflow.md) |
+
+## Decisions
+
+| Record | Decision |
+| --- | --- |
+| [001](decisions/001-review-before-implementation.md) | Review the design before implementation; never ship design output as production code |
+| [002](decisions/002-mit-license.md) | MIT license |
+| [003](decisions/003-standalone-product.md) | Standalone: no Beetlestance infrastructure; Beetle Lab optional |
+| [004](decisions/004-viewer-first.md) | Build the viewer before any editing |
+| [005](decisions/005-framework-neutral-design-package.md) | Designs are framework-neutral HTML/CSS plus tokens, content schema and fixtures |
+| [006](decisions/006-headless-agent-access.md) | Agents work through a local API, with locks a person can take over |
+| [007](decisions/007-black-box-checks.md) | Checks run against the browser (DOM and network), never against source |
+| [008](decisions/008-git-backed-workspace.md) | Real Git underneath, plain words on top |
+| [009](decisions/009-documentation-structure.md) | Documentation structure, as in Beetle Lab |
+| [010](decisions/010-application-stack.md) | TypeScript, React and Vite, served locally |
+| [011](decisions/011-review-comments-as-agent-tasks.md) | Review one case at a time; comments are agent tasks in `review.json` |
+| [012](decisions/012-neutral-viewer-chrome.md) | The viewer's own interface is neutral grey, colour only for status, surround chosen by the reviewer |
+| [013](decisions/013-compose-installation.md) | A Docker Compose installation that runs anywhere: Nginx, Fastify, SQLite, screenshots stored once, port 4570 |
+| [014](decisions/014-review-state-in-the-installation.md) | Review state lives in the installation; `review.json` is how agents read and write it |
+
+Authored pages stay within 180 lines, contracts within 220, decisions within 80 and
+CONTEXT.md within 40.

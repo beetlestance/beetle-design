@@ -1,0 +1,31 @@
+# Beetle Design
+
+**Review every screen and state of a product before anyone builds its API.**
+
+Status: planning. Nothing is built yet. The plans are in [docs/plans/](docs/plans/README.md).
+
+Beetle Design is a self-hosted workbench for reviewing user interfaces. AI agents can
+produce screens faster than people can review them, so the hard part is no longer
+drawing a screen. It is seeing every state at once, catching what breaks, and deciding
+what to approve. Beetle Design is built for that part.
+
+## What it will do
+
+| | |
+| --- | --- |
+| **See everything at once** | Every screen × state × skin × viewport on one grid, instead of clicking through flows to find hidden states. |
+| **Checks before eyes** | Accessibility, clipped text, overlap, broken formatting and token drift are found by the tool, so people review flows and judgement. |
+| **Stress the content** | Long names, zero, negative and decimal values, empty lists and other scripts are generated, not written by hand. Failures are shrunk to the simplest case. |
+| **Approve, then build** | An approved design exports a contract: tokens, data schema, states and fixtures. Implementation, in any framework, is checked against the same fixtures. |
+| **Agents as first-class users** | Agents read and write designs through a local API, with no editor tab kept open. A person can always take over. |
+| **Your files stay yours** | Designs are plain files in a Git repository on your machine. |
+
+## Relation to Beetle Lab
+
+Beetle Design is a separate, standalone product. It needs no other Beetlestance
+service. If [Beetle Lab](https://github.com/beetlestance/beetle-lab) is installed,
+Beetle Design can later use its engines and history through Beetle Lab's public API.
+
+## License
+
+[MIT](LICENSE).

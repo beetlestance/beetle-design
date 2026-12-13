@@ -1,0 +1,7 @@
+/* Public entry of the contracts package: generated schemas, types and precompiled checks, and the
+   HTTP operations list. Every boundary checks with these, never by hand. */
+import operationsFile from '../operations.json' with { type: 'json' };
+
+export * from './generated/index.js';
+export type { Check, CheckResult } from './check.js';
+export const operations = operationsFile;

@@ -1,0 +1,10 @@
+**/node_modules
+**/dist
+.agent-work
+.git
+.github
+.env
+.env.*
+docs
+prototypes
+.taste-skill

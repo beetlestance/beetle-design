@@ -1,0 +1,54 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: ci/checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npm run check
+      - run: npm test
+      - run: npm run build
+
+  images:
+    name: ci/container
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build backend and web images
+        run: |
+          docker build --target backend --build-arg VCS_REF=${{ github.sha }} -t beetle-design-backend:ci .
+          docker build --target web --build-arg VCS_REF=${{ github.sha }} -t beetle-design-web:ci .
+      - name: Compose smoke
+        env:
+          BEETLE_DESIGN_BACKEND_IMAGE: beetle-design-backend:ci
+          BEETLE_DESIGN_WEB_IMAGE: beetle-design-web:ci
+          BEETLE_DESIGN_INSTANCE: ci
+        run: |
+          docker compose up -d --no-build --wait --wait-timeout 90
+          curl -fsS http://127.0.0.1:4570/api/v1/health
+          curl -fsS http://127.0.0.1:4570/ | grep -q '<div id="root">'
+      - name: Logs on failure
+        if: failure()
+        env:
+          BEETLE_DESIGN_INSTANCE: ci
+        run: docker compose logs --no-color
