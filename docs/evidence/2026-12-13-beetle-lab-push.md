@@ -1,6 +1,6 @@
 # Beetle Lab push, 2026-12-13
 
-Beetle Design commit `f4fc240` (branch `d0/beetle-lab-adapter`). Beetle Lab visual suite
+Beetle Design commit `f4fc240` from [PR #2](https://github.com/beetlestance/beetle-design/pull/2), before the squash merge. Beetle Lab visual suite
 (`web/visual`) at commit `87c6046c`, clean. Boards from the suite's gallery export
 (`dist/gallery/img`). Target: a local Docker Compose installation on a laptop.
 
