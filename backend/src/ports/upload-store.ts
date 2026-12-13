@@ -36,6 +36,8 @@ export type Removal =
 export interface UploadStore {
   create(upload: Upload): void;
   get(id: string): Upload | undefined;
+  /** The upload's state and its listed file with this hash, without reading the whole list. */
+  fileOf(id: string, sha256: string): { state: Upload['state']; file: FileEntry | undefined } | undefined;
   /** The subset of these hashes already stored as blobs. */
   knownBlobs(sha256s: readonly string[]): Set<string>;
   recordBlob(sha256: string, size: number, at: string): void;

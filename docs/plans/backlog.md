@@ -34,6 +34,7 @@ Status: active. Open product work and questions only. Built so far: [system](../
 | Acceptance run and the 20,000-shot Matrix measurement | Agent | Done: `npm run measure:matrix`; Matrix opens in under half a second and scrolls all 20,000 shots with no frame over 17 ms and at most 104 cells in the DOM ([evidence](../evidence/2026-12-13-matrix-20000.md)) |
 | Upload a bundle | Agent | Done: a .zip picked or dropped on Home is read and checked in the page, then sent through the push protocol with the browser session ([decision 017](../decisions/017-browser-zip-upload.md)) |
 | Remove a project | Agent | Done: **Remove** on Home asks in a dialog, then deletes the project, its revisions, review and uploads and the blobs nothing else uses; refused while an upload for it is open; a removed sample stays gone |
+| Upload batches | Agent | Done: small files several to a request and four requests in flight, for `push` and **Upload a bundle**; the 20,000-shot push went from 519 s to 65 s ([decision 018](../decisions/018-upload-batches.md), [evidence](../evidence/2026-12-13-matrix-20000.md)) |
 
 ## Questions for review
 

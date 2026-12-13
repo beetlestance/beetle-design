@@ -25,6 +25,7 @@ function statements(db: DatabaseSync) {
     insertFile: db.prepare('INSERT INTO upload_files (upload_id, path, size, sha256) VALUES (?, ?, ?, ?)'),
     upload: db.prepare('SELECT id, state, project, created_at AS createdAt FROM uploads WHERE id = ?'),
     files: db.prepare('SELECT path, size, sha256 FROM upload_files WHERE upload_id = ? ORDER BY path'),
+    fileOf: db.prepare('SELECT path, size, sha256 FROM upload_files WHERE upload_id = ? AND sha256 = ? LIMIT 1'),
     blob: db.prepare('SELECT 1 FROM blobs WHERE sha256 = ?'),
     insertBlob: db.prepare('INSERT OR IGNORE INTO blobs (sha256, size, created_at) VALUES (?, ?, ?)'),
     refuse: db.prepare("UPDATE uploads SET state = 'refused', reason = ? WHERE id = ? AND state = 'open'"),
@@ -53,6 +54,20 @@ function statements(db: DatabaseSync) {
       `SELECT id, label, created_at AS createdAt, summary, manifest_sha256 AS manifest FROM revisions
        WHERE project_id = ? ORDER BY created_at DESC, id DESC LIMIT 1`,
     ),
+  };
+}
+
+/** An upload with its whole file list, or its state and one listed file by hash. */
+function uploadReads(q: ReturnType<typeof statements>): Pick<UploadStore, 'get' | 'fileOf'> {
+  return {
+    get: (id) => {
+      const row = q.upload.get(id) as UploadRow | undefined;
+      return row && { ...row, files: q.files.all(id) as unknown as FileEntry[] };
+    },
+    fileOf: (id, sha256) => {
+      const row = q.upload.get(id) as UploadRow | undefined;
+      return row && { state: row.state, file: q.fileOf.get(id, sha256) as FileEntry | undefined };
+    },
   };
 }
 
@@ -94,10 +109,7 @@ export function sqliteUploadStore(db: DatabaseSync): UploadStore {
         q.insertUpload.run(u.id, u.state, u.project, u.createdAt);
         for (const f of u.files) q.insertFile.run(u.id, f.path, f.size, f.sha256);
       }),
-    get: (id) => {
-      const row = q.upload.get(id) as UploadRow | undefined;
-      return row && { ...row, files: q.files.all(id) as unknown as FileEntry[] };
-    },
+    ...uploadReads(q),
     knownBlobs: (hashes) => new Set(hashes.filter((h) => q.blob.get(h) !== undefined)),
     recordBlob: (sha256, size, at) => void q.insertBlob.run(sha256, size, at),
     refuse: (id, reason) => void q.refuse.run(reason, id),

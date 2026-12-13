@@ -73,6 +73,7 @@ because the backend restarted. Push again; images already decoded are not decode
 | `chunk_conflict`         | 409    | The chunk's bytes differ from those already received at that offset.     |
 | `hash_mismatch`          | 422    | The file's bytes do not match its SHA-256. It was dropped; send it again. |
 | `chunk_too_large`        | 413, 422 | The chunk is over 8 MiB, or ends past the end of the file.            |
+| `invalid_batch`          | 400    | A batch body is malformed: wrong lengths, more than 1,000 files, a file twice, or a size the upload does not list. The message names the file. |
 | `revision_not_found`     | 404    | No such project or revision.                                             |
 | `project_not_found`      | 404    | No such project. It may have been removed already; reload Home.          |
 | `project_busy`           | 409    | An upload for the project is open or being checked. Remove it once that ends. |

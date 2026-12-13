@@ -29,6 +29,25 @@ export const uploadResponseSchema = {
     "chunkSize": {
       "type": "integer",
       "minimum": 1
+    },
+    "batch": {
+      "description": "Present when the installation takes POST /uploads/{id}/batch: several whole files in one body of at most `bytes`, at most `files` of them.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "bytes",
+        "files"
+      ],
+      "properties": {
+        "bytes": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "files": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
     }
   }
 } as const;

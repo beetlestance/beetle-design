@@ -103,6 +103,15 @@
       "auth": "push-token, or session + csrf"
     },
     {
+      "name": "sendBatch",
+      "method": "POST",
+      "path": "/uploads/{upload}/batch",
+      "request": "application/octet-stream, at most batch.bytes: u32 count, then per file its raw SHA-256 (32 bytes), u32 length and bytes (big-endian)",
+      "response": "batch-response",
+      "status": 200,
+      "auth": "push-token, or session + csrf"
+    },
+    {
       "name": "sealUpload",
       "method": "POST",
       "path": "/uploads/{upload}/seal",

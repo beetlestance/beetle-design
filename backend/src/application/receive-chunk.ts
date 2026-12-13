@@ -1,6 +1,6 @@
 import type { FileEntry } from '../domain/bundle.js';
 import { limits } from '../domain/limits.js';
-import { fail, type Outcome, type Upload } from '../domain/upload.js';
+import { fail, type Outcome } from '../domain/upload.js';
 import type { UploadDeps } from './deps.js';
 import { keyedLock } from './keyed-lock.js';
 import { blobLock } from './blob-lock.js';
@@ -21,11 +21,12 @@ export interface Chunk {
 
 const lock = keyedLock();
 
-function target(upload: Upload | undefined, sha256: string): Outcome<FileEntry> {
-  if (!upload) return fail(404, 'upload_not_found', 'No such upload; start a new one.');
-  if (upload.state !== 'open') return fail(409, 'upload_closed', `This upload is ${upload.state}; start a new one.`);
-  const entry = upload.files.find((f) => f.sha256 === sha256);
-  return entry ? { ok: true, value: entry } : fail(404, 'blob_not_in_upload', `${sha256} is not part of this upload.`);
+function target(found: ReturnType<UploadDeps['uploads']['fileOf']>, sha256: string): Outcome<FileEntry> {
+  if (!found) return fail(404, 'upload_not_found', 'No such upload; start a new one.');
+  if (found.state !== 'open') return fail(409, 'upload_closed', `This upload is ${found.state}; start a new one.`);
+  return found.file
+    ? { ok: true, value: found.file }
+    : fail(404, 'blob_not_in_upload', `${sha256} is not part of this upload.`);
 }
 
 const at = (entry: FileEntry, offset: number): ChunkResult => ({
@@ -64,7 +65,7 @@ export async function receiveChunk(deps: UploadDeps, chunk: Chunk): Promise<Outc
   if (chunk.bytes.length > limits.chunkBytes)
     return fail(413, 'chunk_too_large', `Chunks are at most ${limits.chunkBytes} bytes.`);
   return lock(`${chunk.uploadId}/${chunk.sha256}`, async () => {
-    const found = target(deps.uploads.get(chunk.uploadId), chunk.sha256);
+    const found = target(deps.uploads.fileOf(chunk.uploadId, chunk.sha256), chunk.sha256);
     if (!found.ok) return found;
     if (deps.uploads.knownBlobs([chunk.sha256]).has(chunk.sha256))
       return { ok: true, value: at(found.value, found.value.size) };

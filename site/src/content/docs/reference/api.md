@@ -1,6 +1,6 @@
 ---
 title: HTTP API
-description: The operations under /api/v1, and the upload protocol that pushes a bundle in chunks.
+description: The operations under /api/v1, and the upload protocol that pushes a bundle in batches and chunks.
 sidebar:
   order: 2
 ---
@@ -24,8 +24,9 @@ and the operations in
 | `DELETE /api/v1/activity/uploads/{id}`             | Session and CSRF | 204; removes a refused upload                         |
 | `GET /api/v1/projects/{p}/revisions/{r}/review.json` | Push token or session | 200 the project's `review.json`, with `ETag` |
 | `PUT /api/v1/projects/{p}/revisions/{r}/review.json` | Push token, or session and CSRF; `If-Match` | 200 the stored `review.json`, with its new `ETag` |
-| `POST /api/v1/uploads`                             | Push token, or session and CSRF | 201 `{ id, missing, chunkSize }`                      |
+| `POST /api/v1/uploads`                             | Push token, or session and CSRF | 201 `{ id, missing, chunkSize, batch }`               |
 | `PUT /api/v1/uploads/{id}/blobs/{sha256}?offset=n` | Push token, or session and CSRF | 200 `{ sha256, offset, size, complete }`              |
+| `POST /api/v1/uploads/{id}/batch`                  | Push token, or session and CSRF | 200 `{ files, bytes }`                                |
 | `POST /api/v1/uploads/{id}/seal`                   | Push token, or session and CSRF | 202 upload status                                     |
 | `GET /api/v1/uploads/{id}`                         | Push token or session | 200 upload status                                     |
 
@@ -111,9 +112,26 @@ A push has four steps. The `beetle-design` command follows them; any other clien
 
 `project` is optional. The list must include `manifest.json`. The body may be at most 9 MiB.
 The answer gives the upload `id`, the hashes the installation does not have yet in
-`missing`, and the `chunkSize` in bytes (8 MiB). Send only the files in `missing`.
+`missing`, the `chunkSize` in bytes (8 MiB), and `batch`: `{ bytes, files }`, the most bytes
+in one batch body (8 MiB) and the most files in one batch (1,000). Send only the files in
+`missing`: small ones in batches, large ones in chunks. The command line and the page put
+files up to 1 MiB in batches and keep four requests in flight.
 
-### 2. Send chunks
+### 2. Send batches and chunks
+
+**Batches.** `POST /api/v1/uploads/{id}/batch` with `Content-Type: application/octet-stream`
+and at most `batch.bytes` bytes. The body is big-endian: a 4-byte file count, then for each
+file its SHA-256 as 32 raw bytes, its length as 4 bytes, and its bytes. The answer gives the
+number of `files` and `bytes` stored.
+
+- The lengths must add up to the whole body, with nothing left over. Each file must be in
+  the upload's list, once per batch, with the size the list gives, and not empty. Otherwise
+  the answer is 400 `invalid_batch` (or 404 `blob_not_in_upload`) and nothing is stored.
+- Each file is checked against its SHA-256 as it is stored. A mismatch answers 422
+  `hash_mismatch`; the files before it in the batch stay stored.
+- Sending a batch again is safe: files already stored are accepted again.
+
+**Chunks.**
 
 `PUT /api/v1/uploads/{id}/blobs/{sha256}?offset=n` with `Content-Type: application/octet-stream`
 and at most `chunkSize` bytes. `offset` is where the chunk starts in the file.
