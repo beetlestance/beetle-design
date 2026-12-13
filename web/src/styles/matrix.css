@@ -213,3 +213,140 @@
     inset 0 0 0 2px var(--mute),
     0 0 0 1px var(--ring-strong);
 }
+
+/* The "more viewports" toggle after the last column. */
+.mx-foldhead {
+  position: absolute;
+  top: 0;
+  display: flex;
+  align-items: flex-end;
+  height: 100%;
+  padding: 0 0 4px 12px;
+}
+.mx-fold {
+  height: 28px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--pill);
+  background: var(--track);
+  color: var(--body);
+  font: 500 12px/1 var(--sans);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.mx-fold:hover {
+  background: var(--hover);
+  color: var(--ink);
+}
+
+/* The filter card floats on the left over the case column, clear of the first tile, and opens on demand. */
+.mx-filters {
+  position: fixed;
+  z-index: 9;
+  top: 80px;
+  left: var(--edge);
+  bottom: 88px;
+  width: 264px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px;
+  overflow-y: auto;
+  border-radius: var(--r-lg);
+  background: var(--float);
+  box-shadow:
+    0 0 0 1px var(--ring-strong),
+    var(--shadow-float);
+  scrollbar-width: thin;
+}
+.mx-fhead {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.mx-fhead h2 {
+  flex: 1;
+  margin: 0 0 0 4px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.mx-fhead .dock-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.mx-search {
+  height: 34px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--pill);
+  background: var(--track);
+  color: var(--ink);
+  font: 13px var(--sans);
+}
+.mx-search::placeholder {
+  color: var(--mute);
+}
+.mx-fgroup {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.mx-fgroup legend {
+  padding: 0 4px 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--mute);
+}
+.mx-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 28px;
+  padding: 0 4px;
+  border-radius: var(--r-sm);
+  font-size: 13px;
+  color: var(--body);
+  cursor: pointer;
+}
+.mx-check:hover {
+  background: var(--hover);
+}
+.mx-check input {
+  margin: 0;
+  accent-color: var(--ink);
+}
+.mx-check-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mx-check:has(input:checked) {
+  color: var(--ink);
+}
+.mx-count {
+  font-variant-numeric: tabular-nums;
+  font-size: 12px;
+  color: var(--mute);
+}
+
+/* The magnifier: an actual-size view beside the tile; it takes no pointer events. */
+.mx-loupe {
+  position: fixed;
+  z-index: 12;
+  overflow: hidden;
+  pointer-events: none;
+  border-radius: var(--r);
+  background: var(--stage-dark);
+  box-shadow:
+    0 0 0 1px var(--ring-strong),
+    var(--shadow-float);
+}
+.mx-loupe img {
+  position: absolute;
+  max-width: none;
+}

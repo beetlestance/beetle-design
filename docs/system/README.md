@@ -154,12 +154,12 @@ Comments (pinned, Resolve, Reopen) and decisions (with the revision and shots de
 `v`, `b`, `g`, `l`, `i`, `f`, `t`, `c`, `r`, `a`, `p` (pin the dock), `?` (guide), Escape, `1` to `4`; hover labels show
 them as key caps. A five-step guide opens on the first Review in a browser. Each state says what is wrong.
 
-Matrix (`?view=matrix`, `review/matrix`): cases down by section, a row per variant, skin × viewport
-across; lazy thumbnails in three scales, cropped or whole, marked for findings, not scanned and
-missing; an ARIA grid that renders only what is on screen plus the focused cell (20,000 shots, [measured](../evidence/2026-12-13-matrix-20000.md)).
-Coverage (`?view=coverage`): missing shots, unlisted cases, known issues, unscanned shots per
-case, listed cases with no board (none without a case list); the manifest's `caseList` says if a case list was read. Findings (`?view=findings`): by rule, worst first, then case. Lists
-window their rows with the Matrix hooks, keep one tab stop and link to Review. Next: filters.
+Matrix (`?view=matrix`, `review/matrix`): cases by section, a row per variant, skin × viewport across; lazy thumbnails
+at Fit or a stepped size, cropped or whole, marked for findings, unscanned and missing; an ARIA grid rendering only the
+screen and the focused cell ([20,000 shots](../evidence/2026-12-13-matrix-20000.md)). A filter card (`/`, in the link)
+filters by search, section, problem, review state, skin and viewport; viewports shot for under 5 % of cases fold into
+one toggle; `z` or ⌥ magnifies. Coverage (`?view=coverage`): missing and unlisted cases, known issues, unscanned shots,
+listed cases with no board (if `caseList` is true). Findings (`?view=findings`): by rule, worst first, then case.
 
 Nginx sends a strict CSP (`default-src 'self'`, no inline script, no eval), `nosniff`,
 `frame-ancestors 'none'`; hashed assets are immutable, `index.html` is `no-cache`. Schema

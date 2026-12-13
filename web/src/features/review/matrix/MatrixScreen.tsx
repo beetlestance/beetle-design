@@ -1,6 +1,5 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Segment, Sep, Surrounds } from '../Dock.js';
 import type { ReviewModel } from '../model.js';
 import { PathBar } from '../PathBar.js';
 import { screenKeys, ScreenTabs, useScreen } from '../ScreenTabs.js';
@@ -8,10 +7,14 @@ import { StageNote } from '../Stage.js';
 import { caseReview, reviewMarks } from '../reviewState.js';
 import { useReviewFile } from '../useReview.js';
 import { useReviewKeys } from '../useReviewKeys.js';
-import { FRAMES, nextOf, SCALES, SURROUNDS, useViewPrefs, type Scale, type ViewPrefs } from '../useViewPrefs.js';
+import { nextOf, SURROUNDS, useViewPrefs } from '../useViewPrefs.js';
+import { FilterCard, useFilters } from './FilterCard.js';
+import { activeCount, applyFilters, NO_FILTERS } from './filters.js';
 import type { Cell } from './gridKeys.js';
 import { buildLayout, type MatrixLayout } from './layout.js';
+import { MatrixDock } from './MatrixDock.js';
 import { MatrixGrid } from './MatrixGrid.js';
+import { fitTile, stepFrom, tileOf } from './scale.js';
 
 /** The cell of the case and shot in the link (the one last reviewed), or the first cell. */
 function startCell(model: ReviewModel, layout: MatrixLayout, caseId: string | null, shotId: string | null): Cell {
@@ -23,39 +26,31 @@ function startCell(model: ReviewModel, layout: MatrixLayout, caseId: string | nu
   return { row: row?.kind === 'case' ? row.nav : 0, col: Math.max(0, col) };
 }
 
-const step = (scale: Scale, by: number) =>
-  SCALES[Math.max(0, Math.min(SCALES.length - 1, SCALES.indexOf(scale) + by))] as Scale;
+/** The window's size, for Fit (the grid fills the window below the top layers). */
+function useWindowSize() {
+  const [size, setSize] = useState({ width: window.innerWidth, height: window.innerHeight });
+  useEffect(() => {
+    const update = () => setSize({ width: window.innerWidth, height: window.innerHeight });
+    window.addEventListener('resize', update);
+    return () => window.removeEventListener('resize', update);
+  }, []);
+  return size;
+}
 
-function MatrixDock({ prefs, onPrefs }: { prefs: ViewPrefs; onPrefs: (change: Partial<ViewPrefs>) => void }) {
-  const titles = { small: 'Small thumbnails (-)', medium: 'Medium thumbnails', large: 'Large thumbnails (=)' };
-  const frames = { crop: 'Crop: fill each tile from the top', whole: 'Whole: the whole page, letterboxed' };
-  return (
-    <div className="rv-dock" role="group" aria-label="View">
-      <Segment
-        label="Scale"
-        choices={SCALES.map((key) => ({
-          key,
-          label: key[0]?.toUpperCase() + key.slice(1),
-          title: titles[key],
-          pressed: prefs.scale === key,
-          onPick: () => onPrefs({ scale: key }),
-        }))}
-      />
-      <Sep />
-      <Segment
-        label="Framing"
-        choices={FRAMES.map((key) => ({
-          key,
-          label: key === 'crop' ? 'Crop' : 'Whole',
-          title: frames[key],
-          pressed: prefs.frame === key,
-          onPick: () => onPrefs({ frame: key }),
-        }))}
-      />
-      <Sep />
-      <Surrounds value={prefs.surround} onPick={(surround) => onPrefs({ surround })} />
-    </div>
-  );
+/** The filter card's open state; closing returns focus to the dock's Filters button. */
+function useFilterCard() {
+  const [open, setOpen] = useState(false);
+  const button = useRef<HTMLButtonElement>(null);
+  const search = useRef<HTMLInputElement>(null);
+  const close = () => {
+    setOpen(false);
+    button.current?.focus();
+  };
+  const show = () => {
+    setOpen(true);
+    requestAnimationFrame(() => search.current?.focus());
+  };
+  return { open, button, search, close, show, toggle: () => (open ? close() : show()) };
 }
 
 /** Matrix: every case at once, cases down and skin × viewport across (viewer plan, Matrix).
@@ -64,14 +59,25 @@ export function MatrixScreen({ model, project }: { model: ReviewModel; project: 
   const [params] = useSearchParams();
   const [, go] = useScreen();
   const [prefs, setPrefs] = useViewPrefs();
-  const layout = useMemo(() => buildLayout(model), [model]);
-  const start = startCell(model, layout, params.get('case'), params.get('shot'));
+  const [filters, setFilters] = useFilters(model);
+  const [unfolded, setUnfolded] = useState(false);
+  const card = useFilterCard();
   const review = useReviewFile(project, model.revision.id).data?.value;
+  const result = useMemo(() => applyFilters(model, review, filters), [model, review, filters]);
+  const layout = useMemo(
+    () => buildLayout(model, { cases: result.cases, skins: filters.skins, viewports: filters.viewports, unfolded }),
+    [model, result, filters.skins, filters.viewports, unfolded],
+  );
+  const win = useWindowSize();
+  const tile = tileOf(prefs.scale, fitTile(layout, win.width, win.height));
+  const start = startCell(model, layout, params.get('case'), params.get('shot'));
   useReviewKeys({
     ...screenKeys('matrix', go),
-    '-': () => setPrefs({ scale: step(prefs.scale, -1) }),
-    '=': () => setPrefs({ scale: step(prefs.scale, 1) }),
+    '-': () => setPrefs({ scale: stepFrom(tile, -1) }),
+    '=': () => setPrefs({ scale: stepFrom(tile, 1) }),
     g: () => setPrefs({ surround: nextOf(SURROUNDS, prefs.surround) }),
+    '/': card.show,
+    ...(card.open ? { Escape: card.close } : {}),
   });
   return (
     <div className="rv mx">
@@ -86,19 +92,45 @@ export function MatrixScreen({ model, project }: { model: ReviewModel; project: 
             key={model.revision.id}
             model={model}
             layout={layout}
-            scale={prefs.scale}
+            tile={tile}
             frame={prefs.frame}
             surround={prefs.surround}
             start={start}
             onOpen={(row, shot) => go('review', { case: row.item.id, shot })}
             marksOf={(id) => reviewMarks(caseReview(model, review, id))}
+            onFold={() => setUnfolded((u) => !u)}
           />
         ) : (
           <StageNote surround={prefs.surround}>
-            <p className="stage-title">This revision has no cases</p>
+            <p className="stage-title">
+              {model.cases.length > 0 ? 'No case matches the filters' : 'This revision has no cases'}
+            </p>
+            {activeCount(filters) > 0 && (
+              <button type="button" className="dock-btn" onClick={() => setFilters(NO_FILTERS)}>
+                Clear filters
+              </button>
+            )}
           </StageNote>
         )}
-        <MatrixDock prefs={prefs} onPrefs={setPrefs} />
+        {card.open && (
+          <FilterCard
+            model={model}
+            filters={filters}
+            counts={result.counts}
+            onChange={setFilters}
+            onClose={card.close}
+            searchRef={card.search}
+          />
+        )}
+        <MatrixDock
+          prefs={prefs}
+          onPrefs={setPrefs}
+          tile={tile}
+          filters={activeCount(filters)}
+          filtersOpen={card.open}
+          onFilters={card.toggle}
+          filtersButton={card.button}
+        />
       </main>
     </div>
   );

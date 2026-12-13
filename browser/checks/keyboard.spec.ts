@@ -1,5 +1,6 @@
 /* Keyboard paths of the viewer accessibility plan: Tab reaches the main controls in order, the
-   Matrix moves by arrow keys (ARIA grid), and Escape closes every panel, returning focus. */
+   Matrix moves by arrow keys (ARIA grid) and magnifies with z, and Escape closes every panel,
+   returning focus. */
 import { expect, test, type Page } from '@playwright/test';
 import { open, SCREENS, type Screen } from '../screens.js';
 
@@ -80,6 +81,21 @@ test('Matrix: arrow keys move focus cell by cell', async ({ page }) => {
   expect(Number(below.row)).toBeGreaterThan(Number(start.row));
   await page.keyboard.press('End');
   expect(Number((await at()).col)).toBeGreaterThan(Number(start.col));
+});
+
+test('Matrix: z magnifies the focused cell; / opens the filters; Escape closes both', async ({ page }) => {
+  await open(page, screen('matrix'));
+  await page.getByRole('gridcell').first().focus();
+  await page.keyboard.press('z');
+  await expect(page.getByRole('status')).toHaveText(/^Magnifier: /);
+  await expect(page.locator('.mx-loupe')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.mx-loupe')).toBeHidden();
+  await page.keyboard.press('/');
+  await expect(page.getByRole('searchbox', { name: 'Search cases' })).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('region', { name: 'Filters' })).toBeHidden();
+  await expect(page.getByRole('button', { name: 'Filters' })).toBeFocused();
 });
 
 test('Escape closes Add project and returns focus to its button', async ({ page }) => {
