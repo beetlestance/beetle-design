@@ -30,6 +30,22 @@
       "auth": "session"
     },
     {
+      "name": "openRevision",
+      "method": "GET",
+      "path": "/projects/{project}/revisions/{revision}",
+      "response": "revision-response",
+      "status": 200,
+      "auth": "session"
+    },
+    {
+      "name": "readBlob",
+      "method": "GET",
+      "path": "/blobs/{sha256}",
+      "response": "image/png or image/webp bytes",
+      "status": 200,
+      "auth": "session"
+    },
+    {
       "name": "createUpload",
       "method": "POST",
       "path": "/uploads",

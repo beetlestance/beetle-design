@@ -21,6 +21,7 @@ Status: active. Open product work and questions only. Built so far: [system](../
 | Hardening: CI and supply chain | Agent | Done: actions pinned by SHA, images by digest, audit, image scan and SBOMs in `ci/supply-chain`, Dependabot |
 | D0 browser sessions | Agent | Done: one session per browser, CSRF on writes, pairing codes for network access ([decision 015](../decisions/015-browser-sessions.md)) |
 | Docs site | Agent | Done: `site/` (Starlight) ships in the web image at `/docs/` with a hashed CSP; public build at `/design/docs` |
+| D0 revision and image API | Agent | Done: the viewer opens a revision by id or `latest` and loads images and thumbnails by hash, cached for good |
 | D0 refused uploads on Home | Agent | Refused uploads listed on Home with Details and Remove |
 
 ## Questions for review

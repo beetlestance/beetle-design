@@ -9,6 +9,9 @@ export interface BlobStore {
   publish(upload: string, sha256: string): Promise<boolean>;
   head(sha256: string, bytes: number): Promise<Uint8Array>;
   read(sha256: string): Promise<Uint8Array>;
+  /** The stored blob's bytes in order, for streaming; and its size. */
+  stream(sha256: string): AsyncIterable<Uint8Array>;
+  size(sha256: string): Promise<number>;
   discard(upload: string): Promise<void>;
   /** Stores bytes the installation made itself (a thumbnail) and returns their SHA-256. */
   put(bytes: Uint8Array): Promise<string>;

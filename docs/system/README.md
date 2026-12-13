@@ -32,6 +32,8 @@ Operations are listed in `contracts/operations.json`; bodies follow `contracts/s
 | `GET /api/v1/session` | Session. The same answer again, so a reloaded page gets its CSRF token; never mints a session |
 | `DELETE /api/v1/session` | Session and CSRF. Signs out this browser only |
 | `GET /api/v1/projects` | Session. `{ projects: [{ id, name, createdAt, latest }] }`; `latest` is the newest revision with its counts, or `null`; most recent activity first |
+| `GET /api/v1/projects/{p}/revisions/{r}` | Session. `r` is a revision id or `latest`. `{ project, revision, manifest, files, images }`: the manifest as checked at seal, bundle path → SHA-256, and per image its size and thumbnail |
+| `GET /api/v1/blobs/{sha256}` | Session. A shot, board or thumbnail named by a published revision (PNG or WebP, sniffed). `private, max-age=31536000, immutable`, `ETag`, `nosniff`, `sandbox` CSP. Manifests and anything else answer 404 |
 | `POST /api/v1/uploads` | Push token. Body: every file's path, size and SHA-256. Answer: upload id, the hashes not stored yet, `chunkSize` (8 MiB) |
 | `PUT /api/v1/uploads/{id}/blobs/{sha256}?offset=n` | Push token. One chunk as `application/octet-stream`. Answer: bytes received, `complete` |
 | `POST /api/v1/uploads/{id}/seal` | Push token. Quick checks, then 202 with the upload's status while images are decoded |
