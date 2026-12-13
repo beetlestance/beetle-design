@@ -149,7 +149,8 @@ describe('Review', () => {
     expect(screen.getByRole('button', { name: 'Case 1 of 3, all cases' })).toBeInTheDocument();
     expect(screen.getByText('scanned')).toBeInTheDocument();
     expect(screen.getByRole('tab', { name: 'Review' })).toHaveAttribute('aria-selected', 'true');
-    expect(screen.getByRole('tab', { name: 'Matrix' })).toBeDisabled();
+    expect(screen.getByRole('tab', { name: 'Matrix' })).toBeEnabled();
+    expect(screen.getByRole('tab', { name: 'Coverage' })).toBeDisabled();
   });
 
   it('moves between cases with j, k and the arrow keys, and keeps the case in the link', async () => {

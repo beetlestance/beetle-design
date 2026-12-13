@@ -4,7 +4,8 @@ import { useDelayed } from '../../components/useDelayed.js';
 import { ApiError } from '../../app/api.js';
 import { PathBar } from './PathBar.js';
 import { ReviewScreen } from './ReviewScreen.js';
-import { ScreenTabs } from './ScreenTabs.js';
+import { ScreenTabs, useScreen } from './ScreenTabs.js';
+import { MatrixScreen } from './matrix/MatrixScreen.js';
 import { StageNote } from './Stage.js';
 import { useRevision } from './useRevision.js';
 
@@ -50,16 +51,21 @@ function NotFound({ project }: { project: string }) {
   );
 }
 
-/** Review: one case at a time, at full size (viewer plan, Review). */
+/** Errors the stage explains itself; anything else is the banner with Retry. */
+const SAID_ON_STAGE = new Set(['revision_not_found', 'pairing_required']);
+
+/** Review (one case at a time, at full size) or Matrix (every case at once), by the link's `view`. */
 export function Review() {
   const { project = '' } = useParams();
   const [params] = useSearchParams();
   const query = useRevision(project, params.get('revision') ?? 'latest');
+  const [screen] = useScreen();
   const code = query.isError ? codeOf(query.error) : undefined;
-  const banner = code !== undefined && code !== 'revision_not_found' && code !== 'pairing_required';
+  const Screen = screen === 'matrix' ? MatrixScreen : ReviewScreen;
+  const banner = code !== undefined && !SAID_ON_STAGE.has(code);
   return (
     <>
-      {query.data ? <ReviewScreen model={query.data} project={project} /> : <Waiting project={project} query={query} />}
+      {query.data ? <Screen model={query.data} project={project} /> : <Waiting project={project} query={query} />}
       {banner && (
         <Banner
           tone="fail"

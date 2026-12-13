@@ -4,7 +4,7 @@ import { Dock } from './Dock.js';
 import type { ReviewModel, Shot } from './model.js';
 import { CaseDetails, PathBar } from './PathBar.js';
 import { ReviewLoop } from './ReviewLoop.js';
-import { ScreenTabs } from './ScreenTabs.js';
+import { ScreenTabs, useScreen } from './ScreenTabs.js';
 import { currentShot, cycleShot } from './selection.js';
 import { Stage, StageNote } from './Stage.js';
 import { useReviewKeys } from './useReviewKeys.js';
@@ -56,6 +56,7 @@ export function ReviewScreen({ model, project }: { model: ReviewModel; project: 
   const sel = useSelection(model);
   const layers = useLayers();
   const [prefs, setPrefs] = useViewPrefs();
+  const [, goScreen] = useScreen();
   const cycle = (axis: 'skin' | 'viewport') => () => {
     const next = sel.shot && cycleShot(model, sel.shot, axis);
     if (next) sel.pickShot(next);
@@ -71,6 +72,7 @@ export function ReviewScreen({ model, project }: { model: ReviewModel; project: 
     b: () => setPrefs({ compare: nextOf(COMPARES, prefs.compare) }),
     g: () => setPrefs({ surround: nextOf(SURROUNDS, prefs.surround) }),
     Escape: layers.closeAll,
+    '2': () => goScreen('matrix'),
   });
   return (
     <div className={`rv ${layers.focus ? 'is-focus' : ''}`}>

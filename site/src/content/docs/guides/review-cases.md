@@ -13,8 +13,8 @@ a pasted link opens the same view.
 
 - **Top left:** Home, the project, its revision label and when it arrived, then the
   case. Click the case, or press `i`, for its section, note, board and every problem.
-- **Top middle:** the screens. Only Review works today. Matrix, Coverage and
-  Findings are shown but turned off.
+- **Top middle:** the screens. Review and [Matrix](/guides/matrix/) work today (`1`
+  and `2`). Coverage and Findings are shown but turned off.
 - **Top right:** previous case, the position ("1 / 205") and next case. Click the
   position, or press `l`, for **All cases** with the revision's counts.
 - **Bottom:** the view dock. Pick the skin, viewport and variant, the comparison
@@ -39,6 +39,7 @@ scanned says **not scanned**: that is not the same as clean.
 | `l` | All cases; `↑` `↓` `Home` `End` move in the list |
 | `i` | Case details |
 | `f` | Focus mode: the screenshot only |
+| `2` | Matrix: every case at once |
 | `Escape` | Close panels and leave focus mode |
 
 Your surround, size and comparison are remembered in this browser.

@@ -13,7 +13,7 @@ interface DockProps {
   onFocus: () => void;
 }
 
-interface Choice {
+export interface Choice {
   key: string;
   label: string;
   title: string;
@@ -22,7 +22,7 @@ interface Choice {
   onPick: () => void;
 }
 
-function Segment({ label, choices }: { label: string; choices: Choice[] }) {
+export function Segment({ label, choices }: { label: string; choices: Choice[] }) {
   return (
     <div className="seg" role="group" aria-label={label}>
       {choices.map((c) => (
@@ -41,7 +41,7 @@ function Segment({ label, choices }: { label: string; choices: Choice[] }) {
   );
 }
 
-const Sep = () => <span className="dock-sep" aria-hidden="true" />;
+export const Sep = () => <span className="dock-sep" aria-hidden="true" />;
 
 function ShotChoices({
   model,
@@ -134,6 +134,25 @@ const SURROUND_CHOICES: [Surround, string][] = [
   ['light', 'Light surround (g)'],
 ];
 
+/** The surround swatches, shared by Review and Matrix (decision 012: the reviewer chooses). */
+export function Surrounds({ value, onPick }: { value: Surround; onPick: (surround: Surround) => void }) {
+  return (
+    <div className="swatches" role="group" aria-label="Surround (g)">
+      {SURROUND_CHOICES.map(([key, label]) => (
+        <button
+          key={key}
+          type="button"
+          className={`sw sw-${key}`}
+          title={label}
+          aria-label={label}
+          aria-pressed={value === key}
+          onClick={() => onPick(key)}
+        />
+      ))}
+    </div>
+  );
+}
+
 /** The view dock at the bottom of the canvas: what to show, how big, and the surround. */
 export function Dock({ model, shot, prefs, onPrefs, onShot, onFocus }: DockProps) {
   return (
@@ -152,19 +171,7 @@ export function Dock({ model, shot, prefs, onPrefs, onShot, onFocus }: DockProps
           onPick: () => onPrefs({ size: key }),
         }))}
       />
-      <div className="swatches" role="group" aria-label="Surround (g)">
-        {SURROUND_CHOICES.map(([key, label]) => (
-          <button
-            key={key}
-            type="button"
-            className={`sw sw-${key}`}
-            title={label}
-            aria-label={label}
-            aria-pressed={prefs.surround === key}
-            onClick={() => onPrefs({ surround: key })}
-          />
-        ))}
-      </div>
+      <Surrounds value={prefs.surround} onPick={(surround) => onPrefs({ surround })} />
       <Sep />
       <button type="button" className="dock-btn" title="Focus mode: the screenshot only (f)" onClick={onFocus}>
         Focus

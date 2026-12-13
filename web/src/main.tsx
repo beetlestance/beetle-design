@@ -4,6 +4,7 @@ import '@fontsource-variable/geist';
 import './styles/tokens.css';
 import './styles/app.css';
 import './styles/review.css';
+import './styles/matrix.css';
 import { App } from './app/App.js';
 
 const root = document.getElementById('root');

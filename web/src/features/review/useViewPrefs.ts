@@ -3,19 +3,26 @@ import { useCallback, useState } from 'react';
 export const SURROUNDS = ['dark', 'mid', 'light'] as const;
 export const SIZES = ['fit', 'width', 'actual'] as const;
 export const COMPARES = ['board', 'shot', 'skins'] as const;
+export const SCALES = ['small', 'medium', 'large'] as const;
+export const FRAMES = ['crop', 'whole'] as const;
 
 export type Surround = (typeof SURROUNDS)[number];
 export type Size = (typeof SIZES)[number];
 export type Compare = (typeof COMPARES)[number];
+export type Scale = (typeof SCALES)[number];
+export type Frame = (typeof FRAMES)[number];
 
 export interface ViewPrefs {
   surround: Surround;
   size: Size;
   compare: Compare;
+  /** Matrix: thumbnail size, and whether a tile is cropped from the top or shows the whole page. */
+  scale: Scale;
+  frame: Frame;
 }
 
 const KEY = 'beetle-design.review.view';
-const DEFAULTS: ViewPrefs = { surround: 'dark', size: 'fit', compare: 'board' };
+const DEFAULTS: ViewPrefs = { surround: 'dark', size: 'fit', compare: 'board', scale: 'medium', frame: 'crop' };
 
 function pickOne<T extends string>(value: unknown, allowed: readonly T[], fallback: T): T {
   return allowed.includes(value as T) ? (value as T) : fallback;
@@ -29,6 +36,8 @@ function read(): ViewPrefs {
       surround: pickOne(raw.surround, SURROUNDS, DEFAULTS.surround),
       size: pickOne(raw.size, SIZES, DEFAULTS.size),
       compare: pickOne(raw.compare, COMPARES, DEFAULTS.compare),
+      scale: pickOne(raw.scale, SCALES, DEFAULTS.scale),
+      frame: pickOne(raw.frame, FRAMES, DEFAULTS.frame),
     };
   } catch {
     return DEFAULTS;
@@ -37,7 +46,8 @@ function read(): ViewPrefs {
 
 export const nextOf = <T>(list: readonly T[], value: T): T => list[(list.indexOf(value) + 1) % list.length] as T;
 
-/** Surround, size and comparison, remembered in this browser (decision 012: the reviewer chooses). */
+/** Surround, size, comparison, and the matrix's scale and framing, remembered in this browser
+    (decision 012: the reviewer chooses). */
 export function useViewPrefs(): [ViewPrefs, (change: Partial<ViewPrefs>) => void] {
   const [prefs, setPrefs] = useState(read);
   const update = useCallback((change: Partial<ViewPrefs>) => {

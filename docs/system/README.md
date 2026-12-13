@@ -147,18 +147,18 @@ Chrome has a **Docs** link at the top right to `/docs/`. A project's name links 
 
 Review (`/projects/{p}/review?case=&shot=&revision=`, `src/features/review`) opens the
 latest revision unless the link names one, checks it and its manifest against their
-contracts, and shows one case at a time. Nginx serves `index.html` for any path, so links
-survive a reload. Cases with findings, known issues, missing shots or no case-list entry
-come first, then the rest in section order. The shot sits beside its board or other skin,
-fitted, at width or 1:1, on a dark, mid or light surround (remembered in `localStorage`).
-Images come only from `/api/v1/blobs/{sha256}`: the thumbnail until the full image loads,
-in a box sized from the manifest. Keys: `j`/`k`/arrows, `s`, `v`, `b`, `g`, `l` (All
-cases, with the revision's counts), `i`, `f`, Escape. States: "Opening the revision"
-after 400 ms, "Nothing to review" for an unknown project or revision, "No case … in this
-revision", "No screenshot for this case" with the expected shots, "Image could not be
-read" with the file, and the not-answering banner. Matrix, Coverage and Findings are
-disabled tabs; comments, decisions, finding boxes, the guide and the theme switch are
-still to come.
+contracts and shows one case at a time; Nginx serves `index.html` for any path, so links
+survive a reload. Problem cases come first, then section order. The shot sits beside its
+board or other skin, fitted, at width or 1:1, on a dark, mid or light surround (view choices
+in `localStorage`); images come only from `/api/v1/blobs/{sha256}`, the thumbnail first.
+Keys: `j`/`k`/arrows, `s`, `v`, `b`, `g`, `l` (All cases), `i`, `f`, Escape, `1`/`2`
+(screens). Each state says what is wrong: unknown project, case or image, no shot.
+
+Matrix (`?view=matrix`, `src/features/review/matrix`): cases down by section, one row per
+variant, skin × viewport across; lazy thumbnails in three scales, cropped or whole, marked
+for findings, not scanned and missing. An ARIA grid that renders only what is on screen plus
+the focused cell (tested with 20,000 shots); arrows, Home/End and Page Up/Down move focus,
+Enter or a click opens Review. Still to come: Coverage, Findings, filters, comments, decisions.
 
 Nginx sends a strict CSP (`default-src 'self'`, no inline script, no eval), `nosniff`,
 `frame-ancestors 'none'`; hashed assets are immutable and `index.html` is `no-cache`.
