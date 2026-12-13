@@ -3,6 +3,7 @@ import { limits } from '../domain/limits.js';
 import { fail, type Outcome, type Upload } from '../domain/upload.js';
 import type { UploadDeps } from './deps.js';
 import { keyedLock } from './keyed-lock.js';
+import { blobLock } from './blob-lock.js';
 
 export interface ChunkResult {
   sha256: string;
@@ -48,9 +49,13 @@ async function write(deps: UploadDeps, chunk: Chunk, entry: FileEntry): Promise<
   const rest = bytes.subarray(Math.max(overlap, 0));
   const written = rest.length > 0 ? await deps.blobs.append(uploadId, sha256, rest) : staged;
   if (written < entry.size) return { ok: true, value: at(entry, written) };
-  if (!(await deps.blobs.publish(uploadId, sha256)))
+  const published = await blobLock(sha256, async () => {
+    if (!(await deps.blobs.publish(uploadId, sha256))) return false;
+    deps.uploads.recordBlob(sha256, entry.size, deps.runtime.now().toISOString());
+    return true;
+  });
+  if (!published)
     return fail(422, 'hash_mismatch', `The bytes sent do not hash to ${sha256}; the blob was dropped, send it again.`);
-  deps.uploads.recordBlob(sha256, entry.size, deps.runtime.now().toISOString());
   return { ok: true, value: at(entry, entry.size) };
 }
 

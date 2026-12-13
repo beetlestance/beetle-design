@@ -24,7 +24,7 @@ Status: active. Open product work and questions only. Built so far: [system](../
 | D0 revision and image API | Agent | Done: the viewer opens a revision by id or `latest` and loads images and thumbnails by hash, cached for good |
 | Release pipeline | Agent | Done (built, not yet run): native amd64 and arm64 candidates, one approval, GHCR images and a draft release made public after anonymous pulls ([release](../system/release.md)) |
 | D0 Review screen | Agent | First part done: Home opens a project's Review; one case at a time beside its board or other skin, case list and keys, surround and size; comments and decisions next |
-| D0 refused uploads on Home | Agent | Refused uploads listed on Home with Details and Remove |
+| D0 Home activity | Agent | Done: uploads in progress and refused ones on Home, with Details and Remove; thumbnails per project; Add project explains push |
 
 ## Questions for review
 

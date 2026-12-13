@@ -1,6 +1,7 @@
 import type { FileEntry, RevisionSummary } from '../domain/bundle.js';
 import type { RevisionInfo } from '../domain/project.js';
 import type { ImageRecord, Upload } from '../domain/upload.js';
+import type { UploadActivity } from '../domain/activity.js';
 
 export interface NewRevision {
   uploadId: string;
@@ -21,6 +22,16 @@ export interface StoredOutcome {
   revision?: RevisionInfo;
 }
 
+/** An unsealed upload as stored; whether it is being checked lives in memory. */
+export type StoredActivity = Omit<UploadActivity, 'state' | 'images' | 'reason'> & {
+  state: 'open' | 'refused';
+  reason: string | null;
+};
+
+/** What removing an upload did: the blobs nothing else used are returned, to delete from disk. */
+export type Removal =
+  { kind: 'missing' } | { kind: 'open' } | { kind: 'sealed' } | { kind: 'removed'; orphans: string[] };
+
 /** Upload, blob and revision records. Every method is one transaction. */
 export interface UploadStore {
   create(upload: Upload): void;
@@ -37,6 +48,12 @@ export interface UploadStore {
   recordImage(image: ImageRecord, thumbnailSize: number, at: string): void;
   /** The upload's stored state, with the revision it published or the reason it was refused. */
   outcome(id: string): StoredOutcome | undefined;
+  /** Records the product name and revision the upload's manifest gives. */
+  describe(id: string, product: { name: string; revision: string }): void;
+  /** Unsealed uploads, newest first, at most `limit`, and how many there are. */
+  activity(limit: number): { uploads: StoredActivity[]; total: number };
+  /** Deletes a refused upload, its file list, and the blob and image records nothing else names. */
+  remove(id: string): Removal;
   /** Creates the project if new, adds the revision and its files, and seals the upload. */
   publish(revision: NewRevision): RevisionInfo;
 }

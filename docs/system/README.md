@@ -25,7 +25,6 @@ built by the [release pipeline](release.md).
 
 Browser sessions, access modes and the supply chain are in [security](security.md).
 
-
 Operations are listed in `contracts/operations.json`; bodies follow `contracts/schemas/`.
 
 | Operation | Answer |
@@ -36,6 +35,8 @@ Operations are listed in `contracts/operations.json`; bodies follow `contracts/s
 | `DELETE /api/v1/session` | Session and CSRF. Signs out this browser only |
 | `GET /api/v1/projects` | Session. `{ projects: [{ id, name, createdAt, latest }] }`; `latest` is the newest revision with its counts, or `null`; most recent activity first |
 | `GET /api/v1/projects/{p}/revisions/{r}` | Session. `r` is a revision id or `latest`. `{ project, revision, manifest, files, images }`: the manifest as checked at seal, bundle path → SHA-256, and per image its size and thumbnail |
+| `GET /api/v1/activity` | Session. `{ uploads, total }`: the newest 50 uploads that are `open`, `checking` or `refused`, with files and bytes received of total, the manifest's product once read, images checked, and the reason |
+| `DELETE /api/v1/activity/uploads/{id}` | Session and CSRF. Removes a refused upload (below); an open one answers 409 `upload_open` (it expires after 24 hours), one being checked `upload_checking`, a sealed one `upload_closed`; 404 `upload_not_found` |
 | `GET /api/v1/blobs/{sha256}` | Session. A shot, board or thumbnail named by a published revision (PNG or WebP, sniffed). `private, max-age=31536000, immutable`, `ETag`, `nosniff`, `sandbox` CSP. Manifests and anything else answer 404 |
 | `POST /api/v1/uploads` | Push token. Body: every file's path, size and SHA-256. Answer: upload id, the hashes not stored yet, `chunkSize` (8 MiB) |
 | `PUT /api/v1/uploads/{id}/blobs/{sha256}?offset=n` | Push token. One chunk as `application/octet-stream`. Answer: bytes received, `complete` |
@@ -94,19 +95,18 @@ backend's one CPU, peak 186 MiB, 10.8 MB of thumbnails ([evidence](../evidence/2
 
 Writes need the push token as `Authorization: Bearer`. `docker compose run --rm setup
 token` creates one, prints it once and invalidates the previous one; only its SHA-256 is
-stored. Thumbnails and images are served by `GET /api/v1/blobs/:sha256`. Known gap:
-refused uploads are not listed on Home yet.
+stored. **Remove** (`application/upload-activity.ts`) deletes a refused upload, its file
+list and staging, and each blob that no revision, manifest, other upload or thumbnail names,
+with its image record and unused thumbnail. Deleting and publishing a hash share a lock.
 
 ## Database
 
 SQLite through `node:sqlite`, WAL, `synchronous = FULL`. The schema version is
-`PRAGMA user_version`, now 4: `projects`, `push_tokens`, `blobs`, `uploads` (with the
-revision a sealed upload published), `upload_files`, `revisions`, `revision_files`,
-`images`, `sessions`, `pairing_codes`. `setup` applies missing steps, each in one
-transaction; the backend refuses to start on a database behind or ahead of its release.
-
-Known gap: the database runs on the backend's main thread; the plan's single owner worker
-thread is still to come.
+`PRAGMA user_version`, now 5: `projects`, `push_tokens`, `blobs`, `uploads` (with the
+revision a sealed upload published, and the manifest's product once read), `upload_files`,
+`revisions`, `revision_files`, `images`, `sessions`, `pairing_codes`. `setup` applies missing
+steps, each in one transaction; the backend refuses a database behind or ahead of it.
+Known gap: it runs on the backend's main thread; the single owner worker is still to come.
 
 ## Command line
 
@@ -126,22 +126,22 @@ with no baseline is counted and left out. The revision is the suite's Git commit
 `-dirty` for local changes) unless `--revision` is given, and `generatedAt` is the newest
 input's time, so pushing unchanged inputs again sends nothing and adds no revision.
 
-The client checks the manifest and that every named file
-exists before sending anything, hashes every file, sends only what the installation lacks,
-retries a missing answer or server error three times, and prints counts as it goes and the
-revision's summary at the end. A refusal prints its code and reason and exits 1.
+The client checks the manifest and that every named file exists before sending anything,
+hashes every file, sends only what the installation lacks, retries a missing answer or server
+error three times, and prints counts as it goes and the revision's summary at the end. A
+refusal prints its code and reason and exits 1.
 
 ## Web
 
-Home fetches the project list and checks it against the contract:
+Home fetches the project list and the upload activity, each checked against its contract:
 
-- no answer for 400 ms: the line "Opening projects";
-- no projects: the first-run card with the two commands to push a bundle, each with a
-  copy button; the sample arrives in a later D0 task;
-- projects: name, revision label and arrival time, then cases, shots, expected shots
-  missing (in the warning colour), scanned and not scanned shots, and findings;
-- no answer, or an answer that breaks the contract: the banner "Beetle Design is not
-  answering" with **Retry**.
+- no answer for 400 ms: "Opening projects"; no projects: the first-run card with the push
+  commands and copy buttons (the sample comes later); **Add project** shows the same commands;
+- projects: three thumbnails (first shot of the first three cases), name, revision and
+  arrival, cases, shots, expected shots missing (warning colour), scanned and not scanned, findings;
+- **Uploads** first: open with files and bytes received, checking with images checked (asked
+  again every 2 s), refused in the error colour with **Details** (the reason) and **Remove**;
+- no answer, or one that breaks the contract: "Beetle Design is not answering" with **Retry**.
 
 Chrome has a **Docs** link at the top right to `/docs/`. A project's name links to Review.
 

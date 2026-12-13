@@ -58,8 +58,11 @@ Push the same bundle again and the installation needs 0 files. It adds no revisi
 ## 4. See it on Home
 
 Open [http://127.0.0.1:4570](http://127.0.0.1:4570). The project is listed with its
-revision, when it arrived, and its counts. Click its name to review it case by case:
-see [Review cases](/guides/review-cases/).
+revision, when it arrived, its counts and three thumbnails. Click its name to review it
+case by case: see [Review cases](/guides/review-cases/). While a push is under way, Home
+shows it under **Uploads** with the files and bytes that have arrived, then the images
+checked. **Add project** shows these push commands again.
 
 If the installation refuses the bundle, the command prints the reason and exits with
-code 1. See [Troubleshooting](/reference/troubleshooting/).
+code 1. Home keeps the refused upload under **Uploads**: **Details** shows the reason and
+**Remove** deletes it. See [Troubleshooting](/reference/troubleshooting/).

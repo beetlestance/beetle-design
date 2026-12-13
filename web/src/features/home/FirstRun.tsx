@@ -1,9 +1,8 @@
 import { PanesMark } from '../../components/PanesMark.js';
-import { Command } from '../../components/Command.js';
+import { PushWays } from './PushWays.js';
 
 /** Home with no projects: how to push the first bundle. Upload and the sample come in later D0 tasks. */
 export function FirstRun() {
-  const origin = window.location.origin;
   return (
     <section className="first-run" aria-labelledby="first-run-title">
       <PanesMark size={44} />
@@ -13,13 +12,7 @@ export function FirstRun() {
         becomes a project here.
       </p>
       <div className="ways">
-        <div className="way">
-          <h2>Push from a project</h2>
-          <p>Create a push token on this installation, once:</p>
-          <Command text="docker compose run --rm setup token" />
-          <p>Then, from a Beetle Design checkout with the token in BEETLE_DESIGN_TOKEN:</p>
-          <Command text={`node dist/cli/beetle-design.js push bundle ./bundle --to ${origin}`} />
-        </div>
+        <PushWays />
         <div className="way">
           <h2>Open the sample</h2>
           <p>A small example project to learn the viewer on. It will ship in the image and install by default.</p>

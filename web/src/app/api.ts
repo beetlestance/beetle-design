@@ -72,3 +72,20 @@ export async function getJson<T>(path: string, check: Check<T>): Promise<T> {
   if (!answer.response.ok) throw failure(answer.response, answer.body);
   return checked(answer.body, check);
 }
+
+/** The CSRF token of this browser's session, starting one on loopback if there is none. */
+async function csrfToken(): Promise<string> {
+  const answer = await call('/session');
+  const parsed = isError(answer.body);
+  if (answer.response.status === 401 && parsed.ok && parsed.value.error === 'session_required')
+    return (await startSession()).csrf;
+  if (!answer.response.ok) throw failure(answer.response, answer.body);
+  return checked(answer.body, checkSessionResponse).csrf;
+}
+
+/** DELETEs one /api/v1 path with the session's CSRF token; anything but 204 is an ApiError. */
+export async function deletePath(path: string): Promise<void> {
+  const csrf = await csrfToken();
+  const { response, body } = await call(path, { method: 'DELETE', headers: { 'x-csrf-token': csrf } });
+  if (response.status !== 204) throw failure(response, body);
+}

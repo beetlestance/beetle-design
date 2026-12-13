@@ -46,6 +46,8 @@ because the backend restarted. Push again; images already decoded are not decode
 | `upload_not_found`       | 404    | No such upload. Start a new one.                                         |
 | `blob_not_in_upload`     | 404    | That SHA-256 is not in the upload's file list.                           |
 | `upload_closed`          | 409    | The upload is already checking, sealed or refused. Start a new one.      |
+| `upload_checking`        | 409    | Home cannot remove an upload while its images are checked. Wait.         |
+| `upload_open`            | 409    | Only a refused upload can be removed. An open one expires after 24 hours. |
 | `upload_incomplete`      | 409    | Some files have not arrived. The message names the first one.            |
 | `offset_mismatch`        | 409    | The chunk starts after the bytes received. Send from the offset given.   |
 | `chunk_conflict`         | 409    | The chunk's bytes differ from those already received at that offset.     |

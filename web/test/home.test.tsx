@@ -1,26 +1,12 @@
 // @vitest-environment jsdom
-import { fireEvent, render, screen } from '@testing-library/react';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { MemoryRouter } from 'react-router-dom';
-import { Home } from '../src/features/home/Home.js';
+import { fireEvent, screen } from '@testing-library/react';
+import { json, mockApi, noActivity, renderHome } from './helpers.js';
 
-function renderHome() {
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  return render(
-    <QueryClientProvider client={client}>
-      <MemoryRouter>
-        <Home />
-      </MemoryRouter>
-    </QueryClientProvider>,
-  );
-}
-
-const json = (body: unknown, status = 200) =>
-  new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
+const empty = () => json({ projects: [] });
 
 describe('Home', () => {
   it('shows the first-run card on an empty installation', async () => {
-    vi.spyOn(globalThis, 'fetch').mockResolvedValue(json({ projects: [] }));
+    mockApi({ 'GET /api/v1/projects': empty, 'GET /api/v1/activity': noActivity });
     renderHome();
     expect(await screen.findByRole('heading', { name: 'Review every screen before it is built.' })).toBeInTheDocument();
     expect(screen.getByText('docker compose run --rm setup token')).toBeInTheDocument();
@@ -39,9 +25,11 @@ describe('Home', () => {
       missingShots: 6,
     };
     const latest = { id: 'r1', label: 'abc123', createdAt: '2026-12-13T05:00:00Z', summary };
-    vi.spyOn(globalThis, 'fetch').mockResolvedValue(
-      json({ projects: [{ id: 'p1', name: 'Scarab app', createdAt: '2026-12-13T04:30:00Z', latest }] }),
-    );
+    mockApi({
+      'GET /api/v1/projects': () =>
+        json({ projects: [{ id: 'p1', name: 'Scarab app', createdAt: '2026-12-13T04:30:00Z', latest }] }),
+      'GET /api/v1/activity': noActivity,
+    });
     renderHome();
     expect(await screen.findByText('Scarab app')).toBeInTheDocument();
     expect(screen.getByText('6 expected shots missing')).toBeInTheDocument();
@@ -51,8 +39,8 @@ describe('Home', () => {
   });
 
   it('says the installation is not answering, and Retry recovers', async () => {
-    const fetch = vi.spyOn(globalThis, 'fetch').mockRejectedValueOnce(new TypeError('Failed to fetch'));
-    fetch.mockResolvedValue(json({ projects: [] }));
+    const offline = () => Promise.reject(new TypeError('Failed to fetch'));
+    mockApi({ 'GET /api/v1/projects': [offline, empty], 'GET /api/v1/activity': [offline, noActivity] });
     renderHome();
     expect(await screen.findByRole('alert')).toHaveTextContent('Beetle Design is not answering');
     expect(screen.queryByText(/Review every screen/)).not.toBeInTheDocument();
@@ -62,7 +50,7 @@ describe('Home', () => {
   });
 
   it('never shows an answer that breaks the contract as a project list', async () => {
-    vi.spyOn(globalThis, 'fetch').mockResolvedValue(json({ projects: [{ id: 'p1' }] }));
+    mockApi({ 'GET /api/v1/projects': () => json({ projects: [{ id: 'p1' }] }), 'GET /api/v1/activity': noActivity });
     renderHome();
     expect(await screen.findByRole('alert')).toBeInTheDocument();
     expect(screen.queryByText(/Review every screen/)).not.toBeInTheDocument();
@@ -70,28 +58,29 @@ describe('Home', () => {
 
   it('starts a session on loopback without asking, then lists projects', async () => {
     const session = { csrf: 'c'.repeat(43), expiresAt: '2026-12-14T08:00:00Z', access: 'local' };
-    const fetch = vi
-      .spyOn(globalThis, 'fetch')
-      .mockResolvedValueOnce(json({ error: 'session_required', message: 'Start a session first.' }, 401))
-      .mockResolvedValueOnce(json(session, 201))
-      .mockResolvedValueOnce(json({ projects: [] }));
+    const missing = () => json({ error: 'session_required', message: 'Start a session first.' }, 401);
+    const fetch = mockApi({
+      'GET /api/v1/projects': [missing, empty],
+      'GET /api/v1/activity': [missing, noActivity],
+      'POST /api/v1/session': () => json(session, 201),
+    });
     renderHome();
     expect(await screen.findByRole('heading', { name: /Review every screen/ })).toBeInTheDocument();
-    const [path, init] = fetch.mock.calls[1] as [string, RequestInit];
-    expect([path, init.method]).toEqual(['/api/v1/session', 'POST']);
-    expect(init.headers).toMatchObject({ 'x-beetle-design': 'session' });
+    const exchange = fetch.mock.calls.find(([path, init]) => path === '/api/v1/session' && init?.method === 'POST');
+    expect(exchange?.[1]?.headers).toMatchObject({ 'x-beetle-design': 'session' });
   });
 
   it('asks a browser on a network installation for its pairing code, and shows a wrong code', async () => {
     const session = { csrf: 'c'.repeat(43), expiresAt: '2026-12-14T08:00:00Z', access: 'network' };
-    const fetch = vi
-      .spyOn(globalThis, 'fetch')
-      .mockResolvedValueOnce(json({ error: 'pairing_required', message: 'Pair this browser.' }, 401))
-      .mockResolvedValueOnce(
-        json({ error: 'pairing_invalid', message: 'That pairing code is wrong, used or expired.' }, 403),
-      )
-      .mockResolvedValueOnce(json(session, 201))
-      .mockResolvedValueOnce(json({ projects: [] }));
+    const unpaired = () => json({ error: 'pairing_required', message: 'Pair this browser.' }, 401);
+    const fetch = mockApi({
+      'GET /api/v1/projects': [unpaired, empty],
+      'GET /api/v1/activity': [unpaired, noActivity],
+      'POST /api/v1/session': [
+        () => json({ error: 'pairing_invalid', message: 'That pairing code is wrong, used or expired.' }, 403),
+        () => json(session, 201),
+      ],
+    });
     renderHome();
     const input = await screen.findByLabelText('Pairing code');
     expect(screen.queryByText('Beetle Design is not answering')).not.toBeInTheDocument();
@@ -100,13 +89,14 @@ describe('Home', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('wrong, used or expired');
     fireEvent.click(screen.getByRole('button', { name: 'Pair' }));
     expect(await screen.findByRole('heading', { name: /Review every screen/ })).toBeInTheDocument();
-    expect(JSON.parse((fetch.mock.calls[2]?.[1] as RequestInit).body as string)).toEqual({
+    const posts = fetch.mock.calls.filter(([, init]) => init?.method === 'POST');
+    expect(JSON.parse(posts[1]?.[1]?.body as string)).toEqual({
       pairingCode: 'ABCDE-FGHJK-MNPQR',
     });
   });
 
   it('links to the user docs that ship with the installation', async () => {
-    vi.spyOn(globalThis, 'fetch').mockResolvedValue(json({ projects: [] }));
+    mockApi({ 'GET /api/v1/projects': empty, 'GET /api/v1/activity': noActivity });
     renderHome();
     expect(await screen.findByRole('link', { name: 'Docs' })).toHaveAttribute('href', '/docs/');
   });
