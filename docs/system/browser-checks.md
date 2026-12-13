@@ -71,6 +71,17 @@ default to 4570). After `visual:update`, look at every changed PNG and commit th
 change. Remove the stack with `docker compose down --volumes` (same instance).
 Docker Desktop needs host networking turned on (Settings, Resources, Network).
 
+## Acceptance measurement
+
+`npm run measure:matrix` (after `npm run build:cli`, with the installation's Compose variables
+set as for `smoke.sh`) writes the 20,000-shot bundle (`tools/acceptance/matrix-bundle.ts`,
+deterministic), pushes it, then runs the `measure` project natively (`BROWSER_PLATFORM`, never
+emulated): time to the first Matrix cell and thumbnail, a scroll through every row with frame
+lengths and long tasks, the most cells and elements in the DOM (it fails above 400 cells), the
+JavaScript heap, and the time Review, Coverage and Findings take to open. Results go to
+`dist/browser/measure.json`; recorded runs are in [evidence](../evidence/2026-12-13-matrix-20000.md).
+It takes about ten minutes, so it is not a CI job.
+
 ## Fixed by the first run
 
 axe found, and the code now fixes: muted text below 4.5:1 (`--mute` raised to `#8a8a8a`

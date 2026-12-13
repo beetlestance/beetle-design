@@ -6,7 +6,8 @@ and `@axe-core/playwright` are root dev dependencies, pinned exactly. Not shippe
 
 - `playwright.config.ts`: projects `session` (one browser session, `session.setup.ts`),
   `a11y` (`checks/a11y.spec.ts`, `checks/keyboard.spec.ts`), `visual`
-  (`checks/visual.spec.ts`) and `measure` (`measure/`, run only by its npm script).
+  (`checks/visual.spec.ts`) and `measure` (`measure/`, run only by `npm run measure:matrix`;
+  in-page probes in `measure/probe.ts`).
 - `screens.ts`: every screen and open state, and how to wait until it is settled. Add a
   screen here and every check visits it.
 - `baselines/`: committed screenshots, rendered in the pinned container only.

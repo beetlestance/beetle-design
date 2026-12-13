@@ -30,6 +30,7 @@ Status: active. Open product work and questions only. Built so far: [system](../
 | Sample project in the image | Agent | Done: `setup` installs a made-up six-case project through the push checks, once; **Open the sample** on Home; `BEETLE_DESIGN_SAMPLE=off` skips it |
 | D0 Coverage and Findings | Agent | Done: both list screens (`3`, `4`), windowed for 20,000 shots, each line opens Review; a finding opens with its box drawn |
 | Accessibility, plus axe and visual CI jobs | Agent | Done: axe (WCAG 2.2 AA, both themes), keyboard paths and screenshots of every screen in `ci/a11y` and `ci/visual`, not required yet; first-run violations fixed ([browser checks](../system/browser-checks.md)) |
+| Acceptance run and the 20,000-shot Matrix measurement | Agent | Done: `npm run measure:matrix`; Matrix opens in under half a second and scrolls all 20,000 shots with no frame over 17 ms and at most 104 cells in the DOM ([evidence](../evidence/2026-12-13-matrix-20000.md)) |
 | Upload a bundle | Agent | Done: a .zip picked or dropped on Home is read and checked in the page, then sent through the push protocol with the browser session ([decision 017](../decisions/017-browser-zip-upload.md)) |
 
 ## Questions for review

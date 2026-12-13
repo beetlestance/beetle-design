@@ -33,7 +33,8 @@
     "build:cli": "node --import tsx tools/build-cli.ts",
     "a11y": "playwright test --config browser/playwright.config.ts --project a11y",
     "visual": "playwright test --config browser/playwright.config.ts --project visual",
-    "visual:update": "playwright test --config browser/playwright.config.ts --project visual --update-snapshots"
+    "visual:update": "playwright test --config browser/playwright.config.ts --project visual --update-snapshots",
+    "measure:matrix": "tools/acceptance/measure-matrix.sh dist/cli/beetle-design.js"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",

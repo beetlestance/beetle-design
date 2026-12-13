@@ -156,7 +156,7 @@ wrong.
 
 Matrix (`?view=matrix`, `review/matrix`): cases down by section, a row per variant, skin × viewport
 across; lazy thumbnails in three scales, cropped or whole, marked for findings, not scanned and
-missing; an ARIA grid that renders only what is on screen plus the focused cell (20,000 shots).
+missing; an ARIA grid that renders only what is on screen plus the focused cell (20,000 shots, [measured](../evidence/2026-12-13-matrix-20000.md)).
 Coverage (`?view=coverage`): missing shots, unlisted cases, known issues, unscanned shots per
 case, cases with no board. Findings (`?view=findings`): by rule, worst first, then case. Lists
 window their rows with the Matrix hooks, keep one tab stop and link to Review. Next: filters.
