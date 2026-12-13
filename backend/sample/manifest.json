@@ -1,0 +1,360 @@
+{
+  "version": 1,
+  "product": {
+    "name": "Sample: Mossy",
+    "revision": "sample-1",
+    "generatedAt": "2026-12-13T09:00:00Z",
+    "generator": "beetle-design sample"
+  },
+  "skins": [
+    {
+      "id": "light",
+      "label": "Light"
+    },
+    {
+      "id": "dark",
+      "label": "Dark"
+    }
+  ],
+  "viewports": [
+    {
+      "id": "desktop",
+      "label": "Desktop",
+      "width": 1280
+    },
+    {
+      "id": "phone",
+      "label": "Phone",
+      "width": 390
+    }
+  ],
+  "cases": [
+    {
+      "id": "sign-in",
+      "section": "Account",
+      "title": "Sign in",
+      "status": "captured",
+      "expectedViewports": [
+        "desktop",
+        "phone"
+      ],
+      "board": "Sign in"
+    },
+    {
+      "id": "inbox",
+      "section": "Tasks",
+      "title": "Inbox",
+      "status": "captured",
+      "expectedViewports": [
+        "desktop",
+        "phone"
+      ],
+      "board": "Inbox"
+    },
+    {
+      "id": "task-detail",
+      "section": "Tasks",
+      "title": "Task detail",
+      "status": "captured",
+      "expectedViewports": [
+        "desktop",
+        "phone"
+      ]
+    },
+    {
+      "id": "empty-inbox",
+      "section": "Tasks",
+      "title": "Inbox with no tasks",
+      "status": "not-written",
+      "expectedViewports": [
+        "desktop",
+        "phone"
+      ],
+      "note": "Not captured yet."
+    },
+    {
+      "id": "inbox-tip",
+      "section": "Tasks",
+      "title": "First-visit tip",
+      "status": "unlisted",
+      "expectedViewports": []
+    },
+    {
+      "id": "settings",
+      "section": "Settings",
+      "title": "Settings",
+      "status": "known-issue",
+      "expectedViewports": [
+        "desktop",
+        "phone"
+      ],
+      "note": "On phones the reminder label runs under its switch."
+    }
+  ],
+  "shots": [
+    {
+      "id": "sign-in-light-desktop",
+      "case": "sign-in",
+      "variant": "",
+      "skin": "light",
+      "viewport": "desktop",
+      "file": "shots/light/sign-in-desktop.png",
+      "width": 1280,
+      "height": 800,
+      "sha256": "21010ad1ca736b9b7804a0b2b8b7a12892e1ba080efa15580a6fa7cfd58f4eed"
+    },
+    {
+      "id": "sign-in-light-phone",
+      "case": "sign-in",
+      "variant": "",
+      "skin": "light",
+      "viewport": "phone",
+      "file": "shots/light/sign-in-phone.png",
+      "width": 390,
+      "height": 844,
+      "sha256": "ebac3b633225cbe22d04ee01f976e884571b322efe3ef1ee518bbd5ba4cb3d42"
+    },
+    {
+      "id": "sign-in-dark-desktop",
+      "case": "sign-in",
+      "variant": "",
+      "skin": "dark",
+      "viewport": "desktop",
+      "file": "shots/dark/sign-in-desktop.png",
+      "width": 1280,
+      "height": 800,
+      "sha256": "fa5dc1097f34c902c2a0e2d98be91c63837713c7c0d381420a00f88f8fa2fb18"
+    },
+    {
+      "id": "sign-in-dark-phone",
+      "case": "sign-in",
+      "variant": "",
+      "skin": "dark",
+      "viewport": "phone",
+      "file": "shots/dark/sign-in-phone.png",
+      "width": 390,
+      "height": 844,
+      "sha256": "9580e5a8d8f2ec8a8f5c120e14fdf1d8f36ccceb6dd6cf7b77d236d8737d2884"
+    },
+    {
+      "id": "inbox-light-desktop",
+      "case": "inbox",
+      "variant": "",
+      "skin": "light",
+      "viewport": "desktop",
+      "file": "shots/light/inbox-desktop.png",
+      "width": 1280,
+      "height": 800,
+      "sha256": "6f3975ff58fbbfdc4aa6693aff1a77981fc14211c2346e075cd4cc0b8364e8c8"
+    },
+    {
+      "id": "inbox-light-phone",
+      "case": "inbox",
+      "variant": "",
+      "skin": "light",
+      "viewport": "phone",
+      "file": "shots/light/inbox-phone.png",
+      "width": 390,
+      "height": 844,
+      "sha256": "e8fa2f467659f5dc7c21eae485b3f26207656c0fd37c354de9748cc8979d03c2"
+    },
+    {
+      "id": "inbox-dark-desktop",
+      "case": "inbox",
+      "variant": "",
+      "skin": "dark",
+      "viewport": "desktop",
+      "file": "shots/dark/inbox-desktop.png",
+      "width": 1280,
+      "height": 800,
+      "sha256": "342d188b53386b8b7a88584df0d73c0eb1766d9a4980198269567e03d5e859b9"
+    },
+    {
+      "id": "inbox-dark-phone",
+      "case": "inbox",
+      "variant": "",
+      "skin": "dark",
+      "viewport": "phone",
+      "file": "shots/dark/inbox-phone.png",
+      "width": 390,
+      "height": 844,
+      "sha256": "6926fe50143556d11c5443f94778a864a64a7f41f0980099c005ebeffc780f2d"
+    },
+    {
+      "id": "task-detail-light-desktop",
+      "case": "task-detail",
+      "variant": "",
+      "skin": "light",
+      "viewport": "desktop",
+      "file": "shots/light/task-detail-desktop.png",
+      "width": 1280,
+      "height": 800,
+      "sha256": "34b1db931a7d42db4d585eda8a603c753642049b4a7fe2786fea56888ebe91de"
+    },
+    {
+      "id": "task-detail-light-phone",
+      "case": "task-detail",
+      "variant": "",
+      "skin": "light",
+      "viewport": "phone",
+      "file": "shots/light/task-detail-phone.png",
+      "width": 390,
+      "height": 844,
+      "sha256": "8ad9b76df9e84585a25baebb9338542b84e2e05e2f3bec9d64e00c01286c0ce2"
+    },
+    {
+      "id": "task-detail-dark-desktop",
+      "case": "task-detail",
+      "variant": "",
+      "skin": "dark",
+      "viewport": "desktop",
+      "file": "shots/dark/task-detail-desktop.png",
+      "width": 1280,
+      "height": 800,
+      "sha256": "5d593336e5d570d2e6a6199a665eb4bcfc11f27dcfa8e77a2042f111bce8e7be"
+    },
+    {
+      "id": "inbox-tip-light-desktop",
+      "case": "inbox-tip",
+      "variant": "",
+      "skin": "light",
+      "viewport": "desktop",
+      "file": "shots/light/inbox-tip-desktop.png",
+      "width": 1280,
+      "height": 800,
+      "sha256": "4cd0dd2871156b07efc700935fc6a38981048567e7a6dfecd921db82d43322ad"
+    },
+    {
+      "id": "settings-light-desktop",
+      "case": "settings",
+      "variant": "",
+      "skin": "light",
+      "viewport": "desktop",
+      "file": "shots/light/settings-desktop.png",
+      "width": 1280,
+      "height": 800,
+      "sha256": "b7510cc43b8976a391e8d22246a0a297688db6787819ff225aafef33944a4c3f"
+    },
+    {
+      "id": "settings-light-phone",
+      "case": "settings",
+      "variant": "",
+      "skin": "light",
+      "viewport": "phone",
+      "file": "shots/light/settings-phone.png",
+      "width": 390,
+      "height": 844,
+      "sha256": "3b9d76e2f9f138f342025c401c7fa0e3db0a70b6b816c820a133539635283f9f"
+    },
+    {
+      "id": "settings-dark-desktop",
+      "case": "settings",
+      "variant": "",
+      "skin": "dark",
+      "viewport": "desktop",
+      "file": "shots/dark/settings-desktop.png",
+      "width": 1280,
+      "height": 800,
+      "sha256": "b436567d16f40d8aea56ea6454c4192a11afa31b34661099b4d527fbf1e57b7a"
+    },
+    {
+      "id": "settings-dark-phone",
+      "case": "settings",
+      "variant": "",
+      "skin": "dark",
+      "viewport": "phone",
+      "file": "shots/dark/settings-phone.png",
+      "width": 390,
+      "height": 844,
+      "sha256": "87a7b34fbb3d96901c7c2732751c1413f9ea4587e9c3a047a947b168d290fd1a"
+    }
+  ],
+  "scans": [
+    {
+      "shot": "sign-in-light-desktop",
+      "tool": "axe"
+    },
+    {
+      "shot": "sign-in-light-phone",
+      "tool": "axe"
+    },
+    {
+      "shot": "sign-in-dark-desktop",
+      "tool": "axe"
+    },
+    {
+      "shot": "sign-in-dark-phone",
+      "tool": "axe"
+    },
+    {
+      "shot": "inbox-light-desktop",
+      "tool": "axe"
+    },
+    {
+      "shot": "inbox-light-phone",
+      "tool": "axe"
+    },
+    {
+      "shot": "inbox-dark-desktop",
+      "tool": "axe"
+    },
+    {
+      "shot": "inbox-dark-phone",
+      "tool": "axe"
+    },
+    {
+      "shot": "task-detail-light-desktop",
+      "tool": "axe"
+    },
+    {
+      "shot": "task-detail-light-phone",
+      "tool": "axe"
+    },
+    {
+      "shot": "task-detail-dark-desktop",
+      "tool": "axe"
+    }
+  ],
+  "findings": [
+    {
+      "shot": "inbox-light-desktop",
+      "tool": "axe",
+      "rule": "color-contrast",
+      "impact": "serious",
+      "message": "The \"Later\" tag is too pale against its pill; small text needs a contrast ratio of at least 4.5:1.",
+      "selector": ".task-row:nth-child(3) .tag",
+      "box": {
+        "x": 1000,
+        "y": 279,
+        "width": 45,
+        "height": 18
+      }
+    },
+    {
+      "shot": "inbox-light-phone",
+      "tool": "axe",
+      "rule": "color-contrast",
+      "impact": "serious",
+      "message": "The \"Later\" tag is too pale against its pill; small text needs a contrast ratio of at least 4.5:1.",
+      "selector": ".task-row:nth-child(3) .tag",
+      "box": {
+        "x": 68,
+        "y": 318,
+        "width": 45,
+        "height": 18
+      }
+    }
+  ],
+  "boards": [
+    {
+      "case": "sign-in",
+      "viewport": "desktop",
+      "file": "boards/sign-in-desktop.png"
+    },
+    {
+      "case": "inbox",
+      "viewport": "phone",
+      "file": "boards/inbox-phone.png"
+    }
+  ]
+}

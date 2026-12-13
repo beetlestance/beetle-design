@@ -8,6 +8,11 @@ export interface FileEntry {
   sha256: string;
 }
 
+/** A bundle file the installation holds itself (the sample), with its bytes. */
+export interface BundleFile extends FileEntry {
+  bytes: Uint8Array;
+}
+
 export interface RevisionSummary {
   cases: number;
   shots: number;

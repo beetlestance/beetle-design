@@ -52,6 +52,8 @@ RUN apk upgrade --no-cache \
 RUN mkdir -p /data && chown node:node /data && chmod 0700 /data
 COPY --from=build /src/dist/backend /app
 COPY --from=backend-deps /deps/node_modules /app/node_modules
+# The sample project setup installs by default (tools/sample/build.ts writes it).
+COPY --from=build /src/backend/sample /app/sample
 ENV NODE_ENV=production BEETLE_DESIGN_DATA=/data
 USER node
 EXPOSE 4571

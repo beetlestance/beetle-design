@@ -118,8 +118,8 @@ function start(deps: UploadDeps, upload: Upload, manifest: BundleManifest): Seal
   const images = imagesOf(manifest, upload.files);
   const job: SealJob = { checked: 0, total: images.length };
   deps.jobs.set(upload.id, job);
-  check(deps, upload, manifest, images, job).then(
-    () => deps.jobs.delete(upload.id),
+  job.done = check(deps, upload, manifest, images, job).then(
+    () => void deps.jobs.delete(upload.id),
     (error: unknown) => {
       // Not the bundle's fault (a full disk, say): the upload stays open and can be sealed again.
       deps.runtime.report(`checking upload ${upload.id}`, error);

@@ -1,7 +1,8 @@
 /* Setup entry (the compose `setup` service). Default: prepares the data folders and migrates
    the database forward; safe to run again. `setup token`: replaces the push token and prints
    it once (docker compose run --rm setup token). `setup pair`: prints a one-time code that
-   pairs one browser when network access is on; it expires after 10 minutes. */
+   pairs one browser when network access is on; it expires after 10 minutes. The default run
+   also installs the sample project unless BEETLE_DESIGN_SAMPLE=off (./sample.ts). */
 import { mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { loadConfig } from './config.js';
@@ -9,6 +10,7 @@ import { openDatabase, migrate, schemaState } from '../adapters/sqlite/database.
 import { sqlitePushTokens } from '../adapters/sqlite/push-tokens.js';
 import { sqliteSessionStore } from '../adapters/sqlite/session-store.js';
 import { digest, newPairingCode } from '../adapters/http/session/secrets.js';
+import { describeSample, runSample } from './sample.js';
 
 const config = loadConfig(process.env);
 const command = process.argv[2] ?? 'migrate';
@@ -25,6 +27,14 @@ try {
     console.log(
       from === to ? `Database is current at schema ${to}.` : `Database migrated from schema ${from} to ${to}.`,
     );
+    if (!config.sample) console.log('Sample project is off (BEETLE_DESIGN_SAMPLE=off).');
+    else {
+      const { line, ok } = describeSample(
+        await runSample({ db, dataDir: config.dataDir, sampleDir: config.sampleDir }),
+      );
+      (ok ? console.log : console.error)(line);
+      if (!ok) process.exitCode = 1;
+    }
   } else if (schemaState(db).kind !== 'current') {
     console.error('The database is not at this release; run setup first.');
     process.exitCode = 1;

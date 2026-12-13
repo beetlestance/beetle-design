@@ -18,5 +18,6 @@ Query 5, Geist from `@fontsource-variable/geist`. No Node APIs (architecture che
   (`windowing.ts`), so only visible rows and columns and the focused cell are in the DOM.
 - Home (`src/features/home`): projects with thumbnails, the upload activity (polled while an
   upload is open or checking) with Remove on refused uploads through `deletePath` (session
-  CSRF token), and Add project with the push commands.
+  CSRF token), and Add project with the push commands and **Open the sample** while project
+  `sample` is listed; the first-run card stays until a project other than the sample arrives.
 - Test: `npx vitest run web`; `test/helpers.tsx` answers fetch by method and path.

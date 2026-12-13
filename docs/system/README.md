@@ -10,7 +10,7 @@ Future work is in [plans](../plans/README.md).
 
 | Service | Image target | Does |
 | --- | --- | --- |
-| `setup` | `backend` | One-shot, no network: creates `data/backend/` and migrates `design.sqlite`, then exits |
+| `setup` | `backend` | One-shot, no network: creates `data/backend/`, migrates `design.sqlite`, installs the sample (below), then exits |
 | `backend` | `backend` | Fastify on 4571, internal network only; healthy when `/api/v1/health` answers |
 | `web` | `web` | Nginx on 8080, published at `127.0.0.1:4570`: the built web app, `/api/` to the backend |
 
@@ -18,8 +18,7 @@ Every service is read-only, drops all capabilities, has no new privileges, a 16 
 and CPU, memory and process limits. Data lives in the named volume
 `beetle-design-<instance>-data`, owned by the image's `node` user (1000).
 
-Releases (multi-arch images on GHCR and a GitHub release with a digest-pinned `.env`) are
-built by the [release pipeline](release.md).
+Releases (multi-arch GHCR images, a digest-pinned `.env`): [release pipeline](release.md).
 
 ## API
 
@@ -54,9 +53,8 @@ Errors carry fixed codes and sentences only, never exception text, paths or stac
 (415), `invalid_request` (400, also for bad JSON) and `request_timeout` (408). Unexpected
 errors are logged and answer 500 `internal_error`.
 
-Socket limits (`serverLimits` in `server.ts`): a whole request within 5 minutes, so an 8 MiB
-chunk needs about 28 KB/s; headers within 10 s; a silent connection closes after 30 s;
-keep-alive 5 s, at most 1,000 requests per connection and 64 connections at once.
+Socket limits (`serverLimits` in `server.ts`): a request within 5 min (8 MiB chunks need
+28 KB/s), headers within 10 s, idle 30 s, keep-alive 5 s, 1,000 requests and 64 connections.
 
 ## Uploads
 
@@ -89,15 +87,19 @@ keep-alive 5 s, at most 1,000 requests per connection and 64 connections at once
   upload keeps its reason.
 
 Checking runs in the backend's memory. If the backend restarts mid-check the upload is
-`open` again; sealing it again resumes, decoding only what was not yet recorded.
-Measured on Beetle Lab's suite: a first push of 613 images took 22 s in all on the
-backend's one CPU, peak 186 MiB, 10.8 MB of thumbnails ([evidence](../evidence/2026-12-13-image-checks.md)).
+`open` again; sealing it again resumes, decoding only what was not yet recorded. A first
+push of 613 images took 22 s, peak 186 MiB ([evidence](../evidence/2026-12-13-image-checks.md)).
 
-Writes need the push token as `Authorization: Bearer`. `docker compose run --rm setup
-token` creates one, prints it once and invalidates the previous one; only its SHA-256 is
-stored. **Remove** (`application/upload-activity.ts`) deletes a refused upload, its file
-list and staging, and each blob that no revision, manifest, other upload or thumbnail names,
-with its image record and unused thumbnail. Deleting and publishing a hash share a lock.
+**Sample.** `setup` installs `/app/sample` (`backend/sample`, from `tools/sample/build.ts`)
+as project `sample` through the same start, chunk, seal and image checks as a push
+(`application/install-sample.ts`). It skips a manifest that is already the latest revision and
+never reinstalls a sample installed once and gone (marker `data/backend/sample-installed`).
+A refusal fails setup; `BEETLE_DESIGN_SAMPLE=off` turns it off.
+
+Writes need the push token as `Authorization: Bearer`; `setup token` replaces it and prints
+it once; only its SHA-256 is stored. **Remove** (`application/upload-activity.ts`) deletes a
+refused upload, its file list, staging and each blob, image record and thumbnail nothing else
+names. Deleting and publishing a hash share a lock.
 
 ## Database
 
@@ -120,11 +122,11 @@ counts and sends nothing. `review pull` and `review push` exchange `review.json`
 | `bundle` | A folder with `manifest.json` and the files it names |
 | `beetle-lab` | Beetle Lab's `web/visual`: `baselines/<skin>/…/<case>-<viewport>.png`, the `CASES*.md` lists (`[x]` captured, `[!]` known issue, `[ ]` not written; Board, note, `D P T U` viewports), `dist/a11y/raw/*.json` as scans and findings, and with `--boards <folder>` board exports named by the slug of the Board column, as Beetle Lab's gallery names them |
 
-The Beetle Lab adapter matches a shot to a case by exact id; a captured case missing from the
-lists becomes an `unlisted` case with no expected viewports. A scan result for a capture
-with no baseline is counted and left out. The revision is the suite's Git commit (with
-`-dirty` for local changes) unless `--revision` is given, and `generatedAt` is the newest
-input's time, so pushing unchanged inputs again sends nothing and adds no revision.
+The Beetle Lab adapter matches a shot to a case by exact id; a captured case missing from
+the lists becomes `unlisted`, with no expected viewports. A scan of a capture with no baseline
+is counted and left out. The revision is the suite's Git commit (`-dirty` for local changes)
+unless `--revision` is given; `generatedAt` is the newest input's time, so unchanged inputs
+push nothing.
 
 The client checks the manifest and named files before sending, hashes every file, sends only
 what the installation lacks, retries a missing answer or server error three times, and prints
@@ -134,8 +136,9 @@ counts and the revision's summary. A refusal prints its code and reason and exit
 
 Home fetches the project list and the upload activity, each checked against its contract:
 
-- no answer for 400 ms: "Opening projects"; no projects: the first-run card with the push
-  commands and copy buttons (the sample comes later); **Add project** shows the same commands;
+- no answer for 400 ms: "Opening projects"; no project but the sample: the first-run card
+  with the push commands, copy buttons and **Open the sample** while it is installed, the
+  sample listed below; **Add project** offers the same ways;
 - projects: three thumbnails (first shot of the first three cases), name, revision and
   arrival, cases, shots, expected shots missing (warning colour), scanned and not scanned, findings;
 - **Uploads** first: open with files and bytes received, checking with images checked (asked
@@ -160,9 +163,8 @@ the focused cell (tested with 20,000 shots); arrows, Home/End and Page Up/Down m
 Enter or a click opens Review. Still to come: Coverage, Findings, filters, comments, decisions.
 
 Nginx sends a strict CSP (`default-src 'self'`, no inline script, no eval), `nosniff`,
-`frame-ancestors 'none'`; hashed assets are immutable and `index.html` is `no-cache`.
-Schema checks are precompiled Ajv code, so neither the page nor the backend compiles code
-at run time.
+`frame-ancestors 'none'`; hashed assets are immutable, `index.html` is `no-cache`. Schema
+checks are precompiled Ajv code: nothing compiles code at run time.
 
 ## Documentation site
 
@@ -171,9 +173,8 @@ from the build. Pages: Start, Guides, Concepts, Reference; they describe only wh
 The `docs` stage of the `Dockerfile` builds it into the `web` image at `/docs/`; the public
 copy is built with `DOCS_SITE`, `DOCS_BASE=/design/docs` and an empty `DOCS_APP_URL`.
 
-Nginx serves `/docs/` with its own 404 page, `no-cache` pages and immutable `_astro/`
-assets. Its CSP is generated by `site/csp-header.mjs` at build time into `docs-csp.conf`:
-the app's policy plus a SHA-256 hash for each inline script and style attribute Starlight
-emits (`style-src-attr 'unsafe-hashes'` with those hashes only), never `'unsafe-inline'`.
+Nginx serves `/docs/` with its own 404 page, `no-cache` pages and immutable `_astro/` assets.
+Its CSP (`site/csp-header.mjs`, built into `docs-csp.conf`) is the app's policy plus a SHA-256
+per inline script and style attribute Starlight emits, never `'unsafe-inline'`.
 Search (Pagefind) is kept and needs `'wasm-unsafe-eval'` on `/docs/` only. The build fails
 on an inline event handler. CI's `ci/docs` job builds the site and fails on a broken link.

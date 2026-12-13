@@ -8,6 +8,10 @@ export interface Config {
   origin: URL;
   /** `local`: loopback only, browsers get a session automatically. `network`: HTTPS, paired browsers. */
   access: 'local' | 'network';
+  /** Whether setup installs the sample project; `BEETLE_DESIGN_SAMPLE` on (default) or off. */
+  sample: boolean;
+  /** Where the image keeps the sample bundle. */
+  sampleDir: string;
 }
 
 const loopback = new Set(['127.0.0.1', 'localhost', '[::1]']);
@@ -25,6 +29,12 @@ function accessFor(env: NodeJS.ProcessEnv, origin: URL): 'local' | 'network' {
   if (access === 'network' && origin.protocol !== 'https:')
     throw new Error('BEETLE_DESIGN_ACCESS=network needs an https:// BEETLE_DESIGN_ORIGIN');
   return access;
+}
+
+function sampleOn(env: NodeJS.ProcessEnv): boolean {
+  const value = env.BEETLE_DESIGN_SAMPLE ?? 'on';
+  if (value !== 'on' && value !== 'off') throw new Error(`BEETLE_DESIGN_SAMPLE must be on or off, got "${value}"`);
+  return value === 'on';
 }
 
 function port(value: string, name: string): number {
@@ -46,6 +56,8 @@ export function readConfig(env: NodeJS.ProcessEnv): Config {
     listenPort: port(env.BEETLE_DESIGN_LISTEN_PORT ?? '4571', 'BEETLE_DESIGN_LISTEN_PORT'),
     origin,
     access: accessFor(env, origin),
+    sample: sampleOn(env),
+    sampleDir: env.BEETLE_DESIGN_SAMPLE_DIR ?? '/app/sample',
   };
 }
 

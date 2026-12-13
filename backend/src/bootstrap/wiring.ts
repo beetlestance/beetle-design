@@ -1,5 +1,4 @@
 /* Builds the server from a migrated database and the data folder; shared by main and tests. */
-import { randomBytes } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import { buildServer } from '../adapters/http/server.js';
 import { fsBlobStore } from '../adapters/blobs/fs-blob-store.js';
@@ -12,6 +11,7 @@ import { sqliteReviewStore } from '../adapters/sqlite/review-store.js';
 import { schemaVersion } from '../adapters/sqlite/migrations.js';
 import type { Images } from '../ports/images.js';
 import type { Runtime } from '../ports/runtime.js';
+import { systemRuntime } from './runtime.js';
 
 export interface Wiring {
   db: DatabaseSync;
@@ -24,12 +24,6 @@ export interface Wiring {
   origin?: URL;
   access?: 'local' | 'network';
 }
-
-export const systemRuntime: Runtime = {
-  now: () => new Date(),
-  newId: () => randomBytes(16).toString('hex'),
-  report: (context, error) => console.error(`${context}:`, error),
-};
 
 export function wire(options: Wiring) {
   const runtime = options.runtime ?? systemRuntime;

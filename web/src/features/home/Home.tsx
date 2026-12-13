@@ -9,6 +9,7 @@ import { AddProject } from './AddProject.js';
 import { FirstRun } from './FirstRun.js';
 import { Pair } from './Pair.js';
 import { ProjectList } from './ProjectList.js';
+import { findSample } from './SampleWay.js';
 import { useProjects } from './useProjects.js';
 import { inProgress, useActivity } from './useActivity.js';
 
@@ -41,18 +42,21 @@ function Content({ projects, activity }: { projects: Projects; activity: Uploads
   if (isUnpaired(projects.error)) return <Pair onPaired={() => void projects.refetch()} />;
   if (!list) return null;
   const uploads = activity.data && <Activity activity={activity.data} />;
-  if (list.length === 0)
+  const sample = findSample(list);
+  // Until a project of one's own arrives, the first-run card stays, with the sample listed below it.
+  if (list.every((project) => project === sample))
     return (
       <>
         {uploads}
-        <FirstRun />
+        <FirstRun sample={sample} />
+        {sample && <ProjectList projects={[sample]} />}
       </>
     );
   return (
     <>
       <div className="home-head home-title">
         <h1>Home</h1>
-        <AddProject />
+        <AddProject sample={sample} />
       </div>
       {uploads}
       <ProjectList projects={list} />

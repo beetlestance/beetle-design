@@ -9,6 +9,8 @@ export interface SealJob {
   total: number;
   /** Set when checking stopped for a reason that is not the bundle's fault. */
   failed?: string;
+  /** Settles when checking ends, whatever the outcome; the status says which. */
+  done?: Promise<void>;
 }
 
 export interface UploadDeps {

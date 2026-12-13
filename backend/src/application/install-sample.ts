@@ -1,0 +1,47 @@
+import type { BundleFile } from '../domain/bundle.js';
+import { manifestPath } from '../domain/limits.js';
+import type { ProjectStore } from '../ports/project-store.js';
+import type { SampleBundle } from '../ports/sample.js';
+import type { UploadDeps } from './deps.js';
+import { installBundle } from './install-bundle.js';
+
+/** The sample's project id; Home links to it by this id. */
+export const sampleProjectId = 'sample';
+
+export type SampleResult =
+  | { kind: 'current' }
+  | { kind: 'removed' }
+  | { kind: 'installed'; label: string }
+  | { kind: 'refused'; reason: string };
+
+export interface SampleDeps extends UploadDeps {
+  projects: Pick<ProjectStore, 'revision'>;
+  sample: SampleBundle;
+}
+
+/** Pushes the sample through every check a pushed bundle meets and records that it was installed. */
+async function install(deps: SampleDeps, files: readonly BundleFile[]): Promise<SampleResult> {
+  const outcome = await installBundle(deps, files, sampleProjectId);
+  if (!outcome.ok) return { kind: 'refused', reason: outcome.failure.message };
+  const status = outcome.value;
+  if (status.state !== 'sealed' || !status.revision)
+    return { kind: 'refused', reason: status.reason ?? `The sample's upload ended ${status.state}.` };
+  await deps.sample.recordInstalled();
+  return { kind: 'installed', label: status.revision.label };
+}
+
+/** Installs the shipped sample unless its project already has this exact manifest as its latest
+    revision, or the sample was installed here once and its project has been removed since. */
+export async function installSample(deps: SampleDeps): Promise<SampleResult> {
+  const files = await deps.sample.files();
+  const manifest = files.find((f) => f.path === manifestPath);
+  if (!manifest) return { kind: 'refused', reason: `The sample has no ${manifestPath}.` };
+  const latest = deps.projects.revision(sampleProjectId, 'latest');
+  const installedBefore = await deps.sample.installed();
+  if (latest?.manifestSha256 === manifest.sha256) {
+    if (!installedBefore) await deps.sample.recordInstalled();
+    return { kind: 'current' };
+  }
+  if (!latest && installedBefore) return { kind: 'removed' };
+  return install(deps, files);
+}

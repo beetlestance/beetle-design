@@ -22,13 +22,15 @@ x-build: &build
   args: { VCS_REF: '${BEETLE_DESIGN_SOURCE_REVISION:-local}' }
 
 services:
-  # One-shot: prepares the data volume and migrates the database, then exits.
+  # One-shot: prepares the data volume, migrates the database and installs the sample, then exits.
   setup:
     <<: *runtime
     image: ${BEETLE_DESIGN_BACKEND_IMAGE:-beetle-design-backend:local}
     build: { <<: *build, target: backend }
     entrypoint: [node, /app/setup.js]
-    environment: *access
+    environment:
+      <<: *access
+      BEETLE_DESIGN_SAMPLE: ${BEETLE_DESIGN_SAMPLE:-on}
     network_mode: none
     volumes: [data:/data]
     cpus: 0.5
