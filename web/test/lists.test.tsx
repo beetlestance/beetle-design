@@ -212,15 +212,15 @@ describe('Findings', () => {
     ]);
     const rows = within(block(/^color-contrast/)).getAllByRole('link');
     expect(rows.map((r) => r.getAttribute('aria-label'))).toEqual([
-      'Case 0, Scarab, Desktop: color-contrast on c0-scarab-desktop (minor)',
-      'Case 1, Scarab, Phone: color-contrast on c1-scarab-phone (serious)',
+      'Case 0 · Scarab · Desktop: color-contrast on c0-scarab-desktop, minor',
+      'Case 1 · Scarab · Phone: color-contrast on c1-scarab-phone, serious',
     ]);
     expect(rows[1]).toHaveAttribute('href', '/projects/big-app/review?case=c1&shot=c1-scarab-phone&finding=1');
   });
 
   it('opens a finding in Review with its box drawn on the screenshot', async () => {
     const router = open('/projects/big-app/review?view=findings', body());
-    fireEvent.click(await screen.findByRole('link', { name: /^Case 1, Scarab, Phone/ }));
+    fireEvent.click(await screen.findByRole('link', { name: /^Case 1 · Scarab · Phone/ }));
     const box = await screen.findByRole('img', { name: 'Finding color-contrast: color-contrast on c1-scarab-phone' });
     expect(box).toHaveClass('finding-box', 'is-current');
     expect(box).toHaveStyle({ left: '10%', top: '10%', width: '50%', height: '5%' });

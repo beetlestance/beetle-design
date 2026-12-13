@@ -13,18 +13,21 @@ const RULES_PER_PAGE = 40;
 
 const TONES: Record<Impact, Tone> = { critical: 'fail', serious: 'fail', moderate: 'warn', minor: 'mute' };
 
+/** The row's name repeats its visible text in order, so speech input can say what it sees (WCAG 2.5.3). */
+const nameOf = (main: string, finding: { message: string; impact: Impact }) =>
+  `${main}: ${finding.message.replace(/\.$/, '')}, ${finding.impact}`;
+
 function rowOf(model: ReviewModel, params: URLSearchParams, entry: FindingEntry): ListRow {
   const { finding, shot, index } = entry;
   const impact = <span className={`ls-impact is-${TONES[finding.impact]}`}>{finding.impact}</span>;
   if (!shot)
     return {
       key: String(index),
-      label: `Shot ${finding.shot} is not in this revision: ${finding.message} (${finding.impact})`,
+      label: nameOf(`Shot ${finding.shot} is not in this revision`, finding),
       content: (
         <>
-          <span className="ls-main">{`Shot ${finding.shot} is not in this revision`}</span>
-          <span className="ls-detail">{finding.message}</span>
-          {impact}
+          <span className="ls-main">{`Shot ${finding.shot} is not in this revision`}</span>{' '}
+          <span className="ls-detail">{finding.message}</span> {impact}
         </>
       ),
     };
@@ -33,16 +36,17 @@ function rowOf(model: ReviewModel, params: URLSearchParams, entry: FindingEntry)
     Boolean,
   );
   const title = item?.title ?? shot.case;
+  const main = [title, ...where].join(' · ');
   return {
     key: String(index),
     search: reviewSearch(params, { case: shot.case, shot: shot.id, finding: index }),
-    label: `${title}, ${where.join(', ')}: ${finding.message} (${finding.impact})`,
+    label: nameOf(main, finding),
     content: (
       <>
-        <span className="ls-main">{`${title} · ${where.join(' · ')}`}</span>
+        <span className="ls-main">{main}</span>{' '}
         <span className="ls-detail" title={finding.selector}>
           {finding.message}
-        </span>
+        </span>{' '}
         {impact}
       </>
     ),

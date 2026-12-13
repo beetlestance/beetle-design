@@ -30,10 +30,15 @@
     "format:check": "prettier --check .",
     "check": "npm run check:contracts && npm run typecheck && npm run format:check && npm run lint && npm run check:architecture && npm run check:docs",
     "test": "vitest run",
-    "build:cli": "node --import tsx tools/build-cli.ts"
+    "build:cli": "node --import tsx tools/build-cli.ts",
+    "a11y": "playwright test --config browser/playwright.config.ts --project a11y",
+    "visual": "playwright test --config browser/playwright.config.ts --project visual",
+    "visual:update": "playwright test --config browser/playwright.config.ts --project visual --update-snapshots"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
     "@eslint/js": "10.0.1",
+    "@playwright/test": "1.66.0",
     "@testing-library/jest-dom": "7.0.1",
     "@testing-library/react": "16.3.3",
     "@types/node": "24.19.2",

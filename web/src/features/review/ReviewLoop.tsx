@@ -57,7 +57,7 @@ export function ReviewLoop(props: LoopProps) {
           title="All cases (l)"
           onClick={() => onList(!listOpen)}
         >
-          {index + 1} / {total}
+          {index + 1} of {total}
         </button>
         <button
           type="button"

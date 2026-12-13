@@ -93,7 +93,7 @@ Coverage and Findings flow into columns about 620px wide: three on an ultrawide,
     while the pointer works, leaving a handle, and returns near the bottom edge, on focus or
     on a key. The choice is remembered.
 - The review loop is one pill at the top right, in the order the work happens:
-  **Comments** (`t`, with a count of open comments), previous, the position ("3 / 40", which
+  **Comments** (`t`, with a count of open comments), previous, the position ("3 of 40", which
   opens **All cases**, `l`), next, then two round icon buttons with tooltips:
   **Request changes** (pencil, `c`) and **Approve** (check, `a`, the one strong fill on
   screen). The queue and comments panel drop below it, one at a time, over the screenshot.

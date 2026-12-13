@@ -1,0 +1,94 @@
+/* The screens and open states every browser check visits. The installation holds the sample
+   project (installed by setup) and one pushed project, so Home shows the list and Add project. */
+import { expect, type Page } from '@playwright/test';
+
+export interface Screen {
+  /** File-safe name, used for the baseline and the report. */
+  name: string;
+  path: string;
+  /** Waits until the screen is drawn; then opens the state the check is about. */
+  ready: (page: Page) => Promise<void>;
+}
+
+const review = '/projects/sample/review';
+
+/** Every image on the page has loaded (thumbnails are lazy; only those in view are in the DOM). */
+export async function imagesLoaded(page: Page): Promise<void> {
+  await page.waitForFunction(() =>
+    Array.from(document.images).every((image) => image.complete && image.naturalWidth > 0),
+  );
+}
+
+/** Fonts are loaded and nothing is still arriving, so a screenshot is the settled screen. */
+export async function settled(page: Page): Promise<void> {
+  await page.waitForLoadState('networkidle');
+  await page.evaluate(() => document.fonts.ready.then(() => undefined));
+  await imagesLoaded(page);
+}
+
+async function home(page: Page) {
+  await expect(page.getByRole('heading', { name: 'Home', level: 1 })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Sample: Mossy' })).toBeVisible();
+}
+
+async function reviewCase(page: Page) {
+  await expect(page.getByRole('main', { name: 'Screenshot' }).locator('img').first()).toBeVisible();
+}
+
+export const SCREENS: Screen[] = [
+  { name: 'home', path: '/', ready: home },
+  {
+    name: 'home-add-project',
+    path: '/',
+    ready: async (page) => {
+      await home(page);
+      await page.getByRole('button', { name: 'Add project' }).click();
+      await expect(page.getByRole('region', { name: 'Add project' })).toBeVisible();
+    },
+  },
+  { name: 'review', path: `${review}?case=inbox`, ready: reviewCase },
+  {
+    name: 'review-comments',
+    path: `${review}?case=inbox`,
+    ready: async (page) => {
+      await reviewCase(page);
+      await page.getByRole('button', { name: /^Comments/ }).click();
+      await expect(page.getByRole('heading', { name: /^Comments on/ })).toBeVisible();
+    },
+  },
+  {
+    name: 'matrix',
+    path: `${review}?view=matrix`,
+    ready: async (page) => {
+      await expect(page.getByRole('grid', { name: /^Matrix/ })).toBeVisible();
+    },
+  },
+  {
+    name: 'coverage',
+    path: `${review}?view=coverage`,
+    ready: async (page) => {
+      await expect(page.getByRole('main', { name: /Coverage/ })).toBeVisible();
+    },
+  },
+  {
+    name: 'findings',
+    path: `${review}?view=findings`,
+    ready: async (page) => {
+      await expect(page.getByRole('main', { name: /Findings/ })).toBeVisible();
+    },
+  },
+  {
+    name: 'docs',
+    path: '/docs/',
+    ready: async (page) => {
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    },
+  },
+];
+
+/** Opens a screen in its state and waits until it is settled. */
+export async function open(page: Page, screen: Screen): Promise<void> {
+  await page.goto(screen.path);
+  await screen.ready(page);
+  await settled(page);
+}
