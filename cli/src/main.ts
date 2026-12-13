@@ -4,6 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { parseArgs } from 'node:util';
 import { readBeetleLab } from './adapters/beetle-lab/index.js';
 import { readBundle } from './adapters/bundle.js';
+import { readPlaywright } from './adapters/playwright/index.js';
 import { client, InstallationError } from './client.js';
 import type { LocalBundle } from './local-bundle.js';
 import { bundleLine, describe, push } from './push.js';
@@ -13,6 +14,7 @@ import pkg from '../package.json' with { type: 'json' };
 const usage = `Usage:
   beetle-design push bundle <folder> --to <url> [--project <id>]
   beetle-design push beetle-lab <web/visual folder> --to <url> [--boards <folder>] [--revision <label>] [--project <id>]
+  beetle-design push playwright <folder> --to <url> [--revision <label>] [--project <id>]
   beetle-design review pull --to <url> --project <id> [--revision <id>] [--file <path>]
   beetle-design review push --to <url> --project <id> [--revision <id>] [--file <path>]
 
@@ -20,7 +22,7 @@ Options:
   --dry-run          build and check the bundle, print its counts, send nothing (--to not needed)
   --token-file <f>   read the push token from a file instead of BEETLE_DESIGN_TOKEN
   --file <path>      review only: where review.json is (default ./review.json); its ETag goes to <path>.etag
-  --revision <x>     review: a revision id or latest (default); beetle-lab: the revision label
+  --revision <x>     review: a revision id or latest (default); beetle-lab, playwright: the revision label
 
 Create a push token on the installation with: docker compose run --rm setup token`;
 
@@ -43,6 +45,11 @@ async function token(file: string | undefined): Promise<string> {
 
 function load(adapter: string, folder: string, values: { boards?: string; revision?: string }): Promise<LocalBundle> {
   if (adapter === 'bundle') return readBundle(folder);
+  if (adapter === 'playwright')
+    return readPlaywright(folder, {
+      generator: `beetle-design ${pkg.version} (playwright adapter)`,
+      ...(values.revision ? { revision: values.revision } : {}),
+    });
   return readBeetleLab(folder, {
     generator: `beetle-design ${pkg.version} (beetle-lab adapter)`,
     ...(values.boards ? { boards: values.boards } : {}),
@@ -50,11 +57,12 @@ function load(adapter: string, folder: string, values: { boards?: string; revisi
   });
 }
 
+const adapters = ['bundle', 'beetle-lab', 'playwright'];
+
 function usageProblem(values: { help?: boolean; to?: string; 'dry-run'?: boolean }, positionals: string[]) {
   const [command, adapter = '', folder] = positionals;
   if (values.help || command !== 'push' || !folder || (!values.to && !values['dry-run'])) return usage;
-  if (adapter !== 'bundle' && adapter !== 'beetle-lab')
-    return `Unknown adapter "${adapter}". Available: bundle, beetle-lab.`;
+  if (!adapters.includes(adapter)) return `Unknown adapter "${adapter}". Available: ${adapters.join(', ')}.`;
   return undefined;
 }
 

@@ -21,7 +21,8 @@ Dry run: nothing was sent.
 ```
 
 The Beetle Lab adapter prints notes after the first line: cases that are not listed,
-scan results it left out, boards it matched and PNG files it skipped.
+scan results it left out, boards it matched and PNG files it skipped. The Playwright
+adapter notes the attachments and files it left out, and that no shot was scanned.
 
 A dry run checks the manifest against its schema and that every named file exists.
 It does not decode images. The installation does that when you push, so a bundle that

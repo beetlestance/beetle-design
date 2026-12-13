@@ -110,15 +110,15 @@ Known gap: it runs on the backend's main thread; the single owner worker is stil
 
 ## Command line
 
-`cli/`, built into `dist/cli/beetle-design.js`:
-`beetle-design push <adapter> <folder> --to <url> [--project <id>] [--dry-run]`, token from
-`BEETLE_DESIGN_TOKEN` or `--token-file`. `--dry-run` builds and checks the bundle, prints its
-counts and sends nothing. `review pull` and `review push` exchange `review.json` ([review](review.md)).
+`cli/`, built into `dist/cli/beetle-design.js`: `beetle-design push <adapter> <folder> --to <url>
+[--project <id>] [--dry-run]`, token from `BEETLE_DESIGN_TOKEN` or `--token-file`. `--dry-run`
+builds and checks the bundle, prints its counts and sends nothing. `review pull` and `review push` exchange `review.json` ([review](review.md)).
 
 | Adapter | Reads |
 | --- | --- |
 | `bundle` | A folder with `manifest.json` and the files it names |
 | `beetle-lab` | Beetle Lab's `web/visual`: `baselines/<skin>/…/<case>-<viewport>.png`, the `CASES*.md` lists (`[x]` captured, `[!]` known issue, `[ ]` not written; Board, note, `D P T U` viewports), `dist/a11y/raw/*.json` as scans and findings, and with `--boards <folder>` board exports named by the slug of the Board column, as Beetle Lab's gallery names them |
+| `playwright` | A Playwright project: `results.json` from `--reporter=json` (PNG attachments of each test's last try), or without it the `*-snapshots/<name>-<project>-<platform>.png` baselines; optional `beetle-design.playwright.json` maps each project to a viewport and skin. A case per test (describe titles and title); no scans. Refuses an unmapped project, a duplicate shot or case id, a non-PNG, and any path or link that leads outside the folder |
 
 The Beetle Lab adapter matches a shot to a case by exact id; a captured case missing from
 the lists becomes `unlisted`, with no expected viewports. A scan of a capture with no baseline

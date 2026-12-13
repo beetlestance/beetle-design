@@ -7,7 +7,8 @@ sidebar:
 
 A bundle is the only way screens get into Beetle Design. It is a folder with a
 `manifest.json` and the PNG files the manifest names. Any tool can write one; the
-`beetle-lab` adapter builds one from a Beetle Lab screenshot suite.
+`beetle-lab` adapter builds one from a Beetle Lab screenshot suite, and the `playwright`
+adapter from a Playwright test run.
 
 The manifest says what **should** exist as well as what was captured. Each case lists
 the viewports it expects, so the installation can count what is missing.

@@ -11,6 +11,7 @@ sidebar:
 ```text
 beetle-design push bundle <folder> --to <url> [--project <id>]
 beetle-design push beetle-lab <web/visual folder> --to <url> [--boards <folder>] [--revision <label>] [--project <id>]
+beetle-design push playwright <folder> --to <url> [--revision <label>] [--project <id>]
 beetle-design review pull --to <url> --project <id> [--revision <id>] [--file <path>]
 beetle-design review push --to <url> --project <id> [--revision <id>] [--file <path>]
 ```
@@ -21,6 +22,7 @@ beetle-design review push --to <url> --project <id> [--revision <id>] [--file <p
 | ------------ | ----------------------------------------------------------------------------------------- |
 | `bundle`     | A folder with `manifest.json` and the files it names. See [Push a bundle folder](/guides/push-bundle/). |
 | `beetle-lab` | Beetle Lab's `web/visual` folder. See [Push a Beetle Lab suite](/guides/push-beetle-lab/). |
+| `playwright` | A Playwright project's JSON report or snapshot folders. See [Push a Playwright run](/guides/push-playwright/). |
 
 ## Options
 
@@ -31,7 +33,7 @@ beetle-design review push --to <url> --project <id> [--revision <id>] [--file <p
 | `--dry-run`          | Build and check the bundle, print its counts, send nothing.                            |
 | `--token-file <f>`   | Read the push token from a file instead of `BEETLE_DESIGN_TOKEN`.                      |
 | `--boards <folder>`  | `beetle-lab` only: a folder of board exports.                                          |
-| `--revision <label>` | `beetle-lab` only: the revision label. Default: the suite's Git commit.                |
+| `--revision <label>` | `beetle-lab` and `playwright`: the revision label. Default: the folder's Git commit.   |
 | `--file <path>`      | `review` only: where `review.json` is. Default: `./review.json`. The `ETag` is kept in `<path>.etag`. |
 | `--revision <id>`    | `review` only: a revision id or `latest` (the default).                                |
 | `--help`             | Print the usage.                                                                       |
