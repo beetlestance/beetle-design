@@ -12,6 +12,10 @@ updates:
     schedule: { interval: weekly }
     # Wait a week after a release before proposing it.
     cooldown: { default-days: 7 }
+    # Playwright moves with its container image in browser/run.sh, by hand, so baselines are
+    # regenerated in the same change.
+    ignore:
+      - { dependency-name: '@playwright/test' }
     groups:
       npm-minor-and-patch: { update-types: [minor, patch] }
 

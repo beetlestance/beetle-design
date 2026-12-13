@@ -2,8 +2,9 @@
 
 Status: active. Lanes run in GitHub Actions in this repository
 ([decision 003](../decisions/003-standalone-product.md)), `.github/workflows/ci.yml`. Built so
-far: **Fast** (`check`, `test`, `build`) and part of **Container** (both images build and the
-installation starts and answers). The other lanes arrive with the code they check.
+far: **Fast** (`check`, `test`, `build`), part of **Container** (both images build and the
+installation starts and answers) and **Interface** as `ci/a11y` and `ci/visual`, not yet
+required ([browser checks](../system/browser-checks.md)). The other lanes arrive with the code they check.
 
 ## Required lanes
 

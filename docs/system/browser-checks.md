@@ -1,0 +1,91 @@
+# Browser checks
+
+What runs in a real browser against a running installation: `browser/` (Playwright and
+`@axe-core/playwright`, pinned in the root `package.json`). Plan:
+[viewer accessibility](../plans/proposed/viewer-accessibility.md); lane: Interface in
+[verification](../engineering/verification.md).
+
+## What is checked
+
+The installation holds the sample project and one pushed project (`tools/release/smoke.sh`
+pushes "Release Smoke", revision `browser`), so Home shows its list. Each check visits the same
+screens (`browser/screens.ts`) at 1440 × 900:
+
+| Screen | Opened at |
+| --- | --- |
+| `home` | `/` |
+| `home-add-project` | `/`, **Add project** open |
+| `review` | `/projects/sample/review?case=inbox` |
+| `review-comments` | The same, comments panel open |
+| `matrix`, `coverage`, `findings` | `?view=matrix`, `coverage`, `findings` |
+| `docs` | `/docs/` |
+
+- **axe** (`npm run a11y`, `checks/a11y.spec.ts`): every screen in the dark and the light
+  theme, tags WCAG 2.0, 2.1 and 2.2 A and AA. Any violation of any impact fails, with one
+  line per element; no rule is turned off.
+- **Keyboard** (`checks/keyboard.spec.ts`, with `npm run a11y`): Tab reaches the chrome,
+  **Add project** and each project on Home, and the path, screens, review loop and
+  **Approve** in Review, in that order; arrow keys and End move focus cell by cell in the
+  Matrix grid; Escape closes **Add project** (focus back on its button), the comments panel
+  and the case list.
+- **Screenshots** (`npm run visual`, `checks/visual.spec.ts`): each screen in the dark theme
+  against `browser/baselines/<screen>.png`. Up to 0.2% of pixels may differ (per-pixel
+  threshold 0.2) for anti-aliasing. Arrival times and the push commands, which name the
+  installation's port, are masked.
+
+All runs share one browser session (`session.setup.ts`): the backend allows ten session
+exchanges a minute per address.
+
+## Where it runs
+
+`browser/run.sh <command>` runs the command in the Playwright container pinned by digest
+(`mcr.microsoft.com/playwright:v1.66.0-noble`, the same version as `@playwright/test`; the
+script refuses a mismatch), always as `linux/amd64`, with host networking so `127.0.0.1`
+reaches the installation's published port. No browser is installed on the machine. The same
+baselines passed under `linux/arm64` when they were made, so emulation is only for certainty.
+Dependabot leaves `@playwright/test` alone: it moves with the image by hand.
+
+In CI, `ci/a11y` and `ci/visual` (one matrix job in `.github/workflows/ci.yml`) build both
+images, start the stack and push with `smoke.sh`, then run `browser/run.sh npm run a11y` or
+`visual`. On failure the HTML report, screenshots, diffs and axe results
+(`dist/browser/report`, `dist/browser/results`) are uploaded as the `browser-<check>`
+artifact. Neither is a required check yet.
+
+## Running and updating baselines
+
+Start an installation from local images and push the second project, then run a check:
+
+```sh
+npm ci && npm run build:cli
+docker build --target backend -t beetle-design-backend:local .
+docker build --target web -t beetle-design-web:local .
+BEETLE_DESIGN_BACKEND_IMAGE=beetle-design-backend:local BEETLE_DESIGN_WEB_IMAGE=beetle-design-web:local \
+  BEETLE_DESIGN_INSTANCE=browser tools/release/smoke.sh dist/cli/beetle-design.js browser
+browser/run.sh npm run a11y
+browser/run.sh npm run visual
+browser/run.sh npm run visual:update     # after a deliberate change to a screen
+```
+
+`BEETLE_DESIGN_PORT` moves the installation and `BEETLE_DESIGN_URL` tells the checks (both
+default to 4570). After `visual:update`, look at every changed PNG and commit them with the
+change. Remove the stack with `docker compose down --volumes` (same instance).
+Docker Desktop needs host networking turned on (Settings, Resources, Network).
+
+## Acceptance measurement
+
+`npm run measure:matrix` (after `npm run build:cli`, with the installation's Compose variables
+set as for `smoke.sh`) writes the 20,000-shot bundle (`tools/acceptance/matrix-bundle.ts`,
+deterministic), pushes it, then runs the `measure` project natively (`BROWSER_PLATFORM`, never
+emulated): time to the first Matrix cell and thumbnail, a scroll through every row with frame
+lengths and long tasks, the most cells and elements in the DOM (it fails above 400 cells), the
+JavaScript heap, and the time Review, Coverage and Findings take to open. Results go to
+`dist/browser/measure.json`; recorded runs are in [evidence](../evidence/2026-12-13-matrix-20000.md).
+It takes about ten minutes, so it is not a CI job.
+
+## Fixed by the first run
+
+axe found, and the code now fixes: muted text below 4.5:1 (`--mute` raised to `#8a8a8a`
+dark and `#6b6b6b` light, no hue added), the light warning colour (`--warn` `#8a6311`), the
+case position button whose name did not contain its visible "1 / 6" (now "1 of 6"), list rows
+whose names did not repeat their visible text (WCAG 2.5.3), and push commands that scrolled
+sideways without keyboard access (they wrap now).

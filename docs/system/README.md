@@ -16,9 +16,8 @@ Future work is in [plans](../plans/README.md).
 
 Every service is read-only, drops all capabilities, has no new privileges, a 16 MiB `/tmp`
 and CPU, memory and process limits. Data lives in the named volume
-`beetle-design-<instance>-data`, owned by the image's `node` user (1000).
-
-Releases (multi-arch GHCR images, a digest-pinned `.env`): [release pipeline](release.md).
+`beetle-design-<instance>-data`, owned by the image's `node` user (1000). Releases (multi-arch
+GHCR images, a digest-pinned `.env`): [release pipeline](release.md).
 
 ## API
 
@@ -157,14 +156,15 @@ wrong.
 
 Matrix (`?view=matrix`, `review/matrix`): cases down by section, a row per variant, skin × viewport
 across; lazy thumbnails in three scales, cropped or whole, marked for findings, not scanned and
-missing; an ARIA grid that renders only what is on screen plus the focused cell (20,000 shots).
+missing; an ARIA grid that renders only what is on screen plus the focused cell (20,000 shots, [measured](../evidence/2026-12-13-matrix-20000.md)).
 Coverage (`?view=coverage`): missing shots, unlisted cases, known issues, unscanned shots per
 case, cases with no board. Findings (`?view=findings`): by rule, worst first, then case. Lists
 window their rows with the Matrix hooks, keep one tab stop and link to Review. Next: filters.
 
 Nginx sends a strict CSP (`default-src 'self'`, no inline script, no eval), `nosniff`,
 `frame-ancestors 'none'`; hashed assets are immutable, `index.html` is `no-cache`. Schema
-checks are precompiled Ajv code: nothing compiles code at run time.
+checks are precompiled Ajv code: nothing compiles code at run time. axe, screenshot and keyboard
+checks of every screen run in CI: [browser checks](browser-checks.md).
 
 ## Documentation site
 

@@ -13,8 +13,7 @@ function rowOf(params: URLSearchParams, entry: CoverageEntry): ListRow {
     label: `${entry.title}: ${entry.detail}`,
     content: (
       <>
-        <span className="ls-main">{entry.title}</span>
-        <span className="ls-detail">{entry.detail}</span>
+        <span className="ls-main">{entry.title}</span> <span className="ls-detail">{entry.detail}</span>
       </>
     ),
   };

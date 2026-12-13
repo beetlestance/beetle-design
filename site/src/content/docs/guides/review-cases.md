@@ -16,7 +16,7 @@ a pasted link opens the same view.
 - **Top middle:** the screens: Review, [Matrix](/guides/matrix/),
   [Coverage and Findings](/guides/coverage-findings/) (`1` to `4`).
 - **Top right:** **Comments** with the number still open, previous case, the
-  position ("1 / 205"), next case, then **Request changes** and **Approve**. Click the
+  position ("1 of 205"), next case, then **Request changes** and **Approve**. Click the
   position, or press `l`, for **All cases** with the revision's counts.
 - **Bottom:** the view dock. Pick the skin, viewport and variant, the comparison
   (with board, alone, or both skins), the size (fit, width or 1:1) and the surround.

@@ -1,0 +1,93 @@
+/* Keyboard paths of the viewer accessibility plan: Tab reaches the main controls in order, the
+   Matrix moves by arrow keys (ARIA grid), and Escape closes every panel, returning focus. */
+import { expect, test, type Page } from '@playwright/test';
+import { open, SCREENS, type Screen } from '../screens.js';
+
+const screen = (name: string): Screen => {
+  const found = SCREENS.find((s) => s.name === name);
+  if (!found) throw new Error(`No screen ${name}`);
+  return found;
+};
+
+/** The accessible-ish name of the focused element: its label, else its text. */
+const focusedName = (page: Page) =>
+  page.evaluate(() => {
+    const el = document.activeElement;
+    if (!el || el === document.body) return '';
+    return (el.getAttribute('aria-label') ?? el.textContent ?? '').replace(/\s+/g, ' ').trim();
+  });
+
+/** Presses Tab `count` times from the start of the page and lists where focus went. */
+async function tabStops(page: Page, count: number): Promise<string[]> {
+  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+  const stops: string[] = [];
+  for (let i = 0; i < count; i++) {
+    await page.keyboard.press('Tab');
+    stops.push(await focusedName(page));
+  }
+  return stops;
+}
+
+/** `wanted` appear in `stops` in this order (other stops may sit between them). */
+function expectInOrder(stops: string[], wanted: RegExp[]) {
+  let from = 0;
+  for (const pattern of wanted) {
+    const at = stops.findIndex((stop, i) => i >= from && pattern.test(stop));
+    expect(at, `${pattern} after stop ${from} in ${JSON.stringify(stops)}`).toBeGreaterThanOrEqual(0);
+    from = at + 1;
+  }
+}
+
+test('Home: Tab reaches the chrome, Add project and every project', async ({ page }) => {
+  await open(page, screen('home'));
+  const stops = await tabStops(page, 12);
+  expectInOrder(stops, [/^Beetle Design$/, /^Docs$/, /^Add project$/, /^Release Smoke$/, /^Sample: Mossy$/]);
+});
+
+test('Review: Tab reaches the path, the screens, the review loop and the dock', async ({ page }) => {
+  await open(page, screen('review'));
+  const stops = await tabStops(page, 40);
+  expectInOrder(stops, [/^Home: all projects$/, /^Review$/, /^Matrix$/, /^Comments/, /^Case \d+ of \d+/, /^Approve$/]);
+});
+
+test('Matrix: arrow keys move focus cell by cell', async ({ page }) => {
+  await open(page, screen('matrix'));
+  const cells = page.getByRole('gridcell');
+  await cells.first().focus();
+  const at = () =>
+    page.evaluate(() => ({
+      role: document.activeElement?.getAttribute('role'),
+      col: document.activeElement?.getAttribute('aria-colindex'),
+      row: document.activeElement?.closest('[role="row"]')?.getAttribute('aria-rowindex'),
+    }));
+  const start = await at();
+  expect(start.role).toBe('gridcell');
+  await page.keyboard.press('ArrowRight');
+  expect(await at()).toEqual({ ...start, col: String(Number(start.col) + 1) });
+  await page.keyboard.press('ArrowLeft');
+  expect(await at()).toEqual(start);
+  await page.keyboard.press('ArrowDown');
+  const below = await at();
+  expect(below.role).toBe('gridcell');
+  expect(Number(below.row)).toBeGreaterThan(Number(start.row));
+  await page.keyboard.press('End');
+  expect(Number((await at()).col)).toBeGreaterThan(Number(start.col));
+});
+
+test('Escape closes Add project and returns focus to its button', async ({ page }) => {
+  await open(page, screen('home-add-project'));
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('region', { name: 'Add project' })).toBeHidden();
+  await expect(page.getByRole('button', { name: 'Add project' })).toBeFocused();
+});
+
+test('Escape closes the comments panel and the case list', async ({ page }) => {
+  await open(page, screen('review-comments'));
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('heading', { name: /^Comments on/ })).toBeHidden();
+  await page.getByRole('button', { name: /^Case \d+ of \d+/ }).click();
+  const list = page.getByRole('list', { name: 'Cases, in review order' });
+  await expect(list).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(list).toBeHidden();
+});

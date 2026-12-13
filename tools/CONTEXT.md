@@ -14,4 +14,7 @@ Repository checks and builds, run with `node --import tsx`. Never shipped in an 
 - `release/`: scripts the release workflow runs (`docs/system/release.md`): `smoke.sh`
   (Compose smoke with a real push, using `sample-bundle.ts`), `push-candidate.sh`,
   `manifests.sh`, `read-env.sh`, `pull-anonymous.sh`, `notes.sh`.
+- `png.ts`: the minimal deterministic PNG writer both synthetic bundles use.
+- `acceptance/`: the 20,000-shot bundle (`matrix-bundle.ts`) and `measure-matrix.sh`, which
+  pushes it and runs the browser measurement (`npm run measure:matrix`, not in CI).
 - Test: `npx vitest run tools`.
