@@ -12,6 +12,8 @@ export function PushWays() {
       <Command text={`node dist/cli/beetle-design.js push bundle ./bundle --to ${origin}`} />
       <p>or Beetle Lab’s screenshot suite:</p>
       <Command text={`node dist/cli/beetle-design.js push beetle-lab ./web/visual --to ${origin}`} />
+      <p>or a Playwright project’s screenshots, from its JSON report or snapshot folders:</p>
+      <Command text={`node dist/cli/beetle-design.js push playwright ./my-app --to ${origin}`} />
     </div>
   );
 }

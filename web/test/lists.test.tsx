@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createMemoryRouter, RouterProvider } from 'react-router-dom';
 import { routes } from '../src/app/App.js';
+import { findingKeys } from '../src/features/review/findingKeys.js';
 
 const hex = (n: number) => n.toString(16).padStart(64, '0');
 const SKINS = ['scarab', 'darkroom'];
@@ -19,6 +20,7 @@ interface Options {
   scanned?: (shotId: string) => boolean;
   findings?: (shotIds: string[]) => unknown[];
   boards?: number[];
+  caseList?: boolean;
 }
 
 function shotsOf(o: Options) {
@@ -64,6 +66,7 @@ function revisionOf(o: Options) {
     product: { name: 'Big app', revision: 'r1', generatedAt: '2026-12-13T05:00:00Z', generator: 'test 1' },
     skins: SKINS.map((id) => ({ id, label: id[0]?.toUpperCase() + id.slice(1) })),
     viewports: VIEWPORTS,
+    ...(o.caseList === undefined ? {} : { caseList: o.caseList }),
     cases: casesOf(o),
     shots,
     scans,
@@ -116,6 +119,10 @@ const finding = (shot: string, rule: string, impact: string, box?: object) => ({
   ...(box ? { box } : {}),
 });
 
+/** The stable key of the manifest's finding at `index`, as links carry it. */
+const keyOf = (body: ReturnType<typeof revisionOf>, index: number) =>
+  [...findingKeys(body.manifest.findings as never).values()][index];
+
 beforeEach(() => localStorage.clear());
 
 describe('Coverage', () => {
@@ -149,7 +156,19 @@ describe('Coverage', () => {
       'href',
       '/projects/big-app/review?revision=latest&case=c2&shot=c2-scarab-phone',
     );
-    expect(within(block(/No board/)).getByRole('link', { name: 'Case 3: No board named' })).toBeInTheDocument();
+    // Case 3 has no board either, but it is unlisted: No board counts listed cases only.
+    expect(within(block(/No board/)).getByText('Every listed case has a board')).toBeInTheDocument();
+  });
+
+  it('lists only listed cases without a board', async () => {
+    open('/projects/big-app/review?view=coverage', revisionOf({ cases: 3, statuses: { 2: 'unlisted' }, boards: [0] }));
+    const noBoard = await screen.findByRole('region', { name: /No board/ });
+    expect(within(noBoard).getByText('1 case')).toBeInTheDocument();
+    expect(
+      within(noBoard)
+        .getAllByRole('link')
+        .map((l) => l.textContent),
+    ).toEqual(['Case 1 No board named']);
   });
 
   it('opens an entry in Review and switches screens with keys 1 to 4', async () => {
@@ -178,7 +197,7 @@ describe('Coverage', () => {
       'Every captured case is in the case list',
       'No known issues',
       'Every shot was scanned',
-      'Every case has a board',
+      'Every listed case has a board',
     ])
       expect(screen.getByText(text)).toBeInTheDocument();
     expect(within(screen.getByRole('main')).queryAllByRole('listitem')).toHaveLength(0);
@@ -215,7 +234,9 @@ describe('Findings', () => {
       'Case 0 · Scarab · Desktop: color-contrast on c0-scarab-desktop, minor',
       'Case 1 · Scarab · Phone: color-contrast on c1-scarab-phone, serious',
     ]);
-    expect(rows[1]).toHaveAttribute('href', '/projects/big-app/review?case=c1&shot=c1-scarab-phone&finding=1');
+    const key = keyOf(body(), 1);
+    expect(key).toMatch(/^[0-9a-z]{11}$/);
+    expect(rows[1]).toHaveAttribute('href', `/projects/big-app/review?case=c1&shot=c1-scarab-phone&finding=${key}`);
   });
 
   it('opens a finding in Review with its box drawn on the screenshot', async () => {
@@ -225,16 +246,45 @@ describe('Findings', () => {
     expect(box).toHaveClass('finding-box', 'is-current');
     expect(box).toHaveStyle({ left: '10%', top: '10%', width: '50%', height: '5%' });
     expect(screen.getByText('color-contrast · scanned')).toBeInTheDocument();
-    expect(search(router).get('finding')).toBe('1');
+    expect(search(router).get('finding')).toBe(keyOf(body(), 1));
     // Moving to another case drops the highlight from the link.
     press('j');
     expect(search(router).get('finding')).toBeNull();
   });
 
   it('marks a linked finding that has no box', async () => {
-    open('/projects/big-app/review?case=c2&shot=c2-scarab-desktop&finding=0', body());
+    open(`/projects/big-app/review?case=c2&shot=c2-scarab-desktop&finding=${keyOf(body(), 0)}`, body());
     expect(await screen.findByText('region (no box) · scanned')).toBeInTheDocument();
     expect(screen.queryByRole('img', { name: /^Finding/ })).toBeNull();
+  });
+
+  it('keeps a finding link working in a later revision that reorders and adds findings', async () => {
+    const key = keyOf(body(), 1);
+    const later = body();
+    const found = later.manifest.findings;
+    later.manifest.findings = [finding('c0-scarab-phone', 'region', 'minor'), ...found.reverse()];
+    open(`/projects/big-app/review?case=c1&shot=c1-scarab-phone&finding=${key}`, later);
+    const box = await screen.findByRole('img', { name: 'Finding color-contrast: color-contrast on c1-scarab-phone' });
+    expect(box).toHaveClass('is-current');
+  });
+
+  it('opens the shot and says so when the linked finding is gone', async () => {
+    const later = body();
+    later.manifest.findings = later.manifest.findings.filter((f) => (f as { shot: string }).shot !== 'c1-scarab-phone');
+    open(`/projects/big-app/review?case=c1&shot=c1-scarab-phone&finding=${keyOf(body(), 1)}`, later);
+    expect(await screen.findByText('The linked finding is not in this revision · scanned')).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: /^Screenshot of/ })).toBeInTheDocument();
+    expect(screen.queryByRole('img', { name: /^Finding/ })).toBeNull();
+  });
+
+  it('gives alike findings distinct keys, the same on every build', () => {
+    const one = finding('s1', 'region', 'minor') as never;
+    const two = finding('s1', 'region', 'serious') as never;
+    const keys = [...findingKeys([one, two]).values()];
+    expect(keys[1]).toBe(`${keys[0]}-2`);
+    expect([...findingKeys([one]).values()]).toEqual([keys[0]]);
+    const boxed = finding('s1', 'region', 'minor', { x: 1, y: 2, width: 3, height: 4 }) as never;
+    expect(findingKeys([boxed]).get(boxed)).not.toBe(keys[0]);
   });
 
   it('never calls an unscanned revision clean', async () => {
@@ -255,6 +305,29 @@ describe('Partial scans', () => {
   it('says when a bundle has no case list instead of claiming nothing is missing', async () => {
     open('/projects/big-app/review?view=coverage', revisionOf({ cases: 1, statuses: { 0: 'unlisted' } }));
     expect(await screen.findByText('No case list in this bundle')).toBeInTheDocument();
+  });
+
+  it('reads the manifest caseList field instead of guessing from case statuses', async () => {
+    open('/projects/big-app/review?view=coverage', revisionOf({ cases: 1, caseList: false, boards: [0] }));
+    await screen.findByRole('heading', { level: 1, name: 'Big app: Coverage' });
+    expect(within(block(/Expected but not captured/)).getByText('No case list in this bundle')).toBeInTheDocument();
+    expect(within(block(/not in the case list/)).getByText('No case list in this bundle')).toBeInTheDocument();
+  });
+
+  it('lists no case under No board when the bundle has no case list', async () => {
+    open('/projects/big-app/review?view=coverage', revisionOf({ cases: 2, caseList: false }));
+    const noBoard = await screen.findByRole('region', { name: /No board/ });
+    expect(within(noBoard).getByText('No case list, so no boards are expected')).toBeInTheDocument();
+    expect(within(noBoard).queryAllByRole('link')).toHaveLength(0);
+  });
+
+  it('trusts caseList true even when every case is unlisted', async () => {
+    open(
+      '/projects/big-app/review?view=coverage',
+      revisionOf({ cases: 1, caseList: true, statuses: { 0: 'unlisted' } }),
+    );
+    expect(await screen.findByText('Every expected shot was captured')).toBeInTheDocument();
+    expect(within(block(/No board/)).getByText('No listed cases')).toBeInTheDocument();
   });
 });
 

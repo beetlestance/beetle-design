@@ -99,6 +99,7 @@ describe('beetle-lab adapter', () => {
     });
     const m = bundle.manifest;
     expect(m.product).toMatchObject({ name: 'Beetle Lab', revision: 'abc123', generator: 'test' });
+    expect(m.caseList).toBe(true);
     expect(m.skins.map((s) => s.id)).toEqual(['darkroom', 'scarab']);
     expect(m.viewports.map((v) => [v.id, v.width])).toEqual([
       ['desktop', 1440],

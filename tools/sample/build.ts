@@ -166,6 +166,7 @@ function sampleBundle(): { path: string; bytes: Buffer }[] {
       { id: 'desktop', label: 'Desktop', width: 1280 },
       { id: 'phone', label: 'Phone', width: 390 },
     ],
+    caseList: true,
     cases: cases.map(caseEntry),
     shots,
     scans: shots.filter((s) => scanned.has(s.case)).map((s) => ({ shot: s.id, tool: 'axe' })),

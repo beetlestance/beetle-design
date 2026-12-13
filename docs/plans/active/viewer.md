@@ -46,7 +46,7 @@ review.json          decisions and comments, exchanged with the installation (re
 | --- | --- |
 | `product` | name, revision (commit or label), generated time, generator name and version |
 | `skins`, `viewports` | id and label; viewports also width |
-| `cases` | id, section, title, board name, declared status (`captured`, `known-issue`, `not-written`), note, expected viewports |
+| `cases` | id, section, title, board name, declared status (`captured`, `known-issue`, `not-written`), note, expected viewports; top-level `caseList` says whether a case list was read (Playwright runs have none) |
 | `shots` | case id, variant, skin, viewport, file path, width, height, SHA-256 |
 | `scans` | shot id and tool: proof that a shot was checked |
 | `findings` | shot id, tool, rule, impact, message, selector, optional box on the screenshot |
@@ -70,8 +70,8 @@ left. Navigation does not collapse; focus mode is the one way to hide it.
 | --- | --- | --- |
 | **Review** (default) | Focus: one case at a time | The screenshot at full width beside its board; case note, findings drawn as boxes; comments for this case; floating buttons to comment, request changes or approve |
 | **Matrix** | Overview and comparison across cases | Cases down, skin × viewport across, thumbnails in three sizes; review status per case; clicking a cell opens it in Review. Each row is one framed strip: thumbnails touch, and a 1px translucent mid-grey frame and seams, drawn over the thumbnails, show where each shot ends against any screenshot, surround or theme, and each column is exactly as wide as its thumbnails. An empty slot is a light outline, not a filled tile. Gaps run only between rows, never between columns, because crossing gaps make phantom dark spots that pull the eye (the Hermann grid illusion) |
-| Coverage | What is missing | Expected but not captured, captured but not listed, known issues, unscanned shots (as a count per case), cases with no board |
-| Findings | What the checks found | Findings grouped by rule, then case; clicking one opens Review with the box highlighted |
+| Coverage | What is missing | Expected but not captured, captured but not listed, known issues, unscanned shots (as a count per case), listed cases with no board |
+| Findings | What the checks found | Findings grouped by rule, then case; clicking one opens Review with the box highlighted; links name a finding by a stable key, so they survive later revisions |
 
 Screens use the width they have on wide monitors. Matrix keeps three controls apart:
 - **Scale** sets density only. **Fit** (the default) fills the width, capped so a row stays

@@ -28,7 +28,7 @@ function useSelection(model: ReviewModel, queue: QueueEntry[], settled: boolean)
   // A finding from the link is highlighted until the reviewer moves to another case or shot.
   const set = (change: Record<string, string | undefined>) =>
     setParams(withChange(params, { finding: undefined, ...change }), { replace: true });
-  const finding = Number(params.get('finding') ?? 'NaN');
+  const finding = params.get('finding') || undefined;
   const go = (delta: number) => {
     const at = queue.findIndex((e) => e.item.id === caseId);
     const target = queue[Math.max(0, Math.min(queue.length - 1, at + delta))];
@@ -39,7 +39,7 @@ function useSelection(model: ReviewModel, queue: QueueEntry[], settled: boolean)
     settled,
     item,
     shot,
-    finding: Number.isInteger(finding) ? finding : undefined,
+    finding,
     go,
     open: (id: string) => set({ case: id, shot: undefined }),
     pickShot: (s: Shot) => set({ shot: s.id }),

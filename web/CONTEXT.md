@@ -18,7 +18,7 @@ Query 5, Geist from `@fontsource-variable/geist`. No Node APIs (architecture che
   (`windowing.ts`), so only visible rows and columns and the focused cell are in the DOM.
   Coverage and Findings (`review/lists`, `?view=coverage|findings`) are pure groupings
   (`coverage.ts`, `findings.ts`) shown in `WindowedList`, which reuses the Matrix windowing
-  with one tab stop per list. `finding=` in Review is a manifest index; boxes are drawn
+  with one tab stop per list. `finding=` in Review is a stable key (`findingKeys.ts`: rule, shot, box); boxes are drawn
   over the shot in its own proportions (`FindingMarks.tsx`).
   Comments and decisions: `reviewState.ts` (checks on load, queue groups, shots changed since
   a decision) and `reviewEdits.ts` (edits re-applied after a 409) are pure; `useReview.ts`

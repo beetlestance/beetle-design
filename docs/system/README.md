@@ -137,7 +137,7 @@ Home fetches the project list and the upload activity, each checked against its 
 - no answer for 400 ms: "Opening projects"; no project but the sample: the first-run card
   with the push commands, **Upload a bundle** (one .zip, picked or dropped, read and checked
   in the page by `home/upload`, then sent like a push, with progress and a sentence for any
-  refusal) and **Open the sample**, the sample listed below; **Add project** offers the same;
+  refusal) and **Open the sample**, the sample listed below; **Add project** offers the same (all three `push` ways);
 - projects: three thumbnails (first shot of the first three cases), name, revision and arrival,
   counts (missing shots in warning colour, not scanned shown), **Remove** behind a modal dialog;
 - **Uploads** first: open with files and bytes received, checking with images checked (asked
@@ -148,7 +148,7 @@ Chrome links **Docs** (`/docs/`) at the top right; a project's name links to Rev
 the latest revision unless the link names one, checks it and its manifest, and shows one case
 at a time (Nginx serves `index.html` for any path). The shot sits beside its board or other
 skin, fitted, at width or 1:1, on a chosen surround; images only by hash, thumbnail first.
-`finding` (a manifest index) draws that finding's box stronger than the shot's others.
+`finding` (a stable key from rule, shot and box) draws that box stronger, or says it is gone.
 Comments (pinned, Resolve, Reopen) and decisions (with the revision and shots decided on) go to
 `review.json`; the queue and Matrix rows follow comment state ([review](review.md)). Keys: `j`/`k`/arrows, `s`,
 `v`, `b`, `g`, `l`, `i`, `f`, `t`, `c`, `r`, `a`, Escape, `1` to `4`. Each state says what is
@@ -158,7 +158,7 @@ Matrix (`?view=matrix`, `review/matrix`): cases down by section, a row per varia
 across; lazy thumbnails in three scales, cropped or whole, marked for findings, not scanned and
 missing; an ARIA grid that renders only what is on screen plus the focused cell (20,000 shots, [measured](../evidence/2026-12-13-matrix-20000.md)).
 Coverage (`?view=coverage`): missing shots, unlisted cases, known issues, unscanned shots per
-case, cases with no board. Findings (`?view=findings`): by rule, worst first, then case. Lists
+case, listed cases with no board (none without a case list); the manifest's `caseList` says if a case list was read. Findings (`?view=findings`): by rule, worst first, then case. Lists
 window their rows with the Matrix hooks, keep one tab stop and link to Review. Next: filters.
 
 Nginx sends a strict CSP (`default-src 'self'`, no inline script, no eval), `nosniff`,

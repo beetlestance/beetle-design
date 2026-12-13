@@ -161,6 +161,8 @@ export async function readBeetleLab(folder: string, options: BeetleLabOptions): 
     product: { name: 'Beetle Lab', revision, generatedAt, generator: options.generator },
     skins: found.skins.map((id) => ({ id, label: title(id) })),
     viewports: viewports.map((id) => ({ id, label: title(id), width: widths[id] ?? 1440 })),
+    // The CASES*.md files are the case list; readCases refuses a suite without one.
+    caseList: true,
     cases: caseEntries(listed, unlisted),
     shots: found.shots,
     scans: scans.scans,

@@ -98,7 +98,9 @@ The folder is untrusted. The adapter stops with a sentence that names the proble
 ## Scans and revision
 
 The adapter adds no accessibility scans, so every shot shows as not scanned, never as
-clean. The revision label is the folder's Git commit; give your own with
+clean. A run has no case list either: its cases are the tests that ran, so the manifest
+says `"caseList": false` and Coverage says "No case list in this bundle" rather than
+claiming nothing is missing. The revision label is the folder's Git commit; give your own with
 `--revision <label>`. The bundle's time is the newest input file's time, so pushing an
 unchanged run again adds no revision.
 

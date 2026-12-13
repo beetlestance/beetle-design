@@ -1,4 +1,5 @@
 import type { BundleManifest, RevisionResponse } from '@beetle-design/contracts';
+import { findingKeys } from './findingKeys.js';
 
 export type Case = BundleManifest['cases'][number];
 export type Shot = BundleManifest['shots'][number];
@@ -44,10 +45,14 @@ export interface ReviewModel {
   shotById: (shotId: string) => Shot | undefined;
   problemsOf: (caseId: string) => Problems;
   findingsOf: (shotId: string) => Finding[];
-  /** Every finding in manifest order; its index is its id in links (`finding=`). */
+  /** Every finding in manifest order. */
   findings: Finding[];
-  /** The finding's index in `findings`, or -1. */
-  findingIndex: (finding: Finding) => number;
+  /** The finding's stable key, its id in links (`finding=`): the same finding keeps it in later revisions. */
+  findingKey: (finding: Finding) => string;
+  /** The finding a link's key names, if this revision still has it. */
+  findingByKey: (key: string) => Finding | undefined;
+  /** The bundle says which cases should exist: the manifest's `caseList`, or else any case not unlisted. */
+  caseList: boolean;
   scanned: (shotId: string) => boolean;
   scannedCount: number;
   shotCount: number;
@@ -126,7 +131,8 @@ export function buildModel(response: RevisionResponse, manifest: BundleManifest)
   };
   const shotIds = new Map(manifest.shots.map((s) => [s.id, s]));
   const scanned = new Set(manifest.scans.map((s) => s.shot).filter((id) => shotIds.has(id)));
-  const findingIndex = new Map(manifest.findings.map((f, i) => [f, i]));
+  const keys = findingKeys(manifest.findings);
+  const byKey = new Map([...keys].map(([f, k]) => [k, f]));
   const boardCases = new Set(manifest.boards.map((b) => b.case));
   const boards = new Map(manifest.boards.map((b) => [`${b.case}\u0000${b.viewport}`, b.file]));
   const thumb = (sha: string) => response.images[sha]?.thumbnail.sha256;
@@ -145,7 +151,9 @@ export function buildModel(response: RevisionResponse, manifest: BundleManifest)
     problemsOf,
     findingsOf: (id) => findings.get(id) ?? [],
     findings: manifest.findings,
-    findingIndex: (f) => findingIndex.get(f) ?? -1,
+    findingKey: (f) => keys.get(f) ?? '',
+    findingByKey: (key) => byKey.get(key),
+    caseList: manifest.caseList ?? manifest.cases.some((c) => c.status !== 'unlisted'),
     scanned: (id) => scanned.has(id),
     scannedCount: scanned.size,
     shotCount: manifest.shots.length,

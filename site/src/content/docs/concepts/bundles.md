@@ -13,6 +13,11 @@ adapter from a Playwright test run.
 The manifest says what **should** exist as well as what was captured. Each case lists
 the viewports it expects, so the installation can count what is missing.
 
+`caseList` says whether the bundle was made from a case list: a written list of the
+cases that should exist. A Beetle Lab bundle has one (its `CASES*.md` files); a
+Playwright run does not, because its cases are just the tests that ran. Without a case
+list, Coverage says "No case list in this bundle" instead of claiming nothing is missing.
+
 ## Checks
 
 Bundles are untrusted input. The installation checks each one in three stages and

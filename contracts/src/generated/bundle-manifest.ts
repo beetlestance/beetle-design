@@ -91,6 +91,10 @@ export const bundleManifestSchema = {
         }
       }
     },
+    "caseList": {
+      "description": "Whether the bundle was made from a case list that says which cases should exist. Without it, a bundle has a case list when any case is not unlisted.",
+      "type": "boolean"
+    },
     "cases": {
       "type": "array",
       "maxItems": 20000,

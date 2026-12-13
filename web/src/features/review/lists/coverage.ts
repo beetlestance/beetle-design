@@ -23,6 +23,13 @@ export interface CoverageGroup {
 
 export const plural = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString()} ${n === 1 ? one : many}`;
 
+const NO_LIST = 'No case list in this bundle';
+
+function noBoardNote(model: ReviewModel): string {
+  if (!model.caseList) return 'No case list, so no boards are expected';
+  return model.cases.some((c) => c.status !== 'unlisted') ? 'Every listed case has a board' : 'No listed cases';
+}
+
 const inCases = (entries: CoverageEntry[]) => new Set(entries.map((e) => e.caseId)).size;
 
 function missing(model: ReviewModel): CoverageEntry[] {
@@ -69,8 +76,10 @@ export function coverageOf(model: ReviewModel): CoverageGroup[] {
     .filter((c) => c.status === 'known-issue')
     .map((c) => caseEntry(model, c, c.note ?? 'Known issue'));
   const scan = unscanned(model);
+  // An unlisted case has no line to name a board, so it is counted under its own group, not here;
+  // without a case list no board is expected at all.
   const noBoard = model.cases
-    .filter((c) => !model.hasBoard(c.id))
+    .filter((c) => model.caseList && c.status !== 'unlisted' && !model.hasBoard(c.id))
     .map((c) => caseEntry(model, c, c.board ? `Board ${c.board} not in the bundle` : 'No board named'));
   const casesNote = (entries: CoverageEntry[]) => plural(entries.length, 'case');
   return [
@@ -79,9 +88,7 @@ export function coverageOf(model: ReviewModel): CoverageGroup[] {
       title: 'Expected but not captured',
       count: `${plural(lost.length, 'shot')} in ${plural(inCases(lost), 'case')}`,
       // App states: only a bundle with a case list can say every expected shot was captured.
-      empty: model.cases.some((c) => c.status !== 'unlisted')
-        ? 'Every expected shot was captured'
-        : 'No case list in this bundle',
+      empty: model.caseList ? 'Every expected shot was captured' : NO_LIST,
       tone: 'warn',
       entries: lost,
     },
@@ -89,7 +96,7 @@ export function coverageOf(model: ReviewModel): CoverageGroup[] {
       id: 'unlisted',
       title: 'Captured but not in the case list',
       count: casesNote(unlisted),
-      empty: 'Every captured case is in the case list',
+      empty: model.caseList ? 'Every captured case is in the case list' : NO_LIST,
       tone: 'warn',
       entries: unlisted,
     },
@@ -113,7 +120,7 @@ export function coverageOf(model: ReviewModel): CoverageGroup[] {
       id: 'no-board',
       title: 'No board',
       count: casesNote(noBoard),
-      empty: 'Every case has a board',
+      empty: noBoardNote(model),
       tone: 'mute',
       entries: noBoard,
     },

@@ -48,7 +48,8 @@ Home with no projects. One centred card, no illustration needed:
 | Review | No board for this viewport | Board comparison modes disabled with the reason in their hover label |
 | Queue | A filter matches nothing | "No cases match" and **Clear filter** |
 | Matrix | Filters match nothing | The same, inside the grid area; the filter rail stays |
-| Coverage | Nothing missing | "Every expected shot was captured", only when the case list was read; "No case list in this bundle" otherwise |
+| Coverage | Nothing missing | "Every expected shot was captured", only when the case list was read (the manifest's `caseList`); "No case list in this bundle" otherwise |
+| Review | Linked finding gone | The shot opens; its caption says "The linked finding is not in this revision" |
 | Findings | No findings | "No findings in 39 scanned shots; 451 shots not scanned". Never "No problems" |
 | Comments | None on a case | Exists today |
 

@@ -41,7 +41,7 @@ interface FigureProps {
   item: Case;
   shot: Shot;
   prefs: ViewPrefs;
-  highlight?: number | undefined;
+  highlight?: string | undefined;
   /** Laid over the main screenshot: comment pins. */
   overlay?: ReactNode;
 }
