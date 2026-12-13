@@ -5,6 +5,8 @@ import { ApiError } from '../../app/api.js';
 import { PathBar } from './PathBar.js';
 import { ReviewScreen } from './ReviewScreen.js';
 import { ScreenTabs, useScreen } from './ScreenTabs.js';
+import { CoverageScreen } from './lists/CoverageScreen.js';
+import { FindingsScreen } from './lists/FindingsScreen.js';
 import { MatrixScreen } from './matrix/MatrixScreen.js';
 import { StageNote } from './Stage.js';
 import { useRevision } from './useRevision.js';
@@ -54,14 +56,16 @@ function NotFound({ project }: { project: string }) {
 /** Errors the stage explains itself; anything else is the banner with Retry. */
 const SAID_ON_STAGE = new Set(['revision_not_found', 'pairing_required']);
 
-/** Review (one case at a time, at full size) or Matrix (every case at once), by the link's `view`. */
+const SCREENS = { review: ReviewScreen, matrix: MatrixScreen, coverage: CoverageScreen, findings: FindingsScreen };
+
+/** Review, Matrix, Coverage or Findings, by the link's `view`. */
 export function Review() {
   const { project = '' } = useParams();
   const [params] = useSearchParams();
   const query = useRevision(project, params.get('revision') ?? 'latest');
   const [screen] = useScreen();
   const code = query.isError ? codeOf(query.error) : undefined;
-  const Screen = screen === 'matrix' ? MatrixScreen : ReviewScreen;
+  const Screen = SCREENS[screen];
   const banner = code !== undefined && !SAID_ON_STAGE.has(code);
   return (
     <>

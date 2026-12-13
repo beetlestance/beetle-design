@@ -1,10 +1,12 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import type { Picture } from './model.js';
 import type { Size } from './useViewPrefs.js';
 
 /** One image at review size. The box keeps the image's aspect ratio (`--w` and `--h`, set by the
-    figure), so nothing moves when the image arrives; the thumbnail shows until it has loaded. */
-export function ShotImage({ picture, alt, size }: { picture: Picture; alt: string; size: Size }) {
+    figure), so nothing moves when the image arrives; the thumbnail shows until it has loaded.
+    `children` draw over the image, in the image's own proportions (finding boxes). */
+export function ShotImage(props: { picture: Picture; alt: string; size: Size; children?: ReactNode }) {
+  const { picture, alt, size, children } = props;
   const [state, setState] = useState<'loading' | 'ready' | 'failed'>('loading');
   const [thumbFailed, setThumbFailed] = useState(false);
   if (state === 'failed')
@@ -32,6 +34,7 @@ export function ShotImage({ picture, alt, size }: { picture: Picture; alt: strin
         onLoad={() => setState('ready')}
         onError={() => setState('failed')}
       />
+      {children}
     </div>
   );
 }

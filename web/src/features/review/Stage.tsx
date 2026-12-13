@@ -1,4 +1,5 @@
 import type { CSSProperties, ReactNode } from 'react';
+import { FindingMarks, highlightNote } from './FindingMarks.js';
 import type { Case, Picture, ReviewModel, Shot } from './model.js';
 import { labelOf, otherSkin } from './selection.js';
 import { ShotImage } from './ShotImage.js';
@@ -35,30 +36,42 @@ export function shownCompare(model: ReviewModel, shot: Shot, wanted: Compare): C
   return 'shot';
 }
 
-function ShotFigure({ model, item, shot, prefs }: { model: ReviewModel; item: Case; shot: Shot; prefs: ViewPrefs }) {
+interface FigureProps {
+  model: ReviewModel;
+  item: Case;
+  shot: Shot;
+  prefs: ViewPrefs;
+  highlight?: number | undefined;
+}
+
+function ShotFigure({ model, item, shot, prefs, highlight }: FigureProps) {
   const picture = model.picture(shot);
   const caption = `Screenshot · ${labelOf(model.skins, shot.skin)} · ${labelOf(model.viewports, shot.viewport)}`;
+  const scan = model.scanned(shot.id) ? 'scanned' : 'not scanned';
+  const note = highlightNote(model, shot, highlight);
   return (
     <Figure
       picture={picture}
       caption={shot.variant ? `${caption} · ${shot.variant}` : caption}
-      aside={model.scanned(shot.id) ? 'scanned' : 'not scanned'}
+      aside={note ? `${note} · ${scan}` : scan}
     >
       <ShotImage
         key={picture.src}
         picture={picture}
         alt={`Screenshot of ${shotName(model, item, shot)}`}
         size={prefs.size}
-      />
+      >
+        <FindingMarks model={model} shot={shot} highlight={highlight} />
+      </ShotImage>
     </Figure>
   );
 }
 
-function Compared({ model, item, shot, prefs }: { model: ReviewModel; item: Case; shot: Shot; prefs: ViewPrefs }) {
+function Compared({ model, item, shot, prefs, highlight }: FigureProps) {
   const mode = shownCompare(model, shot, prefs.compare);
   const board = model.board(shot.case, shot.viewport);
   const other = otherSkin(model, shot);
-  const main = <ShotFigure model={model} item={item} shot={shot} prefs={prefs} />;
+  const main = <ShotFigure model={model} item={item} shot={shot} prefs={prefs} highlight={highlight} />;
   if (mode === 'board' && board) {
     const name = item.board ?? item.title;
     return (
@@ -103,11 +116,15 @@ function NoShot({ model, item }: { model: ReviewModel; item: Case }) {
 }
 
 /** The canvas: the chosen surround, and the case's screenshot beside its board or other skin. */
-export function Stage(props: { model: ReviewModel; item: Case; shot: Shot | undefined; prefs: ViewPrefs }) {
-  const { model, item, shot, prefs } = props;
+export function Stage(props: Omit<FigureProps, 'shot'> & { shot: Shot | undefined }) {
+  const { model, item, shot, prefs, highlight } = props;
   return (
     <div className={`rv-stage surround-${prefs.surround} size-${prefs.size}`}>
-      {shot ? <Compared model={model} item={item} shot={shot} prefs={prefs} /> : <NoShot model={model} item={item} />}
+      {shot ? (
+        <Compared model={model} item={item} shot={shot} prefs={prefs} highlight={highlight} />
+      ) : (
+        <NoShot model={model} item={item} />
+      )}
     </div>
   );
 }

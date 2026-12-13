@@ -1,37 +1,64 @@
 import { useSearchParams } from 'react-router-dom';
+import type { KeyMap } from './useReviewKeys.js';
 
-export type Screen = 'review' | 'matrix';
+export type Screen = 'review' | 'matrix' | 'coverage' | 'findings';
 
-const BUILT: [Screen, string, string][] = [
+const SCREENS: [Screen, string, string][] = [
   ['review', 'Review', 'Review: one case at a time (1)'],
   ['matrix', 'Matrix', 'Matrix: every case at once (2)'],
+  ['coverage', 'Coverage', 'Coverage: what is missing (3)'],
+  ['findings', 'Findings', 'Findings: what the checks found (4)'],
 ];
-const LATER = ['Coverage', 'Findings'];
 
-/** The screen in the link: `?view=matrix` is Matrix, no `view` is Review. The case, shot and
-    revision stay in the link, so switching keeps the place. */
+const screenOf = (view: string | null): Screen =>
+  SCREENS.find(([id]) => id !== 'review' && id === view)?.[0] ?? 'review';
+
+/** Applies `change` to the link's query: a value sets the key, `undefined` removes it. */
+export function withChange(params: URLSearchParams, change: Record<string, string | undefined>): URLSearchParams {
+  const search = new URLSearchParams(params);
+  for (const [k, v] of Object.entries(change)) {
+    if (v === undefined) search.delete(k);
+    else search.set(k, v);
+  }
+  return search;
+}
+
+/** The query that opens a case, shot or finding in Review, keeping the revision. */
+export function reviewSearch(
+  params: URLSearchParams,
+  at: { case: string; shot?: string | undefined; finding?: number | undefined },
+): string {
+  const search = withChange(params, {
+    view: undefined,
+    case: at.case,
+    shot: at.shot,
+    finding: at.finding === undefined ? undefined : String(at.finding),
+  });
+  return `?${search.toString()}`;
+}
+
+/** The screen in the link: `?view=matrix`, `coverage` or `findings`; no `view` is Review. The
+    case, shot and revision stay in the link, so switching keeps the place. */
 export function useScreen(): [Screen, (screen: Screen, change?: Record<string, string | undefined>) => void] {
   const [params, setParams] = useSearchParams();
-  const screen: Screen = params.get('view') === 'matrix' ? 'matrix' : 'review';
-  const go = (next: Screen, change: Record<string, string | undefined> = {}) => {
-    const search = new URLSearchParams(params);
-    for (const [k, v] of Object.entries({ ...change, view: next === 'matrix' ? 'matrix' : undefined })) {
-      if (v === undefined) search.delete(k);
-      else search.set(k, v);
-    }
+  const screen = screenOf(params.get('view'));
+  const go = (next: Screen, change: Record<string, string | undefined> = {}) =>
     // A push, not a replace: Back returns to the screen before.
-    setParams(search);
-  };
+    setParams(withChange(params, { ...change, view: next === 'review' ? undefined : next }));
   return [screen, go];
 }
 
-/** The middle pill: the four screens. Coverage and Findings are shown, disabled, so the layout
-    does not change when they arrive. */
+/** Keys `1` to `4` switch screens, from every screen; the current one's key does nothing. */
+export function screenKeys(current: Screen, go: (screen: Screen) => void): KeyMap {
+  return Object.fromEntries(SCREENS.map(([id], i) => [String(i + 1), id === current ? () => undefined : () => go(id)]));
+}
+
+/** The middle pill: the four screens. */
 export function ScreenTabs() {
   const [screen, go] = useScreen();
   return (
     <div className="rv-tabs" role="tablist" aria-label="Screens">
-      {BUILT.map(([id, name, title]) => (
+      {SCREENS.map(([id, name, title]) => (
         <button
           key={id}
           type="button"
@@ -41,19 +68,6 @@ export function ScreenTabs() {
           className="tab"
           title={title}
           onClick={() => screen !== id && go(id)}
-        >
-          {name}
-        </button>
-      ))}
-      {LATER.map((name) => (
-        <button
-          key={name}
-          type="button"
-          role="tab"
-          aria-selected="false"
-          className="tab"
-          disabled
-          title={`${name}: not built yet`}
         >
           {name}
         </button>

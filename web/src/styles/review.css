@@ -512,3 +512,19 @@ a.hp-name:hover {
     display: none;
   }
 }
+
+/* Finding boxes on the screenshot, in its own proportions; the linked one is drawn stronger. */
+.shot-marks {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.finding-box {
+  position: absolute;
+  box-shadow: inset 0 0 0 1px var(--fail);
+  opacity: 0.6;
+}
+.finding-box.is-current {
+  box-shadow: inset 0 0 0 2px var(--fail);
+  opacity: 1;
+}

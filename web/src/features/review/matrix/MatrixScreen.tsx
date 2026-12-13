@@ -3,7 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import { Segment, Sep, Surrounds } from '../Dock.js';
 import type { ReviewModel } from '../model.js';
 import { PathBar } from '../PathBar.js';
-import { ScreenTabs, useScreen } from '../ScreenTabs.js';
+import { screenKeys, ScreenTabs, useScreen } from '../ScreenTabs.js';
 import { StageNote } from '../Stage.js';
 import { useReviewKeys } from '../useReviewKeys.js';
 import { FRAMES, nextOf, SCALES, SURROUNDS, useViewPrefs, type Scale, type ViewPrefs } from '../useViewPrefs.js';
@@ -65,7 +65,7 @@ export function MatrixScreen({ model, project }: { model: ReviewModel; project: 
   const layout = useMemo(() => buildLayout(model), [model]);
   const start = startCell(model, layout, params.get('case'), params.get('shot'));
   useReviewKeys({
-    '1': () => go('review'),
+    ...screenKeys('matrix', go),
     '-': () => setPrefs({ scale: step(prefs.scale, -1) }),
     '=': () => setPrefs({ scale: step(prefs.scale, 1) }),
     g: () => setPrefs({ surround: nextOf(SURROUNDS, prefs.surround) }),
