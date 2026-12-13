@@ -1,0 +1,69 @@
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
+import { nextCell, type Cell } from './gridKeys.js';
+import { HEAD_HEIGHT, ROW_GAP, ROW_HEAD_WIDTH, sizesOf, type MatrixLayout } from './layout.js';
+import type { Scale } from '../useViewPrefs.js';
+import { useWindow } from './useWindow.js';
+import { indicesOf, offsetsOf, rangeOf, scrollToShow } from './windowing.js';
+
+/** Extra rows and columns rendered beyond the edges, so a short scroll shows no blank band. */
+const OVERSCAN_ROWS = 3;
+const OVERSCAN_COLS = 2;
+
+export const cellId = (at: Cell) => `${at.row}:${at.col}`;
+
+/** The matrix's windowing and keyboard focus. `active` is a case row (an index into
+    `layout.caseRows`) and a column; it holds the one tab stop (roving tabindex) and is always
+    rendered, so focus never falls out of the DOM. */
+export function useGrid(layout: MatrixLayout, scale: Scale, start: Cell) {
+  const sizes = useMemo(() => sizesOf(layout, scale), [layout, scale]);
+  const rowOffsets = useMemo(() => offsetsOf(sizes.rows), [sizes]);
+  const colOffsets = useMemo(() => offsetsOf(sizes.cols), [sizes]);
+  const { ref, view, latest, scrollTo } = useWindow<HTMLDivElement>();
+  const [active, setActive] = useState<Cell>(start);
+  const wantFocus = useRef(false);
+
+  const show = (at: Cell) => {
+    const v = latest.current;
+    const row = layout.caseRows[at.row] ?? 0;
+    const top = scrollToShow(rowOffsets, row, v.top, v.height - HEAD_HEIGHT);
+    const left = scrollToShow(colOffsets, at.col, v.left, v.width - ROW_HEAD_WIDTH);
+    if (top !== v.top || left !== v.left) scrollTo(top, left);
+  };
+  const move = (at: Cell) => {
+    show(at);
+    wantFocus.current = true;
+    setActive(at);
+  };
+
+  // Open on the cell the link names (the case just reviewed), scrolled into view.
+  useLayoutEffect(() => show(start), []);
+  useEffect(() => {
+    if (!wantFocus.current) return;
+    wantFocus.current = false;
+    ref.current?.querySelector<HTMLElement>(`[data-cell="${cellId(active)}"]`)?.focus({ preventScroll: true });
+  }, [active, ref]);
+
+  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    const page = Math.max(1, Math.floor((latest.current.height - HEAD_HEIGHT) / (sizes.tile + ROW_GAP)));
+    const size = { rows: layout.caseRows.length, cols: layout.columns.length, page };
+    const next = nextCell(event.key, event.ctrlKey || event.metaKey, active, size);
+    if (!next) return;
+    event.preventDefault();
+    move(next);
+  };
+
+  const rowRange = rangeOf(rowOffsets, view.top, view.height - HEAD_HEIGHT, OVERSCAN_ROWS);
+  const colRange = rangeOf(colOffsets, view.left, view.width - ROW_HEAD_WIDTH, OVERSCAN_COLS);
+  return {
+    ref,
+    sizes,
+    rowOffsets,
+    colOffsets,
+    rows: indicesOf(rowRange, layout.caseRows[active.row]),
+    cols: indicesOf(colRange, active.col),
+    active,
+    /** A pointer picked a cell: it takes the tab stop without scrolling. */
+    pick: setActive,
+    onKeyDown,
+  };
+}

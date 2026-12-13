@@ -25,6 +25,7 @@ Status: active. Open product work and questions only. Built so far: [system](../
 | Release pipeline | Agent | Done (built, not yet run): native amd64 and arm64 candidates, one approval, GHCR images and a draft release made public after anonymous pulls ([release](../system/release.md)) |
 | D0 Review screen | Agent | First part done: Home opens a project's Review; one case at a time beside its board or other skin, case list and keys, surround and size; comments and decisions next |
 | D0 Home activity | Agent | Done: uploads in progress and refused ones on Home, with Details and Remove; thumbnails per project; Add project explains push |
+| D0 Matrix | Agent | First part done: every case as thumbnails, cases down and skin × viewport across, windowed for 20,000 shots, keyboard grid, opens Review; filters, more-viewports fold, Fit scale and magnifier next |
 
 ## Questions for review
 

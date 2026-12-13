@@ -1,0 +1,215 @@
+/* Matrix: one framed strip per row on the reviewer's surround (decision 012). Tiles touch; a
+   1px translucent mid-grey frame and seams, drawn over the thumbnails, show where each shot
+   ends on any screenshot or surround. Gaps run only between rows. */
+.mx-grid {
+  position: fixed;
+  top: 80px;
+  left: var(--edge);
+  right: 0;
+  bottom: 0;
+  overflow: auto;
+  background: var(--bg);
+  scrollbar-width: thin;
+  --surround: var(--stage-dark);
+  --seam: rgba(128, 128, 128, 0.5);
+}
+.mx-grid.surround-mid {
+  --surround: var(--stage-mid);
+}
+.mx-grid.surround-light {
+  --surround: var(--stage-light);
+}
+.mx-sizer {
+  position: relative;
+}
+.mx-head {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  background: var(--bg);
+  font-size: 12px;
+  color: var(--body);
+}
+.mx-corner,
+.mx-colhead {
+  display: flex;
+  align-items: flex-end;
+  height: 100%;
+  padding: 0 8px 8px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mx-corner {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  padding-left: 4px;
+  background: var(--bg);
+  color: var(--mute);
+}
+.mx-colhead {
+  position: absolute;
+  top: 0;
+  display: block;
+  padding-top: 20px;
+}
+.mx-row,
+.mx-section {
+  position: absolute;
+  left: 0;
+  right: 0;
+}
+.mx-section > div {
+  position: sticky;
+  left: 0;
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 8px;
+  height: 40px;
+  padding: 0 4px 10px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.mx-section .dim {
+  color: var(--mute);
+  font-weight: 500;
+}
+.mx-rowhead {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  height: 100%;
+  padding: 6px 16px 6px 4px;
+  overflow: hidden;
+  background: var(--bg);
+}
+.mx-title,
+.mx-id {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mx-title {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink);
+}
+.mx-id {
+  font: 12px var(--mono);
+  color: var(--mute);
+}
+.mx-flags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  font-size: 12px;
+}
+.mx-flags .is-fail {
+  color: var(--fail);
+}
+
+.mx-cell {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  overflow: hidden;
+  background: var(--surround);
+  cursor: pointer;
+}
+.mx-cell img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top center;
+}
+.frame-whole .mx-cell img {
+  object-fit: contain;
+}
+.mx-cell::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  box-shadow:
+    inset 0 1px 0 var(--seam),
+    inset 0 -1px 0 var(--seam),
+    inset 1px 0 0 var(--seam),
+    inset -1px 0 0 var(--seam);
+}
+.mx-cell + .mx-cell::after {
+  box-shadow:
+    inset 0 1px 0 var(--seam),
+    inset 0 -1px 0 var(--seam),
+    inset -1px 0 0 var(--seam);
+}
+/* An empty slot is a light outline, not a filled tile; a missing one is outlined in the warning colour. */
+.mx-cell.is-empty,
+.mx-cell.is-missing {
+  background: transparent;
+}
+.mx-cell.is-empty::before,
+.mx-cell.is-missing::before {
+  content: '';
+  position: absolute;
+  inset: 6px;
+  border-radius: var(--r-sm);
+  box-shadow: inset 0 0 0 1px var(--seam);
+}
+.mx-cell.is-missing::before {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--warn) 70%, transparent);
+}
+.mx-note {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+  color: var(--mute);
+}
+.is-missing .mx-note {
+  color: var(--warn);
+}
+.mx-cell:hover::after,
+.mx-cell:focus-visible::after {
+  box-shadow: inset 0 0 0 2px var(--focus);
+}
+.mx-cell:focus-visible {
+  outline: none;
+  z-index: 1;
+}
+.mx-marks {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.mx-mark {
+  border-radius: var(--pill);
+  background: var(--float);
+  box-shadow: 0 0 0 1px var(--ring-strong);
+}
+.mx-mark.is-fail {
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 18px;
+  text-align: center;
+  color: var(--fail);
+}
+.mx-mark.is-unscanned {
+  width: 10px;
+  height: 10px;
+  box-shadow:
+    inset 0 0 0 2px var(--mute),
+    0 0 0 1px var(--ring-strong);
+}

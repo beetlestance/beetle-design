@@ -4,6 +4,7 @@ export type Case = BundleManifest['cases'][number];
 export type Shot = BundleManifest['shots'][number];
 export type Finding = BundleManifest['findings'][number];
 export type Labelled = { id: string; label: string };
+export type Viewport = BundleManifest['viewports'][number];
 
 /** An image the page can show: where its bytes are, its size, and its thumbnail when made. */
 export interface Picture {
@@ -31,11 +32,14 @@ export interface ReviewModel {
   project: RevisionResponse['project'];
   revision: RevisionResponse['revision'];
   skins: Labelled[];
-  viewports: Labelled[];
+  viewports: Viewport[];
+  /** Every case in manifest order. */
+  cases: Case[];
   queue: QueueEntry[];
   caseById: (id: string) => Case | undefined;
   shotsOf: (caseId: string) => Shot[];
   problemsOf: (caseId: string) => Problems;
+  findingsOf: (shotId: string) => Finding[];
   scanned: (shotId: string) => boolean;
   picture: (shot: Shot) => Picture;
   board: (caseId: string, viewport: string) => Picture | undefined;
@@ -55,8 +59,7 @@ function groupBy<T>(items: T[], key: (item: T) => string): Map<string, T[]> {
   return map;
 }
 
-function problemsFor(manifest: BundleManifest, shots: Map<string, Shot[]>) {
-  const findings = groupBy(manifest.findings, (f) => f.shot);
+function problemsFor(manifest: BundleManifest, shots: Map<string, Shot[]>, findings: Map<string, Finding[]>) {
   return (item: Case): Problems => {
     const own = shots.get(item.id) ?? [];
     const captured = new Set(own.map((s) => `${s.skin}\u0000${s.viewport}`));
@@ -91,7 +94,8 @@ function queueOf(cases: Case[], problems: (id: string) => Problems): QueueEntry[
 export function buildModel(response: RevisionResponse, manifest: BundleManifest): ReviewModel {
   const shots = groupBy(manifest.shots, (s) => s.case);
   const cases = new Map(manifest.cases.map((c) => [c.id, c]));
-  const find = problemsFor(manifest, shots);
+  const findings = groupBy(manifest.findings, (f) => f.shot);
+  const find = problemsFor(manifest, shots, findings);
   const problemCache = new Map<string, Problems>();
   const problemsOf = (id: string): Problems => {
     const cached = problemCache.get(id);
@@ -109,10 +113,12 @@ export function buildModel(response: RevisionResponse, manifest: BundleManifest)
     revision: response.revision,
     skins: manifest.skins,
     viewports: manifest.viewports,
+    cases: manifest.cases,
     queue: queueOf(manifest.cases, problemsOf),
     caseById: (id) => cases.get(id),
     shotsOf: (id) => shots.get(id) ?? [],
     problemsOf,
+    findingsOf: (id) => findings.get(id) ?? [],
     scanned: (id) => scanned.has(id),
     picture: (shot) => {
       const t = thumb(shot.sha256);
