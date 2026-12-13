@@ -192,3 +192,57 @@ code {
     padding: 88px 16px 96px;
   }
 }
+.hp-nums {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 4px 14px;
+  font-size: 13px;
+  color: var(--body);
+}
+.hp-nums b {
+  color: var(--ink);
+  font-weight: 600;
+}
+.is-warn {
+  color: var(--warn);
+}
+.way {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.cmd {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 4px 4px 12px;
+  border-radius: var(--r-sm);
+  background: var(--track);
+}
+.cmd code {
+  flex: 1;
+  padding: 0;
+  background: none;
+  overflow-x: auto;
+  white-space: nowrap;
+  color: var(--ink);
+}
+.btn.ghost {
+  flex: none;
+  background: transparent;
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--ring-strong);
+}
+.btn.ghost:hover {
+  background: var(--hover);
+}
+@media (max-width: 640px) {
+  .hp-row {
+    flex-direction: column;
+    gap: 8px;
+  }
+  .hp-nums {
+    justify-content: flex-start;
+  }
+}

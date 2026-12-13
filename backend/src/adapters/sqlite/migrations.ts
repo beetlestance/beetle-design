@@ -6,6 +6,46 @@ export const migrations: readonly string[] = [
      name TEXT NOT NULL CHECK (length(name) BETWEEN 1 AND 120),
      created_at TEXT NOT NULL
    ) STRICT;`,
+  `CREATE TABLE push_tokens (
+     id TEXT PRIMARY KEY,
+     hash TEXT NOT NULL UNIQUE,
+     created_at TEXT NOT NULL
+   ) STRICT;
+   CREATE TABLE blobs (
+     sha256 TEXT PRIMARY KEY,
+     size INTEGER NOT NULL CHECK (size > 0),
+     created_at TEXT NOT NULL
+   ) STRICT;
+   CREATE TABLE uploads (
+     id TEXT PRIMARY KEY,
+     state TEXT NOT NULL CHECK (state IN ('open', 'sealed', 'refused')),
+     project TEXT,
+     reason TEXT,
+     created_at TEXT NOT NULL
+   ) STRICT;
+   CREATE TABLE upload_files (
+     upload_id TEXT NOT NULL REFERENCES uploads(id) ON DELETE CASCADE,
+     path TEXT NOT NULL,
+     size INTEGER NOT NULL,
+     sha256 TEXT NOT NULL,
+     PRIMARY KEY (upload_id, path)
+   ) STRICT, WITHOUT ROWID;
+   CREATE TABLE revisions (
+     id TEXT PRIMARY KEY,
+     project_id TEXT NOT NULL REFERENCES projects(id),
+     upload_id TEXT NOT NULL UNIQUE REFERENCES uploads(id),
+     label TEXT NOT NULL,
+     manifest_sha256 TEXT NOT NULL REFERENCES blobs(sha256),
+     summary TEXT NOT NULL,
+     created_at TEXT NOT NULL
+   ) STRICT;
+   CREATE INDEX revisions_by_project ON revisions(project_id, created_at);
+   CREATE TABLE revision_files (
+     revision_id TEXT NOT NULL REFERENCES revisions(id),
+     path TEXT NOT NULL,
+     sha256 TEXT NOT NULL REFERENCES blobs(sha256),
+     PRIMARY KEY (revision_id, path)
+   ) STRICT, WITHOUT ROWID;`,
 ];
 
 export const schemaVersion = migrations.length;

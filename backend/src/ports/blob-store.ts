@@ -1,0 +1,13 @@
+/** Content-addressed bytes plus per-upload staging. Implemented on the data volume. */
+export interface BlobStore {
+  /** Bytes already staged for this blob in this upload. */
+  staged(upload: string, sha256: string): Promise<number>;
+  /** True if the staged bytes at `offset` equal `bytes` (an identical retry). */
+  sameAt(upload: string, sha256: string, offset: number, bytes: Uint8Array): Promise<boolean>;
+  append(upload: string, sha256: string, bytes: Uint8Array): Promise<number>;
+  /** Hashes the staged file; if it matches, moves it into the store. False on mismatch (staging is dropped). */
+  publish(upload: string, sha256: string): Promise<boolean>;
+  head(sha256: string, bytes: number): Promise<Uint8Array>;
+  read(sha256: string): Promise<Uint8Array>;
+  discard(upload: string): Promise<void>;
+}

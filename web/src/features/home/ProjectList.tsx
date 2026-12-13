@@ -1,8 +1,33 @@
 import type { ProjectsResponse } from '@beetle-design/contracts';
 
-const when = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+type Project = ProjectsResponse['projects'][number];
 
-/** Projects, most recent first. Review progress and thumbnails join when bundles do. */
+const when = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+const count = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString()} ${n === 1 ? one : many}`;
+
+function Counts({ project }: { project: Project }) {
+  const latest = project.latest;
+  if (!latest) return <span className="quiet">No revision yet</span>;
+  const s = latest.summary;
+  return (
+    <span className="hp-nums">
+      <span>
+        <b>{s.cases.toLocaleString()}</b> {s.cases === 1 ? 'case' : 'cases'}
+      </span>
+      <span>
+        <b>{s.shots.toLocaleString()}</b> {s.shots === 1 ? 'shot' : 'shots'}
+      </span>
+      {s.missingShots > 0 && <span className="is-warn">{count(s.missingShots, 'expected shot')} missing</span>}
+      {/* Not scanned is not clean: the count of unscanned shots is always shown. */}
+      <span>
+        {s.scannedShots.toLocaleString()} scanned, {(s.shots - s.scannedShots).toLocaleString()} not scanned
+      </span>
+      <span>{count(s.findings, 'finding')}</span>
+    </span>
+  );
+}
+
+/** Projects, most recent activity first. Review progress and thumbnails join with the viewer. */
 export function ProjectList({ projects }: { projects: ProjectsResponse['projects'] }) {
   return (
     <section aria-labelledby="projects-title">
@@ -13,10 +38,16 @@ export function ProjectList({ projects }: { projects: ProjectsResponse['projects
       <ul className="hp-list">
         {projects.map((project) => (
           <li key={project.id} className="hp-row">
-            <span className="hp-name">{project.name}</span>
-            <time className="quiet" dateTime={project.createdAt}>
-              {when.format(new Date(project.createdAt))}
-            </time>
+            <div>
+              <div className="hp-name">{project.name}</div>
+              <div className="quiet">
+                {project.latest ? `${project.latest.label}, arrived ` : 'Created '}
+                <time dateTime={project.latest?.createdAt ?? project.createdAt}>
+                  {when.format(new Date(project.latest?.createdAt ?? project.createdAt))}
+                </time>
+              </div>
+            </div>
+            <Counts project={project} />
           </li>
         ))}
       </ul>

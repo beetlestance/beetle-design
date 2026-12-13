@@ -12,6 +12,14 @@ docker compose up -d --build        → http://127.0.0.1:4570
 docker compose down                 stops it; the data volume stays
 ```
 
+Push a bundle (a folder with `manifest.json` and the files it names):
+
+```text
+docker compose run --rm setup token                 prints a push token once
+npm ci && npm run build:cli
+BEETLE_DESIGN_TOKEN=<token> node dist/cli/beetle-design.js push bundle <folder> --to http://127.0.0.1:4570
+```
+
 Change the port with `BEETLE_DESIGN_PORT`. If people open it under another address, set
 `BEETLE_DESIGN_ORIGIN` to exactly that address, or the API answers 403.
 
@@ -33,7 +41,7 @@ npm run dev:web                     → http://127.0.0.1:4570, /api proxied to 4
 | --- | --- |
 | `npm run check` | Contract drift, types, format, lint, import boundaries and cycles, file and doc limits, doc links |
 | `npm test` | Contracts, backend and web tests (Vitest) |
-| `npm run build` | `dist/web` (Vite) and `dist/backend` (tsup, one file per entry) |
+| `npm run build` | `dist/web` (Vite), `dist/backend` and `dist/cli/beetle-design.js` (tsup, one file per entry) |
 
 CI runs the same commands, then builds both images and starts the installation
 (`.github/workflows/ci.yml`).

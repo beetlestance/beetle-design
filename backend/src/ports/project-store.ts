@@ -1,6 +1,6 @@
 import type { ProjectSummary } from '../domain/project.js';
 
-/** Reads projects. Implemented by the SQLite adapter; tests may supply their own. */
+/** Reads projects with their latest revision. Implemented by the SQLite adapter. */
 export interface ProjectStore {
   list(): ProjectSummary[];
 }

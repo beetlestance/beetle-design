@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/beetlestance/beetle-design/main/contracts/schemas/upload-response.schema.json",
+  "title": "UploadResponse",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "missing", "chunkSize"],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{32}$"
+    },
+    "missing": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[0-9a-f]{64}$"
+      }
+    },
+    "chunkSize": {
+      "type": "integer",
+      "minimum": 1
+    }
+  }
+}

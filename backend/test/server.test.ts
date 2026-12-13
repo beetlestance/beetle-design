@@ -4,8 +4,7 @@ import { join } from 'node:path';
 import { checkErrorResponse, checkHealthResponse, checkProjectsResponse } from '@beetle-design/contracts';
 import { openDatabase, migrate, schemaState } from '../src/adapters/sqlite/database.js';
 import { schemaVersion } from '../src/adapters/sqlite/migrations.js';
-import { sqliteProjectStore } from '../src/adapters/sqlite/project-store.js';
-import { buildServer } from '../src/adapters/http/server.js';
+import { wire } from '../src/bootstrap/wiring.js';
 
 const health = checkHealthResponse;
 const projects = checkProjectsResponse;
@@ -23,7 +22,7 @@ function server() {
   migrate(db);
   return {
     db,
-    app: buildServer({ store: sqliteProjectStore(db), version: '0.1.0', schema: schemaVersion, allowedHosts: [host] }),
+    app: wire({ db, dataDir: dir, version: '0.1.0', allowedHosts: [host] }),
   };
 }
 

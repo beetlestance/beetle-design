@@ -25,7 +25,10 @@ Operations are listed in `contracts/operations.json`; bodies follow `contracts/s
 | Operation | Answer |
 | --- | --- |
 | `GET /api/v1/health` | `{ status: "ok", version, schema }` |
-| `GET /api/v1/projects` | `{ projects: [{ id, name, createdAt }] }`, newest first |
+| `GET /api/v1/projects` | `{ projects: [{ id, name, createdAt, latest }] }`; `latest` is the newest revision with its counts, or `null`; most recent activity first |
+| `POST /api/v1/uploads` | Push token. Body: every file's path, size and SHA-256. Answer: upload id, the hashes not stored yet, `chunkSize` (8 MiB) |
+| `PUT /api/v1/uploads/{id}/blobs/{sha256}?offset=n` | Push token. One chunk as `application/octet-stream`. Answer: bytes received, `complete` |
+| `POST /api/v1/uploads/{id}/seal` | Push token. Checks the whole bundle and publishes it as a revision, or refuses it |
 | Anything else | 404 `{ error: "not_found", message }` |
 
 Every response is `no-store`. A request whose `Host` is not the configured origin's host
@@ -33,22 +36,61 @@ Every response is `no-store`. A request whose `Host` is not the configured origi
 gets 403 `host_not_allowed`, which blocks DNS rebinding. Unexpected errors are logged and
 answer 500 `internal_error`.
 
+## Uploads
+
+`beetle-design push` and any other client use the same three steps:
+
+- **Start.** The file list must include `manifest.json` (at most 16 MiB) and no image over
+  40 MiB; paths are relative and stay inside the bundle. Open uploads older than 24 hours
+  are refused and their staging is deleted when the next upload starts.
+- **Chunks.** Bytes go to `staging/<upload>/<hash>.part`. A chunk must start at or before
+  the bytes already received; an overlapping resend is accepted if the overlap matches
+  (`chunk_conflict` otherwise), a gap answers `offset_mismatch`. When the file is complete
+  its SHA-256 is checked (`hash_mismatch` drops it) and it is renamed to
+  `blobs/sha256/ab/cd/<hash>`. Blobs are written once and shared by every revision.
+- **Seal.** Refuses with `upload_incomplete` until every file has arrived. Then checks the
+  manifest against its schema; that every shot and board file was sent, shot hashes match,
+  ids are unique and no unnamed file was sent; that every image is a PNG no larger than
+  16,384 px per side, and shots have the size the manifest gives. Any problem refuses the
+  whole bundle with `bundle_refused` and a sentence naming the file and the value found;
+  the upload keeps the reason. Otherwise one transaction creates the project (id from the
+  product name unless the upload names one) and the revision with its counts: cases,
+  shots, skins, viewports, boards, scanned shots, findings and expected shots missing.
+  Pushing the same manifest again returns the latest revision unchanged.
+
+Writes need the push token as `Authorization: Bearer`. `docker compose run --rm setup
+token` creates one, prints it once and invalidates the previous one; only its SHA-256 is
+stored. Known gaps: images are checked by their PNG header only, and thumbnails are not
+made yet; both come with `sharp`. Refused uploads are not listed on Home yet.
+
 ## Database
 
 SQLite through `node:sqlite`, WAL, `synchronous = FULL`. The schema version is
-`PRAGMA user_version` (now 1: `projects`). `setup` applies missing steps, each in one
+`PRAGMA user_version`, now 2: `projects`, `push_tokens`, `blobs`, `uploads`,
+`upload_files`, `revisions`, `revision_files`. `setup` applies missing steps, each in one
 transaction; the backend refuses to start on a database behind or ahead of its release.
 
 Known gap: the database runs on the backend's main thread; the plan's single owner worker
-thread comes with uploads.
+thread is still to come.
+
+## Command line
+
+`cli/`, built into `dist/cli/beetle-design.js`:
+`beetle-design push bundle <folder> --to <url> [--project <id>]`, token from
+`BEETLE_DESIGN_TOKEN` or `--token-file`. It checks the manifest and that every named file
+exists before sending anything, hashes every file, sends only what the installation lacks,
+retries a missing answer or server error three times, and prints counts as it goes and the
+revision's summary at the end. A refusal prints its code and reason and exits 1.
 
 ## Web
 
 Home only. It fetches the project list and checks it against the contract:
 
 - no answer for 400 ms: the line "Opening projects";
-- no projects: the first-run card, which says `push` and the sample arrive in later D0 tasks;
-- projects: name and arrival time, newest first;
+- no projects: the first-run card with the two commands to push a bundle, each with a
+  copy button; the sample arrives in a later D0 task;
+- projects: name, revision label and arrival time, then cases, shots, expected shots
+  missing (in the warning colour), scanned and not scanned shots, and findings;
 - no answer, or an answer that breaks the contract: the banner "Beetle Design is not
   answering" with **Retry**.
 

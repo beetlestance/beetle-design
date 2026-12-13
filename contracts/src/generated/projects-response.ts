@@ -21,7 +21,8 @@ export const projectsResponseSchema = {
         "required": [
           "id",
           "name",
-          "createdAt"
+          "createdAt",
+          "latest"
         ],
         "properties": {
           "id": {
@@ -37,6 +38,87 @@ export const projectsResponseSchema = {
           "createdAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "latest": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "id",
+                  "label",
+                  "createdAt",
+                  "summary"
+                ],
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  },
+                  "label": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 120
+                  },
+                  "createdAt": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "summary": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "cases",
+                      "shots",
+                      "skins",
+                      "viewports",
+                      "boards",
+                      "scannedShots",
+                      "findings",
+                      "missingShots"
+                    ],
+                    "properties": {
+                      "cases": {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      "shots": {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      "skins": {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      "viewports": {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      "boards": {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      "scannedShots": {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      "findings": {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      "missingShots": {
+                        "type": "integer",
+                        "minimum": 0
+                      }
+                    }
+                  }
+                }
+              }
+            ]
           }
         }
       }
