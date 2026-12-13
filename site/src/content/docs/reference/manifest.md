@@ -8,7 +8,8 @@ sidebar:
 `manifest.json` describes one bundle: every case, shot, scan, finding and board of one
 product revision. Its JSON Schema is
 [`bundle-manifest.schema.json`](https://github.com/beetlestance/beetle-design/blob/main/contracts/schemas/bundle-manifest.schema.json).
-Unknown fields are refused. Every top-level field is required, even when its list is empty.
+Unknown fields are refused. Every top-level field but `caseList` is required, even when its
+list is empty.
 
 ## Shared types
 
@@ -26,6 +27,7 @@ Unknown fields are refused. Every top-level field is required, even when its lis
 | ----------- | -------------------- | ------------------------------ |
 | `version`   | `1`                  | Always 1.                      |
 | `product`   | object               | See below.                     |
+| `caseList`  | `true` or `false`    | Optional. Whether a case list says which cases should exist. Left out, it is `true` when any case is not `unlisted`. |
 | `skins`     | list of 1 to 32      | `{ id, label }`                |
 | `viewports` | list of 1 to 32      | `{ id, label, width }`; `width` in pixels, 1 to 16,384. |
 | `cases`     | list of up to 20,000 | See below.                     |
@@ -93,6 +95,9 @@ One entry for each shot a tool checked, with or without findings.
 | `message`  | text   | 1 to 2,000 characters.                                      |
 | `selector` | text   | Optional, up to 2,000 characters.                           |
 | `box`      | object | Optional `{ x, y, width, height }` in pixels of the shot.   |
+
+A finding's rule, shot and box make its key in links, so a link to a finding still opens
+it in a later revision that has the same finding.
 
 ## boards
 

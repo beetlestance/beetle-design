@@ -18,11 +18,11 @@ const nameOf = (main: string, finding: { message: string; impact: Impact }) =>
   `${main}: ${finding.message.replace(/\.$/, '')}, ${finding.impact}`;
 
 function rowOf(model: ReviewModel, params: URLSearchParams, entry: FindingEntry): ListRow {
-  const { finding, shot, index } = entry;
+  const { finding, shot, key } = entry;
   const impact = <span className={`ls-impact is-${TONES[finding.impact]}`}>{finding.impact}</span>;
   if (!shot)
     return {
-      key: String(index),
+      key,
       label: nameOf(`Shot ${finding.shot} is not in this revision`, finding),
       content: (
         <>
@@ -38,8 +38,8 @@ function rowOf(model: ReviewModel, params: URLSearchParams, entry: FindingEntry)
   const title = item?.title ?? shot.case;
   const main = [title, ...where].join(' · ');
   return {
-    key: String(index),
-    search: reviewSearch(params, { case: shot.case, shot: shot.id, finding: index }),
+    key,
+    search: reviewSearch(params, { case: shot.case, shot: shot.id, finding: key }),
     label: nameOf(main, finding),
     content: (
       <>

@@ -28,6 +28,7 @@
       "width": 390
     }
   ],
+  "caseList": true,
   "cases": [
     {
       "id": "sign-in",

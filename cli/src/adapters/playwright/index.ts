@@ -151,6 +151,8 @@ export async function readPlaywright(folder: string, options: PlaywrightOptions)
     product: { name: config.product ?? clip(basename(root), 120), revision, generatedAt, generator: options.generator },
     skins: [...new Set(shots.map((s) => s.skin))].sort().map((id) => ({ id, label: title(id) })),
     viewports: [...collected.viewports].sort(([a], [b]) => a.localeCompare(b)).map(([id, v]) => ({ id, ...v })),
+    // Cases come from the tests that ran, not from a list of what should exist.
+    caseList: false,
     cases: caseEntries(collected.cases.values()),
     shots,
     scans: [],

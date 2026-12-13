@@ -5,8 +5,10 @@ export type Impact = Finding['impact'];
 export const IMPACTS: Impact[] = ['critical', 'serious', 'moderate', 'minor'];
 
 export interface FindingEntry {
-  /** The finding's index in the manifest: its id in links. */
+  /** The finding's index in the manifest, for ordering. */
   index: number;
+  /** The finding's stable key: its id in links. */
+  key: string;
   finding: Finding;
   /** Undefined when the manifest names a shot it does not list. */
   shot: Shot | undefined;
@@ -28,7 +30,7 @@ export function findingGroups(model: ReviewModel): RuleGroup[] {
   const order = (e: FindingEntry) => (e.shot ? (caseOrder.get(e.shot.case) ?? -1) : Number.MAX_SAFE_INTEGER);
   const byRule = new Map<string, FindingEntry[]>();
   model.findings.forEach((finding, index) => {
-    const entry = { index, finding, shot: model.shotById(finding.shot) };
+    const entry = { index, key: model.findingKey(finding), finding, shot: model.shotById(finding.shot) };
     const list = byRule.get(finding.rule);
     if (list) list.push(entry);
     else byRule.set(finding.rule, [entry]);

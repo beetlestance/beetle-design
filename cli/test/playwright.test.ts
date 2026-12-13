@@ -177,6 +177,8 @@ describe('playwright adapter: JSON report', () => {
     rmSync(join(app, 'beetle-design.playwright.json'));
     const { manifest } = await readPlaywright(app, options);
     expect(manifest.product.name).toBe('app');
+    // Tests that ran are not a list of what should exist.
+    expect(manifest.caseList).toBe(false);
     expect(manifest.skins.map((s) => s.id)).toEqual(['default']);
     expect(manifest.viewports).toEqual([
       { id: 'desktop', label: 'desktop', width: 1440 },

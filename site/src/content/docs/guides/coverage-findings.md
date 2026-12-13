@@ -20,10 +20,13 @@ columns; on a laptop, in one. Each heading counts what is in its group.
 | Captured but not in the case list | Cases that have shots but no line in the case list |
 | Known issues | Cases the case list marks as known issues, with their note |
 | Not scanned | Each case with shots that have no scan record, and how many |
-| No board | Cases with no design board in the bundle |
+| No board | Listed cases with no design board in the bundle; unlisted cases are left out |
 
 A shot without a scan record is **not scanned**. It is never counted as clean. An
 empty group says so in words, such as "No known issues" or "Every shot was scanned".
+When the bundle has no case list, such as a Playwright run, the first two groups say
+"No case list in this bundle" instead of claiming nothing is missing, and No board
+lists no case: without a case list, no boards are expected.
 
 ## Findings: what the scans found
 
@@ -41,6 +44,11 @@ Click a line, or move to it and press `Enter`. A Coverage line opens its case; a
 scanned line opens the case's first unscanned shot. A Findings line opens its
 screenshot with the finding's box outlined, when the scan recorded one. Each line is a
 link, so you can also copy it or open it in a new tab.
+
+A finding link names the finding by its rule, shot and box, not by its place in the
+list. It keeps working in later revisions that still have the same finding. When a
+revision no longer has it, the link opens the screenshot and its caption says "The
+linked finding is not in this revision".
 
 ## Keys
 

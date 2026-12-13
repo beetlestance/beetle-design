@@ -26,13 +26,13 @@ export function withChange(params: URLSearchParams, change: Record<string, strin
 /** The query that opens a case, shot or finding in Review, keeping the revision. */
 export function reviewSearch(
   params: URLSearchParams,
-  at: { case: string; shot?: string | undefined; finding?: number | undefined },
+  at: { case: string; shot?: string | undefined; finding?: string | undefined },
 ): string {
   const search = withChange(params, {
     view: undefined,
     case: at.case,
     shot: at.shot,
-    finding: at.finding === undefined ? undefined : String(at.finding),
+    finding: at.finding,
   });
   return `?${search.toString()}`;
 }
