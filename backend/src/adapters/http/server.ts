@@ -1,6 +1,9 @@
 import Fastify, { type FastifyInstance } from 'fastify';
 import type { ProjectStore } from '../../ports/project-store.js';
 import { listProjects } from '../../application/list-projects.js';
+import type { UploadDeps } from '../../application/deps.js';
+import type { PushTokens } from '../../ports/push-tokens.js';
+import { uploadRoutes } from './upload-routes.js';
 
 export interface ServerOptions {
   store: ProjectStore;
@@ -8,6 +11,8 @@ export interface ServerOptions {
   schema: number;
   /** Exact `Host` values accepted: the public origin's host and the internal listen address. */
   allowedHosts: readonly string[];
+  uploads: UploadDeps;
+  tokens: PushTokens;
 }
 
 const error = (code: string, message: string) => ({ error: code, message });
@@ -28,9 +33,16 @@ export function buildServer(options: ServerOptions): FastifyInstance {
 
   app.get('/api/v1/health', async () => ({ status: 'ok' as const, version: options.version, schema: options.schema }));
   app.get('/api/v1/projects', async () => listProjects(options.store));
+  uploadRoutes(app, options.uploads, options.tokens);
 
   app.setNotFoundHandler(async (_request, reply) => reply.code(404).send(error('not_found', 'No such API operation.')));
-  app.setErrorHandler(async (failure, request, reply) => {
+  app.setErrorHandler(async (failure: { statusCode?: number; message?: string }, request, reply) => {
+    const status = failure.statusCode ?? 500;
+    // Fastify's own refusals (body too large, bad JSON, wrong media type) are the client's to fix.
+    if (status >= 400 && status < 500) {
+      const code = status === 413 ? 'body_too_large' : status === 415 ? 'unsupported_media_type' : 'invalid_request';
+      return reply.code(status).send(error(code, failure.message ?? 'The request was refused.'));
+    }
     console.error(`${request.method} ${request.url} failed:`, failure);
     return reply.code(500).send(error('internal_error', 'The request failed inside the backend; see its log.'));
   });

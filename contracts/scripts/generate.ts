@@ -92,11 +92,14 @@ const index = [
 expected.set('index.ts', index);
 
 const operations = JSON.parse(await readFile(join(root, 'operations.json'), 'utf8')) as {
-  operations: { name: string; response: string }[];
+  operations: { name: string; response: string; request?: string }[];
 };
-const failures = operations.operations
-  .filter((op) => !names.includes(op.response))
-  .map((op) => `operations.json: ${op.name} names missing schema ${op.response}`);
+// A request that is a media type (it contains "/") carries raw bytes, not a schema.
+const failures = operations.operations.flatMap((op) =>
+  [op.response, op.request]
+    .filter((ref): ref is string => ref !== undefined && !ref.includes('/') && !names.includes(ref))
+    .map((ref) => `operations.json: ${op.name} names missing schema ${ref}`),
+);
 
 const present = (await readdir(outDir).catch(() => [] as string[])).filter((f) => /\.(ts|js)$/.test(f));
 for (const [file, text] of expected) {

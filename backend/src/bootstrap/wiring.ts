@@ -1,0 +1,35 @@
+/* Builds the server from a migrated database and the data folder; shared by main and tests. */
+import { randomBytes } from 'node:crypto';
+import type { DatabaseSync } from 'node:sqlite';
+import { buildServer } from '../adapters/http/server.js';
+import { fsBlobStore } from '../adapters/blobs/fs-blob-store.js';
+import { sqliteProjectStore } from '../adapters/sqlite/project-store.js';
+import { sqlitePushTokens } from '../adapters/sqlite/push-tokens.js';
+import { sqliteUploadStore } from '../adapters/sqlite/upload-store.js';
+import { schemaVersion } from '../adapters/sqlite/migrations.js';
+import type { Runtime } from '../ports/runtime.js';
+
+export interface Wiring {
+  db: DatabaseSync;
+  dataDir: string;
+  version: string;
+  allowedHosts: readonly string[];
+  runtime?: Runtime;
+}
+
+export const systemRuntime: Runtime = { now: () => new Date(), newId: () => randomBytes(16).toString('hex') };
+
+export function wire(options: Wiring) {
+  return buildServer({
+    store: sqliteProjectStore(options.db),
+    version: options.version,
+    schema: schemaVersion,
+    allowedHosts: options.allowedHosts,
+    tokens: sqlitePushTokens(options.db),
+    uploads: {
+      uploads: sqliteUploadStore(options.db),
+      blobs: fsBlobStore(options.dataDir),
+      runtime: options.runtime ?? systemRuntime,
+    },
+  });
+}

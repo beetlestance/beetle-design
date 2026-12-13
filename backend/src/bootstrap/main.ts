@@ -2,8 +2,7 @@
 import { readConfig } from './config.js';
 import { openDatabase, schemaState } from '../adapters/sqlite/database.js';
 import { schemaVersion } from '../adapters/sqlite/migrations.js';
-import { sqliteProjectStore } from '../adapters/sqlite/project-store.js';
-import { buildServer } from '../adapters/http/server.js';
+import { wire } from './wiring.js';
 import pkg from '../../package.json' with { type: 'json' };
 
 const config = readConfig(process.env);
@@ -17,10 +16,10 @@ if (state.kind !== 'current') {
   );
   process.exit(1);
 }
-const app = buildServer({
-  store: sqliteProjectStore(db),
+const app = wire({
+  db,
+  dataDir: config.dataDir,
   version: pkg.version,
-  schema: schemaVersion,
   allowedHosts: [config.origin.host, `127.0.0.1:${config.listenPort}`],
 });
 await app.listen({ host: config.listenHost, port: config.listenPort });

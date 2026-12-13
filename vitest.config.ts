@@ -5,7 +5,7 @@ export default defineConfig({
   plugins: [react()],
   test: {
     globals: true,
-    include: ['{contracts,backend,web,tools}/test/**/*.test.{ts,tsx}'],
+    include: ['{contracts,backend,web,cli,tools}/test/**/*.test.{ts,tsx}'],
     setupFiles: ['web/test/setup.ts'],
   },
 });

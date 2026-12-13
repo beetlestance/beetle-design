@@ -3,6 +3,32 @@
   "basePath": "/api/v1",
   "operations": [
     { "name": "health", "method": "GET", "path": "/health", "response": "health-response", "status": 200 },
-    { "name": "listProjects", "method": "GET", "path": "/projects", "response": "projects-response", "status": 200 }
+    { "name": "listProjects", "method": "GET", "path": "/projects", "response": "projects-response", "status": 200 },
+    {
+      "name": "createUpload",
+      "method": "POST",
+      "path": "/uploads",
+      "request": "upload-request",
+      "response": "upload-response",
+      "status": 201,
+      "auth": "push-token"
+    },
+    {
+      "name": "sendChunk",
+      "method": "PUT",
+      "path": "/uploads/{upload}/blobs/{sha256}?offset={offset}",
+      "request": "application/octet-stream, at most chunkSize bytes",
+      "response": "chunk-response",
+      "status": 200,
+      "auth": "push-token"
+    },
+    {
+      "name": "sealUpload",
+      "method": "POST",
+      "path": "/uploads/{upload}/seal",
+      "response": "seal-response",
+      "status": 201,
+      "auth": "push-token"
+    }
   ]
 }

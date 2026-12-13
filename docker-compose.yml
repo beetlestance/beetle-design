@@ -21,7 +21,7 @@ services:
     <<: *runtime
     image: ${BEETLE_DESIGN_BACKEND_IMAGE:-beetle-design-backend:local}
     build: { <<: *build, target: backend }
-    command: [node, /app/setup.js]
+    entrypoint: [node, /app/setup.js]
     network_mode: none
     volumes: [data:/data]
     cpus: 0.5

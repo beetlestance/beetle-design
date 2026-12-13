@@ -11,12 +11,13 @@
   "workspaces": [
     "contracts",
     "backend",
-    "web"
+    "web",
+    "cli"
   ],
   "scripts": {
     "dev:web": "vite --config web/vite.config.ts --host 127.0.0.1",
     "dev:backend": "node --import tsx backend/src/bootstrap/main.ts",
-    "build": "npm run build:web && npm run build:backend",
+    "build": "npm run build:web && npm run build:backend && npm run build:cli",
     "build:web": "vite build --config web/vite.config.ts",
     "build:backend": "node --import tsx tools/build-backend.ts",
     "generate:contracts": "node --import tsx contracts/scripts/generate.ts",
@@ -28,7 +29,8 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "check": "npm run check:contracts && npm run typecheck && npm run format:check && npm run lint && npm run check:architecture && npm run check:docs",
-    "test": "vitest run"
+    "test": "vitest run",
+    "build:cli": "node --import tsx tools/build-cli.ts"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
