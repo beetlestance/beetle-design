@@ -5,6 +5,10 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
 
 ## Unreleased
 
+## 0.1.1
+
+Follow-ups to 0.1.0 from the first review of the release.
+
 - **Resolutions name revisions by id.** An agent still writes the label it pushed (or a
   revision id) in `resolution.revision`; the installation stores the id of the newest
   revision of the project with that label, and refuses a label no revision has with 422
