@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import type { Screen } from './ScreenTabs.js';
 import { useReviewKeys, type KeyMap } from './useReviewKeys.js';
 
 /** The part of Review a guide step explains; the layer carries it as `data-part`. */
@@ -152,10 +153,19 @@ function Keys({ keys }: { keys: Step['keys'] }) {
   );
 }
 
+/** The last step's button: back to the screen the guide opened on. */
+const DONE: Record<Screen, string> = {
+  review: 'Start reviewing',
+  matrix: 'Back to Matrix',
+  coverage: 'Back to Coverage',
+  findings: 'Back to Findings',
+};
+
 /** One step: a card beside the part it explains. Everything else in the chrome is dimmed and
     inert; the screenshot is never covered or tinted (decision 012). Away from Review, a step about
     a part only Review has says so. */
-export function Guide({ guide, onReview = true }: { guide: GuideState; onReview?: boolean }) {
+export function Guide({ guide, screen = 'review' }: { guide: GuideState; screen?: Screen }) {
+  const onReview = screen === 'review';
   const primary = useRef<HTMLButtonElement>(null);
   const at = guide.step ?? 0;
   const step = STEPS[at];
@@ -173,7 +183,7 @@ export function Guide({ guide, onReview = true }: { guide: GuideState; onReview?
       aria-describedby="guide-step"
     >
       <h2 id="guide-title" className="sr-only">
-        Review guide
+        Guide
       </h2>
       <div id="guide-step" aria-live="polite">
         <p className="guide-count">
@@ -195,7 +205,7 @@ export function Guide({ guide, onReview = true }: { guide: GuideState; onReview?
           </button>
         )}
         <button ref={primary} type="button" className="btn" onClick={last ? guide.close : () => guide.go(1)}>
-          {last ? 'Start reviewing' : 'Next'}
+          {last ? DONE[screen] : 'Next'}
         </button>
       </div>
     </section>

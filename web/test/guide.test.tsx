@@ -45,7 +45,7 @@ describe('first-use guide', () => {
   it('opens once per browser on the first Review, five steps with Next and Back', async () => {
     localStorage.clear();
     open();
-    const guide = await screen.findByRole('dialog', { name: 'Review guide' });
+    const guide = await screen.findByRole('dialog', { name: 'Guide' });
     expect(localStorage.getItem('beetle-design.review.guide')).toBe('seen');
     const step = guide.querySelector('[aria-live="polite"]') as HTMLElement;
     expect(step).toHaveTextContent('Step 1 of 5');
@@ -68,7 +68,7 @@ describe('first-use guide', () => {
     const start = within(guide).getByRole('button', { name: 'Start reviewing' });
     expect(start).toHaveFocus();
     fireEvent.click(start);
-    expect(screen.queryByRole('dialog', { name: 'Review guide' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('dialog', { name: 'Guide' })).not.toBeInTheDocument();
     expect(document.querySelector('.rv-top')).not.toHaveAttribute('inert');
   });
 
@@ -79,14 +79,14 @@ describe('first-use guide', () => {
     const button = screen.getByRole('button', { name: 'Guide' });
     button.focus();
     fireEvent.click(button);
-    expect(await screen.findByRole('dialog', { name: 'Review guide' })).toBeInTheDocument();
+    expect(await screen.findByRole('dialog', { name: 'Guide' })).toBeInTheDocument();
     key('l');
     expect(screen.queryByRole('list', { name: /^Cases/, hidden: true })).not.toBeInTheDocument();
     key('Escape');
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(button).toHaveFocus();
     key('?');
-    const guide = await screen.findByRole('dialog', { name: 'Review guide' });
+    const guide = await screen.findByRole('dialog', { name: 'Guide' });
     fireEvent.click(within(guide).getByRole('button', { name: 'Skip' }));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
@@ -100,7 +100,7 @@ describe('guide on Matrix, Coverage and Findings', () => {
     const button = screen.getByRole('button', { name: 'Guide' });
     button.focus();
     fireEvent.click(button);
-    const guide = await screen.findByRole('dialog', { name: 'Review guide' });
+    const guide = await screen.findByRole('dialog', { name: 'Guide' });
     const step = guide.querySelector('[aria-live="polite"]') as HTMLElement;
     expect(step).toHaveTextContent('Step 2 of 5');
     expect(step).toHaveTextContent('What you are looking at');
@@ -114,6 +114,10 @@ describe('guide on Matrix, Coverage and Findings', () => {
     key('j');
     expect(step).toHaveTextContent('What to do next');
     expect(step).toHaveTextContent('On the Review screen.');
+    key('j');
+    key('j');
+    expect(within(guide).getByRole('button', { name: 'Back to Matrix' })).toHaveFocus();
+    expect(within(guide).queryByRole('button', { name: 'Start reviewing' })).toBeNull();
     key('Escape');
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(document.querySelector('.rv-top')).not.toHaveAttribute('inert');
@@ -126,7 +130,7 @@ describe('guide on Matrix, Coverage and Findings', () => {
     await screen.findByRole('heading', { name: /^Scarab app: Findings/ });
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     key('?');
-    const guide = await screen.findByRole('dialog', { name: 'Review guide' });
+    const guide = await screen.findByRole('dialog', { name: 'Guide' });
     expect(guide).toHaveTextContent('Step 2 of 5');
     fireEvent.click(within(guide).getByRole('button', { name: 'Back' }));
     expect(guide).toHaveTextContent('Where you are');
@@ -136,7 +140,7 @@ describe('guide on Matrix, Coverage and Findings', () => {
     key('3');
     await screen.findByRole('heading', { name: /^Scarab app: Coverage/ });
     key('?');
-    expect(await screen.findByRole('dialog', { name: 'Review guide' })).toHaveTextContent('Step 2 of 5');
+    expect(await screen.findByRole('dialog', { name: 'Guide' })).toHaveTextContent('Step 2 of 5');
   });
 });
 

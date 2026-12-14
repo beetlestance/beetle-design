@@ -5,6 +5,16 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
 
 ## Unreleased
 
+- **Guide names.** The guide dialog is called "Guide" on every screen. Its last button
+  is **Start reviewing** on Review and **Back to Matrix**, **Back to Coverage** or
+  **Back to Findings** on the other screens.
+- **Matrix fold in the link.** Opening "more viewports" adds `more=1` to the link (in
+  place, like the filters), so a reload or a shared link keeps them open. A fresh visit
+  starts folded.
+- **Finding links across a grid line.** A box-keyed finding link with no exact match takes
+  the finding of the same rule and shot whose box is nearest the link's box, within 16 px
+  on every edge (the first in manifest order on a tie). Selector keys stay exact.
+
 ## 0.1.1
 
 Follow-ups to 0.1.0 from the first review of the release.

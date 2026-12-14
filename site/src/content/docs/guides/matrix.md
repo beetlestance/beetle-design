@@ -23,7 +23,9 @@ opens Matrix again.
 
 - **More viewports.** A viewport with shots for fewer than 5% of the cases shown does
   not take a full column. It folds into a **more viewports** button after the last
-  column; press it to add those columns at the end, and again to fold them.
+  column; press it to add those columns at the end, and again to fold them. Open
+  viewports are part of the link (`more=1`), so a reload or a pasted link keeps them
+  open; a fresh visit starts folded.
 
 Only the rows and columns on screen are drawn, so a revision with 20,000 shots scrolls
 as smoothly as a small one, with or without filters.

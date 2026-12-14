@@ -17,11 +17,11 @@ Query 5, Geist from `@fontsource-variable/geist`. No Node APIs (architecture che
   Matrix (`review/matrix`, `?view=matrix`) reuses the model; it is windowed by fixed sizes
   (`windowing.ts`), so only visible rows and columns and the focused cell are in the DOM.
   Filters (`filters.ts`, pure, in the link's query) choose the cases and columns `buildLayout`
-  lays out, with the fold; `scale.ts` is Fit and the steps; `magnify.ts` the loupe's arithmetic.
+  lays out, with the fold (`more=1`, also in the link); `scale.ts` is Fit and the steps; `magnify.ts` the loupe's arithmetic.
   Coverage and Findings (`review/lists`, `?view=coverage|findings`) are pure groupings
   (`coverage.ts`, `findings.ts`) shown in `WindowedList`, which reuses the Matrix windowing
   with one tab stop per list. `finding=` in Review is a stable key (`findingKeys.ts`: rule, shot,
-  selector, else the box on a 16 px grid); boxes keep the shot's proportions (`FindingMarks.tsx`).
+  selector, else the box on a 16 px grid; a missed box key takes the nearest box within 16 px); boxes keep the shot's proportions (`FindingMarks.tsx`).
   Comments and decisions: `reviewState.ts` (checks on load, queue groups, shots changed since
   a decision, a fixed comment against the revision with the fix) and `reviewEdits.ts` (edits re-applied after a 409) are pure; `useReview.ts`
   holds the query and the save; `useRevisionLabel.ts` turns a revision id into its label and shots.

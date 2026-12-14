@@ -117,7 +117,7 @@ Coverage and Findings flow into columns about 620px wide: three on an ultrawide,
   helps ("Comment `c`, or click the screenshot to pin a comment").
 - **First use.** A five-step guide dims all but the control it explains (path, screens,
   review loop, screenshot, dock), then shows the keys. Skip, Escape or **Start reviewing**
-  close it; **?** reopens it. It dims chrome only, never the screenshot (decision 012).
+  (**Back to Matrix**, **Coverage** or **Findings** on those screens) close it; **?** reopens it. It dims chrome only, never the screenshot (decision 012).
 - **Accessibility**: [viewer-accessibility.md](../proposed/viewer-accessibility.md), built with
   the viewer, not retrofitted.
 
