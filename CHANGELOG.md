@@ -5,28 +5,44 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
 
 ## Unreleased
 
-The D0 walking skeleton: install with Docker Compose, push bundles from the command line,
-see projects on Home.
+## 0.1.0
+
+The first release: phase D0. Install with Docker Compose, push screenshot bundles, review
+every case, and share decisions and comments with agents through `review.json`.
 
 - **Installation.** `docker compose up -d` starts a one-shot `setup`, the backend and the
   web server on `127.0.0.1:4570`. Every service is read-only, drops all capabilities and
-  has CPU, memory and process limits; data lives in one named volume.
-- **Push.** `beetle-design push bundle <folder>` and `push beetle-lab <web/visual folder>`
-  send a review bundle with a push token from `docker compose run --rm setup token`. Only
-  blobs the installation lacks are sent, in chunks. `--dry-run` checks a bundle and sends
-  nothing.
-- **Upload a bundle.** Pick or drop a bundle .zip on Home. The page reads and checks it,
-  refusing hostile archives, then sends it through the same steps and checks as a push.
-- **Checks at seal.** The whole bundle is refused, with a sentence naming the file, if its
-  manifest, hashes, sizes or any image fail. Every image is decoded once with `sharp` and
-  gets one thumbnail.
-- **Home.** Each project's latest revision with its counts: cases, shots, expected shots
-  missing, scanned and not scanned shots, findings. First-run, loading and not-answering
-  states.
-- **Browser sessions.** One session per browser from a same-origin exchange, CSRF on
-  writes, and one-time pairing codes when network access is on.
-- **Hardening.** Socket timeouts and a connection cap, fixed error sentences, a strict CSP,
-  actions pinned by SHA, base images by digest, image scans and SBOMs in CI.
+  has CPU, memory and process limits; data lives in one named volume. Images are published
+  for amd64 and arm64.
+- **Sample project.** `setup` installs a small made-up project through the same checks as a
+  push, so a first-time reviewer can learn the viewer. `BEETLE_DESIGN_SAMPLE=off` skips it.
+- **Push.** `beetle-design push bundle <folder>`, `push beetle-lab <web/visual folder>` and
+  `push playwright <folder>` (a JSON report or snapshot folders) send a bundle with a push
+  token from `docker compose run --rm setup token`. Only files the installation lacks are
+  sent; small files go several to a request, four requests at a time. `--dry-run` checks a
+  bundle and sends nothing.
+- **Upload a bundle.** Pick or drop a .zip on Home. The page reads it, refusing hostile
+  archives, then sends it through the same steps and checks as a push.
+- **Checks at seal.** The whole bundle is refused, with a sentence naming the problem, if
+  its manifest, hashes, sizes or any image fail. Every image is decoded once and gets one
+  thumbnail.
+- **Home.** Projects with thumbnails and their latest counts, uploads in progress and
+  refused ones with Details and Remove, **Add project**, and removing a whole project.
+- **Review.** One case at a time beside its board or other skin, at fit, width or 1:1 on a
+  neutral surround; comments pinned on the screenshot; Approve and Request changes; a queue
+  that puts fixed comments and problems first, or section order; a first-use guide; keys
+  for everything.
+- **Matrix.** Every case by skin and viewport as thumbnails, with filters and search in the
+  link, Fit scale, a fold for rare viewports and a magnifier; fast at 20,000 shots.
+- **Coverage and Findings.** Missing, unlisted and unscanned shots, known issues and cases
+  with no board; findings by rule, each opening its screenshot with the box drawn. A shot
+  no tool checked is never counted as clean.
+- **Review file.** `review.json` holds decisions and comments for a project. `beetle-design
+  review pull` and `review push` let an agent mark comments fixed; the reviewer resolves or
+  reopens them. Decisions record the revision and screenshots they were made on.
+- **Security.** One browser session per client with CSRF on writes, pairing codes for
+  network access, socket limits and fixed error sentences, a strict CSP, actions pinned by
+  SHA and images by digest, image scans and SBOMs in CI.
+- **Accessibility.** Every screen passes axe (WCAG 2.2 AA) in light and dark, with keyboard
+  checks, in CI.
 - **Docs.** User documentation at `/docs/` in every installation.
-- **Release pipeline.** Multi-arch images on GHCR, built and checked from the release
-  commit, published after one approval.
