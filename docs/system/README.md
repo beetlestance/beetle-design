@@ -148,11 +148,11 @@ Chrome links **Docs** (`/docs/`) at the top right; a project's name links to Rev
 the latest revision unless the link names one, checks it and its manifest, and shows one case
 at a time (Nginx serves `index.html` for any path). The shot sits beside its board or other
 skin, fitted, at width or 1:1, on a chosen surround; images only by hash, thumbnail first.
-`finding` (a stable key from rule, shot and box) draws that box stronger, or says it is gone.
+`finding` (a stable key: rule, shot, selector, else the box on a 16 px grid) draws that box stronger, or says it is gone.
 Comments (pinned, Resolve, Reopen) and decisions (with the revision and shots decided on) go to
 `review.json`; a fixed comment is checked against its shot in the revision with the fix; the queue follows comment state or section order ([review](review.md)). Keys: `j`/`k`/arrows, `s`,
 `v`, `b`, `g`, `l`, `i`, `f`, `t`, `c`, `r`, `a`, `p` (pin the dock), `?` (guide), Escape, `1` to `4`; hover labels show
-them as key caps. A five-step guide opens on the first Review in a browser. Each state says what is wrong.
+them as key caps. A five-step guide opens on the first Review in a browser; `?` opens it on every screen (step 2 off Review). Each state says what is wrong.
 
 Matrix (`?view=matrix`, `review/matrix`): cases by section, a row per variant, skin × viewport across; lazy thumbnails
 at Fit or a stepped size, cropped or whole, marked for findings, unscanned and missing; an ARIA grid rendering only the

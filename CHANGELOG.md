@@ -14,6 +14,13 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
   screenshot with the same shot in the revision with the fix, not the revision on screen,
   and names that revision: "Fixed, but the screenshot in revision X is the one this comment
   was made on", or that it changed there, or that X lacks the shot.
+- **Finding links.** A finding's key is now its rule, its shot and the scan's `selector`;
+  only without a selector is it the box, rounded to a 16 px grid. A finding whose box moves
+  a few pixels keeps its link. Links made by 0.1.0 may say "The linked finding is not in
+  this revision".
+- **Guide on every screen.** The **?** button sits in the same place on Review, Matrix,
+  Coverage and Findings, so the screens pill keeps its width, and `?` works everywhere.
+  Away from Review the guide starts at the screens step.
 
 ## 0.1.0
 

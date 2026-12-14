@@ -92,6 +92,54 @@ describe('first-use guide', () => {
   });
 });
 
+describe('guide on Matrix, Coverage and Findings', () => {
+  it('opens from the pill at the screens step, inert behind it, and returns focus', async () => {
+    open('/projects/scarab-app/review?view=matrix');
+    await screen.findByRole('heading', { name: 'Scarab app: Matrix' });
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    const button = screen.getByRole('button', { name: 'Guide' });
+    button.focus();
+    fireEvent.click(button);
+    const guide = await screen.findByRole('dialog', { name: 'Review guide' });
+    const step = guide.querySelector('[aria-live="polite"]') as HTMLElement;
+    expect(step).toHaveTextContent('Step 2 of 5');
+    expect(step).toHaveTextContent('What you are looking at');
+    expect(document.querySelector('.rv')).toHaveAttribute('data-guide', 'tabs');
+    expect(document.querySelector('.rv-top')).toHaveAttribute('inert');
+    expect(screen.getByRole('main', { hidden: true })).toHaveAttribute('inert');
+    expect(within(guide).getByRole('button', { name: 'Next' })).toHaveFocus();
+    // Screen keys wait while the guide is open.
+    key('3');
+    expect(screen.getByRole('heading', { name: 'Scarab app: Matrix', hidden: true })).toBeInTheDocument();
+    key('j');
+    expect(step).toHaveTextContent('What to do next');
+    expect(step).toHaveTextContent('On the Review screen.');
+    key('Escape');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(document.querySelector('.rv-top')).not.toHaveAttribute('inert');
+    expect(button).toHaveFocus();
+  });
+
+  it('opens on ? from Coverage and Findings, never by itself', async () => {
+    localStorage.clear();
+    open('/projects/scarab-app/review?view=findings');
+    await screen.findByRole('heading', { name: /^Scarab app: Findings/ });
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    key('?');
+    const guide = await screen.findByRole('dialog', { name: 'Review guide' });
+    expect(guide).toHaveTextContent('Step 2 of 5');
+    fireEvent.click(within(guide).getByRole('button', { name: 'Back' }));
+    expect(guide).toHaveTextContent('Where you are');
+    expect(guide).not.toHaveTextContent('On the Review screen.');
+    key('?');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    key('3');
+    await screen.findByRole('heading', { name: /^Scarab app: Coverage/ });
+    key('?');
+    expect(await screen.findByRole('dialog', { name: 'Review guide' })).toHaveTextContent('Step 2 of 5');
+  });
+});
+
 describe('dock pin', () => {
   it('p unpins and pins the dock, and the choice is remembered', async () => {
     open('/projects/scarab-app/review?case=home');

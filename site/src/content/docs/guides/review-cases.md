@@ -13,8 +13,10 @@ The first time you open Review in a browser, a five-step guide points out each p
 the path, the screens, the review loop, the screenshot and the dock. Everything but the
 part it explains is dimmed; the screenshot itself is never dimmed or covered with a
 tint. **Next** and **Back** move through it, and **Skip**, `Escape` or **Start
-reviewing** close it. Press `?`, or the **?** beside the screens, to see it again. The
-sample project on Home is a good place to try it.
+reviewing** close it. Press `?`, or the **?** beside the screens, to see it again. Matrix,
+Coverage and Findings have the same **?** and `?` key; there the guide starts at the
+screens, and steps about parts only Review has say so. The sample project on Home is a
+good place to try it.
 
 ## What you see
 

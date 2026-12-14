@@ -16,13 +16,22 @@ function hash53(text: string): number {
   return 4294967296 * (2097151 & h2) + (h1 >>> 0);
 }
 
-/** What makes a finding the same finding in a later revision: its rule, its shot and its box. */
-const identity = (f: Finding) =>
-  [f.rule, f.shot, f.box ? `${f.box.x},${f.box.y},${f.box.width},${f.box.height}` : ''].join('\u0000');
+/** Boxes are compared on a 16 px grid, so a box that moves or grows by a few pixels in a later
+    revision is still the same finding. */
+const GRID = 16;
+const snap = (n: number) => Math.round(n / GRID);
+
+/** What makes a finding the same finding in a later revision: its rule, its shot, and the element
+    it names (`selector`); without a selector, its box on the grid. */
+function identity(f: Finding): string {
+  const box = f.box ? [f.box.x, f.box.y, f.box.width, f.box.height].map(snap).join(',') : '';
+  const where = f.selector ? `selector:${f.selector}` : `box:${box}`;
+  return [f.rule, f.shot, where].join('\u0000');
+}
 
 /** A stable key for every finding, its id in links (`finding=`). Eleven base-36 characters, so it
-    never reads as an old manifest index. Findings alike in rule, shot and box are told apart by
-    their order: the second gets `-2`, the third `-3`. */
+    never reads as an old manifest index. Findings alike in rule, shot and place are told apart
+    by their order: the second gets `-2`, the third `-3`. */
 export function findingKeys(findings: Finding[]): Map<Finding, string> {
   const keys = new Map<Finding, string>();
   const used = new Set<string>();

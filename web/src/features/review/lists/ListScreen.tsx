@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react';
+import { Guide, useScreenGuide } from '../Guide.js';
 import type { ReviewModel } from '../model.js';
 import { PathBar } from '../PathBar.js';
 import { screenKeys, ScreenTabs, useScreen, type Screen } from '../ScreenTabs.js';
-import { useReviewKeys } from '../useReviewKeys.js';
 import { WindowedList, type ListRow } from './WindowedList.js';
 
 /** The frame of the two list screens: the path and tabs, a heading and a lead, then blocks that
@@ -17,20 +17,22 @@ export function ListScreen(props: {
 }) {
   const { model, project, screen, title, lead, children } = props;
   const [, go] = useScreen();
-  useReviewKeys(screenKeys(screen, go));
+  const { guide, open } = useScreenGuide(screenKeys(screen, go));
+  const guiding = guide.step !== undefined;
   return (
-    <div className="rv ls">
-      <header className="rv-top">
+    <div className="rv ls" data-guide={guide.part}>
+      <header className="rv-top" inert={guiding}>
         <PathBar project={project} model={model} detailsOpen={false} onDetails={() => undefined} />
-        <ScreenTabs />
+        <ScreenTabs onGuide={open} />
       </header>
-      <main id="review-main" className="rv-main ls-page" aria-label={title}>
+      <main id="review-main" className="rv-main ls-page" aria-label={title} inert={guiding}>
         <h1 className="ls-title">
           <span className="sr-only">{`${model.project.name}:`}</span> {title}
         </h1>
         <p className="ls-lead">{lead}</p>
         <div className="ls-cols">{children}</div>
       </main>
+      <Guide guide={guide} onReview={false} />
     </div>
   );
 }

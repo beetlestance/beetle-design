@@ -54,7 +54,8 @@ export function screenKeys(current: Screen, go: (screen: Screen) => void): KeyMa
   return Object.fromEntries(SCREENS.map(([id], i) => [String(i + 1), id === current ? () => undefined : () => go(id)]));
 }
 
-/** The middle pill: the four screens, and on Review the guide (`?`). */
+/** The middle pill: the four screens, then the guide (`?`), on every screen so the pill keeps its
+    width. Without `onGuide` (while the revision loads) the button is there but disabled. */
 export function ScreenTabs({ onGuide }: { onGuide?: (() => void) | undefined }) {
   const [screen, go] = useScreen();
   return (
@@ -62,18 +63,17 @@ export function ScreenTabs({ onGuide }: { onGuide?: (() => void) | undefined }) 
       <div className="tab-list" role="tablist" aria-label="Screens">
         <Tabs screen={screen} go={go} />
       </div>
-      {onGuide && (
-        <button
-          type="button"
-          className="icon-btn guide-btn"
-          aria-label="Guide"
-          aria-haspopup="dialog"
-          {...tip('Guide (?): what each part of Review does')}
-          onClick={onGuide}
-        >
-          ?
-        </button>
-      )}
+      <button
+        type="button"
+        className="icon-btn guide-btn"
+        aria-label="Guide"
+        aria-haspopup="dialog"
+        disabled={!onGuide}
+        {...tip('Guide (?): what each part of the screen does')}
+        onClick={onGuide}
+      >
+        ?
+      </button>
     </div>
   );
 }
