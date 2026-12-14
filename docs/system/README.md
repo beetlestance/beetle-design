@@ -148,7 +148,7 @@ Chrome links **Docs** (`/docs/`) at the top right; a project's name links to Rev
 the latest revision unless the link names one, checks it and its manifest, and shows one case
 at a time (Nginx serves `index.html` for any path). The shot sits beside its board or other
 skin, fitted, at width or 1:1, on a chosen surround; images only by hash, thumbnail first.
-`finding` (a stable key: rule, shot, selector, else the box on a 16 px grid) draws that box stronger, or says it is gone.
+`finding` (a stable key: rule, shot, selector, else the box on a 16 px grid; a box key falls back to the nearest box within 16 px) draws that box stronger, or says it is gone.
 Comments (pinned, Resolve, Reopen) and decisions (with the revision and shots decided on) go to
 `review.json`; a fixed comment is checked against its shot in the revision with the fix; the queue follows comment state or section order ([review](review.md)). Keys: `j`/`k`/arrows, `s`,
 `v`, `b`, `g`, `l`, `i`, `f`, `t`, `c`, `r`, `a`, `p` (pin the dock), `?` (guide), Escape, `1` to `4`; hover labels show
@@ -158,7 +158,7 @@ Matrix (`?view=matrix`, `review/matrix`): cases by section, a row per variant, s
 at Fit or a stepped size, cropped or whole, marked for findings, unscanned and missing; an ARIA grid rendering only the
 screen and the focused cell ([20,000 shots](../evidence/2026-12-13-matrix-20000.md)). A filter card (`/`, in the link)
 filters by search, section, problem, review state, skin and viewport; viewports shot for under 5 % of cases fold into
-one toggle; `z` or ⌥ magnifies. Coverage (`?view=coverage`): missing and unlisted cases, known issues, unscanned shots,
+one toggle (`more=1` in the link); `z` or ⌥ magnifies. Coverage (`?view=coverage`): missing and unlisted cases, known issues, unscanned shots,
 listed cases with no board (if `caseList` is true). Findings (`?view=findings`): by rule, worst first, then case.
 
 Nginx sends a strict CSP (`default-src 'self'`, no inline script, no eval), `nosniff`,

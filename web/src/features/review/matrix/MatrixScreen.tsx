@@ -8,7 +8,7 @@ import { StageNote } from '../Stage.js';
 import { caseReview, reviewMarks } from '../reviewState.js';
 import { useReviewFile } from '../useReview.js';
 import { nextOf, SURROUNDS, useViewPrefs, type ViewPrefs } from '../useViewPrefs.js';
-import { FilterCard, useFilters } from './FilterCard.js';
+import { FilterCard, useFilters, useFold } from './FilterCard.js';
 import { activeCount, applyFilters, NO_FILTERS } from './filters.js';
 import type { Cell } from './gridKeys.js';
 import { buildLayout, type MatrixLayout } from './layout.js';
@@ -81,7 +81,7 @@ export function MatrixScreen({ model, project }: { model: ReviewModel; project: 
   const [, go] = useScreen();
   const [prefs, setPrefs] = useViewPrefs();
   const [filters, setFilters] = useFilters(model);
-  const [unfolded, setUnfolded] = useState(false);
+  const [unfolded, toggleFold] = useFold();
   const card = useFilterCard();
   const review = useReviewFile(project, model.revision.id).data?.value;
   const result = useMemo(() => applyFilters(model, review, filters), [model, review, filters]);
@@ -113,7 +113,7 @@ export function MatrixScreen({ model, project }: { model: ReviewModel; project: 
             start={start}
             onOpen={(row, shot) => go('review', { case: row.item.id, shot })}
             marksOf={(id) => reviewMarks(caseReview(model, review, id))}
-            onFold={() => setUnfolded((u) => !u)}
+            onFold={toggleFold}
           />
         ) : (
           <StageNote surround={prefs.surround}>
@@ -147,7 +147,7 @@ export function MatrixScreen({ model, project }: { model: ReviewModel; project: 
           filtersButton={card.button}
         />
       </main>
-      <Guide guide={guide} onReview={false} />
+      <Guide guide={guide} screen="matrix" />
     </div>
   );
 }

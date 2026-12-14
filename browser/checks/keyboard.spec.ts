@@ -137,7 +137,7 @@ test('The guide opens with ?, keeps focus on its buttons, and Escape returns foc
   const button = page.getByRole('button', { name: 'Guide' });
   await button.focus();
   await page.keyboard.press('?');
-  const guide = page.getByRole('dialog', { name: 'Review guide' });
+  const guide = page.getByRole('dialog', { name: 'Guide' });
   await expect(guide.getByRole('button', { name: 'Next' })).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(guide).toContainText('Step 2 of 5');
@@ -154,7 +154,7 @@ test('? opens the guide at the screens step on Matrix, Coverage and Findings', a
     const button = page.getByRole('button', { name: 'Guide' });
     await button.focus();
     await page.keyboard.press('?');
-    const guide = page.getByRole('dialog', { name: 'Review guide' });
+    const guide = page.getByRole('dialog', { name: 'Guide' });
     await expect(guide).toContainText('Step 2 of 5');
     await expect(guide.getByRole('button', { name: 'Next' })).toBeFocused();
     await page.keyboard.press('Escape');

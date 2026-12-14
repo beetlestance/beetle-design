@@ -71,7 +71,7 @@ export const SCREENS: Screen[] = [
     ready: async (page) => {
       await reviewCase(page);
       await page.keyboard.press('?');
-      await expect(page.getByRole('dialog', { name: 'Review guide' })).toBeVisible();
+      await expect(page.getByRole('dialog', { name: 'Guide' })).toBeVisible();
     },
   },
   {

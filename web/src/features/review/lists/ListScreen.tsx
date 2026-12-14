@@ -32,7 +32,7 @@ export function ListScreen(props: {
         <p className="ls-lead">{lead}</p>
         <div className="ls-cols">{children}</div>
       </main>
-      <Guide guide={guide} onReview={false} />
+      <Guide guide={guide} screen={screen} />
     </div>
   );
 }

@@ -1,5 +1,5 @@
 import type { BundleManifest, RevisionResponse } from '@beetle-design/contracts';
-import { findingKeys } from './findingKeys.js';
+import { findingFinder, findingKeys } from './findingKeys.js';
 
 export type Case = BundleManifest['cases'][number];
 export type Shot = BundleManifest['shots'][number];
@@ -49,7 +49,7 @@ export interface ReviewModel {
   findings: Finding[];
   /** The finding's stable key, its id in links (`finding=`): the same finding keeps it in later revisions. */
   findingKey: (finding: Finding) => string;
-  /** The finding a link's key names, if this revision still has it. */
+  /** The finding a link's key names, if this revision still has it; a box key may match a box a grid line away. */
   findingByKey: (key: string) => Finding | undefined;
   /** The bundle says which cases should exist: the manifest's `caseList`, or else any case not unlisted. */
   caseList: boolean;
@@ -132,7 +132,7 @@ export function buildModel(response: RevisionResponse, manifest: BundleManifest)
   const shotIds = new Map(manifest.shots.map((s) => [s.id, s]));
   const scanned = new Set(manifest.scans.map((s) => s.shot).filter((id) => shotIds.has(id)));
   const keys = findingKeys(manifest.findings);
-  const byKey = new Map([...keys].map(([f, k]) => [k, f]));
+  const findingByKey = findingFinder(manifest.findings, keys);
   const boardCases = new Set(manifest.boards.map((b) => b.case));
   const boards = new Map(manifest.boards.map((b) => [`${b.case}\u0000${b.viewport}`, b.file]));
   const thumb = (sha: string) => response.images[sha]?.thumbnail.sha256;
@@ -152,7 +152,7 @@ export function buildModel(response: RevisionResponse, manifest: BundleManifest)
     findingsOf: (id) => findings.get(id) ?? [],
     findings: manifest.findings,
     findingKey: (f) => keys.get(f) ?? '',
-    findingByKey: (key) => byKey.get(key),
+    findingByKey,
     caseList: manifest.caseList ?? manifest.cases.some((c) => c.status !== 'unlisted'),
     scanned: (id) => scanned.has(id),
     scannedCount: scanned.size,

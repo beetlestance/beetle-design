@@ -217,6 +217,25 @@ describe('Matrix', () => {
     expect(within(grid).getByRole('button', { name: 'Fold 1 viewport' })).toHaveAttribute('aria-expanded', 'true');
   });
 
+  it('keeps the fold open in the link, replacing history like the filters', async () => {
+    const router = open('/projects/big-app/review?view=matrix', revisionOf(30, { viewport: 'watch', cases: 1 }));
+    const search = () => new URLSearchParams(router.state.location.search);
+    const grid = await screen.findByRole('grid');
+    fireEvent.click(within(grid).getByRole('button', { name: '1 more viewport' }));
+    expect(search().get('more')).toBe('1');
+    expect(search().get('view')).toBe('matrix');
+    expect(router.state.historyAction).toBe('REPLACE');
+    fireEvent.click(within(grid).getByRole('button', { name: 'Fold 1 viewport' }));
+    expect(search().get('more')).toBeNull();
+  });
+
+  it('opens a link with more=1 unfolded', async () => {
+    open('/projects/big-app/review?view=matrix&more=1', revisionOf(30, { viewport: 'watch', cases: 1 }));
+    const grid = await screen.findByRole('grid');
+    expect(grid).toHaveAttribute('aria-colcount', String(10 + 2));
+    expect(within(grid).getByRole('button', { name: 'Fold 1 viewport' })).toHaveAttribute('aria-expanded', 'true');
+  });
+
   it('magnifies the focused cell with z, follows focus, and closes with Escape', async () => {
     open('/projects/big-app/review?view=matrix', revisionOf(30));
     const grid = await screen.findByRole('grid');

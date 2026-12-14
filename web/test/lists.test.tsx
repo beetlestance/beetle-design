@@ -278,6 +278,32 @@ describe('Findings', () => {
     expect(screen.queryByRole('img', { name: /^Finding/ })).toBeNull();
   });
 
+  /** One finding without a selector, keyed by its box, at `x`. */
+  const boxedAt = (x: number) => {
+    const b = body();
+    const boxed: Record<string, unknown> = finding('c1-scarab-phone', 'region', 'minor', {
+      x,
+      y: 100,
+      width: 195,
+      height: 50,
+    });
+    delete boxed.selector;
+    b.manifest.findings = [boxed];
+    return b;
+  };
+  const boxLink = `/projects/big-app/review?case=c1&shot=c1-scarab-phone&finding=`;
+
+  it('follows a box link whose box moved 2 px across a grid line', async () => {
+    open(boxLink + keyOf(boxedAt(23), 0), boxedAt(25));
+    const box = await screen.findByRole('img', { name: 'Finding region: region on c1-scarab-phone' });
+    expect(box).toHaveClass('is-current');
+  });
+
+  it('says a box link is gone when the box moved more than 16 px', async () => {
+    open(boxLink + keyOf(boxedAt(23), 0), boxedAt(60));
+    expect(await screen.findByText('The linked finding is not in this revision · scanned')).toBeInTheDocument();
+  });
+
   it('gives alike findings distinct keys, the same on every build', () => {
     const one = finding('s1', 'region', 'minor') as never;
     const two = finding('s1', 'region', 'serious') as never;
