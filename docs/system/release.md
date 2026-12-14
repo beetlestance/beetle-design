@@ -1,7 +1,7 @@
 # Release
 
-`.github/workflows/release.yml` and the scripts in `tools/release/`. Built, not yet run:
-there is no release so far.
+`.github/workflows/release.yml` and the scripts in `tools/release/`. First run: v0.1.0 on
+14 December 2026, every job passing on the first attempt, including both anonymous pulls.
 
 ## What starts a release
 
