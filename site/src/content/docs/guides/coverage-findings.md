@@ -45,8 +45,10 @@ scanned line opens the case's first unscanned shot. A Findings line opens its
 screenshot with the finding's box outlined, when the scan recorded one. Each line is a
 link, so you can also copy it or open it in a new tab.
 
-A finding link names the finding by its rule, shot and box, not by its place in the
-list. It keeps working in later revisions that still have the same finding. When a
+A finding link names the finding by its rule, its shot and the element the scan named
+(its selector), not by its place in the list. When the scan named no element, the link
+uses the finding's box, rounded to 16 pixels, so a box that moves a few pixels still
+matches. The link keeps working in later revisions that still have the same finding. When a
 revision no longer has it, the link opens the screenshot and its caption says "The
 linked finding is not in this revision".
 
@@ -60,5 +62,6 @@ linked finding is not in this revision".
 | `Page Up` / `Page Down` | Up / down a list's height |
 | `Enter` | Open the line in Review |
 | `1` to `4` | Review, Matrix, Coverage, Findings |
+| `?` | The guide, from the screens step; also the **?** beside the screens |
 
 Long lists draw only the lines in view, so a revision with 20,000 shots stays quick.

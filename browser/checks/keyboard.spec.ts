@@ -1,6 +1,6 @@
 /* Keyboard paths of the viewer accessibility plan: Tab reaches the main controls in order, the
    Matrix moves by arrow keys (ARIA grid) and magnifies with z, and Escape closes every panel,
-   returning focus. */
+   returning focus; `?` opens the guide on every screen. */
 import { expect, test, type Page } from '@playwright/test';
 import { open, SCREENS, type Screen } from '../screens.js';
 
@@ -146,4 +146,19 @@ test('The guide opens with ?, keeps focus on its buttons, and Escape returns foc
   await page.keyboard.press('Escape');
   await expect(guide).toBeHidden();
   await expect(button).toBeFocused();
+});
+
+test('? opens the guide at the screens step on Matrix, Coverage and Findings', async ({ page }) => {
+  for (const name of ['matrix', 'coverage', 'findings']) {
+    await open(page, screen(name));
+    const button = page.getByRole('button', { name: 'Guide' });
+    await button.focus();
+    await page.keyboard.press('?');
+    const guide = page.getByRole('dialog', { name: 'Review guide' });
+    await expect(guide).toContainText('Step 2 of 5');
+    await expect(guide.getByRole('button', { name: 'Next' })).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(guide).toBeHidden();
+    await expect(button).toBeFocused();
+  }
 });

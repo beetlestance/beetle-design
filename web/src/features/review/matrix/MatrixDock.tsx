@@ -54,7 +54,7 @@ export function MatrixDock(props: DockProps) {
   const { prefs, onPrefs, tile, filters, filtersOpen, onFilters, filtersButton } = props;
   const frames = { crop: 'Crop: fill each tile from the top', whole: 'Whole: the whole page, letterboxed' };
   return (
-    <div className="rv-dock" role="group" aria-label="View">
+    <div className="rv-dock" role="group" aria-label="View" data-part="view">
       <button
         ref={filtersButton}
         type="button"

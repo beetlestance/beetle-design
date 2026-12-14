@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useDelayed } from '../../components/useDelayed.js';
 import { Dock } from './Dock.js';
-import { Guide, useGuide, type GuideState } from './Guide.js';
+import { Guide, guideKeys, useGuide, type GuideState } from './Guide.js';
 import type { QueueEntry, ReviewModel, Shot } from './model.js';
 import { CaseDetails, PathBar } from './PathBar.js';
 import { ReviewLoop } from './ReviewLoop.js';
@@ -147,8 +147,7 @@ function useScreenKeys({ model, sel, work, layers, prefs, setPrefs, guide, wake 
     Escape: closeAll,
     ...screenKeys('review', goScreen),
   };
-  const guideKeys: KeyMap = { j: () => guide.go(1), k: () => guide.go(-1), '?': guide.close, Escape: guide.close };
-  useReviewKeys(guide.step === undefined ? keys : guideKeys);
+  useReviewKeys(guide.step === undefined ? keys : guideKeys(guide));
   return closeAll;
 }
 

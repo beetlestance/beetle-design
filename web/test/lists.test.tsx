@@ -284,8 +284,9 @@ describe('Findings', () => {
     const keys = [...findingKeys([one, two]).values()];
     expect(keys[1]).toBe(`${keys[0]}-2`);
     expect([...findingKeys([one]).values()]).toEqual([keys[0]]);
+    // The selector names the finding; its box may move.
     const boxed = finding('s1', 'region', 'minor', { x: 1, y: 2, width: 3, height: 4 }) as never;
-    expect(findingKeys([boxed]).get(boxed)).not.toBe(keys[0]);
+    expect(findingKeys([boxed]).get(boxed)).toBe(keys[0]);
   });
 
   it('never calls an unscanned revision clean', async () => {

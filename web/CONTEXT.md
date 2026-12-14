@@ -20,13 +20,14 @@ Query 5, Geist from `@fontsource-variable/geist`. No Node APIs (architecture che
   lays out, with the fold; `scale.ts` is Fit and the steps; `magnify.ts` the loupe's arithmetic.
   Coverage and Findings (`review/lists`, `?view=coverage|findings`) are pure groupings
   (`coverage.ts`, `findings.ts`) shown in `WindowedList`, which reuses the Matrix windowing
-  with one tab stop per list. `finding=` in Review is a stable key (`findingKeys.ts`: rule, shot, box); boxes are drawn
-  over the shot in its own proportions (`FindingMarks.tsx`).
+  with one tab stop per list. `finding=` in Review is a stable key (`findingKeys.ts`: rule, shot,
+  selector, else the box on a 16 px grid); boxes keep the shot's proportions (`FindingMarks.tsx`).
   Comments and decisions: `reviewState.ts` (checks on load, queue groups, shots changed since
   a decision, a fixed comment against the revision with the fix) and `reviewEdits.ts` (edits re-applied after a 409) are pure; `useReview.ts`
   holds the query and the save; `useRevisionLabel.ts` turns a revision id into its label and shots.
   `Guide.tsx` is the first-use guide (seen-mark in `localStorage`; tests and browser checks set
-  it): it dims chrome layers by `data-part`, never the screenshot, and makes the rest inert.
+  it): it dims chrome layers by `data-part`, never the screenshot, and makes the rest inert;
+  `useScreenGuide` opens it from step 2 on Matrix and the lists.
   Hover labels: `tip("Label (keys): hint")` on a control, one `components/HoverLabel.tsx`.
 - Home (`src/features/home`): projects with thumbnails and Remove (`RemoveProject.tsx`, in the
   shared modal `components/ConfirmDialog.tsx`), the upload activity (polled while an

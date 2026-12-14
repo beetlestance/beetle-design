@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useReviewKeys, type KeyMap } from './useReviewKeys.js';
 
 /** The part of Review a guide step explains; the layer carries it as `data-part`. */
 export type GuidePart = 'path' | 'tabs' | 'loop' | 'stage' | 'dock';
@@ -61,6 +62,12 @@ export const STEPS: Step[] = [
   },
 ];
 
+/** Matrix, Coverage and Findings open the guide at its second step, the screens. */
+const SCREENS_STEP = 1;
+
+/** Parts only Review has; elsewhere their steps say so, and nothing is ringed. */
+const REVIEW_ONLY = new Set<GuidePart>(['loop', 'stage', 'dock']);
+
 const SEEN_KEY = 'beetle-design.review.guide';
 
 function seen(): boolean {
@@ -79,16 +86,16 @@ function markSeen() {
   }
 }
 
-/** The guide's step, shown once per browser on the first Review with a case, and again on `?`.
-    Closing returns focus to where it was. */
-export function useGuide(ready: boolean) {
+/** The guide's step, shown once per browser on the first Review with a case, and again on `?`
+    from `first`. Closing returns focus to where it was. */
+export function useGuide(ready: boolean, first = 0) {
   const [step, setStep] = useState<number>();
   const returnTo = useRef<HTMLElement | null>(null);
   const open = useCallback(() => {
     returnTo.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     markSeen();
-    setStep(0);
-  }, []);
+    setStep(first);
+  }, [first]);
   useEffect(() => {
     if (ready && !seen()) open();
   }, [ready, open]);
@@ -110,6 +117,26 @@ export function useGuide(ready: boolean) {
 
 export type GuideState = ReturnType<typeof useGuide>;
 
+/** While the guide is open only its own keys work: next and back, `?` and Escape to close. */
+export const guideKeys = (guide: GuideState): KeyMap => ({
+  j: () => guide.go(1),
+  k: () => guide.go(-1),
+  '?': guide.close,
+  Escape: guide.close,
+});
+
+/** The guide on Matrix, Coverage and Findings: it never opens by itself; `?` or the pill's button
+    opens it at the screens step, after `beforeOpen` (which closes what is open). */
+export function useScreenGuide(keys: KeyMap, beforeOpen?: () => void) {
+  const guide = useGuide(false, SCREENS_STEP);
+  const open = () => {
+    beforeOpen?.();
+    guide.open();
+  };
+  useReviewKeys(guide.step === undefined ? { ...keys, '?': open } : guideKeys(guide));
+  return { guide, open };
+}
+
 function Keys({ keys }: { keys: Step['keys'] }) {
   return (
     <ul className="guide-keys">
@@ -126,8 +153,9 @@ function Keys({ keys }: { keys: Step['keys'] }) {
 }
 
 /** One step: a card beside the part it explains. Everything else in the chrome is dimmed and
-    inert; the screenshot is never covered or tinted (decision 012). */
-export function Guide({ guide }: { guide: GuideState }) {
+    inert; the screenshot is never covered or tinted (decision 012). Away from Review, a step about
+    a part only Review has says so. */
+export function Guide({ guide, onReview = true }: { guide: GuideState; onReview?: boolean }) {
   const primary = useRef<HTMLButtonElement>(null);
   const at = guide.step ?? 0;
   const step = STEPS[at];
@@ -152,6 +180,7 @@ export function Guide({ guide }: { guide: GuideState }) {
           Step {at + 1} of {STEPS.length}
         </p>
         <h3 className="guide-title">{step.title}</h3>
+        {!onReview && REVIEW_ONLY.has(step.part) && <p className="guide-where">On the Review screen.</p>}
         <p>{step.text}</p>
         <Keys keys={step.keys} />
       </div>

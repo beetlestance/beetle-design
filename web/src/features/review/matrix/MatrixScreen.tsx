@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { Guide, useScreenGuide } from '../Guide.js';
 import type { ReviewModel } from '../model.js';
 import { PathBar } from '../PathBar.js';
-import { screenKeys, ScreenTabs, useScreen } from '../ScreenTabs.js';
+import { screenKeys, ScreenTabs, useScreen, type Screen } from '../ScreenTabs.js';
 import { StageNote } from '../Stage.js';
 import { caseReview, reviewMarks } from '../reviewState.js';
 import { useReviewFile } from '../useReview.js';
-import { useReviewKeys } from '../useReviewKeys.js';
-import { nextOf, SURROUNDS, useViewPrefs } from '../useViewPrefs.js';
+import { nextOf, SURROUNDS, useViewPrefs, type ViewPrefs } from '../useViewPrefs.js';
 import { FilterCard, useFilters } from './FilterCard.js';
 import { activeCount, applyFilters, NO_FILTERS } from './filters.js';
 import type { Cell } from './gridKeys.js';
@@ -53,6 +53,27 @@ function useFilterCard() {
   return { open, button, search, close, show, toggle: () => (open ? close() : show()) };
 }
 
+/** Matrix's keys: screens, scale steps, surround, the filter card and the guide. */
+function useMatrixKeys(
+  go: (screen: Screen) => void,
+  tile: number,
+  prefs: ViewPrefs,
+  setPrefs: (change: Partial<ViewPrefs>) => void,
+  card: ReturnType<typeof useFilterCard>,
+) {
+  return useScreenGuide(
+    {
+      ...screenKeys('matrix', go),
+      '-': () => setPrefs({ scale: stepFrom(tile, -1) }),
+      '=': () => setPrefs({ scale: stepFrom(tile, 1) }),
+      g: () => setPrefs({ surround: nextOf(SURROUNDS, prefs.surround) }),
+      '/': card.show,
+      ...(card.open ? { Escape: card.close } : {}),
+    },
+    () => card.open && card.close(),
+  );
+}
+
 /** Matrix: every case at once, cases down and skin × viewport across (viewer plan, Matrix).
     A cell, or Enter on it, opens that case and shot in Review. */
 export function MatrixScreen({ model, project }: { model: ReviewModel; project: string }) {
@@ -71,21 +92,15 @@ export function MatrixScreen({ model, project }: { model: ReviewModel; project: 
   const win = useWindowSize();
   const tile = tileOf(prefs.scale, fitTile(layout, win.width, win.height));
   const start = startCell(model, layout, params.get('case'), params.get('shot'));
-  useReviewKeys({
-    ...screenKeys('matrix', go),
-    '-': () => setPrefs({ scale: stepFrom(tile, -1) }),
-    '=': () => setPrefs({ scale: stepFrom(tile, 1) }),
-    g: () => setPrefs({ surround: nextOf(SURROUNDS, prefs.surround) }),
-    '/': card.show,
-    ...(card.open ? { Escape: card.close } : {}),
-  });
+  const { guide, open } = useMatrixKeys(go, tile, prefs, setPrefs, card);
+  const guiding = guide.step !== undefined;
   return (
-    <div className="rv mx">
-      <header className="rv-top">
+    <div className="rv mx" data-guide={guide.part}>
+      <header className="rv-top" inert={guiding}>
         <PathBar project={project} model={model} detailsOpen={false} onDetails={() => undefined} />
-        <ScreenTabs />
+        <ScreenTabs onGuide={open} />
       </header>
-      <main id="review-main" className="rv-main" aria-label="Matrix">
+      <main id="review-main" className="rv-main" aria-label="Matrix" inert={guiding}>
         <h1 className="sr-only">{`${model.project.name}: Matrix`}</h1>
         {layout.caseRows.length > 0 ? (
           <MatrixGrid
@@ -132,6 +147,7 @@ export function MatrixScreen({ model, project }: { model: ReviewModel; project: 
           filtersButton={card.button}
         />
       </main>
+      <Guide guide={guide} onReview={false} />
     </div>
   );
 }
