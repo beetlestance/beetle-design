@@ -5,16 +5,33 @@ sidebar:
   order: 1
 ---
 
-Beetle Design runs as three Linux containers. You start them with Docker Compose from
-a copy of the source.
+Beetle Design runs as three Linux containers under Docker Compose. Install a release from
+its published images, or build from a copy of the source.
 
 ## Requirements
 
 - Docker with Compose v2, on amd64 or arm64.
-- Git, to get the source.
-- Node.js 24.12 or later, only to build the `beetle-design` command that pushes bundles.
+- Git and Node.js 24.12 or later, only to build from source or to build the
+  `beetle-design` command that pushes bundles.
 
-## Start the installation
+## Install a release
+
+Each [release](https://github.com/beetlestance/beetle-design/releases) carries a
+`docker-compose.yml` and a `beetle-design.env` that names its images by digest. Save the
+second as `.env`:
+
+```sh
+mkdir beetle-design && cd beetle-design
+curl -fsSLO https://github.com/beetlestance/beetle-design/releases/download/v0.1.0/docker-compose.yml
+curl -fsSL -o .env https://github.com/beetlestance/beetle-design/releases/download/v0.1.0/beetle-design.env
+docker compose pull
+docker compose up -d --no-build
+```
+
+Settings such as `BEETLE_DESIGN_PORT` go on new lines in the same `.env`. To upgrade,
+download both files of the newer release and run the last two commands again.
+
+## Build from source
 
 ```sh
 git clone https://github.com/beetlestance/beetle-design.git
@@ -23,7 +40,7 @@ cp .env.example .env
 docker compose up -d --build
 ```
 
-The first start builds both images, so it takes a few minutes. Then open
+The first start builds both images, so it takes a few minutes. Either way, open
 [http://127.0.0.1:4570](http://127.0.0.1:4570). A new installation shows a first-run
 card with the commands to push a bundle and **Open the sample**: a small made-up project
 to learn the viewer on, installed by `setup`.
