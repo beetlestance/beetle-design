@@ -1,6 +1,6 @@
 # Decision 016: one review per project, two credentials on one URL
 
-Status: accepted, 13 December 2026; amended 14 December 2026 (see Amendment). Implements
+Status: accepted, 13 December 2026; amended 14 December 2026 (see the two Amendments). Implements
 [decision 014](014-review-state-in-the-installation.md) and the
 [review file plan](../plans/active/review-file.md).
 
@@ -56,9 +56,23 @@ installation from that revision's manifest, so a client cannot claim another rev
 hashes. A reviewer may name the revision (the screen sends the one on screen), and naming
 another revision records the same decision again. The screen says exactly "The screenshot
 changed since you approved" (or "since you requested changes") and which shots.
-`resolution.revision` stays free text, as the agent names its push. Reviews stored as
+`resolution.revision` stays free text, as the agent names its push (changed by the second
+amendment). Reviews stored as
 version 1 are read as version 2: labels map to the revision with that label, decisions to
 the revision current when made. This replaces the earlier guess from comment times.
+
+## Amendment: resolutions by id
+
+`resolution.revision` is stored as the installation's revision id, like a comment's
+`revision`; the screen looks its label up. An agent still writes the label it pushed, or an
+id: the installation stores the id of the newest revision of the project with that label,
+and refuses a label no revision has with 422 `review_refused`, asking for that revision to
+be pushed first. So the agent pushes the bundle before the review. Why: the screen can now
+compare exactly the comment's SHA-256 with the same shot in the revision with the fix, not
+with whatever revision is on screen. The file keeps version 2 and its shape; no field is
+added. A resolution stored with a label is read as the newest revision with that label
+pushed by the resolution's time, else the first pushed after it; a label no revision has
+stays as written, and the screen shows it without the check.
 
 ## Review triggers
 

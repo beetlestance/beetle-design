@@ -111,7 +111,7 @@ Known gap: it runs on the backend's main thread; the single owner worker is stil
 
 `cli/`, built into `dist/cli/beetle-design.js`: `beetle-design push <adapter> <folder> --to <url>
 [--project <id>] [--dry-run]`, token from `BEETLE_DESIGN_TOKEN` or `--token-file`. `--dry-run`
-builds and checks the bundle, prints its counts and sends nothing. `review pull` and `review push` exchange `review.json` ([review](review.md)).
+builds and checks the bundle, prints its counts and sends nothing. `review pull` and `review push` exchange `review.json`; a fix may name its revision by label, stored as the revision id ([review](review.md)).
 
 | Adapter | Reads |
 | --- | --- |
@@ -150,7 +150,7 @@ at a time (Nginx serves `index.html` for any path). The shot sits beside its boa
 skin, fitted, at width or 1:1, on a chosen surround; images only by hash, thumbnail first.
 `finding` (a stable key from rule, shot and box) draws that box stronger, or says it is gone.
 Comments (pinned, Resolve, Reopen) and decisions (with the revision and shots decided on) go to
-`review.json`; the queue follows comment state or section order ([review](review.md)). Keys: `j`/`k`/arrows, `s`,
+`review.json`; a fixed comment is checked against its shot in the revision with the fix; the queue follows comment state or section order ([review](review.md)). Keys: `j`/`k`/arrows, `s`,
 `v`, `b`, `g`, `l`, `i`, `f`, `t`, `c`, `r`, `a`, `p` (pin the dock), `?` (guide), Escape, `1` to `4`; hover labels show
 them as key caps. A five-step guide opens on the first Review in a browser. Each state says what is wrong.
 

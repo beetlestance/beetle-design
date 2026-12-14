@@ -24,6 +24,29 @@ export function checkComment(model: ReviewModel, comment: ReviewComment): Commen
   return shot.sha256 === comment.sha256 ? 'unchanged' : 'changed';
 }
 
+/** How the shot commented on looks in the revision with the fix: compared exactly, by SHA-256 in
+    that revision (decision 016). `unknown` while that revision loads, or when it is not known. */
+export type FixCheck = 'changed' | 'unchanged' | 'removed' | 'unknown';
+
+export function checkFix(
+  comment: ReviewComment,
+  sha256Of: ((shotId: string) => string | undefined) | undefined,
+): FixCheck {
+  if (!sha256Of) return 'unknown';
+  const sha256 = sha256Of(comment.shot);
+  if (sha256 === undefined) return 'removed';
+  return sha256 === comment.sha256 ? 'unchanged' : 'changed';
+}
+
+/** One sentence on a fixed comment: whether the revision with the fix changed its screenshot. */
+export function fixNote(check: FixCheck, label: string): string {
+  if (check === 'unchanged')
+    return `Fixed, but the screenshot in revision ${label} is the one this comment was made on.`;
+  if (check === 'changed') return `Fixed, waiting for you: the screenshot changed in revision ${label}.`;
+  if (check === 'removed') return `Fixed, waiting for you: revision ${label} does not have this shot.`;
+  return 'Fixed, waiting for you.';
+}
+
 export const isOpen = (c: ReviewComment) => c.status === 'open' || c.status === 'reopened';
 
 /** What a case's review says, in a few words for the queue and the Matrix row. */

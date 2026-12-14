@@ -3,6 +3,13 @@
    another revision does not have. */
 import type { ReviewCase, ReviewFile } from './review.js';
 
+/** A revision of the project, oldest first in lists. */
+export interface RevisionRef {
+  id: string;
+  label: string;
+  createdAt: string;
+}
+
 /** Shot id → SHA-256 for one case in one revision. */
 export type CaseShots = ReadonlyMap<string, string>;
 /** Case id → its shots, for one revision. */
@@ -14,6 +21,15 @@ export interface Anchors {
   current: string;
   /** A revision of this project by id; undefined when the project has no such revision. */
   shots(revisionId: string): RevisionShots | undefined;
+  /** The revision a resolution names, by id or by label (the newest with it); undefined when none. */
+  revisionNamed(name: string): string | undefined;
+}
+
+/** A revision of the project by its id, else the newest with that label (`revisions` is oldest first). */
+export function revisionByName(revisions: readonly RevisionRef[], name: string): string | undefined {
+  const byId = revisions.find((r) => r.id === name);
+  if (byId) return byId.id;
+  return revisions.findLast((r) => r.label === name)?.id;
 }
 
 export type DecidedOn = NonNullable<ReviewCase['decidedOn']>;

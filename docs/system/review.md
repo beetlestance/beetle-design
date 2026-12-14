@@ -10,7 +10,9 @@ One review per project, in `reviews` (project, version, JSON body, updated at). 
 and written as `review.json` through any revision of the project. Version 0 means nobody has
 written it yet: `GET` answers `{ version: 2, product, cases: {} }`. A body stored as version 1
 is read as version 2 (`domain/review-legacy.ts`): a comment's label becomes the revision with
-that label, a decision gets the revision current when it was made. Code: `domain/review.ts`,
+that label, a decision gets the revision current when it was made. A resolution stored with
+a label is read as that revision's id (pushed by the resolution's time, else the next one);
+a label no revision has stays as written. Code: `domain/review.ts`,
 `domain/review-merge.ts`, `domain/review-decision.ts`, `domain/review-anchors.ts`,
 `application/review.ts`, `adapters/http/review-routes.ts`, `adapters/sqlite/review-store.ts`.
 
@@ -41,6 +43,9 @@ The written file is compared with the stored one (`mergeReview`). Problems answe
   `fixed` → `resolved` or `reopened`, leaving the resolution as it is. Nothing else.
 - Only the reviewer adds comments (status `open`, no resolution) and sets, changes or
   clears a decision. `changes` needs at least one comment in the case.
+- A new resolution's `revision` may be a revision id or label of this project; the id of the
+  newest revision with that label is stored. A label no revision has is refused: push that
+  revision first.
 - A new comment's `revision` is a revision id of this project, and its `shot` and `sha256`
   are the case's shot in that revision's manifest.
 - A new decision records `decidedOn`: the revision named there, or the one in the URL, and
@@ -57,7 +62,7 @@ The written file is compared with the stored one (`mergeReview`). Problems answe
 `beetle-design review pull --to <url> --project <id> [--revision <id>] [--file <path>]`
 writes the review to `--file` (default `./review.json`) and its `ETag` to `<file>.etag`.
 `review push` checks the file against the schema, sends it with that `If-Match`, and on
-success writes back what the installation stored. A conflict or refusal prints
+success writes back what the installation stored (resolutions by revision id). A conflict or refusal prints
 `Refused (<code>):` and a sentence saying what to do, and exits 1.
 
 ## Review screen
@@ -65,10 +70,13 @@ success writes back what the installation stored. A conflict or refusal prints
 `web/src/features/review` reads the review with the revision (`useReview.ts`) and writes one
 edit at a time (`reviewEdits.ts`): a new comment carries the shot, its SHA-256 and the revision
 id on screen; Resolve or Reopen moves a fixed comment; Approve or Request changes sets the
-decision with `decidedOn.revision` on screen. Comments show the revision's label
-(`useRevisionLabel.ts`: the one on screen at once, others from the revision API; an unknown id
-shows its first 8 characters). On 409 it reads the review again and applies the same edit once more, or says why it
-no longer fits. A comment whose SHA-256 differs from the shot on screen says the image changed.
+decision with `decidedOn.revision` on screen. Comments and resolutions show the revision's
+label (`useRevisionLabel.ts`: the one on screen at once, others from the revision API; an
+unknown id shows its first 8 characters). On 409 it reads the review again and applies the
+same edit once more, or says why it no longer fits. An open comment whose SHA-256 differs from
+the shot on screen says the image changed. A fixed comment compares its SHA-256 with the same
+shot in the resolution's revision: "Fixed, but the screenshot in revision X is the one this
+comment was made on", or that it changed there, or that X lacks the shot.
 A decision whose recorded shots differ from the case's shots on screen says "The screenshot
 changed since you approved" (or "since you requested changes") and lists the shots, marking
 new and removed ones (decision 016). The queue runs: fixed comments waiting for the reviewer, open

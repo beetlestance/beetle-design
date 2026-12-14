@@ -53,7 +53,7 @@ any agent in the repository, and `review push` sends an agent's changes back
 | `revision`, `shot`, `sha256` | Exactly what the reviewer saw when commenting; `revision` is the installation's revision id (32 hex), its label is looked up |
 | `pin` | Optional point in screenshot pixels |
 | `status` | `open`, `fixed`, `resolved`, `reopened` |
-| `resolution` | Set by the agent: the revision with the fix and a one-line note |
+| `resolution` | Set by the agent: the revision with the fix (written as label or id, stored as the id) and a one-line note |
 
 ## Lifecycle
 
@@ -77,8 +77,8 @@ The viewer compares each comment with the current bundle:
 
 | Condition | Shown as |
 | --- | --- |
-| Comment `fixed` and the shot's SHA-256 changed | **Fixed, waiting for you**: first in the queue |
-| Comment `fixed` but the SHA-256 is unchanged | **Fixed, but the screenshot did not change**: flagged for attention |
+| Comment `fixed` and the shot's SHA-256 in the resolution's revision differs | **Fixed, waiting for you**: first in the queue |
+| Comment `fixed` but that SHA-256 is the one commented on | **Fixed, but the screenshot in revision X is the one this comment was made on**: flagged for attention |
 | Comment `open` and the SHA-256 changed | **Changed since comment**: the reviewer may already be done |
 | Shot no longer in the bundle | **Shot removed**: kept, with the last known screenshot reference |
 

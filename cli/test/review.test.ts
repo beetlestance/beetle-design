@@ -70,12 +70,13 @@ const edit = (change: (review: ReviewFile) => void) => {
   change(review);
   writeFileSync(target.file, JSON.stringify(review));
 };
-const fix = (review: ReviewFile) => {
+const fixIn = (label: string) => (review: ReviewFile) => {
   const first = review.cases.home?.comments[0];
   if (!first) throw new Error('no comment');
   first.status = 'fixed';
-  first.resolution = { revision: 'r2', note: 'The heading fits on one line at 360 px.' };
+  first.resolution = { revision: label, note: 'The heading fits on one line at 360 px.' };
 };
+const fix = fixIn('r1');
 
 describe('beetle-design review', () => {
   it('pulls review.json with its ETag, and pushes an agent fix back', async () => {
@@ -89,7 +90,7 @@ describe('beetle-design review', () => {
     lines.length = 0;
     await pushReview(client(base, token), target, (l) => lines.push(l));
     expect(lines[0]).toMatch(/^Saved .*review\.json on the installation\. .*0 comments to fix\.$/);
-    expect(local().cases.home?.comments[0]?.resolution?.by).toBe('token:push');
+    expect(local().cases.home?.comments[0]?.resolution).toMatchObject({ revision, by: 'token:push' });
     expect(readFileSync(`${target.file}.etag`, 'utf8')).toBe('"v2"\n');
     lines.length = 0;
     await pushReview(client(base, token), target, (l) => lines.push(l));
@@ -121,6 +122,17 @@ describe('beetle-design review', () => {
       code: 'review_refused',
       message: 'Nothing was saved. Comment c-3 is new; only a reviewer adds comments.',
     });
+  });
+
+  it('pushes a fix named by a label, and explains a label no revision has', async () => {
+    await pullReview(client(base, token), target, () => undefined);
+    edit(fixIn('r2'));
+    await expect(pushReview(client(base, token), target, () => undefined)).rejects.toMatchObject({
+      code: 'review_refused',
+      message:
+        'Nothing was saved. Comment c-1 is fixed in revision "r2", which this project does not have; push that revision first, then the review.',
+    });
+    expect(local().cases.home?.comments[0]?.resolution?.revision).toBe('r2');
   });
 
   it('checks the file before sending anything', async () => {

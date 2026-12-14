@@ -8,7 +8,8 @@ JSON Schema 2020-12 is the source of every wire and file shape.
   time (the page's CSP forbids eval). `src/index.ts` re-exports them with `operations` and
   `src/batch.ts`, the batch body encoder and send planner shared by `push` and the page.
 - Effects: `npm run generate:contracts` rewrites `src/generated/`; nothing else writes.
-- `review-file` is `review.json` version 2; revisions are installation ids (32 hex). Fields
+- `review-file` is `review.json` version 2; revisions are installation ids (32 hex), except
+  that a resolution's may be written as a label (the installation stores the id). Fields
   the installation stamps (`at`, `by`, `decidedAt`, `decidedBy`, `decidedOn`) are optional so
   writers may leave them out.
 - Limits: the bundle manifest carries the viewer limits (20,000 shots and cases, 100,000

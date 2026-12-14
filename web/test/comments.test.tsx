@@ -24,7 +24,7 @@ const fixed = {
   pin: { x: 720, y: 450 },
   text: 'Title is cut off.',
   status: 'fixed',
-  resolution: { revision: 'abc123', note: 'Title wraps now.', at: '2026-12-13T04:30:00Z', by: 'token:push' },
+  resolution: { revision: CURRENT, note: 'Title wraps now.', at: '2026-12-13T04:30:00Z', by: 'token:push' },
 };
 const changedOpen = {
   id: 'c-checkout',
@@ -139,7 +139,7 @@ describe('Review comments', () => {
     key('t');
     const panel = await screen.findByRole('region', { name: 'Comments on Home page' });
     const home = within(panel).getByRole('listitem', { name: 'Comment 1, Fixed' });
-    expect(home).toHaveTextContent('Fixed, waiting for you: the image changed since this comment.');
+    expect(home).toHaveTextContent('Fixed, waiting for you: the screenshot changed in revision abc123.');
     expect(home).toHaveTextContent('Fixed in abc123: Title wraps now.');
     expect(home).toHaveTextContent('pinned at 720, 450');
     expect(await within(home).findByText(/revision old1/)).toBeInTheDocument();
@@ -158,6 +158,18 @@ describe('Review comments', () => {
     expect(last).toHaveTextContent('The screenshot changed since you requested changes: upgrade-gone (removed).');
     expect(last).toHaveTextContent('revision 01234567');
     expect(screen.getByRole('button', { name: 'Request changes' })).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('says when the revision with the fix has the very screenshot the comment was made on', async () => {
+    const same = { ...fixed, sha256: sha('a'), resolution: { ...fixed.resolution, revision: OLD } };
+    open('/projects/scarab-app/review?case=home', tagged({ ...empty, cases: { home: { comments: [same] } } }, 3));
+    await screen.findByRole('heading', { level: 1, name: 'Scarab app: Home page' });
+    key('t');
+    const panel = await screen.findByRole('region', { name: 'Comments on Home page' });
+    expect(
+      await within(panel).findByText('Fixed, but the screenshot in revision old1 is the one this comment was made on.'),
+    ).toBeInTheDocument();
+    expect(panel).toHaveTextContent('Fixed in old1: Title wraps now.');
   });
 
   it('adds a comment pinned where the screenshot was clicked', async () => {

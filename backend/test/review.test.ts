@@ -67,12 +67,12 @@ async function reviewed() {
   return { reviewer, ...(await read(agent())) };
 }
 
-const fixed = (body: ReviewFile, note = 'Status uses the warning tone in both skins.') => {
+const fixed = (body: ReviewFile, note = 'Status uses the warning tone in both skins.', revision = '25a32ec5') => {
   const next = structuredClone(body);
   const target = next.cases.home?.comments[0];
   if (!target) throw new Error('no comment');
   target.status = 'fixed';
-  target.resolution = { revision: '9b1c0d2e', note };
+  target.resolution = { revision, note };
   return next;
 };
 
@@ -145,12 +145,26 @@ describe('review.json', () => {
     expect(after.value.cases.home?.comments[0]).toMatchObject({
       status: 'fixed',
       by: 'admin',
-      resolution: { revision: '9b1c0d2e', at: '2026-12-13T10:21:00.000Z', by: 'token:push' },
+      resolution: { revision: rev, at: '2026-12-13T10:21:00.000Z', by: 'token:push' },
     });
     const resolved = structuredClone(after.value);
     (resolved.cases.home?.comments[0] as { status: string }).status = 'resolved';
     expect((await put(reviewer, resolved, '"v2"')).statusCode).toBe(200);
     expect((await read(agent())).file.cases.home?.comments[0]?.status).toBe('resolved');
+  });
+
+  it('stores the revision a fix names by label or id as its id, and refuses a label no revision has', async () => {
+    const { etag, file: body } = await reviewed();
+    const unknown = await put(agent(), fixed(body, 'Darker.', 'next-push'), etag);
+    expect(unknown.statusCode).toBe(422);
+    expect(unknown.json()).toEqual({
+      error: 'review_refused',
+      message:
+        'Comment c-1 is fixed in revision "next-push", which this project does not have; push that revision first, then the review.',
+    });
+    const id = seedRevision(db, 'next-push', { at: '2026-12-13T09:00:00.000Z' });
+    const byLabel = await put(agent(), fixed(body, 'Darker.', 'next-push'), etag);
+    expect(byLabel.json()).toMatchObject({ cases: { home: { comments: [{ resolution: { revision: id } }] } } });
   });
 
   it('keeps the version when nothing changed', async () => {
@@ -337,5 +351,24 @@ describe('review.json revisions and shots', () => {
       version: 2,
       cases: { home: { decidedOn: { revision: rev, shots: { [shot]: sha } }, comments: [{ revision: id }] } },
     });
+  });
+
+  it('reads a resolution stored with a label as the id of that revision, and keeps a label none has', async () => {
+    const id = next();
+    const resolved = (cid: string, revision: string) => ({
+      ...comment(cid),
+      at: '2026-12-13T08:00:00.000Z',
+      by: 'admin',
+      status: 'fixed',
+      resolution: { revision, note: 'Darker.', at: '2026-12-13T08:30:00.000Z', by: 'token:push' },
+    });
+    const stored = file({ home: { comments: [resolved('c-1', '9b1c0d2e'), resolved('c-2', 'never-pushed')] } });
+    db.prepare('INSERT INTO reviews (project_id, version, body, updated_at) VALUES (?, 4, ?, ?)').run(
+      'sample-app',
+      JSON.stringify(stored),
+      '2026-12-13T09:30:00.000Z',
+    );
+    const { file: body } = await read(agent());
+    expect(body.cases.home?.comments.map((c) => c.resolution?.revision)).toEqual([id, 'never-pushed']);
   });
 });

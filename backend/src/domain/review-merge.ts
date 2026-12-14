@@ -67,6 +67,18 @@ function refusedMove(actor: Actor, id: string, from: string, to: string): string
   return `Comment ${id} cannot go from ${from} to ${to}: ${rule}.`;
 }
 
+/** An agent's fix, its revision named by label or id and stored as the id; refused if no revision matches. */
+function agentFix(ctx: Context, stored: ReviewComment, status: ReviewComment['status'], sent: Resolution) {
+  const revision = ctx.anchors.revisionNamed(sent.revision);
+  if (revision === undefined) {
+    ctx.problems.push(
+      `Comment ${stored.id} is fixed in revision ${JSON.stringify(sent.revision)}, which this project does not have; push that revision first, then the review.`,
+    );
+    return stored;
+  }
+  return { ...stored, status, resolution: { revision, note: sent.note, at: ctx.now, by: ctx.actor.name } };
+}
+
 function changedComment(ctx: Context, stored: ReviewComment, sent: ReviewComment): ReviewComment {
   const field = changedAnchor(stored, sent);
   if (field) {
@@ -82,10 +94,7 @@ function changedComment(ctx: Context, stored: ReviewComment, sent: ReviewComment
     ctx.problems.push(refusedMove(ctx.actor, stored.id, stored.status, sent.status));
     return stored;
   }
-  if (ctx.actor.role === 'agent' && sent.resolution) {
-    const { revision, note } = sent.resolution;
-    return { ...stored, status: sent.status, resolution: { revision, note, at: ctx.now, by: ctx.actor.name } };
-  }
+  if (ctx.actor.role === 'agent' && sent.resolution) return agentFix(ctx, stored, sent.status, sent.resolution);
   if (!sameResolution(stored.resolution, sent.resolution))
     ctx.problems.push(`Comment ${stored.id} changes its resolution; only the agent writes one.`);
   return { ...stored, status: sent.status };

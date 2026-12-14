@@ -2,8 +2,16 @@
    comments and decisions point at revisions by id; their shots come from those manifests. */
 import { emptyReview, reviewLimits, versionFromIfMatch, type Actor, type ReviewFile } from '../domain/review.js';
 import type { StoredReview } from '../domain/review.js';
-import { maxNamedRevisions, namedRevisions, shotsByCase, type RevisionShots } from '../domain/review-anchors.js';
-import { isLegacy, legacyDecisionRevisions, upgradeLegacy } from '../domain/review-legacy.js';
+import {
+  maxNamedRevisions,
+  namedRevisions,
+  revisionByName,
+  shotsByCase,
+  type Anchors,
+  type RevisionShots,
+} from '../domain/review-anchors.js';
+import { hasLabelledResolutions, isLegacy, legacyDecisionRevisions } from '../domain/review-legacy.js';
+import { upgradeLegacy, upgradeResolutions, type RevisionRef } from '../domain/review-legacy.js';
 import { mergeReview } from '../domain/review-merge.js';
 import { fail, type Outcome } from '../domain/upload.js';
 import type { BlobStore } from '../ports/blob-store.js';
@@ -68,6 +76,8 @@ async function load(
   if (!detail) return fail(404, 'revision_not_found', 'No such project or revision.');
   const stored = deps.reviews.read(projectId) ?? { version: 0, file: emptyReview(detail.project.name) };
   if (isLegacy(stored.file)) stored.file = await upgraded(deps, projectId, stored.file);
+  if (hasLabelledResolutions(stored.file))
+    stored.file = upgradeResolutions(stored.file, deps.projects.revisionRefs(projectId));
   return { ok: true, value: { detail, stored } };
 }
 
@@ -99,7 +109,12 @@ export async function writeReview(deps: ReviewDeps, request: ReviewWrite): Promi
       `New comments and decisions name ${named.size} revisions; at most 20 at a time.`,
     );
   const shots = await loadShots(deps, request.projectId, named);
-  const anchors = { current: detail.revision.id, shots: (id: string) => shots.get(id) };
+  let refs: RevisionRef[] | undefined;
+  const anchors: Anchors = {
+    current: detail.revision.id,
+    shots: (id) => shots.get(id),
+    revisionNamed: (name) => revisionByName((refs ??= deps.projects.revisionRefs(request.projectId)), name),
+  };
   const merged = mergeReview(current.file, request.file, request.actor, deps.now().toISOString(), anchors);
   if (!merged.ok) return merged;
   const text = JSON.stringify(merged.value);
