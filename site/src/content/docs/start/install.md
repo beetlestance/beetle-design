@@ -22,8 +22,8 @@ second as `.env`:
 
 ```sh
 mkdir beetle-design && cd beetle-design
-curl -fsSLO https://github.com/beetlestance/beetle-design/releases/download/v0.1.0/docker-compose.yml
-curl -fsSL -o .env https://github.com/beetlestance/beetle-design/releases/download/v0.1.0/beetle-design.env
+curl -fsSLO https://github.com/beetlestance/beetle-design/releases/latest/download/docker-compose.yml
+curl -fsSL -o .env https://github.com/beetlestance/beetle-design/releases/latest/download/beetle-design.env
 docker compose pull
 docker compose up -d --no-build
 ```
