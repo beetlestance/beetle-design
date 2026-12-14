@@ -84,7 +84,8 @@ Read and write it through any of the project's revisions; `r` is a revision id o
   `If-Match` with the `ETag` you read. If the review changed since, the answer is
   409 `review_changed`; without `If-Match` it is 428 `precondition_required`.
 - An agent may only move a comment from `open` or `reopened` to `fixed`, with a
-  `resolution` of `revision` and a one-line `note`. The reviewer adds comments, decides,
+  `resolution` of `revision` (the label or id of a revision already pushed; the installation
+  stores the id) and a one-line `note`. The reviewer adds comments, decides,
   and moves `fixed` to `resolved` or `reopened`. Comments are never deleted, and what a
   comment says and points at never changes. Anything else answers 422 `review_refused`.
 - The installation fills `at`, `by`, `decidedAt` and `decidedBy`; you may leave them out.

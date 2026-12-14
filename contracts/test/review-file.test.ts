@@ -48,6 +48,18 @@ describe('review file schema', () => {
     expect(check({ version: 2, product: 'P', cases: { a: { comments: [comment] } } })).toMatchObject({ ok: true });
   });
 
+  it('takes a resolution’s revision as a label or an id, and refuses an empty or overlong one', () => {
+    const named = (revision: string) => {
+      const comment = example.cases['engines-unavailable'].comments[0];
+      const resolution = { ...comment?.resolution, revision };
+      return check({ version: 2, product: 'P', cases: { a: { comments: [{ ...comment, resolution }] } } });
+    };
+    expect(named('9b1c0d2e')).toMatchObject({ ok: true });
+    expect(named('9b1c0d2e'.repeat(4))).toMatchObject({ ok: true });
+    expect(named('')).toMatchObject({ ok: false });
+    expect(named('x'.repeat(121))).toMatchObject({ ok: false });
+  });
+
   it.each([
     ['an unknown decision', { decision: 'maybe', comments: [] }],
     ['an unknown actor', { decision: 'approved', decidedBy: 'someone', comments: [] }],

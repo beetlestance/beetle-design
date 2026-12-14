@@ -23,8 +23,8 @@ Query 5, Geist from `@fontsource-variable/geist`. No Node APIs (architecture che
   with one tab stop per list. `finding=` in Review is a stable key (`findingKeys.ts`: rule, shot, box); boxes are drawn
   over the shot in its own proportions (`FindingMarks.tsx`).
   Comments and decisions: `reviewState.ts` (checks on load, queue groups, shots changed since
-  a decision) and `reviewEdits.ts` (edits re-applied after a 409) are pure; `useReview.ts`
-  holds the query and the save; `useRevisionLabel.ts` turns a revision id into its label.
+  a decision, a fixed comment against the revision with the fix) and `reviewEdits.ts` (edits re-applied after a 409) are pure; `useReview.ts`
+  holds the query and the save; `useRevisionLabel.ts` turns a revision id into its label and shots.
   `Guide.tsx` is the first-use guide (seen-mark in `localStorage`; tests and browser checks set
   it): it dims chrome layers by `data-part`, never the screenshot, and makes the rest inert.
   Hover labels: `tip("Label (keys): hint")` on a control, one `components/HoverLabel.tsx`.

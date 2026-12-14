@@ -5,6 +5,16 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
 
 ## Unreleased
 
+- **Resolutions name revisions by id.** An agent still writes the label it pushed (or a
+  revision id) in `resolution.revision`; the installation stores the id of the newest
+  revision of the project with that label, and refuses a label no revision has with 422
+  `review_refused`, asking to push that revision first. Resolutions stored with a label are
+  read as the matching revision's id. `review.json` stays version 2.
+- **Exact check on fixed comments.** The Review screen compares a fixed comment's
+  screenshot with the same shot in the revision with the fix, not the revision on screen,
+  and names that revision: "Fixed, but the screenshot in revision X is the one this comment
+  was made on", or that it changed there, or that X lacks the shot.
+
 ## 0.1.0
 
 The first release: phase D0. Install with Docker Compose, push screenshot bundles, review

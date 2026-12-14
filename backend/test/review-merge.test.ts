@@ -1,6 +1,6 @@
 import { mergeReview } from '../src/domain/review-merge.js';
-import { namedRevisions, shotsByCase, type Anchors } from '../src/domain/review-anchors.js';
-import { upgradeLegacy } from '../src/domain/review-legacy.js';
+import { namedRevisions, revisionByName, shotsByCase, type Anchors } from '../src/domain/review-anchors.js';
+import { upgradeLegacy, upgradeResolutions } from '../src/domain/review-legacy.js';
 import { emptyReview, pushTokenAgent, reviewer, versionFromIfMatch, type ReviewComment } from '../src/domain/review.js';
 
 const now = '2026-12-13T10:20:00.000Z';
@@ -13,7 +13,17 @@ const revisions = new Map([
   [r1, shotsByCase(manifest('a'.repeat(64)))],
   [r2, shotsByCase(manifest('b'.repeat(64)))],
 ]);
-const anchors: Anchors = { current: r2, shots: (id) => revisions.get(id) };
+const r3 = '3'.repeat(32);
+const refs = [
+  { id: r1, label: 'first', createdAt: '2026-12-01T00:00:00.000Z' },
+  { id: r2, label: 'second', createdAt: '2026-12-02T00:00:00.000Z' },
+  { id: r3, label: 'second', createdAt: '2026-12-03T00:00:00.000Z' },
+];
+const anchors: Anchors = {
+  current: r2,
+  shots: (id) => revisions.get(id),
+  revisionNamed: (name) => revisionByName(refs, name),
+};
 const comment = (id: string): ReviewComment => ({
   id,
   revision: r1,
@@ -86,11 +96,48 @@ describe('review merge rules', () => {
     expect([...namedRevisions(stored, decided, 'x'.repeat(32))]).toEqual(['x'.repeat(32)]);
   });
 
+  it('stores a fix’s revision as an id: an id as sent, a label as the newest revision with it', () => {
+    const stored = { version: 2 as const, product: 'P', cases: { a: { comments: [comment('c1'), comment('c2')] } } };
+    const fix = (c: ReviewComment, revision: string): ReviewComment => ({
+      ...c,
+      status: 'fixed',
+      resolution: { revision, note: 'Wider.' },
+    });
+    const sent = { ...stored, cases: { a: { comments: [fix(comment('c1'), 'second'), fix(comment('c2'), r1)] } } };
+    const merged = mergeReview(stored, sent, pushTokenAgent, now, anchors);
+    expect(merged.ok && merged.value.cases.a?.comments.map((c) => c.resolution?.revision)).toEqual([r3, r1]);
+    const unknown = { ...stored, cases: { a: { comments: [fix(comment('c1'), 'third'), comment('c2')] } } };
+    expect(mergeReview(stored, unknown, pushTokenAgent, now, anchors)).toMatchObject({
+      ok: false,
+      failure: { status: 422, message: expect.stringMatching(/"third", which this project does not have; push that/) },
+    });
+  });
+
+  it('reads resolutions stored with labels as ids: pushed by then, else the next push', () => {
+    const fixedOn = (id: string, revision: string, at: string): ReviewComment => ({
+      ...comment(id),
+      status: 'fixed',
+      resolution: { revision, note: 'Wider.', at, by: 'token:push' },
+    });
+    const stored = {
+      version: 2 as const,
+      product: 'P',
+      cases: {
+        a: {
+          comments: [
+            fixedOn('c1', 'second', '2026-12-02T12:00:00.000Z'),
+            fixedOn('c2', 'second', '2026-12-01T12:00:00.000Z'),
+            fixedOn('c3', 'gone', '2026-12-01T12:00:00.000Z'),
+            fixedOn('c4', r1, '2026-12-01T12:00:00.000Z'),
+          ],
+        },
+      },
+    };
+    const file = upgradeResolutions(stored, refs);
+    expect(file.cases.a?.comments.map((c) => c.resolution?.revision)).toEqual([r2, r2, 'gone', r1]);
+  });
+
   it('upgrades a legacy review: labels become ids, decisions get the revision current then', () => {
-    const refs = [
-      { id: r1, label: 'first', createdAt: '2026-12-01T00:00:00.000Z' },
-      { id: r2, label: 'second', createdAt: '2026-12-02T00:00:00.000Z' },
-    ];
     const legacy = {
       version: 2 as const,
       product: 'P',
@@ -107,7 +154,7 @@ describe('review merge rules', () => {
         },
       },
     };
-    const file = upgradeLegacy(legacy, refs, (id) => revisions.get(id));
+    const file = upgradeLegacy(legacy, refs.slice(0, 2), (id) => revisions.get(id));
     expect(file.cases.a?.comments.map((c) => c.revision)).toEqual([r2, r1, r1]);
     expect(file.cases.a?.decidedOn).toEqual({ revision: r1, shots: { s1: 'a'.repeat(64) } });
   });

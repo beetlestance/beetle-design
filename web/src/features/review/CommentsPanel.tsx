@@ -3,13 +3,15 @@ import type { Case, ReviewModel, Shot } from './model.js';
 import { labelOf } from './selection.js';
 import {
   checkComment,
+  checkFix,
   DECISION_LABEL,
   decisionNote,
+  fixNote,
   type CommentStatus,
   type ReviewCase,
   type ReviewComment,
 } from './reviewState.js';
-import { useRevisionLabel } from './useRevisionLabel.js';
+import { useRevisionInfo, useRevisionLabel, type RevisionInfo } from './useRevisionLabel.js';
 
 const when = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
 const at = (iso: string | undefined) => (iso ? when.format(new Date(iso)) : undefined);
@@ -22,14 +24,12 @@ const STATUS: Record<CommentStatus, string> = {
 };
 
 /** The plan's checks on load, as one sentence; nothing when the image is the one commented on
-    and the comment is not waiting for the reviewer. */
-function checkLine(model: ReviewModel, c: ReviewComment): string | undefined {
+    and the comment is not waiting for the reviewer. A fixed comment is checked against the
+    revision with the fix (`fix`). */
+function checkLine(model: ReviewModel, c: ReviewComment, fix: RevisionInfo): string | undefined {
   const check = checkComment(model, c);
   if (check === 'removed') return 'Shot removed: it is not in this revision.';
-  if (c.status === 'fixed')
-    return check === 'changed'
-      ? 'Fixed, waiting for you: the image changed since this comment.'
-      : 'Fixed, but the screenshot did not change.';
+  if (c.status === 'fixed') return fixNote(checkFix(c, fix.sha256Of), fix.label);
   return check === 'changed' ? 'Image changed since this comment.' : undefined;
 }
 
@@ -50,8 +50,9 @@ function CommentItem(
 ) {
   const { model, comment: c, n, current, saving, onMove, onShowShot } = props;
   const shot = model.shotById(c.shot);
-  const line = checkLine(model, c);
   const revision = useRevisionLabel(model, c.revision);
+  const fix = useRevisionInfo(model, c.resolution?.revision ?? c.revision);
+  const line = checkLine(model, c, fix);
   const where = [`revision ${revision}`, at(c.at), c.pin && `pinned at ${c.pin.x}, ${c.pin.y}`].filter(Boolean);
   return (
     <li className={`cm st-${c.status}`} aria-label={`Comment ${n}, ${STATUS[c.status]}`}>
@@ -71,7 +72,7 @@ function CommentItem(
       <p className="cm-where">{where.join(' · ')}</p>
       {c.resolution && (
         <p className="cm-res">
-          Fixed in {c.resolution.revision}: {c.resolution.note}
+          Fixed in {fix.label}: {c.resolution.note}
         </p>
       )}
       {c.status === 'fixed' && (

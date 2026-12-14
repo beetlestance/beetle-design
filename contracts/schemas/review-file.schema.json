@@ -23,7 +23,12 @@
       "type": "string",
       "pattern": "^[0-9a-f]{32}$"
     },
-    "label": { "description": "A revision as the agent names it.", "type": "string", "minLength": 1, "maxLength": 120 },
+    "label": {
+      "description": "A revision as a client names it: the bundle's revision label or the installation's revision id.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120
+    },
     "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
     "actor": {
       "description": "Who made the change: admin for a browser session, token:push for the push token. Set by the installation.",
@@ -97,12 +102,15 @@
       ]
     },
     "resolution": {
-      "description": "Set by the agent: the revision with the fix, as the agent names it (its label or id), and a one-line note.",
+      "description": "Set by the agent: the revision with the fix and a one-line note. The agent may name the revision by its label or id; the installation stores the id of the newest revision of the project with that label, and refuses a label no revision has. The label is looked up from the id.",
       "type": "object",
       "additionalProperties": false,
       "required": ["revision", "note"],
       "properties": {
-        "revision": { "$ref": "#/$defs/label" },
+        "revision": {
+          "$ref": "#/$defs/label",
+          "description": "Written as a label or id; stored as the installation's revision id (32 hex)."
+        },
         "note": { "type": "string", "minLength": 1, "maxLength": 500, "pattern": "^[^\\r\\n]*$" },
         "at": { "$ref": "#/$defs/at" },
         "by": { "$ref": "#/$defs/actor" }
