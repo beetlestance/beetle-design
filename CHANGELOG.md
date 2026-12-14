@@ -5,6 +5,10 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
 
 ## Unreleased
 
+## 0.1.2
+
+Small follow-ups to 0.1.1.
+
 - **Guide names.** The guide dialog is called "Guide" on every screen. Its last button
   is **Start reviewing** on Review and **Back to Matrix**, **Back to Coverage** or
   **Back to Findings** on the other screens.
