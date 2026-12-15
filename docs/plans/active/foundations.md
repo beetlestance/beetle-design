@@ -139,8 +139,8 @@ Beetle Lab's model until accounts exist, with one session per browser
 ([decision 015](../../decisions/015-browser-sessions.md)): loopback by default; a
 custom-header exchange, strict cookie, exact `Host` and `Origin`, CSRF token, no CORS. The command line and CI use a **push
 token** that `setup token` creates and the installation stores hashed. Network access is
-opt-in (`BEETLE_DESIGN_ACCESS=network`), needs an HTTPS origin, and each browser pairs
-once with a code from `setup pair`.
+opt-in (`BEETLE_DESIGN_ACCESS=network`) and requires an HTTPS origin and an OIDC provider
+([decision 019](../../decisions/019-oidc-owner.md)).
 
 ## Upgrades and backup
 

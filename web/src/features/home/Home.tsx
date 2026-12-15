@@ -7,7 +7,7 @@ import { ApiError } from '../../app/api.js';
 import { Activity } from './Activity.js';
 import { AddProject } from './AddProject.js';
 import { FirstRun } from './FirstRun.js';
-import { Pair } from './Pair.js';
+import { SignIn } from '../../components/SignIn.js';
 import { ProjectList } from './ProjectList.js';
 import { findSample } from './SampleWay.js';
 import { useProjects } from './useProjects.js';
@@ -17,7 +17,7 @@ import { useBundleUpload, type BundleUpload } from './upload/useBundleUpload.js'
 type Projects = ReturnType<typeof useProjects>;
 type Uploads = ReturnType<typeof useActivity>;
 
-const isUnpaired = (error: unknown) => error instanceof ApiError && error.code === 'pairing_required';
+const needsSignIn = (error: unknown) => error instanceof ApiError && error.code === 'oidc_required';
 
 /** When an upload in progress finishes or a new one starts, the project list may have changed. */
 function useProjectsFollowUploads(activity: Uploads) {
@@ -30,7 +30,7 @@ function useProjectsFollowUploads(activity: Uploads) {
   }, [client, running]);
 }
 
-/** What the page holds: loading line, first run, the lists, or the pairing card. */
+/** What the page holds: loading line, first run, the lists, or the sign-in card. */
 function Content({ projects, activity, upload }: { projects: Projects; activity: Uploads; upload: BundleUpload }) {
   const slow = useDelayed(projects.isPending);
   const list = projects.data?.projects;
@@ -40,7 +40,7 @@ function Content({ projects, activity, upload }: { projects: Projects; activity:
         Opening projects
       </p>
     ) : null;
-  if (isUnpaired(projects.error)) return <Pair onPaired={() => void projects.refetch()} />;
+  if (needsSignIn(projects.error)) return <SignIn />;
   if (!list) return null;
   const uploads = activity.data && <Activity activity={activity.data} />;
   const sample = findSample(list);
@@ -71,7 +71,7 @@ export function Home() {
   const activity = useActivity();
   const upload = useBundleUpload();
   useProjectsFollowUploads(activity);
-  const failed = [projects, activity].filter((q) => q.isError && !isUnpaired(q.error));
+  const failed = [projects, activity].filter((q) => q.isError && !needsSignIn(q.error));
   const fetching = failed.some((q) => q.isFetching);
   return (
     <Chrome>

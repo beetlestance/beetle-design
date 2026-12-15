@@ -16,20 +16,20 @@ checked as a token only; one with a cookie and no `Authorization` as a session.
   credentials. Its body is split with exact bounds before anything is written, and each
   file is hashed and stored as a chunk is ([decision 018](../decisions/018-upload-batches.md)).
 
-- **Exchange.** `POST /api/v1/session` with `X-Beetle-Design: session`, the exact origin as
+- **Local exchange.** `POST /api/v1/session` with `X-Beetle-Design: session`, the exact origin as
   `Origin` and `Sec-Fetch-Site: same-origin`. Each exchange mints a new 256-bit token in
   the `bd_session` cookie (`HttpOnly`, `SameSite=Strict`, `Path=/api/`, `Secure` on HTTPS,
   8 hours). Only its SHA-256 is stored. The CSRF token is derived from the session token.
 - **Writes** from a browser also need `X-CSRF-Token` and the exact `Origin`; any request
   with `Sec-Fetch-Site` other than `same-origin` is refused. A cookie sent twice is ignored.
-- **Access.** `BEETLE_DESIGN_ACCESS=local` (default) needs a loopback origin and bind, and
-  the exchange needs nothing more. `network` needs an `https://` origin, and the exchange
-  needs a pairing code from `docker compose run --rm setup pair`: one code at a time, used
-  once, valid 10 minutes. Setup and the backend refuse a non-loopback origin or bind
-  without `network`.
-- **Limits.** 10 exchanges a minute per client address (nginx sets `X-Real-IP`). Codes:
-  `session_required` or `pairing_required` (401), `exchange_refused`, `pairing_invalid`,
-  `csrf_invalid`, `cross_site` (403), `too_many_attempts` (429).
+- **Access.** `BEETLE_DESIGN_ACCESS=local` (default) needs a loopback origin and bind.
+  `network` needs HTTPS and an OpenID Connect provider. A network installation accepts
+  browser sessions through OIDC only. See [decision 019](../decisions/019-oidc-owner.md).
+- **Network sign-in.** Authorization code with PKCE S256, state and nonce. The login
+  transaction expires after five minutes, works once and is tied to a secure browser cookie.
+  Design verifies the ID token and stores the verified owner's issuer and subject.
+- **Limits.** 10 session exchanges or sign-in starts per minute per address. Local sessions
+  and OIDC sessions use separate hashes. Cookies issued by earlier releases need a fresh sign-in.
 
 ## Supply chain
 

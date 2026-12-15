@@ -7,16 +7,10 @@ export const sessionRequestSchema = {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://raw.githubusercontent.com/beetlestance/beetle-design/main/contracts/schemas/session-request.schema.json",
   "title": "SessionRequest",
-  "description": "Starts a browser session. With network access, a pairing code from setup pair is required.",
+  "description": "Starts a browser session for a local loopback installation.",
   "type": "object",
   "additionalProperties": false,
-  "properties": {
-    "pairingCode": {
-      "type": "string",
-      "minLength": 1,
-      "maxLength": 40
-    }
-  }
+  "properties": {}
 } as const;
 
 export type SessionRequest = FromSchema<typeof sessionRequestSchema>;

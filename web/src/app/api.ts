@@ -46,13 +46,12 @@ function checked<T>(body: unknown, check: Check<T>): T {
   return result.value;
 }
 
-/** Starts a browser session (decision 015). On loopback no code is needed; over a network the
-    pairing code from `setup pair` is. The cookie is HttpOnly, so the page never sees it. */
-export async function startSession(pairingCode?: string): Promise<SessionResponse> {
+/** Starts a loopback browser session. The cookie is HttpOnly. */
+export async function startSession(): Promise<SessionResponse> {
   const { response, body } = await call('/session', {
     method: 'POST',
     headers: { 'content-type': 'application/json', 'x-beetle-design': 'session' },
-    body: JSON.stringify(pairingCode ? { pairingCode } : {}),
+    body: '{}',
   });
   if (!response.ok) throw failure(response, body);
   return checked(body, checkSessionResponse);

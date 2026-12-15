@@ -62,15 +62,16 @@ keeps the record that it was installed, so `setup` never adds it back.
 
 ## Browser sessions
 
-The page starts a session itself: `POST /api/v1/session` with the header
+On a loopback installation, the page starts a session itself: `POST /api/v1/session` with the header
 `X-Beetle-Design: session`, the installation's exact address as `Origin`, and
 `Sec-Fetch-Site: same-origin`. Each browser gets its own session in the `bd_session`
 cookie (`HttpOnly`, `SameSite=Strict`, 8 hours). The installation stores only a hash of it.
 `GET /api/v1/session` gives a reloaded page its CSRF token again; it never starts a session.
 
-With network access, the exchange also needs `{ "pairingCode": "…" }`, a code from
-`docker compose run --rm setup pair`. See [Open from other machines](/guides/network-access/).
-At most 10 exchanges a minute are accepted from one address.
+On a network installation, sign in through `GET /api/v1/auth/oidc/start`. Design creates its
+browser session after the provider returns to `/api/v1/auth/oidc/callback`. See
+[Open from other machines](/guides/network-access/). At most 10 starts a minute are accepted
+from one address.
 
 ## Review file
 

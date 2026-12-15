@@ -85,6 +85,12 @@ export const migrations: readonly string[] = [
      body TEXT NOT NULL,
      updated_at TEXT NOT NULL
    ) STRICT, WITHOUT ROWID;`,
+  // 7: the first verified OIDC owner permanently binds the installation to a subject.
+  `CREATE TABLE oidc_owner (
+     singleton INTEGER PRIMARY KEY CHECK (singleton = 1),
+     issuer TEXT NOT NULL,
+     subject TEXT NOT NULL
+   ) STRICT;`,
 ];
 
 export const schemaVersion = migrations.length;
