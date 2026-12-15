@@ -1,4 +1,5 @@
 import { join } from 'node:path';
+import type { OidcSettings } from '../adapters/http/session/oidc-client.js';
 
 export interface Config {
   dataDir: string;
@@ -6,8 +7,9 @@ export interface Config {
   listenHost: string;
   listenPort: number;
   origin: URL;
-  /** `local`: loopback only, browsers get a session automatically. `network`: HTTPS, paired browsers. */
+  /** Network access requires an HTTPS origin and an OIDC provider. */
   access: 'local' | 'network';
+  oidc?: OidcSettings;
   /** Whether setup installs the sample project; `BEETLE_DESIGN_SAMPLE` on (default) or off. */
   sample: boolean;
   /** Where the image keeps the sample bundle. */
@@ -31,6 +33,25 @@ function accessFor(env: NodeJS.ProcessEnv, origin: URL): 'local' | 'network' {
   return access;
 }
 
+function readOidc(env: NodeJS.ProcessEnv): OidcSettings {
+  const required = (key: string): string => {
+    const value = env[key];
+    if (!value || !value.trim()) throw new Error(`${key} is required for network access`);
+    return value;
+  };
+  const issuer = new URL(required('BEETLE_DESIGN_OIDC_ISSUER'));
+  if (issuer.protocol !== 'https:' || issuer.username || issuer.password || issuer.search || issuer.hash)
+    throw new Error('BEETLE_DESIGN_OIDC_ISSUER must be an HTTPS issuer URL');
+  const ownerEmail = required('BEETLE_DESIGN_OIDC_OWNER_EMAIL');
+  if (!/^[^\s@]+@[^\s@]+$/.test(ownerEmail)) throw new Error('BEETLE_DESIGN_OIDC_OWNER_EMAIL must be an email address');
+  return {
+    issuer,
+    clientId: required('BEETLE_DESIGN_OIDC_CLIENT_ID'),
+    clientSecret: required('BEETLE_DESIGN_OIDC_CLIENT_SECRET'),
+    ownerEmail,
+  };
+}
+
 function sampleOn(env: NodeJS.ProcessEnv): boolean {
   const value = env.BEETLE_DESIGN_SAMPLE ?? 'on';
   if (value !== 'on' && value !== 'off') throw new Error(`BEETLE_DESIGN_SAMPLE must be on or off, got "${value}"`);
@@ -49,13 +70,15 @@ export function readConfig(env: NodeJS.ProcessEnv): Config {
   const origin = new URL(env.BEETLE_DESIGN_ORIGIN ?? 'http://127.0.0.1:4570');
   if (origin.pathname !== '/' || origin.search || origin.hash)
     throw new Error('BEETLE_DESIGN_ORIGIN must be scheme, host and port only');
+  const access = accessFor(env, origin);
   return {
     dataDir,
     databasePath: join(dataDir, 'backend', 'design.sqlite'),
     listenHost: env.BEETLE_DESIGN_LISTEN_HOST ?? '0.0.0.0',
     listenPort: port(env.BEETLE_DESIGN_LISTEN_PORT ?? '4571', 'BEETLE_DESIGN_LISTEN_PORT'),
     origin,
-    access: accessFor(env, origin),
+    access,
+    ...(access === 'network' && { oidc: readOidc(env) }),
     sample: sampleOn(env),
     sampleDir: env.BEETLE_DESIGN_SAMPLE_DIR ?? '/app/sample',
   };

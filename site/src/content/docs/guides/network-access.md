@@ -1,47 +1,35 @@
 ---
 title: Open from other machines
-description: Turn on network access, put HTTPS in front, and pair each browser once.
+description: Enable HTTPS and sign in through an OpenID Connect provider.
 sidebar:
   order: 5
 ---
 
-By default an installation answers only on `127.0.0.1`, and a browser on that machine gets
-a session without asking. To open it from other machines, turn on network access.
+Design starts in loopback mode. To use it from other machines, set up an
+OpenID Connect (OIDC) provider and put a TLS reverse proxy in front of Design.
 
-## Turn it on
-
-1. Put a TLS reverse proxy in front of the web port, for example Caddy or nginx. It must
-   pass the `Host` header through unchanged.
-2. In `.env`:
+1. Register a confidential web client with your OIDC provider. Enable authorization
+   code flow and PKCE S256. For `https://design.example.com`, register the exact
+   redirect URI `https://design.example.com/api/v1/auth/oidc/callback`.
+2. Configure the TLS proxy to preserve the browser's `Host` header. The backend needs
+   outbound HTTPS access to the issuer, token endpoint and signing keys.
+3. Set these values in `.env` and run `docker compose up -d`.
 
    ```sh
    BEETLE_DESIGN_ACCESS=network
    BEETLE_DESIGN_ORIGIN=https://design.example.com
+   BEETLE_DESIGN_OIDC_ISSUER=https://identity.example.com/realms/example
+   BEETLE_DESIGN_OIDC_CLIENT_ID=design
+   BEETLE_DESIGN_OIDC_CLIENT_SECRET=your-client-secret
+   BEETLE_DESIGN_OIDC_OWNER_EMAIL=owner@example.com
    ```
 
-   Set `BEETLE_DESIGN_BIND` too if the proxy reaches the port over the network.
-3. Run `docker compose up -d`.
+   Set `BEETLE_DESIGN_BIND` if the proxy connects over the network.
 
-Setup and the backend refuse to start with a non-loopback origin or bind unless
-`BEETLE_DESIGN_ACCESS=network` is set, and refuse network access over plain `http://`.
+Open Design and select **Sign in**. The first sign-in must use the configured email
+and your provider must report it as verified. Design then remembers the provider's
+stable account ID. Changing the email setting later does not transfer ownership.
 
-## Pair a browser
-
-Each new browser needs a one-time code. On the installation's machine:
-
-```sh
-docker compose run --rm setup pair
-```
-
-```text
-Pairing code for one browser, valid until 2026-12-13T15:22:45.915Z (any earlier code stops working):
-
-CPXKC-NJKKV-81FND
-```
-
-Open the installation in the browser and enter the code. Case, spaces and dashes do not
-matter. A code works once and expires after 10 minutes. The browser then keeps its
-session for 8 hours; after that, pair it again.
-
-Signing out ends only that browser's session. Replacing the push token does not affect
-browser sessions.
+When upgrading an existing network installation, configure OIDC before starting
+the new release. Projects, reviews, and the CLI push token stay in the data volume.
+Each browser signs in again. A session lasts eight hours.

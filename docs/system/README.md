@@ -101,9 +101,9 @@ SHA-256 is stored) or, with a cookie and no `Authorization`, a session with CSRF
 ## Database
 
 SQLite through `node:sqlite`, WAL, `synchronous = FULL`. The schema version is
-`PRAGMA user_version`, now 6: `projects`, `push_tokens`, `blobs`, `uploads` (with the
+`PRAGMA user_version`, now 7: `projects`, `push_tokens`, `blobs`, `uploads` (with the
 revision a sealed upload published, and the manifest's product once read), `upload_files`,
-`revisions`, `revision_files`, `images`, `sessions`, `pairing_codes`, `reviews`. `setup`
+`revisions`, `revision_files`, `images`, `sessions`, `reviews`, `oidc_owner`. `setup`
 applies missing steps, each in one transaction; the backend refuses a database behind or ahead.
 Known gap: it runs on the backend's main thread; the single owner worker is still to come.
 

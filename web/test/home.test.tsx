@@ -70,29 +70,16 @@ describe('Home', () => {
     expect(exchange?.[1]?.headers).toMatchObject({ 'x-beetle-design': 'session' });
   });
 
-  it('asks a browser on a network installation for its pairing code, and shows a wrong code', async () => {
-    const session = { csrf: 'c'.repeat(43), expiresAt: '2026-12-14T08:00:00Z', access: 'network' };
-    const unpaired = () => json({ error: 'pairing_required', message: 'Pair this browser.' }, 401);
-    const fetch = mockApi({
-      'GET /api/v1/projects': [unpaired, empty],
-      'GET /api/v1/activity': [unpaired, noActivity],
-      'POST /api/v1/session': [
-        () => json({ error: 'pairing_invalid', message: 'That pairing code is wrong, used or expired.' }, 403),
-        () => json(session, 201),
-      ],
-    });
+  it('offers the OIDC sign-in link for a network installation', async () => {
+    const signIn = () => json({ error: 'oidc_required', message: 'Sign in to Beetle Design.' }, 401);
+    const fetch = mockApi({ 'GET /api/v1/projects': signIn, 'GET /api/v1/activity': signIn });
     renderHome();
-    const input = await screen.findByLabelText('Pairing code');
+    expect(await screen.findByRole('link', { name: 'Sign in' })).toHaveAttribute(
+      'href',
+      '/api/v1/auth/oidc/start?return_to=%2F',
+    );
     expect(screen.queryByText('Beetle Design is not answering')).not.toBeInTheDocument();
-    fireEvent.change(input, { target: { value: 'ABCDE-FGHJK-MNPQR' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Pair' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent('wrong, used or expired');
-    fireEvent.click(screen.getByRole('button', { name: 'Pair' }));
-    expect(await screen.findByRole('heading', { name: /Review every screen/ })).toBeInTheDocument();
-    const posts = fetch.mock.calls.filter(([, init]) => init?.method === 'POST');
-    expect(JSON.parse(posts[1]?.[1]?.body as string)).toEqual({
-      pairingCode: 'ABCDE-FGHJK-MNPQR',
-    });
+    expect(fetch.mock.calls.some(([, init]) => init?.method === 'POST')).toBe(false);
   });
 
   it('links to the user docs that ship with the installation', async () => {

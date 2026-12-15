@@ -1,4 +1,5 @@
 import { Link, useParams, useSearchParams } from 'react-router-dom';
+import { SignInLink } from '../../components/SignIn.js';
 import { Banner } from '../../components/Banner.js';
 import { HoverLabel } from '../../components/HoverLabel.js';
 import { useDelayed } from '../../components/useDelayed.js';
@@ -29,9 +30,9 @@ function Waiting({ project, query }: { project: string; query: ReturnType<typeof
         <StageNote surround="dark">
           {slow && <p role="status">Opening the revision</p>}
           {code === 'revision_not_found' && <NotFound project={project} />}
-          {code === 'pairing_required' && (
+          {code === 'oidc_required' && (
             <p className="stage-title">
-              This browser is not paired yet. <Link to="/">Pair it on Home</Link>
+              <SignInLink />
             </p>
           )}
         </StageNote>
@@ -55,7 +56,7 @@ function NotFound({ project }: { project: string }) {
 }
 
 /** Errors the stage explains itself; anything else is the banner with Retry. */
-const SAID_ON_STAGE = new Set(['revision_not_found', 'pairing_required']);
+const SAID_ON_STAGE = new Set(['revision_not_found', 'oidc_required']);
 
 const SCREENS = { review: ReviewScreen, matrix: MatrixScreen, coverage: CoverageScreen, findings: FindingsScreen };
 

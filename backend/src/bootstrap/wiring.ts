@@ -6,6 +6,8 @@ import { sharpImages } from '../adapters/images/sharp-images.js';
 import { sqliteProjectStore } from '../adapters/sqlite/project-store.js';
 import { sqlitePushTokens } from '../adapters/sqlite/push-tokens.js';
 import { sqliteUploadStore } from '../adapters/sqlite/upload-store.js';
+import { sqliteOidcOwner } from '../adapters/sqlite/oidc-owner.js';
+import { oidcClient, type OidcSettings, type OidcClient } from '../adapters/http/session/oidc-client.js';
 import { sqliteSessionStore } from '../adapters/sqlite/session-store.js';
 import { sqliteReviewStore } from '../adapters/sqlite/review-store.js';
 import { sqliteProjectRemoval } from '../adapters/sqlite/project-removal.js';
@@ -24,15 +26,25 @@ export interface Wiring {
   /** The address people open; defaults to http:// and the first allowed host. */
   origin?: URL;
   access?: 'local' | 'network';
+  oidc?: OidcSettings;
+  loginClient?: OidcClient;
 }
 
 export function wire(options: Wiring) {
   const runtime = options.runtime ?? systemRuntime;
+  const oidc = options.access === 'network' &&
+    options.oidc && {
+      client: options.loginClient ?? oidcClient(options.oidc),
+      ownerEmail: options.oidc.ownerEmail,
+      sessionKey: JSON.stringify([options.oidc.issuer.href, options.oidc.clientId]),
+      owns: sqliteOidcOwner(options.db),
+    };
   return buildServer({
     session: {
       store: sqliteSessionStore(options.db),
       origin: options.origin ?? new URL(`http://${options.allowedHosts[0] ?? '127.0.0.1'}`),
       access: options.access ?? 'local',
+      ...(oidc && { oidc }),
       now: () => runtime.now(),
       newId: () => runtime.newId(),
     },

@@ -5,6 +5,13 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
 
 ## Unreleased
 
+## 0.2.0
+
+- **Network sign-in.** Network installations use OpenID Connect in place of
+  browser pairing. Configure an issuer, a confidential client and the initial
+  owner's verified email before upgrading. Projects, reviews, and CLI push
+  credentials stay in the installation. Loopback access is still available.
+
 ## 0.1.2
 
 Small follow-ups to 0.1.1.

@@ -32,8 +32,8 @@ Change the port with `BEETLE_DESIGN_PORT`. If people open it under another addre
 `BEETLE_DESIGN_ORIGIN` to exactly that address, or the API answers 403.
 
 To open it from other machines, put a TLS proxy in front and set
-`BEETLE_DESIGN_ACCESS=network` with an `https://` `BEETLE_DESIGN_ORIGIN`. Each browser then
-pairs once with a code that `docker compose run --rm setup pair` prints, valid 10 minutes.
+`BEETLE_DESIGN_ACCESS=network` with an HTTPS origin and an OIDC provider. See
+[network access settings](../../site/src/content/docs/guides/network-access.md).
 
 ## Develop
 

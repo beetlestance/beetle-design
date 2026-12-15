@@ -4,12 +4,11 @@ import { join } from 'node:path';
 import type { DatabaseSync } from 'node:sqlite';
 import { checkSessionResponse } from '@beetle-design/contracts';
 import { openDatabase, migrate } from '../src/adapters/sqlite/database.js';
-import { sqliteSessionStore } from '../src/adapters/sqlite/session-store.js';
-import { digest, newPairingCode } from '../src/adapters/http/session/secrets.js';
+import { digest } from '../src/adapters/http/session/secrets.js';
 import { readConfig } from '../src/bootstrap/config.js';
 import { wire } from '../src/bootstrap/wiring.js';
 import type { Runtime } from '../src/ports/runtime.js';
-import { browserHeaders } from './installation.js';
+import { browserHeaders, seedRevision } from './installation.js';
 
 const host = '127.0.0.1:4570';
 const origin = `http://${host}`;
@@ -51,7 +50,7 @@ describe('browser sessions, local access', () => {
     );
     const token = cookie.split(';')[0]?.split('=')[1] as string;
     const rows = db.prepare('SELECT token_hash AS hash FROM sessions').all() as { hash: string }[];
-    expect(rows).toEqual([{ hash: digest(token) }]);
+    expect(rows).toEqual([{ hash: digest(JSON.stringify(['local', token])) }]);
     await start(app);
     expect(db.prepare('SELECT count(*) AS n FROM sessions').get()).toEqual({ n: 2 });
   });
@@ -122,7 +121,14 @@ describe('browser sessions, local access', () => {
 describe('browser sessions, network access', () => {
   const networkHost = 'design.example.test';
   const networkOrigin = `https://${networkHost}`;
-  const network = () =>
+  const oidc = {
+    issuer: new URL('https://issuer.example.test/realm'),
+    clientId: 'design',
+    clientSecret: 'fixture',
+    ownerEmail: 'owner@example.test',
+  };
+  const owner = { iss: oidc.issuer.href, sub: 'owner-sub', email: oidc.ownerEmail, email_verified: true };
+  const network = (claims = owner) =>
     wire({
       db,
       dataDir: dir,
@@ -131,31 +137,71 @@ describe('browser sessions, network access', () => {
       origin: new URL(networkOrigin),
       access: 'network',
       runtime,
+      oidc,
+      loginClient: {
+        authorize: async (_callback, checks) => new URL(`https://issuer.example.test/auth?state=${checks.state}`),
+        identify: async () => claims,
+      },
     });
   const headers = { ...exchangeHeaders, host: networkHost, origin: networkOrigin };
-  const pair = (expiresAt: string) => {
-    const code = newPairingCode();
-    sqliteSessionStore(db).replacePairing(digest(code), expiresAt);
-    return code;
-  };
 
-  it('needs a pairing code that works once, and marks the cookie Secure', async () => {
+  async function login(app: ReturnType<typeof network>, target = '/sample?revision=1') {
+    const start = await app.inject({
+      url: `/api/v1/auth/oidc/start?${new URLSearchParams({ return_to: target })}`,
+      headers,
+    });
+    expect(start.statusCode).toBe(302);
+    const cookie = String(start.headers['set-cookie']);
+    expect(cookie).toMatch(/^__Host-bd_oidc=.+; Max-Age=300; Path=\/; Secure; HttpOnly; SameSite=Lax$/);
+    const state = new URL(String(start.headers.location)).searchParams.get('state');
+    const callback = `/api/v1/auth/oidc/callback?code=fixture&state=${state}`;
+    const complete = (browserCookie = cookie.split(';')[0] as string, url = callback) =>
+      app.inject({ url, headers: { ...headers, cookie: browserCookie } });
+    return { complete, callback };
+  }
+
+  it('preserves existing projects and reviews, and issues a secure session only after sign-in', async () => {
+    const old = await browserHeaders(local(), host);
+    seedRevision(db, 'initial');
+    db.prepare("INSERT INTO reviews VALUES ('sample-app', 1, '{}', ?)").run(new Date(clock).toISOString());
     const app = network();
-    expect((await start(app, headers)).json()).toMatchObject({ error: 'pairing_invalid' });
-    const code = pair('2026-12-14T00:10:00Z');
-    const typed = code.toLowerCase().replace(/-/g, ' ');
-    const res = await start(app, headers, { pairingCode: typed });
-    expect(res.statusCode).toBe(201);
-    expect(String(res.headers['set-cookie'])).toMatch(/; Secure$/);
-    expect((await start(app, headers, { pairingCode: code })).json()).toMatchObject({ error: 'pairing_invalid' });
-    const unpaired = await app.inject({ url: '/api/v1/projects', headers: { host: networkHost } });
-    expect(unpaired.json()).toMatchObject({ error: 'pairing_required' });
+    expect((await projects(app, { ...headers, cookie: old.cookie as string })).statusCode).toBe(401);
+    expect((await start(app, headers, { pairingCode: 'old-code' })).json()).toMatchObject({ error: 'oidc_required' });
+    const { complete } = await login(app);
+    const signedIn = await complete();
+    expect(signedIn.statusCode).toBe(302);
+    expect(signedIn.headers.location).toBe(`${networkOrigin}/sample?revision=1`);
+    const cookies = signedIn.headers['set-cookie'] as string[];
+    const session = cookies.find((value) => value.startsWith('bd_session='));
+    expect(session).toMatch(/SameSite=Strict; Secure$/);
+    const result = await projects(app, { ...headers, cookie: session?.split(';')[0] ?? '' });
+    expect(result.json()).toMatchObject({ projects: [{ id: 'sample-app' }] });
+    expect(db.prepare('SELECT version FROM reviews WHERE project_id = ?').get('sample-app')).toEqual({ version: 1 });
   });
 
-  it('refuses an expired pairing code', async () => {
+  it('claims the verified owner once and continues to use its stable subject', async () => {
+    const rejected = await login(network({ ...owner, email_verified: false }));
+    expect((await rejected.complete()).statusCode).toBe(403);
+    const wrongEmail = await login(network({ ...owner, email: 'other@example.test' }));
+    expect((await wrongEmail.complete()).statusCode).toBe(403);
+    expect((await (await login(network())).complete()).statusCode).toBe(302);
+    const otherSubject = await login(network({ ...owner, sub: 'other-sub' }));
+    expect((await otherSubject.complete()).statusCode).toBe(403);
+    const sameSubject = await login(network({ ...owner, email: 'new@example.test' }));
+    expect((await sameSubject.complete()).statusCode).toBe(302);
+  });
+
+  it('rejects cross-browser callbacks, incorrect state, replay, expiration and external return URLs', async () => {
     const app = network();
-    const code = pair('2026-12-13T23:59:59Z');
-    expect((await start(app, headers, { pairingCode: code })).json()).toMatchObject({ error: 'pairing_invalid' });
+    const attempt = await login(app, '//external.example.test/');
+    expect((await attempt.complete('')).statusCode).toBe(400);
+    expect((await attempt.complete(undefined, attempt.callback + '&state=wrong')).statusCode).toBe(400);
+    const signedIn = await attempt.complete();
+    expect(signedIn.headers.location).toBe(networkOrigin + '/');
+    expect((await attempt.complete()).statusCode).toBe(400);
+    const expired = await login(app);
+    clock += 5 * 60_000;
+    expect((await expired.complete()).statusCode).toBe(400);
   });
 });
 
@@ -166,8 +212,18 @@ describe('access configuration', () => {
     expect(() =>
       readConfig({ BEETLE_DESIGN_ACCESS: 'network', BEETLE_DESIGN_ORIGIN: 'http://design.example.test' }),
     ).toThrow(/https/);
+    expect(() =>
+      readConfig({ BEETLE_DESIGN_ACCESS: 'network', BEETLE_DESIGN_ORIGIN: 'https://design.example.test' }),
+    ).toThrow(/BEETLE_DESIGN_OIDC_ISSUER/);
     expect(
-      readConfig({ BEETLE_DESIGN_ACCESS: 'network', BEETLE_DESIGN_ORIGIN: 'https://design.example.test' }).access,
+      readConfig({
+        BEETLE_DESIGN_ACCESS: 'network',
+        BEETLE_DESIGN_ORIGIN: 'https://design.example.test',
+        BEETLE_DESIGN_OIDC_ISSUER: 'https://issuer.example.test',
+        BEETLE_DESIGN_OIDC_CLIENT_ID: 'design',
+        BEETLE_DESIGN_OIDC_CLIENT_SECRET: 'fixture',
+        BEETLE_DESIGN_OIDC_OWNER_EMAIL: 'owner@example.test',
+      }).access,
     ).toBe('network');
     expect(readConfig({}).access).toBe('local');
   });

@@ -23,6 +23,7 @@ const app = wire({
   allowedHosts: [config.origin.host, `127.0.0.1:${config.listenPort}`],
   origin: config.origin,
   access: config.access,
+  ...(config.oidc && { oidc: config.oidc }),
 });
 await app.listen({ host: config.listenHost, port: config.listenPort });
 console.log(

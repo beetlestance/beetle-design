@@ -4,8 +4,9 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { checkSessionRequest } from '@beetle-design/contracts';
 import type { SessionStore } from '../../../ports/sessions.js';
 import { clearCookie, sessionToken, setCookie } from './cookies.js';
+import { oidcRoutes, type OidcRoutesOptions } from './oidc-routes.js';
 import { rateLimit } from './rate-limit.js';
-import { csrfFor, digest, isSessionToken, newSessionToken, normalisePairingCode, sameSecret } from './secrets.js';
+import { csrfFor, digest, isSessionToken, newSessionToken, sameSecret } from './secrets.js';
 
 export interface SessionOptions {
   store: SessionStore;
@@ -13,6 +14,7 @@ export interface SessionOptions {
   access: 'local' | 'network';
   now: () => Date;
   newId: () => string;
+  oidc?: Pick<OidcRoutesOptions, 'client' | 'ownerEmail' | 'owns'> & { sessionKey: string };
 }
 
 export const sessionHours = 8;
@@ -33,18 +35,33 @@ const client = (request: FastifyRequest) => {
   return typeof real === 'string' && real.length <= 64 ? real : request.ip;
 };
 
+function mintSession(options: SessionOptions, tokenHash: (token: string) => string, reply: FastifyReply): Live {
+  const now = options.now();
+  const token = newSessionToken();
+  const expiresAt = new Date(now.getTime() + sessionHours * 3_600_000).toISOString();
+  const id = options.newId();
+  options.store.purge(now.toISOString());
+  options.store.create(id, tokenHash(token), now.toISOString(), expiresAt);
+  reply.header('Set-Cookie', setCookie(token, sessionHours * 3600, options.origin.protocol === 'https:'));
+  return { id, token, expiresAt };
+}
+
 export function sessions(options: SessionOptions) {
   const secure = options.origin.protocol === 'https:';
   const allowExchange = rateLimit(exchangesPerMinute, 60_000, () => options.now().getTime());
   const missing =
     options.access === 'network'
-      ? error('pairing_required', 'Pair this browser with a code from setup pair.')
+      ? error('oidc_required', 'Sign in to Beetle Design.')
       : error('session_required', 'Start a session first.');
+
+  if (options.access === 'network' && !options.oidc) throw new Error('OIDC is required for network access');
+  const tokenHash = (token: string) => digest(JSON.stringify([options.oidc?.sessionKey ?? 'local', token]));
+  const issueSession = (reply: FastifyReply) => mintSession(options, tokenHash, reply);
 
   const live = (request: FastifyRequest): Live | undefined => {
     const token = sessionToken(request.headers.cookie);
     if (!token || !isSessionToken(token)) return undefined;
-    const found = options.store.find(digest(token), options.now().toISOString());
+    const found = options.store.find(tokenHash(token), options.now().toISOString());
     return found && { ...found, token };
   };
 
@@ -73,28 +90,27 @@ export function sessions(options: SessionOptions) {
   };
 
   const exchange = async (request: FastifyRequest, reply: FastifyReply) => {
+    if (options.access === 'network') return reply.code(401).send(missing);
     if (!allowExchange(client(request)))
       return reply.code(429).send(error('too_many_attempts', 'Too many attempts; wait a minute.'));
     if (request.headers['x-beetle-design'] !== 'session' || crossSite(request))
       return reply.code(403).send(error('exchange_refused', 'Sessions start only from this installation’s page.'));
     const body = checkSessionRequest(request.body ?? {});
-    if (!body.ok) return reply.code(400).send(error('invalid_request', 'Send {} or { "pairingCode": "…" }.'));
-    const now = options.now();
-    options.store.purge(now.toISOString());
-    if (options.access === 'network') {
-      const code = normalisePairingCode(body.value.pairingCode ?? '');
-      if (!code || !options.store.consumePairing(digest(code), now.toISOString()))
-        return reply.code(403).send(error('pairing_invalid', 'That pairing code is wrong, used or expired.'));
-    }
-    const token = newSessionToken();
-    const expiresAt = new Date(now.getTime() + sessionHours * 3_600_000).toISOString();
-    options.store.create(options.newId(), digest(token), now.toISOString(), expiresAt);
-    reply.header('Set-Cookie', setCookie(token, sessionHours * 3600, secure));
-    return reply.code(201).send(view({ id: '', token, expiresAt }));
+    if (!body.ok) return reply.code(400).send(error('invalid_request', 'Send an empty object.'));
+    return reply.code(201).send(view(issueSession(reply)));
   };
 
   /** Session routes: start (POST), read the CSRF token again (GET), sign out (DELETE). */
   const routes = (app: FastifyInstance) => {
+    const oidc = options.oidc;
+    if (oidc)
+      oidcRoutes(app, {
+        ...oidc,
+        origin: options.origin,
+        now: options.now,
+        issueSession,
+        allowStart: (request) => allowExchange(client(request)),
+      });
     app.post('/api/v1/session', exchange);
     app.get('/api/v1/session', async (request, reply) => {
       const session = live(request);

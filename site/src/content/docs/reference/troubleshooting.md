@@ -19,8 +19,8 @@ open, then run `docker compose up -d`.
 `BEETLE_DESIGN_ACCESS=network` with an `https://` origin. See
 [Open from other machines](/guides/network-access/).
 
-**Home asks for a pairing code.** The installation has network access on. Run
-`docker compose run --rm setup pair` on its machine and enter the code within 10 minutes.
+**Home asks you to sign in.** Use the account configured as the installation owner.
+On the first sign-in, the provider must return the configured email as verified.
 
 **The push says `No push token`.** Set `BEETLE_DESIGN_TOKEN` or pass `--token-file`.
 See [the push token](/guides/push-token/).
@@ -57,8 +57,7 @@ because the backend restarted. Push again; images already decoded are not decode
 | `token_invalid`          | 401    | The token is wrong or was replaced. Create a new one.                    |
 | `host_not_allowed`       | 403    | The `Host` is not the configured origin. Set `BEETLE_DESIGN_ORIGIN`.     |
 | `session_required`       | 401    | No browser session. The page starts one by itself; reload it.            |
-| `pairing_required`       | 401    | Network access is on and this browser is not paired. Use `setup pair`.   |
-| `pairing_invalid`        | 403    | The pairing code is wrong, used or older than 10 minutes. Make a new one. |
+| `oidc_required`          | 401    | Sign in through the installation’s OIDC provider.                       |
 | `exchange_refused`       | 403    | A session was asked for from outside the installation's own page.        |
 | `csrf_invalid`           | 403    | A browser write lacked the CSRF token or the exact `Origin`. Reload.     |
 | `cross_site`             | 403    | The request came from another site.                                      |
