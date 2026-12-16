@@ -2,7 +2,8 @@ import { useCallback, useState } from 'react';
 
 export const SURROUNDS = ['dark', 'mid', 'light'] as const;
 export const SIZES = ['fit', 'width', 'actual'] as const;
-export const COMPARES = ['board', 'shot', 'skins'] as const;
+/** The dock's comparison with the board: beside it, alone, swiped, diffed, or beside the other skin. */
+export const COMPARES = ['board', 'shot', 'swipe', 'diff', 'skins'] as const;
 /** Matrix thumbnail heights that − and + step through; Fit is the default and sits between. */
 export const SCALE_STEPS = [64, 80, 96, 120, 150, 190, 240, 300, 380] as const;
 export const FRAMES = ['crop', 'whole'] as const;
