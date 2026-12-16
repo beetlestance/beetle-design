@@ -416,15 +416,15 @@
 }
 .cmp-region-n {
   position: absolute;
-  top: -1.5px;
+  /* Above the box, never over it: the number must not hide the change it points at. */
+  bottom: 100%;
   left: -1.5px;
   /* 24 px: the smallest pointer target (WCAG 2.5.8). */
   min-width: 24px;
   height: 24px;
   padding: 0 6px;
-  transform: translateX(-100%);
   border: 0;
-  border-radius: 3px 0 0 3px;
+  border-radius: 3px 3px 0 0;
   background: var(--cmp-amber);
   color: #1d1606;
   font: 600 12px/24px var(--sans);
@@ -567,6 +567,9 @@ button.cmp-region-n:hover {
   font-size: 11px;
   font-weight: 600;
   pointer-events: none;
+}
+.cmp-flag::before {
+  content: attr(data-flag);
 }
 .cmp-flag.k-added {
   background: var(--ok);

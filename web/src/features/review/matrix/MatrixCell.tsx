@@ -134,9 +134,9 @@ function Content({ thumbnail, note, findings, scanned, kind }: Described) {
       {thumbnail && <img src={thumbnail} alt="" loading="lazy" decoding="async" draggable={false} />}
       {note && <span className="mx-note">{note}</span>}
       {flag && (
-        <span className={`cmp-flag k-${kind}`} aria-hidden="true">
-          {flag}
-        </span>
+        // The flag's word is drawn by CSS from data-flag, so the tile's text stays the findings
+        // count alone and the cell's name contains it (WCAG 2.5.3); the name says the kind.
+        <span className={`cmp-flag k-${kind}`} data-flag={flag} aria-hidden="true" />
       )}
       {(findings > 0 || !scanned) && (
         <span className="mx-marks" aria-hidden="true">

@@ -112,6 +112,8 @@ export const SCREENS: Screen[] = [
       await page.getByRole('button', { name: /^Changed since/ }).click();
       await expect(page.getByRole('button', { name: /^Changed since/ })).toHaveAttribute('aria-pressed', 'true');
       await expect(page.locator('.mx.has-changes')).toBeVisible();
+      // Away from the chip, so its hover label is not in the picture.
+      await page.mouse.move(1430, 890);
     },
   },
   {
