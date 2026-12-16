@@ -1,27 +1,28 @@
 import { tip } from '../../components/HoverLabel.js';
+import { Icon } from '../../components/Icon.js';
 import type { ReactNode } from 'react';
 import { useFocusWhileOpen } from './Composer.js';
 import type { Commenting } from './useCommenting.js';
 
-const Icon = ({ d }: { d: string }) => (
-  <svg viewBox="0 0 24 24" className="ico" aria-hidden="true">
-    <path d={d} />
-  </svg>
-);
-
-/** First in the review loop: the comments panel (`t`), with the count of open comments. */
+/** First in the review loop: the comments panel (`t`), a speech bubble with the count of open
+    comments beside it in neutral chrome. */
 export function CommentsButton({ work, open, onToggle }: { work: Commenting; open: boolean; onToggle: () => void }) {
   const label = work.open ? `Comments, ${work.open} open` : 'Comments';
   return (
     <button
       type="button"
-      className="pos"
+      className="icon-btn talk"
       aria-expanded={open}
       aria-label={label}
       {...tip('Comments (t)')}
       onClick={onToggle}
     >
-      Comments{work.open > 0 && <span className="loop-count"> {work.open}</span>}
+      <Icon name="comment" />
+      {work.open > 0 && (
+        <span className="count-dot" aria-hidden="true">
+          {work.open}
+        </span>
+      )}
     </button>
   );
 }
@@ -42,7 +43,7 @@ export function DecideButtons({ work }: { work: Commenting }) {
         disabled={off}
         onClick={work.requestChanges}
       >
-        <Icon d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" />
+        <Icon name="changes" />
       </button>
       <button
         type="button"
@@ -53,7 +54,7 @@ export function DecideButtons({ work }: { work: Commenting }) {
         disabled={off}
         onClick={() => work.approve()}
       >
-        <Icon d="M20 6L9 17l-5-5" />
+        <Icon name="approve" />
       </button>
     </>
   );

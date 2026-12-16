@@ -188,7 +188,7 @@ describe('queue order', () => {
       'Checkout',
     ]);
     expect(prefs()).toMatchObject({ order: 'section' });
-    expect(screen.getByRole('button', { name: 'Case 2 of 3, all cases' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Case 2 / 3, all cases' })).toBeInTheDocument();
   });
 });
 

@@ -6,6 +6,7 @@ import {
   matchesSearch,
   NO_FILTERS,
   readFilters,
+  toggleOn,
   writeFilters,
   type MatrixFilters,
 } from '../src/features/review/matrix/filters.js';
@@ -31,6 +32,7 @@ describe('matrix filters in the link', () => {
     const f = readFilters(params, model);
     expect(f).toEqual({
       q: 'home',
+      show: 'all',
       sections: ['Section 1'],
       problems: ['findings'],
       reviews: ['approved'],
@@ -45,6 +47,29 @@ describe('matrix filters in the link', () => {
     expect(written.getAll('viewport')).toEqual(['phone', 'desktop']);
     expect(written.getAll('section')).toEqual(['Section 1']);
     expect(readFilters(new URLSearchParams(`q=${'x'.repeat(500)}`), model).q).toHaveLength(200);
+    // Review is one choice: an older link with several keeps the first valid one.
+    expect(readFilters(new URLSearchParams('review=bogus&review=open&review=approved'), model).reviews).toEqual([
+      'open',
+    ]);
+  });
+
+  it('keeps Problems only in the link, apart from the kinds of problem', () => {
+    const f = readFilters(new URLSearchParams('show=problems&problem=known&problem=unlisted'), model);
+    expect(f).toMatchObject({ show: 'problems', problems: ['known', 'unlisted'] });
+    expect(readFilters(new URLSearchParams('show=bogus'), model).show).toBe('all');
+    const written = writeFilters(new URLSearchParams('view=matrix'), { ...NO_FILTERS, show: 'problems' });
+    expect(written.toString()).toBe('view=matrix&show=problems');
+    expect(activeCount({ ...NO_FILTERS, show: 'problems' })).toBe(1);
+    expect(writeFilters(written, NO_FILTERS).toString()).toBe('view=matrix');
+  });
+
+  it('turns skins and viewports off and on, all on being none chosen', () => {
+    const all = ['a', 'b', 'c'];
+    expect(toggleOn(all, [], 'b')).toEqual(['a', 'c']);
+    expect(toggleOn(all, ['a', 'c'], 'b')).toEqual([]);
+    expect(toggleOn(all, ['c'], 'a')).toEqual(['a', 'c']);
+    // The last one on stays on.
+    expect(toggleOn(all, ['c'], 'c')).toEqual(['c']);
   });
 
   it('searches every term in the id, title, note and board', () => {
@@ -102,6 +127,23 @@ describe('matrix filters', () => {
     ]);
   });
 
+  it('shows problems only: any problem the case list names, or the kinds chosen', () => {
+    const revision = revisionOf(30);
+    const cases = revision.manifest.cases as { status: string }[];
+    cases[5]!.status = 'known-issue';
+    cases[6]!.status = 'unlisted';
+    const marked = buildModel(revision as never, revision.manifest as never);
+    const shown = (f: Partial<MatrixFilters>) => applyFilters(marked, undefined, filters(f)).cases.map((c) => c.id);
+    // Findings on the first case, a missing shot on the last; not scanned is not a problem here.
+    expect(shown({ show: 'problems' })).toEqual(['c0', 'c5', 'c6', 'c29']);
+    expect(shown({ show: 'problems', problems: ['known'] })).toEqual(['c5']);
+    expect(shown({ show: 'problems', problems: ['unlisted', 'missing'] })).toEqual(['c6', 'c29']);
+    expect(shown({ show: 'problems', problems: ['unscanned'] })).toHaveLength(30);
+    const { counts } = applyFilters(marked, undefined, filters({ show: 'problems' }));
+    expect(counts.problems.get('known')).toBe(1);
+    expect(counts.problems.get('unlisted')).toBe(1);
+  });
+
   it('counts problems only in the chosen skins and viewports', () => {
     // The last case lacks only its Darkroom Phone shot; the first finding is on Scarab Desktop.
     expect(ids(filters({ problems: ['missing'], skins: ['scarab'] }))).toEqual([]);
@@ -128,7 +170,7 @@ describe('matrix filters', () => {
 describe('matrix layout', () => {
   const all = { cases: model.cases, skins: [], viewports: [], unfolded: false };
 
-  it('folds viewports shot for under 5% of the cases shown, unless chosen or all are rare', () => {
+  it('folds viewports shot for under 5% of the cases shown, unless all shown are rare', () => {
     const rare = modelOf(30, { viewport: 'watch', cases: 1 });
     const opts = { ...all, cases: rare.cases };
     const folded = buildLayout(rare, opts);
@@ -142,8 +184,11 @@ describe('matrix layout', () => {
     expect(open.unfolded).toBe(true);
     // Two cases of 30 is over 5 %: no fold.
     expect(buildLayout(modelOf(30, { viewport: 'watch', cases: 2 }), opts).folded).toEqual([]);
-    expect(buildLayout(rare, { ...opts, viewports: ['watch', 'phone'] }).folded).toEqual([]);
-    expect(buildLayout(rare, { ...opts, viewports: ['watch', 'phone'] }).columns).toHaveLength(4);
+    // Among the viewports turned on, the rare one still folds; on its own it is shown.
+    expect(buildLayout(rare, { ...opts, viewports: ['watch', 'phone'] }).folded.map((v) => v.id)).toEqual(['watch']);
+    expect(buildLayout(rare, { ...opts, viewports: ['watch', 'phone'] }).columns).toHaveLength(2);
+    expect(buildLayout(rare, { ...opts, viewports: ['watch'] }).folded).toEqual([]);
+    expect(buildLayout(rare, { ...opts, viewports: ['watch'] }).columns).toHaveLength(2);
     // Only the first case shown: the watch is shot for all of them.
     expect(buildLayout(rare, { ...opts, cases: rare.cases.slice(0, 1) }).folded).toEqual([]);
     expect(buildLayout(rare, { ...opts, skins: ['darkroom'] }).columns.map((c) => c.skin.id)).toEqual(

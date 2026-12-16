@@ -63,6 +63,6 @@ linked finding is not in this revision".
 | `Page Up` / `Page Down` | Up / down a list's height |
 | `Enter` | Open the line in Review |
 | `1` to `4` | Review, Matrix, Coverage, Findings |
-| `?` | The guide, from the screens step; also the **?** beside the screens |
+| `?` | The guide, from the screens step; also the help button beside the screens |
 
 Long lists draw only the lines in view, so a revision with 20,000 shots stays quick.

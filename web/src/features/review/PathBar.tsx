@@ -1,6 +1,6 @@
 import { tip } from '../../components/HoverLabel.js';
 import { Link } from 'react-router-dom';
-import { PanesMark } from '../../components/PanesMark.js';
+import { Icon } from '../../components/Icon.js';
 import type { Case, Problems, ReviewModel } from './model.js';
 import { labelOf } from './selection.js';
 
@@ -16,16 +16,14 @@ export function problemLines(model: ReviewModel, p: Problems): string[] {
   ];
 }
 
-function Revision({ model }: { model: ReviewModel }) {
+/** The revision under review: a hover label on the project, as in the design reference, and
+    read out after the project name. */
+function revisionText(model: ReviewModel): string {
   const r = model.revision;
-  return (
-    <span className="crumb-rev">
-      {r.label}, <time dateTime={r.createdAt}>{when.format(new Date(r.createdAt))}</time>
-    </span>
-  );
+  return `Revision ${r.label}, ${when.format(new Date(r.createdAt))}`;
 }
 
-/** The path at the top left: home / project and revision / case. The case opens its details. */
+/** The path at the top left: home / project / case; the revision is the project's hover label. The case opens its details. */
 export function PathBar(props: {
   project: string;
   model?: ReviewModel | undefined;
@@ -37,14 +35,16 @@ export function PathBar(props: {
   const lines = model && item ? problemLines(model, model.problemsOf(item.id)) : [];
   return (
     <nav className="rv-path" aria-label="Path" data-part="path">
-      <Link to="/" className="crumb-home" aria-label="Home: all projects" {...tip('All projects')}>
-        <PanesMark />
+      <Link to="/" className="crumb-home" aria-label="All projects" {...tip('All projects')}>
+        <Icon name="home" />
       </Link>
       <span className="crumb-sep" aria-hidden="true">
         /
       </span>
-      <span className="crumb-project">{model?.project.name ?? project}</span>
-      {model && <Revision model={model} />}
+      <span className="crumb-project" {...(model ? tip(revisionText(model)) : {})}>
+        {model?.project.name ?? project}
+        {model && <span className="sr-only">, {revisionText(model)}</span>}
+      </span>
       {item && (
         <>
           <span className="crumb-sep" aria-hidden="true">

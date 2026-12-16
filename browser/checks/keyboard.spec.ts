@@ -45,6 +45,7 @@ test('Home: Tab reaches the chrome, Add project and every project', async ({ pag
   expectInOrder(stops, [
     /^Beetle Design$/,
     /^Docs$/,
+    /^Switch to (light|dark) theme$/,
     /^Add project$/,
     /^Release Smoke$/,
     /^Remove Release Smoke$/,
@@ -56,7 +57,16 @@ test('Home: Tab reaches the chrome, Add project and every project', async ({ pag
 test('Review: Tab reaches the path, the screens, the review loop and the dock', async ({ page }) => {
   await open(page, screen('review'));
   const stops = await tabStops(page, 40);
-  expectInOrder(stops, [/^Home: all projects$/, /^Review$/, /^Matrix$/, /^Comments/, /^Case \d+ of \d+/, /^Approve$/]);
+  expectInOrder(stops, [
+    /^All projects$/,
+    /^Review$/,
+    /^Matrix$/,
+    /^Switch to (light|dark) theme$/,
+    /^Guide$/,
+    /^Comments/,
+    /^Case \d+ \/ \d+/,
+    /^Approve$/,
+  ]);
 });
 
 test('Matrix: arrow keys move focus cell by cell', async ({ page }) => {
@@ -83,7 +93,7 @@ test('Matrix: arrow keys move focus cell by cell', async ({ page }) => {
   expect(Number((await at()).col)).toBeGreaterThan(Number(start.col));
 });
 
-test('Matrix: z magnifies the focused cell; / opens the filters; Escape closes both', async ({ page }) => {
+test('Matrix: z magnifies the focused cell; / focuses the filter search; Escape leaves each', async ({ page }) => {
   await open(page, screen('matrix'));
   await page.getByRole('gridcell').first().focus();
   await page.keyboard.press('z');
@@ -93,9 +103,10 @@ test('Matrix: z magnifies the focused cell; / opens the filters; Escape closes b
   await expect(page.locator('.mx-loupe')).toBeHidden();
   await page.keyboard.press('/');
   await expect(page.getByRole('searchbox', { name: 'Search cases' })).toBeFocused();
+  // At desktop width the panel stays open; Escape returns focus to the grid.
   await page.keyboard.press('Escape');
-  await expect(page.getByRole('region', { name: 'Filters' })).toBeHidden();
-  await expect(page.getByRole('button', { name: 'Filters' })).toBeFocused();
+  await expect(page.getByRole('region', { name: 'Filters' })).toBeVisible();
+  await expect(page.getByRole('gridcell').and(page.locator('[tabindex="0"]'))).toBeFocused();
 });
 
 test('Escape closes Add project and returns focus to its button', async ({ page }) => {
@@ -125,7 +136,7 @@ test('Escape closes the comments panel and the case list', async ({ page }) => {
   await open(page, screen('review-comments'));
   await page.keyboard.press('Escape');
   await expect(page.getByRole('heading', { name: /^Comments on/ })).toBeHidden();
-  await page.getByRole('button', { name: /^Case \d+ of \d+/ }).click();
+  await page.getByRole('button', { name: /^Case \d+ \/ \d+/ }).click();
   const list = page.getByRole('list', { name: 'Cases, in review order' });
   await expect(list).toBeVisible();
   await page.keyboard.press('Escape');

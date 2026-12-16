@@ -44,6 +44,25 @@ code {
 .chrome > * {
   pointer-events: auto;
 }
+/* Docs and the theme, in one pill like the viewer's. */
+.chrome-tools {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 48px;
+  padding: 6px;
+  border-radius: var(--pill);
+  background: var(--float);
+  box-shadow:
+    0 0 0 1px var(--ring-strong),
+    var(--shadow-float);
+}
+.chrome-tools .icon-btn {
+  color: var(--body);
+}
+.chrome-tools .icon-btn:hover {
+  color: var(--ink);
+}
 .docs-link {
   display: inline-flex;
   align-items: center;

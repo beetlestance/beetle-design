@@ -6,8 +6,7 @@ Query 5, Geist from `@fontsource-variable/geist`. No Node APIs (architecture che
 - Layout: `src/app` (router, query client, API client), `src/features/<name>`,
   `src/components` (shared chrome), `src/styles` (tokens, then app styles), `container/`
   (Nginx config and security headers; `/docs/` serves the built `site/` with its own CSP).
-- Inputs: `/api/v1` only, through `getJson`, which checks every body with the contract's
-  precompiled check; nothing unchecked reaches a view.
+- Inputs: `/api/v1` only, through `getJson`, which checks every body with the contract's precompiled check; nothing unchecked reaches a view.
 - Chrome is neutral grey ([decision 012](../docs/decisions/012-neutral-viewer-chrome.md));
   colour is for status only, amber for the mark only. Components use tokens, never hex.
 - States follow [web system docs](../docs/system/README.md#web): no loading line before
@@ -17,7 +16,7 @@ Query 5, Geist from `@fontsource-variable/geist`. No Node APIs (architecture che
   Matrix (`review/matrix`, `?view=matrix`) reuses the model; it is windowed by fixed sizes
   (`windowing.ts`), so only visible rows and columns and the focused cell are in the DOM.
   Filters (`filters.ts`, pure, in the link's query) choose the cases and columns `buildLayout`
-  lays out, with the fold (`more=1`, also in the link); `scale.ts` is Fit and the steps; `magnify.ts` the loupe's arithmetic.
+  lays out, with the fold (`more=1`, also in the link); `scale.ts` is Fit and the steps; `magnify.ts` the loupe's arithmetic; `FilterPanel.tsx` the side panel, `MatrixTools.tsx` the toolbar.
   Coverage and Findings (`review/lists`, `?view=coverage|findings`) are pure groupings
   (`coverage.ts`, `findings.ts`) shown in `WindowedList`, which reuses the Matrix windowing
   with one tab stop per list. `finding=` in Review is a stable key (`findingKeys.ts`: rule, shot,
@@ -28,7 +27,8 @@ Query 5, Geist from `@fontsource-variable/geist`. No Node APIs (architecture che
   `Guide.tsx` is the first-use guide (seen-mark in `localStorage`; tests and browser checks set
   it): it dims chrome layers by `data-part`, never the screenshot, and makes the rest inert;
   `useScreenGuide` opens it from step 2 on Matrix and the lists.
-  Hover labels: `tip("Label (keys): hint")` on a control, one `components/HoverLabel.tsx`.
+  Hover labels: `tip("Label (keys): hint")` on a control, one `components/HoverLabel.tsx`; line icons in `components/Icon.tsx`.
+- Theme (`components/Theme.tsx`): the choice in `localStorage`, else the system's; `public/theme.js` sets `data-theme` before the first paint (the CSP allows no inline script).
 - Home (`src/features/home`): projects with thumbnails and Remove (`RemoveProject.tsx`, in the
   shared modal `components/ConfirmDialog.tsx`), the upload activity (polled while an
   upload is open or checking) with Remove on refused uploads through `deletePath` (session

@@ -63,6 +63,7 @@ a.hp-name:hover {
 }
 .rv-tabs {
   justify-self: center;
+  gap: 2px;
 }
 .rv-loop {
   justify-self: end;
@@ -74,6 +75,10 @@ a.hp-name:hover {
   height: 36px;
   border-radius: var(--pill);
   flex: none;
+  color: var(--body);
+}
+.crumb-home:hover {
+  color: var(--ink);
 }
 .crumb-home:hover,
 .crumb-case:hover,
@@ -90,13 +95,6 @@ a.hp-name:hover {
 .crumb-project {
   font-weight: 600;
   white-space: nowrap;
-}
-.crumb-rev {
-  color: var(--body);
-  font-size: 13px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 .crumb-case {
   display: inline-flex;
@@ -141,11 +139,20 @@ a.hp-name:hover {
   cursor: pointer;
 }
 .tab {
-  padding: 0 14px;
+  padding: 0 16px;
 }
-.tab[aria-selected='true'] {
-  background: var(--press);
-  color: var(--ink);
+.tab[aria-selected='true'],
+.tab[aria-selected='true']:hover {
+  background: var(--ink);
+  color: var(--bg);
+}
+/* The thin rule between the screens and the theme and guide buttons. */
+.vsep {
+  flex: none;
+  width: 1px;
+  height: 18px;
+  margin: 0 4px;
+  background: var(--ring-strong);
 }
 .tab:disabled,
 .icon-btn:disabled,
@@ -167,6 +174,15 @@ a.hp-name:hover {
   stroke-width: 2;
   stroke-linecap: round;
   stroke-linejoin: round;
+}
+/* The prototype's measure for the chrome's line icons. */
+.rv-path .ico,
+.rv-tabs .ico,
+.chrome .ico,
+.rv-dock-zone .ico {
+  width: 16px;
+  height: 16px;
+  stroke-width: 1.75;
 }
 .pos {
   padding: 0 10px;
@@ -445,6 +461,41 @@ a.hp-name:hover {
 .seg button[aria-pressed='true'] {
   background: var(--press);
   color: var(--ink);
+}
+.rv-dock-zone .icon-btn {
+  color: var(--body);
+}
+.rv-dock-zone .icon-btn:hover,
+.rv-dock-zone .icon-btn[aria-pressed='true'] {
+  color: var(--ink);
+}
+/* A tray: one group of the Review dock on a subtle grey, the pressed control raised. */
+.seg.tray {
+  padding: 3px;
+  border-radius: var(--pill);
+  background: var(--track);
+}
+.seg.tray button {
+  height: 28px;
+}
+.seg.tray button.is-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 30px;
+  padding: 0;
+}
+.seg.tray button:not(:disabled):hover {
+  background: none;
+  color: var(--ink);
+}
+.seg.tray button[aria-pressed='true'],
+.seg.tray button[aria-pressed='true']:not(:disabled):hover {
+  background: var(--thumb);
+  color: var(--ink);
+  box-shadow: var(--shadow-thumb);
+}
+.seg.tray button:disabled {
+  opacity: 0.3;
 }
 .dock-sep {
   flex: none;

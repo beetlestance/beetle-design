@@ -137,10 +137,10 @@ Home fetches the project list and the upload activity, each checked against its 
   again every 2 s), refused in the error colour with **Details** (the reason) and **Remove**;
 - no answer, or one that breaks the contract: "Beetle Design is not answering" with **Retry**.
 
-Chrome links **Docs** (`/docs/`) at the top right; a project's name links to Review. Review (`/projects/{p}/review?case=&shot=&finding=&revision=`, `src/features/review`) opens
+Chrome has **Docs** (`/docs/`) and the theme button at the top right; a project's name links to Review. The theme follows the system until chosen with the sun or moon button (Home and every screen's middle pill); the choice is kept in `localStorage` and applied before the first paint by `public/theme.js` (`data-theme`). Review (`/projects/{p}/review?case=&shot=&finding=&revision=`, `src/features/review`) opens
 the latest revision unless the link names one, checks it and its manifest, and shows one case
 at a time (Nginx serves `index.html` for any path). The shot sits beside its board or other
-skin, fitted, at width or 1:1, on a chosen surround; images only by hash, thumbnail first.
+skin, fitted, at width or 1:1, on a chosen surround; images only by hash, thumbnail first. The path is the house icon (All projects), the project (its hover label names the revision) and the case; the middle pill has the screens (current one filled), the theme and the guide's help icon; the review loop is a comments bubble with its open count, previous, the position ("1 / 6"), next, then the pen and the check; the dock groups skins (text), viewports and comparison (icons), size (Fit and Width icons, 1:1), the surround, Focus and the pin, each with a hover label.
 `finding` (a stable key: rule, shot, selector, else the box on a 16 px grid; a box key falls back to the nearest box within 16 px) draws that box stronger, or says it is gone.
 Comments (pinned, Resolve, Reopen) and decisions (with the revision and shots decided on) go to
 `review.json`; a fixed comment is checked against its shot in the revision with the fix; the queue follows comment state or section order ([review](review.md)). Keys: `j`/`k`/arrows, `s`,
@@ -149,9 +149,12 @@ them as key caps. A five-step guide opens on the first Review in a browser; `?` 
 
 Matrix (`?view=matrix`, `review/matrix`): cases by section, a row per variant, skin × viewport across; lazy thumbnails
 at Fit or a stepped size, cropped or whole, marked for findings, unscanned and missing; an ARIA grid rendering only the
-screen and the focused cell ([20,000 shots](../evidence/2026-12-13-matrix-20000.md)). A filter card (`/`, in the link)
-filters by search, section, problem, review state, skin and viewport; viewports shot for under 5 % of cases fold into
-one toggle (`more=1` in the link); `z` or ⌥ magnifies. Coverage (`?view=coverage`): missing and unlisted cases, known issues, unscanned shots,
+screen and the focused cell ([20,000 shots](../evidence/2026-12-13-matrix-20000.md)). A filter panel on the left (always
+open on wide windows, an overlay at 760 px and under; `/` focuses its search) holds search, Show (all or problems only,
+then findings, known issue, missing, not in case list, not scanned), one review state, skin and viewport toggles, all in
+the link (`section=` still filters from a link), and the sections shown, which jump the grid. A toolbar across the top holds Fit
+and steps, Crop or Whole, the magnifier (`z`, ⌥), more viewports (under 5 % of cases, `more=1`), the surround and the
+bundle's counts (problems link to Coverage or Findings). Coverage (`?view=coverage`): missing and unlisted cases, known issues, unscanned shots,
 listed cases with no board (if `caseList` is true). Findings (`?view=findings`): by rule, worst first, then case.
 
 Nginx sends a strict CSP (`default-src 'self'`, no inline script, no eval), `nosniff`,

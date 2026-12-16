@@ -261,7 +261,10 @@ describe('Review decisions', () => {
   it('asks before approving a case with open comments', async () => {
     const spy = open('/projects/scarab-app/review?case=upgrade', tagged(stored, 3), tagged(stored, 4));
     await screen.findByRole('heading', { level: 1, name: 'Scarab app: Upgrade' });
-    await screen.findByRole('button', { name: 'Comments, 1 open' });
+    const comments = await screen.findByRole('button', { name: 'Comments, 1 open' });
+    // A speech bubble with the open count beside it, no words.
+    expect(comments.querySelector('svg')).not.toBeNull();
+    expect(comments).toHaveTextContent(/^1$/);
     key('a');
     const ask = screen.getByRole('alertdialog', { name: 'This case has 1 open comment. Approve anyway?' });
     expect(within(ask).getByRole('button', { name: 'Cancel' })).toHaveFocus();

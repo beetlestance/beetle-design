@@ -38,15 +38,17 @@ layout, controls, icons, grouping and states.
 | No Swipe or Diff in the dock's comparison | Deferred to the backlog item "Board comparison"; to be planned |
 | Narrow windows (under 760 px) follow the app's own layout | The prototype was drawn for desktop widths only |
 | No Export, Import or Simulate agent links in All cases | Prototype-only helpers; review state lives in the installation (decision 014) |
+| Home's top-right pill has **Docs** and the theme button, no Logo options | Logo options was a prototype helper; Docs links the user guide |
+| The open-comments count on the Comments icon is neutral, not blue | Decision 012: colour only for status and pins |
+| Matrix's **Problems only** shows a chip for each kind of problem | Keeps the earlier filters reachable: findings, known issue, missing, not in case list, not scanned |
+| Matrix's case rows name the title and id with problem marks, not the note | The app's row heads are kept; the note is in Review's case details |
+| Matrix's **Filters** button shows on narrow windows only, where the panel is an overlay | On wide windows the panel is always open, as in the reference |
 
-## Known defects (16 December 2026)
+## Known defects
 
-Found when the app was compared with the reference; each is fixed, not accepted.
+- Home's project rows show bundle counts and Remove instead of the reference's review
+  progress: approved, changes and open comments with a bar, the not-reviewed count and
+  an open arrow. Remove stays; it was added after the prototype.
 
-- The path starts with the logo mark instead of the house icon (the mark belongs on Home).
-- No theme button in the middle pill; **?** is text, not an icon; the current tab is grey,
-  not filled.
-- The Review dock uses text labels for viewports, comparison and Focus, and its controls
-  are not grouped.
-- Matrix filters are a floating card with checkboxes instead of the side panel with chips
-  and sections; Matrix's tools are a bottom dock; the bundle counts are not shown.
+The other differences found on 16 December 2026 (path, theme button, guide icon, filled
+tab, the Review dock and loop, the Matrix filters, tools and counts) are fixed.

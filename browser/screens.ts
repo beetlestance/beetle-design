@@ -83,11 +83,12 @@ export const SCREENS: Screen[] = [
   },
   {
     name: 'matrix-filters',
-    path: `${review}?view=matrix&problem=unscanned`,
+    path: `${review}?view=matrix&show=problems&problem=unscanned`,
     ready: async (page) => {
       await expect(page.getByRole('grid', { name: /^Matrix/ })).toBeVisible();
-      await page.getByRole('button', { name: /^Filters/ }).click();
+      // The filter panel is open by default at desktop width; Problems only shows its kinds.
       await expect(page.getByRole('region', { name: 'Filters' })).toBeVisible();
+      await expect(page.getByRole('button', { name: /^Not scanned/ })).toHaveAttribute('aria-pressed', 'true');
     },
   },
   {
