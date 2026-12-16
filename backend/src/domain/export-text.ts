@@ -21,13 +21,21 @@ const CONTROL = /[^\P{Cc}\t\n]/gu;
 
 const escapeRun = (text: string) => text.replace(SPECIAL, '\\$&');
 
+/** Punctuation that ends a sentence after a URL rather than belonging to it. */
+const URL_TAIL = /[.,;:!?)\]'"]+$/;
+
+/** The token's own text: a URL stops before the sentence's closing punctuation. */
+const tokenOf = (match: string) =>
+  /^(?:https?:\/\/|www\.)/i.test(match) ? match.replace(URL_TAIL, '') || match : match;
+
 /** Text with Markdown escaped and tokens in code spans. */
 function plainRun(text: string): string {
   let out = '';
   let last = 0;
   for (const match of text.matchAll(TOKEN)) {
-    out += `${escapeRun(text.slice(last, match.index))}\`${match[0]}\``;
-    last = match.index + match[0].length;
+    const token = tokenOf(match[0]);
+    out += `${escapeRun(text.slice(last, match.index))}\`${token}\``;
+    last = match.index + token.length;
   }
   return out + escapeRun(text.slice(last));
 }

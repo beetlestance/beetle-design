@@ -250,6 +250,12 @@ describe('comment export report', () => {
     ]);
   });
 
+  it('ends a URL before the closing punctuation of its sentence', async () => {
+    seedReview({ 'c-open': 'See https://example.com/help, then (www.example.com/x). Done.' });
+    const body = await report(['c-open']);
+    expect(body.markdown).toContain('  > See `https://example.com/help`, then \\(`www.example.com/x`\\). Done.');
+  });
+
   it('keeps comment text plain: Markdown escaped, mentions, links and issues in code spans, every line quoted', async () => {
     seedReview({
       'c-open':

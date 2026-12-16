@@ -61,7 +61,7 @@ function ByCase({ items, earlier, picking }: { items: readonly ExportItem[]; ear
     <ul className="ex-cases">
       {cases.map((caseId) => (
         <li key={caseId} className="ex-case">
-          <h4>{caseId}</h4>
+          <h3>{caseId}</h3>
           <ul>
             {items
               .filter((item) => item.case === caseId)

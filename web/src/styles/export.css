@@ -100,7 +100,7 @@
   margin: 0;
   padding: 0;
 }
-.ex-case h4 {
+.ex-case h3 {
   margin: 12px 0 4px;
   font-size: 13px;
   font-weight: 600;
@@ -268,7 +268,8 @@
   place-items: center;
   min-height: 240px;
   font-size: 13px;
-  color: var(--mute);
+  /* --body, not --mute: on the tinted box, --mute is under 4.5:1 in the dark theme. */
+  color: var(--body);
 }
 .ex-md {
   font-size: 13px;
