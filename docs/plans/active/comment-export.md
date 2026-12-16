@@ -40,7 +40,11 @@ post succeeds but the response is lost; GitHub Enterprise and other providers de
 
 ## Prototype points to settle while building
 
-- The entry point: the foot of the comments panel and `e`, as prototyped.
+- The entry point: **All cases**, beside the review's other whole-project actions, and
+  `e`. The rebuilt prototype showed that the comments panel is per case and hidden when a
+  case has no comments, so it is the wrong place for an export of every case.
+- Authors: each item and the report header name who wrote the comment, once comments carry
+  an identity ([decision 022](../../decisions/022-identity-then-teams.md)).
 - Plain text: escape Markdown and turn mentions, URLs and issue numbers into code spans,
   as prototyped, or a fenced block.
 - A comment whose revision was removed: export it without a link, or link the case in the

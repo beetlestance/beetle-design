@@ -7,7 +7,7 @@ Status: active. For the shipped product see [system](../system/README.md) and th
 | --- | --- |
 | D1 revision comparison | [Proposed](proposed/revision-comparison.md): in Review (a new order and comparison mode) and Matrix (a new filter), no separate screen. Approve the prototype option C. |
 | D1 comment export | [Active](active/comment-export.md): copy Markdown first; direct publishing is on the roadmap ([decision 021](../decisions/021-comment-export-copy-first.md)). |
-| Identity and viewers | D1 records who made each comment and decision; Viewers follow right after D1 ([decision 022](../decisions/022-identity-then-teams.md)). Needs a plan. |
+| Identity and viewers | D1 records who made each comment and decision; Viewers follow right after D1 ([decision 022](../decisions/022-identity-then-teams.md)). Needs a plan; it settles where the account lives in Review (the prototype has it on Home only, so signing out from Review means going Home). |
 | Viewer accessibility | [Proposed follow-ups](proposed/viewer-accessibility.md) cover shortcut settings, keyboard pinning, visible labels and manual verification. |
 | Review completion | Decide whether to add an all-cases-reviewed summary, Home review progress and a browser download of `review.json`. Agents already exchange it over HTTP. |
 | Review links | Decide how to link a specific comment directly. Case, shot and finding links already exist. |
