@@ -5,6 +5,11 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
 
 ## Unreleased
 
+## 0.4.1
+
+Sign-in failures in line with the approved design. No database migration: the schema is the
+same as in 0.2.0.
+
 - **Sign-in failures have pages.** A sign-in that does not finish returns to the sign-in page
   and says why: email not verified, not the owner (with **Use another account**, which asks
   the provider for its sign-in form again), expired, failed, provider unreachable or too
