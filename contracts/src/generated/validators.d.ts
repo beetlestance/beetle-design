@@ -18,6 +18,7 @@ export declare const revisionListResponse: Validate;
 export declare const revisionResponse: Validate;
 export declare const sessionRequest: Validate;
 export declare const sessionResponse: Validate;
+export declare const signInResponse: Validate;
 export declare const uploadRequest: Validate;
 export declare const uploadResponse: Validate;
 export declare const uploadStatus: Validate;

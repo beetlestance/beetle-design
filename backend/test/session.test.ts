@@ -2,7 +2,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { DatabaseSync } from 'node:sqlite';
-import { checkSessionResponse } from '@beetle-design/contracts';
+import { checkSessionResponse, checkSignInResponse } from '@beetle-design/contracts';
 import { openDatabase, migrate } from '../src/adapters/sqlite/database.js';
 import { digest } from '../src/adapters/http/session/secrets.js';
 import { readConfig } from '../src/bootstrap/config.js';
@@ -177,6 +177,17 @@ describe('browser sessions, network access', () => {
     const result = await projects(app, { ...headers, cookie: session?.split(';')[0] ?? '' });
     expect(result.json()).toMatchObject({ projects: [{ id: 'sample-app' }] });
     expect(db.prepare('SELECT version FROM reviews WHERE project_id = ?').get('sample-app')).toEqual({ version: 1 });
+  });
+
+  it('names the provider host and session length to anyone, and nothing of the client', async () => {
+    const answer = await network().inject({ url: '/api/v1/auth/oidc', headers: { host: networkHost } });
+    expect(answer.statusCode).toBe(200);
+    expect(answer.headers['cache-control']).toBe('no-store');
+    expect(checkSignInResponse(answer.json()).ok).toBe(true);
+    expect(answer.json()).toEqual({ provider: 'issuer.example.test', sessionHours: 8 });
+    expect(answer.body).not.toMatch(/design"|fixture|owner@/);
+    const plain = await local().inject({ url: '/api/v1/auth/oidc', headers: { host } });
+    expect(plain.statusCode).toBe(404);
   });
 
   it('claims the verified owner once and continues to use its stable subject', async () => {

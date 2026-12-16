@@ -5,6 +5,15 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
 
 ## Unreleased
 
+- **Sign-in card.** A network installation's sign-in page is the approved design's centred
+  card: the mark, "Sign in to Beetle Design", the installation's host and the provider's,
+  **Sign in with** the provider's host, and how long a session lasts. The new public
+  `GET /api/v1/auth/oidc` gives the provider's host (the issuer's host only) and
+  `sessionHours`.
+- **Case in the path.** Review's path shows the case as its review mark, its id and one dot
+  when it has problems, as in the approved design; hover it for the problems. Screen readers
+  hear the status and the problem count.
+
 - **Home shows review progress.** Each project row shows its latest revision ("Revision … ·
   imported …"), cases approved, changes requested and open comments, a bar, and how many cases
   are not reviewed, as in the approved design. `GET /api/v1/projects` adds `latest.review`

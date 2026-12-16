@@ -1,5 +1,8 @@
 import { sessionCookie } from './secrets.js';
 
+/** How long a browser session lasts, local or signed in. */
+export const sessionHours = 8;
+
 /** The session token from a Cookie header; undefined when absent or sent more than once. */
 export function cookieValue(header: string | undefined, name: string): string | undefined {
   if (!header) return undefined;

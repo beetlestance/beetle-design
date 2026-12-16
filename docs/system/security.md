@@ -37,6 +37,8 @@ checked as a token only; one with a cookie and no `Authorization` as a session.
 - **Network sign-in.** Authorization code with PKCE S256, state and nonce. The login
   transaction expires after five minutes, works once and is tied to a secure browser cookie.
   Design verifies the ID token and stores the verified owner's issuer and subject.
+  `GET /api/v1/auth/oidc` is public: it gives only the issuer's host and the session length
+  (8 hours) for the sign-in page, never the client id, secret or owner email.
 - **Limits.** 10 session exchanges or sign-in starts per minute per address. Local sessions
   and OIDC sessions use separate hashes. Cookies issued by earlier releases need a fresh sign-in.
 

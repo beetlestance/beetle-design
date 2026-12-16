@@ -16,6 +16,7 @@ export * from './revision-list-response.js';
 export * from './revision-response.js';
 export * from './session-request.js';
 export * from './session-response.js';
+export * from './sign-in-response.js';
 export * from './upload-request.js';
 export * from './upload-response.js';
 export * from './upload-status.js';

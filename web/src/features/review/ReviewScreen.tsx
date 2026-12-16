@@ -5,7 +5,7 @@ import { Guide, guideKeys, useGuide, type GuideState } from './Guide.js';
 import type { QueueEntry, ReviewModel, Shot } from './model.js';
 import { CaseDetails, PathBar } from './PathBar.js';
 import { ReviewLoop } from './ReviewLoop.js';
-import { caseReview, reviewMarks, reviewQueue } from './reviewState.js';
+import { caseOf, caseReview, reviewMarks, reviewQueue } from './reviewState.js';
 import { CommentsButton, DecideButtons } from './ReviewWork.js';
 import { ReviewOverlays, ShotPins } from './ReviewOverlays.js';
 import { useCommenting, type Commenting } from './useCommenting.js';
@@ -84,7 +84,8 @@ function useReviewOrder(model: ReviewModel, project: string, by: QueueOrder) {
   const file = review.data?.value;
   const queue = useMemo(() => reviewQueue(model, file, by), [model, file, by]);
   const marksOf = (caseId: string) => reviewMarks(caseReview(model, file, caseId));
-  return { queue, marksOf, settled: !review.isPending };
+  const decisionOf = (caseId: string) => caseOf(file, caseId).decision;
+  return { queue, marksOf, decisionOf, settled: !review.isPending };
 }
 
 /** A dock key shows an unpinned dock for a moment, so the change it made can be seen. */
@@ -202,6 +203,7 @@ export function ReviewScreen({ model, project }: { model: ReviewModel; project: 
           project={project}
           model={model}
           item={sel.item}
+          decision={sel.item && order.decisionOf(sel.item.id)}
           detailsOpen={layers.detailsOpen}
           onDetails={() => layers.setDetails((open) => !open)}
         />

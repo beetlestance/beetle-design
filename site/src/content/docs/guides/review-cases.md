@@ -24,7 +24,10 @@ good place to try it.
 
 - **Top left:** the house (all projects, on Home), the project, its revision label (hover it
   for when it arrived), the **Compare with** clock icon ([compare revisions](/guides/compare-revisions/)),
-  then the case. Click the case, or press `i`, for its section, note, board and every problem.
+  then the case: its review mark (a ring when not reviewed, filled green when approved or red
+  when changes were requested), its id, and a dot when it has problems (red for a critical or
+  serious finding, otherwise yellow). Hover the case to list its problems. Click it, or press
+  `i`, for its section, note, board and every problem.
 - **Top middle:** the screens: Review, [Matrix](/guides/matrix/),
   [Coverage and Findings](/guides/coverage-findings/) (`1` to `4`), the current one
   filled; then the theme button (a sun switches to the light theme, a moon to the dark

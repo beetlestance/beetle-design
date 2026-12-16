@@ -122,18 +122,47 @@ a.hp-name:hover {
   cursor: pointer;
 }
 .crumb-name {
-  font: 500 12px/1 var(--mono);
+  font-weight: 600;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  min-width: 0;
 }
+/* The case's review mark, as in the case list: a ring when not reviewed, filled when decided. */
+.crumb-mark {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1.5px var(--mute);
+}
+.crumb-mark.is-approved {
+  background: var(--ok);
+  box-shadow: none;
+}
+.crumb-mark.is-changes {
+  background: var(--fail);
+  box-shadow: none;
+}
+/* One dot when the case has problems; the hover label and case details list them. */
 .crumb-prob {
-  color: var(--warn);
-  font-size: 12px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  max-width: 24ch;
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: var(--pill);
+  box-shadow: inset 0 0 0 1px var(--ring-strong);
+}
+.crumb-prob::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--warn);
+}
+.crumb-prob.is-fail::before {
+  background: var(--fail);
 }
 
 .tab,

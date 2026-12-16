@@ -3,10 +3,12 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { checkSessionRequest } from '@beetle-design/contracts';
 import type { SessionStore } from '../../../ports/sessions.js';
-import { clearCookie, sessionToken, setCookie } from './cookies.js';
+import { clearCookie, sessionHours, sessionToken, setCookie } from './cookies.js';
 import { oidcRoutes, type OidcRoutesOptions } from './oidc-routes.js';
 import { rateLimit } from './rate-limit.js';
 import { csrfFor, digest, isSessionToken, newSessionToken, sameSecret } from './secrets.js';
+
+export { sessionHours };
 
 export interface SessionOptions {
   store: SessionStore;
@@ -14,10 +16,9 @@ export interface SessionOptions {
   access: 'local' | 'network';
   now: () => Date;
   newId: () => string;
-  oidc?: Pick<OidcRoutesOptions, 'client' | 'ownerEmail' | 'owns'> & { sessionKey: string };
+  oidc?: Pick<OidcRoutesOptions, 'client' | 'ownerEmail' | 'owns' | 'provider'> & { sessionKey: string };
 }
 
-export const sessionHours = 8;
 const exchangesPerMinute = 10;
 const reads = new Set(['GET', 'HEAD']);
 

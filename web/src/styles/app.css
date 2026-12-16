@@ -229,6 +229,45 @@ code {
   margin: 0 0 20px;
   max-width: 60ch;
 }
+/* Sign-in: one centred card, as in the prototype's sign-in pages. */
+.sign-in {
+  max-width: 496px;
+  margin: 32px auto 0;
+  padding: 36px 32px 28px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  text-align: center;
+  border-radius: var(--r-lg);
+  box-shadow: inset 0 0 0 1px var(--ring);
+}
+.page .sign-in h1 {
+  margin: 8px 0 0;
+  font-size: 24px;
+}
+.sign-in .lead {
+  margin: 0;
+  max-width: 46ch;
+  font-size: 14px;
+}
+.sign-in .lead b {
+  color: var(--ink);
+  font-weight: 600;
+}
+.sign-in .quiet {
+  margin: 0;
+  max-width: 46ch;
+  font-size: 12px;
+  color: var(--mute);
+}
+.sign-in .sign-in-btn {
+  align-self: center;
+  height: 40px;
+  margin-top: 8px;
+  padding: 0 20px;
+  font-size: 14px;
+}
 .ways {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));

@@ -71,7 +71,11 @@ On a loopback installation, the page starts a session itself: `POST /api/v1/sess
 cookie (`HttpOnly`, `SameSite=Strict`, 8 hours). The installation stores only a hash of it.
 `GET /api/v1/session` gives a reloaded page its CSRF token again; it never starts a session.
 
-On a network installation, sign in through `GET /api/v1/auth/oidc/start`. Design creates its
+On a network installation, sign in through `GET /api/v1/auth/oidc/start`. Before that,
+`GET /api/v1/auth/oidc` answers anyone with the provider's host and how long a session lasts,
+`{ "provider": "identity.example.com", "sessionHours": 8 }`
+([`sign-in-response.schema.json`](https://github.com/beetlestance/beetle-design/blob/main/contracts/schemas/sign-in-response.schema.json)),
+for the sign-in page; a loopback installation answers 404. Design creates its
 browser session after the provider returns to `/api/v1/auth/oidc/callback`. See
 [Open from other machines](/guides/network-access/). At most 10 starts a minute are accepted
 from one address.

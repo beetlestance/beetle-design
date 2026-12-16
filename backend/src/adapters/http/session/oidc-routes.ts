@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
-import { cookieValue } from './cookies.js';
+import { cookieValue, sessionHours } from './cookies.js';
 import type { Identity, LoginChecks, OidcClient } from './oidc-client.js';
 import { sameSecret } from './secrets.js';
 
@@ -21,6 +21,8 @@ export interface OidcRoutesOptions {
   now: () => Date;
   client: OidcClient;
   ownerEmail: string;
+  /** The issuer's host, shown on the sign-in page; never the client id or secret. */
+  provider: string;
   allowStart(request: FastifyRequest): boolean;
   owns(issuer: string, subject: string, eligible: boolean): boolean;
   issueSession(reply: FastifyReply): void;
@@ -56,6 +58,11 @@ export function oidcRoutes(app: FastifyInstance, options: OidcRoutesOptions) {
     if (query >= 0) url.search = request.url.slice(query);
     return url;
   };
+
+  // Public: the sign-in page names the provider and the session length before anyone signs in.
+  app.get(path, async (_request, reply) =>
+    reply.header('Cache-Control', 'no-store').send({ provider: options.provider, sessionHours }),
+  );
 
   app.get(`${path}/start`, async (request, reply) => {
     if (request.headers.host !== options.origin.host)

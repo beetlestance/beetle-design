@@ -110,16 +110,37 @@ describe('Home', () => {
     expect(exchange?.[1]?.headers).toMatchObject({ 'x-beetle-design': 'session' });
   });
 
-  it('offers the OIDC sign-in link for a network installation', async () => {
+  it('offers the OIDC sign-in card for a network installation', async () => {
     const signIn = () => json({ error: 'oidc_required', message: 'Sign in to Beetle Design.' }, 401);
-    const fetch = mockApi({ 'GET /api/v1/projects': signIn, 'GET /api/v1/activity': signIn });
+    const fetch = mockApi({
+      'GET /api/v1/projects': signIn,
+      'GET /api/v1/activity': signIn,
+      'GET /api/v1/auth/oidc': () => json({ provider: 'identity.example.com', sessionHours: 8 }),
+    });
+    renderHome();
+    const card = await screen.findByRole('region', { name: 'Sign in to Beetle Design' });
+    const button = await within(card).findByRole('link', { name: 'Sign in with identity.example.com' });
+    expect(button).toHaveAttribute('href', '/api/v1/auth/oidc/start?return_to=%2F');
+    expect(card).toHaveTextContent(
+      `${window.location.host} · for the owner of this installation, with identity.example.com.`,
+    );
+    expect(card).toHaveTextContent('Your session lasts 8 hours.');
+    expect(screen.queryByText('Beetle Design is not answering')).not.toBeInTheDocument();
+    expect(fetch.mock.calls.some(([, init]) => init?.method === 'POST')).toBe(false);
+  });
+
+  it('still offers sign-in when the provider cannot be read', async () => {
+    const signIn = () => json({ error: 'oidc_required', message: 'Sign in to Beetle Design.' }, 401);
+    mockApi({
+      'GET /api/v1/projects': signIn,
+      'GET /api/v1/activity': signIn,
+      'GET /api/v1/auth/oidc': () => json({ error: 'not_found', message: 'Not found.' }, 404),
+    });
     renderHome();
     expect(await screen.findByRole('link', { name: 'Sign in' })).toHaveAttribute(
       'href',
       '/api/v1/auth/oidc/start?return_to=%2F',
     );
-    expect(screen.queryByText('Beetle Design is not answering')).not.toBeInTheDocument();
-    expect(fetch.mock.calls.some(([, init]) => init?.method === 'POST')).toBe(false);
   });
 
   it('links to the user docs that ship with the installation', async () => {
