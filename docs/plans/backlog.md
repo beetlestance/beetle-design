@@ -11,7 +11,6 @@ Status: active. For the shipped product see [system](../system/README.md) and th
 | Viewer accessibility | [Proposed follow-ups](proposed/viewer-accessibility.md) cover shortcut settings, keyboard pinning, visible labels and manual verification. |
 | Review completion | Decide whether to add an all-cases-reviewed summary, Home review progress and a browser download of `review.json`. Agents already exchange it over HTTP. |
 | Review links | Decide how to link a specific comment directly. Case, shot and finding links already exist. |
-| Board comparison | Decide whether to add swipe or image difference for comparisons within a revision. Review already supports side-by-side board and skin comparisons. |
 | Installation lifecycle | Specify and test backup, restore and upgrade recovery for SQLite and blobs. Startup applies forward migrations. |
 | External services | [Proposed](proposed/external-services.md). Add optional PostgreSQL, S3-compatible storage, and Redis through environment variables, with migration guidance for existing installations. |
 | SQLite ownership | Evaluate the planned database worker against measured main-thread contention. |

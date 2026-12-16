@@ -34,23 +34,35 @@ one capture beside its earlier self. Neither needs a list of its own for changes
    over every case. Its counts (changed, added, removed, ambiguous) lead the counts row
    while it is on. Turning it on with no Before picks the previous revision. A cell opens
    Review on that capture.
-3. **Review shows the pair.** While comparing, the stage shows Before and After at a common
-   scale, each with its own dimensions, under a line that names the capture's status
-   (changed, unchanged, added, removed, ambiguous). After is always the revision under
-   review. The dock, the case list and its orders stay as they are today, and `j` / `k`
+3. **Review shows the pair and where it changed.** While comparing, the stage shows Before
+   and After at a common scale, each with its own dimensions, under a line that names the
+   capture's status (changed, unchanged, added, removed, ambiguous). On a changed capture,
+   thin outlines number the regions that differ, and the line counts them ("Changed · 2
+   regions"); a region's number opens Swipe zoomed to it at 1:1. After is always the
+   revision under review. The case list and its orders stay as they are, and `j` / `k`
    step through cases as before.
-4. **Comments and decisions** stay where they are and act on the revision under review. A
+4. **The dock pinpoints the change.** The dock's Comparison group compares with what the
+   path says: the board when not comparing, the Before capture when comparing.
+   - **Beside** (the default): side by side.
+   - **Swipe:** one image with a handle, Before on its left and After on its right. The
+     handle is a slider: ← and → move it, Home and End go to the edges.
+   - **Diff:** After dimmed, with the changed pixels lit.
+   - **Alone:** After only, with the region outlines. **Both skins** shows After's two skins.
+   Changing the mode never stops comparing; only **Stop comparing** in the path does. Each
+   choice's hover label names what it compares with. Swipe and Diff are disabled, with the
+   reason, for an added, removed or ambiguous capture. When the dimensions differ they
+   align the two images at the top, say so, and hatch the area only one capture has. Pins
+   are placed in Beside and Alone; Swipe, Diff and Both skins show the pins but take none.
+5. **Comments and decisions** stay where they are and act on the revision under review. A
    removed capture shows Before only; commenting and deciding are off for it, with the
    reason, and **Open previous capture** opens Review on the older revision by its id. An
    added capture explains the missing Before.
-5. The Before revision and the capture are kept in the link, like Review's other choices.
+6. The Before revision, the capture and the comparison mode are kept in the link, like Review's other choices.
 
 Rules from the prototype:
 
 - The Before revision is one setting for the project view, shared by Review and Matrix,
   and chosen in one place: the path.
-- The dock's Comparison control is unchanged. While comparing, none of its choices is
-  pressed; picking With board, Alone or Both skins stops comparing.
 - No new shortcut: `c` is Request changes. The picker is reached with Tab from the path.
 - The revision under review is the project's hover label, so the path holds home,
   project, picker and case without truncating at 1440 px.
@@ -71,6 +83,21 @@ Rules from the prototype:
   findings, design boards and review state remain available in their existing views.
   Changing only that metadata does not produce a changed screenshot.
 
+## Changed regions
+
+- The backend computes a changed pair's regions once, from the two stored images, and
+  caches them by the pair of SHA-256 values. It compares decoded pixels at a bounded
+  working size, merges nearby changed pixels into at most 20 boxes, and returns them in
+  After's pixel coordinates. A pair whose images exceed the bounded size or fail to decode
+  returns no regions with the reason; the stage still shows the pair.
+- When one region covers more than half of After (a layout shift), the line says "most
+  of the image differs" instead of outlining the page.
+- Equal SHA-256 means no regions are computed. A byte change with no visible pixel change
+  reads "Changed · no visible difference" (an encoding change).
+- Diff is drawn in the browser from the two images already loaded, so it needs no extra
+  request. Swipe and Diff with the board use the same drawing; a board is a design export,
+  so its Diff is expected to be noisy and Swipe is the useful mode there.
+
 ## Contracts and links
 
 - Add a session-protected, project-scoped revision list with bounded pages, newest
@@ -88,6 +115,9 @@ Rules from the prototype:
 
 ## Acceptance
 
+- Region detection on synthetic pairs: one moved block, two separate edits, an
+  encoding-only change, different dimensions and an oversized image; results are
+  deterministic and bounded in time and memory.
 - A synthetic pair covers unchanged captures, changed bytes and dimensions, additions,
   removals, a metadata-only change, missing slots, renamed labels and ambiguous matches.
   Counts and order are deterministic, and swapping the pair reverses added and removed.
@@ -95,7 +125,7 @@ Rules from the prototype:
   current project's revisions. Deep links reopen the exact pair and selected capture
   after a newer upload. A malformed or inaccessible link has a recovery path.
 - From the keyboard alone a reviewer picks the Before revision in the path, filters Matrix
-  to the changes, opens one in Review and comments or decides. Status is conveyed in text.
+  to the changes, opens one in Review, moves the Swipe handle, and comments or decides. Status is conveyed in text.
   Include both themes in axe coverage and prototype the narrow layout.
 - Measure two revisions with 20,000 captures each. Record time to results, live DOM
   rows and image requests during navigation. Agree on the timing budget after measuring
@@ -106,7 +136,9 @@ Rules from the prototype:
 - Approve this layout (prototype option C, Before picker in the path), or ask for changes.
 - The counts row: when the change counts lead it, the bundle counts that do not fit wrap
   to a second line rather than being cut off.
-- An image overlay is not in the first increment: it is noisy when content shifts.
+- Swipe and Diff are in the first increment (they are in the design reference), and
+  changed regions are outlined up front, because a reviewer told that a capture changed
+  next asks where. Shifted content is handled by top alignment and the dimensions note.
 - An ambiguous slot whose candidate has the same SHA-256 as the Before capture is paired
   with it; the slot is then unchanged, not ambiguous.
 - The [comment export plan](../active/comment-export.md) is approved: copy Markdown first.
