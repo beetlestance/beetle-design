@@ -4,7 +4,11 @@
 - [Backlog](backlog.md) tracks open work and questions awaiting review.
 - Active plans are approved and in progress. Proposed plans await approval.
 
-No plan is active. D1 identity shipped ([security](../system/security.md#accounts-and-sessions)).
+D1 identity shipped ([security](../system/security.md#accounts-and-sessions)).
+
+| Active plan | Scope |
+| --- | --- |
+| [Viewers (D1.1)](active/viewers.md) | The owner allows people by email or domain to sign in read only; option A approved |
 
 | Proposed plan | Scope |
 | --- | --- |
