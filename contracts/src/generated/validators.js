@@ -4954,9 +4954,9 @@ return errors === 0;
 validate28.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
 
 export const commentExportResponse = validate29;
-const schema70 = {"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"https://raw.githubusercontent.com/beetlestance/beetle-design/main/contracts/schemas/comment-export-response.schema.json","title":"CommentExportResponse","description":"The comments a reviewer may export from a project while reviewing one revision: open and reopened comments made on that revision (current) and on any other (earlier), each list grouped by case in the review's case order, and how many fixed or resolved comments are left out.","type":"object","additionalProperties":false,"required":["project","revision","current","earlier","excluded"],"properties":{"project":{"type":"object","additionalProperties":false,"required":["id","name"],"properties":{"id":{"type":"string","minLength":1,"maxLength":200},"name":{"type":"string","minLength":1,"maxLength":120}}},"revision":{"$ref":"#/$defs/revision"},"current":{"type":"array","maxItems":50000,"items":{"$ref":"#/$defs/item"}},"earlier":{"type":"array","maxItems":50000,"items":{"$ref":"#/$defs/item"}},"excluded":{"description":"Fixed and resolved comments, which are never exported.","type":"integer","minimum":0}},"$defs":{"id":{"type":"string","pattern":"^[A-Za-z0-9][A-Za-z0-9._:-]{0,199}$"},"revision":{"description":"A revision by installation id and label. A removed revision has no label of its own: its id's first 8 characters stand in.","type":"object","additionalProperties":false,"required":["id","label"],"properties":{"id":{"type":"string","pattern":"^[0-9a-f]{32}$"},"label":{"type":"string","minLength":1,"maxLength":120}}},"item":{"type":"object","additionalProperties":false,"required":["id","ref","case","shot","revision","skin","viewport","status","text","removedRevision","missingCapture","plainText"],"properties":{"id":{"$ref":"#/$defs/id"},"ref":{"description":"The stable export reference: BD- and the first 10 hex digits of the SHA-256 of the comment id.","type":"string","pattern":"^BD-[0-9a-f]{10}$"},"case":{"$ref":"#/$defs/id"},"shot":{"$ref":"#/$defs/id"},"revision":{"$ref":"#/$defs/revision"},"skin":{"description":"The shot's skin label, from the revision it was made on (else the one under review); null when neither has the shot.","oneOf":[{"type":"null"},{"type":"string","minLength":1,"maxLength":120}]},"viewport":{"description":"The shot's viewport label, found as the skin's is.","oneOf":[{"type":"null"},{"type":"string","minLength":1,"maxLength":120}]},"pin":{"type":"object","additionalProperties":false,"required":["x","y"],"properties":{"x":{"type":"integer","minimum":0,"maximum":16384},"y":{"type":"integer","minimum":0,"maximum":16384}}},"status":{"enum":["open","reopened"]},"text":{"type":"string","minLength":1,"maxLength":4000},"removedRevision":{"description":"The revision the comment was made on is no longer in the project: the comment is exported without a link.","type":"boolean"},"missingCapture":{"description":"The comment's shot is not in the revision it was made on: the link opens the case without it.","type":"boolean"},"plainText":{"description":"The text has a mention, link, issue number or image, which the report keeps as plain text.","type":"boolean"}}}}};
+const schema70 = {"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"https://raw.githubusercontent.com/beetlestance/beetle-design/main/contracts/schemas/comment-export-response.schema.json","title":"CommentExportResponse","description":"The comments a reviewer may export from a project while reviewing one revision: open and reopened comments made on that revision (current) and on any other (earlier), each list grouped by case in the review's case order, and how many fixed or resolved comments are left out.","type":"object","additionalProperties":false,"required":["project","revision","current","earlier","excluded","people"],"properties":{"project":{"type":"object","additionalProperties":false,"required":["id","name"],"properties":{"id":{"type":"string","minLength":1,"maxLength":200},"name":{"type":"string","minLength":1,"maxLength":120}}},"revision":{"$ref":"#/$defs/revision"},"current":{"type":"array","maxItems":50000,"items":{"$ref":"#/$defs/item"}},"earlier":{"type":"array","maxItems":50000,"items":{"$ref":"#/$defs/item"}},"excluded":{"description":"Fixed and resolved comments, which are never exported.","type":"integer","minimum":0},"people":{"description":"Each author of a listed comment, by actor, as a display name and kind; never an email.","type":"object","maxProperties":10000,"additionalProperties":{"type":"object","additionalProperties":false,"required":["name","kind"],"properties":{"name":{"type":"string","minLength":1,"maxLength":120},"kind":{"enum":["owner","local","agent","former"]}}}}},"$defs":{"id":{"type":"string","pattern":"^[A-Za-z0-9][A-Za-z0-9._:-]{0,199}$"},"revision":{"description":"A revision by installation id and label. A removed revision has no label of its own: its id's first 8 characters stand in.","type":"object","additionalProperties":false,"required":["id","label"],"properties":{"id":{"type":"string","pattern":"^[0-9a-f]{32}$"},"label":{"type":"string","minLength":1,"maxLength":120}}},"item":{"type":"object","additionalProperties":false,"required":["id","ref","case","shot","revision","skin","viewport","status","by","text","removedRevision","missingCapture","plainText"],"properties":{"id":{"$ref":"#/$defs/id"},"ref":{"description":"The stable export reference: BD- and the first 10 hex digits of the SHA-256 of the comment id.","type":"string","pattern":"^BD-[0-9a-f]{10}$"},"case":{"$ref":"#/$defs/id"},"shot":{"$ref":"#/$defs/id"},"revision":{"$ref":"#/$defs/revision"},"skin":{"description":"The shot's skin label, from the revision it was made on (else the one under review); null when neither has the shot.","oneOf":[{"type":"null"},{"type":"string","minLength":1,"maxLength":120}]},"viewport":{"description":"The shot's viewport label, found as the skin's is.","oneOf":[{"type":"null"},{"type":"string","minLength":1,"maxLength":120}]},"pin":{"type":"object","additionalProperties":false,"required":["x","y"],"properties":{"x":{"type":"integer","minimum":0,"maximum":16384},"y":{"type":"integer","minimum":0,"maximum":16384}}},"status":{"enum":["open","reopened"]},"by":{"description":"The comment's author as an actor; people names it. admin when the stored comment names none.","type":"string","minLength":1,"maxLength":60},"text":{"type":"string","minLength":1,"maxLength":4000},"removedRevision":{"description":"The revision the comment was made on is no longer in the project: the comment is exported without a link.","type":"boolean"},"missingCapture":{"description":"The comment's shot is not in the revision it was made on: the link opens the case without it.","type":"boolean"},"plainText":{"description":"The text has a mention, link, issue number or image, which the report keeps as plain text.","type":"boolean"}}}}};
 const schema71 = {"description":"A revision by installation id and label. A removed revision has no label of its own: its id's first 8 characters stand in.","type":"object","additionalProperties":false,"required":["id","label"],"properties":{"id":{"type":"string","pattern":"^[0-9a-f]{32}$"},"label":{"type":"string","minLength":1,"maxLength":120}}};
-const schema72 = {"type":"object","additionalProperties":false,"required":["id","ref","case","shot","revision","skin","viewport","status","text","removedRevision","missingCapture","plainText"],"properties":{"id":{"$ref":"#/$defs/id"},"ref":{"description":"The stable export reference: BD- and the first 10 hex digits of the SHA-256 of the comment id.","type":"string","pattern":"^BD-[0-9a-f]{10}$"},"case":{"$ref":"#/$defs/id"},"shot":{"$ref":"#/$defs/id"},"revision":{"$ref":"#/$defs/revision"},"skin":{"description":"The shot's skin label, from the revision it was made on (else the one under review); null when neither has the shot.","oneOf":[{"type":"null"},{"type":"string","minLength":1,"maxLength":120}]},"viewport":{"description":"The shot's viewport label, found as the skin's is.","oneOf":[{"type":"null"},{"type":"string","minLength":1,"maxLength":120}]},"pin":{"type":"object","additionalProperties":false,"required":["x","y"],"properties":{"x":{"type":"integer","minimum":0,"maximum":16384},"y":{"type":"integer","minimum":0,"maximum":16384}}},"status":{"enum":["open","reopened"]},"text":{"type":"string","minLength":1,"maxLength":4000},"removedRevision":{"description":"The revision the comment was made on is no longer in the project: the comment is exported without a link.","type":"boolean"},"missingCapture":{"description":"The comment's shot is not in the revision it was made on: the link opens the case without it.","type":"boolean"},"plainText":{"description":"The text has a mention, link, issue number or image, which the report keeps as plain text.","type":"boolean"}}};
+const schema72 = {"type":"object","additionalProperties":false,"required":["id","ref","case","shot","revision","skin","viewport","status","by","text","removedRevision","missingCapture","plainText"],"properties":{"id":{"$ref":"#/$defs/id"},"ref":{"description":"The stable export reference: BD- and the first 10 hex digits of the SHA-256 of the comment id.","type":"string","pattern":"^BD-[0-9a-f]{10}$"},"case":{"$ref":"#/$defs/id"},"shot":{"$ref":"#/$defs/id"},"revision":{"$ref":"#/$defs/revision"},"skin":{"description":"The shot's skin label, from the revision it was made on (else the one under review); null when neither has the shot.","oneOf":[{"type":"null"},{"type":"string","minLength":1,"maxLength":120}]},"viewport":{"description":"The shot's viewport label, found as the skin's is.","oneOf":[{"type":"null"},{"type":"string","minLength":1,"maxLength":120}]},"pin":{"type":"object","additionalProperties":false,"required":["x","y"],"properties":{"x":{"type":"integer","minimum":0,"maximum":16384},"y":{"type":"integer","minimum":0,"maximum":16384}}},"status":{"enum":["open","reopened"]},"by":{"description":"The comment's author as an actor; people names it. admin when the stored comment names none.","type":"string","minLength":1,"maxLength":60},"text":{"type":"string","minLength":1,"maxLength":4000},"removedRevision":{"description":"The revision the comment was made on is no longer in the project: the comment is exported without a link.","type":"boolean"},"missingCapture":{"description":"The comment's shot is not in the revision it was made on: the link opens the case without it.","type":"boolean"},"plainText":{"description":"The text has a mention, link, issue number or image, which the report keeps as plain text.","type":"boolean"}}};
 const schema73 = {"type":"string","pattern":"^[A-Za-z0-9][A-Za-z0-9._:-]{0,199}$"};
 const pattern27 = new RegExp("^BD-[0-9a-f]{10}$", "u");
 
@@ -5051,8 +5051,8 @@ vErrors.push(err7);
 }
 errors++;
 }
-if(data.text === undefined){
-const err8 = {instancePath,schemaPath:"#/required",keyword:"required",params:{missingProperty: "text"},message:"must have required property '"+"text"+"'"};
+if(data.by === undefined){
+const err8 = {instancePath,schemaPath:"#/required",keyword:"required",params:{missingProperty: "by"},message:"must have required property '"+"by"+"'"};
 if(vErrors === null){
 vErrors = [err8];
 }
@@ -5061,8 +5061,8 @@ vErrors.push(err8);
 }
 errors++;
 }
-if(data.removedRevision === undefined){
-const err9 = {instancePath,schemaPath:"#/required",keyword:"required",params:{missingProperty: "removedRevision"},message:"must have required property '"+"removedRevision"+"'"};
+if(data.text === undefined){
+const err9 = {instancePath,schemaPath:"#/required",keyword:"required",params:{missingProperty: "text"},message:"must have required property '"+"text"+"'"};
 if(vErrors === null){
 vErrors = [err9];
 }
@@ -5071,8 +5071,8 @@ vErrors.push(err9);
 }
 errors++;
 }
-if(data.missingCapture === undefined){
-const err10 = {instancePath,schemaPath:"#/required",keyword:"required",params:{missingProperty: "missingCapture"},message:"must have required property '"+"missingCapture"+"'"};
+if(data.removedRevision === undefined){
+const err10 = {instancePath,schemaPath:"#/required",keyword:"required",params:{missingProperty: "removedRevision"},message:"must have required property '"+"removedRevision"+"'"};
 if(vErrors === null){
 vErrors = [err10];
 }
@@ -5081,8 +5081,8 @@ vErrors.push(err10);
 }
 errors++;
 }
-if(data.plainText === undefined){
-const err11 = {instancePath,schemaPath:"#/required",keyword:"required",params:{missingProperty: "plainText"},message:"must have required property '"+"plainText"+"'"};
+if(data.missingCapture === undefined){
+const err11 = {instancePath,schemaPath:"#/required",keyword:"required",params:{missingProperty: "missingCapture"},message:"must have required property '"+"missingCapture"+"'"};
 if(vErrors === null){
 vErrors = [err11];
 }
@@ -5091,9 +5091,8 @@ vErrors.push(err11);
 }
 errors++;
 }
-for(const key0 in data){
-if(!(func1.call(schema72.properties, key0))){
-const err12 = {instancePath,schemaPath:"#/additionalProperties",keyword:"additionalProperties",params:{additionalProperty: key0},message:"must NOT have additional properties"};
+if(data.plainText === undefined){
+const err12 = {instancePath,schemaPath:"#/required",keyword:"required",params:{missingProperty: "plainText"},message:"must have required property '"+"plainText"+"'"};
 if(vErrors === null){
 vErrors = [err12];
 }
@@ -5102,12 +5101,9 @@ vErrors.push(err12);
 }
 errors++;
 }
-}
-if(data.id !== undefined){
-let data0 = data.id;
-if(typeof data0 === "string"){
-if(!pattern5.test(data0)){
-const err13 = {instancePath:instancePath+"/id",schemaPath:"#/$defs/id/pattern",keyword:"pattern",params:{pattern: "^[A-Za-z0-9][A-Za-z0-9._:-]{0,199}$"},message:"must match pattern \""+"^[A-Za-z0-9][A-Za-z0-9._:-]{0,199}$"+"\""};
+for(const key0 in data){
+if(!(func1.call(schema72.properties, key0))){
+const err13 = {instancePath,schemaPath:"#/additionalProperties",keyword:"additionalProperties",params:{additionalProperty: key0},message:"must NOT have additional properties"};
 if(vErrors === null){
 vErrors = [err13];
 }
@@ -5117,8 +5113,11 @@ vErrors.push(err13);
 errors++;
 }
 }
-else {
-const err14 = {instancePath:instancePath+"/id",schemaPath:"#/$defs/id/type",keyword:"type",params:{type: "string"},message:"must be string"};
+if(data.id !== undefined){
+let data0 = data.id;
+if(typeof data0 === "string"){
+if(!pattern5.test(data0)){
+const err14 = {instancePath:instancePath+"/id",schemaPath:"#/$defs/id/pattern",keyword:"pattern",params:{pattern: "^[A-Za-z0-9][A-Za-z0-9._:-]{0,199}$"},message:"must match pattern \""+"^[A-Za-z0-9][A-Za-z0-9._:-]{0,199}$"+"\""};
 if(vErrors === null){
 vErrors = [err14];
 }
@@ -5128,11 +5127,8 @@ vErrors.push(err14);
 errors++;
 }
 }
-if(data.ref !== undefined){
-let data1 = data.ref;
-if(typeof data1 === "string"){
-if(!pattern27.test(data1)){
-const err15 = {instancePath:instancePath+"/ref",schemaPath:"#/properties/ref/pattern",keyword:"pattern",params:{pattern: "^BD-[0-9a-f]{10}$"},message:"must match pattern \""+"^BD-[0-9a-f]{10}$"+"\""};
+else {
+const err15 = {instancePath:instancePath+"/id",schemaPath:"#/$defs/id/type",keyword:"type",params:{type: "string"},message:"must be string"};
 if(vErrors === null){
 vErrors = [err15];
 }
@@ -5142,8 +5138,11 @@ vErrors.push(err15);
 errors++;
 }
 }
-else {
-const err16 = {instancePath:instancePath+"/ref",schemaPath:"#/properties/ref/type",keyword:"type",params:{type: "string"},message:"must be string"};
+if(data.ref !== undefined){
+let data1 = data.ref;
+if(typeof data1 === "string"){
+if(!pattern27.test(data1)){
+const err16 = {instancePath:instancePath+"/ref",schemaPath:"#/properties/ref/pattern",keyword:"pattern",params:{pattern: "^BD-[0-9a-f]{10}$"},message:"must match pattern \""+"^BD-[0-9a-f]{10}$"+"\""};
 if(vErrors === null){
 vErrors = [err16];
 }
@@ -5153,11 +5152,8 @@ vErrors.push(err16);
 errors++;
 }
 }
-if(data.case !== undefined){
-let data2 = data.case;
-if(typeof data2 === "string"){
-if(!pattern5.test(data2)){
-const err17 = {instancePath:instancePath+"/case",schemaPath:"#/$defs/id/pattern",keyword:"pattern",params:{pattern: "^[A-Za-z0-9][A-Za-z0-9._:-]{0,199}$"},message:"must match pattern \""+"^[A-Za-z0-9][A-Za-z0-9._:-]{0,199}$"+"\""};
+else {
+const err17 = {instancePath:instancePath+"/ref",schemaPath:"#/properties/ref/type",keyword:"type",params:{type: "string"},message:"must be string"};
 if(vErrors === null){
 vErrors = [err17];
 }
@@ -5167,8 +5163,11 @@ vErrors.push(err17);
 errors++;
 }
 }
-else {
-const err18 = {instancePath:instancePath+"/case",schemaPath:"#/$defs/id/type",keyword:"type",params:{type: "string"},message:"must be string"};
+if(data.case !== undefined){
+let data2 = data.case;
+if(typeof data2 === "string"){
+if(!pattern5.test(data2)){
+const err18 = {instancePath:instancePath+"/case",schemaPath:"#/$defs/id/pattern",keyword:"pattern",params:{pattern: "^[A-Za-z0-9][A-Za-z0-9._:-]{0,199}$"},message:"must match pattern \""+"^[A-Za-z0-9][A-Za-z0-9._:-]{0,199}$"+"\""};
 if(vErrors === null){
 vErrors = [err18];
 }
@@ -5178,11 +5177,8 @@ vErrors.push(err18);
 errors++;
 }
 }
-if(data.shot !== undefined){
-let data3 = data.shot;
-if(typeof data3 === "string"){
-if(!pattern5.test(data3)){
-const err19 = {instancePath:instancePath+"/shot",schemaPath:"#/$defs/id/pattern",keyword:"pattern",params:{pattern: "^[A-Za-z0-9][A-Za-z0-9._:-]{0,199}$"},message:"must match pattern \""+"^[A-Za-z0-9][A-Za-z0-9._:-]{0,199}$"+"\""};
+else {
+const err19 = {instancePath:instancePath+"/case",schemaPath:"#/$defs/id/type",keyword:"type",params:{type: "string"},message:"must be string"};
 if(vErrors === null){
 vErrors = [err19];
 }
@@ -5192,8 +5188,11 @@ vErrors.push(err19);
 errors++;
 }
 }
-else {
-const err20 = {instancePath:instancePath+"/shot",schemaPath:"#/$defs/id/type",keyword:"type",params:{type: "string"},message:"must be string"};
+if(data.shot !== undefined){
+let data3 = data.shot;
+if(typeof data3 === "string"){
+if(!pattern5.test(data3)){
+const err20 = {instancePath:instancePath+"/shot",schemaPath:"#/$defs/id/pattern",keyword:"pattern",params:{pattern: "^[A-Za-z0-9][A-Za-z0-9._:-]{0,199}$"},message:"must match pattern \""+"^[A-Za-z0-9][A-Za-z0-9._:-]{0,199}$"+"\""};
 if(vErrors === null){
 vErrors = [err20];
 }
@@ -5203,11 +5202,8 @@ vErrors.push(err20);
 errors++;
 }
 }
-if(data.revision !== undefined){
-let data4 = data.revision;
-if(data4 && typeof data4 == "object" && !Array.isArray(data4)){
-if(data4.id === undefined){
-const err21 = {instancePath:instancePath+"/revision",schemaPath:"#/$defs/revision/required",keyword:"required",params:{missingProperty: "id"},message:"must have required property '"+"id"+"'"};
+else {
+const err21 = {instancePath:instancePath+"/shot",schemaPath:"#/$defs/id/type",keyword:"type",params:{type: "string"},message:"must be string"};
 if(vErrors === null){
 vErrors = [err21];
 }
@@ -5216,8 +5212,12 @@ vErrors.push(err21);
 }
 errors++;
 }
-if(data4.label === undefined){
-const err22 = {instancePath:instancePath+"/revision",schemaPath:"#/$defs/revision/required",keyword:"required",params:{missingProperty: "label"},message:"must have required property '"+"label"+"'"};
+}
+if(data.revision !== undefined){
+let data4 = data.revision;
+if(data4 && typeof data4 == "object" && !Array.isArray(data4)){
+if(data4.id === undefined){
+const err22 = {instancePath:instancePath+"/revision",schemaPath:"#/$defs/revision/required",keyword:"required",params:{missingProperty: "id"},message:"must have required property '"+"id"+"'"};
 if(vErrors === null){
 vErrors = [err22];
 }
@@ -5226,9 +5226,8 @@ vErrors.push(err22);
 }
 errors++;
 }
-for(const key1 in data4){
-if(!((key1 === "id") || (key1 === "label"))){
-const err23 = {instancePath:instancePath+"/revision",schemaPath:"#/$defs/revision/additionalProperties",keyword:"additionalProperties",params:{additionalProperty: key1},message:"must NOT have additional properties"};
+if(data4.label === undefined){
+const err23 = {instancePath:instancePath+"/revision",schemaPath:"#/$defs/revision/required",keyword:"required",params:{missingProperty: "label"},message:"must have required property '"+"label"+"'"};
 if(vErrors === null){
 vErrors = [err23];
 }
@@ -5237,12 +5236,9 @@ vErrors.push(err23);
 }
 errors++;
 }
-}
-if(data4.id !== undefined){
-let data5 = data4.id;
-if(typeof data5 === "string"){
-if(!pattern4.test(data5)){
-const err24 = {instancePath:instancePath+"/revision/id",schemaPath:"#/$defs/revision/properties/id/pattern",keyword:"pattern",params:{pattern: "^[0-9a-f]{32}$"},message:"must match pattern \""+"^[0-9a-f]{32}$"+"\""};
+for(const key1 in data4){
+if(!((key1 === "id") || (key1 === "label"))){
+const err24 = {instancePath:instancePath+"/revision",schemaPath:"#/$defs/revision/additionalProperties",keyword:"additionalProperties",params:{additionalProperty: key1},message:"must NOT have additional properties"};
 if(vErrors === null){
 vErrors = [err24];
 }
@@ -5252,8 +5248,11 @@ vErrors.push(err24);
 errors++;
 }
 }
-else {
-const err25 = {instancePath:instancePath+"/revision/id",schemaPath:"#/$defs/revision/properties/id/type",keyword:"type",params:{type: "string"},message:"must be string"};
+if(data4.id !== undefined){
+let data5 = data4.id;
+if(typeof data5 === "string"){
+if(!pattern4.test(data5)){
+const err25 = {instancePath:instancePath+"/revision/id",schemaPath:"#/$defs/revision/properties/id/pattern",keyword:"pattern",params:{pattern: "^[0-9a-f]{32}$"},message:"must match pattern \""+"^[0-9a-f]{32}$"+"\""};
 if(vErrors === null){
 vErrors = [err25];
 }
@@ -5263,11 +5262,8 @@ vErrors.push(err25);
 errors++;
 }
 }
-if(data4.label !== undefined){
-let data6 = data4.label;
-if(typeof data6 === "string"){
-if(func2(data6) > 120){
-const err26 = {instancePath:instancePath+"/revision/label",schemaPath:"#/$defs/revision/properties/label/maxLength",keyword:"maxLength",params:{limit: 120},message:"must NOT have more than 120 characters"};
+else {
+const err26 = {instancePath:instancePath+"/revision/id",schemaPath:"#/$defs/revision/properties/id/type",keyword:"type",params:{type: "string"},message:"must be string"};
 if(vErrors === null){
 vErrors = [err26];
 }
@@ -5276,8 +5272,12 @@ vErrors.push(err26);
 }
 errors++;
 }
-if(func2(data6) < 1){
-const err27 = {instancePath:instancePath+"/revision/label",schemaPath:"#/$defs/revision/properties/label/minLength",keyword:"minLength",params:{limit: 1},message:"must NOT have fewer than 1 characters"};
+}
+if(data4.label !== undefined){
+let data6 = data4.label;
+if(typeof data6 === "string"){
+if(func2(data6) > 120){
+const err27 = {instancePath:instancePath+"/revision/label",schemaPath:"#/$defs/revision/properties/label/maxLength",keyword:"maxLength",params:{limit: 120},message:"must NOT have more than 120 characters"};
 if(vErrors === null){
 vErrors = [err27];
 }
@@ -5286,9 +5286,8 @@ vErrors.push(err27);
 }
 errors++;
 }
-}
-else {
-const err28 = {instancePath:instancePath+"/revision/label",schemaPath:"#/$defs/revision/properties/label/type",keyword:"type",params:{type: "string"},message:"must be string"};
+if(func2(data6) < 1){
+const err28 = {instancePath:instancePath+"/revision/label",schemaPath:"#/$defs/revision/properties/label/minLength",keyword:"minLength",params:{limit: 1},message:"must NOT have fewer than 1 characters"};
 if(vErrors === null){
 vErrors = [err28];
 }
@@ -5298,14 +5297,25 @@ vErrors.push(err28);
 errors++;
 }
 }
-}
 else {
-const err29 = {instancePath:instancePath+"/revision",schemaPath:"#/$defs/revision/type",keyword:"type",params:{type: "object"},message:"must be object"};
+const err29 = {instancePath:instancePath+"/revision/label",schemaPath:"#/$defs/revision/properties/label/type",keyword:"type",params:{type: "string"},message:"must be string"};
 if(vErrors === null){
 vErrors = [err29];
 }
 else {
 vErrors.push(err29);
+}
+errors++;
+}
+}
+}
+else {
+const err30 = {instancePath:instancePath+"/revision",schemaPath:"#/$defs/revision/type",keyword:"type",params:{type: "object"},message:"must be object"};
+if(vErrors === null){
+vErrors = [err30];
+}
+else {
+vErrors.push(err30);
 }
 errors++;
 }
@@ -5317,12 +5327,12 @@ let valid6 = false;
 let passing0 = null;
 const _errs23 = errors;
 if(data7 !== null){
-const err30 = {instancePath:instancePath+"/skin",schemaPath:"#/properties/skin/oneOf/0/type",keyword:"type",params:{type: "null"},message:"must be null"};
+const err31 = {instancePath:instancePath+"/skin",schemaPath:"#/properties/skin/oneOf/0/type",keyword:"type",params:{type: "null"},message:"must be null"};
 if(vErrors === null){
-vErrors = [err30];
+vErrors = [err31];
 }
 else {
-vErrors.push(err30);
+vErrors.push(err31);
 }
 errors++;
 }
@@ -5334,17 +5344,7 @@ passing0 = 0;
 const _errs25 = errors;
 if(typeof data7 === "string"){
 if(func2(data7) > 120){
-const err31 = {instancePath:instancePath+"/skin",schemaPath:"#/properties/skin/oneOf/1/maxLength",keyword:"maxLength",params:{limit: 120},message:"must NOT have more than 120 characters"};
-if(vErrors === null){
-vErrors = [err31];
-}
-else {
-vErrors.push(err31);
-}
-errors++;
-}
-if(func2(data7) < 1){
-const err32 = {instancePath:instancePath+"/skin",schemaPath:"#/properties/skin/oneOf/1/minLength",keyword:"minLength",params:{limit: 1},message:"must NOT have fewer than 1 characters"};
+const err32 = {instancePath:instancePath+"/skin",schemaPath:"#/properties/skin/oneOf/1/maxLength",keyword:"maxLength",params:{limit: 120},message:"must NOT have more than 120 characters"};
 if(vErrors === null){
 vErrors = [err32];
 }
@@ -5353,14 +5353,24 @@ vErrors.push(err32);
 }
 errors++;
 }
-}
-else {
-const err33 = {instancePath:instancePath+"/skin",schemaPath:"#/properties/skin/oneOf/1/type",keyword:"type",params:{type: "string"},message:"must be string"};
+if(func2(data7) < 1){
+const err33 = {instancePath:instancePath+"/skin",schemaPath:"#/properties/skin/oneOf/1/minLength",keyword:"minLength",params:{limit: 1},message:"must NOT have fewer than 1 characters"};
 if(vErrors === null){
 vErrors = [err33];
 }
 else {
 vErrors.push(err33);
+}
+errors++;
+}
+}
+else {
+const err34 = {instancePath:instancePath+"/skin",schemaPath:"#/properties/skin/oneOf/1/type",keyword:"type",params:{type: "string"},message:"must be string"};
+if(vErrors === null){
+vErrors = [err34];
+}
+else {
+vErrors.push(err34);
 }
 errors++;
 }
@@ -5376,12 +5386,12 @@ passing0 = 1;
 }
 }
 if(!valid6){
-const err34 = {instancePath:instancePath+"/skin",schemaPath:"#/properties/skin/oneOf",keyword:"oneOf",params:{passingSchemas: passing0},message:"must match exactly one schema in oneOf"};
+const err35 = {instancePath:instancePath+"/skin",schemaPath:"#/properties/skin/oneOf",keyword:"oneOf",params:{passingSchemas: passing0},message:"must match exactly one schema in oneOf"};
 if(vErrors === null){
-vErrors = [err34];
+vErrors = [err35];
 }
 else {
-vErrors.push(err34);
+vErrors.push(err35);
 }
 errors++;
 }
@@ -5404,12 +5414,12 @@ let valid7 = false;
 let passing1 = null;
 const _errs29 = errors;
 if(data8 !== null){
-const err35 = {instancePath:instancePath+"/viewport",schemaPath:"#/properties/viewport/oneOf/0/type",keyword:"type",params:{type: "null"},message:"must be null"};
+const err36 = {instancePath:instancePath+"/viewport",schemaPath:"#/properties/viewport/oneOf/0/type",keyword:"type",params:{type: "null"},message:"must be null"};
 if(vErrors === null){
-vErrors = [err35];
+vErrors = [err36];
 }
 else {
-vErrors.push(err35);
+vErrors.push(err36);
 }
 errors++;
 }
@@ -5421,17 +5431,7 @@ passing1 = 0;
 const _errs31 = errors;
 if(typeof data8 === "string"){
 if(func2(data8) > 120){
-const err36 = {instancePath:instancePath+"/viewport",schemaPath:"#/properties/viewport/oneOf/1/maxLength",keyword:"maxLength",params:{limit: 120},message:"must NOT have more than 120 characters"};
-if(vErrors === null){
-vErrors = [err36];
-}
-else {
-vErrors.push(err36);
-}
-errors++;
-}
-if(func2(data8) < 1){
-const err37 = {instancePath:instancePath+"/viewport",schemaPath:"#/properties/viewport/oneOf/1/minLength",keyword:"minLength",params:{limit: 1},message:"must NOT have fewer than 1 characters"};
+const err37 = {instancePath:instancePath+"/viewport",schemaPath:"#/properties/viewport/oneOf/1/maxLength",keyword:"maxLength",params:{limit: 120},message:"must NOT have more than 120 characters"};
 if(vErrors === null){
 vErrors = [err37];
 }
@@ -5440,14 +5440,24 @@ vErrors.push(err37);
 }
 errors++;
 }
-}
-else {
-const err38 = {instancePath:instancePath+"/viewport",schemaPath:"#/properties/viewport/oneOf/1/type",keyword:"type",params:{type: "string"},message:"must be string"};
+if(func2(data8) < 1){
+const err38 = {instancePath:instancePath+"/viewport",schemaPath:"#/properties/viewport/oneOf/1/minLength",keyword:"minLength",params:{limit: 1},message:"must NOT have fewer than 1 characters"};
 if(vErrors === null){
 vErrors = [err38];
 }
 else {
 vErrors.push(err38);
+}
+errors++;
+}
+}
+else {
+const err39 = {instancePath:instancePath+"/viewport",schemaPath:"#/properties/viewport/oneOf/1/type",keyword:"type",params:{type: "string"},message:"must be string"};
+if(vErrors === null){
+vErrors = [err39];
+}
+else {
+vErrors.push(err39);
 }
 errors++;
 }
@@ -5463,12 +5473,12 @@ passing1 = 1;
 }
 }
 if(!valid7){
-const err39 = {instancePath:instancePath+"/viewport",schemaPath:"#/properties/viewport/oneOf",keyword:"oneOf",params:{passingSchemas: passing1},message:"must match exactly one schema in oneOf"};
+const err40 = {instancePath:instancePath+"/viewport",schemaPath:"#/properties/viewport/oneOf",keyword:"oneOf",params:{passingSchemas: passing1},message:"must match exactly one schema in oneOf"};
 if(vErrors === null){
-vErrors = [err39];
+vErrors = [err40];
 }
 else {
-vErrors.push(err39);
+vErrors.push(err40);
 }
 errors++;
 }
@@ -5488,17 +5498,7 @@ if(data.pin !== undefined){
 let data9 = data.pin;
 if(data9 && typeof data9 == "object" && !Array.isArray(data9)){
 if(data9.x === undefined){
-const err40 = {instancePath:instancePath+"/pin",schemaPath:"#/properties/pin/required",keyword:"required",params:{missingProperty: "x"},message:"must have required property '"+"x"+"'"};
-if(vErrors === null){
-vErrors = [err40];
-}
-else {
-vErrors.push(err40);
-}
-errors++;
-}
-if(data9.y === undefined){
-const err41 = {instancePath:instancePath+"/pin",schemaPath:"#/properties/pin/required",keyword:"required",params:{missingProperty: "y"},message:"must have required property '"+"y"+"'"};
+const err41 = {instancePath:instancePath+"/pin",schemaPath:"#/properties/pin/required",keyword:"required",params:{missingProperty: "x"},message:"must have required property '"+"x"+"'"};
 if(vErrors === null){
 vErrors = [err41];
 }
@@ -5507,9 +5507,8 @@ vErrors.push(err41);
 }
 errors++;
 }
-for(const key2 in data9){
-if(!((key2 === "x") || (key2 === "y"))){
-const err42 = {instancePath:instancePath+"/pin",schemaPath:"#/properties/pin/additionalProperties",keyword:"additionalProperties",params:{additionalProperty: key2},message:"must NOT have additional properties"};
+if(data9.y === undefined){
+const err42 = {instancePath:instancePath+"/pin",schemaPath:"#/properties/pin/required",keyword:"required",params:{missingProperty: "y"},message:"must have required property '"+"y"+"'"};
 if(vErrors === null){
 vErrors = [err42];
 }
@@ -5518,11 +5517,9 @@ vErrors.push(err42);
 }
 errors++;
 }
-}
-if(data9.x !== undefined){
-let data10 = data9.x;
-if(!(((typeof data10 == "number") && (!(data10 % 1) && !isNaN(data10))) && (isFinite(data10)))){
-const err43 = {instancePath:instancePath+"/pin/x",schemaPath:"#/properties/pin/properties/x/type",keyword:"type",params:{type: "integer"},message:"must be integer"};
+for(const key2 in data9){
+if(!((key2 === "x") || (key2 === "y"))){
+const err43 = {instancePath:instancePath+"/pin",schemaPath:"#/properties/pin/additionalProperties",keyword:"additionalProperties",params:{additionalProperty: key2},message:"must NOT have additional properties"};
 if(vErrors === null){
 vErrors = [err43];
 }
@@ -5531,9 +5528,11 @@ vErrors.push(err43);
 }
 errors++;
 }
-if((typeof data10 == "number") && (isFinite(data10))){
-if(data10 > 16384 || isNaN(data10)){
-const err44 = {instancePath:instancePath+"/pin/x",schemaPath:"#/properties/pin/properties/x/maximum",keyword:"maximum",params:{comparison: "<=", limit: 16384},message:"must be <= 16384"};
+}
+if(data9.x !== undefined){
+let data10 = data9.x;
+if(!(((typeof data10 == "number") && (!(data10 % 1) && !isNaN(data10))) && (isFinite(data10)))){
+const err44 = {instancePath:instancePath+"/pin/x",schemaPath:"#/properties/pin/properties/x/type",keyword:"type",params:{type: "integer"},message:"must be integer"};
 if(vErrors === null){
 vErrors = [err44];
 }
@@ -5542,8 +5541,9 @@ vErrors.push(err44);
 }
 errors++;
 }
-if(data10 < 0 || isNaN(data10)){
-const err45 = {instancePath:instancePath+"/pin/x",schemaPath:"#/properties/pin/properties/x/minimum",keyword:"minimum",params:{comparison: ">=", limit: 0},message:"must be >= 0"};
+if((typeof data10 == "number") && (isFinite(data10))){
+if(data10 > 16384 || isNaN(data10)){
+const err45 = {instancePath:instancePath+"/pin/x",schemaPath:"#/properties/pin/properties/x/maximum",keyword:"maximum",params:{comparison: "<=", limit: 16384},message:"must be <= 16384"};
 if(vErrors === null){
 vErrors = [err45];
 }
@@ -5552,12 +5552,8 @@ vErrors.push(err45);
 }
 errors++;
 }
-}
-}
-if(data9.y !== undefined){
-let data11 = data9.y;
-if(!(((typeof data11 == "number") && (!(data11 % 1) && !isNaN(data11))) && (isFinite(data11)))){
-const err46 = {instancePath:instancePath+"/pin/y",schemaPath:"#/properties/pin/properties/y/type",keyword:"type",params:{type: "integer"},message:"must be integer"};
+if(data10 < 0 || isNaN(data10)){
+const err46 = {instancePath:instancePath+"/pin/x",schemaPath:"#/properties/pin/properties/x/minimum",keyword:"minimum",params:{comparison: ">=", limit: 0},message:"must be >= 0"};
 if(vErrors === null){
 vErrors = [err46];
 }
@@ -5566,9 +5562,12 @@ vErrors.push(err46);
 }
 errors++;
 }
-if((typeof data11 == "number") && (isFinite(data11))){
-if(data11 > 16384 || isNaN(data11)){
-const err47 = {instancePath:instancePath+"/pin/y",schemaPath:"#/properties/pin/properties/y/maximum",keyword:"maximum",params:{comparison: "<=", limit: 16384},message:"must be <= 16384"};
+}
+}
+if(data9.y !== undefined){
+let data11 = data9.y;
+if(!(((typeof data11 == "number") && (!(data11 % 1) && !isNaN(data11))) && (isFinite(data11)))){
+const err47 = {instancePath:instancePath+"/pin/y",schemaPath:"#/properties/pin/properties/y/type",keyword:"type",params:{type: "integer"},message:"must be integer"};
 if(vErrors === null){
 vErrors = [err47];
 }
@@ -5577,8 +5576,9 @@ vErrors.push(err47);
 }
 errors++;
 }
-if(data11 < 0 || isNaN(data11)){
-const err48 = {instancePath:instancePath+"/pin/y",schemaPath:"#/properties/pin/properties/y/minimum",keyword:"minimum",params:{comparison: ">=", limit: 0},message:"must be >= 0"};
+if((typeof data11 == "number") && (isFinite(data11))){
+if(data11 > 16384 || isNaN(data11)){
+const err48 = {instancePath:instancePath+"/pin/y",schemaPath:"#/properties/pin/properties/y/maximum",keyword:"maximum",params:{comparison: "<=", limit: 16384},message:"must be <= 16384"};
 if(vErrors === null){
 vErrors = [err48];
 }
@@ -5587,11 +5587,8 @@ vErrors.push(err48);
 }
 errors++;
 }
-}
-}
-}
-else {
-const err49 = {instancePath:instancePath+"/pin",schemaPath:"#/properties/pin/type",keyword:"type",params:{type: "object"},message:"must be object"};
+if(data11 < 0 || isNaN(data11)){
+const err49 = {instancePath:instancePath+"/pin/y",schemaPath:"#/properties/pin/properties/y/minimum",keyword:"minimum",params:{comparison: ">=", limit: 0},message:"must be >= 0"};
 if(vErrors === null){
 vErrors = [err49];
 }
@@ -5601,10 +5598,10 @@ vErrors.push(err49);
 errors++;
 }
 }
-if(data.status !== undefined){
-let data12 = data.status;
-if(!((data12 === "open") || (data12 === "reopened"))){
-const err50 = {instancePath:instancePath+"/status",schemaPath:"#/properties/status/enum",keyword:"enum",params:{allowedValues: schema72.properties.status.enum},message:"must be equal to one of the allowed values"};
+}
+}
+else {
+const err50 = {instancePath:instancePath+"/pin",schemaPath:"#/properties/pin/type",keyword:"type",params:{type: "object"},message:"must be object"};
 if(vErrors === null){
 vErrors = [err50];
 }
@@ -5614,11 +5611,10 @@ vErrors.push(err50);
 errors++;
 }
 }
-if(data.text !== undefined){
-let data13 = data.text;
-if(typeof data13 === "string"){
-if(func2(data13) > 4000){
-const err51 = {instancePath:instancePath+"/text",schemaPath:"#/properties/text/maxLength",keyword:"maxLength",params:{limit: 4000},message:"must NOT have more than 4000 characters"};
+if(data.status !== undefined){
+let data12 = data.status;
+if(!((data12 === "open") || (data12 === "reopened"))){
+const err51 = {instancePath:instancePath+"/status",schemaPath:"#/properties/status/enum",keyword:"enum",params:{allowedValues: schema72.properties.status.enum},message:"must be equal to one of the allowed values"};
 if(vErrors === null){
 vErrors = [err51];
 }
@@ -5627,8 +5623,12 @@ vErrors.push(err51);
 }
 errors++;
 }
-if(func2(data13) < 1){
-const err52 = {instancePath:instancePath+"/text",schemaPath:"#/properties/text/minLength",keyword:"minLength",params:{limit: 1},message:"must NOT have fewer than 1 characters"};
+}
+if(data.by !== undefined){
+let data13 = data.by;
+if(typeof data13 === "string"){
+if(func2(data13) > 60){
+const err52 = {instancePath:instancePath+"/by",schemaPath:"#/properties/by/maxLength",keyword:"maxLength",params:{limit: 60},message:"must NOT have more than 60 characters"};
 if(vErrors === null){
 vErrors = [err52];
 }
@@ -5637,9 +5637,8 @@ vErrors.push(err52);
 }
 errors++;
 }
-}
-else {
-const err53 = {instancePath:instancePath+"/text",schemaPath:"#/properties/text/type",keyword:"type",params:{type: "string"},message:"must be string"};
+if(func2(data13) < 1){
+const err53 = {instancePath:instancePath+"/by",schemaPath:"#/properties/by/minLength",keyword:"minLength",params:{limit: 1},message:"must NOT have fewer than 1 characters"};
 if(vErrors === null){
 vErrors = [err53];
 }
@@ -5649,9 +5648,8 @@ vErrors.push(err53);
 errors++;
 }
 }
-if(data.removedRevision !== undefined){
-if(typeof data.removedRevision !== "boolean"){
-const err54 = {instancePath:instancePath+"/removedRevision",schemaPath:"#/properties/removedRevision/type",keyword:"type",params:{type: "boolean"},message:"must be boolean"};
+else {
+const err54 = {instancePath:instancePath+"/by",schemaPath:"#/properties/by/type",keyword:"type",params:{type: "string"},message:"must be string"};
 if(vErrors === null){
 vErrors = [err54];
 }
@@ -5661,9 +5659,11 @@ vErrors.push(err54);
 errors++;
 }
 }
-if(data.missingCapture !== undefined){
-if(typeof data.missingCapture !== "boolean"){
-const err55 = {instancePath:instancePath+"/missingCapture",schemaPath:"#/properties/missingCapture/type",keyword:"type",params:{type: "boolean"},message:"must be boolean"};
+if(data.text !== undefined){
+let data14 = data.text;
+if(typeof data14 === "string"){
+if(func2(data14) > 4000){
+const err55 = {instancePath:instancePath+"/text",schemaPath:"#/properties/text/maxLength",keyword:"maxLength",params:{limit: 4000},message:"must NOT have more than 4000 characters"};
 if(vErrors === null){
 vErrors = [err55];
 }
@@ -5672,10 +5672,8 @@ vErrors.push(err55);
 }
 errors++;
 }
-}
-if(data.plainText !== undefined){
-if(typeof data.plainText !== "boolean"){
-const err56 = {instancePath:instancePath+"/plainText",schemaPath:"#/properties/plainText/type",keyword:"type",params:{type: "boolean"},message:"must be boolean"};
+if(func2(data14) < 1){
+const err56 = {instancePath:instancePath+"/text",schemaPath:"#/properties/text/minLength",keyword:"minLength",params:{limit: 1},message:"must NOT have fewer than 1 characters"};
 if(vErrors === null){
 vErrors = [err56];
 }
@@ -5685,14 +5683,61 @@ vErrors.push(err56);
 errors++;
 }
 }
-}
 else {
-const err57 = {instancePath,schemaPath:"#/type",keyword:"type",params:{type: "object"},message:"must be object"};
+const err57 = {instancePath:instancePath+"/text",schemaPath:"#/properties/text/type",keyword:"type",params:{type: "string"},message:"must be string"};
 if(vErrors === null){
 vErrors = [err57];
 }
 else {
 vErrors.push(err57);
+}
+errors++;
+}
+}
+if(data.removedRevision !== undefined){
+if(typeof data.removedRevision !== "boolean"){
+const err58 = {instancePath:instancePath+"/removedRevision",schemaPath:"#/properties/removedRevision/type",keyword:"type",params:{type: "boolean"},message:"must be boolean"};
+if(vErrors === null){
+vErrors = [err58];
+}
+else {
+vErrors.push(err58);
+}
+errors++;
+}
+}
+if(data.missingCapture !== undefined){
+if(typeof data.missingCapture !== "boolean"){
+const err59 = {instancePath:instancePath+"/missingCapture",schemaPath:"#/properties/missingCapture/type",keyword:"type",params:{type: "boolean"},message:"must be boolean"};
+if(vErrors === null){
+vErrors = [err59];
+}
+else {
+vErrors.push(err59);
+}
+errors++;
+}
+}
+if(data.plainText !== undefined){
+if(typeof data.plainText !== "boolean"){
+const err60 = {instancePath:instancePath+"/plainText",schemaPath:"#/properties/plainText/type",keyword:"type",params:{type: "boolean"},message:"must be boolean"};
+if(vErrors === null){
+vErrors = [err60];
+}
+else {
+vErrors.push(err60);
+}
+errors++;
+}
+}
+}
+else {
+const err61 = {instancePath,schemaPath:"#/type",keyword:"type",params:{type: "object"},message:"must be object"};
+if(vErrors === null){
+vErrors = [err61];
+}
+else {
+vErrors.push(err61);
 }
 errors++;
 }
@@ -5764,9 +5809,8 @@ vErrors.push(err4);
 }
 errors++;
 }
-for(const key0 in data){
-if(!(((((key0 === "project") || (key0 === "revision")) || (key0 === "current")) || (key0 === "earlier")) || (key0 === "excluded"))){
-const err5 = {instancePath,schemaPath:"#/additionalProperties",keyword:"additionalProperties",params:{additionalProperty: key0},message:"must NOT have additional properties"};
+if(data.people === undefined){
+const err5 = {instancePath,schemaPath:"#/required",keyword:"required",params:{missingProperty: "people"},message:"must have required property '"+"people"+"'"};
 if(vErrors === null){
 vErrors = [err5];
 }
@@ -5775,12 +5819,9 @@ vErrors.push(err5);
 }
 errors++;
 }
-}
-if(data.project !== undefined){
-let data0 = data.project;
-if(data0 && typeof data0 == "object" && !Array.isArray(data0)){
-if(data0.id === undefined){
-const err6 = {instancePath:instancePath+"/project",schemaPath:"#/properties/project/required",keyword:"required",params:{missingProperty: "id"},message:"must have required property '"+"id"+"'"};
+for(const key0 in data){
+if(!((((((key0 === "project") || (key0 === "revision")) || (key0 === "current")) || (key0 === "earlier")) || (key0 === "excluded")) || (key0 === "people"))){
+const err6 = {instancePath,schemaPath:"#/additionalProperties",keyword:"additionalProperties",params:{additionalProperty: key0},message:"must NOT have additional properties"};
 if(vErrors === null){
 vErrors = [err6];
 }
@@ -5789,8 +5830,12 @@ vErrors.push(err6);
 }
 errors++;
 }
-if(data0.name === undefined){
-const err7 = {instancePath:instancePath+"/project",schemaPath:"#/properties/project/required",keyword:"required",params:{missingProperty: "name"},message:"must have required property '"+"name"+"'"};
+}
+if(data.project !== undefined){
+let data0 = data.project;
+if(data0 && typeof data0 == "object" && !Array.isArray(data0)){
+if(data0.id === undefined){
+const err7 = {instancePath:instancePath+"/project",schemaPath:"#/properties/project/required",keyword:"required",params:{missingProperty: "id"},message:"must have required property '"+"id"+"'"};
 if(vErrors === null){
 vErrors = [err7];
 }
@@ -5799,9 +5844,8 @@ vErrors.push(err7);
 }
 errors++;
 }
-for(const key1 in data0){
-if(!((key1 === "id") || (key1 === "name"))){
-const err8 = {instancePath:instancePath+"/project",schemaPath:"#/properties/project/additionalProperties",keyword:"additionalProperties",params:{additionalProperty: key1},message:"must NOT have additional properties"};
+if(data0.name === undefined){
+const err8 = {instancePath:instancePath+"/project",schemaPath:"#/properties/project/required",keyword:"required",params:{missingProperty: "name"},message:"must have required property '"+"name"+"'"};
 if(vErrors === null){
 vErrors = [err8];
 }
@@ -5810,12 +5854,9 @@ vErrors.push(err8);
 }
 errors++;
 }
-}
-if(data0.id !== undefined){
-let data1 = data0.id;
-if(typeof data1 === "string"){
-if(func2(data1) > 200){
-const err9 = {instancePath:instancePath+"/project/id",schemaPath:"#/properties/project/properties/id/maxLength",keyword:"maxLength",params:{limit: 200},message:"must NOT have more than 200 characters"};
+for(const key1 in data0){
+if(!((key1 === "id") || (key1 === "name"))){
+const err9 = {instancePath:instancePath+"/project",schemaPath:"#/properties/project/additionalProperties",keyword:"additionalProperties",params:{additionalProperty: key1},message:"must NOT have additional properties"};
 if(vErrors === null){
 vErrors = [err9];
 }
@@ -5824,8 +5865,12 @@ vErrors.push(err9);
 }
 errors++;
 }
-if(func2(data1) < 1){
-const err10 = {instancePath:instancePath+"/project/id",schemaPath:"#/properties/project/properties/id/minLength",keyword:"minLength",params:{limit: 1},message:"must NOT have fewer than 1 characters"};
+}
+if(data0.id !== undefined){
+let data1 = data0.id;
+if(typeof data1 === "string"){
+if(func2(data1) > 200){
+const err10 = {instancePath:instancePath+"/project/id",schemaPath:"#/properties/project/properties/id/maxLength",keyword:"maxLength",params:{limit: 200},message:"must NOT have more than 200 characters"};
 if(vErrors === null){
 vErrors = [err10];
 }
@@ -5834,9 +5879,8 @@ vErrors.push(err10);
 }
 errors++;
 }
-}
-else {
-const err11 = {instancePath:instancePath+"/project/id",schemaPath:"#/properties/project/properties/id/type",keyword:"type",params:{type: "string"},message:"must be string"};
+if(func2(data1) < 1){
+const err11 = {instancePath:instancePath+"/project/id",schemaPath:"#/properties/project/properties/id/minLength",keyword:"minLength",params:{limit: 1},message:"must NOT have fewer than 1 characters"};
 if(vErrors === null){
 vErrors = [err11];
 }
@@ -5846,11 +5890,8 @@ vErrors.push(err11);
 errors++;
 }
 }
-if(data0.name !== undefined){
-let data2 = data0.name;
-if(typeof data2 === "string"){
-if(func2(data2) > 120){
-const err12 = {instancePath:instancePath+"/project/name",schemaPath:"#/properties/project/properties/name/maxLength",keyword:"maxLength",params:{limit: 120},message:"must NOT have more than 120 characters"};
+else {
+const err12 = {instancePath:instancePath+"/project/id",schemaPath:"#/properties/project/properties/id/type",keyword:"type",params:{type: "string"},message:"must be string"};
 if(vErrors === null){
 vErrors = [err12];
 }
@@ -5859,8 +5900,12 @@ vErrors.push(err12);
 }
 errors++;
 }
-if(func2(data2) < 1){
-const err13 = {instancePath:instancePath+"/project/name",schemaPath:"#/properties/project/properties/name/minLength",keyword:"minLength",params:{limit: 1},message:"must NOT have fewer than 1 characters"};
+}
+if(data0.name !== undefined){
+let data2 = data0.name;
+if(typeof data2 === "string"){
+if(func2(data2) > 120){
+const err13 = {instancePath:instancePath+"/project/name",schemaPath:"#/properties/project/properties/name/maxLength",keyword:"maxLength",params:{limit: 120},message:"must NOT have more than 120 characters"};
 if(vErrors === null){
 vErrors = [err13];
 }
@@ -5869,9 +5914,8 @@ vErrors.push(err13);
 }
 errors++;
 }
-}
-else {
-const err14 = {instancePath:instancePath+"/project/name",schemaPath:"#/properties/project/properties/name/type",keyword:"type",params:{type: "string"},message:"must be string"};
+if(func2(data2) < 1){
+const err14 = {instancePath:instancePath+"/project/name",schemaPath:"#/properties/project/properties/name/minLength",keyword:"minLength",params:{limit: 1},message:"must NOT have fewer than 1 characters"};
 if(vErrors === null){
 vErrors = [err14];
 }
@@ -5881,9 +5925,8 @@ vErrors.push(err14);
 errors++;
 }
 }
-}
 else {
-const err15 = {instancePath:instancePath+"/project",schemaPath:"#/properties/project/type",keyword:"type",params:{type: "object"},message:"must be object"};
+const err15 = {instancePath:instancePath+"/project/name",schemaPath:"#/properties/project/properties/name/type",keyword:"type",params:{type: "string"},message:"must be string"};
 if(vErrors === null){
 vErrors = [err15];
 }
@@ -5893,11 +5936,9 @@ vErrors.push(err15);
 errors++;
 }
 }
-if(data.revision !== undefined){
-let data3 = data.revision;
-if(data3 && typeof data3 == "object" && !Array.isArray(data3)){
-if(data3.id === undefined){
-const err16 = {instancePath:instancePath+"/revision",schemaPath:"#/$defs/revision/required",keyword:"required",params:{missingProperty: "id"},message:"must have required property '"+"id"+"'"};
+}
+else {
+const err16 = {instancePath:instancePath+"/project",schemaPath:"#/properties/project/type",keyword:"type",params:{type: "object"},message:"must be object"};
 if(vErrors === null){
 vErrors = [err16];
 }
@@ -5906,8 +5947,12 @@ vErrors.push(err16);
 }
 errors++;
 }
-if(data3.label === undefined){
-const err17 = {instancePath:instancePath+"/revision",schemaPath:"#/$defs/revision/required",keyword:"required",params:{missingProperty: "label"},message:"must have required property '"+"label"+"'"};
+}
+if(data.revision !== undefined){
+let data3 = data.revision;
+if(data3 && typeof data3 == "object" && !Array.isArray(data3)){
+if(data3.id === undefined){
+const err17 = {instancePath:instancePath+"/revision",schemaPath:"#/$defs/revision/required",keyword:"required",params:{missingProperty: "id"},message:"must have required property '"+"id"+"'"};
 if(vErrors === null){
 vErrors = [err17];
 }
@@ -5916,9 +5961,8 @@ vErrors.push(err17);
 }
 errors++;
 }
-for(const key2 in data3){
-if(!((key2 === "id") || (key2 === "label"))){
-const err18 = {instancePath:instancePath+"/revision",schemaPath:"#/$defs/revision/additionalProperties",keyword:"additionalProperties",params:{additionalProperty: key2},message:"must NOT have additional properties"};
+if(data3.label === undefined){
+const err18 = {instancePath:instancePath+"/revision",schemaPath:"#/$defs/revision/required",keyword:"required",params:{missingProperty: "label"},message:"must have required property '"+"label"+"'"};
 if(vErrors === null){
 vErrors = [err18];
 }
@@ -5927,12 +5971,9 @@ vErrors.push(err18);
 }
 errors++;
 }
-}
-if(data3.id !== undefined){
-let data4 = data3.id;
-if(typeof data4 === "string"){
-if(!pattern4.test(data4)){
-const err19 = {instancePath:instancePath+"/revision/id",schemaPath:"#/$defs/revision/properties/id/pattern",keyword:"pattern",params:{pattern: "^[0-9a-f]{32}$"},message:"must match pattern \""+"^[0-9a-f]{32}$"+"\""};
+for(const key2 in data3){
+if(!((key2 === "id") || (key2 === "label"))){
+const err19 = {instancePath:instancePath+"/revision",schemaPath:"#/$defs/revision/additionalProperties",keyword:"additionalProperties",params:{additionalProperty: key2},message:"must NOT have additional properties"};
 if(vErrors === null){
 vErrors = [err19];
 }
@@ -5942,8 +5983,11 @@ vErrors.push(err19);
 errors++;
 }
 }
-else {
-const err20 = {instancePath:instancePath+"/revision/id",schemaPath:"#/$defs/revision/properties/id/type",keyword:"type",params:{type: "string"},message:"must be string"};
+if(data3.id !== undefined){
+let data4 = data3.id;
+if(typeof data4 === "string"){
+if(!pattern4.test(data4)){
+const err20 = {instancePath:instancePath+"/revision/id",schemaPath:"#/$defs/revision/properties/id/pattern",keyword:"pattern",params:{pattern: "^[0-9a-f]{32}$"},message:"must match pattern \""+"^[0-9a-f]{32}$"+"\""};
 if(vErrors === null){
 vErrors = [err20];
 }
@@ -5953,11 +5997,8 @@ vErrors.push(err20);
 errors++;
 }
 }
-if(data3.label !== undefined){
-let data5 = data3.label;
-if(typeof data5 === "string"){
-if(func2(data5) > 120){
-const err21 = {instancePath:instancePath+"/revision/label",schemaPath:"#/$defs/revision/properties/label/maxLength",keyword:"maxLength",params:{limit: 120},message:"must NOT have more than 120 characters"};
+else {
+const err21 = {instancePath:instancePath+"/revision/id",schemaPath:"#/$defs/revision/properties/id/type",keyword:"type",params:{type: "string"},message:"must be string"};
 if(vErrors === null){
 vErrors = [err21];
 }
@@ -5966,8 +6007,12 @@ vErrors.push(err21);
 }
 errors++;
 }
-if(func2(data5) < 1){
-const err22 = {instancePath:instancePath+"/revision/label",schemaPath:"#/$defs/revision/properties/label/minLength",keyword:"minLength",params:{limit: 1},message:"must NOT have fewer than 1 characters"};
+}
+if(data3.label !== undefined){
+let data5 = data3.label;
+if(typeof data5 === "string"){
+if(func2(data5) > 120){
+const err22 = {instancePath:instancePath+"/revision/label",schemaPath:"#/$defs/revision/properties/label/maxLength",keyword:"maxLength",params:{limit: 120},message:"must NOT have more than 120 characters"};
 if(vErrors === null){
 vErrors = [err22];
 }
@@ -5976,9 +6021,8 @@ vErrors.push(err22);
 }
 errors++;
 }
-}
-else {
-const err23 = {instancePath:instancePath+"/revision/label",schemaPath:"#/$defs/revision/properties/label/type",keyword:"type",params:{type: "string"},message:"must be string"};
+if(func2(data5) < 1){
+const err23 = {instancePath:instancePath+"/revision/label",schemaPath:"#/$defs/revision/properties/label/minLength",keyword:"minLength",params:{limit: 1},message:"must NOT have fewer than 1 characters"};
 if(vErrors === null){
 vErrors = [err23];
 }
@@ -5988,9 +6032,8 @@ vErrors.push(err23);
 errors++;
 }
 }
-}
 else {
-const err24 = {instancePath:instancePath+"/revision",schemaPath:"#/$defs/revision/type",keyword:"type",params:{type: "object"},message:"must be object"};
+const err24 = {instancePath:instancePath+"/revision/label",schemaPath:"#/$defs/revision/properties/label/type",keyword:"type",params:{type: "string"},message:"must be string"};
 if(vErrors === null){
 vErrors = [err24];
 }
@@ -6000,16 +6043,28 @@ vErrors.push(err24);
 errors++;
 }
 }
-if(data.current !== undefined){
-let data6 = data.current;
-if(Array.isArray(data6)){
-if(data6.length > 50000){
-const err25 = {instancePath:instancePath+"/current",schemaPath:"#/properties/current/maxItems",keyword:"maxItems",params:{limit: 50000},message:"must NOT have more than 50000 items"};
+}
+else {
+const err25 = {instancePath:instancePath+"/revision",schemaPath:"#/$defs/revision/type",keyword:"type",params:{type: "object"},message:"must be object"};
 if(vErrors === null){
 vErrors = [err25];
 }
 else {
 vErrors.push(err25);
+}
+errors++;
+}
+}
+if(data.current !== undefined){
+let data6 = data.current;
+if(Array.isArray(data6)){
+if(data6.length > 50000){
+const err26 = {instancePath:instancePath+"/current",schemaPath:"#/properties/current/maxItems",keyword:"maxItems",params:{limit: 50000},message:"must NOT have more than 50000 items"};
+if(vErrors === null){
+vErrors = [err26];
+}
+else {
+vErrors.push(err26);
 }
 errors++;
 }
@@ -6022,12 +6077,12 @@ errors = vErrors.length;
 }
 }
 else {
-const err26 = {instancePath:instancePath+"/current",schemaPath:"#/properties/current/type",keyword:"type",params:{type: "array"},message:"must be array"};
+const err27 = {instancePath:instancePath+"/current",schemaPath:"#/properties/current/type",keyword:"type",params:{type: "array"},message:"must be array"};
 if(vErrors === null){
-vErrors = [err26];
+vErrors = [err27];
 }
 else {
-vErrors.push(err26);
+vErrors.push(err27);
 }
 errors++;
 }
@@ -6036,12 +6091,12 @@ if(data.earlier !== undefined){
 let data8 = data.earlier;
 if(Array.isArray(data8)){
 if(data8.length > 50000){
-const err27 = {instancePath:instancePath+"/earlier",schemaPath:"#/properties/earlier/maxItems",keyword:"maxItems",params:{limit: 50000},message:"must NOT have more than 50000 items"};
+const err28 = {instancePath:instancePath+"/earlier",schemaPath:"#/properties/earlier/maxItems",keyword:"maxItems",params:{limit: 50000},message:"must NOT have more than 50000 items"};
 if(vErrors === null){
-vErrors = [err27];
+vErrors = [err28];
 }
 else {
-vErrors.push(err27);
+vErrors.push(err28);
 }
 errors++;
 }
@@ -6054,20 +6109,7 @@ errors = vErrors.length;
 }
 }
 else {
-const err28 = {instancePath:instancePath+"/earlier",schemaPath:"#/properties/earlier/type",keyword:"type",params:{type: "array"},message:"must be array"};
-if(vErrors === null){
-vErrors = [err28];
-}
-else {
-vErrors.push(err28);
-}
-errors++;
-}
-}
-if(data.excluded !== undefined){
-let data10 = data.excluded;
-if(!(((typeof data10 == "number") && (!(data10 % 1) && !isNaN(data10))) && (isFinite(data10)))){
-const err29 = {instancePath:instancePath+"/excluded",schemaPath:"#/properties/excluded/type",keyword:"type",params:{type: "integer"},message:"must be integer"};
+const err29 = {instancePath:instancePath+"/earlier",schemaPath:"#/properties/earlier/type",keyword:"type",params:{type: "array"},message:"must be array"};
 if(vErrors === null){
 vErrors = [err29];
 }
@@ -6076,9 +6118,11 @@ vErrors.push(err29);
 }
 errors++;
 }
-if((typeof data10 == "number") && (isFinite(data10))){
-if(data10 < 0 || isNaN(data10)){
-const err30 = {instancePath:instancePath+"/excluded",schemaPath:"#/properties/excluded/minimum",keyword:"minimum",params:{comparison: ">=", limit: 0},message:"must be >= 0"};
+}
+if(data.excluded !== undefined){
+let data10 = data.excluded;
+if(!(((typeof data10 == "number") && (!(data10 % 1) && !isNaN(data10))) && (isFinite(data10)))){
+const err30 = {instancePath:instancePath+"/excluded",schemaPath:"#/properties/excluded/type",keyword:"type",params:{type: "integer"},message:"must be integer"};
 if(vErrors === null){
 vErrors = [err30];
 }
@@ -6087,16 +6131,147 @@ vErrors.push(err30);
 }
 errors++;
 }
-}
-}
-}
-else {
-const err31 = {instancePath,schemaPath:"#/type",keyword:"type",params:{type: "object"},message:"must be object"};
+if((typeof data10 == "number") && (isFinite(data10))){
+if(data10 < 0 || isNaN(data10)){
+const err31 = {instancePath:instancePath+"/excluded",schemaPath:"#/properties/excluded/minimum",keyword:"minimum",params:{comparison: ">=", limit: 0},message:"must be >= 0"};
 if(vErrors === null){
 vErrors = [err31];
 }
 else {
 vErrors.push(err31);
+}
+errors++;
+}
+}
+}
+if(data.people !== undefined){
+let data11 = data.people;
+if(data11 && typeof data11 == "object" && !Array.isArray(data11)){
+if(Object.keys(data11).length > 10000){
+const err32 = {instancePath:instancePath+"/people",schemaPath:"#/properties/people/maxProperties",keyword:"maxProperties",params:{limit: 10000},message:"must NOT have more than 10000 properties"};
+if(vErrors === null){
+vErrors = [err32];
+}
+else {
+vErrors.push(err32);
+}
+errors++;
+}
+for(const key3 in data11){
+let data12 = data11[key3];
+if(data12 && typeof data12 == "object" && !Array.isArray(data12)){
+if(data12.name === undefined){
+const err33 = {instancePath:instancePath+"/people/" + key3.replace(/~/g, "~0").replace(/\//g, "~1"),schemaPath:"#/properties/people/additionalProperties/required",keyword:"required",params:{missingProperty: "name"},message:"must have required property '"+"name"+"'"};
+if(vErrors === null){
+vErrors = [err33];
+}
+else {
+vErrors.push(err33);
+}
+errors++;
+}
+if(data12.kind === undefined){
+const err34 = {instancePath:instancePath+"/people/" + key3.replace(/~/g, "~0").replace(/\//g, "~1"),schemaPath:"#/properties/people/additionalProperties/required",keyword:"required",params:{missingProperty: "kind"},message:"must have required property '"+"kind"+"'"};
+if(vErrors === null){
+vErrors = [err34];
+}
+else {
+vErrors.push(err34);
+}
+errors++;
+}
+for(const key4 in data12){
+if(!((key4 === "name") || (key4 === "kind"))){
+const err35 = {instancePath:instancePath+"/people/" + key3.replace(/~/g, "~0").replace(/\//g, "~1"),schemaPath:"#/properties/people/additionalProperties/additionalProperties",keyword:"additionalProperties",params:{additionalProperty: key4},message:"must NOT have additional properties"};
+if(vErrors === null){
+vErrors = [err35];
+}
+else {
+vErrors.push(err35);
+}
+errors++;
+}
+}
+if(data12.name !== undefined){
+let data13 = data12.name;
+if(typeof data13 === "string"){
+if(func2(data13) > 120){
+const err36 = {instancePath:instancePath+"/people/" + key3.replace(/~/g, "~0").replace(/\//g, "~1")+"/name",schemaPath:"#/properties/people/additionalProperties/properties/name/maxLength",keyword:"maxLength",params:{limit: 120},message:"must NOT have more than 120 characters"};
+if(vErrors === null){
+vErrors = [err36];
+}
+else {
+vErrors.push(err36);
+}
+errors++;
+}
+if(func2(data13) < 1){
+const err37 = {instancePath:instancePath+"/people/" + key3.replace(/~/g, "~0").replace(/\//g, "~1")+"/name",schemaPath:"#/properties/people/additionalProperties/properties/name/minLength",keyword:"minLength",params:{limit: 1},message:"must NOT have fewer than 1 characters"};
+if(vErrors === null){
+vErrors = [err37];
+}
+else {
+vErrors.push(err37);
+}
+errors++;
+}
+}
+else {
+const err38 = {instancePath:instancePath+"/people/" + key3.replace(/~/g, "~0").replace(/\//g, "~1")+"/name",schemaPath:"#/properties/people/additionalProperties/properties/name/type",keyword:"type",params:{type: "string"},message:"must be string"};
+if(vErrors === null){
+vErrors = [err38];
+}
+else {
+vErrors.push(err38);
+}
+errors++;
+}
+}
+if(data12.kind !== undefined){
+let data14 = data12.kind;
+if(!((((data14 === "owner") || (data14 === "local")) || (data14 === "agent")) || (data14 === "former"))){
+const err39 = {instancePath:instancePath+"/people/" + key3.replace(/~/g, "~0").replace(/\//g, "~1")+"/kind",schemaPath:"#/properties/people/additionalProperties/properties/kind/enum",keyword:"enum",params:{allowedValues: schema70.properties.people.additionalProperties.properties.kind.enum},message:"must be equal to one of the allowed values"};
+if(vErrors === null){
+vErrors = [err39];
+}
+else {
+vErrors.push(err39);
+}
+errors++;
+}
+}
+}
+else {
+const err40 = {instancePath:instancePath+"/people/" + key3.replace(/~/g, "~0").replace(/\//g, "~1"),schemaPath:"#/properties/people/additionalProperties/type",keyword:"type",params:{type: "object"},message:"must be object"};
+if(vErrors === null){
+vErrors = [err40];
+}
+else {
+vErrors.push(err40);
+}
+errors++;
+}
+}
+}
+else {
+const err41 = {instancePath:instancePath+"/people",schemaPath:"#/properties/people/type",keyword:"type",params:{type: "object"},message:"must be object"};
+if(vErrors === null){
+vErrors = [err41];
+}
+else {
+vErrors.push(err41);
+}
+errors++;
+}
+}
+}
+else {
+const err42 = {instancePath,schemaPath:"#/type",keyword:"type",params:{type: "object"},message:"must be object"};
+if(vErrors === null){
+vErrors = [err42];
+}
+else {
+vErrors.push(err42);
 }
 errors++;
 }
@@ -8493,14 +8668,823 @@ return errors === 0;
 }
 validate36.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
 
-export const projectsResponse = validate37;
-const schema85 = {"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"https://raw.githubusercontent.com/beetlestance/beetle-design/main/contracts/schemas/projects-response.schema.json","title":"ProjectsResponse","type":"object","additionalProperties":false,"required":["projects"],"properties":{"projects":{"type":"array","items":{"type":"object","additionalProperties":false,"required":["id","name","createdAt","latest"],"properties":{"id":{"type":"string","minLength":1,"maxLength":200},"name":{"type":"string","minLength":1,"maxLength":120},"createdAt":{"type":"string","format":"date-time"},"latest":{"oneOf":[{"type":"null"},{"type":"object","additionalProperties":false,"required":["id","label","createdAt","summary","review"],"properties":{"id":{"type":"string","minLength":1,"maxLength":64},"label":{"type":"string","minLength":1,"maxLength":120},"createdAt":{"type":"string","format":"date-time"},"summary":{"type":"object","additionalProperties":false,"required":["cases","shots","skins","viewports","boards","scannedShots","findings","missingShots"],"properties":{"cases":{"type":"integer","minimum":0},"shots":{"type":"integer","minimum":0},"skins":{"type":"integer","minimum":0},"viewports":{"type":"integer","minimum":0},"boards":{"type":"integer","minimum":0},"scannedShots":{"type":"integer","minimum":0},"findings":{"type":"integer","minimum":0},"missingShots":{"type":"integer","minimum":0}}},"review":{"description":"The project's review read against this revision: its cases decided approved or changes, and the open or reopened comments on its cases. The rest of summary.cases is not reviewed.","type":"object","additionalProperties":false,"required":["approved","changes","openComments"],"properties":{"approved":{"type":"integer","minimum":0},"changes":{"type":"integer","minimum":0},"openComments":{"type":"integer","minimum":0}}}}}]}}}}}};
+export const installationResponse = validate37;
+const schema85 = {"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"https://raw.githubusercontent.com/beetlestance/beetle-design/main/contracts/schemas/installation-response.schema.json","title":"InstallationResponse","description":"The Installation page, for the owner only: how people reach the installation, the sign-in provider and owner on a network installation, and the push token's status. Never a secret, a token or a hash.","type":"object","additionalProperties":false,"required":["access","origin","provider","owner","pushToken","sessionHours"],"properties":{"access":{"enum":["local","network"]},"origin":{"description":"BEETLE_DESIGN_ORIGIN.","type":"string","minLength":1,"maxLength":2048},"provider":{"description":"The OpenID Connect provider on a network installation; null on a local one.","oneOf":[{"type":"null"},{"type":"object","additionalProperties":false,"required":["host","issuer","clientId"],"properties":{"host":{"type":"string","minLength":1,"maxLength":255},"issuer":{"type":"string","minLength":1,"maxLength":2048},"clientId":{"type":"string","minLength":1,"maxLength":512}}}]},"owner":{"description":"The owner's provider account as last signed in; null on a local installation. name and email are null until the owner signs in with this release.","oneOf":[{"type":"null"},{"type":"object","additionalProperties":false,"required":["name","email"],"properties":{"name":{"oneOf":[{"type":"null"},{"type":"string","minLength":1,"maxLength":120}]},"email":{"oneOf":[{"type":"null"},{"type":"string","minLength":3,"maxLength":254}]}}}]},"pushToken":{"type":"object","additionalProperties":false,"required":["configured","createdAt"],"properties":{"configured":{"type":"boolean"},"createdAt":{"oneOf":[{"type":"null"},{"type":"string","format":"date-time"}]}}},"sessionHours":{"type":"integer","minimum":1,"maximum":24}}};
 
 function validate37(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
-/*# sourceURL="https://raw.githubusercontent.com/beetlestance/beetle-design/main/contracts/schemas/projects-response.schema.json" */;
+/*# sourceURL="https://raw.githubusercontent.com/beetlestance/beetle-design/main/contracts/schemas/installation-response.schema.json" */;
 let vErrors = null;
 let errors = 0;
 const evaluated0 = validate37.evaluated;
+if(evaluated0.dynamicProps){
+evaluated0.props = undefined;
+}
+if(evaluated0.dynamicItems){
+evaluated0.items = undefined;
+}
+if(data && typeof data == "object" && !Array.isArray(data)){
+if(data.access === undefined){
+const err0 = {instancePath,schemaPath:"#/required",keyword:"required",params:{missingProperty: "access"},message:"must have required property '"+"access"+"'"};
+if(vErrors === null){
+vErrors = [err0];
+}
+else {
+vErrors.push(err0);
+}
+errors++;
+}
+if(data.origin === undefined){
+const err1 = {instancePath,schemaPath:"#/required",keyword:"required",params:{missingProperty: "origin"},message:"must have required property '"+"origin"+"'"};
+if(vErrors === null){
+vErrors = [err1];
+}
+else {
+vErrors.push(err1);
+}
+errors++;
+}
+if(data.provider === undefined){
+const err2 = {instancePath,schemaPath:"#/required",keyword:"required",params:{missingProperty: "provider"},message:"must have required property '"+"provider"+"'"};
+if(vErrors === null){
+vErrors = [err2];
+}
+else {
+vErrors.push(err2);
+}
+errors++;
+}
+if(data.owner === undefined){
+const err3 = {instancePath,schemaPath:"#/required",keyword:"required",params:{missingProperty: "owner"},message:"must have required property '"+"owner"+"'"};
+if(vErrors === null){
+vErrors = [err3];
+}
+else {
+vErrors.push(err3);
+}
+errors++;
+}
+if(data.pushToken === undefined){
+const err4 = {instancePath,schemaPath:"#/required",keyword:"required",params:{missingProperty: "pushToken"},message:"must have required property '"+"pushToken"+"'"};
+if(vErrors === null){
+vErrors = [err4];
+}
+else {
+vErrors.push(err4);
+}
+errors++;
+}
+if(data.sessionHours === undefined){
+const err5 = {instancePath,schemaPath:"#/required",keyword:"required",params:{missingProperty: "sessionHours"},message:"must have required property '"+"sessionHours"+"'"};
+if(vErrors === null){
+vErrors = [err5];
+}
+else {
+vErrors.push(err5);
+}
+errors++;
+}
+for(const key0 in data){
+if(!((((((key0 === "access") || (key0 === "origin")) || (key0 === "provider")) || (key0 === "owner")) || (key0 === "pushToken")) || (key0 === "sessionHours"))){
+const err6 = {instancePath,schemaPath:"#/additionalProperties",keyword:"additionalProperties",params:{additionalProperty: key0},message:"must NOT have additional properties"};
+if(vErrors === null){
+vErrors = [err6];
+}
+else {
+vErrors.push(err6);
+}
+errors++;
+}
+}
+if(data.access !== undefined){
+let data0 = data.access;
+if(!((data0 === "local") || (data0 === "network"))){
+const err7 = {instancePath:instancePath+"/access",schemaPath:"#/properties/access/enum",keyword:"enum",params:{allowedValues: schema85.properties.access.enum},message:"must be equal to one of the allowed values"};
+if(vErrors === null){
+vErrors = [err7];
+}
+else {
+vErrors.push(err7);
+}
+errors++;
+}
+}
+if(data.origin !== undefined){
+let data1 = data.origin;
+if(typeof data1 === "string"){
+if(func2(data1) > 2048){
+const err8 = {instancePath:instancePath+"/origin",schemaPath:"#/properties/origin/maxLength",keyword:"maxLength",params:{limit: 2048},message:"must NOT have more than 2048 characters"};
+if(vErrors === null){
+vErrors = [err8];
+}
+else {
+vErrors.push(err8);
+}
+errors++;
+}
+if(func2(data1) < 1){
+const err9 = {instancePath:instancePath+"/origin",schemaPath:"#/properties/origin/minLength",keyword:"minLength",params:{limit: 1},message:"must NOT have fewer than 1 characters"};
+if(vErrors === null){
+vErrors = [err9];
+}
+else {
+vErrors.push(err9);
+}
+errors++;
+}
+}
+else {
+const err10 = {instancePath:instancePath+"/origin",schemaPath:"#/properties/origin/type",keyword:"type",params:{type: "string"},message:"must be string"};
+if(vErrors === null){
+vErrors = [err10];
+}
+else {
+vErrors.push(err10);
+}
+errors++;
+}
+}
+if(data.provider !== undefined){
+let data2 = data.provider;
+const _errs6 = errors;
+let valid1 = false;
+let passing0 = null;
+const _errs7 = errors;
+if(data2 !== null){
+const err11 = {instancePath:instancePath+"/provider",schemaPath:"#/properties/provider/oneOf/0/type",keyword:"type",params:{type: "null"},message:"must be null"};
+if(vErrors === null){
+vErrors = [err11];
+}
+else {
+vErrors.push(err11);
+}
+errors++;
+}
+var _valid0 = _errs7 === errors;
+if(_valid0){
+valid1 = true;
+passing0 = 0;
+}
+const _errs9 = errors;
+if(data2 && typeof data2 == "object" && !Array.isArray(data2)){
+if(data2.host === undefined){
+const err12 = {instancePath:instancePath+"/provider",schemaPath:"#/properties/provider/oneOf/1/required",keyword:"required",params:{missingProperty: "host"},message:"must have required property '"+"host"+"'"};
+if(vErrors === null){
+vErrors = [err12];
+}
+else {
+vErrors.push(err12);
+}
+errors++;
+}
+if(data2.issuer === undefined){
+const err13 = {instancePath:instancePath+"/provider",schemaPath:"#/properties/provider/oneOf/1/required",keyword:"required",params:{missingProperty: "issuer"},message:"must have required property '"+"issuer"+"'"};
+if(vErrors === null){
+vErrors = [err13];
+}
+else {
+vErrors.push(err13);
+}
+errors++;
+}
+if(data2.clientId === undefined){
+const err14 = {instancePath:instancePath+"/provider",schemaPath:"#/properties/provider/oneOf/1/required",keyword:"required",params:{missingProperty: "clientId"},message:"must have required property '"+"clientId"+"'"};
+if(vErrors === null){
+vErrors = [err14];
+}
+else {
+vErrors.push(err14);
+}
+errors++;
+}
+for(const key1 in data2){
+if(!(((key1 === "host") || (key1 === "issuer")) || (key1 === "clientId"))){
+const err15 = {instancePath:instancePath+"/provider",schemaPath:"#/properties/provider/oneOf/1/additionalProperties",keyword:"additionalProperties",params:{additionalProperty: key1},message:"must NOT have additional properties"};
+if(vErrors === null){
+vErrors = [err15];
+}
+else {
+vErrors.push(err15);
+}
+errors++;
+}
+}
+if(data2.host !== undefined){
+let data3 = data2.host;
+if(typeof data3 === "string"){
+if(func2(data3) > 255){
+const err16 = {instancePath:instancePath+"/provider/host",schemaPath:"#/properties/provider/oneOf/1/properties/host/maxLength",keyword:"maxLength",params:{limit: 255},message:"must NOT have more than 255 characters"};
+if(vErrors === null){
+vErrors = [err16];
+}
+else {
+vErrors.push(err16);
+}
+errors++;
+}
+if(func2(data3) < 1){
+const err17 = {instancePath:instancePath+"/provider/host",schemaPath:"#/properties/provider/oneOf/1/properties/host/minLength",keyword:"minLength",params:{limit: 1},message:"must NOT have fewer than 1 characters"};
+if(vErrors === null){
+vErrors = [err17];
+}
+else {
+vErrors.push(err17);
+}
+errors++;
+}
+}
+else {
+const err18 = {instancePath:instancePath+"/provider/host",schemaPath:"#/properties/provider/oneOf/1/properties/host/type",keyword:"type",params:{type: "string"},message:"must be string"};
+if(vErrors === null){
+vErrors = [err18];
+}
+else {
+vErrors.push(err18);
+}
+errors++;
+}
+}
+if(data2.issuer !== undefined){
+let data4 = data2.issuer;
+if(typeof data4 === "string"){
+if(func2(data4) > 2048){
+const err19 = {instancePath:instancePath+"/provider/issuer",schemaPath:"#/properties/provider/oneOf/1/properties/issuer/maxLength",keyword:"maxLength",params:{limit: 2048},message:"must NOT have more than 2048 characters"};
+if(vErrors === null){
+vErrors = [err19];
+}
+else {
+vErrors.push(err19);
+}
+errors++;
+}
+if(func2(data4) < 1){
+const err20 = {instancePath:instancePath+"/provider/issuer",schemaPath:"#/properties/provider/oneOf/1/properties/issuer/minLength",keyword:"minLength",params:{limit: 1},message:"must NOT have fewer than 1 characters"};
+if(vErrors === null){
+vErrors = [err20];
+}
+else {
+vErrors.push(err20);
+}
+errors++;
+}
+}
+else {
+const err21 = {instancePath:instancePath+"/provider/issuer",schemaPath:"#/properties/provider/oneOf/1/properties/issuer/type",keyword:"type",params:{type: "string"},message:"must be string"};
+if(vErrors === null){
+vErrors = [err21];
+}
+else {
+vErrors.push(err21);
+}
+errors++;
+}
+}
+if(data2.clientId !== undefined){
+let data5 = data2.clientId;
+if(typeof data5 === "string"){
+if(func2(data5) > 512){
+const err22 = {instancePath:instancePath+"/provider/clientId",schemaPath:"#/properties/provider/oneOf/1/properties/clientId/maxLength",keyword:"maxLength",params:{limit: 512},message:"must NOT have more than 512 characters"};
+if(vErrors === null){
+vErrors = [err22];
+}
+else {
+vErrors.push(err22);
+}
+errors++;
+}
+if(func2(data5) < 1){
+const err23 = {instancePath:instancePath+"/provider/clientId",schemaPath:"#/properties/provider/oneOf/1/properties/clientId/minLength",keyword:"minLength",params:{limit: 1},message:"must NOT have fewer than 1 characters"};
+if(vErrors === null){
+vErrors = [err23];
+}
+else {
+vErrors.push(err23);
+}
+errors++;
+}
+}
+else {
+const err24 = {instancePath:instancePath+"/provider/clientId",schemaPath:"#/properties/provider/oneOf/1/properties/clientId/type",keyword:"type",params:{type: "string"},message:"must be string"};
+if(vErrors === null){
+vErrors = [err24];
+}
+else {
+vErrors.push(err24);
+}
+errors++;
+}
+}
+}
+else {
+const err25 = {instancePath:instancePath+"/provider",schemaPath:"#/properties/provider/oneOf/1/type",keyword:"type",params:{type: "object"},message:"must be object"};
+if(vErrors === null){
+vErrors = [err25];
+}
+else {
+vErrors.push(err25);
+}
+errors++;
+}
+var _valid0 = _errs9 === errors;
+if(_valid0 && valid1){
+valid1 = false;
+passing0 = [passing0, 1];
+}
+else {
+if(_valid0){
+valid1 = true;
+passing0 = 1;
+}
+}
+if(!valid1){
+const err26 = {instancePath:instancePath+"/provider",schemaPath:"#/properties/provider/oneOf",keyword:"oneOf",params:{passingSchemas: passing0},message:"must match exactly one schema in oneOf"};
+if(vErrors === null){
+vErrors = [err26];
+}
+else {
+vErrors.push(err26);
+}
+errors++;
+}
+else {
+errors = _errs6;
+if(vErrors !== null){
+if(_errs6){
+vErrors.length = _errs6;
+}
+else {
+vErrors = null;
+}
+}
+}
+}
+if(data.owner !== undefined){
+let data6 = data.owner;
+const _errs19 = errors;
+let valid3 = false;
+let passing1 = null;
+const _errs20 = errors;
+if(data6 !== null){
+const err27 = {instancePath:instancePath+"/owner",schemaPath:"#/properties/owner/oneOf/0/type",keyword:"type",params:{type: "null"},message:"must be null"};
+if(vErrors === null){
+vErrors = [err27];
+}
+else {
+vErrors.push(err27);
+}
+errors++;
+}
+var _valid1 = _errs20 === errors;
+if(_valid1){
+valid3 = true;
+passing1 = 0;
+}
+const _errs22 = errors;
+if(data6 && typeof data6 == "object" && !Array.isArray(data6)){
+if(data6.name === undefined){
+const err28 = {instancePath:instancePath+"/owner",schemaPath:"#/properties/owner/oneOf/1/required",keyword:"required",params:{missingProperty: "name"},message:"must have required property '"+"name"+"'"};
+if(vErrors === null){
+vErrors = [err28];
+}
+else {
+vErrors.push(err28);
+}
+errors++;
+}
+if(data6.email === undefined){
+const err29 = {instancePath:instancePath+"/owner",schemaPath:"#/properties/owner/oneOf/1/required",keyword:"required",params:{missingProperty: "email"},message:"must have required property '"+"email"+"'"};
+if(vErrors === null){
+vErrors = [err29];
+}
+else {
+vErrors.push(err29);
+}
+errors++;
+}
+for(const key2 in data6){
+if(!((key2 === "name") || (key2 === "email"))){
+const err30 = {instancePath:instancePath+"/owner",schemaPath:"#/properties/owner/oneOf/1/additionalProperties",keyword:"additionalProperties",params:{additionalProperty: key2},message:"must NOT have additional properties"};
+if(vErrors === null){
+vErrors = [err30];
+}
+else {
+vErrors.push(err30);
+}
+errors++;
+}
+}
+if(data6.name !== undefined){
+let data7 = data6.name;
+const _errs26 = errors;
+let valid5 = false;
+let passing2 = null;
+const _errs27 = errors;
+if(data7 !== null){
+const err31 = {instancePath:instancePath+"/owner/name",schemaPath:"#/properties/owner/oneOf/1/properties/name/oneOf/0/type",keyword:"type",params:{type: "null"},message:"must be null"};
+if(vErrors === null){
+vErrors = [err31];
+}
+else {
+vErrors.push(err31);
+}
+errors++;
+}
+var _valid2 = _errs27 === errors;
+if(_valid2){
+valid5 = true;
+passing2 = 0;
+}
+const _errs29 = errors;
+if(typeof data7 === "string"){
+if(func2(data7) > 120){
+const err32 = {instancePath:instancePath+"/owner/name",schemaPath:"#/properties/owner/oneOf/1/properties/name/oneOf/1/maxLength",keyword:"maxLength",params:{limit: 120},message:"must NOT have more than 120 characters"};
+if(vErrors === null){
+vErrors = [err32];
+}
+else {
+vErrors.push(err32);
+}
+errors++;
+}
+if(func2(data7) < 1){
+const err33 = {instancePath:instancePath+"/owner/name",schemaPath:"#/properties/owner/oneOf/1/properties/name/oneOf/1/minLength",keyword:"minLength",params:{limit: 1},message:"must NOT have fewer than 1 characters"};
+if(vErrors === null){
+vErrors = [err33];
+}
+else {
+vErrors.push(err33);
+}
+errors++;
+}
+}
+else {
+const err34 = {instancePath:instancePath+"/owner/name",schemaPath:"#/properties/owner/oneOf/1/properties/name/oneOf/1/type",keyword:"type",params:{type: "string"},message:"must be string"};
+if(vErrors === null){
+vErrors = [err34];
+}
+else {
+vErrors.push(err34);
+}
+errors++;
+}
+var _valid2 = _errs29 === errors;
+if(_valid2 && valid5){
+valid5 = false;
+passing2 = [passing2, 1];
+}
+else {
+if(_valid2){
+valid5 = true;
+passing2 = 1;
+}
+}
+if(!valid5){
+const err35 = {instancePath:instancePath+"/owner/name",schemaPath:"#/properties/owner/oneOf/1/properties/name/oneOf",keyword:"oneOf",params:{passingSchemas: passing2},message:"must match exactly one schema in oneOf"};
+if(vErrors === null){
+vErrors = [err35];
+}
+else {
+vErrors.push(err35);
+}
+errors++;
+}
+else {
+errors = _errs26;
+if(vErrors !== null){
+if(_errs26){
+vErrors.length = _errs26;
+}
+else {
+vErrors = null;
+}
+}
+}
+}
+if(data6.email !== undefined){
+let data8 = data6.email;
+const _errs32 = errors;
+let valid6 = false;
+let passing3 = null;
+const _errs33 = errors;
+if(data8 !== null){
+const err36 = {instancePath:instancePath+"/owner/email",schemaPath:"#/properties/owner/oneOf/1/properties/email/oneOf/0/type",keyword:"type",params:{type: "null"},message:"must be null"};
+if(vErrors === null){
+vErrors = [err36];
+}
+else {
+vErrors.push(err36);
+}
+errors++;
+}
+var _valid3 = _errs33 === errors;
+if(_valid3){
+valid6 = true;
+passing3 = 0;
+}
+const _errs35 = errors;
+if(typeof data8 === "string"){
+if(func2(data8) > 254){
+const err37 = {instancePath:instancePath+"/owner/email",schemaPath:"#/properties/owner/oneOf/1/properties/email/oneOf/1/maxLength",keyword:"maxLength",params:{limit: 254},message:"must NOT have more than 254 characters"};
+if(vErrors === null){
+vErrors = [err37];
+}
+else {
+vErrors.push(err37);
+}
+errors++;
+}
+if(func2(data8) < 3){
+const err38 = {instancePath:instancePath+"/owner/email",schemaPath:"#/properties/owner/oneOf/1/properties/email/oneOf/1/minLength",keyword:"minLength",params:{limit: 3},message:"must NOT have fewer than 3 characters"};
+if(vErrors === null){
+vErrors = [err38];
+}
+else {
+vErrors.push(err38);
+}
+errors++;
+}
+}
+else {
+const err39 = {instancePath:instancePath+"/owner/email",schemaPath:"#/properties/owner/oneOf/1/properties/email/oneOf/1/type",keyword:"type",params:{type: "string"},message:"must be string"};
+if(vErrors === null){
+vErrors = [err39];
+}
+else {
+vErrors.push(err39);
+}
+errors++;
+}
+var _valid3 = _errs35 === errors;
+if(_valid3 && valid6){
+valid6 = false;
+passing3 = [passing3, 1];
+}
+else {
+if(_valid3){
+valid6 = true;
+passing3 = 1;
+}
+}
+if(!valid6){
+const err40 = {instancePath:instancePath+"/owner/email",schemaPath:"#/properties/owner/oneOf/1/properties/email/oneOf",keyword:"oneOf",params:{passingSchemas: passing3},message:"must match exactly one schema in oneOf"};
+if(vErrors === null){
+vErrors = [err40];
+}
+else {
+vErrors.push(err40);
+}
+errors++;
+}
+else {
+errors = _errs32;
+if(vErrors !== null){
+if(_errs32){
+vErrors.length = _errs32;
+}
+else {
+vErrors = null;
+}
+}
+}
+}
+}
+else {
+const err41 = {instancePath:instancePath+"/owner",schemaPath:"#/properties/owner/oneOf/1/type",keyword:"type",params:{type: "object"},message:"must be object"};
+if(vErrors === null){
+vErrors = [err41];
+}
+else {
+vErrors.push(err41);
+}
+errors++;
+}
+var _valid1 = _errs22 === errors;
+if(_valid1 && valid3){
+valid3 = false;
+passing1 = [passing1, 1];
+}
+else {
+if(_valid1){
+valid3 = true;
+passing1 = 1;
+}
+}
+if(!valid3){
+const err42 = {instancePath:instancePath+"/owner",schemaPath:"#/properties/owner/oneOf",keyword:"oneOf",params:{passingSchemas: passing1},message:"must match exactly one schema in oneOf"};
+if(vErrors === null){
+vErrors = [err42];
+}
+else {
+vErrors.push(err42);
+}
+errors++;
+}
+else {
+errors = _errs19;
+if(vErrors !== null){
+if(_errs19){
+vErrors.length = _errs19;
+}
+else {
+vErrors = null;
+}
+}
+}
+}
+if(data.pushToken !== undefined){
+let data9 = data.pushToken;
+if(data9 && typeof data9 == "object" && !Array.isArray(data9)){
+if(data9.configured === undefined){
+const err43 = {instancePath:instancePath+"/pushToken",schemaPath:"#/properties/pushToken/required",keyword:"required",params:{missingProperty: "configured"},message:"must have required property '"+"configured"+"'"};
+if(vErrors === null){
+vErrors = [err43];
+}
+else {
+vErrors.push(err43);
+}
+errors++;
+}
+if(data9.createdAt === undefined){
+const err44 = {instancePath:instancePath+"/pushToken",schemaPath:"#/properties/pushToken/required",keyword:"required",params:{missingProperty: "createdAt"},message:"must have required property '"+"createdAt"+"'"};
+if(vErrors === null){
+vErrors = [err44];
+}
+else {
+vErrors.push(err44);
+}
+errors++;
+}
+for(const key3 in data9){
+if(!((key3 === "configured") || (key3 === "createdAt"))){
+const err45 = {instancePath:instancePath+"/pushToken",schemaPath:"#/properties/pushToken/additionalProperties",keyword:"additionalProperties",params:{additionalProperty: key3},message:"must NOT have additional properties"};
+if(vErrors === null){
+vErrors = [err45];
+}
+else {
+vErrors.push(err45);
+}
+errors++;
+}
+}
+if(data9.configured !== undefined){
+if(typeof data9.configured !== "boolean"){
+const err46 = {instancePath:instancePath+"/pushToken/configured",schemaPath:"#/properties/pushToken/properties/configured/type",keyword:"type",params:{type: "boolean"},message:"must be boolean"};
+if(vErrors === null){
+vErrors = [err46];
+}
+else {
+vErrors.push(err46);
+}
+errors++;
+}
+}
+if(data9.createdAt !== undefined){
+let data11 = data9.createdAt;
+const _errs43 = errors;
+let valid8 = false;
+let passing4 = null;
+const _errs44 = errors;
+if(data11 !== null){
+const err47 = {instancePath:instancePath+"/pushToken/createdAt",schemaPath:"#/properties/pushToken/properties/createdAt/oneOf/0/type",keyword:"type",params:{type: "null"},message:"must be null"};
+if(vErrors === null){
+vErrors = [err47];
+}
+else {
+vErrors.push(err47);
+}
+errors++;
+}
+var _valid4 = _errs44 === errors;
+if(_valid4){
+valid8 = true;
+passing4 = 0;
+}
+const _errs46 = errors;
+if(typeof data11 === "string"){
+if(!(formats0.validate(data11))){
+const err48 = {instancePath:instancePath+"/pushToken/createdAt",schemaPath:"#/properties/pushToken/properties/createdAt/oneOf/1/format",keyword:"format",params:{format: "date-time"},message:"must match format \""+"date-time"+"\""};
+if(vErrors === null){
+vErrors = [err48];
+}
+else {
+vErrors.push(err48);
+}
+errors++;
+}
+}
+else {
+const err49 = {instancePath:instancePath+"/pushToken/createdAt",schemaPath:"#/properties/pushToken/properties/createdAt/oneOf/1/type",keyword:"type",params:{type: "string"},message:"must be string"};
+if(vErrors === null){
+vErrors = [err49];
+}
+else {
+vErrors.push(err49);
+}
+errors++;
+}
+var _valid4 = _errs46 === errors;
+if(_valid4 && valid8){
+valid8 = false;
+passing4 = [passing4, 1];
+}
+else {
+if(_valid4){
+valid8 = true;
+passing4 = 1;
+}
+}
+if(!valid8){
+const err50 = {instancePath:instancePath+"/pushToken/createdAt",schemaPath:"#/properties/pushToken/properties/createdAt/oneOf",keyword:"oneOf",params:{passingSchemas: passing4},message:"must match exactly one schema in oneOf"};
+if(vErrors === null){
+vErrors = [err50];
+}
+else {
+vErrors.push(err50);
+}
+errors++;
+}
+else {
+errors = _errs43;
+if(vErrors !== null){
+if(_errs43){
+vErrors.length = _errs43;
+}
+else {
+vErrors = null;
+}
+}
+}
+}
+}
+else {
+const err51 = {instancePath:instancePath+"/pushToken",schemaPath:"#/properties/pushToken/type",keyword:"type",params:{type: "object"},message:"must be object"};
+if(vErrors === null){
+vErrors = [err51];
+}
+else {
+vErrors.push(err51);
+}
+errors++;
+}
+}
+if(data.sessionHours !== undefined){
+let data12 = data.sessionHours;
+if(!(((typeof data12 == "number") && (!(data12 % 1) && !isNaN(data12))) && (isFinite(data12)))){
+const err52 = {instancePath:instancePath+"/sessionHours",schemaPath:"#/properties/sessionHours/type",keyword:"type",params:{type: "integer"},message:"must be integer"};
+if(vErrors === null){
+vErrors = [err52];
+}
+else {
+vErrors.push(err52);
+}
+errors++;
+}
+if((typeof data12 == "number") && (isFinite(data12))){
+if(data12 > 24 || isNaN(data12)){
+const err53 = {instancePath:instancePath+"/sessionHours",schemaPath:"#/properties/sessionHours/maximum",keyword:"maximum",params:{comparison: "<=", limit: 24},message:"must be <= 24"};
+if(vErrors === null){
+vErrors = [err53];
+}
+else {
+vErrors.push(err53);
+}
+errors++;
+}
+if(data12 < 1 || isNaN(data12)){
+const err54 = {instancePath:instancePath+"/sessionHours",schemaPath:"#/properties/sessionHours/minimum",keyword:"minimum",params:{comparison: ">=", limit: 1},message:"must be >= 1"};
+if(vErrors === null){
+vErrors = [err54];
+}
+else {
+vErrors.push(err54);
+}
+errors++;
+}
+}
+}
+}
+else {
+const err55 = {instancePath,schemaPath:"#/type",keyword:"type",params:{type: "object"},message:"must be object"};
+if(vErrors === null){
+vErrors = [err55];
+}
+else {
+vErrors.push(err55);
+}
+errors++;
+}
+validate37.errors = vErrors;
+return errors === 0;
+}
+validate37.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
+
+export const projectsResponse = validate38;
+const schema86 = {"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"https://raw.githubusercontent.com/beetlestance/beetle-design/main/contracts/schemas/projects-response.schema.json","title":"ProjectsResponse","type":"object","additionalProperties":false,"required":["projects"],"properties":{"projects":{"type":"array","items":{"type":"object","additionalProperties":false,"required":["id","name","createdAt","latest"],"properties":{"id":{"type":"string","minLength":1,"maxLength":200},"name":{"type":"string","minLength":1,"maxLength":120},"createdAt":{"type":"string","format":"date-time"},"latest":{"oneOf":[{"type":"null"},{"type":"object","additionalProperties":false,"required":["id","label","createdAt","summary","review"],"properties":{"id":{"type":"string","minLength":1,"maxLength":64},"label":{"type":"string","minLength":1,"maxLength":120},"createdAt":{"type":"string","format":"date-time"},"summary":{"type":"object","additionalProperties":false,"required":["cases","shots","skins","viewports","boards","scannedShots","findings","missingShots"],"properties":{"cases":{"type":"integer","minimum":0},"shots":{"type":"integer","minimum":0},"skins":{"type":"integer","minimum":0},"viewports":{"type":"integer","minimum":0},"boards":{"type":"integer","minimum":0},"scannedShots":{"type":"integer","minimum":0},"findings":{"type":"integer","minimum":0},"missingShots":{"type":"integer","minimum":0}}},"review":{"description":"The project's review read against this revision: its cases decided approved or changes, and the open or reopened comments on its cases. The rest of summary.cases is not reviewed.","type":"object","additionalProperties":false,"required":["approved","changes","openComments"],"properties":{"approved":{"type":"integer","minimum":0},"changes":{"type":"integer","minimum":0},"openComments":{"type":"integer","minimum":0}}}}}]}}}}}};
+
+function validate38(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
+/*# sourceURL="https://raw.githubusercontent.com/beetlestance/beetle-design/main/contracts/schemas/projects-response.schema.json" */;
+let vErrors = null;
+let errors = 0;
+const evaluated0 = validate38.evaluated;
 if(evaluated0.dynamicProps){
 evaluated0.props = undefined;
 }
@@ -9382,20 +10366,20 @@ vErrors.push(err71);
 }
 errors++;
 }
-validate37.errors = vErrors;
+validate38.errors = vErrors;
 return errors === 0;
 }
-validate37.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
+validate38.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
 
-export const pushTokenResponse = validate38;
-const schema86 = {"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"https://raw.githubusercontent.com/beetlestance/beetle-design/main/contracts/schemas/push-token-response.json","type":"object","additionalProperties":false,"required":["token"],"properties":{"token":{"type":"string","pattern":"^bdp_[A-Za-z0-9_-]{43}$"}}};
+export const pushTokenResponse = validate39;
+const schema87 = {"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"https://raw.githubusercontent.com/beetlestance/beetle-design/main/contracts/schemas/push-token-response.json","type":"object","additionalProperties":false,"required":["token"],"properties":{"token":{"type":"string","pattern":"^bdp_[A-Za-z0-9_-]{43}$"}}};
 const pattern38 = new RegExp("^bdp_[A-Za-z0-9_-]{43}$", "u");
 
-function validate38(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
+function validate39(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 /*# sourceURL="https://raw.githubusercontent.com/beetlestance/beetle-design/main/contracts/schemas/push-token-response.json" */;
 let vErrors = null;
 let errors = 0;
-const evaluated0 = validate38.evaluated;
+const evaluated0 = validate39.evaluated;
 if(evaluated0.dynamicProps){
 evaluated0.props = undefined;
 }
@@ -9461,19 +10445,19 @@ vErrors.push(err4);
 }
 errors++;
 }
-validate38.errors = vErrors;
+validate39.errors = vErrors;
 return errors === 0;
 }
-validate38.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
+validate39.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
 
-export const pushTokenStatus = validate39;
-const schema87 = {"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"https://raw.githubusercontent.com/beetlestance/beetle-design/main/contracts/schemas/push-token-status.json","type":"object","additionalProperties":false,"required":["configured"],"properties":{"configured":{"type":"boolean"}}};
+export const pushTokenStatus = validate40;
+const schema88 = {"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"https://raw.githubusercontent.com/beetlestance/beetle-design/main/contracts/schemas/push-token-status.json","type":"object","additionalProperties":false,"required":["configured"],"properties":{"configured":{"type":"boolean"}}};
 
-function validate39(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
+function validate40(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 /*# sourceURL="https://raw.githubusercontent.com/beetlestance/beetle-design/main/contracts/schemas/push-token-status.json" */;
 let vErrors = null;
 let errors = 0;
-const evaluated0 = validate39.evaluated;
+const evaluated0 = validate40.evaluated;
 if(evaluated0.dynamicProps){
 evaluated0.props = undefined;
 }
@@ -9526,26 +10510,27 @@ vErrors.push(err3);
 }
 errors++;
 }
-validate39.errors = vErrors;
+validate40.errors = vErrors;
 return errors === 0;
 }
-validate39.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
+validate40.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
 
-export const reviewFile = validate40;
-const schema88 = {"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"https://raw.githubusercontent.com/beetlestance/beetle-design/main/contracts/schemas/review-file.schema.json","title":"ReviewFile","description":"review.json: a project's review decisions and comments, keyed by case id. Fields set by the installation (at, by, decidedAt, decidedBy, decidedOn) may be left out when writing; the installation fills them for every new or changed item.","type":"object","additionalProperties":false,"required":["version","product","cases"],"properties":{"version":{"const":2},"product":{"type":"string","minLength":1,"maxLength":120},"cases":{"type":"object","maxProperties":20000,"propertyNames":{"$ref":"#/$defs/id"},"additionalProperties":{"$ref":"#/$defs/case"}}},"$defs":{"id":{"type":"string","pattern":"^[A-Za-z0-9][A-Za-z0-9._:-]{0,199}$"},"revision":{"description":"An installation revision id. The bundle's own revision label is looked up from it.","type":"string","pattern":"^[0-9a-f]{32}$"},"label":{"description":"A revision as a client names it: the bundle's revision label or the installation's revision id.","type":"string","minLength":1,"maxLength":120},"sha256":{"type":"string","pattern":"^[0-9a-f]{64}$"},"actor":{"description":"Who made the change: admin for a browser session, token:push for the push token. Set by the installation.","type":"string","pattern":"^(admin|token:[a-z0-9-]{1,40})$"},"at":{"description":"Set by the installation.","type":"string","format":"date-time"},"case":{"type":"object","additionalProperties":false,"required":["comments"],"properties":{"decision":{"enum":["approved","changes"]},"decidedAt":{"$ref":"#/$defs/at"},"decidedBy":{"$ref":"#/$defs/actor"},"decidedOn":{"$ref":"#/$defs/decidedOn"},"comments":{"type":"array","maxItems":50000,"items":{"$ref":"#/$defs/comment"}}},"dependentRequired":{"decidedAt":["decision"],"decidedBy":["decision"],"decidedOn":["decision"]}},"decidedOn":{"description":"The revision a decision was made on and the case's shots in it (shot id to SHA-256). Set by the installation from that revision's manifest; a reviewer may name another revision to decide on again.","type":"object","additionalProperties":false,"required":["revision"],"properties":{"revision":{"$ref":"#/$defs/revision"},"shots":{"type":"object","maxProperties":20000,"propertyNames":{"$ref":"#/$defs/id"},"additionalProperties":{"$ref":"#/$defs/sha256"}}}},"comment":{"description":"Exactly what the reviewer saw (revision id, shot, sha256) and said. fixed and resolved need a resolution; open has none.","type":"object","additionalProperties":false,"required":["id","revision","shot","sha256","text","status"],"properties":{"id":{"$ref":"#/$defs/id"},"at":{"$ref":"#/$defs/at"},"by":{"$ref":"#/$defs/actor"},"revision":{"$ref":"#/$defs/revision"},"shot":{"$ref":"#/$defs/id"},"sha256":{"$ref":"#/$defs/sha256"},"pin":{"description":"A point in screenshot pixels.","type":"object","additionalProperties":false,"required":["x","y"],"properties":{"x":{"type":"integer","minimum":0,"maximum":16384},"y":{"type":"integer","minimum":0,"maximum":16384}}},"text":{"type":"string","minLength":1,"maxLength":4000},"status":{"enum":["open","fixed","resolved","reopened"]},"resolution":{"$ref":"#/$defs/resolution"}},"allOf":[{"if":{"properties":{"status":{"enum":["fixed","resolved"]}}},"then":{"properties":{"resolution":true},"required":["resolution"]}},{"if":{"properties":{"status":{"const":"open"}}},"then":{"properties":{"resolution":false}}}]},"resolution":{"description":"Set by the agent: the revision with the fix and a one-line note. The agent may name the revision by its label or id; the installation stores the id of the newest revision of the project with that label, and refuses a label no revision has. The label is looked up from the id.","type":"object","additionalProperties":false,"required":["revision","note"],"properties":{"revision":{"$ref":"#/$defs/label","description":"Written as a label or id; stored as the installation's revision id (32 hex)."},"note":{"type":"string","minLength":1,"maxLength":500,"pattern":"^[^\\r\\n]*$"},"at":{"$ref":"#/$defs/at"},"by":{"$ref":"#/$defs/actor"}}}}};
-const schema89 = {"type":"string","pattern":"^[A-Za-z0-9][A-Za-z0-9._:-]{0,199}$"};
-const schema90 = {"type":"object","additionalProperties":false,"required":["comments"],"properties":{"decision":{"enum":["approved","changes"]},"decidedAt":{"$ref":"#/$defs/at"},"decidedBy":{"$ref":"#/$defs/actor"},"decidedOn":{"$ref":"#/$defs/decidedOn"},"comments":{"type":"array","maxItems":50000,"items":{"$ref":"#/$defs/comment"}}},"dependentRequired":{"decidedAt":["decision"],"decidedBy":["decision"],"decidedOn":["decision"]}};
-const schema91 = {"description":"Set by the installation.","type":"string","format":"date-time"};
-const schema92 = {"description":"Who made the change: admin for a browser session, token:push for the push token. Set by the installation.","type":"string","pattern":"^(admin|token:[a-z0-9-]{1,40})$"};
-const pattern40 = new RegExp("^(admin|token:[a-z0-9-]{1,40})$", "u");
-const schema93 = {"description":"The revision a decision was made on and the case's shots in it (shot id to SHA-256). Set by the installation from that revision's manifest; a reviewer may name another revision to decide on again.","type":"object","additionalProperties":false,"required":["revision"],"properties":{"revision":{"$ref":"#/$defs/revision"},"shots":{"type":"object","maxProperties":20000,"propertyNames":{"$ref":"#/$defs/id"},"additionalProperties":{"$ref":"#/$defs/sha256"}}}};
-const schema94 = {"description":"An installation revision id. The bundle's own revision label is looked up from it.","type":"string","pattern":"^[0-9a-f]{32}$"};
-const schema96 = {"type":"string","pattern":"^[0-9a-f]{64}$"};
+export const reviewFile = validate41;
+const schema89 = {"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"https://raw.githubusercontent.com/beetlestance/beetle-design/main/contracts/schemas/review-file.schema.json","title":"ReviewFile","description":"review.json: a project's review decisions and comments, keyed by case id. Fields set by the installation (at, by, resolvedAt, resolvedBy, decidedAt, decidedBy, decidedOn, people) may be left out when writing; the installation fills them for every new or changed item.","type":"object","additionalProperties":false,"required":["version","product","cases"],"properties":{"version":{"const":2},"product":{"type":"string","minLength":1,"maxLength":120},"cases":{"type":"object","maxProperties":20000,"propertyNames":{"$ref":"#/$defs/id"},"additionalProperties":{"$ref":"#/$defs/case"}},"people":{"description":"Set by the installation when it answers: each actor the review names, as a display name and kind. Never an email. Ignored when written.","type":"object","maxProperties":10000,"propertyNames":{"$ref":"#/$defs/actor"},"additionalProperties":{"$ref":"#/$defs/person"}}},"$defs":{"id":{"type":"string","pattern":"^[A-Za-z0-9][A-Za-z0-9._:-]{0,199}$"},"revision":{"description":"An installation revision id. The bundle's own revision label is looked up from it.","type":"string","pattern":"^[0-9a-f]{32}$"},"label":{"description":"A revision as a client names it: the bundle's revision label or the installation's revision id.","type":"string","minLength":1,"maxLength":120},"sha256":{"type":"string","pattern":"^[0-9a-f]{64}$"},"actor":{"description":"Who made the change, set by the installation: user:<id> for a signed-in account (16 hex digits of the SHA-256 of its issuer and subject), local for a local installation's browser session, token:push for the push token, and admin (before identities) for the installation's owner.","type":"string","pattern":"^(admin|local|user:[0-9a-f]{16}|token:[a-z0-9-]{1,40})$"},"person":{"description":"An actor as people see it. kind is owner (the installation's owner, or admin), local (Owner on a local installation), agent (a token) or former (an account that is not the owner).","type":"object","additionalProperties":false,"required":["name","kind"],"properties":{"name":{"type":"string","minLength":1,"maxLength":120},"kind":{"enum":["owner","local","agent","former"]}}},"at":{"description":"Set by the installation.","type":"string","format":"date-time"},"case":{"type":"object","additionalProperties":false,"required":["comments"],"properties":{"decision":{"enum":["approved","changes"]},"decidedAt":{"$ref":"#/$defs/at"},"decidedBy":{"$ref":"#/$defs/actor"},"decidedOn":{"$ref":"#/$defs/decidedOn"},"comments":{"type":"array","maxItems":50000,"items":{"$ref":"#/$defs/comment"}}},"dependentRequired":{"decidedAt":["decision"],"decidedBy":["decision"],"decidedOn":["decision"]}},"decidedOn":{"description":"The revision a decision was made on and the case's shots in it (shot id to SHA-256). Set by the installation from that revision's manifest; a reviewer may name another revision to decide on again.","type":"object","additionalProperties":false,"required":["revision"],"properties":{"revision":{"$ref":"#/$defs/revision"},"shots":{"type":"object","maxProperties":20000,"propertyNames":{"$ref":"#/$defs/id"},"additionalProperties":{"$ref":"#/$defs/sha256"}}}},"comment":{"description":"Exactly what the reviewer saw (revision id, shot, sha256) and said. fixed and resolved need a resolution; open has none; only a resolved comment has resolvedAt and resolvedBy.","type":"object","additionalProperties":false,"required":["id","revision","shot","sha256","text","status"],"properties":{"id":{"$ref":"#/$defs/id"},"at":{"$ref":"#/$defs/at"},"by":{"$ref":"#/$defs/actor"},"revision":{"$ref":"#/$defs/revision"},"shot":{"$ref":"#/$defs/id"},"sha256":{"$ref":"#/$defs/sha256"},"pin":{"description":"A point in screenshot pixels.","type":"object","additionalProperties":false,"required":["x","y"],"properties":{"x":{"type":"integer","minimum":0,"maximum":16384},"y":{"type":"integer","minimum":0,"maximum":16384}}},"text":{"type":"string","minLength":1,"maxLength":4000},"status":{"enum":["open","fixed","resolved","reopened"]},"resolution":{"$ref":"#/$defs/resolution"},"resolvedAt":{"$ref":"#/$defs/at"},"resolvedBy":{"$ref":"#/$defs/actor"}},"allOf":[{"if":{"properties":{"status":{"enum":["fixed","resolved"]}}},"then":{"properties":{"resolution":true},"required":["resolution"]}},{"if":{"properties":{"status":{"const":"open"}}},"then":{"properties":{"resolution":false}}},{"if":{"properties":{"status":{"enum":["open","fixed","reopened"]}}},"then":{"properties":{"resolvedAt":false,"resolvedBy":false}}}]},"resolution":{"description":"Set by the agent: the revision with the fix and a one-line note. The agent may name the revision by its label or id; the installation stores the id of the newest revision of the project with that label, and refuses a label no revision has. The label is looked up from the id.","type":"object","additionalProperties":false,"required":["revision","note"],"properties":{"revision":{"$ref":"#/$defs/label","description":"Written as a label or id; stored as the installation's revision id (32 hex)."},"note":{"type":"string","minLength":1,"maxLength":500,"pattern":"^[^\\r\\n]*$"},"at":{"$ref":"#/$defs/at"},"by":{"$ref":"#/$defs/actor"}}}}};
+const schema90 = {"type":"string","pattern":"^[A-Za-z0-9][A-Za-z0-9._:-]{0,199}$"};
+const schema93 = {"description":"Who made the change, set by the installation: user:<id> for a signed-in account (16 hex digits of the SHA-256 of its issuer and subject), local for a local installation's browser session, token:push for the push token, and admin (before identities) for the installation's owner.","type":"string","pattern":"^(admin|local|user:[0-9a-f]{16}|token:[a-z0-9-]{1,40})$"};
+const schema112 = {"description":"An actor as people see it. kind is owner (the installation's owner, or admin), local (Owner on a local installation), agent (a token) or former (an account that is not the owner).","type":"object","additionalProperties":false,"required":["name","kind"],"properties":{"name":{"type":"string","minLength":1,"maxLength":120},"kind":{"enum":["owner","local","agent","former"]}}};
+const pattern40 = new RegExp("^(admin|local|user:[0-9a-f]{16}|token:[a-z0-9-]{1,40})$", "u");
+const schema91 = {"type":"object","additionalProperties":false,"required":["comments"],"properties":{"decision":{"enum":["approved","changes"]},"decidedAt":{"$ref":"#/$defs/at"},"decidedBy":{"$ref":"#/$defs/actor"},"decidedOn":{"$ref":"#/$defs/decidedOn"},"comments":{"type":"array","maxItems":50000,"items":{"$ref":"#/$defs/comment"}}},"dependentRequired":{"decidedAt":["decision"],"decidedBy":["decision"],"decidedOn":["decision"]}};
+const schema92 = {"description":"Set by the installation.","type":"string","format":"date-time"};
+const schema94 = {"description":"The revision a decision was made on and the case's shots in it (shot id to SHA-256). Set by the installation from that revision's manifest; a reviewer may name another revision to decide on again.","type":"object","additionalProperties":false,"required":["revision"],"properties":{"revision":{"$ref":"#/$defs/revision"},"shots":{"type":"object","maxProperties":20000,"propertyNames":{"$ref":"#/$defs/id"},"additionalProperties":{"$ref":"#/$defs/sha256"}}}};
+const schema95 = {"description":"An installation revision id. The bundle's own revision label is looked up from it.","type":"string","pattern":"^[0-9a-f]{32}$"};
+const schema97 = {"type":"string","pattern":"^[0-9a-f]{64}$"};
 
-function validate42(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
+function validate43(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 let vErrors = null;
 let errors = 0;
-const evaluated0 = validate42.evaluated;
+const evaluated0 = validate43.evaluated;
 if(evaluated0.dynamicProps){
 evaluated0.props = undefined;
 }
@@ -9697,20 +10682,20 @@ vErrors.push(err11);
 }
 errors++;
 }
-validate42.errors = vErrors;
+validate43.errors = vErrors;
 return errors === 0;
 }
-validate42.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
+validate43.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
 
-const schema97 = {"description":"Exactly what the reviewer saw (revision id, shot, sha256) and said. fixed and resolved need a resolution; open has none.","type":"object","additionalProperties":false,"required":["id","revision","shot","sha256","text","status"],"properties":{"id":{"$ref":"#/$defs/id"},"at":{"$ref":"#/$defs/at"},"by":{"$ref":"#/$defs/actor"},"revision":{"$ref":"#/$defs/revision"},"shot":{"$ref":"#/$defs/id"},"sha256":{"$ref":"#/$defs/sha256"},"pin":{"description":"A point in screenshot pixels.","type":"object","additionalProperties":false,"required":["x","y"],"properties":{"x":{"type":"integer","minimum":0,"maximum":16384},"y":{"type":"integer","minimum":0,"maximum":16384}}},"text":{"type":"string","minLength":1,"maxLength":4000},"status":{"enum":["open","fixed","resolved","reopened"]},"resolution":{"$ref":"#/$defs/resolution"}},"allOf":[{"if":{"properties":{"status":{"enum":["fixed","resolved"]}}},"then":{"properties":{"resolution":true},"required":["resolution"]}},{"if":{"properties":{"status":{"const":"open"}}},"then":{"properties":{"resolution":false}}}]};
-const schema104 = {"description":"Set by the agent: the revision with the fix and a one-line note. The agent may name the revision by its label or id; the installation stores the id of the newest revision of the project with that label, and refuses a label no revision has. The label is looked up from the id.","type":"object","additionalProperties":false,"required":["revision","note"],"properties":{"revision":{"$ref":"#/$defs/label","description":"Written as a label or id; stored as the installation's revision id (32 hex)."},"note":{"type":"string","minLength":1,"maxLength":500,"pattern":"^[^\\r\\n]*$"},"at":{"$ref":"#/$defs/at"},"by":{"$ref":"#/$defs/actor"}}};
-const schema105 = {"description":"A revision as a client names it: the bundle's revision label or the installation's revision id.","type":"string","minLength":1,"maxLength":120};
+const schema98 = {"description":"Exactly what the reviewer saw (revision id, shot, sha256) and said. fixed and resolved need a resolution; open has none; only a resolved comment has resolvedAt and resolvedBy.","type":"object","additionalProperties":false,"required":["id","revision","shot","sha256","text","status"],"properties":{"id":{"$ref":"#/$defs/id"},"at":{"$ref":"#/$defs/at"},"by":{"$ref":"#/$defs/actor"},"revision":{"$ref":"#/$defs/revision"},"shot":{"$ref":"#/$defs/id"},"sha256":{"$ref":"#/$defs/sha256"},"pin":{"description":"A point in screenshot pixels.","type":"object","additionalProperties":false,"required":["x","y"],"properties":{"x":{"type":"integer","minimum":0,"maximum":16384},"y":{"type":"integer","minimum":0,"maximum":16384}}},"text":{"type":"string","minLength":1,"maxLength":4000},"status":{"enum":["open","fixed","resolved","reopened"]},"resolution":{"$ref":"#/$defs/resolution"},"resolvedAt":{"$ref":"#/$defs/at"},"resolvedBy":{"$ref":"#/$defs/actor"}},"allOf":[{"if":{"properties":{"status":{"enum":["fixed","resolved"]}}},"then":{"properties":{"resolution":true},"required":["resolution"]}},{"if":{"properties":{"status":{"const":"open"}}},"then":{"properties":{"resolution":false}}},{"if":{"properties":{"status":{"enum":["open","fixed","reopened"]}}},"then":{"properties":{"resolvedAt":false,"resolvedBy":false}}}]};
+const schema105 = {"description":"Set by the agent: the revision with the fix and a one-line note. The agent may name the revision by its label or id; the installation stores the id of the newest revision of the project with that label, and refuses a label no revision has. The label is looked up from the id.","type":"object","additionalProperties":false,"required":["revision","note"],"properties":{"revision":{"$ref":"#/$defs/label","description":"Written as a label or id; stored as the installation's revision id (32 hex)."},"note":{"type":"string","minLength":1,"maxLength":500,"pattern":"^[^\\r\\n]*$"},"at":{"$ref":"#/$defs/at"},"by":{"$ref":"#/$defs/actor"}}};
+const schema106 = {"description":"A revision as a client names it: the bundle's revision label or the installation's revision id.","type":"string","minLength":1,"maxLength":120};
 const pattern49 = new RegExp("^[^\\r\\n]*$", "u");
 
-function validate45(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
+function validate46(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 let vErrors = null;
 let errors = 0;
-const evaluated0 = validate45.evaluated;
+const evaluated0 = validate46.evaluated;
 if(evaluated0.dynamicProps){
 evaluated0.props = undefined;
 }
@@ -9859,7 +10844,7 @@ if(data.by !== undefined){
 let data3 = data.by;
 if(typeof data3 === "string"){
 if(!pattern40.test(data3)){
-const err12 = {instancePath:instancePath+"/by",schemaPath:"#/$defs/actor/pattern",keyword:"pattern",params:{pattern: "^(admin|token:[a-z0-9-]{1,40})$"},message:"must match pattern \""+"^(admin|token:[a-z0-9-]{1,40})$"+"\""};
+const err12 = {instancePath:instancePath+"/by",schemaPath:"#/$defs/actor/pattern",keyword:"pattern",params:{pattern: "^(admin|local|user:[0-9a-f]{16}|token:[a-z0-9-]{1,40})$"},message:"must match pattern \""+"^(admin|local|user:[0-9a-f]{16}|token:[a-z0-9-]{1,40})$"+"\""};
 if(vErrors === null){
 vErrors = [err12];
 }
@@ -9891,16 +10876,16 @@ vErrors.push(err14);
 }
 errors++;
 }
-validate45.errors = vErrors;
+validate46.errors = vErrors;
 return errors === 0;
 }
-validate45.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
+validate46.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
 
 
-function validate44(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
+function validate45(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 let vErrors = null;
 let errors = 0;
-const evaluated0 = validate44.evaluated;
+const evaluated0 = validate45.evaluated;
 if(evaluated0.dynamicProps){
 evaluated0.props = undefined;
 }
@@ -10035,9 +11020,14 @@ props0 = props0 || {};
 Object.assign(props0, props1);
 }
 }
+const _errs12 = errors;
+let valid6 = true;
+const _errs13 = errors;
 if(data && typeof data == "object" && !Array.isArray(data)){
-if(data.id === undefined){
-const err6 = {instancePath,schemaPath:"#/required",keyword:"required",params:{missingProperty: "id"},message:"must have required property '"+"id"+"'"};
+if(data.status !== undefined){
+let data3 = data.status;
+if(!(((data3 === "open") || (data3 === "fixed")) || (data3 === "reopened"))){
+const err6 = {};
 if(vErrors === null){
 vErrors = [err6];
 }
@@ -10046,8 +11036,23 @@ vErrors.push(err6);
 }
 errors++;
 }
-if(data.revision === undefined){
-const err7 = {instancePath,schemaPath:"#/required",keyword:"required",params:{missingProperty: "revision"},message:"must have required property '"+"revision"+"'"};
+}
+}
+var _valid2 = _errs13 === errors;
+errors = _errs12;
+if(vErrors !== null){
+if(_errs12){
+vErrors.length = _errs12;
+}
+else {
+vErrors = null;
+}
+}
+if(_valid2){
+const _errs15 = errors;
+if(data && typeof data == "object" && !Array.isArray(data)){
+if(data.resolvedAt !== undefined){
+const err7 = {instancePath:instancePath+"/resolvedAt",schemaPath:"#/allOf/2/then/properties/resolvedAt/false schema",keyword:"false schema",params:{},message:"boolean schema is false"};
 if(vErrors === null){
 vErrors = [err7];
 }
@@ -10056,8 +11061,8 @@ vErrors.push(err7);
 }
 errors++;
 }
-if(data.shot === undefined){
-const err8 = {instancePath,schemaPath:"#/required",keyword:"required",params:{missingProperty: "shot"},message:"must have required property '"+"shot"+"'"};
+if(data.resolvedBy !== undefined){
+const err8 = {instancePath:instancePath+"/resolvedBy",schemaPath:"#/allOf/2/then/properties/resolvedBy/false schema",keyword:"false schema",params:{},message:"boolean schema is false"};
 if(vErrors === null){
 vErrors = [err8];
 }
@@ -10066,8 +11071,18 @@ vErrors.push(err8);
 }
 errors++;
 }
-if(data.sha256 === undefined){
-const err9 = {instancePath,schemaPath:"#/required",keyword:"required",params:{missingProperty: "sha256"},message:"must have required property '"+"sha256"+"'"};
+}
+var _valid2 = _errs15 === errors;
+valid6 = _valid2;
+if(valid6){
+var props2 = {};
+props2.resolvedAt = true;
+props2.resolvedBy = true;
+props2.status = true;
+}
+}
+if(!valid6){
+const err9 = {instancePath,schemaPath:"#/allOf/2/if",keyword:"if",params:{failingKeyword: "then"},message:"must match \"then\" schema"};
 if(vErrors === null){
 vErrors = [err9];
 }
@@ -10076,8 +11091,18 @@ vErrors.push(err9);
 }
 errors++;
 }
-if(data.text === undefined){
-const err10 = {instancePath,schemaPath:"#/required",keyword:"required",params:{missingProperty: "text"},message:"must have required property '"+"text"+"'"};
+if(props0 !== true && props2 !== undefined){
+if(props2 === true){
+props0 = true;
+}
+else {
+props0 = props0 || {};
+Object.assign(props0, props2);
+}
+}
+if(data && typeof data == "object" && !Array.isArray(data)){
+if(data.id === undefined){
+const err10 = {instancePath,schemaPath:"#/required",keyword:"required",params:{missingProperty: "id"},message:"must have required property '"+"id"+"'"};
 if(vErrors === null){
 vErrors = [err10];
 }
@@ -10086,8 +11111,8 @@ vErrors.push(err10);
 }
 errors++;
 }
-if(data.status === undefined){
-const err11 = {instancePath,schemaPath:"#/required",keyword:"required",params:{missingProperty: "status"},message:"must have required property '"+"status"+"'"};
+if(data.revision === undefined){
+const err11 = {instancePath,schemaPath:"#/required",keyword:"required",params:{missingProperty: "revision"},message:"must have required property '"+"revision"+"'"};
 if(vErrors === null){
 vErrors = [err11];
 }
@@ -10096,9 +11121,8 @@ vErrors.push(err11);
 }
 errors++;
 }
-for(const key0 in data){
-if(!(func1.call(schema97.properties, key0))){
-const err12 = {instancePath,schemaPath:"#/additionalProperties",keyword:"additionalProperties",params:{additionalProperty: key0},message:"must NOT have additional properties"};
+if(data.shot === undefined){
+const err12 = {instancePath,schemaPath:"#/required",keyword:"required",params:{missingProperty: "shot"},message:"must have required property '"+"shot"+"'"};
 if(vErrors === null){
 vErrors = [err12];
 }
@@ -10107,12 +11131,8 @@ vErrors.push(err12);
 }
 errors++;
 }
-}
-if(data.id !== undefined){
-let data3 = data.id;
-if(typeof data3 === "string"){
-if(!pattern5.test(data3)){
-const err13 = {instancePath:instancePath+"/id",schemaPath:"#/$defs/id/pattern",keyword:"pattern",params:{pattern: "^[A-Za-z0-9][A-Za-z0-9._:-]{0,199}$"},message:"must match pattern \""+"^[A-Za-z0-9][A-Za-z0-9._:-]{0,199}$"+"\""};
+if(data.sha256 === undefined){
+const err13 = {instancePath,schemaPath:"#/required",keyword:"required",params:{missingProperty: "sha256"},message:"must have required property '"+"sha256"+"'"};
 if(vErrors === null){
 vErrors = [err13];
 }
@@ -10121,9 +11141,8 @@ vErrors.push(err13);
 }
 errors++;
 }
-}
-else {
-const err14 = {instancePath:instancePath+"/id",schemaPath:"#/$defs/id/type",keyword:"type",params:{type: "string"},message:"must be string"};
+if(data.text === undefined){
+const err14 = {instancePath,schemaPath:"#/required",keyword:"required",params:{missingProperty: "text"},message:"must have required property '"+"text"+"'"};
 if(vErrors === null){
 vErrors = [err14];
 }
@@ -10132,12 +11151,8 @@ vErrors.push(err14);
 }
 errors++;
 }
-}
-if(data.at !== undefined){
-let data4 = data.at;
-if(typeof data4 === "string"){
-if(!(formats0.validate(data4))){
-const err15 = {instancePath:instancePath+"/at",schemaPath:"#/$defs/at/format",keyword:"format",params:{format: "date-time"},message:"must match format \""+"date-time"+"\""};
+if(data.status === undefined){
+const err15 = {instancePath,schemaPath:"#/required",keyword:"required",params:{missingProperty: "status"},message:"must have required property '"+"status"+"'"};
 if(vErrors === null){
 vErrors = [err15];
 }
@@ -10146,9 +11161,9 @@ vErrors.push(err15);
 }
 errors++;
 }
-}
-else {
-const err16 = {instancePath:instancePath+"/at",schemaPath:"#/$defs/at/type",keyword:"type",params:{type: "string"},message:"must be string"};
+for(const key0 in data){
+if(!(func1.call(schema98.properties, key0))){
+const err16 = {instancePath,schemaPath:"#/additionalProperties",keyword:"additionalProperties",params:{additionalProperty: key0},message:"must NOT have additional properties"};
 if(vErrors === null){
 vErrors = [err16];
 }
@@ -10158,11 +11173,11 @@ vErrors.push(err16);
 errors++;
 }
 }
-if(data.by !== undefined){
-let data5 = data.by;
-if(typeof data5 === "string"){
-if(!pattern40.test(data5)){
-const err17 = {instancePath:instancePath+"/by",schemaPath:"#/$defs/actor/pattern",keyword:"pattern",params:{pattern: "^(admin|token:[a-z0-9-]{1,40})$"},message:"must match pattern \""+"^(admin|token:[a-z0-9-]{1,40})$"+"\""};
+if(data.id !== undefined){
+let data6 = data.id;
+if(typeof data6 === "string"){
+if(!pattern5.test(data6)){
+const err17 = {instancePath:instancePath+"/id",schemaPath:"#/$defs/id/pattern",keyword:"pattern",params:{pattern: "^[A-Za-z0-9][A-Za-z0-9._:-]{0,199}$"},message:"must match pattern \""+"^[A-Za-z0-9][A-Za-z0-9._:-]{0,199}$"+"\""};
 if(vErrors === null){
 vErrors = [err17];
 }
@@ -10173,7 +11188,7 @@ errors++;
 }
 }
 else {
-const err18 = {instancePath:instancePath+"/by",schemaPath:"#/$defs/actor/type",keyword:"type",params:{type: "string"},message:"must be string"};
+const err18 = {instancePath:instancePath+"/id",schemaPath:"#/$defs/id/type",keyword:"type",params:{type: "string"},message:"must be string"};
 if(vErrors === null){
 vErrors = [err18];
 }
@@ -10183,11 +11198,11 @@ vErrors.push(err18);
 errors++;
 }
 }
-if(data.revision !== undefined){
-let data6 = data.revision;
-if(typeof data6 === "string"){
-if(!pattern4.test(data6)){
-const err19 = {instancePath:instancePath+"/revision",schemaPath:"#/$defs/revision/pattern",keyword:"pattern",params:{pattern: "^[0-9a-f]{32}$"},message:"must match pattern \""+"^[0-9a-f]{32}$"+"\""};
+if(data.at !== undefined){
+let data7 = data.at;
+if(typeof data7 === "string"){
+if(!(formats0.validate(data7))){
+const err19 = {instancePath:instancePath+"/at",schemaPath:"#/$defs/at/format",keyword:"format",params:{format: "date-time"},message:"must match format \""+"date-time"+"\""};
 if(vErrors === null){
 vErrors = [err19];
 }
@@ -10198,7 +11213,7 @@ errors++;
 }
 }
 else {
-const err20 = {instancePath:instancePath+"/revision",schemaPath:"#/$defs/revision/type",keyword:"type",params:{type: "string"},message:"must be string"};
+const err20 = {instancePath:instancePath+"/at",schemaPath:"#/$defs/at/type",keyword:"type",params:{type: "string"},message:"must be string"};
 if(vErrors === null){
 vErrors = [err20];
 }
@@ -10208,11 +11223,11 @@ vErrors.push(err20);
 errors++;
 }
 }
-if(data.shot !== undefined){
-let data7 = data.shot;
-if(typeof data7 === "string"){
-if(!pattern5.test(data7)){
-const err21 = {instancePath:instancePath+"/shot",schemaPath:"#/$defs/id/pattern",keyword:"pattern",params:{pattern: "^[A-Za-z0-9][A-Za-z0-9._:-]{0,199}$"},message:"must match pattern \""+"^[A-Za-z0-9][A-Za-z0-9._:-]{0,199}$"+"\""};
+if(data.by !== undefined){
+let data8 = data.by;
+if(typeof data8 === "string"){
+if(!pattern40.test(data8)){
+const err21 = {instancePath:instancePath+"/by",schemaPath:"#/$defs/actor/pattern",keyword:"pattern",params:{pattern: "^(admin|local|user:[0-9a-f]{16}|token:[a-z0-9-]{1,40})$"},message:"must match pattern \""+"^(admin|local|user:[0-9a-f]{16}|token:[a-z0-9-]{1,40})$"+"\""};
 if(vErrors === null){
 vErrors = [err21];
 }
@@ -10223,7 +11238,7 @@ errors++;
 }
 }
 else {
-const err22 = {instancePath:instancePath+"/shot",schemaPath:"#/$defs/id/type",keyword:"type",params:{type: "string"},message:"must be string"};
+const err22 = {instancePath:instancePath+"/by",schemaPath:"#/$defs/actor/type",keyword:"type",params:{type: "string"},message:"must be string"};
 if(vErrors === null){
 vErrors = [err22];
 }
@@ -10233,11 +11248,11 @@ vErrors.push(err22);
 errors++;
 }
 }
-if(data.sha256 !== undefined){
-let data8 = data.sha256;
-if(typeof data8 === "string"){
-if(!pattern14.test(data8)){
-const err23 = {instancePath:instancePath+"/sha256",schemaPath:"#/$defs/sha256/pattern",keyword:"pattern",params:{pattern: "^[0-9a-f]{64}$"},message:"must match pattern \""+"^[0-9a-f]{64}$"+"\""};
+if(data.revision !== undefined){
+let data9 = data.revision;
+if(typeof data9 === "string"){
+if(!pattern4.test(data9)){
+const err23 = {instancePath:instancePath+"/revision",schemaPath:"#/$defs/revision/pattern",keyword:"pattern",params:{pattern: "^[0-9a-f]{32}$"},message:"must match pattern \""+"^[0-9a-f]{32}$"+"\""};
 if(vErrors === null){
 vErrors = [err23];
 }
@@ -10248,7 +11263,7 @@ errors++;
 }
 }
 else {
-const err24 = {instancePath:instancePath+"/sha256",schemaPath:"#/$defs/sha256/type",keyword:"type",params:{type: "string"},message:"must be string"};
+const err24 = {instancePath:instancePath+"/revision",schemaPath:"#/$defs/revision/type",keyword:"type",params:{type: "string"},message:"must be string"};
 if(vErrors === null){
 vErrors = [err24];
 }
@@ -10258,11 +11273,11 @@ vErrors.push(err24);
 errors++;
 }
 }
-if(data.pin !== undefined){
-let data9 = data.pin;
-if(data9 && typeof data9 == "object" && !Array.isArray(data9)){
-if(data9.x === undefined){
-const err25 = {instancePath:instancePath+"/pin",schemaPath:"#/properties/pin/required",keyword:"required",params:{missingProperty: "x"},message:"must have required property '"+"x"+"'"};
+if(data.shot !== undefined){
+let data10 = data.shot;
+if(typeof data10 === "string"){
+if(!pattern5.test(data10)){
+const err25 = {instancePath:instancePath+"/shot",schemaPath:"#/$defs/id/pattern",keyword:"pattern",params:{pattern: "^[A-Za-z0-9][A-Za-z0-9._:-]{0,199}$"},message:"must match pattern \""+"^[A-Za-z0-9][A-Za-z0-9._:-]{0,199}$"+"\""};
 if(vErrors === null){
 vErrors = [err25];
 }
@@ -10271,8 +11286,9 @@ vErrors.push(err25);
 }
 errors++;
 }
-if(data9.y === undefined){
-const err26 = {instancePath:instancePath+"/pin",schemaPath:"#/properties/pin/required",keyword:"required",params:{missingProperty: "y"},message:"must have required property '"+"y"+"'"};
+}
+else {
+const err26 = {instancePath:instancePath+"/shot",schemaPath:"#/$defs/id/type",keyword:"type",params:{type: "string"},message:"must be string"};
 if(vErrors === null){
 vErrors = [err26];
 }
@@ -10281,9 +11297,12 @@ vErrors.push(err26);
 }
 errors++;
 }
-for(const key1 in data9){
-if(!((key1 === "x") || (key1 === "y"))){
-const err27 = {instancePath:instancePath+"/pin",schemaPath:"#/properties/pin/additionalProperties",keyword:"additionalProperties",params:{additionalProperty: key1},message:"must NOT have additional properties"};
+}
+if(data.sha256 !== undefined){
+let data11 = data.sha256;
+if(typeof data11 === "string"){
+if(!pattern14.test(data11)){
+const err27 = {instancePath:instancePath+"/sha256",schemaPath:"#/$defs/sha256/pattern",keyword:"pattern",params:{pattern: "^[0-9a-f]{64}$"},message:"must match pattern \""+"^[0-9a-f]{64}$"+"\""};
 if(vErrors === null){
 vErrors = [err27];
 }
@@ -10293,10 +11312,8 @@ vErrors.push(err27);
 errors++;
 }
 }
-if(data9.x !== undefined){
-let data10 = data9.x;
-if(!(((typeof data10 == "number") && (!(data10 % 1) && !isNaN(data10))) && (isFinite(data10)))){
-const err28 = {instancePath:instancePath+"/pin/x",schemaPath:"#/properties/pin/properties/x/type",keyword:"type",params:{type: "integer"},message:"must be integer"};
+else {
+const err28 = {instancePath:instancePath+"/sha256",schemaPath:"#/$defs/sha256/type",keyword:"type",params:{type: "string"},message:"must be string"};
 if(vErrors === null){
 vErrors = [err28];
 }
@@ -10305,9 +11322,12 @@ vErrors.push(err28);
 }
 errors++;
 }
-if((typeof data10 == "number") && (isFinite(data10))){
-if(data10 > 16384 || isNaN(data10)){
-const err29 = {instancePath:instancePath+"/pin/x",schemaPath:"#/properties/pin/properties/x/maximum",keyword:"maximum",params:{comparison: "<=", limit: 16384},message:"must be <= 16384"};
+}
+if(data.pin !== undefined){
+let data12 = data.pin;
+if(data12 && typeof data12 == "object" && !Array.isArray(data12)){
+if(data12.x === undefined){
+const err29 = {instancePath:instancePath+"/pin",schemaPath:"#/properties/pin/required",keyword:"required",params:{missingProperty: "x"},message:"must have required property '"+"x"+"'"};
 if(vErrors === null){
 vErrors = [err29];
 }
@@ -10316,8 +11336,8 @@ vErrors.push(err29);
 }
 errors++;
 }
-if(data10 < 0 || isNaN(data10)){
-const err30 = {instancePath:instancePath+"/pin/x",schemaPath:"#/properties/pin/properties/x/minimum",keyword:"minimum",params:{comparison: ">=", limit: 0},message:"must be >= 0"};
+if(data12.y === undefined){
+const err30 = {instancePath:instancePath+"/pin",schemaPath:"#/properties/pin/required",keyword:"required",params:{missingProperty: "y"},message:"must have required property '"+"y"+"'"};
 if(vErrors === null){
 vErrors = [err30];
 }
@@ -10326,12 +11346,9 @@ vErrors.push(err30);
 }
 errors++;
 }
-}
-}
-if(data9.y !== undefined){
-let data11 = data9.y;
-if(!(((typeof data11 == "number") && (!(data11 % 1) && !isNaN(data11))) && (isFinite(data11)))){
-const err31 = {instancePath:instancePath+"/pin/y",schemaPath:"#/properties/pin/properties/y/type",keyword:"type",params:{type: "integer"},message:"must be integer"};
+for(const key1 in data12){
+if(!((key1 === "x") || (key1 === "y"))){
+const err31 = {instancePath:instancePath+"/pin",schemaPath:"#/properties/pin/additionalProperties",keyword:"additionalProperties",params:{additionalProperty: key1},message:"must NOT have additional properties"};
 if(vErrors === null){
 vErrors = [err31];
 }
@@ -10340,9 +11357,11 @@ vErrors.push(err31);
 }
 errors++;
 }
-if((typeof data11 == "number") && (isFinite(data11))){
-if(data11 > 16384 || isNaN(data11)){
-const err32 = {instancePath:instancePath+"/pin/y",schemaPath:"#/properties/pin/properties/y/maximum",keyword:"maximum",params:{comparison: "<=", limit: 16384},message:"must be <= 16384"};
+}
+if(data12.x !== undefined){
+let data13 = data12.x;
+if(!(((typeof data13 == "number") && (!(data13 % 1) && !isNaN(data13))) && (isFinite(data13)))){
+const err32 = {instancePath:instancePath+"/pin/x",schemaPath:"#/properties/pin/properties/x/type",keyword:"type",params:{type: "integer"},message:"must be integer"};
 if(vErrors === null){
 vErrors = [err32];
 }
@@ -10351,8 +11370,9 @@ vErrors.push(err32);
 }
 errors++;
 }
-if(data11 < 0 || isNaN(data11)){
-const err33 = {instancePath:instancePath+"/pin/y",schemaPath:"#/properties/pin/properties/y/minimum",keyword:"minimum",params:{comparison: ">=", limit: 0},message:"must be >= 0"};
+if((typeof data13 == "number") && (isFinite(data13))){
+if(data13 > 16384 || isNaN(data13)){
+const err33 = {instancePath:instancePath+"/pin/x",schemaPath:"#/properties/pin/properties/x/maximum",keyword:"maximum",params:{comparison: "<=", limit: 16384},message:"must be <= 16384"};
 if(vErrors === null){
 vErrors = [err33];
 }
@@ -10361,11 +11381,8 @@ vErrors.push(err33);
 }
 errors++;
 }
-}
-}
-}
-else {
-const err34 = {instancePath:instancePath+"/pin",schemaPath:"#/properties/pin/type",keyword:"type",params:{type: "object"},message:"must be object"};
+if(data13 < 0 || isNaN(data13)){
+const err34 = {instancePath:instancePath+"/pin/x",schemaPath:"#/properties/pin/properties/x/minimum",keyword:"minimum",params:{comparison: ">=", limit: 0},message:"must be >= 0"};
 if(vErrors === null){
 vErrors = [err34];
 }
@@ -10375,11 +11392,11 @@ vErrors.push(err34);
 errors++;
 }
 }
-if(data.text !== undefined){
-let data12 = data.text;
-if(typeof data12 === "string"){
-if(func2(data12) > 4000){
-const err35 = {instancePath:instancePath+"/text",schemaPath:"#/properties/text/maxLength",keyword:"maxLength",params:{limit: 4000},message:"must NOT have more than 4000 characters"};
+}
+if(data12.y !== undefined){
+let data14 = data12.y;
+if(!(((typeof data14 == "number") && (!(data14 % 1) && !isNaN(data14))) && (isFinite(data14)))){
+const err35 = {instancePath:instancePath+"/pin/y",schemaPath:"#/properties/pin/properties/y/type",keyword:"type",params:{type: "integer"},message:"must be integer"};
 if(vErrors === null){
 vErrors = [err35];
 }
@@ -10388,8 +11405,9 @@ vErrors.push(err35);
 }
 errors++;
 }
-if(func2(data12) < 1){
-const err36 = {instancePath:instancePath+"/text",schemaPath:"#/properties/text/minLength",keyword:"minLength",params:{limit: 1},message:"must NOT have fewer than 1 characters"};
+if((typeof data14 == "number") && (isFinite(data14))){
+if(data14 > 16384 || isNaN(data14)){
+const err36 = {instancePath:instancePath+"/pin/y",schemaPath:"#/properties/pin/properties/y/maximum",keyword:"maximum",params:{comparison: "<=", limit: 16384},message:"must be <= 16384"};
 if(vErrors === null){
 vErrors = [err36];
 }
@@ -10398,9 +11416,8 @@ vErrors.push(err36);
 }
 errors++;
 }
-}
-else {
-const err37 = {instancePath:instancePath+"/text",schemaPath:"#/properties/text/type",keyword:"type",params:{type: "string"},message:"must be string"};
+if(data14 < 0 || isNaN(data14)){
+const err37 = {instancePath:instancePath+"/pin/y",schemaPath:"#/properties/pin/properties/y/minimum",keyword:"minimum",params:{comparison: ">=", limit: 0},message:"must be >= 0"};
 if(vErrors === null){
 vErrors = [err37];
 }
@@ -10410,10 +11427,10 @@ vErrors.push(err37);
 errors++;
 }
 }
-if(data.status !== undefined){
-let data13 = data.status;
-if(!((((data13 === "open") || (data13 === "fixed")) || (data13 === "resolved")) || (data13 === "reopened"))){
-const err38 = {instancePath:instancePath+"/status",schemaPath:"#/properties/status/enum",keyword:"enum",params:{allowedValues: schema97.properties.status.enum},message:"must be equal to one of the allowed values"};
+}
+}
+else {
+const err38 = {instancePath:instancePath+"/pin",schemaPath:"#/properties/pin/type",keyword:"type",params:{type: "object"},message:"must be object"};
 if(vErrors === null){
 vErrors = [err38];
 }
@@ -10423,15 +11440,11 @@ vErrors.push(err38);
 errors++;
 }
 }
-if(data.resolution !== undefined){
-if(!(validate45(data.resolution, {instancePath:instancePath+"/resolution",parentData:data,parentDataProperty:"resolution",rootData,dynamicAnchors}))){
-vErrors = vErrors === null ? validate45.errors : vErrors.concat(validate45.errors);
-errors = vErrors.length;
-}
-}
-}
-else {
-const err39 = {instancePath,schemaPath:"#/type",keyword:"type",params:{type: "object"},message:"must be object"};
+if(data.text !== undefined){
+let data15 = data.text;
+if(typeof data15 === "string"){
+if(func2(data15) > 4000){
+const err39 = {instancePath:instancePath+"/text",schemaPath:"#/properties/text/maxLength",keyword:"maxLength",params:{limit: 4000},message:"must NOT have more than 4000 characters"};
 if(vErrors === null){
 vErrors = [err39];
 }
@@ -10440,16 +11453,118 @@ vErrors.push(err39);
 }
 errors++;
 }
-validate44.errors = vErrors;
+if(func2(data15) < 1){
+const err40 = {instancePath:instancePath+"/text",schemaPath:"#/properties/text/minLength",keyword:"minLength",params:{limit: 1},message:"must NOT have fewer than 1 characters"};
+if(vErrors === null){
+vErrors = [err40];
+}
+else {
+vErrors.push(err40);
+}
+errors++;
+}
+}
+else {
+const err41 = {instancePath:instancePath+"/text",schemaPath:"#/properties/text/type",keyword:"type",params:{type: "string"},message:"must be string"};
+if(vErrors === null){
+vErrors = [err41];
+}
+else {
+vErrors.push(err41);
+}
+errors++;
+}
+}
+if(data.status !== undefined){
+let data16 = data.status;
+if(!((((data16 === "open") || (data16 === "fixed")) || (data16 === "resolved")) || (data16 === "reopened"))){
+const err42 = {instancePath:instancePath+"/status",schemaPath:"#/properties/status/enum",keyword:"enum",params:{allowedValues: schema98.properties.status.enum},message:"must be equal to one of the allowed values"};
+if(vErrors === null){
+vErrors = [err42];
+}
+else {
+vErrors.push(err42);
+}
+errors++;
+}
+}
+if(data.resolution !== undefined){
+if(!(validate46(data.resolution, {instancePath:instancePath+"/resolution",parentData:data,parentDataProperty:"resolution",rootData,dynamicAnchors}))){
+vErrors = vErrors === null ? validate46.errors : vErrors.concat(validate46.errors);
+errors = vErrors.length;
+}
+}
+if(data.resolvedAt !== undefined){
+let data18 = data.resolvedAt;
+if(typeof data18 === "string"){
+if(!(formats0.validate(data18))){
+const err43 = {instancePath:instancePath+"/resolvedAt",schemaPath:"#/$defs/at/format",keyword:"format",params:{format: "date-time"},message:"must match format \""+"date-time"+"\""};
+if(vErrors === null){
+vErrors = [err43];
+}
+else {
+vErrors.push(err43);
+}
+errors++;
+}
+}
+else {
+const err44 = {instancePath:instancePath+"/resolvedAt",schemaPath:"#/$defs/at/type",keyword:"type",params:{type: "string"},message:"must be string"};
+if(vErrors === null){
+vErrors = [err44];
+}
+else {
+vErrors.push(err44);
+}
+errors++;
+}
+}
+if(data.resolvedBy !== undefined){
+let data19 = data.resolvedBy;
+if(typeof data19 === "string"){
+if(!pattern40.test(data19)){
+const err45 = {instancePath:instancePath+"/resolvedBy",schemaPath:"#/$defs/actor/pattern",keyword:"pattern",params:{pattern: "^(admin|local|user:[0-9a-f]{16}|token:[a-z0-9-]{1,40})$"},message:"must match pattern \""+"^(admin|local|user:[0-9a-f]{16}|token:[a-z0-9-]{1,40})$"+"\""};
+if(vErrors === null){
+vErrors = [err45];
+}
+else {
+vErrors.push(err45);
+}
+errors++;
+}
+}
+else {
+const err46 = {instancePath:instancePath+"/resolvedBy",schemaPath:"#/$defs/actor/type",keyword:"type",params:{type: "string"},message:"must be string"};
+if(vErrors === null){
+vErrors = [err46];
+}
+else {
+vErrors.push(err46);
+}
+errors++;
+}
+}
+}
+else {
+const err47 = {instancePath,schemaPath:"#/type",keyword:"type",params:{type: "object"},message:"must be object"};
+if(vErrors === null){
+vErrors = [err47];
+}
+else {
+vErrors.push(err47);
+}
+errors++;
+}
+validate45.errors = vErrors;
 return errors === 0;
 }
-validate44.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
+validate45.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
 
 
-function validate41(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
+function validate42(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 let vErrors = null;
 let errors = 0;
-const evaluated0 = validate41.evaluated;
+const evaluated0 = validate42.evaluated;
 if(evaluated0.dynamicProps){
 evaluated0.props = undefined;
 }
@@ -10482,7 +11597,7 @@ errors++;
 if(data.decision !== undefined){
 let data0 = data.decision;
 if(!((data0 === "approved") || (data0 === "changes"))){
-const err2 = {instancePath:instancePath+"/decision",schemaPath:"#/properties/decision/enum",keyword:"enum",params:{allowedValues: schema90.properties.decision.enum},message:"must be equal to one of the allowed values"};
+const err2 = {instancePath:instancePath+"/decision",schemaPath:"#/properties/decision/enum",keyword:"enum",params:{allowedValues: schema91.properties.decision.enum},message:"must be equal to one of the allowed values"};
 if(vErrors === null){
 vErrors = [err2];
 }
@@ -10521,7 +11636,7 @@ if(data.decidedBy !== undefined){
 let data2 = data.decidedBy;
 if(typeof data2 === "string"){
 if(!pattern40.test(data2)){
-const err5 = {instancePath:instancePath+"/decidedBy",schemaPath:"#/$defs/actor/pattern",keyword:"pattern",params:{pattern: "^(admin|token:[a-z0-9-]{1,40})$"},message:"must match pattern \""+"^(admin|token:[a-z0-9-]{1,40})$"+"\""};
+const err5 = {instancePath:instancePath+"/decidedBy",schemaPath:"#/$defs/actor/pattern",keyword:"pattern",params:{pattern: "^(admin|local|user:[0-9a-f]{16}|token:[a-z0-9-]{1,40})$"},message:"must match pattern \""+"^(admin|local|user:[0-9a-f]{16}|token:[a-z0-9-]{1,40})$"+"\""};
 if(vErrors === null){
 vErrors = [err5];
 }
@@ -10543,8 +11658,8 @@ errors++;
 }
 }
 if(data.decidedOn !== undefined){
-if(!(validate42(data.decidedOn, {instancePath:instancePath+"/decidedOn",parentData:data,parentDataProperty:"decidedOn",rootData,dynamicAnchors}))){
-vErrors = vErrors === null ? validate42.errors : vErrors.concat(validate42.errors);
+if(!(validate43(data.decidedOn, {instancePath:instancePath+"/decidedOn",parentData:data,parentDataProperty:"decidedOn",rootData,dynamicAnchors}))){
+vErrors = vErrors === null ? validate43.errors : vErrors.concat(validate43.errors);
 errors = vErrors.length;
 }
 }
@@ -10563,8 +11678,8 @@ errors++;
 }
 const len0 = data4.length;
 for(let i0=0; i0<len0; i0++){
-if(!(validate44(data4[i0], {instancePath:instancePath+"/comments/" + i0,parentData:data4,parentDataProperty:i0,rootData,dynamicAnchors}))){
-vErrors = vErrors === null ? validate44.errors : vErrors.concat(validate44.errors);
+if(!(validate45(data4[i0], {instancePath:instancePath+"/comments/" + i0,parentData:data4,parentDataProperty:i0,rootData,dynamicAnchors}))){
+vErrors = vErrors === null ? validate45.errors : vErrors.concat(validate45.errors);
 errors = vErrors.length;
 }
 }
@@ -10636,17 +11751,17 @@ vErrors.push(err12);
 }
 errors++;
 }
-validate41.errors = vErrors;
+validate42.errors = vErrors;
 return errors === 0;
 }
-validate41.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
+validate42.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
 
 
-function validate40(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
+function validate41(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 /*# sourceURL="https://raw.githubusercontent.com/beetlestance/beetle-design/main/contracts/schemas/review-file.schema.json" */;
 let vErrors = null;
 let errors = 0;
-const evaluated0 = validate40.evaluated;
+const evaluated0 = validate41.evaluated;
 if(evaluated0.dynamicProps){
 evaluated0.props = undefined;
 }
@@ -10685,7 +11800,7 @@ vErrors.push(err2);
 errors++;
 }
 for(const key0 in data){
-if(!(((key0 === "version") || (key0 === "product")) || (key0 === "cases"))){
+if(!((((key0 === "version") || (key0 === "product")) || (key0 === "cases")) || (key0 === "people"))){
 const err3 = {instancePath,schemaPath:"#/additionalProperties",keyword:"additionalProperties",params:{additionalProperty: key0},message:"must NOT have additional properties"};
 if(vErrors === null){
 vErrors = [err3];
@@ -10793,8 +11908,8 @@ errors++;
 }
 }
 for(const key2 in data2){
-if(!(validate41(data2[key2], {instancePath:instancePath+"/cases/" + key2.replace(/~/g, "~0").replace(/\//g, "~1"),parentData:data2,parentDataProperty:key2,rootData,dynamicAnchors}))){
-vErrors = vErrors === null ? validate41.errors : vErrors.concat(validate41.errors);
+if(!(validate42(data2[key2], {instancePath:instancePath+"/cases/" + key2.replace(/~/g, "~0").replace(/\//g, "~1"),parentData:data2,parentDataProperty:key2,rootData,dynamicAnchors}))){
+vErrors = vErrors === null ? validate42.errors : vErrors.concat(validate42.errors);
 errors = vErrors.length;
 }
 }
@@ -10810,9 +11925,11 @@ vErrors.push(err12);
 errors++;
 }
 }
-}
-else {
-const err13 = {instancePath,schemaPath:"#/type",keyword:"type",params:{type: "object"},message:"must be object"};
+if(data.people !== undefined){
+let data4 = data.people;
+if(data4 && typeof data4 == "object" && !Array.isArray(data4)){
+if(Object.keys(data4).length > 10000){
+const err13 = {instancePath:instancePath+"/people",schemaPath:"#/properties/people/maxProperties",keyword:"maxProperties",params:{limit: 10000},message:"must NOT have more than 10000 properties"};
 if(vErrors === null){
 vErrors = [err13];
 }
@@ -10821,19 +11938,173 @@ vErrors.push(err13);
 }
 errors++;
 }
-validate40.errors = vErrors;
+for(const key3 in data4){
+const _errs14 = errors;
+if(typeof key3 === "string"){
+if(!pattern40.test(key3)){
+const err14 = {instancePath:instancePath+"/people",schemaPath:"#/$defs/actor/pattern",keyword:"pattern",params:{pattern: "^(admin|local|user:[0-9a-f]{16}|token:[a-z0-9-]{1,40})$"},message:"must match pattern \""+"^(admin|local|user:[0-9a-f]{16}|token:[a-z0-9-]{1,40})$"+"\"",propertyName:key3};
+if(vErrors === null){
+vErrors = [err14];
+}
+else {
+vErrors.push(err14);
+}
+errors++;
+}
+}
+else {
+const err15 = {instancePath:instancePath+"/people",schemaPath:"#/$defs/actor/type",keyword:"type",params:{type: "string"},message:"must be string",propertyName:key3};
+if(vErrors === null){
+vErrors = [err15];
+}
+else {
+vErrors.push(err15);
+}
+errors++;
+}
+var valid4 = _errs14 === errors;
+if(!valid4){
+const err16 = {instancePath:instancePath+"/people",schemaPath:"#/properties/people/propertyNames",keyword:"propertyNames",params:{propertyName: key3},message:"property name must be valid"};
+if(vErrors === null){
+vErrors = [err16];
+}
+else {
+vErrors.push(err16);
+}
+errors++;
+}
+}
+for(const key4 in data4){
+let data5 = data4[key4];
+if(data5 && typeof data5 == "object" && !Array.isArray(data5)){
+if(data5.name === undefined){
+const err17 = {instancePath:instancePath+"/people/" + key4.replace(/~/g, "~0").replace(/\//g, "~1"),schemaPath:"#/$defs/person/required",keyword:"required",params:{missingProperty: "name"},message:"must have required property '"+"name"+"'"};
+if(vErrors === null){
+vErrors = [err17];
+}
+else {
+vErrors.push(err17);
+}
+errors++;
+}
+if(data5.kind === undefined){
+const err18 = {instancePath:instancePath+"/people/" + key4.replace(/~/g, "~0").replace(/\//g, "~1"),schemaPath:"#/$defs/person/required",keyword:"required",params:{missingProperty: "kind"},message:"must have required property '"+"kind"+"'"};
+if(vErrors === null){
+vErrors = [err18];
+}
+else {
+vErrors.push(err18);
+}
+errors++;
+}
+for(const key5 in data5){
+if(!((key5 === "name") || (key5 === "kind"))){
+const err19 = {instancePath:instancePath+"/people/" + key4.replace(/~/g, "~0").replace(/\//g, "~1"),schemaPath:"#/$defs/person/additionalProperties",keyword:"additionalProperties",params:{additionalProperty: key5},message:"must NOT have additional properties"};
+if(vErrors === null){
+vErrors = [err19];
+}
+else {
+vErrors.push(err19);
+}
+errors++;
+}
+}
+if(data5.name !== undefined){
+let data6 = data5.name;
+if(typeof data6 === "string"){
+if(func2(data6) > 120){
+const err20 = {instancePath:instancePath+"/people/" + key4.replace(/~/g, "~0").replace(/\//g, "~1")+"/name",schemaPath:"#/$defs/person/properties/name/maxLength",keyword:"maxLength",params:{limit: 120},message:"must NOT have more than 120 characters"};
+if(vErrors === null){
+vErrors = [err20];
+}
+else {
+vErrors.push(err20);
+}
+errors++;
+}
+if(func2(data6) < 1){
+const err21 = {instancePath:instancePath+"/people/" + key4.replace(/~/g, "~0").replace(/\//g, "~1")+"/name",schemaPath:"#/$defs/person/properties/name/minLength",keyword:"minLength",params:{limit: 1},message:"must NOT have fewer than 1 characters"};
+if(vErrors === null){
+vErrors = [err21];
+}
+else {
+vErrors.push(err21);
+}
+errors++;
+}
+}
+else {
+const err22 = {instancePath:instancePath+"/people/" + key4.replace(/~/g, "~0").replace(/\//g, "~1")+"/name",schemaPath:"#/$defs/person/properties/name/type",keyword:"type",params:{type: "string"},message:"must be string"};
+if(vErrors === null){
+vErrors = [err22];
+}
+else {
+vErrors.push(err22);
+}
+errors++;
+}
+}
+if(data5.kind !== undefined){
+let data7 = data5.kind;
+if(!((((data7 === "owner") || (data7 === "local")) || (data7 === "agent")) || (data7 === "former"))){
+const err23 = {instancePath:instancePath+"/people/" + key4.replace(/~/g, "~0").replace(/\//g, "~1")+"/kind",schemaPath:"#/$defs/person/properties/kind/enum",keyword:"enum",params:{allowedValues: schema112.properties.kind.enum},message:"must be equal to one of the allowed values"};
+if(vErrors === null){
+vErrors = [err23];
+}
+else {
+vErrors.push(err23);
+}
+errors++;
+}
+}
+}
+else {
+const err24 = {instancePath:instancePath+"/people/" + key4.replace(/~/g, "~0").replace(/\//g, "~1"),schemaPath:"#/$defs/person/type",keyword:"type",params:{type: "object"},message:"must be object"};
+if(vErrors === null){
+vErrors = [err24];
+}
+else {
+vErrors.push(err24);
+}
+errors++;
+}
+}
+}
+else {
+const err25 = {instancePath:instancePath+"/people",schemaPath:"#/properties/people/type",keyword:"type",params:{type: "object"},message:"must be object"};
+if(vErrors === null){
+vErrors = [err25];
+}
+else {
+vErrors.push(err25);
+}
+errors++;
+}
+}
+}
+else {
+const err26 = {instancePath,schemaPath:"#/type",keyword:"type",params:{type: "object"},message:"must be object"};
+if(vErrors === null){
+vErrors = [err26];
+}
+else {
+vErrors.push(err26);
+}
+errors++;
+}
+validate41.errors = vErrors;
 return errors === 0;
 }
-validate40.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
+validate41.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
 
-export const revisionListResponse = validate49;
-const schema108 = {"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"https://raw.githubusercontent.com/beetlestance/beetle-design/main/contracts/schemas/revision-list-response.schema.json","title":"RevisionListResponse","description":"One page of a project's revisions, newest first by arrival time, then id. `next` is the cursor for the following page, or null on the last.","type":"object","additionalProperties":false,"required":["project","revisions","total","next"],"properties":{"project":{"type":"object","additionalProperties":false,"required":["id","name"],"properties":{"id":{"type":"string","minLength":1,"maxLength":200},"name":{"type":"string","minLength":1,"maxLength":120}}},"revisions":{"type":"array","maxItems":200,"items":{"type":"object","additionalProperties":false,"required":["id","label","createdAt","summary"],"properties":{"id":{"type":"string","pattern":"^[0-9a-f]{32}$"},"label":{"type":"string","minLength":1,"maxLength":120},"createdAt":{"type":"string","format":"date-time"},"summary":{"type":"object","additionalProperties":false,"required":["cases","shots"],"properties":{"cases":{"type":"integer","minimum":0},"shots":{"type":"integer","minimum":0}}}}}},"total":{"type":"integer","minimum":0,"description":"Every revision of the project."},"next":{"oneOf":[{"type":"null"},{"type":"string","pattern":"^[0-9a-f]{32}$"}]}}};
+export const revisionListResponse = validate50;
+const schema113 = {"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"https://raw.githubusercontent.com/beetlestance/beetle-design/main/contracts/schemas/revision-list-response.schema.json","title":"RevisionListResponse","description":"One page of a project's revisions, newest first by arrival time, then id. `next` is the cursor for the following page, or null on the last.","type":"object","additionalProperties":false,"required":["project","revisions","total","next"],"properties":{"project":{"type":"object","additionalProperties":false,"required":["id","name"],"properties":{"id":{"type":"string","minLength":1,"maxLength":200},"name":{"type":"string","minLength":1,"maxLength":120}}},"revisions":{"type":"array","maxItems":200,"items":{"type":"object","additionalProperties":false,"required":["id","label","createdAt","summary"],"properties":{"id":{"type":"string","pattern":"^[0-9a-f]{32}$"},"label":{"type":"string","minLength":1,"maxLength":120},"createdAt":{"type":"string","format":"date-time"},"summary":{"type":"object","additionalProperties":false,"required":["cases","shots"],"properties":{"cases":{"type":"integer","minimum":0},"shots":{"type":"integer","minimum":0}}}}}},"total":{"type":"integer","minimum":0,"description":"Every revision of the project."},"next":{"oneOf":[{"type":"null"},{"type":"string","pattern":"^[0-9a-f]{32}$"}]}}};
 
-function validate49(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
+function validate50(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 /*# sourceURL="https://raw.githubusercontent.com/beetlestance/beetle-design/main/contracts/schemas/revision-list-response.schema.json" */;
 let vErrors = null;
 let errors = 0;
-const evaluated0 = validate49.evaluated;
+const evaluated0 = validate50.evaluated;
 if(evaluated0.dynamicProps){
 evaluated0.props = undefined;
 }
@@ -11398,19 +12669,19 @@ vErrors.push(err44);
 }
 errors++;
 }
-validate49.errors = vErrors;
+validate50.errors = vErrors;
 return errors === 0;
 }
-validate49.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
+validate50.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
 
-export const revisionResponse = validate50;
-const schema109 = {"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"https://raw.githubusercontent.com/beetlestance/beetle-design/main/contracts/schemas/revision-response.schema.json","title":"RevisionResponse","description":"One published revision: its manifest as checked at seal, bundle paths to SHA-256, and each image's size and thumbnail.","type":"object","additionalProperties":false,"required":["project","revision","manifest","files","images"],"properties":{"project":{"type":"object","additionalProperties":false,"required":["id","name"],"properties":{"id":{"type":"string","minLength":1,"maxLength":200},"name":{"type":"string","minLength":1,"maxLength":120}}},"revision":{"type":"object","additionalProperties":false,"required":["id","label","createdAt","summary"],"properties":{"id":{"type":"string","minLength":1,"maxLength":64},"label":{"type":"string","minLength":1,"maxLength":120},"createdAt":{"type":"string","format":"date-time"},"summary":{"type":"object","additionalProperties":false,"required":["cases","shots","skins","viewports","boards","scannedShots","findings","missingShots"],"properties":{"cases":{"type":"integer","minimum":0},"shots":{"type":"integer","minimum":0},"skins":{"type":"integer","minimum":0},"viewports":{"type":"integer","minimum":0},"boards":{"type":"integer","minimum":0},"scannedShots":{"type":"integer","minimum":0},"findings":{"type":"integer","minimum":0},"missingShots":{"type":"integer","minimum":0}}}}},"manifest":{"type":"object","description":"Validate with checkBundleManifest; it passed that check at seal."},"files":{"type":"object","propertyNames":{"minLength":1,"maxLength":1024},"additionalProperties":{"type":"string","pattern":"^[0-9a-f]{64}$"}},"images":{"type":"object","propertyNames":{"pattern":"^[0-9a-f]{64}$"},"additionalProperties":{"type":"object","additionalProperties":false,"required":["width","height","thumbnail"],"properties":{"width":{"type":"integer","minimum":1,"maximum":16384},"height":{"type":"integer","minimum":1,"maximum":16384},"thumbnail":{"type":"object","additionalProperties":false,"required":["sha256","width","height"],"properties":{"sha256":{"type":"string","pattern":"^[0-9a-f]{64}$"},"width":{"type":"integer","minimum":1,"maximum":16384},"height":{"type":"integer","minimum":1,"maximum":16384}}}}}}}};
+export const revisionResponse = validate51;
+const schema114 = {"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"https://raw.githubusercontent.com/beetlestance/beetle-design/main/contracts/schemas/revision-response.schema.json","title":"RevisionResponse","description":"One published revision: its manifest as checked at seal, bundle paths to SHA-256, and each image's size and thumbnail.","type":"object","additionalProperties":false,"required":["project","revision","manifest","files","images"],"properties":{"project":{"type":"object","additionalProperties":false,"required":["id","name"],"properties":{"id":{"type":"string","minLength":1,"maxLength":200},"name":{"type":"string","minLength":1,"maxLength":120}}},"revision":{"type":"object","additionalProperties":false,"required":["id","label","createdAt","summary"],"properties":{"id":{"type":"string","minLength":1,"maxLength":64},"label":{"type":"string","minLength":1,"maxLength":120},"createdAt":{"type":"string","format":"date-time"},"summary":{"type":"object","additionalProperties":false,"required":["cases","shots","skins","viewports","boards","scannedShots","findings","missingShots"],"properties":{"cases":{"type":"integer","minimum":0},"shots":{"type":"integer","minimum":0},"skins":{"type":"integer","minimum":0},"viewports":{"type":"integer","minimum":0},"boards":{"type":"integer","minimum":0},"scannedShots":{"type":"integer","minimum":0},"findings":{"type":"integer","minimum":0},"missingShots":{"type":"integer","minimum":0}}}}},"manifest":{"type":"object","description":"Validate with checkBundleManifest; it passed that check at seal."},"files":{"type":"object","propertyNames":{"minLength":1,"maxLength":1024},"additionalProperties":{"type":"string","pattern":"^[0-9a-f]{64}$"}},"images":{"type":"object","propertyNames":{"pattern":"^[0-9a-f]{64}$"},"additionalProperties":{"type":"object","additionalProperties":false,"required":["width","height","thumbnail"],"properties":{"width":{"type":"integer","minimum":1,"maximum":16384},"height":{"type":"integer","minimum":1,"maximum":16384},"thumbnail":{"type":"object","additionalProperties":false,"required":["sha256","width","height"],"properties":{"sha256":{"type":"string","pattern":"^[0-9a-f]{64}$"},"width":{"type":"integer","minimum":1,"maximum":16384},"height":{"type":"integer","minimum":1,"maximum":16384}}}}}}}};
 
-function validate50(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
+function validate51(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 /*# sourceURL="https://raw.githubusercontent.com/beetlestance/beetle-design/main/contracts/schemas/revision-response.schema.json" */;
 let vErrors = null;
 let errors = 0;
-const evaluated0 = validate50.evaluated;
+const evaluated0 = validate51.evaluated;
 if(evaluated0.dynamicProps){
 evaluated0.props = undefined;
 }
@@ -12486,19 +13757,19 @@ vErrors.push(err90);
 }
 errors++;
 }
-validate50.errors = vErrors;
+validate51.errors = vErrors;
 return errors === 0;
 }
-validate50.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
+validate51.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
 
-export const sessionRequest = validate51;
-const schema110 = {"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"https://raw.githubusercontent.com/beetlestance/beetle-design/main/contracts/schemas/session-request.schema.json","title":"SessionRequest","description":"Starts a browser session for a local loopback installation.","type":"object","additionalProperties":false,"properties":{}};
+export const sessionRequest = validate52;
+const schema115 = {"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"https://raw.githubusercontent.com/beetlestance/beetle-design/main/contracts/schemas/session-request.schema.json","title":"SessionRequest","description":"Starts a browser session for a local loopback installation.","type":"object","additionalProperties":false,"properties":{}};
 
-function validate51(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
+function validate52(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 /*# sourceURL="https://raw.githubusercontent.com/beetlestance/beetle-design/main/contracts/schemas/session-request.schema.json" */;
 let vErrors = null;
 let errors = 0;
-const evaluated0 = validate51.evaluated;
+const evaluated0 = validate52.evaluated;
 if(evaluated0.dynamicProps){
 evaluated0.props = undefined;
 }
@@ -12527,20 +13798,20 @@ vErrors.push(err1);
 }
 errors++;
 }
-validate51.errors = vErrors;
+validate52.errors = vErrors;
 return errors === 0;
 }
-validate51.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
+validate52.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
 
-export const sessionResponse = validate52;
-const schema111 = {"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"https://raw.githubusercontent.com/beetlestance/beetle-design/main/contracts/schemas/session-response.schema.json","title":"SessionResponse","description":"A live browser session: the CSRF token to send as X-CSRF-Token on writes, and when it ends.","type":"object","additionalProperties":false,"required":["csrf","expiresAt","access"],"properties":{"csrf":{"type":"string","pattern":"^[A-Za-z0-9_-]{43}$"},"expiresAt":{"type":"string","format":"date-time"},"access":{"enum":["local","network"]}}};
-const pattern56 = new RegExp("^[A-Za-z0-9_-]{43}$", "u");
+export const sessionResponse = validate53;
+const schema116 = {"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"https://raw.githubusercontent.com/beetlestance/beetle-design/main/contracts/schemas/session-response.schema.json","title":"SessionResponse","description":"A live browser session: the CSRF token to send as X-CSRF-Token on writes, when it ends, and the account it belongs to (only this session's own account).","type":"object","additionalProperties":false,"required":["csrf","expiresAt","access","account"],"properties":{"csrf":{"type":"string","pattern":"^[A-Za-z0-9_-]{43}$"},"expiresAt":{"type":"string","format":"date-time"},"access":{"enum":["local","network"]},"account":{"description":"owner: the installation's owner, signed in with the provider (its host in provider). local: anyone at the machine of a local installation, shown as Owner, with no email or provider.","type":"object","additionalProperties":false,"required":["kind","name","email","provider"],"properties":{"kind":{"enum":["owner","local"]},"name":{"type":"string","minLength":1,"maxLength":120},"email":{"oneOf":[{"type":"null"},{"type":"string","minLength":3,"maxLength":254}]},"provider":{"oneOf":[{"type":"null"},{"type":"string","minLength":1,"maxLength":255}]}}}}};
+const pattern58 = new RegExp("^[A-Za-z0-9_-]{43}$", "u");
 
-function validate52(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
+function validate53(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 /*# sourceURL="https://raw.githubusercontent.com/beetlestance/beetle-design/main/contracts/schemas/session-response.schema.json" */;
 let vErrors = null;
 let errors = 0;
-const evaluated0 = validate52.evaluated;
+const evaluated0 = validate53.evaluated;
 if(evaluated0.dynamicProps){
 evaluated0.props = undefined;
 }
@@ -12578,8 +13849,444 @@ vErrors.push(err2);
 }
 errors++;
 }
+if(data.account === undefined){
+const err3 = {instancePath,schemaPath:"#/required",keyword:"required",params:{missingProperty: "account"},message:"must have required property '"+"account"+"'"};
+if(vErrors === null){
+vErrors = [err3];
+}
+else {
+vErrors.push(err3);
+}
+errors++;
+}
 for(const key0 in data){
-if(!(((key0 === "csrf") || (key0 === "expiresAt")) || (key0 === "access"))){
+if(!((((key0 === "csrf") || (key0 === "expiresAt")) || (key0 === "access")) || (key0 === "account"))){
+const err4 = {instancePath,schemaPath:"#/additionalProperties",keyword:"additionalProperties",params:{additionalProperty: key0},message:"must NOT have additional properties"};
+if(vErrors === null){
+vErrors = [err4];
+}
+else {
+vErrors.push(err4);
+}
+errors++;
+}
+}
+if(data.csrf !== undefined){
+let data0 = data.csrf;
+if(typeof data0 === "string"){
+if(!pattern58.test(data0)){
+const err5 = {instancePath:instancePath+"/csrf",schemaPath:"#/properties/csrf/pattern",keyword:"pattern",params:{pattern: "^[A-Za-z0-9_-]{43}$"},message:"must match pattern \""+"^[A-Za-z0-9_-]{43}$"+"\""};
+if(vErrors === null){
+vErrors = [err5];
+}
+else {
+vErrors.push(err5);
+}
+errors++;
+}
+}
+else {
+const err6 = {instancePath:instancePath+"/csrf",schemaPath:"#/properties/csrf/type",keyword:"type",params:{type: "string"},message:"must be string"};
+if(vErrors === null){
+vErrors = [err6];
+}
+else {
+vErrors.push(err6);
+}
+errors++;
+}
+}
+if(data.expiresAt !== undefined){
+let data1 = data.expiresAt;
+if(typeof data1 === "string"){
+if(!(formats0.validate(data1))){
+const err7 = {instancePath:instancePath+"/expiresAt",schemaPath:"#/properties/expiresAt/format",keyword:"format",params:{format: "date-time"},message:"must match format \""+"date-time"+"\""};
+if(vErrors === null){
+vErrors = [err7];
+}
+else {
+vErrors.push(err7);
+}
+errors++;
+}
+}
+else {
+const err8 = {instancePath:instancePath+"/expiresAt",schemaPath:"#/properties/expiresAt/type",keyword:"type",params:{type: "string"},message:"must be string"};
+if(vErrors === null){
+vErrors = [err8];
+}
+else {
+vErrors.push(err8);
+}
+errors++;
+}
+}
+if(data.access !== undefined){
+let data2 = data.access;
+if(!((data2 === "local") || (data2 === "network"))){
+const err9 = {instancePath:instancePath+"/access",schemaPath:"#/properties/access/enum",keyword:"enum",params:{allowedValues: schema116.properties.access.enum},message:"must be equal to one of the allowed values"};
+if(vErrors === null){
+vErrors = [err9];
+}
+else {
+vErrors.push(err9);
+}
+errors++;
+}
+}
+if(data.account !== undefined){
+let data3 = data.account;
+if(data3 && typeof data3 == "object" && !Array.isArray(data3)){
+if(data3.kind === undefined){
+const err10 = {instancePath:instancePath+"/account",schemaPath:"#/properties/account/required",keyword:"required",params:{missingProperty: "kind"},message:"must have required property '"+"kind"+"'"};
+if(vErrors === null){
+vErrors = [err10];
+}
+else {
+vErrors.push(err10);
+}
+errors++;
+}
+if(data3.name === undefined){
+const err11 = {instancePath:instancePath+"/account",schemaPath:"#/properties/account/required",keyword:"required",params:{missingProperty: "name"},message:"must have required property '"+"name"+"'"};
+if(vErrors === null){
+vErrors = [err11];
+}
+else {
+vErrors.push(err11);
+}
+errors++;
+}
+if(data3.email === undefined){
+const err12 = {instancePath:instancePath+"/account",schemaPath:"#/properties/account/required",keyword:"required",params:{missingProperty: "email"},message:"must have required property '"+"email"+"'"};
+if(vErrors === null){
+vErrors = [err12];
+}
+else {
+vErrors.push(err12);
+}
+errors++;
+}
+if(data3.provider === undefined){
+const err13 = {instancePath:instancePath+"/account",schemaPath:"#/properties/account/required",keyword:"required",params:{missingProperty: "provider"},message:"must have required property '"+"provider"+"'"};
+if(vErrors === null){
+vErrors = [err13];
+}
+else {
+vErrors.push(err13);
+}
+errors++;
+}
+for(const key1 in data3){
+if(!((((key1 === "kind") || (key1 === "name")) || (key1 === "email")) || (key1 === "provider"))){
+const err14 = {instancePath:instancePath+"/account",schemaPath:"#/properties/account/additionalProperties",keyword:"additionalProperties",params:{additionalProperty: key1},message:"must NOT have additional properties"};
+if(vErrors === null){
+vErrors = [err14];
+}
+else {
+vErrors.push(err14);
+}
+errors++;
+}
+}
+if(data3.kind !== undefined){
+let data4 = data3.kind;
+if(!((data4 === "owner") || (data4 === "local"))){
+const err15 = {instancePath:instancePath+"/account/kind",schemaPath:"#/properties/account/properties/kind/enum",keyword:"enum",params:{allowedValues: schema116.properties.account.properties.kind.enum},message:"must be equal to one of the allowed values"};
+if(vErrors === null){
+vErrors = [err15];
+}
+else {
+vErrors.push(err15);
+}
+errors++;
+}
+}
+if(data3.name !== undefined){
+let data5 = data3.name;
+if(typeof data5 === "string"){
+if(func2(data5) > 120){
+const err16 = {instancePath:instancePath+"/account/name",schemaPath:"#/properties/account/properties/name/maxLength",keyword:"maxLength",params:{limit: 120},message:"must NOT have more than 120 characters"};
+if(vErrors === null){
+vErrors = [err16];
+}
+else {
+vErrors.push(err16);
+}
+errors++;
+}
+if(func2(data5) < 1){
+const err17 = {instancePath:instancePath+"/account/name",schemaPath:"#/properties/account/properties/name/minLength",keyword:"minLength",params:{limit: 1},message:"must NOT have fewer than 1 characters"};
+if(vErrors === null){
+vErrors = [err17];
+}
+else {
+vErrors.push(err17);
+}
+errors++;
+}
+}
+else {
+const err18 = {instancePath:instancePath+"/account/name",schemaPath:"#/properties/account/properties/name/type",keyword:"type",params:{type: "string"},message:"must be string"};
+if(vErrors === null){
+vErrors = [err18];
+}
+else {
+vErrors.push(err18);
+}
+errors++;
+}
+}
+if(data3.email !== undefined){
+let data6 = data3.email;
+const _errs14 = errors;
+let valid2 = false;
+let passing0 = null;
+const _errs15 = errors;
+if(data6 !== null){
+const err19 = {instancePath:instancePath+"/account/email",schemaPath:"#/properties/account/properties/email/oneOf/0/type",keyword:"type",params:{type: "null"},message:"must be null"};
+if(vErrors === null){
+vErrors = [err19];
+}
+else {
+vErrors.push(err19);
+}
+errors++;
+}
+var _valid0 = _errs15 === errors;
+if(_valid0){
+valid2 = true;
+passing0 = 0;
+}
+const _errs17 = errors;
+if(typeof data6 === "string"){
+if(func2(data6) > 254){
+const err20 = {instancePath:instancePath+"/account/email",schemaPath:"#/properties/account/properties/email/oneOf/1/maxLength",keyword:"maxLength",params:{limit: 254},message:"must NOT have more than 254 characters"};
+if(vErrors === null){
+vErrors = [err20];
+}
+else {
+vErrors.push(err20);
+}
+errors++;
+}
+if(func2(data6) < 3){
+const err21 = {instancePath:instancePath+"/account/email",schemaPath:"#/properties/account/properties/email/oneOf/1/minLength",keyword:"minLength",params:{limit: 3},message:"must NOT have fewer than 3 characters"};
+if(vErrors === null){
+vErrors = [err21];
+}
+else {
+vErrors.push(err21);
+}
+errors++;
+}
+}
+else {
+const err22 = {instancePath:instancePath+"/account/email",schemaPath:"#/properties/account/properties/email/oneOf/1/type",keyword:"type",params:{type: "string"},message:"must be string"};
+if(vErrors === null){
+vErrors = [err22];
+}
+else {
+vErrors.push(err22);
+}
+errors++;
+}
+var _valid0 = _errs17 === errors;
+if(_valid0 && valid2){
+valid2 = false;
+passing0 = [passing0, 1];
+}
+else {
+if(_valid0){
+valid2 = true;
+passing0 = 1;
+}
+}
+if(!valid2){
+const err23 = {instancePath:instancePath+"/account/email",schemaPath:"#/properties/account/properties/email/oneOf",keyword:"oneOf",params:{passingSchemas: passing0},message:"must match exactly one schema in oneOf"};
+if(vErrors === null){
+vErrors = [err23];
+}
+else {
+vErrors.push(err23);
+}
+errors++;
+}
+else {
+errors = _errs14;
+if(vErrors !== null){
+if(_errs14){
+vErrors.length = _errs14;
+}
+else {
+vErrors = null;
+}
+}
+}
+}
+if(data3.provider !== undefined){
+let data7 = data3.provider;
+const _errs20 = errors;
+let valid3 = false;
+let passing1 = null;
+const _errs21 = errors;
+if(data7 !== null){
+const err24 = {instancePath:instancePath+"/account/provider",schemaPath:"#/properties/account/properties/provider/oneOf/0/type",keyword:"type",params:{type: "null"},message:"must be null"};
+if(vErrors === null){
+vErrors = [err24];
+}
+else {
+vErrors.push(err24);
+}
+errors++;
+}
+var _valid1 = _errs21 === errors;
+if(_valid1){
+valid3 = true;
+passing1 = 0;
+}
+const _errs23 = errors;
+if(typeof data7 === "string"){
+if(func2(data7) > 255){
+const err25 = {instancePath:instancePath+"/account/provider",schemaPath:"#/properties/account/properties/provider/oneOf/1/maxLength",keyword:"maxLength",params:{limit: 255},message:"must NOT have more than 255 characters"};
+if(vErrors === null){
+vErrors = [err25];
+}
+else {
+vErrors.push(err25);
+}
+errors++;
+}
+if(func2(data7) < 1){
+const err26 = {instancePath:instancePath+"/account/provider",schemaPath:"#/properties/account/properties/provider/oneOf/1/minLength",keyword:"minLength",params:{limit: 1},message:"must NOT have fewer than 1 characters"};
+if(vErrors === null){
+vErrors = [err26];
+}
+else {
+vErrors.push(err26);
+}
+errors++;
+}
+}
+else {
+const err27 = {instancePath:instancePath+"/account/provider",schemaPath:"#/properties/account/properties/provider/oneOf/1/type",keyword:"type",params:{type: "string"},message:"must be string"};
+if(vErrors === null){
+vErrors = [err27];
+}
+else {
+vErrors.push(err27);
+}
+errors++;
+}
+var _valid1 = _errs23 === errors;
+if(_valid1 && valid3){
+valid3 = false;
+passing1 = [passing1, 1];
+}
+else {
+if(_valid1){
+valid3 = true;
+passing1 = 1;
+}
+}
+if(!valid3){
+const err28 = {instancePath:instancePath+"/account/provider",schemaPath:"#/properties/account/properties/provider/oneOf",keyword:"oneOf",params:{passingSchemas: passing1},message:"must match exactly one schema in oneOf"};
+if(vErrors === null){
+vErrors = [err28];
+}
+else {
+vErrors.push(err28);
+}
+errors++;
+}
+else {
+errors = _errs20;
+if(vErrors !== null){
+if(_errs20){
+vErrors.length = _errs20;
+}
+else {
+vErrors = null;
+}
+}
+}
+}
+}
+else {
+const err29 = {instancePath:instancePath+"/account",schemaPath:"#/properties/account/type",keyword:"type",params:{type: "object"},message:"must be object"};
+if(vErrors === null){
+vErrors = [err29];
+}
+else {
+vErrors.push(err29);
+}
+errors++;
+}
+}
+}
+else {
+const err30 = {instancePath,schemaPath:"#/type",keyword:"type",params:{type: "object"},message:"must be object"};
+if(vErrors === null){
+vErrors = [err30];
+}
+else {
+vErrors.push(err30);
+}
+errors++;
+}
+validate53.errors = vErrors;
+return errors === 0;
+}
+validate53.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
+
+export const sessionsResponse = validate54;
+const schema117 = {"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"https://raw.githubusercontent.com/beetlestance/beetle-design/main/contracts/schemas/sessions-response.schema.json","title":"SessionsResponse","description":"The live browser sessions of this session's account, newest first, at most 200 (total counts them all). Each has an opaque id to sign it out with; never a token or a hash.","type":"object","additionalProperties":false,"required":["sessionHours","total","sessions"],"properties":{"sessionHours":{"type":"integer","minimum":1,"maximum":24},"total":{"type":"integer","minimum":0},"sessions":{"type":"array","maxItems":200,"items":{"type":"object","additionalProperties":false,"required":["id","current","browser","address","createdAt","expiresAt"],"properties":{"id":{"type":"string","pattern":"^[A-Za-z0-9_-]{1,64}$"},"current":{"description":"This browser's own session.","type":"boolean"},"browser":{"description":"A short summary of the browser, such as Firefox on macOS; A browser when unknown.","type":"string","minLength":1,"maxLength":60},"address":{"description":"The client address the session started from; null for a session that started before addresses were recorded.","oneOf":[{"type":"null"},{"type":"string","minLength":1,"maxLength":64}]},"createdAt":{"type":"string","format":"date-time"},"expiresAt":{"type":"string","format":"date-time"}}}}}};
+const pattern59 = new RegExp("^[A-Za-z0-9_-]{1,64}$", "u");
+
+function validate54(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
+/*# sourceURL="https://raw.githubusercontent.com/beetlestance/beetle-design/main/contracts/schemas/sessions-response.schema.json" */;
+let vErrors = null;
+let errors = 0;
+const evaluated0 = validate54.evaluated;
+if(evaluated0.dynamicProps){
+evaluated0.props = undefined;
+}
+if(evaluated0.dynamicItems){
+evaluated0.items = undefined;
+}
+if(data && typeof data == "object" && !Array.isArray(data)){
+if(data.sessionHours === undefined){
+const err0 = {instancePath,schemaPath:"#/required",keyword:"required",params:{missingProperty: "sessionHours"},message:"must have required property '"+"sessionHours"+"'"};
+if(vErrors === null){
+vErrors = [err0];
+}
+else {
+vErrors.push(err0);
+}
+errors++;
+}
+if(data.total === undefined){
+const err1 = {instancePath,schemaPath:"#/required",keyword:"required",params:{missingProperty: "total"},message:"must have required property '"+"total"+"'"};
+if(vErrors === null){
+vErrors = [err1];
+}
+else {
+vErrors.push(err1);
+}
+errors++;
+}
+if(data.sessions === undefined){
+const err2 = {instancePath,schemaPath:"#/required",keyword:"required",params:{missingProperty: "sessions"},message:"must have required property '"+"sessions"+"'"};
+if(vErrors === null){
+vErrors = [err2];
+}
+else {
+vErrors.push(err2);
+}
+errors++;
+}
+for(const key0 in data){
+if(!(((key0 === "sessionHours") || (key0 === "total")) || (key0 === "sessions"))){
 const err3 = {instancePath,schemaPath:"#/additionalProperties",keyword:"additionalProperties",params:{additionalProperty: key0},message:"must NOT have additional properties"};
 if(vErrors === null){
 vErrors = [err3];
@@ -12590,11 +14297,10 @@ vErrors.push(err3);
 errors++;
 }
 }
-if(data.csrf !== undefined){
-let data0 = data.csrf;
-if(typeof data0 === "string"){
-if(!pattern56.test(data0)){
-const err4 = {instancePath:instancePath+"/csrf",schemaPath:"#/properties/csrf/pattern",keyword:"pattern",params:{pattern: "^[A-Za-z0-9_-]{43}$"},message:"must match pattern \""+"^[A-Za-z0-9_-]{43}$"+"\""};
+if(data.sessionHours !== undefined){
+let data0 = data.sessionHours;
+if(!(((typeof data0 == "number") && (!(data0 % 1) && !isNaN(data0))) && (isFinite(data0)))){
+const err4 = {instancePath:instancePath+"/sessionHours",schemaPath:"#/properties/sessionHours/type",keyword:"type",params:{type: "integer"},message:"must be integer"};
 if(vErrors === null){
 vErrors = [err4];
 }
@@ -12603,9 +14309,9 @@ vErrors.push(err4);
 }
 errors++;
 }
-}
-else {
-const err5 = {instancePath:instancePath+"/csrf",schemaPath:"#/properties/csrf/type",keyword:"type",params:{type: "string"},message:"must be string"};
+if((typeof data0 == "number") && (isFinite(data0))){
+if(data0 > 24 || isNaN(data0)){
+const err5 = {instancePath:instancePath+"/sessionHours",schemaPath:"#/properties/sessionHours/maximum",keyword:"maximum",params:{comparison: "<=", limit: 24},message:"must be <= 24"};
 if(vErrors === null){
 vErrors = [err5];
 }
@@ -12614,12 +14320,8 @@ vErrors.push(err5);
 }
 errors++;
 }
-}
-if(data.expiresAt !== undefined){
-let data1 = data.expiresAt;
-if(typeof data1 === "string"){
-if(!(formats0.validate(data1))){
-const err6 = {instancePath:instancePath+"/expiresAt",schemaPath:"#/properties/expiresAt/format",keyword:"format",params:{format: "date-time"},message:"must match format \""+"date-time"+"\""};
+if(data0 < 1 || isNaN(data0)){
+const err6 = {instancePath:instancePath+"/sessionHours",schemaPath:"#/properties/sessionHours/minimum",keyword:"minimum",params:{comparison: ">=", limit: 1},message:"must be >= 1"};
 if(vErrors === null){
 vErrors = [err6];
 }
@@ -12629,8 +14331,11 @@ vErrors.push(err6);
 errors++;
 }
 }
-else {
-const err7 = {instancePath:instancePath+"/expiresAt",schemaPath:"#/properties/expiresAt/type",keyword:"type",params:{type: "string"},message:"must be string"};
+}
+if(data.total !== undefined){
+let data1 = data.total;
+if(!(((typeof data1 == "number") && (!(data1 % 1) && !isNaN(data1))) && (isFinite(data1)))){
+const err7 = {instancePath:instancePath+"/total",schemaPath:"#/properties/total/type",keyword:"type",params:{type: "integer"},message:"must be integer"};
 if(vErrors === null){
 vErrors = [err7];
 }
@@ -12639,11 +14344,9 @@ vErrors.push(err7);
 }
 errors++;
 }
-}
-if(data.access !== undefined){
-let data2 = data.access;
-if(!((data2 === "local") || (data2 === "network"))){
-const err8 = {instancePath:instancePath+"/access",schemaPath:"#/properties/access/enum",keyword:"enum",params:{allowedValues: schema111.properties.access.enum},message:"must be equal to one of the allowed values"};
+if((typeof data1 == "number") && (isFinite(data1))){
+if(data1 < 0 || isNaN(data1)){
+const err8 = {instancePath:instancePath+"/total",schemaPath:"#/properties/total/minimum",keyword:"minimum",params:{comparison: ">=", limit: 0},message:"must be >= 0"};
 if(vErrors === null){
 vErrors = [err8];
 }
@@ -12654,8 +14357,11 @@ errors++;
 }
 }
 }
-else {
-const err9 = {instancePath,schemaPath:"#/type",keyword:"type",params:{type: "object"},message:"must be object"};
+if(data.sessions !== undefined){
+let data2 = data.sessions;
+if(Array.isArray(data2)){
+if(data2.length > 200){
+const err9 = {instancePath:instancePath+"/sessions",schemaPath:"#/properties/sessions/maxItems",keyword:"maxItems",params:{limit: 200},message:"must NOT have more than 200 items"};
 if(vErrors === null){
 vErrors = [err9];
 }
@@ -12664,19 +14370,339 @@ vErrors.push(err9);
 }
 errors++;
 }
-validate52.errors = vErrors;
+const len0 = data2.length;
+for(let i0=0; i0<len0; i0++){
+let data3 = data2[i0];
+if(data3 && typeof data3 == "object" && !Array.isArray(data3)){
+if(data3.id === undefined){
+const err10 = {instancePath:instancePath+"/sessions/" + i0,schemaPath:"#/properties/sessions/items/required",keyword:"required",params:{missingProperty: "id"},message:"must have required property '"+"id"+"'"};
+if(vErrors === null){
+vErrors = [err10];
+}
+else {
+vErrors.push(err10);
+}
+errors++;
+}
+if(data3.current === undefined){
+const err11 = {instancePath:instancePath+"/sessions/" + i0,schemaPath:"#/properties/sessions/items/required",keyword:"required",params:{missingProperty: "current"},message:"must have required property '"+"current"+"'"};
+if(vErrors === null){
+vErrors = [err11];
+}
+else {
+vErrors.push(err11);
+}
+errors++;
+}
+if(data3.browser === undefined){
+const err12 = {instancePath:instancePath+"/sessions/" + i0,schemaPath:"#/properties/sessions/items/required",keyword:"required",params:{missingProperty: "browser"},message:"must have required property '"+"browser"+"'"};
+if(vErrors === null){
+vErrors = [err12];
+}
+else {
+vErrors.push(err12);
+}
+errors++;
+}
+if(data3.address === undefined){
+const err13 = {instancePath:instancePath+"/sessions/" + i0,schemaPath:"#/properties/sessions/items/required",keyword:"required",params:{missingProperty: "address"},message:"must have required property '"+"address"+"'"};
+if(vErrors === null){
+vErrors = [err13];
+}
+else {
+vErrors.push(err13);
+}
+errors++;
+}
+if(data3.createdAt === undefined){
+const err14 = {instancePath:instancePath+"/sessions/" + i0,schemaPath:"#/properties/sessions/items/required",keyword:"required",params:{missingProperty: "createdAt"},message:"must have required property '"+"createdAt"+"'"};
+if(vErrors === null){
+vErrors = [err14];
+}
+else {
+vErrors.push(err14);
+}
+errors++;
+}
+if(data3.expiresAt === undefined){
+const err15 = {instancePath:instancePath+"/sessions/" + i0,schemaPath:"#/properties/sessions/items/required",keyword:"required",params:{missingProperty: "expiresAt"},message:"must have required property '"+"expiresAt"+"'"};
+if(vErrors === null){
+vErrors = [err15];
+}
+else {
+vErrors.push(err15);
+}
+errors++;
+}
+for(const key1 in data3){
+if(!((((((key1 === "id") || (key1 === "current")) || (key1 === "browser")) || (key1 === "address")) || (key1 === "createdAt")) || (key1 === "expiresAt"))){
+const err16 = {instancePath:instancePath+"/sessions/" + i0,schemaPath:"#/properties/sessions/items/additionalProperties",keyword:"additionalProperties",params:{additionalProperty: key1},message:"must NOT have additional properties"};
+if(vErrors === null){
+vErrors = [err16];
+}
+else {
+vErrors.push(err16);
+}
+errors++;
+}
+}
+if(data3.id !== undefined){
+let data4 = data3.id;
+if(typeof data4 === "string"){
+if(!pattern59.test(data4)){
+const err17 = {instancePath:instancePath+"/sessions/" + i0+"/id",schemaPath:"#/properties/sessions/items/properties/id/pattern",keyword:"pattern",params:{pattern: "^[A-Za-z0-9_-]{1,64}$"},message:"must match pattern \""+"^[A-Za-z0-9_-]{1,64}$"+"\""};
+if(vErrors === null){
+vErrors = [err17];
+}
+else {
+vErrors.push(err17);
+}
+errors++;
+}
+}
+else {
+const err18 = {instancePath:instancePath+"/sessions/" + i0+"/id",schemaPath:"#/properties/sessions/items/properties/id/type",keyword:"type",params:{type: "string"},message:"must be string"};
+if(vErrors === null){
+vErrors = [err18];
+}
+else {
+vErrors.push(err18);
+}
+errors++;
+}
+}
+if(data3.current !== undefined){
+if(typeof data3.current !== "boolean"){
+const err19 = {instancePath:instancePath+"/sessions/" + i0+"/current",schemaPath:"#/properties/sessions/items/properties/current/type",keyword:"type",params:{type: "boolean"},message:"must be boolean"};
+if(vErrors === null){
+vErrors = [err19];
+}
+else {
+vErrors.push(err19);
+}
+errors++;
+}
+}
+if(data3.browser !== undefined){
+let data6 = data3.browser;
+if(typeof data6 === "string"){
+if(func2(data6) > 60){
+const err20 = {instancePath:instancePath+"/sessions/" + i0+"/browser",schemaPath:"#/properties/sessions/items/properties/browser/maxLength",keyword:"maxLength",params:{limit: 60},message:"must NOT have more than 60 characters"};
+if(vErrors === null){
+vErrors = [err20];
+}
+else {
+vErrors.push(err20);
+}
+errors++;
+}
+if(func2(data6) < 1){
+const err21 = {instancePath:instancePath+"/sessions/" + i0+"/browser",schemaPath:"#/properties/sessions/items/properties/browser/minLength",keyword:"minLength",params:{limit: 1},message:"must NOT have fewer than 1 characters"};
+if(vErrors === null){
+vErrors = [err21];
+}
+else {
+vErrors.push(err21);
+}
+errors++;
+}
+}
+else {
+const err22 = {instancePath:instancePath+"/sessions/" + i0+"/browser",schemaPath:"#/properties/sessions/items/properties/browser/type",keyword:"type",params:{type: "string"},message:"must be string"};
+if(vErrors === null){
+vErrors = [err22];
+}
+else {
+vErrors.push(err22);
+}
+errors++;
+}
+}
+if(data3.address !== undefined){
+let data7 = data3.address;
+const _errs18 = errors;
+let valid4 = false;
+let passing0 = null;
+const _errs19 = errors;
+if(data7 !== null){
+const err23 = {instancePath:instancePath+"/sessions/" + i0+"/address",schemaPath:"#/properties/sessions/items/properties/address/oneOf/0/type",keyword:"type",params:{type: "null"},message:"must be null"};
+if(vErrors === null){
+vErrors = [err23];
+}
+else {
+vErrors.push(err23);
+}
+errors++;
+}
+var _valid0 = _errs19 === errors;
+if(_valid0){
+valid4 = true;
+passing0 = 0;
+}
+const _errs21 = errors;
+if(typeof data7 === "string"){
+if(func2(data7) > 64){
+const err24 = {instancePath:instancePath+"/sessions/" + i0+"/address",schemaPath:"#/properties/sessions/items/properties/address/oneOf/1/maxLength",keyword:"maxLength",params:{limit: 64},message:"must NOT have more than 64 characters"};
+if(vErrors === null){
+vErrors = [err24];
+}
+else {
+vErrors.push(err24);
+}
+errors++;
+}
+if(func2(data7) < 1){
+const err25 = {instancePath:instancePath+"/sessions/" + i0+"/address",schemaPath:"#/properties/sessions/items/properties/address/oneOf/1/minLength",keyword:"minLength",params:{limit: 1},message:"must NOT have fewer than 1 characters"};
+if(vErrors === null){
+vErrors = [err25];
+}
+else {
+vErrors.push(err25);
+}
+errors++;
+}
+}
+else {
+const err26 = {instancePath:instancePath+"/sessions/" + i0+"/address",schemaPath:"#/properties/sessions/items/properties/address/oneOf/1/type",keyword:"type",params:{type: "string"},message:"must be string"};
+if(vErrors === null){
+vErrors = [err26];
+}
+else {
+vErrors.push(err26);
+}
+errors++;
+}
+var _valid0 = _errs21 === errors;
+if(_valid0 && valid4){
+valid4 = false;
+passing0 = [passing0, 1];
+}
+else {
+if(_valid0){
+valid4 = true;
+passing0 = 1;
+}
+}
+if(!valid4){
+const err27 = {instancePath:instancePath+"/sessions/" + i0+"/address",schemaPath:"#/properties/sessions/items/properties/address/oneOf",keyword:"oneOf",params:{passingSchemas: passing0},message:"must match exactly one schema in oneOf"};
+if(vErrors === null){
+vErrors = [err27];
+}
+else {
+vErrors.push(err27);
+}
+errors++;
+}
+else {
+errors = _errs18;
+if(vErrors !== null){
+if(_errs18){
+vErrors.length = _errs18;
+}
+else {
+vErrors = null;
+}
+}
+}
+}
+if(data3.createdAt !== undefined){
+let data8 = data3.createdAt;
+if(typeof data8 === "string"){
+if(!(formats0.validate(data8))){
+const err28 = {instancePath:instancePath+"/sessions/" + i0+"/createdAt",schemaPath:"#/properties/sessions/items/properties/createdAt/format",keyword:"format",params:{format: "date-time"},message:"must match format \""+"date-time"+"\""};
+if(vErrors === null){
+vErrors = [err28];
+}
+else {
+vErrors.push(err28);
+}
+errors++;
+}
+}
+else {
+const err29 = {instancePath:instancePath+"/sessions/" + i0+"/createdAt",schemaPath:"#/properties/sessions/items/properties/createdAt/type",keyword:"type",params:{type: "string"},message:"must be string"};
+if(vErrors === null){
+vErrors = [err29];
+}
+else {
+vErrors.push(err29);
+}
+errors++;
+}
+}
+if(data3.expiresAt !== undefined){
+let data9 = data3.expiresAt;
+if(typeof data9 === "string"){
+if(!(formats0.validate(data9))){
+const err30 = {instancePath:instancePath+"/sessions/" + i0+"/expiresAt",schemaPath:"#/properties/sessions/items/properties/expiresAt/format",keyword:"format",params:{format: "date-time"},message:"must match format \""+"date-time"+"\""};
+if(vErrors === null){
+vErrors = [err30];
+}
+else {
+vErrors.push(err30);
+}
+errors++;
+}
+}
+else {
+const err31 = {instancePath:instancePath+"/sessions/" + i0+"/expiresAt",schemaPath:"#/properties/sessions/items/properties/expiresAt/type",keyword:"type",params:{type: "string"},message:"must be string"};
+if(vErrors === null){
+vErrors = [err31];
+}
+else {
+vErrors.push(err31);
+}
+errors++;
+}
+}
+}
+else {
+const err32 = {instancePath:instancePath+"/sessions/" + i0,schemaPath:"#/properties/sessions/items/type",keyword:"type",params:{type: "object"},message:"must be object"};
+if(vErrors === null){
+vErrors = [err32];
+}
+else {
+vErrors.push(err32);
+}
+errors++;
+}
+}
+}
+else {
+const err33 = {instancePath:instancePath+"/sessions",schemaPath:"#/properties/sessions/type",keyword:"type",params:{type: "array"},message:"must be array"};
+if(vErrors === null){
+vErrors = [err33];
+}
+else {
+vErrors.push(err33);
+}
+errors++;
+}
+}
+}
+else {
+const err34 = {instancePath,schemaPath:"#/type",keyword:"type",params:{type: "object"},message:"must be object"};
+if(vErrors === null){
+vErrors = [err34];
+}
+else {
+vErrors.push(err34);
+}
+errors++;
+}
+validate54.errors = vErrors;
 return errors === 0;
 }
-validate52.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
+validate54.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
 
-export const signInResponse = validate53;
-const schema112 = {"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"https://raw.githubusercontent.com/beetlestance/beetle-design/main/contracts/schemas/sign-in-response.schema.json","title":"SignInResponse","description":"What the sign-in page shows on a network installation: the OpenID Connect provider's host (the issuer's host only, never the client or its secret) how long a session lasts, and whether the first sign-in has chosen an owner yet.","type":"object","additionalProperties":false,"required":["provider","sessionHours","owned"],"properties":{"provider":{"type":"string","minLength":1,"maxLength":255},"sessionHours":{"type":"integer","minimum":1,"maximum":24},"owned":{"type":"boolean"}}};
+export const signInResponse = validate55;
+const schema118 = {"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"https://raw.githubusercontent.com/beetlestance/beetle-design/main/contracts/schemas/sign-in-response.schema.json","title":"SignInResponse","description":"What the sign-in page shows on a network installation: the OpenID Connect provider's host (the issuer's host only, never the client or its secret) how long a session lasts, and whether the first sign-in has chosen an owner yet.","type":"object","additionalProperties":false,"required":["provider","sessionHours","owned"],"properties":{"provider":{"type":"string","minLength":1,"maxLength":255},"sessionHours":{"type":"integer","minimum":1,"maximum":24},"owned":{"type":"boolean"}}};
 
-function validate53(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
+function validate55(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 /*# sourceURL="https://raw.githubusercontent.com/beetlestance/beetle-design/main/contracts/schemas/sign-in-response.schema.json" */;
 let vErrors = null;
 let errors = 0;
-const evaluated0 = validate53.evaluated;
+const evaluated0 = validate55.evaluated;
 if(evaluated0.dynamicProps){
 evaluated0.props = undefined;
 }
@@ -12819,19 +14845,19 @@ vErrors.push(err11);
 }
 errors++;
 }
-validate53.errors = vErrors;
+validate55.errors = vErrors;
 return errors === 0;
 }
-validate53.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
+validate55.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
 
-export const uploadRequest = validate54;
-const schema113 = {"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"https://raw.githubusercontent.com/beetlestance/beetle-design/main/contracts/schemas/upload-request.schema.json","title":"UploadRequest","type":"object","additionalProperties":false,"required":["files"],"properties":{"project":{"type":"string","pattern":"^[A-Za-z0-9][A-Za-z0-9._:-]{0,199}$"},"files":{"type":"array","minItems":1,"maxItems":40001,"items":{"type":"object","additionalProperties":false,"required":["path","size","sha256"],"properties":{"path":{"description":"Relative to the bundle folder: no leading slash, no backslash, no empty, dot or dot-dot segment.","type":"string","maxLength":1024,"pattern":"^(?!/)(?!.*(?:^|/)\\.{1,2}(?:/|$))(?!.*//)[A-Za-z0-9._@+-][A-Za-z0-9._@+/-]*$"},"size":{"type":"integer","minimum":1,"maximum":41943040},"sha256":{"type":"string","pattern":"^[0-9a-f]{64}$"}}}}}};
+export const uploadRequest = validate56;
+const schema119 = {"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"https://raw.githubusercontent.com/beetlestance/beetle-design/main/contracts/schemas/upload-request.schema.json","title":"UploadRequest","type":"object","additionalProperties":false,"required":["files"],"properties":{"project":{"type":"string","pattern":"^[A-Za-z0-9][A-Za-z0-9._:-]{0,199}$"},"files":{"type":"array","minItems":1,"maxItems":40001,"items":{"type":"object","additionalProperties":false,"required":["path","size","sha256"],"properties":{"path":{"description":"Relative to the bundle folder: no leading slash, no backslash, no empty, dot or dot-dot segment.","type":"string","maxLength":1024,"pattern":"^(?!/)(?!.*(?:^|/)\\.{1,2}(?:/|$))(?!.*//)[A-Za-z0-9._@+-][A-Za-z0-9._@+/-]*$"},"size":{"type":"integer","minimum":1,"maximum":41943040},"sha256":{"type":"string","pattern":"^[0-9a-f]{64}$"}}}}}};
 
-function validate54(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
+function validate56(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 /*# sourceURL="https://raw.githubusercontent.com/beetlestance/beetle-design/main/contracts/schemas/upload-request.schema.json" */;
 let vErrors = null;
 let errors = 0;
-const evaluated0 = validate54.evaluated;
+const evaluated0 = validate56.evaluated;
 if(evaluated0.dynamicProps){
 evaluated0.props = undefined;
 }
@@ -13085,19 +15111,19 @@ vErrors.push(err20);
 }
 errors++;
 }
-validate54.errors = vErrors;
+validate56.errors = vErrors;
 return errors === 0;
 }
-validate54.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
+validate56.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
 
-export const uploadResponse = validate55;
-const schema114 = {"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"https://raw.githubusercontent.com/beetlestance/beetle-design/main/contracts/schemas/upload-response.schema.json","title":"UploadResponse","type":"object","additionalProperties":false,"required":["id","missing","chunkSize"],"properties":{"id":{"type":"string","pattern":"^[0-9a-f]{32}$"},"missing":{"type":"array","items":{"type":"string","pattern":"^[0-9a-f]{64}$"}},"chunkSize":{"type":"integer","minimum":1},"batch":{"description":"Present when the installation takes POST /uploads/{id}/batch: several whole files in one body of at most `bytes`, at most `files` of them.","type":"object","additionalProperties":false,"required":["bytes","files"],"properties":{"bytes":{"type":"integer","minimum":1},"files":{"type":"integer","minimum":1}}}}};
+export const uploadResponse = validate57;
+const schema120 = {"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"https://raw.githubusercontent.com/beetlestance/beetle-design/main/contracts/schemas/upload-response.schema.json","title":"UploadResponse","type":"object","additionalProperties":false,"required":["id","missing","chunkSize"],"properties":{"id":{"type":"string","pattern":"^[0-9a-f]{32}$"},"missing":{"type":"array","items":{"type":"string","pattern":"^[0-9a-f]{64}$"}},"chunkSize":{"type":"integer","minimum":1},"batch":{"description":"Present when the installation takes POST /uploads/{id}/batch: several whole files in one body of at most `bytes`, at most `files` of them.","type":"object","additionalProperties":false,"required":["bytes","files"],"properties":{"bytes":{"type":"integer","minimum":1},"files":{"type":"integer","minimum":1}}}}};
 
-function validate55(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
+function validate57(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 /*# sourceURL="https://raw.githubusercontent.com/beetlestance/beetle-design/main/contracts/schemas/upload-response.schema.json" */;
 let vErrors = null;
 let errors = 0;
-const evaluated0 = validate55.evaluated;
+const evaluated0 = validate57.evaluated;
 if(evaluated0.dynamicProps){
 evaluated0.props = undefined;
 }
@@ -13346,19 +15372,19 @@ vErrors.push(err19);
 }
 errors++;
 }
-validate55.errors = vErrors;
+validate57.errors = vErrors;
 return errors === 0;
 }
-validate55.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
+validate57.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
 
-export const uploadStatus = validate56;
-const schema115 = {"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"https://raw.githubusercontent.com/beetlestance/beetle-design/main/contracts/schemas/upload-status.schema.json","title":"UploadStatus","description":"Where an upload stands. The seal answers with it; GET /api/v1/uploads/{id} polls it.","type":"object","additionalProperties":false,"required":["id","state"],"properties":{"id":{"type":"string","pattern":"^[0-9a-f]{32}$"},"state":{"enum":["open","checking","sealed","refused"]},"images":{"type":"object","additionalProperties":false,"required":["checked","total"],"properties":{"checked":{"type":"integer","minimum":0},"total":{"type":"integer","minimum":0}}},"reason":{"type":"string","minLength":1,"maxLength":2000},"project":{"type":"object","additionalProperties":false,"required":["id","name"],"properties":{"id":{"type":"string","minLength":1,"maxLength":200},"name":{"type":"string","minLength":1,"maxLength":120}}},"revision":{"type":"object","additionalProperties":false,"required":["id","label","createdAt","summary"],"properties":{"id":{"type":"string","minLength":1,"maxLength":64},"label":{"type":"string","minLength":1,"maxLength":120},"createdAt":{"type":"string","format":"date-time"},"summary":{"type":"object","additionalProperties":false,"required":["cases","shots","skins","viewports","boards","scannedShots","findings","missingShots"],"properties":{"cases":{"type":"integer","minimum":0},"shots":{"type":"integer","minimum":0},"skins":{"type":"integer","minimum":0},"viewports":{"type":"integer","minimum":0},"boards":{"type":"integer","minimum":0},"scannedShots":{"type":"integer","minimum":0},"findings":{"type":"integer","minimum":0},"missingShots":{"type":"integer","minimum":0}}}}}}};
+export const uploadStatus = validate58;
+const schema121 = {"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"https://raw.githubusercontent.com/beetlestance/beetle-design/main/contracts/schemas/upload-status.schema.json","title":"UploadStatus","description":"Where an upload stands. The seal answers with it; GET /api/v1/uploads/{id} polls it.","type":"object","additionalProperties":false,"required":["id","state"],"properties":{"id":{"type":"string","pattern":"^[0-9a-f]{32}$"},"state":{"enum":["open","checking","sealed","refused"]},"images":{"type":"object","additionalProperties":false,"required":["checked","total"],"properties":{"checked":{"type":"integer","minimum":0},"total":{"type":"integer","minimum":0}}},"reason":{"type":"string","minLength":1,"maxLength":2000},"project":{"type":"object","additionalProperties":false,"required":["id","name"],"properties":{"id":{"type":"string","minLength":1,"maxLength":200},"name":{"type":"string","minLength":1,"maxLength":120}}},"revision":{"type":"object","additionalProperties":false,"required":["id","label","createdAt","summary"],"properties":{"id":{"type":"string","minLength":1,"maxLength":64},"label":{"type":"string","minLength":1,"maxLength":120},"createdAt":{"type":"string","format":"date-time"},"summary":{"type":"object","additionalProperties":false,"required":["cases","shots","skins","viewports","boards","scannedShots","findings","missingShots"],"properties":{"cases":{"type":"integer","minimum":0},"shots":{"type":"integer","minimum":0},"skins":{"type":"integer","minimum":0},"viewports":{"type":"integer","minimum":0},"boards":{"type":"integer","minimum":0},"scannedShots":{"type":"integer","minimum":0},"findings":{"type":"integer","minimum":0},"missingShots":{"type":"integer","minimum":0}}}}}}};
 
-function validate56(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
+function validate58(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 /*# sourceURL="https://raw.githubusercontent.com/beetlestance/beetle-design/main/contracts/schemas/upload-status.schema.json" */;
 let vErrors = null;
 let errors = 0;
-const evaluated0 = validate56.evaluated;
+const evaluated0 = validate58.evaluated;
 if(evaluated0.dynamicProps){
 evaluated0.props = undefined;
 }
@@ -13426,7 +15452,7 @@ errors++;
 if(data.state !== undefined){
 let data1 = data.state;
 if(!((((data1 === "open") || (data1 === "checking")) || (data1 === "sealed")) || (data1 === "refused"))){
-const err5 = {instancePath:instancePath+"/state",schemaPath:"#/properties/state/enum",keyword:"enum",params:{allowedValues: schema115.properties.state.enum},message:"must be equal to one of the allowed values"};
+const err5 = {instancePath:instancePath+"/state",schemaPath:"#/properties/state/enum",keyword:"enum",params:{allowedValues: schema121.properties.state.enum},message:"must be equal to one of the allowed values"};
 if(vErrors === null){
 vErrors = [err5];
 }
@@ -14165,8 +16191,8 @@ vErrors.push(err67);
 }
 errors++;
 }
-validate56.errors = vErrors;
+validate58.errors = vErrors;
 return errors === 0;
 }
-validate56.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
+validate58.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
 

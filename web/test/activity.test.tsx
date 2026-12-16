@@ -29,7 +29,12 @@ const project = {
   },
 };
 const projects = () => json({ projects: [project] });
-const session = { csrf: 'c'.repeat(43), expiresAt: '2026-12-14T08:00:00Z', access: 'local' };
+const session = {
+  csrf: 'c'.repeat(43),
+  expiresAt: '2026-12-14T08:00:00Z',
+  access: 'local',
+  account: { kind: 'local', name: 'Owner', email: null, provider: null },
+};
 
 const id = (n: number) => String(n).repeat(32);
 const refused = {

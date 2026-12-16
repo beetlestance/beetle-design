@@ -15,7 +15,8 @@ export const commentExportResponseSchema = {
     "revision",
     "current",
     "earlier",
-    "excluded"
+    "excluded",
+    "people"
   ],
   "properties": {
     "project": {
@@ -59,6 +60,34 @@ export const commentExportResponseSchema = {
       "description": "Fixed and resolved comments, which are never exported.",
       "type": "integer",
       "minimum": 0
+    },
+    "people": {
+      "description": "Each author of a listed comment, by actor, as a display name and kind; never an email.",
+      "type": "object",
+      "maxProperties": 10000,
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "kind"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "kind": {
+            "enum": [
+              "owner",
+              "local",
+              "agent",
+              "former"
+            ]
+          }
+        }
+      }
     }
   },
   "$defs": {
@@ -98,6 +127,7 @@ export const commentExportResponseSchema = {
         "skin",
         "viewport",
         "status",
+        "by",
         "text",
         "removedRevision",
         "missingCapture",
@@ -172,6 +202,12 @@ export const commentExportResponseSchema = {
             "open",
             "reopened"
           ]
+        },
+        "by": {
+          "description": "The comment's author as an actor; people names it. admin when the stored comment names none.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
         },
         "text": {
           "type": "string",

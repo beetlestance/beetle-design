@@ -11,6 +11,7 @@ import {
 } from '../domain/comment-export.js';
 import { exportPlaces, type ExportPlaces, type ShotPlace } from '../domain/export-places.js';
 import { hasMarkup } from '../domain/export-text.js';
+import { legacyOwner, peopleOf } from '../domain/people.js';
 import type { ReviewComment } from '../domain/review.js';
 import { fail, type Outcome } from '../domain/upload.js';
 import { boundedCache } from './bounded-cache.js';
@@ -69,6 +70,7 @@ function itemOf({ caseId, comment }: Found, context: Context): ExportItem {
     ...labelsOf(own ?? context.current.shots.get(comment.shot)),
     ...(comment.pin && { pin: comment.pin }),
     status: comment.status,
+    by: comment.by ?? legacyOwner,
     text: comment.text,
     removedRevision: removed,
     missingCapture: !removed && own?.case !== caseId,
@@ -122,6 +124,10 @@ async function exportSource(deps: ExportDeps, projectId: string, revisionId: str
     current: ordered.filter((item) => item.revision.id === revision.id),
     earlier: ordered.filter((item) => item.revision.id !== revision.id),
     excluded,
+    people: peopleOf(
+      ordered.map((item) => item.by),
+      deps.owner(),
+    ),
   };
   return { ok: true, value: { list, ordered } };
 }

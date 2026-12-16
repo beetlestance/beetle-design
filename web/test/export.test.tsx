@@ -11,7 +11,12 @@ import { revision } from './revision-fixture.js';
 const CURRENT = 'f'.repeat(32);
 const OLD = 'e'.repeat(32);
 const EXPORT = '/api/v1/projects/scarab-app/comment-export';
-const session = { csrf: 's'.repeat(43), expiresAt: '2026-12-14T08:00:00Z', access: 'local' };
+const session = {
+  csrf: 's'.repeat(43),
+  expiresAt: '2026-12-14T08:00:00Z',
+  access: 'local',
+  account: { kind: 'local', name: 'Owner', email: null, provider: null },
+};
 const empty = { version: 2, product: 'Scarab app', cases: {} };
 
 const item = (id: string, ref: string, caseId: string, revisionId: string, extra: Record<string, unknown> = {}) => ({
@@ -24,6 +29,7 @@ const item = (id: string, ref: string, caseId: string, revisionId: string, extra
   viewport: 'Desktop',
   pin: { x: 720, y: 450 },
   status: 'open',
+  by: 'admin',
   text: `Comment on ${caseId}.`,
   removedRevision: false,
   missingCapture: false,
@@ -38,8 +44,9 @@ const list = {
     item('c-1', 'BD-0000000001', 'home', CURRENT, { status: 'reopened' }),
     item('c-2', 'BD-0000000002', 'checkout-error', CURRENT, { text: 'Ask @maria-k.', plainText: true }),
   ],
-  earlier: [item('c-3', 'BD-0000000003', 'upgrade', OLD, { missingCapture: true })],
+  earlier: [item('c-3', 'BD-0000000003', 'upgrade', OLD, { missingCapture: true, by: 'local' })],
   excluded: 4,
+  people: { admin: { name: 'Ada Owner', kind: 'owner' }, local: { name: 'Owner', kind: 'local' } },
 };
 const emptyList = { ...list, current: [], earlier: [], excluded: 2 };
 
@@ -51,13 +58,13 @@ const markdown = [
   '',
   '### `home`',
   '',
-  '- **BD-0000000001** · Reopened · Scarab · Desktop · pin 720, 450 · [Open in Beetle Design](http://design.example.com/projects/scarab-app/review?revision=fff&case=home&shot=home-scarab-desktop)',
+  '- **BD-0000000001** · Reopened · Scarab · Desktop · pin 720, 450 · by Ada Owner · [Open in Beetle Design](http://design.example.com/projects/scarab-app/review?revision=fff&case=home&shot=home-scarab-desktop)',
   '',
   '  > Comment on home\\.',
   '',
   '### `checkout-error`',
   '',
-  '- **BD-0000000002** · Open · Scarab · Desktop · pin 720, 450 · [Open in Beetle Design](http://design.example.com/projects/scarab-app/review?revision=fff&case=checkout-error)',
+  '- **BD-0000000002** · Open · Scarab · Desktop · pin 720, 450 · by Ada Owner · [Open in Beetle Design](http://design.example.com/projects/scarab-app/review?revision=fff&case=checkout-error)',
   '  The capture is missing from revision abc123: the link opens the case without it.',
   '',
   '  > Ask `@maria-k`\\.',
@@ -118,6 +125,8 @@ describe('Export comments', () => {
     const boxes = await within(dialog).findAllByRole('checkbox');
     expect(boxes.map((b) => (b as HTMLInputElement).checked)).toEqual([true, true]);
     expect(within(dialog).getByText('Made on abc123, on screen')).toBeInTheDocument();
+    expect(within(dialog).getAllByText('Ada Owner')).toHaveLength(2);
+    expect(within(dialog).getByText(/their text, author, case and shot names/)).toBeInTheDocument();
     expect(within(dialog).getByText('2 of 2')).toBeInTheDocument();
     expect(within(dialog).getByText('0 of 1')).toBeInTheDocument();
     expect(within(dialog).getByText(/Not included unless you choose them/)).toBeInTheDocument();
@@ -144,6 +153,7 @@ describe('Export comments', () => {
     );
     expect(within(dialog).getByText('Capture missing from its revision')).toBeInTheDocument();
     expect(within(dialog).getByText(/revision old1/)).toBeInTheDocument();
+    expect(within(dialog).getByText('Owner')).toHaveClass('ex-by');
     const earlier = within(dialog).getAllByRole('checkbox')[2] as HTMLInputElement;
     expect(earlier.checked).toBe(false);
     fireEvent.click(earlier);

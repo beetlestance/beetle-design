@@ -11,7 +11,12 @@ import { revision, sha } from './revision-fixture.js';
 const REVISION = 'GET /api/v1/projects/scarab-app/revisions/latest';
 const CURRENT = 'f'.repeat(32);
 const REVIEW_PATH = `/api/v1/projects/scarab-app/revisions/${CURRENT}/review.json`;
-const session = { csrf: 's'.repeat(43), expiresAt: '2026-12-14T08:00:00Z', access: 'local' };
+const session = {
+  csrf: 's'.repeat(43),
+  expiresAt: '2026-12-14T08:00:00Z',
+  access: 'local',
+  account: { kind: 'local', name: 'Owner', email: null, provider: null },
+};
 
 const comment = (id: string, shot: string, status: string) => ({
   id,

@@ -19,6 +19,17 @@ export interface Identity {
   sub: string;
   email?: unknown;
   email_verified?: unknown;
+  name?: unknown;
+  given_name?: unknown;
+  family_name?: unknown;
+  preferred_username?: unknown;
+}
+
+const nameClaims = ['name', 'given_name', 'family_name', 'preferred_username'] as const;
+
+/** The name claims of a userinfo answer, and nothing else from it. */
+function namesFrom(info: Record<string, unknown>): Partial<Identity> {
+  return Object.fromEntries(nameClaims.filter((key) => info[key] !== undefined).map((key) => [key, info[key]]));
 }
 
 export interface OidcClient {
@@ -66,7 +77,7 @@ export function oidcClient(settings: OidcSettings): OidcClient {
       const config = await discover();
       return oidc.buildAuthorizationUrl(config, {
         redirect_uri: callback.href,
-        scope: 'openid email',
+        scope: 'openid email profile',
         response_type: 'code',
         state: checks.state,
         nonce: checks.nonce,
@@ -76,7 +87,8 @@ export function oidcClient(settings: OidcSettings): OidcClient {
       });
     },
     async identify(callback, checks) {
-      const tokens = await oidc.authorizationCodeGrant(await discover(), callback, {
+      const config = await discover();
+      const tokens = await oidc.authorizationCodeGrant(config, callback, {
         expectedState: checks.state,
         expectedNonce: checks.nonce,
         pkceCodeVerifier: checks.verifier,
@@ -84,7 +96,14 @@ export function oidcClient(settings: OidcSettings): OidcClient {
       });
       const claims = tokens.claims();
       if (!claims?.sub) throw new Error('missing OIDC subject');
-      return claims;
+      if (nameClaims.some((key) => claims[key] !== undefined)) return claims;
+      // No name in the ID token: ask userinfo for the name claims only. Sign-in does not depend on it.
+      try {
+        const info = await oidc.fetchUserInfo(config, tokens.access_token, claims.sub);
+        return { ...claims, ...namesFrom(info) };
+      } catch {
+        return claims;
+      }
     },
   };
 }

@@ -143,6 +143,13 @@
 .ex-status {
   color: var(--body);
 }
+.ex-by {
+  margin-left: auto;
+  overflow: hidden;
+  color: var(--mute);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .ex-text {
   display: -webkit-box;
   overflow: hidden;

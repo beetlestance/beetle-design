@@ -15,9 +15,13 @@ and the operations in
 | Operation                                          | Needs            | Answer                                                |
 | -------------------------------------------------- | ---------------- | ----------------------------------------------------- |
 | `GET /api/v1/health`                               | Nothing          | 200 `{ status: "ok", version, schema }`               |
-| `POST /api/v1/session`                             | Same-origin page | 201 `{ csrf, expiresAt, access }` and the session cookie |
-| `GET /api/v1/session`                              | Session          | 200 `{ csrf, expiresAt, access }`                     |
+| `POST /api/v1/session`                             | Same-origin page | 201 `{ csrf, expiresAt, access, account }` and the session cookie |
+| `GET /api/v1/session`                              | Session          | 200 `{ csrf, expiresAt, access, account }`             |
 | `DELETE /api/v1/session`                           | Session and CSRF | 204; signs out this browser only                      |
+| `GET /api/v1/installation`                         | Session, owner   | 200 `{ access, origin, provider, owner, pushToken, sessionHours }` |
+| `GET /api/v1/sessions`                             | Session, owner   | 200 `{ sessionHours, total, sessions }`: this account's browsers |
+| `DELETE /api/v1/sessions/{id}`                     | Session and CSRF, owner | 204; signs out that browser                   |
+| `DELETE /api/v1/sessions`                          | Session and CSRF, owner | 204; signs out every browser, this one too   |
 | `GET /api/v1/push-token`                          | Session | 200 `{ configured }` and an ETag |
 | `PUT /api/v1/push-token`                          | Session and CSRF; `If-Match` | 200 `{ token }` and a new ETag |
 | `GET /api/v1/projects`                             | Session          | 200 `{ projects: [{ id, name, createdAt, latest }] }` |
@@ -26,7 +30,7 @@ and the operations in
 | `DELETE /api/v1/activity/uploads/{id}`             | Session and CSRF | 204; removes a refused upload                         |
 | `GET /api/v1/projects/{p}/revisions/{r}/review.json` | Push token or session | 200 the project's `review.json`, with `ETag` |
 | `PUT /api/v1/projects/{p}/revisions/{r}/review.json` | Push token, or session and CSRF; `If-Match` | 200 the stored `review.json`, with its new `ETag` |
-| `GET /api/v1/projects/{p}/comment-export?revision=r` | Session | 200 `{ project, revision, current, earlier, excluded }`: the comments that may be exported |
+| `GET /api/v1/projects/{p}/comment-export?revision=r` | Session | 200 `{ project, revision, current, earlier, excluded, people }`: the comments that may be exported |
 | `POST /api/v1/projects/{p}/comment-export`         | Session and CSRF | 200 `{ markdown, comments, cases, warnings }`: the report of the chosen comments |
 | `POST /api/v1/uploads`                             | Push token, or session and CSRF | 201 `{ id, missing, chunkSize, batch }`               |
 | `PUT /api/v1/uploads/{id}/blobs/{sha256}?offset=n` | Push token, or session and CSRF | 200 `{ sha256, offset, size, complete }`              |
@@ -72,6 +76,26 @@ On a loopback installation, the page starts a session itself: `POST /api/v1/sess
 `Sec-Fetch-Site: same-origin`. Each browser gets its own session in the `bd_session`
 cookie (`HttpOnly`, `SameSite=Strict`, 8 hours). The installation stores only a hash of it.
 `GET /api/v1/session` gives a reloaded page its CSRF token again; it never starts a session.
+Both answers carry `account`: `{ kind, name, email, provider }`, `kind` being `local` (named
+`Owner`, no email) or `owner` (the name and email from the provider's sign-in).
+
+## Installation and sessions
+
+These need the owner's browser session; another account gets 403 `owner_required`.
+
+- `GET /api/v1/installation`
+  ([`installation-response.schema.json`](https://github.com/beetlestance/beetle-design/blob/main/contracts/schemas/installation-response.schema.json)):
+  `access` and `origin`; `provider` (`host`, `issuer`, `clientId`, never the secret) or
+  `null` on a loopback installation; `owner` (`name`, `email`) or `null`; `pushToken`
+  (`configured`, `createdAt`); `sessionHours`.
+- `GET /api/v1/sessions`
+  ([`sessions-response.schema.json`](https://github.com/beetlestance/beetle-design/blob/main/contracts/schemas/sessions-response.schema.json)):
+  this account's live sessions, newest first, at most 200, and their `total`. Each has an
+  opaque `id`, `current` (this browser), `browser` ("Firefox on macOS"), `address`,
+  `createdAt` and `expiresAt`. No token or hash is ever shown.
+- `DELETE /api/v1/sessions/{id}` signs out one browser (404 `session_not_found` for an
+  ended one or another account's); `DELETE /api/v1/sessions` signs out all of them. Both need
+  the CSRF header and the exact `Origin`; signing out this browser clears its cookie.
 
 On a network installation, sign in through `GET /api/v1/auth/oidc/start`. Before that,
 `GET /api/v1/auth/oidc` answers anyone with the provider's host, how long a session lasts and
@@ -93,7 +117,13 @@ A project has one review: every decision and comment, as
 Read and write it through any of the project's revisions; `r` is a revision id or `latest`.
 
 - With `Authorization: Bearer <push token>` you act as an agent (`token:push`). Without it,
-  you need a browser session and act as the reviewer (`admin`).
+  you need a browser session and act as the reviewer: `user:<id>` for the signed-in owner of
+  a network installation, `local` on a loopback one. `admin`, written by earlier releases,
+  is the owner.
+- Every answer adds `people`, which names each actor in the review: `{ "name": "Ada Owner",
+  "kind": "owner" }`, `Owner` (`local`), `Agent (push token)` (`agent`), or `Former account`
+  (`former`) for an account that no longer owns the installation. It never holds an email
+  and is not stored; a `PUT` may leave it out.
 - `ETag` is `"v<n>"`; `"v0"` means nobody has written the review yet. A `PUT` needs
   `If-Match` with the `ETag` you read. If the review changed since, the answer is
   409 `review_changed`; without `If-Match` it is 428 `precondition_required`.
@@ -102,7 +132,8 @@ Read and write it through any of the project's revisions; `r` is a revision id o
   stores the id) and a one-line `note`. The reviewer adds comments, decides,
   and moves `fixed` to `resolved` or `reopened`. Comments are never deleted, and what a
   comment says and points at never changes. Anything else answers 422 `review_refused`.
-- The installation fills `at`, `by`, `decidedAt` and `decidedBy`; you may leave them out.
+- The installation fills `at`, `by`, `resolvedAt`, `resolvedBy`, `decidedAt` and
+  `decidedBy`; you may leave them out.
 - At most 8 MiB, 50,000 comments and 4,000 characters per comment.
 
 See [Resolve review comments](/guides/resolve-review-comments/) for the agent's loop.
@@ -120,9 +151,9 @@ the open and reopened comments
 `current` were made on revision `r`, `earlier` on any other, each in the review's case order.
 `excluded` counts the fixed and resolved comments, which are never exported. Each item has
 its `ref`, case, shot, revision (`id`, `label`), skin and viewport labels, `pin`, `status`,
-`text`, and three flags: `removedRevision` (exported without a link), `missingCapture` (its
+`text`, its author's actor as `by`, and three flags: `removedRevision` (exported without a link), `missingCapture` (its
 link opens the case without the shot) and `plainText` (a mention, link or image is kept as
-plain text).
+plain text). `people` names each author, as in the review file.
 
 `POST /api/v1/projects/{p}/comment-export` with the CSRF header and
 
@@ -138,8 +169,8 @@ An id that is not an open or reopened comment of the project answers
 
 - The report starts with `## Design review: <project>, revision <label>`, the count and "The
   links open Beetle Design and need access to it.", then a `### <case>` section per case
-  with one item per comment: its reference, status, skin, viewport, pin, the revision when it
-  is not `r`, and **Open in Beetle Design**, then the comment text as a quote.
+  with one item per comment: its reference, status, skin, viewport, pin, `by <name>`, the
+  revision when it is not `r`, and **Open in Beetle Design**, then the comment text as a quote.
 - A reference is `BD-` and the first 10 hex digits of the SHA-256 of the comment id: the
   same comment always has the same one, so a later report can replace an earlier one.
 - Links use `BEETLE_DESIGN_ORIGIN` and open Review on the revision, case and shot the comment

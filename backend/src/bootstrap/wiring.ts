@@ -6,7 +6,7 @@ import { sharpImages } from '../adapters/images/sharp-images.js';
 import { sqliteProjectStore } from '../adapters/sqlite/project-store.js';
 import { sqlitePushTokens } from '../adapters/sqlite/push-tokens.js';
 import { sqliteUploadStore } from '../adapters/sqlite/upload-store.js';
-import { sqliteOidcOwner } from '../adapters/sqlite/oidc-owner.js';
+import { sqliteOidcOwner, type OidcOwnerStore } from '../adapters/sqlite/oidc-owner.js';
 import { oidcClient, type OidcSettings, type OidcClient } from '../adapters/http/session/oidc-client.js';
 import { sqliteSessionStore } from '../adapters/sqlite/session-store.js';
 import { sqliteReviewStore } from '../adapters/sqlite/review-store.js';
@@ -35,25 +35,29 @@ export interface Wiring {
 }
 
 /** Network sign-in, when the installation is on the network and has an issuer. */
-const oidcLogin = (options: Wiring) =>
+const oidcLogin = (options: Wiring, owner: OidcOwnerStore) =>
   options.access === 'network' &&
   options.oidc && {
     client: options.loginClient ?? oidcClient(options.oidc),
     ownerEmail: options.oidc.ownerEmail,
     provider: options.oidc.issuer.host,
     sessionKey: JSON.stringify([options.oidc.issuer.href, options.oidc.clientId]),
-    ...sqliteOidcOwner(options.db),
+    owns: owner.owns,
+    owned: owner.owned,
+    remember: owner.remember,
   };
 
 export function wire(options: Wiring) {
   const runtime = options.runtime ?? systemRuntime;
   const sharp = sharpImages();
-  const oidc = oidcLogin(options);
+  const owner = sqliteOidcOwner(options.db);
+  const oidc = oidcLogin(options, owner);
   return buildServer({
     session: {
       store: sqliteSessionStore(options.db),
       origin: options.origin ?? new URL(`http://${options.allowedHosts[0] ?? '127.0.0.1'}`),
       access: options.access ?? 'local',
+      owner: owner.owner,
       ...(oidc && { oidc }),
       now: () => runtime.now(),
       newId: () => runtime.newId(),
@@ -67,6 +71,7 @@ export function wire(options: Wiring) {
     removal: sqliteProjectRemoval(options.db),
     importer: fsImporter(options.dataDir, options.version, options.archiveBytes),
     rasters: options.rasters ?? sharp,
+    ...(oidc && options.oidc && { provider: { issuer: options.oidc.issuer, clientId: options.oidc.clientId } }),
     uploads: {
       uploads: sqliteUploadStore(options.db),
       blobs: fsBlobStore(options.dataDir),

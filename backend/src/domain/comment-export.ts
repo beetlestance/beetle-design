@@ -1,6 +1,6 @@
 /* Comment export (decision 021): which comments may leave the installation, and the one Markdown
    report they become. Pure: the same list and selection give the same bytes, so the report has no
-   time and names no author. */
+   time; each comment names its author as the list's people directory does (decision 022). */
 import type { CommentExportReport, CommentExportResponse } from '@beetle-design/contracts';
 import { plainInline, quotedLines } from './export-text.js';
 import type { Status } from './review.js';
@@ -45,14 +45,24 @@ function revisionNote(item: ExportItem, current: string): string | undefined {
   return item.removedRevision ? `${label} (removed)` : label;
 }
 
-function itemLines(item: ExportItem, current: string, links: ExportLinks): string[] {
+/** The author's display name: from the list's people directory, else the owner. */
+export const authorOf = (list: Pick<ExportList, 'people'>, item: ExportItem): string =>
+  (Object.hasOwn(list.people, item.by) ? list.people[item.by]?.name : undefined) ?? 'Owner';
+
+interface ItemContext {
+  list: ExportList;
+  links: ExportLinks;
+}
+
+function itemLines(item: ExportItem, { list, links }: ItemContext): string[] {
   const link = linkOf(item, links);
   const bits = [
     `**${item.ref}**`,
     STATUS[item.status],
     where(item),
     item.pin && `pin ${item.pin.x}, ${item.pin.y}`,
-    revisionNote(item, current),
+    `by ${plainInline(authorOf(list, item))}`,
+    revisionNote(item, list.revision.id),
     link && `[Open in Beetle Design](${link})`,
   ].filter((bit): bit is string => typeof bit === 'string');
   const lines = [`- ${bits.join(' · ')}`];
@@ -90,7 +100,7 @@ export function reportMarkdown(list: ExportList, items: readonly ExportItem[], l
       if (lines.at(-1) !== '') lines.push('');
       lines.push(`### \`${item.case}\``, '');
     }
-    lines.push(...itemLines(item, current, links));
+    lines.push(...itemLines(item, { list, links }));
   }
   while (lines.at(-1) === '') lines.pop();
   return `${lines.join('\n')}\n`;

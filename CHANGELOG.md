@@ -5,6 +5,27 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
 
 ## Unreleased
 
+Identity: every comment, fix, resolution and decision says who made it, and the owner manages
+the installation on one page. **Database migration to schema 8: back up the data volume
+before upgrading.** The migration only adds columns; an earlier release refuses the migrated
+database.
+
+- **Who did what.** Review shows each comment's author with an avatar, "Fixed in <revision>
+  by <name>", "Resolved by <name>, <date>" and "Approved by <name>" or "Changes requested by
+  <name>". Names come from the owner's sign-in; a local installation signs as **Owner**, the
+  push token as **Agent (push token)**. Comments written by earlier releases read as the owner.
+- **Account.** Home's right pill shows the signed-in owner; its menu has the email, the
+  provider, **Installation** and **Sign out**. Sign-in now also asks for the `profile` scope.
+- **Installation page** (`/installation`): access, sign-in provider, owner, push token
+  (**Manage push token**) and the browsers signed in, each with **Sign out**, and **Sign out
+  everywhere**.
+- **Comment export** names each comment's author in the list and the report.
+- **API.** Review answers and the comment list carry `people` (names, never emails); new
+  comments are written by `user:<id>` or `local` instead of `admin`; resolutions record
+  `resolvedAt` and `resolvedBy`; `GET /api/v1/session` adds `account`. New:
+  `GET /api/v1/installation`, `GET /api/v1/sessions`, `DELETE /api/v1/sessions` and
+  `DELETE /api/v1/sessions/{id}`.
+
 ## 0.5.0
 
 Comment export: open review comments as one Markdown report for a pull request or issue.

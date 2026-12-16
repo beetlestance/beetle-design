@@ -46,6 +46,36 @@
       "auth": "session + csrf; If-Match required"
     },
     {
+      "name": "readInstallation",
+      "method": "GET",
+      "path": "/installation",
+      "response": "installation-response",
+      "status": 200,
+      "auth": "session; owner only (403 owner_required)"
+    },
+    {
+      "name": "listSessions",
+      "method": "GET",
+      "path": "/sessions",
+      "response": "sessions-response",
+      "status": 200,
+      "auth": "session; owner only; this account's sessions, newest first, at most 200"
+    },
+    {
+      "name": "endSessionById",
+      "method": "DELETE",
+      "path": "/sessions/{session}",
+      "status": 204,
+      "auth": "session + csrf; owner only; 404 session_not_found for another account's or an ended session"
+    },
+    {
+      "name": "endAllSessions",
+      "method": "DELETE",
+      "path": "/sessions",
+      "status": 204,
+      "auth": "session + csrf; owner only; ends every session of this account, this browser's too"
+    },
+    {
       "name": "listProjects",
       "method": "GET",
       "path": "/projects",

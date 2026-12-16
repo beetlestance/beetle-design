@@ -26,9 +26,11 @@ state in [review](review.md); .zip imports in [imports](imports.md). Operations:
 | Operation | Answer |
 | --- | --- |
 | `GET /api/v1/health` | `{ status: "ok", version, schema }` |
-| `POST /api/v1/session` | Same-origin exchange (below). Sets the session cookie; answer `{ csrf, expiresAt, access }` |
+| `POST /api/v1/session` | Same-origin exchange (below). Sets the session cookie; answer `{ csrf, expiresAt, access, account }`, `account` being this session's `{ kind, name, email, provider }` |
 | `GET /api/v1/session` | Session. The same answer again, so a reloaded page gets its CSRF token; never mints a session |
 | `DELETE /api/v1/session` | Session and CSRF. Signs out this browser only |
+| `GET /api/v1/installation` | Session, owner only. Access, origin, sign-in provider, owner, push token status ([security](security.md)) |
+| `GET`, `DELETE /api/v1/sessions`, `DELETE /api/v1/sessions/{id}` | Session, owner only (CSRF on `DELETE`). This account's sessions by opaque id, browser and address; ends one or all |
 | `GET /api/v1/projects` | Session. `{ projects: [{ id, name, createdAt, latest }] }`; `latest` is the newest revision with its counts and `review` (`approved`, `changes`, `openComments` on its cases, from the stored review and the manifest's case ids; no image is read), or `null`; most recent activity first |
 | `DELETE /api/v1/projects/{p}` | Session and CSRF. Removes the project, its revisions, review and uploads, and blobs nothing else names (below); 409 `project_busy` while an upload for it is open or checking; 404 `project_not_found` |
 | `GET /api/v1/projects/{p}/revisions/{r}` | Session. `r` is a revision id or `latest`. `{ project, revision, manifest, files, images }`: the manifest as checked at seal, bundle path → SHA-256, and per image its size and thumbnail |
@@ -49,14 +51,11 @@ state in [review](review.md); .zip imports in [imports](imports.md). Operations:
 | `POST /api/v1/imports/{format}` | As above. A .zip (`bundle`, `beetle-lab`, `playwright`) unpacked and converted on the server, then the upload steps; 202 with the upload, or 200 for `dryRun=true` ([imports](imports.md)) |
 | Anything else | 404 `{ error: "not_found", message }` |
 
-Every response is `no-store`. A request whose `Host` is not the configured origin's host (`BEETLE_DESIGN_ORIGIN`, default `http://127.0.0.1:4570`) or the internal listen address gets 403 `host_not_allowed`, which blocks DNS rebinding.
-A repeated `Host` or `Origin` header answers 400 `duplicate_header`; headers over 16 KiB answer 431 `headers_too_large`.
+Every response is `no-store`. A request whose `Host` is not the configured origin's host (`BEETLE_DESIGN_ORIGIN`, default `http://127.0.0.1:4570`) or the internal listen address gets 403 `host_not_allowed`, which blocks DNS rebinding. A repeated `Host` or `Origin` header answers 400 `duplicate_header`; headers over 16 KiB answer 431 `headers_too_large`.
 
-Errors carry fixed codes and sentences only, never exception text, paths or stacks (`backend/src/adapters/http/http-errors.ts`): `body_too_large` (413), `unsupported_media_type` (415), `invalid_request` (400, also for bad JSON) and `request_timeout` (408).
-Unexpected errors are logged and answer 500 `internal_error`.
+Errors carry fixed codes and sentences only, never exception text, paths or stacks (`backend/src/adapters/http/http-errors.ts`): `body_too_large` (413), `unsupported_media_type` (415), `invalid_request` (400, also for bad JSON) and `request_timeout` (408). Unexpected errors are logged and answer 500 `internal_error`.
 
-Socket limits (`serverLimits` in `server.ts`): a request within 5 min (8 MiB chunks need 28 KB/s; imports 30 min),
-headers within 10 s, idle 30 s, keep-alive 5 s, 1,000 requests and 64 connections.
+Socket limits (`serverLimits` in `server.ts`): a request within 5 min (8 MiB chunks need 28 KB/s; imports 30 min), headers within 10 s, idle 30 s, keep-alive 5 s, 1,000 requests and 64 connections.
 
 ## Uploads
 
@@ -105,9 +104,10 @@ Review and Matrix compare the revision under review (After) with an earlier one 
 ## Database
 
 SQLite through `node:sqlite`, WAL, `synchronous = FULL`. The schema version is
-`PRAGMA user_version`, now 7: `projects`, `push_tokens`, `blobs`, `uploads` (with the
+`PRAGMA user_version`, now 8: `projects`, `push_tokens`, `blobs`, `uploads` (with the
 revision a sealed upload published, and the manifest's product once read), `upload_files`,
-`revisions`, `revision_files`, `images`, `sessions`, `reviews`, `oidc_owner`. Startup
+`revisions`, `revision_files`, `images`, `sessions` (account, browser, address; schema 8),
+`reviews`, `oidc_owner` (the owner's name and email; schema 8). Startup
 applies missing steps, each in one transaction, and refuses a database from a newer release.
 Known gap: it runs on the backend's main thread; the single owner worker is still to come.
 
@@ -142,7 +142,7 @@ Home fetches the project list and the upload activity, each checked against its 
   (asked every 2 s), refused with **Remove** and **Details** (`/uploads/{id}`: project, start, reason);
 - no answer, or one that breaks the contract: "Beetle Design is not answering" with **Retry**.
 
-Chrome has **Docs** (`/docs/`) and the theme button at the top right; a project's name links to Review. The theme follows the system until chosen with the sun or moon button (Home and every screen's middle pill); the choice is kept in `localStorage` and applied before the first paint by `public/theme.js` (`data-theme`). Review (`/projects/{p}/review?case=&shot=&finding=&revision=&before=&mode=`, `src/features/review`) opens
+Chrome has **Docs** (`/docs/`), the theme button and, on Home, the account (avatar and name; a menu with the email, the provider, **Installation** and, signed in over the network, **Sign out**) at the top right. Installation (`/installation`, `src/features/installation`) shows Access, Sign-in provider, Owner, Push token (**Manage push token** dialog) and Sessions, each browser with **Sign out**, and **Sign out everywhere**; a project's name links to Review. The theme follows the system until chosen with the sun or moon button (Home and every screen's middle pill); the choice is kept in `localStorage` and applied before the first paint by `public/theme.js` (`data-theme`). Review (`/projects/{p}/review?case=&shot=&finding=&revision=&before=&mode=`, `src/features/review`) opens
 the latest revision unless the link names one, checks it and its manifest, and shows one case
 at a time (Nginx serves `index.html` for any path). The shot sits beside its board or other
 skin, fitted, at width or 1:1, on a chosen surround; images only by hash, thumbnail first. The path is the house icon (All projects), the project, the revision under review (truncates first; its hover label says when it arrived), **Compare with** as a history icon ([comparison](comparison.md)) and the case; the middle pill has the screens (current one filled), the theme and the guide's help icon; the review loop is a comments bubble with its open count, previous, the position ("1 / 6"), next, then the pen and the check; the dock groups skins (text), viewports and comparison (icons: Beside, Alone, Swipe, Diff, Both skins), size (Fit and Width icons, 1:1), the surround, Focus and the pin, each with a hover label.

@@ -65,8 +65,8 @@ names its rule. Other findings with a box on the same shot get a fainter outline
 
 Click a point on the screenshot to write a comment pinned there, or press `c` for one
 without a pin. **Comment** saves it; **Comment and request changes** also sets the
-decision. Press `t` for the case's comments: each shows open, fixed, resolved or
-reopened, the revision label it was made on, the agent's note when fixed, and **Image
+decision. Press `t` for the case's comments: each shows who wrote it, open, fixed, resolved
+or reopened, the revision label it was made on, the agent's note when fixed, and **Image
 changed since this comment** when the screenshot is no longer the one you commented on. Fixed comments have **Resolve** and
 **Reopen**.
 
@@ -75,7 +75,8 @@ changed since this comment** when the screenshot is no longer the one you commen
 revision and the case's screenshots it was made on. It stays on the case in later
 revisions, and when a screenshot differs the comments panel says **The screenshot changed
 since you approved** (or **since you requested changes**) and names the shots. Approve or
-request changes again to decide on the revision you see.
+request changes again to decide on the revision you see. Fixes, resolutions and decisions
+name who made them ([who did what](/guides/installation/#who-did-what)).
 
 Everything is saved in the installation at once, where an agent reads it as
 `review.json`. If someone else saved first, your change is applied to their version; if
@@ -95,7 +96,7 @@ leaves Beetle Design: only this text, when you paste it. **Copy Markdown** puts 
 clipboard; paste it into the pull request or issue yourself. When the browser does not
 allow the clipboard, **Download .md** saves it as a file. Nothing in the review changes.
 
-Each comment has a reference such as `BD-3f9a6c21d0` that never changes, so you can
+Each comment names its author and has a reference such as `BD-3f9a6c21d0` that never changes, so you can
 recognise it in a later report, and a link that opens it in Beetle Design, on the revision
 it was made on. People need access to this installation to open the links. A comment
 whose revision is gone is exported without a link. Mentions, links and images in a comment

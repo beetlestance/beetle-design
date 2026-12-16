@@ -45,7 +45,13 @@ describe('sending a bundle', () => {
       return json({ files: 4, bytes: 1 });
     };
     mockApi({
-      'GET /api/v1/session': () => json({ csrf: 'k'.repeat(43), expiresAt: '2026-12-13T13:00:00Z', access: 'local' }),
+      'GET /api/v1/session': () =>
+        json({
+          csrf: 'k'.repeat(43),
+          expiresAt: '2026-12-13T13:00:00Z',
+          access: 'local',
+          account: { kind: 'local', name: 'Owner', email: null, provider: null },
+        }),
       'POST /api/v1/uploads': () =>
         json({ id, missing, chunkSize: 8 * 1024 * 1024, batch: { bytes: 8 * 1024 * 1024, files: 1000 } }, 201),
       [`POST /api/v1/uploads/${id}/batch`]: [() => json({ error: 'internal_error', message: 'x' }, 503), batchAnswer],

@@ -63,7 +63,12 @@ layout, controls, icons, grouping and states.
 | An unknown case's dock shows only size, surround, focus and pin | Skins and viewports belong to a case |
 | Matrix's "no cases" and "nothing changed since" states stay centred | Only no-match is in the prototype |
 | **Export comments** sits at the foot of **All cases** (and `e`), not at the foot of the comments panel | The comments panel is per case and hidden when a case has no comments; the export covers every case |
-| Export items, the report and "What leaves Beetle Design" name no author | Comments carry no identity yet ([decision 022](../decisions/022-identity-then-teams.md)); authors join once they do |
+| Home on a local installation shows an **Owner** account pill (Installation, no Sign out) | The prototype draws the account for a network installation only; locally the Installation page still needs a way in |
+| The Installation page's network wording says Viewers "come next", not "right after D1", and has no prototype note | Release text; the note was a prototype helper |
+| **Manage push token** opens the push token dialog; the row says **Not set** until one exists | The prototype's button did nothing and showed only the set state |
+| An account that is no longer the owner reads **Former account**; an owner without a name claim reads **Owner** | Comments outlive accounts; no email is shown in their place |
+| Session times use the reader's locale, and over 200 sessions add "And N more" | The installation lists at most 200; Sign out everywhere still ends them all |
+| Sign-out results and refusals are said in a status line; a refused Installation page is an alert | Every state says what happened |
 | The report has no "Exported by … on …" line | The same selection gives the same bytes, so a pasted report can replace its earlier copy |
 | Export references are `BD-` and 10 hex digits of the SHA-256 of the comment id, not 6 characters of the id | Ids are `c-` and a UUID, or any id an agent wrote; 40 bits keep a project's comments apart |
 | Export links have no `comment=` | Review opens a revision, case and shot from a link, not a comment |

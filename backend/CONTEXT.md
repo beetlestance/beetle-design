@@ -30,6 +30,7 @@ no Node, Fastify or SQLite; `ports` name what the core needs; `adapters` impleme
   seal (`domain/limits.ts`); exact `Host` check, no repeated `Host`/`Origin`, 16 KiB of
   headers; 5 min per request (30 min for imports, `body-deadline.ts`), 64 connections (`serverLimits`); push token on uploads;
   review: 8 MiB, 50,000 comments, push token or session (CSRF on writes) on one URL.
+  Identity ([security](../docs/system/security.md)): sessions carry their account (`session/accounts.ts`); `domain/people.ts` names actors.
 - Failure: start refuses a database behind or ahead of this release; errors answer
   `{ error, message }` with fixed sentences (`http-errors.ts`) and are logged, never hidden.
 - Test: `npx vitest run backend`.

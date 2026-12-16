@@ -13,6 +13,7 @@ import {
 import { hasLabelledResolutions, isLegacy, legacyDecisionRevisions } from '../domain/review-legacy.js';
 import { upgradeLegacy, upgradeResolutions, type RevisionRef } from '../domain/review-legacy.js';
 import { mergeReview } from '../domain/review-merge.js';
+import { actorsOf, peopleOf, type OwnerRef } from '../domain/people.js';
 import { fail, type Outcome } from '../domain/upload.js';
 import type { BlobStore } from '../ports/blob-store.js';
 import type { ProjectStore, RevisionDetail } from '../ports/project-store.js';
@@ -23,7 +24,15 @@ export interface ReviewDeps {
   reviews: ReviewStore;
   blobs: Pick<BlobStore, 'read'>;
   now: () => Date;
+  /** The provider account that owns the installation, if one does: who `admin` and its actor are. */
+  owner: () => OwnerRef | undefined;
 }
+
+/** A review as the installation answers it: with `people`, each actor it names as a display name. */
+export const withPeople = (deps: Pick<ReviewDeps, 'owner'>, file: ReviewFile): ReviewFile => ({
+  ...file,
+  people: peopleOf(actorsOf(file), deps.owner()),
+});
 
 export interface ReviewWrite {
   projectId: string;

@@ -82,7 +82,7 @@ describe('review.json', () => {
     expect(res.statusCode).toBe(200);
     expect(res.headers.etag).toBe('"v0"');
     expect(res.headers['cache-control']).toBe('no-store');
-    expect(res.json()).toEqual({ version: 2, product: 'Sample app', cases: {} });
+    expect(res.json()).toEqual({ version: 2, product: 'Sample app', cases: {}, people: {} });
     const id = seedRevision(db, '9b1c0d2e');
     const browser = await get(
       await browserHeaders(app, host),
@@ -108,10 +108,11 @@ describe('review.json', () => {
     expect(body.cases.home).toEqual({
       decision: 'changes',
       decidedAt: '2026-12-13T10:20:00.000Z',
-      decidedBy: 'admin',
+      decidedBy: 'local',
       decidedOn: { revision: rev, shots: { [shot]: sha } },
-      comments: [{ ...comment('c-1'), at: '2026-12-13T10:20:00.000Z', by: 'admin' }],
+      comments: [{ ...comment('c-1'), at: '2026-12-13T10:20:00.000Z', by: 'local' }],
     });
+    expect(body.people).toEqual({ local: { name: 'Owner', kind: 'local' } });
   });
 
   it('needs CSRF for browser writes and If-Match for every write', async () => {
@@ -144,13 +145,21 @@ describe('review.json', () => {
     if (!after.ok) throw new Error(after.errors.join());
     expect(after.value.cases.home?.comments[0]).toMatchObject({
       status: 'fixed',
-      by: 'admin',
+      by: 'local',
       resolution: { revision: rev, at: '2026-12-13T10:21:00.000Z', by: 'token:push' },
     });
+    expect(after.value.people).toEqual({
+      local: { name: 'Owner', kind: 'local' },
+      'token:push': { name: 'Agent (push token)', kind: 'agent' },
+    });
+    // The file as read, people and all, goes back unchanged but for the status.
     const resolved = structuredClone(after.value);
     (resolved.cases.home?.comments[0] as { status: string }).status = 'resolved';
+    clock += 60_000;
     expect((await put(reviewer, resolved, '"v2"')).statusCode).toBe(200);
-    expect((await read(agent())).file.cases.home?.comments[0]?.status).toBe('resolved');
+    const final = (await read(agent())).file.cases.home?.comments[0];
+    expect(final).toMatchObject({ status: 'resolved', resolvedAt: '2026-12-13T10:22:00.000Z', resolvedBy: 'local' });
+    expect(db.prepare('SELECT body FROM reviews').get()).not.toMatchObject({ body: expect.stringMatching(/people/) });
   });
 
   it('stores the revision a fix names by label or id as its id, and refuses a label no revision has', async () => {

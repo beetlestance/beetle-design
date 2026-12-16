@@ -19,8 +19,11 @@ a label no revision has stays as written. Code: `domain/review.ts`,
 
 `GET` and `PUT /api/v1/projects/{p}/revisions/{r}/review.json`; `r` is a revision id or
 `latest`. A request with an `Authorization` header must carry the push token and acts as an
-agent (`token:push`). Any other request needs a browser session and acts as the reviewer
-(`admin`); its `PUT` also needs CSRF and the exact `Origin` ([security](security.md)).
+agent (`token:push`). Any other request needs a browser session and acts as the reviewer:
+its account, `user:<id>` on a network installation and `local` on a local one (stored `admin`
+from earlier releases is the owner). Its `PUT` also needs CSRF and the exact `Origin`
+([security](security.md)). Every answer adds `people`: each actor named in the review as
+`{ name, kind }` (`owner`, `local`, `agent` or `former`), never an email; it is not stored.
 
 - `ETag` is `"v<version>"`. `PUT` needs `If-Match` with it: missing answers 428
   `precondition_required`, malformed 400 `invalid_request`, any other version 409
@@ -52,7 +55,8 @@ The written file is compared with the stored one (`mergeReview`). Problems answe
   match. The same decision with another `decidedOn.revision` is recorded again.
 - One write reads at most 20 revisions for new comments and decisions.
 - At most 50,000 comments in all; at most 4,000 characters each (schema).
-- The installation stamps `at` and `by` on new comments and resolutions, and `decidedAt`,
+- The installation stamps `at` and `by` on new comments and resolutions, `resolvedAt` and
+  `resolvedBy` when the reviewer resolves a comment, and `decidedAt`,
   `decidedBy` and `decidedOn` on decisions; values sent for unchanged items must match. Cases are
   sorted by id; a case with no comment and no decision is dropped.
 
@@ -87,6 +91,10 @@ changed since you approved" (or "since you requested changes") and lists the sho
 new and removed ones (decision 016). The queue runs: fixed comments waiting for the reviewer, open
 comments whose image changed, cases with problems, open comments, the rest. Keys: `t`
 comments, `c` comment, `r` request changes, `a` approve (with a check when comments are open).
+Each comment shows its author's avatar and name; a fix reads "Fixed in <revision> by <name>",
+a resolution "Resolved by <name>, <date>", a decision "Approved by <name>" or "Changes
+requested by <name>" (`web/src/app/people.ts`, `components/Avatar.tsx`). The push token's
+avatar is `›_`.
 
 In the case list, choose **Problems first** for that queue or **Section order** for the case-list
 order. All cases and Comments are side panels from under the top bar to the dock's top, closed

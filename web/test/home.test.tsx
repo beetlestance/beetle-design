@@ -20,7 +20,13 @@ describe('Home', () => {
       'GET /api/v1/projects': empty,
       'GET /api/v1/activity': noActivity,
       'GET /api/v1/push-token': () => json({ configured: true }, 200, { etag: '"v1"' }),
-      'GET /api/v1/session': () => json({ csrf, expiresAt: '2026-12-14T08:00:00Z', access: 'local' }),
+      'GET /api/v1/session': () =>
+        json({
+          csrf,
+          expiresAt: '2026-12-14T08:00:00Z',
+          access: 'local',
+          account: { kind: 'local', name: 'Owner', email: null, provider: null },
+        }),
       'PUT /api/v1/push-token': (init) => {
         expect(init.headers).toMatchObject({ 'x-csrf-token': csrf, 'if-match': '"v1"' });
         return json({ token });
@@ -97,7 +103,12 @@ describe('Home', () => {
   });
 
   it('starts a session on loopback without asking, then lists projects', async () => {
-    const session = { csrf: 'c'.repeat(43), expiresAt: '2026-12-14T08:00:00Z', access: 'local' };
+    const session = {
+      csrf: 'c'.repeat(43),
+      expiresAt: '2026-12-14T08:00:00Z',
+      access: 'local',
+      account: { kind: 'local', name: 'Owner', email: null, provider: null },
+    };
     const missing = () => json({ error: 'session_required', message: 'Start a session first.' }, 401);
     const fetch = mockApi({
       'GET /api/v1/projects': [missing, empty],

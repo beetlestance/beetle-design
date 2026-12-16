@@ -8,16 +8,17 @@ export type Resolution = NonNullable<ReviewComment['resolution']>;
 export type Status = ReviewComment['status'];
 
 /**
- * Who writes. A browser session is the reviewer (`admin`); the push token is an agent
- * (`token:push`). The reviewer adds comments, decides and resolves or reopens; an agent only
- * marks open or reopened comments fixed (review-file plan, Lifecycle).
+ * Who writes. The role comes from the credential: a browser session is the reviewer, the push
+ * token an agent. The name is the actor stored on what it writes (decision 022): the session's
+ * account (`user:<id>`, or `local`), or `token:push`. The reviewer adds comments, decides and
+ * resolves or reopens; an agent only marks open or reopened comments fixed (review-file plan).
  */
 export interface Actor {
   role: 'reviewer' | 'agent';
   name: string;
 }
 
-export const reviewer: Actor = { role: 'reviewer', name: 'admin' };
+export const reviewer = (account: string): Actor => ({ role: 'reviewer', name: account });
 export const pushTokenAgent: Actor = { role: 'agent', name: 'token:push' };
 
 /** Viewer plan, Limits: the review file. Comments are also capped at 4,000 characters by the schema. */
