@@ -1,0 +1,36 @@
+/* Home's review progress: the project's review read against one revision's cases. A decision is
+   the case's, whatever revision it was made on (decision 016); a case the revision does not
+   have is left out, so the counts never exceed the revision's own. */
+import type { ReviewFile } from './review.js';
+
+export interface ReviewProgress {
+  approved: number;
+  changes: number;
+  /** Open or reopened comments on the revision's cases. */
+  openComments: number;
+}
+
+export const noProgress: ReviewProgress = { approved: 0, changes: 0, openComments: 0 };
+
+export function reviewProgress(review: ReviewFile['cases'], cases: ReadonlySet<string>): ReviewProgress {
+  const progress = { ...noProgress };
+  for (const [caseId, entry] of Object.entries(review)) {
+    if (!cases.has(caseId)) continue;
+    if (entry.decision === 'approved') progress.approved++;
+    if (entry.decision === 'changes') progress.changes++;
+    for (const comment of entry.comments)
+      if (comment.status === 'open' || comment.status === 'reopened') progress.openComments++;
+  }
+  return progress;
+}
+
+/** The case ids a stored manifest lists; malformed entries are skipped (the manifest was checked at seal). */
+export function manifestCaseIds(manifest: unknown): Set<string> {
+  const cases = (manifest as { cases?: unknown } | null)?.cases;
+  const ids = new Set<string>();
+  for (const entry of Array.isArray(cases) ? cases : []) {
+    const id = (entry as { id?: unknown } | null)?.id;
+    if (typeof id === 'string') ids.add(id);
+  }
+  return ids;
+}

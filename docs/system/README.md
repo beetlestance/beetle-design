@@ -29,7 +29,7 @@ state in [review](review.md); .zip imports in [imports](imports.md). Operations:
 | `POST /api/v1/session` | Same-origin exchange (below). Sets the session cookie; answer `{ csrf, expiresAt, access }` |
 | `GET /api/v1/session` | Session. The same answer again, so a reloaded page gets its CSRF token; never mints a session |
 | `DELETE /api/v1/session` | Session and CSRF. Signs out this browser only |
-| `GET /api/v1/projects` | Session. `{ projects: [{ id, name, createdAt, latest }] }`; `latest` is the newest revision with its counts, or `null`; most recent activity first |
+| `GET /api/v1/projects` | Session. `{ projects: [{ id, name, createdAt, latest }] }`; `latest` is the newest revision with its counts and `review` (`approved`, `changes`, `openComments` on its cases, from the stored review and the manifest's case ids; no image is read), or `null`; most recent activity first |
 | `DELETE /api/v1/projects/{p}` | Session and CSRF. Removes the project, its revisions, review and uploads, and blobs nothing else names (below); 409 `project_busy` while an upload for it is open or checking; 404 `project_not_found` |
 | `GET /api/v1/projects/{p}/revisions/{r}` | Session. `r` is a revision id or `latest`. `{ project, revision, manifest, files, images }`: the manifest as checked at seal, bundle path → SHA-256, and per image its size and thumbnail |
 | `GET`, `PUT /api/v1/projects/{p}/revisions/{r}/review.json` | Push token, or session (CSRF on `PUT`). The project's review; `ETag`, and `PUT` needs `If-Match` ([review](review.md)) |
@@ -131,10 +131,11 @@ Home fetches the project list and the upload activity, each checked against its 
   with push token management, **Upload a bundle** (one .zip, picked or dropped, read and checked
   in the page by `home/upload`, then sent like a push, with progress and a sentence for any
   refusal) and **Open the sample**, the sample listed below; **Add project** offers the same;
-- projects: three thumbnails (first shot of the first three cases), name, revision and arrival,
-  counts (missing shots in warning colour, not scanned shown), **Remove** behind a modal dialog;
-- **Uploads** first: open with files and bytes received, checking with images checked (asked
-  again every 2 s), refused in the error colour with **Details** (the reason) and **Remove**;
+- projects: three thumbnails (first shot of the first three cases), name, "Revision … · imported …",
+  review progress (approved, changes, open comments, a bar, "n of total not reviewed"), **Remove**
+  behind a modal dialog and an arrow; the name's link covers the row; bundle counts are in Review;
+- **Uploads** first, in the same row layout: open with a bar, bytes and files sent, checking with
+  images checked (asked again every 2 s), refused with **Details** (the reason) and **Remove**;
 - no answer, or one that breaks the contract: "Beetle Design is not answering" with **Retry**.
 
 Chrome has **Docs** (`/docs/`) and the theme button at the top right; a project's name links to Review. The theme follows the system until chosen with the sun or moon button (Home and every screen's middle pill); the choice is kept in `localStorage` and applied before the first paint by `public/theme.js` (`data-theme`). Review (`/projects/{p}/review?case=&shot=&finding=&revision=`, `src/features/review`) opens

@@ -12,7 +12,13 @@ const summary = {
   findings: 2,
   missingShots: 5,
 };
-const latest = { id: 'a'.repeat(32), label: 'sample-1', createdAt: '2026-12-13T05:00:00Z', summary };
+const latest = {
+  id: 'a'.repeat(32),
+  label: 'sample-1',
+  createdAt: '2026-12-13T05:00:00Z',
+  summary,
+  review: { approved: 0, changes: 0, openComments: 0 },
+};
 const sample = { id: 'sample', name: 'Sample: Mossy', createdAt: '2026-12-13T05:00:00Z', latest };
 const own = { ...sample, id: 'scarab-app', name: 'Scarab app', latest: { ...latest, label: 'abc123' } };
 const listing =

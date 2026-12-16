@@ -29,7 +29,7 @@ Query 5, Geist from `@fontsource-variable/geist`. No Node APIs (architecture che
   `useScreenGuide` opens it from step 2 on Matrix and the lists.
   Hover labels: `tip("Label (keys): hint")` on a control, one `components/HoverLabel.tsx`; line icons in `components/Icon.tsx`.
 - Theme (`components/Theme.tsx`): the choice in `localStorage`, else the system's; `public/theme.js` sets `data-theme` before the first paint (the CSP allows no inline script).
-- Home (`src/features/home`): projects with thumbnails and Remove (`RemoveProject.tsx`, in the
+- Home (`src/features/home`): projects with thumbnails, review progress and Remove (`RemoveProject.tsx`, in the
   shared modal `components/ConfirmDialog.tsx`), the upload activity (polled while an
   upload is open or checking) with Remove on refused uploads through `deletePath` (session
   CSRF token), and Add project with the push commands, **Upload a bundle** and **Open the

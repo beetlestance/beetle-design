@@ -45,7 +45,8 @@ beforeEach(resetStorage);
 
 describe('Review', () => {
   it('opens from Home on the first case with problems, under its revision', async () => {
-    const latest = { id: 'r1', label: 'abc123', createdAt: '2026-12-13T05:00:00Z', summary };
+    const review = { approved: 0, changes: 0, openComments: 0 };
+    const latest = { id: 'r1', label: 'abc123', createdAt: '2026-12-13T05:00:00Z', summary, review };
     serve({
       '/api/v1/projects': () =>
         json({ projects: [{ id: 'scarab-app', name: 'Scarab app', createdAt: latest.createdAt, latest }] }),

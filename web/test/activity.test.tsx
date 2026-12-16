@@ -17,7 +17,13 @@ const project = {
   id: 'sample-app',
   name: 'Sample App',
   createdAt: '2026-12-13T04:30:00Z',
-  latest: { id: 'a'.repeat(32), label: 'r1', createdAt: '2026-12-13T05:00:00Z', summary },
+  latest: {
+    id: 'a'.repeat(32),
+    label: 'r1',
+    createdAt: '2026-12-13T05:00:00Z',
+    summary,
+    review: { approved: 0, changes: 0, openComments: 0 },
+  },
 };
 const projects = () => json({ projects: [project] });
 const session = { csrf: 'c'.repeat(43), expiresAt: '2026-12-14T08:00:00Z', access: 'local' };
@@ -109,7 +115,7 @@ const image = (thumb: string) => ({ width: 16, height: 10, thumbnail: { sha256: 
 const revision = () =>
   json({
     project: { id: project.id, name: project.name },
-    revision: project.latest,
+    revision: { id: project.latest.id, label: 'r1', createdAt: project.latest.createdAt, summary },
     manifest,
     files: { 'a.png': sha('1'), 'b.png': sha('2'), 'c.png': sha('3') },
     images: { [sha('1')]: image('a'), [sha('2')]: image('b'), [sha('3')]: image('c') },
@@ -126,7 +132,9 @@ describe('Home activity', () => {
     const uploads = within(await screen.findByRole('region', { name: 'Uploads' }));
     expect(uploads.getByText('Billing portal')).toBeInTheDocument();
     expect(uploads.getByText(/breaks the schema/)).toBeInTheDocument();
-    expect(uploads.getByText('Receiving: 41 of 72 MB, 212 of 380 files')).toBeInTheDocument();
+    expect(uploads.getByText('Uploading: 41 of 72 MB, 212 of 380 files')).toBeInTheDocument();
+    expect(uploads.getByText('Thumbnails are made when the upload is sealed')).toBeInTheDocument();
+    expect(uploads.getByText(/Revision release-3\.2 · started/)).toBeInTheDocument();
     expect(uploads.getByText('docs-site')).toBeInTheDocument();
     expect(uploads.getByText('Checking images and making thumbnails: 3 of 9')).toBeInTheDocument();
     // Only a refused upload can be removed; an open one expires after 24 hours.
@@ -200,7 +208,8 @@ describe('Home activity', () => {
     expect(home).toHaveAttribute('src', `/api/v1/blobs/${sha('a')}`);
     const settings = screen.getByRole('img', { name: 'Settings, Desktop' });
     expect(settings).toHaveAttribute('src', `/api/v1/blobs/${sha('c')}`);
-    expect(screen.getAllByRole('img')).toHaveLength(2);
+    // The other image is the review progress bar.
+    expect(screen.getAllByRole('img').filter((e) => e.tagName === 'IMG')).toHaveLength(2);
     fireEvent.error(settings);
     expect(await screen.findByText('Image could not be read')).toBeInTheDocument();
   });

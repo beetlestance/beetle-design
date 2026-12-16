@@ -5,6 +5,11 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
 
 ## Unreleased
 
+- **Home shows review progress.** Each project row shows its latest revision ("Revision … ·
+  imported …"), cases approved, changes requested and open comments, a bar, and how many cases
+  are not reviewed, as in the approved design. `GET /api/v1/projects` adds `latest.review`
+  (`approved`, `changes`, `openComments`). Bundle counts stay in Review's **All cases**.
+
 ## 0.3.0
 
 Breaking: the command line and the `setup` service are gone; everything runs over HTTP

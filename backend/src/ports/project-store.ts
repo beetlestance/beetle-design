@@ -1,5 +1,5 @@
 import type { FileEntry } from '../domain/bundle.js';
-import type { ProjectSummary, RevisionInfo } from '../domain/project.js';
+import type { ProjectListing, RevisionInfo } from '../domain/project.js';
 import type { RevisionRef } from '../domain/review-legacy.js';
 import type { ImageRecord } from '../domain/upload.js';
 
@@ -13,7 +13,8 @@ export interface RevisionDetail {
 
 /** Reads projects, revisions and images. Implemented by the SQLite adapter. */
 export interface ProjectStore {
-  list(): ProjectSummary[];
+  /** Every project with its newest revision, most recent activity first. */
+  list(): ProjectListing[];
   /** A revision by id, or the project's newest with `latest`; undefined when unknown. */
   revision(projectId: string, revisionId: string): RevisionDetail | undefined;
   /** The project's revisions, oldest first. */

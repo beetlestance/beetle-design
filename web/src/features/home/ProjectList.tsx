@@ -1,38 +1,93 @@
 import type { ProjectsResponse } from '@beetle-design/contracts';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { Icon } from '../../components/Icon.js';
 import { RemoveProject, type Removing } from './RemoveProject.js';
 import { Thumbs } from './Thumbs.js';
+import { when } from './when.js';
 
 type Project = ProjectsResponse['projects'][number];
+type Latest = NonNullable<Project['latest']>;
 
-const when = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
-const count = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString()} ${n === 1 ? one : many}`;
+/** A segment of the progress bar, sized by its count; none when the count is 0. */
+const segment = (kind: string, n: number) => (n > 0 ? <span className={`pb-${kind}`} style={{ flexGrow: n }} /> : null);
 
-function Counts({ project }: { project: Project }) {
-  const latest = project.latest;
-  if (!latest) return <span className="quiet">No revision yet</span>;
-  const s = latest.summary;
+/** The review against the latest revision: decided cases and open comments, a bar, and the rest
+    of the revision's cases as not reviewed. Counts come from the installation, never guessed. */
+function Progress({ latest }: { latest: Latest }) {
+  const cases = latest.summary.cases;
+  const { approved, changes, openComments } = latest.review;
+  const none = Math.max(0, cases - approved - changes);
   return (
-    <span className="hp-nums">
-      <span>
-        <b>{s.cases.toLocaleString()}</b> {s.cases === 1 ? 'case' : 'cases'}
-      </span>
-      <span>
-        <b>{s.shots.toLocaleString()}</b> {s.shots === 1 ? 'shot' : 'shots'}
-      </span>
-      {s.missingShots > 0 && <span className="is-warn">{count(s.missingShots, 'expected shot')} missing</span>}
-      {/* Not scanned is not clean: the count of unscanned shots is always shown. */}
-      <span>
-        {s.scannedShots.toLocaleString()} scanned, {(s.shots - s.scannedShots).toLocaleString()} not scanned
-      </span>
-      <span>{count(s.findings, 'finding')}</span>
-    </span>
+    <div className="hp-status">
+      <div
+        className="pb"
+        role="img"
+        aria-label={`${approved} approved, ${changes} changes requested, ${none} not reviewed of ${cases}`}
+      >
+        {segment('approved', approved)}
+        {segment('changes', changes)}
+        {segment('none', none)}
+      </div>
+      <div className="hp-nums">
+        <span>
+          <b>{approved.toLocaleString()}</b> approved
+        </span>
+        <span>
+          <b>{changes.toLocaleString()}</b> changes
+        </span>
+        <span>
+          <b>{openComments.toLocaleString()}</b> open {openComments === 1 ? 'comment' : 'comments'}
+        </span>
+        <span>
+          <b>{none.toLocaleString()}</b> of {cases.toLocaleString()} not reviewed
+        </span>
+      </div>
+    </div>
   );
 }
 
-/** Projects, most recent activity first, each with a strip of thumbnails from its latest revision
-    and Remove, which asks first. Review progress joins with the viewer. */
+function Meta({ project }: { project: Project }) {
+  const at = project.latest?.createdAt ?? project.createdAt;
+  return (
+    <div className="hp-meta">
+      {project.latest ? `Revision ${project.latest.label} · imported ` : 'Created '}
+      <time dateTime={at}>{when.format(new Date(at))}</time>
+    </div>
+  );
+}
+
+function Row({ project, onRemove }: { project: Project; onRemove: (opener: HTMLElement) => void }) {
+  return (
+    <li className="hp-row">
+      <Thumbs project={project.id} revision={project.latest?.id} />
+      <div className="hp-body">
+        {/* The name's link covers the row, as the reference's whole row opens the project. */}
+        <Link className="hp-name hp-open" to={`/projects/${encodeURIComponent(project.id)}/review`}>
+          {project.name}
+        </Link>
+        <Meta project={project} />
+      </div>
+      {project.latest ? <Progress latest={project.latest} /> : <div className="hp-status quiet">No revision yet</div>}
+      <div className="hp-end">
+        <button
+          type="button"
+          className="btn ghost hp-remove"
+          aria-label={`Remove ${project.name}`}
+          onClick={(event) => onRemove(event.currentTarget)}
+        >
+          Remove
+        </button>
+        <span className="hp-go" aria-hidden="true">
+          <Icon name="next" />
+        </span>
+      </div>
+    </li>
+  );
+}
+
+/** Projects, most recent activity first, each with a strip of thumbnails from its latest revision,
+    its review progress, and Remove, which asks first. */
 export function ProjectList({ projects }: { projects: ProjectsResponse['projects'] }) {
   const [removing, setRemoving] = useState<Removing>();
   return (
@@ -41,33 +96,11 @@ export function ProjectList({ projects }: { projects: ProjectsResponse['projects
         <h2 id="projects-title" tabIndex={-1}>
           Projects
         </h2>
-        <span className="quiet">{projects.length}</span>
+        <span className="quiet">{projects.length} on this installation</span>
       </div>
       <ul className="hp-list">
         {projects.map((project) => (
-          <li key={project.id} className="hp-row">
-            <Thumbs project={project.id} revision={project.latest?.id} />
-            <div className="hp-body">
-              <Link className="hp-name" to={`/projects/${encodeURIComponent(project.id)}/review`}>
-                {project.name}
-              </Link>
-              <div className="quiet">
-                {project.latest ? `${project.latest.label}, arrived ` : 'Created '}
-                <time dateTime={project.latest?.createdAt ?? project.createdAt}>
-                  {when.format(new Date(project.latest?.createdAt ?? project.createdAt))}
-                </time>
-              </div>
-            </div>
-            <Counts project={project} />
-            <button
-              type="button"
-              className="btn ghost hp-remove"
-              aria-label={`Remove ${project.name}`}
-              onClick={(event) => setRemoving({ project, opener: event.currentTarget })}
-            >
-              Remove
-            </button>
-          </li>
+          <Row key={project.id} project={project} onRemove={(opener) => setRemoving({ project, opener })} />
         ))}
       </ul>
       {removing && <RemoveProject removing={removing} onClose={() => setRemoving(undefined)} />}

@@ -16,7 +16,13 @@ const project = (id: string, name: string) => ({
   id,
   name,
   createdAt: '2026-12-13T04:30:00Z',
-  latest: { id: 'a'.repeat(32), label: 'r1', createdAt: '2026-12-13T05:00:00Z', summary },
+  latest: {
+    id: 'a'.repeat(32),
+    label: 'r1',
+    createdAt: '2026-12-13T05:00:00Z',
+    summary,
+    review: { approved: 0, changes: 0, openComments: 0 },
+  },
 });
 const shop = project('shop-app', 'Shop app');
 const docs = project('docs-site', 'Docs site');

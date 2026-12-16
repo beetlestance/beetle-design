@@ -70,11 +70,19 @@ export interface SeedShot {
 export function seedRevision(
   db: DatabaseSync,
   label: string,
-  options: { project?: string; name?: string; at?: string; dataDir?: string; shots?: SeedShot[] } = {},
+  options: {
+    project?: string;
+    name?: string;
+    at?: string;
+    dataDir?: string;
+    shots?: SeedShot[];
+    cases?: string[];
+  } = {},
 ): string {
   const { project = 'sample-app', name = 'Sample app', at = '2026-12-13T00:00:00.000Z' } = options;
   const id = createHash('md5').update(`${project}/${label}`).digest('hex');
-  const body = new TextEncoder().encode(JSON.stringify({ revision: label, shots: options.shots ?? [] }));
+  const cases = options.cases ? { cases: options.cases.map((caseId) => ({ id: caseId })) } : {};
+  const body = new TextEncoder().encode(JSON.stringify({ revision: label, shots: options.shots ?? [], ...cases }));
   const manifest = options.dataDir
     ? createHash('sha256').update(body).digest('hex')
     : createHash('sha256').update(id).digest('hex');

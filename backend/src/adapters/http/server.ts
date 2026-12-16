@@ -96,7 +96,8 @@ export function buildServer(options: ServerOptions): FastifyInstance {
   app.register(async (scope) => {
     scope.addHook('onRequest', session.guard);
     pushTokenRoutes(scope, options.tokens, () => options.uploads.runtime.now());
-    projectRoutes(scope, options.store, { ...options.uploads, removal: options.removal });
+    const list = { projects: options.store, reviews: options.reviews, blobs: options.uploads.blobs };
+    projectRoutes(scope, list, { ...options.uploads, removal: options.removal });
     viewerRoutes(scope, options.store, options.uploads.blobs);
     activityRoutes(scope, options.uploads);
   });
