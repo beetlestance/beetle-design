@@ -32,6 +32,9 @@ state in [review](review.md); .zip imports in [imports](imports.md). Operations:
 | `GET /api/v1/projects` | Session. `{ projects: [{ id, name, createdAt, latest }] }`; `latest` is the newest revision with its counts and `review` (`approved`, `changes`, `openComments` on its cases, from the stored review and the manifest's case ids; no image is read), or `null`; most recent activity first |
 | `DELETE /api/v1/projects/{p}` | Session and CSRF. Removes the project, its revisions, review and uploads, and blobs nothing else names (below); 409 `project_busy` while an upload for it is open or checking; 404 `project_not_found` |
 | `GET /api/v1/projects/{p}/revisions/{r}` | Session. `r` is a revision id or `latest`. `{ project, revision, manifest, files, images }`: the manifest as checked at seal, bundle path → SHA-256, and per image its size and thumbnail |
+| `GET /api/v1/projects/{p}/revisions?cursor=&limit=` | Session. `{ project, revisions: [{ id, label, createdAt, summary: { cases, shots } }], total, next }`, newest first by arrival time, then id; `limit` 1 to 200 (default 50); `cursor` is the previous page's `next` (400 `invalid_cursor` if not this project's); 404 `project_not_found` |
+| `GET /api/v1/projects/{p}/compare?before=&after=` | Session. Each an id or `latest`. `{ project, before, after, counts, entries }`, matched from the two manifests ([comparison](comparison.md)); 404 `project_not_found`, `revision_not_found`, or `revision_in_other_project` |
+| `GET /api/v1/projects/{p}/compare/regions?before=&after=` | Session. Two image hashes named by this project's revisions (else 404 `image_not_found`): where they differ, in After's pixels; 503 `regions_busy` when the queue is full |
 | `GET`, `PUT /api/v1/projects/{p}/revisions/{r}/review.json` | Push token, or session (CSRF on `PUT`). The project's review; `ETag`, and `PUT` needs `If-Match` ([review](review.md)) |
 | `GET /api/v1/activity` | Session. `{ uploads, total }`: the newest 50 uploads that are `open`, `checking` or `refused`, with files and bytes received of total, the manifest's product once read, images checked, and the reason |
 | `DELETE /api/v1/activity/uploads/{id}` | Session and CSRF. Removes a refused upload (below); an open one answers 409 `upload_open` (it expires after 24 hours), one being checked `upload_checking`, a sealed one `upload_closed`; 404 `upload_not_found` |
@@ -45,15 +48,11 @@ state in [review](review.md); .zip imports in [imports](imports.md). Operations:
 | `POST /api/v1/imports/{format}` | As above. A .zip (`bundle`, `beetle-lab`, `playwright`) unpacked and converted on the server, then the upload steps; 202 with the upload, or 200 for `dryRun=true` ([imports](imports.md)) |
 | Anything else | 404 `{ error: "not_found", message }` |
 
-Every response is `no-store`. A request whose `Host` is not the configured origin's host
-(`BEETLE_DESIGN_ORIGIN`, default `http://127.0.0.1:4570`) or the internal listen address
-gets 403 `host_not_allowed`, which blocks DNS rebinding. A repeated `Host` or `Origin`
-header answers 400 `duplicate_header`; headers over 16 KiB answer 431 `headers_too_large`.
+Every response is `no-store`. A request whose `Host` is not the configured origin's host (`BEETLE_DESIGN_ORIGIN`, default `http://127.0.0.1:4570`) or the internal listen address gets 403 `host_not_allowed`, which blocks DNS rebinding.
+A repeated `Host` or `Origin` header answers 400 `duplicate_header`; headers over 16 KiB answer 431 `headers_too_large`.
 
-Errors carry fixed codes and sentences only, never exception text, paths or stacks
-(`backend/src/adapters/http/http-errors.ts`): `body_too_large` (413), `unsupported_media_type`
-(415), `invalid_request` (400, also for bad JSON) and `request_timeout` (408). Unexpected
-errors are logged and answer 500 `internal_error`.
+Errors carry fixed codes and sentences only, never exception text, paths or stacks (`backend/src/adapters/http/http-errors.ts`): `body_too_large` (413), `unsupported_media_type` (415), `invalid_request` (400, also for bad JSON) and `request_timeout` (408).
+Unexpected errors are logged and answer 500 `internal_error`.
 
 Socket limits (`serverLimits` in `server.ts`): a request within 5 min (8 MiB chunks need 28 KB/s; imports 30 min),
 headers within 10 s, idle 30 s, keep-alive 5 s, 1,000 requests and 64 connections.
@@ -97,6 +96,10 @@ Upload routes need the push token (`Authorization: Bearer`; only its SHA-256 is 
 ([decision 017](../decisions/017-browser-zip-upload.md)). **Remove** deletes a refused upload
 (`application/upload-activity.ts`) or a project with its revisions, review and uploads
 (`remove-project.ts`), then blobs and thumbnails nothing names, under the hash's publish lock.
+
+## Comparison
+
+Backend only for now; no screen uses it yet. Matching, changed regions, caches and limits: [comparison](comparison.md).
 
 ## Database
 

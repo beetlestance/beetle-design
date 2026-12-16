@@ -5,7 +5,7 @@ Status: active. For the shipped product see [system](../system/README.md) and th
 
 | Work | Status and outcome |
 | --- | --- |
-| D1 revision comparison | [Active](active/revision-comparison.md), approved 16 December 2026: the Before picker in the path, Before and After in Review with Swipe, Diff and changed regions, and Changed since in Matrix. Being built. |
+| D1 revision comparison | [Active](active/revision-comparison.md), approved 16 December 2026: the Before picker in the path, Before and After in Review with Swipe, Diff and changed regions, and Changed since in Matrix. Being built: the backend (revision list, comparison index, changed regions) is in; the screens are next. |
 | D1 comment export | [Active](active/comment-export.md): copy Markdown first; direct publishing is on the roadmap ([decision 021](../decisions/021-comment-export-copy-first.md)). |
 | Identity and viewers | D1 records who made each comment and decision; Viewers follow right after D1 ([decision 022](../decisions/022-identity-then-teams.md)). Needs a plan; it settles where the account lives in Review (the prototype has it on Home only, so signing out from Review means going Home). |
 | Viewer accessibility | [Proposed follow-ups](proposed/viewer-accessibility.md) cover shortcut settings, keyboard pinning, visible labels and manual verification. |

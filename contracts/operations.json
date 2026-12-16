@@ -53,6 +53,30 @@
       "auth": "session + csrf"
     },
     {
+      "name": "listRevisions",
+      "method": "GET",
+      "path": "/projects/{project}/revisions?cursor={cursor}&limit={limit}",
+      "response": "revision-list-response",
+      "status": 200,
+      "auth": "session; limit 1 to 200, default 50; cursor is the previous page's next"
+    },
+    {
+      "name": "compareRevisions",
+      "method": "GET",
+      "path": "/projects/{project}/compare?before={revision}&after={revision}",
+      "response": "comparison-response",
+      "status": 200,
+      "auth": "session; each revision is an id or latest"
+    },
+    {
+      "name": "changedRegions",
+      "method": "GET",
+      "path": "/projects/{project}/compare/regions?before={sha256}&after={sha256}",
+      "response": "changed-regions-response",
+      "status": 200,
+      "auth": "session; both images named by the project's revisions; one comparison at a time (503 regions_busy when the queue is full)"
+    },
+    {
       "name": "openRevision",
       "method": "GET",
       "path": "/projects/{project}/revisions/{revision}",

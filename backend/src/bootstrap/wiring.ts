@@ -13,7 +13,7 @@ import { sqliteReviewStore } from '../adapters/sqlite/review-store.js';
 import { sqliteProjectRemoval } from '../adapters/sqlite/project-removal.js';
 import { schemaVersion } from '../adapters/sqlite/migrations.js';
 import { fsImporter } from '../adapters/imports/fs-importer.js';
-import type { Images } from '../ports/images.js';
+import type { Images, Rasters } from '../ports/images.js';
 import type { Runtime } from '../ports/runtime.js';
 import { systemRuntime } from './runtime.js';
 
@@ -24,6 +24,7 @@ export interface Wiring {
   allowedHosts: readonly string[];
   runtime?: Runtime;
   images?: Images;
+  rasters?: Rasters;
   /** The address people open; defaults to http:// and the first allowed host. */
   origin?: URL;
   access?: 'local' | 'network';
@@ -33,15 +34,20 @@ export interface Wiring {
   archiveBytes?: number;
 }
 
+/** Network sign-in, when the installation is on the network and has an issuer. */
+const oidcLogin = (options: Wiring) =>
+  options.access === 'network' &&
+  options.oidc && {
+    client: options.loginClient ?? oidcClient(options.oidc),
+    ownerEmail: options.oidc.ownerEmail,
+    sessionKey: JSON.stringify([options.oidc.issuer.href, options.oidc.clientId]),
+    owns: sqliteOidcOwner(options.db),
+  };
+
 export function wire(options: Wiring) {
   const runtime = options.runtime ?? systemRuntime;
-  const oidc = options.access === 'network' &&
-    options.oidc && {
-      client: options.loginClient ?? oidcClient(options.oidc),
-      ownerEmail: options.oidc.ownerEmail,
-      sessionKey: JSON.stringify([options.oidc.issuer.href, options.oidc.clientId]),
-      owns: sqliteOidcOwner(options.db),
-    };
+  const sharp = sharpImages();
+  const oidc = oidcLogin(options);
   return buildServer({
     session: {
       store: sqliteSessionStore(options.db),
@@ -59,10 +65,11 @@ export function wire(options: Wiring) {
     reviews: sqliteReviewStore(options.db),
     removal: sqliteProjectRemoval(options.db),
     importer: fsImporter(options.dataDir, options.version, options.archiveBytes),
+    rasters: options.rasters ?? sharp,
     uploads: {
       uploads: sqliteUploadStore(options.db),
       blobs: fsBlobStore(options.dataDir),
-      images: options.images ?? sharpImages(),
+      images: options.images ?? sharp,
       runtime,
       jobs: new Map(),
     },

@@ -20,6 +20,21 @@ export interface ProjectStore {
   /** The project's revisions, oldest first. */
   revisionRefs(projectId: string): RevisionRef[];
   images(sha256s: readonly string[]): Map<string, ImageRecord>;
+  /** The project's id and name; undefined when unknown. */
+  project(projectId: string): { id: string; name: string } | undefined;
+  /** A revision without its file list, by id or `latest`; undefined when the project has no such revision. */
+  revisionInfo(projectId: string, revisionId: string): (RevisionInfo & { manifestSha256: string }) | undefined;
+  /** The project a revision id belongs to, whichever project that is. */
+  revisionOwner(revisionId: string): string | undefined;
+  /** Up to `limit` revisions newest first (arrival time, then id), after the revision `cursor`
+      when given, and how many the project has; undefined when the cursor is not one of its revisions. */
+  revisionPage(
+    projectId: string,
+    cursor: string | undefined,
+    limit: number,
+  ): { revisions: RevisionInfo[]; total: number } | undefined;
+  /** True when a revision of this project names the blob as an image (a shot or a board) that was decoded. */
+  projectImage(projectId: string, sha256: string): boolean;
   /** True when a published revision names this blob as an image, or it is a thumbnail. */
   servable(sha256: string): boolean;
 }
