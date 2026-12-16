@@ -5,6 +5,11 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
 
 ## Unreleased
 
+## 0.3.0
+
+Breaking: the command line and the `setup` service are gone; everything runs over HTTP
+([decision 020](docs/decisions/020-http-only-operation.md)).
+
 - **No command line.** The `beetle-design` command is removed. Import a bundle, a Beetle Lab
   suite or a Playwright run with `POST /api/v1/imports/{format}` and a .zip (`curl` is
   enough; `dryRun=true` replaces `--dry-run`), and exchange `review.json` with `GET` and

@@ -4,10 +4,6 @@
 - [Backlog](backlog.md) tracks open work and questions awaiting review.
 - Active plans are approved and in progress. Proposed plans await approval.
 
-| Active plan | Scope |
-| --- | --- |
-| [HTTP-only operation](active/http-only.md) | Drop the command line and operator commands; imports over HTTP |
-
 | Proposed plan | Scope |
 | --- | --- |
 | [Revision comparison](proposed/revision-comparison.md) | D1 review of screenshot changes between two revisions of a project |

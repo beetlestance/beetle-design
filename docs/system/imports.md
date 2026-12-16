@@ -2,7 +2,7 @@
 
 Status: current. Part of [what is built](README.md). Decision
 [020](../decisions/020-http-only-operation.md) and the
-[HTTP-only plan](../plans/active/http-only.md).
+[HTTP-only plan](https://github.com/beetlestance/beetle-design/blob/3b3802f67974a19bc21530762b33b2155290f9a9/docs/plans/active/http-only.md).
 
 `POST /api/v1/imports/{format}` takes a .zip and publishes it through the upload steps.
 It is the one place the server unpacks an archive; the page's **Upload a bundle** still
