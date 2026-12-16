@@ -1,6 +1,6 @@
 ---
 title: HTTP API
-description: The operations under /api/v1, and the upload protocol that pushes a bundle in batches and chunks.
+description: The operations under /api/v1, the import route that takes a .zip, and the upload protocol that pushes a bundle in batches and chunks.
 sidebar:
   order: 2
 ---
@@ -31,6 +31,7 @@ and the operations in
 | `POST /api/v1/uploads/{id}/batch`                  | Push token, or session and CSRF | 200 `{ files, bytes }`                                |
 | `POST /api/v1/uploads/{id}/seal`                   | Push token, or session and CSRF | 202 upload status                                     |
 | `GET /api/v1/uploads/{id}`                         | Push token or session | 200 upload status                                     |
+| `POST /api/v1/imports/{format}`                    | Push token, or session and CSRF | 202 `{ upload, archive, bundle, notes }`; 200 on a dry run |
 
 In the project list, `latest` is the newest revision with its counts, or `null`.
 Projects with the most recent activity come first.
@@ -104,6 +105,47 @@ session's CSRF header. The response reveals the token once and immediately repla
 any previous token. A missing precondition returns 428. A stale ETag returns 412
 `push_token_changed`. Read the current status before retrying. A push token grants
 access to the upload and review protocol only.
+
+## Import a .zip
+
+`POST /api/v1/imports/{format}` takes one .zip and does the whole upload protocol below on
+the installation. `format` is `bundle` (a folder with `manifest.json`), `beetle-lab` (Beetle
+Lab's `web/visual`) or `playwright` (a Playwright project with `results.json` or its
+`*-snapshots` folders). The files may sit at the top of the archive or inside one folder.
+
+```sh
+curl --fail-with-body -H "Authorization: Bearer $BEETLE_DESIGN_TOKEN" \
+  -H 'Content-Type: application/zip' --data-binary @bundle.zip \
+  'http://127.0.0.1:4570/api/v1/imports/bundle?project=shop-app'
+
+curl --fail-with-body -H "Authorization: Bearer $BEETLE_DESIGN_TOKEN" \
+  -H 'Content-Type: application/zip' --data-binary @visual.zip \
+  "http://127.0.0.1:4570/api/v1/imports/beetle-lab?revision=$(git rev-parse --short HEAD)&boards=boards"
+
+curl --fail-with-body -H "Authorization: Bearer $BEETLE_DESIGN_TOKEN" \
+  -H 'Content-Type: application/zip' --data-binary @report.zip \
+  'http://127.0.0.1:4570/api/v1/imports/playwright?dryRun=true'
+```
+
+| Query      | Means |
+| ---------- | ----- |
+| `project`  | Optional. The project id; else one is made from the product name. |
+| `revision` | `beetle-lab` and `playwright`: the revision label, 1 to 120 characters. Default `import-` and the UTC time, for example `import-20261216T044305Z`. A bundle's label is in its `manifest.json`, so a `bundle` import refuses it. |
+| `boards`   | `beetle-lab` only: the folder inside the archive, from its top, that holds board exports. |
+| `dryRun`   | `true` runs every check and conversion, answers 200 with the counts and stores nothing. |
+
+- The body is at most 4 GiB. A larger `Content-Length` answers 413 `body_too_large` at once.
+- The archive meets the rules of **Upload a bundle**: no encryption, no ZIP64, no links, no
+  absolute or `..` paths, no name twice in any case, at most 40,001 files of 40 MiB, 4 GiB
+  unpacked, and nothing that unpacks to over 200 times its packed size above 1 MiB. A
+  refusal answers 422 `archive_refused` with a sentence; a conversion problem answers 422
+  `bundle_refused`.
+- One import runs at a time. Another one meanwhile answers 409 `import_busy`; send it again.
+- The answer waits until the archive is unpacked and stored, up to 30 minutes. It gives
+  `archive` (`size`, `sha256`), `bundle` (product name and revision, cases, shots, boards,
+  files and bytes) and `notes`. Unless it is a dry run, `upload` is `{ id, state }`: poll
+  `GET /api/v1/uploads/{id}` (step 4 below) for the published revision. The import is listed
+  under **Uploads** on Home like any upload.
 
 ## Upload protocol
 

@@ -1,0 +1,99 @@
+/* POST /api/v1/imports/{format}: a .zip body streamed to staging, unpacked and converted on the
+   server, then published through the upload path (decision 020). The upload routes' credentials. */
+import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
+import { importArchive, type ImportDeps, type ImportRequest } from '../../application/import-archive.js';
+import { importFormats, type ImportFormat } from '../../ports/importer.js';
+import type { PushTokens } from '../../ports/push-tokens.js';
+import { tooLarge } from '../imports/fs-importer.js';
+import { projectIdPattern } from './params.js';
+import { uploadCredentials, type Guard } from './upload-routes.js';
+
+/** Receiving and unpacking 4 GiB needs far longer than other requests: 30 minutes, socket idle included. */
+export const importTimeout = 30 * 60 * 1000;
+export const importPath = '/api/v1/imports/';
+
+type Query = Record<string, unknown>;
+const error = (code: string, message: string) => ({ error: code, message });
+const refuse = (reply: FastifyReply, status: number, code: string, message: string) =>
+  reply.code(status).send(error(code, message));
+
+// eslint-disable-next-line no-control-regex
+const control = /[\u0000-\u001f\u007f]/;
+
+/** Each query option's rule and the sentence a value that breaks it gets. Every option is optional. */
+const options = {
+  project: {
+    valid: (v: string) => projectIdPattern.test(v),
+    problem: 'project must be 1 to 200 letters, digits, dots, colons, dashes or underscores.',
+  },
+  revision: {
+    valid: (v: string) => v.length <= 120 && !control.test(v),
+    problem: 'revision must be 1 to 120 characters with no control characters.',
+  },
+  boards: { valid: () => true, problem: 'boards must name a folder inside the archive.' },
+  dryRun: { valid: (v: string) => v === 'true' || v === 'false', problem: 'dryRun must be true or false.' },
+} as const;
+
+type Options = Partial<Record<keyof typeof options, string>>;
+
+/** The query's options, or the first problem; a repeated or empty option is a mistake. */
+function readOptions(query: Query): Options | string {
+  const found: Options = {};
+  for (const [key, rule] of Object.entries(options) as [
+    keyof typeof options,
+    (typeof options)[keyof typeof options],
+  ][]) {
+    const value = query[key];
+    if (value === undefined) continue;
+    if (typeof value !== 'string' || value.length === 0 || !rule.valid(value)) return rule.problem;
+    found[key] = value;
+  }
+  return found;
+}
+
+function parse(format: string, query: Query): ImportRequest | string {
+  if (!(importFormats as readonly string[]).includes(format))
+    return `The format must be one of ${importFormats.join(', ')}.`;
+  const found = readOptions(query);
+  if (typeof found === 'string') return found;
+  const { dryRun, ...rest } = found;
+  return { format: format as ImportFormat, dryRun: dryRun === 'true', ...rest };
+}
+
+const isStream = (body: unknown): body is AsyncIterable<Uint8Array> =>
+  typeof body === 'object' && body !== null && Symbol.asyncIterator in body;
+
+async function handle(deps: ImportDeps, request: FastifyRequest<{ Params: { format: string } }>, reply: FastifyReply) {
+  const parsed = parse(request.params.format, request.query as Query);
+  if (typeof parsed === 'string') return refuse(reply, 400, 'invalid_request', parsed);
+  const limit = deps.importer.archiveBytes;
+  const declared = Number(request.headers['content-length'] ?? 0);
+  if (declared > limit) {
+    const { status, error: code, message } = tooLarge(limit).failure;
+    return refuse(reply.header('Connection', 'close'), status, code, message);
+  }
+  if (!isStream(request.body))
+    return refuse(reply, 415, 'unsupported_media_type', 'Send the archive as application/zip.');
+  const outcome = await importArchive(deps, request.body, parsed);
+  if (!outcome.ok) {
+    // An unread body is dropped with the connection rather than read to the end.
+    if (!request.raw.complete) reply.header('Connection', 'close');
+    return refuse(reply, outcome.failure.status, outcome.failure.error, outcome.failure.message);
+  }
+  return reply.code(outcome.value.dryRun ? 200 : 202).send(outcome.value);
+}
+
+export function importRoutes(app: FastifyInstance, deps: ImportDeps, tokens: PushTokens, session: Guard): void {
+  app.register(async (scope) => {
+    // The body is the request stream itself: importArchive stores it as it arrives, never in memory.
+    scope.addContentTypeParser('application/zip', (_request, payload, done) => done(null, payload));
+    scope.addHook('onRequest', uploadCredentials(tokens, session));
+    // The socket may stay quiet that long while the archive is unpacked. (Injected test requests have no socket timer.)
+    scope.addHook('onRequest', async (request) => void request.raw.socket?.setTimeout?.(importTimeout));
+    scope.post<{ Params: { format: string } }>(
+      `${importPath}:format`,
+      { bodyLimit: deps.importer.archiveBytes },
+      (request, reply) => handle(deps, request, reply),
+    );
+  });
+}

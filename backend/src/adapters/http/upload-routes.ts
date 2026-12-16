@@ -12,7 +12,7 @@ import type { Outcome } from '../../domain/upload.js';
 import type { PushTokens } from '../../ports/push-tokens.js';
 import { pushTokenGuard } from './push-token-guard.js';
 
-type Guard = (request: FastifyRequest, reply: FastifyReply) => Promise<unknown>;
+export type Guard = (request: FastifyRequest, reply: FastifyReply) => Promise<unknown>;
 
 const error = (code: string, message: string) => ({ error: code, message });
 
@@ -28,17 +28,21 @@ function send<T>(reply: FastifyReply, outcome: Outcome<T>, status: number) {
   return reply.code(outcome.failure.status).send(error(code, message));
 }
 
-export function uploadRoutes(app: FastifyInstance, deps: UploadDeps, tokens: PushTokens, session: Guard): void {
+/** The upload routes' credentials: the push token, or a browser session with CSRF on writes. */
+export function uploadCredentials(tokens: PushTokens, session: Guard): Guard {
   const token = pushTokenGuard(tokens);
+  return async (request, reply) => (fromBrowser(request) ? session(request, reply) : token(request, reply));
+}
+
+export function uploadRoutes(app: FastifyInstance, deps: UploadDeps, tokens: PushTokens, session: Guard): void {
+  const credentials = uploadCredentials(tokens, session);
   app.register(async (scope) => {
     scope.addContentTypeParser(
       'application/octet-stream',
       { parseAs: 'buffer', bodyLimit: limits.chunkBytes },
       (_req, body, done) => done(null, body),
     );
-    scope.addHook('onRequest', async (request, reply) =>
-      fromBrowser(request) ? session(request, reply) : token(request, reply),
-    );
+    scope.addHook('onRequest', credentials);
 
     scope.post('/api/v1/uploads', { bodyLimit: 9 * 1024 * 1024 }, async (request, reply) => {
       const body = checkUploadRequest(request.body);

@@ -15,6 +15,7 @@ Status: active. For the shipped product see [system](../system/README.md) and th
 | External services | [Proposed](proposed/external-services.md). Add optional PostgreSQL, S3-compatible storage, and Redis through environment variables, with migration guidance for existing installations. |
 | SQLite ownership | Evaluate the planned database worker against measured main-thread contention. |
 | OIDC operations | Document owner recovery and issuer or client changes. Record an authenticated upgrade smoke for an existing installation covering owner sign-in, review deep links, persisted data and the CLI token. |
+| HTTP-only operation | [Active](active/http-only.md). Step 2, the import route, is built ([imports](../system/imports.md)); the browser's **Upload a bundle** could later accept Beetle Lab and Playwright archives through it. |
 | D2 design packages | [Proposed](proposed/design-package.md). Decisions on interactive states, reusable components and imports remain open. |
 
 The [roadmap](roadmap.md) covers future Git-backed workspaces, live rendering, built-in

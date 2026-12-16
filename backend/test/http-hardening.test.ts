@@ -40,7 +40,9 @@ describe('server limits', () => {
     expect(app.server.maxRequestsPerSocket).toBe(serverLimits.maxRequestsPerSocket);
     expect(app.server.maxConnections).toBe(serverLimits.maxConnections);
     // Headers must arrive well before an 8 MiB body can, and the body has the longest limit.
-    expect(serverLimits.headersTimeout).toBeLessThan(serverLimits.requestTimeout);
+    expect(serverLimits.headersTimeout).toBeLessThan(serverLimits.bodyTimeout);
+    // Node's own limit is the import route's 30 minutes; every other route keeps 5 (body-deadline.ts).
+    expect([serverLimits.bodyTimeout, serverLimits.requestTimeout]).toEqual([300_000, 1_800_000]);
   });
 });
 

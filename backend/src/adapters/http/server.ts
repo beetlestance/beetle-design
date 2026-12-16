@@ -13,6 +13,9 @@ import { activityRoutes } from './activity-routes.js';
 import { sessions, type SessionOptions } from './session/index.js';
 import { clientErrorHandler, sendRefusal } from './http-errors.js';
 import { checkRawHeaders, maxHeaderBytes } from './raw-headers.js';
+import type { Importer } from '../../ports/importer.js';
+import { importPath, importRoutes, importTimeout } from './import-routes.js';
+import { bodyDeadline } from './body-deadline.js';
 
 export interface ServerOptions {
   store: ProjectStore;
@@ -25,6 +28,7 @@ export interface ServerOptions {
   session: SessionOptions;
   reviews: ReviewStore;
   removal: ProjectRemoval;
+  importer: Importer;
 }
 
 const error = (code: string, message: string) => ({ error: code, message });
@@ -32,14 +36,17 @@ const error = (code: string, message: string) => ({ error: code, message });
 /**
  * Socket limits. Chunks are PUT bodies of up to 8 MiB. The published path is nginx, which
  * buffers a whole body before passing it on, but a client may also reach the listen address
- * directly or through a proxy that streams. So the whole-request limit is 5 minutes: an 8 MiB
+ * directly or through a proxy that streams. So the whole-request limit is 5 minutes (`bodyTimeout`,
+ * enforced per route by body-deadline.ts; Node's own `requestTimeout` is the import route's 30
+ * minutes, whose socket may also stay quiet that long while the archive is unpacked): an 8 MiB
  * chunk then needs about 28 KB/s (≈ 230 kbit/s), and a slower link should send smaller pieces
  * (the protocol accepts any chunk up to 8 MiB). A connection that sends nothing for 30 s is
  * closed, headers must arrive within 10 s, and 64 connections at once is far above what
  * `push` (one request at a time) and the web app need, while bounding slow-client attacks.
  */
 export const serverLimits = {
-  requestTimeout: 300_000,
+  requestTimeout: importTimeout,
+  bodyTimeout: 300_000,
   connectionTimeout: 30_000,
   headersTimeout: 10_000,
   keepAliveTimeout: 5_000,
@@ -76,6 +83,12 @@ export function buildServer(options: ServerOptions): FastifyInstance {
     return undefined;
   });
 
+  const deadline = bodyDeadline(serverLimits.bodyTimeout, (request) =>
+    (request.routeOptions.url ?? '').startsWith(importPath),
+  );
+  app.addHook('onRequest', async (request, reply) => deadline.start(request, reply));
+  app.addHook('onResponse', async (request) => deadline.stop(request));
+
   app.get('/api/v1/health', async () => ({ status: 'ok' as const, version: options.version, schema: options.schema }));
   const session = sessions(options.session);
   app.register(async (scope) => session.routes(scope));
@@ -88,6 +101,8 @@ export function buildServer(options: ServerOptions): FastifyInstance {
     activityRoutes(scope, options.uploads);
   });
   uploadRoutes(app, options.uploads, options.tokens, session.guard);
+  const imports = { ...options.uploads, importer: options.importer, importing: { busy: false } };
+  importRoutes(app, imports, options.tokens, session.guard);
   const reviewDeps = {
     projects: options.store,
     reviews: options.reviews,
