@@ -165,6 +165,8 @@ interface PanelProps {
   onClose: () => void;
   onJump: (section: string) => void;
   searchRef: RefObject<HTMLInputElement | null>;
+  /** Revision comparison's Changed since, after Show. */
+  revisions?: ReactNode;
 }
 
 /** The filter panel on the left (design reference, Matrix): search, show, review, skins,
@@ -193,6 +195,7 @@ export function FilterPanel(props: PanelProps) {
         />
       </div>
       <ShowGroup counts={counts} {...shared} />
+      {props.revisions}
       <ReviewGroup {...shared} />
       <ColumnGroup legend="Skins" group="skins" options={model.skins} {...shared} />
       <ColumnGroup legend="Viewports" group="viewports" options={model.viewports} {...shared} />

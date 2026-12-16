@@ -6,6 +6,8 @@ import type { ReviewModel, Viewport } from '../model.js';
 import { withChange, type Screen } from '../ScreenTabs.js';
 import { FRAMES, SCALE_STEPS, type ViewPrefs } from '../useViewPrefs.js';
 import { stepFrom } from './scale.js';
+import { ChangeCountsRow } from './ChangedSince.js';
+import type { ChangeCounts } from '../compare/matching.js';
 
 interface ToolsProps {
   model: ReviewModel;
@@ -22,6 +24,8 @@ interface ToolsProps {
   folded: Viewport[];
   unfolded: boolean;
   onFold: () => void;
+  /** While Changed since is on: its counts lead the row, and the rest wrap. */
+  changes?: ChangeCounts | undefined;
 }
 
 const PanelIcon = () => (
@@ -77,7 +81,7 @@ const plural = (n: number, one: string) => (n === 1 ? one : `${one}s`);
 /** The bundle's counts, as the reference shows them across the top of the grid. Not scanned is
     not clean: scanned is always given out of every shot. Problems link to the screen that lists
     them: Coverage, or Findings. */
-function BundleCounts({ model }: { model: ReviewModel }) {
+function BundleCounts({ model, changes }: { model: ReviewModel; changes?: ChangeCounts | undefined }) {
   const [params] = useSearchParams();
   const s = model.revision.summary;
   const known = model.cases.filter((c) => c.status === 'known-issue').length;
@@ -93,6 +97,7 @@ function BundleCounts({ model }: { model: ReviewModel }) {
   ];
   return (
     <p className="mx-counts">
+      {changes && <ChangeCountsRow counts={changes} />}
       {items.map(([n, text, screen]) => {
         const body = (
           <>
@@ -135,7 +140,7 @@ export function MatrixTools(props: ToolsProps) {
   const { model, prefs, onPrefs, tile, panelOpen, onPanel, panelButton, magnifier, onMagnifier } = props;
   const frames = { crop: 'Crop: fill each tile from the top', whole: 'Whole: the whole page, letterboxed' };
   return (
-    <div className="mx-tools" role="group" aria-label="View">
+    <div className={`mx-tools${props.changes ? ' has-changes' : ''}`} role="group" aria-label="View">
       <button
         ref={panelButton}
         type="button"
@@ -171,7 +176,7 @@ export function MatrixTools(props: ToolsProps) {
       </button>
       {props.folded.length > 0 && <FoldChip folded={props.folded} unfolded={props.unfolded} onFold={props.onFold} />}
       <Surrounds value={prefs.surround} onPick={(surround) => onPrefs({ surround })} />
-      <BundleCounts model={model} />
+      <BundleCounts model={model} changes={props.changes} />
     </div>
   );
 }

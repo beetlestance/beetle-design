@@ -9,7 +9,11 @@ import { caseReview, reviewMarks } from '../reviewState.js';
 import { useReviewFile } from '../useReview.js';
 import { nextOf, SURROUNDS, useViewPrefs, type ViewPrefs } from '../useViewPrefs.js';
 import { FilterPanel, type SectionCount } from './FilterPanel.js';
-import { activeCount, applyFilters, NO_FILTERS } from './filters.js';
+import { activeCount, applyFilters, matchesSearch, NO_FILTERS, type MatrixFilters } from './filters.js';
+import { REMOVED_PARAM } from '../compare/link.js';
+import { removedSection } from './changes.js';
+import { ChangedSince } from './ChangedSince.js';
+import { useMatrixCompare, type MatrixCompare } from './useMatrixCompare.js';
 import type { Cell } from './gridKeys.js';
 import { buildLayout, type MatrixLayout } from './layout.js';
 import { MatrixGrid } from './MatrixGrid.js';
@@ -105,28 +109,68 @@ function jumpTo(section: string, link: ReturnType<typeof useGridLink>, panel: { 
   link.jump.current?.(section);
 }
 
-/** The filters and fold from the link, the review file, and the layout they give. */
+/** The filters and fold from the link, the review file, the comparison, and the layout they give. */
 function useMatrixView(model: ReviewModel, project: string) {
   const [filters, setFilters] = useFilters(model);
   const [unfolded, toggleFold] = useFold();
   const review = useReviewFile(project, model.revision.id).data?.value;
-  const result = useMemo(() => applyFilters(model, review, filters), [model, review, filters]);
-  const layout = useMemo(
-    () => buildLayout(model, { cases: result.cases, skins: filters.skins, viewports: filters.viewports, unfolded }),
-    [model, result, filters.skins, filters.viewports, unfolded],
+  const cmp = useMatrixCompare(model, project, filters, setFilters);
+  const shown = useMemo(() => ({ ...filters, changed: cmp.on }), [filters, cmp.on]);
+  const changed = cmp.on ? cmp.index?.changedCases : undefined;
+  const result = useMemo(() => applyFilters(model, review, shown, changed), [model, review, shown, changed]);
+  const removed = useMemo(
+    () =>
+      cmp.on && cmp.index
+        ? removedSection(cmp.index, model, cmp.beforeModel, (item) => matchesSearch(item, filters.q))
+        : undefined,
+    [cmp.on, cmp.index, model, cmp.beforeModel, filters.q],
   );
-  return { filters, setFilters, toggleFold, review, result, layout };
+  const layout = useMemo(
+    () =>
+      buildLayout(model, {
+        cases: result.cases,
+        skins: filters.skins,
+        viewports: filters.viewports,
+        unfolded,
+        removed,
+      }),
+    [model, result, filters.skins, filters.viewports, unfolded, removed],
+  );
+  return { filters, setFilters, toggleFold, review, result, layout, cmp };
 }
 
-/** No case to show: the revision has none, or none matches the filters, which can be cleared. */
-function EmptyMatrix(props: { model: ReviewModel; surround: string; filtered: boolean; onClear: () => void }) {
+function EmptyTitle({ model, cmp, changes }: { model: ReviewModel; cmp: MatrixCompare; changes: boolean }) {
+  if (changes && cmp.state === 'loading') return <p role="status">Comparing with {cmp.label}</p>;
+  if (changes && cmp.index?.changes === 0)
+    return <p className="stage-title">{`Nothing changed since ${cmp.label ?? ''}`}</p>;
+  return (
+    <p className="stage-title">
+      {model.cases.length === 0 ? 'This revision has no cases' : 'No case matches the filters'}
+    </p>
+  );
+}
+
+/** No case to show: the revision has none, none matches the filters (which can be cleared), or
+    nothing changed since Before (Changed since can be turned off). */
+function EmptyMatrix(props: {
+  model: ReviewModel;
+  surround: string;
+  filters: MatrixFilters;
+  cmp: MatrixCompare;
+  onClear: () => void;
+}) {
+  const { filters, cmp } = props;
+  const changes = filters.changed && cmp.on;
   return (
     <div className="mx-empty">
       <StageNote surround={props.surround}>
-        <p className="stage-title">
-          {props.model.cases.length > 0 ? 'No case matches the filters' : 'This revision has no cases'}
-        </p>
-        {props.filtered && (
+        <EmptyTitle model={props.model} cmp={cmp} changes={changes} />
+        {changes && (
+          <button type="button" className="dock-btn" onClick={cmp.turnOff}>
+            Show every case
+          </button>
+        )}
+        {activeCount(filters) > (changes ? 1 : 0) && (
           <button type="button" className="dock-btn" onClick={props.onClear}>
             Clear filters
           </button>
@@ -142,18 +186,17 @@ export function MatrixScreen({ model, project }: { model: ReviewModel; project: 
   const [params] = useSearchParams();
   const [, go] = useScreen();
   const [prefs, setPrefs] = useViewPrefs();
-  const { filters, setFilters, toggleFold, review, result, layout } = useMatrixView(model, project);
+  const { filters, setFilters, toggleFold, review, result, layout, cmp } = useMatrixView(model, project);
   const win = useWindowSize();
   const panel = useFilterPanel(win.width <= NARROW);
   const link = useGridLink();
   const loupe = useLoupe(link.element);
   const docked = panel.open && !panel.overlay;
   const tile = tileOf(prefs.scale, fitTile(layout, win.width - (docked ? PANEL_SPACE : 0), win.height));
-  const start = startCell(model, layout, params.get('case'), params.get('shot'));
   const { guide, open } = useMatrixKeys(go, tile, prefs, setPrefs, panel);
   const guiding = guide.step !== undefined;
   return (
-    <div className={`rv mx${docked ? ' has-panel' : ''}`} data-guide={guide.part}>
+    <div className={`rv mx${docked ? ' has-panel' : ''}${cmp.view ? ' has-changes' : ''}`} data-guide={guide.part}>
       <header className="rv-top" inert={guiding}>
         <PathBar project={project} model={model} detailsOpen={false} onDetails={() => undefined} />
         <ScreenTabs onGuide={open} />
@@ -170,6 +213,7 @@ export function MatrixScreen({ model, project }: { model: ReviewModel; project: 
           onClose={panel.close}
           onJump={(section) => jumpTo(section, link, panel)}
           searchRef={panel.search}
+          revisions={<ChangedSince cmp={cmp} />}
         />
         <div className="mx-main">
           <MatrixTools
@@ -185,6 +229,7 @@ export function MatrixScreen({ model, project }: { model: ReviewModel; project: 
             folded={layout.folded}
             unfolded={layout.unfolded}
             onFold={toggleFold}
+            changes={cmp.view && cmp.index?.counts}
           />
           {layout.caseRows.length > 0 ? (
             <MatrixGrid
@@ -194,18 +239,20 @@ export function MatrixScreen({ model, project }: { model: ReviewModel; project: 
               tile={tile}
               frame={prefs.frame}
               surround={prefs.surround}
-              start={start}
-              onOpen={(row, shot) => go('review', { case: row.item.id, shot })}
+              start={startCell(model, layout, params.get('case'), params.get('shot'))}
+              onOpen={(row, shot, removed) => go('review', { case: row.item.id, shot, [REMOVED_PARAM]: removed })}
               marksOf={(id) => reviewMarks(caseReview(model, review, id))}
               loupe={loupe}
               onGrid={link.onGrid}
               jumpRef={link.jump}
+              changes={cmp.view}
             />
           ) : (
             <EmptyMatrix
               model={model}
               surround={prefs.surround}
-              filtered={activeCount(filters) > 0}
+              filters={filters}
+              cmp={cmp}
               onClear={() => setFilters(NO_FILTERS)}
             />
           )}
