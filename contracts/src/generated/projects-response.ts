@@ -51,7 +51,8 @@ export const projectsResponseSchema = {
                   "id",
                   "label",
                   "createdAt",
-                  "summary"
+                  "summary",
+                  "review"
                 ],
                 "properties": {
                   "id": {
@@ -111,6 +112,30 @@ export const projectsResponseSchema = {
                         "minimum": 0
                       },
                       "missingShots": {
+                        "type": "integer",
+                        "minimum": 0
+                      }
+                    }
+                  },
+                  "review": {
+                    "description": "The project's review read against this revision: its cases decided approved or changes, and the open or reopened comments on its cases. The rest of summary.cases is not reviewed.",
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "approved",
+                      "changes",
+                      "openComments"
+                    ],
+                    "properties": {
+                      "approved": {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      "changes": {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      "openComments": {
                         "type": "integer",
                         "minimum": 0
                       }

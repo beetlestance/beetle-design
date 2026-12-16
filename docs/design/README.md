@@ -43,12 +43,13 @@ layout, controls, icons, grouping and states.
 | Matrix's **Problems only** shows a chip for each kind of problem | Keeps the earlier filters reachable: findings, known issue, missing, not in case list, not scanned |
 | Matrix's case rows name the title and id with problem marks, not the note | The app's row heads are kept; the note is in Review's case details |
 | Matrix's **Filters** button shows on narrow windows only, where the panel is an overlay | On wide windows the panel is always open, as in the reference |
+| Home's project rows have **Remove** beside the open arrow | Remove was added after the prototype; it asks first |
+| Home titles the page **Home** and lists uploads under their own **Uploads** heading above **Projects** | An upload is not a project yet and may name none; a refused one stays until removed |
+| An upload's row says when it started, not "uploading now" or when it was refused | The installation records when an upload started; it also shows the checking state |
 
 ## Known defects
 
-- Home's project rows show bundle counts and Remove instead of the reference's review
-  progress: approved, changes and open comments with a bar, the not-reviewed count and
-  an open arrow. Remove stays; it was added after the prototype.
+None.
 
-The other differences found on 16 December 2026 (path, theme button, guide icon, filled
-tab, the Review dock and loop, the Matrix filters, tools and counts) are fixed.
+The differences found on 16 December 2026 (path, theme button, guide icon, filled tab, the
+Review dock and loop, the Matrix filters, tools and counts, Home's project rows) are fixed.

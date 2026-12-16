@@ -132,12 +132,76 @@ code {
   overflow: hidden;
 }
 .hp-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(200px, 1fr) minmax(320px, 1.3fr) auto;
+  align-items: center;
   gap: 24px;
   padding: 16px 20px;
   box-shadow: inset 0 -1px 0 var(--ring);
+}
+.hp-row:has(.hp-open):hover {
+  background: var(--hover);
+}
+/* The name's link covers the row; Remove sits above it. */
+.hp-open::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+.hp-meta {
+  margin-top: 2px;
+  font-size: 13px;
+  color: var(--body);
+}
+.hp-status {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  font-size: 13px;
+  color: var(--body);
+}
+.hp-end {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.hp-go {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  color: var(--mute);
+}
+.hp-error {
+  padding-left: 10px;
+  box-shadow: inset 2px 0 0 var(--fail);
+  overflow-wrap: anywhere;
+}
+.hp-error b {
+  color: var(--ink);
+}
+.pb {
+  display: flex;
+  gap: 2px;
+  height: 6px;
+  border-radius: 6px;
+  overflow: hidden;
+  background: var(--track);
+}
+.pb-approved {
+  background: var(--ok);
+}
+.pb-changes {
+  background: var(--fail);
+}
+.pb-none {
+  background: var(--track);
+}
+.pb-load {
+  background: var(--ink);
+  opacity: 0.7;
 }
 .hp-row:last-child {
   box-shadow: none;
@@ -244,8 +308,8 @@ a.btn {
 .hp-nums {
   display: flex;
   flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 4px 14px;
+  align-items: center;
+  gap: 8px 14px;
   font-size: 13px;
   color: var(--body);
 }
@@ -286,13 +350,35 @@ a.btn {
 .btn.ghost:hover {
   background: var(--hover);
 }
+/* Narrower windows: the status moves under the name, beside the thumbnails. */
+@media (max-width: 1080px) {
+  .hp-row {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    row-gap: 12px;
+  }
+  .hp-thumbs {
+    grid-row: span 2;
+  }
+  .hp-status {
+    grid-column: 2 / -1;
+    grid-row: 2;
+  }
+}
 @media (max-width: 640px) {
   .hp-row {
-    flex-direction: column;
+    grid-template-columns: minmax(0, 1fr) auto;
     gap: 8px;
   }
-  .hp-nums {
-    justify-content: flex-start;
+  .hp-thumbs {
+    grid-column: 1 / -1;
+    grid-row: auto;
+  }
+  .hp-status {
+    grid-column: 1 / -1;
+    grid-row: auto;
+  }
+  .hp-go {
+    display: none;
   }
 }
 
@@ -310,24 +396,27 @@ a.btn {
   margin-top: 32px;
 }
 .hp-body {
-  flex: 1;
   min-width: 0;
 }
 .hp-thumbs {
   display: flex;
   flex: none;
-  width: 276px;
+  width: 288px;
+  border-radius: var(--r-sm);
+  overflow: hidden;
+  box-shadow: 0 0 0 1px var(--ring-strong);
   font-size: 12px;
   color: var(--body);
 }
 .hp-thumbs.is-failed {
   align-items: center;
-  height: 56px;
+  height: 60px;
+  padding: 0 8px;
 }
 .hp-thumb {
   position: relative;
-  width: 92px;
-  height: 56px;
+  width: 96px;
+  height: 60px;
   overflow: hidden;
   background: var(--track);
   font-size: 11px;
@@ -355,30 +444,13 @@ a.btn {
 .hp-thumb.is-broken {
   padding: 6px;
 }
-.up-status {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  margin-top: 6px;
-  font-size: 13px;
-  color: var(--body);
-}
-.up-status.is-fail {
-  display: block;
-  color: var(--fail);
-}
 .up-reasons {
   margin: 6px 0 0;
   padding-left: 18px;
   overflow-wrap: anywhere;
 }
-.up-actions {
-  display: flex;
-  flex: none;
-  gap: 8px;
-}
 .up-problem {
-  margin: 6px 0 0;
+  margin: 0;
   font-size: 13px;
   color: var(--fail);
 }
@@ -409,6 +481,9 @@ a.btn {
   .hp-thumbs {
     width: 100%;
   }
+  .hp-thumb {
+    flex: 1;
+  }
 }
 .upload-way .btn {
   align-self: flex-start;
@@ -421,7 +496,7 @@ a.btn {
 }
 
 .hp-remove {
-  align-self: center;
+  position: relative;
 }
 .btn.danger {
   background: var(--fail);
@@ -467,9 +542,4 @@ a.btn {
   display: flex;
   justify-content: flex-end;
   gap: 8px;
-}
-@media (max-width: 640px) {
-  .hp-remove {
-    align-self: flex-start;
-  }
 }

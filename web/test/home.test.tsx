@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { fireEvent, screen } from '@testing-library/react';
+import { fireEvent, screen, within } from '@testing-library/react';
 import { json, mockApi, noActivity, renderHome } from './helpers.js';
 
 const empty = () => json({ projects: [] });
@@ -36,7 +36,7 @@ describe('Home', () => {
     expect(screen.queryByText(token)).not.toBeInTheDocument();
   });
 
-  it('lists projects with the counts of their latest revision, never hiding unscanned shots', async () => {
+  it('lists projects with the review progress of their latest revision', async () => {
     const summary = {
       cases: 205,
       shots: 490,
@@ -47,17 +47,34 @@ describe('Home', () => {
       findings: 12,
       missingShots: 6,
     };
-    const latest = { id: 'r1', label: 'abc123', createdAt: '2026-12-13T05:00:00Z', summary };
+    const review = { approved: 12, changes: 3, openComments: 1 };
+    const latest = { id: 'r1', label: 'abc123', createdAt: '2026-12-13T05:00:00Z', summary, review };
+    const none = { ...latest, id: 'r2', review: { approved: 0, changes: 0, openComments: 0 } };
     mockApi({
       'GET /api/v1/projects': () =>
-        json({ projects: [{ id: 'p1', name: 'Scarab app', createdAt: '2026-12-13T04:30:00Z', latest }] }),
+        json({
+          projects: [
+            { id: 'p1', name: 'Scarab app', createdAt: '2026-12-13T04:30:00Z', latest },
+            { id: 'p2', name: 'Docs site', createdAt: '2026-12-12T04:30:00Z', latest: none },
+            { id: 'p3', name: 'Empty', createdAt: '2026-12-11T04:30:00Z', latest: null },
+          ],
+        }),
       'GET /api/v1/activity': noActivity,
     });
     renderHome();
-    expect(await screen.findByText('Scarab app')).toBeInTheDocument();
-    expect(screen.getByText('6 expected shots missing')).toBeInTheDocument();
-    expect(screen.getByText('39 scanned, 451 not scanned')).toBeInTheDocument();
-    expect(screen.getByText(/abc123, arrived/)).toBeInTheDocument();
+    const row = (await screen.findByRole('link', { name: 'Scarab app' })).closest('li') as HTMLElement;
+    expect(row).toHaveTextContent('Revision abc123 · imported');
+    expect(row).toHaveTextContent('12 approved3 changes1 open comment190 of 205 not reviewed');
+    expect(
+      within(row).getByRole('img', { name: '12 approved, 3 changes requested, 190 not reviewed of 205' }),
+    ).toBeVisible();
+    expect(within(row).getByRole('button', { name: 'Remove Scarab app' })).toBeInTheDocument();
+    // Bundle problem counts stay on the project's own screens.
+    expect(row).not.toHaveTextContent(/missing|scanned|findings/);
+    const docs = screen.getByRole('link', { name: 'Docs site' }).closest('li') as HTMLElement;
+    expect(docs).toHaveTextContent('0 open comments205 of 205 not reviewed');
+    expect(screen.getByText('No revision yet')).toBeInTheDocument();
+    expect(screen.getByText('3 on this installation')).toBeInTheDocument();
     expect(screen.queryByText(/Review every screen/)).not.toBeInTheDocument();
   });
 

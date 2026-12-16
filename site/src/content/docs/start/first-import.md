@@ -61,9 +61,11 @@ curl -fsS -H "Authorization: Bearer $BEETLE_DESIGN_TOKEN" http://127.0.0.1:4570/
 
 ## 4. See it on Home
 
-Open [http://127.0.0.1:4570](http://127.0.0.1:4570). The project is listed with its
-revision, when it arrived, its counts and three thumbnails. Click its name to review it
-case by case: see [Review cases](/guides/review-cases/). While an import is under way,
+Open [http://127.0.0.1:4570](http://127.0.0.1:4570). The project is listed with three
+thumbnails, its revision, when it was imported, and the review so far: cases approved,
+changes requested, open comments, a bar, and how many cases are not reviewed. Click the row
+to review it case by case: see [Review cases](/guides/review-cases/). The bundle's own counts
+(shots, missing, scanned, findings) are in Review's **All cases**. While an import is under way,
 Home shows it under **Uploads** with the images checked so far.
 
 To delete a project, use **Remove** on its row. A dialog names the project and what goes:
@@ -71,7 +73,7 @@ its revisions, its review and its uploads, and the stored files no other project
 Removing the sample is final too: the backend does not add it back.
 
 If the installation refuses the bundle, the import answers `422` with the reason, or the
-upload ends `refused`. Home keeps a refused upload under **Uploads**: **Details** shows the
+upload ends `refused`. Home keeps a refused upload under **Uploads**, marked **Refused.**: **Details** shows the
 reason and **Remove** deletes it. See [Troubleshooting](/reference/troubleshooting/).
 
 ## Or upload a .zip in the browser

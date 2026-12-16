@@ -1,7 +1,7 @@
 import type { DatabaseSync } from 'node:sqlite';
 import type { ProjectStore, RevisionDetail } from '../../ports/project-store.js';
 import type { ImageRecord } from '../../domain/upload.js';
-import type { ProjectSummary } from '../../domain/project.js';
+import type { ProjectListing } from '../../domain/project.js';
 import type { RevisionSummary } from '../../domain/bundle.js';
 import type { RevisionRef } from '../../domain/review-legacy.js';
 
@@ -13,12 +13,13 @@ interface Row {
   label: string | null;
   revisionAt: string | null;
   summary: string | null;
+  manifest: string | null;
 }
 
 // Projects ordered by their most recent activity: the latest revision, else creation.
 const query = `
   SELECT p.id, p.name, p.created_at AS createdAt,
-         r.id AS revisionId, r.label, r.created_at AS revisionAt, r.summary
+         r.id AS revisionId, r.label, r.created_at AS revisionAt, r.summary, r.manifest_sha256 AS manifest
   FROM projects p
   LEFT JOIN revisions r ON r.id = (
     SELECT id FROM revisions WHERE project_id = p.id ORDER BY created_at DESC, id DESC LIMIT 1)
@@ -100,7 +101,7 @@ export function sqliteProjectStore(db: DatabaseSync): ProjectStore {
     images: (hashes) => images(q, hashes),
     servable: (sha) => q.servable.get(sha) !== undefined,
     list: () =>
-      (list.all() as unknown as Row[]).map((row): ProjectSummary => ({
+      (list.all() as unknown as Row[]).map((row): ProjectListing => ({
         id: row.id,
         name: row.name,
         createdAt: row.createdAt,
@@ -112,6 +113,7 @@ export function sqliteProjectStore(db: DatabaseSync): ProjectStore {
                 label: row.label ?? '',
                 createdAt: row.revisionAt ?? '',
                 summary: JSON.parse(row.summary ?? '{}') as RevisionSummary,
+                manifestSha256: row.manifest ?? '',
               },
       })),
   };

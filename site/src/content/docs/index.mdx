@@ -17,7 +17,7 @@ import { Aside, Card, CardGrid } from '@astrojs/starlight/components';
 
 <Aside type="caution" title="Early version">
 The viewer screens are still in development. Today the app has **Home**, which lists
-your projects and the counts of their latest revision, and **Review**, which shows one
+your projects and how far the review of their latest revision has got, and **Review**, which shows one
 case at a time at full size. Importing bundles,
 checking them and keeping their revisions work now.
 </Aside>
@@ -29,8 +29,8 @@ checking them and keeping their revisions work now.
   It reads a bundle with a manifest, or builds one from a Beetle Lab suite or a Playwright run.
 - Checks on every bundle: the manifest, the files, and every pixel of every image.
   A bundle that fails a check is refused as a whole, with a sentence that names the problem.
-- Home: each project with its latest revision, cases, shots, missing shots, scanned and
-  not scanned shots, and findings.
+- Home: each project with its latest revision and its review progress: cases approved,
+  changes requested, open comments, and how many cases are not reviewed yet.
 
 ## Where to go next
 
