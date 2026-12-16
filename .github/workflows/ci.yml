@@ -31,7 +31,8 @@ jobs:
           cache: npm
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - run: npm run check
-      - run: npm test
+      # Every test with its time, so a stalled test shows which one stopped first.
+      - run: npm test -- --reporter=verbose
       - run: npm run build
 
   docs:
@@ -80,10 +81,10 @@ jobs:
         run: |
           docker compose up -d --no-build --wait --wait-timeout 90
           curl -fsS http://127.0.0.1:4570/api/v1/health
-          curl -fsS http://127.0.0.1:4570/ | grep -q '<div id="root">'
-          curl -fsS http://127.0.0.1:4570/docs/ | grep -q 'Beetle Design'
+          curl -fsS http://127.0.0.1:4570/ | grep -F '<div id="root">' >/dev/null
+          curl -fsS http://127.0.0.1:4570/docs/ | grep -F 'Beetle Design' >/dev/null
           # A refused sample is only a warning at startup, so this line is what fails CI on it.
-          docker compose logs --no-color backend | grep -q 'Sample project installed'
+          docker compose logs --no-color backend | grep -F 'Sample project installed' >/dev/null
       - name: Logs on failure
         if: failure()
         env:

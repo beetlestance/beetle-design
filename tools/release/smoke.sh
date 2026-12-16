@@ -24,8 +24,10 @@ docker compose up -d --no-build --pull never --wait --wait-timeout 120
 echo "Health:"
 curl -fsS --max-time 10 "$base/api/v1/health"
 echo
-curl -fsS --max-time 10 "$base/" | grep -q '<div id="root">'
-curl -fsS --max-time 10 "$base/docs/" | grep -q 'Beetle Design'
+# grep reads to the end: grep -q stops at the first match, and curl then fails writing the rest
+# (exit 23) under pipefail.
+curl -fsS --max-time 10 "$base/" | grep -F '<div id="root">' >/dev/null
+curl -fsS --max-time 10 "$base/docs/" | grep -F 'Beetle Design' >/dev/null
 echo "App and docs answer."
 
 # nginx refuses an import over 4 GiB from its Content-Length alone, with the API's JSON error.
