@@ -7,7 +7,7 @@
 No plan is active. D1 identity shipped ([security](../system/security.md#accounts-and-sessions)), then
 Viewers ([security](../system/security.md#viewers),
 [decision 024](../decisions/024-viewers-allow-list.md),
-[retired plan](https://github.com/beetlestance/beetle-design/blob/f27a811413570ac1cfcf4dfd0d82bab5e0675276/docs/plans/active/viewers.md)).
+[retired plan](https://github.com/beetlestance/beetle-design/blob/bae1cc397981e0275b45bb992fd3dcd057be853c/docs/plans/active/viewers.md)).
 
 | Proposed plan | Scope |
 | --- | --- |

@@ -75,7 +75,7 @@ older sessions are the owner's). The push token writes as `token:push`.
 
 ### Viewers
 
-[Decision 024](../decisions/024-viewers-allow-list.md) ([retired plan](https://github.com/beetlestance/beetle-design/blob/f27a811413570ac1cfcf4dfd0d82bab5e0675276/docs/plans/active/viewers.md)).
+[Decision 024](../decisions/024-viewers-allow-list.md) ([retired plan](https://github.com/beetlestance/beetle-design/blob/bae1cc397981e0275b45bb992fd3dcd057be853c/docs/plans/active/viewers.md)).
 A network installation admits the owner plus the people an allow-list names, as Viewers.
 Viewers open every project, shared link and review and export comments; they change nothing.
 
