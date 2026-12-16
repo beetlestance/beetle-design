@@ -13,6 +13,7 @@ Each folder answers one question and owns its facts once.
 | [evidence/](evidence/README.md) | What was measured, at which commit | Never; new evidence is a new file |
 | [guides/](guides/README.md) | How to develop from source | The development workflow changes |
 | [engineering/](engineering/conventions.md) | How to work on the code | The process changes |
+| [design/](design/README.md) | What the interface should look like | An approved design changes |
 
 ## Start here
 
@@ -54,6 +55,7 @@ Each folder answers one question and owns its facts once.
 | [020](decisions/020-http-only-operation.md) | HTTP is the only interface; no command line, no operator commands |
 | [021](decisions/021-comment-export-copy-first.md) | Comment export copies Markdown first; direct publishing later |
 | [022](decisions/022-identity-then-teams.md) | Real identity now, then viewers, then team review |
+| [023](decisions/023-approved-prototype-is-the-reference.md) | The approved prototype is the design reference; differences are decisions |
 
 Authored pages stay within 180 lines, contracts within 220, decisions within 80 and
 CONTEXT.md within 40.

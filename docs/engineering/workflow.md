@@ -7,7 +7,9 @@ Open work is in the [backlog](../plans/backlog.md); code rules in
 
 1. A plan in `plans/proposed/` is reviewed and approved.
 2. For interface work, an HTML prototype with two to four options is reviewed and one
-   option approved.
+   option approved. It starts from the approved prototype's styles, and once approved
+   the other options are deleted and its screenshots join the
+   [design reference](../design/README.md).
 3. The plan moves to `plans/active/`, its decisions are marked accepted, and the first
    task is cut with one observable outcome.
 
@@ -17,7 +19,9 @@ Integrate through squash pull requests to `main`, the only long-lived branch. Fo
 task, record the outcome, base commit, owned paths, required decisions and scoped checks.
 Use one task branch or worktree. Do not weaken gates to save time.
 
-A pull request that changes the interface shows each changed screen as before and after.
+A pull request that changes the interface shows each changed screen as before and after,
+and compares it with its [reference screenshot](../design/README.md); a difference is
+listed there with its reason or fixed.
 Once the viewer exists, it reviews its own screenshots with a bundle.
 
 Do not push, merge or release without explicit approval. Passing checks do not authorise
