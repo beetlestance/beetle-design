@@ -51,6 +51,10 @@ layout, controls, icons, grouping and states.
 | An upload's row says when it started, not "uploading now" or when it was refused | The installation records when an upload started; it also shows the checking state |
 | The case's problem dot in the Review path has no "+N" | The count is read out and every problem is in the hover label |
 | Sign-in says "Sign in" without the provider when the provider cannot be read | The page can always start sign-in |
+| Coverage and Findings rows have a fixed height (one line, or two for long details, then "…") and lists scroll inside their table after 12 rows | Windowed rows keep 20,000-shot bundles fast |
+| Coverage chip dots use the status tones (amber, grey), not purple and blue | Decision 012: hue only for status |
+| All cases in Section order keeps the section headings | Sections are how that order is read |
+| All cases rows show comment counts ("1 fixed · 2 open") | They say which comments wait for the reviewer |
 
 ## Known defects
 
@@ -58,11 +62,6 @@ Found by comparing every built screen with its prototype state on 16 December 20
 
 | Screen | Prototype | App today |
 | --- | --- | --- |
-| Review, All cases | "Problems first / Section order", review progress line, × close, rows of status mark and id | "Review order / Sections", bundle counts, Close, title and id rows |
-| Review, Comments | Side panel from the top bar to the dock, × close | Small drop-down card with Close |
-| Coverage | Two columns of tables under chip labels; Not scanned on the right | A grid of cards |
-| Findings | Grouped by rule in two columns; severity chip | One card per rule; severity as coloured text |
-| Findings, none found | **See unscanned shots** | No button |
 | Save failed | Banner above the dock with **Try again** | Red text under the review loop with Dismiss |
 | Unknown case link | Card with the reason and **Open all cases**; loop and dock stay, off | One line; loop and dock gone |
 | Loading | Loop and dock stay, off; "Opening N cases" | Hidden; the path shows the project id |
