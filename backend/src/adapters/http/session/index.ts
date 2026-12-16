@@ -16,7 +16,7 @@ export interface SessionOptions {
   access: 'local' | 'network';
   now: () => Date;
   newId: () => string;
-  oidc?: Pick<OidcRoutesOptions, 'client' | 'ownerEmail' | 'owns' | 'provider'> & { sessionKey: string };
+  oidc?: Pick<OidcRoutesOptions, 'client' | 'ownerEmail' | 'owns' | 'owned' | 'provider'> & { sessionKey: string };
 }
 
 const exchangesPerMinute = 10;

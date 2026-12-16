@@ -42,7 +42,7 @@ const oidcLogin = (options: Wiring) =>
     ownerEmail: options.oidc.ownerEmail,
     provider: options.oidc.issuer.host,
     sessionKey: JSON.stringify([options.oidc.issuer.href, options.oidc.clientId]),
-    owns: sqliteOidcOwner(options.db),
+    ...sqliteOidcOwner(options.db),
   };
 
 export function wire(options: Wiring) {

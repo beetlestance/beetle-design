@@ -21,7 +21,8 @@ export interface Identity {
 }
 
 export interface OidcClient {
-  authorize(callback: URL, checks: LoginChecks): Promise<URL>;
+  /** `again` asks the provider to show its sign-in form even with a session of its own. */
+  authorize(callback: URL, checks: LoginChecks, again?: boolean): Promise<URL>;
   identify(callback: URL, checks: LoginChecks): Promise<Identity>;
 }
 
@@ -39,7 +40,7 @@ export function oidcClient(settings: OidcSettings): OidcClient {
       }));
 
   return {
-    async authorize(callback, checks) {
+    async authorize(callback, checks, again) {
       const config = await discover();
       return oidc.buildAuthorizationUrl(config, {
         redirect_uri: callback.href,
@@ -49,6 +50,7 @@ export function oidcClient(settings: OidcSettings): OidcClient {
         nonce: checks.nonce,
         code_challenge: await oidc.calculatePKCECodeChallenge(checks.verifier),
         code_challenge_method: 'S256',
+        ...(again ? { prompt: 'login' } : {}),
       });
     },
     async identify(callback, checks) {

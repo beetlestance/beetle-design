@@ -51,6 +51,8 @@ layout, controls, icons, grouping and states.
 | An upload's row says when it started, not "uploading now" or when it was refused | The installation records when an upload started; it also shows the checking state |
 | The case's problem dot in the Review path has no "+N" | The count is read out and every problem is in the hover label |
 | Sign-in says "Sign in" without the provider when the provider cannot be read | The page can always start sign-in |
+| Sign-in cards name no email: **Set up the owner** names `BEETLE_DESIGN_OIDC_OWNER_EMAIL`, **Only the owner can sign in** says "the account you signed in with" | The sign-in page is public and its address can be shared; an email is never put in either |
+| Sign-in also has cards for an expired or failed sign-in, an unreachable provider and too many attempts | Every way a sign-in can end has a page, not raw JSON |
 | Coverage and Findings rows have a fixed height (one line, or two for long details, then "…") and lists scroll inside their table after 12 rows | Windowed rows keep 20,000-shot bundles fast |
 | Coverage chip dots use the status tones (amber, grey), not purple and blue | Decision 012: hue only for status |
 | All cases in Section order keeps the section headings | Sections are how that order is read |
@@ -63,8 +65,4 @@ layout, controls, icons, grouping and states.
 
 ## Known defects
 
-Found by comparing every built screen with its prototype state on 16 December 2026.
-
-| Screen | Prototype | App today |
-| --- | --- | --- |
-| Sign-in failures | Cards for not verified, not the owner and first sign-in | The provider callback answers raw JSON |
+Found by comparing every built screen with its prototype state on 16 December 2026. None remain.
