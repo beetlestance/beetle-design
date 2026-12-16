@@ -57,6 +57,8 @@ export interface DialogProps {
   describedBy?: string | undefined;
   /** `wide` is the sheet near the top of the window (Add project); the default is a small centred card. */
   wide?: boolean;
+  /** One more class on the dialog, for a dialog with its own layout. */
+  className?: string;
   /** Whether Escape closes the dialog now (not while its action runs). */
   canClose: boolean;
   onClose: () => void;
@@ -88,7 +90,7 @@ export function Dialog(props: DialogProps) {
     <div className={`dialog-scrim${props.wide ? ' is-sheet' : ''}`}>
       {/* eslint-disable-next-line jsx-a11y-x/no-noninteractive-element-interactions -- Escape and Tab are handled for the whole dialog */}
       <div
-        className={`dialog${props.wide ? ' is-wide' : ''}`}
+        className={`dialog${props.wide ? ' is-wide' : ''}${props.className ? ` ${props.className}` : ''}`}
         role="dialog"
         aria-modal="true"
         aria-labelledby={props.labelledBy}

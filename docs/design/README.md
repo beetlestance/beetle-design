@@ -62,6 +62,13 @@ layout, controls, icons, grouping and states.
 | A failed comment save has no **Try again** in its banner | The comment box keeps the text; its Send is the retry, so nothing is saved twice |
 | An unknown case's dock shows only size, surround, focus and pin | Skins and viewports belong to a case |
 | Matrix's "no cases" and "nothing changed since" states stay centred | Only no-match is in the prototype |
+| **Export comments** sits at the foot of **All cases** (and `e`), not at the foot of the comments panel | The comments panel is per case and hidden when a case has no comments; the export covers every case |
+| Export items, the report and "What leaves Beetle Design" name no author | Comments carry no identity yet ([decision 022](../decisions/022-identity-then-teams.md)); authors join once they do |
+| The report has no "Exported by … on …" line | The same selection gives the same bytes, so a pasted report can replace its earlier copy |
+| Export references are `BD-` and 10 hex digits of the SHA-256 of the comment id, not 6 characters of the id | Ids are `c-` and a UUID, or any id an agent wrote; 40 bits keep a project's comments apart |
+| Export links have no `comment=` | Review opens a revision, case and shot from a link, not a comment |
+| The export's info dot and the rendered report's links are neutral, not blue | [Decision 012](../decisions/012-neutral-viewer-chrome.md): colour only for status |
+| Export says "None of them were made on this revision." when only earlier comments are open, and a refused report as an alert in the preview | Every state says what is wrong; the prototype had neither |
 
 ## Known defects
 

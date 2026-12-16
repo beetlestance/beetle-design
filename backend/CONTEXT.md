@@ -22,6 +22,8 @@ no Node, Fastify or SQLite; `ports` name what the core needs; `adapters` impleme
   revision's manifest, a resolution's label becomes a revision id, and the `UPDATE` checks the version (`If-Match`).
   Home's list (`application/list-projects.ts`) counts each project's review against its latest
   revision's case ids (manifest JSON, kept by hash); a project with no review reads nothing more.
+  Comment export (`application/comment-export.ts`, [comment export](../docs/system/comment-export.md)) reads the review
+  and manifests and writes nothing; the report is pure (`domain/comment-export.ts`, `export-text.ts`).
   Comparison (`compare-revisions.ts`, `changed-regions.ts`, [comparison](../docs/system/comparison.md)) reads two
   manifests for the index and decodes two images with `sharp` for regions, one pair at a time; both are cached in memory.
 - Limits: 1 MiB JSON bodies (9 MiB to start an upload, 4 GiB per import, one import at a time), 8 MiB chunks and batches (1,000 files), viewer limits at

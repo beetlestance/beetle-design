@@ -140,11 +140,13 @@ export interface QueueProps {
   current: string;
   order: QueueOrder;
   onOrder: (order: QueueOrder) => void;
+  /** Export comments, the review's whole-project action at the panel's foot; none while unavailable. */
+  onExport?: (() => void) | undefined;
 }
 
 /** All cases, dropped below the review loop. Opens with focus on the current case. */
 export function CaseQueue(props: QueueProps & { onPick: (id: string) => void; onClose: () => void }) {
-  const { queue, reviewOf, current, order, onOrder, onPick, onClose } = props;
+  const { queue, reviewOf, current, order, onOrder, onPick, onClose, onExport } = props;
   const list = useRef<HTMLOListElement>(null);
   useEffect(() => {
     const here = list.current?.querySelector<HTMLButtonElement>('button[aria-current="true"]');
@@ -179,6 +181,15 @@ export function CaseQueue(props: QueueProps & { onPick: (id: string) => void; on
       >
         <Rows queue={queue} reviewOf={reviewOf} current={current} order={order} onPick={onPick} />
       </ol>
+      {onExport && (
+        <div className="queue-foot">
+          <button type="button" className="btn ghost" onClick={onExport} {...tip('Export comments (e)')}>
+            Export comments
+          </button>
+          <span className="queue-foot-hint">Open comments, every case</span>
+          <kbd aria-hidden="true">e</kbd>
+        </div>
+      )}
     </section>
   );
 }

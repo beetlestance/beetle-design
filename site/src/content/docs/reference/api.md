@@ -26,6 +26,8 @@ and the operations in
 | `DELETE /api/v1/activity/uploads/{id}`             | Session and CSRF | 204; removes a refused upload                         |
 | `GET /api/v1/projects/{p}/revisions/{r}/review.json` | Push token or session | 200 the project's `review.json`, with `ETag` |
 | `PUT /api/v1/projects/{p}/revisions/{r}/review.json` | Push token, or session and CSRF; `If-Match` | 200 the stored `review.json`, with its new `ETag` |
+| `GET /api/v1/projects/{p}/comment-export?revision=r` | Session | 200 `{ project, revision, current, earlier, excluded }`: the comments that may be exported |
+| `POST /api/v1/projects/{p}/comment-export`         | Session and CSRF | 200 `{ markdown, comments, cases, warnings }`: the report of the chosen comments |
 | `POST /api/v1/uploads`                             | Push token, or session and CSRF | 201 `{ id, missing, chunkSize, batch }`               |
 | `PUT /api/v1/uploads/{id}/blobs/{sha256}?offset=n` | Push token, or session and CSRF | 200 `{ sha256, offset, size, complete }`              |
 | `POST /api/v1/uploads/{id}/batch`                  | Push token, or session and CSRF | 200 `{ files, bytes }`                                |
@@ -104,6 +106,48 @@ Read and write it through any of the project's revisions; `r` is a revision id o
 - At most 8 MiB, 50,000 comments and 4,000 characters per comment.
 
 See [Resolve review comments](/guides/resolve-review-comments/) for the agent's loop.
+
+## Comment export
+
+The report that **Export comments** in Review copies or downloads is made by the
+installation, so every client gets the same text. Both operations read the review and change
+nothing: its version and `ETag` stay as they were. They need a browser session; the push
+token is not accepted.
+
+`GET /api/v1/projects/{p}/comment-export?revision=r` (`r` is a revision id or `latest`) lists
+the open and reopened comments
+([`comment-export-response.schema.json`](https://github.com/beetlestance/beetle-design/blob/main/contracts/schemas/comment-export-response.schema.json)):
+`current` were made on revision `r`, `earlier` on any other, each in the review's case order.
+`excluded` counts the fixed and resolved comments, which are never exported. Each item has
+its `ref`, case, shot, revision (`id`, `label`), skin and viewport labels, `pin`, `status`,
+`text`, and three flags: `removedRevision` (exported without a link), `missingCapture` (its
+link opens the case without the shot) and `plainText` (a mention, link or image is kept as
+plain text).
+
+`POST /api/v1/projects/{p}/comment-export` with the CSRF header and
+
+```json
+{ "revision": "latest", "comments": ["c-6f1d0a52-8b2e-4c11-9d07-3e5a1b2c4d6f"] }
+```
+
+([`comment-export-request.schema.json`](https://github.com/beetlestance/beetle-design/blob/main/contracts/schemas/comment-export-request.schema.json),
+1 to 1,000 different ids) answers `{ markdown, comments, cases, warnings }`
+([`comment-export-report.schema.json`](https://github.com/beetlestance/beetle-design/blob/main/contracts/schemas/comment-export-report.schema.json)).
+An id that is not an open or reopened comment of the project answers
+400 `comments_not_exportable`.
+
+- The report starts with `## Design review: <project>, revision <label>`, the count and "The
+  links open Beetle Design and need access to it.", then a `### <case>` section per case
+  with one item per comment: its reference, status, skin, viewport, pin, the revision when it
+  is not `r`, and **Open in Beetle Design**, then the comment text as a quote.
+- A reference is `BD-` and the first 10 hex digits of the SHA-256 of the comment id: the
+  same comment always has the same one, so a later report can replace an earlier one.
+- Links use `BEETLE_DESIGN_ORIGIN` and open Review on the revision, case and shot the comment
+  was made on. A comment whose revision was removed has no link; a shot missing from its
+  revision links the case.
+- Comment text stays plain: Markdown is escaped; mentions, URLs and issue numbers become code
+  spans, so pasting the report notifies and links nothing.
+- The report has no time and names no author: the same selection gives the same bytes.
 
 ## Push token management
 

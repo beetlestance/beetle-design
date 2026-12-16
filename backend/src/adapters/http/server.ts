@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import Fastify, { type FastifyInstance } from 'fastify';
 import type { ProjectStore } from '../../ports/project-store.js';
 import type { UploadDeps } from '../../application/deps.js';
@@ -20,6 +21,7 @@ import { compareRoutes } from './compare-routes.js';
 import { comparisons } from '../../application/compare-revisions.js';
 import { regionService } from '../../application/changed-regions.js';
 import type { Rasters } from '../../ports/images.js';
+import { commentExportRoutes } from './comment-export-routes.js';
 
 export interface ServerOptions {
   store: ProjectStore;
@@ -38,6 +40,11 @@ export interface ServerOptions {
 }
 
 const error = (code: string, message: string) => ({ error: code, message });
+
+/** A comment's export reference: 10 hex digits (40 bits) of the SHA-256 of its id, so it never
+    changes and two of a project's at most 50,000 comments share one with odds near 1 in 1,000. */
+export const exportReference = (commentId: string): string =>
+  `BD-${createHash('sha256').update(commentId).digest('hex').slice(0, 10)}`;
 
 /**
  * Socket limits. Chunks are PUT bodies of up to 8 MiB. The published path is nginx, which
@@ -105,6 +112,13 @@ export function buildServer(options: ServerOptions): FastifyInstance {
       regions: regionService({ blobs: options.uploads.blobs, rasters: options.rasters }),
     },
   };
+  const reviewDeps = {
+    projects: options.store,
+    reviews: options.reviews,
+    blobs: options.uploads.blobs,
+    now: () => options.uploads.runtime.now(),
+  };
+  const exportDeps = { ...reviewDeps, reference: exportReference, origin: options.session.origin.origin };
   app.register(async (scope) => session.routes(scope));
   // Browser routes: every one needs a session (decision 015).
   app.register(async (scope) => {
@@ -115,16 +129,11 @@ export function buildServer(options: ServerOptions): FastifyInstance {
     viewerRoutes(scope, options.store, options.uploads.blobs);
     compareRoutes(scope, compareDeps);
     activityRoutes(scope, options.uploads);
+    commentExportRoutes(scope, exportDeps);
   });
   uploadRoutes(app, options.uploads, options.tokens, session.guard);
   const imports = { ...options.uploads, importer: options.importer, importing: { busy: false } };
   importRoutes(app, imports, options.tokens, session.guard);
-  const reviewDeps = {
-    projects: options.store,
-    reviews: options.reviews,
-    blobs: options.uploads.blobs,
-    now: () => options.uploads.runtime.now(),
-  };
   reviewRoutes(app, reviewDeps, options.tokens, session.guard);
 
   app.setNotFoundHandler(async (_request, reply) => reply.code(404).send(error('not_found', 'No such API operation.')));

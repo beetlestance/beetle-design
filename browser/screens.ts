@@ -179,6 +179,22 @@ export const SCREENS: Screen[] = [
   },
 ];
 
+/** Screens only axe visits: they have no screenshot baseline yet, which is made in the pinned
+    container only. */
+export const A11Y_SCREENS: Screen[] = [
+  {
+    name: 'review-export',
+    path: `${review}?case=inbox`,
+    ready: async (page) => {
+      await reviewCase(page);
+      await page.getByRole('button', { name: /^Case \d+ \/ \d+/ }).click();
+      await page.getByRole('button', { name: 'Export comments' }).click();
+      const dialog = page.getByRole('dialog', { name: 'Export comments' });
+      await expect(dialog.getByText(/fixed or resolved comments? (is|are) never exported/)).toBeVisible();
+    },
+  },
+];
+
 /** Opens a screen in its state and waits until it is settled. */
 export async function open(page: Page, screen: Screen): Promise<void> {
   await page.goto(screen.path);

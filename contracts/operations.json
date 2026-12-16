@@ -110,6 +110,23 @@
       "auth": "push-token, or session + csrf; If-Match required"
     },
     {
+      "name": "listCommentExport",
+      "method": "GET",
+      "path": "/projects/{project}/comment-export?revision={revision}",
+      "response": "comment-export-response",
+      "status": 200,
+      "auth": "session; revision is an id or latest"
+    },
+    {
+      "name": "previewCommentExport",
+      "method": "POST",
+      "path": "/projects/{project}/comment-export",
+      "request": "comment-export-request",
+      "response": "comment-export-report",
+      "status": 200,
+      "auth": "session + csrf; changes nothing"
+    },
+    {
       "name": "readBlob",
       "method": "GET",
       "path": "/blobs/{sha256}",

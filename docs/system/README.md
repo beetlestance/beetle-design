@@ -36,6 +36,7 @@ state in [review](review.md); .zip imports in [imports](imports.md). Operations:
 | `GET /api/v1/projects/{p}/compare?before=&after=&unchanged=` | Session. Each an id or `latest`. `{ project, before, after, counts, entries }`, matched from the two manifests; unchanged entries only with `unchanged=1` ([comparison](comparison.md)); 400 `invalid_request` for a malformed id; 404 `project_not_found`, `revision_not_found`, or `revision_in_other_project` |
 | `GET /api/v1/projects/{p}/compare/regions?before=&after=` | Session. Two image hashes named by this project's revisions (else 404 `image_not_found`): where they differ, in After's pixels; 503 `regions_busy` with `Retry-After` when the queue is full |
 | `GET`, `PUT /api/v1/projects/{p}/revisions/{r}/review.json` | Push token, or session (CSRF on `PUT`). The project's review; `ETag`, and `PUT` needs `If-Match` ([review](review.md)) |
+| `GET`, `POST /api/v1/projects/{p}/comment-export` | Session (CSRF on `POST`). The comments that may be exported, and the Markdown report of chosen ones; changes nothing ([comment export](comment-export.md)) |
 | `GET /api/v1/activity` | Session. `{ uploads, total }`: the newest 50 uploads that are `open`, `checking` or `refused`, with files and bytes received of total, the manifest's product once read, images checked, and the reason |
 | `DELETE /api/v1/activity/uploads/{id}` | Session and CSRF. Removes a refused upload (below); an open one answers 409 `upload_open` (it expires after 24 hours), one being checked `upload_checking`, a sealed one `upload_closed`; 404 `upload_not_found` |
 | `GET /api/v1/blobs/{sha256}` | Session. A shot, board or thumbnail named by a published revision (PNG or WebP, sniffed). `private, max-age=31536000, immutable`, `ETag`, `nosniff`, `sandbox` CSP. Manifests and anything else answer 404 |
@@ -148,8 +149,7 @@ skin, fitted, at width or 1:1, on a chosen surround; images only by hash, thumbn
 `finding` (a stable key: rule, shot, selector, else the box on a 16 px grid; a box key falls back to the nearest box within 16 px) draws that box stronger, or says it is gone.
 Comments (pinned, Resolve, Reopen) and decisions (with the revision and shots decided on) go to
 `review.json`; a fixed comment is checked against its shot in the revision with the fix; the queue follows comment state or section order ([review](review.md)). Keys: `j`/`k`/arrows, `s`,
-`v`, `b`, `g`, `l`, `i`, `f`, `t`, `c`, `r`, `a`, `p` (pin the dock), `?` (guide), Escape, `1` to `4`; hover labels show
-them as key caps. A five-step guide opens on the first Review in a browser; `?` opens it on every screen (step 2 off Review). Each state says what is wrong.
+`v`, `b`, `g`, `l`, `i`, `f`, `t`, `c`, `r`, `a`, `p` (pin the dock), `e` ([export comments](comment-export.md)), `?` (guide), Escape, `1` to `4`; hover labels show them as key caps. A five-step guide opens on the first Review in a browser; `?` opens it on every screen (step 2 off Review). Each state says what is wrong.
 
 Matrix (`?view=matrix`, `review/matrix`): cases by section, a row per variant, skin × viewport across; lazy thumbnails
 at Fit or a stepped size, cropped or whole, marked for findings, unscanned and missing; an ARIA grid rendering only the

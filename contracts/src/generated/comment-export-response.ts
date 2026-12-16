@@ -1,0 +1,200 @@
+// Generated from contracts/schemas/comment-export-response.schema.json by contracts/scripts/generate.ts. Do not edit.
+import type { FromSchema } from 'json-schema-to-ts';
+import { checker, type Check } from '../check.js';
+import { commentExportResponse } from './validators.js';
+
+export const commentExportResponseSchema = {
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/beetlestance/beetle-design/main/contracts/schemas/comment-export-response.schema.json",
+  "title": "CommentExportResponse",
+  "description": "The comments a reviewer may export from a project while reviewing one revision: open and reopened comments made on that revision (current) and on any other (earlier), each list grouped by case in the review's case order, and how many fixed or resolved comments are left out.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "project",
+    "revision",
+    "current",
+    "earlier",
+    "excluded"
+  ],
+  "properties": {
+    "project": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        }
+      }
+    },
+    "revision": {
+      "$ref": "#/$defs/revision"
+    },
+    "current": {
+      "type": "array",
+      "maxItems": 50000,
+      "items": {
+        "$ref": "#/$defs/item"
+      }
+    },
+    "earlier": {
+      "type": "array",
+      "maxItems": 50000,
+      "items": {
+        "$ref": "#/$defs/item"
+      }
+    },
+    "excluded": {
+      "description": "Fixed and resolved comments, which are never exported.",
+      "type": "integer",
+      "minimum": 0
+    }
+  },
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,199}$"
+    },
+    "revision": {
+      "description": "A revision by installation id and label. A removed revision has no label of its own: its id's first 8 characters stand in.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "label"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{32}$"
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        }
+      }
+    },
+    "item": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "ref",
+        "case",
+        "shot",
+        "revision",
+        "skin",
+        "viewport",
+        "status",
+        "text",
+        "removedRevision",
+        "missingCapture",
+        "plainText"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "ref": {
+          "description": "The stable export reference: BD- and the first 10 hex digits of the SHA-256 of the comment id.",
+          "type": "string",
+          "pattern": "^BD-[0-9a-f]{10}$"
+        },
+        "case": {
+          "$ref": "#/$defs/id"
+        },
+        "shot": {
+          "$ref": "#/$defs/id"
+        },
+        "revision": {
+          "$ref": "#/$defs/revision"
+        },
+        "skin": {
+          "description": "The shot's skin label, from the revision it was made on (else the one under review); null when neither has the shot.",
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            }
+          ]
+        },
+        "viewport": {
+          "description": "The shot's viewport label, found as the skin's is.",
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            }
+          ]
+        },
+        "pin": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "x",
+            "y"
+          ],
+          "properties": {
+            "x": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 16384
+            },
+            "y": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 16384
+            }
+          }
+        },
+        "status": {
+          "enum": [
+            "open",
+            "reopened"
+          ]
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000
+        },
+        "removedRevision": {
+          "description": "The revision the comment was made on is no longer in the project: the comment is exported without a link.",
+          "type": "boolean"
+        },
+        "missingCapture": {
+          "description": "The comment's shot is not in the revision it was made on: the link opens the case without it.",
+          "type": "boolean"
+        },
+        "plainText": {
+          "description": "The text has a mention, link, issue number or image, which the report keeps as plain text.",
+          "type": "boolean"
+        }
+      }
+    }
+  }
+} as const;
+
+export type CommentExportResponse = FromSchema<typeof commentExportResponseSchema>;
+
+export const checkCommentExportResponse: Check<CommentExportResponse> = checker(commentExportResponse);

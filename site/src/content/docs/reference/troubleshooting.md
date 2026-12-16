@@ -79,6 +79,7 @@ attempt.
 | `review_refused`         | 422    | The review breaks a rule of who may change what. The message names up to five problems. |
 | `precondition_required`  | 428    | A review write had no `If-Match`. Send the `ETag` you read it with.      |
 | `review_too_large`       | 413    | The review would be larger than 8 MiB.                                   |
+| `comments_not_exportable` | 400  | A comment export named a comment that is fixed, resolved or not in the project. Read the list again and choose from it. |
 | `body_too_large`         | 413    | The request body is too large.                                           |
 | `unsupported_media_type` | 415    | Wrong `Content-Type`.                                                    |
 | `invalid_request`        | 400, 415 | The request does not match the API's schema. The message says where.   |
