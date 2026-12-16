@@ -12,10 +12,9 @@ docker compose up -d --build        → http://127.0.0.1:4570
 docker compose down                 stops it; the data volume stays
 ```
 
-Push a bundle (a folder with `manifest.json` and the files it names):
+To push a bundle (a folder with `manifest.json` and the files it names), open **Manage push token** on Home, then:
 
 ```text
-docker compose run --rm setup token                 prints a push token once
 npm ci && npm run build:cli
 BEETLE_DESIGN_TOKEN=<token> node dist/cli/beetle-design.js push bundle <folder> --to http://127.0.0.1:4570
 ```

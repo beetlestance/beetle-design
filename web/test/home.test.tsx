@@ -9,8 +9,31 @@ describe('Home', () => {
     mockApi({ 'GET /api/v1/projects': empty, 'GET /api/v1/activity': noActivity });
     renderHome();
     expect(await screen.findByRole('heading', { name: 'Review every screen before it is built.' })).toBeInTheDocument();
-    expect(screen.getByText('docker compose run --rm setup token')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Manage push token' })).toBeInTheDocument();
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('creates or replaces a push token only after confirmation and reveals it once', async () => {
+    const token = `bdp_${'x'.repeat(43)}`;
+    const csrf = 'c'.repeat(43);
+    const fetch = mockApi({
+      'GET /api/v1/projects': empty,
+      'GET /api/v1/activity': noActivity,
+      'GET /api/v1/push-token': () => json({ configured: true }, 200, { etag: '"v1"' }),
+      'GET /api/v1/session': () => json({ csrf, expiresAt: '2026-12-14T08:00:00Z', access: 'local' }),
+      'PUT /api/v1/push-token': (init) => {
+        expect(init.headers).toMatchObject({ 'x-csrf-token': csrf, 'if-match': '"v1"' });
+        return json({ token });
+      },
+    });
+    renderHome();
+    fireEvent.click(await screen.findByRole('button', { name: 'Manage push token' }));
+    const replace = await screen.findByRole('button', { name: 'Replace push token' });
+    expect(fetch.mock.calls.some(([, init]) => init?.method === 'PUT')).toBe(false);
+    fireEvent.click(replace);
+    expect(await screen.findByText(token)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Done' }));
+    expect(screen.queryByText(token)).not.toBeInTheDocument();
   });
 
   it('lists projects with the counts of their latest revision, never hiding unscanned shots', async () => {

@@ -1,20 +1,20 @@
 # Plans
 
-Future work only. Nothing here describes current behaviour.
+- [Roadmap](roadmap.md) records the delivery phases and accepted direction.
+- [Backlog](backlog.md) tracks open work and questions awaiting review.
+- Active plans are approved and in progress. Proposed plans await approval.
 
-- [Roadmap](roadmap.md): delivery phases and accepted direction.
-- [Backlog](backlog.md): open product work and questions awaiting review.
-- `active/`: approved plans in progress. `proposed/`: plans awaiting approval.
-
-| Plan | Status |
+| Proposed plan | Scope |
 | --- | --- |
-| [Viewer](active/viewer.md) | Active: phase D0, approved 13 December 2026; nothing built yet |
-| [Review file](active/review-file.md) | Active: phase D0, approved 13 December 2026; decisions and comments agents resolve |
-| [Viewer accessibility](proposed/viewer-accessibility.md) | Proposed: phase D0, built with the viewer; includes the implementing agent's prompt |
-| [Foundations](active/foundations.md) | Active: approved 13 December 2026; a Docker Compose installation that runs anywhere: services, layout, stack, data, uploads, isolation, caching, access, upgrades, Git |
-| [Home, empty, loading and error states](active/app-states.md) | Active: approved 13 December 2026; everything outside the viewer prototype, and the logo |
-| [Design package](proposed/design-package.md) | Proposed: the file format phases D2 onward read and write |
+| [Revision comparison](proposed/revision-comparison.md) | D1 review of screenshot changes between two revisions of a project |
+| [Comment export](proposed/comment-export.md) | D1 export of selected review comments to pull request discussions or issues |
+| [Viewer accessibility follow-ups](proposed/viewer-accessibility.md) | Requirements and manual checks beyond the current browser suite |
+| [External services](proposed/external-services.md) | Optional PostgreSQL, S3-compatible storage, and Redis configured through environment variables |
+| [Design package](proposed/design-package.md) | Format for live design packages from D2 onward |
 
-Every plan carries a `Status:` line near the top. When a plan ships, move its behaviour
-to [system](../system/README.md), its reasoning to a [decision](../decisions/) and its
-measurements to [evidence](../evidence/README.md), then delete it.
+The D0 viewer, review file, foundations, and app states are covered by the
+[system docs](../system/README.md). Network OIDC is covered by
+[security](../system/security.md). Every plan carries a `Status:` line. When it ships,
+move shipped behaviour to [system](../system/README.md), preserve reasoning in
+[decisions](../decisions/) and measurements in [evidence](../evidence/README.md), and
+retire the plan. Carry unfinished work forward in the backlog or a follow-up plan.

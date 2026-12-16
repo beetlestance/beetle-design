@@ -2,7 +2,11 @@
 
 **Review every screen and state of a product before anyone builds its API.**
 
-Status: early development. [v0.1.0](https://github.com/beetlestance/beetle-design/releases/tag/v0.1.0) is phase D0: install with Docker Compose, push bundles from the command line (a bundle folder, a Beetle Lab suite or a Playwright run) or upload a .zip, and review them in Review, Matrix, Coverage and Findings with a `review.json` that agents can resolve. What is built is in [docs/system/](docs/system/README.md), the plans in [docs/plans/](docs/plans/README.md).
+[v0.2.0](https://github.com/beetlestance/beetle-design/releases/tag/v0.2.0) adds OpenID
+Connect sign-in for network installations. Install with Docker Compose, import screenshot
+bundles through the CLI or a ZIP upload, and review them in Review, Matrix, Coverage and
+Findings. Agents follow up through `review.json`. See the [system docs](docs/system/README.md)
+and [plans](docs/plans/README.md).
 
 Beetle Design is a self-hosted workbench for reviewing user interfaces. AI agents can
 produce screens faster than people can review them, so the hard part is no longer

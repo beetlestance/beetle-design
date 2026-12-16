@@ -1,9 +1,10 @@
 import Fastify, { type FastifyInstance } from 'fastify';
 import type { ProjectStore } from '../../ports/project-store.js';
 import type { UploadDeps } from '../../application/deps.js';
-import type { PushTokens } from '../../ports/push-tokens.js';
+import type { ManagedPushTokens } from '../../ports/push-tokens.js';
 import type { ReviewStore } from '../../ports/review-store.js';
 import type { ProjectRemoval } from '../../ports/project-removal.js';
+import { pushTokenRoutes } from './push-token-routes.js';
 import { projectRoutes } from './project-routes.js';
 import { reviewRoutes } from './review-routes.js';
 import { uploadRoutes } from './upload-routes.js';
@@ -20,7 +21,7 @@ export interface ServerOptions {
   /** Exact `Host` values accepted: the public origin's host and the internal listen address. */
   allowedHosts: readonly string[];
   uploads: UploadDeps;
-  tokens: PushTokens;
+  tokens: ManagedPushTokens;
   session: SessionOptions;
   reviews: ReviewStore;
   removal: ProjectRemoval;
@@ -81,6 +82,7 @@ export function buildServer(options: ServerOptions): FastifyInstance {
   // Browser routes: every one needs a session (decision 015).
   app.register(async (scope) => {
     scope.addHook('onRequest', session.guard);
+    pushTokenRoutes(scope, options.tokens, () => options.uploads.runtime.now());
     projectRoutes(scope, options.store, { ...options.uploads, removal: options.removal });
     viewerRoutes(scope, options.store, options.uploads.blobs);
     activityRoutes(scope, options.uploads);

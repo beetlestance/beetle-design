@@ -13,7 +13,7 @@ export function pushTokenGuard(tokens: PushTokens) {
     if (!tokens.valid(token))
       return reply
         .code(401)
-        .send(error('token_invalid', 'That push token is not valid here; create one with setup token.'));
+        .send(error('token_invalid', 'That push token is not valid here; manage it under Add project.'));
     return undefined;
   };
 }

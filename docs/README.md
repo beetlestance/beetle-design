@@ -1,8 +1,7 @@
 # Documentation map
 
 **This folder is internal.** It is for people and agents working on the code: plans,
-decisions, contracts and evidence. User documentation will live separately once there
-is something to use ([decision 009](decisions/009-documentation-structure.md)).
+decisions, contracts and evidence. User documentation lives in [site/](../site/src/content/docs) and ships with the installation.
 
 Each folder answers one question and owns its facts once.
 
@@ -21,7 +20,8 @@ Each folder answers one question and owns its facts once.
 | --- | --- |
 | What the product is for | [Decision 001: product boundary](decisions/001-review-before-implementation.md) |
 | Phases and direction | [Roadmap](plans/roadmap.md) |
-| The first thing to build | [Foundations](plans/active/foundations.md), [viewer plan](plans/active/viewer.md), [review file](plans/active/review-file.md), [states](plans/active/app-states.md) |
+| How D0 works | [Installation and viewer](system/README.md), [review state](system/review.md), [network sign-in](system/security.md) |
+| Next feature for review | [D1 revision comparison](plans/proposed/revision-comparison.md) |
 | The file format designs use | [Design package plan](plans/proposed/design-package.md) |
 | Open work and questions | [Backlog](plans/backlog.md) |
 | Code rules | [Conventions](engineering/conventions.md) |
@@ -46,7 +46,10 @@ Each folder answers one question and owns its facts once.
 | [012](decisions/012-neutral-viewer-chrome.md) | The viewer's own interface is neutral grey, colour only for status, surround chosen by the reviewer |
 | [013](decisions/013-compose-installation.md) | A Docker Compose installation that runs anywhere: Nginx, Fastify, SQLite, screenshots stored once, port 4570 |
 | [014](decisions/014-review-state-in-the-installation.md) | Review state lives in the installation; `review.json` is how agents read and write it |
-| [015](decisions/015-browser-sessions.md) | One browser session per client; network access needs HTTPS and a one-time pairing code |
+| [015](decisions/015-browser-sessions.md) | One browser session per client. Decision 019 supersedes network pairing |
+| [016](decisions/016-one-review-per-project.md) | One review per project, with comments and decisions tied to revisions |
+| [017](decisions/017-browser-zip-upload.md) | Browser ZIP upload uses the same protocol as the CLI |
+| [018](decisions/018-upload-batches.md) | Upload batches for small files |
 | [019](decisions/019-oidc-owner.md) | Network browser sessions use OIDC and one installation owner |
 
 Authored pages stay within 180 lines, contracts within 220, decisions within 80 and

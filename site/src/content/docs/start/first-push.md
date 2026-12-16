@@ -16,13 +16,9 @@ Have a bundle as a .zip already? Skip the token and the command: on Home, use
 
 ## 1. Create a push token
 
-Run this in the folder where you started the installation:
-
-```sh
-docker compose run --rm setup token
-```
-
-It prints a new token once. Keep it somewhere safe. Any earlier token stops working.
+On Home, open **Add project** or find **Push from a project** on the first-run card.
+Choose **Manage push token**, then **Create push token**. Copy the token before
+closing the panel. See [push token management](/guides/push-token/) for replacement.
 
 ## 2. Build the command
 

@@ -8,6 +8,8 @@ export declare const chunkResponse: Validate;
 export declare const errorResponse: Validate;
 export declare const healthResponse: Validate;
 export declare const projectsResponse: Validate;
+export declare const pushTokenResponse: Validate;
+export declare const pushTokenStatus: Validate;
 export declare const reviewFile: Validate;
 export declare const revisionResponse: Validate;
 export declare const sessionRequest: Validate;

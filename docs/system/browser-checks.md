@@ -34,8 +34,7 @@ screens (`browser/screens.ts`) at 1440 × 900:
   `?` opens the guide with focus on **Next**, and Escape closes it, focus back where it was.
 - **Screenshots** (`npm run visual`, `checks/visual.spec.ts`): each screen in the dark theme
   against `browser/baselines/<screen>.png`. Up to 0.2% of pixels may differ (per-pixel
-  threshold 0.2) for anti-aliasing. Arrival times and the push commands, which name the
-  installation's port, are masked.
+  threshold 0.2) for anti-aliasing. Arrival times are masked.
 
 All runs share one browser session (`session.setup.ts`): the backend allows ten session
 exchanges a minute per address. The session marks the first-use guide as seen, so it shows

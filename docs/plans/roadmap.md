@@ -21,8 +21,8 @@ Each phase is useful on its own and ends with a release.
 
 | Phase | Scope | Outcome |
 | --- | --- | --- |
-| D0 | [Viewer](active/viewer.md) and [review file](active/review-file.md) | Review one case at a time at full size, with the matrix for overview, coverage and findings. Decisions and comments saved in `review.json`, which agents read and resolve in one pass. First input: Beetle Lab's screenshot suite. |
-| D1 | Compare and follow up | Compare two bundles (before and after) with changed shots first; export open comments to pull request threads or issues. |
+| D0 | [Screenshot viewer](../system/README.md#web) and [review state](../system/review.md), shipped in v0.1.0 | Review one case at a time at full size, with the matrix for overview, coverage and findings. Decisions and comments saved in `review.json`, which agents read and resolve in one pass. First input: Beetle Lab's screenshot suite. |
+| D1 | [Revision comparison](proposed/revision-comparison.md) and [comment export](proposed/comment-export.md) | Compare two bundles (before and after) with changed shots first; export open comments to pull request threads or issues. |
 | D2 | Live design package | Render [design packages](proposed/design-package.md) in a sandboxed frame instead of only screenshots: skins, viewports and content profiles switched live. |
 | D3 | Built-in checks | Accessibility, layout rules (clipping, overlap, collapse, overflow), formatting rules (`NaN`, `undefined`, signs and decimals), status-tone semantics and token drift, run on every version. |
 | D4 | Content mutation | Generated content per field type, shrunk failures, triage into "bug", "expected" or "can't happen", robustness score ([decision 007](../decisions/007-black-box-checks.md)). |
@@ -42,6 +42,6 @@ D2 to D4 can be reordered after D1 ships, depending on which review pain is larg
 
 ## Prototype before implementation
 
-After these documents are reviewed, an HTML prototype with two to four layout options
-for the D0 viewer is built and reviewed. Implementation starts only after both the
-documents and one prototype option are approved.
+D0's chosen viewer combined focused Review with Matrix for overview. For new interface
+work, follow the [engineering workflow](../engineering/workflow.md) for plan and prototype
+approval.

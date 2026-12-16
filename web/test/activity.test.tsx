@@ -216,10 +216,8 @@ describe('Home activity', () => {
     fireEvent.click(add);
     const panel = screen.getByRole('region', { name: 'Add project' });
     expect(add).toHaveAttribute('aria-expanded', 'true');
-    expect(within(panel).getByText('docker compose run --rm setup token')).toBeInTheDocument();
-    expect(within(panel).getByText(/push bundle \.\/bundle --to/)).toBeInTheDocument();
-    expect(within(panel).getByText(/push beetle-lab \.\/web\/visual --to/)).toBeInTheDocument();
-    expect(within(panel).getByText(/push playwright \.\/my-app --to/)).toBeInTheDocument();
+    expect(within(panel).getByRole('button', { name: 'Manage push token' })).toBeInTheDocument();
+    expect(within(panel).getByRole('link', { name: 'Upload API' })).toBeInTheDocument();
     fireEvent.keyDown(panel, { key: 'Escape' });
     expect(screen.queryByRole('region', { name: 'Add project' })).not.toBeInTheDocument();
     expect(add).toHaveFocus();

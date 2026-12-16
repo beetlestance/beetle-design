@@ -18,6 +18,8 @@ and the operations in
 | `POST /api/v1/session`                             | Same-origin page | 201 `{ csrf, expiresAt, access }` and the session cookie |
 | `GET /api/v1/session`                              | Session          | 200 `{ csrf, expiresAt, access }`                     |
 | `DELETE /api/v1/session`                           | Session and CSRF | 204; signs out this browser only                      |
+| `GET /api/v1/push-token`                          | Session | 200 `{ configured }` and an ETag |
+| `PUT /api/v1/push-token`                          | Session and CSRF; `If-Match` | 200 `{ token }` and a new ETag |
 | `GET /api/v1/projects`                             | Session          | 200 `{ projects: [{ id, name, createdAt, latest }] }` |
 | `DELETE /api/v1/projects/{p}`                     | Session and CSRF | 204; removes the project and everything stored for it |
 | `GET /api/v1/activity`                             | Session          | 200 `{ uploads, total }`: uploads not published yet   |
@@ -93,6 +95,15 @@ Read and write it through any of the project's revisions; `r` is a revision id o
 - At most 8 MiB, 50,000 comments and 4,000 characters per comment.
 
 See [Resolve review comments](/guides/resolve-review-comments/) for the agent's loop.
+
+## Push token management
+
+Read `GET /api/v1/push-token` to see whether a token is configured. To issue a new
+token, send a bodyless `PUT` with the status response's ETag in `If-Match` and the
+session's CSRF header. The response reveals the token once and immediately replaces
+any previous token. A missing precondition returns 428. A stale ETag returns 412
+`push_token_changed`. Read the current status before retrying. A push token grants
+access to the upload and review protocol only.
 
 ## Upload protocol
 

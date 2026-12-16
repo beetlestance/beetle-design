@@ -1,7 +1,7 @@
 # Decision 013: a Docker Compose installation that runs anywhere
 
 Status: accepted, 13 December 2026. Details in the
-[foundations plan](../plans/active/foundations.md).
+[foundations plan](https://github.com/beetlestance/beetle-design/blob/a60301f1644fccc36f710ef3f70c3b056c9dc5d5/docs/plans/active/foundations.md).
 
 ## Decision
 

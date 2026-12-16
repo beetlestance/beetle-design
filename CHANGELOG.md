@@ -5,6 +5,9 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
 
 ## Unreleased
 
+- **Push token management.** Create or replace the installation token from Home through
+  the browser API. The Add project panel links to the upload API.
+
 ## 0.2.0
 
 - **Network sign-in.** Network installations use OpenID Connect in place of

@@ -1,8 +1,8 @@
 # Decision 017: Upload a bundle unpacks the .zip in the page
 
 Status: accepted, 13 December 2026. Implements **Upload a bundle** from
-[app-states](../plans/active/app-states.md) and the upload steps in
-[foundations](../plans/active/foundations.md).
+[app-states](https://github.com/beetlestance/beetle-design/blob/a60301f1644fccc36f710ef3f70c3b056c9dc5d5/docs/plans/active/app-states.md) and the upload steps in
+[foundations](https://github.com/beetlestance/beetle-design/blob/a60301f1644fccc36f710ef3f70c3b056c9dc5d5/docs/plans/active/foundations.md).
 Sending is amended by [decision 018](018-upload-batches.md): small files go several to a
 request, four requests in flight, so the page holds a few batches rather than one file.
 
