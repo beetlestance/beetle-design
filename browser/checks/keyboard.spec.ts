@@ -143,10 +143,14 @@ test('Matrix: z magnifies the focused cell; / focuses the filter search; Escape 
   await expect(page.getByRole('gridcell').and(page.locator('[tabindex="0"]'))).toBeFocused();
 });
 
-test('Escape closes Add project and returns focus to its button', async ({ page }) => {
+test('Add project keeps Tab inside; Escape closes it and returns focus to its button', async ({ page }) => {
   await open(page, screen('home-add-project'));
+  const dialog = page.getByRole('dialog', { name: 'Add project' });
+  await expect(dialog.getByRole('button', { name: 'Close' })).toBeFocused();
+  await page.keyboard.press('Shift+Tab');
+  await expect(dialog.locator(':focus')).toHaveCount(1);
   await page.keyboard.press('Escape');
-  await expect(page.getByRole('region', { name: 'Add project' })).toBeHidden();
+  await expect(dialog).toBeHidden();
   await expect(page.getByRole('button', { name: 'Add project' })).toBeFocused();
 });
 

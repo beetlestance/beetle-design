@@ -1,4 +1,6 @@
+import { useQueryClient } from '@tanstack/react-query';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
+import type { ProjectsResponse } from '@beetle-design/contracts';
 import { SignInLink } from '../../components/SignIn.js';
 import { Banner } from '../../components/Banner.js';
 import { HoverLabel } from '../../components/HoverLabel.js';
@@ -10,25 +12,44 @@ import { ScreenTabs, useScreen } from './ScreenTabs.js';
 import { CoverageScreen } from './lists/CoverageScreen.js';
 import { FindingsScreen } from './lists/FindingsScreen.js';
 import { MatrixScreen } from './matrix/MatrixScreen.js';
+import { IdleDock } from './Dock.js';
+import { IdleLoop } from './ReviewLoop.js';
 import { StageNote } from './Stage.js';
 import { useRevision } from './useRevision.js';
+import { useViewPrefs } from './useViewPrefs.js';
 
 const codeOf = (error: unknown) => (error instanceof ApiError ? error.code : 'unreachable');
 
-/** The chrome renders at once; the stage says what is happening until the revision arrives. */
-function Waiting({ project, query }: { project: string; query: ReturnType<typeof useRevision> }) {
+/** What Home already knows of the project, without asking: its name, and the latest revision's
+    number of cases when that is the one opening. */
+function useKnown(project: string, latest: boolean): { name: string; cases?: number | undefined } {
+  const listed = useQueryClient()
+    .getQueryData<ProjectsResponse>(['projects'])
+    ?.projects.find((p) => p.id === project);
+  return { name: listed?.name ?? project, cases: latest ? listed?.latest?.summary.cases : undefined };
+}
+
+/** The chrome renders at once, on Review with the loop and the dock dimmed; the stage says what is
+    happening until the revision arrives. */
+function Waiting(props: { project: string; latest: boolean; review: boolean; query: ReturnType<typeof useRevision> }) {
+  const { project, query, review } = props;
   const slow = useDelayed(query.isPending);
   const code = query.isError ? codeOf(query.error) : undefined;
+  const known = useKnown(project, props.latest);
+  const [prefs] = useViewPrefs();
   return (
     <div className="rv">
       <header className="rv-top">
-        <PathBar project={project} detailsOpen={false} onDetails={() => undefined} />
+        <PathBar project={known.name} detailsOpen={false} onDetails={() => undefined} />
         <ScreenTabs />
+        {review && <IdleLoop total={known.cases} />}
       </header>
       <main id="review-main" className="rv-main" aria-label="Screenshot">
-        <h1 className="sr-only">{project}</h1>
-        <StageNote surround="dark">
-          {slow && <p role="status">Opening the revision</p>}
+        <h1 className="sr-only">{known.name}</h1>
+        <StageNote surround={review ? prefs.surround : 'dark'}>
+          {slow && (
+            <p role="status">{known.cases === undefined ? 'Opening the revision' : `Opening ${known.cases} cases`}</p>
+          )}
           {code === 'revision_not_found' && <NotFound project={project} />}
           {code === 'oidc_required' && (
             <p className="stage-title">
@@ -36,6 +57,7 @@ function Waiting({ project, query }: { project: string; query: ReturnType<typeof
             </p>
           )}
         </StageNote>
+        {review && <IdleDock prefs={prefs} />}
       </main>
     </div>
   );
@@ -64,20 +86,30 @@ const SCREENS = { review: ReviewScreen, matrix: MatrixScreen, coverage: Coverage
 export function Review() {
   const { project = '' } = useParams();
   const [params] = useSearchParams();
-  const query = useRevision(project, params.get('revision') ?? 'latest');
+  const revision = params.get('revision') ?? 'latest';
+  const query = useRevision(project, revision);
   const [screen] = useScreen();
   const code = query.isError ? codeOf(query.error) : undefined;
   const Screen = SCREENS[screen];
   const banner = code !== undefined && !SAID_ON_STAGE.has(code);
   return (
     <>
-      {query.data ? <Screen model={query.data} project={project} /> : <Waiting project={project} query={query} />}
+      {query.data ? (
+        <Screen model={query.data} project={project} />
+      ) : (
+        <Waiting project={project} latest={revision === 'latest'} review={screen === 'review'} query={query} />
+      )}
       <HoverLabel />
       {banner && (
         <Banner
           tone="fail"
           action={
-            <button type="button" className="btn" onClick={() => void query.refetch()} disabled={query.isFetching}>
+            <button
+              type="button"
+              className="btn ghost"
+              onClick={() => void query.refetch()}
+              disabled={query.isFetching}
+            >
               {query.isFetching ? 'Retrying' : 'Retry'}
             </button>
           }

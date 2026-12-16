@@ -13,6 +13,15 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
 - **Case in the path.** Review's path shows the case as its review mark, its id and one dot
   when it has problems, as in the approved design; hover it for the problems. Screen readers
   hear the status and the problem count.
+- **States follow the approved prototype.** A failed save is a banner above the dock that says
+  what was not saved and why, with **Try again**; a review changed outside this browser (checked
+  on focus and every 30 s) is a warning banner with **Reload**; after the last decision, "All
+  N cases reviewed" gives the totals and the next step. A link to a case the revision lacks is a
+  card with **Open all cases**, and while a revision opens or the case is unknown the loop and
+  the dock stay, dimmed. The Matrix says "No cases match these filters." at the top left with
+  **Clear filters**; an unreadable image says why. Home's first run and **Add project** (now a
+  modal dialog) show three cards with a drop zone and **Try the sample**; a refused upload's
+  **Details** opens its own page.
 
 - **Home shows review progress.** Each project row shows its latest revision ("Revision … ·
   imported …"), cases approved, changes requested and open comments, a bar, and how many cases

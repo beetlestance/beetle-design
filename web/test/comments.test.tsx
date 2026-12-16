@@ -248,7 +248,7 @@ describe('Review comments', () => {
     key('t');
     fireEvent.click(await screen.findByRole('button', { name: 'Reopen' }));
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'The review changed while you were working. That comment is now reopened, so it can no longer be reopened. Nothing was saved.',
+      'Reopen was not saved: the review changed while you were working. That comment is now reopened, so it can no longer be reopened.',
     );
   });
 

@@ -1,0 +1,103 @@
+import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from 'react';
+import { createPortal } from 'react-dom';
+
+const focusable = 'button:not([disabled]), [href], input:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+/** Keeps Tab and Shift+Tab inside the dialog. */
+function trapTab(event: KeyboardEvent<HTMLDivElement>) {
+  const items = [...event.currentTarget.querySelectorAll<HTMLElement>(focusable)];
+  const first = items[0];
+  const last = items[items.length - 1];
+  if (!first || !last) return event.preventDefault();
+  if (event.shiftKey && document.activeElement === first) {
+    event.preventDefault();
+    last.focus();
+  } else if (!event.shiftKey && document.activeElement === last) {
+    event.preventDefault();
+    first.focus();
+  }
+}
+
+/** On close, focus goes where `target` says: the element that opened the dialog, or another if that
+    is gone. Asked in the next task, once the page has rendered what closing the dialog changed. */
+function useReturnFocus(target: () => HTMLElement | null) {
+  const latest = useRef(target);
+  latest.current = target;
+  useEffect(
+    () => () => {
+      setTimeout(() => {
+        const element = latest.current();
+        if (element && !element.hasAttribute('tabindex') && !element.matches(focusable)) element.tabIndex = -1;
+        element?.focus();
+      }, 0);
+    },
+    [],
+  );
+}
+
+/** The dialog's own layer at the end of the body; everything else on the page is inert while it is open. */
+function useLayer(): HTMLDivElement | undefined {
+  const [layer, setLayer] = useState<HTMLDivElement>();
+  useEffect(() => {
+    const element = document.createElement('div');
+    document.body.append(element);
+    const others = [...document.body.children].filter((child) => child !== element && !child.hasAttribute('inert'));
+    for (const other of others) other.setAttribute('inert', '');
+    setLayer(element);
+    return () => {
+      for (const other of others) other.removeAttribute('inert');
+      element.remove();
+    };
+  }, []);
+  return layer;
+}
+
+export interface DialogProps {
+  labelledBy: string;
+  describedBy?: string | undefined;
+  /** `wide` is the sheet near the top of the window (Add project); the default is a small centred card. */
+  wide?: boolean;
+  /** Whether Escape closes the dialog now (not while its action runs). */
+  canClose: boolean;
+  onClose: () => void;
+  /** Where focus starts. */
+  initialFocus: RefObject<HTMLElement | null>;
+  /** Where focus goes on close: the element that opened the dialog while it is still there. */
+  returnFocus: () => HTMLElement | null;
+  children: ReactNode;
+}
+
+/** A modal dialog: focus moves in and stays inside, Escape closes it, the rest of the page is inert,
+    and closing returns focus to the element that opened it. */
+export function Dialog(props: DialogProps) {
+  const layer = useLayer();
+  useReturnFocus(props.returnFocus);
+  const { initialFocus } = props;
+  useEffect(() => {
+    if (layer) initialFocus.current?.focus();
+  }, [layer, initialFocus]);
+  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (event.key === 'Tab') trapTab(event);
+    if (event.key === 'Escape' && props.canClose) {
+      event.preventDefault();
+      props.onClose();
+    }
+  };
+  if (!layer) return null;
+  return createPortal(
+    <div className={`dialog-scrim${props.wide ? ' is-sheet' : ''}`}>
+      {/* eslint-disable-next-line jsx-a11y-x/no-noninteractive-element-interactions -- Escape and Tab are handled for the whole dialog */}
+      <div
+        className={`dialog${props.wide ? ' is-wide' : ''}`}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={props.labelledBy}
+        aria-describedby={props.describedBy}
+        onKeyDown={onKeyDown}
+      >
+        {props.children}
+      </div>
+    </div>,
+    layer,
+  );
+}

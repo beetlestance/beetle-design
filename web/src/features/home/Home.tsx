@@ -84,7 +84,7 @@ export function Home() {
           action={
             <button
               type="button"
-              className="btn"
+              className="btn ghost"
               onClick={() => failed.forEach((q) => void q.refetch())}
               disabled={fetching}
             >

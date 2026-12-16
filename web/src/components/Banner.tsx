@@ -1,11 +1,12 @@
 import type { ReactNode } from 'react';
 
-/** A status banner that floats above the bottom edge; error and warning colours only. */
+/** A status banner at the bottom centre, above the dock; error and warning colours only. A failure
+    is an alert; a warning is a polite status. */
 export function Banner({ tone, children, action }: { tone: 'fail' | 'warn'; children: ReactNode; action?: ReactNode }) {
   return (
-    <div className={`banner ${tone}`} role="alert">
+    <div className={`banner ${tone}`} role={tone === 'fail' ? 'alert' : 'status'}>
       <span className="banner-dot" aria-hidden="true" />
-      <span>{children}</span>
+      <div className="banner-text">{children}</div>
       {action}
     </div>
   );

@@ -1,5 +1,8 @@
 // @vitest-environment jsdom
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { createMemoryRouter, RouterProvider } from 'react-router-dom';
+import { routes } from '../src/app/App.js';
 import { ofBytes } from '../src/features/home/UploadRow.js';
 import { json, mockApi, noActivity, renderHome } from './helpers.js';
 
@@ -142,15 +145,42 @@ describe('Home activity', () => {
       'Remove Billing portal',
     ]);
 
-    const details = uploads.getByRole('button', { name: 'Details' });
-    expect(details).toHaveAttribute('aria-expanded', 'false');
-    fireEvent.click(details);
-    expect(details).toHaveAttribute('aria-expanded', 'true');
-    const list = within(document.getElementById(details.getAttribute('aria-controls') as string) as HTMLElement);
-    expect(list.getAllByRole('listitem').map((li) => li.textContent)).toEqual([
+    expect(uploads.getByRole('link', { name: 'Details of Billing portal' })).toHaveAttribute(
+      'href',
+      `/uploads/${refused.id}`,
+    );
+  });
+
+  it('shows a refused upload on its own page, with what was recorded and the way back', async () => {
+    let gone = false;
+    mockApi({
+      'GET /api/v1/projects': projects,
+      'GET /api/v1/activity': () => json(gone ? { uploads: [], total: 0 } : { uploads: [refused], total: 1 }),
+      'GET /api/v1/session': () => json(session),
+      [`DELETE /api/v1/activity/uploads/${refused.id}`]: () => {
+        gone = true;
+        return json(null, 204);
+      },
+      [`GET /api/v1/projects/sample-app/revisions/latest`]: revision,
+    });
+    const router = createMemoryRouter(routes, { initialEntries: [`/uploads/${refused.id}`] });
+    render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <RouterProvider router={router} />
+      </QueryClientProvider>,
+    );
+    expect(await screen.findByRole('heading', { level: 1, name: 'This bundle was refused' })).toBeInTheDocument();
+    const facts = document.querySelector('main dl') as HTMLElement;
+    expect([...facts.querySelectorAll('dt')].map((dt) => dt.textContent)).toEqual(['Project', 'Started', 'Reason']);
+    expect([...facts.querySelectorAll('dd')].map((dd) => dd.textContent)).toEqual([
+      'Billing portal, revision release-3.2',
+      expect.any(String),
       'manifest.json breaks the schema: /shots/0 must have width',
       '/cases/1 must have title',
     ]);
+    expect(screen.getByRole('link', { name: 'Back to projects' })).toHaveAttribute('href', '/');
+    fireEvent.click(screen.getByRole('button', { name: 'Remove this upload' }));
+    await waitFor(() => expect(router.state.location.pathname).toBe('/'));
   });
 
   it('removes an upload with the session’s CSRF token and lists again', async () => {
@@ -223,13 +253,17 @@ describe('Home activity', () => {
     renderHome();
     const add = await screen.findByRole('button', { name: 'Add project' });
     fireEvent.click(add);
-    const panel = screen.getByRole('region', { name: 'Add project' });
-    expect(add).toHaveAttribute('aria-expanded', 'true');
+    const panel = await screen.findByRole('dialog', { name: 'Add project' });
+    expect(panel).toHaveAttribute('aria-modal', 'true');
+    expect(within(panel).getByRole('button', { name: 'Close' })).toHaveFocus();
+    // The page behind is inert while the dialog is open.
+    expect(add.closest('[inert]')).not.toBeNull();
     expect(within(panel).getByRole('button', { name: 'Manage push token' })).toBeInTheDocument();
     expect(within(panel).getByRole('link', { name: 'Upload API' })).toBeInTheDocument();
     fireEvent.keyDown(panel, { key: 'Escape' });
-    expect(screen.queryByRole('region', { name: 'Add project' })).not.toBeInTheDocument();
-    expect(add).toHaveFocus();
+    expect(screen.queryByRole('dialog', { name: 'Add project' })).not.toBeInTheDocument();
+    expect(add.closest('[inert]')).toBeNull();
+    await waitFor(() => expect(add).toHaveFocus());
   });
 
   it('writes byte counts in the unit the total needs', () => {

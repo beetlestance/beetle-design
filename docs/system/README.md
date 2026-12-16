@@ -130,15 +130,15 @@ is counted and left out. The revision label comes from the import's `revision` o
 
 Home fetches the project list and the upload activity, each checked against its contract:
 
-- no answer for 400 ms: "Opening projects"; no project but the sample: the first-run card
-  with push token management, **Upload a bundle** (one .zip, picked or dropped, read and checked
-  in the page by `home/upload`, then sent like a push, with progress and a sentence for any
-  refusal) and **Open the sample**, the sample listed below; **Add project** offers the same;
+- no answer for 400 ms: "Opening projects"; no project but the sample: three cards, **Push from
+  a project** (push token), **Upload a bundle** (one .zip dropped or chosen in its drop zone,
+  checked by `home/upload`, sent like a push) and **Try the sample**; **Add project** is a modal
+  dialog with the same cards (focus kept inside, Escape closes, page behind inert);
 - projects: three thumbnails (first shot of the first three cases), name, "Revision … · imported …",
   review progress (approved, changes, open comments, a bar, "n of total not reviewed"), **Remove**
   behind a modal dialog and an arrow; the name's link covers the row; bundle counts are in Review;
-- **Uploads** first, in the same row layout: open with a bar, bytes and files sent, checking with
-  images checked (asked again every 2 s), refused with **Details** (the reason) and **Remove**;
+- **Uploads** first, same row layout: open with bytes and files sent, checking with images checked
+  (asked every 2 s), refused with **Remove** and **Details** (`/uploads/{id}`: project, start, reason);
 - no answer, or one that breaks the contract: "Beetle Design is not answering" with **Retry**.
 
 Chrome has **Docs** (`/docs/`) and the theme button at the top right; a project's name links to Review. The theme follows the system until chosen with the sun or moon button (Home and every screen's middle pill); the choice is kept in `localStorage` and applied before the first paint by `public/theme.js` (`data-theme`). Review (`/projects/{p}/review?case=&shot=&finding=&revision=&before=&mode=`, `src/features/review`) opens

@@ -232,6 +232,17 @@ a.hp-name:hover {
 .pos[aria-expanded='true'] {
   background: var(--press);
 }
+/* No case open (the revision loading, a case not in it): the loop and the dock show, dimmed and
+   inert, so the screen keeps its shape. */
+.rv-loop.is-idle,
+.rv-dock-zone.is-idle > .rv-dock {
+  opacity: 0.45;
+}
+.rv-loop.is-idle .pos {
+  display: inline-flex;
+  align-items: center;
+  cursor: default;
+}
 
 .rv-case {
   position: fixed;
@@ -512,7 +523,18 @@ a.hp-name:hover {
 }
 .shot-box.is-failed p {
   margin: 0;
-  padding: 12px;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  overflow-wrap: anywhere;
+}
+.shot-box.is-failed b {
+  font-weight: 600;
+}
+.shot-box.is-failed .dim {
+  color: var(--cap);
 }
 .stage-note {
   min-height: 100%;
@@ -531,6 +553,34 @@ a.hp-name:hover {
   color: var(--cap-strong);
   font-size: 14px;
   font-weight: 500;
+}
+/* A card on the empty stage: a case not in this revision, every case reviewed. */
+.stage-note .done-card {
+  max-width: 560px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 24px 26px;
+  border-radius: var(--r-lg);
+  background: var(--float);
+  color: var(--ink);
+  text-align: left;
+  box-shadow:
+    0 0 0 1px var(--ring-strong),
+    var(--shadow-float);
+}
+.done-card h2 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+.stage-note .done-card p {
+  margin: 0;
+  font-size: 13px;
+}
+.done-card .quiet {
+  color: var(--body);
 }
 
 /* The view dock. */

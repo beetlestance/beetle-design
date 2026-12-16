@@ -62,7 +62,7 @@ export const SCREENS: Screen[] = [
     ready: async (page) => {
       await home(page);
       await page.getByRole('button', { name: 'Add project' }).click();
-      await expect(page.getByRole('region', { name: 'Add project' })).toBeVisible();
+      await expect(page.getByRole('dialog', { name: 'Add project' })).toBeVisible();
     },
   },
   {
@@ -100,6 +100,13 @@ export const SCREENS: Screen[] = [
       await reviewCase(page);
       await page.keyboard.press('?');
       await expect(page.getByRole('dialog', { name: 'Guide' })).toBeVisible();
+    },
+  },
+  {
+    name: 'review-unknown-case',
+    path: `${review}?case=checkout-empty`,
+    ready: async (page) => {
+      await expect(page.getByRole('heading', { name: 'No case “checkout-empty” in this revision' })).toBeVisible();
     },
   },
   { name: 'review-compare-picker', path: changedShot, ready: openPicker },
@@ -140,6 +147,13 @@ export const SCREENS: Screen[] = [
       // The filter panel is open by default at desktop width; Problems only shows its kinds.
       await expect(page.getByRole('region', { name: 'Filters' })).toBeVisible();
       await expect(page.getByRole('button', { name: /^Not scanned/ })).toHaveAttribute('aria-pressed', 'true');
+    },
+  },
+  {
+    name: 'matrix-no-match',
+    path: `${review}?view=matrix&q=checkout`,
+    ready: async (page) => {
+      await expect(page.getByText('No cases match these filters.')).toBeVisible();
     },
   },
   {

@@ -105,7 +105,7 @@ describe('Upload a bundle', () => {
     mockApi({ 'GET /api/v1/projects': () => json({ projects: [own] }), 'GET /api/v1/activity': noActivity });
     renderHome();
     fireEvent.click(await screen.findByRole('button', { name: 'Add project' }));
-    const panel = screen.getByRole('region', { name: 'Add project' });
-    expect(within(panel).getByRole('button', { name: 'Choose a .zip' })).toBeEnabled();
+    const panel = await screen.findByRole('dialog', { name: 'Add project' });
+    expect(within(panel).getByRole('button', { name: 'Drop a .zip here, or choose a file' })).toBeEnabled();
   });
 });

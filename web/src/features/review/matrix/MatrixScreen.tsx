@@ -18,6 +18,7 @@ import type { Cell } from './gridKeys.js';
 import { buildLayout, type MatrixLayout } from './layout.js';
 import { MatrixGrid } from './MatrixGrid.js';
 import { MatrixTools } from './MatrixTools.js';
+import { NoMatch } from './NoMatch.js';
 import { fitTile, stepFrom, tileOf } from './scale.js';
 import { useLoupe } from './useLoupe.js';
 import { useFilters, useFold } from './useMatrixLink.js';
@@ -139,15 +140,11 @@ function useMatrixView(model: ReviewModel, project: string) {
   return { filters, setFilters, toggleFold, review, result, layout, cmp };
 }
 
-function EmptyTitle({ model, cmp, changes }: { model: ReviewModel; cmp: MatrixCompare; changes: boolean }) {
+function EmptyTitle({ cmp, changes }: { cmp: MatrixCompare; changes: boolean }) {
   if (changes && cmp.state === 'loading') return <p role="status">Comparing with {cmp.label}</p>;
   if (changes && cmp.index?.changes === 0)
     return <p className="stage-title">{`Nothing changed since ${cmp.label ?? ''}`}</p>;
-  return (
-    <p className="stage-title">
-      {model.cases.length === 0 ? 'This revision has no cases' : 'No case matches the filters'}
-    </p>
-  );
+  return <p className="stage-title">This revision has no cases</p>;
 }
 
 /** No case to show: the revision has none, none matches the filters (which can be cleared), or
@@ -161,10 +158,13 @@ function EmptyMatrix(props: {
 }) {
   const { filters, cmp } = props;
   const changes = filters.changed && cmp.on;
+  const comparing = changes && (cmp.state === 'loading' || cmp.index?.changes === 0);
+  if (props.model.cases.length > 0 && !comparing)
+    return <NoMatch model={props.model} filters={filters} onClear={props.onClear} />;
   return (
     <div className="mx-empty">
       <StageNote surround={props.surround}>
-        <EmptyTitle model={props.model} cmp={cmp} changes={changes} />
+        <EmptyTitle cmp={cmp} changes={changes} />
         {changes && (
           <button type="button" className="dock-btn" onClick={cmp.turnOff}>
             Show every case

@@ -49,7 +49,8 @@ describe('Open the sample', () => {
     mockApi({ 'GET /api/v1/projects': listing(own, sample), 'GET /api/v1/activity': noActivity });
     renderHome();
     fireEvent.click(await screen.findByRole('button', { name: 'Add project' }));
-    const panel = screen.getByRole('region', { name: 'Add project' });
+    const panel = await screen.findByRole('dialog', { name: 'Add project' });
+    expect(within(panel).getByRole('heading', { level: 3, name: 'Try the sample' })).toBeInTheDocument();
     expect(within(panel).getByRole('link', { name: 'Open the sample' })).toHaveAttribute(
       'href',
       '/projects/sample/review',
@@ -61,7 +62,7 @@ describe('Open the sample', () => {
     mockApi({ 'GET /api/v1/projects': listing(own), 'GET /api/v1/activity': noActivity });
     renderHome();
     fireEvent.click(await screen.findByRole('button', { name: 'Add project' }));
-    const panel = screen.getByRole('region', { name: 'Add project' });
+    const panel = await screen.findByRole('dialog', { name: 'Add project' });
     expect(within(panel).queryByText('Open the sample')).not.toBeInTheDocument();
   });
 });

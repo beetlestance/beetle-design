@@ -2,8 +2,12 @@ import { useState } from 'react';
 import type { Pin } from './Composer.js';
 import type { Case, ReviewModel, Shot } from './model.js';
 import { addComment, decide, moveComment, newCommentId } from './reviewEdits.js';
-import { caseOf, isOpen, type ReviewComment } from './reviewState.js';
-import { useReviewFile, useSaveReview } from './useReview.js';
+import { caseOf, DECISION_LABEL, isOpen, type ReviewCase, type ReviewComment } from './reviewState.js';
+import { useReviewChanged, useReviewFile, useSaveReview } from './useReview.js';
+
+/** What a failed decision leaves: the case's decision before it. */
+const stillDecided = (entry: ReviewCase) =>
+  entry.decision ? `The case is still ${DECISION_LABEL[entry.decision]}.` : 'The case is still not reviewed.';
 
 interface Draft {
   shot: string;
@@ -16,6 +20,7 @@ interface Draft {
 export function useCommenting(model: ReviewModel, project: string, item: Case | undefined, shot: Shot | undefined) {
   const review = useReviewFile(project, model.revision.id);
   const saver = useSaveReview(project, model.revision.id);
+  const newer = useReviewChanged(project, model.revision.id, review);
   const [draft, setDraft] = useState<Draft>();
   // Like the draft, a pending confirmation belongs to its case.
   const [confirmFor, setConfirmFor] = useState<string>();
@@ -33,31 +38,49 @@ export function useCommenting(model: ReviewModel, project: string, item: Case | 
   const send = (text: string, requestChanges: boolean) => {
     if (!item || !shot) return Promise.resolve(false);
     const input = { caseId: item.id, revision: model.revision.id, shot, text, pin: composer?.pin, requestChanges };
-    return saver.save(
-      addComment(input, newCommentId()),
-      requestChanges ? 'Comment saved and changes requested.' : 'Comment saved.',
-    );
+    return saver.save({
+      edit: addComment(input, newCommentId()),
+      done: requestChanges ? 'Comment saved and changes requested.' : 'Comment saved.',
+      what: 'The comment',
+      after: 'Your text is kept in the comment box.',
+    });
   };
   const approve = (confirmed = false) => {
     if (!ready || !item) return;
     if (open > 0 && !confirmed) return setConfirmFor(item.id);
     setConfirmFor(undefined);
-    void saver.save(decide(item.id, 'approved', model.revision.id), `Approved ${item.title}.`);
+    void saver.save({
+      edit: decide(item.id, 'approved', model.revision.id),
+      done: `Approved ${item.title}.`,
+      what: 'Approve',
+      after: stillDecided(entry),
+      retry: true,
+    });
   };
   const requestChanges = () => {
     if (!ready || !item) return;
     if (open === 0) return compose(undefined, 'changes');
-    void saver.save(decide(item.id, 'changes', model.revision.id), `Changes requested on ${item.title}.`);
+    void saver.save({
+      edit: decide(item.id, 'changes', model.revision.id),
+      done: `Changes requested on ${item.title}.`,
+      what: 'Request changes',
+      after: stillDecided(entry),
+      retry: true,
+    });
   };
   const move = (comment: ReviewComment, to: 'resolved' | 'reopened') => {
     if (item)
-      void saver.save(
-        moveComment(item.id, comment.id, to),
-        to === 'resolved' ? 'Comment resolved.' : 'Comment reopened.',
-      );
+      void saver.save({
+        edit: moveComment(item.id, comment.id, to),
+        done: to === 'resolved' ? 'Comment resolved.' : 'Comment reopened.',
+        what: to === 'resolved' ? 'Resolve' : 'Reopen',
+        after: 'The comment is still marked fixed.',
+        retry: true,
+      });
   };
   return {
     review,
+    newer,
     entry,
     open,
     ready,

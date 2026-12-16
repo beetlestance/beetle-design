@@ -111,8 +111,17 @@ Until you choose a theme, Beetle Design follows your system's light or dark sett
 ## When something is wrong
 
 - **No screenshot for this case** lists the skins and viewports the case list expected.
-- **Image could not be read** names the file. The rest of the screen still works.
+- **Image could not be read** names the file: it did not load or is not a valid image. The
+  rest of the revision still works.
+- **No case "…" in this revision**: the link names a case this revision does not have,
+  perhaps from another revision. **Open all cases** opens the first case with All cases.
 - **Nothing to review**: the project or revision does not exist. Check the link.
+- **… was not saved**: a decision, Resolve or Reopen did not reach the installation. The banner
+  says why and what the case still is; **Try again** sends it again. A comment that was not
+  saved stays in the comment box.
+- **The review was changed outside this browser**: an agent or another browser wrote the
+  review. Review checks when the window regains focus and every 30 seconds; **Reload** reads
+  it again, and a comment you are writing is kept.
 - **Beetle Design is not answering**: press **Retry** once the installation is back.
 - **Comments and decisions could not be loaded**: press **Retry**. Review works
   without them.

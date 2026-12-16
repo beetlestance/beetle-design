@@ -1,8 +1,10 @@
+import { Banner } from '../../components/Banner.js';
 import { tip } from '../../components/HoverLabel.js';
 import { Icon } from '../../components/Icon.js';
 import type { ReactNode } from 'react';
 import { useFocusWhileOpen } from './Composer.js';
 import type { Commenting } from './useCommenting.js';
+import { newlyFixed, type SaveNote } from './useReview.js';
 
 /** First in the review loop: the comments panel (`t`), a speech bubble with the count of open
     comments beside it in neutral chrome. */
@@ -101,59 +103,92 @@ export function ConfirmApprove({ work }: { work: Commenting }) {
   );
 }
 
-function Failed({ text, problems, action }: { text: string; problems?: string[] | undefined; action: ReactNode }) {
+/** The failed save's banner: what was not saved and why, each refused problem, Try again when it
+    may help, and a quiet Dismiss. */
+function SaveFailed({ note, saver }: { note: SaveNote; saver: Commenting['saver'] }) {
   return (
-    <div className="saved-fail">
-      <p>{text}</p>
-      {problems && (
+    <Banner
+      tone="fail"
+      action={
+        <>
+          {note.retry && (
+            <button type="button" className="btn ghost" disabled={saver.saving} onClick={saver.retry}>
+              Try again
+            </button>
+          )}
+          <button
+            type="button"
+            className="icon-btn banner-close"
+            aria-label="Dismiss"
+            {...tip('Dismiss')}
+            onClick={saver.clearNote}
+          >
+            <span aria-hidden="true">×</span>
+          </button>
+        </>
+      }
+    >
+      {note.text}
+      {note.problems && (
         <ul>
-          {problems.map((p) => (
+          {note.problems.map((p) => (
             <li key={p}>{p}</li>
           ))}
         </ul>
       )}
-      {action}
-    </div>
+    </Banner>
   );
 }
 
-/** Save results for everyone: a polite status for success, an alert for a refusal, with each
-    problem the installation named as its own sentence. Loading problems are said here too. */
-export function SaveStatus({ work }: { work: Commenting }) {
-  const { note, clearNote } = work.saver;
-  const ok = note?.tone === 'ok' ? note.text : undefined;
-  const failed = note?.tone === 'fail' ? note : undefined;
-  const loadError = work.review.isError ? (work.review.error as Error).message : undefined;
+function Changed({ work }: { work: Commenting }) {
+  const { newer, review } = work;
+  if (!newer || !review.data) return null;
+  const n = newlyFixed(review.data.value, newer);
+  const fixed = n === 0 ? '' : `: ${n} comment${n === 1 ? ' is' : 's are'} now marked fixed`;
   return (
-    <div className="rv-saved">
-      <p role="status" className={ok ? 'saved-ok' : 'sr-only'}>
-        {ok}
-      </p>
-      {failed && (
-        <div role="alert">
-          <Failed
-            text={failed.text}
-            problems={failed.problems}
-            action={
-              <button type="button" className="btn ghost" onClick={clearNote}>
-                Dismiss
-              </button>
-            }
-          />
-        </div>
-      )}
-      {loadError && (
-        <div role="alert">
-          <Failed
-            text={`Comments and decisions could not be loaded: ${loadError}`}
-            action={
-              <button type="button" className="btn ghost" onClick={() => void work.review.refetch()}>
-                Retry
-              </button>
-            }
-          />
-        </div>
-      )}
-    </div>
+    <Banner
+      tone="warn"
+      action={
+        <button type="button" className="btn ghost" disabled={review.isFetching} onClick={() => void review.refetch()}>
+          Reload
+        </button>
+      }
+    >
+      The review was changed outside this browser, probably by an agent{fixed}.
+      {work.composer && ' Your unsent comment is kept.'}
+    </Banner>
+  );
+}
+
+/** Save results: a polite status for success; a banner above the dock for a failed save, a review
+    that could not be loaded, or one changed outside this browser, in that order, one at a time. */
+export function SaveStatus({ work }: { work: Commenting }) {
+  const { note } = work.saver;
+  const ok = note?.tone === 'ok' ? note.text : undefined;
+  const loadError = work.review.isError ? (work.review.error as Error).message : undefined;
+  let banner: ReactNode = <Changed work={work} />;
+  if (note?.tone === 'fail') banner = <SaveFailed note={note} saver={work.saver} />;
+  else if (loadError)
+    banner = (
+      <Banner
+        tone="fail"
+        action={
+          <button type="button" className="btn ghost" onClick={() => void work.review.refetch()}>
+            Retry
+          </button>
+        }
+      >
+        Comments and decisions could not be loaded: {loadError}
+      </Banner>
+    );
+  return (
+    <>
+      <div className="rv-saved">
+        <p role="status" className={ok ? 'saved-ok' : 'sr-only'}>
+          {ok}
+        </p>
+      </div>
+      {banner}
+    </>
   );
 }
