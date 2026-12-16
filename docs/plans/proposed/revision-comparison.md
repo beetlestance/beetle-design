@@ -79,4 +79,4 @@ after more revisions arrive.
   including the narrow layout and one-sided captures.
 - Confirm whether an optional image overlay or synchronized scrolling belongs in the
   first increment. The side-by-side pair is enough for the proposed first pass.
-- Review the [comment export plan](comment-export.md) for D1 destination and permission choices.
+- The [comment export plan](../active/comment-export.md) is approved: copy Markdown first.

@@ -4,10 +4,13 @@
 - [Backlog](backlog.md) tracks open work and questions awaiting review.
 - Active plans are approved and in progress. Proposed plans await approval.
 
+| Active plan | Scope |
+| --- | --- |
+| [Comment export](active/comment-export.md) | D1 export of selected review comments as Markdown; direct publishing later |
+
 | Proposed plan | Scope |
 | --- | --- |
 | [Revision comparison](proposed/revision-comparison.md) | D1 review of screenshot changes between two revisions of a project |
-| [Comment export](proposed/comment-export.md) | D1 export of selected review comments to pull request discussions or issues |
 | [Viewer accessibility follow-ups](proposed/viewer-accessibility.md) | Requirements and manual checks beyond the current browser suite |
 | [External services](proposed/external-services.md) | Optional PostgreSQL, S3-compatible storage, and Redis configured through environment variables |
 | [Design package](proposed/design-package.md) | Format for live design packages from D2 onward |
