@@ -96,13 +96,6 @@ a.hp-name:hover {
   font-weight: 600;
   white-space: nowrap;
 }
-.crumb-rev {
-  color: var(--body);
-  font-size: 13px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
 .crumb-case {
   display: inline-flex;
   align-items: center;

@@ -64,7 +64,7 @@ test('Review: Tab reaches the path, the screens, the review loop and the dock', 
     /^Switch to (light|dark) theme$/,
     /^Guide$/,
     /^Comments/,
-    /^Case \d+ of \d+/,
+    /^Case \d+ \/ \d+/,
     /^Approve$/,
   ]);
 });
@@ -136,7 +136,7 @@ test('Escape closes the comments panel and the case list', async ({ page }) => {
   await open(page, screen('review-comments'));
   await page.keyboard.press('Escape');
   await expect(page.getByRole('heading', { name: /^Comments on/ })).toBeHidden();
-  await page.getByRole('button', { name: /^Case \d+ of \d+/ }).click();
+  await page.getByRole('button', { name: /^Case \d+ \/ \d+/ }).click();
   const list = page.getByRole('list', { name: 'Cases, in review order' });
   await expect(list).toBeVisible();
   await page.keyboard.press('Escape');

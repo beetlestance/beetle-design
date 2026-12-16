@@ -46,5 +46,9 @@ layout, controls, icons, grouping and states.
 
 ## Known defects
 
-None. The differences found on 16 December 2026 (path icon, theme button, guide icon,
-filled tab, the Review dock and loop, the Matrix filters, tools and counts) were fixed.
+- Home's project rows show bundle counts and Remove instead of the reference's review
+  progress: approved, changes and open comments with a bar, the not-reviewed count and
+  an open arrow. Remove stays; it was added after the prototype.
+
+The other differences found on 16 December 2026 (path, theme button, guide icon, filled
+tab, the Review dock and loop, the Matrix filters, tools and counts) are fixed.

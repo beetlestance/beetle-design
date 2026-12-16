@@ -46,7 +46,7 @@ export function ReviewLoop(props: LoopProps) {
           type="button"
           className="pos"
           aria-expanded={listOpen}
-          aria-label={`Case ${index + 1} of ${total}, all cases`}
+          aria-label={`Case ${index + 1} / ${total}, all cases`}
           {...tip('All cases (l)')}
           onClick={() => onList(!listOpen)}
         >

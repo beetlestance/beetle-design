@@ -16,16 +16,14 @@ export function problemLines(model: ReviewModel, p: Problems): string[] {
   ];
 }
 
-function Revision({ model }: { model: ReviewModel }) {
+/** The revision under review: a hover label on the project, as in the design reference, and
+    read out after the project name. */
+function revisionText(model: ReviewModel): string {
   const r = model.revision;
-  return (
-    <span className="crumb-rev">
-      {r.label}, <time dateTime={r.createdAt}>{when.format(new Date(r.createdAt))}</time>
-    </span>
-  );
+  return `Revision ${r.label}, ${when.format(new Date(r.createdAt))}`;
 }
 
-/** The path at the top left: home / project and revision / case. The case opens its details. */
+/** The path at the top left: home / project / case; the revision is the project's hover label. The case opens its details. */
 export function PathBar(props: {
   project: string;
   model?: ReviewModel | undefined;
@@ -43,8 +41,10 @@ export function PathBar(props: {
       <span className="crumb-sep" aria-hidden="true">
         /
       </span>
-      <span className="crumb-project">{model?.project.name ?? project}</span>
-      {model && <Revision model={model} />}
+      <span className="crumb-project" {...(model ? tip(revisionText(model)) : {})}>
+        {model?.project.name ?? project}
+        {model && <span className="sr-only">, {revisionText(model)}</span>}
+      </span>
       {item && (
         <>
           <span className="crumb-sep" aria-hidden="true">
