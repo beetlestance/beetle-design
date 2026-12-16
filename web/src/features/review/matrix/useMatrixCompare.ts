@@ -1,0 +1,63 @@
+/* Matrix's side of the comparison: the link's Before, its index, and Changed since on or off.
+   Turning it on with no Before picks the previous revision. */
+import { useMemo } from 'react';
+import { notHere, useBeforeModel, useComparison, useEarlier } from '../compare/data.js';
+import { isRevisionId, useCompareLink, CHANGED_PARAM } from '../compare/link.js';
+import type { ReviewModel } from '../model.js';
+import { shortId } from '../useRevisionLabel.js';
+import { changesView } from './changes.js';
+import type { MatrixFilters } from './filters.js';
+
+export type MatrixCompareState = 'off' | 'only' | 'not-here' | 'failed' | 'loading' | 'ready';
+
+function stateOf(
+  before: string | undefined,
+  total: number | undefined,
+  query: ReturnType<typeof useComparison>,
+): MatrixCompareState {
+  if (total === 1) return 'only';
+  if (!before) return 'off';
+  if (!isRevisionId(before) || notHere(query.error)) return 'not-here';
+  if (query.isError) return 'failed';
+  return query.data ? 'ready' : 'loading';
+}
+
+export function useMatrixCompare(
+  model: ReviewModel,
+  project: string,
+  filters: MatrixFilters,
+  setFilters: (next: MatrixFilters) => void,
+) {
+  const link = useCompareLink();
+  const after = model.revision.id;
+  const earlier = useEarlier(project, after);
+  const query = useComparison(project, link.before, after);
+  const index = query.data;
+  const on = filters.changed && link.before !== undefined;
+  const withRemoved = on && (index?.removed.length ?? 0) > 0;
+  const beforeModel = useBeforeModel(project, link.before, withRemoved).data;
+  const view = useMemo(
+    () => (on && index ? changesView(index, model, beforeModel) : undefined),
+    [on, index, model, beforeModel],
+  );
+  const state = stateOf(link.before, earlier.list.total, query);
+  return {
+    state,
+    on,
+    index,
+    view,
+    beforeModel,
+    query,
+    previous: earlier.previous,
+    label: index?.before.label ?? (link.before ? shortId(link.before) : earlier.previous?.label),
+    before: link.before,
+    turnOn: () => {
+      if (link.before) setFilters({ ...filters, changed: true });
+      else if (earlier.previous) link.setBefore(earlier.previous.id, after, { [CHANGED_PARAM]: '1' });
+    },
+    turnOff: () => setFilters({ ...filters, changed: false }),
+    compareWith: (id: string) => link.setBefore(id, after),
+  };
+}
+
+export type MatrixCompare = ReturnType<typeof useMatrixCompare>;

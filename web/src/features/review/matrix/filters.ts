@@ -38,9 +38,11 @@ export interface MatrixFilters {
   reviews: ReviewFilter[];
   skins: string[];
   viewports: string[];
+  /** Changed since the link's Before: only cases with a change (revision comparison). */
+  changed: boolean;
 }
 
-export type FilterGroup = Exclude<keyof MatrixFilters, 'q' | 'show'>;
+export type FilterGroup = Exclude<keyof MatrixFilters, 'q' | 'show' | 'changed'>;
 
 /** The query key of each filter; list filters repeat the key, one value each. */
 export const FILTER_PARAMS: Record<keyof MatrixFilters, string> = {
@@ -51,6 +53,7 @@ export const FILTER_PARAMS: Record<keyof MatrixFilters, string> = {
   reviews: 'review',
   skins: 'skin',
   viewports: 'viewport',
+  changed: 'changed',
 };
 
 const MAX_QUERY = 200;
@@ -82,6 +85,7 @@ export function readFilters(params: URLSearchParams, model: ReviewModel): Matrix
       all('viewports'),
       model.viewports.map((v) => v.id),
     ),
+    changed: params.get(FILTER_PARAMS.changed) === '1',
   };
 }
 
@@ -91,6 +95,7 @@ export function writeFilters(params: URLSearchParams, filters: MatrixFilters): U
   for (const key of Object.values(FILTER_PARAMS)) next.delete(key);
   if (filters.q.trim()) next.set(FILTER_PARAMS.q, filters.q);
   if (filters.show === 'problems') next.set(FILTER_PARAMS.show, 'problems');
+  if (filters.changed) next.set(FILTER_PARAMS.changed, '1');
   for (const group of GROUPS) for (const value of filters[group]) next.append(FILTER_PARAMS[group], value);
   return next;
 }
@@ -102,7 +107,8 @@ export const problemsOnly = (f: MatrixFilters) => f.show === 'problems' || f.pro
 export const activeCount = (f: MatrixFilters) =>
   GROUPS.reduce((n, g) => n + f[g].length, 0) +
   (f.q.trim() ? 1 : 0) +
-  (f.show === 'problems' && f.problems.length === 0 ? 1 : 0);
+  (f.show === 'problems' && f.problems.length === 0 ? 1 : 0) +
+  (f.changed ? 1 : 0);
 
 export const NO_FILTERS: MatrixFilters = {
   q: '',
@@ -112,6 +118,7 @@ export const NO_FILTERS: MatrixFilters = {
   reviews: [],
   skins: [],
   viewports: [],
+  changed: false,
 };
 
 /** Every term of the search appears in the case's id, title, note or board. */
@@ -209,11 +216,17 @@ export interface FilterResult {
 }
 
 /** Applies the filters to every case. Runs in one pass over the shots per change, which stays
-    well under a frame at 20,000 shots. */
-export function applyFilters(model: ReviewModel, file: ReviewFile | undefined, f: MatrixFilters): FilterResult {
+    well under a frame at 20,000 shots. Changed since keeps the cases in `changed` (none until
+    the comparison has arrived). */
+export function applyFilters(
+  model: ReviewModel,
+  file: ReviewFile | undefined,
+  f: MatrixFilters,
+  changed?: ReadonlySet<string>,
+): FilterResult {
   const inColumns = columnTest(f);
   const entries: Entry[] = model.cases
-    .filter((item) => matchesSearch(item, f.q))
+    .filter((item) => matchesSearch(item, f.q) && (!f.changed || changed?.has(item.id) === true))
     .map((item) => ({ item, problems: problemsIn(model, item, inColumns), reviews: reviewsOf(model, file, item) }));
   const cases = entries.filter((e) => passes(f, e)).map((e) => e.item);
   return { cases, counts: countsOf(model, f, entries, cases) };

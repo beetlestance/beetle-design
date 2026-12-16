@@ -33,8 +33,8 @@ state in [review](review.md); .zip imports in [imports](imports.md). Operations:
 | `DELETE /api/v1/projects/{p}` | Session and CSRF. Removes the project, its revisions, review and uploads, and blobs nothing else names (below); 409 `project_busy` while an upload for it is open or checking; 404 `project_not_found` |
 | `GET /api/v1/projects/{p}/revisions/{r}` | Session. `r` is a revision id or `latest`. `{ project, revision, manifest, files, images }`: the manifest as checked at seal, bundle path → SHA-256, and per image its size and thumbnail |
 | `GET /api/v1/projects/{p}/revisions?cursor=&limit=` | Session. `{ project, revisions: [{ id, label, createdAt, summary: { cases, shots } }], total, next }`, newest first by arrival time, then id; `limit` 1 to 200 (default 50); `cursor` is the previous page's `next` (400 `invalid_cursor` if not this project's); 404 `project_not_found` |
-| `GET /api/v1/projects/{p}/compare?before=&after=&unchanged=` | Session. Each an id or `latest`. `{ project, before, after, counts, entries }`, matched from the two manifests; unchanged entries only with `unchanged=1` ([comparison](comparison.md)); 404 `project_not_found`, `revision_not_found`, or `revision_in_other_project` |
-| `GET /api/v1/projects/{p}/compare/regions?before=&after=` | Session. Two image hashes named by this project's revisions (else 404 `image_not_found`): where they differ, in After's pixels; 503 `regions_busy` when the queue is full |
+| `GET /api/v1/projects/{p}/compare?before=&after=&unchanged=` | Session. Each an id or `latest`. `{ project, before, after, counts, entries }`, matched from the two manifests; unchanged entries only with `unchanged=1` ([comparison](comparison.md)); 400 `invalid_request` for a malformed id; 404 `project_not_found`, `revision_not_found`, or `revision_in_other_project` |
+| `GET /api/v1/projects/{p}/compare/regions?before=&after=` | Session. Two image hashes named by this project's revisions (else 404 `image_not_found`): where they differ, in After's pixels; 503 `regions_busy` with `Retry-After` when the queue is full |
 | `GET`, `PUT /api/v1/projects/{p}/revisions/{r}/review.json` | Push token, or session (CSRF on `PUT`). The project's review; `ETag`, and `PUT` needs `If-Match` ([review](review.md)) |
 | `GET /api/v1/activity` | Session. `{ uploads, total }`: the newest 50 uploads that are `open`, `checking` or `refused`, with files and bytes received of total, the manifest's product once read, images checked, and the reason |
 | `DELETE /api/v1/activity/uploads/{id}` | Session and CSRF. Removes a refused upload (below); an open one answers 409 `upload_open` (it expires after 24 hours), one being checked `upload_checking`, a sealed one `upload_closed`; 404 `upload_not_found` |
@@ -99,7 +99,7 @@ Upload routes need the push token (`Authorization: Bearer`; only its SHA-256 is 
 
 ## Comparison
 
-Backend only for now; no screen uses it yet. Matching, changed regions, caches and limits: [comparison](comparison.md).
+Review and Matrix compare the revision under review (After) with an earlier one (Before), picked in the path: `before=` in the link, `mode=` for the dock's Beside, Alone, Swipe, Diff or Both skins, and Matrix's **Changed since** (`changed=1`). Matching, regions, caches, limits and the screens: [comparison](comparison.md).
 
 ## Database
 
@@ -141,10 +141,10 @@ Home fetches the project list and the upload activity, each checked against its 
   images checked (asked again every 2 s), refused with **Details** (the reason) and **Remove**;
 - no answer, or one that breaks the contract: "Beetle Design is not answering" with **Retry**.
 
-Chrome has **Docs** (`/docs/`) and the theme button at the top right; a project's name links to Review. The theme follows the system until chosen with the sun or moon button (Home and every screen's middle pill); the choice is kept in `localStorage` and applied before the first paint by `public/theme.js` (`data-theme`). Review (`/projects/{p}/review?case=&shot=&finding=&revision=`, `src/features/review`) opens
+Chrome has **Docs** (`/docs/`) and the theme button at the top right; a project's name links to Review. The theme follows the system until chosen with the sun or moon button (Home and every screen's middle pill); the choice is kept in `localStorage` and applied before the first paint by `public/theme.js` (`data-theme`). Review (`/projects/{p}/review?case=&shot=&finding=&revision=&before=&mode=`, `src/features/review`) opens
 the latest revision unless the link names one, checks it and its manifest, and shows one case
 at a time (Nginx serves `index.html` for any path). The shot sits beside its board or other
-skin, fitted, at width or 1:1, on a chosen surround; images only by hash, thumbnail first. The path is the house icon (All projects), the project (its hover label names the revision) and the case; the middle pill has the screens (current one filled), the theme and the guide's help icon; the review loop is a comments bubble with its open count, previous, the position ("1 / 6"), next, then the pen and the check; the dock groups skins (text), viewports and comparison (icons), size (Fit and Width icons, 1:1), the surround, Focus and the pin, each with a hover label.
+skin, fitted, at width or 1:1, on a chosen surround; images only by hash, thumbnail first. The path is the house icon (All projects), the project (its hover label names the revision), **Compare with…** ([comparison](comparison.md)) and the case; the middle pill has the screens (current one filled), the theme and the guide's help icon; the review loop is a comments bubble with its open count, previous, the position ("1 / 6"), next, then the pen and the check; the dock groups skins (text), viewports and comparison (icons: Beside, Alone, Swipe, Diff, Both skins), size (Fit and Width icons, 1:1), the surround, Focus and the pin, each with a hover label.
 `finding` (a stable key: rule, shot, selector, else the box on a 16 px grid; a box key falls back to the nearest box within 16 px) draws that box stronger, or says it is gone.
 Comments (pinned, Resolve, Reopen) and decisions (with the revision and shots decided on) go to
 `review.json`; a fixed comment is checked against its shot in the revision with the fix; the queue follows comment state or section order ([review](review.md)). Keys: `j`/`k`/arrows, `s`,
@@ -155,7 +155,7 @@ Matrix (`?view=matrix`, `review/matrix`): cases by section, a row per variant, s
 at Fit or a stepped size, cropped or whole, marked for findings, unscanned and missing; an ARIA grid rendering only the
 screen and the focused cell ([20,000 shots](../evidence/2026-12-13-matrix-20000.md)). A filter panel on the left (always
 open on wide windows, an overlay at 760 px and under; `/` focuses its search) holds search, Show (all or problems only,
-then findings, known issue, missing, not in case list, not scanned), one review state, skin and viewport toggles, all in
+then findings, known issue, missing, not in case list, not scanned), **Changed since** a revision, one review state, skin and viewport toggles, all in
 the link (`section=` still filters from a link), and the sections shown, which jump the grid. A toolbar across the top holds Fit
 and steps, Crop or Whole, the magnifier (`z`, ⌥), more viewports (under 5 % of cases, `more=1`), the surround and the
 bundle's counts (problems link to Coverage or Findings). Coverage (`?view=coverage`): missing and unlisted cases, known issues, unscanned shots,

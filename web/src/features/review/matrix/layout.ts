@@ -1,3 +1,4 @@
+import type { ChangeEntry } from '../compare/matching.js';
 import type { Case, Labelled, ReviewModel, Shot, Viewport } from '../model.js';
 import { variantsOf } from '../selection.js';
 import type { Cell } from './gridKeys.js';
@@ -19,8 +20,8 @@ export interface Column {
 }
 
 export type Row =
-  | { kind: 'section'; section: string; count: number }
-  | { kind: 'case'; item: Case; variant: string; firstVariant: boolean; nav: number };
+  | { kind: 'section'; section: string; count: number; note?: string }
+  | { kind: 'case'; item: Case; variant: string; firstVariant: boolean; nav: number; removed?: boolean };
 
 export type CaseRow = Extract<Row, { kind: 'case' }>;
 
@@ -32,6 +33,8 @@ export interface MatrixLayout {
   shotAt: (row: CaseRow, col: Column) => Shot | undefined;
   /** The case list expected this skin and viewport and no shot was captured. */
   missingAt: (row: CaseRow, col: Column) => boolean;
+  /** In a removed row: the capture only Before has in this column. */
+  removedAt: (row: CaseRow, col: Column) => ChangeEntry | undefined;
   /** Viewports with shots for under 5 % of the cases shown, folded into "more viewports". */
   folded: Viewport[];
   /** Whether the folded viewports are shown, as columns after the others. */
@@ -45,6 +48,14 @@ export interface LayoutOptions {
   skins: string[];
   viewports: string[];
   unfolded: boolean;
+  /** Captures only the Before revision has, by case, shown as outlined rows in a last section. */
+  removed?: RemovedSection | undefined;
+}
+
+/** Removed captures (revision comparison): a section after every other, one row per case and variant. */
+export interface RemovedSection {
+  title: string;
+  cases: { item: Case; entries: ChangeEntry[] }[];
 }
 
 /** A viewport folds when fewer than this share of the cases shown have or expect a shot there. */
@@ -128,9 +139,27 @@ function rowsOf(model: ReviewModel, cases: Case[]): Row[] {
   return rows;
 }
 
+/** The removed section's rows, numbered on from `nav`. */
+function removedRows(section: RemovedSection | undefined, nav: number): Row[] {
+  if (!section || section.cases.length === 0) return [];
+  const captures = section.cases.reduce((n, c) => n + c.entries.length, 0);
+  const rows: Row[] = [
+    { kind: 'section', section: section.title, count: section.cases.length, note: `${captures} removed` },
+  ];
+  for (const { item, entries } of section.cases)
+    [...new Set(entries.map((e) => e.variant))].forEach((variant, i) =>
+      rows.push({ kind: 'case', item, variant, firstVariant: i === 0, nav: nav++, removed: true }),
+    );
+  return rows;
+}
+
 export function buildLayout(model: ReviewModel, opts: LayoutOptions): MatrixLayout {
   const cases = opts.cases;
-  const rows = rowsOf(model, cases);
+  const shown = rowsOf(model, cases);
+  const rows = [...shown, ...removedRows(opts.removed, shown.filter((r) => r.kind === 'case').length)];
+  const removed = new Map<string, ChangeEntry>();
+  for (const c of opts.removed?.cases ?? [])
+    for (const e of c.entries) removed.set(key(e.case, e.variant, e.skin, e.viewport), e);
   const shots = new Map<string, Shot>();
   for (const c of cases) for (const s of model.shotsOf(c.id)) shots.set(key(c.id, s.variant, s.skin, s.viewport), s);
   const { columns, folded } = columnsOf(model, opts);
@@ -138,10 +167,14 @@ export function buildLayout(model: ReviewModel, opts: LayoutOptions): MatrixLayo
     columns,
     rows,
     caseRows: rows.flatMap((r, i) => (r.kind === 'case' ? [i] : [])),
-    shotAt: (row, col) => shots.get(key(row.item.id, row.variant, col.skin.id, col.viewport.id)),
+    shotAt: (row, col) =>
+      row.removed ? undefined : shots.get(key(row.item.id, row.variant, col.skin.id, col.viewport.id)),
     missingAt: (row, col) =>
+      !row.removed &&
       row.firstVariant &&
       model.problemsOf(row.item.id).missing.some((m) => m.skin === col.skin.id && m.viewport === col.viewport.id),
+    removedAt: (row, col) =>
+      row.removed ? removed.get(key(row.item.id, row.variant, col.skin.id, col.viewport.id)) : undefined,
     folded,
     unfolded: opts.unfolded && folded.length > 0,
   };
@@ -165,7 +198,10 @@ export function remapCell(from: MatrixLayout, to: MatrixLayout, at: Cell): Cell 
   const col = from.columns[at.col];
   const nav =
     row?.kind === 'case'
-      ? to.rows.find((r) => r.kind === 'case' && r.item.id === row.item.id && r.variant === row.variant)
+      ? to.rows.find(
+          (r) =>
+            r.kind === 'case' && r.item.id === row.item.id && r.variant === row.variant && r.removed === row.removed,
+        )
       : undefined;
   const index = col ? to.columns.findIndex((c) => c.skin.id === col.skin.id && c.viewport.id === col.viewport.id) : -1;
   return {

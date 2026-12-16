@@ -10,7 +10,8 @@ Repository checks and builds, run with `node --import tsx`. Never shipped in an 
   inlined, so the backend image needs no `node_modules`.
 - `sample/build.ts`: draws the sample project's screens (a made-up task app, pixel font, no
   copied art) and writes them with the manifest to `backend/sample`. Deterministic; run it
-  again after changing a screen and commit the output.
+  again after changing a screen and commit the output. `--next <folder>` writes the second
+  revision instead, which `sample/push-next.sh` pushes for the browser checks.
 - `release/`: scripts the release workflow runs (`docs/system/release.md`): `smoke.sh`
   (Compose smoke with a real push, using `sample-bundle.ts`), `push-candidate.sh`,
   `manifests.sh`, `read-env.sh`, `pull-anonymous.sh`, `notes.sh`.

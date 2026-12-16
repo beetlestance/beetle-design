@@ -38,8 +38,14 @@ describe('matrix filters in the link', () => {
       reviews: ['approved'],
       skins: ['darkroom'],
       viewports: ['phone'],
+      changed: false,
     });
     expect(activeCount(f)).toBe(6);
+    // Changed since is a filter like Problems only, kept as changed=1.
+    const changed = readFilters(new URLSearchParams('changed=1'), model);
+    expect(changed.changed).toBe(true);
+    expect(activeCount(changed)).toBe(1);
+    expect(writeFilters(new URLSearchParams('before=x'), changed).toString()).toBe('before=x&changed=1');
     const written = writeFilters(params, { ...f, q: '  ', viewports: ['phone', 'desktop'] });
     expect(written.get('view')).toBe('matrix');
     expect(written.get('case')).toBe('c3');

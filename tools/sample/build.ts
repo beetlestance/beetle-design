@@ -3,7 +3,10 @@
    known issue, an expected shot that is missing, a case not written yet, an unlisted case and
    shots that were not scanned, so every state of the viewer has something to show.
    Deterministic: the same script writes the same bytes.
-   Usage: node --import tsx tools/sample/build.ts [folder, default backend/sample] */
+   `--next` writes the sample's second revision instead, for comparing two revisions in the
+   browser checks (push-next.sh): two inbox tasks edited in the light skin (changed), Task
+   detail's dark phone shot added and Settings' dark phone shot removed.
+   Usage: node --import tsx tools/sample/build.ts [folder, default backend/sample] [--next] */
 import { createHash } from 'node:crypto';
 import { mkdir, rm, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
@@ -22,6 +25,8 @@ interface CaseSpec {
   draw?: (d: Draw) => Canvas;
   /** Captured skin/viewport pairs; every expected pair when left out, none without `draw`. */
   shots?: [Skin, Viewport][];
+  /** The captured pairs in the second revision, when they differ. */
+  nextShots?: [Skin, Viewport][];
   scanned: boolean;
 }
 
@@ -61,6 +66,12 @@ const cases: CaseSpec[] = [
       ['light', 'phone'],
       ['dark', 'desktop'],
     ],
+    nextShots: [
+      ['light', 'desktop'],
+      ['light', 'phone'],
+      ['dark', 'desktop'],
+      ['dark', 'phone'],
+    ],
     scanned: true,
   },
   {
@@ -90,6 +101,11 @@ const cases: CaseSpec[] = [
     note: 'On phones the reminder label runs under its switch.',
     expectedViewports: both,
     draw: settings,
+    nextShots: [
+      ['light', 'desktop'],
+      ['light', 'phone'],
+      ['dark', 'desktop'],
+    ],
     scanned: false,
   },
 ];
@@ -101,9 +117,10 @@ const boards: { case: string; viewport: Viewport; draw: (d: Draw) => Canvas }[] 
 
 const sha256 = (bytes: Uint8Array) => createHash('sha256').update(bytes).digest('hex');
 
-function pairsOf(spec: CaseSpec): [Skin, Viewport][] {
+function pairsOf(spec: CaseSpec, next: boolean): [Skin, Viewport][] {
   if (!spec.draw) return [];
-  return spec.shots ?? skins.flatMap((skin) => spec.expectedViewports.map((v): [Skin, Viewport] => [skin, v]));
+  const listed = next ? (spec.nextShots ?? spec.shots) : spec.shots;
+  return listed ?? skins.flatMap((skin) => spec.expectedViewports.map((v): [Skin, Viewport] => [skin, v]));
 }
 
 function caseEntry({ id, section, title, status, board, note, expectedViewports }: CaseSpec) {
@@ -122,11 +139,11 @@ function finding(viewport: Viewport) {
   };
 }
 
-function sampleBundle(): { path: string; bytes: Buffer }[] {
+function sampleBundle(next: boolean): { path: string; bytes: Buffer }[] {
   const files: { path: string; bytes: Buffer }[] = [];
   const shots = cases.flatMap((spec) =>
-    pairsOf(spec).map(([skin, viewport]) => {
-      const canvas = (spec.draw as (d: Draw) => Canvas)({ skin, viewport });
+    pairsOf(spec, next).map(([skin, viewport]) => {
+      const canvas = (spec.draw as (d: Draw) => Canvas)({ skin, viewport, ...(next && { next }) });
       const file = `shots/${skin}/${spec.id}-${viewport}.png`;
       const bytes = canvas.png();
       files.push({ path: file, bytes });
@@ -154,8 +171,8 @@ function sampleBundle(): { path: string; bytes: Buffer }[] {
     version: 1,
     product: {
       name: 'Sample: Mossy',
-      revision: 'sample-1',
-      generatedAt: '2026-12-13T09:00:00Z',
+      revision: next ? 'sample-2' : 'sample-1',
+      generatedAt: next ? '2026-12-15T09:00:00Z' : '2026-12-13T09:00:00Z',
       generator: 'beetle-design sample',
     },
     skins: [
@@ -176,10 +193,10 @@ function sampleBundle(): { path: string; bytes: Buffer }[] {
   return [{ path: 'manifest.json', bytes: Buffer.from(`${JSON.stringify(manifest, null, 2)}\n`) }, ...files];
 }
 
-async function main(folder: string) {
+async function main(folder: string, next: boolean) {
   for (const owned of ['manifest.json', 'shots', 'boards'])
     await rm(join(folder, owned), { recursive: true, force: true });
-  const files = sampleBundle();
+  const files = sampleBundle(next);
   for (const file of files) {
     await mkdir(dirname(join(folder, file.path)), { recursive: true });
     await writeFile(join(folder, file.path), file.bytes);
@@ -188,4 +205,8 @@ async function main(folder: string) {
   console.log(`Wrote ${files.length} files, ${bytes} bytes, to ${folder}.`);
 }
 
-await main(process.argv[2] ?? 'backend/sample');
+const args = process.argv.slice(2);
+const next = args.includes('--next');
+const [folder] = args.filter((a) => a !== '--next');
+if (next && !folder) throw new Error('Usage: build.ts <folder> --next (never over backend/sample)');
+await main(folder ?? 'backend/sample', next);

@@ -10,7 +10,18 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
   are not reviewed, as in the approved design. `GET /api/v1/projects` adds `latest.review`
   (`approved`, `changes`, `openComments`). Bundle counts stay in Review's **All cases**.
 
-- **Revision comparison API.** The backend half of D1 comparison; no screen uses it yet.
+- **Compare revisions.** **Compare with…** in the path picks an earlier revision (Before);
+  `before=` in the link keeps the pair across reloads, Back and Forward and new uploads.
+  Review shows Before and After side by side at one scale, with a status line (changed with
+  its regions, unchanged, added, removed or ambiguous), numbered region outlines on After
+  that open Swipe at 1:1, a removed capture alone with comments and decisions off, and a
+  choice of capture for an ambiguous slot. The dock's comparison adds **Swipe** (an ARIA
+  slider) and **Diff** (After dimmed, changed pixels lit), against Before or, when not
+  comparing, the board. Matrix adds **Changed since** in the filter panel: changed and added
+  tiles ringed, removed captures in a last section, the change counts first. Links that name
+  a revision of another project, failed loads and a single revision each say so, with a way
+  on ([guide](site/src/content/docs/guides/compare-revisions.md)).
+- **Revision comparison API.** The backend half of D1 comparison.
   `GET /api/v1/projects/{p}/revisions` pages a project's revisions, newest first.
   `GET /api/v1/projects/{p}/compare?before=&after=` matches two revisions' captures by case,
   variant, skin and viewport and counts them changed, added, removed, ambiguous or unchanged;

@@ -1,6 +1,7 @@
 /* Keyboard paths of the viewer accessibility plan: Tab reaches the main controls in order, the
    Matrix moves by arrow keys (ARIA grid) and magnifies with z, and Escape closes every panel,
-   returning focus; `?` opens the guide on every screen. */
+   returning focus; `?` opens the guide on every screen; Compare with is a menu button and the
+   Swipe handle a slider. */
 import { expect, test, type Page } from '@playwright/test';
 import { open, SCREENS, type Screen } from '../screens.js';
 
@@ -42,16 +43,13 @@ function expectInOrder(stops: string[], wanted: RegExp[]) {
 test('Home: Tab reaches the chrome, Add project and every project', async ({ page }) => {
   await open(page, screen('home'));
   const stops = await tabStops(page, 12);
-  expectInOrder(stops, [
-    /^Beetle Design$/,
-    /^Docs$/,
-    /^Switch to (light|dark) theme$/,
-    /^Add project$/,
-    /^Release Smoke$/,
-    /^Remove Release Smoke$/,
-    /^Sample: Mossy$/,
-    /^Remove Sample: Mossy$/,
-  ]);
+  const chrome = [/^Beetle Design$/, /^Docs$/, /^Switch to (light|dark) theme$/, /^Add project$/];
+  expectInOrder(stops, chrome);
+  // Projects are listed by most recent activity, which the pushes decide: each project, then
+  // its Remove, after Add project, in whichever order Home lists them.
+  const projects = stops.slice(stops.findIndex((stop) => /^Add project$/.test(stop)) + 1);
+  expectInOrder(projects, [/^Release Smoke$/, /^Remove Release Smoke$/]);
+  expectInOrder(projects, [/^Sample: Mossy$/, /^Remove Sample: Mossy$/]);
 });
 
 test('Review: Tab reaches the path, the screens, the review loop and the dock', async ({ page }) => {
@@ -67,6 +65,42 @@ test('Review: Tab reaches the path, the screens, the review loop and the dock', 
     /^Case \d+ \/ \d+/,
     /^Approve$/,
   ]);
+});
+
+test('Compare with: the menu opens from the keyboard, arrows move, Escape returns to the button', async ({ page }) => {
+  await open(page, screen('review'));
+  const button = page.getByRole('button', { name: 'Compare with an earlier revision' });
+  await button.focus();
+  await page.keyboard.press('Enter');
+  const menu = page.getByRole('menu', { name: 'Compare with' });
+  await expect(menu.getByRole('menuitemradio').first()).toBeFocused();
+  // Stop comparing is listed only while comparing; the sample has one earlier revision.
+  await page.keyboard.press('End');
+  await expect(menu.getByRole('menuitemradio').last()).toBeFocused();
+  await page.keyboard.press('Home');
+  await expect(menu.getByRole('menuitemradio').first()).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(menu).toBeHidden();
+  await expect(button).toBeFocused();
+  await page.keyboard.press('ArrowDown');
+  await expect(menu.getByRole('menuitemradio').first()).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.cmp-status')).toBeVisible();
+});
+
+test('Swipe: the handle is a slider; arrows move it 5%, Home and End to the ends', async ({ page }) => {
+  await open(page, screen('review-compare-swipe'));
+  const handle = page.getByRole('slider', { name: /^Swipe between/ });
+  await handle.focus();
+  const start = Number(await handle.getAttribute('aria-valuenow'));
+  await page.keyboard.press('ArrowRight');
+  await expect(handle).toHaveAttribute('aria-valuenow', String(Math.min(100, start + 5)));
+  await page.keyboard.press('Home');
+  await expect(handle).toHaveAttribute('aria-valuenow', '0');
+  await page.keyboard.press('End');
+  await expect(handle).toHaveAttribute('aria-valuenow', '100');
+  // The case did not move: arrows belong to the slider while it has focus.
+  await expect(page.locator('.cmp-status')).toContainText(/changed/i);
 });
 
 test('Matrix: arrow keys move focus cell by cell', async ({ page }) => {

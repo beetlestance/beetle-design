@@ -1,39 +1,19 @@
-import type { CSSProperties, ReactNode } from 'react';
+import type { ReactNode } from 'react';
+import { BOARD_PREF, boardModes, modeOfPref, shownMode } from './compare/modes.js';
+import { Diff } from './compare/Diff.js';
+import { Swipe, type Side } from './compare/Swipe.js';
+import { Figure, shotName } from './Figure.js';
 import { FindingMarks, highlightNote } from './FindingMarks.js';
-import type { Case, Picture, ReviewModel, Shot } from './model.js';
+import type { Case, ReviewModel, Shot } from './model.js';
 import { labelOf, otherSkin } from './selection.js';
 import { ShotImage } from './ShotImage.js';
 import type { Compare, ViewPrefs } from './useViewPrefs.js';
 
-/** Captions sit on their own line above each image, never on it: the top of a screen is
-    exactly what is under review. */
-function Figure(props: { picture: Picture; caption: string; aside?: string; children: ReactNode }) {
-  const { picture, caption, aside, children } = props;
-  // The figure's width comes from the image's own size, so the caption is as wide as the image.
-  const size = { '--w': picture.width, '--h': picture.height } as CSSProperties;
-  return (
-    <figure className="rv-fig" style={size}>
-      <figcaption>
-        <span>{caption}</span>
-        {aside && <span className="dim">{aside}</span>}
-      </figcaption>
-      {children}
-    </figure>
-  );
-}
-
-export function shotName(model: ReviewModel, item: Case, shot: Shot): string {
-  const parts = [labelOf(model.skins, shot.skin), labelOf(model.viewports, shot.viewport), shot.variant].filter(
-    Boolean,
-  );
-  return `${item.title}: ${parts.join(', ')}`;
-}
-
-/** Which comparison can be shown; a mode with nothing to compare falls back to the shot alone. */
+/** Which comparison can be shown; a mode with nothing to compare falls back to beside the
+    board, then to the shot alone. */
 export function shownCompare(model: ReviewModel, shot: Shot, wanted: Compare): Compare {
-  if (wanted === 'board' && model.board(shot.case, shot.viewport)) return 'board';
-  if (wanted === 'skins' && otherSkin(model, shot)) return 'skins';
-  return 'shot';
+  const options = boardModes(model.board(shot.case, shot.viewport) !== undefined, otherSkin(model, shot) !== undefined);
+  return BOARD_PREF[shownMode(options, modeOfPref(wanted))];
 }
 
 interface FigureProps {
@@ -42,18 +22,18 @@ interface FigureProps {
   shot: Shot;
   prefs: ViewPrefs;
   highlight?: string | undefined;
-  /** Laid over the main screenshot: comment pins. */
-  overlay?: ReactNode;
+  /** Comment pins over the main screenshot; `place` is whether a click there pins a new one. */
+  pins?: ((place: boolean) => ReactNode) | undefined;
 }
 
-function ShotFigure({ model, item, shot, prefs, highlight, overlay }: FigureProps) {
+function ShotFigure({ model, item, shot, prefs, highlight, pins }: FigureProps) {
   const picture = model.picture(shot);
   const caption = `Screenshot · ${labelOf(model.skins, shot.skin)} · ${labelOf(model.viewports, shot.viewport)}`;
   const scan = model.scanned(shot.id) ? 'scanned' : 'not scanned';
   const note = highlightNote(model, shot, highlight);
   return (
     <Figure
-      picture={picture}
+      box={picture}
       caption={shot.variant ? `${caption} · ${shot.variant}` : caption}
       aside={note ? `${note} · ${scan}` : scan}
     >
@@ -64,25 +44,59 @@ function ShotFigure({ model, item, shot, prefs, highlight, overlay }: FigureProp
         size={prefs.size}
       >
         <FindingMarks model={model} shot={shot} highlight={highlight} />
-        {overlay}
+        {pins?.(true)}
       </ShotImage>
     </Figure>
   );
 }
 
-function Compared({ model, item, shot, prefs, highlight, overlay }: FigureProps) {
+/** Swipe or Diff with the board: the board on the left of the handle, the screenshot on its right. */
+function WithBoard(
+  props: FigureProps & { mode: 'swipe' | 'diff'; board: NonNullable<ReturnType<ReviewModel['board']>> },
+) {
+  const { model, item, shot, prefs, pins, mode, board } = props;
+  const name = item.board ?? item.title;
+  const where = `${labelOf(model.skins, shot.skin)} · ${labelOf(model.viewports, shot.viewport)}`;
+  const left: Side = {
+    picture: board,
+    label: 'Board',
+    alt: `Board ${name}, ${labelOf(model.viewports, shot.viewport)}`,
+  };
+  const right: Side = {
+    picture: model.picture(shot),
+    label: 'Screenshot',
+    alt: `Screenshot of ${shotName(model, item, shot)}`,
+  };
+  return (
+    <div className="rv-single">
+      {mode === 'diff' ? (
+        <Diff after={right} before={left} size={prefs.size} />
+      ) : (
+        <Swipe
+          left={left}
+          right={right}
+          size={prefs.size}
+          caption={`Board ⟷ Screenshot · ${where}`}
+          overlay={pins?.(false)}
+        />
+      )}
+    </div>
+  );
+}
+
+function Compared(props: FigureProps) {
+  const { model, item, shot, prefs } = props;
   const mode = shownCompare(model, shot, prefs.compare);
   const board = model.board(shot.case, shot.viewport);
   const other = otherSkin(model, shot);
-  const main = (
-    <ShotFigure model={model} item={item} shot={shot} prefs={prefs} highlight={highlight} overlay={overlay} />
-  );
+  if ((mode === 'swipe' || mode === 'diff') && board) return <WithBoard {...props} mode={mode} board={board} />;
+  const main = <ShotFigure {...props} />;
   if (mode === 'board' && board) {
     const name = item.board ?? item.title;
     return (
       <div className="rv-pair">
         {main}
-        <Figure picture={board} caption={`Board · ${name}`}>
+        <Figure box={board} caption={`Board · ${name}`}>
           <ShotImage
             key={board.src}
             picture={board}
@@ -96,7 +110,8 @@ function Compared({ model, item, shot, prefs, highlight, overlay }: FigureProps)
   if (mode === 'skins' && other)
     return (
       <div className="rv-pair">
-        {main}
+        {/* Both skins shows the pins but takes none (comparison plan, step 4). */}
+        <ShotFigure {...props} pins={props.pins && (() => props.pins?.(false))} />
         <ShotFigure model={model} item={item} shot={other} prefs={prefs} />
       </div>
     );
@@ -122,14 +137,10 @@ function NoShot({ model, item }: { model: ReviewModel; item: Case }) {
 
 /** The canvas: the chosen surround, and the case's screenshot beside its board or other skin. */
 export function Stage(props: Omit<FigureProps, 'shot'> & { shot: Shot | undefined }) {
-  const { model, item, shot, prefs, highlight, overlay } = props;
+  const { model, item, shot, prefs } = props;
   return (
     <div className={`rv-stage surround-${prefs.surround} size-${prefs.size}`}>
-      {shot ? (
-        <Compared model={model} item={item} shot={shot} prefs={prefs} highlight={highlight} overlay={overlay} />
-      ) : (
-        <NoShot model={model} item={item} />
-      )}
+      {shot ? <Compared {...props} shot={shot} /> : <NoShot model={model} item={item} />}
     </div>
   );
 }

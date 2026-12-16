@@ -8,7 +8,10 @@ What runs in a real browser against a running installation: `browser/` (Playwrig
 ## What is checked
 
 The installation holds the sample project and one pushed project (`tools/release/smoke.sh`
-pushes "Release Smoke", revision `browser`), so Home shows its list. Each check visits the same
+pushes "Release Smoke", revision `browser`), so Home shows its list. `tools/sample/push-next.sh`
+then pushes the sample's second revision, `sample-2` (`build.ts --next`: two inbox tasks edited
+in the light skin, Task detail's dark phone shot added, Settings' dark phone shot removed), so
+Review and the Matrix can compare; it is the sample's latest. Each check visits the same
 screens (`browser/screens.ts`) at 1440 × 900:
 
 | Screen | Opened at |
@@ -19,6 +22,10 @@ screens (`browser/screens.ts`) at 1440 × 900:
 | `review` | `/projects/sample/review?case=inbox` |
 | `review-comments` | The same, comments panel open |
 | `review-guide` | The same, first-use guide open at step 1 (`?`) |
+| `review-compare-picker` | `?case=inbox&shot=inbox-light-desktop`, **Compare with…** open |
+| `review-compare` | The same, comparing with `sample-1` (picked in the menu): Beside, changed |
+| `review-compare-swipe` | The same in Swipe |
+| `matrix-changed` | `?view=matrix`, **Changed since** on (it picks `sample-1`) |
 | `matrix`, `coverage`, `findings` | `?view=matrix`, `coverage`, `findings` |
 | `matrix-filters` | `?view=matrix&show=problems&problem=unscanned`, filter panel showing problem kinds |
 | `docs` | `/docs/` |
@@ -31,7 +38,9 @@ screens (`browser/screens.ts`) at 1440 × 900:
   **Approve** in Review, in that order; arrow keys and End move focus cell by cell in the
   Matrix grid, `z` opens the magnifier and `/` focuses the filter panel's search; Escape closes the magnifier and returns from the panel to the grid; Escape closes **Add project** (focus back on its button), the comments panel
   and the case list; the Remove dialog keeps Tab inside and Escape cancels it, focus back on **Remove**;
-  `?` opens the guide with focus on **Next**, and Escape closes it, focus back where it was.
+  `?` opens the guide with focus on **Next**, and Escape closes it, focus back where it was;
+  Enter or ↓ opens **Compare with**, Home and End move in it, Escape returns to its button; the
+  Swipe handle moves 5% with an arrow key and to its ends with Home and End.
 - **Screenshots** (`npm run visual`, `checks/visual.spec.ts`): each screen in the dark theme
   against `browser/baselines/<screen>.png`. Up to 0.2% of pixels may differ (per-pixel
   threshold 0.2) for anti-aliasing. Arrival times are masked.
@@ -50,7 +59,7 @@ baselines passed under `linux/arm64` when they were made, so emulation is only f
 Dependabot leaves `@playwright/test` alone: it moves with the image by hand.
 
 In CI, `ci/a11y` and `ci/visual` (one matrix job in `.github/workflows/ci.yml`) build both
-images, start the stack and push with `smoke.sh`, then run `browser/run.sh npm run a11y` or
+images, start the stack and push with `smoke.sh` and `push-next.sh`, then run `browser/run.sh npm run a11y` or
 `visual`. On failure the HTML report, screenshots, diffs and axe results
 (`dist/browser/report`, `dist/browser/results`) are uploaded as the `browser-<check>`
 artifact. Neither is a required check yet.
@@ -65,6 +74,7 @@ docker build --target backend -t beetle-design-backend:local .
 docker build --target web -t beetle-design-web:local .
 BEETLE_DESIGN_BACKEND_IMAGE=beetle-design-backend:local BEETLE_DESIGN_WEB_IMAGE=beetle-design-web:local \
   BEETLE_DESIGN_INSTANCE=browser tools/release/smoke.sh browser
+tools/sample/push-next.sh
 browser/run.sh npm run a11y
 browser/run.sh npm run visual
 browser/run.sh npm run visual:update     # after a deliberate change to a screen

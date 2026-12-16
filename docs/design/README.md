@@ -35,7 +35,10 @@ layout, controls, icons, grouping and states.
 
 | Difference | Reason |
 | --- | --- |
-| No Swipe or Diff in the dock's comparison yet | Planned in D1 [revision comparison](../plans/active/revision-comparison.md), for the board and for an earlier revision |
+| Changed regions are outlined on After only, not on Before too | Comments and pins act on After; Swipe at 1:1 on a region shows Before there |
+| **Compare with…** is text in the path, and no single key opens it | Keys `r` (request changes) and `b` (comparison) were taken; Tab, Enter and ↓ reach it |
+| Matrix tile flags read **added** and **ambiguous**, not "new" and "2 captures" | The words of the comparison API, the status line and the docs |
+| **Both skins** while comparing shows After in each skin, with pins read-only | It is not a Before and After pair; pins are placed in Beside and Alone only |
 | Narrow windows (under 760 px) follow the app's own layout | The prototype was drawn for desktop widths only |
 | No Export, Import or Simulate agent links in All cases | Prototype-only helpers; review state lives in the installation (decision 014) |
 | Home's top-right pill has **Docs** and the theme button, no Logo options | Logo options was a prototype helper; Docs links the user guide |

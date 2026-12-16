@@ -51,6 +51,8 @@ toolbar. `/` puts you in the search box, opening the panel if it is closed.
 - **Skins** and **Viewports** choose the columns; all are on at first. Press one to turn
   it off and again to turn it back on; the last one stays on. Problems are counted only
   in the columns shown.
+- **Revisions**: **Changed since** keeps only the cases with a change since an earlier
+  revision; see [Compare revisions](/guides/compare-revisions/#in-matrix).
 - **Sections** lists the sections shown with their number of cases. Choose one to jump
   the grid to it; focus moves to its first case.
 

@@ -23,7 +23,8 @@ good place to try it.
 ## What you see
 
 - **Top left:** the house (all projects, on Home), the project, its revision label and
-  when it arrived, then the case. Click the case, or press `i`, for its section, note, board and every problem.
+  when it arrived, **Compare with…** ([compare revisions](/guides/compare-revisions/)),
+  then the case. Click the case, or press `i`, for its section, note, board and every problem.
 - **Top middle:** the screens: Review, [Matrix](/guides/matrix/),
   [Coverage and Findings](/guides/coverage-findings/) (`1` to `4`), the current one
   filled; then the theme button (a sun switches to the light theme, a moon to the dark
@@ -34,7 +35,7 @@ good place to try it.
   **All cases** with the revision's counts.
 - **Bottom:** the view dock, in groups. Pick the skin and the viewport (an icon for
   phone, tablet, desktop or wide) and the variant, the comparison (icons for with
-  board, alone and both skins), the size (fit and width icons, or 1:1), the surround,
+  board, alone, swipe, diff and both skins; swipe and diff need a board), the size (fit and width icons, or 1:1), the surround,
   and Focus (the corners icon, `f`). The pin at its end (`p`) unpins it: it then hides, leaving a small handle, and comes
   back when you point at the bottom edge, Tab into it or press a dock key.
 

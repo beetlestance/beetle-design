@@ -6,7 +6,14 @@ import type { Commenting } from './useCommenting.js';
 
 /** First in the review loop: the comments panel (`t`), a speech bubble with the count of open
     comments beside it in neutral chrome. */
-export function CommentsButton({ work, open, onToggle }: { work: Commenting; open: boolean; onToggle: () => void }) {
+export function CommentsButton(props: {
+  work: Commenting;
+  open: boolean;
+  onToggle: () => void;
+  /** Why commenting is off here (a removed capture), when it is. */
+  locked?: string | undefined;
+}) {
+  const { work, open, onToggle, locked } = props;
   const label = work.open ? `Comments, ${work.open} open` : 'Comments';
   return (
     <button
@@ -14,7 +21,8 @@ export function CommentsButton({ work, open, onToggle }: { work: Commenting; ope
       className="icon-btn talk"
       aria-expanded={open}
       aria-label={label}
-      {...tip('Comments (t)')}
+      {...tip(locked ? `Comments: ${locked}` : 'Comments (t)')}
+      disabled={locked !== undefined}
       onClick={onToggle}
     >
       <Icon name="comment" />
@@ -29,9 +37,9 @@ export function CommentsButton({ work, open, onToggle }: { work: Commenting; ope
 
 /** Last in the review loop: Request changes (`r`) and Approve (`a`), the one strong fill on screen
     (decision 012). Each is pressed while it is the case's decision. */
-export function DecideButtons({ work }: { work: Commenting }) {
+export function DecideButtons({ work, locked }: { work: Commenting; locked?: string | undefined }) {
   const decision = work.entry.decision;
-  const off = !work.ready || work.saver.saving;
+  const off = !work.ready || work.saver.saving || locked !== undefined;
   return (
     <>
       <button
@@ -39,7 +47,7 @@ export function DecideButtons({ work }: { work: Commenting }) {
         className="icon-btn decide"
         aria-label="Request changes"
         aria-pressed={decision === 'changes'}
-        {...tip('Request changes (r): needs a comment')}
+        {...tip(locked ? `Request changes: ${locked}` : 'Request changes (r): needs a comment')}
         disabled={off}
         onClick={work.requestChanges}
       >
@@ -50,7 +58,7 @@ export function DecideButtons({ work }: { work: Commenting }) {
         className="icon-btn decide is-approve"
         aria-label="Approve"
         aria-pressed={decision === 'approved'}
-        {...tip('Approve (a)')}
+        {...tip(locked ? `Approve: ${locked}` : 'Approve (a)')}
         disabled={off}
         onClick={() => work.approve()}
       >

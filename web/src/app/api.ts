@@ -11,6 +11,8 @@ export class ApiError extends Error {
     readonly code: string,
     message: string,
     readonly status?: number,
+    /** Seconds the installation asked to wait before trying again (`Retry-After`), when it said. */
+    readonly retryAfter?: number,
   ) {
     super(message);
   }
@@ -32,10 +34,17 @@ async function call(path: string, init: RequestInit = {}): Promise<{ response: R
   return { response, body: await response.json().catch(() => undefined) };
 }
 
+/** `Retry-After` in seconds, bounded to a minute; a date or anything else is ignored. */
+function retryAfterOf(response: Response): number | undefined {
+  const header = response.headers.get('retry-after');
+  const value = header === null || header.trim() === '' ? NaN : Number(header);
+  return Number.isInteger(value) && value >= 0 ? Math.min(value, 60) : undefined;
+}
+
 function failure(response: Response, body: unknown): ApiError {
   const parsed = isError(body);
   return parsed.ok
-    ? new ApiError(parsed.value.error, parsed.value.message, response.status)
+    ? new ApiError(parsed.value.error, parsed.value.message, response.status, retryAfterOf(response))
     : unreachable(response.status);
 }
 

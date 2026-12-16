@@ -1,6 +1,7 @@
 import { tip } from '../../components/HoverLabel.js';
 import { Link } from 'react-router-dom';
 import { Icon } from '../../components/Icon.js';
+import { ComparePicker } from './compare/ComparePicker.js';
 import type { Case, Problems, ReviewModel } from './model.js';
 import { labelOf } from './selection.js';
 
@@ -41,10 +42,17 @@ export function PathBar(props: {
       <span className="crumb-sep" aria-hidden="true">
         /
       </span>
-      <span className="crumb-project" {...(model ? tip(revisionText(model)) : {})}>
-        {model?.project.name ?? project}
-        {model && <span className="sr-only">, {revisionText(model)}</span>}
-      </span>
+      {model ? (
+        <>
+          <span className="crumb-project" {...tip(revisionText(model))}>
+            {model.project.name}
+            <span className="sr-only">, {revisionText(model)}</span>
+          </span>
+          <ComparePicker model={model} project={project} />
+        </>
+      ) : (
+        <span className="crumb-project">{project}</span>
+      )}
       {item && (
         <>
           <span className="crumb-sep" aria-hidden="true">
