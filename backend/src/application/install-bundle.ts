@@ -1,15 +1,15 @@
 import { checkUploadRequest } from '@beetle-design/contracts';
-import type { BundleFile } from '../domain/bundle.js';
+import type { BundleFile, SourceFile } from '../domain/bundle.js';
 import { fail, type Outcome, type UploadStatus } from '../domain/upload.js';
 import { createUpload } from './create-upload.js';
 import type { UploadDeps } from './deps.js';
 import { receiveChunk } from './receive-chunk.js';
 import { sealUpload, uploadStatus } from './seal-upload.js';
 
-async function sendBlob(deps: UploadDeps, uploadId: string, file: BundleFile, chunkSize: number) {
+async function sendBlob(deps: UploadDeps, uploadId: string, file: SourceFile, chunkSize: number) {
   let offset = 0;
   do {
-    const bytes = file.bytes.subarray(offset, offset + chunkSize);
+    const bytes = await file.read(offset, Math.min(chunkSize, file.size - offset));
     const sent = await receiveChunk(deps, { uploadId, sha256: file.sha256, offset, bytes });
     if (!sent.ok) return sent;
     offset = sent.value.offset;
@@ -17,21 +17,21 @@ async function sendBlob(deps: UploadDeps, uploadId: string, file: BundleFile, ch
   return undefined;
 }
 
-/** What installing did: the upload it started, if it got that far, and the upload's final status. */
+/** What installing did: the upload it started, if it got that far, and the upload's status. */
 export interface Installed {
   uploadId: string | undefined;
   outcome: Outcome<UploadStatus>;
 }
 
-/** Installs a bundle with the steps a push takes (start, chunks, seal, image checks), so it meets
-    every check a pushed bundle meets. Waits for the checks and answers the upload's final status. */
-export async function installBundle(
+/** Starts a bundle the way a push does (start, chunks, seal), so it meets every check a pushed
+    bundle meets. Answers once the seal has started: images are then decoded in the background. */
+export async function startBundle(
   deps: UploadDeps,
-  files: readonly BundleFile[],
-  project: string,
+  files: readonly SourceFile[],
+  project: string | undefined,
 ): Promise<Installed> {
   const request = checkUploadRequest({
-    project,
+    ...(project === undefined ? {} : { project }),
     files: files.map(({ path, size, sha256 }) => ({ path, size, sha256 })),
   });
   if (!request.ok)
@@ -42,12 +42,29 @@ export async function installBundle(
   const created = await createUpload(deps, request.value);
   if (!created.ok) return { uploadId: undefined, outcome: created };
   const { id, missing, chunkSize } = created.value;
+  const byHash = new Map(files.map((f) => [f.sha256, f]));
   for (const sha256 of missing) {
-    const problem = await sendBlob(deps, id, files.find((f) => f.sha256 === sha256) as BundleFile, chunkSize);
+    const problem = await sendBlob(deps, id, byHash.get(sha256) as SourceFile, chunkSize);
     if (problem) return { uploadId: id, outcome: problem };
   }
-  const sealed = await sealUpload(deps, id);
-  if (!sealed.ok) return { uploadId: id, outcome: sealed };
-  await deps.jobs.get(id)?.done;
-  return { uploadId: id, outcome: uploadStatus(deps, id) };
+  return { uploadId: id, outcome: await sealUpload(deps, id) };
+}
+
+const inMemory = (file: BundleFile): SourceFile => ({
+  path: file.path,
+  size: file.size,
+  sha256: file.sha256,
+  read: async (offset, length) => file.bytes.subarray(offset, offset + length),
+});
+
+/** Installs a bundle held in memory (the sample) and waits for the checks: the final status. */
+export async function installBundle(
+  deps: UploadDeps,
+  files: readonly BundleFile[],
+  project: string,
+): Promise<Installed> {
+  const started = await startBundle(deps, files.map(inMemory), project);
+  if (!started.outcome.ok || !started.uploadId) return started;
+  await deps.jobs.get(started.uploadId)?.done;
+  return { uploadId: started.uploadId, outcome: uploadStatus(deps, started.uploadId) };
 }

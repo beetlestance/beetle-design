@@ -12,6 +12,7 @@ import { sqliteSessionStore } from '../adapters/sqlite/session-store.js';
 import { sqliteReviewStore } from '../adapters/sqlite/review-store.js';
 import { sqliteProjectRemoval } from '../adapters/sqlite/project-removal.js';
 import { schemaVersion } from '../adapters/sqlite/migrations.js';
+import { fsImporter } from '../adapters/imports/fs-importer.js';
 import type { Images } from '../ports/images.js';
 import type { Runtime } from '../ports/runtime.js';
 import { systemRuntime } from './runtime.js';
@@ -28,6 +29,8 @@ export interface Wiring {
   access?: 'local' | 'network';
   oidc?: OidcSettings;
   loginClient?: OidcClient;
+  /** The most bytes one imported archive may have; tests lower it. */
+  archiveBytes?: number;
 }
 
 export function wire(options: Wiring) {
@@ -55,6 +58,7 @@ export function wire(options: Wiring) {
     tokens: sqlitePushTokens(options.db),
     reviews: sqliteReviewStore(options.db),
     removal: sqliteProjectRemoval(options.db),
+    importer: fsImporter(options.dataDir, options.version, options.archiveBytes),
     uploads: {
       uploads: sqliteUploadStore(options.db),
       blobs: fsBlobStore(options.dataDir),

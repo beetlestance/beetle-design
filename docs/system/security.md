@@ -9,9 +9,18 @@ health needs neither. Upload and review.json routes take the push token or a ses
 ([decision 017](../decisions/017-browser-zip-upload.md)): a request with `Authorization` is
 checked as a token only; one with a cookie and no `Authorization` as a session.
 
-- **Upload a bundle.** The page unpacks the .zip itself; the server never parses an
-  archive. The reader refuses links, odd paths, duplicates, overlaps, encryption, ZIP64
-  and bomb-like sizes before sending, and every file then meets the push checks.
+- **Upload a bundle.** The page unpacks the .zip itself. The reader refuses links, odd
+  paths, duplicates, overlaps, encryption, ZIP64 and bomb-like sizes before sending, and
+  every file then meets the push checks.
+- **Imports.** `POST /api/v1/imports/{format}` is the one place the server unpacks an
+  archive ([imports](imports.md)). Same credentials as uploads. The body is streamed to a
+  task-owned folder under `staging/` (at most 4 GiB, refused early on `Content-Length`),
+  one import at a time (`import_busy`). The reader is the page's, ported with its rules:
+  no links, odd paths, duplicates in any case, overlaps, encryption or ZIP64; at most
+  40,001 files, 40 MiB each, 4 GiB in all, no ratio over 200:1 above 1 MiB. Inflating
+  stops at the declared size and the CRC-32 must match; the files are written only as new
+  regular files inside that folder. Adapter reads stay inside it, and refusals name archive
+  paths, never the data volume. The folder is removed afterwards and at the next start.
 - **Batches.** `POST /api/v1/uploads/{id}/batch` is an upload route with the same
   credentials. Its body is split with exact bounds before anything is written, and each
   file is hashed and stored as a chunk is ([decision 018](../decisions/018-upload-batches.md)).

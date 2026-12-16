@@ -21,7 +21,7 @@ GHCR images, a digest-pinned `.env`): [release pipeline](release.md).
 ## API
 
 Browser sessions, access modes and the supply chain are in [security](security.md); review
-state in [review](review.md). Operations: `contracts/operations.json`; bodies: `contracts/schemas/`.
+state in [review](review.md); .zip imports in [imports](imports.md). Operations: `contracts/operations.json`; bodies: `contracts/schemas/`.
 
 | Operation | Answer |
 | --- | --- |
@@ -42,6 +42,7 @@ state in [review](review.md). Operations: `contracts/operations.json`; bodies: `
 | `POST /api/v1/uploads/{id}/batch` | As above. Up to 1,000 whole files in one 8 MiB body ([decision 018](../decisions/018-upload-batches.md)). Answer: files and bytes stored |
 | `POST /api/v1/uploads/{id}/seal` | As above. Quick checks, then 202 with the upload's status while images are decoded |
 | `GET /api/v1/uploads/{id}` | As above. `open`, `checking` with images checked of total, `sealed` with the revision, or `refused` with the reason |
+| `POST /api/v1/imports/{format}` | As above. A .zip (`bundle`, `beetle-lab`, `playwright`) unpacked and converted on the server, then the upload steps; 202 with the upload, or 200 for `dryRun=true` ([imports](imports.md)) |
 | Anything else | 404 `{ error: "not_found", message }` |
 
 Every response is `no-store`. A request whose `Host` is not the configured origin's host
@@ -54,12 +55,12 @@ Errors carry fixed codes and sentences only, never exception text, paths or stac
 (415), `invalid_request` (400, also for bad JSON) and `request_timeout` (408). Unexpected
 errors are logged and answer 500 `internal_error`.
 
-Socket limits (`serverLimits` in `server.ts`): a request within 5 min (8 MiB chunks need
-28 KB/s), headers within 10 s, idle 30 s, keep-alive 5 s, 1,000 requests and 64 connections.
+Socket limits (`serverLimits` in `server.ts`): a request within 5 min (8 MiB chunks need 28 KB/s; imports 30 min),
+headers within 10 s, idle 30 s, keep-alive 5 s, 1,000 requests and 64 connections.
 
 ## Uploads
 
-`beetle-design push`, **Upload a bundle** and any other client use the same steps:
+`beetle-design push`, **Upload a bundle**, imports and any other client use the same steps:
 
 - **Start.** The file list must include `manifest.json` (at most 16 MiB) and no image over
   40 MiB; paths are relative and stay inside the bundle. Open uploads older than 24 hours
@@ -108,8 +109,7 @@ Known gap: it runs on the backend's main thread; the single owner worker is stil
 
 ## Command line
 
-`cli/`, built into `dist/cli/beetle-design.js`: `beetle-design push <adapter> <folder> --to <url>
-[--project <id>] [--dry-run]`, token from `BEETLE_DESIGN_TOKEN` or `--token-file`. `--dry-run`
+`cli/`, built into `dist/cli/beetle-design.js`: `beetle-design push <adapter> <folder> --to <url> [--project <id>] [--dry-run]`, token from `BEETLE_DESIGN_TOKEN` or `--token-file`. `--dry-run`
 builds and checks the bundle, prints its counts and sends nothing. `review pull` and `review push` exchange `review.json`; a fix may name its revision by label, stored as the revision id ([review](review.md)).
 
 | Adapter | Reads |

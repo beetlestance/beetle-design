@@ -3,7 +3,9 @@
 The HTTP API and the installation's state. Hexagonal: `domain` and `application` import
 no Node, Fastify or SQLite; `ports` name what the core needs; `adapters` implement them.
 
-- Inputs: HTTP under `/api/v1`; environment (`BEETLE_DESIGN_DATA`, `_ORIGIN`, `_LISTEN_HOST`,
+- Inputs: HTTP under `/api/v1`, including .zip imports (`POST /imports/{format}`, the one route that
+  unpacks an archive: `adapters/imports/`, the page's zip rules ported, Beetle Lab and Playwright
+  adapters copied from `cli/`; staged in `staging/import-*`, removed after, swept at start); environment (`BEETLE_DESIGN_DATA`, `_ORIGIN`, `_LISTEN_HOST`,
   `_LISTEN_PORT`, `_SAMPLE` on/off, `_SAMPLE_DIR`); the sample bundle in `sample/`, written by
   `tools/sample/build.ts` and copied to `/app/sample` in the image.
 - Outputs: JSON shaped by `@beetle-design/contracts`; every response `no-store`.
@@ -18,9 +20,9 @@ no Node, Fastify or SQLite; `ports` name what the core needs; `adapters` impleme
   `review.json` is one row per project in `reviews`; `domain/review-merge.ts` applies the
   lifecycle rules per role, new comments and decisions are checked against the named
   revision's manifest, a resolution's label becomes a revision id, and the `UPDATE` checks the version (`If-Match`).
-- Limits: 1 MiB JSON bodies (9 MiB to start an upload), 8 MiB chunks and batches (1,000 files), viewer limits at
+- Limits: 1 MiB JSON bodies (9 MiB to start an upload, 4 GiB per import, one import at a time), 8 MiB chunks and batches (1,000 files), viewer limits at
   seal (`domain/limits.ts`); exact `Host` check, no repeated `Host`/`Origin`, 16 KiB of
-  headers; 5 min per request, 64 connections (`serverLimits`); push token on uploads;
+  headers; 5 min per request (30 min for imports, `body-deadline.ts`), 64 connections (`serverLimits`); push token on uploads;
   review: 8 MiB, 50,000 comments, push token or session (CSRF on writes) on one URL.
 - Failure: start refuses a database behind or ahead of this release; errors answer
   `{ error, message }` with fixed sentences (`http-errors.ts`) and are logged, never hidden.

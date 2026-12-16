@@ -13,6 +13,11 @@ export interface BundleFile extends FileEntry {
   bytes: Uint8Array;
 }
 
+/** A bundle file read piece by piece, so an import of gigabytes never sits in memory whole. */
+export interface SourceFile extends FileEntry {
+  read(offset: number, length: number): Promise<Uint8Array>;
+}
+
 export interface RevisionSummary {
   cases: number;
   shots: number;

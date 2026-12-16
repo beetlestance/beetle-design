@@ -2,6 +2,7 @@
 import { loadConfig } from './config.js';
 import { prepare } from './prepare.js';
 import { wire } from './wiring.js';
+import { sweepImports } from '../adapters/imports/fs-importer.js';
 import pkg from '../../package.json' with { type: 'json' };
 
 const config = loadConfig(process.env);
@@ -10,6 +11,8 @@ const db = await prepare(config).catch((error: unknown) => {
   console.error(error instanceof Error ? error.message : String(error));
   process.exit(1);
 });
+// An import a crash interrupted left its staging folder; nothing else can be using it yet.
+await sweepImports(config.dataDir);
 const app = wire({
   db,
   dataDir: config.dataDir,

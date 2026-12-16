@@ -11,6 +11,11 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
   `docker compose up -d --remove-orphans` once to remove the old `setup` container.
 - **Push token management.** Create or replace the installation token from Home through
   the browser API. The Add project panel links to the upload API.
+- **Import a .zip over HTTP.** `POST /api/v1/imports/{format}` takes a bundle, a Beetle Lab
+  suite or a Playwright report as one .zip (up to 4 GiB) with the push token, so a CI job
+  needs only `curl`. The installation unpacks it with the same rules as **Upload a bundle**,
+  converts it and publishes it like a push; the import shows under **Uploads** on Home.
+  `dryRun=true` runs every check and publishes nothing. One import runs at a time.
 
 ## 0.2.0
 
