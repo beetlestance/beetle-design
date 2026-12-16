@@ -28,6 +28,12 @@ curl -fsS --max-time 10 "$base/" | grep -q '<div id="root">'
 curl -fsS --max-time 10 "$base/docs/" | grep -q 'Beetle Design'
 echo "App and docs answer."
 
+# nginx refuses an import over 4 GiB from its Content-Length alone, with the API's JSON error.
+refused=$(printf x | curl -sS --max-time 10 -H 'Expect:' -H 'Content-Type: application/zip' \
+  -H 'Content-Length: 4294967297' --data-binary @- -w '\n%{http_code}' "$base/api/v1/imports/bundle" || true)
+case "$refused" in *'"error":"body_too_large"'*$'\n'413) echo "A 4 GiB + 1 import is refused with JSON." ;;
+  *) echo "Oversized import answered: $refused" >&2 && exit 1 ;; esac
+
 node --import tsx tools/release/push-token.ts "$base" "$work/token"
 if [ -n "${GITHUB_ACTIONS:-}" ]; then echo "::add-mask::$(cat "$work/token")"; fi
 test -s "$work/token"

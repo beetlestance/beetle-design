@@ -5,6 +5,10 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
 
 ## Unreleased
 
+- **Oversized bodies answer JSON.** An import over 4 GiB, or any other request over its
+  route's limit, gets `413 body_too_large` as JSON, as the API reference says, not nginx's
+  HTML page.
+
 ## 0.4.1
 
 Sign-in failures in line with the approved design. No database migration: the schema is the
