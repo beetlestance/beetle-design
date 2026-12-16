@@ -33,6 +33,13 @@ function accessFor(env: NodeJS.ProcessEnv, origin: URL): 'local' | 'network' {
   return access;
 }
 
+function readBackchannelOrigin(value: string | undefined): URL | undefined {
+  if (!value) return undefined;
+  if (!/^https?:\/\/[^\s\\/@?#]+\/?$/i.test(value) || !URL.canParse(value))
+    throw new Error('BEETLE_DESIGN_OIDC_BACKCHANNEL_ORIGIN must be an HTTP or HTTPS origin');
+  return new URL(value);
+}
+
 function readOidc(env: NodeJS.ProcessEnv): OidcSettings {
   const required = (key: string): string => {
     const value = env[key];
@@ -44,8 +51,10 @@ function readOidc(env: NodeJS.ProcessEnv): OidcSettings {
     throw new Error('BEETLE_DESIGN_OIDC_ISSUER must be an HTTPS issuer URL');
   const ownerEmail = required('BEETLE_DESIGN_OIDC_OWNER_EMAIL');
   if (!/^[^\s@]+@[^\s@]+$/.test(ownerEmail)) throw new Error('BEETLE_DESIGN_OIDC_OWNER_EMAIL must be an email address');
+  const backchannelOrigin = readBackchannelOrigin(env.BEETLE_DESIGN_OIDC_BACKCHANNEL_ORIGIN);
   return {
     issuer,
+    ...(backchannelOrigin && { backchannelOrigin }),
     clientId: required('BEETLE_DESIGN_OIDC_CLIENT_ID'),
     clientSecret: required('BEETLE_DESIGN_OIDC_CLIENT_SECRET'),
     ownerEmail,

@@ -45,6 +45,19 @@ checked as a token only; one with a cookie and no `Authorization` as a session.
 - **Limits.** 10 session exchanges or sign-in starts per minute per address. Local sessions
   and OIDC sessions use separate hashes. Cookies issued by earlier releases need a fresh sign-in.
 
+### Private OIDC origin
+
+`BEETLE_DESIGN_OIDC_BACKCHANNEL_ORIGIN` optionally routes server-side requests for the
+configured issuer's origin to a private HTTP or HTTPS origin. Discovery, token exchange
+and signing-key requests retain their path and query. Requests to other origins use their
+original URLs. Design rejects redirects from the private origin.
+
+The provider must advertise the configured public HTTPS issuer in discovery and tokens.
+Browser authorization, callback URLs and token validation use the public configuration.
+Setting an `http://` origin opts in to HTTP for those rewritten requests only, so use it
+on a trusted private network. An HTTPS origin needs a trusted certificate valid for
+its own address.
+
 ## Supply chain
 
 - `.github/workflows/ci.yml` pins every action by commit SHA; checkouts keep no credentials

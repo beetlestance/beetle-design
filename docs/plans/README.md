@@ -13,7 +13,6 @@
 | [Viewer accessibility follow-ups](proposed/viewer-accessibility.md) | Requirements and manual checks beyond the current browser suite |
 | [External services](proposed/external-services.md) | Optional PostgreSQL, S3-compatible storage, and Redis configured through environment variables |
 | [Design package](proposed/design-package.md) | Format for live design packages from D2 onward |
-| [OIDC backchannel origin](proposed/oidc-backchannel.md) | Optional private origin for Design's server-side OIDC requests; browsers keep the public issuer |
 
 The D0 viewer, review file, foundations, and app states are covered by the
 [system docs](../system/README.md). Network OIDC is covered by

@@ -12,7 +12,8 @@ OpenID Connect (OIDC) provider and put a TLS reverse proxy in front of Design.
    code flow and PKCE S256. For `https://design.example.com`, register the exact
    redirect URI `https://design.example.com/api/v1/auth/oidc/callback`.
 2. Configure the TLS proxy to preserve the browser's `Host` header. The backend needs
-   outbound HTTPS access to the issuer, token endpoint and signing keys.
+   access to the issuer's discovery, token and signing-key endpoints. It uses their HTTPS
+   URLs by default.
 3. Set these values in `.env` and run `docker compose up -d`.
 
    ```sh
@@ -35,3 +36,19 @@ nothing is saved; **Use another account** asks the provider for its sign-in form
 When upgrading an existing network installation, configure OIDC before starting
 the new release. Projects, reviews, and the CLI push token stay in the data volume.
 Each browser signs in again. A session lasts eight hours.
+
+## Connect to the provider over a private network
+
+When Design and its provider share a private network, set
+`BEETLE_DESIGN_OIDC_BACKCHANNEL_ORIGIN=http://identity:8080` in `.env`. Use only
+the scheme, hostname, and optional port. Design sends its server-side requests for
+the issuer's origin to this address. Requests to any other origin keep their original
+URLs.
+
+Configure the provider to advertise the same stable public HTTPS issuer in its discovery
+response and tokens, including when reached at the private address. Before enabling the
+setting, check the provider's discovery document from inside the Design network and
+confirm its `issuer` matches `BEETLE_DESIGN_OIDC_ISSUER`. Browsers keep using that issuer.
+
+Use HTTP only on a trusted private network. For HTTPS, the provider needs a certificate
+valid for the backchannel hostname or IP address.
