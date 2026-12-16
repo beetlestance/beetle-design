@@ -5,6 +5,12 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
 
 ## Unreleased
 
+## 0.6.0
+
+Identity and Viewers. **Database migrations to schema 8 and 9: back up the data volume
+before upgrading.** Both only add columns and tables; an earlier release refuses the migrated
+database.
+
 Identity: every comment, fix, resolution and decision says who made it, and the owner manages
 the installation on one page. **Database migration to schema 8: back up the data volume
 before upgrading.** The migration only adds columns; an earlier release refuses the migrated
