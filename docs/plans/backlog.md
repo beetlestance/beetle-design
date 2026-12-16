@@ -6,7 +6,8 @@ Status: active. For the shipped product see [system](../system/README.md) and th
 | Work | Status and outcome |
 | --- | --- |
 | D1 revision comparison | [Proposed](proposed/revision-comparison.md). Choose a layout in the local prototype at `prototypes/d1/index.html`. |
-| D1 comment export | [Proposed](proposed/comment-export.md). Review Markdown preview and export, and decide whether D1 includes direct GitHub publishing. |
+| D1 comment export | [Active](active/comment-export.md): copy Markdown first; direct publishing is on the roadmap ([decision 021](../decisions/021-comment-export-copy-first.md)). |
+| Identity and viewers | D1 records who made each comment and decision; Viewers follow right after D1 ([decision 022](../decisions/022-identity-then-teams.md)). Needs a plan. |
 | Viewer accessibility | [Proposed follow-ups](proposed/viewer-accessibility.md) cover shortcut settings, keyboard pinning, visible labels and manual verification. |
 | Review completion | Decide whether to add an all-cases-reviewed summary, Home review progress and a browser download of `review.json`. Agents already exchange it over HTTP. |
 | Review links | Decide how to link a specific comment directly. Case, shot and finding links already exist. |

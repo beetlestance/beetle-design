@@ -52,6 +52,8 @@ Each folder answers one question and owns its facts once.
 | [018](decisions/018-upload-batches.md) | Upload batches for small files |
 | [019](decisions/019-oidc-owner.md) | Network browser sessions use OIDC and one installation owner |
 | [020](decisions/020-http-only-operation.md) | HTTP is the only interface; no command line, no operator commands |
+| [021](decisions/021-comment-export-copy-first.md) | Comment export copies Markdown first; direct publishing later |
+| [022](decisions/022-identity-then-teams.md) | Real identity now, then viewers, then team review |
 
 Authored pages stay within 180 lines, contracts within 220, decisions within 80 and
 CONTEXT.md within 40.

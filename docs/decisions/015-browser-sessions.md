@@ -37,4 +37,4 @@ Design asks each new browser to prove it was let in.
 - Beetle Lab's single shared session: rejected for the reasons above.
 - Trust an authenticating proxy's user header: deferred. A client that reaches the
   web port directly could forge the header; it needs a proxy-only network to be safe.
-- Passwords and accounts: later, with multi-user review.
+- Passwords and accounts: no passwords; more people sign in through OpenID Connect, in the stages of [decision 022](022-identity-then-teams.md).

@@ -1,7 +1,9 @@
 # D1 comment export
 
-Status: proposed, 15 December 2026. Review alongside the
-[revision comparison plan](revision-comparison.md).
+Status: active, approved 16 December 2026: the first increment (copy Markdown) from the D1
+prototype, option A ([decision 021](../../decisions/021-comment-export-copy-first.md)).
+Direct publishing is deferred to the roadmap. Review alongside the
+[revision comparison plan](../proposed/revision-comparison.md).
 
 ## Outcome
 
@@ -27,15 +29,24 @@ link and comment text. Reviewers can preview what will leave the installation.
   and future integration clients use the same selection and output. Preview and
   download leave the review state unchanged.
 
-## Direct publishing option
+## Direct publishing (later)
 
-Decide during review whether D1 also needs a direct **Publish** action. If accepted,
-start with GitHub and a configured GitHub App installation scoped to permitted
-repositories. The review owner selects an existing destination and confirms each
-external write after seeing the exact payload. Store the remote comment ID for
-the connection, destination and Design project, and update that comment on later
-exports. Define recovery if posting succeeds but the response is lost before
-recording the ID. Decide whether GitHub Enterprise or other providers follow.
+Deferred by [decision 021](../../decisions/021-comment-export-copy-first.md) to the
+roadmap's **After the core phases**. When it is planned, start from the prototype's
+option B: a GitHub App installation scoped to permitted repositories; the reviewer picks
+an existing destination and confirms the exact payload; the remote comment ID is stored
+per connection, destination and project and updated on later exports; recovery when the
+post succeeds but the response is lost; GitHub Enterprise and other providers decided then.
+
+## Prototype points to settle while building
+
+- The entry point: the foot of the comments panel and `e`, as prototyped.
+- Plain text: escape Markdown and turn mentions, URLs and issue numbers into code spans,
+  as prototyped, or a fenced block.
+- A comment whose revision was removed: export it without a link, or link the case in the
+  current revision.
+- Recipients open links only once Viewers exist ([decision 022](../../decisions/022-identity-then-teams.md));
+  the report says the links need access to the installation.
 
 ## Acceptance
 
@@ -49,5 +60,3 @@ recording the ID. Decide whether GitHub Enterprise or other providers follow.
   contain the same information.
 - Loading, no eligible comments, removed revisions and copy failure have explicit
   states. The keyboard can complete selection, preview and copy.
-- If direct publishing is approved, test authorization, stale previews, repeat
-  export, concurrent confirmation and a lost provider response with a fixture.
