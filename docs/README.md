@@ -48,7 +48,7 @@ Each folder answers one question and owns its facts once.
 | [014](decisions/014-review-state-in-the-installation.md) | Review state lives in the installation; `review.json` is how agents read and write it |
 | [015](decisions/015-browser-sessions.md) | One browser session per client. Decision 019 supersedes network pairing |
 | [016](decisions/016-one-review-per-project.md) | One review per project, with comments and decisions tied to revisions |
-| [017](decisions/017-browser-zip-upload.md) | Browser ZIP upload uses the same protocol as the CLI |
+| [017](decisions/017-browser-zip-upload.md) | Browser ZIP upload uses the same upload protocol |
 | [018](decisions/018-upload-batches.md) | Upload batches for small files |
 | [019](decisions/019-oidc-owner.md) | Network browser sessions use OIDC and one installation owner |
 | [020](decisions/020-http-only-operation.md) | HTTP is the only interface; no command line, no operator commands |

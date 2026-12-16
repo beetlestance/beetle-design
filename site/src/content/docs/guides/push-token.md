@@ -1,6 +1,6 @@
 ---
 title: Create or replace the push token
-description: Every push needs a push token. Create one, replace it, and pass it to the command.
+description: Every import from CI or an agent needs the push token. Create one, replace it, and send it.
 sidebar:
   order: 4
 ---
@@ -36,21 +36,17 @@ A network installation needs the owner's sign-in, so use **Manage push token** t
 
 See the [push token API](/reference/api/#push-token-management) for the HTTP operations.
 
-## Give it to the command
+## Use it
 
-Set `BEETLE_DESIGN_TOKEN`:
-
-```sh
-export BEETLE_DESIGN_TOKEN=<token>
-```
-
-Or keep it in a file and pass `--token-file`:
+Every import, upload and `review.json` call from CI or an agent sends it as a header:
+`Authorization: Bearer <token>`. To keep it off the command line and out of logs, put the
+header in a file and give it to `curl` with `-H @file`:
 
 ```sh
-node dist/cli/beetle-design.js push bundle ./my-bundle --to http://127.0.0.1:4570 --token-file ~/.beetle-design-token
+(umask 077 && printf 'Authorization: Bearer %s\n' "$BEETLE_DESIGN_TOKEN" > auth.header)
+curl -fsS -H @auth.header -H 'Content-Type: application/zip' --data-binary @my-bundle.zip \
+  http://127.0.0.1:4570/api/v1/imports/bundle
 ```
-
-Other clients send it as an HTTP header: `Authorization: Bearer <token>`.
 
 ## Errors
 

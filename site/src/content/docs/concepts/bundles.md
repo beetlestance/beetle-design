@@ -40,7 +40,7 @@ for an earlier revision is not decoded again.
 ## Upload a .zip
 
 **Upload a bundle** on Home reads a .zip in the browser and sends its files through the
-same checks as a push; the installation never unpacks an archive. Before anything is sent
+same checks as an import. Before anything is sent
 the page refuses an archive that:
 
 - is encrypted, split, ZIP64, or packed with a method other than deflate or none;
@@ -52,7 +52,7 @@ the page refuses an archive that:
 - has an empty file, a file over 40 MiB, more than 40,001 files, over 4 GiB in all, or a
   file that unpacks to over 200 times its packed size.
 
-`__MACOSX/` folders and `.DS_Store` files that some tools add are skipped. Push a ZIP64
-archive or a bundle over 4 GiB with the command line.
+`__MACOSX/` folders and `.DS_Store` files that some tools add are skipped. The
+[import route](/reference/api/) applies the same rules on the server.
 
 See [Limits](/reference/limits/) for every size and count.

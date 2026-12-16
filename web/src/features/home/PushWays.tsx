@@ -111,7 +111,7 @@ export function PushWays() {
       <h2>Push from a project</h2>
       <p>Send a bundle from a project, CI or another integration with a push token.</p>
       <p>
-        <a href="/docs/start/first-push/">Push with the command line</a> or use the{' '}
+        <a href="/docs/start/first-import/">Import a .zip with one request</a> or use the{' '}
         <a href="/docs/reference/api/#upload-protocol">Upload API</a>.
       </p>
       {token ? (

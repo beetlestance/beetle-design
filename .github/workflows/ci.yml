@@ -113,13 +113,12 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci --ignore-scripts --no-audit --no-fund
-      - run: npm run build:cli
       - name: Build backend and web images
         run: |
           docker build --target backend --build-arg VCS_REF=${{ github.sha }} -t beetle-design-backend:ci .
           docker build --target web --build-arg VCS_REF=${{ github.sha }} -t beetle-design-web:ci .
       - name: Start the stack and push a second project
-        run: tools/release/smoke.sh dist/cli/beetle-design.js browser
+        run: tools/release/smoke.sh browser
       - name: Run the checks in the Playwright container
         run: browser/run.sh npm run "$CHECK"
         env:

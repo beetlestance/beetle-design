@@ -11,7 +11,7 @@ The installation stores every file by its SHA-256 hash. A stored file is called 
   stored once, however many revisions use them.
 - **Only what is missing is sent.** When an upload starts, the client lists every file's
   hash. The installation answers with the hashes it does not have, and the client sends
-  only those. A push where few screens changed sends only those screens.
+  only those. An upload where few screens changed sends only those screens; an import sends the whole archive, and only new files are stored.
 - **Checked on arrival.** Small files arrive many to a request, larger ones in chunks of up
   to 8 MiB. When a file is complete, its bytes are hashed. If they do not match the hash it was sent under, the file is dropped.
 - **Resumable.** A chunk may repeat bytes that already arrived, as long as they match, so a

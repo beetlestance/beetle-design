@@ -8,13 +8,11 @@ COPY package.json package-lock.json ./
 COPY contracts/package.json contracts/
 COPY backend/package.json backend/
 COPY web/package.json web/
-COPY cli/package.json cli/
 RUN npm ci --ignore-scripts --no-audit --no-fund
 COPY tsconfig.json ./
 COPY contracts contracts
 COPY backend backend
 COPY web web
-COPY cli cli
 COPY tools tools
 RUN npm run build
 
@@ -34,7 +32,6 @@ COPY package.json package-lock.json ./
 COPY contracts/package.json contracts/
 COPY backend/package.json backend/
 COPY web/package.json web/
-COPY cli/package.json cli/
 RUN npm ci --omit=dev --workspace=@beetle-design/backend --ignore-scripts --no-audit --no-fund \
  && rm -rf node_modules/@beetle-design \
  && test -d node_modules/@img/sharp-libvips-linuxmusl-$(node -p "process.arch")

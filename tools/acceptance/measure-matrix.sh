@@ -1,14 +1,12 @@
 #!/usr/bin/env bash
 # Acceptance measurement (docs/system/browser-checks.md): writes the 20,000-shot bundle, pushes
-# it with the built CLI to a running installation, then measures Matrix, Review, Coverage and
+# it over HTTP (tools/release/import.sh) to a running installation, then measures Matrix, Review, Coverage and
 # Findings in the pinned Playwright container. Too heavy for CI; run by hand.
 #
-# Usage: tools/acceptance/measure-matrix.sh <path to dist/cli/beetle-design.js>
+# Usage: tools/acceptance/measure-matrix.sh
 # Needs a disposable loopback installation. Results: dist/browser/measure.json.
 set -euo pipefail
 
-cli=${1:?usage: measure-matrix.sh <cli>}
-test -f "$cli"
 port=${BEETLE_DESIGN_PORT:-4570}
 base="http://127.0.0.1:$port"
 root=$(cd "$(dirname "$0")/../.." && pwd)
@@ -22,8 +20,8 @@ test -s "$work/token"
 
 node --import tsx tools/acceptance/matrix-bundle.ts "$work/bundle"
 start=$(date +%s)
-node "$cli" push bundle "$work/bundle" --to "$base" --token-file "$work/token"
-echo "Push and checks took $(($(date +%s) - start)) s."
+tools/release/import.sh "$base" "$work/token" bundle "$work/bundle" >/dev/null
+echo "Import and checks took $(($(date +%s) - start)) s."
 
 mkdir -p dist/browser
 # Timings come from the machine's own architecture, never an emulated one.

@@ -2,7 +2,7 @@ import { access, readFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import { sourceFiles } from './source-files.js';
 
-const roots = ['docs', 'contracts', 'backend', 'web', 'cli', 'tools', 'browser'];
+const roots = ['docs', 'contracts', 'backend', 'web', 'tools', 'browser'];
 const files = [
   'README.md',
   'AGENTS.md',

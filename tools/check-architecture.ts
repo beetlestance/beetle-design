@@ -3,7 +3,7 @@ import { boundaryIssues, findCycle, importEdges } from './architecture.js';
 import { resolveLocalImport } from './module-resolution.js';
 import { sourceFiles } from './source-files.js';
 
-const roots = ['contracts', 'backend', 'web', 'cli', 'tools', 'browser'];
+const roots = ['contracts', 'backend', 'web', 'tools', 'browser'];
 const files = (await Promise.all(roots.map((root) => sourceFiles(root, /\.[cm]?[jt]sx?$/)))).flat();
 const known = new Set(files);
 const graph = new Map<string, string[]>();

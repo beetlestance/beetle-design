@@ -35,7 +35,7 @@ export interface ReviewWrite {
 }
 
 const changed = () =>
-  fail(409, 'review_changed', 'The review changed since it was read; pull it again and redo your changes.');
+  fail(409, 'review_changed', 'The review changed since it was read; read it again and redo your changes.');
 
 /* Manifests are content-addressed and never change, so a few parsed ones are kept by hash. */
 const parsed = new Map<string, RevisionShots>();

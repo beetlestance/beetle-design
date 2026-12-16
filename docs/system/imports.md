@@ -1,8 +1,8 @@
 # Imports as built
 
 Status: current. Part of [what is built](README.md). Decision
-[020](../decisions/020-http-only-operation.md) (proposed) and the
-[HTTP-only plan](../plans/active/http-only.md), step 2. The command line still exists.
+[020](../decisions/020-http-only-operation.md) and the
+[HTTP-only plan](../plans/active/http-only.md).
 
 `POST /api/v1/imports/{format}` takes a .zip and publishes it through the upload steps.
 It is the one place the server unpacks an archive; the page's **Upload a bundle** still
@@ -34,8 +34,8 @@ unpacks in the browser ([decision 017](../decisions/017-browser-zip-upload.md)).
    the CRC-32 must match. A refusal answers 422 `archive_refused` with the sentence.
 4. **Convert** (`convert.ts`): the input starts at the archive's top, or in the one top
    folder that holds `manifest.json` (bundle) or `baselines/` (Beetle Lab), or the one
-   folder everything sits in. The Beetle Lab and Playwright adapters, copied from `cli/`,
-   read that folder as the command line reads a local one; the label comes from the query,
+   folder everything sits in. The Beetle Lab and Playwright adapters
+   read that folder; the label comes from the query,
    never from Git. A Playwright product without a config name is the top folder's name, or
    `Playwright`. Their refusals answer 422 `bundle_refused`, naming archive paths only.
 5. **Publish** (`startBundle` in `application/install-bundle.ts`): start, chunks and seal,
@@ -48,8 +48,7 @@ unpacks in the browser ([decision 017](../decisions/017-browser-zip-upload.md)).
 
 `contracts/schemas/import-response.schema.json`: `{ dryRun, upload?, archive, bundle, notes }`.
 `archive` is the body's size and SHA-256; `bundle` the product name and revision, cases,
-shots, boards, files and bytes; `notes` the adapter's sentences (the command line's
-`--dry-run` lines). A dry run answers 200 without `upload`. Otherwise 202 with
+shots, boards, files and bytes; `notes` the adapter's sentences. A dry run answers 200 without `upload`. Otherwise 202 with
 `upload: { id, state }` once the seal has started; `GET /api/v1/uploads/{id}` then reports
 image checks and the published revision or the refusal, and Home lists it like any upload.
 
