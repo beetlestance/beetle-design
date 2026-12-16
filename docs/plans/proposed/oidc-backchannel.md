@@ -32,29 +32,32 @@ nothing changes.
 - **Validation stays bound to the public issuer.** Discovery's `issuer`, the ID token's
   `iss` and `aud`, nonce, state, PKCE and signatures are checked exactly as now. A
   provider answering through the backchannel with another issuer fails sign-in.
-- **The provider must report its public issuer.** Many providers build the issuer from
-  the request's host. Design sends the public issuer's host in the `Host` header on
-  backchannel requests if the HTTP client allows it. Otherwise the operator fixes the
-  provider's public hostname in the provider's own configuration. The guide says which
-  applies and how to check it.
+- **The provider must report its public issuer.** Operators configure a stable HTTPS
+  issuer in the identity provider. Discovery fetched through the backchannel and tokens
+  issued through it must both identify the configured public issuer. The HTTP client
+  sends the ordinary `Host` for the backchannel URL. The guide explains how to verify
+  the issuer in the provider's discovery response.
 - **No redirects off the backchannel.** A redirect answer from the backchannel origin is
   not followed; the request fails with a logged reason.
-- **HTTP only for the backchannel.** Plain HTTP is allowed for requests to the backchannel
-  origin alone, for a trusted private network. Every other OIDC request still requires
-  HTTPS. An `https://` backchannel needs a certificate valid for the backchannel host;
-  Design does not check it against the public name.
+- **HTTP only for the backchannel.** An `http://` value in
+  `BEETLE_DESIGN_OIDC_BACKCHANNEL_ORIGIN` explicitly enables HTTP transport to that origin
+  on a trusted private network. The configured issuer and the URLs passed to the OIDC
+  client still require HTTPS. For an `https://` backchannel, normal TLS verification
+  requires a trusted certificate valid for the backchannel hostname or IP address.
 - **Implementation.** `openid-client` accepts a custom fetch. The adapter in
   `backend/src/adapters/http/session/oidc-client.ts` passes one that rewrites matching
-  URLs. It also allows insecure requests only when the rewritten URL is `http://` on the
-  backchannel origin.
+  requests at the transport boundary. Build the destination from the backchannel
+  origin and copy the path and query separately so neither can change the destination
+  origin. Keep the OIDC client's HTTPS checks enabled.
 
 ## Checks
 
 - **Configuration tests:** an origin with a path, a query, a fragment, credentials or
   another scheme is refused. HTTP and HTTPS origins with ports are accepted.
 - **A synthetic provider on a private origin:** discovery, token exchange and
-  signing-key verification succeed. The browser's authorization URL still points to
-  the public issuer.
+  signing-key verification succeed over an explicitly configured HTTP backchannel.
+  Discovery and tokens use the public HTTPS issuer, and the browser's authorization
+  URL still points there.
 - **Failure tests:**
   - a discovery `issuer` other than the public issuer fails sign-in;
   - an unknown signing key fails sign-in;
