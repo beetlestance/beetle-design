@@ -1,7 +1,9 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import type { ProjectsResponse } from '@beetle-design/contracts';
-import { SignInLink } from '../../components/SignIn.js';
+import { SignIn } from '../../components/SignIn.js';
+import { Chrome } from '../../components/Chrome.js';
+import { signInCode } from '../../app/account.js';
 import { Banner } from '../../components/Banner.js';
 import { HoverLabel } from '../../components/HoverLabel.js';
 import { useDelayed } from '../../components/useDelayed.js';
@@ -51,11 +53,6 @@ function Waiting(props: { project: string; latest: boolean; review: boolean; que
             <p role="status">{known.cases === undefined ? 'Opening the revision' : `Opening ${known.cases} cases`}</p>
           )}
           {code === 'revision_not_found' && <NotFound project={project} />}
-          {code === 'oidc_required' && (
-            <p className="stage-title">
-              <SignInLink />
-            </p>
-          )}
         </StageNote>
         {review && <IdleDock prefs={prefs} />}
       </main>
@@ -78,7 +75,7 @@ function NotFound({ project }: { project: string }) {
 }
 
 /** Errors the stage explains itself; anything else is the banner with Retry. */
-const SAID_ON_STAGE = new Set(['revision_not_found', 'oidc_required']);
+const SAID_ON_STAGE = new Set(['revision_not_found']);
 
 const SCREENS = { review: ReviewScreen, matrix: MatrixScreen, coverage: CoverageScreen, findings: FindingsScreen };
 
@@ -92,6 +89,16 @@ export function Review() {
   const code = query.isError ? codeOf(query.error) : undefined;
   const Screen = SCREENS[screen];
   const banner = code !== undefined && !SAID_ON_STAGE.has(code);
+  // Signed out on a link, such as one from an exported comment report: sign-in comes back to it.
+  const signIn = signInCode(query.error);
+  if (signIn)
+    return (
+      <Chrome>
+        <main className="page">
+          <SignIn link ended={signIn === 'session_ended'} />
+        </main>
+      </Chrome>
+    );
   return (
     <>
       {query.data ? (

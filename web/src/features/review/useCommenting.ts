@@ -1,4 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { useReadOnly } from '../../app/account.js';
+import { READ_ONLY_SAID } from '../../components/ReadOnly.js';
 import type { Pin } from './Composer.js';
 import type { Case, ReviewModel, Shot } from './model.js';
 import { addComment, decide, moveComment, newCommentId } from './reviewEdits.js';
@@ -17,7 +19,7 @@ interface Draft {
 
 /** The review file for the case on screen, and the reviewer's actions on it: comment, resolve or
     reopen, approve, request changes. Nothing is written before the review has loaded. */
-export function useCommenting(model: ReviewModel, project: string, item: Case | undefined, shot: Shot | undefined) {
+function useReviewActions(model: ReviewModel, project: string, item: Case | undefined, shot: Shot | undefined) {
   const review = useReviewFile(project, model.revision.id);
   const saver = useSaveReview(project, model.revision.id);
   const newer = useReviewChanged(project, model.revision.id, review);
@@ -96,6 +98,41 @@ export function useCommenting(model: ReviewModel, project: string, item: Case | 
     clearPin: () => setDraft((d) => d && { ...d, pin: undefined }),
     cancelApprove: () => setConfirmFor(undefined),
   };
+}
+
+/** How long a sentence said instead of an action stays on screen. */
+const SAID_MS = 6_000;
+
+/** A short sentence in Review's status line, gone after a few seconds. */
+function useSaid(): [string | undefined, (text: string) => void] {
+  const [said, setSaid] = useState<string>();
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(timer.current), []);
+  const say = (text: string) => {
+    setSaid(text);
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => setSaid(undefined), SAID_MS);
+  };
+  return [said, say];
+}
+
+type Actions = ReturnType<typeof useReviewActions>;
+
+/** The reviewer's actions, as `useReviewActions`; for a Viewer (decision 022) each one that would
+    write says instead that the session is read only, so `c`, `a` and `r` never fail silently. */
+export function useCommenting(model: ReviewModel, project: string, item: Case | undefined, shot: Shot | undefined) {
+  const actions = useReviewActions(model, project, item, shot);
+  const readOnly = useReadOnly();
+  const [said, say] = useSaid();
+  const refuse = () => say(READ_ONLY_SAID);
+  const blocked: Pick<Actions, 'compose' | 'send' | 'approve' | 'requestChanges' | 'move'> = {
+    compose: refuse,
+    send: () => Promise.resolve(false),
+    approve: refuse,
+    requestChanges: refuse,
+    move: refuse,
+  };
+  return { ...actions, ...(readOnly && blocked), readOnly, said };
 }
 
 export type Commenting = ReturnType<typeof useCommenting>;

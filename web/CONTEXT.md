@@ -36,5 +36,5 @@ Query 5, Geist from `@fontsource-variable/geist`. No Node APIs (architecture che
   sample** while project `sample` is listed; the first-run card stays until a project other
   than the sample arrives. `home/upload` is a small .zip reader (`zip.ts`, `unpack.ts`) with
   hard limits, and `send.ts` runs the push protocol with `write` (CSRF): batches of small
-  files, four requests in flight, three tries each; decisions 017 and 018. `components/Account.tsx` is Home's account menu; `features/installation` the Installation page; `app/people.ts` names actors.
+  files, four requests in flight, three tries each; decisions 017 and 018. `components/Account.tsx` is Home's account menu; `features/installation` the Installation page (its Viewers row: `Viewers.tsx`, `allow-list.ts`); `app/people.ts` names actors. A Viewer's session is read only (`useReadOnly` in `app/account.ts`): write controls are not drawn, `components/ReadOnly.tsx` says so, and `useCommenting` answers `c`, `a` and `r` with a sentence; a session that ended goes to the sign-in card (`onSessionEnded`).
 - Test: `npx vitest run web`; `test/helpers.tsx` answers fetch by method and path.

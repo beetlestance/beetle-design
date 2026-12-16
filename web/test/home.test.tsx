@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { fireEvent, screen, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { json, mockApi, noActivity, renderHome } from './helpers.js';
 
 const empty = () => json({ projects: [] });
@@ -25,6 +25,7 @@ describe('Home', () => {
           csrf,
           expiresAt: '2026-12-14T08:00:00Z',
           access: 'local',
+          role: 'owner',
           account: { kind: 'local', name: 'Owner', email: null, provider: null },
         }),
       'PUT /api/v1/push-token': (init) => {
@@ -86,9 +87,14 @@ describe('Home', () => {
 
   it('says the installation is not answering, and Retry recovers', async () => {
     const offline = () => Promise.reject(new TypeError('Failed to fetch'));
-    mockApi({ 'GET /api/v1/projects': [offline, empty], 'GET /api/v1/activity': [offline, noActivity] });
+    const fetch = mockApi({
+      'GET /api/v1/projects': [offline, empty],
+      'GET /api/v1/activity': [offline, noActivity],
+    });
     renderHome();
     expect(await screen.findByRole('alert')).toHaveTextContent('Beetle Design is not answering');
+    // The upload activity is asked for once the session says this is not a Viewer.
+    await waitFor(() => expect(fetch.mock.calls.some(([path]) => path === '/api/v1/activity')).toBe(true));
     expect(screen.queryByText(/Review every screen/)).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
     expect(await screen.findByRole('heading', { name: /Review every screen/ })).toBeInTheDocument();
@@ -107,6 +113,7 @@ describe('Home', () => {
       csrf: 'c'.repeat(43),
       expiresAt: '2026-12-14T08:00:00Z',
       access: 'local',
+      role: 'owner',
       account: { kind: 'local', name: 'Owner', email: null, provider: null },
     };
     const missing = () => json({ error: 'session_required', message: 'Start a session first.' }, 401);
@@ -133,9 +140,11 @@ describe('Home', () => {
     const button = await within(card).findByRole('link', { name: 'Sign in with identity.example.com' });
     expect(button).toHaveAttribute('href', '/api/v1/auth/oidc/start?return_to=%2F');
     expect(card).toHaveTextContent(
-      `${window.location.host} · for the owner of this installation, with identity.example.com.`,
+      `${window.location.host} · for the owner and the Viewers they allow, with identity.example.com.`,
     );
-    expect(card).toHaveTextContent('Your session lasts 8 hours.');
+    expect(card).toHaveTextContent(
+      'Viewers open every project and shared link, read only. Your session lasts 8 hours.',
+    );
     expect(screen.queryByText('Beetle Design is not answering')).not.toBeInTheDocument();
     expect(fetch.mock.calls.some(([, init]) => init?.method === 'POST')).toBe(false);
   });
@@ -161,7 +170,7 @@ describe('Home', () => {
 
     it('explains an unverified email and returns to the page the sign-in left', async () => {
       signedOut(false);
-      renderHome('/?sign_in=unverified&return_to=%2Fsample%3Frevision%3D1');
+      renderHome('/?sign_in=email_unverified&return_to=%2Fsample%3Frevision%3D1');
       const card = await screen.findByRole('region', { name: 'Email not verified' });
       expect(
         await within(card).findByText(
@@ -176,8 +185,9 @@ describe('Home', () => {
 
     it('asks the provider for another account when the wrong one signed in', async () => {
       signedOut();
-      renderHome('/?sign_in=not_owner');
-      const card = await screen.findByRole('region', { name: 'Only the owner can sign in' });
+      renderHome('/?sign_in=not_allowed');
+      const card = await screen.findByRole('region', { name: 'No access to this installation' });
+      expect(card).toHaveTextContent('The account you signed in with is not the owner and is not allowed as a Viewer.');
       expect(within(card).getByRole('link', { name: 'Use another account' })).toHaveAttribute(
         'href',
         '/api/v1/auth/oidc/start?return_to=%2F&prompt=login',

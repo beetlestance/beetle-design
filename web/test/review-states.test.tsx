@@ -15,6 +15,7 @@ const session = {
   csrf: 's'.repeat(43),
   expiresAt: '2026-12-14T08:00:00Z',
   access: 'local',
+  role: 'owner',
   account: { kind: 'local', name: 'Owner', email: null, provider: null },
 };
 

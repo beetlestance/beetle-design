@@ -183,6 +183,15 @@ export const SCREENS: Screen[] = [
     container only. */
 export const A11Y_SCREENS: Screen[] = [
   {
+    // The smoke stack is a local installation, so the Viewers row says Viewers need network access.
+    name: 'installation-viewers-local',
+    path: '/installation',
+    ready: async (page) => {
+      await expect(page.getByRole('heading', { name: 'Installation', level: 1 })).toBeVisible();
+      await expect(page.getByRole('region', { name: 'Viewers' })).toContainText('Network only');
+    },
+  },
+  {
     name: 'review-export',
     path: `${review}?case=inbox`,
     ready: async (page) => {

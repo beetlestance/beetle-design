@@ -1,10 +1,11 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryCache, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createBrowserRouter, RouterProvider, type RouteObject } from 'react-router-dom';
 import { Home } from '../features/home/Home.js';
 import { Installation } from '../features/installation/Installation.js';
 import { RefusedUpload } from '../features/home/RefusedUpload.js';
 import { Review } from '../features/review/Review.js';
 import { NotFound } from './NotFound.js';
+import { onSessionEnded } from './account.js';
 
 export const routes: RouteObject[] = [
   { path: '/', element: <Home /> },
@@ -16,7 +17,10 @@ export const routes: RouteObject[] = [
 
 export function makeQueryClient(): QueryClient {
   // One retry, then the page says the installation is not answering and offers Retry.
-  return new QueryClient({ defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: true, staleTime: 5_000 } } });
+  return new QueryClient({
+    queryCache: new QueryCache({ onError: onSessionEnded }),
+    defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: true, staleTime: 5_000 } },
+  });
 }
 
 export function App({ client = makeQueryClient() }: { client?: QueryClient }) {

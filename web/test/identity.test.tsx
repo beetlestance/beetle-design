@@ -10,10 +10,11 @@ import { json, mockApi, noActivity, resetStorage, type Handler } from './helpers
 const csrf = 'c'.repeat(43);
 const owner = { kind: 'owner', name: 'Ada Owner', email: 'ada@example.com', provider: 'identity.example.com' };
 const localAccount = { kind: 'local', name: 'Owner', email: null, provider: null };
-const sessionOf = (account: unknown, access = 'network') => ({
+const sessionOf = (account: unknown, access = 'network', role = 'owner') => ({
   csrf,
   expiresAt: '2026-12-16T17:12:00Z',
   access,
+  role,
   account,
 });
 const signInNeeded = () => json({ error: 'oidc_required', message: 'Sign in to Beetle Design.' }, 401);

@@ -2,8 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Guide, useScreenGuide } from '../Guide.js';
 import type { ReviewModel } from '../model.js';
-import { PathBar } from '../PathBar.js';
-import { screenKeys, ScreenTabs, useScreen, type Screen } from '../ScreenTabs.js';
+import { screenKeys, useScreen, type Screen } from '../ScreenTabs.js';
+import { ScreenTop } from '../ScreenTop.js';
 import { StageNote } from '../Stage.js';
 import { caseReview, reviewMarks } from '../reviewState.js';
 import { useReviewFile } from '../useReview.js';
@@ -197,10 +197,7 @@ export function MatrixScreen({ model, project }: { model: ReviewModel; project: 
   const guiding = guide.step !== undefined;
   return (
     <div className={`rv mx${docked ? ' has-panel' : ''}${cmp.view ? ' has-changes' : ''}`} data-guide={guide.part}>
-      <header className="rv-top" inert={guiding}>
-        <PathBar project={project} model={model} detailsOpen={false} onDetails={() => undefined} />
-        <ScreenTabs onGuide={open} />
-      </header>
+      <ScreenTop project={project} model={model} guiding={guiding} onGuide={open} />
       <main id="review-main" className="rv-main" aria-label="Matrix" inert={guiding}>
         <h1 className="sr-only">{`${model.project.name}: Matrix`}</h1>
         <FilterPanel

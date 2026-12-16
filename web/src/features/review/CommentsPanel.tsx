@@ -43,6 +43,8 @@ function shotLabel(model: ReviewModel, shot: Shot): string {
 
 interface Actions {
   saving: boolean;
+  /** A Viewer's panel: comments and decisions only, no New comment, Resolve or Reopen. */
+  readOnly: boolean;
   onMove: (comment: ReviewComment, to: 'resolved' | 'reopened') => void;
   onShowShot: (shot: Shot) => void;
 }
@@ -84,7 +86,7 @@ function CommentItem(
     people?: People | undefined;
   } & Actions,
 ) {
-  const { model, comment: c, n, current, people, saving, onMove, onShowShot } = props;
+  const { model, comment: c, n, current, people, saving, readOnly, onMove, onShowShot } = props;
   const shot = model.shotById(c.shot);
   const revision = useRevisionLabel(model, c.revision);
   const fix = useRevisionInfo(model, c.resolution?.revision ?? c.revision);
@@ -110,7 +112,7 @@ function CommentItem(
         {` · ${where.join(' · ')}`}
       </p>
       <Resolution comment={c} label={fix.label} people={people} />
-      {c.status === 'fixed' && (
+      {c.status === 'fixed' && !readOnly && (
         <div className="cm-acts">
           <button type="button" className="btn" disabled={saving} onClick={() => onMove(c, 'resolved')}>
             Resolve
@@ -170,15 +172,17 @@ export function CommentsPanel(
     <section className="rv-comments" aria-label={`Comments on ${item.title}`}>
       <div className="thread-head">
         <h2>{n > 0 ? `Comments · ${n}` : 'Comments'}</h2>
-        <button
-          type="button"
-          className="btn ghost panel-new"
-          onClick={onNew}
-          {...tip('New comment (c)')}
-          disabled={!shot}
-        >
-          New comment
-        </button>
+        {!actions.readOnly && (
+          <button
+            type="button"
+            className="btn ghost panel-new"
+            onClick={onNew}
+            {...tip('New comment (c)')}
+            disabled={!shot}
+          >
+            New comment
+          </button>
+        )}
         <button
           type="button"
           className="icon-btn panel-x"
@@ -192,7 +196,9 @@ export function CommentsPanel(
       <DecisionLine model={model} item={item} entry={entry} people={people} />
       {n === 0 ? (
         <p className="empty-note">
-          No comments yet. Click a point on the screenshot to pin one, or write a general comment.
+          {actions.readOnly
+            ? 'No comments yet.'
+            : 'No comments yet. Click a point on the screenshot to pin one, or write a general comment.'}
         </p>
       ) : (
         <ol className="cm-list">

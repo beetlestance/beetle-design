@@ -1,9 +1,11 @@
 import { useEffect } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
+import type { ProjectsResponse } from '@beetle-design/contracts';
 import { Chrome } from '../../components/Chrome.js';
 import { Banner } from '../../components/Banner.js';
 import { useDelayed } from '../../components/useDelayed.js';
-import { ApiError } from '../../app/api.js';
+import { signInCode, useAccount } from '../../app/account.js';
+import { ReadOnly } from '../../components/ReadOnly.js';
 import { Activity } from './Activity.js';
 import { AddProject } from './AddProject.js';
 import { FirstRun } from './FirstRun.js';
@@ -17,7 +19,7 @@ import { useBundleUpload, type BundleUpload } from './upload/useBundleUpload.js'
 type Projects = ReturnType<typeof useProjects>;
 type Uploads = ReturnType<typeof useActivity>;
 
-const needsSignIn = (error: unknown) => error instanceof ApiError && error.code === 'oidc_required';
+const needsSignIn = (error: unknown) => signInCode(error) !== undefined;
 
 /** When an upload in progress finishes or a new one starts, the project list may have changed. */
 function useProjectsFollowUploads(activity: Uploads) {
@@ -30,18 +32,51 @@ function useProjectsFollowUploads(activity: Uploads) {
   }, [client, running]);
 }
 
-/** What the page holds: loading line, first run, the lists, or the sign-in card. */
-function Content({ projects, activity, upload }: { projects: Projects; activity: Uploads; upload: BundleUpload }) {
+/** A Viewer's Home: the projects, read only. No Add project, uploads or Remove (decision 022). */
+function ViewerContent({ list }: { list: ProjectsResponse }) {
+  return (
+    <>
+      <div className="home-head home-title">
+        <h1>Home</h1>
+        <ReadOnly />
+      </div>
+      <ProjectList projects={list.projects} readOnly />
+    </>
+  );
+}
+
+interface ContentProps {
+  projects: Projects;
+  activity: Uploads;
+  upload: BundleUpload;
+  readOnly: boolean;
+}
+
+/** What the page holds: loading line, the sign-in card, a Viewer's projects, or the owner's Home. */
+function Content({ projects, activity, upload, readOnly }: ContentProps) {
   const slow = useDelayed(projects.isPending);
-  const list = projects.data?.projects;
   if (projects.isPending)
     return slow ? (
       <p className="quiet" role="status">
         Opening projects
       </p>
     ) : null;
-  if (needsSignIn(projects.error)) return <SignIn />;
-  if (!list) return null;
+  if (needsSignIn(projects.error)) return <SignIn ended={signInCode(projects.error) === 'session_ended'} />;
+  if (!projects.data) return null;
+  if (readOnly) return <ViewerContent list={projects.data} />;
+  return <OwnerContent list={projects.data.projects} activity={activity} upload={upload} />;
+}
+
+/** The owner's Home: uploads not yet published, then the first-run card or the projects with Add project. */
+function OwnerContent({
+  list,
+  activity,
+  upload,
+}: {
+  list: ProjectsResponse['projects'];
+  activity: Uploads;
+  upload: BundleUpload;
+}) {
   const uploads = activity.data && <Activity activity={activity.data} />;
   const sample = findSample(list);
   // Until a project of one's own arrives, the first-run card stays, with the sample listed below it.
@@ -67,8 +102,11 @@ function Content({ projects, activity, upload }: { projects: Projects; activity:
 
 /** Home: uploads not yet published, the projects on this installation, or the first-run card. */
 export function Home() {
+  const account = useAccount();
+  const readOnly = account.data?.role === 'viewer';
   const projects = useProjects();
-  const activity = useActivity();
+  // The owner's uploads, once it is known this is not a Viewer.
+  const activity = useActivity(!account.isPending && !readOnly);
   const upload = useBundleUpload();
   useProjectsFollowUploads(activity);
   const failed = [projects, activity].filter((q) => q.isError && !needsSignIn(q.error));
@@ -76,7 +114,7 @@ export function Home() {
   return (
     <Chrome account>
       <main className="page">
-        <Content projects={projects} activity={activity} upload={upload} />
+        <Content projects={projects} activity={activity} upload={upload} readOnly={readOnly} />
       </main>
       {failed.length > 0 && (
         <Banner

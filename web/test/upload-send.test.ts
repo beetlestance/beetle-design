@@ -50,6 +50,7 @@ describe('sending a bundle', () => {
           csrf: 'k'.repeat(43),
           expiresAt: '2026-12-13T13:00:00Z',
           access: 'local',
+          role: 'owner',
           account: { kind: 'local', name: 'Owner', email: null, provider: null },
         }),
       'POST /api/v1/uploads': () =>
