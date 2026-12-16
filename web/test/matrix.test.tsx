@@ -105,8 +105,11 @@ describe('Matrix', () => {
     // tiles 64px high, so Desktop (1440 × 900) is 102 wide.
     const desktop = () => within(grid).getByRole('columnheader', { name: 'Scarab · Desktop' });
     expect(desktop()).toHaveStyle({ width: '102px' });
-    // With the panel closed the grid has the whole width: tiles 81px high, Desktop 130 wide.
-    fireEvent.click(screen.getByRole('button', { name: 'Filters' }));
+    // 280px wider, the grid beside the panel has 1024px: tiles 81px high, Desktop 130 wide.
+    act(() => {
+      window.innerWidth = 1024 + 280;
+      window.dispatchEvent(new Event('resize'));
+    });
     expect(desktop()).toHaveStyle({ width: '130px' });
     act(() => void fireEvent.keyDown(document.body, { key: '=' }));
     expect(fit).toHaveAttribute('aria-pressed', 'false');
@@ -122,6 +125,7 @@ describe('Matrix', () => {
     expect(screen.getByRole('grid')).toHaveClass('frame-whole');
     fireEvent.click(fit);
     expect(desktop()).toHaveStyle({ width: '130px' });
+    window.innerWidth = 1024;
   });
 
   it('maps the old fixed sizes onto steps', async () => {
@@ -134,7 +138,7 @@ describe('Matrix', () => {
 
   it('filters from the link and the side panel, and keeps focus on the same shot', async () => {
     const router = open('/projects/big-app/review?view=matrix&problem=findings', revisionOf(30));
-    const grid = await screen.findByRole('grid');
+    let grid = await screen.findByRole('grid');
     expect(within(grid).getByRole('columnheader', { name: '1 of 30 cases' })).toBeInTheDocument();
     const search = () => new URLSearchParams(router.state.location.search);
     const pressed = (name: string | RegExp) => panel.getByRole('button', { name }).getAttribute('aria-pressed');
@@ -157,11 +161,16 @@ describe('Matrix', () => {
     fireEvent.click(panel.getByRole('button', { name: 'All cases' }));
     expect(search().get('show')).toBeNull();
     expect(panel.queryByRole('group', { name: 'Problems' })).toBeNull();
+    // Review is one choice: a chip replaces the last one; Any clears it.
     fireEvent.click(panel.getByRole('button', { name: 'Not reviewed' }));
-    expect(search().getAll('review')).toEqual(['undecided']);
+    fireEvent.click(panel.getByRole('button', { name: 'Approved' }));
+    expect(search().getAll('review')).toEqual(['approved']);
+    expect(pressed('Not reviewed')).toBe('false');
     expect(pressed('Any')).toBe('false');
     fireEvent.click(panel.getByRole('button', { name: 'Any' }));
     expect(search().getAll('review')).toEqual([]);
+    // No case was approved, so the grid was replaced by the empty state and is back now.
+    grid = await screen.findByRole('grid');
 
     // A section jumps the grid to it and focuses its first case.
     fireEvent.click(panel.getByRole('button', { name: 'Section 5 3' }));
@@ -198,13 +207,11 @@ describe('Matrix', () => {
     expect(search().get('view')).toBe('matrix');
     expect(search().get('q')).toBeNull();
 
-    // Escape in the panel closes it and returns focus to its button; / opens it on the search.
+    // On a wide window the panel stays open: Escape in it returns focus to the grid, / to the search.
     press(panel.getByRole('searchbox'), 'Escape');
-    expect(screen.queryByRole('region', { name: 'Filters' })).toBeNull();
-    const button = screen.getByRole('button', { name: 'Filters' });
-    expect(document.activeElement).toBe(button);
-    expect(button).toHaveAttribute('aria-expanded', 'false');
-    press(document.body, '/');
+    expect(screen.getByRole('region', { name: 'Filters' })).toBeInTheDocument();
+    expect(document.activeElement).toHaveAttribute('role', 'gridcell');
+    press(document.activeElement!, '/');
     await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('searchbox', { name: 'Search cases' })));
   });
 
@@ -242,6 +249,12 @@ describe('Matrix', () => {
       '1/239 scanned',
       '1 finding',
     ]);
+    // Problems link to the screen that lists them; cases and shots are plain text.
+    expect(screen.queryByRole('link', { name: '30 cases' })).toBeNull();
+    for (const name of ['1 missing', '0 known issues', '0 not in case list', '1/239 scanned'])
+      expect(screen.getByRole('link', { name }).getAttribute('href')).toContain('view=coverage');
+    fireEvent.click(screen.getByRole('link', { name: '1 finding' }));
+    expect(await screen.findByRole('main', { name: /Findings/ })).toBeInTheDocument();
   });
 
   it('stays windowed at 20,000 shots with filters on', async () => {

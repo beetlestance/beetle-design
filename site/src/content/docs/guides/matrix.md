@@ -28,35 +28,39 @@ opens Matrix again.
   link keeps them open; a fresh visit starts folded.
 - **The toolbar** across the top holds the size, the magnifier, more viewports and the
   surround, then the revision's counts: cases, shots, missing shots, known issues,
-  cases not in the case list, shots scanned out of all shots, and findings.
+  cases not in the case list, shots scanned out of all shots, and findings. The problem
+  counts are links: findings open [Findings](/guides/coverage-findings/), the others
+  Coverage.
 
 Only the rows and columns on screen are drawn, so a revision with 20,000 shots scrolls
 as smoothly as a small one, with or without filters.
 
 ## Filter and search
 
-The filter panel is on the left. On a wide window it is open; the **Filters** button at
-the start of the toolbar closes and reopens it. On a narrow window it opens over the
-grid when you need it. `/` opens it if it is closed and puts you in the search box.
+The filter panel is on the left. On a wide window it is always open. On a narrow window
+it opens over the grid when you need it, with the **Filters** button at the start of the
+toolbar. `/` puts you in the search box, opening the panel if it is closed.
 
 - **Search** finds cases by title, id, note or board; every word must match.
 - **Show**: **All cases**, or **Problems only**: cases with findings, a known issue,
   missing shots or not in the case list. Problems only also shows a chip for each kind
   (findings, known issues, missing shots, not in case list, not scanned), with how many
   cases it would show; choose some to see only those kinds.
-- **Review**: **Any**, or cases not reviewed yet, approved, with changes requested, or
-  with open comments. You can choose more than one; **Any** clears them.
-- **Skins** and **Viewports** choose the columns; all are on at first, and the last one
-  stays on. Problems are counted only in the columns shown.
+- **Review**: **Any**, or one of: not reviewed yet, approved, with changes requested, or
+  with open comments. Choosing one replaces the last; **Any** clears it.
+- **Skins** and **Viewports** choose the columns; all are on at first. Press one to turn
+  it off and again to turn it back on; the last one stays on. Problems are counted only
+  in the columns shown.
 - **Sections** lists the sections shown with their number of cases. Choose one to jump
   the grid to it; focus moves to its first case.
 
-Chips in one group add to each other (findings *or* missing); groups narrow each other
+Kinds of problem add to each other (findings *or* missing); groups narrow each other
 (findings *and* not reviewed). The top-left corner of the grid says "12 of 2,500 cases".
 
 Filters are part of the link, so a reload keeps them and a pasted link shows the same
-cases. **Reset filters** at the end of the panel removes them all. `Escape` in the panel
-closes it. If the focused tile is filtered out, focus moves to the nearest tile still
+cases. To see everything again, choose **All cases** and **Any**, and turn every skin and
+viewport back on. `Escape` in the panel returns you to the grid; on a narrow window it
+also closes the panel. If the focused tile is filtered out, focus moves to the nearest tile still
 shown.
 
 ## Size
@@ -92,7 +96,7 @@ See [Review cases](/guides/review-cases/) for that screen. Press `2` in Review t
 | `-` / `=` | Smaller / larger thumbnails |
 | `z` | Magnifier on the focused tile, on or off |
 | hold `⌥` | Magnifier on the tile under the pointer |
-| `Escape` | Close the magnifier, or the filter panel from inside it |
+| `Escape` | Close the magnifier; in the filter panel, back to the grid |
 | `g` | Next surround: dark, mid grey, light |
 | `1` | Back to Review |
 | `3` / `4` | [Coverage / Findings](/guides/coverage-findings/) |

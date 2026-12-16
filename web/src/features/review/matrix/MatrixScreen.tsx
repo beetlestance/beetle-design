@@ -44,21 +44,24 @@ function useWindowSize() {
   return size;
 }
 
-/** The filter panel's open state: open on a wide window, closed on a narrow one. Closing
-    returns focus to the toolbar's Filters button. */
-function useFilterPanel() {
-  const [open, setOpen] = useState(() => window.innerWidth > NARROW);
+/** The filter panel: always open on a wide window, where Escape in it returns focus to the
+    grid; on a narrow one an overlay, closed until `/` or the Filters button, that Escape
+    closes, returning focus to that button. */
+function useFilterPanel(overlay: boolean) {
+  const [shown, setShown] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
   const search = useRef<HTMLInputElement>(null);
+  const open = shown || !overlay;
   const close = () => {
-    setOpen(false);
+    if (!overlay) return document.querySelector<HTMLElement>('.mx-grid [tabindex="0"]')?.focus();
+    setShown(false);
     button.current?.focus();
   };
   const show = () => {
-    setOpen(true);
+    setShown(true);
     requestAnimationFrame(() => search.current?.focus());
   };
-  return { open, button, search, close, show, toggle: () => (open ? close() : show()) };
+  return { open, overlay, button, search, close, show, toggle: () => (open ? close() : show()) };
 }
 
 /** Matrix's keys: screens, scale steps, surround, the filter panel and the guide. Escape in
@@ -68,7 +71,7 @@ function useMatrixKeys(
   tile: number,
   prefs: ViewPrefs,
   setPrefs: (change: Partial<ViewPrefs>) => void,
-  panel: ReturnType<typeof useFilterPanel> & { overlay: boolean },
+  panel: ReturnType<typeof useFilterPanel>,
 ) {
   const covering = panel.open && panel.overlay;
   return useScreenGuide(
@@ -141,7 +144,7 @@ export function MatrixScreen({ model, project }: { model: ReviewModel; project: 
   const [prefs, setPrefs] = useViewPrefs();
   const { filters, setFilters, toggleFold, review, result, layout } = useMatrixView(model, project);
   const win = useWindowSize();
-  const panel = { ...useFilterPanel(), overlay: win.width <= NARROW };
+  const panel = useFilterPanel(win.width <= NARROW);
   const link = useGridLink();
   const loupe = useLoupe(link.element);
   const docked = panel.open && !panel.overlay;

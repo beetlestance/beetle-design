@@ -38,10 +38,9 @@ layout, controls, icons, grouping and states.
 | No Swipe or Diff in the dock's comparison | Deferred to the backlog item "Board comparison"; to be planned |
 | Narrow windows (under 760 px) follow the app's own layout | The prototype was drawn for desktop widths only |
 | No Export, Import or Simulate agent links in All cases | Prototype-only helpers; review state lives in the installation (decision 014) |
-| Matrix's toolbar starts with a **Filters** button | It closes and reopens the side panel, and opens it on a narrow window |
 | Matrix's **Problems only** shows a chip for each kind of problem | Keeps the earlier filters reachable: findings, known issue, missing, not in case list, not scanned |
-| Matrix's review chips can be combined; **Any** clears them | The link's filter model already allows several review states at once |
-| Matrix's bundle counts are text, not buttons | Coverage and Findings are a tab or a key (`3`, `4`) away |
+| Matrix's case rows name the title and id with problem marks, not the note | The app's row heads are kept; the note is in Review's case details |
+| Matrix's **Filters** button shows on narrow windows only, where the panel is an overlay | On wide windows the panel is always open, as in the reference |
 
 ## Known defects (16 December 2026)
 

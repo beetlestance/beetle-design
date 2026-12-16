@@ -47,6 +47,10 @@ describe('matrix filters in the link', () => {
     expect(written.getAll('viewport')).toEqual(['phone', 'desktop']);
     expect(written.getAll('section')).toEqual(['Section 1']);
     expect(readFilters(new URLSearchParams(`q=${'x'.repeat(500)}`), model).q).toHaveLength(200);
+    // Review is one choice: an older link with several keeps the first valid one.
+    expect(readFilters(new URLSearchParams('review=bogus&review=open&review=approved'), model).reviews).toEqual([
+      'open',
+    ]);
   });
 
   it('keeps Problems only in the link, apart from the kinds of problem', () => {

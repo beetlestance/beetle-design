@@ -1,7 +1,9 @@
 import { tip } from '../../../components/HoverLabel.js';
 import type { RefObject } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import { Segment, Surrounds } from '../Dock.js';
 import type { ReviewModel, Viewport } from '../model.js';
+import { withChange, type Screen } from '../ScreenTabs.js';
 import { FRAMES, SCALE_STEPS, type ViewPrefs } from '../useViewPrefs.js';
 import { stepFrom } from './scale.js';
 
@@ -73,27 +75,40 @@ function ScaleChoice({ prefs, onPrefs, tile }: Pick<ToolsProps, 'prefs' | 'onPre
 const plural = (n: number, one: string) => (n === 1 ? one : `${one}s`);
 
 /** The bundle's counts, as the reference shows them across the top of the grid. Not scanned is
-    not clean: scanned is always given out of every shot. */
+    not clean: scanned is always given out of every shot. Problems link to the screen that lists
+    them: Coverage, or Findings. */
 function BundleCounts({ model }: { model: ReviewModel }) {
+  const [params] = useSearchParams();
   const s = model.revision.summary;
   const known = model.cases.filter((c) => c.status === 'known-issue').length;
   const unlisted = model.cases.filter((c) => c.status === 'unlisted').length;
-  const items: [string, string][] = [
-    [s.cases.toLocaleString(), plural(s.cases, 'case')],
-    [s.shots.toLocaleString(), plural(s.shots, 'shot')],
-    [s.missingShots.toLocaleString(), 'missing'],
-    [known.toLocaleString(), plural(known, 'known issue')],
-    [unlisted.toLocaleString(), 'not in case list'],
-    [`${s.scannedShots.toLocaleString()}/${s.shots.toLocaleString()}`, 'scanned'],
-    [s.findings.toLocaleString(), plural(s.findings, 'finding')],
+  const items: [string, string, Screen | undefined][] = [
+    [s.cases.toLocaleString(), plural(s.cases, 'case'), undefined],
+    [s.shots.toLocaleString(), plural(s.shots, 'shot'), undefined],
+    [s.missingShots.toLocaleString(), 'missing', 'coverage'],
+    [known.toLocaleString(), plural(known, 'known issue'), 'coverage'],
+    [unlisted.toLocaleString(), 'not in case list', 'coverage'],
+    [`${s.scannedShots.toLocaleString()}/${s.shots.toLocaleString()}`, 'scanned', 'coverage'],
+    [s.findings.toLocaleString(), plural(s.findings, 'finding'), 'findings'],
   ];
   return (
     <p className="mx-counts">
-      {items.map(([n, text]) => (
-        <span key={text} className="mx-count">
-          <b>{n}</b> {text}
-        </span>
-      ))}
+      {items.map(([n, text, screen]) => {
+        const body = (
+          <>
+            <b>{n}</b> {text}
+          </>
+        );
+        return screen ? (
+          <Link key={text} className="mx-count" to={`?${withChange(params, { view: screen }).toString()}`}>
+            {body}
+          </Link>
+        ) : (
+          <span key={text} className="mx-count">
+            {body}
+          </span>
+        );
+      })}
     </p>
   );
 }
@@ -124,7 +139,7 @@ export function MatrixTools(props: ToolsProps) {
       <button
         ref={panelButton}
         type="button"
-        className="icon-btn"
+        className="icon-btn mx-panel-btn"
         aria-label="Filters"
         {...tip('Filters (/): search and filter the cases')}
         aria-expanded={panelOpen}

@@ -1,9 +1,7 @@
 import { useEffect, useId, useRef, type ReactNode, type RefObject } from 'react';
 import type { ReviewModel } from '../model.js';
 import {
-  activeCount,
   FILTER_LABEL,
-  NO_FILTERS,
   PROBLEMS,
   problemsOnly,
   REVIEWS,
@@ -72,17 +70,16 @@ function ShowGroup({ filters, counts, onChange }: { filters: MatrixFilters; coun
   );
 }
 
+/** One review state, or Any. */
 function ReviewGroup({ filters, onChange }: { filters: MatrixFilters; onChange: Change }) {
   const chosen = filters.reviews;
-  const toggle = (r: (typeof REVIEWS)[number]) =>
-    onChange({ ...filters, reviews: chosen.includes(r) ? chosen.filter((v) => v !== r) : [...chosen, r] });
   return (
     <Group legend="Review">
       <Chip pressed={chosen.length === 0} onClick={() => onChange({ ...filters, reviews: [] })}>
         Any
       </Chip>
       {REVIEWS.map((r) => (
-        <Chip key={r} pressed={chosen.includes(r)} onClick={() => toggle(r)}>
+        <Chip key={r} pressed={chosen.includes(r)} onClick={() => onChange({ ...filters, reviews: [r] })}>
           {FILTER_LABEL[r]}
         </Chip>
       ))}
@@ -171,7 +168,8 @@ interface PanelProps {
 }
 
 /** The filter panel on the left (design reference, Matrix): search, show, review, skins,
-    viewports, then the sections shown. Open by default on a wide window; Escape closes it. */
+    viewports, then the sections shown. Always open on a wide window; on a narrow one it is an
+    overlay that Escape closes. */
 export function FilterPanel(props: PanelProps) {
   const { model, open, filters, counts, sections, onChange, onClose, onJump, searchRef } = props;
   const panel = useEscape(onClose);
@@ -199,11 +197,6 @@ export function FilterPanel(props: PanelProps) {
       <ColumnGroup legend="Skins" group="skins" options={model.skins} {...shared} />
       <ColumnGroup legend="Viewports" group="viewports" options={model.viewports} {...shared} />
       <Sections sections={sections} onJump={onJump} />
-      {activeCount(filters) > 0 && (
-        <button type="button" className="dock-btn mx-clear" onClick={() => onChange(NO_FILTERS)}>
-          Reset filters
-        </button>
-      )}
     </section>
   );
 }

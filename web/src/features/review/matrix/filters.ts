@@ -70,7 +70,10 @@ export function readFilters(params: URLSearchParams, model: ReviewModel): Matrix
     show: params.get(FILTER_PARAMS.show) === 'problems' ? 'problems' : 'all',
     sections: [...new Set(all('sections'))].filter((s) => sections.has(s)),
     problems: pick(all('problems'), PROBLEMS),
-    reviews: pick(all('reviews'), REVIEWS),
+    // Review is one choice: a link with several values (from before) keeps the first valid one.
+    reviews: all('reviews')
+      .filter((v): v is ReviewFilter => (REVIEWS as readonly string[]).includes(v))
+      .slice(0, 1),
     skins: pick(
       all('skins'),
       model.skins.map((s) => s.id),
