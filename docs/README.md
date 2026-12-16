@@ -22,7 +22,7 @@ Each folder answers one question and owns its facts once.
 | What the product is for | [Decision 001: product boundary](decisions/001-review-before-implementation.md) |
 | Phases and direction | [Roadmap](plans/roadmap.md) |
 | How D0 works | [Installation and viewer](system/README.md), [review state](system/review.md), [network sign-in](system/security.md) |
-| Next feature for review | [D1 revision comparison](plans/proposed/revision-comparison.md) |
+| Feature being built | [D1 revision comparison](plans/active/revision-comparison.md) |
 | The file format designs use | [Design package plan](plans/proposed/design-package.md) |
 | Open work and questions | [Backlog](plans/backlog.md) |
 | Code rules | [Conventions](engineering/conventions.md) |

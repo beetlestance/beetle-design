@@ -16,6 +16,10 @@ import { checkRawHeaders, maxHeaderBytes } from './raw-headers.js';
 import type { Importer } from '../../ports/importer.js';
 import { importPath, importRoutes, importTimeout } from './import-routes.js';
 import { bodyDeadline } from './body-deadline.js';
+import { compareRoutes } from './compare-routes.js';
+import { comparisons } from '../../application/compare-revisions.js';
+import { regionService } from '../../application/changed-regions.js';
+import type { Rasters } from '../../ports/images.js';
 
 export interface ServerOptions {
   store: ProjectStore;
@@ -29,6 +33,8 @@ export interface ServerOptions {
   reviews: ReviewStore;
   removal: ProjectRemoval;
   importer: Importer;
+  /** Pixel reads for changed regions. */
+  rasters: Rasters;
 }
 
 const error = (code: string, message: string) => ({ error: code, message });
@@ -91,6 +97,14 @@ export function buildServer(options: ServerOptions): FastifyInstance {
 
   app.get('/api/v1/health', async () => ({ status: 'ok' as const, version: options.version, schema: options.schema }));
   const session = sessions(options.session);
+  const compareDeps = {
+    store: options.store,
+    compare: { projects: options.store, blobs: options.uploads.blobs, comparisons: comparisons() },
+    regions: {
+      projects: options.store,
+      regions: regionService({ blobs: options.uploads.blobs, rasters: options.rasters }),
+    },
+  };
   app.register(async (scope) => session.routes(scope));
   // Browser routes: every one needs a session (decision 015).
   app.register(async (scope) => {
@@ -99,6 +113,7 @@ export function buildServer(options: ServerOptions): FastifyInstance {
     const list = { projects: options.store, reviews: options.reviews, blobs: options.uploads.blobs };
     projectRoutes(scope, list, { ...options.uploads, removal: options.removal });
     viewerRoutes(scope, options.store, options.uploads.blobs);
+    compareRoutes(scope, compareDeps);
     activityRoutes(scope, options.uploads);
   });
   uploadRoutes(app, options.uploads, options.tokens, session.guard);

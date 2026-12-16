@@ -1,6 +1,6 @@
 # D1 revision comparison
 
-Status: proposed, 15 December 2026; reworked 16 December 2026. The approved prototype
+Status: active, approved 16 December 2026 (proposed 15 December, reworked 16 December). The approved prototype
 (`prototypes/viewer`, the Comparison states) shows this layout, drawn in the design
 reference's look ([decision 023](../../decisions/023-approved-prototype-is-the-reference.md));
 a separate Compare screen and a floating change list were set aside.
@@ -133,7 +133,7 @@ Rules from the prototype:
 
 ## Review decisions
 
-- Approve this layout (prototype option C, Before picker in the path), or ask for changes.
+- Approved: the layout in the prototype, the Before picker in the path, and the dock modes.
 - The counts row: when the change counts lead it, the bundle counts that do not fit wrap
   to a second line rather than being cut off.
 - Swipe and Diff are in the first increment (they are in the design reference), and

@@ -10,6 +10,16 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
   are not reviewed, as in the approved design. `GET /api/v1/projects` adds `latest.review`
   (`approved`, `changes`, `openComments`). Bundle counts stay in Review's **All cases**.
 
+- **Revision comparison API.** The backend half of D1 comparison; no screen uses it yet.
+  `GET /api/v1/projects/{p}/revisions` pages a project's revisions, newest first.
+  `GET /api/v1/projects/{p}/compare?before=&after=` matches two revisions' captures by case,
+  variant, skin and viewport and counts them changed, added, removed, ambiguous or unchanged;
+  unchanged entries are listed only with `unchanged=1`.
+  `GET /api/v1/projects/{p}/compare/regions?before=&after=` outlines where two of the
+  project's images differ, at most 20 boxes ([comparison](docs/system/comparison.md)).
+- **Compressed answers.** The web container gzips the app's own files and the comparison
+  index when 1 KB or more. Images, imports and every other API answer are sent as they are.
+
 ## 0.3.0
 
 Breaking: the command line and the `setup` service are gone; everything runs over HTTP

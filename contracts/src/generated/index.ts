@@ -2,7 +2,9 @@
 export * from './activity-response.js';
 export * from './batch-response.js';
 export * from './bundle-manifest.js';
+export * from './changed-regions-response.js';
 export * from './chunk-response.js';
+export * from './comparison-response.js';
 export * from './error-response.js';
 export * from './health-response.js';
 export * from './import-response.js';
@@ -10,6 +12,7 @@ export * from './projects-response.js';
 export * from './push-token-response.js';
 export * from './push-token-status.js';
 export * from './review-file.js';
+export * from './revision-list-response.js';
 export * from './revision-response.js';
 export * from './session-request.js';
 export * from './session-response.js';

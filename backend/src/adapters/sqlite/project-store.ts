@@ -1,7 +1,7 @@
 import type { DatabaseSync } from 'node:sqlite';
 import type { ProjectStore, RevisionDetail } from '../../ports/project-store.js';
 import type { ImageRecord } from '../../domain/upload.js';
-import type { ProjectListing } from '../../domain/project.js';
+import type { ProjectListing, RevisionInfo } from '../../domain/project.js';
 import type { RevisionSummary } from '../../domain/bundle.js';
 import type { RevisionRef } from '../../domain/review-legacy.js';
 
@@ -53,6 +53,24 @@ function statements(db: DatabaseSync) {
       `SELECT sha256, width, height, thumbnail_sha256 AS thumb, thumbnail_width AS tw, thumbnail_height AS th
        FROM images WHERE sha256 = ?`,
     ),
+    project: db.prepare('SELECT id, name FROM projects WHERE id = ?'),
+    owner: db.prepare('SELECT project_id AS project FROM revisions WHERE id = ?'),
+    count: db.prepare('SELECT COUNT(*) AS n FROM revisions WHERE project_id = ?'),
+    cursor: db.prepare('SELECT created_at AS createdAt, id FROM revisions WHERE project_id = ? AND id = ?'),
+    first: db.prepare(
+      `SELECT id, label, created_at AS createdAt, summary FROM revisions WHERE project_id = ?
+       ORDER BY created_at DESC, id DESC LIMIT ?`,
+    ),
+    after: db.prepare(
+      `SELECT id, label, created_at AS createdAt, summary FROM revisions
+       WHERE project_id = ?1 AND (created_at < ?2 OR (created_at = ?2 AND id < ?3))
+       ORDER BY created_at DESC, id DESC LIMIT ?4`,
+    ),
+    // Decoded images (shots and boards) of this project's revisions; never the manifest.
+    projectImage: db.prepare(
+      `SELECT 1 FROM revision_files f JOIN revisions r ON r.id = f.revision_id JOIN images i ON i.sha256 = f.sha256
+       WHERE r.project_id = ? AND f.sha256 = ? AND f.path <> 'manifest.json' LIMIT 1`,
+    ),
     // Images only: the manifest is served inside the revision answer, never as a blob.
     servable: db.prepare(
       `SELECT 1 FROM images WHERE thumbnail_sha256 = ?1
@@ -77,13 +95,40 @@ function images(q: ReturnType<typeof statements>, hashes: readonly string[]): Ma
   return found;
 }
 
+interface PageRow {
+  id: string;
+  label: string;
+  createdAt: string;
+  summary: string;
+}
+
+const info = (row: PageRow): RevisionInfo => ({
+  id: row.id,
+  label: row.label,
+  createdAt: row.createdAt,
+  summary: JSON.parse(row.summary) as RevisionSummary,
+});
+
+function revisionPage(q: ReturnType<typeof statements>, projectId: string, cursor: string | undefined, limit: number) {
+  const total = (q.count.get(projectId) as { n: number }).n;
+  if (cursor === undefined)
+    return { revisions: (q.first.all(projectId, limit) as unknown as PageRow[]).map(info), total };
+  const at = q.cursor.get(projectId, cursor) as { createdAt: string; id: string } | undefined;
+  if (!at) return undefined;
+  return { revisions: (q.after.all(projectId, at.createdAt, at.id, limit) as unknown as PageRow[]).map(info), total };
+}
+
+function revisionRow(q: ReturnType<typeof statements>, projectId: string, revisionId: string) {
+  return (revisionId === 'latest' ? q.latest.get(projectId) : q.byId.get(projectId, revisionId)) as
+    RevisionRow | undefined;
+}
+
 export function sqliteProjectStore(db: DatabaseSync): ProjectStore {
   const q = statements(db);
   const list = q.list;
   return {
     revision: (projectId, revisionId): RevisionDetail | undefined => {
-      const row = (revisionId === 'latest' ? q.latest.get(projectId) : q.byId.get(projectId, revisionId)) as
-        RevisionRow | undefined;
+      const row = revisionRow(q, projectId, revisionId);
       if (!row) return undefined;
       return {
         project: { id: row.projectId, name: row.projectName },
@@ -97,6 +142,14 @@ export function sqliteProjectStore(db: DatabaseSync): ProjectStore {
         files: q.files.all(row.id) as unknown as { path: string; sha256: string }[],
       };
     },
+    project: (projectId) => q.project.get(projectId) as { id: string; name: string } | undefined,
+    revisionInfo: (projectId, revisionId) => {
+      const row = revisionRow(q, projectId, revisionId);
+      return row && { ...info(row), manifestSha256: row.manifest };
+    },
+    revisionOwner: (revisionId) => (q.owner.get(revisionId) as { project: string } | undefined)?.project,
+    revisionPage: (projectId, cursor, limit) => revisionPage(q, projectId, cursor, limit),
+    projectImage: (projectId, sha) => q.projectImage.get(projectId, sha) !== undefined,
     revisionRefs: (projectId) => q.refs.all(projectId) as unknown as RevisionRef[],
     images: (hashes) => images(q, hashes),
     servable: (sha) => q.servable.get(sha) !== undefined,

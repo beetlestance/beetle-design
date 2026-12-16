@@ -4,7 +4,9 @@ type Validate = ((value: unknown) => boolean) & { errors?: ErrorObject[] | null 
 export declare const activityResponse: Validate;
 export declare const batchResponse: Validate;
 export declare const bundleManifest: Validate;
+export declare const changedRegionsResponse: Validate;
 export declare const chunkResponse: Validate;
+export declare const comparisonResponse: Validate;
 export declare const errorResponse: Validate;
 export declare const healthResponse: Validate;
 export declare const importResponse: Validate;
@@ -12,6 +14,7 @@ export declare const projectsResponse: Validate;
 export declare const pushTokenResponse: Validate;
 export declare const pushTokenStatus: Validate;
 export declare const reviewFile: Validate;
+export declare const revisionListResponse: Validate;
 export declare const revisionResponse: Validate;
 export declare const sessionRequest: Validate;
 export declare const sessionResponse: Validate;
