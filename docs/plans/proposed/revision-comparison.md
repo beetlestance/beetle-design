@@ -1,30 +1,57 @@
 # D1 revision comparison
 
-Status: proposed, 15 December 2026.
+Status: proposed, 15 December 2026; reworked 16 December 2026. The D1 prototype
+(`prototypes/d1/compare.html`, option C) shows this layout; options A (a separate Compare
+screen) and B (a floating change list in Review) were set aside.
 
 ## Outcome
 
-After a new screenshot bundle arrives, a reviewer can compare it with an earlier
-revision of the same project, see changed captures first, and open the target
-screenshot to continue reviewing. A shared comparison link opens the same pair even
-after more revisions arrive.
+After a new screenshot bundle arrives, a reviewer reviews what changed since an earlier
+revision of the same project, in Review, and sees the changes at a glance in Matrix. There
+is no separate Compare screen: judging a new revision and reviewing its changes are one job.
+A shared link opens the same pair even after more revisions arrive.
+
+## Why no Compare screen
+
+Review answers "is this revision right?", case by case, with comments and decisions.
+Comparison answers "what changed since then?". After a new bundle they are the same job,
+so a second screen would split one workflow, need a hop back to Review to comment, and
+duplicate Review's case list. The parts comparison needs already exist: Review's case list
+has orders, its dock has a Comparison control, and Matrix has a filter card.
 
 ## Reviewer flow
 
-1. Open **Compare revisions** from the project viewer. Start with the revision on
-   screen as the target and its previous published revision as the baseline.
-   Both sides can be changed. When there is only one revision, explain that a second
-   bundle is needed.
-2. Show revision labels and arrival times on both sides. Keep counts and filters for
-   changed, added, removed and unchanged captures. Default to changed, added and removed,
-   in that order, with the target's section and case order within each group. Place
-   baseline-only cases in baseline order. Let the reviewer include unchanged captures.
-3. Open a capture to see **Before** and **After** at a common scale, with each image's
-   own dimensions. For an addition or removal, explain the missing side. Use thumbnails
-   in the results and load full images only for the active comparison.
-4. **Open in Review** opens the exact target revision and capture for comments and
-   decisions. For a removal, offer **Open previous capture** pinned to the baseline.
-   The comparison itself is read-only and keeps its selection in the shareable link.
+1. **Review, a new order.** The case list gets **Changes since `<revision>`** beside Review
+   order and Sections. It lists changed, added, removed and ambiguous captures in that
+   order, with counts at the top; unchanged captures are hidden, counted, and can be shown.
+   Within each group, the target's section and case order; baseline-only cases in baseline order.
+2. **Review, a new comparison mode.** The dock's **Comparison** control (`b`) gets
+   **Previous revision** beside With board, Alone and Both skins. The stage shows Before and
+   After at a common scale, each with its own dimensions. After is always the revision under
+   review; the Before picker sits with the control and defaults to the previous published
+   revision. When there is only one revision, the order and the mode are disabled with the reason.
+3. **Comments and decisions** stay where they are and act on the revision under review. A
+   removed capture is listed as Removed with Before only; commenting and deciding are off for
+   it, with the reason. An added capture explains the missing Before.
+4. **Matrix, a new filter.** **Changed since `<revision>`** in the filter card highlights
+   changed and added cells, dims unchanged ones and counts removed ones. A cell opens Review in
+   Previous revision mode on that capture.
+5. The selection (the baseline revision, the capture, the order and the mode) is kept in the
+   link, like Review's other choices.
+
+Rules from the prototype:
+
+- The baseline is one setting for the project view, shared by Review and Matrix and kept
+  in the link; either place can change it.
+- Choosing the Changes order turns on Previous revision; the mode can also be used with
+  the other two orders.
+- In the Changes order the list, the position (`1 of 16`) and `j` / `k` step through
+  captures (case, skin and viewport), not cases.
+- A removed capture offers **Open previous capture**, which opens Review on the baseline
+  revision by its id, as any revision link does.
+- Open point: the case list floats over the stage (decision 012) and hides part of After
+  while it is open. Either it closes once a capture is picked, or it docks beside the stage
+  in this mode only.
 
 ## Matching and change counts
 
@@ -65,8 +92,8 @@ after more revisions arrive.
 - With two projects and overlapping labels, the revision picker only exposes the
   current project's revisions. Deep links reopen the exact pair and selected capture
   after a newer upload. A malformed or inaccessible link has a recovery path.
-- From the keyboard alone a reviewer selects both revisions, filters and inspects
-  changes, and opens the exact capture in Review. Status is conveyed in text.
+- From the keyboard alone a reviewer picks the baseline, steps through the changes in
+  Review's case list, switches the comparison mode and comments or decides. Status is conveyed in text.
   Include both themes in axe coverage and prototype the narrow layout.
 - Measure two revisions with 20,000 captures each. Record time to results, live DOM
   rows and image requests during navigation. Agree on the timing budget after measuring
@@ -74,9 +101,8 @@ after more revisions arrive.
 
 ## Review decisions
 
-- Choose a dedicated **Compare** view with a persistent change list or a comparison
-  mode inside **Review** with a floating change list. The prototype shows both options,
-  including the narrow layout and one-sided captures.
-- Confirm whether an optional image overlay or synchronized scrolling belongs in the
-  first increment. The side-by-side pair is enough for the proposed first pass.
+- Approve this layout (prototype option C), or ask for changes.
+- An image overlay is not in the first increment: it is noisy when content shifts.
+- An ambiguous slot whose candidate has the same SHA-256 as the Before capture is paired
+  with it; the slot is then unchanged, not ambiguous.
 - The [comment export plan](../active/comment-export.md) is approved: copy Markdown first.
