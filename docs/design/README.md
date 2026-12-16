@@ -39,10 +39,12 @@ layout, controls, icons, grouping and states.
 | Narrow windows (under 760 px) follow the app's own layout | The prototype was drawn for desktop widths only |
 | No Export, Import or Simulate agent links in All cases | Prototype-only helpers; review state lives in the installation (decision 014) |
 | Home's top-right pill has **Docs** and the theme button, no Logo options | Logo options was a prototype helper; Docs links the user guide |
+| The open-comments count on the Comments icon is neutral, not blue | Decision 012: colour only for status and pins |
+| Matrix's **Problems only** shows a chip for each kind of problem | Keeps the earlier filters reachable: findings, known issue, missing, not in case list, not scanned |
+| Matrix's case rows name the title and id with problem marks, not the note | The app's row heads are kept; the note is in Review's case details |
+| Matrix's **Filters** button shows on narrow windows only, where the panel is an overlay | On wide windows the panel is always open, as in the reference |
 
-## Known defects (16 December 2026)
+## Known defects
 
-Found when the app was compared with the reference; each is fixed, not accepted.
-
-- Matrix filters are a floating card with checkboxes instead of the side panel with chips
-  and sections; Matrix's tools are a bottom dock; the bundle counts are not shown.
+None. The differences found on 16 December 2026 (path icon, theme button, guide icon,
+filled tab, the Review dock and loop, the Matrix filters, tools and counts) were fixed.

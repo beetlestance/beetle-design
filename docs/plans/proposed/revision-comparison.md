@@ -26,7 +26,7 @@ one capture beside its earlier self. Neither needs a list of its own for changes
    reads `vs a1b2c3d`. Choosing one compares the revision under review with it; **Stop
    comparing** clears it. It defaults to off. With one revision it reads "Only revision" and
    is disabled.
-2. **Matrix finds the changes.** **Changed since `<revision>`** in the filter card rings
+2. **Matrix finds the changes.** **Changed since `<revision>`** in the filter panel rings
    changed and added cells, dims unchanged ones and lists removed captures as outlined rows
    at the end. Ticking it with no Before picks the previous revision. A cell opens Review on
    that capture.

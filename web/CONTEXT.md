@@ -16,7 +16,7 @@ Query 5, Geist from `@fontsource-variable/geist`. No Node APIs (architecture che
   Matrix (`review/matrix`, `?view=matrix`) reuses the model; it is windowed by fixed sizes
   (`windowing.ts`), so only visible rows and columns and the focused cell are in the DOM.
   Filters (`filters.ts`, pure, in the link's query) choose the cases and columns `buildLayout`
-  lays out, with the fold (`more=1`, also in the link); `scale.ts` is Fit and the steps; `magnify.ts` the loupe's arithmetic.
+  lays out, with the fold (`more=1`, also in the link); `scale.ts` is Fit and the steps; `magnify.ts` the loupe's arithmetic; `FilterPanel.tsx` the side panel, `MatrixTools.tsx` the toolbar.
   Coverage and Findings (`review/lists`, `?view=coverage|findings`) are pure groupings
   (`coverage.ts`, `findings.ts`) shown in `WindowedList`, which reuses the Matrix windowing
   with one tab stop per list. `finding=` in Review is a stable key (`findingKeys.ts`: rule, shot,

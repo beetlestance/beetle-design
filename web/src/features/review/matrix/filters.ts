@@ -1,28 +1,38 @@
-/* Matrix filters (viewer plan, Matrix): search, section, problems, review status, skin and
-   viewport. They live in the link's query, so a filtered matrix can be shared and survives a
-   reload. Choices within a group widen the result (any of them); groups narrow it (all of them).
-   Skin and viewport choose the columns; problems are counted only in those columns. */
+/* Matrix filters (viewer plan, Matrix): search, show (all cases or problems only, with the
+   kinds of problem), review status, skin, viewport and section. They live in the link's query,
+   so a filtered matrix can be shared and survives a reload. Choices within a group widen the
+   result (any of them); groups narrow it (all of them). Skin and viewport choose the columns;
+   problems are counted only in those columns. */
 import type { ReviewFile } from '@beetle-design/contracts';
 import type { Case, ReviewModel } from '../model.js';
 import { caseReview } from '../reviewState.js';
 
-export const PROBLEMS = ['findings', 'missing', 'unscanned'] as const;
-export const REVIEWS = ['open', 'approved', 'changes', 'undecided'] as const;
+export const PROBLEMS = ['findings', 'known', 'missing', 'unlisted', 'unscanned'] as const;
+/** What "Problems only" shows when no kind is chosen: every problem the case list names, as in
+    Review's queue. Not scanned is a kind of its own, chosen on purpose. */
+export const ANY_PROBLEM: readonly ProblemFilter[] = ['findings', 'known', 'missing', 'unlisted'];
+export const REVIEWS = ['undecided', 'approved', 'changes', 'open'] as const;
+export const SHOWS = ['all', 'problems'] as const;
 export type ProblemFilter = (typeof PROBLEMS)[number];
 export type ReviewFilter = (typeof REVIEWS)[number];
+export type ShowFilter = (typeof SHOWS)[number];
 
 export const FILTER_LABEL: Record<ProblemFilter | ReviewFilter, string> = {
   findings: 'Findings',
+  known: 'Known issues',
   missing: 'Missing shots',
+  unlisted: 'Not in case list',
   unscanned: 'Not scanned',
   open: 'Open comments',
   approved: 'Approved',
-  changes: 'Changes requested',
+  changes: 'Changes',
   undecided: 'Not reviewed',
 };
 
 export interface MatrixFilters {
   q: string;
+  /** Problems only, or every case; the kinds of problem in `problems` apply only to problems. */
+  show: ShowFilter;
   sections: string[];
   problems: ProblemFilter[];
   reviews: ReviewFilter[];
@@ -30,11 +40,12 @@ export interface MatrixFilters {
   viewports: string[];
 }
 
-export type FilterGroup = Exclude<keyof MatrixFilters, 'q'>;
+export type FilterGroup = Exclude<keyof MatrixFilters, 'q' | 'show'>;
 
 /** The query key of each filter; list filters repeat the key, one value each. */
 export const FILTER_PARAMS: Record<keyof MatrixFilters, string> = {
   q: 'q',
+  show: 'show',
   sections: 'section',
   problems: 'problem',
   reviews: 'review',
@@ -49,15 +60,20 @@ const GROUPS: FilterGroup[] = ['sections', 'problems', 'reviews', 'skins', 'view
 const pick = <T extends string>(values: string[], allowed: readonly T[]): T[] =>
   allowed.filter((a) => values.includes(a));
 
-/** The filters in a link, checked like any input: unknown values are dropped. */
+/** The filters in a link, checked like any input: unknown values are dropped. A link that
+    names a kind of problem shows problems only (`problemsOnly`), as before `show` existed. */
 export function readFilters(params: URLSearchParams, model: ReviewModel): MatrixFilters {
   const all = (key: keyof MatrixFilters) => params.getAll(FILTER_PARAMS[key]);
   const sections = new Set(model.cases.map((c) => c.section));
   return {
     q: (params.get(FILTER_PARAMS.q) ?? '').slice(0, MAX_QUERY),
+    show: params.get(FILTER_PARAMS.show) === 'problems' ? 'problems' : 'all',
     sections: [...new Set(all('sections'))].filter((s) => sections.has(s)),
     problems: pick(all('problems'), PROBLEMS),
-    reviews: pick(all('reviews'), REVIEWS),
+    // Review is one choice: a link with several values (from before) keeps the first valid one.
+    reviews: all('reviews')
+      .filter((v): v is ReviewFilter => (REVIEWS as readonly string[]).includes(v))
+      .slice(0, 1),
     skins: pick(
       all('skins'),
       model.skins.map((s) => s.id),
@@ -74,13 +90,29 @@ export function writeFilters(params: URLSearchParams, filters: MatrixFilters): U
   const next = new URLSearchParams(params);
   for (const key of Object.values(FILTER_PARAMS)) next.delete(key);
   if (filters.q.trim()) next.set(FILTER_PARAMS.q, filters.q);
+  if (filters.show === 'problems') next.set(FILTER_PARAMS.show, 'problems');
   for (const group of GROUPS) for (const value of filters[group]) next.append(FILTER_PARAMS[group], value);
   return next;
 }
 
-export const activeCount = (f: MatrixFilters) => GROUPS.reduce((n, g) => n + f[g].length, 0) + (f.q.trim() ? 1 : 0);
+/** Problems only: chosen, or implied by a chosen kind of problem. */
+export const problemsOnly = (f: MatrixFilters) => f.show === 'problems' || f.problems.length > 0;
 
-export const NO_FILTERS: MatrixFilters = { q: '', sections: [], problems: [], reviews: [], skins: [], viewports: [] };
+/** How many filters are on: each choice, the search, and Problems only. */
+export const activeCount = (f: MatrixFilters) =>
+  GROUPS.reduce((n, g) => n + f[g].length, 0) +
+  (f.q.trim() ? 1 : 0) +
+  (f.show === 'problems' && f.problems.length === 0 ? 1 : 0);
+
+export const NO_FILTERS: MatrixFilters = {
+  q: '',
+  show: 'all',
+  sections: [],
+  problems: [],
+  reviews: [],
+  skins: [],
+  viewports: [],
+};
 
 /** Every term of the search appears in the case's id, title, note or board. */
 export function matchesSearch(item: Case, q: string): boolean {
@@ -106,7 +138,10 @@ function problemsIn(model: ReviewModel, item: Case, inColumns: InColumns): Set<P
     if (model.findingsOf(shot.id).length > 0) found.add('findings');
     if (!model.scanned(shot.id)) found.add('unscanned');
   }
-  if (model.problemsOf(item.id).missing.some((m) => inColumns(m.skin, m.viewport))) found.add('missing');
+  const p = model.problemsOf(item.id);
+  if (p.missing.some((m) => inColumns(m.skin, m.viewport))) found.add('missing');
+  if (p.known) found.add('known');
+  if (p.unlisted) found.add('unlisted');
   return found;
 }
 
@@ -123,12 +158,18 @@ interface Entry {
   reviews: Set<ReviewFilter>;
 }
 
-const anyOf = <T>(chosen: T[], has: Set<T>) => chosen.length === 0 || chosen.some((c) => has.has(c));
+const anyOf = <T>(chosen: readonly T[], has: Set<T>) => chosen.length === 0 || chosen.some((c) => has.has(c));
+
+/** All cases, or problems only: the kinds chosen, or any problem when none is. */
+function showsProblems(f: MatrixFilters, has: Set<ProblemFilter>): boolean {
+  if (!problemsOnly(f)) return true;
+  return (f.problems.length > 0 ? f.problems : ANY_PROBLEM).some((p) => has.has(p));
+}
 
 /** Whether an entry passes every row filter except `skip` (for that group's counts). */
 function passes(f: MatrixFilters, e: Entry, skip?: FilterGroup): boolean {
   if (skip !== 'sections' && f.sections.length > 0 && !f.sections.includes(e.item.section)) return false;
-  if (skip !== 'problems' && !anyOf(f.problems, e.problems)) return false;
+  if (skip !== 'problems' && !showsProblems(f, e.problems)) return false;
   return skip === 'reviews' || anyOf(f.reviews, e.reviews);
 }
 
@@ -176,4 +217,13 @@ export function applyFilters(model: ReviewModel, file: ReviewFile | undefined, f
     .map((item) => ({ item, problems: problemsIn(model, item, inColumns), reviews: reviewsOf(model, file, item) }));
   const cases = entries.filter((e) => passes(f, e)).map((e) => e.item);
   return { cases, counts: countsOf(model, f, entries, cases) };
+}
+
+/** Skins and viewports are toggles, all on by default (none chosen is all). Turning one off
+    keeps the rest; turning the last one off does nothing; all on again is none chosen. */
+export function toggleOn(all: readonly string[], chosen: readonly string[], id: string): string[] {
+  const on = chosen.length === 0 ? all : chosen;
+  const next = on.includes(id) ? on.filter((v) => v !== id) : all.filter((v) => v === id || on.includes(v));
+  if (next.length === 0) return [...chosen];
+  return next.length === all.length ? [] : next;
 }

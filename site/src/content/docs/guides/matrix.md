@@ -22,35 +22,46 @@ opens Matrix again.
   captured. A plain outline means there is no shot and none was expected.
 
 - **More viewports.** A viewport with shots for fewer than 5% of the cases shown does
-  not take a full column. It folds into a **more viewports** button after the last
-  column; press it to add those columns at the end, and again to fold them. Open
-  viewports are part of the link (`more=1`), so a reload or a pasted link keeps them
-  open; a fresh visit starts folded.
+  not take a full column. It folds into the **More viewports** button in the toolbar,
+  which names those viewports; press it to add their columns at the end, and again to
+  fold them. Open viewports are part of the link (`more=1`), so a reload or a pasted
+  link keeps them open; a fresh visit starts folded.
+- **The toolbar** across the top holds the size, the magnifier, more viewports and the
+  surround, then the revision's counts: cases, shots, missing shots, known issues,
+  cases not in the case list, shots scanned out of all shots, and findings. The problem
+  counts are links: findings open [Findings](/guides/coverage-findings/), the others
+  Coverage.
 
 Only the rows and columns on screen are drawn, so a revision with 20,000 shots scrolls
 as smoothly as a small one, with or without filters.
 
 ## Filter and search
 
-Press **Filters** in the dock, or `/`, to open the filter card on the left. Type in
-the search box to find cases by title, id, note or board; every word must match. Tick
-boxes to show only:
+The filter panel is on the left. On a wide window it is always open. On a narrow window
+it opens over the grid when you need it, with the **Filters** button at the start of the
+toolbar. `/` puts you in the search box, opening the panel if it is closed.
 
-- **Problems**: cases with findings, missing shots or shots not scanned.
-- **Review**: cases with open comments, approved, with changes requested, or not
-  reviewed yet.
-- **Skin** and **Viewport**: these choose the columns. Problems are counted only in the
-  columns you chose.
-- **Section**: cases in those sections.
+- **Search** finds cases by title, id, note or board; every word must match.
+- **Show**: **All cases**, or **Problems only**: cases with findings, a known issue,
+  missing shots or not in the case list. Problems only also shows a chip for each kind
+  (findings, known issues, missing shots, not in case list, not scanned), with how many
+  cases it would show; choose some to see only those kinds.
+- **Review**: **Any**, or one of: not reviewed yet, approved, with changes requested, or
+  with open comments. Choosing one replaces the last; **Any** clears it.
+- **Skins** and **Viewports** choose the columns; all are on at first. Press one to turn
+  it off and again to turn it back on; the last one stays on. Problems are counted only
+  in the columns shown.
+- **Sections** lists the sections shown with their number of cases. Choose one to jump
+  the grid to it; focus moves to its first case.
 
-Boxes in one group add to each other (findings *or* missing); groups narrow each other
-(findings *and* not reviewed). The number beside each box says how many cases it would
-show with your other choices; for skins and viewports, how many shots. The **Filters**
-button counts the filters you set, and the top-left corner says "12 of 2,500 cases".
+Kinds of problem add to each other (findings *or* missing); groups narrow each other
+(findings *and* not reviewed). The top-left corner of the grid says "12 of 2,500 cases".
 
 Filters are part of the link, so a reload keeps them and a pasted link shows the same
-cases. **Clear** removes them all. `Escape` closes the card. If the focused tile is
-filtered out, focus moves to the nearest tile still shown.
+cases. To see everything again, choose **All cases** and **Any**, and turn every skin and
+viewport back on. `Escape` in the panel returns you to the grid; on a narrow window it
+also closes the panel. If the focused tile is filtered out, focus moves to the nearest tile still
+shown.
 
 ## Size
 
@@ -64,7 +75,8 @@ from the top; **Whole** shows the whole page. Your choices are remembered in thi
 Hold `⌥` (Option, or Alt) over a tile to see the shot at actual size beside it; move the
 pointer to look around, and let go to close. With the keyboard, press `z` to magnify the
 focused tile; it follows as you move with the arrows. Press `z` again or `Escape` to
-close it. The magnifier never covers the tile you are reading, and clicks pass through it.
+close it. The magnifier button in the toolbar turns it on until you press it again: it
+shows the tile under the pointer, or the focused tile. The magnifier never covers the tile you are reading, and clicks pass through it.
 
 ## Open a shot
 
@@ -80,11 +92,11 @@ See [Review cases](/guides/review-cases/) for that screen. Press `2` in Review t
 | `Ctrl` + `Home` / `End` | First / last tile of the matrix |
 | `Page Up` / `Page Down` | Up / down one screen |
 | `Enter` or `Space` | Open the tile in Review |
-| `/` | Open the filters, in the search box |
+| `/` | The filter panel's search box, opening the panel if needed |
 | `-` / `=` | Smaller / larger thumbnails |
 | `z` | Magnifier on the focused tile, on or off |
 | hold `⌥` | Magnifier on the tile under the pointer |
-| `Escape` | Close the magnifier or the filters |
+| `Escape` | Close the magnifier; in the filter panel, back to the grid |
 | `g` | Next surround: dark, mid grey, light |
 | `1` | Back to Review |
 | `3` / `4` | [Coverage / Findings](/guides/coverage-findings/) |
