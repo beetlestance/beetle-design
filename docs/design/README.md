@@ -35,7 +35,7 @@ layout, controls, icons, grouping and states.
 
 | Difference | Reason |
 | --- | --- |
-| No Swipe or Diff in the dock's comparison yet | Planned in D1 [revision comparison](../plans/proposed/revision-comparison.md), for the board and for an earlier revision |
+| No Swipe or Diff in the dock's comparison yet | Planned in D1 [revision comparison](../plans/active/revision-comparison.md), for the board and for an earlier revision |
 | Narrow windows (under 760 px) follow the app's own layout | The prototype was drawn for desktop widths only |
 | No Export, Import or Simulate agent links in All cases | Prototype-only helpers; review state lives in the installation (decision 014) |
 | Home's top-right pill has **Docs** and the theme button, no Logo options | Logo options was a prototype helper; Docs links the user guide |

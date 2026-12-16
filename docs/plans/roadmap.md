@@ -23,7 +23,7 @@ Each phase is useful on its own and ends with a release.
 | Phase | Scope | Outcome |
 | --- | --- | --- |
 | D0 | [Screenshot viewer](../system/README.md#web) and [review state](../system/review.md), shipped in v0.1.0 | Review one case at a time at full size, with the matrix for overview, coverage and findings. Decisions and comments saved in `review.json`, which agents read and resolve in one pass. First input: Beetle Lab's screenshot suite. |
-| D1 | [Revision comparison](proposed/revision-comparison.md), [comment export](active/comment-export.md) and identity | Compare two bundles (before and after) with changed shots first; export open comments as Markdown for pull request threads or issues ([decision 021](../decisions/021-comment-export-copy-first.md)); comments and decisions record who made them. |
+| D1 | [Revision comparison](active/revision-comparison.md), [comment export](active/comment-export.md) and identity | Compare two bundles (before and after) with changed shots first; export open comments as Markdown for pull request threads or issues ([decision 021](../decisions/021-comment-export-copy-first.md)); comments and decisions record who made them. |
 | D1.1 | Viewers | The owner allows more people by email or domain to sign in read only, so exported links open for them ([decision 022](../decisions/022-identity-then-teams.md)). |
 | D2 | Live design package | Render [design packages](proposed/design-package.md) in a sandboxed frame instead of only screenshots: skins, viewports and content profiles switched live. |
 | D3 | Built-in checks | Accessibility, layout rules (clipping, overlap, collapse, overflow), formatting rules (`NaN`, `undefined`, signs and decimals), status-tone semantics and token drift, run on every version. |

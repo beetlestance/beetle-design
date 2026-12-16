@@ -3,7 +3,7 @@
 Status: active, approved 16 December 2026: the first increment (copy Markdown) from the D1
 prototype, option A ([decision 021](../../decisions/021-comment-export-copy-first.md)).
 Direct publishing is deferred to the roadmap. Review alongside the
-[revision comparison plan](../proposed/revision-comparison.md).
+[revision comparison plan](revision-comparison.md).
 
 ## Outcome
 
