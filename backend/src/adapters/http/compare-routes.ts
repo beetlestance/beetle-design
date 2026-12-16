@@ -61,9 +61,11 @@ export function compareRoutes(app: FastifyInstance, deps: CompareRouteDeps): voi
     const { project } = request.params;
     const before = one(request.query, 'before') ?? '';
     const after = one(request.query, 'after') ?? '';
+    const unchanged = request.query.unchanged === undefined ? '0' : one(request.query, 'unchanged');
     if (!projectIdPattern.test(project) || !revisionIdPattern.test(before) || !revisionIdPattern.test(after))
       return invalid(reply, 'Need a project id, and before and after revisions (each an id or latest).');
-    return send(reply, await compareRevisions(deps.compare, project, before, after));
+    if (unchanged !== '0' && unchanged !== '1') return invalid(reply, 'unchanged must be 0 or 1.');
+    return send(reply, await compareRevisions(deps.compare, project, { before, after, unchanged: unchanged === '1' }));
   });
 
   app.get<Request>('/api/v1/projects/:project/compare/regions', async (request, reply) => {

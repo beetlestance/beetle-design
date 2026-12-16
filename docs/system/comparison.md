@@ -27,13 +27,16 @@ keep them. Only the two manifests are read, never an image.
 - `counts` has `changed`, `added`, `removed`, `ambiguous` and `unchanged`, each a number of
   entries. An entry is `{ kind, case, variant, skin, viewport, before, after }`; `before` and
   `after` are `{ shot, sha256, width, height }` or null.
+- Unchanged entries are left out unless `unchanged=1`; `counts.unchanged` still counts them.
+  An After capture with no entry is unchanged.
 - Order: After's sections as they first appear, its cases in manifest order, then cases only
   Before has, in Before's order. In a case, After's slots first; in a slot, entries with an
   After capture in After's order, then Before's. Swapping the pair swaps added and removed.
 
 An index is kept in memory by the pair of manifest hashes, least recently used first out,
 up to 80,000 entries in all; two requests for one pair build it once. 20,000 captures on
-each side build in about 0.1 s; the answer is about 6.8 MB of JSON.
+each side build in about 0.1 s. With 10 % of them changed the answer is 0.68 MB of JSON
+(6.8 MB with `unchanged=1`), before Nginx compresses it.
 
 ## Changed regions
 

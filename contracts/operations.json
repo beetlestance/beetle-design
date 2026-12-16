@@ -63,10 +63,10 @@
     {
       "name": "compareRevisions",
       "method": "GET",
-      "path": "/projects/{project}/compare?before={revision}&after={revision}",
+      "path": "/projects/{project}/compare?before={revision}&after={revision}&unchanged={unchanged}",
       "response": "comparison-response",
       "status": 200,
-      "auth": "session; each revision is an id or latest"
+      "auth": "session; each revision is an id or latest; unchanged=1 includes unchanged entries (default 0: counted only)"
     },
     {
       "name": "changedRegions",

@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://raw.githubusercontent.com/beetlestance/beetle-design/main/contracts/schemas/comparison-response.schema.json",
   "title": "ComparisonResponse",
-  "description": "Two revisions of one project matched capture by capture from their manifests: counts and every capture's change, in the After revision's section and case order, then cases only Before has.",
+  "description": "Two revisions of one project matched capture by capture from their manifests: counts and each capture's change, in the After revision's section and case order, then cases only Before has. Unchanged entries are included only with unchanged=1; counts.unchanged always counts them, and an After capture with no entry is unchanged.",
   "type": "object",
   "additionalProperties": false,
   "required": ["project", "before", "after", "counts", "entries"],

@@ -157,7 +157,8 @@ describe('comparison at 20,000 captures per side', () => {
     };
     const heap = process.memoryUsage().heapUsed;
     const started = performance.now();
-    const result = await compareRevisions(deps, 'p', 'a'.repeat(32), 'latest');
+    const pair = { before: 'a'.repeat(32), after: 'latest' };
+    const result = await compareRevisions(deps, 'p', { ...pair, unchanged: true });
     const elapsed = performance.now() - started;
     const grown = (process.memoryUsage().heapUsed - heap) / 2 ** 20;
     if (!result.ok) throw new Error(result.failure.message);
@@ -165,14 +166,23 @@ describe('comparison at 20,000 captures per side', () => {
     expect(entries.length).toBe(counts.changed + counts.added + counts.removed + counts.ambiguous + counts.unchanged);
     expect(counts).toMatchObject({ changed: 1997, added: 21, removed: 21, ambiguous: 0 });
     expect(reads).toEqual(['m1', 'm2']);
-    const bytes = JSON.stringify(result.value).length;
-    console.log(`20,000 + 20,000 captures: ${elapsed.toFixed(0)} ms, heap +${grown.toFixed(0)} MiB, ${bytes} bytes`);
+    const full = Buffer.byteLength(JSON.stringify(result.value));
     expect(elapsed).toBeLessThan(2000);
     expect(grown).toBeLessThan(200);
     const again = performance.now();
-    await compareRevisions(deps, 'p', 'a'.repeat(32), 'latest');
+    const lean = await compareRevisions(deps, 'p', pair);
     expect(reads).toHaveLength(2);
     expect(performance.now() - again).toBeLessThan(50);
+    if (!lean.ok) throw new Error(lean.failure.message);
+    // By default unchanged entries are left out; the counts stay whole.
+    expect(lean.value.counts).toEqual(counts);
+    expect(lean.value.entries).toEqual(entries.filter((e) => e.kind !== 'unchanged'));
+    const bytes = Buffer.byteLength(JSON.stringify(lean.value));
+    console.log(
+      `20,000 + 20,000 captures: ${elapsed.toFixed(0)} ms, heap +${grown.toFixed(0)} MiB, ` +
+        `${bytes} bytes by default, ${full} bytes with unchanged`,
+    );
+    expect(bytes).toBeLessThan(full / 5);
   });
 });
 

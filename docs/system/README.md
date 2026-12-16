@@ -33,7 +33,7 @@ state in [review](review.md); .zip imports in [imports](imports.md). Operations:
 | `DELETE /api/v1/projects/{p}` | Session and CSRF. Removes the project, its revisions, review and uploads, and blobs nothing else names (below); 409 `project_busy` while an upload for it is open or checking; 404 `project_not_found` |
 | `GET /api/v1/projects/{p}/revisions/{r}` | Session. `r` is a revision id or `latest`. `{ project, revision, manifest, files, images }`: the manifest as checked at seal, bundle path → SHA-256, and per image its size and thumbnail |
 | `GET /api/v1/projects/{p}/revisions?cursor=&limit=` | Session. `{ project, revisions: [{ id, label, createdAt, summary: { cases, shots } }], total, next }`, newest first by arrival time, then id; `limit` 1 to 200 (default 50); `cursor` is the previous page's `next` (400 `invalid_cursor` if not this project's); 404 `project_not_found` |
-| `GET /api/v1/projects/{p}/compare?before=&after=` | Session. Each an id or `latest`. `{ project, before, after, counts, entries }`, matched from the two manifests ([comparison](comparison.md)); 404 `project_not_found`, `revision_not_found`, or `revision_in_other_project` |
+| `GET /api/v1/projects/{p}/compare?before=&after=&unchanged=` | Session. Each an id or `latest`. `{ project, before, after, counts, entries }`, matched from the two manifests; unchanged entries only with `unchanged=1` ([comparison](comparison.md)); 404 `project_not_found`, `revision_not_found`, or `revision_in_other_project` |
 | `GET /api/v1/projects/{p}/compare/regions?before=&after=` | Session. Two image hashes named by this project's revisions (else 404 `image_not_found`): where they differ, in After's pixels; 503 `regions_busy` when the queue is full |
 | `GET`, `PUT /api/v1/projects/{p}/revisions/{r}/review.json` | Push token, or session (CSRF on `PUT`). The project's review; `ETag`, and `PUT` needs `If-Match` ([review](review.md)) |
 | `GET /api/v1/activity` | Session. `{ uploads, total }`: the newest 50 uploads that are `open`, `checking` or `refused`, with files and bytes received of total, the manifest's product once read, images checked, and the reason |
@@ -164,7 +164,7 @@ listed cases with no board (if `caseList` is true). Findings (`?view=findings`):
 Nginx sends a strict CSP (`default-src 'self'`, no inline script, no eval), `nosniff`,
 `frame-ancestors 'none'`; hashed assets are immutable, `index.html` is `no-cache`. Schema
 checks are precompiled Ajv code: nothing compiles code at run time. axe, screenshot and keyboard
-checks of every screen run in CI: [browser checks](browser-checks.md).
+checks of every screen run in CI: [browser checks](browser-checks.md). Nginx gzips JSON, HTML, CSS, JavaScript and plain text of 1 KB or more, never images, and never on `/api/v1/imports/`.
 
 ## Documentation site
 

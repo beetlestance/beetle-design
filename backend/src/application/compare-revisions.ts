@@ -70,13 +70,14 @@ async function build(deps: CompareDeps, before: string, after: string): Promise<
 
 const ref = (r: RevisionInfo): RevisionRef => ({ id: r.id, label: r.label, createdAt: r.createdAt });
 
-/** Compares two revisions of a project; each is an id or `latest`. */
+/** Compares two revisions of a project; each is an id or `latest`. Unchanged entries are left out
+    unless asked for: `counts.unchanged` still counts them, and any After capture with no entry is one. */
 export async function compareRevisions(
   deps: CompareDeps,
   projectId: string,
-  beforeId: string,
-  afterId: string,
+  pair: { before: string; after: string; unchanged?: boolean },
 ): Promise<Outcome<ComparisonView>> {
+  const { before: beforeId, after: afterId } = pair;
   const project = deps.projects.project(projectId);
   if (!project) return fail(404, 'project_not_found', 'No such project.');
   const before = resolve(deps, projectId, beforeId, 'Before');
@@ -84,5 +85,9 @@ export async function compareRevisions(
   const after = resolve(deps, projectId, afterId, 'After');
   if (!after.ok) return after;
   const index = await build(deps, before.value.manifestSha256, after.value.manifestSha256);
-  return { ok: true, value: { project, before: ref(before.value), after: ref(after.value), ...index } };
+  const entries = pair.unchanged ? index.entries : index.entries.filter((e) => e.kind !== 'unchanged');
+  return {
+    ok: true,
+    value: { project, before: ref(before.value), after: ref(after.value), counts: index.counts, entries },
+  };
 }

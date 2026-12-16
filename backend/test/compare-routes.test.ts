@@ -125,7 +125,7 @@ describe('comparison', () => {
       ((m.shots as unknown[])[2] as { viewport: string }).viewport = 'phone';
     });
     const headers = await browserHeaders(app, host);
-    const res = await get(`/api/v1/projects/sample-app/compare?before=${r1}&after=latest`, headers);
+    const res = await get(`/api/v1/projects/sample-app/compare?before=${r1}&after=latest&unchanged=1`, headers);
     const body = checkComparisonResponse(res.body);
     if (!body.ok) throw new Error(body.errors.join());
     expect(body.value.before).toMatchObject({ id: r1, label: 'r1' });
@@ -137,7 +137,12 @@ describe('comparison', () => {
       ['added', 'settings', 'phone'],
       ['removed', 'settings', 'desktop'],
     ]);
-    const swapped = await get(`/api/v1/projects/sample-app/compare?before=${r2}&after=${r1}`, headers);
+    // By default unchanged entries are left out, and only counted.
+    const lean = await get(`/api/v1/projects/sample-app/compare?before=${r1}&after=${r2}`, headers);
+    expect(checkComparisonResponse(lean.body).ok).toBe(true);
+    expect(lean.body.counts).toEqual(body.value.counts);
+    expect((lean.body.entries as { kind: string }[]).map((e) => e.kind)).toEqual(['added', 'removed']);
+    const swapped = await get(`/api/v1/projects/sample-app/compare?before=${r2}&after=${r1}&unchanged=1`, headers);
     expect(swapped.body.counts).toEqual({ changed: 0, added: 1, removed: 1, ambiguous: 0, unchanged: 2 });
     expect((swapped.body.entries as { kind: string; viewport: string }[]).map((e) => [e.kind, e.viewport])).toEqual([
       ['unchanged', 'desktop'],
@@ -167,6 +172,9 @@ describe('comparison', () => {
     expect(foreign.body.message).toBe('The After revision belongs to another project.');
     expectError(await get(url('sample-app', 'abc', 'latest'), headers), 400, 'invalid_request');
     expectError(await get(`/api/v1/projects/sample-app/compare?before=${r1}`, headers), 400, 'invalid_request');
+    for (const flag of ['yes', '2', '1&unchanged=1'])
+      expectError(await get(`${url('sample-app', r1, 'latest')}&unchanged=${flag}`, headers), 400, 'invalid_request');
+    expect((await get(`${url('sample-app', r1, 'latest')}&unchanged=0`, headers)).status).toBe(200);
     expect((await get(url('sample-app', r1, 'latest'), { host })).status).toBe(401);
   });
 
