@@ -22,8 +22,8 @@ good place to try it.
 
 ## What you see
 
-- **Top left:** the house (all projects, on Home), the project, its revision label and
-  when it arrived, **Compare with…** ([compare revisions](/guides/compare-revisions/)),
+- **Top left:** the house (all projects, on Home), the project, its revision label (hover it
+  for when it arrived), the **Compare with** clock icon ([compare revisions](/guides/compare-revisions/)),
   then the case. Click the case, or press `i`, for its section, note, board and every problem.
 - **Top middle:** the screens: Review, [Matrix](/guides/matrix/),
   [Coverage and Findings](/guides/coverage-findings/) (`1` to `4`), the current one

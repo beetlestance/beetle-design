@@ -22,7 +22,7 @@ screens (`browser/screens.ts`) at 1440 × 900:
 | `review` | `/projects/sample/review?case=inbox` |
 | `review-comments` | The same, comments panel open |
 | `review-guide` | The same, first-use guide open at step 1 (`?`) |
-| `review-compare-picker` | `?case=inbox&shot=inbox-light-desktop`, **Compare with…** open |
+| `review-compare-picker` | `?case=inbox&shot=inbox-light-desktop`, **Compare with** open |
 | `review-compare` | The same, comparing with `sample-1` (picked in the menu): Beside, changed |
 | `review-compare-swipe` | The same in Swipe |
 | `matrix-changed` | `?view=matrix`, **Changed since** on (it picks `sample-1`) |

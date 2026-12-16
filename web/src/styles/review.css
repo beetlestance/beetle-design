@@ -96,6 +96,17 @@ a.hp-name:hover {
   font-weight: 600;
   white-space: nowrap;
 }
+/* The revision under review: quiet, and the first part of the path to give way when it is narrow. */
+.crumb-rev {
+  flex: 0 100 auto;
+  min-width: 44px;
+  margin: 0 2px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+  color: var(--body);
+}
 .crumb-case {
   display: inline-flex;
   align-items: center;

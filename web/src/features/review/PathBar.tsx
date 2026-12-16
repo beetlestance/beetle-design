@@ -17,14 +17,14 @@ export function problemLines(model: ReviewModel, p: Problems): string[] {
   ];
 }
 
-/** The revision under review: a hover label on the project, as in the design reference, and
-    read out after the project name. */
+/** The revision under review, in the path after the project as in the design reference; its hover
+    label adds when it arrived. */
 function revisionText(model: ReviewModel): string {
   const r = model.revision;
   return `Revision ${r.label}, ${when.format(new Date(r.createdAt))}`;
 }
 
-/** The path at the top left: home / project / case; the revision is the project's hover label. The case opens its details. */
+/** The path at the top left: home / project, revision and Compare with / case. The case opens its details. */
 export function PathBar(props: {
   project: string;
   model?: ReviewModel | undefined;
@@ -44,9 +44,10 @@ export function PathBar(props: {
       </span>
       {model ? (
         <>
-          <span className="crumb-project" {...tip(revisionText(model))}>
-            {model.project.name}
-            <span className="sr-only">, {revisionText(model)}</span>
+          <span className="crumb-project">{model.project.name}</span>
+          <span className="crumb-rev" {...tip(revisionText(model))}>
+            <span className="sr-only">Revision </span>
+            {model.revision.label}
           </span>
           <ComparePicker model={model} project={project} />
         </>

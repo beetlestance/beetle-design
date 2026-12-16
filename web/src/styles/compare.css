@@ -66,6 +66,15 @@
   width: 14px;
   height: 14px;
 }
+.cmp-pick.is-icon {
+  width: 28px;
+  padding: 0;
+  justify-content: center;
+}
+.cmp-pick.is-icon .ico {
+  width: 15px;
+  height: 15px;
+}
 .cmp-pick:not(:disabled):hover,
 .cmp-pick[aria-expanded='true'] {
   background: var(--hover);

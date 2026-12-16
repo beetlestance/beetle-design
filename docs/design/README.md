@@ -36,7 +36,7 @@ layout, controls, icons, grouping and states.
 | Difference | Reason |
 | --- | --- |
 | Changed regions are outlined on After only, not on Before too | Comments and pins act on After; Swipe at 1:1 on a region shows Before there |
-| **Compare with…** is text in the path, and no single key opens it | Keys `r` (request changes) and `b` (comparison) were taken; Tab, Enter and ↓ reach it |
+| No single key opens **Compare with** | Keys `r` (request changes) and `b` (comparison) were taken; Tab, Enter and ↓ reach it |
 | Matrix tile flags read **added** and **ambiguous**, not "new" and "2 captures" | The words of the comparison API, the status line and the docs |
 | **Both skins** while comparing shows After in each skin, with pins read-only | It is not a Before and After pair; pins are placed in Beside and Alone only |
 | Narrow windows (under 760 px) follow the app's own layout | The prototype was drawn for desktop widths only |

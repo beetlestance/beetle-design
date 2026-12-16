@@ -10,7 +10,7 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
   are not reviewed, as in the approved design. `GET /api/v1/projects` adds `latest.review`
   (`approved`, `changes`, `openComments`). Bundle counts stay in Review's **All cases**.
 
-- **Compare revisions.** **Compare with…** in the path picks an earlier revision (Before);
+- **Compare revisions.** **Compare with**, a clock icon in the path after the revision, picks an earlier revision (Before);
   `before=` in the link keeps the pair across reloads, Back and Forward and new uploads.
   Review shows Before and After side by side at one scale, with a status line (changed with
   its regions, unchanged, added, removed or ambiguous), numbered region outlines on After
