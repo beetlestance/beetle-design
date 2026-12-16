@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Guide, useScreenGuide } from '../Guide.js';
 import type { ReviewModel } from '../model.js';
@@ -8,13 +8,20 @@ import { StageNote } from '../Stage.js';
 import { caseReview, reviewMarks } from '../reviewState.js';
 import { useReviewFile } from '../useReview.js';
 import { nextOf, SURROUNDS, useViewPrefs, type ViewPrefs } from '../useViewPrefs.js';
-import { FilterCard, useFilters, useFold } from './FilterCard.js';
+import { FilterPanel, type SectionCount } from './FilterPanel.js';
 import { activeCount, applyFilters, NO_FILTERS } from './filters.js';
 import type { Cell } from './gridKeys.js';
 import { buildLayout, type MatrixLayout } from './layout.js';
-import { MatrixDock } from './MatrixDock.js';
 import { MatrixGrid } from './MatrixGrid.js';
+import { MatrixTools } from './MatrixTools.js';
 import { fitTile, stepFrom, tileOf } from './scale.js';
+import { useLoupe } from './useLoupe.js';
+import { useFilters, useFold } from './useMatrixLink.js';
+
+/** At this width and under, the filter panel is an overlay that opens on demand. */
+const NARROW = 760;
+/** The panel's width with its margins: the grid starts after it on a wide window. */
+const PANEL_SPACE = 280;
 
 /** The cell of the case and shot in the link (the one last reviewed), or the first cell. */
 function startCell(model: ReviewModel, layout: MatrixLayout, caseId: string | null, shotId: string | null): Cell {
@@ -37,9 +44,10 @@ function useWindowSize() {
   return size;
 }
 
-/** The filter card's open state; closing returns focus to the dock's Filters button. */
-function useFilterCard() {
-  const [open, setOpen] = useState(false);
+/** The filter panel's open state: open on a wide window, closed on a narrow one. Closing
+    returns focus to the toolbar's Filters button. */
+function useFilterPanel() {
+  const [open, setOpen] = useState(() => window.innerWidth > NARROW);
   const button = useRef<HTMLButtonElement>(null);
   const search = useRef<HTMLInputElement>(null);
   const close = () => {
@@ -53,24 +61,75 @@ function useFilterCard() {
   return { open, button, search, close, show, toggle: () => (open ? close() : show()) };
 }
 
-/** Matrix's keys: screens, scale steps, surround, the filter card and the guide. */
+/** Matrix's keys: screens, scale steps, surround, the filter panel and the guide. Escape in
+    the panel closes it; on a narrow window, where it covers the grid, Escape anywhere does. */
 function useMatrixKeys(
   go: (screen: Screen) => void,
   tile: number,
   prefs: ViewPrefs,
   setPrefs: (change: Partial<ViewPrefs>) => void,
-  card: ReturnType<typeof useFilterCard>,
+  panel: ReturnType<typeof useFilterPanel> & { overlay: boolean },
 ) {
+  const covering = panel.open && panel.overlay;
   return useScreenGuide(
     {
       ...screenKeys('matrix', go),
       '-': () => setPrefs({ scale: stepFrom(tile, -1) }),
       '=': () => setPrefs({ scale: stepFrom(tile, 1) }),
       g: () => setPrefs({ surround: nextOf(SURROUNDS, prefs.surround) }),
-      '/': card.show,
-      ...(card.open ? { Escape: card.close } : {}),
+      '/': panel.show,
+      ...(covering ? { Escape: panel.close } : {}),
     },
-    () => card.open && card.close(),
+    () => covering && panel.close(),
+  );
+}
+
+/** The sections shown, in order, with their cases. */
+const sectionsOf = (layout: MatrixLayout): SectionCount[] =>
+  layout.rows.flatMap((r) => (r.kind === 'section' ? [{ section: r.section, count: r.count }] : []));
+
+/** The grid's element, for the magnifier, and the section jump it provides. */
+function useGridLink() {
+  const [element, setElement] = useState<HTMLDivElement | null>(null);
+  const jump = useRef<((section: string) => void) | null>(null);
+  const onGrid = useCallback((el: HTMLDivElement | null) => setElement(el), []);
+  return { element, onGrid, jump };
+}
+
+/** Jumps the grid to a section; the overlay panel closes first, as it covers the grid. */
+function jumpTo(section: string, link: ReturnType<typeof useGridLink>, panel: { overlay: boolean; close: () => void }) {
+  if (panel.overlay) panel.close();
+  link.jump.current?.(section);
+}
+
+/** The filters and fold from the link, the review file, and the layout they give. */
+function useMatrixView(model: ReviewModel, project: string) {
+  const [filters, setFilters] = useFilters(model);
+  const [unfolded, toggleFold] = useFold();
+  const review = useReviewFile(project, model.revision.id).data?.value;
+  const result = useMemo(() => applyFilters(model, review, filters), [model, review, filters]);
+  const layout = useMemo(
+    () => buildLayout(model, { cases: result.cases, skins: filters.skins, viewports: filters.viewports, unfolded }),
+    [model, result, filters.skins, filters.viewports, unfolded],
+  );
+  return { filters, setFilters, toggleFold, review, result, layout };
+}
+
+/** No case to show: the revision has none, or none matches the filters, which can be cleared. */
+function EmptyMatrix(props: { model: ReviewModel; surround: string; filtered: boolean; onClear: () => void }) {
+  return (
+    <div className="mx-empty">
+      <StageNote surround={props.surround}>
+        <p className="stage-title">
+          {props.model.cases.length > 0 ? 'No case matches the filters' : 'This revision has no cases'}
+        </p>
+        {props.filtered && (
+          <button type="button" className="dock-btn" onClick={props.onClear}>
+            Clear filters
+          </button>
+        )}
+      </StageNote>
+    </div>
   );
 }
 
@@ -80,72 +139,74 @@ export function MatrixScreen({ model, project }: { model: ReviewModel; project: 
   const [params] = useSearchParams();
   const [, go] = useScreen();
   const [prefs, setPrefs] = useViewPrefs();
-  const [filters, setFilters] = useFilters(model);
-  const [unfolded, toggleFold] = useFold();
-  const card = useFilterCard();
-  const review = useReviewFile(project, model.revision.id).data?.value;
-  const result = useMemo(() => applyFilters(model, review, filters), [model, review, filters]);
-  const layout = useMemo(
-    () => buildLayout(model, { cases: result.cases, skins: filters.skins, viewports: filters.viewports, unfolded }),
-    [model, result, filters.skins, filters.viewports, unfolded],
-  );
+  const { filters, setFilters, toggleFold, review, result, layout } = useMatrixView(model, project);
   const win = useWindowSize();
-  const tile = tileOf(prefs.scale, fitTile(layout, win.width, win.height));
+  const panel = { ...useFilterPanel(), overlay: win.width <= NARROW };
+  const link = useGridLink();
+  const loupe = useLoupe(link.element);
+  const docked = panel.open && !panel.overlay;
+  const tile = tileOf(prefs.scale, fitTile(layout, win.width - (docked ? PANEL_SPACE : 0), win.height));
   const start = startCell(model, layout, params.get('case'), params.get('shot'));
-  const { guide, open } = useMatrixKeys(go, tile, prefs, setPrefs, card);
+  const { guide, open } = useMatrixKeys(go, tile, prefs, setPrefs, panel);
   const guiding = guide.step !== undefined;
   return (
-    <div className="rv mx" data-guide={guide.part}>
+    <div className={`rv mx${docked ? ' has-panel' : ''}`} data-guide={guide.part}>
       <header className="rv-top" inert={guiding}>
         <PathBar project={project} model={model} detailsOpen={false} onDetails={() => undefined} />
         <ScreenTabs onGuide={open} />
       </header>
       <main id="review-main" className="rv-main" aria-label="Matrix" inert={guiding}>
         <h1 className="sr-only">{`${model.project.name}: Matrix`}</h1>
-        {layout.caseRows.length > 0 ? (
-          <MatrixGrid
-            key={model.revision.id}
+        <FilterPanel
+          model={model}
+          open={panel.open}
+          filters={filters}
+          counts={result.counts}
+          sections={sectionsOf(layout)}
+          onChange={setFilters}
+          onClose={panel.close}
+          onJump={(section) => jumpTo(section, link, panel)}
+          searchRef={panel.search}
+        />
+        <div className="mx-main">
+          <MatrixTools
             model={model}
-            layout={layout}
+            prefs={prefs}
+            onPrefs={setPrefs}
             tile={tile}
-            frame={prefs.frame}
-            surround={prefs.surround}
-            start={start}
-            onOpen={(row, shot) => go('review', { case: row.item.id, shot })}
-            marksOf={(id) => reviewMarks(caseReview(model, review, id))}
+            panelOpen={panel.open}
+            onPanel={panel.toggle}
+            panelButton={panel.button}
+            magnifier={loupe.open !== null}
+            onMagnifier={loupe.toggle}
+            folded={layout.folded}
+            unfolded={layout.unfolded}
             onFold={toggleFold}
           />
-        ) : (
-          <StageNote surround={prefs.surround}>
-            <p className="stage-title">
-              {model.cases.length > 0 ? 'No case matches the filters' : 'This revision has no cases'}
-            </p>
-            {activeCount(filters) > 0 && (
-              <button type="button" className="dock-btn" onClick={() => setFilters(NO_FILTERS)}>
-                Clear filters
-              </button>
-            )}
-          </StageNote>
-        )}
-        {card.open && (
-          <FilterCard
-            model={model}
-            filters={filters}
-            counts={result.counts}
-            onChange={setFilters}
-            onClose={card.close}
-            searchRef={card.search}
-          />
-        )}
-        <MatrixDock
-          prefs={prefs}
-          onPrefs={setPrefs}
-          tile={tile}
-          filters={activeCount(filters)}
-          filtersOpen={card.open}
-          onFilters={card.toggle}
-          filtersButton={card.button}
-        />
+          {layout.caseRows.length > 0 ? (
+            <MatrixGrid
+              key={model.revision.id}
+              model={model}
+              layout={layout}
+              tile={tile}
+              frame={prefs.frame}
+              surround={prefs.surround}
+              start={start}
+              onOpen={(row, shot) => go('review', { case: row.item.id, shot })}
+              marksOf={(id) => reviewMarks(caseReview(model, review, id))}
+              loupe={loupe}
+              onGrid={link.onGrid}
+              jumpRef={link.jump}
+            />
+          ) : (
+            <EmptyMatrix
+              model={model}
+              surround={prefs.surround}
+              filtered={activeCount(filters) > 0}
+              onClear={() => setFilters(NO_FILTERS)}
+            />
+          )}
+        </div>
       </main>
       <Guide guide={guide} screen="matrix" />
     </div>

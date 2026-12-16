@@ -7,7 +7,7 @@ import type { Cell } from './gridKeys.js';
 
 /** Gaps run only between rows, never between columns (decision 012). */
 export const ROW_GAP = 16;
-export const SECTION_HEIGHT = 40;
+export const SECTION_HEIGHT = 56;
 export const HEAD_HEIGHT = 40;
 export const ROW_HEAD_WIDTH = 272;
 
@@ -90,12 +90,12 @@ function presentViewports(model: ReviewModel, cases: Case[]): Present[] {
   });
 }
 
-/** The viewports to show and those folded. Nothing folds when the reviewer chose viewports, or
-    when every viewport is rare. */
+/** The viewports to show and those folded, among the viewports turned on (none chosen is all).
+    Nothing folds when every viewport shown is rare. */
 function splitViewports(model: ReviewModel, opts: LayoutOptions) {
-  const present = presentViewports(model, opts.cases);
-  if (opts.viewports.length > 0)
-    return { main: present.filter((p) => opts.viewports.includes(p.viewport.id)), rare: [] };
+  const present = presentViewports(model, opts.cases).filter(
+    (p) => opts.viewports.length === 0 || opts.viewports.includes(p.viewport.id),
+  );
   const isRare = (p: Present) => p.cases < opts.cases.length * FOLD_SHARE;
   const rare = present.filter(isRare);
   if (rare.length === present.length) return { main: present, rare: [] };

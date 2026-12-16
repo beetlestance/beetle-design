@@ -1,12 +1,41 @@
 /* Matrix: one framed strip per row on the reviewer's surround (decision 012). Tiles touch; a
    1px translucent mid-grey frame and seams, drawn over the thumbnails, show where each shot
-   ends on any screenshot or surround. Gaps run only between rows. */
-.mx-grid {
+   ends on any screenshot or surround. Gaps run only between rows. The filter panel is on the
+   left; the tools run across the top of the grid (design reference). */
+.mx {
+  --mx-top: 76px;
+  --mx-panel: 248px;
+  --mx-thumb: #3a3a3a;
+  --mx-shadow-thumb: 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+@media (prefers-color-scheme: light) {
+  .mx {
+    --mx-thumb: #ffffff;
+    --mx-shadow-thumb: 0 1px 2px rgba(0, 0, 0, 0.12), 0 0 0 0.5px rgba(0, 0, 0, 0.06);
+  }
+}
+.mx-main {
   position: fixed;
-  top: 80px;
+  top: var(--mx-top);
   left: var(--edge);
   right: 0;
   bottom: 0;
+}
+.mx.has-panel .mx-main {
+  left: calc(var(--mx-panel) + 2 * var(--edge));
+}
+.mx-grid,
+.mx-empty {
+  position: absolute;
+  top: 48px;
+  left: 0;
+  right: 0;
+  bottom: 0;
+}
+.mx-empty .rv-stage {
+  padding: 24px;
+}
+.mx-grid {
   overflow: auto;
   background: var(--bg);
   scrollbar-width: thin;
@@ -27,6 +56,7 @@
   top: 0;
   z-index: 3;
   background: var(--bg);
+  box-shadow: inset 0 -1px 0 var(--ring);
   font-size: 12px;
   color: var(--body);
 }
@@ -44,9 +74,9 @@
   position: sticky;
   left: 0;
   z-index: 1;
-  padding-left: 4px;
   background: var(--bg);
-  color: var(--mute);
+  box-shadow: inset 0 -1px 0 var(--ring);
+  color: var(--body);
 }
 .mx-colhead {
   position: absolute;
@@ -66,8 +96,8 @@
   display: inline-flex;
   align-items: flex-end;
   gap: 8px;
-  height: 40px;
-  padding: 0 4px 10px;
+  height: 56px;
+  padding: 0 16px 14px;
   font-size: 13px;
   font-weight: 600;
   color: var(--ink);
@@ -84,7 +114,7 @@
   flex-direction: column;
   gap: 2px;
   height: 100%;
-  padding: 6px 16px 6px 4px;
+  padding: 12px 12px 12px 16px;
   overflow: hidden;
   background: var(--bg);
 }
@@ -214,43 +244,110 @@
     0 0 0 1px var(--ring-strong);
 }
 
-/* The "more viewports" toggle after the last column. */
-.mx-foldhead {
+/* The tools across the top of the grid: scale and framing on tracks, the magnifier, more
+   viewports, the surround, then the bundle's counts (cut off when the row is full). */
+.mx-tools {
   position: absolute;
   top: 0;
+  left: 0;
+  right: 0;
   display: flex;
-  align-items: flex-end;
-  height: 100%;
-  padding: 0 0 4px 12px;
-}
-.mx-fold {
-  height: 28px;
+  align-items: center;
+  gap: 12px;
+  height: 48px;
   padding: 0 12px;
-  border: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+  background: var(--bg);
+}
+.mx-tools > * {
+  flex: none;
+}
+.mx-tools .seg {
+  padding: 3px;
   border-radius: var(--pill);
   background: var(--track);
+}
+.mx-tools .seg button {
+  height: 28px;
+}
+.mx-tools .seg button[aria-label] {
+  width: 30px;
+  padding: 0;
+}
+.mx-tools .seg button[aria-pressed='true'] {
+  background: var(--mx-thumb);
+  box-shadow: var(--mx-shadow-thumb);
+}
+.mx-tools .icon-btn[aria-pressed='true'] {
+  background: var(--press);
+}
+.mx-tools .swatches {
+  padding: 0;
+}
+.mx-tools .mx-counts {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  gap: 14px;
+  margin: 0;
+  overflow: hidden;
+  font-size: 13px;
   color: var(--body);
-  font: 500 12px/1 var(--sans);
+  white-space: nowrap;
+}
+.mx-counts b {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+/* Chips: the panel's choices and the more-viewports toggle; a chosen one is filled. */
+.mx .chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.mx .chip {
+  height: 28px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--pill);
+  background: none;
+  box-shadow: inset 0 0 0 1px var(--ring-strong);
+  color: var(--body);
+  font: 500 13px/1 var(--sans);
   white-space: nowrap;
   cursor: pointer;
 }
-.mx-fold:hover {
+.mx .chip:hover {
   background: var(--hover);
   color: var(--ink);
 }
+.mx .chip[aria-pressed='true'] {
+  background: var(--ink);
+  box-shadow: none;
+  color: var(--bg);
+}
+.mx-chip-count {
+  color: var(--mute);
+  font-variant-numeric: tabular-nums;
+}
+.chip[aria-pressed='true'] .mx-chip-count {
+  color: inherit;
+}
 
-/* The filter card floats on the left over the case column, clear of the first tile, and opens on demand. */
-.mx-filters {
+/* The filter panel on the left, open by default on a wide window. */
+.mx-panel {
   position: fixed;
   z-index: 9;
-  top: 80px;
+  top: var(--mx-top);
   left: var(--edge);
-  bottom: 88px;
-  width: 264px;
+  bottom: var(--edge);
+  width: min(var(--mx-panel), calc(100% - 2 * var(--edge)));
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  padding: 12px;
+  gap: 18px;
+  padding: 14px 12px;
   overflow-y: auto;
   border-radius: var(--r-lg);
   background: var(--float);
@@ -259,79 +356,67 @@
     var(--shadow-float);
   scrollbar-width: thin;
 }
-.mx-fhead {
-  display: flex;
-  align-items: center;
-  gap: 4px;
+.mx-panel[hidden] {
+  display: none;
 }
-.mx-fhead h2 {
-  flex: 1;
-  margin: 0 0 0 4px;
-  font-size: 14px;
+.mx-pgroup {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.mx-pgroup legend,
+.mx-ptitle {
+  display: block;
+  margin: 0 0 6px 2px;
+  padding: 0;
+  font-size: 12px;
   font-weight: 600;
-  color: var(--ink);
-}
-.mx-fhead .dock-btn:disabled {
-  opacity: 0.4;
-  cursor: default;
+  color: var(--body);
 }
 .mx-search {
+  width: 100%;
   height: 34px;
-  padding: 0 12px;
+  padding: 0 14px;
   border: 0;
   border-radius: var(--pill);
-  background: var(--track);
+  background: var(--bg);
+  box-shadow: inset 0 0 0 1px var(--ring-strong);
   color: var(--ink);
   font: 13px var(--sans);
 }
 .mx-search::placeholder {
   color: var(--mute);
 }
-.mx-fgroup {
-  display: flex;
-  flex-direction: column;
+.mx-sections {
   margin: 0;
   padding: 0;
-  border: 0;
+  list-style: none;
 }
-.mx-fgroup legend {
-  padding: 0 4px 4px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--mute);
-}
-.mx-check {
+.mx-jump {
   display: flex;
+  justify-content: space-between;
   align-items: center;
   gap: 8px;
-  min-height: 28px;
-  padding: 0 4px;
+  width: 100%;
+  min-height: 30px;
+  margin-bottom: 4px;
+  padding: 2px 10px;
+  border: 0;
   border-radius: var(--r-sm);
-  font-size: 13px;
+  background: none;
   color: var(--body);
+  font: 500 13px/1.3 var(--sans);
+  text-align: left;
   cursor: pointer;
 }
-.mx-check:hover {
+.mx-jump:hover {
   background: var(--hover);
-}
-.mx-check input {
-  margin: 0;
-  accent-color: var(--ink);
-}
-.mx-check-label {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.mx-check:has(input:checked) {
   color: var(--ink);
 }
-.mx-count {
-  font-variant-numeric: tabular-nums;
-  font-size: 12px;
-  color: var(--mute);
+.mx-clear {
+  align-self: flex-start;
+  background: var(--track);
 }
 
 /* The magnifier: an actual-size view beside the tile; it takes no pointer events. */

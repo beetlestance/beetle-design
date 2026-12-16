@@ -50,6 +50,16 @@ export function useGrid(layout: MatrixLayout, tile: number, start: Cell) {
     ref.current?.querySelector<HTMLElement>(`[data-cell="${cellId(active)}"]`)?.focus({ preventScroll: true });
   }, [active, ref]);
 
+  /** Scrolls the row at `index` (a section heading) to the top and focuses the first case
+      after it, in the same column. */
+  const jump = (index: number) => {
+    const nav = layout.caseRows.findIndex((r) => r > index);
+    if (nav < 0) return;
+    scrollTo(rowOffsets[index] ?? 0, latest.current.left);
+    wantFocus.current = true;
+    setActive({ row: nav, col: active.col });
+  };
+
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     const page = Math.max(1, Math.floor((latest.current.height - HEAD_HEIGHT) / (sizes.tile + ROW_GAP)));
     const size = { rows: layout.caseRows.length, cols: layout.columns.length, page };
@@ -71,6 +81,7 @@ export function useGrid(layout: MatrixLayout, tile: number, start: Cell) {
     active,
     /** A pointer picked a cell: it takes the tab stop without scrolling. */
     pick: setActive,
+    jump,
     onKeyDown,
   };
 }

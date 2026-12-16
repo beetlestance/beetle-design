@@ -20,7 +20,7 @@ screens (`browser/screens.ts`) at 1440 × 900:
 | `review-comments` | The same, comments panel open |
 | `review-guide` | The same, first-use guide open at step 1 (`?`) |
 | `matrix`, `coverage`, `findings` | `?view=matrix`, `coverage`, `findings` |
-| `matrix-filters` | `?view=matrix&problem=unscanned`, filter card open |
+| `matrix-filters` | `?view=matrix&show=problems&problem=unscanned`, filter panel showing problem kinds |
 | `docs` | `/docs/` |
 
 - **axe** (`npm run a11y`, `checks/a11y.spec.ts`): every screen in the dark and the light
@@ -29,7 +29,7 @@ screens (`browser/screens.ts`) at 1440 × 900:
 - **Keyboard** (`checks/keyboard.spec.ts`, with `npm run a11y`): Tab reaches the chrome,
   **Add project**, each project and its **Remove** on Home, and the path, screens, review loop and
   **Approve** in Review, in that order; arrow keys and End move focus cell by cell in the
-  Matrix grid, `z` opens the magnifier and `/` the filter card, each closed by Escape; Escape closes **Add project** (focus back on its button), the comments panel
+  Matrix grid, `z` opens the magnifier and `/` focuses the filter panel's search, each closed by Escape; Escape closes **Add project** (focus back on its button), the comments panel
   and the case list; the Remove dialog keeps Tab inside and Escape cancels it, focus back on **Remove**;
   `?` opens the guide with focus on **Next**, and Escape closes it, focus back where it was.
 - **Screenshots** (`npm run visual`, `checks/visual.spec.ts`): each screen in the dark theme

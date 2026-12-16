@@ -149,9 +149,12 @@ them as key caps. A five-step guide opens on the first Review in a browser; `?` 
 
 Matrix (`?view=matrix`, `review/matrix`): cases by section, a row per variant, skin × viewport across; lazy thumbnails
 at Fit or a stepped size, cropped or whole, marked for findings, unscanned and missing; an ARIA grid rendering only the
-screen and the focused cell ([20,000 shots](../evidence/2026-12-13-matrix-20000.md)). A filter card (`/`, in the link)
-filters by search, section, problem, review state, skin and viewport; viewports shot for under 5 % of cases fold into
-one toggle (`more=1` in the link); `z` or ⌥ magnifies. Coverage (`?view=coverage`): missing and unlisted cases, known issues, unscanned shots,
+screen and the focused cell ([20,000 shots](../evidence/2026-12-13-matrix-20000.md)). A filter panel on the left (open
+on wide windows, an overlay at 760 px and under; `/` focuses its search) holds search, Show (all or problems only, then
+findings, known issue, missing, not in case list, not scanned), review state, skin and viewport toggles, all in the link
+(`section=` still filters from a link), and the sections shown, which jump the grid. A toolbar across the top holds Fit
+and steps, Crop or Whole, the magnifier (`z`, ⌥), more viewports (under 5 % of cases, `more=1`), the surround and the
+bundle's counts. Coverage (`?view=coverage`): missing and unlisted cases, known issues, unscanned shots,
 listed cases with no board (if `caseList` is true). Findings (`?view=findings`): by rule, worst first, then case.
 
 Nginx sends a strict CSP (`default-src 'self'`, no inline script, no eval), `nosniff`,

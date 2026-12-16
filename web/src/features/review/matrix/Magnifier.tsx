@@ -5,7 +5,7 @@ import type { Cell } from './gridKeys.js';
 import type { CaseRow, MatrixLayout } from './layout.js';
 import { imagePoint, loupeOffset, loupeSize, placeLoupe, type Rect } from './magnify.js';
 import { cellId } from './useGrid.js';
-import { useLoupe, type PointerAt } from './useLoupe.js';
+import type { LoupeState, PointerAt } from './useLoupe.js';
 
 interface MagnifierProps {
   model: ReviewModel;
@@ -13,6 +13,8 @@ interface MagnifierProps {
   frame: Frame;
   gridRef: RefObject<HTMLDivElement | null>;
   active: Cell;
+  /** The magnifier's state, owned by the screen so the toolbar can turn it on. */
+  loupe: { open: LoupeState | null; pointer: PointerAt | null };
 }
 
 /** The shot at a cell id (`row:col`), and the words a screen reader hears for it. */
@@ -67,18 +69,18 @@ function Loupe(props: { model: ReviewModel; shot: Shot; frame: Frame; rect: Rect
   );
 }
 
-/** The cell the loupe shows, if open, and the pointer when it follows the pointer. */
-function useLoupeCell(gridRef: RefObject<HTMLDivElement | null>, active: Cell) {
-  const { open, pointer } = useLoupe(gridRef);
+/** The cell the loupe shows, if open, and the pointer when it follows the pointer. Turned on
+    from the toolbar, it shows the focused cell until the pointer is over the grid. */
+function loupeCell({ open, pointer }: MagnifierProps['loupe'], active: Cell) {
   if (!open) return { id: undefined, pointer: null };
-  if (open.source === 'focus') return { id: cellId(active), pointer: null };
+  if (open.source === 'focus' || (!pointer && open.hold === 'button')) return { id: cellId(active), pointer: null };
   return { id: pointer?.id, pointer };
 }
 
 /** The magnifier: an actual-size view of one shot beside its tile. It takes no pointer events
     and covers no tile being read; a polite status line names what it shows. */
-export function Magnifier({ model, layout, frame, gridRef, active }: MagnifierProps) {
-  const { id, pointer } = useLoupeCell(gridRef, active);
+export function Magnifier({ model, layout, frame, gridRef, active, loupe }: MagnifierProps) {
+  const { id, pointer } = loupeCell(loupe, active);
   const target = id ? shotAt(layout, id) : undefined;
   const rect = useCellRect(gridRef, target ? id : undefined);
   return (

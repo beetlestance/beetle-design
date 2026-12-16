@@ -83,7 +83,7 @@ test('Matrix: arrow keys move focus cell by cell', async ({ page }) => {
   expect(Number((await at()).col)).toBeGreaterThan(Number(start.col));
 });
 
-test('Matrix: z magnifies the focused cell; / opens the filters; Escape closes both', async ({ page }) => {
+test('Matrix: z magnifies the focused cell; / focuses the filter search; Escape closes both', async ({ page }) => {
   await open(page, screen('matrix'));
   await page.getByRole('gridcell').first().focus();
   await page.keyboard.press('z');

@@ -1,12 +1,14 @@
-import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 /** Which cell the loupe shows: the one under the pointer, or the focused one. */
 export type LoupeSource = 'pointer' | 'focus';
 
 export interface LoupeState {
   source: LoupeSource;
-  /** The key holding it open: ⌥ always closes on release; z only after a long press. */
-  hold: 'alt' | 'z';
+  /** What holds it open: ⌥ always closes on release; z only after a long press; the toolbar's
+      button keeps it on until pressed again, following the pointer over the grid and otherwise
+      showing the focused cell. */
+  hold: 'alt' | 'z' | 'button';
   since: number;
 }
 
@@ -33,8 +35,9 @@ function cellUnder(event: PointerEvent): PointerAt | null {
 }
 
 /** Tracks the pointer over the grid and the magnifier keys: hold ⌥ over a cell, or press z
-    (for the focused cell, or the one under the pointer if it moved last); Escape closes. */
-export function useLoupe(gridRef: RefObject<HTMLElement | null>) {
+    (for the focused cell, or the one under the pointer if it moved last); Escape closes. The
+    grid is given as an element, since it mounts after the screen that owns the magnifier. */
+export function useLoupe(grid: HTMLElement | null) {
   const [open, setOpen] = useState<LoupeState | null>(null);
   const [pointer, setPointer] = useState<PointerAt | null>(null);
   const openRef = useRef(open);
@@ -47,7 +50,7 @@ export function useLoupe(gridRef: RefObject<HTMLElement | null>) {
   }, []);
 
   useEffect(() => {
-    const el = gridRef.current;
+    const el = grid;
     if (!el) return;
     const onMove = (event: PointerEvent) => {
       pointerRef.current = cellUnder(event);
@@ -56,7 +59,9 @@ export function useLoupe(gridRef: RefObject<HTMLElement | null>) {
     };
     const onLeave = () => {
       pointerRef.current = null;
-      if (openRef.current?.source === 'pointer') apply(null);
+      if (openRef.current?.source !== 'pointer') return;
+      if (openRef.current.hold === 'button') setPointer(null);
+      else apply(null);
     };
     el.addEventListener('pointermove', onMove, { passive: true });
     el.addEventListener('pointerleave', onLeave);
@@ -64,7 +69,7 @@ export function useLoupe(gridRef: RefObject<HTMLElement | null>) {
       el.removeEventListener('pointermove', onMove);
       el.removeEventListener('pointerleave', onLeave);
     };
-  }, [gridRef, apply]);
+  }, [grid, apply]);
 
   useEffect(() => {
     const start = (source: LoupeSource, hold: LoupeState['hold']) => {
@@ -100,5 +105,10 @@ export function useLoupe(gridRef: RefObject<HTMLElement | null>) {
     };
   }, [apply]);
 
-  return { open, pointer, close: useCallback(() => apply(null), [apply]) };
+  const toggle = useCallback(() => {
+    if (openRef.current) return apply(null);
+    setPointer(pointerRef.current);
+    apply({ source: 'pointer', hold: 'button', since: performance.now() });
+  }, [apply]);
+  return { open, pointer, toggle, close: useCallback(() => apply(null), [apply]) };
 }
