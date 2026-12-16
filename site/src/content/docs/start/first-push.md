@@ -67,7 +67,7 @@ checked. **Add project** shows these push commands again, **Upload a bundle** an
 
 To delete a project, use **Remove** on its row. A dialog names the project and what goes:
 its revisions, its review and its uploads, and the stored files no other project uses.
-Removing the sample is final too: `setup` does not add it back.
+Removing the sample is final too: the backend does not add it back.
 
 If the installation refuses the bundle, the command prints the reason and exits with
 code 1. Home keeps the refused upload under **Uploads**: **Details** shows the reason and

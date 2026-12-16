@@ -1,5 +1,5 @@
 /* The screens and open states every browser check visits. The installation holds the sample
-   project (installed by setup) and one pushed project, so Home shows the list and Add project. */
+   project (installed at startup) and one pushed project, so Home shows the list and Add project. */
 import { expect, type Page } from '@playwright/test';
 
 export interface Screen {

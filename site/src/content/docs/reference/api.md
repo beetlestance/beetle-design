@@ -47,7 +47,7 @@ Removing a project deletes its revisions, its review, the uploads that published
 its refused uploads, then every stored file and thumbnail that no other project or upload
 uses. While an upload for the project is open or being checked the answer is
 409 `project_busy`; an unknown project answers 404 `project_not_found`. Removing the sample
-keeps the record that it was installed, so `setup` never adds it back.
+keeps the record that it was installed, so startup never adds it back.
 
 ## Rules for every request
 

@@ -30,6 +30,8 @@ docker compose up -d --no-build
 
 Settings such as `BEETLE_DESIGN_PORT` go on new lines in the same `.env`. To upgrade,
 download both files of the newer release and run the last two commands again.
+When upgrading from 0.2 or earlier, add `--remove-orphans` to `up` once: it removes the
+old `setup` container, which later releases no longer have.
 
 ## Build from source
 
@@ -43,7 +45,7 @@ docker compose up -d --build
 The first start builds both images, so it takes a few minutes. Either way, open
 [http://127.0.0.1:4570](http://127.0.0.1:4570). A new installation shows a first-run
 card with the commands to push a bundle and **Open the sample**: a small made-up project
-to learn the viewer on, installed by `setup`.
+to learn the viewer on, installed when the backend first starts.
 
 These docs are part of every installation, at `/docs/` on the same address.
 
@@ -51,8 +53,7 @@ These docs are part of every installation, at `/docs/` on the same address.
 
 | Service   | Does                                                                                                            |
 | --------- | --------------------------------------------------------------------------------------------------------------- |
-| `setup`   | Runs once at start, with no network. Creates the data folders, updates the database and installs the sample. |
-| `backend` | The API. It is on an internal network only and has no route out.                                                |
+| `backend` | The API. Before it answers, it creates the data folders, updates the database and installs the sample.          |
 | `web`     | Nginx. Serves the app and these docs, and forwards `/api/` to the backend.                                      |
 
 Every container is read-only, drops all Linux capabilities and has CPU, memory and
@@ -79,7 +80,7 @@ Docker Compose reads `.env`. Every value in `.env.example` is the default.
 | `BEETLE_DESIGN_BIND`     | `127.0.0.1`             | The host address the web service listens on.                |
 | `BEETLE_DESIGN_PORT`     | `4570`                  | The host port.                                              |
 | `BEETLE_DESIGN_ORIGIN`   | `http://127.0.0.1:4570` | The exact address people open. The API answers only to it. |
-| `BEETLE_DESIGN_SAMPLE`   | `on`                    | `off` stops `setup` from installing the sample project.     |
+| `BEETLE_DESIGN_SAMPLE`   | `on`                    | `off` stops the backend from installing the sample project. |
 
 If you change the port, or open the installation under another name, set
 `BEETLE_DESIGN_ORIGIN` to exactly that address. Otherwise every API call answers
@@ -89,9 +90,9 @@ If you change the port, or open the installation under another name, set
 
 The image carries a small sample: six cases of a made-up task app on two skins and two
 viewports, with boards, a contrast finding, a known issue, missing shots and shots that
-were not scanned. `setup` installs it as the project `sample`, with the same checks as a
+were not scanned. The backend installs it as the project `sample`, with the same checks as a
 pushed bundle. Starting again adds nothing. Once installed, it is never put back if its
-project is gone, for example after **Remove** on Home. If the sample fails a check, setup
+project is gone, for example after **Remove** on Home. If the sample fails a check, the backend
 logs a warning with the reason, removes what it sent, and the installation starts without it. Set
 `BEETLE_DESIGN_SAMPLE=off` in `.env` before the first start to skip it.
 

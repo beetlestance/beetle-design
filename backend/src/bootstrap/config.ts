@@ -10,7 +10,7 @@ export interface Config {
   /** Network access requires an HTTPS origin and an OIDC provider. */
   access: 'local' | 'network';
   oidc?: OidcSettings;
-  /** Whether setup installs the sample project; `BEETLE_DESIGN_SAMPLE` on (default) or off. */
+  /** Whether startup installs the sample project; `BEETLE_DESIGN_SAMPLE` on (default) or off. */
   sample: boolean;
   /** Where the image keeps the sample bundle. */
   sampleDir: string;

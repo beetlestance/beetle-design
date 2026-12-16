@@ -8,7 +8,8 @@ Status: accepted, 13 December 2026. Details in the
 Beetle Design is installed like Beetle Lab: one `docker-compose.yml` and `.env.example` at
 the repository root, run with `docker compose up -d` on a laptop, a home server or a VPS.
 
-- Services: `web` (Nginx: viewer, `/api`, screenshots), `backend` (Fastify), `setup`
+- Services (amended by [decision 020](020-http-only-operation.md): no `setup`; the backend
+  migrates and installs the sample at start): `web` (Nginx: viewer, `/api`, screenshots), `backend` (Fastify), `setup`
   (migrations, upgrades, push token, and the sample project, shipped in the image and
   installed by default); later `render` (D2) and `checks` (D3), with no
   network. Only `web` publishes a port: `127.0.0.1:4570` by default.

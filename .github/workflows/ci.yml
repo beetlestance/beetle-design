@@ -82,8 +82,8 @@ jobs:
           curl -fsS http://127.0.0.1:4570/api/v1/health
           curl -fsS http://127.0.0.1:4570/ | grep -q '<div id="root">'
           curl -fsS http://127.0.0.1:4570/docs/ | grep -q 'Beetle Design'
-          # A refused sample is only a warning in setup (exit 0), so this line is what fails CI on it.
-          docker compose logs --no-color setup | grep -q 'Sample project installed'
+          # A refused sample is only a warning at startup, so this line is what fails CI on it.
+          docker compose logs --no-color backend | grep -q 'Sample project installed'
       - name: Logs on failure
         if: failure()
         env:

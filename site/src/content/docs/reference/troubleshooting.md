@@ -40,9 +40,9 @@ ended. Reload the page and upload again.
 upload to that project has not finished. Let it finish, or wait for its checks to end, then
 remove the project. An upload nobody finishes is refused after 24 hours.
 
-**Setup logs "Warning: the sample project was refused".** The sample shipped in the image
-failed a check. Setup removes its upload, the installation starts without it, and setup
-tries again at the next start. The line gives the reason; please report it. `BEETLE_DESIGN_SAMPLE=off` stops the
+**The backend logs "Warning: the sample project was refused".** The sample shipped in the image
+failed a check. The backend removes its upload, starts without it, and tries again at the
+next start. The line gives the reason; please report it. `BEETLE_DESIGN_SAMPLE=off` stops the
 attempt.
 
 **The push says `seal_stopped`.** The installation stopped checking the upload, most likely

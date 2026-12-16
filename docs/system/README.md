@@ -10,8 +10,7 @@ Future work is in [plans](../plans/README.md).
 
 | Service | Image target | Does |
 | --- | --- | --- |
-| `setup` | `backend` | One-shot, no network: creates `data/backend/`, migrates `design.sqlite`, installs the sample (below), then exits |
-| `backend` | `backend` | Fastify on 4571, internal network only; healthy when `/api/v1/health` answers |
+| `backend` | `backend` | Fastify on 4571, internal network only. Before it listens it creates the data folders, migrates `design.sqlite` and installs the sample (below) ([decision 020](../decisions/020-http-only-operation.md)); healthy when `/api/v1/health` answers |
 | `web` | `web` | Nginx on 8080, published at `127.0.0.1:4570`: the built web app, `/api/` to the backend |
 
 Every service is read-only, drops all capabilities, has no new privileges, a 16 MiB `/tmp`
@@ -89,9 +88,9 @@ Socket limits (`serverLimits` in `server.ts`): a request within 5 min (8 MiB chu
 Checking runs in the backend's memory; after a restart mid-check the upload is `open` and
 sealing it again decodes only what was not recorded. 613 images took 22 s, peak 186 MiB ([evidence](../evidence/2026-12-13-image-checks.md)).
 
-**Sample.** `setup` installs `/app/sample` (from `tools/sample/build.ts`) as project `sample`
+**Sample.** The backend installs at startup `/app/sample` (from `tools/sample/build.ts`) as project `sample`
 via the push steps (`application/install-sample.ts`), once (marker `data/backend/sample-installed`);
-a refusal warns with the reason, removes its upload and exits 0. `BEETLE_DESIGN_SAMPLE=off`.
+a refusal warns with the reason, removes its upload and the backend starts without it. `BEETLE_DESIGN_SAMPLE=off`.
 
 Upload routes need the push token (`Authorization: Bearer`; only its SHA-256 is stored) or, with a cookie and no `Authorization`, a session with CSRF on writes
 ([decision 017](../decisions/017-browser-zip-upload.md)). **Remove** deletes a refused upload
@@ -103,8 +102,8 @@ Upload routes need the push token (`Authorization: Bearer`; only its SHA-256 is 
 SQLite through `node:sqlite`, WAL, `synchronous = FULL`. The schema version is
 `PRAGMA user_version`, now 7: `projects`, `push_tokens`, `blobs`, `uploads` (with the
 revision a sealed upload published, and the manifest's product once read), `upload_files`,
-`revisions`, `revision_files`, `images`, `sessions`, `reviews`, `oidc_owner`. `setup`
-applies missing steps, each in one transaction; the backend refuses a database behind or ahead.
+`revisions`, `revision_files`, `images`, `sessions`, `reviews`, `oidc_owner`. Startup
+applies missing steps, each in one transaction, and refuses a database from a newer release.
 Known gap: it runs on the backend's main thread; the single owner worker is still to come.
 
 ## Command line

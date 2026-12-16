@@ -1,8 +1,7 @@
 # HTTP-only operation
 
-Status: proposed, 16 December 2026. Maintainer direction: drop the command line and
-every operator command; keep the Compose file. Decision draft:
-[020](../../decisions/020-http-only-operation.md).
+Status: active, approved 16 December 2026. Drop the command line and every operator
+command; keep the Compose file ([decision 020](../../decisions/020-http-only-operation.md)).
 
 ## Outcome
 

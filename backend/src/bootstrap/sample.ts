@@ -1,4 +1,4 @@
-/* Setup's sample step: installs the sample project shipped in the image through the same checks
+/* The startup sample step: installs the sample project shipped in the image through the same checks
    as a push, unless BEETLE_DESIGN_SAMPLE=off. */
 import type { DatabaseSync } from 'node:sqlite';
 import { installSample, type SampleResult } from '../application/install-sample.js';
@@ -31,8 +31,8 @@ export function runSample(options: SampleSetup): Promise<SampleResult> {
   });
 }
 
-/** One line for the setup log. A refused sample is a fault in this release, but not in the
-    installation: setup warns with the reason and goes on, and the installation starts without it.
+/** One line for the startup log. A refused sample is a fault in this release, but not in the
+    installation: startup warns with the reason and goes on, and the installation starts without it.
     The warning never contains "Sample project installed", which the CI smoke test looks for. */
 export function describeSample(result: SampleResult): { line: string; warning: boolean } {
   switch (result.kind) {
@@ -46,7 +46,7 @@ export function describeSample(result: SampleResult): { line: string; warning: b
       return {
         line:
           `Warning: the sample project was refused, so this installation starts without it: ${result.reason} ` +
-          'Setup tries again at the next start; set BEETLE_DESIGN_SAMPLE=off to skip it.',
+          'Startup tries again next time; set BEETLE_DESIGN_SAMPLE=off to skip it.',
         warning: true,
       };
   }

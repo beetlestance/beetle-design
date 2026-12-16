@@ -21,7 +21,7 @@ export interface SampleDeps extends UploadDeps {
 }
 
 /** A refused sample leaves nothing behind: its upload is refused if still open (a chunk failed),
-    then removed the safe way, keeping blobs anything else names. So setup, which tries again at
+    then removed the safe way, keeping blobs anything else names. So startup, which tries again at
     every start, never piles refused sample uploads up on Home. */
 async function dropUpload(deps: SampleDeps, uploadId: string | undefined, reason: string): Promise<SampleResult> {
   if (!uploadId) return { kind: 'refused', reason };
