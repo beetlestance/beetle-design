@@ -33,6 +33,7 @@ screens (`browser/screens.ts`) at 1440 × 900:
 | `matrix-no-match` | `?view=matrix&q=checkout`, no case matches the search |
 | `docs` | `/docs/` |
 | `review-export` | `?case=inbox`, All cases, then **Export comments** (axe only: no screenshot baseline yet) |
+| `installation-viewers-local` | `/installation`, the Viewers row on a local installation ("Network only"; axe only). The network row, Viewer sign-in and read-only screens need an OIDC stack the smoke installation does not run; unit tests cover them |
 
 - **axe** (`npm run a11y`, `checks/a11y.spec.ts`): every screen in the dark and the light
   theme, tags WCAG 2.0, 2.1 and 2.2 A and AA. Any violation of any impact fails, with one

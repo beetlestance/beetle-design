@@ -29,7 +29,15 @@ screens. [Comment export](/guides/review-cases/#export-comments) names each auth
 
 Home shows your account at the top right. Select it to see your email, the provider you signed
 in with, **Installation**, and **Sign out**, which ends this browser's session. A loopback
-installation shows **Owner** and has no sign-out.
+installation shows **Owner** and has no sign-out. A Viewer's menu says **Viewer** and has
+only **Sign out**.
+
+## Viewers
+
+On a network installation, Viewers are people the owner lets read. They open every project,
+shared link and case, and export comments. They cannot comment, resolve, approve, request
+changes, upload or remove: those controls are hidden, a **Read only** note says why, and the
+server refuses the writes too. A Viewer sees only their own name and email.
 
 ## The Installation page
 
@@ -39,6 +47,10 @@ installation shows **Owner** and has no sign-out.
 - **Sign-in provider:** the provider's host, issuer and client ID (never the secret).
 - **Owner:** the name and email from the last sign-in. Ownership is tied to the provider
   account, so changing the email setting later does not move it.
+- **Viewers:** who may sign in to read. Add an exact email (`ada@example.com`) or a domain
+  (`@example.com`: that domain only, not `team.example.com`). Each entry lists who signed in
+  through it. **Remove** asks first and says how many sessions end; those Viewers are signed
+  out at once. A loopback installation says **Network only**.
 - **Push token:** whether one is set and when it was created. **Manage push token** creates
   or replaces it.
 - **Sessions:** each browser signed in, with its browser and system, address, and when it
@@ -46,4 +58,4 @@ installation shows **Owner** and has no sign-out.
   including this browser, which then shows the sign-in page. On a loopback installation it
   closes the sessions and this browser starts a new one.
 
-Upgrading to this release migrates the database to schema 8. Back up the data volume first.
+Upgrading to this release migrates the database to schema 9. Back up the data volume first.

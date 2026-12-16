@@ -76,12 +76,18 @@ On a loopback installation, the page starts a session itself: `POST /api/v1/sess
 `Sec-Fetch-Site: same-origin`. Each browser gets its own session in the `bd_session`
 cookie (`HttpOnly`, `SameSite=Strict`, 8 hours). The installation stores only a hash of it.
 `GET /api/v1/session` gives a reloaded page its CSRF token again; it never starts a session.
-Both answers carry `account`: `{ kind, name, email, provider }`, `kind` being `local` (named
-`Owner`, no email) or `owner` (the name and email from the provider's sign-in).
+Both answers carry `role` (`owner` or `viewer`) and `account`: `{ kind, name, email, provider }`,
+`kind` being `local` (named `Owner`, no email), `owner` or `viewer` (the name and email from that
+person's own sign-in).
+
+A Viewer's session reads: projects, revisions, review files, comment exports and images.
+Every other route answers a Viewer 403 `forbidden_role`, writes included. On a network
+installation, a request whose session has ended (signed out, expired, or its allow-list entry
+removed) answers 401 `session_ended`.
 
 ## Installation and sessions
 
-These need the owner's browser session; another account gets 403 `owner_required`.
+These need the owner's browser session; a Viewer gets 403 `forbidden_role`.
 
 - `GET /api/v1/installation`
   ([`installation-response.schema.json`](https://github.com/beetlestance/beetle-design/blob/main/contracts/schemas/installation-response.schema.json)):
@@ -96,6 +102,18 @@ These need the owner's browser session; another account gets 403 `owner_required
 - `DELETE /api/v1/sessions/{id}` signs out one browser (404 `session_not_found` for an
   ended one or another account's); `DELETE /api/v1/sessions` signs out all of them. Both need
   the CSRF header and the exact `Origin`; signing out this browser clears its cookie.
+- `GET /api/v1/viewers`
+  ([`viewers-response.schema.json`](https://github.com/beetlestance/beetle-design/blob/main/contracts/schemas/viewers-response.schema.json)):
+  the allow-list, its `limit` (1,000) and each entry's `id`, `kind` (`email` or `domain`),
+  `value`, `createdAt`, the `people` who signed in through it and their live `sessions`.
+  Empty on a loopback installation.
+- `POST /api/v1/viewers` with `{ "entry": "ada@example.com" }` or `{ "entry": "@example.com" }`
+  adds an entry (201). 400 `invalid_viewer_entry` with `reason` `format`, `wildcard` or
+  `owner`; 409 `viewer_entry_exists`, `viewer_entries_full`, or `viewers_need_network` on a
+  loopback installation.
+- `DELETE /api/v1/viewers/{id}` removes an entry and ends the sessions of the Viewers it no
+  longer admits: `{ "sessionsEnded": 1 }`; 404 `viewer_entry_not_found`. Both writes need the
+  CSRF header and the exact `Origin`.
 
 On a network installation, sign in through `GET /api/v1/auth/oidc/start`. Before that,
 `GET /api/v1/auth/oidc` answers anyone with the provider's host, how long a session lasts and
@@ -105,7 +123,7 @@ whether the owner has signed in yet,
 for the sign-in page; a loopback installation answers 404. Design creates its
 browser session after the provider returns to `/api/v1/auth/oidc/callback`. A sign-in that
 does not finish goes back to the sign-in page as `/?sign_in=<reason>`, where the reason is
-`expired`, `failed`, `unverified`, `not_owner`, `unavailable` or `busy`;
+`expired`, `failed`, `email_unverified`, `not_allowed`, `unavailable` or `busy`;
 `/api/v1/auth/oidc/start?prompt=login` asks the provider for its sign-in form again. See
 [Open from other machines](/guides/network-access/). At most 10 starts a minute are accepted
 from one address.

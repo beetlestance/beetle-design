@@ -26,6 +26,26 @@ database.
   `GET /api/v1/installation`, `GET /api/v1/sessions`, `DELETE /api/v1/sessions` and
   `DELETE /api/v1/sessions/{id}`.
 
+Viewers: on a network installation the owner lets other people open everything, read only.
+**Database migration to schema 9 (after identity's 8): back up the data volume first.** It
+only adds tables and a column; an earlier release refuses the migrated database.
+
+- **Allow-list.** Installation has a **Viewers** row: add an exact email or an `@domain`,
+  remove one with an inline confirmation that says how many sessions end. A domain admits
+  that exact domain only, never its subdomains; every Viewer needs a verified email.
+  Removing an entry signs out at once the Viewers it no longer admits. Network only.
+- **Read only.** A Viewer opens every project, shared link and case and exports comments.
+  Remove, New comment, Resolve, Approve, Request changes and pins are hidden, a **Read only**
+  note says why, and `c`, `a` and `r` in Review say read only.
+- **Sign-in** says why it was refused: "Email not verified" (`email_unverified`), "No
+  access to this installation" (`not_allowed`) or "Your session ended" (`session_ended`).
+  The codes `unverified` and `not_owner` are renamed.
+- **API.** Every session has a `role`, `owner` or `viewer`; `account.kind` can be `viewer`.
+  Every route declares the roles it admits, and the server refuses a Viewer's write with 403
+  `forbidden_role` (it replaces `owner_required`). A request whose session has ended answers
+  401 `session_ended` on a network installation. New: `GET` and `POST /api/v1/viewers` and
+  `DELETE /api/v1/viewers/{id}`. Error answers may carry a `reason`.
+
 ## 0.5.0
 
 Comment export: open review comments as one Markdown report for a pull request or issue.

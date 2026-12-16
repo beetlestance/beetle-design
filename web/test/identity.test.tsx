@@ -227,7 +227,7 @@ describe('Installation', () => {
   it('says only the owner may see it when the installation refuses', async () => {
     show('/installation', {
       'GET /api/v1/installation': () =>
-        json({ error: 'owner_required', message: 'Only the owner of this installation can do that.' }, 403),
+        json({ error: 'forbidden_role', message: 'Only the owner of this installation can do that.' }, 403),
       'GET /api/v1/session': () => signInNeeded(),
     });
     expect(await screen.findByRole('alert')).toHaveTextContent('Only the owner of this installation can do that.');

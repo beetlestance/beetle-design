@@ -51,7 +51,7 @@ layout, controls, icons, grouping and states.
 | An upload's row says when it started, not "uploading now" or when it was refused | The installation records when an upload started; it also shows the checking state |
 | The case's problem dot in the Review path has no "+N" | The count is read out and every problem is in the hover label |
 | Sign-in says "Sign in" without the provider when the provider cannot be read | The page can always start sign-in |
-| Sign-in cards name no email: **Set up the owner** names `BEETLE_DESIGN_OIDC_OWNER_EMAIL`, **Only the owner can sign in** says "the account you signed in with" | The sign-in page is public and its address can be shared; an email is never put in either |
+| Sign-in cards name no email: **Set up the owner** names `BEETLE_DESIGN_OIDC_OWNER_EMAIL`, **No access to this installation** says "the account you signed in with" | The sign-in page is public and its address can be shared; an email is never put in either |
 | Sign-in also has cards for an expired or failed sign-in, an unreachable provider and too many attempts | Every way a sign-in can end has a page, not raw JSON |
 | Coverage and Findings rows have a fixed height (one line, or two for long details, then "…") and lists scroll inside their table after 12 rows | Windowed rows keep 20,000-shot bundles fast |
 | Coverage chip dots use the status tones (amber, grey), not purple and blue | Decision 012: hue only for status |
@@ -64,7 +64,11 @@ layout, controls, icons, grouping and states.
 | Matrix's "no cases" and "nothing changed since" states stay centred | Only no-match is in the prototype |
 | **Export comments** sits at the foot of **All cases** (and `e`), not at the foot of the comments panel | The comments panel is per case and hidden when a case has no comments; the export covers every case |
 | Home on a local installation shows an **Owner** account pill (Installation, no Sign out) | The prototype draws the account for a network installation only; locally the Installation page still needs a way in |
-| The Installation page's network wording says Viewers "come next", not "right after D1", and has no prototype note | Release text; the note was a prototype helper |
+| A Viewer's Home keeps the **Home** title with the **Read only** note beside it, not a **Projects** title | Every role sees the same page structure |
+| Read-only keys (`c`, `a`, `r`) say so in Review's status line, not a separate toast | The status line is where Review says what happened |
+| A Viewer's link opens the comments panel; the owner's does not | A Viewer cannot pin, so the comments are what the link is for |
+| The unverified-email card is the same for every account once an owner exists | The answer must not reveal who is on the allow-list |
+| The prototype's Viewers screenshots are not in `reference/` | Kept out of the public tree until approved |
 | **Manage push token** opens the push token dialog; the row says **Not set** until one exists | The prototype's button did nothing and showed only the set state |
 | An account that is no longer the owner reads **Former account**; an owner without a name claim reads **Owner** | Comments outlive accounts; no email is shown in their place |
 | Session times use the reader's locale, and over 200 sessions add "And N more" | The installation lists at most 200; Sign out everywhere still ends them all |
