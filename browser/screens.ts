@@ -1,5 +1,8 @@
 /* The screens and open states every browser check visits. The installation holds the sample
-   project (installed at startup) and one pushed project, so Home shows the list and Add project. */
+   project (installed at startup) and one pushed project, so Home shows the list and Add project.
+   The sample also has a second revision (tools/sample/push-next.sh), so Review and the Matrix
+   can compare: revision ids are not known in advance, so each comparing screen picks the
+   earlier revision through the interface. */
 import { expect, type Page } from '@playwright/test';
 
 export interface Screen {
@@ -33,6 +36,22 @@ async function home(page: Page) {
 
 async function reviewCase(page: Page) {
   await expect(page.getByRole('main', { name: 'Screenshot' }).locator('img').first()).toBeVisible();
+}
+
+/** The inbox in the light skin changed between the sample's two revisions. */
+const changedShot = `${review}?case=inbox&shot=inbox-light-desktop`;
+
+async function openPicker(page: Page) {
+  await reviewCase(page);
+  await page.getByRole('button', { name: 'Compare with an earlier revision' }).click();
+  await expect(page.getByRole('menu', { name: 'Compare with' })).toBeVisible();
+}
+
+/** Review comparing with the earlier revision of the sample. */
+async function comparing(page: Page) {
+  await openPicker(page);
+  await page.getByRole('menuitemradio').first().click();
+  await expect(page.locator('.cmp-status')).toContainText(/changed/i);
 }
 
 export const SCREENS: Screen[] = [
@@ -72,6 +91,27 @@ export const SCREENS: Screen[] = [
       await reviewCase(page);
       await page.keyboard.press('?');
       await expect(page.getByRole('dialog', { name: 'Guide' })).toBeVisible();
+    },
+  },
+  { name: 'review-compare-picker', path: changedShot, ready: openPicker },
+  { name: 'review-compare', path: changedShot, ready: comparing },
+  {
+    name: 'review-compare-swipe',
+    path: changedShot,
+    ready: async (page) => {
+      await comparing(page);
+      await page.getByRole('button', { name: 'Swipe', exact: true }).click();
+      await expect(page.getByRole('slider', { name: /^Swipe between/ })).toBeVisible();
+    },
+  },
+  {
+    name: 'matrix-changed',
+    path: `${review}?view=matrix`,
+    ready: async (page) => {
+      await expect(page.getByRole('grid', { name: /^Matrix/ })).toBeVisible();
+      await page.getByRole('button', { name: /^Changed since/ }).click();
+      await expect(page.getByRole('button', { name: /^Changed since/ })).toHaveAttribute('aria-pressed', 'true');
+      await expect(page.locator('.mx.has-changes')).toBeVisible();
     },
   },
   {

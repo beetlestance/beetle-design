@@ -22,6 +22,8 @@ export interface Draw {
   skin: Skin;
   viewport: Viewport;
   board?: boolean;
+  /** The sample's second revision (`build.ts --next`): two inbox tasks edited in the light skin. */
+  next?: boolean;
 }
 
 const left = sidebarWidth + 40;
@@ -37,6 +39,15 @@ const tasks = [
   { title: 'Buy twine', tag: 'Errand', due: 'Dec 20', done: false },
   { title: 'Clean gutters', tag: 'Home', due: 'Dec 22', done: false },
 ];
+
+/** The second revision's light inbox: one task renamed, another due a day earlier. */
+const nextTasks = tasks.map((t) =>
+  t.title === 'Return books'
+    ? { ...t, title: 'Return library books' }
+    : t.title === 'Buy twine'
+      ? { ...t, due: 'Dec 19' }
+      : t,
+);
 
 const tagInk = (p: Palette, tag: string) => (tag === 'Later' ? p.paleTag : p.muted);
 const paleRow = tasks.findIndex((t) => t.tag === 'Later');
@@ -54,7 +65,7 @@ function chips(c: Canvas, p: Palette, x: number, y: number) {
     at += 8 + pill(c, at, y, label, n === 0 ? { fill: p.accent, ink: p.onAccent } : { fill: p.faint, ink: p.muted });
 }
 
-function inboxDesktop(c: Canvas, p: Palette) {
+function inboxDesktop(c: Canvas, p: Palette, tasks: typeof nextTasks) {
   const width = c.width - left - 40;
   sidebar(c, p, 'Inbox');
   const title = c.text(left, 40, 'Inbox', 4, p.ink);
@@ -72,7 +83,7 @@ function inboxDesktop(c: Canvas, p: Palette) {
   });
 }
 
-function inboxPhone(c: Canvas, p: Palette, board: boolean) {
+function inboxPhone(c: Canvas, p: Palette, board: boolean, tasks: typeof nextTasks) {
   phoneBars(c, p, 'Inbox', 'Inbox');
   chips(c, p, 20, 116);
   tasks.slice(0, 7).forEach((task, n) => {
@@ -89,10 +100,11 @@ function inboxPhone(c: Canvas, p: Palette, board: boolean) {
   c.text(325, 703, '+', 3, p.onAccent);
 }
 
-export function inbox({ skin, viewport, board = false }: Draw): Canvas {
+export function inbox({ skin, viewport, board = false, next = false }: Draw): Canvas {
   const { c, p } = blank(skin, viewport);
-  if (viewport === 'desktop') inboxDesktop(c, p);
-  else inboxPhone(c, p, board);
+  const list = next && skin === 'light' ? nextTasks : tasks;
+  if (viewport === 'desktop') inboxDesktop(c, p, list);
+  else inboxPhone(c, p, board, list);
   return c;
 }
 
