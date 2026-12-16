@@ -7,7 +7,6 @@
 | Active plan | Scope |
 | --- | --- |
 | [Comment export](active/comment-export.md) | D1 export of selected review comments as Markdown; direct publishing later |
-| [Revision comparison](active/revision-comparison.md) | D1 review of screenshot changes between two revisions of a project |
 
 | Proposed plan | Scope |
 | --- | --- |

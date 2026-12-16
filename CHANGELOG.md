@@ -5,6 +5,11 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
 
 ## Unreleased
 
+## 0.4.0
+
+Revision comparison, and every screen in line with the approved design. No database
+migration: the schema is the same as in 0.2.0 and 0.3.0.
+
 - **Sign-in card.** A network installation's sign-in page is the approved design's centred
   card: the mark, "Sign in to Beetle Design", the installation's host and the provider's,
   **Sign in with** the provider's host, and how long a session lasts. The new public

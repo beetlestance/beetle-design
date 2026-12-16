@@ -3,7 +3,7 @@
 Status: active, approved 16 December 2026: the first increment (copy Markdown) from the D1
 prototype, option A ([decision 021](../../decisions/021-comment-export-copy-first.md)).
 Direct publishing is deferred to the roadmap. Review alongside the
-[revision comparison plan](revision-comparison.md).
+[revision comparison plan](https://github.com/beetlestance/beetle-design/blob/d9c6555d467825b9d417580b80d8ec38907569a9/docs/plans/active/revision-comparison.md), shipped in 0.4.0.
 
 ## Outcome
 
