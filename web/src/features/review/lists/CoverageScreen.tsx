@@ -4,7 +4,7 @@ import type { ReviewModel } from '../model.js';
 import { reviewSearch } from '../ScreenTabs.js';
 import { coverageOf, type CoverageEntry, type CoverageGroup } from './coverage.js';
 import { Chip, ListBlock, ListScreen } from './ListScreen.js';
-import type { ListRow } from './WindowedList.js';
+import { needsTall, type ListRow } from './WindowedList.js';
 
 const LEAD =
   'What the bundle claims against what it contains. A shot without a scan record is "not scanned", never clean.';
@@ -39,6 +39,7 @@ function Block({ group, params }: { group: CoverageGroup; params: URLSearchParam
       tone={group.tone}
       empty={group.empty}
       rows={rows}
+      tall={needsTall(group.entries.map((e) => e.detail))}
     />
   );
 }

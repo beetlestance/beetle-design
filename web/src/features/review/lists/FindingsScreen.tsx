@@ -6,7 +6,7 @@ import { labelOf } from '../selection.js';
 import { plural } from './coverage.js';
 import { findingGroups, type FindingEntry, type Impact, type RuleGroup } from './findings.js';
 import { Chip, ListBlock, ListScreen, type Tone } from './ListScreen.js';
-import type { ListRow } from './WindowedList.js';
+import { needsTall, type ListRow } from './WindowedList.js';
 
 /** Rule blocks drawn at first, and added per "Show more"; each block windows its own rows. */
 const RULES_PER_PAGE = 40;
@@ -115,11 +115,12 @@ export function FindingsScreen({ model, project }: { model: ReviewModel; project
         <ListBlock
           key={g.rule}
           id={`rule-${i}`}
-          title={<code>{g.rule}</code>}
+          title={g.rule}
           name={`Rule ${g.rule}`}
           count={g.entries.length.toLocaleString()}
           empty=""
           rows={rows[i] ?? []}
+          tall={needsTall(g.entries.map((e) => `${e.finding.message} ${e.finding.selector ?? ''}`))}
         />
       ))}
       {groups.length > shown && (

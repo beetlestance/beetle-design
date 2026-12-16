@@ -60,15 +60,17 @@ export function ListBlock(props: {
   tone?: Tone | undefined;
   empty: string;
   rows: ListRow[];
+  /** Rows of two lines, for long details. */
+  tall?: boolean;
 }) {
-  const { id, title, name, count, tone, empty, rows } = props;
+  const { id, title, name, count, tone, empty, rows, tall = false } = props;
   return (
     <section className="ls-block" aria-labelledby={id}>
       <h2 id={id} className="ls-head">
         {tone ? <Chip tone={tone}>{title}</Chip> : <span className="ls-name">{title}</span>}{' '}
         <span className="ls-count">{count}</span>
       </h2>
-      {rows.length > 0 ? <WindowedList label={name} rows={rows} /> : <p className="ls-empty">{empty}</p>}
+      {rows.length > 0 ? <WindowedList label={name} rows={rows} tall={tall} /> : <p className="ls-empty">{empty}</p>}
     </section>
   );
 }
