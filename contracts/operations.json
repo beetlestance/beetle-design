@@ -22,6 +22,14 @@
     },
     { "name": "endSession", "method": "DELETE", "path": "/session", "status": 204, "auth": "session + csrf" },
     {
+      "name": "readSignIn",
+      "method": "GET",
+      "path": "/auth/oidc",
+      "response": "sign-in-response",
+      "status": 200,
+      "auth": "none; network installations with OIDC only (404 otherwise)"
+    },
+    {
       "name": "readPushTokenStatus",
       "method": "GET",
       "path": "/push-token",

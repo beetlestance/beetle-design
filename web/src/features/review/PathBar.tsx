@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { Icon } from '../../components/Icon.js';
 import { ComparePicker } from './compare/ComparePicker.js';
 import type { Case, Problems, ReviewModel } from './model.js';
+import type { Decision } from './reviewState.js';
 import { labelOf } from './selection.js';
 
 const when = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
@@ -24,16 +25,62 @@ function revisionText(model: ReviewModel): string {
   return `Revision ${r.label}, ${when.format(new Date(r.createdAt))}`;
 }
 
+const DECISION: Record<Decision | 'none', string> = {
+  none: 'not reviewed',
+  approved: 'approved',
+  changes: 'changes requested',
+};
+
+/** Critical and serious findings are failures; any other problem is a warning, as in the Matrix. */
+const problemTone = (p: Problems) =>
+  p.findings.some((f) => f.impact === 'critical' || f.impact === 'serious') ? 'is-fail' : 'is-warn';
+
+/** The case in the path, as in the design reference: its review mark, its id, and one dot when it
+    has problems. The status and problem count are read out; the hover label lists the problems. */
+function CaseCrumb(props: {
+  model: ReviewModel | undefined;
+  item: Case;
+  decision: Decision | undefined;
+  detailsOpen: boolean;
+  onDetails: () => void;
+}) {
+  const { model, item, decision, detailsOpen, onDetails } = props;
+  const problems = model?.problemsOf(item.id);
+  const lines = model && problems ? problemLines(model, problems) : [];
+  const state = decision ?? 'none';
+  const count = lines.length === 1 ? '1 problem' : `${lines.length} problems`;
+  // The hover label's hint cannot hold brackets, so they are dropped from the problem lines.
+  const hint = lines.length ? `: ${lines.join(' · ').replace(/[()]/g, '')}` : '';
+  return (
+    <button
+      type="button"
+      className="crumb-case"
+      aria-expanded={detailsOpen}
+      aria-controls="case-details"
+      {...tip(`Case details (i)${hint}`)}
+      onClick={onDetails}
+    >
+      <span className={`crumb-mark is-${state}`} aria-hidden="true" />
+      <span className="crumb-name">{item.id}</span>
+      <span className="sr-only">
+        , {DECISION[state]}
+        {lines.length > 0 && `, ${count}`}
+      </span>
+      {problems && lines.length > 0 && <span className={`crumb-prob ${problemTone(problems)}`} aria-hidden="true" />}
+    </button>
+  );
+}
+
 /** The path at the top left: home / project, revision and Compare with / case. The case opens its details. */
 export function PathBar(props: {
   project: string;
   model?: ReviewModel | undefined;
   item?: Case | undefined;
+  decision?: Decision | undefined;
   detailsOpen: boolean;
   onDetails: () => void;
 }) {
-  const { project, model, item, detailsOpen, onDetails } = props;
-  const lines = model && item ? problemLines(model, model.problemsOf(item.id)) : [];
+  const { project, model, item, decision, detailsOpen, onDetails } = props;
   return (
     <nav className="rv-path" aria-label="Path" data-part="path">
       <Link to="/" className="crumb-home" aria-label="All projects" {...tip('All projects')}>
@@ -59,17 +106,7 @@ export function PathBar(props: {
           <span className="crumb-sep" aria-hidden="true">
             /
           </span>
-          <button
-            type="button"
-            className="crumb-case"
-            aria-expanded={detailsOpen}
-            aria-controls="case-details"
-            {...tip('Case details (i)')}
-            onClick={onDetails}
-          >
-            <span className="crumb-name">{item.id}</span>
-            {lines[0] && <span className="crumb-prob">{lines.length > 1 ? `${lines.length} problems` : lines[0]}</span>}
-          </button>
+          <CaseCrumb model={model} item={item} decision={decision} detailsOpen={detailsOpen} onDetails={onDetails} />
         </>
       )}
     </nav>

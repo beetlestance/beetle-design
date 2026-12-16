@@ -26,7 +26,7 @@ OpenID Connect (OIDC) provider and put a TLS reverse proxy in front of Design.
 
    Set `BEETLE_DESIGN_BIND` if the proxy connects over the network.
 
-Open Design and select **Sign in**. The first sign-in must use the configured email
+Open Design and select **Sign in with** your provider's host. The first sign-in must use the configured email
 and your provider must report it as verified. Design then remembers the provider's
 stable account ID. Changing the email setting later does not transfer ownership.
 

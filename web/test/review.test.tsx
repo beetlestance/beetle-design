@@ -158,6 +158,25 @@ describe('Review', () => {
     expect(screen.queryByRole('region', { name: 'Upgrade' })).not.toBeInTheDocument();
   });
 
+  it('shows the case in the path as its review mark, id and one problem dot, with the problems read out', async () => {
+    serve({ [REVISION_URL]: () => json(revision) });
+    open('/projects/scarab-app/review?case=upgrade');
+    await screen.findByRole('heading', { name: 'Scarab app: Upgrade' });
+    const path = screen.getByRole('navigation', { name: 'Path' });
+    const crumb = within(path).getByRole('button', { name: 'upgrade, not reviewed, 3 problems' });
+    expect(crumb).toHaveTextContent(/^upgrade/);
+    expect(crumb).toHaveAttribute('aria-keyshortcuts', 'i');
+    expect(crumb).toHaveAttribute(
+      'data-tip',
+      'Case details (i): Known issue · Missing Scarab Desktop · Missing Darkroom Desktop',
+    );
+    expect(crumb.querySelectorAll('.crumb-prob')).toHaveLength(1);
+    expect(crumb.querySelector('.crumb-mark')).toHaveClass('is-none');
+    fireEvent.click(crumb);
+    expect(screen.getByRole('region', { name: 'Upgrade' })).toBeInTheDocument();
+    expect(crumb).toHaveAttribute('aria-expanded', 'true');
+  });
+
   it('remembers the surround the reviewer chose', async () => {
     serve({ [REVISION_URL]: () => json(revision) });
     open('/projects/scarab-app/review?case=home');

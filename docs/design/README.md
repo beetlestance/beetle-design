@@ -49,10 +49,28 @@ layout, controls, icons, grouping and states.
 | Home's project rows have **Remove** beside the open arrow | Remove was added after the prototype; it asks first |
 | Home titles the page **Home** and lists uploads under their own **Uploads** heading above **Projects** | An upload is not a project yet and may name none; a refused one stays until removed |
 | An upload's row says when it started, not "uploading now" or when it was refused | The installation records when an upload started; it also shows the checking state |
+| The case's problem dot in the Review path has no "+N" | The count is read out and every problem is in the hover label |
+| Sign-in says "Sign in" without the provider when the provider cannot be read | The page can always start sign-in |
 
 ## Known defects
 
-None.
+Found by comparing every built screen with its prototype state on 16 December 2026.
 
-The differences found on 16 December 2026 (path, theme button, guide icon, filled tab, the
-Review dock and loop, the Matrix filters, tools and counts, Home's project rows) are fixed.
+| Screen | Prototype | App today |
+| --- | --- | --- |
+| Review, All cases | "Problems first / Section order", review progress line, × close, rows of status mark and id | "Review order / Sections", bundle counts, Close, title and id rows |
+| Review, Comments | Side panel from the top bar to the dock, × close | Small drop-down card with Close |
+| Coverage | Two columns of tables under chip labels; Not scanned on the right | A grid of cards |
+| Findings | Grouped by rule in two columns; severity chip | One card per rule; severity as coloured text |
+| Findings, none found | **See unscanned shots** | No button |
+| Save failed | Banner above the dock with **Try again** | Red text under the review loop with Dismiss |
+| Unknown case link | Card with the reason and **Open all cases**; loop and dock stay, off | One line; loop and dock gone |
+| Loading | Loop and dock stay, off; "Opening N cases" | Hidden; the path shows the project id |
+| Matrix, no match | Top-left message naming the search, **Clear filters** button | Centred, Clear filters as a link |
+| Image unreadable | Says why | Path only |
+| Home, first run | Three cards with **Try the sample**; Upload is a drop zone | Two cards; Upload is a button |
+| Home, Add project | A dialog over Home | A panel above the list |
+| All cases reviewed | An end card with the totals | Not built |
+| Review changed outside the viewer | A warn banner with **Reload** | Not built |
+| Bundle refused | A page with project, file, field, found and limit | A line in Home's Uploads row |
+| Sign-in failures | Cards for not verified, not the owner and first sign-in | The provider callback answers raw JSON |
