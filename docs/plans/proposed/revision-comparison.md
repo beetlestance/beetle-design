@@ -15,43 +15,39 @@ A shared link opens the same pair even after more revisions arrive.
 
 Review answers "is this revision right?", case by case, with comments and decisions.
 Comparison answers "what changed since then?". After a new bundle they are the same job,
-so a second screen would split one workflow, need a hop back to Review to comment, and
-duplicate Review's case list. The parts comparison needs already exist: Review's case list
-has orders, its dock has a Comparison control, and Matrix has a filter card.
+so a second screen would split one workflow and need a hop back to Review to comment.
+Matrix already shows every case at once, so it is where changes are found; Review shows
+one capture beside its earlier self. Neither needs a list of its own for changes.
 
 ## Reviewer flow
 
-1. **Review, a new order.** The case list gets **Changes since `<revision>`** beside Review
-   order and Sections. It lists changed, added, removed and ambiguous captures in that
-   order, with counts at the top; unchanged captures are hidden, counted, and can be shown.
-   Within each group, the target's section and case order; baseline-only cases in baseline order.
-2. **Review, a new comparison mode.** The dock's **Comparison** control (`b`) gets
-   **Previous revision** beside With board, Alone and Both skins. The stage shows Before and
-   After at a common scale, each with its own dimensions. After is always the revision under
-   review; the Before picker sits with the control and defaults to the previous published
-   revision. When there is only one revision, the order and the mode are disabled with the reason.
-3. **Comments and decisions** stay where they are and act on the revision under review. A
-   removed capture is listed as Removed with Before only; commenting and deciding are off for
-   it, with the reason. An added capture explains the missing Before.
-4. **Matrix, a new filter.** **Changed since `<revision>`** in the filter card highlights
-   changed and added cells, dims unchanged ones and counts removed ones. A cell opens Review in
-   Previous revision mode on that capture.
-5. The selection (the baseline revision, the capture, the order and the mode) is kept in the
-   link, like Review's other choices.
+1. **The path picks the Before.** Beside the revision in the path, a **Compare with**
+   picker lists the project's earlier revisions, newest first, with their dates; closed it
+   reads `vs a1b2c3d`. Choosing one compares the revision under review with it; **Stop
+   comparing** clears it. It defaults to off. With one revision it reads "Only revision" and
+   is disabled.
+2. **Matrix finds the changes.** **Changed since `<revision>`** in the filter card rings
+   changed and added cells, dims unchanged ones and lists removed captures as outlined rows
+   at the end. Ticking it with no Before picks the previous revision. A cell opens Review on
+   that capture.
+3. **Review shows the pair.** While comparing, the stage shows Before and After at a common
+   scale, each with its own dimensions, under a line that names the capture's status
+   (changed, unchanged, added, removed, ambiguous). After is always the revision under
+   review. The dock, the case list and its orders stay as they are today, and `j` / `k`
+   step through cases as before.
+4. **Comments and decisions** stay where they are and act on the revision under review. A
+   removed capture shows Before only; commenting and deciding are off for it, with the
+   reason, and **Open previous capture** opens Review on the older revision by its id. An
+   added capture explains the missing Before.
+5. The Before revision and the capture are kept in the link, like Review's other choices.
 
 Rules from the prototype:
 
-- The baseline is one setting for the project view, shared by Review and Matrix and kept
-  in the link; either place can change it.
-- Choosing the Changes order turns on Previous revision; the mode can also be used with
-  the other two orders.
-- In the Changes order the list, the position (`1 of 16`) and `j` / `k` step through
-  captures (case, skin and viewport), not cases.
-- A removed capture offers **Open previous capture**, which opens Review on the baseline
-  revision by its id, as any revision link does.
-- Open point: the case list floats over the stage (decision 012) and hides part of After
-  while it is open. Either it closes once a capture is picked, or it docks beside the stage
-  in this mode only.
+- The Before revision is one setting for the project view, shared by Review and Matrix,
+  and chosen in one place: the path.
+- The dock's Comparison control is unchanged. While comparing, none of its choices is
+  pressed; picking With board, Alone or Both skins stops comparing.
+- `c` moves focus to the picker.
 
 ## Matching and change counts
 
@@ -92,8 +88,8 @@ Rules from the prototype:
 - With two projects and overlapping labels, the revision picker only exposes the
   current project's revisions. Deep links reopen the exact pair and selected capture
   after a newer upload. A malformed or inaccessible link has a recovery path.
-- From the keyboard alone a reviewer picks the baseline, steps through the changes in
-  Review's case list, switches the comparison mode and comments or decides. Status is conveyed in text.
+- From the keyboard alone a reviewer picks the Before revision in the path, filters Matrix
+  to the changes, opens one in Review and comments or decides. Status is conveyed in text.
   Include both themes in axe coverage and prototype the narrow layout.
 - Measure two revisions with 20,000 captures each. Record time to results, live DOM
   rows and image requests during navigation. Agree on the timing budget after measuring
@@ -101,7 +97,7 @@ Rules from the prototype:
 
 ## Review decisions
 
-- Approve this layout (prototype option C), or ask for changes.
+- Approve this layout (prototype option C, Before picker in the path), or ask for changes.
 - An image overlay is not in the first increment: it is noisy when content shifts.
 - An ambiguous slot whose candidate has the same SHA-256 as the Before capture is paired
   with it; the slot is then unchanged, not ambiguous.
