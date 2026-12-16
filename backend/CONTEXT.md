@@ -7,7 +7,7 @@ no Node, Fastify or SQLite; `ports` name what the core needs; `adapters` impleme
   `_LISTEN_PORT`, `_SAMPLE` on/off, `_SAMPLE_DIR`); the sample bundle in `sample/`, written by
   `tools/sample/build.ts` and copied to `/app/sample` in the image.
 - Outputs: JSON shaped by `@beetle-design/contracts`; every response `no-store`.
-- Effects: `setup` creates `data/{backend,blobs,staging}`, migrates `design.sqlite` and
+- Effects: startup (`bootstrap/prepare.ts`) creates `data/{backend,blobs,staging}`, migrates `design.sqlite` and
   installs the sample as project `sample` through the push use cases (`application/install-sample.ts`),
   once: an unchanged sample adds nothing, a removed one is not put back
   (`data/backend/sample-installed`); The browser API manages the push token. Uploads stage in `staging/`, publish to `blobs/`.

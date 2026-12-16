@@ -1,5 +1,3 @@
-import { execFile } from 'node:child_process';
-import { promisify } from 'node:util';
 import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -9,9 +7,8 @@ import { openDatabase, migrate } from '../src/adapters/sqlite/database.js';
 import { sqliteProjectStore } from '../src/adapters/sqlite/project-store.js';
 import { readConfig } from '../src/bootstrap/config.js';
 import { describeSample, runSample } from '../src/bootstrap/sample.js';
+import { prepare } from '../src/bootstrap/prepare.js';
 
-const run = promisify(execFile);
-const setupEntry = fileURLToPath(new URL('../src/bootstrap/setup.ts', import.meta.url));
 const shipped = fileURLToPath(new URL('../sample', import.meta.url));
 let dir: string;
 let db: DatabaseSync;
@@ -104,17 +101,20 @@ describe('the sample project', () => {
     expect([count('uploads'), count('blobs'), count('images')]).toEqual([0, 0, 0]);
   });
 
-  it('setup warns about a refused sample, exits 0, and leaves no refused upload after two restarts', async () => {
+  it('startup warns about a refused sample, carries on, and leaves no refused upload after two starts', async () => {
     const copy = copyOfSample();
     writeFileSync(join(copy, 'notes.txt'), 'stray');
     db.close();
-    const env = { ...process.env, BEETLE_DESIGN_DATA: dir, BEETLE_DESIGN_SAMPLE_DIR: copy, BEETLE_DESIGN_SAMPLE: 'on' };
+    const config = { ...readConfig({ BEETLE_DESIGN_DATA: dir }), sample: true, sampleDir: copy };
     for (let start = 0; start < 2; start++) {
-      const { stdout, stderr } = await run(process.execPath, ['--import', 'tsx', setupEntry], { env });
-      expect(stdout).toMatch(/Database (is current|migrated)/);
-      expect(stderr).toContain('Warning: the sample project was refused');
-      expect(stderr).toContain('notes.txt was sent but the manifest does not name it.');
-      expect(`${stdout}${stderr}`).not.toContain('Sample project installed');
+      const info: string[] = [];
+      const warn: string[] = [];
+      const opened = await prepare(config, { info: (l) => info.push(l), warn: (l) => warn.push(l) });
+      opened.close();
+      expect(info.join('\n')).toMatch(/Database (is current|migrated)/);
+      expect(warn.join('\n')).toContain('Warning: the sample project was refused');
+      expect(warn.join('\n')).toContain('notes.txt was sent but the manifest does not name it.');
+      expect([...info, ...warn].join('\n')).not.toContain('Sample project installed');
     }
     db = openDatabase(join(dir, 'backend', 'design.sqlite'));
     expect(projects()).toEqual([]);
@@ -122,6 +122,17 @@ describe('the sample project', () => {
     expect(count('blobs')).toBe(0);
     expect(readdirSync(join(dir, 'staging'))).toEqual([]);
   }, 30_000);
+
+  it('startup creates the data folders on an empty volume and refuses a newer database', async () => {
+    const fresh = join(dir, 'fresh');
+    const config = { ...readConfig({ BEETLE_DESIGN_DATA: fresh }), sample: false };
+    const quiet = { info: () => undefined, warn: () => undefined };
+    const opened = await prepare(config, quiet);
+    expect(readdirSync(fresh).sort()).toEqual(['backend', 'blobs', 'staging']);
+    opened.exec('PRAGMA user_version = 999');
+    opened.close();
+    await expect(prepare(config, quiet)).rejects.toThrow(/schema_newer/);
+  });
 
   it('refuses a file the manifest does not name', async () => {
     const copy = copyOfSample();

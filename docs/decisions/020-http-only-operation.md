@@ -1,6 +1,6 @@
 # Decision 020: HTTP is the only interface
 
-Status: proposed, 16 December 2026. Plan: [HTTP-only operation](../plans/proposed/http-only.md).
+Status: accepted, 16 December 2026. Plan: [HTTP-only operation](../plans/active/http-only.md).
 Amends [013](013-compose-installation.md) (no `setup` service) and
 [017](017-browser-zip-upload.md) (the server may unpack an archive, on one route).
 

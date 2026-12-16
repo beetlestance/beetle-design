@@ -1,21 +1,15 @@
-/* Backend entry: refuses to start unless setup has migrated the database to this release. */
+/* Backend entry: prepares the data volume and database (decision 020), then listens. */
 import { loadConfig } from './config.js';
-import { openDatabase, schemaState } from '../adapters/sqlite/database.js';
-import { schemaVersion } from '../adapters/sqlite/migrations.js';
+import { prepare } from './prepare.js';
 import { wire } from './wiring.js';
 import pkg from '../../package.json' with { type: 'json' };
 
 const config = loadConfig(process.env);
-const db = openDatabase(config.databasePath);
-const state = schemaState(db);
-if (state.kind !== 'current') {
-  console.error(
-    state.kind === 'newer'
-      ? `schema_newer: the database is at ${state.found}; this release knows ${schemaVersion}. Use a newer release.`
-      : `schema_behind: the database is at ${state.found}; run setup to migrate to ${schemaVersion}.`,
-  );
+const db = await prepare(config).catch((error: unknown) => {
+  // A database from a newer release, or a failed migration step: stop with the reason.
+  console.error(error instanceof Error ? error.message : String(error));
   process.exit(1);
-}
+});
 const app = wire({
   db,
   dataDir: config.dataDir,

@@ -11,7 +11,7 @@ Status: active. For the shipped product see [system](../system/README.md) and th
 | Review completion | Decide whether to add an all-cases-reviewed summary, Home review progress and a browser download of `review.json`. The CLI already exchanges the review. |
 | Review links | Decide how to link a specific comment directly. Case, shot and finding links already exist. |
 | Board comparison | Decide whether to add swipe or image difference for comparisons within a revision. Review already supports side-by-side board and skin comparisons. |
-| Installation lifecycle | Specify and test backup, restore and upgrade recovery for SQLite and blobs. The current setup applies forward migrations. |
+| Installation lifecycle | Specify and test backup, restore and upgrade recovery for SQLite and blobs. Startup applies forward migrations. |
 | External services | [Proposed](proposed/external-services.md). Add optional PostgreSQL, S3-compatible storage, and Redis through environment variables, with migration guidance for existing installations. |
 | SQLite ownership | Evaluate the planned database worker against measured main-thread contention. |
 | OIDC operations | Document owner recovery and issuer or client changes. Record an authenticated upgrade smoke for an existing installation covering owner sign-in, review deep links, persisted data and the CLI token. |

@@ -16,7 +16,7 @@ function target(upload: PendingUpload): string | null {
 
 /** Removes a project: its revisions, review and uploads, then the blobs nothing else names.
     Refused while an upload for it is open or being checked. The sample's marker is not touched,
-    so setup never puts a removed sample back. */
+    so startup never puts a removed sample back. */
 export async function removeProject(deps: RemovalDeps, projectId: string): Promise<Outcome<null>> {
   const mine = deps.removal.pending().filter((upload) => target(upload) === projectId);
   // `checking` is an open upload with a job in memory, so one test covers both.

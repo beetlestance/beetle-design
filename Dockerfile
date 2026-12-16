@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-# Build stages for the app and the docs, two runtime images: `backend` (also runs setup) and
+# Build stages for the app and the docs, two runtime images: `backend` (migrates on start) and
 # `web` (Nginx, serving the app and the docs at /docs).
 
 FROM node:24-alpine@sha256:0b019592717d952c939500c73f855a8441f7b6d0b9ad4b4cdcaf086c7de477c4 AS build
@@ -52,7 +52,7 @@ RUN apk upgrade --no-cache \
 RUN mkdir -p /data && chown node:node /data && chmod 0700 /data
 COPY --from=build /src/dist/backend /app
 COPY --from=backend-deps /deps/node_modules /app/node_modules
-# The sample project setup installs by default (tools/sample/build.ts writes it).
+# The sample project the backend installs by default (tools/sample/build.ts writes it).
 COPY --from=build /src/backend/sample /app/sample
 ENV NODE_ENV=production BEETLE_DESIGN_DATA=/data
 USER node

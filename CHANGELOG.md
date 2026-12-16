@@ -5,6 +5,10 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
 
 ## Unreleased
 
+- **No setup service.** The backend creates its data folders, migrates the database and
+  installs the sample before it listens. `docker compose run --rm setup token` is gone: use
+  **Manage push token** on Home or the push-token API. After upgrading, run
+  `docker compose up -d --remove-orphans` once to remove the old `setup` container.
 - **Push token management.** Create or replace the installation token from Home through
   the browser API. The Add project panel links to the upload API.
 
