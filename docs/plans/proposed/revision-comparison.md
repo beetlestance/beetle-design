@@ -1,8 +1,9 @@
 # D1 revision comparison
 
-Status: proposed, 15 December 2026; reworked 16 December 2026. The D1 prototype
-(`prototypes/d1/compare.html`, option C) shows this layout; options A (a separate Compare
-screen) and B (a floating change list in Review) were set aside.
+Status: proposed, 15 December 2026; reworked 16 December 2026. The approved prototype
+(`prototypes/viewer`, the Comparison states) shows this layout, drawn in the design
+reference's look ([decision 023](../../decisions/023-approved-prototype-is-the-reference.md));
+a separate Compare screen and a floating change list were set aside.
 
 ## Outcome
 
@@ -26,10 +27,13 @@ one capture beside its earlier self. Neither needs a list of its own for changes
    reads `vs a1b2c3d`. Choosing one compares the revision under review with it; **Stop
    comparing** clears it. It defaults to off. With one revision it reads "Only revision" and
    is disabled.
-2. **Matrix finds the changes.** **Changed since `<revision>`** in the filter panel rings
-   changed and added cells, dims unchanged ones and lists removed captures as outlined rows
-   at the end. Ticking it with no Before picks the previous revision. A cell opens Review on
-   that capture.
+2. **Matrix finds the changes.** **Changed since `<revision>`** in the filter panel is a
+   filter, like Problems only: it keeps the cases with a change, rings changed and added
+   cells, dims unchanged cells in those rows and lists removed captures as outlined rows at
+   the end. The rebuilt prototype showed that highlighting alone leaves the changes spread
+   over every case. Its counts (changed, added, removed, ambiguous) lead the counts row
+   while it is on. Turning it on with no Before picks the previous revision. A cell opens
+   Review on that capture.
 3. **Review shows the pair.** While comparing, the stage shows Before and After at a common
    scale, each with its own dimensions, under a line that names the capture's status
    (changed, unchanged, added, removed, ambiguous). After is always the revision under
@@ -47,7 +51,9 @@ Rules from the prototype:
   and chosen in one place: the path.
 - The dock's Comparison control is unchanged. While comparing, none of its choices is
   pressed; picking With board, Alone or Both skins stops comparing.
-- `c` moves focus to the picker.
+- No new shortcut: `c` is Request changes. The picker is reached with Tab from the path.
+- The revision under review is the project's hover label, so the path holds home,
+  project, picker and case without truncating at 1440 px.
 
 ## Matching and change counts
 
@@ -98,6 +104,8 @@ Rules from the prototype:
 ## Review decisions
 
 - Approve this layout (prototype option C, Before picker in the path), or ask for changes.
+- The counts row: when the change counts lead it, the bundle counts that do not fit wrap
+  to a second line rather than being cut off.
 - An image overlay is not in the first increment: it is noisy when content shifts.
 - An ambiguous slot whose candidate has the same SHA-256 as the Before capture is paired
   with it; the slot is then unchanged, not ambiguous.
