@@ -72,11 +72,15 @@ cookie (`HttpOnly`, `SameSite=Strict`, 8 hours). The installation stores only a 
 `GET /api/v1/session` gives a reloaded page its CSRF token again; it never starts a session.
 
 On a network installation, sign in through `GET /api/v1/auth/oidc/start`. Before that,
-`GET /api/v1/auth/oidc` answers anyone with the provider's host and how long a session lasts,
-`{ "provider": "identity.example.com", "sessionHours": 8 }`
+`GET /api/v1/auth/oidc` answers anyone with the provider's host, how long a session lasts and
+whether the owner has signed in yet,
+`{ "provider": "identity.example.com", "sessionHours": 8, "owned": true }`
 ([`sign-in-response.schema.json`](https://github.com/beetlestance/beetle-design/blob/main/contracts/schemas/sign-in-response.schema.json)),
 for the sign-in page; a loopback installation answers 404. Design creates its
-browser session after the provider returns to `/api/v1/auth/oidc/callback`. See
+browser session after the provider returns to `/api/v1/auth/oidc/callback`. A sign-in that
+does not finish goes back to the sign-in page as `/?sign_in=<reason>`, where the reason is
+`expired`, `failed`, `unverified`, `not_owner`, `unavailable` or `busy`;
+`/api/v1/auth/oidc/start?prompt=login` asks the provider for its sign-in form again. See
 [Open from other machines](/guides/network-access/). At most 10 starts a minute are accepted
 from one address.
 

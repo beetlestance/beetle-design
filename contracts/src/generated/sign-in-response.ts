@@ -7,12 +7,13 @@ export const signInResponseSchema = {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://raw.githubusercontent.com/beetlestance/beetle-design/main/contracts/schemas/sign-in-response.schema.json",
   "title": "SignInResponse",
-  "description": "What the sign-in page shows on a network installation: the OpenID Connect provider's host (the issuer's host only, never the client or its secret) and how long a session lasts.",
+  "description": "What the sign-in page shows on a network installation: the OpenID Connect provider's host (the issuer's host only, never the client or its secret) how long a session lasts, and whether the first sign-in has chosen an owner yet.",
   "type": "object",
   "additionalProperties": false,
   "required": [
     "provider",
-    "sessionHours"
+    "sessionHours",
+    "owned"
   ],
   "properties": {
     "provider": {
@@ -24,6 +25,9 @@ export const signInResponseSchema = {
       "type": "integer",
       "minimum": 1,
       "maximum": 24
+    },
+    "owned": {
+      "type": "boolean"
     }
   }
 } as const;

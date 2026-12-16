@@ -25,6 +25,8 @@ export interface OidcRoutesOptions {
   provider: string;
   allowStart(request: FastifyRequest): boolean;
   owns(issuer: string, subject: string, eligible: boolean): boolean;
+  /** Whether the first sign-in has chosen an owner yet. */
+  owned(): boolean;
   issueSession(reply: FastifyReply): void;
 }
 
@@ -49,6 +51,27 @@ function consumeLogin(pending: Map<string, Login>, cookie: string | undefined, u
 const fail = (reply: FastifyReply, status: number, error: string, message: string) =>
   reply.code(status).send({ error, message });
 
+/** Why a sign-in did not finish; the sign-in page explains each one. */
+export type SignInProblem = 'busy' | 'unavailable' | 'expired' | 'failed' | 'unverified' | 'not_owner';
+
+/** A browser navigates sign-in, so a failure goes back to the sign-in page rather than answering JSON.
+    The page learns only the reason and where to return: never an email or the provider's answer. */
+function refuse(reply: FastifyReply, origin: URL, problem: SignInProblem, returnTo?: string) {
+  const page = new URL('/', origin);
+  page.searchParams.set('sign_in', problem);
+  if (returnTo) {
+    const back = new URL(returnTo);
+    const path = back.pathname + back.search + back.hash;
+    if (path !== '/') page.searchParams.set('return_to', path);
+  }
+  return reply.header('Cache-Control', 'no-store').redirect(page.href, 303);
+}
+
+/** Who signed in, but is not the owner: the owner's email, unverified, before anyone owns it; or anyone else. */
+function refusal(identity: Identity, ownerEmail: string, owned: boolean): SignInProblem {
+  return !owned && identity.email === ownerEmail && identity.email_verified !== true ? 'unverified' : 'not_owner';
+}
+
 export function oidcRoutes(app: FastifyInstance, options: OidcRoutesOptions) {
   const pending = new Map<string, Login>();
   const callback = new URL(`${path}/callback`, options.origin);
@@ -61,38 +84,40 @@ export function oidcRoutes(app: FastifyInstance, options: OidcRoutesOptions) {
 
   // Public: the sign-in page names the provider and the session length before anyone signs in.
   app.get(path, async (_request, reply) =>
-    reply.header('Cache-Control', 'no-store').send({ provider: options.provider, sessionHours }),
+    reply
+      .header('Cache-Control', 'no-store')
+      .send({ provider: options.provider, sessionHours, owned: options.owned() }),
   );
 
   app.get(`${path}/start`, async (request, reply) => {
     if (request.headers.host !== options.origin.host)
       return fail(reply, 403, 'host_not_allowed', 'Open Design at its configured address.');
-    if (!options.allowStart(request))
-      return fail(reply, 429, 'too_many_attempts', 'Wait a minute and try signing in again.');
+    if (!options.allowStart(request)) return refuse(reply, options.origin, 'busy');
     const now = options.now().getTime();
     for (const [key, login] of pending) if (login.expires <= now) pending.delete(key);
     const earlier = cookieValue(request.headers.cookie, cookieName);
     if (earlier) pending.delete(earlier);
-    if (pending.size >= 1024) return fail(reply, 429, 'too_many_attempts', 'Wait a minute and try signing in again.');
+    if (pending.size >= 1024) return refuse(reply, options.origin, 'busy');
 
+    const query = urlFor(request, 'start').searchParams;
     const key = random();
     const login = {
       state: random(),
       nonce: random(),
       verifier: random(),
       expires: now + lifetime * 1000,
-      returnTo: onSite(urlFor(request, 'start').searchParams.get('return_to'), options.origin),
+      returnTo: onSite(query.get('return_to'), options.origin),
     };
     pending.set(key, login);
     try {
-      const target = await options.client.authorize(callback, login);
+      const target = await options.client.authorize(callback, login, query.get('prompt') === 'login');
       return reply
         .header('Referrer-Policy', 'no-referrer')
         .header('Set-Cookie', loginCookie(key, lifetime))
         .redirect(target.href);
     } catch {
       pending.delete(key);
-      return fail(reply, 503, 'oidc_unavailable', 'The sign-in provider is unavailable. Try again.');
+      return refuse(reply, options.origin, 'unavailable', login.returnTo);
     }
   });
 
@@ -102,18 +127,18 @@ export function oidcRoutes(app: FastifyInstance, options: OidcRoutesOptions) {
     reply.header('Referrer-Policy', 'no-referrer');
     const url = urlFor(request, 'callback');
     const login = consumeLogin(pending, request.headers.cookie, url, options.now().getTime());
-    if (!login) return fail(reply, 400, 'oidc_login_expired', 'Start a new sign-in from Design.');
+    if (!login) return refuse(reply, options.origin, 'expired');
 
     reply.header('Set-Cookie', loginCookie('', 0));
     let identity: Identity;
     try {
       identity = await options.client.identify(url, login);
     } catch {
-      return fail(reply, 403, 'oidc_login_failed', 'Sign-in failed. Start again from Design.');
+      return refuse(reply, options.origin, 'failed', login.returnTo);
     }
     const eligible = identity.email_verified === true && identity.email === options.ownerEmail;
     if (!options.owns(identity.iss, identity.sub, eligible))
-      return fail(reply, 403, 'oidc_owner_required', 'Sign in with the account selected as the Design owner.');
+      return refuse(reply, options.origin, refusal(identity, options.ownerEmail, options.owned()), login.returnTo);
 
     options.issueSession(reply);
     return reply.redirect(login.returnTo);

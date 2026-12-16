@@ -255,6 +255,27 @@ code {
   color: var(--ink);
   font-weight: 600;
 }
+.sign-in .lead code {
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--track);
+  color: var(--ink);
+  font:
+    500 12px ui-monospace,
+    'SF Mono',
+    Menlo,
+    monospace;
+}
+/* A sign-in that did not finish: the failure dot before its reason, as in the prototype. */
+.sign-in-dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 8px;
+  border-radius: 50%;
+  background: var(--fail);
+  transform: translateY(-1px);
+}
 .sign-in .quiet {
   margin: 0;
   max-width: 46ch;

@@ -184,20 +184,34 @@ describe('browser sessions, network access', () => {
     expect(answer.statusCode).toBe(200);
     expect(answer.headers['cache-control']).toBe('no-store');
     expect(checkSignInResponse(answer.json()).ok).toBe(true);
-    expect(answer.json()).toEqual({ provider: 'issuer.example.test', sessionHours: 8 });
+    expect(answer.json()).toEqual({ provider: 'issuer.example.test', sessionHours: 8, owned: false });
     expect(answer.body).not.toMatch(/design"|fixture|owner@/);
     const plain = await local().inject({ url: '/api/v1/auth/oidc', headers: { host } });
     expect(plain.statusCode).toBe(404);
   });
 
-  it('claims the verified owner once and continues to use its stable subject', async () => {
-    const rejected = await login(network({ ...owner, email_verified: false }));
-    expect((await rejected.complete()).statusCode).toBe(403);
+  /** Where a refused sign-in sends the browser: the sign-in page, with the reason and the way back. */
+  const refusedTo = (answer: { statusCode: number; headers: Record<string, unknown> }) => {
+    expect(answer.statusCode).toBe(303);
+    const page = new URL(String(answer.headers.location));
+    expect(page.origin + page.pathname).toBe(networkOrigin + '/');
+    return Object.fromEntries(page.searchParams);
+  };
+
+  it('claims the verified owner once, continues to use its stable subject and says why it refuses', async () => {
+    const unverified = await login(network({ ...owner, email_verified: false }));
+    const answer = await unverified.complete();
+    expect(refusedTo(answer)).toEqual({ sign_in: 'unverified', return_to: '/sample?revision=1' });
+    expect(String(answer.headers.location)).not.toMatch(/owner@|example\.test\/realm/);
     const wrongEmail = await login(network({ ...owner, email: 'other@example.test' }));
-    expect((await wrongEmail.complete()).statusCode).toBe(403);
+    expect(refusedTo(await wrongEmail.complete()).sign_in).toBe('not_owner');
     expect((await (await login(network())).complete()).statusCode).toBe(302);
+    const owned = await network().inject({ url: '/api/v1/auth/oidc', headers: { host: networkHost } });
+    expect(owned.json()).toMatchObject({ owned: true });
     const otherSubject = await login(network({ ...owner, sub: 'other-sub' }));
-    expect((await otherSubject.complete()).statusCode).toBe(403);
+    expect(refusedTo(await otherSubject.complete()).sign_in).toBe('not_owner');
+    const unverifiedLater = await login(network({ ...owner, sub: 'other-sub', email_verified: false }));
+    expect(refusedTo(await unverifiedLater.complete()).sign_in).toBe('not_owner');
     const sameSubject = await login(network({ ...owner, email: 'new@example.test' }));
     expect((await sameSubject.complete()).statusCode).toBe(302);
   });
@@ -205,14 +219,52 @@ describe('browser sessions, network access', () => {
   it('rejects cross-browser callbacks, incorrect state, replay, expiration and external return URLs', async () => {
     const app = network();
     const attempt = await login(app, '//external.example.test/');
-    expect((await attempt.complete('')).statusCode).toBe(400);
-    expect((await attempt.complete(undefined, attempt.callback + '&state=wrong')).statusCode).toBe(400);
+    expect(refusedTo(await attempt.complete(''))).toEqual({ sign_in: 'expired' });
+    expect(refusedTo(await attempt.complete(undefined, attempt.callback + '&state=wrong')).sign_in).toBe('expired');
     const signedIn = await attempt.complete();
     expect(signedIn.headers.location).toBe(networkOrigin + '/');
-    expect((await attempt.complete()).statusCode).toBe(400);
+    expect(refusedTo(await attempt.complete()).sign_in).toBe('expired');
     const expired = await login(app);
     clock += 5 * 60_000;
-    expect((await expired.complete()).statusCode).toBe(400);
+    expect(refusedTo(await expired.complete()).sign_in).toBe('expired');
+  });
+
+  it('sends a failed or unreachable provider back to the sign-in page, and asks again for another account', async () => {
+    const prompts: boolean[] = [];
+    const app = (identify: () => Promise<never>, authorize?: () => Promise<never>) =>
+      wire({
+        db,
+        dataDir: dir,
+        version: '0.1.0',
+        allowedHosts: [networkHost],
+        origin: new URL(networkOrigin),
+        access: 'network',
+        runtime,
+        oidc,
+        loginClient: {
+          authorize:
+            authorize ??
+            (async (_callback, checks, again) => {
+              prompts.push(again === true);
+              return new URL(`https://issuer.example.test/auth?state=${checks.state}`);
+            }),
+          identify,
+        },
+      });
+    const failing = app(() => Promise.reject(new Error('token endpoint')));
+    expect(refusedTo(await (await login(failing)).complete())).toEqual({
+      sign_in: 'failed',
+      return_to: '/sample?revision=1',
+    });
+    const again = await failing.inject({ url: '/api/v1/auth/oidc/start?prompt=login', headers });
+    expect(again.statusCode).toBe(302);
+    expect(prompts).toEqual([false, true]);
+    const down = app(
+      () => Promise.reject(new Error('unused')),
+      () => Promise.reject(new Error('discovery')),
+    );
+    const start = await down.inject({ url: '/api/v1/auth/oidc/start?return_to=%2Fsample', headers });
+    expect(refusedTo(start)).toEqual({ sign_in: 'unavailable', return_to: '/sample' });
   });
 });
 

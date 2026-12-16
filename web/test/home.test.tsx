@@ -115,7 +115,7 @@ describe('Home', () => {
     const fetch = mockApi({
       'GET /api/v1/projects': signIn,
       'GET /api/v1/activity': signIn,
-      'GET /api/v1/auth/oidc': () => json({ provider: 'identity.example.com', sessionHours: 8 }),
+      'GET /api/v1/auth/oidc': () => json({ provider: 'identity.example.com', sessionHours: 8, owned: true }),
     });
     renderHome();
     const card = await screen.findByRole('region', { name: 'Sign in to Beetle Design' });
@@ -127,6 +127,70 @@ describe('Home', () => {
     expect(card).toHaveTextContent('Your session lasts 8 hours.');
     expect(screen.queryByText('Beetle Design is not answering')).not.toBeInTheDocument();
     expect(fetch.mock.calls.some(([, init]) => init?.method === 'POST')).toBe(false);
+  });
+
+  describe('sign-in that did not finish', () => {
+    const signedOut = (owned = true) =>
+      mockApi({
+        'GET /api/v1/projects': () => json({ error: 'oidc_required', message: 'Sign in to Beetle Design.' }, 401),
+        'GET /api/v1/activity': () => json({ error: 'oidc_required', message: 'Sign in to Beetle Design.' }, 401),
+        'GET /api/v1/auth/oidc': () => json({ provider: 'identity.example.com', sessionHours: 8, owned }),
+      });
+
+    it('asks for the owner on the first sign-in, naming the setting rather than the email', async () => {
+      signedOut(false);
+      renderHome();
+      const card = await screen.findByRole('region', { name: 'Set up the owner' });
+      expect(card).toHaveTextContent('Sign in with the email set in BEETLE_DESIGN_OIDC_OWNER_EMAIL.');
+      expect(within(card).getByRole('link', { name: 'Sign in with identity.example.com' })).toHaveAttribute(
+        'href',
+        '/api/v1/auth/oidc/start?return_to=%2F',
+      );
+    });
+
+    it('explains an unverified email and returns to the page the sign-in left', async () => {
+      signedOut(false);
+      renderHome('/?sign_in=unverified&return_to=%2Fsample%3Frevision%3D1');
+      const card = await screen.findByRole('region', { name: 'Email not verified' });
+      expect(
+        await within(card).findByText(
+          'Verify the email with identity.example.com, then sign in again. Nothing was saved.',
+        ),
+      ).toBeInTheDocument();
+      expect(within(card).getByRole('link', { name: 'Sign in again' })).toHaveAttribute(
+        'href',
+        '/api/v1/auth/oidc/start?return_to=%2Fsample%3Frevision%3D1',
+      );
+    });
+
+    it('asks the provider for another account when the wrong one signed in', async () => {
+      signedOut();
+      renderHome('/?sign_in=not_owner');
+      const card = await screen.findByRole('region', { name: 'Only the owner can sign in' });
+      expect(within(card).getByRole('link', { name: 'Use another account' })).toHaveAttribute(
+        'href',
+        '/api/v1/auth/oidc/start?return_to=%2F&prompt=login',
+      );
+    });
+
+    it.each([
+      ['expired', 'Sign-in expired'],
+      ['failed', 'Sign-in did not finish'],
+      ['unavailable', 'identity.example.com is not answering'],
+      ['busy', 'Too many sign-in attempts'],
+    ])('names the %s case and offers to sign in again', async (problem, title) => {
+      signedOut();
+      renderHome(`/?sign_in=${problem}`);
+      const card = await screen.findByRole('region', { name: title });
+      expect(card).not.toHaveTextContent(/oidc_|error/);
+      expect(within(card).getByRole('link', { name: 'Sign in again' })).toBeInTheDocument();
+    });
+
+    it('ignores an unknown reason', async () => {
+      signedOut();
+      renderHome('/?sign_in=<script>');
+      expect(await screen.findByRole('region', { name: 'Sign in to Beetle Design' })).toBeInTheDocument();
+    });
   });
 
   it('still offers sign-in when the provider cannot be read', async () => {
