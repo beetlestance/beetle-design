@@ -1,6 +1,6 @@
 # Comparison
 
-What is built of the [revision comparison plan](../plans/active/revision-comparison.md).
+Revision comparison, shipped in 0.4.0 from its [plan](https://github.com/beetlestance/beetle-design/blob/d9c6555d467825b9d417580b80d8ec38907569a9/docs/plans/active/revision-comparison.md).
 Backend: `backend/src/domain/comparison.ts` and `regions.ts`,
 `backend/src/application/compare-revisions.ts`, `list-revisions.ts` and `changed-regions.ts`,
 `backend/src/adapters/http/compare-routes.ts`. Every route needs a session. Screens:
