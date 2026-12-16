@@ -5,9 +5,13 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
 
 ## Unreleased
 
+## 0.4.2
+
 - **Oversized bodies answer JSON.** An import over 4 GiB, or any other request over its
   route's limit, gets `413 body_too_large` as JSON, as the API reference says, not nginx's
   HTML page.
+- Network installations can use a private origin for server-side OIDC requests.
+  Browser sign-in keeps the existing HTTPS issuer and callback URL.
 
 ## 0.4.1
 

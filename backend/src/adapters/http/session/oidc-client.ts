@@ -2,6 +2,7 @@ import * as oidc from 'openid-client';
 
 export interface OidcSettings {
   issuer: URL;
+  backchannelOrigin?: URL;
   clientId: string;
   clientSecret: string;
   ownerEmail: string;
@@ -26,6 +27,24 @@ export interface OidcClient {
   identify(callback: URL, checks: LoginChecks): Promise<Identity>;
 }
 
+function backchannelFetch(issuer: URL, origin: URL): oidc.CustomFetch {
+  return (input, options) => {
+    const requested = new URL(input);
+    const { body } = options;
+    const init = {
+      ...options,
+      body: body instanceof Uint8Array ? Uint8Array.from(body) : (body ?? null),
+      ...(body instanceof ReadableStream && { duplex: 'half' as const }),
+    };
+    if (requested.origin !== issuer.origin) return fetch(input, init);
+
+    const destination = new URL(origin);
+    destination.pathname = requested.pathname;
+    destination.search = requested.search;
+    return fetch(destination, { ...init, redirect: 'error' });
+  };
+}
+
 export function oidcClient(settings: OidcSettings): OidcClient {
   let configuration: Promise<oidc.Configuration> | undefined;
   const discover = () =>
@@ -33,6 +52,9 @@ export function oidcClient(settings: OidcSettings): OidcClient {
       .discovery(settings.issuer, settings.clientId, settings.clientSecret, undefined, {
         timeout: 8,
         execute: [oidc.enableNonRepudiationChecks],
+        ...(settings.backchannelOrigin && {
+          [oidc.customFetch]: backchannelFetch(settings.issuer, settings.backchannelOrigin),
+        }),
       })
       .catch((error: unknown) => {
         configuration = undefined;
