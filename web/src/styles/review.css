@@ -345,19 +345,27 @@ a.hp-name:hover {
   gap: 24px;
   min-width: min-content;
 }
+/* --cw and --ch are the size both images of a comparison are scaled by (one scale); alone, a
+   figure's own size. */
 .rv-fig {
   margin: 0;
   flex: none;
   --share: 100%;
+  --cw: var(--w);
+  --ch: var(--h);
 }
 .rv-pair .rv-fig {
   --share: calc((100% - 24px) / 2);
 }
 .size-fit .rv-fig {
-  width: min(var(--share), calc(var(--w) * 1px), calc(var(--avail) * var(--w) / var(--h)));
+  width: min(
+    calc(var(--share) * var(--w) / var(--cw)),
+    calc(var(--w) * 1px),
+    calc(var(--avail) * var(--w) / var(--ch))
+  );
 }
 .size-width .rv-fig {
-  width: var(--share);
+  width: calc(var(--share) * var(--w) / var(--cw));
 }
 .size-actual .rv-fig {
   width: calc(var(--w) * 1px);

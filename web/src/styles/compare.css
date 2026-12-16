@@ -1,0 +1,584 @@
+/* Revision comparison (D1): the Compare with picker in the path, the status line, Before and
+   After at one scale, Swipe, Diff, changed regions, and Matrix's change marks. Colour is for
+   status only (decision 012): changed amber, added green, ambiguous grey-violet, removed red. */
+:root {
+  --cmp-ambiguous: #b7a3d9;
+}
+:root[data-theme='light'] {
+  --cmp-ambiguous: #6b4fa0;
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme='dark']) {
+    --cmp-ambiguous: #6b4fa0;
+  }
+}
+.cmp-dot {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--mute);
+}
+.k-changed .cmp-dot,
+.cmp-dot.k-changed {
+  background: var(--warn);
+}
+.k-added .cmp-dot,
+.cmp-dot.k-added {
+  background: var(--ok);
+}
+.k-ambiguous .cmp-dot,
+.cmp-dot.k-ambiguous {
+  background: var(--cmp-ambiguous);
+}
+.k-removed .cmp-dot,
+.cmp-dot.k-removed,
+.cmp-dot.is-bad {
+  background: var(--fail);
+}
+.cmp-dot.k-unchanged {
+  background: none;
+  box-shadow: inset 0 0 0 1.5px var(--mute);
+}
+
+/* The path: Compare with, after the project. */
+.cmp-picker {
+  position: relative;
+  flex: none;
+  display: inline-flex;
+}
+.cmp-pick {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 28px;
+  padding: 0 8px 0 10px;
+  border: 0;
+  border-radius: var(--pill);
+  background: none;
+  box-shadow: inset 0 0 0 1px var(--ring-strong);
+  color: var(--body);
+  font: 500 12px/1 var(--sans);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.cmp-pick .ico {
+  width: 14px;
+  height: 14px;
+}
+.cmp-pick:not(:disabled):hover,
+.cmp-pick[aria-expanded='true'] {
+  background: var(--hover);
+  color: var(--ink);
+}
+.cmp-pick.is-on {
+  background: var(--press);
+  box-shadow: none;
+  color: var(--ink);
+}
+.cmp-pick.is-bad {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--fail) 60%, transparent);
+}
+.cmp-pick:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.cmp-vs {
+  font-weight: 400;
+  color: var(--body);
+}
+.cmp-vs-label {
+  max-width: 16ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cmp-menu {
+  position: absolute;
+  z-index: 30;
+  top: calc(100% + 16px);
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  width: 300px;
+  max-height: min(420px, calc(100dvh - 120px));
+  overflow: auto;
+  padding: 6px;
+  border-radius: var(--r-lg);
+  background: var(--float);
+  box-shadow:
+    0 0 0 1px var(--ring-strong),
+    var(--shadow-float);
+}
+.cmp-menu-head,
+.cmp-menu-note {
+  margin: 4px 10px 6px;
+  font-size: 12px;
+  color: var(--body);
+}
+.cmp-menu-head {
+  font-weight: 600;
+}
+.cmp-menu button {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+  height: 34px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: none;
+  color: var(--body);
+  font: 400 13px/1 var(--sans);
+  text-align: left;
+  cursor: pointer;
+}
+.cmp-menu button:hover,
+.cmp-menu button:focus-visible {
+  background: var(--hover);
+  color: var(--ink);
+}
+.cmp-menu button[aria-checked='true'] {
+  background: var(--press);
+  color: var(--ink);
+}
+.cmp-menu button[aria-checked='true']::after {
+  content: '✓';
+  margin-left: auto;
+}
+.cmp-menu .dim {
+  color: var(--mute);
+}
+.cmp-menu-id {
+  min-width: 62px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.cmp-menu-sep {
+  flex: none;
+  height: 1px;
+  margin: 4px 6px;
+  background: var(--ring);
+}
+
+/* Review: the status line, Before | After at one scale. */
+.rv-stage.is-comparing {
+  padding-top: 72px;
+  --avail: calc(100dvh - 72px - 88px - 22px - 40px);
+}
+.rv.is-focus .rv-stage.is-comparing {
+  padding-top: 24px;
+  --avail: calc(100dvh - 48px - 22px - 40px);
+}
+.cmp-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px 8px;
+  min-height: 28px;
+  margin: 0 0 12px;
+  font-size: 13px;
+  color: var(--cap);
+}
+.cmp-status b {
+  color: var(--cap-strong);
+  font-weight: 600;
+}
+.cmp-status .dim {
+  color: var(--cap);
+}
+.cmp-kind {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 24px;
+  padding: 0 10px;
+  border-radius: var(--pill);
+  background: var(--float);
+  box-shadow: 0 0 0 1px var(--ring-strong);
+  color: var(--ink);
+  font-weight: 600;
+}
+.cmp-status .seg {
+  padding: 2px;
+  border-radius: var(--pill);
+  background: rgba(128, 128, 128, 0.25);
+}
+.cmp-status .seg button,
+.cmp-mini {
+  height: 24px;
+  padding: 0 10px;
+  color: var(--cap-strong);
+  font-size: 12px;
+}
+.cmp-status .seg button[aria-pressed='true'] {
+  background: var(--float);
+  color: var(--ink);
+}
+.cmp-missing {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 20px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--cap);
+  box-shadow: inset 0 0 0 1.5px rgba(128, 128, 128, 0.55);
+  background: repeating-linear-gradient(135deg, rgba(128, 128, 128, 0.1) 0 8px, transparent 8px 16px);
+}
+.cmp-missing p {
+  margin: 0;
+  max-width: 44ch;
+}
+.cmp-missing .stage-title {
+  color: var(--cap-strong);
+  font-weight: 600;
+}
+.cmp-card {
+  max-width: 560px;
+  padding: 24px 26px;
+  border-radius: var(--r-lg);
+  background: var(--float);
+  box-shadow:
+    0 0 0 1px var(--ring-strong),
+    var(--shadow-float);
+  color: var(--ink);
+  text-align: left;
+}
+.cmp-card h2 {
+  margin: 0 0 10px;
+  font-size: 17px;
+  font-weight: 600;
+}
+.cmp-card p {
+  margin: 0 0 10px;
+  font-size: 13px;
+}
+.cmp-card .dim {
+  color: var(--body);
+}
+.cmp-card code {
+  font: 500 12px var(--mono);
+  overflow-wrap: anywhere;
+}
+.cmp-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+/* Swipe and Diff: both images in one box the size of the larger, aligned at the top left; the
+   area only one has is hatched. The surround stays dark-on-light whatever the theme, so the
+   overlays use fixed colours with a dark halo. */
+.rv-stage {
+  --cmp-amber: #f2b53d;
+}
+.cmp-box {
+  overflow: hidden;
+  background: repeating-linear-gradient(135deg, rgba(128, 128, 128, 0.22) 0 8px, rgba(128, 128, 128, 0.08) 8px 16px);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.25);
+}
+.cmp-layer {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+.cmp-layer > .shot-box {
+  height: 100%;
+  border-radius: 0;
+}
+.cmp-clip {
+  position: absolute;
+  inset: 0;
+  background: inherit;
+}
+.cmp-swipe {
+  cursor: ew-resize;
+  touch-action: none;
+  user-select: none;
+}
+.cmp-handle {
+  position: absolute;
+  z-index: 3;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  margin-left: -1px;
+  background: #ffffff;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.4);
+  outline: none;
+}
+.cmp-knob {
+  position: absolute;
+  top: 50%;
+  left: 1px;
+  display: flex;
+  gap: 2px;
+  width: max-content;
+  padding: 3px;
+  transform: translate(-50%, -50%);
+  border-radius: var(--pill);
+  background: #ffffff;
+  color: #161616;
+  font-size: 11px;
+  font-weight: 600;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
+}
+.cmp-knob span {
+  padding: 3px 7px;
+}
+.cmp-handle:focus-visible .cmp-knob {
+  outline: 2px solid var(--cmp-amber);
+  outline-offset: 2px;
+}
+.cmp-tag {
+  position: absolute;
+  z-index: 2;
+  top: 10px;
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: var(--pill);
+  background: rgba(16, 16, 16, 0.78);
+  color: #f2f2f2;
+  font-size: 11.5px;
+  font-weight: 600;
+  pointer-events: none;
+}
+.cmp-tag.is-left {
+  left: 10px;
+}
+.cmp-tag.is-right {
+  right: 10px;
+}
+.cmp-focus {
+  position: absolute;
+  z-index: 2;
+  pointer-events: none;
+  border-radius: 3px;
+  box-shadow:
+    0 0 0 2px var(--cmp-amber),
+    0 0 0 7px rgba(242, 181, 61, 0.25);
+}
+.cmp-canvas-box,
+.cmp-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.cmp-only {
+  position: absolute;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding-top: 10px;
+  box-shadow: inset 0 1.5px 0 var(--cmp-amber);
+}
+.cmp-only span,
+.cmp-diff-note {
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: var(--pill);
+  background: rgba(16, 16, 16, 0.85);
+  color: #f2f2f2;
+  font-size: 11.5px;
+  font-weight: 600;
+}
+.cmp-diff-note {
+  position: absolute;
+  z-index: 2;
+  top: 10px;
+  left: 50%;
+  margin: 0;
+  transform: translateX(-50%);
+}
+
+/* Changed regions: thin outlines with numbers at their top left. */
+.cmp-regions {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+.cmp-region {
+  position: absolute;
+  border: 1.5px solid var(--cmp-amber);
+  border-radius: 3px;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.45);
+}
+.cmp-region-n {
+  position: absolute;
+  top: -1.5px;
+  left: -1.5px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  transform: translateX(-100%);
+  border: 0;
+  border-radius: 3px 0 0 3px;
+  background: var(--cmp-amber);
+  color: #1d1606;
+  font: 600 11px/18px var(--sans);
+  pointer-events: auto;
+}
+button.cmp-region-n {
+  cursor: zoom-in;
+}
+button.cmp-region-n:focus-visible,
+button.cmp-region-n:hover {
+  outline: 2px solid #ffffff;
+  outline-offset: 1px;
+}
+
+/* Matrix: Changed since in the panel, rings and flags, dimmed unchanged tiles and the removed
+   rows; the change counts lead the counts row and the rest wrap to a second line. */
+.cmp-hint {
+  margin: 6px 2px 0;
+  font-size: 12px;
+  color: var(--mute);
+}
+.cmp-hint.is-bad {
+  color: var(--fail);
+}
+.mx-pgroup .cmp-hint + .chip {
+  margin-top: 6px;
+}
+.cmp-legend {
+  display: grid;
+  gap: 4px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 12px;
+  color: var(--body);
+}
+.cmp-legend li {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.cmp-legend b {
+  color: var(--ink);
+  font-weight: 600;
+}
+.cmp-legend .dim {
+  color: var(--mute);
+}
+.mx.has-changes .mx-tools {
+  height: 76px;
+  flex-wrap: wrap;
+  align-content: center;
+  row-gap: 6px;
+}
+.mx.has-changes .mx-tools .mx-counts {
+  flex-wrap: wrap;
+  row-gap: 6px;
+  overflow: visible;
+}
+.mx.has-changes .mx-grid,
+.mx.has-changes .mx-empty {
+  top: 76px;
+}
+.cmp-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.mx-tools .vsep {
+  align-self: center;
+}
+.mx-flags .k-changed,
+.mx-flags .k-added,
+.mx-flags .k-ambiguous,
+.mx-flags .k-removed {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--ink);
+}
+.mx-flags [class^='k-']::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--warn);
+}
+.mx-flags .k-added::before {
+  background: var(--ok);
+}
+.mx-flags .k-ambiguous::before {
+  background: var(--cmp-ambiguous);
+}
+.mx-flags .k-removed::before {
+  background: var(--fail);
+}
+.mx-flags .dim {
+  color: var(--mute);
+}
+.mx-grid.is-changes .mx-cell.chg-unchanged img {
+  opacity: 0.25;
+}
+.mx-cell.chg-changed::after,
+.mx-cell.chg-added::after,
+.mx-cell.chg-ambiguous::after {
+  z-index: 1;
+  box-shadow: inset 0 0 0 2.5px var(--warn);
+}
+.mx-cell.chg-added::after {
+  box-shadow: inset 0 0 0 2.5px var(--ok);
+}
+.mx-cell.chg-ambiguous::after {
+  box-shadow: inset 0 0 0 2.5px var(--cmp-ambiguous);
+}
+.mx-cell.chg-removed {
+  background: transparent;
+}
+.mx-cell.chg-removed img {
+  opacity: 0.7;
+  border-radius: var(--r-sm);
+  outline: 1.5px dashed var(--fail);
+  outline-offset: -1.5px;
+  transform: scale(0.94);
+}
+.mx-cell.chg-removed::after {
+  box-shadow: none;
+}
+.cmp-flag {
+  position: absolute;
+  z-index: 2;
+  top: 6px;
+  left: 6px;
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 7px;
+  border-radius: var(--pill);
+  background: var(--warn);
+  color: var(--bg);
+  font-size: 11px;
+  font-weight: 600;
+  pointer-events: none;
+}
+.cmp-flag.k-added {
+  background: var(--ok);
+}
+.cmp-flag.k-ambiguous {
+  background: var(--cmp-ambiguous);
+}
+.cmp-flag.k-removed {
+  background: var(--float);
+  color: var(--fail);
+  box-shadow: inset 0 0 0 1px var(--fail);
+}
+.mx-cell[class*='chg-']:hover::after,
+.mx-cell[class*='chg-']:focus-visible::after {
+  box-shadow: inset 0 0 0 2px var(--focus);
+}

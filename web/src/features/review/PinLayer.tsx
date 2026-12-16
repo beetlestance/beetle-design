@@ -29,17 +29,22 @@ export function PinLayer(props: {
   pins: { n: number; comment: ReviewComment }[];
   draft: Pin | undefined;
   onPoint: (pin: Pin | undefined) => void;
+  /** Whether a click pins a comment here; Swipe, Diff and Both skins show pins but take none. */
+  place?: boolean;
 }) {
   const { shot, pins, draft, onPoint } = props;
+  const takes = props.place ?? true;
   return (
     <>
-      <button
-        type="button"
-        className="pin-layer"
-        aria-label="Comment on this screenshot"
-        {...tip('Comment (c): click the screenshot to pin it to a spot', { focusOnly: true })}
-        onClick={(event) => onPoint(pointOf(event, shot))}
-      />
+      {takes && (
+        <button
+          type="button"
+          className="pin-layer"
+          aria-label="Comment on this screenshot"
+          {...tip('Comment (c): click the screenshot to pin it to a spot', { focusOnly: true })}
+          onClick={(event) => onPoint(pointOf(event, shot))}
+        />
+      )}
       {pins.map(({ n, comment }) => (
         <span
           key={comment.id}

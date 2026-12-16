@@ -22,6 +22,8 @@ export function ReviewLoop(props: LoopProps) {
   const position = useRef<HTMLButtonElement>(null);
   const index = queue.findIndex((e) => e.item.id === current);
   const total = queue.length;
+  // A removed capture's case may not be in the revision under review.
+  const at = index < 0 ? '–' : index + 1;
   const close = () => {
     onList(false);
     position.current?.focus();
@@ -46,11 +48,11 @@ export function ReviewLoop(props: LoopProps) {
           type="button"
           className="pos"
           aria-expanded={listOpen}
-          aria-label={`Case ${index + 1} / ${total}, all cases`}
+          aria-label={`Case ${at} / ${total}, all cases`}
           {...tip('All cases (l)')}
           onClick={() => onList(!listOpen)}
         >
-          {index + 1} / {total}
+          {at} / {total}
         </button>
         <button
           type="button"

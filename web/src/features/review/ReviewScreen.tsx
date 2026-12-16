@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useDelayed } from '../../components/useDelayed.js';
-import { Dock } from './Dock.js';
 import { Guide, guideKeys, useGuide, type GuideState } from './Guide.js';
 import type { QueueEntry, ReviewModel, Shot } from './model.js';
 import { CaseDetails, PathBar } from './PathBar.js';
@@ -15,7 +14,12 @@ import { screenKeys, ScreenTabs, useScreen, withChange } from './ScreenTabs.js';
 import { currentShot, cycleShot } from './selection.js';
 import { Stage, StageNote } from './Stage.js';
 import { useReviewKeys, type KeyMap } from './useReviewKeys.js';
-import { COMPARES, nextOf, SURROUNDS, useViewPrefs, type QueueOrder, type ViewPrefs } from './useViewPrefs.js';
+import { nextOf, SURROUNDS, useViewPrefs, type QueueOrder, type ViewPrefs } from './useViewPrefs.js';
+import { CompareBody } from './compare/CompareBody.js';
+import { REMOVED_PARAM } from './compare/link.js';
+import { nextMode } from './compare/modes.js';
+import { useComparing } from './compare/useComparing.js';
+import { Dock, nextCompare, type Tray } from './Dock.js';
 
 /** The case and shot live in the link, so a reload or a pasted link opens the same view. Without
     a case in the link, the first in the queue opens once the review has settled, so it does not
@@ -28,7 +32,7 @@ function useSelection(model: ReviewModel, queue: QueueEntry[], settled: boolean)
   const shot = item ? currentShot(model, item.id, params.get('shot')) : undefined;
   // A finding from the link is highlighted until the reviewer moves to another case or shot.
   const set = (change: Record<string, string | undefined>) =>
-    setParams(withChange(params, { finding: undefined, ...change }), { replace: true });
+    setParams(withChange(params, { finding: undefined, [REMOVED_PARAM]: undefined, ...change }), { replace: true });
   const finding = params.get('finding') || undefined;
   const go = (delta: number) => {
     const at = queue.findIndex((e) => e.item.id === caseId);
@@ -44,6 +48,8 @@ function useSelection(model: ReviewModel, queue: QueueEntry[], settled: boolean)
     go,
     open: (id: string) => set({ case: id, shot: undefined }),
     pickShot: (s: Shot) => set({ shot: s.id }),
+    pickShotId: (id: string) => set({ shot: id }),
+    leaveRemoved: () => set({}),
   };
 }
 
@@ -105,11 +111,12 @@ interface ScreenState {
   setPrefs: (change: Partial<ViewPrefs>) => void;
   guide: GuideState;
   wake: () => void;
+  compare: ReturnType<typeof useComparing>;
 }
 
 /** The keys of the viewer plan. While the guide is open only its own keys work: next and back,
     `?` and Escape to close. */
-function useScreenKeys({ model, sel, work, layers, prefs, setPrefs, guide, wake }: ScreenState) {
+function useScreenKeys({ model, sel, work, layers, prefs, setPrefs, guide, wake, compare }: ScreenState) {
   const [, goScreen] = useScreen();
   const cycle = (axis: 'skin' | 'viewport') => () => {
     const next = sel.shot && cycleShot(model, sel.shot, axis);
@@ -137,7 +144,12 @@ function useScreenKeys({ model, sel, work, layers, prefs, setPrefs, guide, wake 
     a: () => work.approve(),
     s: cycle('skin'),
     v: cycle('viewport'),
-    b: view({ compare: nextOf(COMPARES, prefs.compare) }),
+    b: () => {
+      const cmp = compare.active;
+      if (cmp?.state === 'ready') compare.link.setMode(nextMode(cmp.options, cmp.mode));
+      else if (sel.shot) setPrefs({ compare: nextCompare(model, sel.shot, prefs.compare) });
+      wake();
+    },
     g: view({ surround: nextOf(SURROUNDS, prefs.surround) }),
     p: view({ dock: prefs.dock === 'pinned' ? 'auto' : 'pinned' }),
     '?': () => {
@@ -151,20 +163,38 @@ function useScreenKeys({ model, sel, work, layers, prefs, setPrefs, guide, wake 
   return closeAll;
 }
 
+/** The case on screen, or the case of a removed capture on show (which After may not have). */
+function shownCase(sel: Selection, compare: ReturnType<typeof useComparing>) {
+  const removed = compare.active && compare.link.removed;
+  return { removed: Boolean(removed), current: removed ? compare.active?.removed?.case : sel.item?.id };
+}
+
 export function ReviewScreen({ model, project }: { model: ReviewModel; project: string }) {
   const [prefs, setPrefs] = useViewPrefs();
   const order = useReviewOrder(model, project, prefs.order);
   const sel = useSelection(model, order.queue, order.settled);
-  const work = useCommenting(model, project, sel.item, sel.shot);
+  const compare = useComparing(model, project, sel.shot, () => setPrefs({ size: 'actual' }));
+  const shown = shownCase(sel, compare);
+  // A removed capture belongs to Before: nothing on it can be commented on or decided.
+  const work = useCommenting(
+    model,
+    project,
+    shown.removed ? undefined : sel.item,
+    shown.removed ? undefined : sel.shot,
+  );
   const layers = useLayers();
   const guide = useGuide(sel.item !== undefined);
   const [awake, wake] = useDockWake();
-  const closeAll = useScreenKeys({ model, sel, work, layers, prefs, setPrefs, guide, wake });
+  const state = { model, sel, work, layers, prefs, setPrefs, guide, wake, compare };
+  const closeAll = useScreenKeys(state);
   const guiding = guide.step !== undefined;
   const openGuide = () => {
     closeAll();
     guide.open();
   };
+  const locked = shown.removed
+    ? `Not in ${model.revision.label}: comments and decisions belong to the revision under review`
+    : undefined;
   return (
     <div className={`rv ${layers.focus ? 'is-focus' : ''}`} data-guide={guide.part}>
       <header className="rv-top" inert={guiding}>
@@ -176,12 +206,12 @@ export function ReviewScreen({ model, project }: { model: ReviewModel; project: 
           onDetails={() => layers.setDetails((open) => !open)}
         />
         <ScreenTabs onGuide={openGuide} />
-        {sel.item && (
+        {shown.current !== undefined && (
           <ReviewLoop
             model={model}
             queue={order.queue}
             marksOf={order.marksOf}
-            current={sel.item.id}
+            current={shown.current}
             order={prefs.order}
             onOrder={(next) => {
               // The case on screen stays put: without one in the link, the queue's first would change.
@@ -192,20 +222,40 @@ export function ReviewScreen({ model, project }: { model: ReviewModel; project: 
             onList={layers.setList}
             onGo={sel.go}
             onPick={sel.open}
-            before={<CommentsButton work={work} open={layers.commentsOpen} onToggle={() => layers.setComments()} />}
-            after={<DecideButtons work={work} />}
+            before={
+              <CommentsButton
+                work={work}
+                open={layers.commentsOpen}
+                locked={locked}
+                onToggle={() => layers.setComments()}
+              />
+            }
+            after={<DecideButtons work={work} locked={locked} />}
           />
         )}
       </header>
-      <Main state={{ model, sel, work, layers, prefs, setPrefs, guide, wake }} awake={awake || guiding} />
+      <Main state={state} awake={awake || guiding} />
       <Guide guide={guide} />
     </div>
   );
 }
 
+/** While comparing, the dock's tray compares with Before. */
+function trayOf(compare: ReturnType<typeof useComparing>): Tray | undefined {
+  const cmp = compare.active;
+  if (!cmp || cmp.state !== 'ready') return undefined;
+  return {
+    label: `Comparison with Before ${cmp.labels.before} (b)`,
+    options: cmp.options,
+    shown: cmp.mode,
+    onPick: compare.link.setMode,
+  };
+}
+
 /** The screenshot, the dock, and what opens over them. Inert while the guide is open. */
 function Main({ state, awake }: { state: ScreenState; awake: boolean }) {
-  const { model, sel, work, layers, prefs, setPrefs, guide } = state;
+  const { model, sel, work, layers, prefs, setPrefs, guide, compare } = state;
+  const removed = Boolean(compare.active && compare.link.removed);
   return (
     <>
       {layers.detailsOpen && sel.item && (
@@ -213,22 +263,23 @@ function Main({ state, awake }: { state: ScreenState; awake: boolean }) {
       )}
       <main id="review-main" className="rv-main" aria-label="Screenshot" inert={guide.step !== undefined}>
         <h1 className="sr-only">{sel.item ? `${model.project.name}: ${sel.item.title}` : model.project.name}</h1>
-        <Body model={model} sel={sel} prefs={prefs} pins={<ShotPins work={work} shot={sel.shot} />} />
-        {sel.item && (
+        <Body state={state} />
+        {(sel.item || removed) && (
           <Dock
             model={model}
-            shot={sel.shot}
+            shot={removed ? undefined : sel.shot}
             prefs={prefs}
             awake={awake}
             onPrefs={setPrefs}
             onShot={sel.pickShot}
             onFocus={() => layers.setFocus(true)}
+            tray={trayOf(compare)}
           />
         )}
         <ReviewOverlays
           model={model}
           work={work}
-          item={sel.item}
+          item={removed ? undefined : sel.item}
           shot={sel.shot}
           commentsOpen={layers.commentsOpen}
           onCloseComments={() => layers.setComments(false)}
@@ -246,10 +297,34 @@ function Opening() {
   return slow ? <p role="status">Opening the review</p> : null;
 }
 
-function Body(props: { model: ReviewModel; sel: Selection; prefs: ViewPrefs; pins: ReactNode }) {
+function Body({ state }: { state: ScreenState }) {
+  const { model, sel, prefs, work, compare } = state;
+  const pins = (place: boolean) => <ShotPins work={work} shot={sel.shot} place={place} />;
+  const plain = <Plain model={model} sel={sel} prefs={prefs} pins={pins} />;
+  const cmp = compare.active;
+  if (!cmp) return plain;
+  return (
+    <CompareBody
+      model={model}
+      project={model.project.id}
+      compare={compare}
+      cmp={cmp}
+      item={sel.item}
+      shot={sel.shot}
+      prefs={prefs}
+      highlight={sel.finding}
+      pins={pins}
+      onShot={sel.pickShotId}
+      onLeaveRemoved={sel.leaveRemoved}
+      plain={plain}
+    />
+  );
+}
+
+function Plain(props: { model: ReviewModel; sel: Selection; prefs: ViewPrefs; pins: (place: boolean) => ReactNode }) {
   const { model, sel, prefs, pins } = props;
   if (sel.item)
-    return <Stage model={model} item={sel.item} shot={sel.shot} prefs={prefs} highlight={sel.finding} overlay={pins} />;
+    return <Stage model={model} item={sel.item} shot={sel.shot} prefs={prefs} highlight={sel.finding} pins={pins} />;
   if (!sel.asked && !sel.settled)
     return (
       <StageNote surround={prefs.surround}>

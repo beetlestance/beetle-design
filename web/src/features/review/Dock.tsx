@@ -2,8 +2,9 @@ import type { ReactNode } from 'react';
 import { tip } from '../../components/HoverLabel.js';
 import { Icon, viewportIcon, type IconName } from '../../components/Icon.js';
 import type { ReviewModel, Shot } from './model.js';
+import { BOARD_PREF, boardModes, modeOfPref, nextMode, shownMode, type ModeOption } from './compare/modes.js';
+import type { CompareMode } from './compare/link.js';
 import { otherSkin, shotAt, shotOfVariant, variantsOf } from './selection.js';
-import { shownCompare } from './Stage.js';
 import type { Compare, Size, Surround, ViewPrefs } from './useViewPrefs.js';
 
 interface DockProps {
@@ -15,6 +16,8 @@ interface DockProps {
   onFocus: () => void;
   /** Unpinned and not wanted: the dock hides, leaving a handle, until hovered, focused or woken. */
   awake: boolean;
+  /** While comparing: the tray compares with Before. */
+  tray?: Tray | undefined;
 }
 
 export interface Choice {
@@ -116,37 +119,41 @@ function ShotChoices({
   );
 }
 
-function compareChoices(model: ReviewModel, shot: Shot, prefs: ViewPrefs, onPrefs: DockProps['onPrefs']): Choice[] {
-  const shown = shownCompare(model, shot, prefs.compare);
-  const hasBoard = model.board(shot.case, shot.viewport) !== undefined;
-  const hasOther = otherSkin(model, shot) !== undefined;
-  const modes: [Compare, string, IconName, string, boolean][] = [
-    [
-      'board',
-      'With board',
-      'board',
-      hasBoard ? 'With board (b): beside its board' : 'With board: no board for this viewport',
-      !hasBoard,
-    ],
-    ['shot', 'Alone', 'alone', 'Alone (b): the screenshot alone', false],
-    [
-      'skins',
-      'Both skins',
-      'skins',
-      hasOther ? 'Both skins (b): beside the other skin' : 'Both skins: no other skin for this shot',
-      !hasOther,
-    ],
-  ];
-  return modes.map(([key, label, icon, title, disabled]) => ({
-    key,
-    label,
-    icon,
-    title,
-    disabled,
-    pressed: shown === key,
-    onPick: () => onPrefs({ compare: key }),
-  }));
+/** The Comparison tray: its group label, the five choices and the one shown. */
+export interface Tray {
+  label: string;
+  options: ModeOption[];
+  shown: CompareMode;
+  onPick: (mode: CompareMode) => void;
 }
+
+/** Not comparing, the tray compares the screenshot with its board (the stored choice). */
+function boardTray(model: ReviewModel, shot: Shot, prefs: ViewPrefs, onPrefs: DockProps['onPrefs']): Tray {
+  const options = boardModes(model.board(shot.case, shot.viewport) !== undefined, otherSkin(model, shot) !== undefined);
+  return {
+    label: 'Comparison (b)',
+    options,
+    shown: shownMode(options, modeOfPref(prefs.compare)),
+    onPick: (mode) => onPrefs({ compare: BOARD_PREF[mode] }),
+  };
+}
+
+/** The next board comparison that can show this shot, for `b`. */
+export function nextCompare(model: ReviewModel, shot: Shot, current: Compare): Compare {
+  const options = boardModes(model.board(shot.case, shot.viewport) !== undefined, otherSkin(model, shot) !== undefined);
+  return BOARD_PREF[nextMode(options, shownMode(options, modeOfPref(current)))];
+}
+
+const choicesOf = (tray: Tray): Choice[] =>
+  tray.options.map((o) => ({
+    key: o.key,
+    label: o.label,
+    icon: o.icon,
+    title: o.title,
+    disabled: o.disabled,
+    pressed: o.key === tray.shown,
+    onPick: () => tray.onPick(o.key),
+  }));
 
 const SIZE_CHOICES: [Size, string, string, IconName | undefined][] = [
   ['fit', 'Fit', 'Fit: the whole screenshot', 'fit'],
@@ -211,13 +218,14 @@ export function Dock(props: DockProps) {
   );
 }
 
-function DockControls({ model, shot, prefs, onPrefs, onShot, onFocus }: DockProps) {
+function DockControls({ model, shot, prefs, onPrefs, onShot, onFocus, tray }: DockProps) {
+  const compare = tray ?? (shot && boardTray(model, shot, prefs, onPrefs));
   return (
     <div className="rv-dock" role="group" aria-label="View">
       {shot && <ShotChoices model={model} shot={shot} onShot={onShot} />}
       {shot && <Sep />}
-      {shot && <Segment label="Comparison (b)" tray choices={compareChoices(model, shot, prefs, onPrefs)} />}
-      {shot && <Sep />}
+      {compare && <Segment label={compare.label} tray choices={choicesOf(compare)} />}
+      {compare && <Sep />}
       <Segment
         label="Size"
         tray
