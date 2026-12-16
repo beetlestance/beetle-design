@@ -30,8 +30,15 @@ OpenID Connect (OIDC) provider and put a TLS reverse proxy in front of Design.
 Open Design and select **Sign in with** your provider's host. The first sign-in must use the configured email
 and your provider must report it as verified. Design then remembers the provider's
 stable account ID. Changing the email setting later does not transfer ownership.
-If the email is not verified, or another account signs in, the sign-in page says so and
-nothing is saved; **Use another account** asks the provider for its sign-in form again.
+If the email is not verified, or an account the owner has not allowed signs in, the sign-in
+page says so and nothing is saved; **Use another account** asks the provider for its sign-in
+form again.
+
+To let other people read, add them on **Installation** under **Viewers**: an exact email, or
+`@example.com` for everyone with an address at that domain (not its subdomains). Viewers sign
+in with the same provider and need a verified email. They open every project, link and case
+and export comments, but cannot comment, decide, upload or remove. Removing an entry signs
+its Viewers out at once.
 
 When upgrading an existing network installation, configure OIDC before starting
 the new release. Projects, reviews, and the CLI push token stay in the data volume.

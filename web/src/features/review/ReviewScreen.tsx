@@ -23,6 +23,7 @@ import { useComparing } from './compare/useComparing.js';
 import { Dock, IdleDock, nextCompare, type Tray } from './Dock.js';
 import { ExportDialog } from './export/ExportDialog.js';
 import { useLayers } from './useLayers.js';
+import { ReadOnly } from '../../components/ReadOnly.js';
 
 /** The case and shot live in the link, so a reload or a pasted link opens the same view. Without
     a case in the link, the first in the queue opens once the review has settled, so it does not
@@ -64,6 +65,23 @@ function useReviewOrder(model: ReviewModel, project: string, by: QueueOrder) {
   const reviewOf = (caseId: string) => caseReview(model, file, caseId);
   const decisionOf = (caseId: string) => caseOf(file, caseId).decision;
   return { queue, reviewOf, decisionOf, file, settled: !review.isPending };
+}
+
+/** The end of the review loop: the decisions, or for a Viewer the Read only note (decision 022). */
+function LoopEnd({ work, locked }: { work: Commenting; locked: string | undefined }) {
+  return work.readOnly ? <ReadOnly /> : <DecideButtons work={work} locked={locked} />;
+}
+
+/** A Viewer who opens a link to a case (an exported comment's) lands with its comments open. */
+function useLinkOpensComments(readOnly: boolean, asked: string | null, layers: ReturnType<typeof useLayers>) {
+  const { setComments } = layers;
+  const opened = useRef(false);
+  const open = readOnly && asked !== null;
+  useEffect(() => {
+    if (!open || opened.current) return;
+    opened.current = true;
+    setComments(true);
+  }, [open, setComments]);
 }
 
 /** A dock key shows an unpinned dock for a moment, so the change it made can be seen. */
@@ -187,6 +205,7 @@ export function ReviewScreen({ model, project }: { model: ReviewModel; project: 
     shown.removed ? undefined : sel.shot,
   );
   const layers = useLayers();
+  useLinkOpensComments(work.readOnly, sel.asked, layers);
   const guide = useGuide(sel.item !== undefined);
   const [awake, wake] = useDockWake();
   const { finished, openAll } = useStageCards(model, order, sel, layers);
@@ -236,7 +255,7 @@ export function ReviewScreen({ model, project }: { model: ReviewModel; project: 
                 onToggle={() => layers.setComments()}
               />
             }
-            after={<DecideButtons work={work} locked={locked} />}
+            after={<LoopEnd work={work} locked={locked} />}
           />
         )}
         {shown.current === undefined && <IdleLoop total={order.queue.length} />}

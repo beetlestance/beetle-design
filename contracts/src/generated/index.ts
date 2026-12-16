@@ -25,3 +25,7 @@ export * from './sign-in-response.js';
 export * from './upload-request.js';
 export * from './upload-response.js';
 export * from './upload-status.js';
+export * from './viewer-entry.js';
+export * from './viewer-entry-request.js';
+export * from './viewer-removal-response.js';
+export * from './viewers-response.js';

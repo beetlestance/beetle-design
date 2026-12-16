@@ -56,6 +56,7 @@ Each folder answers one question and owns its facts once.
 | [021](decisions/021-comment-export-copy-first.md) | Comment export copies Markdown first; direct publishing later |
 | [022](decisions/022-identity-then-teams.md) | Real identity now, then viewers, then team review |
 | [023](decisions/023-approved-prototype-is-the-reference.md) | The approved prototype is the design reference; differences are decisions |
+| [024](decisions/024-viewers-allow-list.md) | Viewers come from an allow-list and read only; every route declares its roles |
 
 Authored pages stay within 180 lines, contracts within 220, decisions within 80 and
 CONTEXT.md within 40.

@@ -82,6 +82,12 @@ const PATHS = {
   next: <path d="M9 18l6-6-6-6" />,
   changes: <path d="M12 20h8M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4z" />,
   approve: <path d="M5 12.5l4.5 4.5L19 7.5" />,
+  eye: (
+    <>
+      <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" />
+      <circle cx="12" cy="12" r="3" />
+    </>
+  ),
 } satisfies Record<string, ReactNode>;
 
 export type IconName = keyof typeof PATHS;

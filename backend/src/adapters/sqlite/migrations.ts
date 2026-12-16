@@ -100,6 +100,29 @@ export const migrations: readonly string[] = [
    ALTER TABLE sessions ADD COLUMN browser TEXT;
    ALTER TABLE sessions ADD COLUMN address TEXT;
    CREATE INDEX sessions_by_account ON sessions(account, expires_at);`,
+  // 9: Viewers (decision 022, stage 2). The owner's allow-list of exact emails and domains; each
+  // Viewer's identity by issuer and subject with the name and email of their latest sign-in; and
+  // each session's role, set at sign-in and never changed. Every session before this step was
+  // the owner's: only the owner could sign in.
+  `CREATE TABLE viewer_entries (
+     id TEXT PRIMARY KEY,
+     kind TEXT NOT NULL CHECK (kind IN ('email', 'domain')),
+     value TEXT NOT NULL CHECK (length(value) BETWEEN 1 AND 254),
+     created_at TEXT NOT NULL,
+     created_by TEXT NOT NULL,
+     UNIQUE (kind, value)
+   ) STRICT;
+   CREATE TABLE identities (
+     actor TEXT PRIMARY KEY,
+     issuer TEXT NOT NULL,
+     subject TEXT NOT NULL,
+     name TEXT,
+     email TEXT,
+     signed_in_at TEXT NOT NULL,
+     UNIQUE (issuer, subject)
+   ) STRICT;
+   ALTER TABLE sessions ADD COLUMN role TEXT NOT NULL DEFAULT 'owner' CHECK (role IN ('owner', 'viewer'));
+   CREATE INDEX sessions_by_role ON sessions(role, expires_at);`,
 ];
 
 export const schemaVersion = migrations.length;

@@ -27,3 +27,7 @@ export declare const signInResponse: Validate;
 export declare const uploadRequest: Validate;
 export declare const uploadResponse: Validate;
 export declare const uploadStatus: Validate;
+export declare const viewerEntry: Validate;
+export declare const viewerEntryRequest: Validate;
+export declare const viewerRemovalResponse: Validate;
+export declare const viewersResponse: Validate;

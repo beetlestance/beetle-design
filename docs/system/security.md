@@ -51,9 +51,8 @@ checked as a token only; one with a cookie and no `Authorization` as a session.
 ([retired plan](https://github.com/beetlestance/beetle-design/blob/63c76ca144f27d5253eb387561e5852bf9507e30/docs/plans/active/identity.md)). Each session records its
 account: `user:<id>` on a network installation (16 hex digits of the SHA-256 of issuer,
 newline, subject), `local` on a local one. Sessions from before schema 8 have no account and
-belong to the owner. The role still comes from the credential: today only the owner holds a
-session, and every browser route outside sign-in refuses any other account with 403
-`owner_required`. The push token writes as `token:push`.
+belong to the owner. Each session also records its role, `owner` or `viewer` (schema 9;
+older sessions are the owner's). The push token writes as `token:push`.
 
 - **Owner profile.** Sign-in asks for the `openid email profile` scopes. Each owner sign-in
   stores a display name (`name`, else given and family name, else `preferred_username`,
@@ -73,6 +72,34 @@ session, and every browser route outside sign-in refuses any other account with 
   newest first, at most 200 with the total. `DELETE /api/v1/sessions/{id}` and
   `DELETE /api/v1/sessions` (CSRF and exact `Origin`) end one or all of them; ending this
   browser's session clears its cookie. Another account's id answers 404.
+
+### Viewers
+
+[Decision 024](../decisions/024-viewers-allow-list.md) ([retired plan](https://github.com/beetlestance/beetle-design/blob/bae1cc397981e0275b45bb992fd3dcd057be853c/docs/plans/active/viewers.md)).
+A network installation admits the owner plus the people an allow-list names, as Viewers.
+Viewers open every project, shared link and review and export comments; they change nothing.
+
+- **Allow-list.** The owner adds an exact email or an `@domain` (at most 1,000 entries) and
+  removes them (`/api/v1/viewers`, CSRF on writes). Entries are trimmed and ASCII lower-cased;
+  domains are stored as IDNA A-labels. Wildcards, an email with a second `@`, and the owner's
+  own email are refused. A local installation has no allow-list (`viewers_need_network`).
+- **Matching.** `@example.com` admits `x@example.com` only, never `x@sub.example.com` or a
+  look-alike domain. Sign-in needs `email_verified: true`; a missing claim counts as false.
+- **Admission.** The owner is matched first, by issuer and subject, so a matching entry never
+  demotes the owner. Before an owner exists only the owner can sign in. After that an
+  unverified email is refused with `email_unverified` whatever the list says, and a verified
+  one that no entry admits with `not_allowed`; a refused account stores nothing. A Viewer
+  admitted once is checked again at every sign-in, against the email the provider sends then.
+- **Roles on routes.** `route-access.ts` names the roles of every route; registering a route
+  without an entry fails at startup. A Viewer's session on an owner route answers 403
+  `forbidden_role` before the CSRF check, so every write (uploads, imports, comments,
+  decisions, removals, push token, installation, sessions, allow-list) is refused
+  server-side. A Viewer reads and signs out.
+- **Removal.** Removing an entry deletes, in the same transaction, the live Viewer sessions
+  whose email no remaining entry admits. Their next request with the cookie answers 401
+  `session_ended`, and the page returns to sign-in with that reason.
+- **Privacy.** A Viewer's session answer carries only that Viewer's own name and email. The
+  allow-list, with the people who signed in through each entry, is the owner's alone.
 
 ### Private OIDC origin
 

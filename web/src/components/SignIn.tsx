@@ -15,9 +15,18 @@ function useSignIn() {
   });
 }
 
-/** Why the last sign-in did not finish, as the backend's redirect names it. */
-type Problem = 'busy' | 'unavailable' | 'expired' | 'failed' | 'unverified' | 'not_owner';
-const problems: readonly string[] = ['busy', 'unavailable', 'expired', 'failed', 'unverified', 'not_owner'];
+/** Why the last sign-in did not finish, as the backend's redirect names it, or that the session
+    ended while a page was open. */
+type Problem = 'busy' | 'unavailable' | 'expired' | 'failed' | 'email_unverified' | 'not_allowed' | 'session_ended';
+const problems: readonly string[] = [
+  'busy',
+  'unavailable',
+  'expired',
+  'failed',
+  'email_unverified',
+  'not_allowed',
+  'session_ended',
+];
 
 /** Where sign-in starts; it comes back to the page it left, or to the one a refused sign-in names. */
 function useStart(again = false) {
@@ -37,14 +46,6 @@ function useProblem(): Problem | undefined {
   return found && problems.includes(found) ? (found as Problem) : undefined;
 }
 
-export function SignInLink() {
-  return (
-    <a className="btn" href={useStart()}>
-      Sign in
-    </a>
-  );
-}
-
 interface Card {
   title: string;
   lead: ReactNode;
@@ -56,29 +57,61 @@ interface Card {
 
 const variable = <code>BEETLE_DESIGN_OIDC_OWNER_EMAIL</code>;
 
-/** The card for a sign-in that did not finish. Emails are never in the address, so none is shown. */
-function problemCard(problem: Problem, host: string | undefined): Card {
-  // A host name stays lower case; only the fallback words take a capital at the start of a sentence.
-  const provider = host ?? 'the sign-in provider';
-  const Provider = host ?? 'The sign-in provider';
+/** An unverified email: the owner's before there is an owner, else a Viewer's. */
+function unverified(info: SignInResponse | undefined, provider: string, Provider: string): Card {
   const retry = { action: 'Sign in again', bad: true };
+  if (info && !info.owned)
+    return {
+      ...retry,
+      title: 'Email not verified',
+      lead: `${Provider} did not confirm that the owner’s email is verified, so this installation still has no owner.`,
+      foot: `Verify the email with ${provider}, then sign in again. Nothing was saved.`,
+    };
+  return {
+    ...retry,
+    title: 'Email not verified',
+    lead: `${Provider} did not confirm that the email of the account you signed in with is verified. Viewers are let in by email, so it must be.`,
+    foot: `Verify the email with ${provider}, then sign in again. No session started.`,
+  };
+}
+
+/** Who this installation lets in: a refused account, or a session that ended. */
+function accessCard(problem: Problem, info: SignInResponse | undefined): Card | undefined {
+  const provider = info?.provider ?? 'the sign-in provider';
+  const Provider = info?.provider ?? 'The sign-in provider';
   switch (problem) {
-    case 'unverified':
+    case 'email_unverified':
+      return unverified(info, provider, Provider);
+    case 'not_allowed':
       return {
-        ...retry,
-        title: 'Email not verified',
-        lead: `${Provider} did not confirm that the owner’s email is verified, so this installation still has no owner.`,
-        foot: `Verify the email with ${provider}, then sign in again. Nothing was saved.`,
-      };
-    case 'not_owner':
-      return {
-        title: 'Only the owner can sign in',
-        lead: 'The account you signed in with is not the owner of this installation. Only the owner can sign in for now. Ask them to share what you need another way.',
+        title: 'No access to this installation',
+        lead: 'The account you signed in with is not the owner and is not allowed as a Viewer.',
         action: 'Use another account',
-        foot: 'Links to comments and cases open only for the owner until Viewers arrive. Nothing was saved and no session started.',
+        foot: 'Ask the owner of this installation to add your email or your domain. Nothing was saved and no session started.',
         bad: true,
         again: true,
       };
+    case 'session_ended':
+      return {
+        title: 'Your session ended',
+        lead: `Sessions last ${info?.sessionHours ?? 8} hours, and end at once if the owner removes your access.`,
+        action: 'Sign in again',
+        foot: 'If your access was removed, signing in will say so.',
+      };
+    default:
+      return undefined;
+  }
+}
+
+/** The card for a sign-in that did not finish, or a session that ended. The page is public: it
+    names no email, project or case. */
+function problemCard(problem: Problem, info: SignInResponse | undefined): Card {
+  const access = accessCard(problem, info);
+  if (access) return access;
+  // A host name stays lower case; only the fallback words take a capital at the start of a sentence.
+  const Provider = info?.provider ?? 'The sign-in provider';
+  const retry = { action: 'Sign in again', bad: true };
+  switch (problem) {
     case 'expired':
       return {
         ...retry,
@@ -97,18 +130,28 @@ function problemCard(problem: Problem, host: string | undefined): Card {
         title: `${Provider} is not answering`,
         lead: 'The sign-in provider could not be reached. Try again in a minute.',
       };
-    case 'busy':
+    default:
       return { ...retry, title: 'Too many sign-in attempts', lead: 'Wait a minute, then sign in again.' };
   }
 }
 
-function card(info: SignInResponse | undefined, problem: Problem | undefined): Card {
+/** Opening a shared link while signed out: sign-in comes back to it. */
+function linkCard(info: SignInResponse, host: string): Card {
+  return {
+    title: 'Sign in to open this link',
+    lead: `The link opens a review on ${host}. Sign in with ${info.provider} and it opens straight after.`,
+    action: `Sign in with ${info.provider}`,
+    foot: 'Only the owner and the people they allow can open it.',
+  };
+}
+
+function card(info: SignInResponse | undefined, problem: Problem | undefined, link: boolean): Card {
   const host = window.location.host;
-  if (problem) return problemCard(problem, info?.provider);
+  if (problem) return problemCard(problem, info);
   if (!info)
     return {
       title: 'Sign in to Beetle Design',
-      lead: `${host} · for the owner of this installation.`,
+      lead: `${host} · for the owner and the Viewers they allow.`,
       action: 'Sign in',
     };
   if (!info.owned)
@@ -118,19 +161,21 @@ function card(info: SignInResponse | undefined, problem: Problem | undefined): C
       action: `Sign in with ${info.provider}`,
       foot: `${info.provider} must report the email as verified. The first sign-in makes that account the owner.`,
     };
+  if (link) return linkCard(info, host);
   return {
     title: 'Sign in to Beetle Design',
-    lead: `${host} · for the owner of this installation, with ${info.provider}.`,
+    lead: `${host} · for the owner and the Viewers they allow, with ${info.provider}.`,
     action: `Sign in with ${info.provider}`,
-    foot: `Your session lasts ${info.sessionHours} hours.`,
+    foot: `Viewers open every project and shared link, read only. Your session lasts ${info.sessionHours} hours.`,
   };
 }
 
 /** The sign-in card of a network installation: who may sign in, with which provider, and for how long;
-    or, after a sign-in that did not finish, why, and what to do next. */
-export function SignIn() {
-  const problem = useProblem();
-  const shown = card(useSignIn().data, problem);
+    or, after a sign-in that did not finish or a session that ended, why, and what to do next. `ended`
+    when the installation said this browser's session ended; `link` on a shared link. */
+export function SignIn({ ended = false, link = false }: { ended?: boolean; link?: boolean }) {
+  const problem = useProblem() ?? (ended ? 'session_ended' : undefined);
+  const shown = card(useSignIn().data, problem, link);
   const href = useStart(shown.again);
   return (
     <section className="sign-in" aria-labelledby="sign-in-title">

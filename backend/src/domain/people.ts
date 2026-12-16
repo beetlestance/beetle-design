@@ -6,6 +6,9 @@ import type { ReviewFile } from './review.js';
 
 export type PersonKind = 'owner' | 'local' | 'agent' | 'former';
 
+/** What a browser session may do (decision 022). Access checks name roles, never "the owner". */
+export type Role = 'owner' | 'viewer';
+
 export interface Person {
   name: string;
   kind: PersonKind;

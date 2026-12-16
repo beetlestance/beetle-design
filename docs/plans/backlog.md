@@ -5,7 +5,7 @@ Status: active. For the shipped product see [system](../system/README.md) and th
 
 | Work | Status and outcome |
 | --- | --- |
-| Viewers | Identity shipped: every comment, resolution and decision names who made it, and the owner manages the installation and its sessions ([security](../system/security.md#accounts-and-sessions)). Viewers, stage 2 of [decision 022](../decisions/022-identity-then-teams.md): [active plan](active/viewers.md), option A approved. The account stays on Home only, as prototyped. |
+| Viewers follow-ups | Viewers shipped ([security](../system/security.md#viewers)). Still open: browser checks (axe and screenshots, both themes) for the network Viewers row, the sign-in cards and a Viewer's Home and Review need an OIDC provider in the browser stack; the approved `viewers-*` screenshots join [design/reference](../design/README.md). Only the local row is checked today. |
 | Viewer accessibility | [Proposed follow-ups](proposed/viewer-accessibility.md) cover shortcut settings, keyboard pinning, visible labels and manual verification. |
 | Review completion | Decide whether to add an all-cases-reviewed summary, Home review progress and a browser download of `review.json`. Agents already exchange it over HTTP. |
 | Review links | Decide how to link a specific comment directly. Case, shot and finding links already exist. |

@@ -25,6 +25,8 @@ export interface Network {
   app: ReturnType<typeof wire>;
   /** Sign in as these claims (the owner's by default); the headers of the signed-in browser. */
   signIn(claims?: Identity, userAgent?: string): Promise<Record<string, string>>;
+  /** Where a sign-in as these claims sends the browser, and the cookies it sets. */
+  attempt(claims: Identity): Promise<{ location: string; cookies: string[] }>;
 }
 
 export function network(db: DatabaseSync, dataDir: string, runtime: Runtime): Network {
@@ -44,9 +46,8 @@ export function network(db: DatabaseSync, dataDir: string, runtime: Runtime): Ne
     },
   });
   const base = { host: networkHost, origin: networkOrigin, 'sec-fetch-site': 'same-origin' };
-  async function signIn(as: Identity = ownerClaims, userAgent?: string) {
+  async function callback(as: Identity, agent: Record<string, string>) {
     claims = as;
-    const agent = userAgent ? { 'user-agent': userAgent } : {};
     const start = await app.inject({ url: '/api/v1/auth/oidc/start', headers: { ...base, ...agent } });
     const login = String(start.headers['set-cookie']).split(';')[0] ?? '';
     const state = new URL(String(start.headers.location)).searchParams.get('state') ?? '';
@@ -55,12 +56,20 @@ export function network(db: DatabaseSync, dataDir: string, runtime: Runtime): Ne
       headers: { ...base, ...agent, cookie: login, 'x-real-ip': '10.0.4.17' },
     });
     const set = done.headers['set-cookie'];
-    const cookies = Array.isArray(set) ? set : set ? [set] : [];
+    return { done, cookies: Array.isArray(set) ? set : set ? [set] : [] };
+  }
+  async function attempt(as: Identity) {
+    const { done, cookies } = await callback(as, {});
+    return { location: String(done.headers.location), cookies };
+  }
+  async function signIn(as: Identity = ownerClaims, userAgent?: string) {
+    const agent = userAgent ? { 'user-agent': userAgent } : {};
+    const { done, cookies } = await callback(as, agent);
     const cookie = cookies.find((value) => value.startsWith('bd_session='))?.split(';')[0];
     if (!cookie) throw new Error(`sign-in answered ${done.statusCode} ${String(done.headers.location)}`);
     const session = await app.inject({ url: '/api/v1/session', headers: { ...base, cookie } });
     const { csrf } = session.json() as { csrf: string };
     return { ...base, cookie, 'x-csrf-token': csrf };
   }
-  return { app, signIn };
+  return { app, signIn, attempt };
 }

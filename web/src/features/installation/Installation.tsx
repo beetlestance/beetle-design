@@ -8,9 +8,11 @@ import { Dialog } from '../../components/Dialog.js';
 import { tip } from '../../components/HoverLabel.js';
 import { SignIn } from '../../components/SignIn.js';
 import { ApiError } from '../../app/api.js';
+import { signInCode } from '../../app/account.js';
 import { PushTokenControl } from '../home/PushWays.js';
 import { dated, useInstallation, useSessions, useSignOuts, type Installation as Facts } from './data.js';
 import { LocalSessions, NetworkSessions } from './Sessions.js';
+import { LocalViewers, ViewersBody } from './Viewers.js';
 
 const agent = { name: 'Agent (push token)', kind: 'agent' as const };
 
@@ -59,8 +61,7 @@ function Provider({ provider }: { provider: NonNullable<Facts['provider']> }) {
         <code>{provider.issuer}</code> · client <code>{provider.clientId}</code>
       </p>
       <p className="dim">
-        Nobody has a password here. Only the owner can sign in; Viewers, who read every project and open shared links,
-        come next.
+        Nobody has a password here. The owner and the Viewers below sign in with it; each needs a verified email.
       </p>
     </Row>
   );
@@ -86,7 +87,7 @@ function Owner({ facts }: { facts: Facts }) {
       </div>
       <p className="dim">
         Tied to the provider account, not the email. Changing <code>BEETLE_DESIGN_OIDC_OWNER_EMAIL</code> later does not
-        move ownership.
+        move ownership. The owner cannot be removed and is never a Viewer.
       </p>
     </Row>
   );
@@ -109,7 +110,8 @@ function PushToken({ facts }: { facts: Facts }) {
       <b>{configured ? 'Set' : 'Not set'}</b>
       {configured && createdAt && ` · created ${dated.format(new Date(createdAt))}`}
       <p className="dim">
-        CI and agents send bundles and mark comments fixed with it. Their work shows as <Who person={agent} />.
+        CI and agents send bundles and mark comments fixed with it. Their work shows as <Who person={agent} />. Viewers
+        never see it.
       </p>
       {open && (
         <Dialog
@@ -178,34 +180,39 @@ function Sessions({ facts }: { facts: Facts }) {
   );
 }
 
+/** Who else may sign in, read only (decision 022, stage 2): network installations only. */
+function Viewers({ facts }: { facts: Facts }) {
+  return <Row label="Viewers">{facts.access === 'network' ? <ViewersBody /> : <LocalViewers />}</Row>;
+}
+
 function Rows({ facts }: { facts: Facts }) {
   return (
     <div className="hp-list settings">
       <Access facts={facts} />
       {facts.provider && <Provider provider={facts.provider} />}
       <Owner facts={facts} />
+      <Viewers facts={facts} />
       <PushToken facts={facts} />
       <Sessions facts={facts} />
     </div>
   );
 }
 
-const needsSignIn = (error: unknown) => error instanceof ApiError && error.code === 'oidc_required';
-
 /** Why the page could not be read: the installation's own refusal (only the owner may), else unreachable. */
 const failureOf = (error: unknown) =>
   error instanceof ApiError && error.status === 403 ? error.message : 'Beetle Design is not answering';
 
-/** The Installation page (decision 022): how people reach this installation, who owns it, the
-    push token and the browser sessions, for the owner only. */
+/** The Installation page (decision 022): how people reach this installation, who owns it, who else
+    may sign in as a Viewer, the push token and the browser sessions, for the owner only. */
 export function Installation() {
   const query = useInstallation();
   const facts = query.data;
-  if (needsSignIn(query.error))
+  const signIn = signInCode(query.error);
+  if (signIn)
     return (
       <Chrome>
         <main className="page">
-          <SignIn />
+          <SignIn ended={signIn === 'session_ended'} />
         </main>
       </Chrome>
     );

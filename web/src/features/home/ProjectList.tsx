@@ -57,7 +57,7 @@ function Meta({ project }: { project: Project }) {
   );
 }
 
-function Row({ project, onRemove }: { project: Project; onRemove: (opener: HTMLElement) => void }) {
+function Row({ project, onRemove }: { project: Project; onRemove?: (opener: HTMLElement) => void }) {
   return (
     <li className="hp-row">
       <Thumbs project={project.id} revision={project.latest?.id} />
@@ -70,14 +70,16 @@ function Row({ project, onRemove }: { project: Project; onRemove: (opener: HTMLE
       </div>
       {project.latest ? <Progress latest={project.latest} /> : <div className="hp-status quiet">No revision yet</div>}
       <div className="hp-end">
-        <button
-          type="button"
-          className="btn ghost hp-remove"
-          aria-label={`Remove ${project.name}`}
-          onClick={(event) => onRemove(event.currentTarget)}
-        >
-          Remove
-        </button>
+        {onRemove && (
+          <button
+            type="button"
+            className="btn ghost hp-remove"
+            aria-label={`Remove ${project.name}`}
+            onClick={(event) => onRemove(event.currentTarget)}
+          >
+            Remove
+          </button>
+        )}
         <span className="hp-go" aria-hidden="true">
           <Icon name="next" />
         </span>
@@ -87,8 +89,14 @@ function Row({ project, onRemove }: { project: Project; onRemove: (opener: HTMLE
 }
 
 /** Projects, most recent activity first, each with a strip of thumbnails from its latest revision,
-    its review progress, and Remove, which asks first. */
-export function ProjectList({ projects }: { projects: ProjectsResponse['projects'] }) {
+    its review progress, and Remove, which asks first; a Viewer (`readOnly`) has no Remove. */
+export function ProjectList({
+  projects,
+  readOnly = false,
+}: {
+  projects: ProjectsResponse['projects'];
+  readOnly?: boolean;
+}) {
   const [removing, setRemoving] = useState<Removing>();
   return (
     <section className="home-section" aria-labelledby="projects-title">
@@ -100,7 +108,11 @@ export function ProjectList({ projects }: { projects: ProjectsResponse['projects
       </div>
       <ul className="hp-list">
         {projects.map((project) => (
-          <Row key={project.id} project={project} onRemove={(opener) => setRemoving({ project, opener })} />
+          <Row
+            key={project.id}
+            project={project}
+            {...(!readOnly && { onRemove: (opener: HTMLElement) => setRemoving({ project, opener }) })}
+          />
         ))}
       </ul>
       {removing && <RemoveProject removing={removing} onClose={() => setRemoving(undefined)} />}

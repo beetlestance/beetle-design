@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import Fastify, { type FastifyInstance } from 'fastify';
+import Fastify, { type FastifyInstance, type FastifyRequest } from 'fastify';
 import type { ProjectStore } from '../../ports/project-store.js';
 import type { UploadDeps } from '../../application/deps.js';
 import type { ManagedPushTokens } from '../../ports/push-tokens.js';
@@ -23,6 +23,8 @@ import { regionService } from '../../application/changed-regions.js';
 import type { Rasters } from '../../ports/images.js';
 import { commentExportRoutes } from './comment-export-routes.js';
 import { installationRoutes } from './installation-routes.js';
+import { allowListRoutes } from './allow-list-routes.js';
+import { requireDeclaredAccess } from './route-access.js';
 
 export interface ServerOptions {
   store: ProjectStore;
@@ -71,6 +73,13 @@ export const serverLimits = {
   maxHeaderSize: maxHeaderBytes,
 } as const;
 
+/** The Installation page and the allow-list of Viewers: who reaches the installation, and how. */
+function accessRoutes(scope: FastifyInstance, options: ServerOptions, actorOf: (request: FastifyRequest) => string) {
+  const { access, origin, owner, viewers, oidc, now, newId } = options.session;
+  installationRoutes(scope, { access, origin, provider: options.provider, owner, tokens: options.tokens });
+  allowListRoutes(scope, { access, viewers, owner, ownerEmail: oidc?.ownerEmail, actorOf, now, newId });
+}
+
 /** The HTTP API under /api/v1. Every response is JSON and `no-store`. */
 export function buildServer(options: ServerOptions): FastifyInstance {
   const app = Fastify({
@@ -85,6 +94,8 @@ export function buildServer(options: ServerOptions): FastifyInstance {
     frameworkErrors: sendRefusal,
   });
   app.server.maxConnections = serverLimits.maxConnections;
+  // Every route declares the roles it admits (route-access.ts); an undeclared one fails here.
+  requireDeclaredAccess(app);
   const hosts = new Set(options.allowedHosts);
 
   // An exact Host check blocks DNS rebinding: a page on another name cannot read this API.
@@ -134,13 +145,7 @@ export function buildServer(options: ServerOptions): FastifyInstance {
     compareRoutes(scope, compareDeps);
     activityRoutes(scope, options.uploads);
     commentExportRoutes(scope, exportDeps);
-    installationRoutes(scope, {
-      access: options.session.access,
-      origin: options.session.origin,
-      provider: options.provider,
-      owner: options.session.owner,
-      tokens: options.tokens,
-    });
+    accessRoutes(scope, options, session.actorOf);
   });
   uploadRoutes(app, options.uploads, options.tokens, session.guard);
   const imports = { ...options.uploads, importer: options.importer, importing: { busy: false } };

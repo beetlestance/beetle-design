@@ -1,10 +1,12 @@
 /* Browser sessions (decision 015): a same-origin exchange mints one session per client; every
    browser route needs it, and writes also need the CSRF header and an exact Origin. Each session
-   belongs to an account, and only the owner's sessions pass (accounts.ts, decision 022). */
+   belongs to an account and has a role (accounts.ts, decision 022); a route admits the roles
+   route-access.ts declares for it, and refuses the others. */
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { checkSessionRequest } from '@beetle-design/contracts';
 import { localActor } from '../../../domain/people.js';
-import { accounts, client, mintSession, type Live, type SessionOptions } from './accounts.js';
+import { admitsRole } from '../route-access.js';
+import { accounts, client, mintSession, rememberer, type Live, type SessionOptions } from './accounts.js';
 import { clearCookie, sessionHours, sessionToken } from './cookies.js';
 import { oidcRoutes } from './oidc-routes.js';
 import { rateLimit } from './rate-limit.js';
@@ -23,21 +25,25 @@ interface GuardParts {
   live: (request: FastifyRequest) => Live | undefined;
   who: ReturnType<typeof accounts>;
   crossSite: (request: FastifyRequest) => boolean;
-  missing: { error: string; message: string };
+  /** Why there is no session: none was sent, or the one sent has ended. */
+  missing: (request: FastifyRequest) => { error: string; message: string };
   known: WeakMap<FastifyRequest, Live>;
 }
 
-/** Guard for browser routes: a live session of the owner; writes also need CSRF and the exact Origin. */
+const forbidden = error('forbidden_role', 'Your role cannot do that here. Viewers can open and read, not change.');
+
+/** Guard for browser routes: a live session whose role the route admits; writes also need CSRF and
+    the exact Origin. */
 const guardOf =
   ({ live, who, crossSite, missing, known }: GuardParts) =>
   async (request: FastifyRequest, reply: FastifyReply) => {
     const session = live(request);
-    if (!session) return reply.code(401).send(missing);
+    if (!session) return reply.code(401).send(missing(request));
     const fetchSite = request.headers['sec-fetch-site'];
     if (fetchSite !== undefined && fetchSite !== 'same-origin')
       return reply.code(403).send(error('cross_site', 'Requests from other sites are refused.'));
-    if (!who.roleOf(session))
-      return reply.code(403).send(error('owner_required', 'Only the owner of this installation can do that.'));
+    const role = who.roleOf(session);
+    if (!role || !admitsRole(request.method, request.routeOptions.url, role)) return reply.code(403).send(forbidden);
     known.set(request, session);
     if (reads.has(request.method)) return undefined;
     const csrf = request.headers['x-csrf-token'];
@@ -46,13 +52,20 @@ const guardOf =
     return undefined;
   };
 
+const signIn = error('oidc_required', 'Sign in to Beetle Design.');
+const ended = error('session_ended', 'Your session ended. Sign in again.');
+
+/** Why a request has no session. On a network installation a session cookie that no longer opens a
+    session has ended: it expired, was signed out elsewhere, or its access was removed. */
+const missingFor = (access: SessionOptions['access']) => (request: FastifyRequest) => {
+  if (access !== 'network') return error('session_required', 'Start a session first.');
+  return sessionToken(request.headers.cookie) ? ended : signIn;
+};
+
 export function sessions(options: SessionOptions) {
   const secure = options.origin.protocol === 'https:';
   const allowExchange = rateLimit(exchangesPerMinute, 60_000, () => options.now().getTime());
-  const missing =
-    options.access === 'network'
-      ? error('oidc_required', 'Sign in to Beetle Design.')
-      : error('session_required', 'Start a session first.');
+  const missing = missingFor(options.access);
 
   if (options.access === 'network' && !options.oidc) throw new Error('OIDC is required for network access');
   const tokenHash = (token: string) => digest(JSON.stringify([options.oidc?.sessionKey ?? 'local', token]));
@@ -74,6 +87,7 @@ export function sessions(options: SessionOptions) {
     csrf: csrfFor(session.token),
     expiresAt: session.expiresAt,
     access: options.access,
+    role: who.roleOf(session) ?? session.role,
     account: who.accountView(session),
   });
 
@@ -87,14 +101,15 @@ export function sessions(options: SessionOptions) {
   };
 
   const exchange = async (request: FastifyRequest, reply: FastifyReply) => {
-    if (options.access === 'network') return reply.code(401).send(missing);
+    if (options.access === 'network') return reply.code(401).send(signIn);
     if (!allowExchange(client(request)))
       return reply.code(429).send(error('too_many_attempts', 'Too many attempts; wait a minute.'));
     if (request.headers['x-beetle-design'] !== 'session' || crossSite(request))
       return reply.code(403).send(error('exchange_refused', 'Sessions start only from this installation’s page.'));
     const body = checkSessionRequest(request.body ?? {});
     if (!body.ok) return reply.code(400).send(error('invalid_request', 'Send an empty object.'));
-    return reply.code(201).send(view(mintSession({ options, tokenHash, reply, request, account: localActor })));
+    const account = localActor;
+    return reply.code(201).send(view(mintSession({ options, tokenHash, reply, request, account, role: 'owner' })));
   };
 
   /** Session routes: start (POST), read the CSRF token and account again (GET), sign out (DELETE);
@@ -106,12 +121,15 @@ export function sessions(options: SessionOptions) {
         ...oidc,
         origin: options.origin,
         now: options.now,
-        issueSession: (reply, request, account) => void mintSession({ options, tokenHash, reply, request, account }),
+        entries: () => options.viewers.entries(),
+        remember: rememberer(options),
+        issueSession: (reply, request, account, role) =>
+          void mintSession({ options, tokenHash, reply, request, account, role }),
         allowStart: (request) => allowExchange(client(request)),
       });
     app.post('/api/v1/session', exchange);
-    app.get('/api/v1/session', { preHandler: guard }, async (request, reply) => reply.send(view(sessionOf(request))));
-    app.delete('/api/v1/session', { preHandler: guard }, async (request, reply) => {
+    app.get('/api/v1/session', { onRequest: guard }, async (request, reply) => reply.send(view(sessionOf(request))));
+    app.delete('/api/v1/session', { onRequest: guard }, async (request, reply) => {
       options.store.revoke(sessionOf(request).id);
       reply.header('Set-Cookie', clearCookie(secure));
       return reply.code(204).send();

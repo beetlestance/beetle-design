@@ -164,7 +164,8 @@ function Changed({ work }: { work: Commenting }) {
     that could not be loaded, or one changed outside this browser, in that order, one at a time. */
 export function SaveStatus({ work }: { work: Commenting }) {
   const { note } = work.saver;
-  const ok = note?.tone === 'ok' ? note.text : undefined;
+  // What a Viewer is told instead of an action, else the last save's result.
+  const ok = work.said ?? (note?.tone === 'ok' ? note.text : undefined);
   const loadError = work.review.isError ? (work.review.error as Error).message : undefined;
   let banner: ReactNode = <Changed work={work} />;
   if (note?.tone === 'fail') banner = <SaveFailed note={note} saver={work.saver} />;

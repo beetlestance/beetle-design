@@ -13,6 +13,8 @@ export class ApiError extends Error {
     readonly status?: number,
     /** Seconds the installation asked to wait before trying again (`Retry-After`), when it said. */
     readonly retryAfter?: number,
+    /** A finer reason the installation gave, such as an entry's `wildcard`. */
+    readonly reason?: string,
   ) {
     super(message);
   }
@@ -44,7 +46,13 @@ function retryAfterOf(response: Response): number | undefined {
 function failure(response: Response, body: unknown): ApiError {
   const parsed = isError(body);
   return parsed.ok
-    ? new ApiError(parsed.value.error, parsed.value.message, response.status, retryAfterOf(response))
+    ? new ApiError(
+        parsed.value.error,
+        parsed.value.message,
+        response.status,
+        retryAfterOf(response),
+        parsed.value.reason,
+      )
     : unreachable(response.status);
 }
 

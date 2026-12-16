@@ -48,6 +48,7 @@ function api(seal: Handler) {
         csrf,
         expiresAt: '2026-12-13T13:00:00Z',
         access: 'local',
+        role: 'owner',
         account: { kind: 'local', name: 'Owner', email: null, provider: null },
       }),
     'POST /api/v1/uploads': recording('start', () => json({ id, missing: [sha], chunkSize: 8 * 1024 * 1024 }, 201)),

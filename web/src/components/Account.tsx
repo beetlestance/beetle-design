@@ -28,28 +28,38 @@ function useSignOut() {
 }
 
 function role(account: Account): string {
-  return account.provider
-    ? `Owner of this installation · signed in with ${account.provider}`
-    : 'Owner of this installation · no sign-in on this machine';
+  const provider = account.provider ? `signed in with ${account.provider}` : 'no sign-in on this machine';
+  return `${account.kind === 'viewer' ? 'Viewer' : 'Owner of this installation'} · ${provider}`;
 }
+
+/** The account's mark: a Viewer's initials sit on the same neutral disc as the owner's. */
+const markOf = (account: Account) =>
+  ({ name: account.name, kind: account.kind === 'local' ? 'local' : 'owner' }) as const;
 
 function AccountMenu({ account, id }: { account: Account; id: string }) {
   const { signOut, problem, busy } = useSignOut();
-  const person = { name: account.name, kind: account.kind };
+  const viewer = account.kind === 'viewer';
   return (
     <div className="account-menu" id={id} role="group" aria-label="Account">
       <div className="account-who">
-        <Avatar person={person} />
+        <Avatar person={markOf(account)} />
         <div>
           <b>{account.name}</b>
           {account.email && <div className="dim">{account.email}</div>}
           <div className="dim">{role(account)}</div>
+          {viewer && (
+            <div className="dim account-note">
+              Read only. You can open every project and shared link, and export comments.
+            </div>
+          )}
         </div>
       </div>
-      <Link className="menu-item" to="/installation">
-        Installation
-      </Link>
-      {account.kind === 'owner' && (
+      {!viewer && (
+        <Link className="menu-item" to="/installation">
+          Installation
+        </Link>
+      )}
+      {account.kind !== 'local' && (
         <button type="button" className="menu-item" aria-disabled={busy} onClick={() => !busy && void signOut()}>
           Sign out
         </button>
@@ -64,7 +74,8 @@ function AccountMenu({ account, id }: { account: Account; id: string }) {
 }
 
 /** The account in Home's right pill: the avatar and name, opening a menu with who is signed in,
- **Installation** and, for a provider account, **Sign out**. Nothing shows without a session. */
+ **Installation** (not for a Viewer) and, for a provider account, **Sign out**. Nothing shows
+    without a session. */
 export function AccountButton() {
   const account = useAccount().data?.account;
   const [open, setOpen] = useState(false);
@@ -97,7 +108,7 @@ export function AccountButton() {
         aria-controls={open ? id : undefined}
         onClick={() => setOpen(!open)}
       >
-        <Avatar person={{ name: account.name, kind: account.kind }} size="sm" />
+        <Avatar person={markOf(account)} size="sm" />
         {account.name}
       </button>
       {open && <AccountMenu account={account} id={id} />}

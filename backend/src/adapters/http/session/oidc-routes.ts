@@ -1,9 +1,10 @@
 import { randomBytes } from 'node:crypto';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { cookieValue, sessionHours } from './cookies.js';
-import { cleanEmail, displayName } from '../../../domain/people.js';
+import { cleanEmail, displayName, type Role } from '../../../domain/people.js';
 import { accountActor, type ProfileUpdate } from '../../sqlite/oidc-owner.js';
-import type { Identity, LoginChecks, OidcClient } from './oidc-client.js';
+import { admission, type AdmissionRules, type SignInProblem } from './admission.js';
+import type { LoginChecks, OidcClient } from './oidc-client.js';
 import { sameSecret } from './secrets.js';
 
 const path = '/api/v1/auth/oidc';
@@ -18,21 +19,17 @@ interface Login extends LoginChecks {
   returnTo: string;
 }
 
-export interface OidcRoutesOptions {
+export interface OidcRoutesOptions extends AdmissionRules {
   origin: URL;
   now: () => Date;
   client: OidcClient;
-  ownerEmail: string;
   /** The issuer's host, shown on the sign-in page; never the client id or secret. */
   provider: string;
   allowStart(request: FastifyRequest): boolean;
-  owns(issuer: string, subject: string, eligible: boolean): boolean;
-  /** Whether the first sign-in has chosen an owner yet. */
-  owned(): boolean;
-  /** Keeps the owner's name and email as the provider says them at this sign-in. */
-  remember(issuer: string, subject: string, profile: ProfileUpdate): void;
-  /** Starts a session for the account (its actor id). */
-  issueSession(reply: FastifyReply, request: FastifyRequest, account: string): void;
+  /** Keeps the name and email the provider says at this sign-in: the owner's, or a Viewer's identity. */
+  remember(issuer: string, subject: string, profile: ProfileUpdate, role: Role): void;
+  /** Starts a session for the account (its actor id) in its role. */
+  issueSession(reply: FastifyReply, request: FastifyRequest, account: string, role: Role): void;
 }
 
 function onSite(target: string | null, origin: URL): string {
@@ -56,9 +53,6 @@ function consumeLogin(pending: Map<string, Login>, cookie: string | undefined, u
 const fail = (reply: FastifyReply, status: number, error: string, message: string) =>
   reply.code(status).send({ error, message });
 
-/** Why a sign-in did not finish; the sign-in page explains each one. */
-export type SignInProblem = 'busy' | 'unavailable' | 'expired' | 'failed' | 'unverified' | 'not_owner';
-
 /** A browser navigates sign-in, so a failure goes back to the sign-in page rather than answering JSON.
     The page learns only the reason and where to return: never an email or the provider's answer. */
 function refuse(reply: FastifyReply, origin: URL, problem: SignInProblem, returnTo?: string) {
@@ -70,11 +64,6 @@ function refuse(reply: FastifyReply, origin: URL, problem: SignInProblem, return
     if (path !== '/') page.searchParams.set('return_to', path);
   }
   return reply.header('Cache-Control', 'no-store').redirect(page.href, 303);
-}
-
-/** Who signed in, but is not the owner: the owner's email, unverified, before anyone owns it; or anyone else. */
-function refusal(identity: Identity, ownerEmail: string, owned: boolean): SignInProblem {
-  return !owned && identity.email === ownerEmail && identity.email_verified !== true ? 'unverified' : 'not_owner';
 }
 
 export function oidcRoutes(app: FastifyInstance, options: OidcRoutesOptions) {
@@ -135,18 +124,15 @@ export function oidcRoutes(app: FastifyInstance, options: OidcRoutesOptions) {
     if (!login) return refuse(reply, options.origin, 'expired');
 
     reply.header('Set-Cookie', loginCookie('', 0));
-    let identity: Identity;
-    try {
-      identity = await options.client.identify(url, login);
-    } catch {
-      return refuse(reply, options.origin, 'failed', login.returnTo);
-    }
-    const eligible = identity.email_verified === true && identity.email === options.ownerEmail;
-    if (!options.owns(identity.iss, identity.sub, eligible))
-      return refuse(reply, options.origin, refusal(identity, options.ownerEmail, options.owned()), login.returnTo);
+    const identity = await options.client.identify(url, login).catch(() => undefined);
+    if (!identity) return refuse(reply, options.origin, 'failed', login.returnTo);
+    // Nothing is stored for a refused account.
+    const admitted = admission(identity, options);
+    if ('refused' in admitted) return refuse(reply, options.origin, admitted.refused, login.returnTo);
 
-    options.remember(identity.iss, identity.sub, { name: displayName(identity), email: cleanEmail(identity.email) });
-    options.issueSession(reply, request, accountActor(identity.iss, identity.sub));
+    const profile = { name: displayName(identity), email: cleanEmail(identity.email) };
+    options.remember(identity.iss, identity.sub, profile, admitted.role);
+    options.issueSession(reply, request, accountActor(identity.iss, identity.sub), admitted.role);
     return reply.redirect(login.returnTo);
   });
 }

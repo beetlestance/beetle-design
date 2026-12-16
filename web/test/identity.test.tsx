@@ -10,10 +10,11 @@ import { json, mockApi, noActivity, resetStorage, type Handler } from './helpers
 const csrf = 'c'.repeat(43);
 const owner = { kind: 'owner', name: 'Ada Owner', email: 'ada@example.com', provider: 'identity.example.com' };
 const localAccount = { kind: 'local', name: 'Owner', email: null, provider: null };
-const sessionOf = (account: unknown, access = 'network') => ({
+const sessionOf = (account: unknown, access = 'network', role = 'owner') => ({
   csrf,
   expiresAt: '2026-12-16T17:12:00Z',
   access,
+  role,
   account,
 });
 const signInNeeded = () => json({ error: 'oidc_required', message: 'Sign in to Beetle Design.' }, 401);
@@ -226,7 +227,7 @@ describe('Installation', () => {
   it('says only the owner may see it when the installation refuses', async () => {
     show('/installation', {
       'GET /api/v1/installation': () =>
-        json({ error: 'owner_required', message: 'Only the owner of this installation can do that.' }, 403),
+        json({ error: 'forbidden_role', message: 'Only the owner of this installation can do that.' }, 403),
       'GET /api/v1/session': () => signInNeeded(),
     });
     expect(await screen.findByRole('alert')).toHaveTextContent('Only the owner of this installation can do that.');

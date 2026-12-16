@@ -6,7 +6,7 @@ import { ConfirmApprove, SaveStatus } from './ReviewWork.js';
 import type { Commenting } from './useCommenting.js';
 
 /** Pins of the shot's comments over the screenshot, and, with `place`, the click that pins a new
-    one. Shown once the review has loaded, since nothing can be written before. */
+    one (never for a Viewer). Shown once the review has loaded, since nothing can be written before. */
 export function ShotPins({ work, shot, place = true }: { work: Commenting; shot: Shot | undefined; place?: boolean }) {
   if (!shot || !work.ready) return null;
   const pins = work.entry.comments
@@ -17,7 +17,7 @@ export function ShotPins({ work, shot, place = true }: { work: Commenting; shot:
       shot={shot}
       pins={pins}
       draft={work.composer?.pin}
-      place={place}
+      place={place && !work.readOnly}
       onPoint={(pin: Pin | undefined) => work.compose(pin, work.composer?.primary)}
     />
   );
@@ -45,6 +45,7 @@ export function ReviewOverlays(props: {
           people={work.people}
           shot={shot}
           saving={work.saver.saving}
+          readOnly={work.readOnly}
           onNew={() => work.compose()}
           onClose={onCloseComments}
           onMove={work.move}

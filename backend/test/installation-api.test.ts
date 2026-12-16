@@ -77,7 +77,7 @@ describe('installation', () => {
     expect(res.body).not.toContain(oidc.clientSecret);
   });
 
-  it('refuses a session whose account is not the owner', async () => {
+  it('refuses an owner-role session whose account is not the owner', async () => {
     const { app, signIn } = network(db, dir, runtime);
     await signIn();
     const token = `bds_${'B'.repeat(43)}`;
@@ -91,7 +91,7 @@ describe('installation', () => {
     );
     const headers = { host: networkHost, cookie: `bd_session=${token}` };
     for (const url of ['/api/v1/installation', '/api/v1/sessions', '/api/v1/projects'])
-      expect((await get(app, url, headers)).json()).toMatchObject({ error: 'owner_required' });
+      expect((await get(app, url, headers)).json()).toMatchObject({ error: 'forbidden_role' });
   });
 });
 
