@@ -63,6 +63,8 @@ export interface SeedShot {
   id: string;
   case: string;
   sha256: string;
+  skin?: string;
+  viewport?: string;
 }
 
 /** Records a published revision directly in the database, for tests that need no images. With
@@ -77,12 +79,16 @@ export function seedRevision(
     dataDir?: string;
     shots?: SeedShot[];
     cases?: string[];
+    /** More manifest fields (skins, viewports, cases with sections). */
+    manifest?: Record<string, unknown>;
   } = {},
 ): string {
   const { project = 'sample-app', name = 'Sample app', at = '2026-12-13T00:00:00.000Z' } = options;
   const id = createHash('md5').update(`${project}/${label}`).digest('hex');
   const cases = options.cases ? { cases: options.cases.map((caseId) => ({ id: caseId })) } : {};
-  const body = new TextEncoder().encode(JSON.stringify({ revision: label, shots: options.shots ?? [], ...cases }));
+  const body = new TextEncoder().encode(
+    JSON.stringify({ revision: label, shots: options.shots ?? [], ...cases, ...options.manifest }),
+  );
   const manifest = options.dataDir
     ? createHash('sha256').update(body).digest('hex')
     : createHash('sha256').update(id).digest('hex');

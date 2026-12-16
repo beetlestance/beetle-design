@@ -5,6 +5,16 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
 
 ## Unreleased
 
+- **Export comments.** In Review, **Export comments** at the foot of **All cases** (or `e`)
+  chooses open and reopened comments, previews one Markdown report grouped by case, and copies
+  it or downloads it as `.md` for a pull request or issue. Comments made on the revision under
+  review are chosen; earlier ones only when ticked; fixed and resolved ones never. Each comment
+  has a stable `BD-` reference and a link to Review on the revision it was made on; its text
+  stays plain (Markdown escaped, mentions and links in code spans). The report has no time and
+  no author, so the same choice gives the same text. Nothing is posted anywhere and the review
+  does not change. New API: `GET` and `POST /api/v1/projects/{p}/comment-export`. No database
+  migration.
+
 ## 0.4.2
 
 - **Oversized bodies answer JSON.** An import over 4 GiB, or any other request over its

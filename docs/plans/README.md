@@ -4,9 +4,7 @@
 - [Backlog](backlog.md) tracks open work and questions awaiting review.
 - Active plans are approved and in progress. Proposed plans await approval.
 
-| Active plan | Scope |
-| --- | --- |
-| [Comment export](active/comment-export.md) | D1 export of selected review comments as Markdown; direct publishing later |
+No plan is active. Comment export shipped ([comment export](../system/comment-export.md)).
 
 | Proposed plan | Scope |
 | --- | --- |

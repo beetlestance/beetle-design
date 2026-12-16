@@ -2,7 +2,7 @@
    impact (viewer plan acceptance; docs/plans/proposed/viewer-accessibility.md). */
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
-import { open, SCREENS } from '../screens.js';
+import { A11Y_SCREENS, open, SCREENS } from '../screens.js';
 
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22a', 'wcag22aa'];
 
@@ -22,7 +22,7 @@ const describe = (violations: Violation[]) =>
 for (const scheme of ['dark', 'light'] as const) {
   test.describe(`${scheme} theme`, () => {
     test.use({ colorScheme: scheme });
-    for (const screen of SCREENS) {
+    for (const screen of [...SCREENS, ...A11Y_SCREENS]) {
       test(`axe: ${screen.name}`, async ({ page }, info) => {
         await open(page, screen);
         const results = await new AxeBuilder({ page }).withTags(TAGS).analyze();

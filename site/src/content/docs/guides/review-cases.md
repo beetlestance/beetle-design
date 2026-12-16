@@ -82,6 +82,25 @@ Everything is saved in the installation at once, where an agent reads it as
 it no longer fits, or the installation refuses it, a message says why and nothing is
 saved.
 
+## Export comments
+
+To take open feedback to a pull request or an issue, open **All cases** (`l`) and choose
+**Export comments** at its foot, or press `e`. The open and reopened comments made on the
+revision you are reviewing are chosen; comments from earlier revisions are under **From
+earlier revisions**, chosen only if you tick them, since they were made on an older
+screenshot. Fixed and resolved comments are never exported.
+
+The preview shows the report as Markdown, or as a pull request shows it, and says what
+leaves Beetle Design: only this text, when you paste it. **Copy Markdown** puts it on the
+clipboard; paste it into the pull request or issue yourself. When the browser does not
+allow the clipboard, **Download .md** saves it as a file. Nothing in the review changes.
+
+Each comment has a reference such as `BD-3f9a6c21d0` that never changes, so you can
+recognise it in a later report, and a link that opens it in Beetle Design, on the revision
+it was made on. People need access to this installation to open the links. A comment
+whose revision is gone is exported without a link. Mentions, links and images in a comment
+are kept as plain text, so the report notifies nobody.
+
 ## Keys
 
 | Key | Does |
@@ -99,6 +118,7 @@ saved.
 | `r` | Request changes |
 | `a` | Approve |
 | `p` | Pin or unpin the view dock |
+| `e` | Export comments |
 | `?` | The guide |
 | `2` | Matrix: every case at once |
 | `3` / `4` | Coverage / Findings |

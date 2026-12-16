@@ -21,6 +21,8 @@ import { REMOVED_PARAM } from './compare/link.js';
 import { nextMode } from './compare/modes.js';
 import { useComparing } from './compare/useComparing.js';
 import { Dock, IdleDock, nextCompare, type Tray } from './Dock.js';
+import { ExportDialog } from './export/ExportDialog.js';
+import { useLayers } from './useLayers.js';
 
 /** The case and shot live in the link, so a reload or a pasted link opens the same view. Without
     a case in the link, the first in the queue opens once the review has settled, so it does not
@@ -51,31 +53,6 @@ function useSelection(model: ReviewModel, queue: QueueEntry[], settled: boolean)
     pickShot: (s: Shot) => set({ shot: s.id }),
     pickShotId: (id: string) => set({ shot: id }),
     leaveRemoved: () => set({}),
-  };
-}
-
-/** Floating layers. The queue and the comments panel drop below the loop one at a time. */
-function useLayers() {
-  const [drop, setDrop] = useState<'list' | 'comments'>();
-  const [detailsOpen, setDetails] = useState(false);
-  const [focus, setFocus] = useState(false);
-  const toggle = (which: 'list' | 'comments') => (open?: boolean) =>
-    setDrop((now) => ((open ?? now !== which) ? which : now === which ? undefined : now));
-  const closeAll = () => {
-    setFocus(false);
-    setDrop(undefined);
-    setDetails(false);
-  };
-  return {
-    listOpen: drop === 'list',
-    setList: toggle('list'),
-    commentsOpen: drop === 'comments',
-    setComments: toggle('comments'),
-    detailsOpen,
-    setDetails,
-    focus,
-    setFocus,
-    closeAll,
   };
 }
 
@@ -162,10 +139,12 @@ function useScreenKeys({ model, sel, work, layers, prefs, setPrefs, guide, wake,
       closeAll();
       guide.open();
     },
+    e: layers.openExport,
     Escape: closeAll,
     ...screenKeys('review', goScreen),
   };
-  useReviewKeys(guide.step === undefined ? keys : guideKeys(guide));
+  // While Export comments is open, its dialog owns the keyboard (Escape closes it).
+  useReviewKeys(layers.exportOpen ? {} : guide.step === undefined ? keys : guideKeys(guide));
   return closeAll;
 }
 
@@ -246,6 +225,7 @@ export function ReviewScreen({ model, project }: { model: ReviewModel; project: 
             }}
             listOpen={layers.listOpen}
             onList={layers.setList}
+            onExport={layers.openExport}
             onGo={sel.go}
             onPick={sel.open}
             before={
@@ -263,6 +243,7 @@ export function ReviewScreen({ model, project }: { model: ReviewModel; project: 
       </header>
       <Main state={state} awake={awake || guiding} />
       <Guide guide={guide} />
+      {layers.exportOpen && <ExportDialog project={project} revision={model.revision.id} {...layers.exportDialog} />}
     </div>
   );
 }

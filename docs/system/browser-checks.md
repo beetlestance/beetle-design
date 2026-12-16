@@ -32,6 +32,7 @@ screens (`browser/screens.ts`) at 1440 × 900:
 | `matrix-filters` | `?view=matrix&show=problems&problem=unscanned`, filter panel showing problem kinds |
 | `matrix-no-match` | `?view=matrix&q=checkout`, no case matches the search |
 | `docs` | `/docs/` |
+| `review-export` | `?case=inbox`, All cases, then **Export comments** (axe only: no screenshot baseline yet) |
 
 - **axe** (`npm run a11y`, `checks/a11y.spec.ts`): every screen in the dark and the light
   theme, tags WCAG 2.0, 2.1 and 2.2 A and AA. Any violation of any impact fails, with one
@@ -41,7 +42,8 @@ screens (`browser/screens.ts`) at 1440 × 900:
   **Approve** in Review, in that order; arrow keys and End move focus cell by cell in the
   Matrix grid, `z` opens the magnifier and `/` focuses the filter panel's search; Escape closes the magnifier and returns from the panel to the grid; **Add project** is a dialog that keeps Tab inside and Escape closes (focus back on its button), the comments panel
   and the case list; the Remove dialog keeps Tab inside and Escape cancels it, focus back on **Remove**;
-  `?` opens the guide with focus on **Next**, and Escape closes it, focus back where it was;
+  `?` opens the guide with focus on **Next**, and Escape closes it, focus back where it was; `e` opens
+  **Export comments** from All cases with focus on Close, and Escape returns to its button;
   Enter or ↓ opens **Compare with**, Home and End move in it, Escape returns to its button; the
   Swipe handle moves 5% with an arrow key and to its ends with Home and End.
 - **Screenshots** (`npm run visual`, `checks/visual.spec.ts`): each screen in the dark theme

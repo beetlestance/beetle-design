@@ -1,6 +1,7 @@
 # Decision 021: Comment export copies Markdown first; publishing comes later
 
-Status: accepted, 16 December 2026. Plan: [comment export](../plans/active/comment-export.md).
+Status: accepted, 16 December 2026. Plan: [comment export](https://github.com/beetlestance/beetle-design/blob/e241ba6a5d5b4b3acfa2c155aa92e3b7d3dca025/docs/plans/active/comment-export.md)
+(retired; built as [comment export](../system/comment-export.md)).
 Chosen from the D1 prototype (option A over option B).
 
 ## Decision

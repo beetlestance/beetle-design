@@ -74,6 +74,7 @@ export function ReviewLoop(props: LoopProps) {
           current={current}
           order={props.order}
           onOrder={props.onOrder}
+          onExport={props.onExport}
           onClose={close}
           onPick={(id) => {
             onPick(id);

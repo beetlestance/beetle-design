@@ -23,7 +23,7 @@ Query 5, Geist from `@fontsource-variable/geist`. No Node APIs (architecture che
   selector, else the box on a 16 px grid; a missed box key takes the nearest box within 16 px); boxes keep the shot's proportions (`FindingMarks.tsx`).
   Comments and decisions: `reviewState.ts` (checks on load, queue groups, shots changed since
   a decision, a fixed comment against the revision with the fix) and `reviewEdits.ts` (edits re-applied after a 409) are pure; `useReview.ts`
-  holds the query and the save; `useRevisionLabel.ts` turns a revision id into its label and shots.
+  holds the query and the save; `useRevisionLabel.ts` turns a revision id into its label and shots; `review/export` is Export comments (`data.ts` its two reads, `RenderedReport.tsx` reads the Markdown back as React elements).
   `Guide.tsx` is the first-use guide (seen-mark in `localStorage`; tests and browser checks set
   it): it dims chrome layers by `data-part`, never the screenshot, and makes the rest inert;
   `useScreenGuide` opens it from step 2 on Matrix and the lists. Hover labels: `tip("Label (keys): hint")` on a control, one `components/HoverLabel.tsx`; line icons in `components/Icon.tsx`.
