@@ -48,6 +48,26 @@ const PATHS = {
     </>
   ),
   alone: <rect x="5" y="4" width="14" height="16" rx="2" />,
+  swipe: (
+    <>
+      <rect x="3" y="4" width="18" height="16" rx="2" />
+      <path d="M12 2v20" />
+      <circle cx="12" cy="12" r="2.5" fill="currentColor" />
+    </>
+  ),
+  diff: (
+    <>
+      <rect x="3" y="3" width="12" height="12" rx="1.5" />
+      <rect x="9" y="9" width="12" height="12" rx="1.5" />
+    </>
+  ),
+  history: (
+    <>
+      <path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1L3.5 8.5" />
+      <path d="M3.5 4v4.5H8M12 7.5V12l3 2" />
+    </>
+  ),
+  down: <path d="M6 9l6 6 6-6" />,
   skins: (
     <>
       <circle cx="12" cy="12" r="9" />
