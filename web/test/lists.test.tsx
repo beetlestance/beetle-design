@@ -141,19 +141,26 @@ describe('Coverage', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'Big app: Coverage' })).toBeInTheDocument();
     expect(screen.getByRole('main', { name: 'Coverage' })).toBeInTheDocument();
     expect(screen.getByRole('tab', { name: 'Coverage' })).toHaveAttribute('aria-selected', 'true');
-    expect(screen.getByText(/4 of 14 shots scanned/)).toBeInTheDocument();
+    expect(screen.getByText(/never clean/)).toBeInTheDocument();
+    // The reference's two columns: the claims on the left, Not scanned on the right.
+    const columns = [...document.querySelectorAll('.ls-col')].map((c) =>
+      [...c.querySelectorAll('h2')].map((h) => h.textContent),
+    );
+    expect(columns).toEqual([
+      ['Expected but not captured 2', 'Known issues 0', 'Captured but not in the case list 1', 'No board reference 0'],
+      ['Not scanned 10 shots in 3 cases'],
+    ]);
 
     const missing = block(/Expected but not captured/);
-    expect(within(missing).getByText('2 shots in 2 cases')).toBeInTheDocument();
-    const lost = within(missing).getByRole('link', { name: 'Case 1: Darkroom · Phone' });
+    const lost = within(missing).getByRole('link', { name: 'c1: Darkroom · Phone, missing' });
     expect(lost).toHaveAttribute('href', '/projects/big-app/review?revision=latest&case=c1');
-    expect(within(block(/not in the case list/)).getByRole('link', { name: 'Case 3: 4 shots' })).toBeInTheDocument();
+    expect(within(block(/not in the case list/)).getByRole('link', { name: 'c3: 4 shots' })).toBeInTheDocument();
     expect(within(block(/Known issues/)).getByText('No known issues')).toBeInTheDocument();
 
     // Not scanned is counted per case, never as clean; the line opens the first unscanned shot.
     const unscanned = block(/Not scanned/);
     expect(within(unscanned).getByText('10 shots in 3 cases')).toBeInTheDocument();
-    expect(within(unscanned).getByRole('link', { name: 'Case 2: 3 of 3 shots not scanned' })).toHaveAttribute(
+    expect(within(unscanned).getByRole('link', { name: 'c2: 3 unscanned shots' })).toHaveAttribute(
       'href',
       '/projects/big-app/review?revision=latest&case=c2&shot=c2-scarab-phone',
     );
@@ -164,17 +171,17 @@ describe('Coverage', () => {
   it('lists only listed cases without a board', async () => {
     open('/projects/big-app/review?view=coverage', revisionOf({ cases: 3, statuses: { 2: 'unlisted' }, boards: [0] }));
     const noBoard = await screen.findByRole('region', { name: /No board/ });
-    expect(within(noBoard).getByText('1 case')).toBeInTheDocument();
+    expect(within(noBoard).getByText('1')).toBeInTheDocument();
     expect(
       within(noBoard)
         .getAllByRole('link')
         .map((l) => l.textContent),
-    ).toEqual(['Case 1 No board named']);
+    ).toEqual(['c1 No board named']);
   });
 
   it('opens an entry in Review and switches screens with keys 1 to 4', async () => {
     const router = open('/projects/big-app/review?view=coverage', body());
-    fireEvent.click(await screen.findByRole('link', { name: 'Case 1: Darkroom · Phone' }));
+    fireEvent.click(await screen.findByRole('link', { name: 'c1: Darkroom · Phone, missing' }));
     expect(await screen.findByRole('heading', { level: 1, name: 'Big app: Case 1' })).toBeInTheDocument();
     expect(search(router).get('view')).toBeNull();
     expect(search(router).get('case')).toBe('c1');
@@ -223,18 +230,16 @@ describe('Findings', () => {
     open('/projects/big-app/review?view=findings', body());
     expect(await screen.findByRole('heading', { level: 1, name: 'Big app: Findings' })).toBeInTheDocument();
     expect(
-      screen.getByText('4 findings under 2 rules, worst first, in 12 scanned shots; 0 shots not scanned.'),
+      screen.getByText('12 of 12 shots were scanned in this bundle: 4 findings under 2 rules, worst first.'),
     ).toBeInTheDocument();
     const headings = screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent);
-    expect(headings).toEqual([
-      'color-contrast serious · 2 findings in 2 cases',
-      'region moderate · 2 findings in 2 cases',
-    ]);
-    const rows = within(block(/^color-contrast/)).getAllByRole('link');
+    expect(headings).toEqual(['color-contrast 2', 'region 2']);
+    const rows = within(block(/color-contrast/)).getAllByRole('link');
     expect(rows.map((r) => r.getAttribute('aria-label'))).toEqual([
-      'Case 0 · Scarab · Desktop: color-contrast on c0-scarab-desktop, minor',
-      'Case 1 · Scarab · Phone: color-contrast on c1-scarab-phone, serious',
+      'c0 · Scarab · Desktop: color-contrast on c0-scarab-desktop #main, minor',
+      'c1 · Scarab · Phone: color-contrast on c1-scarab-phone #main, serious',
     ]);
+    expect(rows[1]).toHaveTextContent('c1 · Scarab · Phone color-contrast on c1-scarab-phone #main serious');
     const key = keyOf(body(), 1);
     expect(key).toMatch(/^[0-9a-z]{11}$/);
     expect(rows[1]).toHaveAttribute('href', `/projects/big-app/review?case=c1&shot=c1-scarab-phone&finding=${key}`);
@@ -242,7 +247,7 @@ describe('Findings', () => {
 
   it('opens a finding in Review with its box drawn on the screenshot', async () => {
     const router = open('/projects/big-app/review?view=findings', body());
-    fireEvent.click(await screen.findByRole('link', { name: /^Case 1 · Scarab · Phone/ }));
+    fireEvent.click(await screen.findByRole('link', { name: /^c1 · Scarab · Phone/ }));
     const box = await screen.findByRole('img', { name: 'Finding color-contrast: color-contrast on c1-scarab-phone' });
     expect(box).toHaveClass('finding-box', 'is-current');
     expect(box).toHaveStyle({ left: '10%', top: '10%', width: '50%', height: '5%' });
@@ -318,16 +323,25 @@ describe('Findings', () => {
   it('never calls an unscanned revision clean', async () => {
     open('/projects/big-app/review?view=findings', revisionOf({ cases: 2 }));
     expect(
-      await screen.findByText('No shot was scanned, so nothing was checked. Not scanned is not clean.'),
+      await screen.findByRole('heading', { level: 2, name: 'No shot was scanned, so nothing was checked.' }),
     ).toBeInTheDocument();
-    expect(screen.getByRole('heading', { level: 2, name: 'No findings' })).toBeInTheDocument();
+    expect(screen.getByText('8 shots were not scanned, so they may still have problems.')).toBeInTheDocument();
   });
 });
 
 describe('Partial scans', () => {
-  it('says how many shots were scanned when none had findings', async () => {
-    open('/projects/big-app/review?view=findings', revisionOf({ cases: 2, scanned: (id) => id.startsWith('c0-') }));
-    expect(await screen.findByText('No findings in 4 scanned shots; 4 shots not scanned.')).toBeInTheDocument();
+  it('says how many shots were scanned when none had findings, and opens the unscanned ones', async () => {
+    const router = open(
+      '/projects/big-app/review?view=findings',
+      revisionOf({ cases: 2, scanned: (id) => id.startsWith('c0-') }),
+    );
+    expect(
+      await screen.findByRole('heading', { level: 2, name: 'No findings in 4 scanned shots.' }),
+    ).toBeInTheDocument();
+    expect(screen.getByText('4 shots were not scanned, so they may still have problems.')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'See unscanned shots' }));
+    expect(await screen.findByRole('heading', { level: 1, name: 'Big app: Coverage' })).toBeInTheDocument();
+    expect(search(router).get('view')).toBe('coverage');
   });
 
   it('says when a bundle has no case list instead of claiming nothing is missing', async () => {
@@ -378,11 +392,11 @@ describe('Long lists', () => {
 
     // End reaches the last case, though it was not rendered; one row stays the tab stop.
     press('End', first);
-    expect(document.activeElement).toHaveAccessibleName('Case 4999: 4 of 4 shots not scanned');
+    expect(document.activeElement).toHaveAccessibleName('c4999: 4 unscanned shots');
     expect(document.activeElement?.closest('li')).toHaveAttribute('aria-posinset', '5000');
     expect(list.querySelectorAll('[tabindex="0"]')).toHaveLength(1);
     press('ArrowUp', document.activeElement!);
-    expect(document.activeElement).toHaveAccessibleName('Case 4998: 4 of 4 shots not scanned');
+    expect(document.activeElement).toHaveAccessibleName('c4998: 4 unscanned shots');
     expect(list.querySelectorAll('li').length).toBeLessThan(40);
 
     press('4');

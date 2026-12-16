@@ -1,11 +1,11 @@
 import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import type { ReviewModel } from '../model.js';
-import { reviewSearch } from '../ScreenTabs.js';
+import { reviewSearch, useScreen } from '../ScreenTabs.js';
 import { labelOf } from '../selection.js';
 import { plural } from './coverage.js';
 import { findingGroups, type FindingEntry, type Impact, type RuleGroup } from './findings.js';
-import { ListBlock, ListScreen, type Tone } from './ListScreen.js';
+import { Chip, ListBlock, ListScreen, type Tone } from './ListScreen.js';
 import type { ListRow } from './WindowedList.js';
 
 /** Rule blocks drawn at first, and added per "Show more"; each block windows its own rows. */
@@ -14,55 +14,82 @@ const RULES_PER_PAGE = 40;
 const TONES: Record<Impact, Tone> = { critical: 'fail', serious: 'fail', moderate: 'warn', minor: 'mute' };
 
 /** The row's name repeats its visible text in order, so speech input can say what it sees (WCAG 2.5.3). */
-const nameOf = (main: string, finding: { message: string; impact: Impact }) =>
-  `${main}: ${finding.message.replace(/\.$/, '')}, ${finding.impact}`;
+const nameOf = (main: string, finding: { message: string; selector?: string | undefined; impact: Impact }) =>
+  `${main}: ${[finding.message, finding.selector].filter(Boolean).join(' ')}, ${finding.impact}`;
+
+/** The message with its selector after it, and the severity chip, as in the reference. */
+function details(finding: { message: string; selector?: string | undefined; impact: Impact }) {
+  return (
+    <>
+      <span className="ls-detail">
+        {finding.message}
+        {finding.selector && <span className="ls-selector"> {finding.selector}</span>}
+      </span>{' '}
+      <Chip tone={TONES[finding.impact]}>{finding.impact}</Chip>
+    </>
+  );
+}
 
 function rowOf(model: ReviewModel, params: URLSearchParams, entry: FindingEntry): ListRow {
   const { finding, shot, key } = entry;
-  const impact = <span className={`ls-impact is-${TONES[finding.impact]}`}>{finding.impact}</span>;
-  if (!shot)
+  if (!shot) {
+    const main = `Shot ${finding.shot} is not in this revision`;
     return {
       key,
-      label: nameOf(`Shot ${finding.shot} is not in this revision`, finding),
+      label: nameOf(main, finding),
       content: (
         <>
-          <span className="ls-main">{`Shot ${finding.shot} is not in this revision`}</span>{' '}
-          <span className="ls-detail">{finding.message}</span> {impact}
+          <span className="ls-main">{main}</span> {details(finding)}
         </>
       ),
     };
-  const item = model.caseById(shot.case);
+  }
   const where = [labelOf(model.skins, shot.skin), labelOf(model.viewports, shot.viewport), shot.variant].filter(
     Boolean,
   );
-  const title = item?.title ?? shot.case;
-  const main = [title, ...where].join(' · ');
+  const main = [shot.case, ...where].join(' · ');
   return {
     key,
     search: reviewSearch(params, { case: shot.case, shot: shot.id, finding: key }),
     label: nameOf(main, finding),
     content: (
       <>
-        <span className="ls-main">{main}</span>{' '}
-        <span className="ls-detail" title={finding.selector}>
-          {finding.message}
-        </span>{' '}
-        {impact}
+        <span className="ls-main">{main}</span> {details(finding)}
       </>
     ),
   };
 }
 
-/** What the scans cover, in the app-states wording: never "No problems". */
-function scanNote(model: ReviewModel): string {
-  if (model.scannedCount === 0) return 'No shot was scanned, so nothing was checked. Not scanned is not clean.';
-  const open = model.shotCount - model.scannedCount;
-  return `${model.scannedCount.toLocaleString()} scanned ${model.scannedCount === 1 ? 'shot' : 'shots'}; ${plural(open, 'shot')} not scanned.`;
+const unscannedOf = (model: ReviewModel) => model.shotCount - model.scannedCount;
+
+/** The reference's lead: how much of the bundle the scans cover, then what they found. */
+function leadOf(model: ReviewModel, groups: RuleGroup[]): string {
+  const scanned = `${model.scannedCount.toLocaleString()} of ${plural(model.shotCount, 'shot')} were scanned in this bundle`;
+  return `${scanned}: ${plural(model.findings.length, 'finding')} under ${plural(groups.length, 'rule')}, worst first.`;
 }
 
-function leadOf(model: ReviewModel, groups: RuleGroup[]): string {
-  if (groups.length === 0 || model.scannedCount === 0) return scanNote(model);
-  return `${plural(model.findings.length, 'finding')} under ${plural(groups.length, 'rule')}, worst first, in ${scanNote(model)}`;
+/** No findings, said so that it is never read as clean: how many shots were scanned, how many
+    were not, and the way to them in Coverage (the reference's findings-none state). */
+function NoFindings({ model }: { model: ReviewModel }) {
+  const [, go] = useScreen();
+  const open = unscannedOf(model);
+  return (
+    <div className="ls-none">
+      <h2 className="ls-none-head">
+        {model.scannedCount === 0
+          ? 'No shot was scanned, so nothing was checked.'
+          : `No findings in ${plural(model.scannedCount, 'scanned shot')}.`}
+      </h2>
+      {open > 0 && (
+        <p>{`${plural(open, 'shot')} ${open === 1 ? 'was' : 'were'} not scanned, so ${open === 1 ? 'it' : 'they'} may still have problems.`}</p>
+      )}
+      {open > 0 && (
+        <button type="button" className="btn ghost" onClick={() => go('coverage')}>
+          See unscanned shots
+        </button>
+      )}
+    </div>
+  );
 }
 
 /** Findings: what the checks found, grouped by rule, then case (viewer plan, Screens). Each
@@ -76,28 +103,21 @@ export function FindingsScreen({ model, project }: { model: ReviewModel; project
     () => groups.slice(0, shown).map((g) => g.entries.map((e) => rowOf(model, params, e))),
     [model, groups, shown, params],
   );
+  if (groups.length === 0)
+    return (
+      <ListScreen model={model} project={project} screen="findings" title="Findings">
+        <NoFindings model={model} />
+      </ListScreen>
+    );
   return (
     <ListScreen model={model} project={project} screen="findings" title="Findings" lead={leadOf(model, groups)}>
-      {groups.length === 0 && (
-        <section className="ls-block" aria-labelledby="findings-none">
-          <h2 id="findings-none" className="ls-head">
-            <span className="ls-name">No findings</span>
-          </h2>
-          <p className="ls-empty">
-            {model.scannedCount === 0
-              ? 'Findings come from scans; this revision has none.'
-              : `No findings in ${scanNote(model)}`}
-          </p>
-        </section>
-      )}
       {visible.map((g, i) => (
         <ListBlock
           key={g.rule}
           id={`rule-${i}`}
           title={<code>{g.rule}</code>}
           name={`Rule ${g.rule}`}
-          count={`${g.worst} · ${plural(g.entries.length, 'finding')} in ${plural(g.cases, 'case')}`}
-          tone={TONES[g.worst]}
+          count={g.entries.length.toLocaleString()}
           empty=""
           rows={rows[i] ?? []}
         />

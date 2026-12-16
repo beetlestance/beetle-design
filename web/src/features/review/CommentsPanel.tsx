@@ -90,24 +90,33 @@ function CommentItem(
 }
 
 function DecisionLine({ model, item, entry }: { model: ReviewModel; item: Case; entry: ReviewCase }) {
-  if (!entry.decision) return <p className="quiet">Not decided yet.</p>;
+  if (!entry.decision)
+    return (
+      <p className="cm-decision is-none">
+        <span className="cm-dot" aria-hidden="true" />
+        <span>Not decided yet.</span>
+      </p>
+    );
   const note = decisionNote(model, item.id, entry, (shot) => shotLabel(model, shot));
   const by = entry.decidedBy ? ` by ${entry.decidedBy}` : '';
   return (
     <p className={`cm-decision is-${entry.decision}`}>
+      <span className="cm-dot" aria-hidden="true" />
       <span>
-        {DECISION_LABEL[entry.decision][0]?.toUpperCase()}
-        {DECISION_LABEL[entry.decision].slice(1)}
-        {by}
-        {entry.decidedAt && `, ${at(entry.decidedAt)}`}.
+        <span>
+          {DECISION_LABEL[entry.decision][0]?.toUpperCase()}
+          {DECISION_LABEL[entry.decision].slice(1)}
+          {by}
+          {entry.decidedAt && `, ${at(entry.decidedAt)}`}.
+        </span>
+        {note && <span className="cm-check"> {note}</span>}
       </span>
-      {note && <span className="cm-check"> {note}</span>}
     </p>
   );
 }
 
-/** The comments panel (`t`): the case's decision and every comment in the order made,
-    numbered as their pins are, with Resolve and Reopen on fixed ones. */
+/** The comments panel (`t`), a side panel as in the reference: the case's decision and every
+    comment in the order made, numbered as their pins are, with Resolve and Reopen on fixed ones. */
 export function CommentsPanel(
   props: {
     model: ReviewModel;
@@ -119,20 +128,35 @@ export function CommentsPanel(
   } & Actions,
 ) {
   const { model, item, entry, shot, onNew, onClose, ...actions } = props;
+  const n = entry.comments.length;
   return (
-    <section className="rv-comments" aria-labelledby="comments-title">
-      <div className="queue-head">
-        <h2 id="comments-title">Comments on {item.title}</h2>
-        <button type="button" className="btn" onClick={onNew} {...tip('New comment (c)')} disabled={!shot}>
+    <section className="rv-comments" aria-label={`Comments on ${item.title}`}>
+      <div className="thread-head">
+        <h2>{n > 0 ? `Comments · ${n}` : 'Comments'}</h2>
+        <button
+          type="button"
+          className="btn ghost panel-new"
+          onClick={onNew}
+          {...tip('New comment (c)')}
+          disabled={!shot}
+        >
           New comment
         </button>
-        <button type="button" className="btn ghost" onClick={onClose} {...tip('Close (t or Escape)')}>
-          Close
+        <button
+          type="button"
+          className="icon-btn panel-x"
+          aria-label="Hide comments"
+          onClick={onClose}
+          {...tip('Hide comments (t or Escape)')}
+        >
+          <span aria-hidden="true">×</span>
         </button>
       </div>
       <DecisionLine model={model} item={item} entry={entry} />
-      {entry.comments.length === 0 ? (
-        <p className="quiet">No comments yet. Click the screenshot to pin one, or press c.</p>
+      {n === 0 ? (
+        <p className="empty-note">
+          No comments yet. Click a point on the screenshot to pin one, or write a general comment.
+        </p>
       ) : (
         <ol className="cm-list">
           {entry.comments.map((c, i) => (

@@ -158,8 +158,8 @@ open on wide windows, an overlay at 760 px and under; `/` focuses its search) ho
 then findings, known issue, missing, not in case list, not scanned), **Changed since** a revision, one review state, skin and viewport toggles, all in
 the link (`section=` still filters from a link), and the sections shown, which jump the grid. A toolbar across the top holds Fit
 and steps, Crop or Whole, the magnifier (`z`, ⌥), more viewports (under 5 % of cases, `more=1`), the surround and the
-bundle's counts (problems link to Coverage or Findings). Coverage (`?view=coverage`): missing and unlisted cases, known issues, unscanned shots,
-listed cases with no board (if `caseList` is true). Findings (`?view=findings`): by rule, worst first, then case.
+bundle's counts (problems link to Coverage or Findings). Coverage (`?view=coverage`): missing, known issues, unlisted, no board reference (if `caseList`) on the left, unscanned shots per case on the right.
+Findings (`?view=findings`): by rule, worst first, then case; with none, scanned and unscanned counts and **See unscanned shots**.
 
 Nginx sends a strict CSP (`default-src 'self'`, no inline script, no eval), `nosniff`,
 `frame-ancestors 'none'`; hashed assets are immutable, `index.html` is `no-cache`. Schema

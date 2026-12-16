@@ -80,4 +80,8 @@ new and removed ones (decision 016). The queue runs: fixed comments waiting for 
 comments whose image changed, cases with problems, open comments, the rest. Keys: `t`
 comments, `c` comment, `r` request changes, `a` approve (with a check when comments are open).
 
-In the case list, choose **Review** for that queue or **Sections** for the case-list order.
+In the case list, choose **Problems first** for that queue or **Section order** for the case-list
+order. All cases and Comments are side panels from under the top bar to the dock's top, closed
+with ×. All cases says the review's progress (approved, changes, open comments, waiting for
+you) and lists each case as a status circle for its decision and its id, with its comment
+counts; Comments is titled "Comments · N" and starts with the decision line.

@@ -69,9 +69,8 @@ export function ReviewLoop(props: LoopProps) {
       </nav>
       {listOpen && (
         <CaseQueue
-          model={props.model}
           queue={queue}
-          marksOf={props.marksOf}
+          reviewOf={props.reviewOf}
           current={current}
           order={props.order}
           onOrder={props.onOrder}

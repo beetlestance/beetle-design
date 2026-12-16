@@ -5,7 +5,7 @@ import { useWindow } from '../matrix/useWindow.js';
 import { indicesOf, offsetsOf, rangeOf, scrollToShow } from '../matrix/windowing.js';
 
 /** One row's height; rows are one line, so positions are fixed. */
-export const ROW_HEIGHT = 36;
+export const ROW_HEIGHT = 40;
 /** Rows shown before the list scrolls inside its block. */
 const MAX_ROWS = 12;
 const OVERSCAN = 4;

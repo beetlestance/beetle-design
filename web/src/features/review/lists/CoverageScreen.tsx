@@ -2,44 +2,59 @@ import { useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import type { ReviewModel } from '../model.js';
 import { reviewSearch } from '../ScreenTabs.js';
-import { coverageOf, plural, type CoverageEntry } from './coverage.js';
-import { ListBlock, ListScreen } from './ListScreen.js';
+import { coverageOf, type CoverageEntry, type CoverageGroup } from './coverage.js';
+import { Chip, ListBlock, ListScreen } from './ListScreen.js';
 import type { ListRow } from './WindowedList.js';
+
+const LEAD =
+  'What the bundle claims against what it contains. A shot without a scan record is "not scanned", never clean.';
 
 function rowOf(params: URLSearchParams, entry: CoverageEntry): ListRow {
   return {
     key: entry.key,
     search: reviewSearch(params, { case: entry.caseId, shot: entry.shot }),
-    label: `${entry.title}: ${entry.detail}`,
+    label: [`${entry.caseId}: ${entry.detail}`, entry.chip].filter(Boolean).join(', '),
     content: (
       <>
-        <span className="ls-main">{entry.title}</span> <span className="ls-detail">{entry.detail}</span>
+        <span className="ls-main">{entry.caseId}</span> <span className="ls-detail">{entry.detail}</span>
+        {entry.chip && (
+          <>
+            {' '}
+            <Chip tone="warn">{entry.chip}</Chip>
+          </>
+        )}
       </>
     ),
   };
 }
 
-/** Coverage: what the bundle claims against what it holds (viewer plan, Screens). Each line
-    opens its case, or its first unscanned shot, in Review. */
+function Block({ group, params }: { group: CoverageGroup; params: URLSearchParams }) {
+  const rows = useMemo(() => group.entries.map((e) => rowOf(params, e)), [group, params]);
+  return (
+    <ListBlock
+      id={`coverage-${group.id}`}
+      title={group.title}
+      name={group.title}
+      count={group.count}
+      tone={group.tone}
+      empty={group.empty}
+      rows={rows}
+    />
+  );
+}
+
+/** Coverage: what the bundle claims against what it holds (viewer plan, Screens), in the
+    reference's two columns: what is missing or unexpected on the left, Not scanned on the right.
+    Each line opens its case, or its first unscanned shot, in Review. */
 export function CoverageScreen({ model, project }: { model: ReviewModel; project: string }) {
   const [params] = useSearchParams();
   const groups = useMemo(() => coverageOf(model), [model]);
-  const rows = useMemo(() => groups.map((g) => g.entries.map((e) => rowOf(params, e))), [groups, params]);
-  const lead = `${model.scannedCount.toLocaleString()} of ${plural(model.shotCount, 'shot')} scanned. A shot without a scan record is not scanned, never clean.`;
+  const column = (right: boolean) =>
+    groups.filter((g) => (g.id === 'unscanned') === right).map((g) => <Block key={g.id} group={g} params={params} />);
   return (
-    <ListScreen model={model} project={project} screen="coverage" title="Coverage" lead={lead}>
-      {groups.map((g, i) => (
-        <ListBlock
-          key={g.id}
-          id={`coverage-${g.id}`}
-          title={g.title}
-          name={g.title}
-          count={g.count}
-          tone={g.entries.length > 0 ? g.tone : 'mute'}
-          empty={g.empty}
-          rows={rows[i] ?? []}
-        />
-      ))}
+    <ListScreen model={model} project={project} screen="coverage" title="Coverage" lead={LEAD}>
+      <div className="ls-col">{column(false)}</div>
+      <div className="ls-col">{column(true)}</div>
     </ListScreen>
   );
 }

@@ -35,7 +35,8 @@ good place to try it.
 - **Top right:** the comments button (a speech bubble, with the number still open
   beside it), previous case, the position ("1 / 205"), next case, then **Request
   changes** (the pen) and **Approve** (the check). Click the position, or press `l`, for
-  **All cases** with the revision's counts.
+  **All cases**, with how many cases are approved, have changes requested and have open
+  comments.
 - **Bottom:** the view dock, in groups. Pick the skin and the viewport (an icon for
   phone, tablet, desktop or wide) and the variant, the comparison (icons for with
   board, alone, swipe, diff and both skins; swipe and diff need a board), the size (fit and width icons, or 1:1), the surround,
@@ -47,9 +48,11 @@ Point at any control, or Tab to it, for its name and its keys.
 **All cases** comes in this order: comments an agent marked fixed, waiting for you;
 comments whose screenshot changed since; cases with problems (findings, known issues,
 missing shots, cases not in the case list); cases with open comments; the rest. Each
-group is in section order, and each case shows its decision and comment counts.
-**Sections** at the top of the list shows the cases in the case list's own order
-instead, under their section names; **Review order** goes back.
+group is in section order. Each case shows a circle for its decision (filled green when
+approved, red when changes were requested, empty when not reviewed), its id and its
+comment counts. **Section order** at the top of the list shows the cases in the case
+list's own order instead, under their section names; **Problems first** goes back. Close
+the list with × or `Escape`.
 
 Each image shows its thumbnail until the full image arrives. A caption above it says
 which skin and viewport it is, and whether the shot was scanned. A shot that was not

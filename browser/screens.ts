@@ -81,7 +81,16 @@ export const SCREENS: Screen[] = [
     ready: async (page) => {
       await reviewCase(page);
       await page.getByRole('button', { name: /^Comments/ }).click();
-      await expect(page.getByRole('heading', { name: /^Comments on/ })).toBeVisible();
+      await expect(page.getByRole('region', { name: /^Comments on/ })).toBeVisible();
+    },
+  },
+  {
+    name: 'review-queue',
+    path: `${review}?case=inbox`,
+    ready: async (page) => {
+      await reviewCase(page);
+      await page.getByRole('button', { name: /^Case \d+ \/ \d+/ }).click();
+      await expect(page.getByRole('list', { name: 'Cases, in review order' })).toBeVisible();
     },
   },
   {

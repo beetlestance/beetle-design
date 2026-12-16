@@ -131,8 +131,8 @@ describe('Review', () => {
     await screen.findByRole('heading', { name: 'Scarab app: Checkout error' });
     key('l');
     const list = await screen.findByRole('list', { name: 'Cases, in review order' });
-    expect(screen.getByText('2 expected shots missing')).toBeInTheDocument();
-    expect(screen.getByText('1 scanned, 3 not scanned')).toBeInTheDocument();
+    expect(screen.getByText('0 approved · 0 changes · 0 open comments')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Close All cases' })).toBeInTheDocument();
     const items = within(list).getAllByRole('button');
     expect(items.map((b) => b.querySelector('.qi-id')?.textContent)).toEqual(['checkout-error', 'upgrade', 'home']);
     expect(items[0]).toHaveFocus();

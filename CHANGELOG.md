@@ -17,7 +17,23 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
 - **Home shows review progress.** Each project row shows its latest revision ("Revision … ·
   imported …"), cases approved, changes requested and open comments, a bar, and how many cases
   are not reviewed, as in the approved design. `GET /api/v1/projects` adds `latest.review`
-  (`approved`, `changes`, `openComments`). Bundle counts stay in Review's **All cases**.
+  (`approved`, `changes`, `openComments`). Bundle counts are in the Matrix's top row and
+  Coverage.
+- **Review panels follow the approved design.** **All cases** and **Comments** are side panels
+  from under the top bar to the dock, each closed with a × button. All cases offers **Problems
+  first** or **Section order** (were Review order and Sections), says the review's progress
+  ("0 approved · 0 changes · 0 open comments") instead of the bundle counts, and lists each case
+  as a status circle (filled when approved or changes were requested) and its id, with its
+  comment counts. Comments is titled "Comments · N", with **New comment**, the decision line
+  with its status dot and a bordered note when there are none.
+- **Coverage and Findings follow the approved design.** A larger page title and lead, then
+  groups in two columns. Coverage puts Expected but not captured, Known issues, Captured but
+  not in the case list and No board reference (was No board) on the left, each a status chip
+  with its count over a bordered table of case id and detail (missing shots marked
+  **missing**), and Not scanned on the right ("k unscanned shots" per case). Findings groups
+  by rule with its count; each row is the case id, skin and viewport, the message with its
+  selector, and a severity chip. With no findings it says how many shots were scanned and
+  were not, with **See unscanned shots**, which opens Coverage.
 
 - **Compare revisions.** **Compare with**, a clock icon in the path after the revision, picks an earlier revision (Before);
   `before=` in the link keeps the pair across reloads, Back and Forward and new uploads.
