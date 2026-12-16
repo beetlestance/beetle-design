@@ -5,7 +5,7 @@ no Node, Fastify or SQLite; `ports` name what the core needs; `adapters` impleme
 
 - Inputs: HTTP under `/api/v1`, including .zip imports (`POST /imports/{format}`, the one route that
   unpacks an archive: `adapters/imports/`, the page's zip rules ported, Beetle Lab and Playwright
-  adapters copied from `cli/`; staged in `staging/import-*`, removed after, swept at start); environment (`BEETLE_DESIGN_DATA`, `_ORIGIN`, `_LISTEN_HOST`,
+  adapters in `adapters/imports/`; staged in `staging/import-*`, removed after, swept at start); environment (`BEETLE_DESIGN_DATA`, `_ORIGIN`, `_LISTEN_HOST`,
   `_LISTEN_PORT`, `_SAMPLE` on/off, `_SAMPLE_DIR`); the sample bundle in `sample/`, written by
   `tools/sample/build.ts` and copied to `/app/sample` in the image.
 - Outputs: JSON shaped by `@beetle-design/contracts`; every response `no-store`.

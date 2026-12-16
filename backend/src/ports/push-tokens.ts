@@ -1,4 +1,4 @@
-/** Checks the push token that the command line and CI send. */
+/** Checks the push token that CI and agents send. */
 export interface PushTokens {
   valid(token: string): boolean;
 }

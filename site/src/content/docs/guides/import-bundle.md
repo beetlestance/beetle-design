@@ -1,6 +1,6 @@
 ---
-title: Push a bundle folder
-description: Write a manifest.json for screenshots from any tool, then push the folder.
+title: Import a bundle folder
+description: Write a manifest.json for screenshots from any tool, then import the folder as a .zip.
 sidebar:
   order: 2
 ---
@@ -62,15 +62,19 @@ my-bundle/
 This case expects a phone shot that is not in the bundle, so Home counts one expected
 shot missing. Every field is described in the [manifest reference](/reference/manifest/).
 
-## Push it
+## Import it
+
+Zip the folder and send it to the `bundle` import:
 
 ```sh
-node dist/cli/beetle-design.js push bundle ./my-bundle --to http://127.0.0.1:4570
+cd my-bundle && zip -qr ../my-bundle.zip . && cd ..
+curl -fsS -H "Authorization: Bearer $BEETLE_DESIGN_TOKEN" -H 'Content-Type: application/zip' \
+  --data-binary @my-bundle.zip 'http://127.0.0.1:4570/api/v1/imports/bundle'
 ```
 
-Before it sends anything, the command checks the manifest against its schema and checks
-that every file it names exists. The installation then checks again, more deeply: see
-[Bundles](/concepts/bundles/).
+The installation checks the manifest against its schema, that every file it names is in
+the archive, and then each image: see [Bundles](/concepts/bundles/). The revision label is
+the manifest's `product.revision`.
 
 ## Rules that refuse a bundle
 
@@ -79,7 +83,7 @@ that every file it names exists. The installation then checks again, more deeply
 - Shot ids and case ids must be unique.
 - See [Limits](/reference/limits/) for sizes and counts.
 
-The folder may hold other files. The command sends only `manifest.json` and the files it names.
+The folder may hold other files. Only `manifest.json` and the files it names are kept.
 
 The project id comes from the product name: lower case, words joined by hyphens.
-`Shop app` becomes `shop-app`. Choose another with `--project <id>`.
+`Shop app` becomes `shop-app`. Choose another with `?project=<id>`.

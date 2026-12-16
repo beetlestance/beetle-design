@@ -107,27 +107,21 @@ revision a sealed upload published, and the manifest's product once read), `uplo
 applies missing steps, each in one transaction, and refuses a database from a newer release.
 Known gap: it runs on the backend's main thread; the single owner worker is still to come.
 
-## Command line
+## Adapters
 
-`cli/`, built into `dist/cli/beetle-design.js`: `beetle-design push <adapter> <folder> --to <url> [--project <id>] [--dry-run]`, token from `BEETLE_DESIGN_TOKEN` or `--token-file`. `--dry-run`
-builds and checks the bundle, prints its counts and sends nothing. `review pull` and `review push` exchange `review.json`; a fix may name its revision by label, stored as the revision id ([review](review.md)).
+There is no command line ([decision 020](../decisions/020-http-only-operation.md)). The
+[import route](imports.md) converts an archive with one of three adapters
+(`backend/src/adapters/imports/`):
 
 | Adapter | Reads |
 | --- | --- |
 | `bundle` | A folder with `manifest.json` and the files it names |
-| `beetle-lab` | Beetle Lab's `web/visual`: `baselines/<skin>/…/<case>-<viewport>.png`, the `CASES*.md` lists (`[x]` captured, `[!]` known issue, `[ ]` not written; Board, note, `D P T U` viewports), `dist/a11y/raw/*.json` as scans and findings, and with `--boards <folder>` board exports named by the slug of the Board column, as Beetle Lab's gallery names them |
-| `playwright` | A Playwright project: `results.json` from `--reporter=json` (PNG attachments of each test's last try), or without it the `*-snapshots/<name>-<project>-<platform>.png` baselines; optional `beetle-design.playwright.json` maps each project to a viewport and skin. A case per test (describe titles and title); no scans. Refuses an unmapped project, a duplicate shot or case id, a non-PNG, and any path or link that leads outside the folder |
+| `beetle-lab` | Beetle Lab's `web/visual`: `baselines/<skin>/…/<case>-<viewport>.png`, the `CASES*.md` lists (`[x]` captured, `[!]` known issue, `[ ]` not written; Board, note, `D P T U` viewports), `dist/a11y/raw/*.json` as scans and findings, and with `boards=<folder>` board exports named by the slug of the Board column, as Beetle Lab's gallery names them |
+| `playwright` | A Playwright project: `results.json` from `--reporter=json` (PNG attachments of each test's last try), or without it the `*-snapshots/<name>-<project>-<platform>.png` baselines; optional `beetle-design.playwright.json` maps each project to a viewport and skin. A case per test (describe titles and title); no scans. Refuses an unmapped project, a duplicate shot or case id, a non-PNG, and any path that leads outside the archive |
 
 The Beetle Lab adapter matches a shot to a case by exact id; a captured case missing from
 the lists becomes `unlisted`, with no expected viewports. A scan of a capture with no baseline
-is counted and left out. The revision is the suite's Git commit (`-dirty` for local changes)
-unless `--revision` is given; `generatedAt` is the newest input's time, so unchanged inputs
-push nothing.
-
-The client checks the manifest and named files before sending, hashes every file, sends only
-what the installation lacks (files up to 1 MiB in batches, larger ones in chunks, four
-requests in flight, `cli/src/send.ts`; the page does the same), retries a missing answer or
-server error three times per request, and prints counts and the revision's summary.
+is counted and left out. The revision label comes from the import's `revision` option.
 
 ## Web
 

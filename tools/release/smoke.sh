@@ -1,19 +1,17 @@
 #!/usr/bin/env bash
 # Release smoke: starts the Compose stack from images already present (never builds), checks
-# health, the app and the docs, then pushes a synthetic bundle with the built CLI using a push
+# health, the app and the docs, then imports a synthetic bundle over HTTP (tools/release/import.sh) using a push
 # token from the browser API. Leaves the stack running; remove it with
 #   docker compose down --volumes   (same BEETLE_DESIGN_INSTANCE)
 #
-# Usage: tools/release/smoke.sh <path to dist/cli/beetle-design.js> <revision label>
+# Usage: tools/release/smoke.sh <revision label>
 # Needs: BEETLE_DESIGN_BACKEND_IMAGE, BEETLE_DESIGN_WEB_IMAGE, BEETLE_DESIGN_INSTANCE.
 set -euo pipefail
 
-cli=${1:?usage: smoke.sh <cli> <revision>}
-revision=${2:?usage: smoke.sh <cli> <revision>}
+revision=${1:?usage: smoke.sh <revision>}
 : "${BEETLE_DESIGN_BACKEND_IMAGE:?}" "${BEETLE_DESIGN_WEB_IMAGE:?}" "${BEETLE_DESIGN_INSTANCE:?}"
 case "$BEETLE_DESIGN_INSTANCE" in '' | *[!a-z0-9-]*) echo "Bad instance name" >&2 && exit 2 ;; esac
 case "$revision" in '' | *[!A-Za-z0-9._-]*) echo "Bad revision label" >&2 && exit 2 ;; esac
-test -f "$cli"
 port=${BEETLE_DESIGN_PORT:-4570}
 base="http://127.0.0.1:$port"
 root=$(cd "$(dirname "$0")/../.." && pwd)
@@ -35,7 +33,9 @@ if [ -n "${GITHUB_ACTIONS:-}" ]; then echo "::add-mask::$(cat "$work/token")"; f
 test -s "$work/token"
 
 node --import tsx tools/release/sample-bundle.ts "$work/bundle" "$revision"
-node "$cli" push bundle "$work/bundle" --to "$base" --token-file "$work/token" | tee "$work/push.log"
-grep -q "^Published Release Smoke $revision as revision " "$work/push.log"
-grep -q '^1 case, 2 shots (0 expected shots missing), 0 boards,' "$work/push.log"
-echo "Smoke passed: the stack answers and accepted a pushed bundle."
+tools/release/import.sh "$base" "$work/token" bundle "$work/bundle" | tee "$work/import.log"
+grep -q "\"name\":\"Release Smoke\"" "$work/import.log"
+grep -q "\"label\":\"$revision\"" "$work/import.log"
+grep -q '"cases":1,' "$work/import.log"
+grep -q '"shots":2,' "$work/import.log"
+echo "Smoke passed: the stack answers and published an imported bundle."

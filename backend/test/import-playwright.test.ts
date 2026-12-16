@@ -1,4 +1,4 @@
-/* The Playwright adapter, copied from the command line's (cli/test/playwright.test.ts) for the import route. */
+/* The Playwright adapter behind the import route. */
 import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';

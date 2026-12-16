@@ -149,7 +149,9 @@ curl --fail-with-body -H "Authorization: Bearer $BEETLE_DESIGN_TOKEN" \
 
 ## Upload protocol
 
-A push has four steps. The `beetle-design` command follows them; any other client can too.
+An upload has four steps. The browser's **Upload a bundle** follows them, and any client
+that wants to send only the files the installation lacks can too. For one request with a
+.zip, use the import route instead.
 
 ### 1. Start
 
@@ -169,7 +171,7 @@ A push has four steps. The `beetle-design` command follows them; any other clien
 The answer gives the upload `id`, the hashes the installation does not have yet in
 `missing`, the `chunkSize` in bytes (8 MiB), and `batch`: `{ bytes, files }`, the most bytes
 in one batch body (8 MiB) and the most files in one batch (1,000). Send only the files in
-`missing`: small ones in batches, large ones in chunks. The command line and the page put
+`missing`: small ones in batches, large ones in chunks. The page puts
 files up to 1 MiB in batches and keep four requests in flight.
 
 ### 2. Send batches and chunks

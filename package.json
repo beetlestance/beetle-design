@@ -11,13 +11,12 @@
   "workspaces": [
     "contracts",
     "backend",
-    "web",
-    "cli"
+    "web"
   ],
   "scripts": {
     "dev:web": "vite --config web/vite.config.ts --host 127.0.0.1",
     "dev:backend": "node --import tsx backend/src/bootstrap/main.ts",
-    "build": "npm run build:web && npm run build:backend && npm run build:cli",
+    "build": "npm run build:web && npm run build:backend",
     "build:web": "vite build --config web/vite.config.ts",
     "build:backend": "node --import tsx tools/build-backend.ts",
     "generate:contracts": "node --import tsx contracts/scripts/generate.ts",
@@ -30,11 +29,10 @@
     "format:check": "prettier --check .",
     "check": "npm run check:contracts && npm run typecheck && npm run format:check && npm run lint && npm run check:architecture && npm run check:docs",
     "test": "vitest run",
-    "build:cli": "node --import tsx tools/build-cli.ts",
     "a11y": "playwright test --config browser/playwright.config.ts --project a11y",
     "visual": "playwright test --config browser/playwright.config.ts --project visual",
     "visual:update": "playwright test --config browser/playwright.config.ts --project visual --update-snapshots",
-    "measure:matrix": "tools/acceptance/measure-matrix.sh dist/cli/beetle-design.js"
+    "measure:matrix": "tools/acceptance/measure-matrix.sh"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",

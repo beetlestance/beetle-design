@@ -210,7 +210,7 @@ function checkTotals(entries: readonly ZipEntry[]) {
     throw new ZipRefusal(`The archive has ${entries.length.toLocaleString('en')} files; a bundle has at most 40,001.`);
   const total = entries.reduce((sum, e) => sum + e.size, 0);
   if (total > zipLimits.totalBytes)
-    throw new ZipRefusal('The archive unpacks to over 4 GiB; push a bundle that large with the command line.');
+    throw new ZipRefusal('The archive unpacks to over 4 GiB, more than one upload may hold.');
 }
 
 /** Every regular file in the archive, after all checks that need only the central directory. */

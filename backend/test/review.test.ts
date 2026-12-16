@@ -130,7 +130,7 @@ describe('review.json', () => {
     expect(stale.statusCode).toBe(409);
     expect(stale.json()).toEqual({
       error: 'review_changed',
-      message: 'The review changed since it was read; pull it again and redo your changes.',
+      message: 'The review changed since it was read; read it again and redo your changes.',
     });
   });
 

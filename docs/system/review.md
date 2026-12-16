@@ -56,13 +56,11 @@ The written file is compared with the stored one (`mergeReview`). Problems answe
   `decidedBy` and `decidedOn` on decisions; values sent for unchanged items must match. Cases are
   sorted by id; a case with no comment and no decision is dropped.
 
-## Command line
+## Agents over HTTP
 
-`beetle-design review pull --to <url> --project <id> [--revision <id>] [--file <path>]`
-writes the review to `--file` (default `./review.json`) and its `ETag` to `<file>.etag`.
-`review push` checks the file against the schema, sends it with that `If-Match`, and on
-success writes back what the installation stored (resolutions by revision id). A conflict or refusal prints
-`Refused (<code>):` and a sentence saying what to do, and exits 1.
+An agent reads `GET .../review.json` with the push token, keeps the `ETag`, and sends the
+changed file back with `PUT` and that `If-Match`; the answer is what the installation stored
+(resolutions by revision id). The guide shows it with `curl`.
 
 ## Review screen
 

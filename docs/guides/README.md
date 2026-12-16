@@ -12,20 +12,17 @@ docker compose up -d --build        → http://127.0.0.1:4570
 docker compose down                 stops it; the data volume stays
 ```
 
-To push a bundle (a folder with `manifest.json` and the files it names), open **Manage push token** on Home, then:
+To import a bundle (a folder with `manifest.json` and the files it names), open **Manage push token** on Home, then:
 
 ```text
-npm ci && npm run build:cli
-BEETLE_DESIGN_TOKEN=<token> node dist/cli/beetle-design.js push bundle <folder> --to http://127.0.0.1:4570
+cd <folder> && zip -qr ../bundle.zip . && cd ..
+curl -fsS -H "Authorization: Bearer <token>" -H 'Content-Type: application/zip' \
+  --data-binary @bundle.zip http://127.0.0.1:4570/api/v1/imports/bundle
 ```
 
-From Beetle Lab's screenshot suite, with optional board exports:
-
-```text
-node dist/cli/beetle-design.js push beetle-lab ../beetle-lab/web/visual --boards <exports> --to http://127.0.0.1:4570
-```
-
-Add `--dry-run` to see the counts without sending anything.
+A Beetle Lab suite goes to `/api/v1/imports/beetle-lab` and a Playwright run to
+`/api/v1/imports/playwright`, each with `?revision=<label>`. Add `dryRun=true` to see the
+counts without publishing anything.
 
 Change the port with `BEETLE_DESIGN_PORT`. If people open it under another address, set
 `BEETLE_DESIGN_ORIGIN` to exactly that address, or the API answers 403.
@@ -64,7 +61,7 @@ npm run build                       site/dist and site/csp/docs-csp.conf; fails 
 | --- | --- |
 | `npm run check` | Contract drift, types, format, lint, import boundaries and cycles, file and doc limits, doc links |
 | `npm test` | Contracts, backend and web tests (Vitest) |
-| `npm run build` | `dist/web` (Vite), `dist/backend` and `dist/cli/beetle-design.js` (tsup, one file per entry) |
+| `npm run build` | `dist/web` (Vite) and `dist/backend` (tsup) |
 
 CI runs the same commands, then builds both images and starts the installation
 (`.github/workflows/ci.yml`).

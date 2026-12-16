@@ -17,7 +17,7 @@ export interface ConvertedBundle {
   product: { name: string; revision: string };
   counts: { cases: number; shots: number; boards: number };
   files: SourceFile[];
-  /** Sentences on what the conversion left out or found, as the command line printed them. */
+  /** Sentences on what the conversion left out or found, as a dry run lists them. */
   notes: string[];
 }
 

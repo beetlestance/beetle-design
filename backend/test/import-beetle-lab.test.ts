@@ -1,4 +1,4 @@
-/* The Beetle Lab adapter, copied from the command line's (cli/test/beetle-lab.test.ts) for the import route. */
+/* The Beetle Lab adapter behind the import route. */
 import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';

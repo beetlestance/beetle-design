@@ -5,6 +5,10 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
 
 ## Unreleased
 
+- **No command line.** The `beetle-design` command is removed. Import a bundle, a Beetle Lab
+  suite or a Playwright run with `POST /api/v1/imports/{format}` and a .zip (`curl` is
+  enough; `dryRun=true` replaces `--dry-run`), and exchange `review.json` with `GET` and
+  `PUT` and `If-Match` in place of `review pull` and `review push`.
 - **No setup service.** The backend creates its data folders, migrates the database and
   installs the sample before it listens. `docker compose run --rm setup token` is gone: use
   **Manage push token** on Home or the push-token API. After upgrading, run

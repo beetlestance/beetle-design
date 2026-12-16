@@ -9,7 +9,7 @@ export interface ImportEdge {
   typeOnly: boolean;
 }
 
-const workspaces = ['backend', 'web', 'contracts', 'cli', 'tools', 'browser'];
+const workspaces = ['backend', 'web', 'contracts', 'tools', 'browser'];
 const nodeModules = new Set(builtinModules.flatMap((name) => [name, `node:${name}`]));
 const unresolved = '<unresolved-runtime-import>';
 

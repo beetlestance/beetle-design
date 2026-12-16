@@ -57,14 +57,14 @@ artifact. Neither is a required check yet.
 
 ## Running and updating baselines
 
-Start an installation from local images and push the second project, then run a check:
+Start an installation from local images and import the second project, then run a check:
 
 ```sh
-npm ci && npm run build:cli
+npm ci
 docker build --target backend -t beetle-design-backend:local .
 docker build --target web -t beetle-design-web:local .
 BEETLE_DESIGN_BACKEND_IMAGE=beetle-design-backend:local BEETLE_DESIGN_WEB_IMAGE=beetle-design-web:local \
-  BEETLE_DESIGN_INSTANCE=browser tools/release/smoke.sh dist/cli/beetle-design.js browser
+  BEETLE_DESIGN_INSTANCE=browser tools/release/smoke.sh browser
 browser/run.sh npm run a11y
 browser/run.sh npm run visual
 browser/run.sh npm run visual:update     # after a deliberate change to a screen
@@ -77,9 +77,9 @@ Docker Desktop needs host networking turned on (Settings, Resources, Network).
 
 ## Acceptance measurement
 
-`npm run measure:matrix` (after `npm run build:cli`, with the installation's Compose variables
+`npm run measure:matrix` (with the installation's Compose variables
 set as for `smoke.sh`) writes the 20,000-shot bundle (`tools/acceptance/matrix-bundle.ts`,
-deterministic), pushes it, then runs the `measure` project natively (`BROWSER_PLATFORM`, never
+deterministic), imports it, then runs the `measure` project natively (`BROWSER_PLATFORM`, never
 emulated): time to the first Matrix cell and thumbnail, a scroll through every row with frame
 lengths and long tasks, the most cells and elements in the DOM (it fails above 400 cells), the
 JavaScript heap, and the time Review, Coverage and Findings take to open. Results go to

@@ -1,29 +1,31 @@
 ---
 title: Dry run
-description: Build and check a bundle and print its counts without sending anything.
+description: Check an archive and see its counts without publishing anything.
 sidebar:
   order: 3
 ---
 
-Add `--dry-run` to any push. The command builds the bundle, checks it, prints its counts
-and sends nothing. It needs no `--to` and no push token.
+Add `dryRun=true` to any import. The installation unpacks the archive, builds the bundle,
+checks it and answers `200` with its counts and the adapter's notes. Nothing is stored or
+published.
 
 ```sh
-node dist/cli/beetle-design.js push beetle-lab ../beetle-lab/web/visual --dry-run
+curl -fsS -H "Authorization: Bearer $BEETLE_DESIGN_TOKEN" -H 'Content-Type: application/zip' \
+  --data-binary @visual.zip 'http://127.0.0.1:4570/api/v1/imports/beetle-lab?dryRun=true'
 ```
 
-```text
-Bundle Beetle Lab 9a8b7c6: 205 cases, 490 shots, 0 boards; 491 files, 61.0 MB.
-205 listed cases (3 known issues), 0 captured cases not listed.
-39 scanned shots from 2 result files.
-No board folder given (--boards); no boards included.
-Dry run: nothing was sent.
+```json
+{
+  "dryRun": true,
+  "bundle": { "product": { "name": "Beetle Lab", "revision": "import-20261216T044305Z" }, "cases": 205, "shots": 490, "boards": 0, "files": 491, "bytes": 61000000 },
+  "notes": ["205 listed cases (3 known issues), 0 captured cases not listed.", "39 scanned shots from 2 result files.", "No boards folder given; no boards included."]
+}
 ```
 
-The Beetle Lab adapter prints notes after the first line: cases that are not listed,
-scan results it left out, boards it matched and PNG files it skipped. The Playwright
-adapter notes the attachments and files it left out, and that no shot was scanned.
+The Beetle Lab adapter's notes name cases that are not listed, scan results it left out,
+boards it matched and PNG files it skipped. The Playwright adapter notes the attachments
+and files it left out, and that no shot was scanned.
 
-A dry run checks the manifest against its schema and that every named file exists.
-It does not decode images. The installation does that when you push, so a bundle that
-passes a dry run can still be refused. See [Bundles](/concepts/bundles/).
+A dry run checks the archive, the manifest against its schema and that every named file
+exists. It does not decode images. The installation does that on a real import, so an
+archive that passes a dry run can still be refused. See [Bundles](/concepts/bundles/).

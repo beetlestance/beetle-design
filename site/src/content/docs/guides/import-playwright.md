@@ -1,16 +1,21 @@
 ---
-title: Push a Playwright run
+title: Import a Playwright run
 description: Build a bundle from a Playwright project's screenshots, from its JSON report or its snapshot folders.
 sidebar:
   order: 2
 ---
 
 The `playwright` adapter builds a bundle from the screenshots of a Playwright test run.
-You do not write a manifest yourself. Give it your Playwright project's folder:
+You do not write a manifest yourself. Zip your Playwright project's report and
+screenshots, then send them to the `playwright` import:
 
 ```sh
-node dist/cli/beetle-design.js push playwright ./my-app --to http://127.0.0.1:4570
+cd my-app && zip -qr ../my-app.zip results.json test-results beetle-design.playwright.json && cd ..
+curl -fsS -H "Authorization: Bearer $BEETLE_DESIGN_TOKEN" -H 'Content-Type: application/zip' \
+  --data-binary @my-app.zip 'http://127.0.0.1:4570/api/v1/imports/playwright?revision=1f2e3d4'
 ```
+
+For snapshot folders, zip the spec folders with their `-snapshots/` folders instead.
 
 It reads one of two inputs, in this order:
 
@@ -43,7 +48,7 @@ PNG attachment is left out. The adapter leaves out, and counts in its notes, the
 JPEG screenshots, and PNG attachments stored inside the report rather than as files.
 
 A report written on another machine works too. Attachment paths that start with the
-folder of the report's `playwright.config` are looked up in the folder you give instead.
+folder of the report's `playwright.config` are looked up in the archive instead.
 
 ## Snapshot folders
 
@@ -76,7 +81,7 @@ skin called `default`. To say what each project stands for, add
 
 | Key        | Means                                                                        |
 | ---------- | ---------------------------------------------------------------------------- |
-| `product`  | The product name. Default: the folder's name.                                |
+| `product`  | The product name. Default: the archive's top folder name, else `Playwright`. |
 | `projects` | Project name → `viewport`, `skin` and an optional CSS `width`. With this map, every project must be in it. Use `""` for an unnamed project. |
 | `results`  | The report's path inside the folder. Default: `results.json`.                |
 | `platform` | Snapshot folders only: `linux`, `darwin` or `win32`.                         |
@@ -86,13 +91,13 @@ A viewport's width is the `width` you give, else 1440 for `desktop`, 390 for `ph
 
 ## What it refuses
 
-The folder is untrusted. The adapter stops with a sentence that names the problem when:
+The archive is untrusted. The adapter stops with a sentence that names the problem when:
 
 - a project has no entry in `projects`;
 - two screenshots become the same shot (same case, skin, viewport and variant);
 - two different tests become the same case id;
 - a screenshot is not a PNG file, or an attachment is missing;
-- a path or symbolic link leads outside the folder. Links to folders are not followed;
+- a path leads outside the archive (archives with links are refused when unpacked);
 - the config has an unknown key or a value of the wrong kind.
 
 ## Scans and revision
@@ -100,8 +105,8 @@ The folder is untrusted. The adapter stops with a sentence that names the proble
 The adapter adds no accessibility scans, so every shot shows as not scanned, never as
 clean. A run has no case list either: its cases are the tests that ran, so the manifest
 says `"caseList": false` and Coverage says "No case list in this bundle" rather than
-claiming nothing is missing. The revision label is the folder's Git commit; give your own with
-`--revision <label>`. The bundle's time is the newest input file's time, so pushing an
-unchanged run again adds no revision.
+claiming nothing is missing. Give the revision label with
+`revision=<label>`, for example your commit; without it the label is `import-` and the
+time in UTC.
 
-Check what the adapter builds before you send it with a [dry run](/guides/dry-run/).
+Check what the adapter builds before it is published with a [dry run](/guides/dry-run/).
