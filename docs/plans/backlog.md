@@ -5,7 +5,7 @@ Status: active. For the shipped product see [system](../system/README.md) and th
 
 | Work | Status and outcome |
 | --- | --- |
-| D1 revision comparison | [Proposed](proposed/revision-comparison.md). Choose a layout in the local prototype at `prototypes/d1/index.html`. |
+| D1 revision comparison | [Proposed](proposed/revision-comparison.md): in Review (a new order and comparison mode) and Matrix (a new filter), no separate screen. Approve the prototype option C. |
 | D1 comment export | [Active](active/comment-export.md): copy Markdown first; direct publishing is on the roadmap ([decision 021](../decisions/021-comment-export-copy-first.md)). |
 | Identity and viewers | D1 records who made each comment and decision; Viewers follow right after D1 ([decision 022](../decisions/022-identity-then-teams.md)). Needs a plan. |
 | Viewer accessibility | [Proposed follow-ups](proposed/viewer-accessibility.md) cover shortcut settings, keyboard pinning, visible labels and manual verification. |
