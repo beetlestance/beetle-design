@@ -29,6 +29,7 @@ services:
   backend:
     <<: *runtime
     image: ${BEETLE_DESIGN_BACKEND_IMAGE:-beetle-design-backend:local}
+    build: { <<: *build, target: backend }
     environment:
       <<: *access
       BEETLE_DESIGN_SAMPLE: ${BEETLE_DESIGN_SAMPLE:-on}
