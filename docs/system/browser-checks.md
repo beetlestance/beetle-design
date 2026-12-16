@@ -21,6 +21,7 @@ screens (`browser/screens.ts`) at 1440 × 900:
 | `home-remove-project` | `/`, **Remove** on Release Smoke open (never confirmed) |
 | `review` | `/projects/sample/review?case=inbox` |
 | `review-comments` | The same, comments panel open |
+| `review-queue` | The same, **All cases** open (from the position in the review loop) |
 | `review-guide` | The same, first-use guide open at step 1 (`?`) |
 | `review-compare-picker` | `?case=inbox&shot=inbox-light-desktop`, **Compare with** open |
 | `review-compare` | The same, comparing with `sample-1` (picked in the menu): Beside, changed |

@@ -129,8 +129,12 @@ describe('Review comments', () => {
     expect(within(list).getByText('Fixed, waiting for you')).toBeInTheDocument();
     expect(within(list).getByText('Changed since comment')).toBeInTheDocument();
     expect(items[0]).toHaveTextContent('1 fixed');
-    expect(items[1]).toHaveTextContent('approved');
-    expect(items[2]).toHaveTextContent('changes requested');
+    expect(items[1]).toHaveAccessibleName('checkout-error, Approved 1 open');
+    expect(items[2]).toHaveAccessibleName('upgrade, Changes requested 1 open');
+    expect(items[1]?.querySelector('.qi-mark')).toHaveClass('is-approved');
+    expect(document.querySelector('.queue-progress')).toHaveTextContent(
+      '2 approved · 1 changes · 2 open comments · 1 waiting for you',
+    );
   });
 
   it('shows statuses, resolutions and what changed since each comment and decision', async () => {
@@ -138,6 +142,8 @@ describe('Review comments', () => {
     await screen.findByRole('heading', { level: 1, name: 'Scarab app: Home page' });
     key('t');
     const panel = await screen.findByRole('region', { name: 'Comments on Home page' });
+    expect(within(panel).getByRole('heading', { level: 2 })).toHaveTextContent(/^Comments · \d+$/);
+    expect(within(panel).getByRole('button', { name: 'Hide comments' })).toBeInTheDocument();
     const home = within(panel).getByRole('listitem', { name: 'Comment 1, Fixed' });
     expect(home).toHaveTextContent('Fixed, waiting for you: the screenshot changed in revision abc123.');
     expect(home).toHaveTextContent('Fixed in abc123: Title wraps now.');
@@ -158,6 +164,22 @@ describe('Review comments', () => {
     expect(last).toHaveTextContent('The screenshot changed since you requested changes: upgrade-gone (removed).');
     expect(last).toHaveTextContent('revision 01234567');
     expect(screen.getByRole('button', { name: 'Request changes' })).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('opens an empty comments panel with the reference wording', async () => {
+    open('/projects/scarab-app/review?case=home', tagged(empty, 0));
+    await screen.findByRole('heading', { level: 1, name: 'Scarab app: Home page' });
+    key('t');
+    const panel = await screen.findByRole('region', { name: 'Comments on Home page' });
+    expect(within(panel).getByRole('heading', { level: 2, name: 'Comments' })).toBeInTheDocument();
+    expect(panel).toHaveTextContent('Not decided yet.');
+    expect(
+      within(panel).getByText(
+        'No comments yet. Click a point on the screenshot to pin one, or write a general comment.',
+      ),
+    ).toBeInTheDocument();
+    fireEvent.click(within(panel).getByRole('button', { name: 'Hide comments' }));
+    expect(screen.queryByRole('region', { name: 'Comments on Home page' })).not.toBeInTheDocument();
   });
 
   it('says when the revision with the fix has the very screenshot the comment was made on', async () => {

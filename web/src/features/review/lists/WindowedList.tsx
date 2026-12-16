@@ -5,7 +5,14 @@ import { useWindow } from '../matrix/useWindow.js';
 import { indicesOf, offsetsOf, rangeOf, scrollToShow } from '../matrix/windowing.js';
 
 /** One row's height; rows are one line, so positions are fixed. */
-export const ROW_HEIGHT = 36;
+export const ROW_HEIGHT = 40;
+/** A row whose detail runs to two lines, such as a finding's message or a known issue's note. */
+export const TALL_ROW_HEIGHT = 56;
+/** Details longer than this may not fit one line beside the case in a 620px column. */
+const ONE_LINE = 64;
+
+/** Whether a list's details need two-line rows. */
+export const needsTall = (details: string[]) => details.some((d) => d.length > ONE_LINE);
 /** Rows shown before the list scrolls inside its block. */
 const MAX_ROWS = 12;
 const OVERSCAN = 4;
@@ -22,9 +29,10 @@ export interface ListRow {
 /** A long list that renders only the rows in view plus the focused one, in a scroll box of at
     most 12 rows. One row is the tab stop (roving tabindex): arrows, Home, End, Page Up and
     Page Down move it, Enter opens it. Each row is a link, so it can be copied or opened anew. */
-export function WindowedList({ label, rows }: { label: string; rows: ListRow[] }) {
-  const offsets = useMemo(() => offsetsOf(rows.map(() => ROW_HEIGHT)), [rows]);
-  const box = Math.min(rows.length, MAX_ROWS) * ROW_HEIGHT;
+export function WindowedList({ label, rows, tall = false }: { label: string; rows: ListRow[]; tall?: boolean }) {
+  const height = tall ? TALL_ROW_HEIGHT : ROW_HEIGHT;
+  const offsets = useMemo(() => offsetsOf(rows.map(() => height)), [rows, height]);
+  const box = Math.min(rows.length, MAX_ROWS) * height;
   const { ref, view, latest, scrollTo } = useWindow<HTMLDivElement>();
   const [active, setActive] = useState(0);
   const wantFocus = useRef(false);
@@ -49,8 +57,8 @@ export function WindowedList({ label, rows }: { label: string; rows: ListRow[] }
 
   const range = rangeOf(offsets, view.top, Math.min(view.height, box), OVERSCAN);
   return (
-    <div ref={ref} className="ls-scroll" style={{ height: box }}>
-      <ul aria-label={label} className="ls-list" style={{ height: rows.length * ROW_HEIGHT }}>
+    <div ref={ref} className={tall ? 'ls-scroll is-tall' : 'ls-scroll'} style={{ height: box }}>
+      <ul aria-label={label} className="ls-list" style={{ height: rows.length * height }}>
         {indicesOf(range, current).map((i) => {
           const row = rows[i];
           if (!row) return null;
@@ -63,7 +71,7 @@ export function WindowedList({ label, rows }: { label: string; rows: ListRow[] }
             onKeyDown,
           };
           return (
-            <li key={row.key} aria-setsize={rows.length} aria-posinset={i + 1} style={{ top: i * ROW_HEIGHT }}>
+            <li key={row.key} aria-setsize={rows.length} aria-posinset={i + 1} style={{ top: i * height, height }}>
               {row.search ? (
                 <Link to={{ search: row.search }} {...common}>
                   {row.content}

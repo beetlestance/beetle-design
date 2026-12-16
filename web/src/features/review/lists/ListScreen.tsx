@@ -5,14 +5,14 @@ import { PathBar } from '../PathBar.js';
 import { screenKeys, ScreenTabs, useScreen, type Screen } from '../ScreenTabs.js';
 import { WindowedList, type ListRow } from './WindowedList.js';
 
-/** The frame of the two list screens: the path and tabs, a heading and a lead, then blocks that
-    flow into columns about 620px wide (three on an ultrawide, one on a laptop). */
+/** The frame of the two list screens: the path and tabs, a heading and a lead, then blocks in
+    columns at least 620px wide (two on a desktop, one on a laptop). */
 export function ListScreen(props: {
   model: ReviewModel;
   project: string;
   screen: Screen;
   title: string;
-  lead: ReactNode;
+  lead?: ReactNode;
   children: ReactNode;
 }) {
   const { model, project, screen, title, lead, children } = props;
@@ -29,7 +29,7 @@ export function ListScreen(props: {
         <h1 className="ls-title">
           <span className="sr-only">{`${model.project.name}:`}</span> {title}
         </h1>
-        <p className="ls-lead">{lead}</p>
+        {lead && <p className="ls-lead">{lead}</p>}
         <div className="ls-cols">{children}</div>
       </main>
       <Guide guide={guide} screen={screen} />
@@ -39,25 +39,38 @@ export function ListScreen(props: {
 
 export type Tone = 'fail' | 'warn' | 'mute';
 
-/** One group: a heading with its count, then its windowed list or what an empty group means. */
+/** A status chip as in the reference: a pill with a small status dot and its word. */
+export function Chip({ tone, children }: { tone: Tone; children: ReactNode }) {
+  return (
+    <span className="ls-chip">
+      <span className={`ls-dot is-${tone}`} aria-hidden="true" />
+      {children}
+    </span>
+  );
+}
+
+/** One group: a heading with its count (the title in a status chip when it has a `tone`), then
+    its bordered, windowed table of rows, or what an empty group means. */
 export function ListBlock(props: {
   id: string;
   title: ReactNode;
   /** The heading as plain text, naming the list. */
   name: string;
   count: string;
-  tone: Tone;
+  tone?: Tone | undefined;
   empty: string;
   rows: ListRow[];
+  /** Rows of two lines, for long details. */
+  tall?: boolean;
 }) {
-  const { id, title, name, count, tone, empty, rows } = props;
+  const { id, title, name, count, tone, empty, rows, tall = false } = props;
   return (
     <section className="ls-block" aria-labelledby={id}>
       <h2 id={id} className="ls-head">
-        <span className={`ls-dot is-${tone}`} aria-hidden="true" />
-        <span className="ls-name">{title}</span> <span className="ls-count">{count}</span>
+        {tone ? <Chip tone={tone}>{title}</Chip> : <span className="ls-name">{title}</span>}{' '}
+        <span className="ls-count">{count}</span>
       </h2>
-      {rows.length > 0 ? <WindowedList label={name} rows={rows} /> : <p className="ls-empty">{empty}</p>}
+      {rows.length > 0 ? <WindowedList label={name} rows={rows} tall={tall} /> : <p className="ls-empty">{empty}</p>}
     </section>
   );
 }

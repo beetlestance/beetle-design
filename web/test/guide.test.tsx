@@ -176,8 +176,8 @@ describe('queue order', () => {
     await screen.findByRole('heading', { name: 'Scarab app: Checkout error' });
     key('l');
     const order = await screen.findByRole('group', { name: 'Order' });
-    expect(within(order).getByRole('button', { name: 'Review order' })).toHaveAttribute('aria-pressed', 'true');
-    fireEvent.click(within(order).getByRole('button', { name: 'Sections' }));
+    expect(within(order).getByRole('button', { name: 'Problems first' })).toHaveAttribute('aria-pressed', 'true');
+    fireEvent.click(within(order).getByRole('button', { name: 'Section order' }));
     const list = await screen.findByRole('list', { name: 'Cases, in section order' });
     const ids = within(list)
       .getAllByRole('button')

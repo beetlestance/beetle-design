@@ -1,15 +1,5 @@
 /* Comments and decisions on the Review screen (decision 012): neutral chrome; colour only on
    status words and comment pins. */
-.qi-flags {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 2px;
-  color: var(--body);
-}
-.qi-flags .is-warn {
-  color: var(--warn);
-}
 .is-ok {
   color: var(--ok);
 }
@@ -95,27 +85,33 @@
     var(--shadow-float);
 }
 .rv-comments {
-  position: fixed;
-  z-index: 9;
-  top: calc(var(--edge) + 56px);
-  right: var(--edge);
-  width: min(400px, calc(100% - 2 * var(--edge)));
-  max-height: calc(100dvh - 56px - 3 * var(--edge) - 72px);
+  width: min(360px, calc(100% - 2 * var(--edge)));
   overflow: auto;
+  scrollbar-width: thin;
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 12px 14px 14px;
-  border-radius: var(--r-lg);
+  gap: 10px;
+  padding: 8px 12px 14px;
+}
+.thread-head {
+  min-height: 36px;
+  padding-left: 4px;
 }
 .rv-comments h2 {
   flex: 1;
   margin: 0;
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 600;
 }
 .rv-comments p {
   margin: 0;
+}
+.empty-note {
+  padding: 12px 14px;
+  border-radius: var(--r);
+  box-shadow: inset 0 0 0 1px var(--ring);
+  font-size: 13px;
+  color: var(--mute);
 }
 .cm-list {
   list-style: none;
@@ -128,13 +124,11 @@
 .cm {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  padding: 8px;
-  border-radius: var(--r-sm);
+  gap: 8px;
+  padding: 12px;
+  border-radius: var(--r);
+  background: var(--track);
   font-size: 13px;
-}
-.cm:hover {
-  background: var(--hover);
 }
 .cm-head,
 .cm-acts {
@@ -175,11 +169,33 @@
   color: var(--body);
   font-size: 12px;
 }
-.cm-decision.is-approved > span:first-child {
-  color: var(--ok);
+/* The decision line: a status dot, then who decided and when, as in the reference. */
+.cm-decision {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: -4px 4px 0 !important;
+  font-size: 13px;
+  color: var(--ink);
 }
-.cm-decision.is-changes > span:first-child {
-  color: var(--warn);
+.cm-decision.is-none {
+  color: var(--mute);
+}
+.cm-dot {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1.5px var(--mute);
+  transform: translateY(-1px);
+}
+.is-approved > .cm-dot {
+  background: var(--ok);
+  box-shadow: none;
+}
+.is-changes > .cm-dot {
+  background: var(--fail);
+  box-shadow: none;
 }
 
 .pin-layer {
@@ -304,4 +320,8 @@ kbd {
 .rv.is-focus .rv-comments,
 .rv.is-focus .pin {
   display: none;
+}
+.btn.panel-new {
+  height: 32px;
+  padding: 0 14px;
 }
