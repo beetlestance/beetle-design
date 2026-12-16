@@ -2,7 +2,8 @@
 
 **Review every screen and state of a product before anyone builds its API.**
 
-[v0.4.0](https://github.com/beetlestance/beetle-design/releases/tag/v0.4.0) compares
+[v0.5.0](https://github.com/beetlestance/beetle-design/releases/tag/v0.5.0) exports open
+review comments as one Markdown report for a pull request or issue, and compares
 revisions: Before and After, Swipe, Diff and changed regions in Review, Changed since in
 Matrix. Install with Docker Compose, import screenshot
 bundles over HTTP (one `curl` with a .zip) or a ZIP upload in the browser, and review them in Review, Matrix, Coverage and

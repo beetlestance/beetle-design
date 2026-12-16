@@ -5,6 +5,11 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
 
 ## Unreleased
 
+## 0.5.0
+
+Comment export: open review comments as one Markdown report for a pull request or issue.
+No database migration: the schema is the same as in 0.2.0.
+
 - **Export comments.** In Review, **Export comments** at the foot of **All cases** (or `e`)
   chooses open and reopened comments, previews one Markdown report grouped by case, and copies
   it or downloads it as `.md` for a pull request or issue. Comments made on the revision under
