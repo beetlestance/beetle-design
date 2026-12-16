@@ -74,7 +74,7 @@ export function Home() {
   const failed = [projects, activity].filter((q) => q.isError && !needsSignIn(q.error));
   const fetching = failed.some((q) => q.isFetching);
   return (
-    <Chrome>
+    <Chrome account>
       <main className="page">
         <Content projects={projects} activity={activity} upload={upload} />
       </main>

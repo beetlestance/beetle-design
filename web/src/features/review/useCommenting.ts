@@ -22,8 +22,7 @@ export function useCommenting(model: ReviewModel, project: string, item: Case | 
   const saver = useSaveReview(project, model.revision.id);
   const newer = useReviewChanged(project, model.revision.id, review);
   const [draft, setDraft] = useState<Draft>();
-  // Like the draft, a pending confirmation belongs to its case.
-  const [confirmFor, setConfirmFor] = useState<string>();
+  const [confirmFor, setConfirmFor] = useState<string>(); // Like the draft, it belongs to its case.
   const file = review.data?.value;
   const entry = caseOf(file, item?.id ?? '');
   const ready = review.isSuccess && item !== undefined;
@@ -82,6 +81,7 @@ export function useCommenting(model: ReviewModel, project: string, item: Case | 
     review,
     newer,
     entry,
+    people: file?.people,
     open,
     ready,
     saver,

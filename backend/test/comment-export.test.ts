@@ -69,12 +69,14 @@ function seedReview(texts: Record<string, string> = {}) {
       inbox: {
         comments: [
           c('c-reopened', r2, 'inbox', 'reopened'),
-          c('c-earlier', r1, 'inbox', 'open'),
+          c('c-earlier', r1, 'inbox', 'open', { by: 'user:00000000deadbeef' }),
           c('c-resolved', r1, 'inbox', 'resolved'),
         ],
       },
       'old-case': { comments: [c('c-old', r1, 'old-case', 'open')] },
-      settings: { comments: [c('c-open', r2, 'settings', 'open'), c('c-fixed', r2, 'settings', 'fixed')] },
+      settings: {
+        comments: [c('c-open', r2, 'settings', 'open', { by: 'local' }), c('c-fixed', r2, 'settings', 'fixed')],
+      },
       'sign-in': {
         comments: [
           c('c-removed', gone, 'sign-in', 'open'),
@@ -162,6 +164,7 @@ describe('comment export list', () => {
       viewport: 'Desktop',
       pin: { x: 10, y: 20 },
       status: 'reopened',
+      by: 'admin',
       text: 'Comment c-reopened.',
       removedRevision: false,
       missingCapture: false,
@@ -170,6 +173,12 @@ describe('comment export list', () => {
     const removed = body.earlier.find((i) => i.id === 'c-removed');
     expect(removed).toMatchObject({ revision: { id: gone, label: 'ffffffff' }, removedRevision: true, skin: 'Light' });
     expect(body.earlier.find((i) => i.id === 'c-missing')).toMatchObject({ missingCapture: true, skin: null });
+    // Each author once, by display name only: never an email or anything else of an account.
+    expect(body.people).toEqual({
+      admin: { name: 'Owner', kind: 'owner' },
+      local: { name: 'Owner', kind: 'local' },
+      'user:00000000deadbeef': { name: 'Former account', kind: 'former' },
+    });
   });
 
   it('groups by the revision asked for', async () => {
@@ -210,17 +219,17 @@ describe('comment export report', () => {
         '',
         '### `inbox`',
         '',
-        `- **${ref('c-reopened')}** · Reopened · Light · Desktop · pin 10, 20 · [Open in Beetle Design](${link(r2, 'inbox')})`,
+        `- **${ref('c-reopened')}** · Reopened · Light · Desktop · pin 10, 20 · by Owner · [Open in Beetle Design](${link(r2, 'inbox')})`,
         '',
         '  > Comment c-reopened.',
         '',
-        `- **${ref('c-earlier')}** · Open · Light · Desktop · pin 10, 20 · revision 1.0.0 · [Open in Beetle Design](${link(r1, 'inbox')})`,
+        `- **${ref('c-earlier')}** · Open · Light · Desktop · pin 10, 20 · by Former account · revision 1.0.0 · [Open in Beetle Design](${link(r1, 'inbox')})`,
         '',
         '  > Comment c-earlier.',
         '',
         '### `settings`',
         '',
-        `- **${ref('c-open')}** · Open · Light · Desktop · pin 10, 20 · [Open in Beetle Design](${link(r2, 'settings')})`,
+        `- **${ref('c-open')}** · Open · Light · Desktop · pin 10, 20 · by Owner · [Open in Beetle Design](${link(r2, 'settings')})`,
         '',
         '  > Comment c-open.',
         '',
@@ -233,10 +242,10 @@ describe('comment export report', () => {
     seedReview();
     const body = await report(['c-removed', 'c-missing']);
     expect(body.markdown).toContain(
-      `- **${ref('c-removed')}** · Open · Light · Desktop · pin 10, 20 · revision ffffffff (removed)\n  No link: the revision this comment was made on was removed.\n`,
+      `- **${ref('c-removed')}** · Open · Light · Desktop · pin 10, 20 · by Owner · revision ffffffff (removed)\n  No link: the revision this comment was made on was removed.\n`,
     );
     expect(body.markdown).toContain(
-      `shot \`light:gone-desktop\` · pin 10, 20 · revision 1.0.0 · [Open in Beetle Design](${origin}/projects/sample-app/review?revision=${r1}&case=sign-in)\n  The capture is missing from revision 1.0.0: the link opens the case without it.\n`,
+      `shot \`light:gone-desktop\` · pin 10, 20 · by Owner · revision 1.0.0 · [Open in Beetle Design](${origin}/projects/sample-app/review?revision=${r1}&case=sign-in)\n  The capture is missing from revision 1.0.0: the link opens the case without it.\n`,
     );
     expect(body.warnings).toEqual([
       {

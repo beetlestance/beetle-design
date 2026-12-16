@@ -1,6 +1,8 @@
 import { randomBytes } from 'node:crypto';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { cookieValue, sessionHours } from './cookies.js';
+import { cleanEmail, displayName } from '../../../domain/people.js';
+import { accountActor, type ProfileUpdate } from '../../sqlite/oidc-owner.js';
 import type { Identity, LoginChecks, OidcClient } from './oidc-client.js';
 import { sameSecret } from './secrets.js';
 
@@ -27,7 +29,10 @@ export interface OidcRoutesOptions {
   owns(issuer: string, subject: string, eligible: boolean): boolean;
   /** Whether the first sign-in has chosen an owner yet. */
   owned(): boolean;
-  issueSession(reply: FastifyReply): void;
+  /** Keeps the owner's name and email as the provider says them at this sign-in. */
+  remember(issuer: string, subject: string, profile: ProfileUpdate): void;
+  /** Starts a session for the account (its actor id). */
+  issueSession(reply: FastifyReply, request: FastifyRequest, account: string): void;
 }
 
 function onSite(target: string | null, origin: URL): string {
@@ -140,7 +145,8 @@ export function oidcRoutes(app: FastifyInstance, options: OidcRoutesOptions) {
     if (!options.owns(identity.iss, identity.sub, eligible))
       return refuse(reply, options.origin, refusal(identity, options.ownerEmail, options.owned()), login.returnTo);
 
-    options.issueSession(reply);
+    options.remember(identity.iss, identity.sub, { name: displayName(identity), email: cleanEmail(identity.email) });
+    options.issueSession(reply, request, accountActor(identity.iss, identity.sub));
     return reply.redirect(login.returnTo);
   });
 }

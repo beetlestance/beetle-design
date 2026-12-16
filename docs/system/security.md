@@ -45,6 +45,35 @@ checked as a token only; one with a cookie and no `Authorization` as a session.
 - **Limits.** 10 session exchanges or sign-in starts per minute per address. Local sessions
   and OIDC sessions use separate hashes. Cookies issued by earlier releases need a fresh sign-in.
 
+### Accounts and sessions
+
+[Decision 022](../decisions/022-identity-then-teams.md), stage 1
+([retired plan](https://github.com/beetlestance/beetle-design/blob/63c76ca144f27d5253eb387561e5852bf9507e30/docs/plans/active/identity.md)). Each session records its
+account: `user:<id>` on a network installation (16 hex digits of the SHA-256 of issuer,
+newline, subject), `local` on a local one. Sessions from before schema 8 have no account and
+belong to the owner. The role still comes from the credential: today only the owner holds a
+session, and every browser route outside sign-in refuses any other account with 403
+`owner_required`. The push token writes as `token:push`.
+
+- **Owner profile.** Sign-in asks for the `openid email profile` scopes. Each owner sign-in
+  stores a display name (`name`, else given and family name, else `preferred_username`,
+  else the email's local part; control and direction characters removed, at most 120) and
+  the verified email. Name claims missing from the ID token are read from UserInfo; a claim
+  the provider stops sending keeps its stored value.
+- **People.** Answers with review data name actors through `people`, never emails: the
+  owner's display name, `Owner` for `local` and legacy `admin`, `Agent (push token)`, and
+  `Former account` for an account that is not the owner.
+- **Session records.** Created and expiry times, a browser summary of at most 60
+  characters from the first 512 of `User-Agent` ("Firefox on macOS", else "A browser"), and
+  the client address (`X-Real-IP` from the web proxy, else the socket's). Never a token or
+  hash: sessions are listed by an opaque id.
+- **Installation.** `GET /api/v1/installation` gives access, origin, provider host, issuer
+  and client id (never the secret), the owner's name and email, whether a push token is
+  set and when it was created. `GET /api/v1/sessions` lists this account's live sessions,
+  newest first, at most 200 with the total. `DELETE /api/v1/sessions/{id}` and
+  `DELETE /api/v1/sessions` (CSRF and exact `Origin`) end one or all of them; ending this
+  browser's session clears its cookie. Another account's id answers 404.
+
 ### Private OIDC origin
 
 `BEETLE_DESIGN_OIDC_BACKCHANNEL_ORIGIN` optionally routes server-side requests for the

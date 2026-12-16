@@ -2,6 +2,7 @@
    chosen at first; those from earlier revisions sit behind a disclosure and are chosen only on
    purpose. Each list is grouped by case in the review's case order (the installation's). */
 import { useId } from 'react';
+import { personOf, type People } from '../../../app/people.js';
 import { Icon } from '../../../components/Icon.js';
 import type { ExportItem, ExportList } from './data.js';
 
@@ -31,7 +32,14 @@ const warningOf = (item: ExportItem) =>
       ? 'Capture missing from its revision'
       : undefined;
 
-function PickItem({ item, earlier, picking }: { item: ExportItem; earlier: boolean; picking: Picking }) {
+interface ItemProps {
+  item: ExportItem;
+  earlier: boolean;
+  picking: Picking;
+  people: People;
+}
+
+function PickItem({ item, earlier, picking, people }: ItemProps) {
   const id = `${useId()}-pick`;
   const warning = warningOf(item);
   return (
@@ -46,6 +54,7 @@ function PickItem({ item, earlier, picking }: { item: ExportItem; earlier: boole
         <span className="ex-head">
           <span className="ex-ref">{item.ref}</span>
           <span className="ex-status">{STATUS[item.status]}</span>
+          <span className="ex-by">{personOf(people, item.by).name}</span>
         </span>
         <span className="ex-text">{item.text}</span>
         <span className="ex-where">{whereOf(item, earlier)}</span>
@@ -55,7 +64,7 @@ function PickItem({ item, earlier, picking }: { item: ExportItem; earlier: boole
   );
 }
 
-function ByCase({ items, earlier, picking }: { items: readonly ExportItem[]; earlier: boolean; picking: Picking }) {
+function ByCase({ items, ...rest }: Omit<ItemProps, 'item'> & { items: readonly ExportItem[] }) {
   const cases = [...new Set(items.map((item) => item.case))];
   return (
     <ul className="ex-cases">
@@ -66,7 +75,7 @@ function ByCase({ items, earlier, picking }: { items: readonly ExportItem[]; ear
             {items
               .filter((item) => item.case === caseId)
               .map((item) => (
-                <PickItem key={item.id} item={item} earlier={earlier} picking={picking} />
+                <PickItem key={item.id} item={item} {...rest} />
               ))}
           </ul>
         </li>
@@ -96,7 +105,7 @@ function Earlier({ list, picking }: { list: ExportList; picking: Picking }) {
         <span className="ex-dim">{`${countOf(earlier, picking.chosen)} of ${earlier.length}`}</span>
       </div>
       {picking.earlierOpen ? (
-        <ByCase items={earlier} earlier picking={picking} />
+        <ByCase items={earlier} earlier picking={picking} people={list.people} />
       ) : (
         <p className="ex-quiet">Not included unless you choose them: they were made on an older screenshot.</p>
       )}
@@ -125,7 +134,7 @@ function Current({ list, picking }: { list: ExportList; picking: Picking }) {
         )}
       </div>
       {current.length > 0 ? (
-        <ByCase items={current} earlier={false} picking={picking} />
+        <ByCase items={current} earlier={false} picking={picking} people={list.people} />
       ) : (
         <p className="ex-quiet">None of them were made on this revision.</p>
       )}

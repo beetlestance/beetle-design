@@ -42,6 +42,7 @@ export function ReviewOverlays(props: {
           model={model}
           item={item}
           entry={work.entry}
+          people={work.people}
           shot={shot}
           saving={work.saver.saving}
           onNew={() => work.compose()}

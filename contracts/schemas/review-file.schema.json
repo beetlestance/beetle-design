@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://raw.githubusercontent.com/beetlestance/beetle-design/main/contracts/schemas/review-file.schema.json",
   "title": "ReviewFile",
-  "description": "review.json: a project's review decisions and comments, keyed by case id. Fields set by the installation (at, by, decidedAt, decidedBy, decidedOn) may be left out when writing; the installation fills them for every new or changed item.",
+  "description": "review.json: a project's review decisions and comments, keyed by case id. Fields set by the installation (at, by, resolvedAt, resolvedBy, decidedAt, decidedBy, decidedOn, people) may be left out when writing; the installation fills them for every new or changed item.",
   "type": "object",
   "additionalProperties": false,
   "required": ["version", "product", "cases"],
@@ -14,6 +14,13 @@
       "maxProperties": 20000,
       "propertyNames": { "$ref": "#/$defs/id" },
       "additionalProperties": { "$ref": "#/$defs/case" }
+    },
+    "people": {
+      "description": "Set by the installation when it answers: each actor the review names, as a display name and kind. Never an email. Ignored when written.",
+      "type": "object",
+      "maxProperties": 10000,
+      "propertyNames": { "$ref": "#/$defs/actor" },
+      "additionalProperties": { "$ref": "#/$defs/person" }
     }
   },
   "$defs": {
@@ -31,9 +38,19 @@
     },
     "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
     "actor": {
-      "description": "Who made the change: admin for a browser session, token:push for the push token. Set by the installation.",
+      "description": "Who made the change, set by the installation: user:<id> for a signed-in account (16 hex digits of the SHA-256 of its issuer and subject), local for a local installation's browser session, token:push for the push token, and admin (before identities) for the installation's owner.",
       "type": "string",
-      "pattern": "^(admin|token:[a-z0-9-]{1,40})$"
+      "pattern": "^(admin|local|user:[0-9a-f]{16}|token:[a-z0-9-]{1,40})$"
+    },
+    "person": {
+      "description": "An actor as people see it. kind is owner (the installation's owner, or admin), local (Owner on a local installation), agent (a token) or former (an account that is not the owner).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "kind"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "kind": { "enum": ["owner", "local", "agent", "former"] }
+      }
     },
     "at": { "description": "Set by the installation.", "type": "string", "format": "date-time" },
     "case": {
@@ -65,7 +82,7 @@
       }
     },
     "comment": {
-      "description": "Exactly what the reviewer saw (revision id, shot, sha256) and said. fixed and resolved need a resolution; open has none.",
+      "description": "Exactly what the reviewer saw (revision id, shot, sha256) and said. fixed and resolved need a resolution; open has none; only a resolved comment has resolvedAt and resolvedBy.",
       "type": "object",
       "additionalProperties": false,
       "required": ["id", "revision", "shot", "sha256", "text", "status"],
@@ -88,7 +105,9 @@
         },
         "text": { "type": "string", "minLength": 1, "maxLength": 4000 },
         "status": { "enum": ["open", "fixed", "resolved", "reopened"] },
-        "resolution": { "$ref": "#/$defs/resolution" }
+        "resolution": { "$ref": "#/$defs/resolution" },
+        "resolvedAt": { "$ref": "#/$defs/at" },
+        "resolvedBy": { "$ref": "#/$defs/actor" }
       },
       "allOf": [
         {
@@ -98,6 +117,10 @@
         {
           "if": { "properties": { "status": { "const": "open" } } },
           "then": { "properties": { "resolution": false } }
+        },
+        {
+          "if": { "properties": { "status": { "enum": ["open", "fixed", "reopened"] } } },
+          "then": { "properties": { "resolvedAt": false, "resolvedBy": false } }
         }
       ]
     },

@@ -10,6 +10,7 @@ import './styles/comments.css';
 import './styles/guide.css';
 import './styles/compare.css';
 import './styles/export.css';
+import './styles/identity.css';
 import { App } from './app/App.js';
 
 const root = document.getElementById('root');

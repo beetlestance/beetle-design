@@ -43,7 +43,13 @@ function api(seal: Handler) {
   const spy = mockApi({
     'GET /api/v1/projects': () => json({ projects: [] }),
     'GET /api/v1/activity': noActivity,
-    'GET /api/v1/session': () => json({ csrf, expiresAt: '2026-12-13T13:00:00Z', access: 'local' }),
+    'GET /api/v1/session': () =>
+      json({
+        csrf,
+        expiresAt: '2026-12-13T13:00:00Z',
+        access: 'local',
+        account: { kind: 'local', name: 'Owner', email: null, provider: null },
+      }),
     'POST /api/v1/uploads': recording('start', () => json({ id, missing: [sha], chunkSize: 8 * 1024 * 1024 }, 201)),
     [`PUT /api/v1/uploads/${id}/blobs/${sha}?offset=0`]: recording('chunk', () =>
       json({ sha256: sha, offset: shot.length, size: shot.length, complete: true }),

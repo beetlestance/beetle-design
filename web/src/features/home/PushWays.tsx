@@ -61,17 +61,22 @@ function ConfirmTokenChange(props: {
   );
 }
 
-export function PushWays({ heading: H = 'h2' }: { heading?: 'h2' | 'h3' }) {
+export interface PushTokenControlProps {
+  /** Read the status at once (in a dialog that opened for it) instead of showing **Manage push token**. */
+  start?: boolean;
+  /** Called when the flow ends: cancelled, or the new token was copied and Done pressed. */
+  onDone?: () => void;
+  /** Called when a token was created or replaced. */
+  onChanged?: () => void;
+}
+
+/** The push token's state: its status once read, the new token once made, and why a step failed. */
+function usePushToken(start: boolean, onChanged: (() => void) | undefined) {
   const [status, setStatus] = useState<Tagged<PushTokenStatus>>();
   const [token, setToken] = useState<string>();
   const [problem, setProblem] = useState('');
   const [busy, setBusy] = useState(false);
-  const control = useRef<HTMLButtonElement>(null);
-  const started = useRef(false);
-  useEffect(() => {
-    if (started.current) control.current?.focus();
-  }, [status, token]);
-
+  const started = useRef(start);
   const manage = async () => {
     if (busy) return;
     started.current = true;
@@ -85,7 +90,6 @@ export function PushWays({ heading: H = 'h2' }: { heading?: 'h2' | 'h3' }) {
       setBusy(false);
     }
   };
-
   const issue = async (expected: string) => {
     if (busy) return;
     setBusy(true);
@@ -98,6 +102,7 @@ export function PushWays({ heading: H = 'h2' }: { heading?: 'h2' | 'h3' }) {
         checkPushTokenResponse,
       );
       setToken(result.token);
+      onChanged?.();
     } catch (error) {
       setProblem(error instanceof ApiError ? error.message : 'Could not save the push token.');
     } finally {
@@ -105,27 +110,51 @@ export function PushWays({ heading: H = 'h2' }: { heading?: 'h2' | 'h3' }) {
       setBusy(false);
     }
   };
+  const reset = () => {
+    setToken(undefined);
+    setStatus(undefined);
+  };
+  return { status, token, problem, busy, started, manage, issue, reset };
+}
 
+/** **Manage push token**: read its status, confirm creating or replacing it, then show it once. */
+export function PushTokenControl({ start = false, onDone, onChanged }: PushTokenControlProps) {
+  const flow = usePushToken(start, onChanged);
+  const { status, token, problem, busy } = flow;
+  const control = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (flow.started.current) control.current?.focus();
+  }, [flow.started, status, token]);
+  const opened = useRef(false);
+  useEffect(() => {
+    if (!start || opened.current) return;
+    opened.current = true;
+    void flow.manage();
+  });
+  const finish = () => {
+    flow.reset();
+    onDone?.();
+  };
   return (
-    <div className="way">
-      <H>Push from a project</H>
-      <p>Send a bundle from a project, CI or another integration with a push token.</p>
-      <p>
-        <a href="/docs/start/first-import/">Import a .zip with one request</a> or use the{' '}
-        <a href="/docs/reference/api/#upload-protocol">Upload API</a>.
-      </p>
+    <>
       {token ? (
-        <RevealedToken token={token} control={control} onDone={() => setToken(undefined)} />
+        <RevealedToken token={token} control={control} onDone={finish} />
       ) : status ? (
         <ConfirmTokenChange
           configured={status.value.configured}
           busy={busy}
           control={control}
-          onConfirm={() => void issue(status.etag)}
-          onCancel={() => setStatus(undefined)}
+          onConfirm={() => void flow.issue(status.etag)}
+          onCancel={finish}
         />
-      ) : (
-        <button type="button" className="btn ghost" ref={control} aria-disabled={busy} onClick={() => void manage()}>
+      ) : start && !problem ? null : (
+        <button
+          type="button"
+          className="btn ghost"
+          ref={control}
+          aria-disabled={busy}
+          onClick={() => void flow.manage()}
+        >
           Manage push token
         </button>
       )}
@@ -134,6 +163,20 @@ export function PushWays({ heading: H = 'h2' }: { heading?: 'h2' | 'h3' }) {
           {problem}
         </p>
       )}
+    </>
+  );
+}
+
+export function PushWays({ heading: H = 'h2' }: { heading?: 'h2' | 'h3' }) {
+  return (
+    <div className="way">
+      <H>Push from a project</H>
+      <p>Send a bundle from a project, CI or another integration with a push token.</p>
+      <p>
+        <a href="/docs/start/first-import/">Import a .zip with one request</a> or use the{' '}
+        <a href="/docs/reference/api/#upload-protocol">Upload API</a>.
+      </p>
+      <PushTokenControl />
     </div>
   );
 }

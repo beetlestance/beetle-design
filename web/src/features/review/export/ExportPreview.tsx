@@ -45,7 +45,7 @@ function Report({ report, view }: { report: ExportReport; view: View }) {
     <>
       <p className="ex-leaves">
         <b>What leaves Beetle Design: </b>
-        {`only this text, when you paste it. ${n} ${n === 1 ? 'comment' : 'comments'}: their text, case and shot names, pin points and links. No screenshots, no other comments.`}
+        {`only this text, when you paste it. ${n} ${n === 1 ? 'comment' : 'comments'}: their text, author, case and shot names, pin points and links. No screenshots, no other comments.`}
       </p>
       {report.warnings.length > 0 && (
         <ul className="ex-warns" aria-label="Warnings">

@@ -18,7 +18,8 @@ Both are browser routes: they need a session, and the `POST` also needs CSRF and
 - `GET /api/v1/projects/{p}/comment-export?revision=<id or latest>` answers
   `comment-export-response`: the project, the revision, `current` (comments made on that
   revision), `earlier` (made on any other) and `excluded` (fixed and resolved comments, never
-  exported). 400 `invalid_request` for a malformed project or revision; 404
+  exported), and `people`, each author as `{ name, kind }` as Review names them, never an
+  email. 400 `invalid_request` for a malformed project or revision; 404
   `revision_not_found`.
 - `POST /api/v1/projects/{p}/comment-export` with `{ revision, comments: [id, …] }` (1 to 1,000
   different ids, `comment-export-request`) answers `comment-export-report`:
@@ -31,7 +32,8 @@ never written: its version and `ETag` stay as they were.
 ## Items
 
 Each item has its comment id, case, shot, the revision it was made on (id and label), the
-shot's skin and viewport labels, the pin, status (`open` or `reopened`), text and three flags:
+shot's skin and viewport labels, the pin, status (`open` or `reopened`), text, its author's
+actor as `by` (`admin` for a comment stored without one) and three flags:
 
 - `removedRevision`: the comment's revision is no longer one of the project's. Its label is
   the id's first 8 characters.
@@ -58,15 +60,17 @@ The links open Beetle Design and need access to it.
 
 ### `inbox`
 
-- **BD-0123456789** · Open · Light · Desktop · pin 10, 20 · [Open in Beetle Design](https://design.example.com/projects/app/review?revision=…&case=inbox&shot=light%3Ainbox-desktop)
+- **BD-0123456789** · Open · Light · Desktop · pin 10, 20 · by Ada Owner · [Open in Beetle Design](https://design.example.com/projects/app/review?revision=…&case=inbox&shot=light%3Ainbox-desktop)
 
   > The comment text.
 ```
 
 The "from revisions" part is left out when every comment was made on the revision under
-review. An item from another revision adds `revision <label>` before the link (`(removed)`
-for a removed one). The report has no time and names no author, so the same selection gives
-the same bytes whatever order the ids were sent in.
+review. Each item names its author after the pin (`by <name>`, escaped as plain text; `Owner`,
+`Agent (push token)` or `Former account` as Review shows them). An item from another revision
+adds `revision <label>` before the link (`(removed)` for a removed one). The report has no
+time, so the same selection gives the same bytes whatever order the ids were sent in, while
+the owner's name stays the same.
 
 - **Links** use the installation's origin (`BEETLE_DESIGN_ORIGIN`) and Review's own link:
   `/projects/{p}/review?revision=<id>&case=<case>&shot=<shot>`, the revision the comment
@@ -94,7 +98,7 @@ typing, with a modifier, or while the guide or the dialog is open). The dialog
 - **Comments to export** (`ExportPick.tsx`): "Made on <label>, on screen", chosen at first,
   with "n of m" and **All** or **None**; **From earlier revisions** collapsed, "Not included
   unless you choose them: they were made on an older screenshot.", chosen only by hand. Items
-  are grouped by case with the reference, status, text, "Skin · Viewport · pin x, y" (and
+  are grouped by case with the reference, status, author, text, "Skin · Viewport · pin x, y" (and
   the revision for earlier ones) and a warning line for a removed revision or a missing
   capture. The pane ends with "N fixed or resolved comments are never exported."
 - **Preview** (`ExportPreview.tsx`): **Markdown** or **As a pull request shows it**, "What

@@ -22,6 +22,7 @@ import { comparisons } from '../../application/compare-revisions.js';
 import { regionService } from '../../application/changed-regions.js';
 import type { Rasters } from '../../ports/images.js';
 import { commentExportRoutes } from './comment-export-routes.js';
+import { installationRoutes } from './installation-routes.js';
 
 export interface ServerOptions {
   store: ProjectStore;
@@ -37,6 +38,8 @@ export interface ServerOptions {
   importer: Importer;
   /** Pixel reads for changed regions. */
   rasters: Rasters;
+  /** The OpenID Connect issuer and client of a network installation, for the Installation page. */
+  provider?: { issuer: URL; clientId: string } | undefined;
 }
 
 const error = (code: string, message: string) => ({ error: code, message });
@@ -117,6 +120,7 @@ export function buildServer(options: ServerOptions): FastifyInstance {
     reviews: options.reviews,
     blobs: options.uploads.blobs,
     now: () => options.uploads.runtime.now(),
+    owner: options.session.owner,
   };
   const exportDeps = { ...reviewDeps, reference: exportReference, origin: options.session.origin.origin };
   app.register(async (scope) => session.routes(scope));
@@ -130,11 +134,18 @@ export function buildServer(options: ServerOptions): FastifyInstance {
     compareRoutes(scope, compareDeps);
     activityRoutes(scope, options.uploads);
     commentExportRoutes(scope, exportDeps);
+    installationRoutes(scope, {
+      access: options.session.access,
+      origin: options.session.origin,
+      provider: options.provider,
+      owner: options.session.owner,
+      tokens: options.tokens,
+    });
   });
   uploadRoutes(app, options.uploads, options.tokens, session.guard);
   const imports = { ...options.uploads, importer: options.importer, importing: { busy: false } };
   importRoutes(app, imports, options.tokens, session.guard);
-  reviewRoutes(app, reviewDeps, options.tokens, session.guard);
+  reviewRoutes(app, reviewDeps, options.tokens, session);
 
   app.setNotFoundHandler(async (_request, reply) => reply.code(404).send(error('not_found', 'No such API operation.')));
   // Fixed codes and sentences only: no exception text, path or stack reaches a client.

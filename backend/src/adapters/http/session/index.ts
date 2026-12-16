@@ -1,51 +1,50 @@
 /* Browser sessions (decision 015): a same-origin exchange mints one session per client; every
-   browser route needs it, and writes also need the CSRF header and an exact Origin. */
+   browser route needs it, and writes also need the CSRF header and an exact Origin. Each session
+   belongs to an account, and only the owner's sessions pass (accounts.ts, decision 022). */
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { checkSessionRequest } from '@beetle-design/contracts';
-import type { SessionStore } from '../../../ports/sessions.js';
-import { clearCookie, sessionHours, sessionToken, setCookie } from './cookies.js';
-import { oidcRoutes, type OidcRoutesOptions } from './oidc-routes.js';
+import { localActor } from '../../../domain/people.js';
+import { accounts, client, mintSession, type Live, type SessionOptions } from './accounts.js';
+import { clearCookie, sessionHours, sessionToken } from './cookies.js';
+import { oidcRoutes } from './oidc-routes.js';
 import { rateLimit } from './rate-limit.js';
-import { csrfFor, digest, isSessionToken, newSessionToken, sameSecret } from './secrets.js';
+import { csrfFor, digest, isSessionToken, sameSecret } from './secrets.js';
+import { sessionListRoutes } from './session-routes.js';
 
 export { sessionHours };
-
-export interface SessionOptions {
-  store: SessionStore;
-  origin: URL;
-  access: 'local' | 'network';
-  now: () => Date;
-  newId: () => string;
-  oidc?: Pick<OidcRoutesOptions, 'client' | 'ownerEmail' | 'owns' | 'owned' | 'provider'> & { sessionKey: string };
-}
+export type { Live, Role, SessionOptions } from './accounts.js';
 
 const exchangesPerMinute = 10;
 const reads = new Set(['GET', 'HEAD']);
 
 const error = (code: string, message: string) => ({ error: code, message });
 
-interface Live {
-  id: string;
-  token: string;
-  expiresAt: string;
+interface GuardParts {
+  live: (request: FastifyRequest) => Live | undefined;
+  who: ReturnType<typeof accounts>;
+  crossSite: (request: FastifyRequest) => boolean;
+  missing: { error: string; message: string };
+  known: WeakMap<FastifyRequest, Live>;
 }
 
-/** The client's address: nginx sets X-Real-IP; the backend is reachable only through it. */
-const client = (request: FastifyRequest) => {
-  const real = request.headers['x-real-ip'];
-  return typeof real === 'string' && real.length <= 64 ? real : request.ip;
-};
-
-function mintSession(options: SessionOptions, tokenHash: (token: string) => string, reply: FastifyReply): Live {
-  const now = options.now();
-  const token = newSessionToken();
-  const expiresAt = new Date(now.getTime() + sessionHours * 3_600_000).toISOString();
-  const id = options.newId();
-  options.store.purge(now.toISOString());
-  options.store.create(id, tokenHash(token), now.toISOString(), expiresAt);
-  reply.header('Set-Cookie', setCookie(token, sessionHours * 3600, options.origin.protocol === 'https:'));
-  return { id, token, expiresAt };
-}
+/** Guard for browser routes: a live session of the owner; writes also need CSRF and the exact Origin. */
+const guardOf =
+  ({ live, who, crossSite, missing, known }: GuardParts) =>
+  async (request: FastifyRequest, reply: FastifyReply) => {
+    const session = live(request);
+    if (!session) return reply.code(401).send(missing);
+    const fetchSite = request.headers['sec-fetch-site'];
+    if (fetchSite !== undefined && fetchSite !== 'same-origin')
+      return reply.code(403).send(error('cross_site', 'Requests from other sites are refused.'));
+    if (!who.roleOf(session))
+      return reply.code(403).send(error('owner_required', 'Only the owner of this installation can do that.'));
+    known.set(request, session);
+    if (reads.has(request.method)) return undefined;
+    const csrf = request.headers['x-csrf-token'];
+    if (crossSite(request) || typeof csrf !== 'string' || !sameSecret(csrf, csrfFor(session.token)))
+      return reply.code(403).send(error('csrf_invalid', 'Reload the page and try again.'));
+    return undefined;
+  };
 
 export function sessions(options: SessionOptions) {
   const secure = options.origin.protocol === 'https:';
@@ -57,7 +56,8 @@ export function sessions(options: SessionOptions) {
 
   if (options.access === 'network' && !options.oidc) throw new Error('OIDC is required for network access');
   const tokenHash = (token: string) => digest(JSON.stringify([options.oidc?.sessionKey ?? 'local', token]));
-  const issueSession = (reply: FastifyReply) => mintSession(options, tokenHash, reply);
+  const who = accounts(options);
+  const known = new WeakMap<FastifyRequest, Live>();
 
   const live = (request: FastifyRequest): Live | undefined => {
     const token = sessionToken(request.headers.cookie);
@@ -74,20 +74,16 @@ export function sessions(options: SessionOptions) {
     csrf: csrfFor(session.token),
     expiresAt: session.expiresAt,
     access: options.access,
+    account: who.accountView(session),
   });
 
-  /** Guard for browser routes. */
-  const guard = async (request: FastifyRequest, reply: FastifyReply) => {
-    const session = live(request);
-    if (!session) return reply.code(401).send(missing);
-    const fetchSite = request.headers['sec-fetch-site'];
-    if (fetchSite !== undefined && fetchSite !== 'same-origin')
-      return reply.code(403).send(error('cross_site', 'Requests from other sites are refused.'));
-    if (reads.has(request.method)) return undefined;
-    const csrf = request.headers['x-csrf-token'];
-    if (crossSite(request) || typeof csrf !== 'string' || !sameSecret(csrf, csrfFor(session.token)))
-      return reply.code(403).send(error('csrf_invalid', 'Reload the page and try again.'));
-    return undefined;
+  const guard = guardOf({ live, who, crossSite, missing, known });
+
+  /** The session the guard let through. Only for routes behind the guard. */
+  const sessionOf = (request: FastifyRequest): Live => {
+    const session = known.get(request);
+    if (!session) throw new Error('route is not behind the session guard');
+    return session;
   };
 
   const exchange = async (request: FastifyRequest, reply: FastifyReply) => {
@@ -98,10 +94,11 @@ export function sessions(options: SessionOptions) {
       return reply.code(403).send(error('exchange_refused', 'Sessions start only from this installation’s page.'));
     const body = checkSessionRequest(request.body ?? {});
     if (!body.ok) return reply.code(400).send(error('invalid_request', 'Send an empty object.'));
-    return reply.code(201).send(view(issueSession(reply)));
+    return reply.code(201).send(view(mintSession({ options, tokenHash, reply, request, account: localActor })));
   };
 
-  /** Session routes: start (POST), read the CSRF token again (GET), sign out (DELETE). */
+  /** Session routes: start (POST), read the CSRF token and account again (GET), sign out (DELETE);
+      and this account's sessions (session-routes.ts). */
   const routes = (app: FastifyInstance) => {
     const oidc = options.oidc;
     if (oidc)
@@ -109,21 +106,18 @@ export function sessions(options: SessionOptions) {
         ...oidc,
         origin: options.origin,
         now: options.now,
-        issueSession,
+        issueSession: (reply, request, account) => void mintSession({ options, tokenHash, reply, request, account }),
         allowStart: (request) => allowExchange(client(request)),
       });
     app.post('/api/v1/session', exchange);
-    app.get('/api/v1/session', async (request, reply) => {
-      const session = live(request);
-      return session ? reply.send(view(session)) : reply.code(401).send(missing);
-    });
+    app.get('/api/v1/session', { preHandler: guard }, async (request, reply) => reply.send(view(sessionOf(request))));
     app.delete('/api/v1/session', { preHandler: guard }, async (request, reply) => {
-      const session = live(request) as Live;
-      options.store.revoke(session.id);
+      options.store.revoke(sessionOf(request).id);
       reply.header('Set-Cookie', clearCookie(secure));
       return reply.code(204).send();
     });
+    sessionListRoutes(app, { guard, sessionOf, store: options.store, now: options.now, secure, ...who });
   };
 
-  return { guard, routes };
+  return { guard, routes, actorOf: (request: FastifyRequest) => who.actorOf(sessionOf(request)) };
 }

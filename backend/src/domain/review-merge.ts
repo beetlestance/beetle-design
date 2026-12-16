@@ -79,17 +79,22 @@ function agentFix(ctx: Context, stored: ReviewComment, status: ReviewComment['st
   return { ...stored, status, resolution: { revision, note: sent.note, at: ctx.now, by: ctx.actor.name } };
 }
 
+/** A comment sent with its stored status: nothing the installation set may differ. */
+function unchangedStatus(ctx: Context, stored: ReviewComment, sent: ReviewComment): ReviewComment {
+  if (!sameResolution(stored.resolution, sent.resolution))
+    ctx.problems.push(`Comment ${stored.id} changes its resolution without moving from open or reopened to fixed.`);
+  else if (!sameStamp(sent.resolvedAt, stored.resolvedAt) || !sameStamp(sent.resolvedBy, stored.resolvedBy))
+    ctx.problems.push(`Comment ${stored.id} changes resolvedAt or resolvedBy; the installation sets them.`);
+  return stored;
+}
+
 function changedComment(ctx: Context, stored: ReviewComment, sent: ReviewComment): ReviewComment {
   const field = changedAnchor(stored, sent);
   if (field) {
     ctx.problems.push(`Comment ${stored.id} changes ${field}; only status and resolution may change.`);
     return stored;
   }
-  if (sent.status === stored.status) {
-    if (!sameResolution(stored.resolution, sent.resolution))
-      ctx.problems.push(`Comment ${stored.id} changes its resolution without moving from open or reopened to fixed.`);
-    return stored;
-  }
+  if (sent.status === stored.status) return unchangedStatus(ctx, stored, sent);
   if (!transitions[ctx.actor.role].includes(`${stored.status}>${sent.status}`)) {
     ctx.problems.push(refusedMove(ctx.actor, stored.id, stored.status, sent.status));
     return stored;
@@ -97,6 +102,8 @@ function changedComment(ctx: Context, stored: ReviewComment, sent: ReviewComment
   if (ctx.actor.role === 'agent' && sent.resolution) return agentFix(ctx, stored, sent.status, sent.resolution);
   if (!sameResolution(stored.resolution, sent.resolution))
     ctx.problems.push(`Comment ${stored.id} changes its resolution; only the agent writes one.`);
+  if (sent.status === 'resolved')
+    return { ...stored, status: sent.status, resolvedAt: ctx.now, resolvedBy: ctx.actor.name };
   return { ...stored, status: sent.status };
 }
 

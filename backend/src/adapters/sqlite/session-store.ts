@@ -1,15 +1,50 @@
 import type { DatabaseSync } from 'node:sqlite';
-import type { SessionStore } from '../../ports/sessions.js';
+import type { SessionListing, SessionRecord, SessionStore } from '../../ports/sessions.js';
+
+/** `account IN (…)`, where null stands for sessions from before accounts were recorded. */
+function accountFilter(accounts: readonly (string | null)[]): { sql: string; values: string[] } {
+  const named = accounts.filter((a): a is string => a !== null);
+  const parts = [
+    ...(named.length > 0 ? [`account IN (${named.map(() => '?').join(', ')})`] : []),
+    ...(accounts.includes(null) ? ['account IS NULL'] : []),
+  ];
+  return { sql: parts.length > 0 ? `(${parts.join(' OR ')})` : '0', values: named };
+}
 
 export function sqliteSessionStore(db: DatabaseSync): SessionStore {
-  const insert = db.prepare('INSERT INTO sessions (id, token_hash, created_at, expires_at) VALUES (?, ?, ?, ?)');
-  const find = db.prepare('SELECT id, expires_at AS expiresAt FROM sessions WHERE token_hash = ? AND expires_at > ?');
+  const insert = db.prepare(
+    'INSERT INTO sessions (id, token_hash, created_at, expires_at, account, browser, address) VALUES (?, ?, ?, ?, ?, ?, ?)',
+  );
+  const find = db.prepare(
+    'SELECT id, expires_at AS expiresAt, account FROM sessions WHERE token_hash = ? AND expires_at > ?',
+  );
   const revoke = db.prepare('DELETE FROM sessions WHERE id = ?');
   const purge = db.prepare('DELETE FROM sessions WHERE expires_at <= ?');
+  const columns = 'id, created_at AS createdAt, expires_at AS expiresAt, account, browser, address';
   return {
-    create: (id, tokenHash, createdAt, expiresAt) => void insert.run(id, tokenHash, createdAt, expiresAt),
-    find: (tokenHash, now) => find.get(tokenHash, now) as { id: string; expiresAt: string } | undefined,
+    create: (s) => void insert.run(s.id, s.tokenHash, s.createdAt, s.expiresAt, s.account, s.browser, s.address),
+    find: (tokenHash, now) => find.get(tokenHash, now) as SessionRecord | undefined,
+    list: (accounts, now, limit) => {
+      const filter = accountFilter(accounts);
+      const where = `WHERE ${filter.sql} AND expires_at > ?`;
+      const count = db.prepare(`SELECT count(*) AS n FROM sessions ${where}`).get(...filter.values, now) as {
+        n: number;
+      };
+      const rows = db
+        .prepare(`SELECT ${columns} FROM sessions ${where} ORDER BY created_at DESC, id LIMIT ?`)
+        .all(...filter.values, now, limit) as unknown as SessionListing[];
+      return { total: count.n, sessions: rows };
+    },
+    has: (id, accounts, now) => {
+      const filter = accountFilter(accounts);
+      const sql = `SELECT 1 FROM sessions WHERE id = ? AND ${filter.sql} AND expires_at > ?`;
+      return db.prepare(sql).get(id, ...filter.values, now) !== undefined;
+    },
     revoke: (id) => void revoke.run(id),
+    revokeAll: (accounts) => {
+      const filter = accountFilter(accounts);
+      db.prepare(`DELETE FROM sessions WHERE ${filter.sql}`).run(...filter.values);
+    },
     purge: (now) => void purge.run(now),
   };
 }

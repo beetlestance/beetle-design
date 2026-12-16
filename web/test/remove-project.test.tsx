@@ -26,7 +26,12 @@ const project = (id: string, name: string) => ({
 });
 const shop = project('shop-app', 'Shop app');
 const docs = project('docs-site', 'Docs site');
-const session = { csrf: 'c'.repeat(43), expiresAt: '2026-12-14T08:00:00Z', access: 'local' };
+const session = {
+  csrf: 'c'.repeat(43),
+  expiresAt: '2026-12-14T08:00:00Z',
+  access: 'local',
+  account: { kind: 'local', name: 'Owner', email: null, provider: null },
+};
 
 async function openDialog(name: string) {
   fireEvent.click(await screen.findByRole('button', { name: `Remove ${name}` }));

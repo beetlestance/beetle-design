@@ -4,7 +4,7 @@
 - [Backlog](backlog.md) tracks open work and questions awaiting review.
 - Active plans are approved and in progress. Proposed plans await approval.
 
-No plan is active. Comment export shipped ([comment export](../system/comment-export.md)).
+No plan is active. D1 identity shipped ([security](../system/security.md#accounts-and-sessions)).
 
 | Proposed plan | Scope |
 | --- | --- |

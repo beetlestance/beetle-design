@@ -1,3 +1,5 @@
+import { personOf, type People } from '../../app/people.js';
+import { Who } from '../../components/Avatar.js';
 import { tip } from '../../components/HoverLabel.js';
 import type { Case, ReviewModel, Shot } from './model.js';
 import { labelOf } from './selection.js';
@@ -45,10 +47,44 @@ interface Actions {
   onShowShot: (shot: Shot) => void;
 }
 
+/** The agent's fix, by whom, and when the reviewer resolved it, as far as the review records them. */
+function Resolution({
+  comment: c,
+  label,
+  people,
+}: {
+  comment: ReviewComment;
+  label: string;
+  people?: People | undefined;
+}) {
+  if (!c.resolution) return null;
+  const fixer = c.resolution.by && personOf(people, c.resolution.by).name;
+  const resolver = c.status === 'resolved' && c.resolvedBy && personOf(people, c.resolvedBy).name;
+  return (
+    <p className="cm-res">
+      Fixed in {label}
+      {fixer && (
+        <>
+          {' by '}
+          <b>{fixer}</b>
+        </>
+      )}
+      : {c.resolution.note}
+      {resolver && ` Resolved by ${resolver}${c.resolvedAt ? `, ${at(c.resolvedAt)}` : ''}.`}
+    </p>
+  );
+}
+
 function CommentItem(
-  props: { model: ReviewModel; comment: ReviewComment; n: number; current: Shot | undefined } & Actions,
+  props: {
+    model: ReviewModel;
+    comment: ReviewComment;
+    n: number;
+    current: Shot | undefined;
+    people?: People | undefined;
+  } & Actions,
 ) {
-  const { model, comment: c, n, current, saving, onMove, onShowShot } = props;
+  const { model, comment: c, n, current, people, saving, onMove, onShowShot } = props;
   const shot = model.shotById(c.shot);
   const revision = useRevisionLabel(model, c.revision);
   const fix = useRevisionInfo(model, c.resolution?.revision ?? c.revision);
@@ -69,12 +105,11 @@ function CommentItem(
       </div>
       {line && <p className="cm-check">{line}</p>}
       <p className="cm-text">{c.text}</p>
-      <p className="cm-where">{where.join(' · ')}</p>
-      {c.resolution && (
-        <p className="cm-res">
-          Fixed in {fix.label}: {c.resolution.note}
-        </p>
-      )}
+      <p className="cm-where">
+        <Who person={personOf(people, c.by)} />
+        {` · ${where.join(' · ')}`}
+      </p>
+      <Resolution comment={c} label={fix.label} people={people} />
       {c.status === 'fixed' && (
         <div className="cm-acts">
           <button type="button" className="btn" disabled={saving} onClick={() => onMove(c, 'resolved')}>
@@ -89,7 +124,8 @@ function CommentItem(
   );
 }
 
-function DecisionLine({ model, item, entry }: { model: ReviewModel; item: Case; entry: ReviewCase }) {
+function DecisionLine(props: { model: ReviewModel; item: Case; entry: ReviewCase; people?: People | undefined }) {
+  const { model, item, entry, people } = props;
   if (!entry.decision)
     return (
       <p className="cm-decision is-none">
@@ -98,7 +134,7 @@ function DecisionLine({ model, item, entry }: { model: ReviewModel; item: Case; 
       </p>
     );
   const note = decisionNote(model, item.id, entry, (shot) => shotLabel(model, shot));
-  const by = entry.decidedBy ? ` by ${entry.decidedBy}` : '';
+  const by = entry.decidedBy ? ` by ${personOf(people, entry.decidedBy).name}` : '';
   return (
     <p className={`cm-decision is-${entry.decision}`}>
       <span className="cm-dot" aria-hidden="true" />
@@ -122,12 +158,13 @@ export function CommentsPanel(
     model: ReviewModel;
     item: Case;
     entry: ReviewCase;
+    people?: People | undefined;
     shot: Shot | undefined;
     onNew: () => void;
     onClose: () => void;
   } & Actions,
 ) {
-  const { model, item, entry, shot, onNew, onClose, ...actions } = props;
+  const { model, item, entry, people, shot, onNew, onClose, ...actions } = props;
   const n = entry.comments.length;
   return (
     <section className="rv-comments" aria-label={`Comments on ${item.title}`}>
@@ -152,7 +189,7 @@ export function CommentsPanel(
           <span aria-hidden="true">×</span>
         </button>
       </div>
-      <DecisionLine model={model} item={item} entry={entry} />
+      <DecisionLine model={model} item={item} entry={entry} people={people} />
       {n === 0 ? (
         <p className="empty-note">
           No comments yet. Click a point on the screenshot to pin one, or write a general comment.
@@ -160,7 +197,7 @@ export function CommentsPanel(
       ) : (
         <ol className="cm-list">
           {entry.comments.map((c, i) => (
-            <CommentItem key={c.id} model={model} comment={c} n={i + 1} current={shot} {...actions} />
+            <CommentItem key={c.id} model={model} comment={c} n={i + 1} current={shot} people={people} {...actions} />
           ))}
         </ol>
       )}

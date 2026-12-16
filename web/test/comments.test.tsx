@@ -12,7 +12,12 @@ const CURRENT = 'f'.repeat(32);
 const OLD = 'e'.repeat(32);
 const GONE = '0123456789abcdef'.repeat(2);
 const oldRevision = { ...revision, revision: { ...revision.revision, id: OLD, label: 'old1' } };
-const session = { csrf: 's'.repeat(43), expiresAt: '2026-12-14T08:00:00Z', access: 'local' };
+const session = {
+  csrf: 's'.repeat(43),
+  expiresAt: '2026-12-14T08:00:00Z',
+  access: 'local',
+  account: { kind: 'local', name: 'Owner', email: null, provider: null },
+};
 
 const fixed = {
   id: 'c-home',
@@ -44,9 +49,15 @@ const removed = {
   text: 'Banner overlaps the menu.',
 };
 
+const people = {
+  admin: { name: 'Ada Owner', kind: 'owner' },
+  local: { name: 'Owner', kind: 'local' },
+  'token:push': { name: 'Agent (push token)', kind: 'agent' },
+};
 const stored = {
   version: 2,
   product: 'Scarab app',
+  people,
   cases: {
     'checkout-error': {
       decision: 'approved',
@@ -146,11 +157,13 @@ describe('Review comments', () => {
     expect(within(panel).getByRole('button', { name: 'Hide comments' })).toBeInTheDocument();
     const home = within(panel).getByRole('listitem', { name: 'Comment 1, Fixed' });
     expect(home).toHaveTextContent('Fixed, waiting for you: the screenshot changed in revision abc123.');
-    expect(home).toHaveTextContent('Fixed in abc123: Title wraps now.');
+    expect(home).toHaveTextContent('Fixed in abc123 by Agent (push token): Title wraps now.');
     expect(home).toHaveTextContent('pinned at 720, 450');
     expect(await within(home).findByText(/revision old1/)).toBeInTheDocument();
+    expect(home).toHaveTextContent('Ada Owner · revision old1');
     expect(document.querySelector('.pin')).toHaveTextContent('1');
-    expect(panel).toHaveTextContent('Approved by admin');
+    expect(panel).toHaveTextContent('Approved by Ada Owner, ');
+    expect(within(home).getByText('AO')).toHaveAttribute('aria-hidden', 'true');
     expect(panel).not.toHaveTextContent('The screenshot changed');
 
     key('j');
@@ -184,14 +197,37 @@ describe('Review comments', () => {
 
   it('says when the revision with the fix has the very screenshot the comment was made on', async () => {
     const same = { ...fixed, sha256: sha('a'), resolution: { ...fixed.resolution, revision: OLD } };
-    open('/projects/scarab-app/review?case=home', tagged({ ...empty, cases: { home: { comments: [same] } } }, 3));
+    const file = { ...empty, people, cases: { home: { comments: [same] } } };
+    open('/projects/scarab-app/review?case=home', tagged(file, 3));
     await screen.findByRole('heading', { level: 1, name: 'Scarab app: Home page' });
     key('t');
     const panel = await screen.findByRole('region', { name: 'Comments on Home page' });
     expect(
       await within(panel).findByText('Fixed, but the screenshot in revision old1 is the one this comment was made on.'),
     ).toBeInTheDocument();
-    expect(panel).toHaveTextContent('Fixed in old1: Title wraps now.');
+    expect(panel).toHaveTextContent('Fixed in old1 by Agent (push token): Title wraps now.');
+  });
+
+  it('says who resolved a comment and when, and who requested changes', async () => {
+    const resolved = { ...fixed, status: 'resolved', resolvedAt: '2026-12-16T11:02:00Z', resolvedBy: 'local' };
+    const home = { decision: 'changes', decidedAt: '2026-12-16T10:14:00Z', decidedBy: 'user:00000000deadbeef' };
+    const file = {
+      ...empty,
+      people: { ...people, 'user:00000000deadbeef': { name: 'Former account', kind: 'former' } },
+    };
+    open(
+      '/projects/scarab-app/review?case=home',
+      tagged({ ...file, cases: { home: { ...home, comments: [resolved] } } }, 3),
+    );
+    await screen.findByRole('heading', { level: 1, name: 'Scarab app: Home page' });
+    key('t');
+    const panel = await screen.findByRole('region', { name: 'Comments on Home page' });
+    const when = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+    expect(panel).toHaveTextContent(`Changes requested by Former account, ${when.format(new Date(home.decidedAt))}.`);
+    expect(panel).toHaveTextContent(
+      `Fixed in abc123 by Agent (push token): Title wraps now. Resolved by Owner, ${when.format(new Date(resolved.resolvedAt))}.`,
+    );
+    expect(panel.querySelector('.avatar.is-agent')).toBeNull();
   });
 
   it('adds a comment pinned where the screenshot was clicked', async () => {

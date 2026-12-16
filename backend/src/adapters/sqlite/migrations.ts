@@ -91,6 +91,15 @@ export const migrations: readonly string[] = [
      issuer TEXT NOT NULL,
      subject TEXT NOT NULL
    ) STRICT;`,
+  // 8: identities (decision 022). The owner's display name and email from the provider, kept up
+  // to date at each sign-in; each session's account (`local` or `user:<id>`; NULL before this
+  // step, read as the installation's owner), a short summary of its browser and its address.
+  `ALTER TABLE oidc_owner ADD COLUMN name TEXT;
+   ALTER TABLE oidc_owner ADD COLUMN email TEXT;
+   ALTER TABLE sessions ADD COLUMN account TEXT;
+   ALTER TABLE sessions ADD COLUMN browser TEXT;
+   ALTER TABLE sessions ADD COLUMN address TEXT;
+   CREATE INDEX sessions_by_account ON sessions(account, expires_at);`,
 ];
 
 export const schemaVersion = migrations.length;

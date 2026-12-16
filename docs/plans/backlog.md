@@ -5,7 +5,7 @@ Status: active. For the shipped product see [system](../system/README.md) and th
 
 | Work | Status and outcome |
 | --- | --- |
-| Identity and viewers | D1 records who made each comment and decision; Viewers follow right after D1 ([decision 022](../decisions/022-identity-then-teams.md)). Comment export then names each comment's author. Needs a plan; it settles where the account lives in Review (the prototype has it on Home only, so signing out from Review means going Home). |
+| Viewers | Identity shipped: every comment, resolution and decision names who made it, and the owner manages the installation and its sessions ([security](../system/security.md#accounts-and-sessions)). Viewers, stage 2 of [decision 022](../decisions/022-identity-then-teams.md), need a plan. The account stays on Home only, as prototyped. |
 | Viewer accessibility | [Proposed follow-ups](proposed/viewer-accessibility.md) cover shortcut settings, keyboard pinning, visible labels and manual verification. |
 | Review completion | Decide whether to add an all-cases-reviewed summary, Home review progress and a browser download of `review.json`. Agents already exchange it over HTTP. |
 | Review links | Decide how to link a specific comment directly. Case, shot and finding links already exist. |

@@ -4,6 +4,7 @@ import { upgradeLegacy, upgradeResolutions } from '../src/domain/review-legacy.j
 import { emptyReview, pushTokenAgent, reviewer, versionFromIfMatch, type ReviewComment } from '../src/domain/review.js';
 
 const now = '2026-12-13T10:20:00.000Z';
+const owner = reviewer('user:0123456789abcdef');
 const r1 = '1'.repeat(32);
 const r2 = '2'.repeat(32);
 const manifest = (sha: string) => ({
@@ -39,7 +40,7 @@ describe('review merge rules', () => {
     const merged = mergeReview(
       emptyReview('P'),
       { version: 2, product: 'P', cases: { a: { comments } } },
-      reviewer,
+      owner,
       now,
       anchors,
     );
@@ -66,24 +67,24 @@ describe('review merge rules', () => {
 
   it('refuses a comment id used twice, and treats inherited names as plain case ids', () => {
     const twice = { version: 2 as const, product: 'P', cases: { a: { comments: [comment('c'), comment('c')] } } };
-    expect(mergeReview(emptyReview('P'), twice, reviewer, now, anchors)).toMatchObject({ ok: false });
+    expect(mergeReview(emptyReview('P'), twice, owner, now, anchors)).toMatchObject({ ok: false });
     const odd = { version: 2 as const, product: 'P', cases: { constructor: { comments: [comment('c')] } } };
-    expect(mergeReview(emptyReview('P'), odd, reviewer, now, anchors)).toMatchObject({ ok: true });
+    expect(mergeReview(emptyReview('P'), odd, owner, now, anchors)).toMatchObject({ ok: true });
   });
 
   it('records a decision on the current revision unless one is named, with that revision’s shots', () => {
     const sent = { version: 2 as const, product: 'P', cases: { a: { decision: 'approved' as const, comments: [] } } };
-    const merged = mergeReview(emptyReview('P'), sent, reviewer, now, anchors);
+    const merged = mergeReview(emptyReview('P'), sent, owner, now, anchors);
     expect(merged).toMatchObject({
       ok: true,
       value: { cases: { a: { decidedOn: { revision: r2, shots: { s1: 'b'.repeat(64) } } } } },
     });
     const onR1 = { a: { decision: 'approved' as const, decidedOn: { revision: r1 }, comments: [] } };
-    expect(mergeReview(emptyReview('P'), { ...sent, cases: onR1 }, reviewer, now, anchors)).toMatchObject({
+    expect(mergeReview(emptyReview('P'), { ...sent, cases: onR1 }, owner, now, anchors)).toMatchObject({
       value: { cases: { a: { decidedOn: { revision: r1, shots: { s1: 'a'.repeat(64) } } } } },
     });
     const none = { z: { decision: 'approved' as const, comments: [] } };
-    expect(mergeReview(emptyReview('P'), { ...sent, cases: none }, reviewer, now, anchors)).toMatchObject({
+    expect(mergeReview(emptyReview('P'), { ...sent, cases: none }, owner, now, anchors)).toMatchObject({
       value: { cases: { z: { decidedOn: { revision: r2, shots: {} } } } },
     });
   });
@@ -157,6 +158,34 @@ describe('review merge rules', () => {
     const file = upgradeLegacy(legacy, refs.slice(0, 2), (id) => revisions.get(id));
     expect(file.cases.a?.comments.map((c) => c.revision)).toEqual([r2, r1, r1]);
     expect(file.cases.a?.decidedOn).toEqual({ revision: r1, shots: { s1: 'a'.repeat(64) } });
+  });
+
+  it('stamps who resolved a comment and when, and refuses a changed stamp', () => {
+    const fixed: ReviewComment = {
+      ...comment('c1'),
+      status: 'fixed',
+      resolution: { revision: r2, note: 'Wider.', at: now, by: 'token:push' },
+    };
+    const stored = { version: 2 as const, product: 'P', cases: { a: { comments: [fixed] } } };
+    const sent = { ...stored, cases: { a: { comments: [{ ...fixed, status: 'resolved' as const }] } } };
+    const later = '2026-12-13T11:00:00.000Z';
+    const merged = mergeReview(stored, sent, owner, later, anchors);
+    expect(merged.ok && merged.value.cases.a?.comments[0]).toMatchObject({
+      status: 'resolved',
+      resolvedAt: later,
+      resolvedBy: 'user:0123456789abcdef',
+    });
+    if (!merged.ok) throw new Error('not merged');
+    const forged = structuredClone(merged.value);
+    const first = forged.cases.a?.comments[0];
+    if (first) first.resolvedBy = 'local';
+    expect(mergeReview(merged.value, forged, owner, later, anchors)).toMatchObject({
+      ok: false,
+      failure: { message: expect.stringMatching(/changes resolvedAt or resolvedBy/) },
+    });
+    const reopened = { ...stored, cases: { a: { comments: [{ ...fixed, status: 'reopened' as const }] } } };
+    const back = mergeReview(stored, reopened, owner, later, anchors);
+    expect(back.ok && back.value.cases.a?.comments[0]).not.toHaveProperty('resolvedBy');
   });
 
   it('reads If-Match values', () => {
