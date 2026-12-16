@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { checkErrorResponse } from '@beetle-design/contracts';
 import { serverLimits } from '../src/adapters/http/server.js';
-import { testInstallation } from './installation.js';
+import { browserHeaders, testInstallation } from './installation.js';
 
 const host = '127.0.0.1:4570';
 let dir: string;
@@ -137,14 +137,15 @@ describe('fixed error bodies', () => {
   });
 
   it('never puts a thrown message, path or stack in a 500 body', async () => {
-    const { app } = installation();
+    const { app, db } = installation();
     const secret = 'ENOENT: open /srv/secret/design.sqlite';
-    app.get('/api/v1/boom', async () => {
-      throw new Error(secret);
-    });
+    // Every route declares its roles (route-access.ts), so the failure comes from inside a real one:
+    // signing out deletes the session, and the database refuses with the secret in its message.
+    const headers = await browserHeaders(app, host);
+    db.exec(`CREATE TRIGGER boom BEFORE DELETE ON sessions BEGIN SELECT RAISE(ABORT, '${secret}'); END;`);
     const logged = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     try {
-      const res = await app.inject({ url: '/api/v1/boom', headers: { host } });
+      const res = await app.inject({ method: 'DELETE', url: '/api/v1/session', headers });
       expect(res.statusCode).toBe(500);
       expect(res.json()).toEqual({
         error: 'internal_error',

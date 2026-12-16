@@ -26,7 +26,7 @@ export function sessionListRoutes(app: FastifyInstance, options: SessionListOpti
   const { guard, sessionOf, store } = options;
   const at = () => options.now().toISOString();
   /** Only the owner manages sessions; the guard already refused anyone else. */
-  const owner = { preHandler: guard };
+  const owner = { onRequest: guard };
 
   app.get('/api/v1/sessions', owner, async (request, reply) => {
     const session = sessionOf(request);

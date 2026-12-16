@@ -1,5 +1,7 @@
-/** Browser sessions, stored by hash only (decision 015), each with the account it belongs to
-    (decision 022). */
+import type { Role } from '../domain/people.js';
+
+/** Browser sessions, stored by hash only (decision 015), each with the account it belongs to and
+    its role, both set at sign-in and never changed (decision 022). */
 export interface NewSession {
   id: string;
   tokenHash: string;
@@ -7,6 +9,7 @@ export interface NewSession {
   expiresAt: string;
   /** The actor the session writes as: `local` or `user:<id>`. */
   account: string;
+  role: Role;
   /** A short summary of the browser, such as "Firefox on macOS". */
   browser: string;
   address: string;
@@ -17,6 +20,7 @@ export interface SessionRecord {
   expiresAt: string;
   /** Null for a session started before accounts were recorded: the installation's owner. */
   account: string | null;
+  role: Role;
 }
 
 export interface SessionListing extends SessionRecord {

@@ -9,6 +9,7 @@ import { sqliteUploadStore } from '../adapters/sqlite/upload-store.js';
 import { sqliteOidcOwner, type OidcOwnerStore } from '../adapters/sqlite/oidc-owner.js';
 import { oidcClient, type OidcSettings, type OidcClient } from '../adapters/http/session/oidc-client.js';
 import { sqliteSessionStore } from '../adapters/sqlite/session-store.js';
+import { sqliteViewerStore } from '../adapters/sqlite/viewer-store.js';
 import { sqliteReviewStore } from '../adapters/sqlite/review-store.js';
 import { sqliteProjectRemoval } from '../adapters/sqlite/project-removal.js';
 import { schemaVersion } from '../adapters/sqlite/migrations.js';
@@ -44,7 +45,7 @@ const oidcLogin = (options: Wiring, owner: OidcOwnerStore) =>
     sessionKey: JSON.stringify([options.oidc.issuer.href, options.oidc.clientId]),
     owns: owner.owns,
     owned: owner.owned,
-    remember: owner.remember,
+    rememberOwner: owner.remember,
   };
 
 export function wire(options: Wiring) {
@@ -58,6 +59,7 @@ export function wire(options: Wiring) {
       origin: options.origin ?? new URL(`http://${options.allowedHosts[0] ?? '127.0.0.1'}`),
       access: options.access ?? 'local',
       owner: owner.owner,
+      viewers: sqliteViewerStore(options.db),
       ...(oidc && { oidc }),
       now: () => runtime.now(),
       newId: () => runtime.newId(),

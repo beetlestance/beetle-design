@@ -185,9 +185,9 @@ describe('schema 8', () => {
     old
       .prepare('INSERT INTO sessions VALUES (?, ?, ?, ?)')
       .run('old', digest(JSON.stringify([key, token])), '2026-12-16T08:00:00.000Z', '2026-12-16T16:00:00.000Z');
-    expect(migrate(old)).toEqual({ from: 7, to: 8 });
-    expect(old.prepare('SELECT id, account, browser, address FROM sessions').all()).toEqual([
-      { id: 'old', account: null, browser: null, address: null },
+    expect(migrate(old)).toEqual({ from: 7, to: migrations.length });
+    expect(old.prepare('SELECT id, account, role, browser, address FROM sessions').all()).toEqual([
+      { id: 'old', account: null, role: 'owner', browser: null, address: null },
     ]);
     expect(old.prepare('SELECT name, email FROM oidc_owner').get()).toEqual({ name: null, email: null });
     db = old;

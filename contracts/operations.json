@@ -51,7 +51,7 @@
       "path": "/installation",
       "response": "installation-response",
       "status": 200,
-      "auth": "session; owner only (403 owner_required)"
+      "auth": "session; owner only (403 forbidden_role)"
     },
     {
       "name": "listSessions",
@@ -74,6 +74,31 @@
       "path": "/sessions",
       "status": 204,
       "auth": "session + csrf; owner only; ends every session of this account, this browser's too"
+    },
+    {
+      "name": "listViewers",
+      "method": "GET",
+      "path": "/viewers",
+      "response": "viewers-response",
+      "status": 200,
+      "auth": "session; owner only (403 forbidden_role)"
+    },
+    {
+      "name": "addViewerEntry",
+      "method": "POST",
+      "path": "/viewers",
+      "request": "viewer-entry-request",
+      "response": "viewer-entry",
+      "status": 201,
+      "auth": "session + csrf; owner only; 400 invalid_viewer_entry with reason format, wildcard or owner; 409 viewer_entry_exists, viewer_entries_full, viewers_need_network"
+    },
+    {
+      "name": "removeViewerEntry",
+      "method": "DELETE",
+      "path": "/viewers/{entry}",
+      "response": "viewer-removal-response",
+      "status": 200,
+      "auth": "session + csrf; owner only; ends the Viewer sessions no other entry admits; 404 viewer_entry_not_found"
     },
     {
       "name": "listProjects",

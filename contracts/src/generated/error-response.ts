@@ -22,6 +22,11 @@ export const errorResponseSchema = {
       "type": "string",
       "minLength": 1,
       "maxLength": 1000
+    },
+    "reason": {
+      "description": "A finer reason for some errors, such as invalid_viewer_entry's format, wildcard or owner.",
+      "type": "string",
+      "pattern": "^[a-z][a-z_]{1,31}$"
     }
   }
 } as const;

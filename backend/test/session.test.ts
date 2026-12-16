@@ -201,17 +201,18 @@ describe('browser sessions, network access', () => {
   it('claims the verified owner once, continues to use its stable subject and says why it refuses', async () => {
     const unverified = await login(network({ ...owner, email_verified: false }));
     const answer = await unverified.complete();
-    expect(refusedTo(answer)).toEqual({ sign_in: 'unverified', return_to: '/sample?revision=1' });
+    expect(refusedTo(answer)).toEqual({ sign_in: 'email_unverified', return_to: '/sample?revision=1' });
     expect(String(answer.headers.location)).not.toMatch(/owner@|example\.test\/realm/);
     const wrongEmail = await login(network({ ...owner, email: 'other@example.test' }));
-    expect(refusedTo(await wrongEmail.complete()).sign_in).toBe('not_owner');
+    expect(refusedTo(await wrongEmail.complete()).sign_in).toBe('not_allowed');
     expect((await (await login(network())).complete()).statusCode).toBe(302);
     const owned = await network().inject({ url: '/api/v1/auth/oidc', headers: { host: networkHost } });
     expect(owned.json()).toMatchObject({ owned: true });
     const otherSubject = await login(network({ ...owner, sub: 'other-sub' }));
-    expect(refusedTo(await otherSubject.complete()).sign_in).toBe('not_owner');
+    expect(refusedTo(await otherSubject.complete()).sign_in).toBe('not_allowed');
     const unverifiedLater = await login(network({ ...owner, sub: 'other-sub', email_verified: false }));
-    expect(refusedTo(await unverifiedLater.complete()).sign_in).toBe('not_owner');
+    // Once there is an owner, an unverified email is refused as such before the allow-list is read.
+    expect(refusedTo(await unverifiedLater.complete()).sign_in).toBe('email_unverified');
     const sameSubject = await login(network({ ...owner, email: 'new@example.test' }));
     expect((await sameSubject.complete()).statusCode).toBe(302);
   });
