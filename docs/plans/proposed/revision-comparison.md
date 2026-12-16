@@ -51,7 +51,8 @@ one capture beside its earlier self. Neither needs a list of its own for changes
    Changing the mode never stops comparing; only **Stop comparing** in the path does. Each
    choice's hover label names what it compares with. Swipe and Diff are disabled, with the
    reason, for an added, removed or ambiguous capture. When the dimensions differ they
-   align the two images at the top and say so.
+   align the two images at the top, say so, and hatch the area only one capture has. Pins
+   are placed in Beside and Alone; Swipe, Diff and Both skins show the pins but take none.
 5. **Comments and decisions** stay where they are and act on the revision under review. A
    removed capture shows Before only; commenting and deciding are off for it, with the
    reason, and **Open previous capture** opens Review on the older revision by its id. An
@@ -89,6 +90,8 @@ Rules from the prototype:
   working size, merges nearby changed pixels into at most 20 boxes, and returns them in
   After's pixel coordinates. A pair whose images exceed the bounded size or fail to decode
   returns no regions with the reason; the stage still shows the pair.
+- When one region covers more than half of After (a layout shift), the line says "most
+  of the image differs" instead of outlining the page.
 - Equal SHA-256 means no regions are computed. A byte change with no visible pixel change
   reads "Changed · no visible difference" (an encoding change).
 - Diff is drawn in the browser from the two images already loaded, so it needs no extra
