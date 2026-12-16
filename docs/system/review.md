@@ -1,7 +1,6 @@
 # Review state as built
 
-Status: current. Part of [what is built](README.md). Plan: [review file](../plans/active/review-file.md);
-decisions [014](../decisions/014-review-state-in-the-installation.md) and
+Status: current. Part of [what is built](README.md). See decisions [014](../decisions/014-review-state-in-the-installation.md) and
 [016](../decisions/016-one-review-per-project.md).
 
 ## Storage
@@ -83,4 +82,4 @@ new and removed ones (decision 016). The queue runs: fixed comments waiting for 
 comments whose image changed, cases with problems, open comments, the rest. Keys: `t`
 comments, `c` comment, `r` request changes, `a` approve (with a check when comments are open).
 
-Known gap: no Section order choice in the queue sheet yet.
+In the case list, choose **Review** for that queue or **Sections** for the case-list order.

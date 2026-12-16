@@ -31,7 +31,7 @@ still gets every open comment in one read and answers in one write.
 
 ## Consequences
 
-The [review file plan](../plans/active/review-file.md) describes the file as exchanged,
+The [review file plan](https://github.com/beetlestance/beetle-design/blob/a60301f1644fccc36f710ef3f70c3b056c9dc5d5/docs/plans/active/review-file.md) describes the file as exchanged,
 not stored. D5's HTTP and MCP API adds operations on the same state.
 
 ## Review triggers

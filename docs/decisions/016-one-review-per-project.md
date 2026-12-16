@@ -2,7 +2,7 @@
 
 Status: accepted, 13 December 2026; amended 14 December 2026 (see the two Amendments). Implements
 [decision 014](014-review-state-in-the-installation.md) and the
-[review file plan](../plans/active/review-file.md).
+[review file plan](https://github.com/beetlestance/beetle-design/blob/a60301f1644fccc36f710ef3f70c3b056c9dc5d5/docs/plans/active/review-file.md).
 
 ## Decision
 

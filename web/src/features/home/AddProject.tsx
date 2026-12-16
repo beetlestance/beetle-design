@@ -4,7 +4,7 @@ import { SampleWay, type Project } from './SampleWay.js';
 import { UploadWay } from './UploadWay.js';
 import type { BundleUpload } from './upload/useBundleUpload.js';
 
-/** "Add project": the push commands, Upload a bundle, and the sample while it is installed. Escape or
+/** "Add project": push token management, Upload a bundle, and the sample while it is installed. Escape or
     Close hides it and puts focus back on the button; an upload carries on and stays under Uploads. */
 export function AddProject({ sample, upload }: { sample: Project | undefined; upload: BundleUpload }) {
   const [open, setOpen] = useState(false);

@@ -5,25 +5,26 @@ sidebar:
   order: 4
 ---
 
-The browser uses a session of its own. Every upload needs the installation's push token.
+CI and other integrations use the installation push token. **Upload a bundle** in the browser uses your session.
 
 ## Create or replace it
 
-In the folder where you started the installation:
+On Home, find **Push from a project** in **Add project** or on the first-run card.
+Select **Manage push token**, then **Create push token** or **Replace push token**.
+Copy and store the new token before closing the panel. It is shown once.
+
+There is one token per installation. Replacing it immediately invalidates the
+previous token. Update any integration using it. The installation stores only
+the token's SHA-256.
+
+On a server without a browser, the setup service does the same from the installation's folder
+and prints the new token once:
 
 ```sh
 docker compose run --rm setup token
 ```
 
-```text
-New push token (any earlier token stops working). It is shown once:
-
-<token>
-```
-
-There is one token at a time. Running the command again replaces it, and the old token
-stops working at once. The installation stores only the token's SHA-256, so a lost token
-cannot be shown again: create a new one.
+See the [push token API](/reference/api/#push-token-management) for the HTTP operations.
 
 ## Give it to the command
 

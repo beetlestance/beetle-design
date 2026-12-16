@@ -1,6 +1,6 @@
 # System
 
-What is built now: the D0 walking skeleton. Each page names the code it describes and
+The D0 screenshot viewer and its installation. Each page names the code it describes and
 changes in the same commit as that code ([decision 009](../decisions/009-documentation-structure.md)).
 Future work is in [plans](../plans/README.md).
 
@@ -37,6 +37,7 @@ state in [review](review.md). Operations: `contracts/operations.json`; bodies: `
 | `GET /api/v1/activity` | Session. `{ uploads, total }`: the newest 50 uploads that are `open`, `checking` or `refused`, with files and bytes received of total, the manifest's product once read, images checked, and the reason |
 | `DELETE /api/v1/activity/uploads/{id}` | Session and CSRF. Removes a refused upload (below); an open one answers 409 `upload_open` (it expires after 24 hours), one being checked `upload_checking`, a sealed one `upload_closed`; 404 `upload_not_found` |
 | `GET /api/v1/blobs/{sha256}` | Session. A shot, board or thumbnail named by a published revision (PNG or WebP, sniffed). `private, max-age=31536000, immutable`, `ETag`, `nosniff`, `sandbox` CSP. Manifests and anything else answer 404 |
+| `GET`, `PUT /api/v1/push-token` | Session. GET returns token status and its ETag. PUT also needs CSRF and `If-Match` and reveals the new token once. |
 | `POST /api/v1/uploads` | Push token or session (below). Body: every file's path, size and SHA-256. Answer: upload id, the hashes not stored yet, `chunkSize` (8 MiB), `batch` limits |
 | `PUT /api/v1/uploads/{id}/blobs/{sha256}?offset=n` | As above. One chunk as `application/octet-stream`. Answer: bytes received, `complete` |
 | `POST /api/v1/uploads/{id}/batch` | As above. Up to 1,000 whole files in one 8 MiB body ([decision 018](../decisions/018-upload-batches.md)). Answer: files and bytes stored |
@@ -92,8 +93,7 @@ sealing it again decodes only what was not recorded. 613 images took 22 s, peak 
 via the push steps (`application/install-sample.ts`), once (marker `data/backend/sample-installed`);
 a refusal warns with the reason, removes its upload and exits 0. `BEETLE_DESIGN_SAMPLE=off`.
 
-Upload routes need the push token (`Authorization: Bearer`; `setup token` replaces it, only its
-SHA-256 is stored) or, with a cookie and no `Authorization`, a session with CSRF on writes
+Upload routes need the push token (`Authorization: Bearer`; only its SHA-256 is stored) or, with a cookie and no `Authorization`, a session with CSRF on writes
 ([decision 017](../decisions/017-browser-zip-upload.md)). **Remove** deletes a refused upload
 (`application/upload-activity.ts`) or a project with its revisions, review and uploads
 (`remove-project.ts`), then blobs and thumbnails nothing names, under the hash's publish lock.
@@ -135,9 +135,9 @@ server error three times per request, and prints counts and the revision's summa
 Home fetches the project list and the upload activity, each checked against its contract:
 
 - no answer for 400 ms: "Opening projects"; no project but the sample: the first-run card
-  with the push commands, **Upload a bundle** (one .zip, picked or dropped, read and checked
+  with push token management, **Upload a bundle** (one .zip, picked or dropped, read and checked
   in the page by `home/upload`, then sent like a push, with progress and a sentence for any
-  refusal) and **Open the sample**, the sample listed below; **Add project** offers the same (all three `push` ways);
+  refusal) and **Open the sample**, the sample listed below; **Add project** offers the same;
 - projects: three thumbnails (first shot of the first three cases), name, revision and arrival,
   counts (missing shots in warning colour, not scanned shown), **Remove** behind a modal dialog;
 - **Uploads** first: open with files and bytes received, checking with images checked (asked

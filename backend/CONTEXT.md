@@ -10,7 +10,7 @@ no Node, Fastify or SQLite; `ports` name what the core needs; `adapters` impleme
 - Effects: `setup` creates `data/{backend,blobs,staging}`, migrates `design.sqlite` and
   installs the sample as project `sample` through the push use cases (`application/install-sample.ts`),
   once: an unchanged sample adds nothing, a removed one is not put back
-  (`data/backend/sample-installed`); `setup token` replaces the push token. Uploads stage in `staging/`, publish to `blobs/`.
+  (`data/backend/sample-installed`); The browser API manages the push token. Uploads stage in `staging/`, publish to `blobs/`.
   The seal decodes images with `sharp` in the background (`application/seal-upload.ts`) and
   stores WebP thumbnails as blobs; `sharp` is the one package the image installs. Removing
   a refused upload or a project (`upload-activity.ts`, `remove-project.ts`) deletes only blobs

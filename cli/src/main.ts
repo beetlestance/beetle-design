@@ -24,7 +24,7 @@ Options:
   --file <path>      review only: where review.json is (default ./review.json); its ETag goes to <path>.etag
   --revision <x>     review: a revision id or latest (default); beetle-lab, playwright: the revision label
 
-Create a push token on the installation with: docker compose run --rm setup token`;
+Create a push token in Beetle Design under Add project > Manage push token.`;
 
 const options = {
   to: { type: 'string' },

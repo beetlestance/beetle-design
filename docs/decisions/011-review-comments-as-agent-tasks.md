@@ -43,7 +43,7 @@ committed and diffed.
 ## Consequences
 
 D0 writes a file, so it is no longer read-only. The review file has its own schema, limits
-and concurrency rule ([plan](../plans/active/review-file.md)). The queue and decisions
+and concurrency rule ([plan](https://github.com/beetlestance/beetle-design/blob/a60301f1644fccc36f710ef3f70c3b056c9dc5d5/docs/plans/active/review-file.md)). The queue and decisions
 are optional; Review also works as plain browsing.
 
 ## Review triggers

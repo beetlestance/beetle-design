@@ -4,7 +4,7 @@ Status: accepted, 13 December 2026.
 
 ## Decision
 
-The first release is a viewer for review bundles ([plan](../plans/active/viewer.md)) that
+The first release is a viewer for review bundles ([plan](https://github.com/beetlestance/beetle-design/blob/a60301f1644fccc36f710ef3f70c3b056c9dc5d5/docs/plans/active/viewer.md)) that
 writes only review decisions and comments ([decision 011](011-review-comments-as-agent-tasks.md)).
 Live rendering, checks and the agent API come next. Direct
 editing on a canvas comes last, and only if reviewers still need it.

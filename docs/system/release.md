@@ -27,7 +27,7 @@ Merging anything else is a no-op.
 | `release/promote` | Checks the draft carries the verified `.env`, publishes the release, then tags both images `latest` |
 
 The smoke starts the Compose stack from the images (never building), checks
-`/api/v1/health`, `/` and `/docs/`, takes a push token from `setup token` and pushes a
+`/api/v1/health`, `/` and `/docs/`, creates a push token through the browser API and pushes a
 two-shot synthetic bundle (`tools/release/sample-bundle.ts`) with the built CLI.
 
 Publish never rebuilds: it pushes the exact images the smoke tested, as Beetle Lab does.

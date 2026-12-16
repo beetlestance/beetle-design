@@ -22,6 +22,22 @@
     },
     { "name": "endSession", "method": "DELETE", "path": "/session", "status": 204, "auth": "session + csrf" },
     {
+      "name": "readPushTokenStatus",
+      "method": "GET",
+      "path": "/push-token",
+      "response": "push-token-status",
+      "status": 200,
+      "auth": "session"
+    },
+    {
+      "name": "replacePushToken",
+      "method": "PUT",
+      "path": "/push-token",
+      "response": "push-token-response",
+      "status": 200,
+      "auth": "session + csrf; If-Match required"
+    },
+    {
       "name": "listProjects",
       "method": "GET",
       "path": "/projects",

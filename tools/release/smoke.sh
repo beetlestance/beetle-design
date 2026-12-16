@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Release smoke: starts the Compose stack from images already present (never builds), checks
 # health, the app and the docs, then pushes a synthetic bundle with the built CLI using a push
-# token from `setup token`. Leaves the stack running; remove it with
+# token from the browser API. Leaves the stack running; remove it with
 #   docker compose down --volumes   (same BEETLE_DESIGN_INSTANCE)
 #
 # Usage: tools/release/smoke.sh <path to dist/cli/beetle-design.js> <revision label>
@@ -30,9 +30,7 @@ curl -fsS --max-time 10 "$base/" | grep -q '<div id="root">'
 curl -fsS --max-time 10 "$base/docs/" | grep -q 'Beetle Design'
 echo "App and docs answer."
 
-# The token is the last line `setup token` prints; it never reaches the log or the command line.
-docker compose run --rm -T setup token | awk 'NF { line = $0 } END { print line }' > "$work/token"
-chmod 600 "$work/token"
+node --import tsx tools/release/push-token.ts "$base" "$work/token"
 if [ -n "${GITHUB_ACTIONS:-}" ]; then echo "::add-mask::$(cat "$work/token")"; fi
 test -s "$work/token"
 
