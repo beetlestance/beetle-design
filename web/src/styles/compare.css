@@ -418,15 +418,16 @@
   position: absolute;
   top: -1.5px;
   left: -1.5px;
-  min-width: 18px;
-  height: 18px;
-  padding: 0 5px;
+  /* 24 px: the smallest pointer target (WCAG 2.5.8). */
+  min-width: 24px;
+  height: 24px;
+  padding: 0 6px;
   transform: translateX(-100%);
   border: 0;
   border-radius: 3px 0 0 3px;
   background: var(--cmp-amber);
   color: #1d1606;
-  font: 600 11px/18px var(--sans);
+  font: 600 12px/24px var(--sans);
   pointer-events: auto;
 }
 button.cmp-region-n {

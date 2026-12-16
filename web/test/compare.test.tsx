@@ -88,7 +88,7 @@ describe('Compare with, in the path', () => {
     fireEvent.click(items[0] as HTMLElement);
     await waitFor(() => expect(search(router).get('before')).toBe(BEFORE));
     expect(search(router).get('revision')).toBe(AFTER);
-    expect(await screen.findByRole('button', { name: 'Comparing with abc122: change or stop' })).toHaveTextContent(
+    expect(await screen.findByRole('button', { name: 'vs abc122: comparing, change or stop' })).toHaveTextContent(
       'vs abc122',
     );
     // The revision under review stays in the path.
@@ -98,7 +98,7 @@ describe('Compare with, in the path', () => {
   it('opens with ↓, moves with Home and End, and Escape returns to the button; Stop comparing ends it', async () => {
     serve({});
     const router = open(comparing());
-    const button = await screen.findByRole('button', { name: 'Comparing with abc122: change or stop' });
+    const button = await screen.findByRole('button', { name: 'vs abc122: comparing, change or stop' });
     act(() => void fireEvent.keyDown(button, { key: 'ArrowDown' }));
     const menu = await screen.findByRole('menu', { name: 'Compare with' });
     const radio = within(menu).getByRole('menuitemradio');
@@ -259,7 +259,7 @@ describe('Comparing that cannot compare', () => {
     expect(
       await screen.findByRole('heading', { name: 'This link names a revision that is not here' }),
     ).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /^Comparing with dddddddd/ })).toHaveClass('is-bad');
+    expect(screen.getByRole('button', { name: /^vs dddddddd/ })).toHaveClass('is-bad');
     fireEvent.click(screen.getByRole('button', { name: 'Compare with abc122, the previous revision' }));
     await waitFor(() => expect(search(router).get('before')).toBe(BEFORE));
     expect(await status()).toHaveTextContent('changed');

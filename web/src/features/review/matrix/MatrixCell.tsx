@@ -72,15 +72,22 @@ function describe({ model, layout, row, col, changes }: CellProps): Described {
   return describeShot(model, shot, where, changes);
 }
 
+/** The kind first, then the findings: the order the flag and the count are drawn in, so the
+    name contains the tile's visible text (WCAG 2.5.3). */
+function statusOf(kind: ChangeKind | undefined, findings: number, scanned: boolean, before = ''): string[] {
+  return [
+    kind ?? '',
+    findings > 0 ? plural(findings, 'finding') : '',
+    scanned ? '' : 'not scanned',
+    kind ? `since ${before}` : '',
+  ].filter(Boolean);
+}
+
 function describeShot(model: ReviewModel, shot: Shot, where: string, changes: ChangesView | undefined): Described {
   const findings = model.findingsOf(shot.id).length;
   const scanned = model.scanned(shot.id);
   const kind = changes?.kindOf(shot.id);
-  const status = [
-    findings > 0 ? plural(findings, 'finding') : '',
-    scanned ? '' : 'not scanned',
-    kind ? `${kind} since ${changes?.before ?? ''}` : '',
-  ].filter(Boolean);
+  const status = statusOf(kind, findings, scanned, changes?.before);
   const thumbnail = model.picture(shot).thumbnail;
   return {
     label: status.length ? `${where}: ${status.join(', ')}` : where,

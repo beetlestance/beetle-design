@@ -43,16 +43,13 @@ function expectInOrder(stops: string[], wanted: RegExp[]) {
 test('Home: Tab reaches the chrome, Add project and every project', async ({ page }) => {
   await open(page, screen('home'));
   const stops = await tabStops(page, 12);
-  expectInOrder(stops, [
-    /^Beetle Design$/,
-    /^Docs$/,
-    /^Switch to (light|dark) theme$/,
-    /^Add project$/,
-    /^Release Smoke$/,
-    /^Remove Release Smoke$/,
-    /^Sample: Mossy$/,
-    /^Remove Sample: Mossy$/,
-  ]);
+  const chrome = [/^Beetle Design$/, /^Docs$/, /^Switch to (light|dark) theme$/, /^Add project$/];
+  expectInOrder(stops, chrome);
+  // Projects are listed by most recent activity, which the pushes decide: each project, then
+  // its Remove, after Add project, in whichever order Home lists them.
+  const projects = stops.slice(stops.findIndex((stop) => /^Add project$/.test(stop)) + 1);
+  expectInOrder(projects, [/^Release Smoke$/, /^Remove Release Smoke$/]);
+  expectInOrder(projects, [/^Sample: Mossy$/, /^Remove Sample: Mossy$/]);
 });
 
 test('Review: Tab reaches the path, the screens, the review loop and the dock', async ({ page }) => {

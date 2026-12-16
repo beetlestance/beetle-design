@@ -70,15 +70,15 @@ describe('Matrix: Changed since', () => {
 
     const g = await grid();
     const changed = await within(g).findByRole('gridcell', {
-      name: 'Home page, Scarab, Desktop: not scanned, changed since abc122',
+      name: 'Home page, Scarab, Desktop: changed, not scanned, since abc122',
     });
     expect(changed).toHaveClass('chg-changed');
     expect(
-      within(g).getByRole('gridcell', { name: 'Home page, Scarab, Phone: not scanned, added since abc122' }),
+      within(g).getByRole('gridcell', { name: 'Home page, Scarab, Phone: added, not scanned, since abc122' }),
     ).toHaveClass('chg-added');
     // Unchanged in a row with a change: dimmed, not hidden.
     const same = within(g).getByRole('gridcell', {
-      name: 'Home page, Darkroom, Desktop: not scanned, unchanged since abc122',
+      name: 'Home page, Darkroom, Desktop: unchanged, not scanned, since abc122',
     });
     expect(same).toHaveClass('chg-unchanged');
     expect(document.querySelector('.mx.has-changes')).not.toBeNull();
@@ -101,7 +101,7 @@ describe('Matrix: Changed since', () => {
   it('opens Review comparing when a changed cell is clicked', async () => {
     const { router } = open(`/projects/scarab-app/review?view=matrix&before=${BEFORE}&changed=1`);
     const g = await grid();
-    fireEvent.click(await within(g).findByRole('gridcell', { name: /Home page, Scarab, Desktop: .*changed since/ }));
+    fireEvent.click(await within(g).findByRole('gridcell', { name: /Home page, Scarab, Desktop: changed, / }));
     await waitFor(() => expect(search(router).get('view')).toBeNull());
     expect(search(router).get('before')).toBe(BEFORE);
     expect(search(router).get('shot')).toBe('home-scarab-desktop');

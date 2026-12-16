@@ -88,7 +88,7 @@ function wording(before: string | undefined, label: string | undefined, off: str
     };
   return {
     text: undefined,
-    name: `Comparing with ${label ?? before}: change or stop`,
+    name: `vs ${label ?? before}: comparing, change or stop`,
     title: 'Compare with: change or stop comparing',
   };
 }
