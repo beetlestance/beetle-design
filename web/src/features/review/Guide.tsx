@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { Screen } from './ScreenTabs.js';
 import { useReviewKeys, type KeyMap } from './useReviewKeys.js';
 
@@ -170,7 +170,9 @@ export function Guide({ guide, screen = 'review' }: { guide: GuideState; screen?
   const at = guide.step ?? 0;
   const step = STEPS[at];
   const last = at === STEPS.length - 1;
-  useEffect(() => {
+  // Focus moves in the same commit that shows the step, not after paint: a key pressed or a
+  // check made as the card appears always finds focus on the step's button.
+  useLayoutEffect(() => {
     primary.current?.focus();
   }, [guide.step]);
   if (guide.step === undefined || !step) return null;
