@@ -1,5 +1,6 @@
 import { useRef, type ReactNode } from 'react';
 import { tip } from '../../components/HoverLabel.js';
+import { Icon } from '../../components/Icon.js';
 import { CaseQueue, type QueueProps } from './CaseQueue.js';
 
 /** The queue is in the chosen order (comment groups included once the review has loaded). */
@@ -13,14 +14,9 @@ interface LoopProps extends QueueProps {
   after?: ReactNode;
 }
 
-const Chevron = ({ d }: { d: string }) => (
-  <svg viewBox="0 0 24 24" className="ico" aria-hidden="true">
-    <path d={d} />
-  </svg>
-);
-
 /** The review loop at the top right, in the order the work happens: comments, previous, the
-    position (which opens All cases), next, then the decision buttons. */
+    position (which opens All cases), next, then the decision buttons, with a thin rule between
+    the three groups as in the reference. */
 export function ReviewLoop(props: LoopProps) {
   const { queue, current, listOpen, onList, onGo, onPick, before, after } = props;
   const position = useRef<HTMLButtonElement>(null);
@@ -34,6 +30,7 @@ export function ReviewLoop(props: LoopProps) {
     <>
       <nav className="rv-loop" aria-label="Cases" data-part="loop">
         {before}
+        {before && <span className="vsep" aria-hidden="true" />}
         <button
           type="button"
           className="icon-btn"
@@ -42,7 +39,7 @@ export function ReviewLoop(props: LoopProps) {
           disabled={index <= 0}
           onClick={() => onGo(-1)}
         >
-          <Chevron d="M15 18l-6-6 6-6" />
+          <Icon name="prev" />
         </button>
         <button
           ref={position}
@@ -53,7 +50,7 @@ export function ReviewLoop(props: LoopProps) {
           {...tip('All cases (l)')}
           onClick={() => onList(!listOpen)}
         >
-          {index + 1} of {total}
+          {index + 1} / {total}
         </button>
         <button
           type="button"
@@ -63,8 +60,9 @@ export function ReviewLoop(props: LoopProps) {
           disabled={index >= total - 1}
           onClick={() => onGo(1)}
         >
-          <Chevron d="M9 18l6-6-6-6" />
+          <Icon name="next" />
         </button>
+        {after && <span className="vsep" aria-hidden="true" />}
         {after}
       </nav>
       {listOpen && (

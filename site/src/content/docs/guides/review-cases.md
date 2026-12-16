@@ -28,9 +28,10 @@ good place to try it.
   [Coverage and Findings](/guides/coverage-findings/) (`1` to `4`), the current one
   filled; then the theme button (a sun switches to the light theme, a moon to the dark
   one) and the help button for the guide.
-- **Top right:** **Comments** with the number still open, previous case, the
-  position ("1 of 205"), next case, then **Request changes** and **Approve**. Click the
-  position, or press `l`, for **All cases** with the revision's counts.
+- **Top right:** the comments button (a speech bubble, with the number still open
+  beside it), previous case, the position ("1 / 205"), next case, then **Request
+  changes** (the pen) and **Approve** (the check). Click the position, or press `l`, for
+  **All cases** with the revision's counts.
 - **Bottom:** the view dock, in groups. Pick the skin and the viewport (an icon for
   phone, tablet, desktop or wide) and the variant, the comparison (icons for with
   board, alone and both skins), the size (fit and width icons, or 1:1), the surround,
