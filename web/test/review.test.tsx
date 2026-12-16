@@ -191,10 +191,15 @@ describe('Review', () => {
   it('says so when the link names a case the revision does not have', async () => {
     serve({ [REVISION_URL]: () => json(revision) });
     const router = open('/projects/scarab-app/review?case=gone');
-    expect(await screen.findByText(/in this revision/)).toHaveTextContent('No case gone in this revision');
-    fireEvent.click(screen.getByRole('button', { name: 'Open the first case' }));
+    expect(await screen.findByRole('heading', { level: 2, name: 'No case “gone” in this revision' })).toBeVisible();
+    expect(screen.getByText(/The link may come from another revision\. This is Scarab app, revision /)).toBeVisible();
+    // The loop and the dock stay in place, dimmed and inert.
+    expect(document.querySelector('.rv-loop.is-idle')).toHaveAttribute('inert');
+    expect(document.querySelector('.rv-dock-zone.is-idle')).toHaveAttribute('inert');
+    fireEvent.click(screen.getByRole('button', { name: 'Open all cases' }));
     expect(await screen.findByRole('heading', { name: 'Scarab app: Checkout error' })).toBeInTheDocument();
     expect(search(router).get('case')).toBe('checkout-error');
+    expect(screen.getByRole('button', { name: /all cases$/ })).toHaveAttribute('aria-expanded', 'true');
   });
 
   it('says there is nothing to review for an unknown project or revision', async () => {

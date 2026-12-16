@@ -70,7 +70,15 @@ id on screen; Resolve or Reopen moves a fixed comment; Approve or Request change
 decision with `decidedOn.revision` on screen. Comments and resolutions show the revision's
 label (`useRevisionLabel.ts`: the one on screen at once, others from the revision API; an
 unknown id shows its first 8 characters). On 409 it reads the review again and applies the
-same edit once more, or says why it no longer fits. An open comment whose SHA-256 differs from
+same edit once more, or says why it no longer fits. A failed save is a banner above the dock
+("Approve was not saved: …", what the case still is) with **Try again** for a decision, Resolve
+or Reopen, which sends the same edit again; a comment's text stays in its box. The copy on screen
+does not change behind the reviewer's back: Review reads the review again when the window
+regains focus and every 30 s while the page is visible (`useReviewChanged`), and when the
+installation's version (ETag) differs from the one on screen and was read after it, a warning
+banner says the review changed outside this browser, how many comments are newly fixed, and
+offers **Reload**. Once every case in the revision has a decision, the case where the last one was
+made shows "All N cases reviewed" with the totals and **Back to the first case**. An open comment whose SHA-256 differs from
 the shot on screen says the image changed. A fixed comment compares its SHA-256 with the same
 shot in the resolution's revision: "Fixed, but the screenshot in revision X is the one this
 comment was made on", or that it changed there, or that X lacks the shot.

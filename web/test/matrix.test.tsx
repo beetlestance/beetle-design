@@ -201,7 +201,9 @@ describe('Matrix', () => {
 
     // Nothing matches: the screen says so and offers to clear.
     fireEvent.change(panel.getByRole('searchbox'), { target: { value: 'no such case' } });
-    expect(screen.getByText('No case matches the filters')).toBeInTheDocument();
+    expect(screen.getByText('No cases match these filters.').parentElement).toHaveTextContent(
+      'No cases match these filters. Nothing in 30 cases contains “no such case”.',
+    );
     fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }));
     expect(await screen.findByRole('grid')).toHaveAttribute('aria-colcount', '9');
     expect(search().get('view')).toBe('matrix');

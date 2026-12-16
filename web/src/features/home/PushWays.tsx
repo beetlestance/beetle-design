@@ -61,7 +61,7 @@ function ConfirmTokenChange(props: {
   );
 }
 
-export function PushWays() {
+export function PushWays({ heading: H = 'h2' }: { heading?: 'h2' | 'h3' }) {
   const [status, setStatus] = useState<Tagged<PushTokenStatus>>();
   const [token, setToken] = useState<string>();
   const [problem, setProblem] = useState('');
@@ -108,7 +108,7 @@ export function PushWays() {
 
   return (
     <div className="way">
-      <h2>Push from a project</h2>
+      <H>Push from a project</H>
       <p>Send a bundle from a project, CI or another integration with a push token.</p>
       <p>
         <a href="/docs/start/first-import/">Import a .zip with one request</a> or use the{' '}
@@ -125,7 +125,7 @@ export function PushWays() {
           onCancel={() => setStatus(undefined)}
         />
       ) : (
-        <button type="button" className="btn" ref={control} aria-disabled={busy} onClick={() => void manage()}>
+        <button type="button" className="btn ghost" ref={control} aria-disabled={busy} onClick={() => void manage()}>
           Manage push token
         </button>
       )}

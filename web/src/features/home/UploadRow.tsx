@@ -1,4 +1,4 @@
-import { useId, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { ApiError, deletePath } from '../../app/api.js';
 import type { UploadItem } from './useActivity.js';
@@ -48,31 +48,21 @@ function Progress({ upload }: { upload: UploadItem }) {
   );
 }
 
-/** The refusal's reason, one sentence or clause per line. */
-function Reasons({ id, reason }: { id: string; reason: string }) {
-  return (
-    <ul id={id} className="up-reasons">
-      {reason.split('; ').map((part, index) => (
-        <li key={index}>{part}</li>
-      ))}
-    </ul>
-  );
-}
-
-function useRemove(upload: UploadItem) {
+/** Removes the upload; `onDone` runs once it is gone. */
+export function useRemoveUpload(upload: UploadItem, onDone?: () => void) {
   const client = useQueryClient();
   return useMutation({
     mutationFn: () => deletePath(`/activity/uploads/${upload.id}`),
+    onSuccess: () => onDone?.(),
     onSettled: () => client.invalidateQueries({ queryKey: ['activity'] }),
   });
 }
 
-function Status({ upload, detailsId, open }: { upload: UploadItem; detailsId: string; open: boolean }) {
+function Status({ upload }: { upload: UploadItem }) {
   if (upload.state === 'refused')
     return (
       <div className="hp-error">
-        <b>Refused.</b> {open ? null : upload.reason}
-        {open && upload.reason && <Reasons id={detailsId} reason={upload.reason} />}
+        <b>Refused.</b> {upload.reason}
       </div>
     );
   return (
@@ -93,11 +83,9 @@ const noThumbs = (
 );
 
 /** One upload that is not a revision yet, laid out as a project row: progress while it arrives or
-    is checked; a refused one keeps its reason, with Details and Remove. An open one that nobody finishes expires after 24 hours. */
+    is checked; a refused one keeps its reason, with Details (its own page) and Remove. An open one that nobody finishes expires after 24 hours. */
 export function UploadRow({ upload }: { upload: UploadItem }) {
-  const [open, setOpen] = useState(false);
-  const detailsId = useId();
-  const remove = useRemove(upload);
+  const remove = useRemoveUpload(upload);
   const name = uploadName(upload);
   const problem = remove.error instanceof ApiError ? remove.error.message : remove.error ? 'Removing failed.' : '';
   const refused = upload.state === 'refused';
@@ -112,18 +100,12 @@ export function UploadRow({ upload }: { upload: UploadItem }) {
         </div>
       </div>
       <div className="hp-status">
-        <Status upload={upload} detailsId={detailsId} open={open} />
+        <Status upload={upload} />
         {refused && (
           <div className="hp-nums">
-            <button
-              type="button"
-              className="btn ghost"
-              aria-expanded={open}
-              aria-controls={open ? detailsId : undefined}
-              onClick={() => setOpen(!open)}
-            >
+            <Link className="btn ghost" to={`/uploads/${upload.id}`} aria-label={`Details of ${name}`}>
               Details
-            </button>
+            </Link>
             <button
               type="button"
               className="btn ghost"

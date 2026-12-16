@@ -77,8 +77,7 @@
 .rv-comments,
 .rv-composer,
 .rv-confirm,
-.saved-ok,
-.saved-fail {
+.saved-ok {
   background: var(--float);
   box-shadow:
     0 0 0 1px var(--ring-strong),
@@ -300,22 +299,11 @@ kbd {
   font-size: 13px;
   pointer-events: none;
 }
-.saved-ok,
-.saved-fail {
+.saved-ok {
   margin: 0;
   padding: 8px 14px;
   border-radius: var(--r);
   pointer-events: auto;
-}
-.saved-fail p,
-.saved-fail ul {
-  margin: 0 0 6px;
-}
-.saved-fail p {
-  color: var(--fail);
-}
-.saved-fail ul {
-  padding-left: 18px;
 }
 .rv.is-focus .rv-comments,
 .rv.is-focus .pin {

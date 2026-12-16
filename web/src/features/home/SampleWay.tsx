@@ -8,17 +8,14 @@ export const sampleProjectId = 'sample';
 
 export const findSample = (projects: readonly Project[]) => projects.find((p) => p.id === sampleProjectId);
 
-/** "Open the sample", shown only while the installation has the sample project. */
-export function SampleWay({ sample }: { sample: Project | undefined }) {
+/** "Try the sample", shown only while the installation has the sample project. */
+export function SampleWay({ sample, heading: H = 'h2' }: { sample: Project | undefined; heading?: 'h2' | 'h3' }) {
   if (!sample) return null;
   return (
     <div className="way">
-      <h2>Open the sample</h2>
-      <p>
-        A small made-up app on two skins and two viewports, with boards, a finding, a known issue and missing shots, to
-        learn the viewer on.
-      </p>
-      <Link className="btn" to={`/projects/${sampleProjectId}/review`}>
+      <H>Try the sample</H>
+      <p>A small bundle shipped with Beetle Design, to learn the viewer before importing your own.</p>
+      <Link className="btn ghost" to={`/projects/${sampleProjectId}/review`}>
         Open the sample
       </Link>
     </div>

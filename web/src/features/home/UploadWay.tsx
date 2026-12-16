@@ -50,9 +50,9 @@ function Status({ state }: { state: UploadState }) {
   );
 }
 
-/** "Upload a bundle": choose or drop one .zip of a bundle folder. It is read and checked in this
+/** "Upload a bundle": drop one .zip of a bundle folder on the card, or choose it from the drop zone. It is read and checked in this
     page, then sent through the same steps and checks as a push (decision 017). */
-export function UploadWay({ upload }: { upload: BundleUpload }) {
+export function UploadWay({ upload, heading: H = 'h2' }: { upload: BundleUpload; heading?: 'h2' | 'h3' }) {
   const input = useRef<HTMLInputElement>(null);
   const zone = useRef<HTMLDivElement>(null);
   const [problem, setProblem] = useState('');
@@ -70,7 +70,7 @@ export function UploadWay({ upload }: { upload: BundleUpload }) {
   const over = useFileDrop(zone, !working, take);
   return (
     <div ref={zone} className={`way upload-way${over ? ' is-over' : ''}`}>
-      <h2>Upload a bundle</h2>
+      <H>Upload a bundle</H>
       <p>
         A .zip of a bundle folder: manifest.json and the files it names. This page unpacks and checks it, then sends it
         through the same checks as a push.
@@ -86,10 +86,9 @@ export function UploadWay({ upload }: { upload: BundleUpload }) {
           event.target.value = '';
         }}
       />
-      <button type="button" className="btn" disabled={working} onClick={() => input.current?.click()}>
-        {working ? 'Uploading' : 'Choose a .zip'}
+      <button type="button" className="drop" disabled={working} onClick={() => input.current?.click()}>
+        {working ? 'Uploading' : 'Drop a .zip here, or choose a file'}
       </button>
-      <p className="quiet">or drop it here.</p>
       <Status state={upload.state} />
       {problem && (
         <p className="up-problem" role="alert">

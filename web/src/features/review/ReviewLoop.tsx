@@ -84,3 +84,30 @@ export function ReviewLoop(props: LoopProps) {
     </>
   );
 }
+
+/** The loop while no case is open (the revision loading, a case not in it): shown, dimmed and
+    inert, as in the reference. `total` is the number of cases when it is known. */
+export function IdleLoop({ total }: { total?: number | undefined }) {
+  return (
+    <nav className="rv-loop is-idle" aria-label="Cases" data-part="loop" inert>
+      <button type="button" className="icon-btn talk" aria-label="Comments" disabled>
+        <Icon name="comment" />
+      </button>
+      <span className="vsep" aria-hidden="true" />
+      <button type="button" className="icon-btn" aria-label="Previous case" disabled>
+        <Icon name="prev" />
+      </button>
+      <span className="pos">{total === undefined ? '–' : `– / ${total}`}</span>
+      <button type="button" className="icon-btn" aria-label="Next case" disabled>
+        <Icon name="next" />
+      </button>
+      <span className="vsep" aria-hidden="true" />
+      <button type="button" className="icon-btn decide" aria-label="Request changes" disabled>
+        <Icon name="changes" />
+      </button>
+      <button type="button" className="icon-btn decide is-approve" aria-label="Approve" disabled>
+        <Icon name="approve" />
+      </button>
+    </nav>
+  );
+}

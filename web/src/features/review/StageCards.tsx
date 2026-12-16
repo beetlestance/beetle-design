@@ -1,0 +1,94 @@
+/* Cards on the empty stage: a case the link names that this revision does not have, and every
+   case reviewed. */
+import { useEffect, useRef, useState } from 'react';
+import type { ReviewFile } from '@beetle-design/contracts';
+import type { QueueEntry, ReviewModel } from './model.js';
+import { caseReview } from './reviewState.js';
+
+/** A link's case that is not in this revision: say which revision this is, and open All cases. */
+export function UnknownCase(props: { model: ReviewModel; id: string; onAll: (() => void) | undefined }) {
+  const { model, id, onAll } = props;
+  return (
+    <div className="done-card">
+      <h2>No case “{id}” in this revision</h2>
+      <p className="quiet">
+        The link may come from another revision. This is {model.project.name}, revision {model.revision.label}.
+      </p>
+      {onAll && (
+        <div className="row-btns">
+          <button type="button" className="btn" onClick={onAll}>
+            Open all cases
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** The review's totals over the revision's cases, once every one has a decision. */
+export interface Finished {
+  cases: number;
+  approved: number;
+  changes: number;
+  open: number;
+  dismiss: () => void;
+}
+
+function tally(model: ReviewModel, file: ReviewFile | undefined, queue: QueueEntry[]) {
+  const reviews = queue.map((e) => caseReview(model, file, e.item.id));
+  return {
+    cases: queue.length,
+    decided: reviews.filter((r) => r.decision !== undefined).length,
+    approved: reviews.filter((r) => r.decision === 'approved').length,
+    changes: reviews.filter((r) => r.decision === 'changes').length,
+    open: reviews.reduce((n, r) => n + r.open, 0),
+  };
+}
+
+/** The totals, shown on the case where the last decision was made, right after it was made: not
+    when a review that was already complete opens. Moving to another case puts them away. */
+export function useFinished(
+  model: ReviewModel,
+  file: ReviewFile | undefined,
+  queue: QueueEntry[],
+  caseId: string | undefined,
+): Finished | undefined {
+  const counts = tally(model, file, queue);
+  const done = file !== undefined && counts.cases > 0 && counts.decided === counts.cases;
+  const was = useRef<boolean>(undefined);
+  const [shownOn, setShownOn] = useState<string>();
+  useEffect(() => {
+    if (file === undefined) return;
+    if (was.current === false && done && caseId) setShownOn(caseId);
+    was.current = done;
+  }, [file, done, caseId]);
+  useEffect(() => {
+    if (shownOn !== undefined && shownOn !== caseId) setShownOn(undefined);
+  }, [shownOn, caseId]);
+  if (!done || shownOn === undefined || shownOn !== caseId) return undefined;
+  return { ...counts, dismiss: () => setShownOn(undefined) };
+}
+
+/** Every case reviewed: the totals, what happens next, and the way back to the first case. */
+export function AllReviewed({ finished, onFirst }: { finished: Finished; onFirst: () => void }) {
+  const { cases, approved, changes, open } = finished;
+  return (
+    <div className="done-card" role="status">
+      <h2>All {cases} cases reviewed</h2>
+      <p>
+        <b>{approved}</b> approved · <b>{changes}</b> changes requested · <b>{open}</b> open comment
+        {open === 1 ? '' : 's'}
+      </p>
+      <p className="quiet">
+        Next: an agent reads this review through the API
+        {open > 0 ? ` and works through the ${open} open comment${open === 1 ? '' : 's'}` : ''}. Comments it marks fixed
+        come back first in the queue, with the new screenshot.
+      </p>
+      <div className="row-btns">
+        <button type="button" className="btn ghost" onClick={onFirst}>
+          Back to the first case
+        </button>
+      </div>
+    </div>
+  );
+}

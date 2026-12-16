@@ -1,0 +1,39 @@
+import type { ReviewModel } from '../model.js';
+import { labelOf } from '../selection.js';
+import { FILTER_LABEL, type MatrixFilters } from './filters.js';
+
+/** The chosen filters in a few words: "Problems only, Approved and Dark". */
+export function filterWords(model: ReviewModel, f: MatrixFilters): string {
+  const words = [
+    ...(f.show === 'problems' && f.problems.length === 0 ? ['Problems only'] : []),
+    ...f.problems.map((p) => FILTER_LABEL[p]),
+    ...f.reviews.map((r) => FILTER_LABEL[r]),
+    ...f.skins.map((id) => labelOf(model.skins, id)),
+    ...f.viewports.map((id) => labelOf(model.viewports, id)),
+    ...f.sections,
+  ];
+  const last = words.pop();
+  return words.length ? `${words.join(', ')} and ${last ?? ''}` : (last ?? '');
+}
+
+/** No case matches the filters: said at the top left of the grid, with Clear filters. */
+export function NoMatch(props: { model: ReviewModel; filters: MatrixFilters; onClear: () => void }) {
+  const { model, filters } = props;
+  const q = filters.q.trim();
+  const n = model.cases.length;
+  const words = filterWords(model, filters);
+  let why = '';
+  if (q) why = ` Nothing in ${n} cases contains “${q}”.`;
+  else if (words) why = ` Nothing in ${n} cases matches ${words}.`;
+  return (
+    <div className="mx-empty mx-nomatch">
+      <p>
+        <b>No cases match these filters.</b>
+        {why}
+      </p>
+      <button type="button" className="btn ghost" onClick={props.onClear}>
+        Clear filters
+      </button>
+    </div>
+  );
+}

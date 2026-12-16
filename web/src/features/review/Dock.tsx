@@ -218,11 +218,24 @@ export function Dock(props: DockProps) {
   );
 }
 
-function DockControls({ model, shot, prefs, onPrefs, onShot, onFocus, tray }: DockProps) {
-  const compare = tray ?? (shot && boardTray(model, shot, prefs, onPrefs));
+const noop = () => undefined;
+
+/** The dock while there is nothing to view (the revision loading, a case not in it): shown,
+    dimmed and inert, as in the reference. */
+export function IdleDock({ prefs }: { prefs: ViewPrefs }) {
+  return (
+    <div className="rv-dock-zone is-idle" data-part="dock" inert>
+      <DockControls model={undefined} shot={undefined} prefs={prefs} onPrefs={noop} onShot={noop} onFocus={noop} />
+    </div>
+  );
+}
+
+function DockControls(props: Omit<DockProps, 'model' | 'awake'> & { model: ReviewModel | undefined }) {
+  const { model, shot, prefs, onPrefs, onShot, onFocus, tray } = props;
+  const compare = tray ?? (shot && model && boardTray(model, shot, prefs, onPrefs));
   return (
     <div className="rv-dock" role="group" aria-label="View">
-      {shot && <ShotChoices model={model} shot={shot} onShot={onShot} />}
+      {shot && model && <ShotChoices model={model} shot={shot} onShot={onShot} />}
       {shot && <Sep />}
       {compare && <Segment label={compare.label} tray choices={choicesOf(compare)} />}
       {compare && <Sep />}

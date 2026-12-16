@@ -17,11 +17,12 @@ screens (`browser/screens.ts`) at 1440 × 900:
 | Screen | Opened at |
 | --- | --- |
 | `home` | `/` |
-| `home-add-project` | `/`, **Add project** open |
+| `home-add-project` | `/`, the **Add project** dialog open |
 | `home-remove-project` | `/`, **Remove** on Release Smoke open (never confirmed) |
 | `review` | `/projects/sample/review?case=inbox` |
 | `review-comments` | The same, comments panel open |
 | `review-queue` | The same, **All cases** open (from the position in the review loop) |
+| `review-unknown-case` | `?case=checkout-empty`, a case the revision does not have |
 | `review-guide` | The same, first-use guide open at step 1 (`?`) |
 | `review-compare-picker` | `?case=inbox&shot=inbox-light-desktop`, **Compare with** open |
 | `review-compare` | The same, comparing with `sample-1` (picked in the menu): Beside, changed |
@@ -29,6 +30,7 @@ screens (`browser/screens.ts`) at 1440 × 900:
 | `matrix-changed` | `?view=matrix`, **Changed since** on (it picks `sample-1`) |
 | `matrix`, `coverage`, `findings` | `?view=matrix`, `coverage`, `findings` |
 | `matrix-filters` | `?view=matrix&show=problems&problem=unscanned`, filter panel showing problem kinds |
+| `matrix-no-match` | `?view=matrix&q=checkout`, no case matches the search |
 | `docs` | `/docs/` |
 
 - **axe** (`npm run a11y`, `checks/a11y.spec.ts`): every screen in the dark and the light
@@ -37,7 +39,7 @@ screens (`browser/screens.ts`) at 1440 × 900:
 - **Keyboard** (`checks/keyboard.spec.ts`, with `npm run a11y`): Tab reaches the chrome,
   **Add project**, each project and its **Remove** on Home, and the path, screens, review loop and
   **Approve** in Review, in that order; arrow keys and End move focus cell by cell in the
-  Matrix grid, `z` opens the magnifier and `/` focuses the filter panel's search; Escape closes the magnifier and returns from the panel to the grid; Escape closes **Add project** (focus back on its button), the comments panel
+  Matrix grid, `z` opens the magnifier and `/` focuses the filter panel's search; Escape closes the magnifier and returns from the panel to the grid; **Add project** is a dialog that keeps Tab inside and Escape closes (focus back on its button), the comments panel
   and the case list; the Remove dialog keeps Tab inside and Escape cancels it, focus back on **Remove**;
   `?` opens the guide with focus on **Next**, and Escape closes it, focus back where it was;
   Enter or ↓ opens **Compare with**, Home and End move in it, Escape returns to its button; the

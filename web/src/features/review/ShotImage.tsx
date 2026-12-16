@@ -13,9 +13,11 @@ export function ShotImage(props: { picture: Picture; alt: string; size: Size; ch
     return (
       <div className={`shot-box size-${size} is-failed`} role="alert">
         <p>
-          Image could not be read
-          <br />
-          <code>{picture.file}</code>
+          <b>Image could not be read</b>
+          <span>{picture.file}</span>
+          <span className="dim">
+            The image did not load or is not a valid image. The rest of the revision is unaffected.
+          </span>
         </p>
       </div>
     );

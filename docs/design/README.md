@@ -55,6 +55,11 @@ layout, controls, icons, grouping and states.
 | Coverage chip dots use the status tones (amber, grey), not purple and blue | Decision 012: hue only for status |
 | All cases in Section order keeps the section headings | Sections are how that order is read |
 | All cases rows show comment counts ("1 fixed · 2 open") | They say which comments wait for the reviewer |
+| All cases reviewed has no Export review.json or Copy the instruction | The review lives in the installation (decision 014); agents read it through the API |
+| The refused-upload page lists Project, Started and Reason, not File, Field, Found and Limit | The installation records the refusal as one reason |
+| A failed comment save has no **Try again** in its banner | The comment box keeps the text; its Send is the retry, so nothing is saved twice |
+| An unknown case's dock shows only size, surround, focus and pin | Skins and viewports belong to a case |
+| Matrix's "no cases" and "nothing changed since" states stay centred | Only no-match is in the prototype |
 
 ## Known defects
 
@@ -62,14 +67,4 @@ Found by comparing every built screen with its prototype state on 16 December 20
 
 | Screen | Prototype | App today |
 | --- | --- | --- |
-| Save failed | Banner above the dock with **Try again** | Red text under the review loop with Dismiss |
-| Unknown case link | Card with the reason and **Open all cases**; loop and dock stay, off | One line; loop and dock gone |
-| Loading | Loop and dock stay, off; "Opening N cases" | Hidden; the path shows the project id |
-| Matrix, no match | Top-left message naming the search, **Clear filters** button | Centred, Clear filters as a link |
-| Image unreadable | Says why | Path only |
-| Home, first run | Three cards with **Try the sample**; Upload is a drop zone | Two cards; Upload is a button |
-| Home, Add project | A dialog over Home | A panel above the list |
-| All cases reviewed | An end card with the totals | Not built |
-| Review changed outside the viewer | A warn banner with **Reload** | Not built |
-| Bundle refused | A page with project, file, field, found and limit | A line in Home's Uploads row |
 | Sign-in failures | Cards for not verified, not the owner and first sign-in | The provider callback answers raw JSON |

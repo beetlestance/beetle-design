@@ -9,8 +9,8 @@ A bundle is a folder of screenshots with a `manifest.json` that lists every case
 and viewport. Each bundle you import becomes a revision of a project, and Home lists it.
 Everything goes through the HTTP API, so any CI system can import with `curl`.
 
-Before importing your own, you can open the sample project from Home: **Open the sample**
-shows a small made-up app in Review, with each state the viewer has.
+Before importing your own, you can open the sample project from Home: **Try the sample**,
+then **Open the sample**, shows a small made-up app in Review, with each state the viewer has.
 
 Have a bundle as a .zip and a browser at hand? Skip the token: on Home, use
 **Upload a bundle** (below).
@@ -73,13 +73,13 @@ its revisions, its review and its uploads, and the stored files no other project
 Removing the sample is final too: the backend does not add it back.
 
 If the installation refuses the bundle, the import answers `422` with the reason, or the
-upload ends `refused`. Home keeps a refused upload under **Uploads**, marked **Refused.**: **Details** shows the
-reason and **Remove** deletes it. See [Troubleshooting](/reference/troubleshooting/).
+upload ends `refused`. Home keeps a refused upload under **Uploads**, marked **Refused.**: **Details** opens
+a page with the project, when the upload started and the reason, and **Remove** deletes it. See [Troubleshooting](/reference/troubleshooting/).
 
 ## Or upload a .zip in the browser
 
-On Home, **Upload a bundle** takes one .zip of a bundle folder: choose it with
-**Choose a .zip** or drop it on the card. It needs no push token. The page reads and checks
+On Home, **Upload a bundle** takes one .zip of a bundle folder: drop it on the card, or
+choose it with **Drop a .zip here, or choose a file**. It needs no push token. The page reads and checks
 the archive, then sends it through the same steps and checks, and shows how far it has
 got. When the revision is published it links to it. See
 [Bundles](/concepts/bundles/#upload-a-zip) for what the page refuses.

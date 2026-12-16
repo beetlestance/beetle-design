@@ -4,7 +4,8 @@ import { useDelayed } from '../../components/useDelayed.js';
 import { Guide, guideKeys, useGuide, type GuideState } from './Guide.js';
 import type { QueueEntry, ReviewModel, Shot } from './model.js';
 import { CaseDetails, PathBar } from './PathBar.js';
-import { ReviewLoop } from './ReviewLoop.js';
+import { IdleLoop, ReviewLoop } from './ReviewLoop.js';
+import { AllReviewed, UnknownCase, useFinished, type Finished } from './StageCards.js';
 import { caseOf, caseReview, reviewQueue } from './reviewState.js';
 import { CommentsButton, DecideButtons } from './ReviewWork.js';
 import { ReviewOverlays, ShotPins } from './ReviewOverlays.js';
@@ -19,7 +20,7 @@ import { CompareBody } from './compare/CompareBody.js';
 import { REMOVED_PARAM } from './compare/link.js';
 import { nextMode } from './compare/modes.js';
 import { useComparing } from './compare/useComparing.js';
-import { Dock, nextCompare, type Tray } from './Dock.js';
+import { Dock, IdleDock, nextCompare, type Tray } from './Dock.js';
 
 /** The case and shot live in the link, so a reload or a pasted link opens the same view. Without
     a case in the link, the first in the queue opens once the review has settled, so it does not
@@ -85,7 +86,7 @@ function useReviewOrder(model: ReviewModel, project: string, by: QueueOrder) {
   const queue = useMemo(() => reviewQueue(model, file, by), [model, file, by]);
   const reviewOf = (caseId: string) => caseReview(model, file, caseId);
   const decisionOf = (caseId: string) => caseOf(file, caseId).decision;
-  return { queue, reviewOf, decisionOf, settled: !review.isPending };
+  return { queue, reviewOf, decisionOf, file, settled: !review.isPending };
 }
 
 /** A dock key shows an unpinned dock for a moment, so the change it made can be seen. */
@@ -113,6 +114,10 @@ interface ScreenState {
   guide: GuideState;
   wake: () => void;
   compare: ReturnType<typeof useComparing>;
+  /** Every case reviewed, right after the last decision. */
+  finished: Finished | undefined;
+  /** Opens All cases on the first case. */
+  openAll: (() => void) | undefined;
 }
 
 /** The keys of the viewer plan. While the guide is open only its own keys work: next and back,
@@ -164,6 +169,25 @@ function useScreenKeys({ model, sel, work, layers, prefs, setPrefs, guide, wake,
   return closeAll;
 }
 
+/** Every case reviewed after the last decision, and All cases opened on the first case. */
+function useStageCards(
+  model: ReviewModel,
+  order: ReturnType<typeof useReviewOrder>,
+  sel: Selection,
+  layers: ReturnType<typeof useLayers>,
+) {
+  const finished = useFinished(model, order.file, order.queue, sel.item?.id);
+  const first = order.queue[0]?.item.id;
+  const openAll = first
+    ? () => {
+        finished?.dismiss();
+        sel.open(first);
+        layers.setList(true);
+      }
+    : undefined;
+  return { finished, openAll };
+}
+
 /** The case on screen, or the case of a removed capture on show (which After may not have). */
 function shownCase(sel: Selection, compare: ReturnType<typeof useComparing>) {
   const removed = compare.active && compare.link.removed;
@@ -186,7 +210,8 @@ export function ReviewScreen({ model, project }: { model: ReviewModel; project: 
   const layers = useLayers();
   const guide = useGuide(sel.item !== undefined);
   const [awake, wake] = useDockWake();
-  const state = { model, sel, work, layers, prefs, setPrefs, guide, wake, compare };
+  const { finished, openAll } = useStageCards(model, order, sel, layers);
+  const state = { model, sel, work, layers, prefs, setPrefs, guide, wake, compare, finished, openAll };
   const closeAll = useScreenKeys(state);
   const guiding = guide.step !== undefined;
   const openGuide = () => {
@@ -234,6 +259,7 @@ export function ReviewScreen({ model, project }: { model: ReviewModel; project: 
             after={<DecideButtons work={work} locked={locked} />}
           />
         )}
+        {shown.current === undefined && <IdleLoop total={order.queue.length} />}
       </header>
       <Main state={state} awake={awake || guiding} />
       <Guide guide={guide} />
@@ -265,7 +291,7 @@ function Main({ state, awake }: { state: ScreenState; awake: boolean }) {
       <main id="review-main" className="rv-main" aria-label="Screenshot" inert={guide.step !== undefined}>
         <h1 className="sr-only">{sel.item ? `${model.project.name}: ${sel.item.title}` : model.project.name}</h1>
         <Body state={state} />
-        {(sel.item || removed) && (
+        {sel.item || removed ? (
           <Dock
             model={model}
             shot={removed ? undefined : sel.shot}
@@ -276,6 +302,8 @@ function Main({ state, awake }: { state: ScreenState; awake: boolean }) {
             onFocus={() => layers.setFocus(true)}
             tray={trayOf(compare)}
           />
+        ) : (
+          <IdleDock prefs={prefs} />
         )}
         <ReviewOverlays
           model={model}
@@ -299,9 +327,22 @@ function Opening() {
 }
 
 function Body({ state }: { state: ScreenState }) {
-  const { model, sel, prefs, work, compare } = state;
+  const { model, sel, prefs, work, compare, finished } = state;
   const pins = (place: boolean) => <ShotPins work={work} shot={sel.shot} place={place} />;
-  const plain = <Plain model={model} sel={sel} prefs={prefs} pins={pins} />;
+  if (finished)
+    return (
+      <StageNote surround={prefs.surround}>
+        <AllReviewed
+          finished={finished}
+          onFirst={() => {
+            finished.dismiss();
+            const first = model.queue[0]?.item.id;
+            if (first) sel.open(first);
+          }}
+        />
+      </StageNote>
+    );
+  const plain = <Plain model={model} sel={sel} prefs={prefs} pins={pins} openAll={state.openAll} />;
   const cmp = compare.active;
   if (!cmp) return plain;
   return (
@@ -322,7 +363,13 @@ function Body({ state }: { state: ScreenState }) {
   );
 }
 
-function Plain(props: { model: ReviewModel; sel: Selection; prefs: ViewPrefs; pins: (place: boolean) => ReactNode }) {
+function Plain(props: {
+  model: ReviewModel;
+  sel: Selection;
+  prefs: ViewPrefs;
+  pins: (place: boolean) => ReactNode;
+  openAll: (() => void) | undefined;
+}) {
   const { model, sel, prefs, pins } = props;
   if (sel.item)
     return <Stage model={model} item={sel.item} shot={sel.shot} prefs={prefs} highlight={sel.finding} pins={pins} />;
@@ -332,20 +379,10 @@ function Plain(props: { model: ReviewModel; sel: Selection; prefs: ViewPrefs; pi
         <Opening />
       </StageNote>
     );
-  const first = model.queue[0]?.item.id;
   return (
     <StageNote surround={prefs.surround}>
       {sel.asked ? (
-        <>
-          <p className="stage-title">
-            No case <code>{sel.asked}</code> in this revision
-          </p>
-          {first && (
-            <button type="button" className="btn" onClick={() => sel.open(first)}>
-              Open the first case
-            </button>
-          )}
-        </>
+        <UnknownCase model={model} id={sel.asked} onAll={props.openAll} />
       ) : (
         <p className="stage-title">This revision has no cases</p>
       )}

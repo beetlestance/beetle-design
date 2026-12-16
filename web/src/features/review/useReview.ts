@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { checkReviewFile, type ReviewFile } from '@beetle-design/contracts';
 import { ApiError, getTagged, putTagged, type Tagged } from '../../app/api.js';
 import type { ReviewEdit } from './reviewEdits.js';
@@ -13,35 +13,106 @@ export function useReviewFile(project: string, revision: string) {
   return useQuery({
     queryKey: reviewKey(project),
     queryFn: () => getTagged(reviewPath(project, revision), checkReviewFile),
-    // An agent may push fixes at any time; ask again when the window regains focus.
     staleTime: 5_000,
+    // An agent may change the review at any time. Review watches for that and says so
+    // (`useReviewChanged`) instead of swapping the copy on screen when the window regains focus.
+    refetchOnWindowFocus: false,
   });
 }
 
-/** What the last save said, for the live region: a sentence and, when refused, each problem. */
+/** How often Review asks whether the review changed, while the page is visible. */
+export const WATCH_MS = 30_000;
+
+/** The installation's copy of the review when it differs from the copy on screen: read when the
+    window regains focus and every 30 s while the page is visible. A copy read before the page's
+    own last read or save does not count. */
+export function useReviewChanged(
+  project: string,
+  revision: string,
+  shown: { data: Tagged<ReviewFile> | undefined; dataUpdatedAt: number },
+): ReviewFile | undefined {
+  const [seen, setSeen] = useState<{ file: Tagged<ReviewFile>; at: number }>();
+  useEffect(() => {
+    let stopped = false;
+    const look = () => {
+      if (document.visibilityState !== 'visible') return;
+      const at = Date.now();
+      getTagged(reviewPath(project, revision), checkReviewFile).then(
+        (file) => !stopped && setSeen({ file, at }),
+        () => undefined,
+      );
+    };
+    const timer = setInterval(look, WATCH_MS);
+    window.addEventListener('focus', look);
+    return () => {
+      stopped = true;
+      clearInterval(timer);
+      window.removeEventListener('focus', look);
+    };
+  }, [project, revision]);
+  const changed = seen && shown.data && seen.at > shown.dataUpdatedAt && seen.file.etag !== shown.data.etag;
+  return changed ? seen.file.value : undefined;
+}
+
+/** Comments the newer copy marks fixed that the copy on screen does not. */
+export function newlyFixed(shown: ReviewFile, newer: ReviewFile): number {
+  const before = new Set(
+    Object.values(shown.cases).flatMap((entry) => entry.comments.filter((c) => c.status === 'fixed').map((c) => c.id)),
+  );
+  return Object.values(newer.cases).reduce(
+    (n, entry) => n + entry.comments.filter((c) => c.status === 'fixed' && !before.has(c.id)).length,
+    0,
+  );
+}
+
+/** One change to save: the edit, the sentence said when it is saved, and for a failure what was
+    not saved and what that leaves. `retry` offers Try again (not for a comment: its popover keeps
+    the text and its own Send). */
+export interface SaveJob {
+  edit: ReviewEdit;
+  done: string;
+  what: string;
+  after: string;
+  retry?: boolean;
+}
+
+/** What the last save said: a sentence and, when refused, each problem; Try again when it may help. */
 export interface SaveNote {
   tone: 'ok' | 'fail';
   text: string;
   problems?: string[] | undefined;
+  retry?: boolean;
 }
 
 /** The installation's 422 message names up to five problems as sentences; list them one each. */
 export const sentences = (message: string) => message.split(/(?<=[.!?])\s+(?=[A-Z])/).filter(Boolean);
 
+/** Why a save failed, as a clause after "… was not saved:". */
 const FAILURES: Record<string, string> = {
-  review_changed: 'The review changed again while saving, so nothing was saved. Try once more.',
-  precondition_required: 'The save was sent without the review version, so it was refused. Reload and try again.',
-  csrf_invalid: 'The session check failed, so nothing was saved. Reload the page and try again.',
-  unreachable: 'Beetle Design is not answering, so nothing was saved. Your text is kept; try again.',
+  review_changed: 'the review changed again while saving',
+  precondition_required: 'it was sent without the review version; reload the page',
+  csrf_invalid: 'the session check failed; reload the page',
+  unreachable: 'Beetle Design is not answering',
 };
 
-export function noteOf(error: unknown): SaveNote {
-  if (!(error instanceof ApiError)) return { tone: 'fail', text: 'Nothing was saved.' };
+export function noteOf(error: unknown, job: Pick<SaveJob, 'what' | 'after' | 'retry'>): SaveNote {
+  const { what, after } = job;
+  const retry = job.retry === true;
+  if (!(error instanceof ApiError)) return { tone: 'fail', text: `${what} was not saved. ${after}`, retry };
   if (error.code === 'review_refused')
-    return { tone: 'fail', text: 'The installation refused the change:', problems: sentences(error.message) };
+    return {
+      tone: 'fail',
+      text: `${what} was not saved: the installation refused it.`,
+      problems: sentences(error.message),
+    };
   if (error.code === 'edit_stale')
-    return { tone: 'fail', text: `The review changed while you were working. ${error.message} Nothing was saved.` };
-  return { tone: 'fail', text: FAILURES[error.code] ?? `Nothing was saved: ${error.message}` };
+    return { tone: 'fail', text: `${what} was not saved: the review changed while you were working. ${error.message}` };
+  const why = FAILURES[error.code];
+  return {
+    tone: 'fail',
+    text: why ? `${what} was not saved: ${why}. ${after}` : `${what} was not saved. ${error.message} ${after}`,
+    retry,
+  };
 }
 
 /** Applies `edit` to the copy the page has and writes it with that copy's `If-Match`. If someone
@@ -73,19 +144,24 @@ export function useSaveReview(project: string, revision: string) {
   const client = useQueryClient();
   const [note, setNote] = useState<SaveNote>();
   const mutation = useMutation({
-    mutationFn: ({ edit }: { edit: ReviewEdit; done: string }) => commit(client, project, revision, edit),
+    mutationFn: (job: SaveJob) => commit(client, project, revision, job.edit),
     onMutate: () => setNote(undefined),
     onSuccess: (saved, { done }) => {
       client.setQueryData(reviewKey(project), saved);
       setNote({ tone: 'ok', text: done });
     },
-    onError: (error) => setNote(noteOf(error)),
+    onError: (error, job) => setNote(noteOf(error, job)),
   });
   /** Resolves true when saved; a failure is in `note`, never thrown at the caller. */
-  const save = (edit: ReviewEdit, done: string) =>
-    mutation.mutateAsync({ edit, done }).then(
+  const save = (job: SaveJob) =>
+    mutation.mutateAsync(job).then(
       () => true,
       () => false,
     );
-  return { save, saving: mutation.isPending, note, clearNote: () => setNote(undefined) };
+  const failed = mutation.variables;
+  /** Sends the failed change again. */
+  const retry = () => {
+    if (failed) void save(failed);
+  };
+  return { save, retry, saving: mutation.isPending, note, clearNote: () => setNote(undefined) };
 }

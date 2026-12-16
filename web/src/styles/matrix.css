@@ -27,6 +27,23 @@
 .mx-empty .rv-stage {
   padding: 24px;
 }
+/* No case matches the filters: said at the top left of the grid area, on the page itself. */
+.mx-nomatch {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 40px 16px;
+  color: var(--body);
+  font-size: 13px;
+}
+.mx-nomatch p {
+  margin: 0;
+}
+.mx-nomatch b {
+  color: var(--ink);
+  font-weight: 600;
+}
 .mx-grid {
   overflow: auto;
   background: var(--bg);
