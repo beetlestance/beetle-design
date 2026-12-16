@@ -75,8 +75,8 @@ Matrix's filter. Back and Forward step through picks; mode changes replace the e
 after]`, never stale), asked once more after a failure unless it says the revision is not
 here; regions per pair of hashes, asked again after `Retry-After` while busy (ten tries).
 
-**Compare with** (`ComparePicker.tsx`), after the project in the path. A menu button:
-"Compare with…", or "vs <label>" while comparing (a red dot when the link's Before is not
+**Compare with** (`ComparePicker.tsx`), after the revision in the path. A menu button: a
+history icon named "Compare with an earlier revision", or "vs <label>" while comparing (a red dot when the link's Before is not
 here). Open: earlier revisions newest first with their arrival time, the first marked
 previous, then **Stop comparing**; **More revisions** past 50. With one revision it is off,
 "Only revision", and says why. Enter, Space or ↓ open it; ↑ ↓ Home End move; Escape returns

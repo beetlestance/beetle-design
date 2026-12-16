@@ -1,5 +1,5 @@
-/* Compare with, in the path after the project (comparison plan, step 1): closed it reads
-   "Compare with…" or "vs <label>"; open, a menu of the earlier revisions with their arrival
+/* Compare with, in the path after the revision (comparison plan, step 1): closed it is a
+   history icon with a hover label, or reads "vs <label>" while comparing; open, a menu of the earlier revisions with their arrival
    dates, newest first, then Stop comparing. With one revision it is disabled with the reason.
    A menu button: Enter, Space or ↓ open it on the first item, ↑ ↓ Home End move, Escape closes
    it back on the button. */
@@ -82,7 +82,7 @@ function wording(before: string | undefined, label: string | undefined, off: str
   if (off) return { text: off.split(':')[0], name: off, title: off };
   if (!before)
     return {
-      text: 'Compare with…',
+      text: undefined,
       name: 'Compare with an earlier revision',
       title: 'Compare with an earlier revision',
     };
@@ -104,7 +104,9 @@ export function ComparePicker({ model, project }: { model: ReviewModel; project:
       <button
         ref={popup.button}
         type="button"
-        className={['cmp-pick', link.before && 'is-on', bad && 'is-bad'].filter(Boolean).join(' ')}
+        className={['cmp-pick', link.before && 'is-on', bad && 'is-bad', !link.before && !off && 'is-icon']
+          .filter(Boolean)
+          .join(' ')}
         aria-haspopup="menu"
         aria-expanded={popup.open}
         aria-controls={popup.open ? menuId : undefined}
@@ -118,7 +120,7 @@ export function ComparePicker({ model, project }: { model: ReviewModel; project:
           popup.setOpen(true);
         }}
       >
-        <ButtonFace bad={bad} text={words.text} label={label} off={off !== ''} />
+        <ButtonFace bad={bad} text={words.text} label={label} off={off !== ''} comparing={link.before !== undefined} />
       </button>
       {popup.open && (
         <Menu
@@ -134,7 +136,15 @@ export function ComparePicker({ model, project }: { model: ReviewModel; project:
   );
 }
 
-function ButtonFace(props: { bad: boolean; text: string | undefined; label: string | undefined; off: boolean }) {
+/** Off: the history icon alone, as in the design reference. Comparing: "vs <label>" and a chevron. */
+function ButtonFace(props: {
+  bad: boolean;
+  text: string | undefined;
+  label: string | undefined;
+  off: boolean;
+  comparing: boolean;
+}) {
+  if (!props.comparing && !props.off) return <Icon name="history" />;
   return (
     <>
       {props.bad && <span className="cmp-dot is-bad" aria-hidden="true" />}

@@ -64,8 +64,9 @@ Rules from the prototype:
 - The Before revision is one setting for the project view, shared by Review and Matrix,
   and chosen in one place: the path.
 - No new shortcut: `c` is Request changes. The picker is reached with Tab from the path.
-- The revision under review is the project's hover label, so the path holds home,
-  project, picker and case without truncating at 1440 px.
+- The path reads home / project, the revision under review (quiet, the first part to
+  truncate, its hover label says when it arrived) and the picker / case. Off, the picker is
+  a history icon with a hover label.
 
 ## Matching and change counts
 

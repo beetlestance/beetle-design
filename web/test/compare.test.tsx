@@ -76,7 +76,9 @@ describe('Compare with, in the path', () => {
     serve({});
     const router = open('/projects/scarab-app/review?case=home');
     const button = await screen.findByRole('button', { name: 'Compare with an earlier revision' });
-    expect(button).toHaveTextContent('Compare with…');
+    // Off, the picker is the history icon alone; its name and hover label say what it does.
+    expect(button).toHaveTextContent('');
+    expect(button).toHaveClass('is-icon');
     expect(button).toHaveAttribute('aria-expanded', 'false');
     fireEvent.click(button);
     const menu = await screen.findByRole('menu', { name: 'Compare with' });

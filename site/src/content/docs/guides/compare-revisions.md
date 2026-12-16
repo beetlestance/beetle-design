@@ -11,7 +11,7 @@ decisions always belong to After.
 
 ## Pick a revision
 
-In Review or Matrix, **Compare with…** in the path, after the project, lists the earlier
+In Review or Matrix, **Compare with**, the clock icon in the path after the revision, lists the earlier
 revisions, newest first, with when each arrived; the first is marked **previous**. Pick one.
 The button then reads "vs" and Before's label. Open it again to pick another, or choose
 **Stop comparing**. A project with one revision shows **Only revision**, turned off.
