@@ -38,15 +38,11 @@ layout, controls, icons, grouping and states.
 | No Swipe or Diff in the dock's comparison | Deferred to the backlog item "Board comparison"; to be planned |
 | Narrow windows (under 760 px) follow the app's own layout | The prototype was drawn for desktop widths only |
 | No Export, Import or Simulate agent links in All cases | Prototype-only helpers; review state lives in the installation (decision 014) |
+| Home's top-right pill has **Docs** and the theme button, no Logo options | Logo options was a prototype helper; Docs links the user guide |
 
 ## Known defects (16 December 2026)
 
 Found when the app was compared with the reference; each is fixed, not accepted.
 
-- The path starts with the logo mark instead of the house icon (the mark belongs on Home).
-- No theme button in the middle pill; **?** is text, not an icon; the current tab is grey,
-  not filled.
-- The Review dock uses text labels for viewports, comparison and Focus, and its controls
-  are not grouped.
 - Matrix filters are a floating card with checkboxes instead of the side panel with chips
   and sections; Matrix's tools are a bottom dock; the bundle counts are not shown.

@@ -12,6 +12,7 @@
   --body: #a3a3a3;
   --mute: #8a8a8a;
   --track: rgba(255, 255, 255, 0.06);
+  --thumb: #3a3a3a;
   --fail: #e5807a;
   --warn: #d6b46a;
   --ok: #82c294;
@@ -19,6 +20,7 @@
   --brand: #f2a541;
   --brand-ink: #161412;
   --shadow-float: 0 1px 2px rgba(0, 0, 0, 0.3), 0 12px 32px -8px rgba(0, 0, 0, 0.55);
+  --shadow-thumb: 0 1px 2px rgba(0, 0, 0, 0.35);
   --sans: 'Geist Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --mono: ui-monospace, 'SF Mono', Menlo, monospace;
   --r: 10px;
@@ -27,8 +29,10 @@
   --pill: 999px;
   --edge: 16px;
 }
+/* Light: the reviewer's choice (data-theme, set by public/theme.js and the theme button), else
+   the system's. The two blocks hold the same values. */
 @media (prefers-color-scheme: light) {
-  :root {
+  :root:not([data-theme='dark']) {
     color-scheme: light;
     --bg: #f4f4f4;
     --panel: #fafafa;
@@ -41,12 +45,35 @@
     --body: #525252;
     --mute: #6b6b6b;
     --track: rgba(0, 0, 0, 0.05);
+    --thumb: #ffffff;
     --fail: #c0392f;
     --warn: #8a6311;
     --ok: #2e7d4a;
     --focus: #171717;
     --shadow-float: 0 1px 2px rgba(0, 0, 0, 0.05), 0 12px 32px -8px rgba(0, 0, 0, 0.14);
+    --shadow-thumb: 0 1px 2px rgba(0, 0, 0, 0.12), 0 0 0 0.5px rgba(0, 0, 0, 0.06);
   }
+}
+:root[data-theme='light'] {
+  color-scheme: light;
+  --bg: #f4f4f4;
+  --panel: #fafafa;
+  --float: #ffffff;
+  --hover: rgba(0, 0, 0, 0.05);
+  --press: rgba(0, 0, 0, 0.08);
+  --ring: rgba(0, 0, 0, 0.08);
+  --ring-strong: rgba(0, 0, 0, 0.14);
+  --ink: #171717;
+  --body: #525252;
+  --mute: #6b6b6b;
+  --track: rgba(0, 0, 0, 0.05);
+  --thumb: #ffffff;
+  --fail: #c0392f;
+  --warn: #8a6311;
+  --ok: #2e7d4a;
+  --focus: #171717;
+  --shadow-float: 0 1px 2px rgba(0, 0, 0, 0.05), 0 12px 32px -8px rgba(0, 0, 0, 0.14);
+  --shadow-thumb: 0 1px 2px rgba(0, 0, 0, 0.12), 0 0 0 0.5px rgba(0, 0, 0, 0.06);
 }
 /* Review surround: the grey around a screenshot, chosen by the reviewer apart from the theme
    (decision 012). Caption greys are picked to read on each surround. */

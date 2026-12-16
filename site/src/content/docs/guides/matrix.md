@@ -88,4 +88,4 @@ See [Review cases](/guides/review-cases/) for that screen. Press `2` in Review t
 | `g` | Next surround: dark, mid grey, light |
 | `1` | Back to Review |
 | `3` / `4` | [Coverage / Findings](/guides/coverage-findings/) |
-| `?` | The guide, from the screens step; also the **?** beside the screens |
+| `?` | The guide, from the screens step; also the help button beside the screens |

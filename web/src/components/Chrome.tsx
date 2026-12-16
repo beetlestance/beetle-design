@@ -1,9 +1,12 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
+import { HoverLabel } from './HoverLabel.js';
 import { PanesMark } from './PanesMark.js';
+import { ThemeButton } from './Theme.js';
 
-/** Floating chrome shared by every page: the mark and name at the top left, and a link to the
-    user docs at the top right. The docs are static pages served by Nginx, so a plain link. */
+/** Floating chrome shared by every page outside a project: the mark and name at the top left,
+    and at the top right a pill with the user docs and the theme. The docs are static pages
+    served by Nginx, so a plain link. */
 export function Chrome({ children }: { children: ReactNode }) {
   return (
     <>
@@ -12,11 +15,15 @@ export function Chrome({ children }: { children: ReactNode }) {
           <PanesMark />
           <span>Beetle Design</span>
         </Link>
-        <a href="/docs/" className="docs-link">
-          Docs
-        </a>
+        <div className="chrome-tools">
+          <a href="/docs/" className="docs-link">
+            Docs
+          </a>
+          <ThemeButton />
+        </div>
       </header>
       {children}
+      <HoverLabel />
     </>
   );
 }

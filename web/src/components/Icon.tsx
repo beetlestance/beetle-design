@@ -1,0 +1,78 @@
+import type { ReactNode } from 'react';
+
+/** Line icons on a 24 px grid, drawn with the stroke colour: the approved prototype's set
+    (docs/design/reference). Every control that shows one has its own accessible name. */
+const PATHS = {
+  home: <path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z" />,
+  sun: (
+    <>
+      <circle cx="12" cy="12" r="4" />
+      <path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" />
+    </>
+  ),
+  moon: <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" />,
+  help: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M9.6 9.4a2.5 2.5 0 1 1 3.4 2.4c-.6.3-1 .8-1 1.5v.4M12 17h.01" />
+    </>
+  ),
+  phone: (
+    <>
+      <rect x="7" y="2" width="10" height="20" rx="2" />
+      <path d="M11 18h2" />
+    </>
+  ),
+  tablet: (
+    <>
+      <rect x="5" y="2" width="14" height="20" rx="2" />
+      <path d="M11 18h2" />
+    </>
+  ),
+  desktop: (
+    <>
+      <rect x="2" y="4" width="20" height="13" rx="2" />
+      <path d="M8 21h8M12 17v4" />
+    </>
+  ),
+  wide: (
+    <>
+      <rect x="1" y="6" width="22" height="11" rx="2" />
+      <path d="M8 21h8M12 17v4" />
+    </>
+  ),
+  board: (
+    <>
+      <rect x="2" y="5" width="9" height="14" rx="1.5" />
+      <rect x="13" y="5" width="9" height="14" rx="1.5" />
+    </>
+  ),
+  alone: <rect x="5" y="4" width="14" height="16" rx="2" />,
+  skins: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor" />
+    </>
+  ),
+  fit: <path d="M4 9V5a1 1 0 0 1 1-1h4M15 4h4a1 1 0 0 1 1 1v4M20 15v4a1 1 0 0 1-1 1h-4M9 20H5a1 1 0 0 1-1-1v-4" />,
+  width: <path d="M3 12h18M7 8l-4 4 4 4M17 8l4 4-4 4" />,
+  focus: <path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3" />,
+} satisfies Record<string, ReactNode>;
+
+export type IconName = keyof typeof PATHS;
+
+export function Icon({ name }: { name: IconName }) {
+  return (
+    <svg viewBox="0 0 24 24" className="ico" aria-hidden="true">
+      {PATHS[name]}
+    </svg>
+  );
+}
+
+/** A viewport's icon from its width in CSS pixels. */
+export function viewportIcon(width: number): IconName {
+  if (width <= 500) return 'phone';
+  if (width <= 1100) return 'tablet';
+  if (width <= 1920) return 'desktop';
+  return 'wide';
+}

@@ -14,23 +14,27 @@ the path, the screens, the review loop, the screenshot and the dock. Everything 
 part it explains is dimmed; the screenshot itself is never dimmed or covered with a
 tint. **Next** and **Back** move through it, and **Skip**, `Escape` or **Start
 reviewing** close it (on Matrix, Coverage and Findings, the last button is **Back to**
-that screen). Press `?`, or the **?** beside the screens, to see it again. Matrix,
-Coverage and Findings have the same **?** and `?` key; there the guide starts at the
+that screen). Press `?`, or the help button (a question mark in a circle) beside the
+screens, to see it again. Matrix, Coverage and Findings have the same button and `?`
+key; there the guide starts at the
 screens, and steps about parts only Review has say so. The sample project on Home is a
 good place to try it.
 
 ## What you see
 
-- **Top left:** Home, the project, its revision label and when it arrived, then the
-  case. Click the case, or press `i`, for its section, note, board and every problem.
+- **Top left:** the house (all projects, on Home), the project, its revision label and
+  when it arrived, then the case. Click the case, or press `i`, for its section, note, board and every problem.
 - **Top middle:** the screens: Review, [Matrix](/guides/matrix/),
-  [Coverage and Findings](/guides/coverage-findings/) (`1` to `4`), then **?** for the guide.
+  [Coverage and Findings](/guides/coverage-findings/) (`1` to `4`), the current one
+  filled; then the theme button (a sun switches to the light theme, a moon to the dark
+  one) and the help button for the guide.
 - **Top right:** **Comments** with the number still open, previous case, the
   position ("1 of 205"), next case, then **Request changes** and **Approve**. Click the
   position, or press `l`, for **All cases** with the revision's counts.
-- **Bottom:** the view dock. Pick the skin, viewport and variant, the comparison
-  (with board, alone, or both skins), the size (fit, width or 1:1) and the surround.
-  The pin at its end (`p`) unpins it: it then hides, leaving a small handle, and comes
+- **Bottom:** the view dock, in groups. Pick the skin and the viewport (an icon for
+  phone, tablet, desktop or wide) and the variant, the comparison (icons for with
+  board, alone and both skins), the size (fit and width icons, or 1:1), the surround,
+  and Focus (the corners icon, `f`). The pin at its end (`p`) unpins it: it then hides, leaving a small handle, and comes
   back when you point at the bottom edge, Tab into it or press a dock key.
 
 Point at any control, or Tab to it, for its name and its keys.
@@ -93,7 +97,8 @@ saved.
 | `Escape` | Close panels and the comment box, and leave focus mode |
 
 Your surround, size, comparison, the dock's pin and the order of All cases are
-remembered in this browser, and so is having seen the guide.
+remembered in this browser, and so are the theme you chose and having seen the guide.
+Until you choose a theme, Beetle Design follows your system's light or dark setting.
 
 ## When something is wrong
 

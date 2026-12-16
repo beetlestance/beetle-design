@@ -1,6 +1,6 @@
 import { tip } from '../../components/HoverLabel.js';
 import { Link } from 'react-router-dom';
-import { PanesMark } from '../../components/PanesMark.js';
+import { Icon } from '../../components/Icon.js';
 import type { Case, Problems, ReviewModel } from './model.js';
 import { labelOf } from './selection.js';
 
@@ -37,8 +37,8 @@ export function PathBar(props: {
   const lines = model && item ? problemLines(model, model.problemsOf(item.id)) : [];
   return (
     <nav className="rv-path" aria-label="Path" data-part="path">
-      <Link to="/" className="crumb-home" aria-label="Home: all projects" {...tip('All projects')}>
-        <PanesMark />
+      <Link to="/" className="crumb-home" aria-label="All projects" {...tip('All projects')}>
+        <Icon name="home" />
       </Link>
       <span className="crumb-sep" aria-hidden="true">
         /

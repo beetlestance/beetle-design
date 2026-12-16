@@ -57,7 +57,7 @@ describe('Review', () => {
     expect(router.state.location.pathname).toBe('/projects/scarab-app/review');
     const path = screen.getByRole('navigation', { name: 'Path' });
     expect(within(path).getByText(/abc123/)).toBeInTheDocument();
-    expect(within(path).getByRole('link', { name: 'Home: all projects' })).toHaveAttribute('href', '/');
+    expect(within(path).getByRole('link', { name: 'All projects' })).toHaveAttribute('href', '/');
     expect(screen.getByRole('button', { name: 'Case 1 of 3, all cases' })).toBeInTheDocument();
     expect(screen.getByText('scanned')).toBeInTheDocument();
     expect(screen.getByRole('tab', { name: 'Review' })).toHaveAttribute('aria-selected', 'true');

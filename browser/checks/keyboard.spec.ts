@@ -45,6 +45,7 @@ test('Home: Tab reaches the chrome, Add project and every project', async ({ pag
   expectInOrder(stops, [
     /^Beetle Design$/,
     /^Docs$/,
+    /^Switch to (light|dark) theme$/,
     /^Add project$/,
     /^Release Smoke$/,
     /^Remove Release Smoke$/,
@@ -56,7 +57,16 @@ test('Home: Tab reaches the chrome, Add project and every project', async ({ pag
 test('Review: Tab reaches the path, the screens, the review loop and the dock', async ({ page }) => {
   await open(page, screen('review'));
   const stops = await tabStops(page, 40);
-  expectInOrder(stops, [/^Home: all projects$/, /^Review$/, /^Matrix$/, /^Comments/, /^Case \d+ of \d+/, /^Approve$/]);
+  expectInOrder(stops, [
+    /^All projects$/,
+    /^Review$/,
+    /^Matrix$/,
+    /^Switch to (light|dark) theme$/,
+    /^Guide$/,
+    /^Comments/,
+    /^Case \d+ of \d+/,
+    /^Approve$/,
+  ]);
 });
 
 test('Matrix: arrow keys move focus cell by cell', async ({ page }) => {

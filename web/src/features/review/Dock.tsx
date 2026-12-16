@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { tip } from '../../components/HoverLabel.js';
+import { Icon, viewportIcon, type IconName } from '../../components/Icon.js';
 import type { ReviewModel, Shot } from './model.js';
 import { otherSkin, shotAt, shotOfVariant, variantsOf } from './selection.js';
 import { shownCompare } from './Stage.js';
@@ -23,21 +24,26 @@ export interface Choice {
   pressed: boolean;
   disabled?: boolean;
   onPick: () => void;
+  /** Shown instead of the label, which stays the accessible name. */
+  icon?: IconName;
 }
 
-export function Segment({ label, choices }: { label: string; choices: Choice[] }) {
+/** Toggle buttons for one choice. `tray` draws them in a grey tray, the pressed one raised. */
+export function Segment({ label, choices, tray = false }: { label: string; choices: Choice[]; tray?: boolean }) {
   return (
-    <div className="seg" role="group" aria-label={label}>
+    <div className={tray ? 'seg tray' : 'seg'} role="group" aria-label={label}>
       {choices.map((c) => (
         <button
           key={c.key}
           type="button"
+          className={c.icon ? 'is-icon' : undefined}
+          aria-label={c.icon ? c.label : undefined}
           {...tip(c.title)}
           aria-pressed={c.pressed}
           disabled={c.disabled}
           onClick={c.onPick}
         >
-          {c.label}
+          {c.icon ? <Icon name={c.icon} /> : c.label}
         </button>
       ))}
     </div>
@@ -66,6 +72,7 @@ function ShotChoices({
     <>
       <Segment
         label="Skin (s)"
+        tray
         choices={model.skins.map((s) => ({
           key: s.id,
           label: s.label,
@@ -77,9 +84,11 @@ function ShotChoices({
       />
       <Segment
         label="Viewport (v)"
+        tray
         choices={model.viewports.map((v) => ({
           key: v.id,
           label: v.label,
+          icon: viewportIcon(v.width),
           title: `${v.label} (v)`,
           pressed: v.id === shot.viewport,
           disabled: !shotAt(model, shot, shot.skin, v.id),
@@ -111,19 +120,27 @@ function compareChoices(model: ReviewModel, shot: Shot, prefs: ViewPrefs, onPref
   const shown = shownCompare(model, shot, prefs.compare);
   const hasBoard = model.board(shot.case, shot.viewport) !== undefined;
   const hasOther = otherSkin(model, shot) !== undefined;
-  const modes: [Compare, string, string, boolean][] = [
-    ['board', 'With board', hasBoard ? 'Beside its board (b)' : 'With board: no board for this viewport', !hasBoard],
-    ['shot', 'Alone', 'Screenshot alone (b)', false],
+  const modes: [Compare, string, IconName, string, boolean][] = [
+    [
+      'board',
+      'With board',
+      'board',
+      hasBoard ? 'With board (b): beside its board' : 'With board: no board for this viewport',
+      !hasBoard,
+    ],
+    ['shot', 'Alone', 'alone', 'Alone (b): the screenshot alone', false],
     [
       'skins',
       'Both skins',
-      hasOther ? 'Beside the other skin (b)' : 'Both skins: no other skin for this shot',
+      'skins',
+      hasOther ? 'Both skins (b): beside the other skin' : 'Both skins: no other skin for this shot',
       !hasOther,
     ],
   ];
-  return modes.map(([key, label, title, disabled]) => ({
+  return modes.map(([key, label, icon, title, disabled]) => ({
     key,
     label,
+    icon,
     title,
     disabled,
     pressed: shown === key,
@@ -131,10 +148,10 @@ function compareChoices(model: ReviewModel, shot: Shot, prefs: ViewPrefs, onPref
   }));
 }
 
-const SIZE_CHOICES: [Size, string, string][] = [
-  ['fit', 'Fit', 'Fit the whole screenshot'],
-  ['width', 'Width', 'Fit to width'],
-  ['actual', '1:1', 'Actual size'],
+const SIZE_CHOICES: [Size, string, string, IconName | undefined][] = [
+  ['fit', 'Fit', 'Fit: the whole screenshot', 'fit'],
+  ['width', 'Width', 'Width: fit to the width', 'width'],
+  ['actual', '1:1', 'Actual size, 1:1', undefined],
 ];
 const SURROUND_CHOICES: [Surround, string][] = [
   ['dark', 'Dark surround (g)'],
@@ -199,22 +216,30 @@ function DockControls({ model, shot, prefs, onPrefs, onShot, onFocus }: DockProp
     <div className="rv-dock" role="group" aria-label="View">
       {shot && <ShotChoices model={model} shot={shot} onShot={onShot} />}
       {shot && <Sep />}
-      {shot && <Segment label="Comparison (b)" choices={compareChoices(model, shot, prefs, onPrefs)} />}
-      <Sep />
+      {shot && <Segment label="Comparison (b)" tray choices={compareChoices(model, shot, prefs, onPrefs)} />}
+      {shot && <Sep />}
       <Segment
         label="Size"
-        choices={SIZE_CHOICES.map(([key, label, title]) => ({
+        tray
+        choices={SIZE_CHOICES.map(([key, label, title, icon]) => ({
           key,
           label,
           title,
+          ...(icon && { icon }),
           pressed: prefs.size === key,
           onPick: () => onPrefs({ size: key }),
         }))}
       />
       <Surrounds value={prefs.surround} onPick={(surround) => onPrefs({ surround })} />
       <Sep />
-      <button type="button" className="dock-btn" {...tip('Focus mode (f): the screenshot only')} onClick={onFocus}>
-        Focus
+      <button
+        type="button"
+        className="icon-btn"
+        aria-label="Focus"
+        {...tip('Focus mode (f): the screenshot only')}
+        onClick={onFocus}
+      >
+        <Icon name="focus" />
       </button>
       <PinButton pinned={prefs.dock === 'pinned'} onPrefs={onPrefs} />
     </div>

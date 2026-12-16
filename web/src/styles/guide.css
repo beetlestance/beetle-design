@@ -31,15 +31,17 @@
   font-weight: 400;
 }
 
-/* The middle pill: the screens, then the guide. */
+/* The middle pill: the screens, then the theme and the guide. */
 .tab-list {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 2px;
 }
-.guide-btn {
+.rv-tabs .icon-btn {
   color: var(--body);
-  font-weight: 600;
+}
+.rv-tabs .icon-btn:not(:disabled):hover {
+  color: var(--ink);
 }
 
 /* The dock's zone. Unpinned, it reaches the bottom edge: pointing there, focusing a control or
