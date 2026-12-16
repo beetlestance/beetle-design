@@ -6,6 +6,7 @@
 
 | Proposed plan | Scope |
 | --- | --- |
+| [HTTP-only operation](proposed/http-only.md) | Drop the command line and operator commands; imports over HTTP |
 | [Revision comparison](proposed/revision-comparison.md) | D1 review of screenshot changes between two revisions of a project |
 | [Comment export](proposed/comment-export.md) | D1 export of selected review comments to pull request discussions or issues |
 | [Viewer accessibility follow-ups](proposed/viewer-accessibility.md) | Requirements and manual checks beyond the current browser suite |
