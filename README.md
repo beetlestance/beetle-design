@@ -2,8 +2,8 @@
 
 **Review every screen and state of a product before anyone builds its API.**
 
-[v0.2.0](https://github.com/beetlestance/beetle-design/releases/tag/v0.2.0) adds OpenID
-Connect sign-in for network installations. Install with Docker Compose, import screenshot
+[v0.3.0](https://github.com/beetlestance/beetle-design/releases/tag/v0.3.0) runs entirely over
+HTTP: no command line, no setup step. Install with Docker Compose, import screenshot
 bundles over HTTP (one `curl` with a .zip) or a ZIP upload in the browser, and review them in Review, Matrix, Coverage and
 Findings. Agents follow up through `review.json`. See the [system docs](docs/system/README.md)
 and [plans](docs/plans/README.md).

@@ -1,6 +1,6 @@
 # Decision 020: HTTP is the only interface
 
-Status: accepted, 16 December 2026. Plan: [HTTP-only operation](../plans/active/http-only.md).
+Status: accepted, 16 December 2026. Plan: [HTTP-only operation](https://github.com/beetlestance/beetle-design/blob/3b3802f67974a19bc21530762b33b2155290f9a9/docs/plans/active/http-only.md), shipped in 0.3.0.
 Amends [013](013-compose-installation.md) (no `setup` service) and
 [017](017-browser-zip-upload.md) (the server may unpack an archive, on one route).
 
