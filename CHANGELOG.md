@@ -17,8 +17,8 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
   unchanged entries are listed only with `unchanged=1`.
   `GET /api/v1/projects/{p}/compare/regions?before=&after=` outlines where two of the
   project's images differ, at most 20 boxes ([comparison](docs/system/comparison.md)).
-- **Compressed answers.** The web container gzips JSON and text of 1 KB or more. Images and
-  imports are sent as they are.
+- **Compressed answers.** The web container gzips the app's own files and the comparison
+  index when 1 KB or more. Images, imports and every other API answer are sent as they are.
 
 ## 0.3.0
 

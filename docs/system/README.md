@@ -164,7 +164,7 @@ listed cases with no board (if `caseList` is true). Findings (`?view=findings`):
 Nginx sends a strict CSP (`default-src 'self'`, no inline script, no eval), `nosniff`,
 `frame-ancestors 'none'`; hashed assets are immutable, `index.html` is `no-cache`. Schema
 checks are precompiled Ajv code: nothing compiles code at run time. axe, screenshot and keyboard
-checks of every screen run in CI: [browser checks](browser-checks.md). Nginx gzips JSON, HTML, CSS, JavaScript and plain text of 1 KB or more, never images, and never on `/api/v1/imports/`.
+checks of every screen run in CI: [browser checks](browser-checks.md). Nginx gzips the app's HTML, CSS and JavaScript and the comparison index, 1 KB or more; never images, and no other API answer, so no session or token is in a compressed body.
 
 ## Documentation site
 
