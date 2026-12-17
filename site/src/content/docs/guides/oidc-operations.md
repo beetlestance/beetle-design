@@ -11,8 +11,8 @@ step that changes stored data is a short database edit, shown below.
 
 ## What ties the installation to its owner
 
-The first sign-in that brings a verified email exactly equal to `BEETLE_DESIGN_OIDC_OWNER_EMAIL`
-(same letters, same case) claims the installation. Design stores that account's issuer (the
+The first sign-in that brings a verified email equal to `BEETLE_DESIGN_OIDC_OWNER_EMAIL`
+(letter case aside) claims the installation. Design stores that account's issuer (the
 token's `iss`) and subject (`sub`) as the owner, and keeps its name and email up to date at
 each sign-in. From then on the owner is matched by issuer and subject only:
 

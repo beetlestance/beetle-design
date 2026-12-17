@@ -3,6 +3,12 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
+## Unreleased
+
+- Sign-in: the first owner sign-in matches `BEETLE_DESIGN_OIDC_OWNER_EMAIL` whatever the letter
+  case, as Viewer entries already did. Before, a provider sending `owner@example.com` for a setting
+  of `Owner@Example.com` was refused and nobody could become the owner.
+
 ## 0.9.0
 
 Projects, reviews and the rest of the durable state can live in PostgreSQL, optionally, with an
