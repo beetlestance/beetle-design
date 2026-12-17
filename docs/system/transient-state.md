@@ -3,7 +3,7 @@
 Pending OIDC sign-ins and the session-start rate limit, kept in process memory or, optionally,
 in Redis. Code: `backend/src/ports/transient-state.ts`, `backend/src/adapters/transient/`,
 `backend/src/bootstrap/transient-state.ts` and `redis-config.ts`. Plan:
-[external services](../plans/active/external-services.md).
+[decision 026](../decisions/026-environment-configured-services.md).
 
 ## What it holds
 

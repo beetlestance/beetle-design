@@ -2,7 +2,7 @@
 
 Where an installation keeps its data, and the optional S3-compatible storage for committed
 blobs. Code: `backend/src/adapters/blobs/`, `backend/src/bootstrap/blob-store.ts` and
-`s3-config.ts`. Plan: [external services](../plans/active/external-services.md).
+`s3-config.ts`. [Decision 026](../decisions/026-environment-configured-services.md).
 
 ## Where data lives
 
