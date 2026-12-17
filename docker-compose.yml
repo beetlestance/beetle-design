@@ -39,6 +39,11 @@ x-transient: &transient
   BEETLE_DESIGN_REDIS_URL: ${BEETLE_DESIGN_REDIS_URL:-}
   BEETLE_DESIGN_REDIS_PREFIX: ${BEETLE_DESIGN_REDIS_PREFIX:-}
 
+# Optional PostgreSQL for durable metadata instead of SQLite (docs/system/database.md). Empty is unset.
+x-database: &database
+  BEETLE_DESIGN_POSTGRES_URL: ${BEETLE_DESIGN_POSTGRES_URL:-}
+  BEETLE_DESIGN_POSTGRES_SCHEMA: ${BEETLE_DESIGN_POSTGRES_SCHEMA:-}
+
 x-build: &build
   context: .
   args: { VCS_REF: '${BEETLE_DESIGN_SOURCE_REVISION:-local}' }
@@ -49,7 +54,7 @@ services:
     image: ${BEETLE_DESIGN_BACKEND_IMAGE:-beetle-design-backend:local}
     build: { <<: *build, target: backend }
     environment:
-      <<: [*access, *storage, *transient]
+      <<: [*access, *storage, *transient, *database]
       BEETLE_DESIGN_SAMPLE: ${BEETLE_DESIGN_SAMPLE:-on}
     networks: [control]
     volumes: [data:/data]

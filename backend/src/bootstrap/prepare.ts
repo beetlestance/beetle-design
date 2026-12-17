@@ -5,37 +5,53 @@ import { mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { DatabaseSync } from 'node:sqlite';
 import { openDatabase, migrate } from '../adapters/sqlite/database.js';
+import { sqliteUploadStore } from '../adapters/sqlite/upload-store.js';
 import type { BlobStore } from '../ports/blob-store.js';
+import type { UploadStore } from '../ports/upload-store.js';
 import type { Config } from './config.js';
-import { describeSample, runSample } from './sample.js';
+import { describeSample, runSample, type SampleSetup } from './sample.js';
 
 export interface PrepareLog {
   info(line: string): void;
   warn(line: string): void;
 }
 
-type PrepareConfig = Pick<Config, 'dataDir' | 'databasePath' | 'sample' | 'sampleDir'> & { blobs?: BlobStore };
+export type PrepareConfig = Pick<Config, 'dataDir' | 'databasePath' | 'sample' | 'sampleDir'> & { blobs?: BlobStore };
+
+/** The data folders; blobs and staging live on the volume whichever database is chosen. */
+export async function dataFolders(dataDir: string): Promise<void> {
+  for (const folder of ['backend', 'blobs', 'staging'])
+    await mkdir(join(dataDir, folder), { recursive: true, mode: 0o700 });
+}
+
+/** The startup steps after migrating: no upload is being checked yet, then the sample. */
+export async function afterMigrate(
+  uploads: Pick<UploadStore, 'unmarkAll'>,
+  setup: SampleSetup,
+  config: PrepareConfig,
+  log: PrepareLog,
+): Promise<void> {
+  const cleared = await uploads.unmarkAll();
+  if (cleared > 0) log.info(`${cleared} uploads whose checking a restart interrupted are open again.`);
+  if (!config.sample) return log.info('Sample project is off (BEETLE_DESIGN_SAMPLE=off).');
+  const { line, warning } = describeSample(await runSample(setup));
+  (warning ? log.warn : log.info)(line);
+}
 
 /** Opens the migrated database. Throws `schema_newer` when the database is from a newer release. */
 export async function prepare(config: PrepareConfig, log: PrepareLog = console): Promise<DatabaseSync> {
-  for (const folder of ['backend', 'blobs', 'staging'])
-    await mkdir(join(config.dataDir, folder), { recursive: true, mode: 0o700 });
+  await dataFolders(config.dataDir);
   const db = openDatabase(config.databasePath);
   try {
     const { from, to } = migrate(db);
     log.info(from === to ? `Database is current at schema ${to}.` : `Database migrated from schema ${from} to ${to}.`);
-    if (!config.sample) log.info('Sample project is off (BEETLE_DESIGN_SAMPLE=off).');
-    else {
-      const { line, warning } = describeSample(
-        await runSample({
-          db,
-          dataDir: config.dataDir,
-          sampleDir: config.sampleDir,
-          ...(config.blobs && { blobs: config.blobs }),
-        }),
-      );
-      (warning ? log.warn : log.info)(line);
-    }
+    const setup = {
+      db,
+      dataDir: config.dataDir,
+      sampleDir: config.sampleDir,
+      ...(config.blobs && { blobs: config.blobs }),
+    };
+    await afterMigrate(sqliteUploadStore(db), setup, config, log);
     return db;
   } catch (error) {
     db.close();

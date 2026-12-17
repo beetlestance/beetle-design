@@ -32,12 +32,6 @@ export type StoredActivity = Omit<UploadActivity, 'state' | 'images' | 'reason'>
 export type Removal =
   { kind: 'missing' } | { kind: 'open' } | { kind: 'sealed' } | { kind: 'removed'; orphans: string[] };
 
-/** The uploads being checked right now, which expiry must leave open. Read inside the expiring
-    transaction, so a check that starts while expiry waits for the database is still seen. */
-export interface Checking {
-  has(id: string): boolean;
-}
-
 /** Upload, blob and revision records. Every method is one transaction: a method that checks
     stored state before writing (`create`, `expire`, `remove`, `publish`) does both inside it, so
     no other request can change that state between the check and the write. */
@@ -53,9 +47,17 @@ export interface UploadStore {
   recordBlob(sha256: string, size: number, at: string): Promise<void>;
   /** Refuses the upload if it is still open. */
   refuse(id: string, reason: string): Promise<void>;
-  /** Marks open uploads created before `before`, except those `checking` has, as refused and
-      returns their ids. */
-  expire(before: string, checking: Checking): Promise<string[]>;
+  /** Marks open uploads created before `before`, except those marked as being checked, as refused
+      and returns their ids. The mark is read in the same statement, so a check that started first
+      always keeps its upload open. */
+  expire(before: string): Promise<string[]>;
+  /** Marks the upload as being checked if it is still open; false, changing nothing, when it is not
+      (expired or refused meanwhile). Refusing or publishing clears the mark. */
+  markChecking(id: string): Promise<boolean>;
+  /** Clears the mark when checking stopped without refusing or publishing the upload. */
+  unmarkChecking(id: string): Promise<void>;
+  /** Clears every mark at startup, when no check can be running; answers how many were set. */
+  unmarkAll(): Promise<number>;
   /** Images already decoded, by SHA-256. */
   images(sha256s: readonly string[]): Promise<Map<string, ImageRecord>>;
   /** Records a decoded image and its thumbnail blob. */

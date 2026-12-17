@@ -3,7 +3,8 @@
 Status: active, approved 18 December 2026 (all three services). Order: data ports made
 asynchronous with SQLite behind them, then S3-compatible storage, then Redis, then PostgreSQL.
 Built so far: asynchronous ports, S3-compatible storage ([storage](../../system/storage.md)),
-and Redis for pending sign-ins and rate limits ([transient state](../../system/transient-state.md)).
+Redis for pending sign-ins and rate limits ([transient state](../../system/transient-state.md)),
+and PostgreSQL for durable metadata with an offline SQLite import ([database](../../system/database.md)).
 
 ## Outcome
 

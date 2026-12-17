@@ -3,6 +3,21 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
+## Unreleased
+
+- Database: projects, revisions, uploads, reviews, push token hashes, browser sessions, Viewers
+  and the owner can live in PostgreSQL. `BEETLE_DESIGN_POSTGRES_URL` (with `sslmode` for TLS,
+  which always checks the certificate) selects it, with `BEETLE_DESIGN_POSTGRES_SCHEMA` (default
+  `public`) to keep installations apart. Writes that check before they change anything run one at
+  a time; a review update still checks its version in the statement. A bad setting or a database
+  that does not answer stops startup with the setting and an error code, never the password.
+  Existing installations move with `node /app/import-sqlite.js`, which copies into an empty schema
+  in one checked transaction and never changes the SQLite file, so going back is removing the
+  setting ([database](docs/system/database.md)). Nothing changes without the setting.
+- Uploads: a seal marks its upload as being checked in the database (SQLite schema 10), and expiry
+  skips marked uploads in the same statement, so an upload whose check has started can no longer
+  expire under it, and a check can no longer start on one that just expired.
+
 ## 0.8.0
 
 Bundle files can live in S3-compatible storage and pending sign-ins in Redis or Valkey, both

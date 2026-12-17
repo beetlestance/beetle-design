@@ -68,22 +68,21 @@ export interface SeedShot {
   viewport?: string;
 }
 
-/** Records a published revision directly in the database, for tests that need no images. With
-    `dataDir`, its manifest is stored as a blob too, naming `shots`. */
-export function seedRevision(
-  db: DatabaseSync,
-  label: string,
-  options: {
-    project?: string;
-    name?: string;
-    at?: string;
-    dataDir?: string;
-    shots?: SeedShot[];
-    cases?: string[];
-    /** More manifest fields (skins, viewports, cases with sections). */
-    manifest?: Record<string, unknown>;
-  } = {},
-): string {
+/** Options for `seedRevision`. */
+export interface SeedOptions {
+  project?: string;
+  name?: string;
+  at?: string;
+  dataDir?: string;
+  shots?: SeedShot[];
+  cases?: string[];
+  /** More manifest fields (skins, viewports, cases with sections). */
+  manifest?: Record<string, unknown>;
+}
+
+/** The rows `seedRevision` inserts, with `?` parameters, as SQLite and the PostgreSQL test harness
+    both run them; with `dataDir`, writes the manifest blob first. */
+export function seedStatements(label: string, options: SeedOptions = {}): { id: string; rows: [string, unknown[]][] } {
   const { project = 'sample-app', name = 'Sample app', at = '2026-12-13T00:00:00.000Z' } = options;
   const id = createHash('md5').update(`${project}/${label}`).digest('hex');
   const cases = options.cases ? { cases: options.cases.map((caseId) => ({ id: caseId })) } : {};
@@ -98,11 +97,27 @@ export function seedRevision(
     mkdirSync(dirname(path), { recursive: true });
     writeFileSync(path, body);
   }
-  db.prepare('INSERT OR IGNORE INTO projects (id, name, created_at) VALUES (?, ?, ?)').run(project, name, at);
-  db.prepare('INSERT OR IGNORE INTO blobs (sha256, size, created_at) VALUES (?, ?, ?)').run(manifest, body.length, at);
-  db.prepare("INSERT INTO uploads (id, state, project, created_at) VALUES (?, 'sealed', ?, ?)").run(id, project, at);
-  db.prepare(
-    'INSERT INTO revisions (id, project_id, upload_id, label, manifest_sha256, summary, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
-  ).run(id, project, id, label, manifest, '{}', at);
+  return {
+    id,
+    rows: [
+      ['INSERT INTO projects (id, name, created_at) VALUES (?, ?, ?) ON CONFLICT DO NOTHING', [project, name, at]],
+      [
+        'INSERT INTO blobs (sha256, size, created_at) VALUES (?, ?, ?) ON CONFLICT DO NOTHING',
+        [manifest, body.length, at],
+      ],
+      ["INSERT INTO uploads (id, state, project, created_at) VALUES (?, 'sealed', ?, ?)", [id, project, at]],
+      [
+        'INSERT INTO revisions (id, project_id, upload_id, label, manifest_sha256, summary, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
+        [id, project, id, label, manifest, '{}', at],
+      ],
+    ],
+  };
+}
+
+/** Records a published revision directly in the database, for tests that need no images. With
+    `dataDir`, its manifest is stored as a blob too, naming `shots`. */
+export function seedRevision(db: DatabaseSync, label: string, options: SeedOptions = {}): string {
+  const { id, rows } = seedStatements(label, options);
+  for (const [sql, values] of rows) db.prepare(sql).run(...(values as (string | number)[]));
   return id;
 }

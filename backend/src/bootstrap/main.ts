@@ -1,6 +1,6 @@
 /* Backend entry: prepares the data volume and database (decision 020), then listens. */
 import { loadConfig } from './config.js';
-import { prepare } from './prepare.js';
+import { describeDatabase, openStores } from './database.js';
 import { wire } from './wiring.js';
 import { describeBlobs, openBlobStore } from './blob-store.js';
 import { openTransientState } from './transient-state.js';
@@ -20,15 +20,17 @@ const transient = await openTransientState(config).catch((error: unknown) => {
   process.exit(1);
 });
 console.log(transient.describe());
-const db = await prepare({ ...config, blobs }).catch((error: unknown) => {
-  // A database from a newer release, or a failed migration step: stop with the reason.
+console.log(describeDatabase(config));
+const stores = await openStores({ ...config, blobs }).catch((error: unknown) => {
+  // Configured PostgreSQL that does not answer, a database from a newer release, or a failed
+  // migration step: stop with the reason, never the URL.
   console.error(error instanceof Error ? error.message : String(error));
   process.exit(1);
 });
 // An import a crash interrupted left its staging folder; nothing else can be using it yet.
 await sweepImports(config.dataDir);
 const app = wire({
-  db,
+  stores,
   dataDir: config.dataDir,
   blobs,
   transient,
@@ -47,9 +49,13 @@ const stop = () =>
     .close()
     .then(() => transient.close())
     .catch((error: unknown) => console.error(`Closing Redis failed: ${String((error as Error)?.name ?? error)}`))
-    .finally(() => {
-      db.close();
-      process.exit(0);
-    });
+    .finally(() =>
+      stores
+        .close()
+        .catch((error: unknown) =>
+          console.error(`Closing the database failed: ${String((error as Error)?.name ?? error)}`),
+        )
+        .finally(() => process.exit(0)),
+    );
 process.on('SIGTERM', stop);
 process.on('SIGINT', stop);
