@@ -62,6 +62,22 @@ export function boardModes(hasBoard: boolean, hasOther: boolean): ModeOption[] {
   ];
 }
 
+/** Not comparing, a shot whose comparison failed in its run: the baseline (the shot) against this
+    run's Actual, and Diff shows the run's own diff image when it has one. */
+export function evidenceModes(hasDiff: boolean, skin: string): ModeOption[] {
+  return [
+    option('beside', '', 'the baseline and this run’s Actual'),
+    option('alone', '', 'this run’s Actual, changed regions outlined'),
+    option('swipe', '', 'the baseline against this run’s Actual'),
+    option(
+      'diff',
+      '',
+      hasDiff ? 'the diff image from this run' : 'this run’s Actual dimmed, pixels that differ from the baseline lit',
+    ),
+    option('skins', `this run’s comparison is for ${skin} only`, ''),
+  ];
+}
+
 /** What a mode needs that a capture of this kind lacks, or '' when it can show it. */
 function needs(mode: CompareMode, kind: ChangeKind, labels: { before: string; after: string }): string {
   const paired = kind === 'changed' || kind === 'unchanged';

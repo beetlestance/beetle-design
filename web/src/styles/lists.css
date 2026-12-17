@@ -176,3 +176,9 @@ a.ls-row:hover {
   font-weight: 600;
   color: var(--ink);
 }
+.ls-measured {
+  flex: none;
+  color: var(--mute);
+  font-size: 12px;
+  white-space: nowrap;
+}

@@ -1,4 +1,5 @@
-import { useEffect, useRef, type CSSProperties } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { BoxDetails } from './BoxDetails.js';
 import type { Finding, ReviewModel, Shot } from './model.js';
 
 /** Boxes drawn on one screenshot; more than this many are not drawn (the Findings list has all). */
@@ -27,7 +28,7 @@ const place = (box: NonNullable<Finding['box']>, shot: Shot): CSSProperties => (
 });
 
 /** The shot's finding boxes, in screenshot pixels scaled to the shown size. The finding the link
-    names is drawn stronger, named for assistive technology and scrolled into view. */
+    names is drawn stronger and scrolled into view. A click on a box opens its details beside it. */
 export function FindingMarks({
   model,
   shot,
@@ -38,27 +39,29 @@ export function FindingMarks({
   highlight?: string | undefined;
 }) {
   const current = highlighted(model, shot, highlight);
-  const ref = useRef<HTMLDivElement>(null);
+  const ref = useRef<HTMLButtonElement>(null);
+  const [open, setOpen] = useState<{ finding: Finding; box: HTMLElement }>();
   useEffect(() => {
     ref.current?.scrollIntoView?.({ block: 'center', inline: 'center' });
   }, [current]);
-  const boxed = model.findingsOf(shot.id).filter((f) => f.box && f !== current);
+  const boxed = model.findingsOf(shot.id).filter((f) => f.box);
+  const shown = boxed.slice(0, MAX_BOXES);
+  if (current?.box && !shown.includes(current)) shown.push(current);
   return (
     <div className="shot-marks">
-      {boxed
-        .slice(0, MAX_BOXES)
-        .map((f, i) =>
-          f.box ? <div key={i} className="finding-box" style={place(f.box, shot)} aria-hidden="true" /> : null,
-        )}
-      {current?.box && (
-        <div
-          ref={ref}
-          className="finding-box is-current"
-          style={place(current.box, shot)}
-          role="img"
-          aria-label={`Finding ${current.rule}: ${current.message}`}
+      {shown.map((f, i) => (
+        <button
+          key={i}
+          ref={f === current ? ref : undefined}
+          type="button"
+          className={`finding-box ${f === current ? 'is-current' : ''}`}
+          style={place(f.box as NonNullable<Finding['box']>, shot)}
+          aria-label={`Finding ${f.rule}, ${f.impact}: details`}
+          aria-expanded={open?.finding === f}
+          onClick={(event) => setOpen({ finding: f, box: event.currentTarget })}
         />
-      )}
+      ))}
+      {open && <BoxDetails model={model} finding={open.finding} box={open.box} onClose={() => setOpen(undefined)} />}
     </div>
   );
 }

@@ -14,14 +14,35 @@ export interface Picture {
   height: number;
   thumbnail?: string | undefined;
   file: string;
+  /** The image's hash, when the page needs it beyond `src` (for example to compare it). */
+  sha256?: string | undefined;
+}
+
+/** A skin and viewport a case expects but has no shot in; `has` is a skin that has one there. */
+export interface Missing {
+  skin: string;
+  viewport: string;
+  has?: string | undefined;
 }
 
 /** What a case lacks or has wrong; every one is shown, none hidden. */
 export interface Problems {
   findings: Finding[];
+  /** A known issue; one that expects nothing and has no shot is `notCaptured` instead. */
   known: boolean;
+  /** Nothing captured on purpose (a `known-issue` case that expects nothing and has no shot, such
+      as a `test.fixme`): its note. */
+  notCaptured: string | undefined;
   unlisted: boolean;
-  missing: { skin: string; viewport: string }[];
+  missing: Missing[];
+  /** Shots whose screenshot comparison failed in the run that made the bundle. */
+  changed: Shot[];
+}
+
+/** A failed comparison's images from the run: this run's actual image and the tool's diff. */
+export interface Evidence {
+  actual?: Picture | undefined;
+  diff?: Picture | undefined;
 }
 
 export interface QueueEntry {
@@ -53,6 +74,8 @@ export interface ReviewModel {
   findingByKey: (key: string) => Finding | undefined;
   /** The bundle says which cases should exist: the manifest's `caseList`, or else any case not unlisted. */
   caseList: boolean;
+  /** A failed comparison's images, when the shot has them. */
+  evidence: (shot: Shot) => Evidence | undefined;
   scanned: (shotId: string) => boolean;
   scannedCount: number;
   shotCount: number;
@@ -75,25 +98,39 @@ function groupBy<T>(items: T[], key: (item: T) => string): Map<string, T[]> {
   return map;
 }
 
+/** Every expected skin and viewport without a shot, with a skin that has one there. */
+function missingOf(manifest: BundleManifest, item: Case, own: Shot[]): Missing[] {
+  const captured = new Set(own.map((s) => `${s.skin}\u0000${s.viewport}`));
+  return manifest.skins.flatMap((skin) =>
+    item.expectedViewports
+      .filter((viewport) => !captured.has(`${skin.id}\u0000${viewport}`))
+      .map((viewport) => ({ skin: skin.id, viewport, has: own.find((s) => s.viewport === viewport)?.skin })),
+  );
+}
+
 function problemsFor(manifest: BundleManifest, shots: Map<string, Shot[]>, findings: Map<string, Finding[]>) {
   return (item: Case): Problems => {
     const own = shots.get(item.id) ?? [];
-    const captured = new Set(own.map((s) => `${s.skin}\u0000${s.viewport}`));
-    const missing = manifest.skins.flatMap((skin) =>
-      item.expectedViewports
-        .filter((viewport) => !captured.has(`${skin.id}\u0000${viewport}`))
-        .map((viewport) => ({ skin: skin.id, viewport })),
-    );
+    // A known issue that expects nothing and has nothing was not captured on purpose (test.fixme).
+    const uncaptured = item.status === 'known-issue' && own.length === 0 && item.expectedViewports.length === 0;
     return {
       findings: own.flatMap((s) => findings.get(s.id) ?? []),
-      known: item.status === 'known-issue',
+      known: item.status === 'known-issue' && !uncaptured,
+      notCaptured: uncaptured ? item.note || 'no reason given' : undefined,
       unlisted: item.status === 'unlisted',
-      missing,
+      missing: missingOf(manifest, item, own),
+      changed: own.filter((s) => s.evidence),
     };
   };
 }
 
-export const hasProblems = (p: Problems) => p.findings.length > 0 || p.known || p.unlisted || p.missing.length > 0;
+export const hasProblems = (p: Problems) =>
+  p.findings.length > 0 ||
+  p.known ||
+  p.notCaptured !== undefined ||
+  p.unlisted ||
+  p.missing.length > 0 ||
+  p.changed.length > 0;
 
 /** Cases in section order (sections as they first appear), then manifest order. */
 function sectionOrder(cases: Case[]): Case[] {
@@ -125,7 +162,9 @@ export function buildModel(response: RevisionResponse, manifest: BundleManifest)
     const cached = problemCache.get(id);
     if (cached) return cached;
     const item = cases.get(id);
-    const value = item ? find(item) : { findings: [], known: false, unlisted: false, missing: [] };
+    const value = item
+      ? find(item)
+      : { findings: [], known: false, notCaptured: undefined, unlisted: false, missing: [], changed: [] };
     problemCache.set(id, value);
     return value;
   };
@@ -136,6 +175,13 @@ export function buildModel(response: RevisionResponse, manifest: BundleManifest)
   const boardCases = new Set(manifest.boards.map((b) => b.case));
   const boards = new Map(manifest.boards.map((b) => [`${b.case}\u0000${b.viewport}`, b.file]));
   const thumb = (sha: string) => response.images[sha]?.thumbnail.sha256;
+  const fileImage = (file: string | undefined): Picture | undefined => {
+    const sha = file ? response.files[file] : undefined;
+    const image = sha ? response.images[sha] : undefined;
+    if (!file || !sha || !image) return undefined;
+    const thumbnail = blobUrl(image.thumbnail.sha256);
+    return { src: blobUrl(sha), width: image.width, height: image.height, file, thumbnail, sha256: sha };
+  };
   const bySection = sectionOrder(manifest.cases);
   return {
     project: response.project,
@@ -168,18 +214,8 @@ export function buildModel(response: RevisionResponse, manifest: BundleManifest)
         thumbnail: t && blobUrl(t),
       };
     },
-    board: (caseId, viewport) => {
-      const file = boards.get(`${caseId}\u0000${viewport}`);
-      const sha = file ? response.files[file] : undefined;
-      const image = sha ? response.images[sha] : undefined;
-      if (!file || !sha || !image) return undefined;
-      return {
-        src: blobUrl(sha),
-        width: image.width,
-        height: image.height,
-        file,
-        thumbnail: blobUrl(image.thumbnail.sha256),
-      };
-    },
+    board: (caseId, viewport) => fileImage(boards.get(`${caseId}\u0000${viewport}`)),
+    evidence: (shot) =>
+      shot.evidence && { actual: fileImage(shot.evidence.actual), diff: fileImage(shot.evidence.diff) },
   };
 }

@@ -84,36 +84,46 @@ const plural = (n: number, one: string) => (n === 1 ? one : `${one}s`);
 function BundleCounts({ model, changes }: { model: ReviewModel; changes?: ChangeCounts | undefined }) {
   const [params] = useSearchParams();
   const s = model.revision.summary;
-  const known = model.cases.filter((c) => c.status === 'known-issue').length;
-  const unlisted = model.cases.filter((c) => c.status === 'unlisted').length;
-  const items: [string, string, Screen | undefined][] = [
-    [s.cases.toLocaleString(), plural(s.cases, 'case'), undefined],
-    [s.shots.toLocaleString(), plural(s.shots, 'shot'), undefined],
-    [s.missingShots.toLocaleString(), 'missing', 'coverage'],
-    [known.toLocaleString(), plural(known, 'known issue'), 'coverage'],
-    [unlisted.toLocaleString(), 'not in case list', 'coverage'],
-    [`${s.scannedShots.toLocaleString()}/${s.shots.toLocaleString()}`, 'scanned', 'coverage'],
-    [s.findings.toLocaleString(), plural(s.findings, 'finding'), 'findings'],
+  const count = (test: (p: ReturnType<ReviewModel['problemsOf']>) => boolean) =>
+    model.cases.filter((c) => test(model.problemsOf(c.id))).length;
+  const run = count((p) => p.changed.length > 0);
+  const uncaptured = count((p) => p.notCaptured !== undefined);
+  const known = count((p) => p.known);
+  const unlisted = count((p) => p.unlisted);
+  // A run has no case list: its counts are changed in the run and not captured, not known issues
+  // and unlisted cases, unless the bundle has them.
+  const items: [string, string, Screen | undefined, boolean][] = [
+    [s.cases.toLocaleString(), plural(s.cases, 'case'), undefined, true],
+    [s.shots.toLocaleString(), plural(s.shots, 'shot'), undefined, true],
+    [run.toLocaleString(), 'changed in run', 'coverage', !model.caseList || run > 0],
+    [s.missingShots.toLocaleString(), 'missing', 'coverage', true],
+    [uncaptured.toLocaleString(), 'not captured', 'coverage', !model.caseList || uncaptured > 0],
+    [known.toLocaleString(), plural(known, 'known issue'), 'coverage', model.caseList || known > 0],
+    [unlisted.toLocaleString(), 'not in case list', 'coverage', model.caseList || unlisted > 0],
+    [`${s.scannedShots.toLocaleString()}/${s.shots.toLocaleString()}`, 'scanned', 'coverage', true],
+    [s.findings.toLocaleString(), plural(s.findings, 'finding'), 'findings', true],
   ];
   return (
     <p className="mx-counts">
       {changes && <ChangeCountsRow counts={changes} />}
-      {items.map(([n, text, screen]) => {
-        const body = (
-          <>
-            <b>{n}</b> {text}
-          </>
-        );
-        return screen ? (
-          <Link key={text} className="mx-count" to={`?${withChange(params, { view: screen }).toString()}`}>
-            {body}
-          </Link>
-        ) : (
-          <span key={text} className="mx-count">
-            {body}
-          </span>
-        );
-      })}
+      {items
+        .filter(([, , , shown]) => shown)
+        .map(([n, text, screen]) => {
+          const body = (
+            <>
+              <b>{n}</b> {text}
+            </>
+          );
+          return screen ? (
+            <Link key={text} className="mx-count" to={`?${withChange(params, { view: screen }).toString()}`}>
+              {body}
+            </Link>
+          ) : (
+            <span key={text} className="mx-count">
+              {body}
+            </span>
+          );
+        })}
     </p>
   );
 }

@@ -1,19 +1,20 @@
 import type { ReactNode } from 'react';
-import { BOARD_PREF, boardModes, modeOfPref, shownMode } from './compare/modes.js';
+import { BOARD_PREF, MODE_ORDER, modeOfPref, shownMode } from './compare/modes.js';
 import { Diff } from './compare/Diff.js';
 import { Swipe, type Side } from './compare/Swipe.js';
 import { Figure, shotName } from './Figure.js';
 import { FindingMarks, highlightNote } from './FindingMarks.js';
 import type { Case, ReviewModel, Shot } from './model.js';
 import { labelOf, otherSkin } from './selection.js';
+import { EvidenceStage } from './EvidenceStage.js';
 import { ShotImage } from './ShotImage.js';
+import { missingSkin, stageModes } from './stageModes.js';
 import type { Compare, ViewPrefs } from './useViewPrefs.js';
 
 /** Which comparison can be shown; a mode with nothing to compare falls back to beside the
     board, then to the shot alone. */
 export function shownCompare(model: ReviewModel, shot: Shot, wanted: Compare): Compare {
-  const options = boardModes(model.board(shot.case, shot.viewport) !== undefined, otherSkin(model, shot) !== undefined);
-  return BOARD_PREF[shownMode(options, modeOfPref(wanted))];
+  return BOARD_PREF[shownMode(stageModes(model, shot), modeOfPref(wanted))];
 }
 
 interface FigureProps {
@@ -98,34 +99,77 @@ function BesideBoard(props: FigureProps & { board: NonNullable<ReturnType<Review
   );
 }
 
-function Compared(props: FigureProps) {
-  const { model, item, shot, prefs } = props;
-  const mode = shownCompare(model, shot, prefs.compare);
-  const board = model.board(shot.case, shot.viewport);
-  const other = otherSkin(model, shot);
-  if ((mode === 'swipe' || mode === 'diff') && board) return <WithBoard {...props} mode={mode} board={board} />;
-  if (mode === 'board' && board) return <BesideBoard {...props} board={board} />;
-  if (mode === 'skins' && other)
-    return (
-      <div className="rv-pair">
-        {/* Both skins shows the pins but takes none (comparison plan, step 4). */}
-        <ShotFigure
-          {...props}
-          caption={labelOf(model.skins, shot.skin)}
-          pins={props.pins && (() => props.pins?.(false))}
-        />
-        <ShotFigure model={model} item={item} shot={other} prefs={prefs} caption={labelOf(model.skins, other.skin)} />
-      </div>
-    );
+/** The skin a shot is missing in, beside the shot: "Missing in dark · light has it". */
+function MissingBeside(props: FigureProps & { skin: string }) {
+  const { model, shot, skin } = props;
+  const text = `Missing in ${labelOf(model.skins, skin)} · ${labelOf(model.skins, shot.skin)} has it`;
   return (
-    <div className="rv-single">
-      <ShotFigure {...props} />
+    <div className="rv-pair">
+      <ShotFigure {...props} caption={labelOf(model.skins, shot.skin)} />
+      <Figure box={shot} caption={labelOf(model.skins, skin)}>
+        <div className="shot-box cmp-missing">
+          <p className="stage-title">{text}</p>
+        </div>
+      </Figure>
     </div>
   );
 }
 
+/** A shot with its failed comparison's images compares with those; any other with its board or skin. */
+function Compared(props: FigureProps) {
+  const { model, shot, prefs } = props;
+  const evidence = model.evidence(shot);
+  if (!evidence?.actual) return <WithBoardOrSkin {...props} />;
+  const mode = shownCompare(model, shot, prefs.compare);
+  const key = MODE_ORDER.find((m) => BOARD_PREF[m] === mode) ?? 'beside';
+  return <EvidenceStage {...props} actual={evidence.actual} diff={evidence.diff} mode={key} />;
+}
+
+/** Both skins: the shot beside its other skin, or beside the skin that is missing it. */
+function BothSkins(props: FigureProps) {
+  const { model, item, shot, prefs } = props;
+  const other = otherSkin(model, shot);
+  const missing = other ? undefined : missingSkin(model, shot);
+  if (missing) return <MissingBeside {...props} skin={missing.skin} />;
+  if (!other) return <Alone {...props} />;
+  return (
+    <div className="rv-pair">
+      {/* Both skins shows the pins but takes none (comparison plan, step 4). */}
+      <ShotFigure
+        {...props}
+        caption={labelOf(model.skins, shot.skin)}
+        pins={props.pins && (() => props.pins?.(false))}
+      />
+      <ShotFigure model={model} item={item} shot={other} prefs={prefs} caption={labelOf(model.skins, other.skin)} />
+    </div>
+  );
+}
+
+const Alone = (props: FigureProps) => (
+  <div className="rv-single">
+    <ShotFigure {...props} />
+  </div>
+);
+
+function WithBoardOrSkin(props: FigureProps) {
+  const { model, shot, prefs } = props;
+  const mode = shownCompare(model, shot, prefs.compare);
+  const board = model.board(shot.case, shot.viewport);
+  if (mode === 'skins') return <BothSkins {...props} />;
+  if ((mode === 'swipe' || mode === 'diff') && board) return <WithBoard {...props} mode={mode} board={board} />;
+  if (mode === 'board' && board) return <BesideBoard {...props} board={board} />;
+  return <Alone {...props} />;
+}
+
 function NoShot({ model, item }: { model: ReviewModel; item: Case }) {
-  const missing = model.problemsOf(item.id).missing;
+  const { missing, notCaptured } = model.problemsOf(item.id);
+  if (notCaptured !== undefined)
+    return (
+      <div className="stage-note">
+        <p className="stage-title">Not captured: {notCaptured}</p>
+        <p>Nothing is expected of this case, so nothing is missing.</p>
+      </div>
+    );
   return (
     <div className="stage-note">
       <p className="stage-title">No screenshot for this case</p>

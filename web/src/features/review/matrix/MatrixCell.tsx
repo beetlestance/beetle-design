@@ -1,5 +1,6 @@
 import type { ChangeEntry, ChangeKind } from '../compare/matching.js';
-import type { ReviewModel, Shot } from '../model.js';
+import type { Missing, ReviewModel, Shot } from '../model.js';
+import { labelOf } from '../selection.js';
 import type { ChangesView } from './changes.js';
 import type { CaseRow, Column, MatrixLayout } from './layout.js';
 
@@ -37,6 +38,8 @@ interface Described {
   findings: number;
   scanned: boolean;
   kind?: ChangeKind | undefined;
+  /** "changed in run": the shot's comparison failed in the run that made the bundle. */
+  run?: string | undefined;
 }
 
 /** A removed row's cell: the capture only Before has, or nothing. */
@@ -52,12 +55,16 @@ function describeRemoved(entry: ChangeEntry | undefined, where: string, changes:
   };
 }
 
-/** No shot here: expected and missing, or none expected. */
-function describeEmpty(missing: boolean, where: string): Described {
+/** No shot here: expected and missing (with the skin that has it), not captured on purpose, or
+    none expected. */
+function describeEmpty(model: ReviewModel, missing: Missing | undefined, row: CaseRow, where: string): Described {
+  const uncaptured = model.problemsOf(row.item.id).notCaptured !== undefined;
+  const has = missing?.has && `${labelOf(model.skins, missing.has)} has it`;
+  const note = missing ? ['missing', has].filter(Boolean).join(' · ') : uncaptured ? 'not captured' : undefined;
   return {
-    label: `${where}: ${missing ? 'missing' : 'no shot'}`,
+    label: `${where}: ${note ?? 'no shot'}`,
     className: missing ? 'is-missing' : 'is-empty',
-    note: missing ? 'missing' : undefined,
+    note,
     findings: 0,
     scanned: true,
   };
@@ -68,13 +75,13 @@ function describe({ model, layout, row, col, changes }: CellProps): Described {
   const where = [row.item.title, row.variant, col.skin.label, col.viewport.label].filter(Boolean).join(', ');
   if (row.removed) return describeRemoved(layout.removedAt(row, col), where, changes);
   const shot = layout.shotAt(row, col);
-  if (!shot) return describeEmpty(layout.missingAt(row, col), where);
+  if (!shot) return describeEmpty(model, layout.missingAt(row, col), row, where);
   return describeShot(model, shot, where, changes);
 }
 
 /** The kind first, then the findings: the order the flag and the count are drawn in, so the
     name contains the tile's visible text (WCAG 2.5.3). Changed since names the revision. */
-function statusOf(kind: ChangeKind | undefined, findings: number, scanned: boolean): string[] {
+function statusOf(kind: string | undefined, findings: number, scanned: boolean): string[] {
   return [kind ?? '', findings > 0 ? plural(findings, 'finding') : '', scanned ? '' : 'not scanned'].filter(Boolean);
 }
 
@@ -82,16 +89,19 @@ function describeShot(model: ReviewModel, shot: Shot, where: string, changes: Ch
   const findings = model.findingsOf(shot.id).length;
   const scanned = model.scanned(shot.id);
   const kind = changes?.kindOf(shot.id);
-  const status = statusOf(kind, findings, scanned);
+  // A comparison that failed in the run that made the bundle, unless Changed since says more.
+  const run = !kind && shot.evidence ? 'changed in run' : undefined;
+  const status = statusOf(kind ?? run, findings, scanned);
   const thumbnail = model.picture(shot).thumbnail;
   return {
     label: status.length ? `${where}: ${status.join(', ')}` : where,
-    className: `has-shot${kind ? ` chg-${kind}` : ''}`,
+    className: `has-shot${kind ? ` chg-${kind}` : run ? ' chg-changed' : ''}`,
     thumbnail,
     note: thumbnail ? undefined : 'no thumbnail',
     findings,
     scanned,
     kind,
+    run,
   };
 }
 
@@ -122,8 +132,8 @@ export function MatrixCell(props: CellProps) {
   );
 }
 
-function Content({ thumbnail, note, findings, scanned, kind }: Described) {
-  const flag = kind && FLAG[kind];
+function Content({ thumbnail, note, findings, scanned, kind, run }: Described) {
+  const flag = kind ? FLAG[kind] : run;
   return (
     <>
       {thumbnail && <img src={thumbnail} alt="" loading="lazy" decoding="async" draggable={false} />}
@@ -131,7 +141,7 @@ function Content({ thumbnail, note, findings, scanned, kind }: Described) {
       {flag && (
         // The flag's word is drawn by CSS from data-flag, so the tile's text stays the findings
         // count alone and the cell's name contains it (WCAG 2.5.3); the name says the kind.
-        <span className={`cmp-flag k-${kind}`} data-flag={flag} aria-hidden="true" />
+        <span className={`cmp-flag k-${kind ?? 'changed'}`} data-flag={flag} aria-hidden="true" />
       )}
       {(findings > 0 || !scanned) && (
         <span className="mx-marks" aria-hidden="true">

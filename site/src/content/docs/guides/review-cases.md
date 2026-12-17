@@ -27,7 +27,7 @@ good place to try it.
   then the case: its review mark (a ring when not reviewed, filled green when approved or red
   when changes were requested), its id, and a dot when it has problems (red for a critical or
   serious finding, otherwise yellow). Hover the case to list its problems. Click it, or press
-  `i`, for its section, note, board and every problem.
+  `i`, for its section, status, board, every problem and every finding with its details.
 - **Top middle:** the screens: Review, [Matrix](/guides/matrix/),
   [Coverage and Findings](/guides/coverage-findings/) (`1` to `4`), the current one
   filled; then the theme button (a sun switches to the light theme, a moon to the dark
@@ -39,15 +39,16 @@ good place to try it.
   comments.
 - **Bottom:** the view dock, in groups. Pick the skin and the viewport (an icon for
   phone, tablet, desktop or wide) and the variant, the comparison (icons for with
-  board, alone, swipe, diff and both skins; swipe and diff need a board), the size (fit and width icons, or 1:1), the surround,
+  board, alone, swipe, diff and both skins; swipe and diff need a board, or a failed
+  comparison as described below), the size (fit and width icons, or 1:1), the surround,
   and Focus (the corners icon, `f`). The pin at its end (`p`) unpins it: it then hides, leaving a small handle, and comes
   back when you point at the bottom edge, Tab into it or press a dock key.
 
 Point at any control, or Tab to it, for its name and its keys.
 
 **All cases** comes in this order: comments an agent marked fixed, waiting for you;
-comments whose screenshot changed since; cases with problems (findings, known issues,
-missing shots, cases not in the case list); cases with open comments; the rest. Each
+comments whose screenshot changed since; cases with problems (findings, failed
+comparisons, known issues, cases not captured, missing shots, cases not in the case list); cases with open comments; the rest. Each
 group is in section order. Each case shows a circle for its decision (filled green when
 approved, red when changes were requested, empty when not reviewed), its id and its
 comment counts. **Section order** at the top of the list shows the cases in the case
@@ -60,7 +61,19 @@ caption. Beside its board or the other skin, a caption names each panel. A shot 
 not scanned says **not scanned** above it: that is not the same as clean.
 
 Opened from Findings, the finding's box is outlined on the screenshot, and a note above it
-names its rule. Other findings with a box on the same shot get a fainter outline.
+names its rule. Other findings with a box on the same shot get a fainter outline. Click a
+box, or Tab to it and press `Enter`, for the finding's details beside it: its impact, rule,
+message, the element's selector with **Copy selector**, and its HTML. `Escape` or a click
+elsewhere closes them. A finding the scan could not place on the image says **Not measured
+on the screenshot** and why.
+
+A shot whose screenshot comparison failed in the run (an imported Playwright run) is the
+baseline image; the run's own images come with it. **Beside** shows the baseline next to
+**Actual · this run**, **Alone** the Actual with its changed regions outlined, **Swipe**
+one against the other and **Diff** the run's diff image. Both skins is off for such a
+shot: the run compared one skin only. A case marked `test.fixme` was not captured: the
+screen says why and that nothing is expected of it. Beside the other skin, a skin that
+lacks the shot shows where it would be, named as missing.
 
 To zoom the screenshot, pinch on a trackpad or scroll with `Ctrl` or `⌘` held over it: only
 the screenshot grows, from 10 % to 800 %, around the pointer, and the bars and the dock stay

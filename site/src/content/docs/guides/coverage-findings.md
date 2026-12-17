@@ -19,7 +19,10 @@ column, **Not scanned**.
 
 | Group | Lists |
 | --- | --- |
+| Changed in this run | Shots whose screenshot comparison failed in the run that made the bundle |
 | Expected but not captured | Each skin and viewport the case list expected but no shot has, marked **missing** |
+| Missing in one skin | Without a case list: each skin lacking a shot another skin has, and which skin has it |
+| Not captured | Cases marked `test.fixme`, with the reason |
 | Known issues | Cases the case list marks as known issues, with their note |
 | Captured but not in the case list | Cases that have shots but no line in the case list |
 | No board reference | Listed cases with no design board in the bundle; unlisted cases are left out |
@@ -27,19 +30,22 @@ column, **Not scanned**.
 
 A shot without a scan record is **not scanned**. It is never counted as clean. An
 empty group says so in words, such as "No known issues" or "Every shot was scanned".
-When the bundle has no case list, such as a Playwright run, the first two groups say
-"No case list in this bundle" instead of claiming nothing is missing, and No board
-reference lists no case: without a case list, no boards are expected.
+Each bundle shows the groups it can fill. A case list shows Expected but not captured,
+Known issues, Captured but not in the case list and No board reference; a run without
+one, such as a Playwright run, shows Changed in this run, Missing in one skin and Not
+captured instead, plus any other group that has entries.
 
 ## Findings: what the scans found
 
 Findings are grouped by rule. The rule with the worst impact comes first (critical,
 serious, moderate, minor), then the rule with the most findings. Inside a rule,
 findings follow the case order, so one case's findings sit together. Each line shows
-the case, skin and viewport, the message with the element it names (its selector), and
-the impact.
+the case, skin and viewport, the message with the element it names (its selector), the
+impact, and whether the finding is **Outlined on the screenshot** or **Not measured on
+the screenshot** (the scan gave no rectangle, or one outside the image).
 
-The top line says how many of the shots were scanned. With no findings, Findings says
+The top line says how many of the shots were scanned, and how many findings are outlined
+and how many not measured. With no findings, Findings says
 how many shots were scanned and how many were not, so they may still have problems, and
 **See unscanned shots** opens Coverage. When nothing was scanned, it says so instead of
 showing an empty, clean-looking list.

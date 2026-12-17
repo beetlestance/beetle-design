@@ -2,9 +2,10 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { tip } from '../../components/HoverLabel.js';
 import { Icon, viewportIcon, type IconName } from '../../components/Icon.js';
 import type { ReviewModel, Shot } from './model.js';
-import { BOARD_PREF, boardModes, modeOfPref, nextMode, shownMode, type ModeOption } from './compare/modes.js';
+import { BOARD_PREF, modeOfPref, nextMode, shownMode, type ModeOption } from './compare/modes.js';
+import { stageModes } from './stageModes.js';
 import type { CompareMode } from './compare/link.js';
-import { otherSkin, shotAt, shotOfVariant, variantsOf } from './selection.js';
+import { shotAt, shotOfVariant, variantsOf } from './selection.js';
 import type { Compare, Size, Surround, ViewPrefs } from './useViewPrefs.js';
 import { zoomPercent } from './zoom.js';
 
@@ -135,7 +136,7 @@ export interface Tray {
 
 /** Not comparing, the tray compares the screenshot with its board (the stored choice). */
 function boardTray(model: ReviewModel, shot: Shot, prefs: ViewPrefs, onPrefs: DockProps['onPrefs']): Tray {
-  const options = boardModes(model.board(shot.case, shot.viewport) !== undefined, otherSkin(model, shot) !== undefined);
+  const options = stageModes(model, shot);
   return {
     label: 'Comparison (b)',
     options,
@@ -146,7 +147,7 @@ function boardTray(model: ReviewModel, shot: Shot, prefs: ViewPrefs, onPrefs: Do
 
 /** The next board comparison that can show this shot, for `b`. */
 export function nextCompare(model: ReviewModel, shot: Shot, current: Compare): Compare {
-  const options = boardModes(model.board(shot.case, shot.viewport) !== undefined, otherSkin(model, shot) !== undefined);
+  const options = stageModes(model, shot);
   return BOARD_PREF[nextMode(options, shownMode(options, modeOfPref(current)))];
 }
 

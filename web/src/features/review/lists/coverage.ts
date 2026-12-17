@@ -13,7 +13,7 @@ export interface CoverageEntry {
 }
 
 export interface CoverageGroup {
-  id: 'missing' | 'unlisted' | 'known' | 'unscanned' | 'no-board';
+  id: 'run' | 'missing' | 'uncaptured' | 'unlisted' | 'known' | 'unscanned' | 'no-board';
   title: string;
   /** The group's size: a number, or words such as "6 shots in 3 cases". */
   count: string;
@@ -38,7 +38,12 @@ function missing(model: ReviewModel): CoverageEntry[] {
       key: `${item.id}\u0000${m.skin}\u0000${m.viewport}`,
       caseId: item.id,
       title: item.title,
-      detail: `${labelOf(model.skins, m.skin)} · ${labelOf(model.viewports, m.viewport)}`,
+      detail: [
+        `${labelOf(model.skins, m.skin)} · ${labelOf(model.viewports, m.viewport)}`,
+        m.has && `${labelOf(model.skins, m.has)} has it`,
+      ]
+        .filter(Boolean)
+        .join(' · '),
       chip: 'missing',
     })),
   );
@@ -51,6 +56,22 @@ const caseEntry = (model: ReviewModel, item: Case, detail: string): CoverageEntr
   title: item.title,
   detail,
 });
+
+/** Shots whose comparison failed in the run that made the bundle. */
+function changedInRun(model: ReviewModel): CoverageEntry[] {
+  return model.cases.flatMap((item) =>
+    model.problemsOf(item.id).changed.map((shot) => ({
+      key: shot.id,
+      caseId: item.id,
+      shot: shot.id,
+      title: item.title,
+      detail: [labelOf(model.skins, shot.skin), labelOf(model.viewports, shot.viewport), shot.variant]
+        .filter(Boolean)
+        .join(' · '),
+      chip: 'changed',
+    })),
+  );
+}
 
 /** Shots with no scan record, as one line per case with its count: not scanned is not clean. */
 function unscanned(model: ReviewModel): { entries: CoverageEntry[]; shots: number } {
@@ -66,57 +87,62 @@ function unscanned(model: ReviewModel): { entries: CoverageEntry[]; shots: numbe
   return { entries, shots };
 }
 
-/** The Coverage screen's groups, in the reference's order (Not scanned is its right column). Every case and shot is counted;
-    none is hidden, and a shot without a scan record is never counted as clean. */
-export function coverageOf(model: ReviewModel): CoverageGroup[] {
-  const lost = missing(model);
+type GroupSpec = [CoverageGroup['id'], string, CoverageEntry[], string, boolean];
+
+/** The groups on the left: what is changed, missing or unexpected. A run has no case list: it has
+    failed comparisons and test.fixme cases instead of known issues, unlisted cases and boards,
+    unless the bundle has them too. */
+function leftGroups(model: ReviewModel): GroupSpec[] {
+  const list = model.caseList;
+  const known = model.cases
+    .filter((c) => model.problemsOf(c.id).known)
+    .map((c) => caseEntry(model, c, c.note ?? 'Known issue'));
+  const uncaptured = model.cases.flatMap((c) => {
+    const reason = model.problemsOf(c.id).notCaptured;
+    return reason === undefined ? [] : [caseEntry(model, c, reason)];
+  });
   const unlisted = model.cases
     .filter((c) => c.status === 'unlisted')
     .map((c) => caseEntry(model, c, plural(model.shotsOf(c.id).length, 'shot')));
-  const known = model.cases
-    .filter((c) => c.status === 'known-issue')
-    .map((c) => caseEntry(model, c, c.note ?? 'Known issue'));
-  const scan = unscanned(model);
-  // An unlisted case has no line to name a board, so it is counted under its own group, not here;
-  // without a case list no board is expected at all.
+  // An unlisted case has no line to name a board, so it is counted under its own group, not here.
   const noBoard = model.cases
-    .filter((c) => model.caseList && c.status !== 'unlisted' && !model.hasBoard(c.id))
+    .filter((c) => list && c.status !== 'unlisted' && !model.hasBoard(c.id))
     .map((c) => caseEntry(model, c, c.board ? `Board ${c.board} not in the bundle` : 'No board named'));
-  const n = (entries: CoverageEntry[]) => entries.length.toLocaleString();
+  const run = changedInRun(model);
   return [
-    {
-      id: 'missing',
-      title: 'Expected but not captured',
-      count: n(lost),
-      // App states: only a bundle with a case list can say every expected shot was captured.
-      empty: model.caseList ? 'Every expected shot was captured' : NO_LIST,
-      tone: 'warn',
-      entries: lost,
-    },
-    {
-      id: 'known',
-      title: 'Known issues',
-      count: n(known),
-      empty: 'No known issues',
-      tone: 'warn',
-      entries: known,
-    },
-    {
-      id: 'unlisted',
-      title: 'Captured but not in the case list',
-      count: n(unlisted),
-      empty: model.caseList ? 'Every captured case is in the case list' : NO_LIST,
-      tone: 'warn',
-      entries: unlisted,
-    },
-    {
-      id: 'no-board',
-      title: 'No board reference',
-      count: n(noBoard),
-      empty: noBoardNote(model),
-      tone: 'mute',
-      entries: noBoard,
-    },
+    ['run', 'Changed in this run', run, 'No screenshot comparison failed in the run', !list || run.length > 0],
+    list
+      ? ['missing', 'Expected but not captured', missing(model), 'Every expected shot was captured', true]
+      : ['missing', 'Missing in one skin', missing(model), 'Every skin has the shots the others have', true],
+    ['uncaptured', 'Not captured', uncaptured, 'Every test was captured', !list || uncaptured.length > 0],
+    ['known', 'Known issues', known, 'No known issues', list || known.length > 0],
+    [
+      'unlisted',
+      'Captured but not in the case list',
+      unlisted,
+      list ? 'Every captured case is in the case list' : NO_LIST,
+      list || unlisted.length > 0,
+    ],
+    ['no-board', 'No board reference', noBoard, noBoardNote(model), list],
+  ];
+}
+
+/** The Coverage screen's groups, in the reference's order (Not scanned is its right column). Every case and shot is counted;
+    none is hidden, and a shot without a scan record is never counted as clean. */
+export function coverageOf(model: ReviewModel): CoverageGroup[] {
+  const groups = leftGroups(model)
+    .filter(([, , , , shown]) => shown)
+    .map(([id, title, entries, empty]): CoverageGroup => ({
+      id,
+      title,
+      count: entries.length.toLocaleString(),
+      empty,
+      tone: id === 'no-board' ? 'mute' : 'warn',
+      entries,
+    }));
+  const scan = unscanned(model);
+  return [
+    ...groups,
     {
       id: 'unscanned',
       title: 'Not scanned',
