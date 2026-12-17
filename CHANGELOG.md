@@ -5,6 +5,10 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
 
 ## Unreleased
 
+## 0.7.1
+
+Playwright imports are named after their project. No database migration (schema 9).
+
 - A Playwright import whose config gives no product name is named after its `project` id,
   then its top folder, then `Playwright`.
 
