@@ -16,7 +16,8 @@ Future work is in [plans](../plans/README.md).
 Every service is read-only, drops all capabilities, has no new privileges, a 16 MiB `/tmp`
 and CPU, memory and process limits. Data lives in the named volume
 `beetle-design-<instance>-data`, owned by the image's `node` user (1000); committed blobs may
-live in an S3-compatible bucket instead ([storage](storage.md)). Releases: [release pipeline](release.md).
+live in an S3-compatible bucket instead ([storage](storage.md)), and pending sign-ins and rate
+limits in Redis ([transient state](transient-state.md)). Releases: [release pipeline](release.md).
 
 ## API
 

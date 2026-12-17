@@ -4,8 +4,8 @@ import { cookieValue, sessionHours } from './cookies.js';
 import { cleanEmail, displayName, type Role } from '../../../domain/people.js';
 import { accountActor, type ProfileUpdate } from '../../sqlite/oidc-owner.js';
 import { admission, type AdmissionRules, type Grant, type SignInProblem } from './admission.js';
-import type { LoginChecks, OidcClient } from './oidc-client.js';
-import { sameSecret } from './secrets.js';
+import type { OidcClient } from './oidc-client.js';
+import type { LoginTransactions } from '../../../ports/transient-state.js';
 
 const path = '/api/v1/auth/oidc';
 const cookieName = '__Host-bd_oidc';
@@ -14,18 +14,15 @@ const random = () => randomBytes(32).toString('base64url');
 const loginCookie = (value: string, age: number) =>
   `${cookieName}=${value}; Max-Age=${age}; Path=/; Secure; HttpOnly; SameSite=Lax`;
 
-interface Login extends LoginChecks {
-  expires: number;
-  returnTo: string;
-}
-
 export interface OidcRoutesOptions extends AdmissionRules {
   origin: URL;
   now: () => Date;
   client: OidcClient;
   /** The issuer's host, shown on the sign-in page; never the client id or secret. */
   provider: string;
-  allowStart(request: FastifyRequest): boolean;
+  /** Where a sign-in waits between start and callback: process memory or Redis. */
+  logins: LoginTransactions;
+  allowStart(request: FastifyRequest): Promise<boolean>;
   /** Keeps the name and email the provider says at this sign-in: the owner's, or a Viewer's identity. */
   remember(issuer: string, subject: string, profile: ProfileUpdate, role: Role): Promise<void>;
   /** Starts a session for the account (its actor id) in the role granted; false, with no session,
@@ -41,14 +38,13 @@ function onSite(target: string | null, origin: URL): string {
   return url.href;
 }
 
-function consumeLogin(pending: Map<string, Login>, cookie: string | undefined, url: URL, now: number) {
+/** The browser's login, used once: removed only when the state matches; refused once expired. */
+async function consumeLogin(logins: LoginTransactions, cookie: string | undefined, url: URL, now: number) {
   const key = cookieValue(cookie, cookieName);
-  const login = key && pending.get(key);
   const [state, ...others] = url.searchParams.getAll('state');
-  if (!key || !login || login.expires <= now || !state || others.length > 0 || !sameSecret(state, login.state))
-    return undefined;
-  pending.delete(key);
-  return login;
+  if (!key || !state || others.length > 0) return undefined;
+  const login = await logins.consume(key, state);
+  return login && login.expires > now ? login : undefined;
 }
 
 const fail = (reply: FastifyReply, status: number, error: string, message: string) =>
@@ -68,7 +64,7 @@ function refuse(reply: FastifyReply, origin: URL, problem: SignInProblem, return
 }
 
 export function oidcRoutes(app: FastifyInstance, options: OidcRoutesOptions) {
-  const pending = new Map<string, Login>();
+  const { logins } = options;
   const callback = new URL(`${path}/callback`, options.origin);
   const urlFor = (request: FastifyRequest, suffix: string) => {
     const url = new URL(`${path}/${suffix}`, options.origin);
@@ -87,13 +83,8 @@ export function oidcRoutes(app: FastifyInstance, options: OidcRoutesOptions) {
   app.get(`${path}/start`, async (request, reply) => {
     if (request.headers.host !== options.origin.host)
       return fail(reply, 403, 'host_not_allowed', 'Open Design at its configured address.');
-    if (!options.allowStart(request)) return refuse(reply, options.origin, 'busy');
+    if (!(await options.allowStart(request))) return refuse(reply, options.origin, 'busy');
     const now = options.now().getTime();
-    for (const [key, login] of pending) if (login.expires <= now) pending.delete(key);
-    const earlier = cookieValue(request.headers.cookie, cookieName);
-    if (earlier) pending.delete(earlier);
-    if (pending.size >= 1024) return refuse(reply, options.origin, 'busy');
-
     const query = urlFor(request, 'start').searchParams;
     const key = random();
     const login = {
@@ -103,7 +94,9 @@ export function oidcRoutes(app: FastifyInstance, options: OidcRoutesOptions) {
       expires: now + lifetime * 1000,
       returnTo: onSite(query.get('return_to'), options.origin),
     };
-    pending.set(key, login);
+    // The login this browser started earlier, if any, is dropped.
+    const earlier = cookieValue(request.headers.cookie, cookieName);
+    if (!(await logins.begin(key, login, earlier))) return refuse(reply, options.origin, 'busy');
     try {
       const target = await options.client.authorize(callback, login, query.get('prompt') === 'login');
       return reply
@@ -111,7 +104,7 @@ export function oidcRoutes(app: FastifyInstance, options: OidcRoutesOptions) {
         .header('Set-Cookie', loginCookie(key, lifetime))
         .redirect(target.href);
     } catch {
-      pending.delete(key);
+      await logins.discard(key);
       return refuse(reply, options.origin, 'unavailable', login.returnTo);
     }
   });
@@ -121,7 +114,7 @@ export function oidcRoutes(app: FastifyInstance, options: OidcRoutesOptions) {
       return fail(reply, 403, 'host_not_allowed', 'Open Design at its configured address.');
     reply.header('Referrer-Policy', 'no-referrer');
     const url = urlFor(request, 'callback');
-    const login = consumeLogin(pending, request.headers.cookie, url, options.now().getTime());
+    const login = await consumeLogin(logins, request.headers.cookie, url, options.now().getTime());
     if (!login) return refuse(reply, options.origin, 'expired');
 
     reply.header('Set-Cookie', loginCookie('', 0));
