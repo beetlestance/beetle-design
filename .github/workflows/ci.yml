@@ -139,6 +139,44 @@ jobs:
         if: failure()
         run: docker compose logs --no-color
 
+  # ci/s3: the blob store contract, the copy tool and a push against a disposable MinIO. Not a
+  # required check. MinIO runs from a step: a service container cannot be given `server /data`.
+  s3:
+    name: ci/s3
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      MINIO_IMAGE: cgr.dev/chainguard/minio@sha256:2ef0154c31a4a98c80a338a39776e8797c13068bcfd9313fa77b8de95584fae5
+      # The disposable MinIO's own root account; not a real credential.
+      AWS_ACCESS_KEY_ID: ci-minio-root
+      AWS_SECRET_ACCESS_KEY: ci-minio-root-password
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Start MinIO
+        run: |
+          docker run -d --name ci-minio -p 127.0.0.1:9000:9000 \
+            -e MINIO_ROOT_USER="$AWS_ACCESS_KEY_ID" -e MINIO_ROOT_PASSWORD="$AWS_SECRET_ACCESS_KEY" \
+            --tmpfs /data:uid=65532,gid=65532 "$MINIO_IMAGE" server /data
+          for _ in $(seq 1 30); do
+            curl -fsS http://127.0.0.1:9000/minio/health/live && exit 0
+            sleep 1
+          done
+          exit 1
+      - name: S3 blob store suite
+        env:
+          BEETLE_DESIGN_TEST_S3_ENDPOINT: http://127.0.0.1:9000
+        run: npx vitest run backend/test/s3-integration.test.ts --reporter=verbose
+      - name: MinIO logs on failure
+        if: failure()
+        run: docker logs ci-minio
+
   # Not a required check yet: new advisories can turn it red without a code change.
   supply-chain:
     name: ci/supply-chain

@@ -1,5 +1,7 @@
 import { join } from 'node:path';
 import type { OidcSettings } from '../adapters/http/session/oidc-client.js';
+import type { S3Settings } from '../adapters/blobs/s3-client.js';
+import { s3Field } from './s3-config.js';
 
 export interface Config {
   dataDir: string;
@@ -14,6 +16,8 @@ export interface Config {
   sample: boolean;
   /** Where the image keeps the sample bundle. */
   sampleDir: string;
+  /** S3-compatible storage for committed blobs, when `BEETLE_DESIGN_S3_BUCKET` is set. */
+  s3?: S3Settings;
 }
 
 const loopback = new Set(['127.0.0.1', 'localhost', '[::1]']);
@@ -80,6 +84,7 @@ export function readConfig(env: NodeJS.ProcessEnv): Config {
   if (origin.pathname !== '/' || origin.search || origin.hash)
     throw new Error('BEETLE_DESIGN_ORIGIN must be scheme, host and port only');
   const access = accessFor(env, origin);
+  const storage = s3Field(env);
   return {
     dataDir,
     databasePath: join(dataDir, 'backend', 'design.sqlite'),
@@ -90,6 +95,7 @@ export function readConfig(env: NodeJS.ProcessEnv): Config {
     ...(access === 'network' && { oidc: readOidc(env) }),
     sample: sampleOn(env),
     sampleDir: env.BEETLE_DESIGN_SAMPLE_DIR ?? '/app/sample',
+    ...storage,
   };
 }
 

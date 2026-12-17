@@ -2,11 +2,18 @@
 import { loadConfig } from './config.js';
 import { prepare } from './prepare.js';
 import { wire } from './wiring.js';
+import { describeBlobs, openBlobStore } from './blob-store.js';
 import { sweepImports } from '../adapters/imports/fs-importer.js';
 import pkg from '../../package.json' with { type: 'json' };
 
 const config = loadConfig(process.env);
-const db = await prepare(config).catch((error: unknown) => {
+const blobs = await openBlobStore(config).catch((error: unknown) => {
+  // Configured storage that does not answer: stop with the bucket and the error code.
+  console.error(error instanceof Error ? error.message : String(error));
+  process.exit(1);
+});
+console.log(describeBlobs(config));
+const db = await prepare({ ...config, blobs }).catch((error: unknown) => {
   // A database from a newer release, or a failed migration step: stop with the reason.
   console.error(error instanceof Error ? error.message : String(error));
   process.exit(1);
@@ -16,6 +23,7 @@ await sweepImports(config.dataDir);
 const app = wire({
   db,
   dataDir: config.dataDir,
+  blobs,
   version: pkg.version,
   allowedHosts: [config.origin.host, `127.0.0.1:${config.listenPort}`],
   origin: config.origin,

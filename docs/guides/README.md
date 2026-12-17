@@ -64,3 +64,8 @@ npm run build                       site/dist and site/csp/docs-csp.conf; fails 
 
 CI runs the same commands, then builds both images and starts the installation
 (`.github/workflows/ci.yml`).
+
+The S3 suite (`backend/test/s3-integration.test.ts`) is skipped unless
+`BEETLE_DESIGN_TEST_S3_ENDPOINT` names an S3-compatible endpoint, such as a disposable local
+MinIO started with path-style access, with its keys in `AWS_ACCESS_KEY_ID` and
+`AWS_SECRET_ACCESS_KEY`. Each run makes and deletes its own bucket. CI runs it in `ci/s3`.

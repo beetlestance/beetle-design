@@ -15,8 +15,8 @@ Future work is in [plans](../plans/README.md).
 
 Every service is read-only, drops all capabilities, has no new privileges, a 16 MiB `/tmp`
 and CPU, memory and process limits. Data lives in the named volume
-`beetle-design-<instance>-data`, owned by the image's `node` user (1000). Releases (multi-arch
-GHCR images, a digest-pinned `.env`): [release pipeline](release.md).
+`beetle-design-<instance>-data`, owned by the image's `node` user (1000); committed blobs may
+live in an S3-compatible bucket instead ([storage](storage.md)). Releases: [release pipeline](release.md).
 
 ## API
 
@@ -66,8 +66,8 @@ Socket limits (`serverLimits` in `server.ts`): a request within 5 min (8 MiB chu
   are refused and their staging is deleted when the next upload starts.
 - **Chunks and batches.** Bytes go to `staging/<upload>/<hash>.part`. A chunk must start at
   or before the bytes received; an overlap must match (`chunk_conflict`), a gap answers
-  `offset_mismatch`. A complete file's SHA-256 is checked (`hash_mismatch` drops it); it is
-  renamed to `blobs/sha256/ab/cd/<hash>`, written once, shared by every revision. A batch
+  `offset_mismatch`. A complete file's SHA-256 is checked (`hash_mismatch` drops it); it is renamed to
+  `blobs/sha256/ab/cd/<hash>` (or uploaded to the bucket), written once, shared by every revision. A batch
   (`domain/batch.ts`) is checked whole (`invalid_batch`), then each file takes the chunk path.
 - **Seal.** Refuses with `upload_incomplete` until every file has arrived. Then, in the
   request, checks the manifest against its schema; that every shot and board file was
