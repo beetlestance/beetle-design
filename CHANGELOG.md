@@ -5,12 +5,16 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
 
 ## Unreleased
 
+## 0.7.2
+
+Matrix says "not captured" wherever nothing was expected, and saved sentences in Review go
+away. No database migration (schema 9).
+
 - Imports: a test skipped (`test.skip` or `test.fixme`) in some Playwright projects only expects
   nothing in those skins, so they are no longer counted missing. Cases may name their
   `expectedSkins` in the manifest.
 - Matrix: a cell with no shot that nothing expected reads "not captured" instead of staying
   blank.
-
 - Review: "Comment saved" and the other saved sentences go after six seconds; a failed save
   still stays until dismissed. The comment box's keyboard hint has its own line above the
   buttons.
