@@ -6,7 +6,7 @@ const etag = (version: string) => `"${version}"`;
 
 export function pushTokenRoutes(app: FastifyInstance, tokens: ManagedPushTokens, now: () => Date) {
   app.get(path, async (_request, reply) => {
-    const version = tokens.version();
+    const version = await tokens.version();
     return reply.header('ETag', etag(version)).send({ configured: version !== 'none' });
   });
 
@@ -20,7 +20,8 @@ export function pushTokenRoutes(app: FastifyInstance, tokens: ManagedPushTokens,
     if (!expected)
       return reply.code(400).send({ error: 'invalid_request', message: 'Use the push token status ETag.' });
 
-    const result = tokens.rotate(expected, now().toISOString());
+    // The store compares the version and replaces the token in one transaction.
+    const result = await tokens.rotate(expected, now().toISOString());
     if (!result)
       return reply.code(412).send({
         error: 'push_token_changed',

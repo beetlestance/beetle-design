@@ -37,10 +37,15 @@ export interface ComparisonView extends ComparisonIndex {
 
 type Resolved = RevisionInfo & { manifestSha256: string };
 
-function resolve(deps: CompareDeps, projectId: string, revisionId: string, side: string): Outcome<Resolved> {
-  const found = deps.projects.revisionInfo(projectId, revisionId);
+async function resolve(
+  deps: CompareDeps,
+  projectId: string,
+  revisionId: string,
+  side: string,
+): Promise<Outcome<Resolved>> {
+  const found = await deps.projects.revisionInfo(projectId, revisionId);
   if (found) return { ok: true, value: found };
-  const owner = revisionId === 'latest' ? undefined : deps.projects.revisionOwner(revisionId);
+  const owner = revisionId === 'latest' ? undefined : await deps.projects.revisionOwner(revisionId);
   if (owner !== undefined)
     return fail(404, 'revision_in_other_project', `The ${side} revision belongs to another project.`);
   return fail(404, 'revision_not_found', `The ${side} revision is not a revision of this project.`);
@@ -78,11 +83,11 @@ export async function compareRevisions(
   pair: { before: string; after: string; unchanged?: boolean },
 ): Promise<Outcome<ComparisonView>> {
   const { before: beforeId, after: afterId } = pair;
-  const project = deps.projects.project(projectId);
+  const project = await deps.projects.project(projectId);
   if (!project) return fail(404, 'project_not_found', 'No such project.');
-  const before = resolve(deps, projectId, beforeId, 'Before');
+  const before = await resolve(deps, projectId, beforeId, 'Before');
   if (!before.ok) return before;
-  const after = resolve(deps, projectId, afterId, 'After');
+  const after = await resolve(deps, projectId, afterId, 'After');
   if (!after.ok) return after;
   const index = await build(deps, before.value.manifestSha256, after.value.manifestSha256);
   const entries = pair.unchanged ? index.entries : index.entries.filter((e) => e.kind !== 'unchanged');

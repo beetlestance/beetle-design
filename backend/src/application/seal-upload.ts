@@ -57,13 +57,14 @@ async function headerProblem(deps: UploadDeps, manifest: BundleManifest, files: 
 }
 
 async function verify(deps: UploadDeps, upload: Upload): Promise<Outcome<BundleManifest>> {
-  const missing = upload.files.filter((f) => !deps.uploads.knownBlobs([f.sha256]).has(f.sha256));
+  const known = await deps.uploads.knownBlobs(upload.files.map((f) => f.sha256));
+  const missing = upload.files.filter((f) => !known.has(f.sha256));
   if (missing.length)
     return fail(409, 'upload_incomplete', `${missing.length} files have not been sent, first ${missing[0]?.path}.`);
   const manifest = await readManifest(deps, upload.files.find((f) => f.path === manifestPath) as FileEntry);
   if (!manifest.ok) return manifest;
   const { name, revision } = manifest.value.product;
-  deps.uploads.describe(upload.id, { name, revision });
+  await deps.uploads.describe(upload.id, { name, revision });
   const problem =
     manifestProblem(manifest.value, upload.files) ?? (await headerProblem(deps, manifest.value, upload.files));
   return problem ? fail(422, 'bundle_refused', problem) : manifest;
@@ -95,23 +96,24 @@ async function decodeOne(deps: UploadDeps, image: Image): Promise<string | undef
     height: decoded.height,
     thumbnail: { sha256: await deps.blobs.put(thumbnail.bytes), width: thumbnail.width, height: thumbnail.height },
   };
-  deps.uploads.recordImage(record, thumbnail.bytes.length, deps.runtime.now().toISOString());
+  await deps.uploads.recordImage(record, thumbnail.bytes.length, deps.runtime.now().toISOString());
   return undefined;
 }
 
-/** Decodes the images not seen before, then publishes the revision in one transaction. */
+/** Decodes the images not seen before, then publishes the revision in one transaction, which also
+    checks the upload is still open: one expired or refused meanwhile is not published. */
 async function check(deps: UploadDeps, upload: Upload, manifest: BundleManifest, images: Image[], job: SealJob) {
-  const known = deps.uploads.images(images.map((i) => i.sha256));
+  const known = await deps.uploads.images(images.map((i) => i.sha256));
   for (const image of images) {
     const problem = known.has(image.sha256) ? undefined : await decodeOne(deps, image);
     if (problem) {
-      deps.uploads.refuse(upload.id, problem);
+      await deps.uploads.refuse(upload.id, problem);
       return;
     }
     job.checked++;
   }
   const manifestFile = upload.files.find((f) => f.path === manifestPath) as FileEntry;
-  deps.uploads.publish({
+  await deps.uploads.publish({
     uploadId: upload.id,
     projectId: upload.project ?? projectIdFrom(manifest.product.name),
     projectName: manifest.product.name,
@@ -150,12 +152,12 @@ const checking = (id: string, job: SealJob): UploadStatus => ({
 export async function sealUpload(deps: UploadDeps, uploadId: string): Promise<Outcome<UploadStatus>> {
   const running = deps.jobs.get(uploadId);
   if (running && !running.failed) return { ok: true, value: checking(uploadId, running) };
-  const upload = deps.uploads.get(uploadId);
+  const upload = await deps.uploads.get(uploadId);
   if (!upload) return fail(404, 'upload_not_found', 'No such upload; start a new one.');
   if (upload.state !== 'open') return fail(409, 'upload_closed', `This upload is ${upload.state}; start a new one.`);
   const verified = await verify(deps, upload);
   if (!verified.ok) {
-    if (verified.failure.error === 'bundle_refused') deps.uploads.refuse(upload.id, verified.failure.message);
+    if (verified.failure.error === 'bundle_refused') await deps.uploads.refuse(upload.id, verified.failure.message);
     return verified;
   }
   return { ok: true, value: checking(uploadId, start(deps, upload, verified.value)) };
@@ -169,10 +171,10 @@ function fromStore(id: string, stored: StoredOutcome, failed: string | undefined
 }
 
 /** Where an upload stands: open, checking with a count, sealed with its revision, or refused with the reason. */
-export function uploadStatus(deps: UploadDeps, uploadId: string): Outcome<UploadStatus> {
+export async function uploadStatus(deps: UploadDeps, uploadId: string): Promise<Outcome<UploadStatus>> {
   const job = deps.jobs.get(uploadId);
   if (job && !job.failed) return { ok: true, value: checking(uploadId, job) };
-  const stored = deps.uploads.outcome(uploadId);
+  const stored = await deps.uploads.outcome(uploadId);
   if (!stored) return fail(404, 'upload_not_found', 'No such upload; start a new one.');
   return { ok: true, value: fromStore(uploadId, stored, job?.failed) };
 }

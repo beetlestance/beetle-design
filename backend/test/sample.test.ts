@@ -38,7 +38,7 @@ function copyOfSample(): string {
 describe('the sample project', () => {
   it('installs through the push checks with every viewer state present', async () => {
     expect(await install()).toEqual({ kind: 'installed', label: 'sample-1' });
-    const [sample] = projects();
+    const [sample] = await projects();
     expect(sample).toMatchObject({ id: 'sample', name: 'Sample: Mossy' });
     expect(sample?.latest?.summary).toEqual({
       cases: 6,
@@ -66,7 +66,7 @@ describe('the sample project', () => {
   it('is not installed again once its project is gone', async () => {
     writeFileSync(join(dir, 'backend', 'sample-installed'), 'installed\n');
     expect(await install()).toEqual({ kind: 'removed' });
-    expect(projects()).toEqual([]);
+    expect(await projects()).toEqual([]);
   });
 
   it('adds a revision when a later release ships a changed sample', async () => {
@@ -96,7 +96,7 @@ describe('the sample project', () => {
     expect(warning).toBe(true);
     expect(line).toContain('shots/light/inbox-desktop.png does not match');
     expect(line).not.toContain('Sample project installed');
-    expect(projects()).toEqual([]);
+    expect(await projects()).toEqual([]);
     expect(await install(copy)).toMatchObject({ kind: 'refused' });
     expect([count('uploads'), count('blobs'), count('images')]).toEqual([0, 0, 0]);
   });
@@ -117,7 +117,7 @@ describe('the sample project', () => {
       expect([...info, ...warn].join('\n')).not.toContain('Sample project installed');
     }
     db = openDatabase(join(dir, 'backend', 'design.sqlite'));
-    expect(projects()).toEqual([]);
+    expect(await projects()).toEqual([]);
     expect(count('uploads')).toBe(0);
     expect(count('blobs')).toBe(0);
     expect(readdirSync(join(dir, 'staging'))).toEqual([]);

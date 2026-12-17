@@ -4,14 +4,14 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type { SessionStore } from '../../../ports/sessions.js';
 import { clearCookie, sessionHours } from './cookies.js';
-import type { Live } from './accounts.js';
+import type { Guarded } from './accounts.js';
 
 type Guard = (request: FastifyRequest, reply: FastifyReply) => Promise<unknown>;
 
 export interface SessionListOptions {
   guard: Guard;
-  sessionOf: (request: FastifyRequest) => Live;
-  sameAccount: (session: Live) => (string | null)[];
+  sessionOf: (request: FastifyRequest) => Guarded;
+  sameAccount: (session: Guarded) => (string | null)[];
   store: SessionStore;
   now: () => Date;
   secure: boolean;
@@ -30,7 +30,7 @@ export function sessionListRoutes(app: FastifyInstance, options: SessionListOpti
 
   app.get('/api/v1/sessions', owner, async (request, reply) => {
     const session = sessionOf(request);
-    const { total, sessions } = store.list(options.sameAccount(session), at(), listed);
+    const { total, sessions } = await store.list(options.sameAccount(session), at(), listed);
     return reply.send({
       sessionHours,
       total,
@@ -49,15 +49,15 @@ export function sessionListRoutes(app: FastifyInstance, options: SessionListOpti
     const session = sessionOf(request);
     const { id } = request.params;
     if (!idPattern.test(id)) return reply.code(400).send(error('invalid_request', 'Name a session by its id.'));
-    if (!store.has(id, options.sameAccount(session), at()))
+    if (!(await store.has(id, options.sameAccount(session), at())))
       return reply.code(404).send(error('session_not_found', 'No such session; it may have ended already.'));
-    store.revoke(id);
+    await store.revoke(id);
     if (id === session.id) reply.header('Set-Cookie', clearCookie(options.secure));
     return reply.code(204).send();
   });
 
   app.delete('/api/v1/sessions', owner, async (request, reply) => {
-    store.revokeAll(options.sameAccount(sessionOf(request)));
+    await store.revokeAll(options.sameAccount(sessionOf(request)));
     reply.header('Set-Cookie', clearCookie(options.secure));
     return reply.code(204).send();
   });

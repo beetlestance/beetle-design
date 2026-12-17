@@ -16,7 +16,7 @@ import type { OwnerProfile } from '../sqlite/oidc-owner.js';
 export interface AllowListDeps {
   access: 'local' | 'network';
   viewers: ViewerStore;
-  owner: () => OwnerProfile | undefined;
+  owner: () => Promise<OwnerProfile | undefined>;
   /** BEETLE_DESIGN_OIDC_OWNER_EMAIL, which is the owner's too before the owner first signs in. */
   ownerEmail: string | undefined;
   actorOf: (request: FastifyRequest) => string;
@@ -61,9 +61,9 @@ export function allowListRoutes(app: FastifyInstance, deps: AllowListDeps): void
   const at = () => deps.now().toISOString();
 
   app.get('/api/v1/viewers', async (_request, reply) => {
-    const entries = network ? deps.viewers.entries() : [];
-    const people = network ? deps.viewers.viewers() : [];
-    const live = network ? deps.viewers.liveSessions(at()) : [];
+    const entries = network ? await deps.viewers.entries() : [];
+    const people = network ? await deps.viewers.viewers() : [];
+    const live = network ? await deps.viewers.liveSessions(at()) : [];
     return reply.send({
       access: deps.access,
       limit: maxViewerEntries,
@@ -87,11 +87,11 @@ export function allowListRoutes(app: FastifyInstance, deps: AllowListDeps): void
     if (!body.ok) return reply.code(400).send(error('invalid_request', 'Send { "entry": "name@example.com" }.'));
     const parsed = parseEntry(body.value.entry);
     if (!parsed.ok) return refuse(reply, parsed.reason);
-    const ownerEmails = [deps.owner()?.email, deps.ownerEmail];
+    const ownerEmails = [(await deps.owner())?.email, deps.ownerEmail];
     if (parsed.kind === 'email' && ownerEmails.some((email) => sameEmail(email, parsed.value)))
       return refuse(reply, 'owner');
     const entry = { id: deps.newId(), kind: parsed.kind, value: parsed.value, createdAt: at() };
-    const added = deps.viewers.add({ ...entry, createdBy: deps.actorOf(request) }, maxViewerEntries);
+    const added = await deps.viewers.add({ ...entry, createdBy: deps.actorOf(request) }, maxViewerEntries);
     if (added === 'exists') return reply.code(409).send(error('viewer_entry_exists', 'That is already allowed.'));
     if (added === 'full')
       return reply
@@ -103,7 +103,7 @@ export function allowListRoutes(app: FastifyInstance, deps: AllowListDeps): void
   app.delete<{ Params: { id: string } }>('/api/v1/viewers/:id', async (request, reply) => {
     if (!idPattern.test(request.params.id))
       return reply.code(400).send(error('invalid_request', 'Name an entry by its id.'));
-    const removed = deps.viewers.remove(request.params.id, at());
+    const removed = await deps.viewers.remove(request.params.id, at());
     if (!removed)
       return reply.code(404).send(error('viewer_entry_not_found', 'No such entry; it may be removed already.'));
     return reply.send(removed);

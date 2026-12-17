@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import type { OwnerRef } from '../../domain/people.js';
+import { transaction } from './transaction.js';
 
 /** A provider account's actor id: `user:` and 16 hex digits of the SHA-256 of issuer and subject. */
 export const accountActor = (issuer: string, subject: string): string =>
@@ -34,19 +35,22 @@ export function sqliteOidcOwner(db: DatabaseSync) {
     'UPDATE oidc_owner SET name = coalesce(?, name), email = coalesce(?, email) WHERE singleton = 1 AND issuer = ? AND subject = ?',
   );
   return {
-    owns(issuer: string, subject: string, eligible: boolean): boolean {
-      // The singleton constraint makes two concurrent first sign-ins pick only one owner.
-      if (eligible) claim.run(issuer, subject);
-      return matches.get(issuer, subject) !== undefined;
+    async owns(issuer: string, subject: string, eligible: boolean): Promise<boolean> {
+      // The singleton constraint makes two concurrent first sign-ins pick only one owner; the
+      // claim and the check are one transaction.
+      return transaction(db, () => {
+        if (eligible) claim.run(issuer, subject);
+        return matches.get(issuer, subject) !== undefined;
+      });
     },
     /** Whether the first sign-in has chosen an owner yet. */
-    owned: (): boolean => row.get() !== undefined,
+    owned: async (): Promise<boolean> => row.get() !== undefined,
     /** Keeps the owner's name and email as the provider last said; a claim left out keeps its value. */
-    remember(issuer: string, subject: string, profile: ProfileUpdate): void {
+    async remember(issuer: string, subject: string, profile: ProfileUpdate): Promise<void> {
       update.run(profile.name ?? null, profile.email ?? null, issuer, subject);
     },
     /** The provider account that owns the installation, if one does. */
-    owner(): OwnerProfile | undefined {
+    async owner(): Promise<OwnerProfile | undefined> {
       const found = row.get() as OwnerRow | undefined;
       return found && { actor: accountActor(found.issuer, found.subject), name: found.name, email: found.email };
     },

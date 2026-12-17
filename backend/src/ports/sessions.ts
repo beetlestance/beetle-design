@@ -30,16 +30,20 @@ export interface SessionListing extends SessionRecord {
 }
 
 export interface SessionStore {
-  create(session: NewSession): void;
+  create(session: NewSession): Promise<void>;
   /** The live session with this token hash, or undefined when unknown or expired. */
-  find(tokenHash: string, now: string): SessionRecord | undefined;
+  find(tokenHash: string, now: string): Promise<SessionRecord | undefined>;
   /** Live sessions of these accounts (null: sessions from before accounts), newest first. */
-  list(accounts: readonly (string | null)[], now: string, limit: number): { total: number; sessions: SessionListing[] };
+  list(
+    accounts: readonly (string | null)[],
+    now: string,
+    limit: number,
+  ): Promise<{ total: number; sessions: SessionListing[] }>;
   /** Whether a live session with this id belongs to one of these accounts. */
-  has(id: string, accounts: readonly (string | null)[], now: string): boolean;
-  revoke(id: string): void;
+  has(id: string, accounts: readonly (string | null)[], now: string): Promise<boolean>;
+  revoke(id: string): Promise<void>;
   /** Deletes every session of these accounts (null: sessions from before accounts). */
-  revokeAll(accounts: readonly (string | null)[]): void;
+  revokeAll(accounts: readonly (string | null)[]): Promise<void>;
   /** Deletes expired sessions. */
-  purge(now: string): void;
+  purge(now: string): Promise<void>;
 }

@@ -35,7 +35,7 @@ export function viewerRoutes(app: FastifyInstance, store: ProjectStore, blobs: B
   app.get<{ Params: { sha256: string } }>('/api/v1/blobs/:sha256', async (request, reply) => {
     const { sha256 } = request.params;
     if (!hex.test(sha256)) return reply.code(400).send(error('invalid_request', 'Need a SHA-256.'));
-    const type = store.servable(sha256) ? mediaType(await blobs.head(sha256, 12)) : undefined;
+    const type = (await store.servable(sha256)) ? mediaType(await blobs.head(sha256, 12)) : undefined;
     if (!type) return reply.code(404).send(error('not_found', 'No such image.'));
     // Content-addressed, so the bytes behind a hash never change; private because it needs a session.
     reply

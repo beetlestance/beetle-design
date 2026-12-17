@@ -60,11 +60,11 @@ function statements(db: DatabaseSync) {
 /** An upload with its whole file list, or its state and one listed file by hash. */
 function uploadReads(q: ReturnType<typeof statements>): Pick<UploadStore, 'get' | 'fileOf'> {
   return {
-    get: (id) => {
+    get: async (id) => {
       const row = q.upload.get(id) as UploadRow | undefined;
       return row && { ...row, files: q.files.all(id) as unknown as FileEntry[] };
     },
-    fileOf: (id, sha256) => {
+    fileOf: async (id, sha256) => {
       const row = q.upload.get(id) as UploadRow | undefined;
       return row && { state: row.state, file: q.fileOf.get(id, sha256) as FileEntry | undefined };
     },
@@ -73,7 +73,8 @@ function uploadReads(q: ReturnType<typeof statements>): Pick<UploadStore, 'get' 
 
 export function sqliteUploadStore(db: DatabaseSync): UploadStore {
   const q = statements(db);
-  const publish = (r: NewRevision) =>
+  const knownBlobs = (hashes: readonly string[]) => new Set(hashes.filter((h) => q.blob.get(h) !== undefined));
+  const publish = async (r: NewRevision) =>
     transaction(db, () => {
       // Pushing the same manifest again is a no-op: the latest revision is returned unchanged.
       const latest = q.latest.get(r.projectId) as (RevisionRow & { manifest: string }) | undefined;
@@ -104,23 +105,27 @@ export function sqliteUploadStore(db: DatabaseSync): UploadStore {
     });
   return {
     ...sqliteUploadActivity(db),
-    create: (u: Upload) =>
+    create: async (u: Upload) =>
       transaction(db, () => {
+        // Read in the same transaction: once the upload names its blobs, no removal deletes them.
+        const known = knownBlobs(u.files.map((f) => f.sha256));
         q.insertUpload.run(u.id, u.state, u.project, u.createdAt);
         for (const f of u.files) q.insertFile.run(u.id, f.path, f.size, f.sha256);
+        return known;
       }),
     ...uploadReads(q),
-    knownBlobs: (hashes) => new Set(hashes.filter((h) => q.blob.get(h) !== undefined)),
-    recordBlob: (sha256, size, at) => void q.insertBlob.run(sha256, size, at),
-    refuse: (id, reason) => void q.refuse.run(reason, id),
-    expire: (before, keep) =>
+    knownBlobs: async (hashes) => knownBlobs(hashes),
+    recordBlob: async (sha256, size, at) => void q.insertBlob.run(sha256, size, at),
+    refuse: async (id, reason) => void q.refuse.run(reason, id),
+    expire: async (before, checking) =>
       transaction(db, () => {
-        const ids = (q.stale.all(before) as { id: string }[]).map((row) => row.id).filter((id) => !keep.has(id));
+        const stale = (q.stale.all(before) as { id: string }[]).map((row) => row.id);
+        const ids = stale.filter((id) => !checking.has(id));
         for (const id of ids) q.refuse.run('Expired before it was sealed.', id);
         return ids;
       }),
     publish,
-    images: (hashes) => {
+    images: async (hashes) => {
       const found = new Map<string, ImageRecord>();
       for (const sha of hashes) {
         const row = q.image.get(sha) as ImageRow | undefined;
@@ -134,13 +139,13 @@ export function sqliteUploadStore(db: DatabaseSync): UploadStore {
       }
       return found;
     },
-    recordImage: (image, thumbnailSize, at) =>
+    recordImage: async (image, thumbnailSize, at) =>
       transaction(db, () => {
         q.insertBlob.run(image.thumbnail.sha256, thumbnailSize, at);
         const t = image.thumbnail;
         q.insertImage.run(image.sha256, image.width, image.height, t.sha256, t.width, t.height, at);
       }),
-    outcome: (id) => {
+    outcome: async (id) => {
       const row = q.outcome.get(id) as OutcomeRow | undefined;
       return row && outcomeOf(row);
     },

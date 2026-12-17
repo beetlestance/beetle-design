@@ -14,6 +14,6 @@ export async function deleteUnusedBlobs(
 ): Promise<void> {
   for (const sha of orphans)
     await blobLock(sha, async () => {
-      if (!deps.uploads.knownBlobs([sha]).has(sha)) await deps.blobs.remove(sha);
+      if (!(await deps.uploads.knownBlobs([sha])).has(sha)) await deps.blobs.remove(sha);
     });
 }

@@ -137,15 +137,15 @@ describe('comparison at 20,000 captures per side', () => {
     const reads: string[] = [];
     const deps: CompareDeps = {
       projects: {
-        project: () => ({ id: 'p', name: 'P' }),
-        revisionInfo: (_p, id) => ({
+        project: async () => ({ id: 'p', name: 'P' }),
+        revisionInfo: async (_p, id) => ({
           id: id === 'latest' ? 'b'.repeat(32) : id,
           label: id.slice(0, 7),
           createdAt: '2026-12-16T10:00:00.000Z',
           summary: {} as never,
           manifestSha256: id === 'latest' ? 'm2' : 'm1',
         }),
-        revisionOwner: () => undefined,
+        revisionOwner: async () => undefined,
       },
       blobs: {
         read: async (sha) => {
