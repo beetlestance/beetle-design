@@ -123,11 +123,12 @@ function revisionRow(q: ReturnType<typeof statements>, projectId: string, revisi
     RevisionRow | undefined;
 }
 
+/** Reads run synchronously on `node:sqlite`; each method answers an already settled promise. */
 export function sqliteProjectStore(db: DatabaseSync): ProjectStore {
   const q = statements(db);
   const list = q.list;
   return {
-    revision: (projectId, revisionId): RevisionDetail | undefined => {
+    revision: async (projectId, revisionId): Promise<RevisionDetail | undefined> => {
       const row = revisionRow(q, projectId, revisionId);
       if (!row) return undefined;
       return {
@@ -142,18 +143,18 @@ export function sqliteProjectStore(db: DatabaseSync): ProjectStore {
         files: q.files.all(row.id) as unknown as { path: string; sha256: string }[],
       };
     },
-    project: (projectId) => q.project.get(projectId) as { id: string; name: string } | undefined,
-    revisionInfo: (projectId, revisionId) => {
+    project: async (projectId) => q.project.get(projectId) as { id: string; name: string } | undefined,
+    revisionInfo: async (projectId, revisionId) => {
       const row = revisionRow(q, projectId, revisionId);
       return row && { ...info(row), manifestSha256: row.manifest };
     },
-    revisionOwner: (revisionId) => (q.owner.get(revisionId) as { project: string } | undefined)?.project,
-    revisionPage: (projectId, cursor, limit) => revisionPage(q, projectId, cursor, limit),
-    projectImage: (projectId, sha) => q.projectImage.get(projectId, sha) !== undefined,
-    revisionRefs: (projectId) => q.refs.all(projectId) as unknown as RevisionRef[],
-    images: (hashes) => images(q, hashes),
-    servable: (sha) => q.servable.get(sha) !== undefined,
-    list: () =>
+    revisionOwner: async (revisionId) => (q.owner.get(revisionId) as { project: string } | undefined)?.project,
+    revisionPage: async (projectId, cursor, limit) => revisionPage(q, projectId, cursor, limit),
+    projectImage: async (projectId, sha) => q.projectImage.get(projectId, sha) !== undefined,
+    revisionRefs: async (projectId) => q.refs.all(projectId) as unknown as RevisionRef[],
+    images: async (hashes) => images(q, hashes),
+    servable: async (sha) => q.servable.get(sha) !== undefined,
+    list: async () =>
       (list.all() as unknown as Row[]).map((row): ProjectListing => ({
         id: row.id,
         name: row.name,

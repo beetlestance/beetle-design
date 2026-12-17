@@ -5,6 +5,12 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
 
 ## Unreleased
 
+- Backend: the data ports are asynchronous, still implemented with SQLite only, so another
+  database can sit behind the same contract later. Each check that guards a write (an open
+  upload before a project removal, uploads being checked at expiry, which blobs a new upload
+  already has, a Viewer's entry when their session is stored) now runs inside the store's
+  transaction. A Viewer whose entry is removed while their sign-in finishes is refused.
+
 ## 0.7.2
 
 Matrix says "not captured" wherever nothing was expected, and saved sentences in Review go

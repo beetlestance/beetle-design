@@ -110,7 +110,7 @@ describe('actors', () => {
         },
       },
     };
-    expect(sqliteReviewStore(db).write('sample-app', 0, review as never, '2026-12-13T10:00:00.000Z')).toBe(true);
+    expect(await sqliteReviewStore(db).write('sample-app', 0, review as never, '2026-12-13T10:00:00.000Z')).toBe(true);
     const { app, signIn } = network(db, dir, runtime);
     const { file } = await readReview(app, await signIn());
     expect(file.people).toEqual({

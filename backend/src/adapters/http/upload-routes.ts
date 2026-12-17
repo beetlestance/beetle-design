@@ -85,7 +85,7 @@ export function uploadRoutes(app: FastifyInstance, deps: UploadDeps, tokens: Pus
     scope.get<{ Params: { upload: string } }>('/api/v1/uploads/:upload', async (request, reply) => {
       if (!/^[0-9a-f]{32}$/.test(request.params.upload))
         return reply.code(400).send(error('invalid_request', 'Need an upload id.'));
-      return send(reply, uploadStatus(deps, request.params.upload), 200);
+      return send(reply, await uploadStatus(deps, request.params.upload), 200);
     });
   });
 }

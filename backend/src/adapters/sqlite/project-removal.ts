@@ -1,7 +1,8 @@
 /* Deleting a project with its revisions, review and uploads, in one transaction, and the blob
-   and image records that nothing names afterwards (./orphans.ts). */
+   and image records that nothing names afterwards (./orphans.ts). The check that no upload for
+   the project is open runs inside the same transaction. */
 import type { DatabaseSync } from 'node:sqlite';
-import type { PendingUpload, ProjectRemoval } from '../../ports/project-removal.js';
+import type { PendingUpload, ProjectRemoval, ProjectRemovalResult } from '../../ports/project-removal.js';
 import { blobOrphans } from './orphans.js';
 import { transaction } from './transaction.js';
 
@@ -41,9 +42,14 @@ function dropUpload(q: Statements, id: string, drop: Statements['dropSealed']): 
   return Number(drop.run(id).changes) === 1 ? hashes : [];
 }
 
-function remove(db: DatabaseSync, q: Statements, projectId: string, refused: readonly string[]) {
-  return transaction(db, () => {
-    if (q.exists.get(projectId) === undefined) return undefined;
+type Belongs = (upload: PendingUpload) => boolean;
+
+function remove(db: DatabaseSync, q: Statements, projectId: string, belongs: Belongs): ProjectRemovalResult {
+  return transaction(db, (): ProjectRemovalResult => {
+    const mine = (q.pending.all() as unknown as PendingUpload[]).filter(belongs);
+    if (mine.some((upload) => upload.state === 'open')) return { kind: 'busy' };
+    if (q.exists.get(projectId) === undefined) return { kind: 'missing' };
+    const refused = mine.map((upload) => upload.id);
     const sealed = column(q.uploads.all(projectId), 'id');
     const hashes = column(q.revisionHashes.all(projectId), 'sha256');
     // uploads.revision_id and revisions.upload_id name each other: unlink before deleting.
@@ -54,14 +60,13 @@ function remove(db: DatabaseSync, q: Statements, projectId: string, refused: rea
     for (const id of refused) hashes.push(...dropUpload(q, id, q.dropRefused));
     q.dropReview.run(projectId);
     q.dropProject.run(projectId);
-    return { orphans: q.orphans(hashes) };
+    return { kind: 'removed', refused, orphans: q.orphans(hashes) };
   });
 }
 
 export function sqliteProjectRemoval(db: DatabaseSync): ProjectRemoval {
   const q = statements(db);
   return {
-    pending: () => q.pending.all() as unknown as PendingUpload[],
-    remove: (projectId, refused) => remove(db, q, projectId, refused),
+    remove: async (projectId, belongs) => remove(db, q, projectId, belongs),
   };
 }

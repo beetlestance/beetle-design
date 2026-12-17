@@ -25,7 +25,7 @@ export interface SampleDeps extends UploadDeps {
     every start, never piles refused sample uploads up on Home. */
 async function dropUpload(deps: SampleDeps, uploadId: string | undefined, reason: string): Promise<SampleResult> {
   if (!uploadId) return { kind: 'refused', reason };
-  if (deps.uploads.get(uploadId)?.state === 'open') deps.uploads.refuse(uploadId, reason);
+  if ((await deps.uploads.get(uploadId))?.state === 'open') await deps.uploads.refuse(uploadId, reason);
   const removed = await removeUpload(deps, uploadId);
   if (removed.ok) return { kind: 'refused', reason };
   return { kind: 'refused', reason: `${reason} Its refused upload stays on Home: ${removed.failure.message}` };
@@ -48,7 +48,7 @@ export async function installSample(deps: SampleDeps): Promise<SampleResult> {
   const files = await deps.sample.files();
   const manifest = files.find((f) => f.path === manifestPath);
   if (!manifest) return { kind: 'refused', reason: `The sample has no ${manifestPath}.` };
-  const latest = deps.projects.revision(sampleProjectId, 'latest');
+  const latest = await deps.projects.revision(sampleProjectId, 'latest');
   const installedBefore = await deps.sample.installed();
   if (latest?.manifestSha256 === manifest.sha256) {
     if (!installedBefore) await deps.sample.recordInstalled();

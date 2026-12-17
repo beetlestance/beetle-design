@@ -15,8 +15,8 @@ function withJob(deps: UploadDeps, stored: StoredActivity): UploadActivity {
 }
 
 /** Uploads that have not become revisions, newest first: open, checking or refused with the reason. */
-export function uploadActivity(deps: UploadDeps): Activity {
-  const { uploads, total } = deps.uploads.activity(activityListed);
+export async function uploadActivity(deps: UploadDeps): Promise<Activity> {
+  const { uploads, total } = await deps.uploads.activity(activityListed);
   return { uploads: uploads.map((stored) => withJob(deps, stored)), total };
 }
 
@@ -26,7 +26,8 @@ export async function removeUpload(deps: UploadDeps, uploadId: string): Promise<
   const job = deps.jobs.get(uploadId);
   if (job && !job.failed)
     return fail(409, 'upload_checking', 'This upload is being checked; remove it when checking ends.');
-  const removal = deps.uploads.remove(uploadId);
+  // The store checks the state and deletes in one transaction: only a refused upload goes.
+  const removal = await deps.uploads.remove(uploadId);
   if (removal.kind === 'missing') return fail(404, 'upload_not_found', 'No such upload; start a new one.');
   if (removal.kind === 'open')
     return fail(409, 'upload_open', 'This upload is still open; only a refused upload can be removed.');

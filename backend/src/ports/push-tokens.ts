@@ -1,11 +1,13 @@
 /** Checks the push token that CI and agents send. */
 export interface PushTokens {
-  valid(token: string): boolean;
+  valid(token: string): Promise<boolean>;
 }
 
 export interface ManagedPushTokens extends PushTokens {
-  version(): string;
+  version(): Promise<string>;
   /** When the current token was made; undefined when there is none. */
-  createdAt(): string | undefined;
-  rotate(expected: string, at: string): { token: string; version: string } | undefined;
+  createdAt(): Promise<string | undefined>;
+  /** In one transaction: replaces the token with a new one if the current version is still
+      `expected`; undefined, changing nothing, when it is not. */
+  rotate(expected: string, at: string): Promise<{ token: string; version: string } | undefined>;
 }

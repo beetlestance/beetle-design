@@ -11,7 +11,7 @@ import {
   type RevisionShots,
 } from '../domain/review-anchors.js';
 import { hasLabelledResolutions, isLegacy, legacyDecisionRevisions } from '../domain/review-legacy.js';
-import { upgradeLegacy, upgradeResolutions, type RevisionRef } from '../domain/review-legacy.js';
+import { upgradeLegacy, upgradeResolutions } from '../domain/review-legacy.js';
 import { mergeReview } from '../domain/review-merge.js';
 import { actorsOf, peopleOf, type OwnerRef } from '../domain/people.js';
 import { fail, type Outcome } from '../domain/upload.js';
@@ -25,13 +25,13 @@ export interface ReviewDeps {
   blobs: Pick<BlobStore, 'read'>;
   now: () => Date;
   /** The provider account that owns the installation, if one does: who `admin` and its actor are. */
-  owner: () => OwnerRef | undefined;
+  owner: () => Promise<OwnerRef | undefined>;
 }
 
 /** A review as the installation answers it: with `people`, each actor it names as a display name. */
-export const withPeople = (deps: Pick<ReviewDeps, 'owner'>, file: ReviewFile): ReviewFile => ({
+export const withPeople = async (deps: Pick<ReviewDeps, 'owner'>, file: ReviewFile): Promise<ReviewFile> => ({
   ...file,
-  people: peopleOf(actorsOf(file), deps.owner()),
+  people: peopleOf(actorsOf(file), await deps.owner()),
 });
 
 export interface ReviewWrite {
@@ -63,7 +63,7 @@ async function shotsOf(deps: ReviewDeps, manifestSha256: string): Promise<Revisi
 async function loadShots(deps: ReviewDeps, projectId: string, ids: Iterable<string>) {
   const loaded = new Map<string, RevisionShots>();
   for (const id of new Set(ids)) {
-    const detail = deps.projects.revision(projectId, id);
+    const detail = await deps.projects.revision(projectId, id);
     if (detail && detail.revision.id === id) loaded.set(id, await shotsOf(deps, detail.manifestSha256));
   }
   return loaded;
@@ -71,7 +71,7 @@ async function loadShots(deps: ReviewDeps, projectId: string, ids: Iterable<stri
 
 /** A review stored before version 2, as version 2 (domain/review-legacy.ts). */
 async function upgraded(deps: ReviewDeps, projectId: string, file: ReviewFile): Promise<ReviewFile> {
-  const revisions = deps.projects.revisionRefs(projectId);
+  const revisions = await deps.projects.revisionRefs(projectId);
   const loaded = await loadShots(deps, projectId, legacyDecisionRevisions(file, revisions).values());
   return upgradeLegacy(file, revisions, (id) => loaded.get(id));
 }
@@ -81,12 +81,12 @@ async function load(
   projectId: string,
   revisionId: string,
 ): Promise<Outcome<{ detail: RevisionDetail; stored: StoredReview }>> {
-  const detail = deps.projects.revision(projectId, revisionId);
+  const detail = await deps.projects.revision(projectId, revisionId);
   if (!detail) return fail(404, 'revision_not_found', 'No such project or revision.');
-  const stored = deps.reviews.read(projectId) ?? { version: 0, file: emptyReview(detail.project.name) };
+  const stored = (await deps.reviews.read(projectId)) ?? { version: 0, file: emptyReview(detail.project.name) };
   if (isLegacy(stored.file)) stored.file = await upgraded(deps, projectId, stored.file);
   if (hasLabelledResolutions(stored.file))
-    stored.file = upgradeResolutions(stored.file, deps.projects.revisionRefs(projectId));
+    stored.file = upgradeResolutions(stored.file, await deps.projects.revisionRefs(projectId));
   return { ok: true, value: { detail, stored } };
 }
 
@@ -118,11 +118,12 @@ export async function writeReview(deps: ReviewDeps, request: ReviewWrite): Promi
       `New comments and decisions name ${named.size} revisions; at most 20 at a time.`,
     );
   const shots = await loadShots(deps, request.projectId, named);
-  let refs: RevisionRef[] | undefined;
+  // Read before the merge, which names revisions synchronously; a fix's revision is looked up here.
+  const refs = await deps.projects.revisionRefs(request.projectId);
   const anchors: Anchors = {
     current: detail.revision.id,
     shots: (id) => shots.get(id),
-    revisionNamed: (name) => revisionByName((refs ??= deps.projects.revisionRefs(request.projectId)), name),
+    revisionNamed: (name) => revisionByName(refs, name),
   };
   const merged = mergeReview(current.file, request.file, request.actor, deps.now().toISOString(), anchors);
   if (!merged.ok) return merged;
@@ -130,6 +131,9 @@ export async function writeReview(deps: ReviewDeps, request: ReviewWrite): Promi
   if (text === JSON.stringify(current.file)) return { ok: true, value: current };
   if (new TextEncoder().encode(text).length > reviewLimits.bytes)
     return fail(413, 'review_too_large', 'The review would be larger than 8 MiB.');
-  if (!deps.reviews.write(request.projectId, expected, merged.value, deps.now().toISOString())) return changed();
+  // The store checks the version and writes in one statement: a write that landed since `load`
+  // read the review makes this one fail, never overwrite it.
+  if (!(await deps.reviews.write(request.projectId, expected, merged.value, deps.now().toISOString())))
+    return changed();
   return { ok: true, value: { version: expected + 1, file: merged.value } };
 }

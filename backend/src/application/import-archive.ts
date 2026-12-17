@@ -64,8 +64,8 @@ function report(converted: ConvertedBundle, archive: ImportResult['archive'], up
     it refused with the reason, under Uploads on Home, never open. */
 async function publish(deps: ImportDeps, converted: ConvertedBundle, project: string | undefined) {
   const { uploadId, outcome } = await startBundle(deps, converted.files, project);
-  if (!outcome.ok && uploadId && deps.uploads.get(uploadId)?.state === 'open')
-    deps.uploads.refuse(uploadId, outcome.failure.message);
+  if (!outcome.ok && uploadId && (await deps.uploads.get(uploadId))?.state === 'open')
+    await deps.uploads.refuse(uploadId, outcome.failure.message);
   return outcome;
 }
 

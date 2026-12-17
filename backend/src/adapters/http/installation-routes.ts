@@ -11,20 +11,23 @@ export interface InstallationFacts {
   origin: URL;
   /** The OpenID Connect issuer and client of a network installation. */
   provider?: { issuer: URL; clientId: string } | undefined;
-  owner: () => OwnerProfile | undefined;
+  owner: () => Promise<OwnerProfile | undefined>;
   tokens: Pick<ManagedPushTokens, 'version' | 'createdAt'>;
 }
 
 export function installationRoutes(app: FastifyInstance, facts: InstallationFacts): void {
   app.get('/api/v1/installation', async (_request, reply) => {
     const network = facts.access === 'network' && facts.provider;
-    const owner = network ? facts.owner() : undefined;
+    const owner = network ? await facts.owner() : undefined;
     return reply.send({
       access: facts.access,
       origin: facts.origin.origin,
       provider: network ? { host: network.issuer.host, issuer: network.issuer.href, clientId: network.clientId } : null,
       owner: network ? { name: owner?.name ?? null, email: owner?.email ?? null } : null,
-      pushToken: { configured: facts.tokens.version() !== 'none', createdAt: facts.tokens.createdAt() ?? null },
+      pushToken: {
+        configured: (await facts.tokens.version()) !== 'none',
+        createdAt: (await facts.tokens.createdAt()) ?? null,
+      },
       sessionHours,
     });
   });

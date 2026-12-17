@@ -155,12 +155,12 @@ export async function changedRegions(
   before: string,
   after: string,
 ): Promise<Outcome<ChangedRegions>> {
-  if (!deps.projects.project(projectId)) return fail(404, 'project_not_found', 'No such project.');
+  if (!(await deps.projects.project(projectId))) return fail(404, 'project_not_found', 'No such project.');
   for (const [sha, side] of [
     [before, 'Before'],
     [after, 'After'],
   ] as const)
-    if (!deps.projects.projectImage(projectId, sha))
+    if (!(await deps.projects.projectImage(projectId, sha)))
       return fail(404, 'image_not_found', `The ${side} image is not an image of this project's revisions.`);
   const result = await deps.regions.compare(before, after);
   if (!result) return fail(503, 'regions_busy', 'Changed regions are being worked out for other images; try again.');

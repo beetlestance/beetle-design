@@ -2,6 +2,7 @@
 
 The HTTP API and the installation's state. Hexagonal: `domain` and `application` import
 no Node, Fastify or SQLite; `ports` name what the core needs; `adapters` implement them.
+Data ports answer promises; a check that guards a write runs inside the store's transaction.
 
 - Inputs: HTTP under `/api/v1`, including .zip imports (`POST /imports/{format}`, the one route that
   unpacks an archive: `adapters/imports/`, the page's zip rules ported, Beetle Lab and Playwright

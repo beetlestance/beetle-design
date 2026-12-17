@@ -15,11 +15,11 @@ export function sqliteReviewStore(db: DatabaseSync): ReviewStore {
     ),
   };
   return {
-    read: (projectId) => {
+    read: async (projectId) => {
       const row = q.read.get(projectId) as { version: number; body: string } | undefined;
       return row && { version: row.version, file: JSON.parse(row.body) as ReviewFile };
     },
-    write: (projectId, expected, file, at) => {
+    write: async (projectId, expected, file, at) => {
       const body = JSON.stringify(file);
       const result = expected === 0 ? q.insert.run(projectId, body, at) : q.update.run(body, at, projectId, expected);
       return Number(result.changes) === 1;

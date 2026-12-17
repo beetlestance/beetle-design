@@ -18,19 +18,19 @@ function target(upload: PendingUpload): string | null {
     Refused while an upload for it is open or being checked. The sample's marker is not touched,
     so startup never puts a removed sample back. */
 export async function removeProject(deps: RemovalDeps, projectId: string): Promise<Outcome<null>> {
-  const mine = deps.removal.pending().filter((upload) => target(upload) === projectId);
-  // `checking` is an open upload with a job in memory, so one test covers both.
-  if (mine.some((upload) => upload.state === 'open'))
+  // The store checks for an open upload and deletes in one transaction, so no upload can open or
+  // publish between the check and the deletion. `checking` is an open upload with a job in
+  // memory, so the one check covers both.
+  const removed = await deps.removal.remove(projectId, (upload) => target(upload) === projectId);
+  if (removed.kind === 'busy')
     return fail(
       409,
       'project_busy',
       'An upload for this project is open or being checked; remove the project once it ends.',
     );
-  const refused = mine.map((upload) => upload.id);
-  // No await between the check above and this transaction: no seal can publish in between.
-  const removed = deps.removal.remove(projectId, refused);
-  if (!removed) return fail(404, 'project_not_found', 'No such project; it may have been removed already.');
-  for (const id of refused) {
+  if (removed.kind === 'missing')
+    return fail(404, 'project_not_found', 'No such project; it may have been removed already.');
+  for (const id of removed.refused) {
     deps.jobs.delete(id);
     await deps.blobs.discard(id);
   }
