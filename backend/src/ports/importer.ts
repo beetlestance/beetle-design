@@ -8,6 +8,8 @@ export interface ConvertOptions {
   format: ImportFormat;
   /** The revision label for the Playwright format; a bundle's manifest gives its own. */
   revision: string;
+  /** The project asked for, which names a Playwright product whose config gives no name. */
+  project?: string;
 }
 
 /** What an archive became: a bundle's files, readable piece by piece, and what a dry run reports. */

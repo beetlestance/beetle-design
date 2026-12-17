@@ -34,7 +34,11 @@ export function inputRoot(paths: readonly string[], format: ConvertOptions['form
 async function read(folder: string, root: string, options: ConvertOptions, generator: string): Promise<LocalBundle> {
   const input = join(folder, root);
   if (options.format === 'bundle') return readBundle(input);
-  return readPlaywright(input, { generator, revision: options.revision, name: root || 'Playwright' });
+  return readPlaywright(input, {
+    generator,
+    revision: options.revision,
+    name: options.project ?? (root || 'Playwright'),
+  });
 }
 
 async function readRange(file: string, offset: number, length: number): Promise<Uint8Array> {

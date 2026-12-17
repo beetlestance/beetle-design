@@ -154,6 +154,13 @@ describe('import formats', () => {
     expect(status).toMatchObject({ state: 'sealed', revision: { summary: { cases: 2, shots: 2 } } });
   });
 
+  it('names a Playwright product without a config name after the project asked for', async () => {
+    const files = [{ path: 'dist/tests/home.spec.ts-snapshots/home-chromium-linux.png', bytes: png(144, 90, 1) }];
+    const { body, status } = await imported(await post('playwright', zipFiles(files), '?project=beetle-lab'));
+    expect(body.bundle.product.name).toBe('beetle-lab');
+    expect(status).toMatchObject({ state: 'sealed', project: { id: 'beetle-lab' } });
+  });
+
   it('answers a dry run with the counts and publishes nothing', async () => {
     const res = await post('bundle', zipFiles(sampleBundle().files), '?dryRun=true');
     expect(res.statusCode).toBe(200);
