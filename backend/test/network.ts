@@ -4,6 +4,7 @@ import type { DatabaseSync } from 'node:sqlite';
 import type { Identity } from '../src/adapters/http/session/oidc-client.js';
 import { wire } from '../src/bootstrap/wiring.js';
 import type { Runtime } from '../src/ports/runtime.js';
+import type { TransientState } from '../src/ports/transient-state.js';
 
 export const networkHost = 'design.example.test';
 export const networkOrigin = `https://${networkHost}`;
@@ -29,9 +30,11 @@ export interface Network {
   attempt(claims: Identity): Promise<{ location: string; cookies: string[] }>;
 }
 
-export function network(db: DatabaseSync, dataDir: string, runtime: Runtime): Network {
+/** `transient` is where pending sign-ins and rate limits live; process memory by default. */
+export function network(db: DatabaseSync, dataDir: string, runtime: Runtime, transient?: TransientState): Network {
   let claims = ownerClaims;
   const app = wire({
+    ...(transient && { transient }),
     db,
     dataDir,
     version: '0.1.0',

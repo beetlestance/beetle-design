@@ -13,7 +13,7 @@ blobs. Code: `backend/src/adapters/blobs/`, `backend/src/bootstrap/blob-store.ts
 | Committed bundle files and thumbnails | `blobs/sha256/ab/cd/<hash>` on the data volume | `<prefix>/blobs/<hash>` in the bucket |
 
 A backup needs the data volume in both cases, and the bucket's objects under the prefix when
-it is set. Back both up with the backend stopped, or the database may name a blob that the
+it is set. Redis, when configured, holds only [transient state](transient-state.md) and needs none. Back both up with the backend stopped, or the database may name a blob that the
 copy of the bucket does not have yet.
 
 ## Settings

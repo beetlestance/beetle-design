@@ -1,6 +1,7 @@
 /* Fixed error bodies for refusals that Fastify or Node raise before a route runs. */
 import type { Socket } from 'node:net';
 import type { FastifyReply, FastifyRequest } from 'fastify';
+import { TransientStateUnavailable } from '../../ports/transient-state.js';
 
 export interface Refusal {
   status: number;
@@ -34,19 +35,35 @@ const fastifyRefusals: Record<string, Refusal> = {
 
 const otherClientError = refusal(400, 'invalid_request', 'The request was refused.');
 export const internalError = refusal(500, 'internal_error', 'The request failed inside the backend; see its log.');
+/** Configured Redis does not answer: sign-in and session starts wait for it; signed-in browsers do not. */
+export const stateUnavailable = refusal(
+  503,
+  'state_unavailable',
+  'Sign-in is unavailable because the installation’s Redis is not answering. Try again in a minute.',
+);
 
 interface Failure {
   code?: unknown;
   statusCode?: unknown;
 }
 
-/** The public refusal for a thrown value; 4xx stays a client error, anything else is a 500. */
-export function refusalFor(failure: unknown): Refusal {
-  const { code, statusCode } = (typeof failure === 'object' && failure !== null ? failure : {}) as Failure;
+/** A refusal Fastify or its JSON parser raised, by its code. */
+function fastifyRefusal(failure: unknown, { code, statusCode }: Failure): Refusal | undefined {
   const known = typeof code === 'string' ? fastifyRefusals[code] : undefined;
   if (known) return known;
   // The JSON parser throws a SyntaxError with status 400 (bad syntax or a forbidden __proto__ key).
-  if (failure instanceof SyntaxError && statusCode === 400) return fastifyRefusals.FST_ERR_CTP_INVALID_JSON_BODY!;
+  return failure instanceof SyntaxError && statusCode === 400
+    ? fastifyRefusals.FST_ERR_CTP_INVALID_JSON_BODY
+    : undefined;
+}
+
+/** The public refusal for a thrown value; 4xx stays a client error, anything else is a 500. */
+export function refusalFor(failure: unknown): Refusal {
+  const fields = (typeof failure === 'object' && failure !== null ? failure : {}) as Failure;
+  if (failure instanceof TransientStateUnavailable) return stateUnavailable;
+  const known = fastifyRefusal(failure, fields);
+  if (known) return known;
+  const { statusCode } = fields;
   if (typeof statusCode === 'number' && statusCode >= 400 && statusCode < 500) {
     return { ...otherClientError, status: statusCode };
   }
@@ -56,8 +73,12 @@ export function refusalFor(failure: unknown): Refusal {
 /** Sends a refusal; a 500 is logged with the method and route only, never answered with detail. */
 export function sendRefusal(failure: unknown, request: FastifyRequest, reply: FastifyReply) {
   const answer = refusalFor(failure);
-  if (answer.status >= 500)
-    console.error(`${request.method} ${request.routeOptions.url ?? '(no route)'} failed:`, failure);
+  const route = `${request.method} ${request.routeOptions.url ?? '(no route)'}`;
+  // Only the reason code: a client error's message might quote the connection.
+  if (failure instanceof TransientStateUnavailable) {
+    console.error(`${route} failed: Redis is not answering (${failure.reason})`);
+    reply.header('Retry-After', '30');
+  } else if (answer.status >= 500) console.error(`${route} failed:`, failure);
   return reply
     .code(answer.status)
     .header('Cache-Control', 'no-store')

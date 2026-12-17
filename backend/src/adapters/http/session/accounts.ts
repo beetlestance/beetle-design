@@ -6,6 +6,7 @@ import type { FastifyReply, FastifyRequest } from 'fastify';
 import { browserSummary } from '../../../domain/browser-summary.js';
 import { localActor, type Role } from '../../../domain/people.js';
 import type { SessionStore } from '../../../ports/sessions.js';
+import type { TransientState } from '../../../ports/transient-state.js';
 import type { ViewerStore } from '../../../ports/viewers.js';
 import { accountActor, type OwnerProfile, type ProfileUpdate } from '../../sqlite/oidc-owner.js';
 import { sessionHours, setCookie } from './cookies.js';
@@ -23,6 +24,8 @@ export interface SessionOptions {
   owner: () => Promise<OwnerProfile | undefined>;
   /** The allow-list and Viewers' identities. */
   viewers: ViewerStore;
+  /** Pending sign-ins and the session-start rate limit: process memory or Redis. */
+  transient: TransientState;
   oidc?: Pick<OidcRoutesOptions, 'client' | 'ownerEmail' | 'owns' | 'owned' | 'provider'> & {
     sessionKey: string;
     /** Keeps the owner's name and email as the provider says them at this sign-in. */

@@ -69,3 +69,8 @@ The S3 suite (`backend/test/s3-integration.test.ts`) is skipped unless
 `BEETLE_DESIGN_TEST_S3_ENDPOINT` names an S3-compatible endpoint, such as a disposable local
 MinIO started with path-style access, with its keys in `AWS_ACCESS_KEY_ID` and
 `AWS_SECRET_ACCESS_KEY`. Each run makes and deletes its own bucket. CI runs it in `ci/s3`.
+
+The Redis suite (`backend/test/redis-integration.test.ts`) is skipped unless
+`BEETLE_DESIGN_TEST_REDIS_URL` names a disposable Redis or Valkey, such as
+`redis://:password@127.0.0.1:6379/0`. Each run uses its own key prefix and deletes its keys.
+CI runs it in `ci/redis`.

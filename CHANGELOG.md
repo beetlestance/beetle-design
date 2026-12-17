@@ -18,6 +18,14 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
   bucket that does not answer stops startup with the setting or the error code, never a key.
   Existing installations copy their files with `node /app/copy-blobs.js`, which verifies each one
   by reading it back ([storage](docs/system/storage.md)). Nothing changes without the setting.
+- Sign-in: pending sign-ins and the session-start rate limit can live in Redis or Valkey.
+  `BEETLE_DESIGN_REDIS_URL` (`redis://` or `rediss://` for TLS) selects it, with
+  `BEETLE_DESIGN_REDIS_PREFIX` (default derived from the origin). A sign-in is taken atomically
+  and works once; the limit stays 10 per minute per address. A bad setting or a Redis that does
+  not answer stops startup with the setting and an error code, never the password. If Redis stops
+  answering later, signing in answers 503 `state_unavailable` until it is back; signed-in
+  browsers keep working ([transient state](docs/system/transient-state.md)). Nothing changes
+  without the setting.
 
 ## 0.7.2
 
