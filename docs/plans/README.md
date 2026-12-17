@@ -4,7 +4,7 @@
 - [Backlog](backlog.md) tracks open work and questions awaiting review.
 - Active plans are approved and in progress. Proposed plans await approval.
 
-No plan is active.
+Active: [external services](active/external-services.md).
 
 D1 identity shipped ([security](../system/security.md#accounts-and-sessions)), then
 Viewers ([security](../system/security.md#viewers),
@@ -16,8 +16,8 @@ Imports from standard tool output shipped ([imports](../system/imports.md),
 
 | Proposed plan | Scope |
 | --- | --- |
-| [Viewer accessibility follow-ups](proposed/viewer-accessibility.md) | Requirements and manual checks beyond the current browser suite |
-| [External services](proposed/external-services.md) | Optional PostgreSQL, S3-compatible storage, and Redis configured through environment variables |
+| [Viewer accessibility follow-ups](proposed/viewer-accessibility.md) | Approved 18 December 2026; prototype states come first |
+| [Comment links and Playwright upload](proposed/comment-links-and-upload.md) | Copy link per comment and export links; Playwright zips on Home, checked then imported without a second upload |
 | [Design package](proposed/design-package.md) | Format for live design packages from D2 onward |
 
 The D0 viewer, review file, foundations, and app states are covered by the
