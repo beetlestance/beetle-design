@@ -3,7 +3,11 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
-## Unreleased
+## 0.9.0
+
+Projects, reviews and the rest of the durable state can live in PostgreSQL, optionally, with an
+offline import from SQLite. An upload whose check has started can no longer expire under it.
+Database migration: SQLite schema 10 adds the upload checking mark; it runs at startup.
 
 - Database: projects, revisions, uploads, reviews, push token hashes, browser sessions, Viewers
   and the owner can live in PostgreSQL. `BEETLE_DESIGN_POSTGRES_URL` (with `sslmode` for TLS,
