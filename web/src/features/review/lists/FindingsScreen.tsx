@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import type { ReviewModel } from '../model.js';
+import type { Finding, ReviewModel } from '../model.js';
 import { reviewSearch, useScreen } from '../ScreenTabs.js';
 import { labelOf } from '../selection.js';
 import { plural } from './coverage.js';
@@ -13,19 +13,30 @@ const RULES_PER_PAGE = 40;
 
 const TONES: Record<Impact, Tone> = { critical: 'fail', serious: 'fail', moderate: 'warn', minor: 'mute' };
 
-/** The row's name repeats its visible text in order, so speech input can say what it sees (WCAG 2.5.3). */
-const nameOf = (main: string, finding: { message: string; selector?: string | undefined; impact: Impact }) =>
-  `${main}: ${[finding.message, finding.selector].filter(Boolean).join(' ')}, ${finding.impact}`;
+type Shown = Pick<Finding, 'message' | 'selector' | 'impact' | 'box'>;
 
-/** The message with its selector after it, and the severity chip, as in the reference. */
-function details(finding: { message: string; selector?: string | undefined; impact: Impact }) {
+/** Whether the finding is drawn on its screenshot: a box, or none measured. */
+const measured = (finding: Shown) => (finding.box ? 'Outlined on the screenshot' : 'Not measured on the screenshot');
+
+/** The row's name repeats its visible text in DOM order, so speech input can say what it sees
+    (WCAG 2.5.3). The message comes last: when the row cuts it short, what shows is still the
+    start of the name. */
+const nameOf = (main: string, finding: Shown) =>
+  `${main}: ${measured(finding)}, ${finding.impact}, ${[finding.message, finding.selector].filter(Boolean).join(' ')}`;
+
+/** Whether it is outlined and the severity chip (shown at the end of the row), then the message
+    with its selector after it, as in the reference. */
+function details(finding: Shown) {
   return (
     <>
+      <span className="ls-tags">
+        <span className="ls-measured">{measured(finding)}</span>{' '}
+        <Chip tone={TONES[finding.impact]}>{finding.impact}</Chip>
+      </span>{' '}
       <span className="ls-detail">
         {finding.message}
         {finding.selector && <span className="ls-selector"> {finding.selector}</span>}
-      </span>{' '}
-      <Chip tone={TONES[finding.impact]}>{finding.impact}</Chip>
+      </span>
     </>
   );
 }
@@ -65,7 +76,9 @@ const unscannedOf = (model: ReviewModel) => model.shotCount - model.scannedCount
 /** The reference's lead: how much of the bundle the scans cover, then what they found. */
 function leadOf(model: ReviewModel, groups: RuleGroup[]): string {
   const scanned = `${model.scannedCount.toLocaleString()} of ${plural(model.shotCount, 'shot')} were scanned in this bundle`;
-  return `${scanned}: ${plural(model.findings.length, 'finding')} under ${plural(groups.length, 'rule')}, worst first.`;
+  const boxed = model.findings.filter((f) => f.box).length;
+  const found = `${plural(model.findings.length, 'finding')} under ${plural(groups.length, 'rule')}, worst first`;
+  return `${scanned}: ${found}; ${boxed.toLocaleString()} outlined on the screenshot, ${(model.findings.length - boxed).toLocaleString()} not measured.`;
 }
 
 /** No findings, said so that it is never read as clean: how many shots were scanned, how many

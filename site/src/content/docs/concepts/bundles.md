@@ -7,16 +7,14 @@ sidebar:
 
 A bundle is the only way screens get into Beetle Design. It is a folder with a
 `manifest.json` and the PNG files the manifest names. Any tool can write one; the
-`beetle-lab` adapter builds one from a Beetle Lab screenshot suite, and the `playwright`
-adapter from a Playwright test run.
+`playwright` adapter builds one from a Playwright test run's report.
 
 The manifest says what **should** exist as well as what was captured. Each case lists
 the viewports it expects, so the installation can count what is missing.
 
 `caseList` says whether the bundle was made from a case list: a written list of the
-cases that should exist. A Beetle Lab bundle has one (its `CASES*.md` files); a
-Playwright run does not, because its cases are just the tests that ran. Without a case
-list, Coverage says "No case list in this bundle" instead of claiming nothing is missing.
+cases that should exist. A Playwright run has none: its cases are the tests that ran, and a
+shot is missing when one skin has it and another does not.
 
 ## Checks
 
@@ -25,7 +23,7 @@ refuses the whole bundle at the first problem. It never keeps part of a bundle.
 
 1. **When the upload starts.** The file list must include `manifest.json`, paths must stay
    inside the bundle, and no file may be over its size limit.
-2. **At the seal.** The manifest must match its schema. Every shot and board file must have
+2. **At the seal.** The manifest must match its schema. Every shot, board and evidence file must have
    been sent, shot hashes must match, ids must be unique, and no unnamed file may be sent.
    Every image must have a PNG header no larger than 16,384 px per side, and each shot must
    have the size the manifest gives.

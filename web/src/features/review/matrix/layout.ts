@@ -1,5 +1,5 @@
 import type { ChangeEntry } from '../compare/matching.js';
-import type { Case, Labelled, ReviewModel, Shot, Viewport } from '../model.js';
+import type { Case, Labelled, Missing, ReviewModel, Shot, Viewport } from '../model.js';
 import { variantsOf } from '../selection.js';
 import type { Cell } from './gridKeys.js';
 
@@ -32,7 +32,7 @@ export interface MatrixLayout {
   caseRows: number[];
   shotAt: (row: CaseRow, col: Column) => Shot | undefined;
   /** The case list expected this skin and viewport and no shot was captured. */
-  missingAt: (row: CaseRow, col: Column) => boolean;
+  missingAt: (row: CaseRow, col: Column) => Missing | undefined;
   /** In a removed row: the capture only Before has in this column. */
   removedAt: (row: CaseRow, col: Column) => ChangeEntry | undefined;
   /** Viewports with shots for under 5 % of the cases shown, folded into "more viewports". */
@@ -175,9 +175,9 @@ export function buildLayout(model: ReviewModel, opts: LayoutOptions): MatrixLayo
     shotAt: (row, col) =>
       row.removed ? undefined : shots.get(key(row.item.id, row.variant, col.skin.id, col.viewport.id)),
     missingAt: (row, col) =>
-      !row.removed &&
-      row.firstVariant &&
-      model.problemsOf(row.item.id).missing.some((m) => m.skin === col.skin.id && m.viewport === col.viewport.id),
+      row.removed || !row.firstVariant
+        ? undefined
+        : model.problemsOf(row.item.id).missing.find((m) => m.skin === col.skin.id && m.viewport === col.viewport.id),
     removedAt: (row, col) =>
       row.removed ? removed.get(key(row.item.id, row.variant, col.skin.id, col.viewport.id)) : undefined,
     folded,

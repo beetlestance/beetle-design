@@ -55,8 +55,7 @@ curl -fsS -H "Authorization: Bearer $BEETLE_DESIGN_TOKEN" http://127.0.0.1:4570/
 ```
 
 `state` is `sealed` once the revision is published, with the revision and its counts, or
-`refused` with the reason. To import a Beetle Lab suite or a Playwright run instead, see
-[Import a Beetle Lab suite](/guides/import-beetle-lab/) and
+`refused` with the reason. To import a Playwright run instead, see
 [Import a Playwright run](/guides/import-playwright/).
 
 ## 4. See it on Home

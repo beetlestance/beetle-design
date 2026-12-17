@@ -39,7 +39,7 @@ so leave it alone.
 
 ## 3. Import the new screenshots, then send the review
 
-Import the bundle with the fixes first (see [Import a Beetle Lab suite](/guides/import-beetle-lab/)),
+Import the bundle with the fixes first (see [Import a Playwright run](/guides/import-playwright/)),
 so the reviewer sees the new screenshots and the installation knows the label your
 resolutions name. Then send the file back with the ETag you read:
 

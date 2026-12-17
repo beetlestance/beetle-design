@@ -66,7 +66,7 @@ describe('Matrix', () => {
 
     // Ctrl+End reaches the last cell: the missing shot of the last case.
     press(focused, 'End', { ctrlKey: true });
-    expect(document.activeElement).toHaveAccessibleName('Case 2499, Darkroom, Phone: missing');
+    expect(document.activeElement).toHaveAccessibleName('Case 2499, Darkroom, Phone: missing · Scarab has it');
     expect(document.activeElement).toHaveAttribute('aria-colindex', '9');
     press(document.activeElement!, 'Home', { ctrlKey: true });
     expect(document.activeElement).toBe(within(grid).getByRole('gridcell', { name: /^Case 0, Scarab, Desktop/ }));

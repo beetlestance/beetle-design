@@ -8,13 +8,29 @@ import { labelOf } from './selection.js';
 
 const when = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
 
+/** A missing shot: "Missing in Dark Desktop · Light has it", or without a skin that has it
+    "Missing Dark Desktop". */
+export function missingLine(model: ReviewModel, m: Problems['missing'][number]): string {
+  const where = `${labelOf(model.skins, m.skin)} ${labelOf(model.viewports, m.viewport)}`;
+  return m.has ? `Missing in ${where} · ${labelOf(model.skins, m.has)} has it` : `Missing ${where}`;
+}
+
+/** What the case's status says: the problems the popover's Status row already names. */
+export function statusLines(p: Problems): string[] {
+  return [
+    ...(p.notCaptured !== undefined ? [`Not captured: ${p.notCaptured}`] : []),
+    ...(p.known ? ['Known issue'] : []),
+    ...(p.unlisted ? ['Not in the case list'] : []),
+  ];
+}
+
 /** Every problem of a case as one short line each; none is hidden. */
 export function problemLines(model: ReviewModel, p: Problems): string[] {
   return [
     ...p.findings.map((f) => `${f.impact} · ${f.rule}: ${f.message}`),
-    ...(p.known ? ['Known issue'] : []),
-    ...(p.unlisted ? ['Not in the case list'] : []),
-    ...p.missing.map((m) => `Missing ${labelOf(model.skins, m.skin)} ${labelOf(model.viewports, m.viewport)}`),
+    ...statusLines(p),
+    ...(p.changed.length ? ['Changed in this run'] : []),
+    ...p.missing.map((m) => missingLine(model, m)),
   ];
 }
 
@@ -110,51 +126,5 @@ export function PathBar(props: {
         </>
       )}
     </nav>
-  );
-}
-
-const STATUS: Record<Case['status'], string> = {
-  captured: 'Captured',
-  'known-issue': 'Known issue',
-  'not-written': 'Not written',
-  unlisted: 'Not in the case list',
-};
-
-/** Section, note, board and every problem of the case. */
-export function CaseDetails({ model, item, onClose }: { model: ReviewModel; item: Case; onClose: () => void }) {
-  const lines = problemLines(model, model.problemsOf(item.id));
-  return (
-    <section id="case-details" className="rv-case" aria-labelledby="case-details-title">
-      <div className="queue-head">
-        <h2 id="case-details-title">{item.title}</h2>
-        <button type="button" className="btn ghost" onClick={onClose} {...tip('Close (i or Escape)')}>
-          Close
-        </button>
-      </div>
-      <dl>
-        <dt>Case</dt>
-        <dd>
-          <code>{item.id}</code>
-        </dd>
-        <dt>Section</dt>
-        <dd>{item.section}</dd>
-        <dt>Status</dt>
-        <dd>{STATUS[item.status]}</dd>
-        <dt>Board</dt>
-        <dd>{item.board || 'None named'}</dd>
-        <dt>Note</dt>
-        <dd>{item.note || 'No note.'}</dd>
-      </dl>
-      <h3>Problems</h3>
-      {lines.length ? (
-        <ul className="rv-problems">
-          {lines.map((line, i) => (
-            <li key={i}>{line}</li>
-          ))}
-        </ul>
-      ) : (
-        <p className="quiet">None recorded. Findings come only from scanned shots.</p>
-      )}
-    </section>
   );
 }

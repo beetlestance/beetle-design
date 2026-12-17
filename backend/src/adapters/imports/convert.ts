@@ -2,26 +2,22 @@
    task-owned folder; a refusal is a sentence that names paths inside the archive, never the
    folder on the data volume. */
 import { createHash } from 'node:crypto';
-import { open, realpath, stat } from 'node:fs/promises';
+import { open, realpath } from 'node:fs/promises';
 import { join, sep } from 'node:path';
 import type { SourceFile } from '../../domain/bundle.js';
 import type { ConvertedBundle, ConvertOptions } from '../../ports/importer.js';
-import { readBeetleLab } from './beetle-lab/index.js';
 import { readBundle } from './bundle.js';
 import { sha256File } from './hash.js';
 import type { LocalBundle, LocalFile } from './local-bundle.js';
 import { readPlaywright } from './playwright/index.js';
-import { pathProblem, quote, ZipRefusal } from './zip.js';
 
-/** What marks each format's input folder: a bundle's manifest, a Beetle Lab suite's baselines. */
+/** What marks each format's input folder: a bundle's manifest. */
 const markers: Record<ConvertOptions['format'], string | undefined> = {
   bundle: 'manifest.json',
-  'beetle-lab': 'baselines/',
   playwright: undefined,
 };
 
-const hasMarker = (paths: readonly string[], marker: string, folder: string) =>
-  paths.some((p) => (marker.endsWith('/') ? p.startsWith(folder + marker) : p === folder + marker));
+const hasMarker = (paths: readonly string[], marker: string, folder: string) => paths.includes(folder + marker);
 
 /** Where the input starts: the archive's top when the format's marker is there, else the one top
     folder holding the marker, else the one folder everything sits in (a zipped folder). */
@@ -35,22 +31,10 @@ export function inputRoot(paths: readonly string[], format: ConvertOptions['form
   return paths.every((p) => p.startsWith(`${top}/`)) ? top : '';
 }
 
-async function boardsFolder(folder: string, boards: string): Promise<string> {
-  const problem = pathProblem(boards);
-  if (problem) throw new ZipRefusal(`The boards folder ${quote(boards)} is refused: ${problem}.`);
-  const path = join(folder, boards.replace(/\/$/, ''));
-  const info = await stat(path).catch(() => undefined);
-  if (!info?.isDirectory()) throw new ZipRefusal(`The archive has no folder ${quote(boards)} for boards.`);
-  return path;
-}
-
 async function read(folder: string, root: string, options: ConvertOptions, generator: string): Promise<LocalBundle> {
   const input = join(folder, root);
   if (options.format === 'bundle') return readBundle(input);
-  if (options.format === 'playwright')
-    return readPlaywright(input, { generator, revision: options.revision, name: root || 'Playwright' });
-  const boards = options.boards === undefined ? undefined : await boardsFolder(folder, options.boards);
-  return readBeetleLab(input, { generator, revision: options.revision, ...(boards ? { boards } : {}) });
+  return readPlaywright(input, { generator, revision: options.revision, name: root || 'Playwright' });
 }
 
 async function readRange(file: string, offset: number, length: number): Promise<Uint8Array> {

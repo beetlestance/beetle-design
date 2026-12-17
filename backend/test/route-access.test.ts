@@ -45,7 +45,7 @@ const sample: Record<string, string> = {
   sha256: 'a'.repeat(64),
   upload: 'b'.repeat(32),
   id: 'missing',
-  format: 'beetle-lab',
+  format: 'playwright',
 };
 const concrete = (pattern: string) => pattern.replace(/:(\w+)/g, (_m, name: string) => sample[name] ?? 'x');
 const declared = Object.entries(routeAccess).map(([key, access]) => {

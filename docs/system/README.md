@@ -48,7 +48,7 @@ state in [review](review.md); .zip imports in [imports](imports.md). Operations:
 | `POST /api/v1/uploads/{id}/batch` | As above. Up to 1,000 whole files in one 8 MiB body ([decision 018](../decisions/018-upload-batches.md)). Answer: files and bytes stored |
 | `POST /api/v1/uploads/{id}/seal` | As above. Quick checks, then 202 with the upload's status while images are decoded |
 | `GET /api/v1/uploads/{id}` | As above. `open`, `checking` with images checked of total, `sealed` with the revision, or `refused` with the reason |
-| `POST /api/v1/imports/{format}` | As above. A .zip (`bundle`, `beetle-lab`, `playwright`) unpacked and converted on the server, then the upload steps; 202 with the upload, or 200 for `dryRun=true` ([imports](imports.md)) |
+| `POST /api/v1/imports/{format}` | As above. A .zip (`bundle`, `playwright`) unpacked and converted on the server, then the upload steps; 202 with the upload, or 200 for `dryRun=true` ([imports](imports.md)) |
 | Anything else | 404 `{ error: "not_found", message }` |
 
 Every response is `no-store`. A request whose `Host` is not the configured origin's host (`BEETLE_DESIGN_ORIGIN`, default `http://127.0.0.1:4570`) or the internal listen address gets 403 `host_not_allowed`, which blocks DNS rebinding. A repeated `Host` or `Origin` header answers 400 `duplicate_header`; headers over 16 KiB answer 431 `headers_too_large`.
@@ -71,7 +71,7 @@ Socket limits (`serverLimits` in `server.ts`): a request within 5 min (8 MiB chu
   (`domain/batch.ts`) is checked whole (`invalid_batch`), then each file takes the chunk path.
 - **Seal.** Refuses with `upload_incomplete` until every file has arrived. Then, in the
   request, checks the manifest against its schema; that every shot and board file was
-  sent, shot hashes match, ids are unique and no unnamed file was sent; that every image
+  sent (with any comparison `evidence`), shot hashes match, ids are unique and no unnamed file was sent; that every image
   has a PNG header no larger than 16,384 px per side, and shots have the size the manifest
   gives. Any problem answers 422 `bundle_refused` naming the file and the value found.
 - **Decode.** Otherwise the seal answers 202 `checking` and the backend decodes, in the
@@ -114,18 +114,15 @@ Known gap: it runs on the backend's main thread; the single owner worker is stil
 ## Adapters
 
 There is no command line ([decision 020](../decisions/020-http-only-operation.md)). The
-[import route](imports.md) converts an archive with one of three adapters
+[import route](imports.md) converts an archive with one of two adapters
 (`backend/src/adapters/imports/`):
 
 | Adapter | Reads |
 | --- | --- |
 | `bundle` | A folder with `manifest.json` and the files it names |
-| `beetle-lab` | Beetle Lab's `web/visual`: `baselines/<skin>/…/<case>-<viewport>.png`, the `CASES*.md` lists (`[x]` captured, `[!]` known issue, `[ ]` not written; Board, note, `D P T U` viewports), `dist/a11y/raw/*.json` as scans and findings, and with `boards=<folder>` board exports named by the slug of the Board column, as Beetle Lab's gallery names them |
-| `playwright` | A Playwright project: the JSON report (`results` in the config, else `results.json`, else the only report-shaped JSON file at the top, such as `report.json`) (PNG attachments of each test's last try), or without it the `*-snapshots/<name>-<project>-<platform>.png` baselines; optional `beetle-design.playwright.json` maps each project to a viewport and skin. Attachment paths recorded on another machine (for example in a container) are found below the config's folder or, with leading folders dropped, below the archive's top. A case per test (describe titles and title); no scans. Refuses an unmapped project, a duplicate shot or case id, a non-PNG, and any path that leads outside the archive |
+| `playwright` | A Playwright run (`playwright/`): the JSON report (`results` in the config, else `results.json`, else the only report-shaped JSON file at the top) and the attachments of each test's last try, or without it the `*-snapshots/<name>-<project>-<platform>.png` baselines. A case per test (describe titles and title; section the first describe, else the spec file); skin the project; viewport the PNG's width (390 phone, 834 tablet, 1440 desktop, 2560 ultrawide, else `<width>px`; `beetle-design.playwright.json` may name widths or map a project to a skin and viewport); several attachments at one width are variants. Expected viewports are those any skin captured, so a gap between skins is missing. `test.fixme` in every project: a `known-issue` case with the reason as note and nothing expected. A failed comparison's `-expected.png` is the shot and `-actual`/`-diff` its `evidence`. `accessibility-scan-results` (axe-core JSON, 16 MiB, base64 body or file) belongs to the screenshot it names (`shot`) or the one attached before it: a scan per shot, a finding per `violations[].nodes[]` with selector, HTML `snippet`, and a `box` from `boundingRect` scaled by `testEnvironment.windowWidth` and cut to the image, else `unmeasured` with the reason. Recorded attachment paths from another machine are found below the config's folder or, with leading folders dropped, below the archive's top. Refuses a duplicate shot or case id, a non-PNG, a scan that is not JSON, over 16 MiB or without `violations`, over 100,000 findings, and any path leading outside |
 
-The Beetle Lab adapter matches a shot to a case by exact id; a captured case missing from
-the lists becomes `unlisted`, with no expected viewports. A scan of a capture with no baseline
-is counted and left out. The revision label comes from the import's `revision` option.
+The revision label comes from the import's `revision` option.
 
 ## Web
 
@@ -146,7 +143,7 @@ Chrome has **Docs** (`/docs/`), the theme button and, on Home, the account (avat
 the latest revision unless the link names one, checks it and its manifest, and shows one case
 at a time (Nginx serves `index.html` for any path). The shot sits beside its board or other
 skin, fitted, at width or 1:1, or zoomed from 10 to 800 % by a pinch or Ctrl/⌘ + wheel over it (around the pointer, both panels of a pair alike, not remembered: another case opens at the stored size; the dock's size group then shows the percentage), on a chosen surround; images only by hash, thumbnail first. A caption row names only what the path and dock do not: which panel is which (Screenshot and Board, the skins), and for a screenshot alone only a linked finding or "not scanned". The path is the house icon (All projects), the project, the revision under review (truncates first; its hover label says when it arrived), **Compare with** as a history icon ([comparison](comparison.md)) and the case; the middle pill has the screens (current one filled), the theme and the guide's help icon; the review loop is a comments bubble with its open count, previous, the position ("1 / 6"), next, then the pen and the check; the dock groups skins (text), viewports and comparison (icons: Beside, Alone, Swipe, Diff, Both skins), size (Fit and Width icons, 1:1), the surround, Focus and the pin, each with a hover label.
-`finding` (a stable key: rule, shot, selector, else the box on a 16 px grid; a box key falls back to the nearest box within 16 px) draws that box stronger, or says it is gone.
+`finding` (a stable key: rule, shot, selector, else the box on a 16 px grid; a box key falls back to the nearest box within 16 px) draws that box stronger, or says it is gone. Finding boxes are buttons: one opens the finding's details (impact, rule, message, measured or `unmeasured`, selector with copy, HTML `snippet`) in a dialog beside it; `i` lists the case's status, board, problems and findings the same way. A shot with `evidence` replaces board and skin modes: Beside (baseline and **Actual · this run**), Alone (Actual, changed regions outlined), Swipe, Diff (the run's diff image, else computed); Both skins off. A `known-issue` case expecting nothing with no shot is "Not captured" with its note; without a case list a skin lacking another's shot is "Missing in X · Y has it".
 Comments (pinned, Resolve, Reopen) and decisions (with the revision and shots decided on) go to
 `review.json`; a fixed comment is checked against its shot in the revision with the fix; the queue follows comment state or section order ([review](review.md)). Keys: `j`/`k`/arrows, `s`,
 `v`, `b`, `g`, `l`, `i`, `f`, `t`, `c`, `r`, `a`, `p` (pin the dock), `e` ([export comments](comment-export.md)), `?` (guide), Escape, `1` to `4`, `0` (Fit), Shift+`0` (1:1), `+` or `=` and `-` (zoom steps); hover labels show them as key caps. A five-step guide opens on the first Review in a browser; `?` opens it on every screen (step 2 off Review). Each state says what is wrong.
@@ -155,11 +152,11 @@ Matrix (`?view=matrix`, `review/matrix`): cases by section, a row per variant, s
 at Fit or a stepped size, cropped or whole, marked for findings, unscanned and missing; an ARIA grid rendering only the
 screen and the focused cell ([20,000 shots](../evidence/2026-12-13-matrix-20000.md)). A filter panel on the left (always
 open on wide windows, an overlay at 760 px and under; `/` focuses its search) holds search, Show (all or problems only,
-then findings, known issue, missing, not in case list, not scanned), **Changed since** a revision, one review state, skin and viewport toggles, all in
-the link (`section=` still filters from a link), and the sections shown, which jump the grid. A toolbar across the top holds Fit
+then a chip per kind the bundle has: findings, changed in run, known issue, not captured, missing, not in case list, not scanned), **Changed since** a revision, one review state, skin and viewport toggles, all in
+the link (`section=` still filters from a link), and the sections shown (Spec files without a case list), which jump the grid. A toolbar across the top holds Fit
 and steps (a pinch over the grid steps too, one size per threshold), Crop or Whole, the magnifier (`z`, ⌥), more viewports (under 5 % of cases, `more=1`), the surround and the
-bundle's counts (problems link to Coverage or Findings). Coverage (`?view=coverage`): missing, known issues, unlisted, no board reference (if `caseList`) on the left, unscanned shots per case on the right.
-Findings (`?view=findings`): by rule, worst first, then case; with none, scanned and unscanned counts and **See unscanned shots**.
+bundle's counts (problems link to Coverage or Findings). Coverage (`?view=coverage`): changed in this run, missing (or missing in one skin), not captured, known issues, unlisted, no board reference (if `caseList`), each shown when the bundle can fill it, on the left, unscanned shots per case on the right.
+Findings (`?view=findings`): by rule, worst first, then case, each outlined or not measured; with none, scanned and unscanned counts and **See unscanned shots**.
 
 Nginx sends a strict CSP (`default-src 'self'`, no inline script, no eval), `nosniff`,
 `frame-ancestors 'none'`; hashed assets are immutable, `index.html` is `no-cache`. Schema

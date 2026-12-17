@@ -15,7 +15,6 @@ export interface ImportRequest {
   format: ImportFormat;
   project?: string;
   revision?: string;
-  boards?: string;
   dryRun: boolean;
 }
 
@@ -46,7 +45,6 @@ export const defaultLabel = (now: Date) =>
 export function requestProblem(request: ImportRequest): string | undefined {
   if (request.format === 'bundle' && request.revision !== undefined)
     return 'A bundle names its revision in manifest.json; leave out revision.';
-  if (request.format !== 'beetle-lab' && request.boards !== undefined) return 'Only a beetle-lab import takes boards.';
   return undefined;
 }
 
@@ -81,11 +79,7 @@ async function run(
     const archive = await workspace.receive(body);
     if (!archive.ok) return archive;
     const revision = request.revision ?? defaultLabel(deps.runtime.now());
-    const converted = await workspace.convert({
-      format: request.format,
-      revision,
-      ...(request.boards === undefined ? {} : { boards: request.boards }),
-    });
+    const converted = await workspace.convert({ format: request.format, revision });
     if (!converted.ok) return converted;
     if (request.dryRun) return { ok: true, value: report(converted.value, archive.value) };
     const sealed = await publish(deps, converted.value, request.project);

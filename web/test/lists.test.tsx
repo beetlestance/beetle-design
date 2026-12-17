@@ -152,7 +152,7 @@ describe('Coverage', () => {
     ]);
 
     const missing = block(/Expected but not captured/);
-    const lost = within(missing).getByRole('link', { name: 'c1: Darkroom · Phone, missing' });
+    const lost = within(missing).getByRole('link', { name: 'c1: Darkroom · Phone · Scarab has it, missing' });
     expect(lost).toHaveAttribute('href', '/projects/big-app/review?revision=latest&case=c1');
     expect(within(block(/not in the case list/)).getByRole('link', { name: 'c3: 4 shots' })).toBeInTheDocument();
     expect(within(block(/Known issues/)).getByText('No known issues')).toBeInTheDocument();
@@ -181,7 +181,7 @@ describe('Coverage', () => {
 
   it('opens an entry in Review and switches screens with keys 1 to 4', async () => {
     const router = open('/projects/big-app/review?view=coverage', body());
-    fireEvent.click(await screen.findByRole('link', { name: 'c1: Darkroom · Phone, missing' }));
+    fireEvent.click(await screen.findByRole('link', { name: 'c1: Darkroom · Phone · Scarab has it, missing' }));
     expect(await screen.findByRole('heading', { level: 1, name: 'Big app: Case 1' })).toBeInTheDocument();
     expect(search(router).get('view')).toBeNull();
     expect(search(router).get('case')).toBe('c1');
@@ -230,16 +230,20 @@ describe('Findings', () => {
     open('/projects/big-app/review?view=findings', body());
     expect(await screen.findByRole('heading', { level: 1, name: 'Big app: Findings' })).toBeInTheDocument();
     expect(
-      screen.getByText('12 of 12 shots were scanned in this bundle: 4 findings under 2 rules, worst first.'),
+      screen.getByText(
+        '12 of 12 shots were scanned in this bundle: 4 findings under 2 rules, worst first; 2 outlined on the screenshot, 2 not measured.',
+      ),
     ).toBeInTheDocument();
     const headings = screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent);
     expect(headings).toEqual(['color-contrast 2', 'region 2']);
     const rows = within(block(/color-contrast/)).getAllByRole('link');
     expect(rows.map((r) => r.getAttribute('aria-label'))).toEqual([
-      'c0 · Scarab · Desktop: color-contrast on c0-scarab-desktop #main, minor',
-      'c1 · Scarab · Phone: color-contrast on c1-scarab-phone #main, serious',
+      'c0 · Scarab · Desktop: Not measured on the screenshot, minor, color-contrast on c0-scarab-desktop #main',
+      'c1 · Scarab · Phone: Outlined on the screenshot, serious, color-contrast on c1-scarab-phone #main',
     ]);
-    expect(rows[1]).toHaveTextContent('c1 · Scarab · Phone color-contrast on c1-scarab-phone #main serious');
+    expect(rows[1]).toHaveTextContent(
+      'c1 · Scarab · Phone Outlined on the screenshot serious color-contrast on c1-scarab-phone #main',
+    );
     const key = keyOf(body(), 1);
     expect(key).toMatch(/^[0-9a-z]{11}$/);
     expect(rows[1]).toHaveAttribute('href', `/projects/big-app/review?case=c1&shot=c1-scarab-phone&finding=${key}`);
@@ -248,9 +252,11 @@ describe('Findings', () => {
   it('opens a finding in Review with its box drawn on the screenshot', async () => {
     const router = open('/projects/big-app/review?view=findings', body());
     fireEvent.click(await screen.findByRole('link', { name: /^c1 · Scarab · Phone/ }));
-    const box = await screen.findByRole('img', { name: 'Finding color-contrast: color-contrast on c1-scarab-phone' });
-    expect(box).toHaveClass('finding-box', 'is-current');
-    expect(box).toHaveStyle({ left: '10%', top: '10%', width: '50%', height: '5%' });
+    const box = await screen.findByRole('button', { name: /^Finding color-contrast, \w+: details$/ });
+    const outline = box.previousElementSibling;
+    expect(outline).toHaveClass('finding-box', 'is-current');
+    expect(outline).toHaveStyle({ left: '10%', top: '10%', width: '50%', height: '5%' });
+    expect(box).toHaveStyle({ left: '35%', top: '12.5%' });
     expect(screen.getByText('color-contrast')).toBeInTheDocument();
     expect(search(router).get('finding')).toBe(keyOf(body(), 1));
     // Moving to another case drops the highlight from the link.
@@ -270,8 +276,8 @@ describe('Findings', () => {
     const found = later.manifest.findings;
     later.manifest.findings = [finding('c0-scarab-phone', 'region', 'minor'), ...found.reverse()];
     open(`/projects/big-app/review?case=c1&shot=c1-scarab-phone&finding=${key}`, later);
-    const box = await screen.findByRole('img', { name: 'Finding color-contrast: color-contrast on c1-scarab-phone' });
-    expect(box).toHaveClass('is-current');
+    const box = await screen.findByRole('button', { name: /^Finding color-contrast, \w+: details$/ });
+    expect(box.previousElementSibling).toHaveClass('is-current');
   });
 
   it('opens the shot and says so when the linked finding is gone', async () => {
@@ -300,8 +306,8 @@ describe('Findings', () => {
 
   it('follows a box link whose box moved 2 px across a grid line', async () => {
     open(boxLink + keyOf(boxedAt(23), 0), boxedAt(25));
-    const box = await screen.findByRole('img', { name: 'Finding region: region on c1-scarab-phone' });
-    expect(box).toHaveClass('is-current');
+    const box = await screen.findByRole('button', { name: /^Finding region, \w+: details$/ });
+    expect(box.previousElementSibling).toHaveClass('is-current');
   });
 
   it('says a box link is gone when the box moved more than 16 px', async () => {
@@ -344,23 +350,29 @@ describe('Partial scans', () => {
     expect(search(router).get('view')).toBe('coverage');
   });
 
-  it('says when a bundle has no case list instead of claiming nothing is missing', async () => {
+  it('says what missing means when a bundle has no case list: a shot another skin has', async () => {
     open('/projects/big-app/review?view=coverage', revisionOf({ cases: 1, statuses: { 0: 'unlisted' } }));
-    expect(await screen.findByText('No case list in this bundle')).toBeInTheDocument();
+    await screen.findByRole('heading', { level: 1, name: 'Big app: Coverage' });
+    expect(
+      within(block(/Missing in one skin/)).getByText('Every skin has the shots the others have'),
+    ).toBeInTheDocument();
+    expect(within(block(/not in the case list/)).getByRole('link', { name: /^c0:/ })).toBeInTheDocument();
   });
 
-  it('reads the manifest caseList field instead of guessing from case statuses', async () => {
+  it('reads the manifest caseList field and shows the groups of a run, not of a case list', async () => {
     open('/projects/big-app/review?view=coverage', revisionOf({ cases: 1, caseList: false, boards: [0] }));
     await screen.findByRole('heading', { level: 1, name: 'Big app: Coverage' });
-    expect(within(block(/Expected but not captured/)).getByText('No case list in this bundle')).toBeInTheDocument();
-    expect(within(block(/not in the case list/)).getByText('No case list in this bundle')).toBeInTheDocument();
-  });
-
-  it('lists no case under No board when the bundle has no case list', async () => {
-    open('/projects/big-app/review?view=coverage', revisionOf({ cases: 2, caseList: false }));
-    const noBoard = await screen.findByRole('region', { name: /No board/ });
-    expect(within(noBoard).getByText('No case list, so no boards are expected')).toBeInTheDocument();
-    expect(within(noBoard).queryAllByRole('link')).toHaveLength(0);
+    const titles = [...document.querySelectorAll('.ls-col h2')].map((h) => h.textContent);
+    expect(titles).toEqual([
+      'Changed in this run 0',
+      'Missing in one skin 0',
+      'Not captured 0',
+      'Not scanned 4 shots in 1 case',
+    ]);
+    expect(
+      within(block(/Changed in this run/)).getByText('No screenshot comparison failed in the run'),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: /No board/ })).toBeNull();
   });
 
   it('trusts caseList true even when every case is unlisted', async () => {

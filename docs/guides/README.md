@@ -20,8 +20,7 @@ curl -fsS -H "Authorization: Bearer <token>" -H 'Content-Type: application/zip' 
   --data-binary @bundle.zip http://127.0.0.1:4570/api/v1/imports/bundle
 ```
 
-A Beetle Lab suite goes to `/api/v1/imports/beetle-lab` and a Playwright run to
-`/api/v1/imports/playwright`, each with `?revision=<label>`. Add `dryRun=true` to see the
+A Playwright run goes to `/api/v1/imports/playwright?revision=<label>`. Add `dryRun=true` to see the
 counts without publishing anything.
 
 Change the port with `BEETLE_DESIGN_PORT`. If people open it under another address, set

@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, type ReactNode, type RefObject } from 'react'
 import type { ReviewModel } from '../model.js';
 import {
   FILTER_LABEL,
+  kindInBundle,
   PROBLEMS,
   problemsOnly,
   REVIEWS,
@@ -34,8 +35,10 @@ function Group({ legend, children }: { legend: string; children: ReactNode }) {
 
 /** All cases or problems only; problems only shows the kinds of problem, each with how many
     cases it would show. None chosen is any problem the case list names. */
-function ShowGroup({ filters, counts, onChange }: { filters: MatrixFilters; counts: FilterCounts; onChange: Change }) {
+function ShowGroup(props: { model: ReviewModel; filters: MatrixFilters; counts: FilterCounts; onChange: Change }) {
+  const { model, filters, counts, onChange } = props;
   const problems = problemsOnly(filters);
+  const kinds = PROBLEMS.filter((p) => filters.problems.includes(p) || kindInBundle(model, p));
   const toggle = (p: (typeof PROBLEMS)[number]) =>
     onChange({
       ...filters,
@@ -54,7 +57,7 @@ function ShowGroup({ filters, counts, onChange }: { filters: MatrixFilters; coun
       </Group>
       {problems && (
         <Group legend="Problems">
-          {PROBLEMS.map((p) => (
+          {kinds.map((p) => (
             <Chip
               key={p}
               pressed={filters.problems.includes(p)}
@@ -119,12 +122,13 @@ export interface SectionCount {
 }
 
 /** The sections shown, with their cases; one jumps the grid to its heading. */
-function Sections({ sections, onJump }: { sections: SectionCount[]; onJump: (section: string) => void }) {
+function Sections(props: { sections: SectionCount[]; onJump: (section: string) => void; title: string }) {
+  const { sections, onJump } = props;
   const title = useId();
   return (
     <nav className="mx-pgroup" aria-labelledby={title}>
       <h2 id={title} className="mx-ptitle">
-        Sections
+        {props.title}
       </h2>
       <ul className="mx-sections">
         {sections.map((s) => (
@@ -188,18 +192,18 @@ export function FilterPanel(props: PanelProps) {
           ref={searchRef}
           type="search"
           className="mx-search"
-          placeholder="Case, note or board"
+          placeholder={model.caseList ? 'Case, note or board' : 'Case or spec file'}
           value={filters.q}
           maxLength={200}
           onChange={(event) => onChange({ ...filters, q: event.target.value })}
         />
       </div>
-      <ShowGroup counts={counts} {...shared} />
+      <ShowGroup model={model} counts={counts} {...shared} />
       {props.revisions}
       <ReviewGroup {...shared} />
       <ColumnGroup legend="Skins" group="skins" options={model.skins} {...shared} />
       <ColumnGroup legend="Viewports" group="viewports" options={model.viewports} {...shared} />
-      <Sections sections={sections} onJump={onJump} />
+      <Sections sections={sections} onJump={onJump} title={model.caseList ? 'Sections' : 'Spec files'} />
     </section>
   );
 }

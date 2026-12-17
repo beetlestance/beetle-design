@@ -47,6 +47,16 @@ describe('bundle manifest schema', () => {
     expect(check(manifest({ extra: true })).ok).toBe(false);
   });
 
+  it("takes a failed comparison's evidence and a finding's snippet and unmeasured reason", () => {
+    const evidence = { actual: 'shots/a.actual.png', diff: 'shots/a.diff.png' };
+    const finding = { shot: 's1', tool: 'axe-core', rule: 'label', impact: 'critical', message: 'No label' };
+    const full = { ...finding, snippet: '<input>', unmeasured: 'The scan has no rectangle for this node.' };
+    expect(check(manifest({ shots: [{ ...shot('a.png'), evidence }], findings: [full] })).ok).toBe(true);
+    expect(check(manifest({ shots: [{ ...shot('a.png'), evidence: {} }] })).ok).toBe(false);
+    expect(check(manifest({ shots: [{ ...shot('a.png'), evidence: { actual: '../x.png' } }] })).ok).toBe(false);
+    expect(check(manifest({ findings: [{ ...finding, snippet: 'x'.repeat(2001) }] })).ok).toBe(false);
+  });
+
   it('names each place a manifest is wrong', () => {
     const result = check(manifest({ product: { name: '', revision: 'r1', generatedAt: 'yesterday', generator: 'x' } }));
     expect(result.ok).toBe(false);

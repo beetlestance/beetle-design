@@ -1,6 +1,6 @@
 import { useCallback, useEffect, type RefObject } from 'react';
 import type { Marks } from '../CaseQueue.js';
-import type { ReviewModel } from '../model.js';
+import type { Problems, ReviewModel } from '../model.js';
 import type { Frame } from '../useViewPrefs.js';
 import type { Cell } from './gridKeys.js';
 import { HEAD_HEIGHT, ROW_HEAD_WIDTH, type CaseRow, type MatrixLayout, type Row } from './layout.js';
@@ -75,18 +75,27 @@ function Head({ model, layout, grid }: { model: ReviewModel; layout: MatrixLayou
   );
 }
 
+/** Every problem of a case as a short mark in its status colour. */
+function problemMarks(p: Problems): [string, string][] {
+  const marks: [string, string | false][] = [
+    ['is-fail', p.findings.length > 0 && `${p.findings.length} findings`],
+    ['is-warn', p.changed.length > 0 && 'changed in this run'],
+    ['is-warn', p.known && 'known issue'],
+    ['is-warn', p.notCaptured !== undefined && `not captured: ${p.notCaptured}`],
+    ['is-warn', p.unlisted && 'not in the case list'],
+    ['is-warn', p.missing.length > 0 && `${p.missing.length} missing`],
+  ];
+  return marks.filter((m): m is [string, string] => m[1] !== false);
+}
+
 /** The case, its variant, every problem it has and its review status, as short marks in the
     status colours. */
 function RowHead(props: { model: ReviewModel; row: CaseRow; marksOf: Marks; changes?: ChangesView | undefined }) {
   const { model, row, marksOf, changes } = props;
   if (row.removed) return <RemovedHead row={row} changes={changes} />;
-  const p = model.problemsOf(row.item.id);
   const marks: [string, string][] = [
     ...(changes ? changeMarks(changes, row.item.id, false) : []),
-    ...(p.findings.length ? [['is-fail', `${p.findings.length} findings`] as [string, string]] : []),
-    ...(p.known ? [['is-warn', 'known issue'] as [string, string]] : []),
-    ...(p.unlisted ? [['is-warn', 'not in the case list'] as [string, string]] : []),
-    ...(p.missing.length ? [['is-warn', `${p.missing.length} missing`] as [string, string]] : []),
+    ...problemMarks(model.problemsOf(row.item.id)),
     ...marksOf(row.item.id),
   ];
   return (

@@ -4,14 +4,15 @@
 - [Backlog](backlog.md) tracks open work and questions awaiting review.
 - Active plans are approved and in progress. Proposed plans await approval.
 
-| Active plan | Scope |
-| --- | --- |
-| [Imports from standard tool output](active/standard-imports.md) | Playwright's own report and snapshots, axe-core results with optional boxes; drop the `beetle-lab` format |
+No plan is active.
 
 D1 identity shipped ([security](../system/security.md#accounts-and-sessions)), then
 Viewers ([security](../system/security.md#viewers),
 [decision 024](../decisions/024-viewers-allow-list.md),
 [retired plan](https://github.com/beetlestance/beetle-design/blob/bae1cc397981e0275b45bb992fd3dcd057be853c/docs/plans/active/viewers.md)).
+Imports from standard tool output shipped ([imports](../system/imports.md),
+[decision 025](../decisions/025-imports-from-standard-output.md),
+[retired plan](https://github.com/beetlestance/beetle-design/blob/cc95e1d/docs/plans/active/standard-imports.md)).
 
 | Proposed plan | Scope |
 | --- | --- |

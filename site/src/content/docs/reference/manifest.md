@@ -57,7 +57,7 @@ A case is one state of one screen that should be captured.
 | `status`            | enum          | `captured`, `known-issue`, `not-written` or `unlisted`.     |
 | `expectedViewports` | list of ids   | Up to 32. Each skin is expected at each of these viewports. |
 | `board`             | text          | Optional, up to 200 characters. The design board's name.    |
-| `note`              | text          | Optional, up to 2,000 characters.                           |
+| `note`              | text          | Optional, up to 2,000 characters. A `known-issue` case with no shots shows it as "Not captured: <note>". |
 
 ## shots
 
@@ -74,6 +74,7 @@ A shot is one screenshot of one case, in one skin, at one viewport.
 | `width`    | pixels | Must match the image.                       |
 | `height`   | pixels | Must match the image.                       |
 | `sha256`   | sha256 | Must match the file.                        |
+| `evidence` | object | Optional `{ actual, diff }`, PNG paths in the bundle: a screenshot comparison that failed in the run, where `file` is the expected image. |
 
 ## scans
 
@@ -94,7 +95,9 @@ One entry for each shot a tool checked, with or without findings.
 | `impact`   | enum   | `critical`, `serious`, `moderate` or `minor`.               |
 | `message`  | text   | 1 to 2,000 characters.                                      |
 | `selector` | text   | Optional, up to 2,000 characters.                           |
+| `snippet`  | text   | Optional, up to 2,000 characters: the element's HTML.       |
 | `box`      | object | Optional `{ x, y, width, height }` in pixels of the shot.   |
+| `unmeasured` | text | Optional, up to 200 characters: why the finding has no box. |
 
 A finding's rule, shot and box make its key in links, so a link to a finding still opens
 it in a later revision that has the same finding.

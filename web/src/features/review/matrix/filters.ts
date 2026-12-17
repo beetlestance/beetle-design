@@ -7,10 +7,10 @@ import type { ReviewFile } from '@beetle-design/contracts';
 import type { Case, ReviewModel } from '../model.js';
 import { caseReview } from '../reviewState.js';
 
-export const PROBLEMS = ['findings', 'known', 'missing', 'unlisted', 'unscanned'] as const;
-/** What "Problems only" shows when no kind is chosen: every problem the case list names, as in
+export const PROBLEMS = ['findings', 'run', 'known', 'uncaptured', 'missing', 'unlisted', 'unscanned'] as const;
+/** What "Problems only" shows when no kind is chosen: every problem the bundle names, as in
     Review's queue. Not scanned is a kind of its own, chosen on purpose. */
-export const ANY_PROBLEM: readonly ProblemFilter[] = ['findings', 'known', 'missing', 'unlisted'];
+export const ANY_PROBLEM: readonly ProblemFilter[] = ['findings', 'run', 'known', 'uncaptured', 'missing', 'unlisted'];
 export const REVIEWS = ['undecided', 'approved', 'changes', 'open'] as const;
 export const SHOWS = ['all', 'problems'] as const;
 export type ProblemFilter = (typeof PROBLEMS)[number];
@@ -19,7 +19,9 @@ export type ShowFilter = (typeof SHOWS)[number];
 
 export const FILTER_LABEL: Record<ProblemFilter | ReviewFilter, string> = {
   findings: 'Findings',
+  run: 'Changed in this run',
   known: 'Known issues',
+  uncaptured: 'Not captured',
   missing: 'Missing shots',
   unlisted: 'Not in case list',
   unscanned: 'Not scanned',
@@ -28,6 +30,18 @@ export const FILTER_LABEL: Record<ProblemFilter | ReviewFilter, string> = {
   changes: 'Changes',
   undecided: 'Not reviewed',
 };
+
+/** Kinds of problem a bundle may not have at all, whose chip is left out then: a run's failed
+    comparisons and `test.fixme` cases, and a case list's known issues and unlisted cases. */
+export function kindInBundle(model: ReviewModel, kind: ProblemFilter): boolean {
+  const has = (test: (p: ReturnType<ReviewModel['problemsOf']>) => boolean) =>
+    model.cases.some((c) => test(model.problemsOf(c.id)));
+  if (kind === 'run') return has((p) => p.changed.length > 0);
+  if (kind === 'uncaptured') return has((p) => p.notCaptured !== undefined);
+  if (kind === 'known') return has((p) => p.known);
+  if (kind === 'unlisted') return has((p) => p.unlisted);
+  return true;
+}
 
 export interface MatrixFilters {
   q: string;
@@ -121,11 +135,11 @@ export const NO_FILTERS: MatrixFilters = {
   changed: false,
 };
 
-/** Every term of the search appears in the case's id, title, note or board. */
+/** Every term of the search appears in the case's id, title, section, note or board. */
 export function matchesSearch(item: Case, q: string): boolean {
   const terms = q.toLowerCase().split(/\s+/).filter(Boolean);
   if (terms.length === 0) return true;
-  const text = [item.id, item.title, item.note ?? '', item.board ?? ''].join('\n').toLowerCase();
+  const text = [item.id, item.title, item.section, item.note ?? '', item.board ?? ''].join('\n').toLowerCase();
   return terms.every((t) => text.includes(t));
 }
 
@@ -148,6 +162,8 @@ function problemsIn(model: ReviewModel, item: Case, inColumns: InColumns): Set<P
   const p = model.problemsOf(item.id);
   if (p.missing.some((m) => inColumns(m.skin, m.viewport))) found.add('missing');
   if (p.known) found.add('known');
+  if (p.notCaptured !== undefined) found.add('uncaptured');
+  if (p.changed.some((s) => inColumns(s.skin, s.viewport))) found.add('run');
   if (p.unlisted) found.add('unlisted');
   return found;
 }

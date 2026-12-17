@@ -1,4 +1,5 @@
-import { useEffect, useRef, type CSSProperties } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { BoxDetails } from './BoxDetails.js';
 import type { Finding, ReviewModel, Shot } from './model.js';
 
 /** Boxes drawn on one screenshot; more than this many are not drawn (the Findings list has all). */
@@ -26,8 +27,17 @@ const place = (box: NonNullable<Finding['box']>, shot: Shot): CSSProperties => (
   height: `${(box.height / shot.height) * 100}%`,
 });
 
+/** The box's target: centred on it and at least 24 px each way, so a small box stays easy to hit
+    (WCAG 2.5.8); the outline itself is drawn at the box's exact size. */
+const hit = (box: NonNullable<Finding['box']>, shot: Shot): CSSProperties => ({
+  left: `${((box.x + box.width / 2) / shot.width) * 100}%`,
+  top: `${((box.y + box.height / 2) / shot.height) * 100}%`,
+  width: `max(24px, ${(box.width / shot.width) * 100}%)`,
+  height: `max(24px, ${(box.height / shot.height) * 100}%)`,
+});
+
 /** The shot's finding boxes, in screenshot pixels scaled to the shown size. The finding the link
-    names is drawn stronger, named for assistive technology and scrolled into view. */
+    names is drawn stronger and scrolled into view. A click on a box opens its details beside it. */
 export function FindingMarks({
   model,
   shot,
@@ -38,27 +48,35 @@ export function FindingMarks({
   highlight?: string | undefined;
 }) {
   const current = highlighted(model, shot, highlight);
-  const ref = useRef<HTMLDivElement>(null);
+  const ref = useRef<HTMLButtonElement>(null);
+  const [open, setOpen] = useState<{ finding: Finding; box: HTMLElement }>();
   useEffect(() => {
     ref.current?.scrollIntoView?.({ block: 'center', inline: 'center' });
   }, [current]);
-  const boxed = model.findingsOf(shot.id).filter((f) => f.box && f !== current);
+  const boxed = model.findingsOf(shot.id).filter((f) => f.box);
+  const shown = boxed.slice(0, MAX_BOXES);
+  if (current?.box && !shown.includes(current)) shown.push(current);
   return (
     <div className="shot-marks">
-      {boxed
-        .slice(0, MAX_BOXES)
-        .map((f, i) =>
-          f.box ? <div key={i} className="finding-box" style={place(f.box, shot)} aria-hidden="true" /> : null,
-        )}
-      {current?.box && (
-        <div
-          ref={ref}
-          className="finding-box is-current"
-          style={place(current.box, shot)}
-          role="img"
-          aria-label={`Finding ${current.rule}: ${current.message}`}
-        />
-      )}
+      {shown.map((f, i) => {
+        const box = f.box as NonNullable<Finding['box']>;
+        const state = `${f === current ? ' is-current' : ''}${open?.finding === f ? ' is-open' : ''}`;
+        return (
+          <span key={i} className="finding-mark">
+            <span className={`finding-box${state}`} style={place(box, shot)} aria-hidden="true" />
+            <button
+              ref={f === current ? ref : undefined}
+              type="button"
+              className="finding-hit"
+              style={hit(box, shot)}
+              aria-label={`Finding ${f.rule}, ${f.impact}: details`}
+              aria-expanded={open?.finding === f}
+              onClick={(event) => setOpen({ finding: f, box: event.currentTarget })}
+            />
+          </span>
+        );
+      })}
+      {open && <BoxDetails model={model} finding={open.finding} box={open.box} onClose={() => setOpen(undefined)} />}
     </div>
   );
 }

@@ -1,15 +1,13 @@
 import type { SourceFile } from '../domain/bundle.js';
 import type { Outcome } from '../domain/upload.js';
 
-export const importFormats = ['bundle', 'beetle-lab', 'playwright'] as const;
+export const importFormats = ['bundle', 'playwright'] as const;
 export type ImportFormat = (typeof importFormats)[number];
 
 export interface ConvertOptions {
   format: ImportFormat;
-  /** The revision label for the Beetle Lab and Playwright formats; a bundle's manifest gives its own. */
+  /** The revision label for the Playwright format; a bundle's manifest gives its own. */
   revision: string;
-  /** Beetle Lab only: a folder inside the archive, from its top, holding board exports. */
-  boards?: string;
 }
 
 /** What an archive became: a bundle's files, readable piece by piece, and what a dry run reports. */

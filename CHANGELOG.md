@@ -5,6 +5,26 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
 
 ## Unreleased
 
+- **Breaking: the `beetle-lab` import format is gone.** `POST /api/v1/imports/beetle-lab`
+  answers 400 like any unknown format, and the `boards` option went with it. Import the
+  suite's Playwright output instead ([guide](site/src/content/docs/guides/import-playwright.md)).
+- **Playwright import from standard output.** Cases, sections (describe, else spec file), skins
+  (projects) and viewports (image widths) come from the JSON report and the screenshots each
+  test attaches with `testInfo.snapshotPath`; several at one width are variants. A shot one
+  skin has and another lacks is missing there, "Missing in Darkroom · Scarab has it".
+  `test.fixme(…, 'reason')` reads "Not captured: <reason>" and expects nothing.
+  `beetle-design.playwright.json` may now name widths (`viewports`).
+- **Failed comparisons.** The expected image is the shot; this run's actual and diff come with
+  it (manifest `shots[].evidence`). Review's Beside, Alone, Swipe and Diff compare the
+  baseline with **Actual · this run**; Matrix and Coverage mark "changed in this run".
+- **Findings from axe-core.** An `accessibility-scan-results` attachment becomes a scan of
+  its screenshot and a finding per violation node, with selector and HTML (`snippet`). A box
+  comes from the node's `boundingRect` when the suite measured one; otherwise the finding says
+  "Not measured on the screenshot" and why (`unmeasured`). Click a box, or press `Enter` on it,
+  for the finding's details; `i` lists the case's findings with theirs.
+- **Matrix and Coverage without a case list** show the groups and counts a run can have
+  (changed in run, missing in one skin, not captured) and name sections **Spec files**.
+
 ## 0.6.1
 
 Artboard zoom, less repeated text while comparing, and Playwright reports made in a
