@@ -30,7 +30,8 @@ export async function admission(identity: Identity, rules: AdmissionRules): Prom
   // A missing email_verified counts as false.
   const verified = identity.email_verified === true;
   const email = typeof identity.email === 'string' ? identity.email : undefined;
-  if (await rules.owns(identity.iss, identity.sub, verified && email === rules.ownerEmail)) return { role: 'owner' };
+  if (await rules.owns(identity.iss, identity.sub, verified && sameEmail(email, rules.ownerEmail)))
+    return { role: 'owner' };
   if (!(await rules.owned())) return { refused: beforeOwner(email, verified, rules.ownerEmail) };
   // Said before the list is read, so a refusal tells nobody what the list holds.
   if (!verified || email === undefined) return { refused: 'email_unverified' };
