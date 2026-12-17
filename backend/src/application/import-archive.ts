@@ -79,7 +79,11 @@ async function run(
     const archive = await workspace.receive(body);
     if (!archive.ok) return archive;
     const revision = request.revision ?? defaultLabel(deps.runtime.now());
-    const converted = await workspace.convert({ format: request.format, revision });
+    const converted = await workspace.convert({
+      format: request.format,
+      revision,
+      ...(request.project ? { project: request.project } : {}),
+    });
     if (!converted.ok) return converted;
     if (request.dryRun) return { ok: true, value: report(converted.value, archive.value) };
     const sealed = await publish(deps, converted.value, request.project);

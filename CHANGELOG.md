@@ -5,6 +5,9 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
 
 ## Unreleased
 
+- A Playwright import whose config gives no product name is named after its `project` id,
+  then its top folder, then `Playwright`.
+
 ## 0.7.0
 
 Imports read what Playwright and axe-core generate, and the `beetle-lab` format is gone

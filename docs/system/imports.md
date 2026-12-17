@@ -33,8 +33,9 @@ unpacks in the browser ([decision 017](../decisions/017-browser-zip-upload.md)).
    the CRC-32 must match. A refusal answers 422 `archive_refused` with the sentence.
 4. **Convert** (`convert.ts`): the input starts at the archive's top, or in the one top
    folder that holds `manifest.json` (bundle), or the one folder everything sits in. The
-   Playwright adapter reads that folder; the label comes from the query, never from Git. A Playwright product without a config name is the top folder's name, or
-   `Playwright`. Their refusals answer 422 `bundle_refused`, naming archive paths only.
+   Playwright adapter reads that folder; the label comes from the query, never from Git. A
+   Playwright product without a config name takes the `project` id, else the top folder's
+   name, else `Playwright`. Their refusals answer 422 `bundle_refused`, naming archive paths only.
 5. **Publish** (`startBundle` in `application/install-bundle.ts`): start, chunks and seal,
    as a push. Files are read from disk 8 MiB at a time. A seal refusal answers 422
    `bundle_refused` and the upload stays refused under **Uploads** on Home.
