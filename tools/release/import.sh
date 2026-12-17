@@ -5,6 +5,8 @@
 #
 # Usage: tools/release/import.sh <origin> <token file> <format> <folder> [query, e.g. revision=x]
 # Prints the final upload status JSON; exits 1 when the import or its seal is refused.
+# With dryRun=true in the query the service answers 200 with its plan; that is printed as is.
+# IMPORT_TIMEOUT (seconds, default 1800) bounds the upload, for slow links and large folders.
 set -euo pipefail
 
 base=${1:?origin}; token=${2:?token file}; format=${3:?format}; folder=${4:?folder}; query=${5:-}
@@ -14,9 +16,13 @@ trap 'rm -rf "$work"' EXIT
 (umask 077 && printf 'Authorization: Bearer %s\n' "$(cat "$token")" > "$work/auth")
 (cd "$folder" && zip -qr -X "$work/archive.zip" .)
 
-code=$(curl -sS --max-time 1800 -o "$work/import.json" -w '%{http_code}' -H @"$work/auth" \
+code=$(curl -sS --max-time "${IMPORT_TIMEOUT:-1800}" -o "$work/import.json" -w '%{http_code}' -H @"$work/auth" \
   -H 'Content-Type: application/zip' --data-binary @"$work/archive.zip" \
   "$base/api/v1/imports/$format${query:+?$query}")
+if [ "$code" = 200 ] && case "$query" in *dryRun=true*) true ;; *) false ;; esac; then
+  cat "$work/import.json"; echo
+  exit 0
+fi
 if [ "$code" != 202 ]; then
   echo "Import answered $code: $(cat "$work/import.json")" >&2
   exit 1
