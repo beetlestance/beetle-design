@@ -55,7 +55,8 @@ A case is one state of one screen that should be captured.
 | `section`           | label         | The group the case belongs to.                              |
 | `title`             | label         |                                                             |
 | `status`            | enum          | `captured`, `known-issue`, `not-written` or `unlisted`.     |
-| `expectedViewports` | list of ids   | Up to 32. Each skin is expected at each of these viewports. |
+| `expectedViewports` | list of ids   | Up to 32. Each expected skin is expected at each of these viewports. |
+| `expectedSkins`     | list of ids   | Optional, up to 32. The skins the case is expected in; left out, every skin. A skin it leaves out reads "not captured". |
 | `board`             | text          | Optional, up to 200 characters. The design board's name.    |
 | `note`              | text          | Optional, up to 2,000 characters. A `known-issue` case with no shots shows it as "Not captured: <note>". |
 

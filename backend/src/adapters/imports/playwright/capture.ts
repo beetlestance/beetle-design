@@ -50,6 +50,8 @@ export interface Found {
   captures: Capture[];
   runs: Run[];
   fixmes: Fixme[];
+  /** Every test skipped in a project, `test.fixme` included: that project expects nothing of it. */
+  skipped: TestRef[];
   /** The input that was read, for the notes: the report file or "snapshot folders". */
   input: string;
   /** Files read besides the screenshots (the report), for the bundle's time. */

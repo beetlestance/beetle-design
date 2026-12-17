@@ -43,7 +43,16 @@ async function find(root: string, config: PlaywrightConfig): Promise<Found> {
   );
 }
 
-function caseEntries(cases: Iterable<CaseInfo>): BundleManifest['cases'] {
+/** The skins a case expects when a skin skipped it; left out when it expects every skin. */
+function expectedSkins(c: CaseInfo, skins: Iterable<string>) {
+  if (!c.skippedSkins?.size) return {};
+  const skipped = c.skippedSkins;
+  const all = [...skins];
+  const expected = all.filter((skin) => !skipped.has(skin)).sort();
+  return expected.length < all.length ? { expectedSkins: expected } : {};
+}
+
+function caseEntries(cases: Iterable<CaseInfo>, skins: Iterable<string>): BundleManifest['cases'] {
   return [...cases].map((c) => ({
     id: c.id,
     section: c.section,
@@ -51,6 +60,7 @@ function caseEntries(cases: Iterable<CaseInfo>): BundleManifest['cases'] {
     // A test.fixme expects nothing; its reason is the note ("Not captured: <reason>").
     status: c.fixme ? ('known-issue' as const) : ('captured' as const),
     expectedViewports: [...c.viewports].sort(),
+    ...expectedSkins(c, skins),
     ...(c.fixme ? { note: c.fixme } : {}),
   }));
 }
@@ -77,9 +87,7 @@ function notesOf(found: Found, collected: Collected): string[] {
       : []),
     ...(fixme ? [`${plural(fixme, 'case')} marked test.fixme: not captured, nothing expected.`] : []),
     ...(partial
-      ? [
-          `${plural(partial, 'test')} marked test.fixme in some projects only; those projects show its shots as missing.`,
-        ]
+      ? [`${plural(partial, 'test')} marked test.fixme in some projects only; those projects show it as not captured.`]
       : []),
     ...found.notes,
     scanNote(collected),
@@ -103,7 +111,7 @@ export async function readPlaywright(folder: string, options: PlaywrightOptions)
     viewports: [...collected.viewports.values()].sort((a, b) => a.width - b.width || a.id.localeCompare(b.id)),
     // Cases come from the tests that ran, not from a list of what should exist.
     caseList: false,
-    cases: caseEntries(collected.cases.values()),
+    cases: caseEntries(collected.cases.values(), [...collected.skins.keys()]),
     shots,
     scans: collected.scans,
     findings: collected.findings,

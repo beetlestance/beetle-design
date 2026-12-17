@@ -21,6 +21,8 @@ export interface CaseInfo {
   title: string;
   viewports: Set<string>;
   fixme?: string;
+  /** Skins whose every project skipped the test: it expects nothing there. */
+  skippedSkins?: Set<string>;
 }
 
 export interface Collected {
@@ -167,6 +169,25 @@ function addFixmes(collected: Collected, found: Found): void {
   }
 }
 
+/** A test skipped in a skin's projects and run in none of them expects nothing in that skin, so
+    its cells there read not captured rather than missing (a test captured nowhere is a fixme
+    case, or not a case at all). */
+function addSkips(collected: Collected, found: Found, config: PlaywrightConfig): void {
+  const ran = new Map<string, Set<string>>();
+  for (const run of found.runs) {
+    const key = testKey(run);
+    ran.set(key, (ran.get(key) ?? new Set()).add(place(config, run.project).skin));
+  }
+  const byKey = new Map([...collected.cases.values()].map((c) => [c.key, c]));
+  for (const skip of found.skipped) {
+    const key = testKey(skip);
+    const info = byKey.get(key);
+    const skin = place(config, skip.project).skin;
+    if (!info || info.fixme !== undefined || ran.get(key)?.has(skin)) continue;
+    info.skippedSkins = (info.skippedSkins ?? new Set()).add(skin);
+  }
+}
+
 export async function collect(found: Found, config: PlaywrightConfig): Promise<Collected> {
   const collected: Collected = {
     cases: new Map(),
@@ -190,5 +211,6 @@ export async function collect(found: Found, config: PlaywrightConfig): Promise<C
     if (mapped) byKey.get(testKey(run))?.viewports.add(mapped.id);
   }
   addFixmes(collected, found);
+  addSkips(collected, found, config);
   return collected;
 }

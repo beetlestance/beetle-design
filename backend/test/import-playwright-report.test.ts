@@ -18,6 +18,7 @@ import {
   type Spec,
 } from './playwright-report.js';
 import { readPlaywright } from '../src/adapters/imports/playwright/index.js';
+import { summarize } from '../src/domain/bundle.js';
 
 let dir: string;
 const options = { generator: 'test', revision: 'r1', name: 'app' };
@@ -121,9 +122,23 @@ describe('playwright report: missing shots and test.fixme', () => {
       { title: 'half', tests: [passed('scarab', image('h.png', 1440)), fixme('darkroom', 'later')] },
     ]);
     expect(m.cases.map((c) => [c.id, c.status])).toEqual([['checkout.half', 'captured']]);
-    expect(notes).toContain(
-      '1 test marked test.fixme in some projects only; those projects show its shots as missing.',
-    );
+    expect(notes).toContain('1 test marked test.fixme in some projects only; those projects show it as not captured.');
+  });
+
+  it('expects nothing of a skin whose project skipped the test, fixme or plain skip', async () => {
+    const { manifest: m } = await read([
+      { title: 'both', tests: [passed('scarab', image('b.png', 1440)), passed('darkroom', image('b.png', 1440))] },
+      { title: 'fixed later', tests: [passed('scarab', image('f.png', 1440)), fixme('darkroom', 'later')] },
+      {
+        title: 'scarab only',
+        tests: [passed('scarab', image('s.png', 1440)), test('darkroom', [result('skipped', [])], 'skipped')],
+      },
+    ]);
+    expect(m.cases.map((c) => [c.id, c.expectedSkins])).toEqual([
+      ['checkout.both', undefined],
+      ['checkout.fixed-later', ['scarab']],
+      ['checkout.scarab-only', ['scarab']],
+    ]);
   });
 });
 
@@ -252,5 +267,15 @@ describe('playwright report: accessibility scans', () => {
     const huge = { ...scan({}), body: 'A'.repeat(23 * 1024 * 1024) };
     await expect(read(spec(huge))).rejects.toThrow(/is larger than 16 MiB/);
     await expect(read(spec(scan({ violations: 'none' })))).rejects.toThrow(/is not axe-core results/);
+  });
+});
+
+describe('playwright report: counts with a skipped skin', () => {
+  it('counts nothing missing where a skin skipped the test', async () => {
+    const { manifest: m } = await read([
+      { title: 'both', tests: [passed('scarab', image('b.png', 1440)), passed('darkroom', image('b.png', 1440))] },
+      { title: 'one', tests: [passed('scarab', image('o.png', 1440)), fixme('darkroom', 'later')] },
+    ]);
+    expect(summarize(m).missingShots).toBe(0);
   });
 });

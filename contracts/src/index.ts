@@ -6,3 +6,4 @@ export * from './generated/index.js';
 export type { Check, CheckResult } from './check.js';
 export const operations = operationsFile;
 export * from './batch.js';
+export * from './expected.js';

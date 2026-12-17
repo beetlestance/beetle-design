@@ -286,6 +286,20 @@ describe('Matrix', () => {
     expect(grid).toHaveAttribute('aria-colcount', String(10 + 1));
     expect(within(grid).getByRole('columnheader', { name: 'Darkroom · Watch' })).toHaveAttribute('aria-colindex', '11');
     expect(toggle).toHaveAttribute('aria-pressed', 'true');
+    // A cell the case expects nothing of says so rather than staying blank.
+    const cell = within(grid).getByRole('gridcell', { name: 'Case 1, Scarab, Watch: not captured' });
+    expect(cell).toHaveTextContent('not captured');
+  });
+
+  it('reads a skin a case leaves out as not captured, never missing', async () => {
+    const body = revisionOf(3);
+    const last = body.manifest.cases[2] as Record<string, unknown>;
+    last.expectedSkins = ['scarab'];
+    body.revision.summary.missingShots = 0;
+    open('/projects/big-app/review?view=matrix', body);
+    const grid = await screen.findByRole('grid');
+    expect(within(grid).getByRole('gridcell', { name: 'Case 2, Darkroom, Phone: not captured' })).toBeVisible();
+    expect(screen.getByText('missing').parentElement).toHaveTextContent('0 missing');
   });
 
   it('keeps the fold open in the link, replacing history like the filters', async () => {

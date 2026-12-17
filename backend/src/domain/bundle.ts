@@ -1,5 +1,5 @@
 /* What a pushed bundle must satisfy beyond its schema, and what a revision reports. */
-import type { BundleManifest } from '@beetle-design/contracts';
+import { expectedSkinsOf, type BundleManifest } from '@beetle-design/contracts';
 import { limits, manifestPath } from './limits.js';
 
 export interface FileEntry {
@@ -85,7 +85,7 @@ export function manifestProblem(manifest: BundleManifest, files: readonly FileEn
 export function summarize(manifest: BundleManifest): RevisionSummary {
   const captured = new Set(manifest.shots.map((s) => `${s.case}\u0000${s.skin}\u0000${s.viewport}`));
   const expected = manifest.cases.flatMap((c) =>
-    manifest.skins.flatMap((skin) => c.expectedViewports.map((v) => `${c.id}\u0000${skin.id}\u0000${v}`)),
+    expectedSkinsOf(manifest, c).flatMap((skin) => c.expectedViewports.map((v) => `${c.id}\u0000${skin.id}\u0000${v}`)),
   );
   return {
     cases: manifest.cases.length,
