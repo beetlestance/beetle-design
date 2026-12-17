@@ -30,7 +30,8 @@ axe-core already produce everything an import needs.
 
 ## Consequences
 
-- A test skipped in some projects only shows its shots as missing in those projects: the
-  manifest has no per-skin expectation. The import notes say so.
+- A test skipped in some projects only showed its shots as missing in those projects, as the
+  manifest had no per-skin expectation. Later: a case's optional `expectedSkins` leaves those
+  skins out, so their cells read not captured.
 - Other generated outputs (Lighthouse, Storybook `index.json`, Argos, BackstopJS) can follow
   under the same rule.

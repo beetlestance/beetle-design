@@ -14,7 +14,7 @@ Status: active. For the shipped product see [system](../system/README.md) and th
 | External services | [Proposed](proposed/external-services.md). Add optional PostgreSQL, S3-compatible storage, and Redis through environment variables, with migration guidance for existing installations. |
 | SQLite ownership | Evaluate the planned database worker against measured main-thread contention. |
 | OIDC operations | Document owner recovery and issuer or client changes. Record an authenticated upgrade smoke for an existing installation covering owner sign-in, review deep links, persisted data and the push token. |
-| Standard imports follow-ups | Shipped ([decision 025](../decisions/025-imports-from-standard-output.md)). Still open: an end-to-end dry run against a real Playwright suite, recorded in [evidence](../evidence/README.md) as counts only; the interface screenshots joining [design/reference](../design/README.md) once synthetic ones exist; per-skin expectations, so a test skipped in some projects only is not shown as missing there. |
+| Standard imports follow-ups | Shipped ([decision 025](../decisions/025-imports-from-standard-output.md)). Still open: the interface screenshots joining [design/reference](../design/README.md) once synthetic ones exist. |
 | Browser upload of tool output | **Upload a bundle** on Home could accept Playwright archives through the HTTP import ([imports](../system/imports.md)), which agents already use. |
 | D2 design packages | [Proposed](proposed/design-package.md). Decisions on interactive states, reusable components and imports remain open. |
 

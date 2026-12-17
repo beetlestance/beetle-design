@@ -1,4 +1,4 @@
-import type { BundleManifest, RevisionResponse } from '@beetle-design/contracts';
+import { expectedSkinsOf, type BundleManifest, type RevisionResponse } from '@beetle-design/contracts';
 import { findingFinder, findingKeys } from './findingKeys.js';
 
 export type Case = BundleManifest['cases'][number];
@@ -98,10 +98,11 @@ function groupBy<T>(items: T[], key: (item: T) => string): Map<string, T[]> {
   return map;
 }
 
-/** Every expected skin and viewport without a shot, with a skin that has one there. */
+/** Every expected skin and viewport without a shot, with a skin that has one there. A skin the
+    case leaves out (a test skipped in that project) is not captured there, never missing. */
 function missingOf(manifest: BundleManifest, item: Case, own: Shot[]): Missing[] {
   const captured = new Set(own.map((s) => `${s.skin}\u0000${s.viewport}`));
-  return manifest.skins.flatMap((skin) =>
+  return expectedSkinsOf(manifest, item).flatMap((skin) =>
     item.expectedViewports
       .filter((viewport) => !captured.has(`${skin.id}\u0000${viewport}`))
       .map((viewport) => ({ skin: skin.id, viewport, has: own.find((s) => s.viewport === viewport)?.skin })),

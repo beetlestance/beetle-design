@@ -80,5 +80,5 @@ export async function readSnapshots(root: string, config: PlaywrightConfig): Pro
     other ? `Left out ${plural(other, 'snapshot')} for platforms other than ${config.platform}.` : '',
   ].filter(Boolean);
   const runs = captures.map((c) => ({ file: c.file, titlePath: c.titlePath, project: c.project, failed: false }));
-  return { captures, runs, fixmes: [], input: 'snapshot folders', inputs: [], notes };
+  return { captures, runs, fixmes: [], skipped: [], input: 'snapshot folders', inputs: [], notes };
 }

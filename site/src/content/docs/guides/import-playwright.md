@@ -89,6 +89,7 @@ folder you send. Check the result first with a [dry run](/guides/dry-run/).
 | Several PNG attachments of one test at one width | Variants of the case, named after the attachments. |
 | A screenshot one project has and another lacks | "Missing in dark · light has it". |
 | `test.fixme(…, 'reason')` in every project | A case with nothing expected: "Not captured: reason". |
+| `test.skip` or `test.fixme` in some projects only | Nothing expected in those skins: their cells read "not captured", never missing. |
 | `<name>-expected.png`, `-actual.png`, `-diff.png` of a failed comparison | The expected image is the shot; this run's actual and diff are its evidence, shown by Review's comparison modes. |
 | `accessibility-scan-results` | Findings for the screenshot attached just before it, or the one its `shot` names. |
 

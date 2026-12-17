@@ -23,6 +23,7 @@ interface State {
   results: string;
   runs: Run[];
   fixmes: Fixme[];
+  skipped: TestRef[];
   shots: PendingShot[];
   scans: PendingScan[];
   counts: Counts;
@@ -43,6 +44,7 @@ function readTest(test: unknown, spec: { file: string; titlePath: string[] }, st
   if (test.status === 'skipped' || !isObject(last) || last.status === 'skipped') {
     const reason = fixmeReason(test, last);
     if (reason) state.fixmes.push({ ...ref, reason });
+    state.skipped.push(ref);
     return;
   }
   state.runs.push({ ...ref, failed: last.status !== 'passed' });
@@ -156,6 +158,7 @@ export async function readReport(root: string, results: string): Promise<Found> 
     results,
     runs: [],
     fixmes: [],
+    skipped: [],
     shots: [],
     scans: [],
     counts: { jpeg: 0, inline: 0, partial: 0 },
@@ -170,5 +173,13 @@ export async function readReport(root: string, results: string): Promise<Found> 
   for (const shot of state.shots) captures.push(await captureOf(shot, find));
   const notes = notesOf(state.counts);
   if (orphans) notes.push(`Left out ${plural(orphans, 'accessibility scan')} attached before any screenshot.`);
-  return { captures, runs: state.runs, fixmes: state.fixmes, input: results, inputs: [file], notes };
+  return {
+    captures,
+    runs: state.runs,
+    fixmes: state.fixmes,
+    skipped: state.skipped,
+    input: results,
+    inputs: [file],
+    notes,
+  };
 }

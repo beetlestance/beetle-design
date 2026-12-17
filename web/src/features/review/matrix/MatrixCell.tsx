@@ -55,14 +55,13 @@ function describeRemoved(entry: ChangeEntry | undefined, where: string, changes:
   };
 }
 
-/** No shot here: expected and missing (with the skin that has it), not captured on purpose, or
-    none expected. */
-function describeEmpty(model: ReviewModel, missing: Missing | undefined, row: CaseRow, where: string): Described {
-  const uncaptured = model.problemsOf(row.item.id).notCaptured !== undefined;
+/** No shot here: expected and missing (with the skin that has it), else not captured, whether on
+    purpose or because the case expects nothing in this skin or at this viewport. */
+function describeEmpty(model: ReviewModel, missing: Missing | undefined, where: string): Described {
   const has = missing?.has && `${labelOf(model.skins, missing.has)} has it`;
-  const note = missing ? ['missing', has].filter(Boolean).join(' · ') : uncaptured ? 'not captured' : undefined;
+  const note = missing ? ['missing', has].filter(Boolean).join(' · ') : 'not captured';
   return {
-    label: `${where}: ${note ?? 'no shot'}`,
+    label: `${where}: ${note}`,
     className: missing ? 'is-missing' : 'is-empty',
     note,
     findings: 0,
@@ -75,7 +74,7 @@ function describe({ model, layout, row, col, changes }: CellProps): Described {
   const where = [row.item.title, row.variant, col.skin.label, col.viewport.label].filter(Boolean).join(', ');
   if (row.removed) return describeRemoved(layout.removedAt(row, col), where, changes);
   const shot = layout.shotAt(row, col);
-  if (!shot) return describeEmpty(model, layout.missingAt(row, col), row, where);
+  if (!shot) return describeEmpty(model, layout.missingAt(row, col), where);
   return describeShot(model, shot, where, changes);
 }
 

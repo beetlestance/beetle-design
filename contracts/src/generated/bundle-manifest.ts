@@ -140,6 +140,13 @@ export const bundleManifestSchema = {
             "items": {
               "$ref": "#/$defs/id"
             }
+          },
+          "expectedSkins": {
+            "type": "array",
+            "maxItems": 32,
+            "items": {
+              "$ref": "#/$defs/id"
+            }
           }
         }
       }
