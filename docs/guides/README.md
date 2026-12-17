@@ -74,3 +74,8 @@ The Redis suite (`backend/test/redis-integration.test.ts`) is skipped unless
 `BEETLE_DESIGN_TEST_REDIS_URL` names a disposable Redis or Valkey, such as
 `redis://:password@127.0.0.1:6379/0`. Each run uses its own key prefix and deletes its keys.
 CI runs it in `ci/redis`.
+
+The PostgreSQL suite (`backend/test/postgres-integration.test.ts`) is skipped unless
+`BEETLE_DESIGN_TEST_POSTGRES_URL` names a disposable PostgreSQL, such as
+`postgres://beetle:password@127.0.0.1:5432/beetle_design`. Each test makes its own schema and
+drops it. CI runs it in `ci/postgres`.

@@ -28,9 +28,20 @@ function statements(db: DatabaseSync) {
     fileOf: db.prepare('SELECT path, size, sha256 FROM upload_files WHERE upload_id = ? AND sha256 = ? LIMIT 1'),
     blob: db.prepare('SELECT 1 FROM blobs WHERE sha256 = ?'),
     insertBlob: db.prepare('INSERT OR IGNORE INTO blobs (sha256, size, created_at) VALUES (?, ?, ?)'),
-    refuse: db.prepare("UPDATE uploads SET state = 'refused', reason = ? WHERE id = ? AND state = 'open'"),
-    stale: db.prepare("SELECT id FROM uploads WHERE state = 'open' AND created_at < ?"),
-    seal: db.prepare("UPDATE uploads SET state = 'sealed', revision_id = ? WHERE id = ? AND state = 'open'"),
+    refuse: db.prepare(
+      "UPDATE uploads SET state = 'refused', reason = ?, checking = 0 WHERE id = ? AND state = 'open'",
+    ),
+    // One statement: an upload marked as being checked before it runs is never expired.
+    expire: db.prepare(
+      `UPDATE uploads SET state = 'refused', reason = 'Expired before it was sealed.'
+       WHERE state = 'open' AND checking = 0 AND created_at < ? RETURNING id`,
+    ),
+    mark: db.prepare("UPDATE uploads SET checking = 1 WHERE id = ? AND state = 'open'"),
+    unmark: db.prepare('UPDATE uploads SET checking = 0 WHERE id = ?'),
+    unmarkAll: db.prepare('UPDATE uploads SET checking = 0 WHERE checking = 1'),
+    seal: db.prepare(
+      "UPDATE uploads SET state = 'sealed', revision_id = ?, checking = 0 WHERE id = ? AND state = 'open'",
+    ),
     image: db.prepare(
       `SELECT sha256, width, height, thumbnail_sha256 AS thumb, thumbnail_width AS tw, thumbnail_height AS th
        FROM images WHERE sha256 = ?`,
@@ -117,13 +128,10 @@ export function sqliteUploadStore(db: DatabaseSync): UploadStore {
     knownBlobs: async (hashes) => knownBlobs(hashes),
     recordBlob: async (sha256, size, at) => void q.insertBlob.run(sha256, size, at),
     refuse: async (id, reason) => void q.refuse.run(reason, id),
-    expire: async (before, checking) =>
-      transaction(db, () => {
-        const stale = (q.stale.all(before) as { id: string }[]).map((row) => row.id);
-        const ids = stale.filter((id) => !checking.has(id));
-        for (const id of ids) q.refuse.run('Expired before it was sealed.', id);
-        return ids;
-      }),
+    expire: async (before) => (q.expire.all(before) as { id: string }[]).map((row) => row.id),
+    markChecking: async (id) => Number(q.mark.run(id).changes) === 1,
+    unmarkChecking: async (id) => void q.unmark.run(id),
+    unmarkAll: async () => Number(q.unmarkAll.run().changes),
     publish,
     images: async (hashes) => {
       const found = new Map<string, ImageRecord>();

@@ -1,0 +1,141 @@
+/* Numbered forward migrations for PostgreSQL. A released step is never edited; a new step is
+   appended. The table `beetle_design_migrations` in the installation's schema records each step
+   applied. Step 1 is SQLite's schema 10 (adapters/sqlite/migrations.ts) in one step, so the import
+   (`import-sqlite.ts`) copies table for table. Text columns use the "C" collation, ordering bytes
+   as SQLite does, whatever the database's locale; times stay ISO 8601 text, as in SQLite. */
+
+const t = 'text COLLATE "C"';
+
+export const migrations: readonly string[] = [
+  `CREATE TABLE projects (
+     id ${t} PRIMARY KEY,
+     name ${t} NOT NULL CHECK (char_length(name) BETWEEN 1 AND 120),
+     created_at ${t} NOT NULL
+   );
+   CREATE TABLE push_tokens (
+     id ${t} PRIMARY KEY,
+     hash ${t} NOT NULL UNIQUE,
+     created_at ${t} NOT NULL
+   );
+   CREATE TABLE blobs (
+     sha256 ${t} PRIMARY KEY,
+     size bigint NOT NULL CHECK (size > 0),
+     created_at ${t} NOT NULL
+   );
+   CREATE TABLE uploads (
+     id ${t} PRIMARY KEY,
+     state ${t} NOT NULL CHECK (state IN ('open', 'sealed', 'refused')),
+     project ${t},
+     reason ${t},
+     created_at ${t} NOT NULL,
+     revision_id ${t},
+     product_name ${t},
+     revision_label ${t},
+     checking boolean NOT NULL DEFAULT false
+   );
+   CREATE TABLE upload_files (
+     upload_id ${t} NOT NULL REFERENCES uploads(id) ON DELETE CASCADE,
+     path ${t} NOT NULL,
+     size bigint NOT NULL,
+     sha256 ${t} NOT NULL,
+     PRIMARY KEY (upload_id, path)
+   );
+   CREATE TABLE revisions (
+     id ${t} PRIMARY KEY,
+     project_id ${t} NOT NULL REFERENCES projects(id),
+     upload_id ${t} NOT NULL UNIQUE REFERENCES uploads(id),
+     label ${t} NOT NULL,
+     manifest_sha256 ${t} NOT NULL REFERENCES blobs(sha256),
+     summary ${t} NOT NULL,
+     created_at ${t} NOT NULL
+   );
+   ALTER TABLE uploads ADD CONSTRAINT uploads_revision_id_fkey FOREIGN KEY (revision_id) REFERENCES revisions(id);
+   CREATE INDEX revisions_by_project ON revisions(project_id, created_at);
+   CREATE TABLE revision_files (
+     revision_id ${t} NOT NULL REFERENCES revisions(id),
+     path ${t} NOT NULL,
+     sha256 ${t} NOT NULL REFERENCES blobs(sha256),
+     PRIMARY KEY (revision_id, path)
+   );
+   CREATE TABLE images (
+     sha256 ${t} PRIMARY KEY REFERENCES blobs(sha256),
+     width integer NOT NULL CHECK (width > 0),
+     height integer NOT NULL CHECK (height > 0),
+     thumbnail_sha256 ${t} NOT NULL REFERENCES blobs(sha256),
+     thumbnail_width integer NOT NULL CHECK (thumbnail_width > 0),
+     thumbnail_height integer NOT NULL CHECK (thumbnail_height > 0),
+     created_at ${t} NOT NULL
+   );
+   CREATE TABLE sessions (
+     id ${t} PRIMARY KEY,
+     token_hash ${t} NOT NULL UNIQUE,
+     created_at ${t} NOT NULL,
+     expires_at ${t} NOT NULL,
+     account ${t},
+     browser ${t},
+     address ${t},
+     role ${t} NOT NULL DEFAULT 'owner' CHECK (role IN ('owner', 'viewer'))
+   );
+   CREATE INDEX sessions_by_expiry ON sessions(expires_at);
+   CREATE INDEX sessions_by_account ON sessions(account, expires_at);
+   CREATE INDEX sessions_by_role ON sessions(role, expires_at);
+   CREATE TABLE pairing_codes (
+     hash ${t} PRIMARY KEY,
+     expires_at ${t} NOT NULL
+   );
+   CREATE INDEX uploads_by_state ON uploads(state, created_at);
+   CREATE INDEX upload_files_by_sha256 ON upload_files(sha256);
+   CREATE INDEX revision_files_by_sha256 ON revision_files(sha256);
+   CREATE INDEX revisions_by_manifest ON revisions(manifest_sha256);
+   CREATE INDEX images_by_thumbnail ON images(thumbnail_sha256);
+   CREATE TABLE reviews (
+     project_id ${t} PRIMARY KEY REFERENCES projects(id),
+     version integer NOT NULL CHECK (version > 0),
+     body ${t} NOT NULL,
+     updated_at ${t} NOT NULL
+   );
+   CREATE TABLE oidc_owner (
+     singleton integer PRIMARY KEY CHECK (singleton = 1),
+     issuer ${t} NOT NULL,
+     subject ${t} NOT NULL,
+     name ${t},
+     email ${t}
+   );
+   CREATE TABLE viewer_entries (
+     id ${t} PRIMARY KEY,
+     kind ${t} NOT NULL CHECK (kind IN ('email', 'domain')),
+     value ${t} NOT NULL CHECK (char_length(value) BETWEEN 1 AND 254),
+     created_at ${t} NOT NULL,
+     created_by ${t} NOT NULL,
+     UNIQUE (kind, value)
+   );
+   CREATE TABLE identities (
+     actor ${t} PRIMARY KEY,
+     issuer ${t} NOT NULL,
+     subject ${t} NOT NULL,
+     name ${t},
+     email ${t},
+     signed_in_at ${t} NOT NULL,
+     UNIQUE (issuer, subject)
+   );`,
+];
+
+export const schemaVersion = migrations.length;
+
+/** Every table step 1 creates, parents before children: the import's copy order. */
+export const tables = [
+  'projects',
+  'push_tokens',
+  'blobs',
+  'uploads',
+  'upload_files',
+  'revisions',
+  'revision_files',
+  'images',
+  'sessions',
+  'pairing_codes',
+  'reviews',
+  'oidc_owner',
+  'viewer_entries',
+  'identities',
+] as const;

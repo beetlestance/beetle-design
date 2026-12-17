@@ -1,0 +1,59 @@
+/* Deleting a project with its revisions, review and uploads, in one transaction holding the write
+   lock, and the blob and image records that nothing names afterwards (./orphans.ts). The check
+   that no upload for the project is open runs inside the same transaction. */
+import type pg from 'pg';
+import type { PendingUpload, ProjectRemoval, ProjectRemovalResult } from '../../ports/project-removal.js';
+import { blobOrphans } from './orphans.js';
+import { changed, one, rows, transaction, type Sql } from './sql.js';
+
+const ofProject = 'SELECT id FROM revisions WHERE project_id = $1';
+
+const q = {
+  pending: `SELECT id, state, project, product_name AS product FROM uploads WHERE state IN ('open', 'refused')`,
+  exists: 'SELECT 1 FROM projects WHERE id = $1',
+  uploads: 'SELECT upload_id AS id FROM revisions WHERE project_id = $1',
+  revisionHashes: `SELECT sha256 FROM revision_files WHERE revision_id IN (${ofProject})
+                   UNION SELECT manifest_sha256 FROM revisions WHERE project_id = $1`,
+  uploadHashes: 'SELECT DISTINCT sha256 FROM upload_files WHERE upload_id = $1',
+  unlink: `UPDATE uploads SET revision_id = NULL WHERE revision_id IN (${ofProject})`,
+  dropRevisionFiles: `DELETE FROM revision_files WHERE revision_id IN (${ofProject})`,
+  dropRevisions: 'DELETE FROM revisions WHERE project_id = $1',
+  dropSealed: "DELETE FROM uploads WHERE id = $1 AND state = 'sealed'",
+  dropRefused: "DELETE FROM uploads WHERE id = $1 AND state = 'refused'",
+  dropReview: 'DELETE FROM reviews WHERE project_id = $1',
+  dropProject: 'DELETE FROM projects WHERE id = $1',
+};
+
+const column = async (sql: Sql, text: string, value: string, key: string) =>
+  (await rows<Record<string, string>>(sql, text, [value])).map((row) => row[key] as string);
+
+/** Deletes the upload if it is in the expected state (its file list goes with it by cascade);
+    answers the hashes that list named. */
+async function dropUpload(sql: Sql, id: string, drop: string): Promise<string[]> {
+  const hashes = await column(sql, q.uploadHashes, id, 'sha256');
+  return (await changed(sql, drop, [id])) === 1 ? hashes : [];
+}
+
+type Belongs = (upload: PendingUpload) => boolean;
+
+async function remove(sql: Sql, projectId: string, belongs: Belongs): Promise<ProjectRemovalResult> {
+  const mine = (await rows<PendingUpload>(sql, q.pending)).filter(belongs);
+  if (mine.some((upload) => upload.state === 'open')) return { kind: 'busy' };
+  if ((await one(sql, q.exists, [projectId])) === undefined) return { kind: 'missing' };
+  const refused = mine.map((upload) => upload.id);
+  const sealed = await column(sql, q.uploads, projectId, 'id');
+  const hashes = await column(sql, q.revisionHashes, projectId, 'sha256');
+  // uploads.revision_id and revisions.upload_id name each other: unlink before deleting.
+  for (const step of [q.unlink, q.dropRevisionFiles, q.dropRevisions]) await sql.query(step, [projectId]);
+  for (const id of sealed) hashes.push(...(await dropUpload(sql, id, q.dropSealed)));
+  for (const id of refused) hashes.push(...(await dropUpload(sql, id, q.dropRefused)));
+  await sql.query(q.dropReview, [projectId]);
+  await sql.query(q.dropProject, [projectId]);
+  return { kind: 'removed', refused, orphans: await blobOrphans(sql, hashes) };
+}
+
+export function postgresProjectRemoval(pool: pg.Pool): ProjectRemoval {
+  return {
+    remove: (projectId, belongs) => transaction(pool, (sql) => remove(sql, projectId, belongs)),
+  };
+}

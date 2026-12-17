@@ -8,12 +8,12 @@ blobs. Code: `backend/src/adapters/blobs/`, `backend/src/bootstrap/blob-store.ts
 
 | Data | Default | With `BEETLE_DESIGN_S3_BUCKET` |
 | --- | --- | --- |
-| Database (`backend/design.sqlite`), sample marker | Data volume | Data volume |
+| Database (`backend/design.sqlite`, or PostgreSQL: [database](database.md)), sample marker | Data volume | Data volume |
 | Upload staging (`staging/<upload>/<hash>.part`), import staging | Data volume | Data volume |
 | Committed bundle files and thumbnails | `blobs/sha256/ab/cd/<hash>` on the data volume | `<prefix>/blobs/<hash>` in the bucket |
 
-A backup needs the data volume in both cases, and the bucket's objects under the prefix when
-it is set. Redis, when configured, holds only [transient state](transient-state.md) and needs none. Back both up with the backend stopped, or the database may name a blob that the
+A backup needs the data volume in both cases, the bucket's objects under the prefix when
+it is set, and the PostgreSQL schema when `BEETLE_DESIGN_POSTGRES_URL` is set. Redis, when configured, holds only [transient state](transient-state.md) and needs none. Back both up with the backend stopped, or the database may name a blob that the
 copy of the bucket does not have yet.
 
 ## Settings

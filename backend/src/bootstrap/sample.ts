@@ -7,13 +7,14 @@ import { sharpImages } from '../adapters/images/sharp-images.js';
 import { fsSample } from '../adapters/sample/fs-sample.js';
 import { sqliteProjectStore } from '../adapters/sqlite/project-store.js';
 import { sqliteUploadStore } from '../adapters/sqlite/upload-store.js';
+import type { ProjectStore } from '../ports/project-store.js';
+import type { UploadStore } from '../ports/upload-store.js';
 import type { BlobStore } from '../ports/blob-store.js';
 import type { Images } from '../ports/images.js';
 import type { Runtime } from '../ports/runtime.js';
 import { systemRuntime } from './runtime.js';
 
-export interface SampleSetup {
-  db: DatabaseSync;
+interface SampleOptions {
   dataDir: string;
   sampleDir: string;
   /** Where committed blobs go; the data volume by default. */
@@ -22,14 +23,22 @@ export interface SampleSetup {
   images?: Images;
 }
 
+/** The SQLite database, or the stores the entry point opened. */
+export type SampleSetup = SampleOptions &
+  ({ db: DatabaseSync } | { stores: { uploads: UploadStore; projects: ProjectStore } });
+
 export function runSample(options: SampleSetup): Promise<SampleResult> {
+  const stores =
+    'stores' in options
+      ? options.stores
+      : { uploads: sqliteUploadStore(options.db), projects: sqliteProjectStore(options.db) };
   return installSample({
-    uploads: sqliteUploadStore(options.db),
+    uploads: stores.uploads,
     blobs: options.blobs ?? fsBlobStore(options.dataDir),
     images: options.images ?? sharpImages(),
     runtime: options.runtime ?? systemRuntime,
     jobs: new Map(),
-    projects: sqliteProjectStore(options.db),
+    projects: stores.projects,
     sample: fsSample(options.sampleDir, options.dataDir),
   });
 }
