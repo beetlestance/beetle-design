@@ -136,9 +136,9 @@ jobs:
           mkdir -p "$RUNNER_TEMP/trivy"
           for image in backend web; do
             docker run --rm -v /var/run/docker.sock:/var/run/docker.sock \
-              -v "$RUNNER_TEMP/trivy:/root/.cache/trivy" "$TRIVY_IMAGE" \
-              image --quiet --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed \
-              --exit-code 1 "beetle-design-$image:candidate"
+              -v "$RUNNER_TEMP/trivy:/root/.cache/trivy" -v "$PWD/.trivyignore.yaml:/trivyignore.yaml:ro" \
+              "$TRIVY_IMAGE" image --quiet --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed \
+              --ignorefile /trivyignore.yaml --exit-code 1 "beetle-design-$image:candidate"
           done
       - name: SBOMs (CycloneDX)
         run: |

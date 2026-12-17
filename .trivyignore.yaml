@@ -1,0 +1,14 @@
+# Vulnerability gate exceptions (docs/system/security.md). Only the gate reads this file; SBOMs
+# still list every finding. Each entry names exact package URLs and expires, so the gate fails
+# again on its own if the cause outlives it.
+vulnerabilities:
+  # The web image on arm64 only. Alpine 3.24's aarch64 index still has busybox 1.37.0-r32
+  # (amd64 already has r34 with the fix); the purls match only the aarch64 r32 packages, so a
+  # newer revision or amd64 is never covered. Remove when `apk upgrade` gets r33 or later.
+  - id: CVE-2026-38754
+    purls:
+      - pkg:apk/alpine/busybox@1.37.0-r32?arch=aarch64&distro=3.24.2
+      - pkg:apk/alpine/busybox-binsh@1.37.0-r32?arch=aarch64&distro=3.24.2
+      - pkg:apk/alpine/ssl_client@1.37.0-r32?arch=aarch64&distro=3.24.2
+    expired_at: 2027-01-31
+    statement: busybox 1.37.0-r32 on aarch64; the fixed revision is not yet in Alpine 3.24's aarch64 index

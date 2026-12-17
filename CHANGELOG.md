@@ -5,6 +5,12 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
 
 ## Unreleased
 
+## 0.7.0
+
+Imports read what Playwright and axe-core generate, and the `beetle-lab` format is gone
+(**breaking**). Also artboard zoom, less repeated text while comparing, and Playwright
+reports made in a container. No database migration (schema 9).
+
 - **Breaking: the `beetle-lab` import format is gone.** `POST /api/v1/imports/beetle-lab`
   answers 400 like any unknown format, and the `boards` option went with it. Import the
   suite's Playwright output instead ([guide](site/src/content/docs/guides/import-playwright.md)).
@@ -24,12 +30,6 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
   for the finding's details; `i` lists the case's findings with theirs.
 - **Matrix and Coverage without a case list** show the groups and counts a run can have
   (changed in run, missing in one skin, not captured) and name sections **Spec files**.
-
-## 0.6.1
-
-Artboard zoom, less repeated text while comparing, and Playwright reports made in a
-container. No database migration (schema 9).
-
 - **Playwright import:** a report made in a container or on CI, imported as just its output folder
   (for example `dist/` with `report.json` and `results/`), now finds its attachments. Without
   `results` in the config or a `results.json`, the only JSON report at the top is used.

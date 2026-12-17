@@ -1,6 +1,6 @@
 {
   "name": "beetle-design",
-  "version": "0.6.1",
+  "version": "0.7.0",
   "description": "Self-hosted workbench for reviewing every screen and state of a product before its API is built.",
   "private": true,
   "type": "module",
