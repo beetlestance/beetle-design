@@ -106,6 +106,15 @@ Viewers open every project, shared link and review and export comments; they cha
 - **Privacy.** A Viewer's session answer carries only that Viewer's own name and email. The
   allow-list, with the people who signed in through each entry, is the owner's alone.
 
+### Owner binding and provider changes
+
+`oidc_owner` holds one row: the owner's issuer and subject, with name and email. The first
+sign-in whose verified email equals `BEETLE_DESIGN_OIDC_OWNER_EMAIL` exactly claims it; after
+that only issuer and subject match. No route or command changes or removes it; recovery is
+deleting that row and the `role = 'owner'` sessions with the backend stopped. Session hashes
+include the configured issuer and client id (not the secret), so changing either ends every
+session. Operator steps: [owner and provider operations](../../site/src/content/docs/guides/oidc-operations.md).
+
 ### Private OIDC origin
 
 `BEETLE_DESIGN_OIDC_BACKCHANNEL_ORIGIN` optionally routes server-side requests for the
