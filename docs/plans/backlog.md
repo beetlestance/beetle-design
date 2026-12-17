@@ -8,13 +8,12 @@ Status: active. For the shipped product see [system](../system/README.md) and th
 | busybox exception | Remove the CVE-2026-38754 entry from `.trivyignore.yaml` once Alpine 3.24's aarch64 index has busybox 1.37.0-r33 or later and a release has checked it; it expires on 31 January 2027 either way. |
 | Viewers follow-ups | Viewers shipped ([security](../system/security.md#viewers)). Still open: browser checks (axe and screenshots, both themes) for the network Viewers row, the sign-in cards and a Viewer's Home and Review need an OIDC provider in the browser stack. Only the local row is checked today. |
 | Viewer accessibility | [Proposed follow-ups](proposed/viewer-accessibility.md) cover shortcut settings, keyboard pinning, visible labels and manual verification. |
-| Review links | Decide how to link a specific comment directly. Case, shot and finding links already exist. |
+| Comment links and Playwright upload | [Proposed](proposed/comment-links-and-upload.md); prototype states `links-*` and `upload-*` await approval. |
 | Installation lifecycle | Specify and test backup, restore and upgrade recovery for SQLite and blobs. Startup applies forward migrations. |
-| External services | [Proposed](proposed/external-services.md). Add optional PostgreSQL, S3-compatible storage, and Redis through environment variables, with migration guidance for existing installations. |
+| External services | [Active](active/external-services.md). Optional PostgreSQL, S3-compatible storage and Redis. |
 | SQLite ownership | Evaluate the planned database worker against measured main-thread contention. |
 | OIDC operations | Document owner recovery and issuer or client changes. Record an authenticated upgrade smoke for an existing installation covering owner sign-in, review deep links, persisted data and the push token. |
 | Standard imports follow-ups | Shipped ([decision 025](../decisions/025-imports-from-standard-output.md)). Still open: the interface screenshots joining [design/reference](../design/README.md) once synthetic ones exist. |
-| Browser upload of tool output | **Upload a bundle** on Home could accept Playwright archives through the HTTP import ([imports](../system/imports.md)), which agents already use. |
 | D2 design packages | [Proposed](proposed/design-package.md). Decisions on interactive states, reusable components and imports remain open. |
 
 The [roadmap](roadmap.md) covers future Git-backed workspaces, live rendering, built-in
