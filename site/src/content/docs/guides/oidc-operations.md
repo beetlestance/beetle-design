@@ -1,0 +1,155 @@
+---
+title: Recover the owner or change the provider
+description: What ties a network installation to its owner, how to give it a new owner, and what changing the issuer, client or secret does.
+sidebar:
+  order: 5
+---
+
+This page is for a network installation ([Open from other machines](/guides/network-access/)).
+Design has no operator command for any of it: settings go in `.env`, and the one recovery
+step that changes stored data is a short database edit, shown below.
+
+## What ties the installation to its owner
+
+The first sign-in that brings a verified email exactly equal to `BEETLE_DESIGN_OIDC_OWNER_EMAIL`
+(same letters, same case) claims the installation. Design stores that account's issuer (the
+token's `iss`) and subject (`sub`) as the owner, and keeps its name and email up to date at
+each sign-in. From then on the owner is matched by issuer and subject only:
+
+- The provider account can change its email, and it stays the owner.
+- Changing `BEETLE_DESIGN_OIDC_OWNER_EMAIL` does not move ownership once an owner exists.
+- A new account at the provider, even with the same email, is a different subject: it is
+  not the owner. If a Viewers entry admits its email it signs in as a Viewer, otherwise it is
+  refused.
+- Nothing in the app moves ownership, and nothing removes it.
+
+The push token does not depend on the owner or on sessions, so CI and agents keep pushing
+through everything on this page.
+
+## Give the installation a new owner
+
+Do this when the owner's provider account is gone (deleted, or recreated with a new subject),
+or for an issuer change (below). It removes the owner record and the owner's browser sessions,
+so the next qualifying sign-in claims the installation again. Projects, revisions, reviews,
+Viewers, their sessions and the push token are kept.
+
+1. Set `BEETLE_DESIGN_OIDC_OWNER_EMAIL` in `.env` to the new owner's email, exactly as the
+   provider will send it, and stop Design: `docker compose stop web backend`.
+2. Back up, then reset, as below for your database.
+3. Start Design (`docker compose up -d`) and sign in as the new owner before anyone else needs
+   to: until an owner exists, only the configured email can sign in, and no Viewer can.
+
+**SQLite** (the default). The backend image has Node but no `sqlite3` program, so each step
+runs a short script in a one-off backend container. Show the current owner:
+
+```sh
+docker compose run --rm --no-deps -T backend node - <<'EOF'
+const db = new (require('node:sqlite').DatabaseSync)('/data/backend/design.sqlite', { readOnly: true });
+console.log(db.prepare('SELECT issuer, subject, name, email FROM oidc_owner').all());
+EOF
+```
+
+Back it up to a new file next to it (this refuses to overwrite an existing file):
+
+```sh
+docker compose run --rm --no-deps -T backend node - <<'EOF'
+const db = new (require('node:sqlite').DatabaseSync)('/data/backend/design.sqlite');
+db.exec("VACUUM INTO '/data/backend/design.sqlite.before-owner-reset'");
+EOF
+```
+
+Remove the owner and the owner's sessions in one transaction:
+
+```sh
+docker compose run --rm --no-deps -T backend node - <<'EOF'
+const db = new (require('node:sqlite').DatabaseSync)('/data/backend/design.sqlite');
+db.exec("BEGIN IMMEDIATE; DELETE FROM sessions WHERE role = 'owner'; DELETE FROM oidc_owner; COMMIT;");
+EOF
+```
+
+To undo it, stop Design and copy `design.sqlite.before-owner-reset` back over `design.sqlite`.
+
+**PostgreSQL** (with `BEETLE_DESIGN_POSTGRES_URL`). Back up the installation's schema with
+`pg_dump --schema=design_main` (use your schema; the default is `public`), then run in `psql`:
+
+```sql
+BEGIN;
+SELECT issuer, subject, name, email FROM design_main.oidc_owner;
+DELETE FROM design_main.sessions WHERE role = 'owner';
+DELETE FROM design_main.oidc_owner;
+COMMIT;
+```
+
+After the reset:
+
+- Comments, resolutions and decisions the previous owner account made stay, but show as
+  **Former account**: an author is named by an id made from issuer and subject, and only the
+  current owner's id shows the owner's name. Work from before identities shows the owner.
+- Viewers keep their entries and their sessions.
+
+## Change the issuer or the client ID
+
+Design keys every browser session to `BEETLE_DESIGN_OIDC_ISSUER` and
+`BEETLE_DESIGN_OIDC_CLIENT_ID` as configured. After a change to either, no earlier session
+opens: every browser, owner and Viewers, gets "Your session ended" and signs in again. The
+old session records are never used again.
+
+**Same issuer, new client ID.** The owner stays the owner if the provider gives the account
+the same `sub` for the new client. Most do. Providers that issue a different subject per client
+(pairwise subjects) do not: then give the installation a new owner as above.
+
+**New issuer.** The stored owner names the old issuer, so the owner cannot sign in as owner at
+the new one. Plan it as an owner reset:
+
+1. Register the client at the new provider with the redirect URI below.
+2. Stop Design, back up, and reset the owner (above).
+3. Set `BEETLE_DESIGN_OIDC_ISSUER`, `BEETLE_DESIGN_OIDC_CLIENT_ID`,
+   `BEETLE_DESIGN_OIDC_CLIENT_SECRET` and `BEETLE_DESIGN_OIDC_OWNER_EMAIL` in `.env`, start
+   Design, and sign in as the owner first.
+
+The issuer must be the provider's `issuer` exactly, as its discovery document gives it. Viewers
+are admitted by email, so their entries keep working; each Viewer is a new account at the new
+issuer, so **Viewers** may list them once for each issuer.
+`BEETLE_DESIGN_OIDC_BACKCHANNEL_ORIGIN` only changes where the backend reaches the provider: it
+affects neither sessions nor the owner.
+
+## Rotate the client secret
+
+The secret is not part of any session or of the owner record. Create the new secret at the
+provider, put it in `BEETLE_DESIGN_OIDC_CLIENT_SECRET` and run `docker compose up -d`; the
+backend reads it at start. Then retire the old secret. Everyone stays signed in. A sign-in
+that was half-way through while the backend restarted may have to start again (pending
+sign-ins live in process memory unless [Redis](/guides/redis/) is set).
+
+## Change the address (redirect URI)
+
+The redirect URI is always `BEETLE_DESIGN_ORIGIN` followed by `/api/v1/auth/oidc/callback`.
+Register the new one at the provider before changing the origin, then set
+`BEETLE_DESIGN_ORIGIN` and run `docker compose up -d`. Browsers sign in again at the new
+address, because their session cookie belongs to the old one. The owner and the push token do
+not change; update the address integrations push to.
+
+## Check an upgrade
+
+Run this after each upgrade of a network installation, signed in as the owner. Keep the result
+with the date, the release and the `version` and `schema` from `/api/v1/health`.
+
+Before upgrading, note: the number of projects on Home; one review link with a comment,
+such as `https://design.example.com/projects/shop-app/review?case=checkout`; and back up the
+data volume (and the PostgreSQL schema, if used).
+
+After `docker compose up -d`:
+
+- [ ] `curl -fsS https://design.example.com/api/v1/health` gives the new version and schema.
+- [ ] Open the noted review link in a fresh private window. The sign-in page appears; after
+      signing in as the owner, the same case opens, not Home.
+- [ ] Your account menu shows your name and email; **Installation** shows the same provider,
+      issuer and client ID, and you as owner.
+- [ ] Home lists the same projects; the noted case still has its comment, author and decision.
+- [ ] **Installation** still says a push token is set. Your CI's next push or a dry-run import
+      (`?dryRun=true`, see the [API](/reference/api/#import-a-zip)) with the existing token
+      succeeds; nothing is stored by the dry run.
+- [ ] A Viewer, if you have any, can sign in and open the same link read-only.
+
+No recorded run of this check against a production installation exists yet: it needs the owner
+to sign in.
