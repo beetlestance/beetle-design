@@ -21,7 +21,9 @@ export interface Chunk {
 
 const lock = keyedLock();
 
-function target(found: ReturnType<UploadDeps['uploads']['fileOf']>, sha256: string): Outcome<FileEntry> {
+type Found = Awaited<ReturnType<UploadDeps['uploads']['fileOf']>>;
+
+function target(found: Found, sha256: string): Outcome<FileEntry> {
   if (!found) return fail(404, 'upload_not_found', 'No such upload; start a new one.');
   if (found.state !== 'open') return fail(409, 'upload_closed', `This upload is ${found.state}; start a new one.`);
   return found.file
@@ -52,7 +54,7 @@ async function write(deps: UploadDeps, chunk: Chunk, entry: FileEntry): Promise<
   if (written < entry.size) return { ok: true, value: at(entry, written) };
   const published = await blobLock(sha256, async () => {
     if (!(await deps.blobs.publish(uploadId, sha256))) return false;
-    deps.uploads.recordBlob(sha256, entry.size, deps.runtime.now().toISOString());
+    await deps.uploads.recordBlob(sha256, entry.size, deps.runtime.now().toISOString());
     return true;
   });
   if (!published)
@@ -65,9 +67,9 @@ export async function receiveChunk(deps: UploadDeps, chunk: Chunk): Promise<Outc
   if (chunk.bytes.length > limits.chunkBytes)
     return fail(413, 'chunk_too_large', `Chunks are at most ${limits.chunkBytes} bytes.`);
   return lock(`${chunk.uploadId}/${chunk.sha256}`, async () => {
-    const found = target(deps.uploads.fileOf(chunk.uploadId, chunk.sha256), chunk.sha256);
+    const found = target(await deps.uploads.fileOf(chunk.uploadId, chunk.sha256), chunk.sha256);
     if (!found.ok) return found;
-    if (deps.uploads.knownBlobs([chunk.sha256]).has(chunk.sha256))
+    if ((await deps.uploads.knownBlobs([chunk.sha256])).has(chunk.sha256))
       return { ok: true, value: at(found.value, found.value.size) };
     return write(deps, chunk, found.value);
   });

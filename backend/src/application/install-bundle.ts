@@ -66,5 +66,5 @@ export async function installBundle(
   const started = await startBundle(deps, files.map(inMemory), project);
   if (!started.outcome.ok || !started.uploadId) return started;
   await deps.jobs.get(started.uploadId)?.done;
-  return { uploadId: started.uploadId, outcome: uploadStatus(deps, started.uploadId) };
+  return { uploadId: started.uploadId, outcome: await uploadStatus(deps, started.uploadId) };
 }

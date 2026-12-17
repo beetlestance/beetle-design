@@ -10,7 +10,7 @@ export function pushTokenGuard(tokens: PushTokens) {
     const token = header.startsWith('Bearer ') ? header.slice(7) : '';
     if (!token)
       return reply.code(401).send(error('token_required', 'Send the push token as "Authorization: Bearer <token>".'));
-    if (!tokens.valid(token))
+    if (!(await tokens.valid(token)))
       return reply
         .code(401)
         .send(error('token_invalid', 'That push token is not valid here; manage it under Add project.'));

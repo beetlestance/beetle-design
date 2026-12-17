@@ -77,11 +77,11 @@ function remove(db: DatabaseSync, q: Statements, id: string): Removal {
 export function sqliteUploadActivity(db: DatabaseSync): Pick<UploadStore, 'describe' | 'activity' | 'remove'> {
   const q = statements(db);
   return {
-    describe: (id, product) => void q.describe.run(product.name, product.revision, id),
-    activity: (limit) => ({
+    describe: async (id, product) => void q.describe.run(product.name, product.revision, id),
+    activity: async (limit) => ({
       uploads: (q.list.all(limit) as unknown as ActivityRow[]).map(activityOf),
       total: (q.count.get() as { n: number }).n,
     }),
-    remove: (id) => remove(db, q, id),
+    remove: async (id) => remove(db, q, id),
   };
 }

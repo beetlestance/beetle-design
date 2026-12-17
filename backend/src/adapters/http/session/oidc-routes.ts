@@ -3,7 +3,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { cookieValue, sessionHours } from './cookies.js';
 import { cleanEmail, displayName, type Role } from '../../../domain/people.js';
 import { accountActor, type ProfileUpdate } from '../../sqlite/oidc-owner.js';
-import { admission, type AdmissionRules, type SignInProblem } from './admission.js';
+import { admission, type AdmissionRules, type Grant, type SignInProblem } from './admission.js';
 import type { LoginChecks, OidcClient } from './oidc-client.js';
 import { sameSecret } from './secrets.js';
 
@@ -27,9 +27,10 @@ export interface OidcRoutesOptions extends AdmissionRules {
   provider: string;
   allowStart(request: FastifyRequest): boolean;
   /** Keeps the name and email the provider says at this sign-in: the owner's, or a Viewer's identity. */
-  remember(issuer: string, subject: string, profile: ProfileUpdate, role: Role): void;
-  /** Starts a session for the account (its actor id) in its role. */
-  issueSession(reply: FastifyReply, request: FastifyRequest, account: string, role: Role): void;
+  remember(issuer: string, subject: string, profile: ProfileUpdate, role: Role): Promise<void>;
+  /** Starts a session for the account (its actor id) in the role granted; false, with no session,
+      when a Viewer's email is no longer admitted by then. */
+  issueSession(reply: FastifyReply, request: FastifyRequest, account: string, grant: Grant): Promise<boolean>;
 }
 
 function onSite(target: string | null, origin: URL): string {
@@ -80,7 +81,7 @@ export function oidcRoutes(app: FastifyInstance, options: OidcRoutesOptions) {
   app.get(path, async (_request, reply) =>
     reply
       .header('Cache-Control', 'no-store')
-      .send({ provider: options.provider, sessionHours, owned: options.owned() }),
+      .send({ provider: options.provider, sessionHours, owned: await options.owned() }),
   );
 
   app.get(`${path}/start`, async (request, reply) => {
@@ -127,12 +128,14 @@ export function oidcRoutes(app: FastifyInstance, options: OidcRoutesOptions) {
     const identity = await options.client.identify(url, login).catch(() => undefined);
     if (!identity) return refuse(reply, options.origin, 'failed', login.returnTo);
     // Nothing is stored for a refused account.
-    const admitted = admission(identity, options);
+    const admitted = await admission(identity, options);
     if ('refused' in admitted) return refuse(reply, options.origin, admitted.refused, login.returnTo);
-
+    // A Viewer's entry may be removed while this sign-in finishes: the session is stored only if an
+    // entry still admits the email, checked in the same transaction.
+    if (!(await options.issueSession(reply, request, accountActor(identity.iss, identity.sub), admitted)))
+      return refuse(reply, options.origin, 'not_allowed', login.returnTo);
     const profile = { name: displayName(identity), email: cleanEmail(identity.email) };
-    options.remember(identity.iss, identity.sub, profile, admitted.role);
-    options.issueSession(reply, request, accountActor(identity.iss, identity.sub), admitted.role);
+    await options.remember(identity.iss, identity.sub, profile, admitted.role);
     return reply.redirect(login.returnTo);
   });
 }

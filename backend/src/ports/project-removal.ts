@@ -7,13 +7,17 @@ export interface PendingUpload {
   product: string | null;
 }
 
+/** What removing a project did. `busy`: an upload for it is open, and nothing was deleted. */
+export type ProjectRemovalResult =
+  { kind: 'missing' } | { kind: 'busy' } | { kind: 'removed'; refused: string[]; orphans: string[] };
+
 /** Deletes a project and everything recorded for it. Implemented by the SQLite adapter. */
 export interface ProjectRemoval {
-  /** Every upload that has not become a revision. */
-  pending(): PendingUpload[];
-  /** In one transaction: deletes the project, its revisions and their files, its review, the
-      uploads that published those revisions and the listed refused uploads; then the blob and
-      image records nothing names any more. Answers those blobs' hashes, or undefined when there
-      is no such project. */
-  remove(projectId: string, refusedUploads: readonly string[]): { orphans: string[] } | undefined;
+  /** In one transaction: reads the uploads not yet published and keeps those `belongs` says go
+      to the project. If one of them is open, deletes nothing and answers `busy`. Otherwise deletes
+      the project, its revisions and their files, its review, the uploads that published those
+      revisions and its refused uploads; then the blob and image records nothing names any more.
+      Answers the refused uploads' ids and the orphaned blobs' hashes. Because the check is inside
+      the transaction, no upload can open or publish between it and the deletion. */
+  remove(projectId: string, belongs: (upload: PendingUpload) => boolean): Promise<ProjectRemovalResult>;
 }

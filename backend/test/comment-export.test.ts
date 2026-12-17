@@ -59,7 +59,7 @@ const comment = (id: string, revision: string, caseId: string, status: string, e
 
 /** Mixed states over two revisions, a removed revision, a missing capture and a case the newer
     revision no longer has. */
-function seedReview(texts: Record<string, string> = {}) {
+async function seedReview(texts: Record<string, string> = {}) {
   const c = (id: string, revision: string, caseId: string, status: string, extra: Extra = {}) =>
     comment(id, revision, caseId, status, { ...extra, ...(texts[id] ? { text: texts[id] } : {}) });
   const file = {
@@ -85,7 +85,7 @@ function seedReview(texts: Record<string, string> = {}) {
       },
     },
   };
-  expect(sqliteReviewStore(db).write('sample-app', 0, file as never, '2026-12-14T00:00:00.000Z')).toBe(true);
+  expect(await sqliteReviewStore(db).write('sample-app', 0, file as never, '2026-12-14T00:00:00.000Z')).toBe(true);
 }
 
 beforeEach(() => {
@@ -147,7 +147,7 @@ async function report(comments: string[], revision = 'latest'): Promise<CommentE
 
 describe('comment export list', () => {
   it('lists open and reopened comments, current then earlier, in case order, and counts the rest', async () => {
-    seedReview();
+    await seedReview();
     const body = await list();
     expect(body.project).toEqual({ id: 'sample-app', name: 'Sample app' });
     expect(body.revision).toEqual({ id: r2, label: '1.1.0' });
@@ -182,7 +182,7 @@ describe('comment export list', () => {
   });
 
   it('groups by the revision asked for', async () => {
-    seedReview();
+    await seedReview();
     const body = await list(r1);
     expect(body.revision.label).toBe('1.0.0');
     expect(body.current.map((i) => i.id)).toEqual(['c-earlier', 'c-missing', 'c-old']);
@@ -203,7 +203,7 @@ describe('comment export list', () => {
 
 describe('comment export report', () => {
   it('writes one deterministic Markdown report with links pinned to the original revision', async () => {
-    seedReview();
+    await seedReview();
     const first = await report(['c-open', 'c-reopened', 'c-earlier']);
     const again = await report(['c-earlier', 'c-reopened', 'c-open']);
     expect(again.markdown).toBe(first.markdown);
@@ -239,7 +239,7 @@ describe('comment export report', () => {
   });
 
   it('exports a comment on a removed revision without a link, and a missing capture without its shot', async () => {
-    seedReview();
+    await seedReview();
     const body = await report(['c-removed', 'c-missing']);
     expect(body.markdown).toContain(
       `- **${ref('c-removed')}** · Open · Light · Desktop · pin 10, 20 · by Owner · revision ffffffff (removed)\n  No link: the revision this comment was made on was removed.\n`,
@@ -260,13 +260,13 @@ describe('comment export report', () => {
   });
 
   it('ends a URL before the closing punctuation of its sentence', async () => {
-    seedReview({ 'c-open': 'See https://example.com/help, then (www.example.com/x). Done.' });
+    await seedReview({ 'c-open': 'See https://example.com/help, then (www.example.com/x). Done.' });
     const body = await report(['c-open']);
     expect(body.markdown).toContain('  > See `https://example.com/help`, then \\(`www.example.com/x`\\). Done.');
   });
 
   it('keeps comment text plain: Markdown escaped, mentions, links and issues in code spans, every line quoted', async () => {
-    seedReview({
+    await seedReview({
       'c-open':
         'Ask @maria-k about https://example.com/a`b` and #12\r\n# Heading\n\n- item\n1. first\n![img](x) `code` <b>',
     });
@@ -289,7 +289,7 @@ describe('comment export report', () => {
   });
 
   it('refuses fixed, resolved and unknown comments, and empty or oversized selections', async () => {
-    seedReview();
+    await seedReview();
     for (const id of ['c-fixed', 'c-resolved', 'c-nobody']) {
       const res = await post({ revision: 'latest', comments: ['c-open', id] });
       expect(res.statusCode).toBe(400);
@@ -305,7 +305,7 @@ describe('comment export report', () => {
   });
 
   it('needs a session, and CSRF and the exact Origin for the report', async () => {
-    seedReview();
+    await seedReview();
     expect((await app.inject({ url: `${path}?revision=latest`, headers: { host } })).statusCode).toBe(401);
     const agent = { host, authorization: `Bearer ${token}` };
     expect((await app.inject({ url: `${path}?revision=latest`, headers: agent })).statusCode).toBe(401);
@@ -319,7 +319,7 @@ describe('comment export report', () => {
   });
 
   it('leaves the review and its version as they were', async () => {
-    seedReview();
+    await seedReview();
     const headers = await browserHeaders(app, host);
     const review = () => app.inject({ url: '/api/v1/projects/sample-app/revisions/latest/review.json', headers });
     const before = await review();

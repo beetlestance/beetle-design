@@ -97,7 +97,9 @@ Viewers open every project, shared link and review and export comments; they cha
   server-side. A Viewer reads and signs out.
 - **Removal.** Removing an entry deletes, in the same transaction, the live Viewer sessions
   whose email no remaining entry admits. Their next request with the cookie answers 401
-  `session_ended`, and the page returns to sign-in with that reason.
+  `session_ended`, and the page returns to sign-in with that reason. A Viewer's new session is
+  stored only if an entry admits the email in the transaction that stores it, so a sign-in that
+  finishes while its entry is removed is refused with `not_allowed`.
 - **Privacy.** A Viewer's session answer carries only that Viewer's own name and email. The
   allow-list, with the people who signed in through each entry, is the owner's alone.
 

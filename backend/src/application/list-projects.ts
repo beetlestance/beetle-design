@@ -27,7 +27,7 @@ async function casesOf(deps: ListDeps, manifestSha256: string): Promise<Readonly
 }
 
 async function progressOf(deps: ListDeps, project: string, manifestSha256: string): Promise<ReviewProgress> {
-  const cases = deps.reviews.read(project)?.file.cases;
+  const cases = (await deps.reviews.read(project))?.file.cases;
   // Nothing decided or commented yet (or nothing readable): no manifest needs reading.
   if (typeof cases !== 'object' || cases === null || Object.keys(cases).length === 0) return noProgress;
   return reviewProgress(cases, await casesOf(deps, manifestSha256));
@@ -42,6 +42,6 @@ async function summarize(deps: ListDeps, project: ProjectListing): Promise<Proje
 /** Every project on this installation, most recent first. */
 export async function listProjects(deps: ListDeps): Promise<{ projects: ProjectSummary[] }> {
   const projects: ProjectSummary[] = [];
-  for (const project of deps.projects.list()) projects.push(await summarize(deps, project));
+  for (const project of await deps.projects.list()) projects.push(await summarize(deps, project));
   return { projects };
 }

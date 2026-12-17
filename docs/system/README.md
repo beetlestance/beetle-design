@@ -110,6 +110,8 @@ revision a sealed upload published, and the manifest's product once read), `uplo
 `reviews`, `oidc_owner` (the owner's name and email; schema 8). Startup
 applies missing steps, each in one transaction, and refuses a database from a newer release.
 Known gap: it runs on the backend's main thread; the single owner worker is still to come.
+The core reaches it through asynchronous ports (`backend/src/ports/`). A check that guards a write
+runs in the store method's one transaction, never in the use case before it.
 
 ## Adapters
 

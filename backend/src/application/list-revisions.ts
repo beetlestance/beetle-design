@@ -19,16 +19,16 @@ export interface RevisionList {
   next: string | null;
 }
 
-export function listRevisions(
+export async function listRevisions(
   store: Pick<ProjectStore, 'project' | 'revisionPage'>,
   projectId: string,
   cursor: string | undefined,
   limit: number = revisionPages.limit,
-): Outcome<RevisionList> {
-  const project = store.project(projectId);
+): Promise<Outcome<RevisionList>> {
+  const project = await store.project(projectId);
   if (!project) return fail(404, 'project_not_found', 'No such project.');
   // One more than asked says whether another page follows.
-  const page = store.revisionPage(projectId, cursor, limit + 1);
+  const page = await store.revisionPage(projectId, cursor, limit + 1);
   if (!page) return fail(400, 'invalid_cursor', 'The cursor is not a revision of this project.');
   const revisions = page.revisions.slice(0, limit).map((r) => ({
     id: r.id,

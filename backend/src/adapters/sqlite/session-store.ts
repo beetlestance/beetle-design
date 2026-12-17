@@ -22,10 +22,10 @@ export function sqliteSessionStore(db: DatabaseSync): SessionStore {
   const purge = db.prepare('DELETE FROM sessions WHERE expires_at <= ?');
   const columns = 'id, created_at AS createdAt, expires_at AS expiresAt, account, role, browser, address';
   return {
-    create: (s) =>
+    create: async (s) =>
       void insert.run(s.id, s.tokenHash, s.createdAt, s.expiresAt, s.account, s.role, s.browser, s.address),
-    find: (tokenHash, now) => find.get(tokenHash, now) as SessionRecord | undefined,
-    list: (accounts, now, limit) => {
+    find: async (tokenHash, now) => find.get(tokenHash, now) as SessionRecord | undefined,
+    list: async (accounts, now, limit) => {
       const filter = accountFilter(accounts);
       const where = `WHERE ${filter.sql} AND expires_at > ?`;
       const count = db.prepare(`SELECT count(*) AS n FROM sessions ${where}`).get(...filter.values, now) as {
@@ -36,16 +36,16 @@ export function sqliteSessionStore(db: DatabaseSync): SessionStore {
         .all(...filter.values, now, limit) as unknown as SessionListing[];
       return { total: count.n, sessions: rows };
     },
-    has: (id, accounts, now) => {
+    has: async (id, accounts, now) => {
       const filter = accountFilter(accounts);
       const sql = `SELECT 1 FROM sessions WHERE id = ? AND ${filter.sql} AND expires_at > ?`;
       return db.prepare(sql).get(id, ...filter.values, now) !== undefined;
     },
-    revoke: (id) => void revoke.run(id),
-    revokeAll: (accounts) => {
+    revoke: async (id) => void revoke.run(id),
+    revokeAll: async (accounts) => {
       const filter = accountFilter(accounts);
       db.prepare(`DELETE FROM sessions WHERE ${filter.sql}`).run(...filter.values);
     },
-    purge: (now) => void purge.run(now),
+    purge: async (now) => void purge.run(now),
   };
 }

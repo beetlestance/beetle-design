@@ -89,7 +89,7 @@ function caseRank(order: readonly string[]) {
 async function ownPlaces(deps: ExportDeps, projectId: string, found: readonly Found[]) {
   const own = new Map<string, ExportPlaces>();
   for (const id of new Set(found.map((f) => f.comment.revision))) {
-    const info = deps.projects.revisionInfo(projectId, id);
+    const info = await deps.projects.revisionInfo(projectId, id);
     if (info?.id === id) own.set(id, await placesOf(deps, info.manifestSha256));
   }
   return own;
@@ -98,8 +98,8 @@ async function ownPlaces(deps: ExportDeps, projectId: string, found: readonly Fo
 async function exportSource(deps: ExportDeps, projectId: string, revisionId: string): Promise<Outcome<ExportSource>> {
   const review = await readReview(deps, projectId, revisionId);
   if (!review.ok) return review;
-  const project = deps.projects.project(projectId);
-  const revision = deps.projects.revisionInfo(projectId, revisionId);
+  const project = await deps.projects.project(projectId);
+  const revision = await deps.projects.revisionInfo(projectId, revisionId);
   if (!project || !revision) return fail(404, 'revision_not_found', 'No such project or revision.');
   const found: Found[] = [];
   let excluded = 0;
@@ -111,7 +111,7 @@ async function exportSource(deps: ExportDeps, projectId: string, revisionId: str
     }
   const context: Context = {
     current: await placesOf(deps, revision.manifestSha256),
-    labels: new Map(deps.projects.revisionRefs(projectId).map((r) => [r.id, r.label])),
+    labels: new Map((await deps.projects.revisionRefs(projectId)).map((r) => [r.id, r.label])),
     own: await ownPlaces(deps, projectId, found),
     reference: deps.reference,
   };
@@ -126,7 +126,7 @@ async function exportSource(deps: ExportDeps, projectId: string, revisionId: str
     excluded,
     people: peopleOf(
       ordered.map((item) => item.by),
-      deps.owner(),
+      await deps.owner(),
     ),
   };
   return { ok: true, value: { list, ordered } };

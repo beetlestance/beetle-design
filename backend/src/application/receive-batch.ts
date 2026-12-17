@@ -38,7 +38,7 @@ export async function receiveBatch(
   uploadId: string,
   body: Uint8Array,
 ): Promise<Outcome<BatchResult>> {
-  const upload = deps.uploads.get(uploadId);
+  const upload = await deps.uploads.get(uploadId);
   if (!upload) return fail(404, 'upload_not_found', 'No such upload; start a new one.');
   if (upload.state !== 'open') return fail(409, 'upload_closed', `This upload is ${upload.state}; start a new one.`);
   const parsed = parseBatch(body);

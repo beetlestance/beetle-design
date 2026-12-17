@@ -54,7 +54,7 @@ export function compareRoutes(app: FastifyInstance, deps: CompareRouteDeps): voi
       return invalid(reply, `The limit must be a whole number from 1 to ${revisionPages.maxLimit}.`);
     if (request.query.cursor !== undefined && !(cursor && revisionId.test(cursor)))
       return invalid(reply, 'The cursor must be a revision id from the previous page.');
-    return send(reply, listRevisions(deps.store, project, cursor, limit));
+    return send(reply, await listRevisions(deps.store, project, cursor, limit));
   });
 
   app.get<Request>('/api/v1/projects/:project/compare', async (request, reply) => {

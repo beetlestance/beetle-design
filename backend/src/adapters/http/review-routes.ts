@@ -26,10 +26,10 @@ const error = (code: string, message: string) => ({ error: code, message });
 /** A request that sends any Authorization header is an agent's and must carry a valid push token. */
 const fromAgent = (request: FastifyRequest) => request.headers.authorization !== undefined;
 
-function answer(reply: FastifyReply, deps: ReviewDeps, outcome: Outcome<StoredReview>) {
+async function answer(reply: FastifyReply, deps: ReviewDeps, outcome: Outcome<StoredReview>) {
   if (!outcome.ok)
     return reply.code(outcome.failure.status).send(error(outcome.failure.error, outcome.failure.message));
-  return reply.header('ETag', etagOf(outcome.value.version)).send(withPeople(deps, outcome.value.file));
+  return reply.header('ETag', etagOf(outcome.value.version)).send(await withPeople(deps, outcome.value.file));
 }
 
 const badParams = (params: Params) =>

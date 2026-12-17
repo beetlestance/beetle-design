@@ -20,10 +20,13 @@ export function sqlitePushTokens(db: DatabaseSync): ManagedPushTokens & { replac
   };
 
   return {
-    valid: (token) => /^bdp_[A-Za-z0-9_-]{43}$/.test(token) && find.get(digest(token)) !== undefined,
-    version,
-    createdAt: () => (current.get()?.createdAt as string | undefined) ?? undefined,
+    valid: async (token) => /^bdp_[A-Za-z0-9_-]{43}$/.test(token) && find.get(digest(token)) !== undefined,
+    version: async () => version(),
+    createdAt: async () => (current.get()?.createdAt as string | undefined) ?? undefined,
+    // Synchronous: tests and setup seed a token with it before the server starts.
     replace: (at) => transaction(db, () => issue(at).token),
-    rotate: (expected, at) => transaction(db, () => (expected === version() ? issue(at) : undefined)),
+    // The version check and the replacement are one transaction, so two rotations from the same
+    // ETag cannot both succeed.
+    rotate: async (expected, at) => transaction(db, () => (expected === version() ? issue(at) : undefined)),
   };
 }
