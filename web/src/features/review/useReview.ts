@@ -139,10 +139,18 @@ async function commit(
   }
 }
 
+/** How long a saved change's sentence stays; a failure stays until it is dismissed or retried. */
+export const SAVED_MS = 6_000;
+
 /** Saves one edit at a time; the answer becomes the page's copy, and `note` says what happened. */
 export function useSaveReview(project: string, revision: string) {
   const client = useQueryClient();
   const [note, setNote] = useState<SaveNote>();
+  useEffect(() => {
+    if (note?.tone !== 'ok') return;
+    const timer = setTimeout(() => setNote(undefined), SAVED_MS);
+    return () => clearTimeout(timer);
+  }, [note]);
   const mutation = useMutation({
     mutationFn: (job: SaveJob) => commit(client, project, revision, job.edit),
     onMutate: () => setNote(undefined),

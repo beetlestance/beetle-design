@@ -5,6 +5,10 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
 
 ## Unreleased
 
+- Review: "Comment saved" and the other saved sentences go after six seconds; a failed save
+  still stays until dismissed. The comment box's keyboard hint has its own line above the
+  buttons.
+
 ## 0.7.1
 
 Playwright imports are named after their project. No database migration (schema 9).

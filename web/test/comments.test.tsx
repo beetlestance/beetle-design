@@ -357,6 +357,23 @@ describe('Review decisions', () => {
     expect(body?.comments[0]).not.toHaveProperty('pin');
   });
 
+  it('lets the saved sentence go after a few seconds', async () => {
+    open('/projects/scarab-app/review?case=home', tagged(empty, 0), tagged(empty, 1));
+    await screen.findByRole('button', { name: 'Comment on this screenshot' });
+    key('c');
+    const form = screen.getByRole('form', { name: 'New comment' });
+    fireEvent.change(within(form).getByLabelText('Comment on this shot'), { target: { value: 'Tighter.' } });
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      fireEvent.submit(form);
+      expect(await saved()).toHaveTextContent('Comment saved.');
+      act(() => vi.advanceTimersByTime(6_000));
+      expect(screen.queryByText('Comment saved.')).not.toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('shows review status in Matrix row headers', async () => {
     open('/projects/scarab-app/review?view=matrix', tagged(stored, 3));
     const grid = await screen.findByRole('grid');
