@@ -1,6 +1,6 @@
 # Imports from standard tool output
 
-Status: proposed, 17 December 2026. Not approved; the interface needs a prototype ([workflow](../../engineering/workflow.md)).
+Status: approved, 17 December 2026; in progress. The interface needs a prototype first ([workflow](../../engineering/workflow.md)).
 
 ## Outcome
 
@@ -87,21 +87,11 @@ page state, as Lighthouse does.
      was taken of.
    - A rectangle outside the image, or on a shot taken from a different scroll position, is
      dropped. Its finding stays, without a box.
-6. **Retire the `beetle-lab` format** (see options).
-   - Beetle Lab imports with `playwright` after two changes in its own repository, listed below.
-   - The `CASES*.md` reader, the `dist/a11y/raw` reader and their documentation are removed.
-
-## Options
-
-| | A: Remove `beetle-lab` in the same release | B: Keep it for one release, deprecated |
-| --- | --- | --- |
-| API | `POST /api/v1/imports/beetle-lab` answers 400 `invalid_request`, naming `playwright` | Works, with a note in the import answer that it goes in the next minor release |
-| Code and docs | One importer for Playwright suites; the Beetle Lab guide becomes a Playwright guide | Both importers and both guides for one release |
-| Who is affected | Beetle Lab only, which changes in step | Same |
-
-**Recommendation: A.** Before 1.0, minor releases may change the API, and the only user is
-Beetle Lab, which changes in the same week. Keeping a format that rests on hand-written lists
-gains nothing.
+6. **Drop the `beetle-lab` format.** No deprecation period and no compatibility code: the format,
+   its `CASES*.md` and `dist/a11y/raw` readers, their tests, fixtures, guide and documentation
+   are deleted in the same release. `POST /api/v1/imports/beetle-lab` answers 400
+   `invalid_request` like any unknown format. Beetle Lab imports with `playwright` after the
+   changes in its own repository listed below.
 
 ## Interface
 
@@ -125,7 +115,7 @@ approved its screenshots join the [design reference](../../design/README.md).
   - `shots[].evidence`: optional `actual` and `diff` files for a failed comparison.
 
   `findings[].box` already exists.
-- **Imports:** the format list loses `beetle-lab` under option A; the optional
+- **Imports:** the format list loses `beetle-lab`; the optional
   `beetle-design.playwright.json` gains `snapshotPathTemplate`. No database migration.
 
 ## Changes in Beetle Lab (its own repository, not this plan's work)
@@ -152,10 +142,10 @@ approved its screenshots join the [design reference](../../design/README.md).
    - a rectangle outside the image;
    - an attachment over the size limit;
    - a non-JSON attachment.
-4. **Failed comparisons**, if open question 3 says yes.
+4. **Failed comparisons.**
 5. **Interface**, from the approved prototype option.
-6. **Retire `beetle-lab`.** Remove its adapter, guide and documentation; update the system
-   docs, the site guides and the CHANGELOG.
+6. **Drop `beetle-lab`.** Delete its adapter, tests, fixtures, guide and documentation; update
+   the system docs, the site guides and the CHANGELOG.
 
 ## Checks
 
@@ -169,12 +159,10 @@ Lighthouse reports, Storybook `index.json`, Argos metadata and BackstopJS config
 (later importers, same rule: generated output only); checks run inside Beetle Design; pixel-only
 contrast checks.
 
-## Open questions
+## Decisions
 
-1. Does Playwright's JSON report carry `snapshotPathTemplate` (or the resolved snapshot path)
-   for each project? If not, the mapping file is the only place to give it.
-2. A test with several screenshots and one axe attachment: link the findings to its last
-   screenshot, or require the attachment name to say which (`<screenshot name>.axe`)?
-   Recommended: the last screenshot, and a name when there are several.
-3. Should failed comparisons be imported at all, or should CI only push passing runs?
-   Recommended: import them, since showing the change is the point of a review tool.
+1. **Template source:** task 1 checks whether Playwright's JSON report carries
+   `snapshotPathTemplate` or resolved snapshot paths; if not, the mapping file gives it.
+2. **Several screenshots, one scan:** findings go to the test's last screenshot; when a test
+   takes several, the attachment name says which (`<screenshot name>.axe`).
+3. **Failed comparisons are imported**, since showing the change is the point of review.

@@ -4,7 +4,11 @@
 - [Backlog](backlog.md) tracks open work and questions awaiting review.
 - Active plans are approved and in progress. Proposed plans await approval.
 
-No plan is active. D1 identity shipped ([security](../system/security.md#accounts-and-sessions)), then
+| Active plan | Scope |
+| --- | --- |
+| [Imports from standard tool output](active/standard-imports.md) | Playwright's own report and snapshots, axe-core results with optional boxes; drop the `beetle-lab` format |
+
+D1 identity shipped ([security](../system/security.md#accounts-and-sessions)), then
 Viewers ([security](../system/security.md#viewers),
 [decision 024](../decisions/024-viewers-allow-list.md),
 [retired plan](https://github.com/beetlestance/beetle-design/blob/bae1cc397981e0275b45bb992fd3dcd057be853c/docs/plans/active/viewers.md)).
@@ -12,7 +16,6 @@ Viewers ([security](../system/security.md#viewers),
 | Proposed plan | Scope |
 | --- | --- |
 | [Viewer accessibility follow-ups](proposed/viewer-accessibility.md) | Requirements and manual checks beyond the current browser suite |
-| [Imports from standard tool output](proposed/standard-imports.md) | Playwright's own report and snapshots, axe-core results with optional boxes; retire the `beetle-lab` format |
 | [External services](proposed/external-services.md) | Optional PostgreSQL, S3-compatible storage, and Redis configured through environment variables |
 | [Design package](proposed/design-package.md) | Format for live design packages from D2 onward |
 

@@ -13,7 +13,7 @@ Status: active. For the shipped product see [system](../system/README.md) and th
 | External services | [Proposed](proposed/external-services.md). Add optional PostgreSQL, S3-compatible storage, and Redis through environment variables, with migration guidance for existing installations. |
 | SQLite ownership | Evaluate the planned database worker against measured main-thread contention. |
 | OIDC operations | Document owner recovery and issuer or client changes. Record an authenticated upgrade smoke for an existing installation covering owner sign-in, review deep links, persisted data and the push token. |
-| Standard imports | [Proposed](proposed/standard-imports.md). Import Playwright suites and axe-core results from what those tools generate, never from hand-written case lists; boxes only when measured at capture. |
+| Standard imports | [Active plan](active/standard-imports.md), approved. Import Playwright suites and axe-core results from what those tools generate, never from hand-written case lists; boxes only when measured at capture. |
 | Browser upload of tool output | **Upload a bundle** on Home could accept Beetle Lab and Playwright archives through the HTTP import ([imports](../system/imports.md)), which agents already use. |
 | D2 design packages | [Proposed](proposed/design-package.md). Decisions on interactive states, reusable components and imports remain open. |
 
