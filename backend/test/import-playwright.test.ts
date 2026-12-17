@@ -169,6 +169,27 @@ describe('playwright adapter: JSON report', () => {
     expect(manifest.shots).toHaveLength(4);
   });
 
+  it('finds attachments when the archive holds only the folder the report was written to', async () => {
+    // Made in a container: the config is /repo/web/visual, the report and its results are in
+    // /repo/web/visual/dist, and the archive is the contents of dist/.
+    writeSuite();
+    const made = report('/repo/web/visual/dist');
+    made.config = { configFile: '/repo/web/visual/playwright.config.ts', rootDir: '/repo/web/visual/specs' };
+    // The reporter's outputFile is report.json there, and no config names it.
+    rmSync(join(app, 'beetle-design.playwright.json'));
+    rmSync(join(app, 'results.json'));
+    json(join(app, 'report.json'), made);
+    const { manifest } = await readPlaywright(app, options);
+    expect(manifest.shots).toHaveLength(4);
+  });
+
+  it('does not take a lone JSON file that is not a report for one', async () => {
+    write(join(app, 'tests', 'home.spec.ts-snapshots', 'home-chromium-linux.png'), png(144, 90, 1));
+    json(join(app, 'package.json'), { name: 'shop' });
+    const { manifest } = await readPlaywright(app, options);
+    expect(manifest.shots).toHaveLength(1);
+  });
+
   it('maps each project to its own viewport in one skin when there is no config', async () => {
     writeSuite();
     rmSync(join(app, 'beetle-design.playwright.json'));

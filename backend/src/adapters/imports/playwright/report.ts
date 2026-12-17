@@ -1,7 +1,7 @@
 /* Playwright's JSON reporter output (`--reporter=json`): suites per spec file, nested describe
    suites, specs with one test per project, and each result's attachments. */
 import { readFile, stat } from 'node:fs/promises';
-import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
+import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { plural, type Capture, type Found, type Run } from './capture.js';
 import { fileInside } from './files.js';
 import { idFrom } from './ids.js';
@@ -73,17 +73,38 @@ function readSuite(suite: unknown, titles: string[], file: string, state: State)
   for (const child of list(suite.suites)) readSuite(child, [...titles, str((child as Json)?.title)], file, state);
 }
 
-/** Where an attachment is: its recorded path, or the same path moved from where the report was written. */
+/** The places a recorded attachment path may have moved to: below the config's folder, then the
+    same path with its leading folders dropped one at a time, under the folder that holds the
+    report. A report made in a container records `/repo/web/visual/dist/results/x.png`, and an
+    archive of `dist/` holds it as `results/x.png` beside `report.json`. */
+function movedPaths(root: string, base: string, path: string): string[] {
+  const rel = base ? relative(base, path) : '';
+  if (!rel || rel.startsWith('..') || isAbsolute(rel)) return [];
+  const parts = rel.split(sep);
+  return parts.map((_, i) => join(root, ...parts.slice(i)));
+}
+
+/** Where an attachment is: its recorded path, or the first moved place that is a file inside root. */
 async function locate(root: string, base: string, pending: Pending): Promise<string> {
   const path = isAbsolute(pending.path) ? pending.path : resolve(root, pending.path);
-  const rel = base ? relative(base, path) : '';
-  const moved = rel && !rel.startsWith('..') && !isAbsolute(rel) ? join(root, rel) : undefined;
   try {
     return await fileInside(root, path, pending.capture.label);
   } catch (error) {
-    if (!moved || moved === path) throw error;
-    return fileInside(root, moved, pending.capture.label);
+    for (const moved of movedPaths(root, base, path)) {
+      if (moved === path) continue;
+      const found = await fileInside(root, moved, pending.capture.label).catch(() => undefined);
+      if (found) return found;
+    }
+    throw error;
   }
+}
+
+/** Whether a JSON file is a Playwright JSON report (an object with a `suites` list). */
+export async function isReport(file: string): Promise<boolean> {
+  return parse(file, file).then(
+    () => true,
+    () => false,
+  );
 }
 
 async function parse(file: string, results: string): Promise<Json> {

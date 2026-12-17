@@ -1,7 +1,7 @@
 /* The `playwright` adapter: builds a bundle from a Playwright project's screenshots, read from
    its JSON reporter output or, without one, from its snapshot folders. No scans: every shot
    is "not scanned". */
-import { stat } from 'node:fs/promises';
+import { readdir, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 import { checkBundleManifest, type BundleManifest } from '@beetle-design/contracts';
 import { sha256File } from '../hash.js';
@@ -10,7 +10,7 @@ import { plural, testKey, type Capture, type Found } from './capture.js';
 import { configName, place, readConfig, type Placement, type PlaywrightConfig } from './config.js';
 import { exists, realFolder } from './files.js';
 import { idFrom } from './ids.js';
-import { readReport } from './report.js';
+import { isReport, readReport } from './report.js';
 import { readSnapshots } from './snapshots.js';
 
 export interface PlaywrightOptions {
@@ -42,12 +42,21 @@ const knownWidths: Record<string, number> = { desktop: 1440, phone: 390, tablet:
 const clip = (text: string, max: number) => (text.length > max ? `${text.slice(0, max - 1)}…` : text);
 const title = (id: string) => id.charAt(0).toUpperCase() + id.slice(1);
 
+/** The JSON report: the configured file, else `results.json`, else the only other JSON file at
+    the top (the reporter's `outputFile` may have any name, such as `report.json`). */
+async function reportFile(root: string, config: PlaywrightConfig): Promise<string | undefined> {
+  if (config.results) return config.results;
+  if (await exists(join(root, 'results.json'))) return 'results.json';
+  const entries = await readdir(root, { withFileTypes: true });
+  const json = entries.filter((e) => e.isFile() && e.name.endsWith('.json') && e.name !== configName);
+  const only = json.length === 1 ? json[0]?.name : undefined;
+  return only && (await isReport(join(root, only))) ? only : undefined;
+}
+
 async function find(root: string, config: PlaywrightConfig): Promise<Found> {
-  const results = config.results ?? 'results.json';
-  const found =
-    config.results || (await exists(join(root, results)))
-      ? await readReport(root, results)
-      : await readSnapshots(root, config);
+  const file = await reportFile(root, config);
+  const results = file ?? 'results.json';
+  const found = file ? await readReport(root, file) : await readSnapshots(root, config);
   if (found.captures.length) return found;
   if (found.input === 'snapshot folders' && !found.notes.length)
     throw new Error(`${root} has no ${results} (Playwright's JSON reporter output) and no *-snapshots folders.`);

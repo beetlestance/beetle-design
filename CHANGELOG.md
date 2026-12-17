@@ -5,6 +5,10 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
 
 ## Unreleased
 
+- **Playwright import:** a report made in a container or on CI, imported as just its output folder
+  (for example `dist/` with `report.json` and `results/`), now finds its attachments. Without
+  `results` in the config or a `results.json`, the only JSON report at the top is used.
+
 ## 0.6.0
 
 Identity and Viewers. **Database migrations to schema 8 and 9: back up the data volume
