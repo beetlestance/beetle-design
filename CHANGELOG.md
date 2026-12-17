@@ -10,6 +10,14 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
   upload before a project removal, uploads being checked at expiry, which blobs a new upload
   already has, a Viewer's entry when their session is stored) now runs inside the store's
   transaction. A Viewer whose entry is removed while their sign-in finishes is refused.
+- Storage: bundle files and thumbnails can live in an S3 bucket or S3-compatible service.
+  `BEETLE_DESIGN_S3_BUCKET` selects it, with `_REGION`, `_ENDPOINT`, `_PREFIX` and
+  `_FORCE_PATH_STYLE`; credentials come from the AWS SDK's chain. The database and upload
+  staging stay on the data volume. A file is recorded only after the bucket has stored it, so a
+  failed upload publishes nothing and resending the last chunk finishes it. A bad setting or a
+  bucket that does not answer stops startup with the setting or the error code, never a key.
+  Existing installations copy their files with `node /app/copy-blobs.js`, which verifies each one
+  by reading it back ([storage](docs/system/storage.md)). Nothing changes without the setting.
 
 ## 0.7.2
 

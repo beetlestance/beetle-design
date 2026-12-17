@@ -7,11 +7,12 @@ import type { DatabaseSync } from 'node:sqlite';
 import { openDatabase, migrate } from '../src/adapters/sqlite/database.js';
 import { sqlitePushTokens } from '../src/adapters/sqlite/push-tokens.js';
 import { wire } from '../src/bootstrap/wiring.js';
+import type { BlobStore } from '../src/ports/blob-store.js';
 
 export function testInstallation(
   dataDir: string,
   allowedHosts: readonly string[],
-  options: { archiveBytes?: number } = {},
+  options: { archiveBytes?: number; blobs?: BlobStore } = {},
 ) {
   const db = openDatabase(join(dataDir, 'design.sqlite'));
   migrate(db);

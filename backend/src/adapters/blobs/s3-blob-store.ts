@@ -1,0 +1,100 @@
+/* Committed blobs in an S3-compatible bucket at <prefix>/blobs/<sha256>; staging stays on the data
+   volume so an interrupted push resumes at its offset. Publish checks the staged file's SHA-256,
+   uploads it and answers true only once the provider has stored it; the caller records the blob
+   after that, so metadata never names an object that is not there. */
+import { createHash } from 'node:crypto';
+import { rm } from 'node:fs/promises';
+import { DeleteObjectCommand, GetObjectCommand, HeadObjectCommand } from '@aws-sdk/client-s3';
+import type { BlobStore } from '../../ports/blob-store.js';
+import { isMissing, type S3Send, type S3Settings } from './s3-client.js';
+import { bytesSource, defaultParts, uploadObject, withFileSource, type PartSizes } from './s3-upload.js';
+import { checkedHash, fileHash, staging } from './staging.js';
+
+export interface S3BlobStoreOptions {
+  client: S3Send;
+  settings: Pick<S3Settings, 'bucket' | 'prefix'>;
+  /** The data volume, for per-upload staging. */
+  dataDir: string;
+  parts?: PartSizes;
+}
+
+/** The object key for a blob: `<prefix>/blobs/<sha256>`, or `blobs/<sha256>` without a prefix. */
+export const blobKey = (prefix: string, sha: string) => `${prefix ? `${prefix}/` : ''}blobs/${checkedHash(sha)}`;
+
+/** The SDK's body in Node: an async iterable stream that can also be read whole. */
+interface Body extends AsyncIterable<Uint8Array> {
+  transformToByteArray(): Promise<Uint8Array>;
+}
+
+export function s3BlobStore(options: S3BlobStoreOptions): BlobStore {
+  const { client, settings } = options;
+  const Bucket = settings.bucket;
+  const parts = options.parts ?? defaultParts;
+  const stage = staging(options.dataDir);
+  const key = (sha: string) => blobKey(settings.prefix, sha);
+
+  const size = async (sha: string): Promise<number> => {
+    try {
+      return (await client.send(new HeadObjectCommand({ Bucket, Key: key(sha) }))).ContentLength ?? 0;
+    } catch (error) {
+      if (isMissing(error)) return 0;
+      throw error;
+    }
+  };
+  const body = async (sha: string, Range?: string): Promise<Body> => {
+    const answer = await client.send(new GetObjectCommand({ Bucket, Key: key(sha), ...(Range && { Range }) }));
+    if (!answer.Body) throw new Error('GetObject answered without a body');
+    return answer.Body as unknown as Body;
+  };
+  /** Content-addressed: an object already at the key with the same size is this blob. */
+  const stored = async (sha: string, bytes: number) => (await size(sha)) === bytes;
+
+  return {
+    staged: stage.staged,
+    sameAt: stage.sameAt,
+    append: stage.append,
+    discard: stage.discard,
+    publish: async (upload, sha) => {
+      const staged = stage.part(upload, sha);
+      if ((await fileHash(staged)) !== sha) {
+        await rm(staged, { force: true });
+        return false;
+      }
+      // A failure throws and keeps the staged file: resending the last chunk publishes again.
+      await withFileSource(staged, async (source) => {
+        if (!(await stored(sha, source.size)))
+          await uploadObject({ client, bucket: Bucket, key: key(sha) }, source, parts);
+      });
+      await rm(staged, { force: true });
+      return true;
+    },
+    head: async (sha, bytes) => {
+      if (bytes <= 0) return new Uint8Array(0);
+      try {
+        return await (await body(sha, `bytes=0-${bytes - 1}`)).transformToByteArray();
+      } catch (error) {
+        // An empty object has no byte 0 to start a range at.
+        if ((error as { name?: unknown }).name === 'InvalidRange') return new Uint8Array(0);
+        throw error;
+      }
+    },
+    read: async (sha) => (await body(sha)).transformToByteArray(),
+    stream: async function* (sha) {
+      yield* await body(sha);
+    },
+    size,
+    remove: async (sha) => {
+      try {
+        await client.send(new DeleteObjectCommand({ Bucket, Key: key(sha) }));
+      } catch (error) {
+        if (!isMissing(error)) throw error;
+      }
+    },
+    put: async (bytes) => {
+      const sha = createHash('sha256').update(bytes).digest('hex');
+      if (!(await stored(sha, bytes.length)))
+        await uploadObject({ client, bucket: Bucket, key: key(sha) }, bytesSource(bytes), parts);
+      return sha;
+    },
+  };
+}
