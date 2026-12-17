@@ -6,7 +6,7 @@ Status: active. For the shipped product see [system](../system/README.md) and th
 | Work | Status and outcome |
 | --- | --- |
 | busybox exception | Remove the CVE-2026-38754 entry from `.trivyignore.yaml` once Alpine 3.24's aarch64 index has busybox 1.37.0-r33 or later and a release has checked it; it expires on 31 January 2027 either way. |
-| Viewers follow-ups | Viewers shipped ([security](../system/security.md#viewers)). Still open: browser checks (axe and screenshots, both themes) for the network Viewers row, the sign-in cards and a Viewer's Home and Review need an OIDC provider in the browser stack; the approved `viewers-*` screenshots join [design/reference](../design/README.md). Only the local row is checked today. |
+| Viewers follow-ups | Viewers shipped ([security](../system/security.md#viewers)). Still open: browser checks (axe and screenshots, both themes) for the network Viewers row, the sign-in cards and a Viewer's Home and Review need an OIDC provider in the browser stack. Only the local row is checked today. |
 | Viewer accessibility | [Proposed follow-ups](proposed/viewer-accessibility.md) cover shortcut settings, keyboard pinning, visible labels and manual verification. |
 | Review completion | Decide whether to add an all-cases-reviewed summary, Home review progress and a browser download of `review.json`. Agents already exchange it over HTTP. |
 | Review links | Decide how to link a specific comment directly. Case, shot and finding links already exist. |

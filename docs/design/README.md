@@ -22,6 +22,11 @@ layout, controls, icons, grouping and states.
 | Review, Diff with sizes that differ | [compare-diff-sizes-dark](reference/compare-diff-sizes-dark.png) | [compare-diff-sizes-light](reference/compare-diff-sizes-light.png) |
 | Review, zoomed to 175 % | [review-zoom-dark](reference/review-zoom-dark.png) | [review-zoom-light](reference/review-zoom-light.png) |
 | Review, Beside zoomed together | [review-zoom-beside-dark](reference/review-zoom-beside-dark.png) | [review-zoom-beside-light](reference/review-zoom-beside-light.png) |
+| Installation, Viewers row | [viewers-a-installation-dark](reference/viewers-a-installation-dark.png) | [viewers-a-installation-light](reference/viewers-a-installation-light.png) |
+| A Viewer's Home | [viewers-a-home-dark](reference/viewers-a-home-dark.png) | [viewers-a-home-light](reference/viewers-a-home-light.png) |
+| A Viewer's Review | [viewers-a-review-dark](reference/viewers-a-review-dark.png) | [viewers-a-review-light](reference/viewers-a-review-light.png) |
+| A Viewer opening a shared link | [viewers-a-link-dark](reference/viewers-a-link-dark.png) | [viewers-a-link-light](reference/viewers-a-link-light.png) |
+| Sign-in refused (not on the allow-list) | [viewers-refused-dark](reference/viewers-refused-dark.png) | [viewers-refused-light](reference/viewers-refused-light.png) |
 
 ## What the reference shows
 
@@ -77,7 +82,6 @@ layout, controls, icons, grouping and states.
 | Read-only keys (`c`, `a`, `r`) say so in Review's status line, not a separate toast | The status line is where Review says what happened |
 | A Viewer's link opens the comments panel; the owner's does not | A Viewer cannot pin, so the comments are what the link is for |
 | The unverified-email card is the same for every account once an owner exists | The answer must not reveal who is on the allow-list |
-| The prototype's Viewers screenshots are not in `reference/` | Kept out of the public tree until approved |
 | **Manage push token** opens the push token dialog; the row says **Not set** until one exists | The prototype's button did nothing and showed only the set state |
 | An account that is no longer the owner reads **Former account**; an owner without a name claim reads **Owner** | Comments outlive accounts; no email is shown in their place |
 | Session times use the reader's locale, and over 200 sessions add "And N more" | The installation lists at most 200; Sign out everywhere still ends them all |
