@@ -125,4 +125,8 @@ its own address.
 - `ci/supply-chain` (not a required check yet) runs `npm audit --omit=dev
   --audit-level=high`, writes a CycloneDX SBOM per image with a digest-pinned Trivy and
   uploads them as the `sbom` artifact, then fails on fixable HIGH or CRITICAL findings.
+- Exceptions to that gate (CI and release) live in `.trivyignore.yaml`: each names exact
+  package URLs and expires, and the SBOMs still list the finding. Today: CVE-2026-38754 in
+  busybox 1.37.0-r32 on arm64 only, until 31 January 2027, because Alpine 3.24's aarch64
+  index has no fixed revision yet.
 - `.github/dependabot.yml` proposes weekly updates for actions, npm packages and images.
