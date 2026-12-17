@@ -12,6 +12,7 @@ Viewers ([security](../system/security.md#viewers),
 | Proposed plan | Scope |
 | --- | --- |
 | [Viewer accessibility follow-ups](proposed/viewer-accessibility.md) | Requirements and manual checks beyond the current browser suite |
+| [Imports from standard tool output](proposed/standard-imports.md) | Playwright's own report and snapshots, axe-core results with optional boxes; retire the `beetle-lab` format |
 | [External services](proposed/external-services.md) | Optional PostgreSQL, S3-compatible storage, and Redis configured through environment variables |
 | [Design package](proposed/design-package.md) | Format for live design packages from D2 onward |
 
