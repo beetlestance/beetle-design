@@ -12,12 +12,11 @@ unpacks in the browser ([decision 017](../decisions/017-browser-zip-upload.md)).
 
 | Part | Rule |
 | --- | --- |
-| `format` | `bundle`, `beetle-lab` or `playwright`; anything else 400 `invalid_request` |
+| `format` | `bundle` or `playwright`; anything else 400 `invalid_request` |
 | Credentials | The upload routes' rule: push token, or a session with CSRF and the exact `Origin` |
 | Body | `Content-Type: application/zip`, at most 4 GiB; a `Content-Length` over that answers 413 `body_too_large` before any byte is read, and a body that passes it while streaming is cut off the same way |
 | `project` | Optional project id, as for an upload |
-| `revision` | The label for `beetle-lab` and `playwright` (1 to 120 characters); default `import-<UTC time>`, for example `import-20261216T044305Z`. A `bundle` names its own in `manifest.json`, so `revision` is refused for it |
-| `boards` | `beetle-lab` only: a folder inside the archive, from its top, with board exports |
+| `revision` | The label for `playwright` (1 to 120 characters); default `import-<UTC time>`, for example `import-20261216T044305Z`. A `bundle` names its own in `manifest.json`, so `revision` is refused for it |
 | `dryRun` | `true`: every check and the conversion run; nothing is stored or published |
 
 ## Steps
@@ -33,10 +32,8 @@ unpacks in the browser ([decision 017](../decisions/017-browser-zip-upload.md)).
    inflates each file to `files/`, stopping at the first byte past the declared size, and
    the CRC-32 must match. A refusal answers 422 `archive_refused` with the sentence.
 4. **Convert** (`convert.ts`): the input starts at the archive's top, or in the one top
-   folder that holds `manifest.json` (bundle) or `baselines/` (Beetle Lab), or the one
-   folder everything sits in. The Beetle Lab and Playwright adapters
-   read that folder; the label comes from the query,
-   never from Git. A Playwright product without a config name is the top folder's name, or
+   folder that holds `manifest.json` (bundle), or the one folder everything sits in. The
+   Playwright adapter reads that folder; the label comes from the query, never from Git. A Playwright product without a config name is the top folder's name, or
    `Playwright`. Their refusals answer 422 `bundle_refused`, naming archive paths only.
 5. **Publish** (`startBundle` in `application/install-bundle.ts`): start, chunks and seal,
    as a push. Files are read from disk 8 MiB at a time. A seal refusal answers 422

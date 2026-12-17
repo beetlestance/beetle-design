@@ -26,7 +26,7 @@ checking them and keeping their revisions work now.
 
 - An installation you start with Docker Compose. It listens on your own machine only.
 - An HTTP API that imports a .zip of screenshots with one request, from any CI system.
-  It reads a bundle with a manifest, or builds one from a Beetle Lab suite or a Playwright run.
+  It reads a bundle with a manifest, or builds one from a Playwright run's report, with axe-core findings.
 - Checks on every bundle: the manifest, the files, and every pixel of every image.
   A bundle that fails a check is refused as a whole, with a sentence that names the problem.
 - Home: each project with its latest revision and its review progress: cases approved,
@@ -39,8 +39,7 @@ checking them and keeping their revisions work now.
     [Install](/start/install/) the installation, then [import your first bundle](/start/first-import/).
   </Card>
   <Card title="Guides">
-    Import a [Beetle Lab suite](/guides/import-beetle-lab/), a [Playwright run](/guides/import-playwright/)
-    or a [bundle folder](/guides/import-bundle/),
+    Import a [Playwright run](/guides/import-playwright/) or a [bundle folder](/guides/import-bundle/),
     try a [dry run](/guides/dry-run/), and manage the [push token](/guides/push-token/).
   </Card>
   <Card title="Concepts">

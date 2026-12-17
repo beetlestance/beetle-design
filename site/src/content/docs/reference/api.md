@@ -210,18 +210,14 @@ access to the upload and review protocol only.
 ## Import a .zip
 
 `POST /api/v1/imports/{format}` takes one .zip and does the whole upload protocol below on
-the installation. `format` is `bundle` (a folder with `manifest.json`), `beetle-lab` (Beetle
-Lab's `web/visual`) or `playwright` (a Playwright project with `results.json` or its
-`*-snapshots` folders). The files may sit at the top of the archive or inside one folder.
+the installation. `format` is `bundle` (a folder with `manifest.json`) or `playwright` (a
+Playwright run's JSON report and output folder, or its `*-snapshots` folders); any other
+answers 400 `invalid_request`. The files may sit at the top of the archive or inside one folder.
 
 ```sh
 curl --fail-with-body -H "Authorization: Bearer $BEETLE_DESIGN_TOKEN" \
   -H 'Content-Type: application/zip' --data-binary @bundle.zip \
   'http://127.0.0.1:4570/api/v1/imports/bundle?project=shop-app'
-
-curl --fail-with-body -H "Authorization: Bearer $BEETLE_DESIGN_TOKEN" \
-  -H 'Content-Type: application/zip' --data-binary @visual.zip \
-  "http://127.0.0.1:4570/api/v1/imports/beetle-lab?revision=$(git rev-parse --short HEAD)&boards=boards"
 
 curl --fail-with-body -H "Authorization: Bearer $BEETLE_DESIGN_TOKEN" \
   -H 'Content-Type: application/zip' --data-binary @report.zip \
@@ -231,8 +227,7 @@ curl --fail-with-body -H "Authorization: Bearer $BEETLE_DESIGN_TOKEN" \
 | Query      | Means |
 | ---------- | ----- |
 | `project`  | Optional. The project id; else one is made from the product name. |
-| `revision` | `beetle-lab` and `playwright`: the revision label, 1 to 120 characters. Default `import-` and the UTC time, for example `import-20261216T044305Z`. A bundle's label is in its `manifest.json`, so a `bundle` import refuses it. |
-| `boards`   | `beetle-lab` only: the folder inside the archive, from its top, that holds board exports. |
+| `revision` | `playwright`: the revision label, 1 to 120 characters. Default `import-` and the UTC time, for example `import-20261216T044305Z`. A bundle's label is in its `manifest.json`, so a `bundle` import refuses it. |
 | `dryRun`   | `true` runs every check and conversion, answers 200 with the counts and stores nothing. |
 
 - The body is at most 4 GiB. A larger `Content-Length` answers 413 `body_too_large` at once.

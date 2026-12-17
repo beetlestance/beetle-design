@@ -189,6 +189,20 @@ export const bundleManifestSchema = {
           },
           "sha256": {
             "$ref": "#/$defs/sha256"
+          },
+          "evidence": {
+            "description": "A screenshot comparison that failed in the run that made the bundle: the shot is the expected image (the baseline), these are this run's images.",
+            "type": "object",
+            "additionalProperties": false,
+            "minProperties": 1,
+            "properties": {
+              "actual": {
+                "$ref": "#/$defs/path"
+              },
+              "diff": {
+                "$ref": "#/$defs/path"
+              }
+            }
           }
         }
       }
@@ -254,6 +268,17 @@ export const bundleManifestSchema = {
           "selector": {
             "type": "string",
             "maxLength": 2000
+          },
+          "snippet": {
+            "description": "The element's HTML, as the check saw it.",
+            "type": "string",
+            "maxLength": 2000
+          },
+          "unmeasured": {
+            "description": "Why the finding has no box on the screenshot.",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
           },
           "box": {
             "type": "object",

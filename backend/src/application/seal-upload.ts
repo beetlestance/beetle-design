@@ -1,5 +1,12 @@
 import { checkBundleManifest, type BundleManifest } from '@beetle-design/contracts';
-import { manifestProblem, projectIdFrom, summarize, type FileEntry } from '../domain/bundle.js';
+import {
+  evidenceFiles,
+  imageFiles,
+  manifestProblem,
+  projectIdFrom,
+  summarize,
+  type FileEntry,
+} from '../domain/bundle.js';
 import { limits, manifestPath } from '../domain/limits.js';
 import { pngHeadBytes, pngSize } from '../domain/png.js';
 import { fail, type ImageRecord, type Outcome, type Upload, type UploadStatus } from '../domain/upload.js';
@@ -32,7 +39,11 @@ async function headerProblem(deps: UploadDeps, manifest: BundleManifest, files: 
       width: s.width as number | undefined,
       height: s.height as number | undefined,
     })),
-    ...manifest.boards.map((b) => ({ file: b.file, width: undefined, height: undefined })),
+    ...[...manifest.boards.map((b) => b.file), ...evidenceFiles(manifest)].map((file) => ({
+      file,
+      width: undefined,
+      height: undefined,
+    })),
   ];
   for (const image of images) {
     const size = pngSize(await deps.blobs.head(byPath.get(image.file)?.sha256 ?? '', pngHeadBytes));
@@ -58,11 +69,11 @@ async function verify(deps: UploadDeps, upload: Upload): Promise<Outcome<BundleM
   return problem ? fail(422, 'bundle_refused', problem) : manifest;
 }
 
-/** Every shot and board image, once per SHA-256. */
+/** Every shot, board and evidence image, once per SHA-256. */
 function imagesOf(manifest: BundleManifest, files: readonly FileEntry[]): Image[] {
   const byPath = new Map(files.map((f) => [f.path, f.sha256]));
   const unique = new Map<string, Image>();
-  for (const file of [...manifest.shots.map((s) => s.file), ...manifest.boards.map((b) => b.file)]) {
+  for (const file of imageFiles(manifest)) {
     const sha256 = byPath.get(file) as string;
     if (!unique.has(sha256)) unique.set(sha256, { sha256, file });
   }

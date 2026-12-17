@@ -1,9 +1,9 @@
 /* POST /api/v1/imports/{format} (decision 020): credentials, the three formats, dry run, hostile
    archives, size limits, one import at a time, and a staging folder that never stays behind. */
-import { mkdtempSync, readdirSync, readFileSync, rmSync, mkdirSync } from 'node:fs';
+import { mkdtempSync, readdirSync, rmSync, mkdirSync } from 'node:fs';
 import { connect } from 'node:net';
 import { tmpdir } from 'node:os';
-import { join, relative } from 'node:path';
+import { join } from 'node:path';
 import { PassThrough, Readable } from 'node:stream';
 import { checkImportResponse } from '@beetle-design/contracts';
 import { sweepImports } from '../src/adapters/imports/fs-importer.js';
@@ -43,23 +43,56 @@ async function imported(res: Awaited<ReturnType<typeof post>>) {
   return { body: body.value, status: await untilSettled(installation.app, id, bearer) };
 }
 
-function folderFiles(root: string, prefix: string) {
-  const entries = readdirSync(root, { recursive: true, withFileTypes: true }).filter((e) => e.isFile());
-  return entries.map((e) => {
-    const full = join(e.parentPath, e.name);
-    return { path: `${prefix}${relative(root, full)}`, bytes: readFileSync(full) };
-  });
-}
-
-function beetleLabSuite() {
-  const fixture = join(import.meta.dirname, 'fixtures', 'beetle-lab');
-  const shots = [
-    'scarab/overview/overview.visual.ts/overview-desktop.png',
-    'scarab/overview/overview.visual.ts/overview-phone.png',
-    'darkroom/runs/list.visual.ts/runs-empty-desktop.png',
-  ].map((path, i) => ({ path: `visual/baselines/${path}`, bytes: png(path.includes('phone') ? 39 : 144, 90, i) }));
-  const boards = [{ path: 'exports/overview.png', bytes: png(144, 90, 200) }];
-  return [...folderFiles(fixture, 'visual/'), ...shots, ...boards];
+/** A Playwright report archive: a passing shot with a scan, and a failed comparison. */
+function playwrightArchive() {
+  const at = (name: string) => `/repo/visual/dist/results/${name}`;
+  const attach = (name: string, contentType = 'image/png') => ({ name, contentType, path: at(name) });
+  const results = {
+    testEngine: { version: '4.10.3' },
+    violations: [{ id: 'label', impact: 'critical', nodes: [{ target: ['#q'], html: '<input id="q">' }] }],
+  };
+  const report = {
+    config: { configFile: '/repo/visual/playwright.config.ts' },
+    suites: [
+      {
+        title: 'shop.spec.ts',
+        file: 'shop.spec.ts',
+        specs: [
+          {
+            title: 'home',
+            tests: [
+              {
+                projectName: 'light',
+                status: 'expected',
+                results: [
+                  {
+                    status: 'passed',
+                    attachments: [
+                      attach('home.png'),
+                      { ...attach('scan.json', 'application/json'), name: 'accessibility-scan-results' },
+                    ],
+                  },
+                ],
+              },
+              {
+                projectName: 'dark',
+                status: 'unexpected',
+                results: [
+                  { status: 'failed', attachments: ['expected', 'actual', 'diff'].map((p) => attach(`home-${p}.png`)) },
+                ],
+              },
+            ],
+          },
+        ],
+      },
+    ],
+  };
+  const images = ['home.png', 'home-expected.png', 'home-actual.png', 'home-diff.png'];
+  return [
+    { path: 'dist/report.json', bytes: Buffer.from(JSON.stringify(report)) },
+    { path: 'dist/results/scan.json', bytes: Buffer.from(JSON.stringify(results)) },
+    ...images.map((name, i) => ({ path: `dist/results/${name}`, bytes: png(144, 90, i) })),
+  ];
 }
 
 describe('import credentials', () => {
@@ -84,12 +117,29 @@ describe('import formats', () => {
     expect(leftovers()).toEqual([]);
   });
 
-  it('converts a Beetle Lab suite with boards from a folder inside the archive', async () => {
-    const query = '?revision=abc123&boards=exports';
-    const { body, status } = await imported(await post('beetle-lab', zipFiles(beetleLabSuite()), query));
-    expect(body.bundle).toMatchObject({ product: { name: 'Beetle Lab', revision: 'abc123' }, shots: 3, boards: 2 });
-    expect(body.notes).toContain('Boards matched for 1 case (1 board file).');
-    expect(status).toMatchObject({ state: 'sealed', project: { id: 'beetle-lab' }, revision: { label: 'abc123' } });
+  it('converts a Playwright report with a scan and a failed comparison, and serves its evidence', async () => {
+    const { body, status } = await imported(
+      await post('playwright', zipFiles(playwrightArchive()), '?revision=abc123'),
+    );
+    expect(body.bundle).toMatchObject({ product: { name: 'dist', revision: 'abc123' }, cases: 1, shots: 2, files: 5 });
+    expect(status).toMatchObject({ state: 'sealed', revision: { label: 'abc123', summary: { findings: 1 } } });
+    const revision = await installation.app.inject({
+      method: 'GET',
+      url: `/api/v1/projects/dist/revisions/latest`,
+      headers: await browserHeaders(installation.app, host),
+    });
+    const { manifest, files, images } = revision.json();
+    const shot = manifest.shots.find((s: { skin: string }) => s.skin === 'dark');
+    expect(shot.evidence).toEqual({
+      actual: `${shot.file.slice(0, -4)}.actual.png`,
+      diff: `${shot.file.slice(0, -4)}.diff.png`,
+    });
+    expect(images[files[shot.evidence.actual]]).toMatchObject({ width: 144, height: 90 });
+    expect(manifest.findings[0]).toMatchObject({
+      rule: 'label',
+      snippet: '<input id="q">',
+      unmeasured: expect.any(String),
+    });
   });
 
   it('converts Playwright snapshot folders, labelled with the UTC time when no revision is given', async () => {
@@ -121,7 +171,7 @@ describe('import formats', () => {
     const archive = zipFiles(sampleBundle().files);
     const refusals: [string, string, string][] = [
       ['bundle', '?revision=x', 'leave out revision'],
-      ['playwright', '?boards=x', 'Only a beetle-lab import takes boards'],
+      ['beetle-lab', '', 'The format must be one of bundle, playwright.'],
       ['tarball', '', 'The format must be one of'],
       ['bundle', '?dryRun=maybe', 'dryRun must be true or false'],
       ['bundle', '?project=../x', 'project must be'],
@@ -134,8 +184,6 @@ describe('import formats', () => {
         expect.stringContaining(sentence),
       ]);
     }
-    const lab = await post('beetle-lab', zipFiles(sampleBundle().files), '?boards=nowhere');
-    expect([lab.statusCode, lab.json().error]).toEqual([422, 'archive_refused']);
     const missing = await post('bundle', zip([{ name: 'readme.txt', data: Buffer.from('hi') }]));
     expect([missing.statusCode, missing.json().error]).toEqual([422, 'bundle_refused']);
     expect(missing.json().message).not.toContain(dir);

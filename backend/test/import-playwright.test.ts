@@ -1,34 +1,15 @@
-/* The Playwright adapter behind the import route. */
-import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+/* The Playwright adapter behind the import route: cases, skins and viewports from a report. */
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { join } from 'node:path';
 import { png } from './fixture.js';
+import { json, result, shot, test, type Suite, write } from './playwright-report.js';
 import { readPlaywright } from '../src/adapters/imports/playwright/index.js';
 import { idFrom } from '../src/adapters/imports/playwright/ids.js';
 
 let dir: string;
 let app: string;
 const options = { generator: 'test', revision: 'r1', name: 'app' };
-
-function write(path: string, bytes: Buffer | string) {
-  mkdirSync(dirname(path), { recursive: true });
-  writeFileSync(path, bytes);
-}
-const json = (path: string, value: unknown) => write(path, JSON.stringify(value));
-const shot = (name: string, path: string) => ({ name, contentType: 'image/png', path });
-const result = (status: string, attachments: unknown[], retry = 0) => ({ status, retry, attachments });
-const test = (projectName: string, results: unknown[], status = 'expected') => ({ projectName, status, results });
-
-interface Spec {
-  title: string;
-  tests: ReturnType<typeof test>[];
-}
-interface Suite {
-  title: string;
-  file: string;
-  specs: Spec[];
-  suites?: Suite[];
-}
 
 /** A JSON report the way `--reporter=json` writes it, with attachment paths under `base`. */
 function report(base: string): { config: unknown; suites: Suite[] } {
@@ -124,8 +105,8 @@ describe('playwright adapter: JSON report', () => {
     expect(m.product).toMatchObject({ name: 'Shop', revision: 'r1', generator: 'test' });
     expect(m.skins).toEqual([{ id: 'light', label: 'Light' }]);
     expect(m.viewports).toEqual([
-      { id: 'desktop', label: 'Desktop', width: 1440 },
       { id: 'phone', label: 'Phone', width: 390 },
+      { id: 'desktop', label: 'Desktop', width: 1440 },
     ]);
     expect(m.cases).toEqual([
       {
@@ -134,7 +115,6 @@ describe('playwright adapter: JSON report', () => {
         title: 'Checkout › empty cart',
         status: 'captured',
         expectedViewports: ['desktop', 'phone'],
-        note: 'Failed in phone.',
       },
       {
         id: 'checkout.paid',
@@ -147,16 +127,24 @@ describe('playwright adapter: JSON report', () => {
     ]);
     expect(m.shots.map((s) => [s.id, s.variant, s.file, s.width, s.height])).toEqual([
       ['light:desktop:checkout.empty-cart', '', 'shots/light/desktop/checkout.empty-cart.png', 144, 90],
-      ['light:phone:checkout.empty-cart:cart', 'cart', 'shots/light/phone/checkout.empty-cart@cart.png', 39, 90],
+      ['light:phone:checkout.empty-cart', '', 'shots/light/phone/checkout.empty-cart.png', 39, 90],
       ['light:desktop:checkout.paid', '', 'shots/light/desktop/checkout.paid.png', 144, 90],
       ['light:desktop:home', '', 'shots/light/desktop/home.png', 144, 120],
     ]);
+    // The failed comparison: the expected image is the shot, this run's actual and diff its evidence.
+    expect(m.shots[1]?.evidence).toEqual({
+      actual: 'shots/light/phone/checkout.empty-cart.actual.png',
+      diff: 'shots/light/phone/checkout.empty-cart.diff.png',
+    });
+    expect(files.find((f) => f.path === m.shots[1]?.file)?.source).toEqual({
+      file: join(app, 'test-results', 'cart-phone-expected.png'),
+    });
     expect([m.scans, m.findings, m.boards]).toEqual([[], [], []]);
-    expect(files).toHaveLength(5);
+    expect(files).toHaveLength(7);
     expect(notes).toEqual([
       '3 cases and 4 shots from results.json.',
-      '1 case failed in at least one project; the case note says where.',
-      'Left out 2 expected or diff images of screenshot comparisons; the actual images are kept.',
+      '1 test failed in at least one project.',
+      "1 screenshot comparison failed: the expected image is the shot, this run's images its evidence.",
       'Left out 1 JPEG screenshot; Beetle Design takes PNG only.',
       'Left out 1 PNG attachment stored inside the report, not as files.',
       'No accessibility scans: every shot counts as not scanned.',
@@ -190,17 +178,20 @@ describe('playwright adapter: JSON report', () => {
     expect(manifest.shots).toHaveLength(1);
   });
 
-  it('maps each project to its own viewport in one skin when there is no config', async () => {
+  it('makes each project a skin and each screenshot width a viewport when there is no config', async () => {
     writeSuite();
     rmSync(join(app, 'beetle-design.playwright.json'));
     const { manifest } = await readPlaywright(app, options);
     expect(manifest.product.name).toBe('app');
     // Tests that ran are not a list of what should exist.
     expect(manifest.caseList).toBe(false);
-    expect(manifest.skins.map((s) => s.id)).toEqual(['default']);
+    expect(manifest.skins).toEqual([
+      { id: 'desktop', label: 'desktop' },
+      { id: 'phone', label: 'phone' },
+    ]);
     expect(manifest.viewports).toEqual([
-      { id: 'desktop', label: 'desktop', width: 1440 },
-      { id: 'phone', label: 'phone', width: 390 },
+      { id: '39px', label: '39 px', width: 39 },
+      { id: '144px', label: '144 px', width: 144 },
     ]);
   });
 });
@@ -240,7 +231,7 @@ describe('playwright adapter: snapshot folders', () => {
 
   it('refuses two platforms of one snapshot as the same shot', async () => {
     await expect(readPlaywright(app, options)).rejects.toThrow(
-      /home-chromium-linux.png and .*home-chromium-darwin.png are the same shot \(case home, skin default, viewport chromium\)/,
+      /home-chromium-linux.png and .*home-chromium-darwin.png are the same shot \(case home, skin chromium, viewport 144px\)/,
     );
   });
 
@@ -261,14 +252,6 @@ describe('playwright adapter: snapshot folders', () => {
 });
 
 describe('playwright adapter: refusals', () => {
-  it('refuses a project the config does not map', async () => {
-    writeSuite();
-    json(join(app, 'beetle-design.playwright.json'), { projects: { desktop: config.projects.desktop } });
-    await expect(readPlaywright(app, options)).rejects.toThrow(
-      'Playwright project "phone" has no entry under "projects" in beetle-design.playwright.json (it has "desktop"); add one with its viewport and skin.',
-    );
-  });
-
   it('refuses two projects that map to the same viewport and skin', async () => {
     writeSuite();
     json(join(app, 'beetle-design.playwright.json'), {
@@ -318,7 +301,7 @@ describe('playwright adapter: refusals', () => {
       'beetle-design.playwright.json has an unknown key "colours"',
     );
     json(join(app, 'beetle-design.playwright.json'), { projects: { desktop: { viewport: 'a b', skin: 'x' } } });
-    await expect(readPlaywright(app, options)).rejects.toThrow(/project "desktop" needs a viewport/);
+    await expect(readPlaywright(app, options)).rejects.toThrow(/project "desktop" has a viewport that is not 1 to 32/);
     rmSync(join(app, 'beetle-design.playwright.json'));
     json(join(app, 'results.json'), { tests: [] });
     await expect(readPlaywright(app, options)).rejects.toThrow('results.json is not a Playwright JSON report');

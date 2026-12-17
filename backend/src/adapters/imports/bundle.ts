@@ -2,6 +2,7 @@
 import { readFile, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 import { checkBundleManifest } from '@beetle-design/contracts';
+import { imageFiles } from '../../domain/bundle.js';
 import type { LocalBundle } from './local-bundle.js';
 
 /** Reads and checks the manifest, then lists manifest.json and every file it names. */
@@ -18,7 +19,7 @@ export async function readBundle(folder: string): Promise<LocalBundle> {
   const checked = checkBundleManifest(parsed);
   if (!checked.ok) throw new Error(`manifest.json breaks the schema:\n  ${checked.errors.slice(0, 10).join('\n  ')}`);
   const manifest = checked.value;
-  const paths = [...new Set([...manifest.shots.map((s) => s.file), ...manifest.boards.map((b) => b.file)])];
+  const paths = [...new Set(imageFiles(manifest))];
   const files = await Promise.all(
     paths.map(async (path) => {
       const file = join(folder, path);

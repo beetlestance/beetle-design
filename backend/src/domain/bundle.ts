@@ -45,6 +45,17 @@ export function fileListProblem(files: readonly FileEntry[]): string | undefined
   return undefined;
 }
 
+/** A failed comparison's own images (this run's actual and diff), named by its shot. */
+export const evidenceFiles = (manifest: BundleManifest): string[] =>
+  manifest.shots.flatMap((s) => [s.evidence?.actual, s.evidence?.diff].filter((f): f is string => !!f));
+
+/** Every image file the manifest names: shots, boards and comparison evidence. */
+export const imageFiles = (manifest: BundleManifest): string[] => [
+  ...manifest.shots.map((s) => s.file),
+  ...manifest.boards.map((b) => b.file),
+  ...evidenceFiles(manifest),
+];
+
 function duplicate(ids: readonly string[]): string | undefined {
   const seen = new Set<string>();
   return ids.find((id) => (seen.has(id) ? true : (seen.add(id), false)));
@@ -63,11 +74,9 @@ export function manifestProblem(manifest: BundleManifest, files: readonly FileEn
   }
   const missingBoard = manifest.boards.find((board) => !byPath.has(board.file));
   if (missingBoard) return `A board names ${missingBoard.file}, which was not sent.`;
-  const referenced = new Set([
-    manifestPath,
-    ...manifest.shots.map((s) => s.file),
-    ...manifest.boards.map((b) => b.file),
-  ]);
+  const missingEvidence = evidenceFiles(manifest).find((file) => !byPath.has(file));
+  if (missingEvidence) return `A shot's evidence names ${missingEvidence}, which was not sent.`;
+  const referenced = new Set([manifestPath, ...imageFiles(manifest)]);
   const extra = files.find((file) => !referenced.has(file.path));
   return extra ? `${extra.path} was sent but the manifest does not name it.` : undefined;
 }

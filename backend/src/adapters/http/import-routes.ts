@@ -30,7 +30,6 @@ const options = {
     valid: (v: string) => v.length <= 120 && !control.test(v),
     problem: 'revision must be 1 to 120 characters with no control characters.',
   },
-  boards: { valid: () => true, problem: 'boards must name a folder inside the archive.' },
   dryRun: { valid: (v: string) => v === 'true' || v === 'false', problem: 'dryRun must be true or false.' },
 } as const;
 
