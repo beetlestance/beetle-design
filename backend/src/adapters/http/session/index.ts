@@ -9,7 +9,6 @@ import { admitsRole } from '../route-access.js';
 import { accounts, client, mintSession, rememberer, type Guarded, type Live, type SessionOptions } from './accounts.js';
 import { clearCookie, sessionHours, sessionToken } from './cookies.js';
 import { oidcRoutes } from './oidc-routes.js';
-import { rateLimit } from './rate-limit.js';
 import { csrfFor, digest, isSessionToken, sameSecret } from './secrets.js';
 import { sessionListRoutes } from './session-routes.js';
 
@@ -73,7 +72,9 @@ const sessionView = (options: SessionOptions, who: ReturnType<typeof accounts>) 
 
 export function sessions(options: SessionOptions) {
   const secure = options.origin.protocol === 'https:';
-  const allowExchange = rateLimit(exchangesPerMinute, 60_000, () => options.now().getTime());
+  // One limiter for local exchanges and sign-in starts (`session-start`), per client address.
+  const starts = options.transient.limiter('session-start', exchangesPerMinute, 60_000);
+  const allowExchange = (request: FastifyRequest) => starts.allow(client(request));
   const missing = missingFor(options.access);
 
   if (options.access === 'network' && !options.oidc) throw new Error('OIDC is required for network access');
@@ -105,7 +106,7 @@ export function sessions(options: SessionOptions) {
 
   const exchange = async (request: FastifyRequest, reply: FastifyReply) => {
     if (options.access === 'network') return reply.code(401).send(signIn);
-    if (!allowExchange(client(request)))
+    if (!(await allowExchange(request)))
       return reply.code(429).send(error('too_many_attempts', 'Too many attempts; wait a minute.'));
     if (request.headers['x-beetle-design'] !== 'session' || crossSite(request))
       return reply.code(403).send(error('exchange_refused', 'Sessions start only from this installation’s page.'));
@@ -130,7 +131,8 @@ export function sessions(options: SessionOptions) {
         remember: rememberer(options),
         issueSession: async (reply, request, account, grant) =>
           (await mintSession({ options, tokenHash, reply, request, account, grant })) !== undefined,
-        allowStart: (request) => allowExchange(client(request)),
+        logins: options.transient.logins,
+        allowStart: allowExchange,
       });
     app.post('/api/v1/session', exchange);
     app.get('/api/v1/session', { onRequest: guard }, async (request, reply) =>

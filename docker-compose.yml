@@ -34,6 +34,11 @@ x-storage: &storage
   AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-}
   AWS_SESSION_TOKEN: ${AWS_SESSION_TOKEN:-}
 
+# Optional Redis for pending sign-ins and rate limits (docs/system/transient-state.md). Empty is unset.
+x-transient: &transient
+  BEETLE_DESIGN_REDIS_URL: ${BEETLE_DESIGN_REDIS_URL:-}
+  BEETLE_DESIGN_REDIS_PREFIX: ${BEETLE_DESIGN_REDIS_PREFIX:-}
+
 x-build: &build
   context: .
   args: { VCS_REF: '${BEETLE_DESIGN_SOURCE_REVISION:-local}' }
@@ -44,7 +49,7 @@ services:
     image: ${BEETLE_DESIGN_BACKEND_IMAGE:-beetle-design-backend:local}
     build: { <<: *build, target: backend }
     environment:
-      <<: [*access, *storage]
+      <<: [*access, *storage, *transient]
       BEETLE_DESIGN_SAMPLE: ${BEETLE_DESIGN_SAMPLE:-on}
     networks: [control]
     volumes: [data:/data]

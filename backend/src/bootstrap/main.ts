@@ -3,6 +3,7 @@ import { loadConfig } from './config.js';
 import { prepare } from './prepare.js';
 import { wire } from './wiring.js';
 import { describeBlobs, openBlobStore } from './blob-store.js';
+import { openTransientState } from './transient-state.js';
 import { sweepImports } from '../adapters/imports/fs-importer.js';
 import pkg from '../../package.json' with { type: 'json' };
 
@@ -13,6 +14,12 @@ const blobs = await openBlobStore(config).catch((error: unknown) => {
   process.exit(1);
 });
 console.log(describeBlobs(config));
+const transient = await openTransientState(config).catch((error: unknown) => {
+  // Configured Redis that does not answer: stop with the setting, the host and the error code.
+  console.error(error instanceof Error ? error.message : String(error));
+  process.exit(1);
+});
+console.log(transient.describe());
 const db = await prepare({ ...config, blobs }).catch((error: unknown) => {
   // A database from a newer release, or a failed migration step: stop with the reason.
   console.error(error instanceof Error ? error.message : String(error));
@@ -24,6 +31,7 @@ const app = wire({
   db,
   dataDir: config.dataDir,
   blobs,
+  transient,
   version: pkg.version,
   allowedHosts: [config.origin.host, `127.0.0.1:${config.listenPort}`],
   origin: config.origin,
@@ -35,9 +43,13 @@ console.log(
   `Beetle Design backend ${pkg.version} on ${config.listenHost}:${config.listenPort}, origin ${config.origin.origin}, ${config.access} access`,
 );
 const stop = () =>
-  void app.close().then(() => {
-    db.close();
-    process.exit(0);
-  });
+  void app
+    .close()
+    .then(() => transient.close())
+    .catch((error: unknown) => console.error(`Closing Redis failed: ${String((error as Error)?.name ?? error)}`))
+    .finally(() => {
+      db.close();
+      process.exit(0);
+    });
 process.on('SIGTERM', stop);
 process.on('SIGINT', stop);

@@ -31,6 +31,7 @@ import type { Runtime } from '../src/ports/runtime.js';
 import { sampleBundle, sha256 } from './fixture.js';
 import { seedRevision } from './installation.js';
 import { networkHost, networkOrigin, oidc, ownerClaims } from './network.js';
+import { memoryState } from '../src/adapters/transient/memory-state.js';
 
 let dir: string;
 let db: DatabaseSync;
@@ -192,6 +193,7 @@ describe('a Viewer signing in while their entry is removed', () => {
       newId: runtime.newId,
       owner: owner.owner,
       viewers: starting.store,
+      transient: memoryState(() => Date.parse(now)),
       oidc: {
         client: {
           authorize: async (_c, checks) => new URL(`https://issuer.test/?state=${checks.state}`),

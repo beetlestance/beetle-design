@@ -177,6 +177,40 @@ jobs:
         if: failure()
         run: docker logs ci-minio
 
+  # ci/redis: the transient state contract, startup refusal and a sign-in through the routes against
+  # a disposable Valkey (Redis-compatible). Not a required check.
+  redis:
+    name: ci/redis
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      VALKEY_IMAGE: cgr.dev/chainguard/valkey@sha256:4659b44cbac03d81f040ef45220737ef8095f175d60c58c8574d0d24fb328132
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Start Valkey
+        # The disposable server's own password; not a real credential.
+        run: |
+          docker run -d --name ci-redis -p 127.0.0.1:6379:6379 "$VALKEY_IMAGE" --requirepass ci-redis-password
+          for _ in $(seq 1 30); do
+            docker exec ci-redis valkey-cli -a ci-redis-password --no-auth-warning ping && exit 0
+            sleep 1
+          done
+          exit 1
+      - name: Redis transient state suite
+        env:
+          BEETLE_DESIGN_TEST_REDIS_URL: redis://:ci-redis-password@127.0.0.1:6379/0
+        run: npx vitest run backend/test/redis-integration.test.ts --reporter=verbose
+      - name: Valkey logs on failure
+        if: failure()
+        run: docker logs ci-redis
+
   # Not a required check yet: new advisories can turn it red without a code change.
   supply-chain:
     name: ci/supply-chain

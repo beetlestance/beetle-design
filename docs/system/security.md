@@ -36,14 +36,17 @@ checked as a token only; one with a cookie and no `Authorization` as a session.
   browser sessions through OIDC only. See [decision 019](../decisions/019-oidc-owner.md).
 - **Network sign-in.** Authorization code with PKCE S256, state and nonce. The login
   transaction expires after five minutes, works once and is tied to a secure browser cookie.
+  It waits in process memory, or in Redis when `BEETLE_DESIGN_REDIS_URL` is set, under the
+  cookie's SHA-256 and taken atomically ([transient state](transient-state.md)).
   Design verifies the ID token and stores the verified owner's issuer and subject.
   `GET /api/v1/auth/oidc` is public: it gives only the issuer's host, the session length
   (8 hours) and whether an owner has signed in yet, for the sign-in page; never the client
   id, secret or owner email. A sign-in that does not finish redirects to the sign-in page
   with only a reason code (`sign_in`) and a same-site path (`return_to`): never an email, a
   provider error or a token.
-- **Limits.** 10 session exchanges or sign-in starts per minute per address. Local sessions
-  and OIDC sessions use separate hashes. Cookies issued by earlier releases need a fresh sign-in.
+- **Limits.** 10 session exchanges or sign-in starts per minute per address, counted together
+  from the first attempt (in Redis when it is configured; while it does not answer, both answer
+  503 `state_unavailable`). Local sessions and OIDC sessions use separate hashes. Cookies issued by earlier releases need a fresh sign-in.
 
 ### Accounts and sessions
 
@@ -137,3 +140,6 @@ its own address.
   ([storage](storage.md)). It reads credentials from the SDK's chain; the backend never logs them,
   an endpoint value or an SDK error message. `ci/s3` pins its MinIO image by digest in the
   workflow, which Dependabot does not update.
+- `@redis/client` (exact version, no dependencies, bundled into `main.js`) connects only when
+  `BEETLE_DESIGN_REDIS_URL` is set. The backend never logs the URL's user or password, or a
+  Redis error message, only codes. `ci/redis` pins its Valkey image by digest the same way.

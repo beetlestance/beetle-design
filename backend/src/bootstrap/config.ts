@@ -1,6 +1,8 @@
 import { join } from 'node:path';
 import type { OidcSettings } from '../adapters/http/session/oidc-client.js';
 import type { S3Settings } from '../adapters/blobs/s3-client.js';
+import type { RedisSettings } from '../adapters/transient/redis-client.js';
+import { redisField } from './redis-config.js';
 import { s3Field } from './s3-config.js';
 
 export interface Config {
@@ -18,6 +20,8 @@ export interface Config {
   sampleDir: string;
   /** S3-compatible storage for committed blobs, when `BEETLE_DESIGN_S3_BUCKET` is set. */
   s3?: S3Settings;
+  /** Redis for pending sign-ins and rate limits, when `BEETLE_DESIGN_REDIS_URL` is set. */
+  redis?: RedisSettings;
 }
 
 const loopback = new Set(['127.0.0.1', 'localhost', '[::1]']);
@@ -85,6 +89,7 @@ export function readConfig(env: NodeJS.ProcessEnv): Config {
     throw new Error('BEETLE_DESIGN_ORIGIN must be scheme, host and port only');
   const access = accessFor(env, origin);
   const storage = s3Field(env);
+  const transient = redisField(env, origin);
   return {
     dataDir,
     databasePath: join(dataDir, 'backend', 'design.sqlite'),
@@ -96,6 +101,7 @@ export function readConfig(env: NodeJS.ProcessEnv): Config {
     sample: sampleOn(env),
     sampleDir: env.BEETLE_DESIGN_SAMPLE_DIR ?? '/app/sample',
     ...storage,
+    ...transient,
   };
 }
 
