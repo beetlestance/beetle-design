@@ -3,7 +3,7 @@
 Where an installation keeps its durable metadata: SQLite on the data volume by default, or an
 existing PostgreSQL database. Code: `backend/src/adapters/sqlite/`, `backend/src/adapters/postgres/`,
 `backend/src/bootstrap/database.ts`, `stores.ts`, `postgres-config.ts` and `import-sqlite.ts`.
-Plan: [external services](../plans/active/external-services.md).
+[Decision 026](../decisions/026-environment-configured-services.md).
 
 ## What it holds
 
@@ -96,6 +96,11 @@ revision match, and only then commits. It prints each table's count. Exit 0: imp
 or failed, and nothing was written (fix the line it printed and run it again); 2: a setting is
 missing or the SQLite file is at another schema. Sessions, the push token and the owner come
 across, so nobody signs in again and pushes keep their token.
+
+Moving to a bucket as well: `copy-blobs.js` reads the database the settings select, so run it
+before setting the PostgreSQL URL or after the import; before the import it refuses the
+unmigrated schema. Both orders leave the SQLite file and the volume's blobs as the way back
+([evidence](../evidence/2026-12-18-external-services-together.md)).
 
 **Backup.** Keep the SQLite file (and the copy above) until the installation has been checked.
 Back up PostgreSQL with its own tools (`pg_dump --schema=<schema>`), with the backend stopped or

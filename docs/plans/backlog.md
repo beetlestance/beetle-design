@@ -10,7 +10,8 @@ Status: active. For the shipped product see [system](../system/README.md) and th
 | Viewer accessibility | [Proposed follow-ups](proposed/viewer-accessibility.md) cover shortcut settings, keyboard pinning, visible labels and manual verification. |
 | Comment links and Playwright upload | [Proposed](proposed/comment-links-and-upload.md); prototype states `links-*` and `upload-*` await approval. |
 | Installation lifecycle | Specify and test backup, restore and upgrade recovery for SQLite and blobs. Startup applies forward migrations. |
-| External services | [Active](active/external-services.md). Optional PostgreSQL, S3-compatible storage and Redis. |
+| External services | Shipped ([decision 026](../decisions/026-environment-configured-services.md), [evidence](../evidence/2026-12-18-external-services-together.md)). Still open: one backend instance per installation; replicas need shared upload staging, job recovery and cross-instance coordination for publication and cleanup. No tool moves data back from PostgreSQL or the bucket. |
+| Sample after a push | A push to project `sample` makes the next start install the shipped sample again as a new revision (`install-sample.ts` compares only the latest revision), contrary to "once" in [system](../system/README.md). Decide whether a later push should stop reinstalls ([evidence](../evidence/2026-12-18-external-services-together.md)). |
 | SQLite ownership | Evaluate the planned database worker against measured main-thread contention. |
 | OIDC operations | Document owner recovery and issuer or client changes. Record an authenticated upgrade smoke for an existing installation covering owner sign-in, review deep links, persisted data and the push token. |
 | Standard imports follow-ups | Shipped ([decision 025](../decisions/025-imports-from-standard-output.md)). Still open: the interface screenshots joining [design/reference](../design/README.md) once synthetic ones exist. |
