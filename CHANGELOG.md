@@ -3,7 +3,11 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
-## Unreleased
+## 0.8.0
+
+Bundle files can live in S3-compatible storage and pending sign-ins in Redis or Valkey, both
+optional, and the data ports are asynchronous. Without the new settings nothing changes. No
+database migration (schema 9).
 
 - Backend: the data ports are asynchronous, still implemented with SQLite only, so another
   database can sit behind the same contract later. Each check that guards a write (an open
