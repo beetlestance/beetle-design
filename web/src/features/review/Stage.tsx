@@ -26,17 +26,19 @@ interface FigureProps {
   pins?: ((place: boolean) => ReactNode) | undefined;
 }
 
-function ShotFigure({ model, item, shot, prefs, highlight, pins }: FigureProps) {
+/** What the screenshot's caption row says beyond the path and the dock: the linked finding, and
+    "not scanned" (never left out: an unscanned shot is not a clean one). */
+function shotAside(model: ReviewModel, shot: Shot, highlight: string | undefined): string | undefined {
+  const parts = [highlightNote(model, shot, highlight), model.scanned(shot.id) ? undefined : 'not scanned'];
+  return parts.filter(Boolean).join(' · ') || undefined;
+}
+
+/** The screenshot alone has no caption row unless there is something to note; in a pair,
+    `caption` names the panel. */
+function ShotFigure({ model, item, shot, prefs, highlight, pins, caption }: FigureProps & { caption?: string }) {
   const picture = model.picture(shot);
-  const caption = `Screenshot · ${labelOf(model.skins, shot.skin)} · ${labelOf(model.viewports, shot.viewport)}`;
-  const scan = model.scanned(shot.id) ? 'scanned' : 'not scanned';
-  const note = highlightNote(model, shot, highlight);
   return (
-    <Figure
-      box={picture}
-      caption={shot.variant ? `${caption} · ${shot.variant}` : caption}
-      aside={note ? `${note} · ${scan}` : scan}
-    >
+    <Figure box={picture} caption={caption} aside={shotAside(model, shot, highlight)}>
       <ShotImage
         key={picture.src}
         picture={picture}
@@ -56,7 +58,6 @@ function WithBoard(
 ) {
   const { model, item, shot, prefs, pins, mode, board } = props;
   const name = item.board ?? item.title;
-  const where = `${labelOf(model.skins, shot.skin)} · ${labelOf(model.viewports, shot.viewport)}`;
   const left: Side = {
     picture: board,
     label: 'Board',
@@ -72,14 +73,27 @@ function WithBoard(
       {mode === 'diff' ? (
         <Diff after={right} before={left} size={prefs.size} />
       ) : (
-        <Swipe
-          left={left}
-          right={right}
-          size={prefs.size}
-          caption={`Board ⟷ Screenshot · ${where}`}
-          overlay={pins?.(false)}
-        />
+        <Swipe left={left} right={right} size={prefs.size} overlay={pins?.(false)} />
       )}
+    </div>
+  );
+}
+
+/** Beside the board: the screenshot, then the board. */
+function BesideBoard(props: FigureProps & { board: NonNullable<ReturnType<ReviewModel['board']>> }) {
+  const { model, item, shot, prefs, board } = props;
+  const name = item.board ?? item.title;
+  return (
+    <div className="rv-pair">
+      <ShotFigure {...props} caption="Screenshot" />
+      <Figure box={board} caption={item.board ? `Board · ${item.board}` : 'Board'}>
+        <ShotImage
+          key={board.src}
+          picture={board}
+          alt={`Board ${name}, ${labelOf(model.viewports, shot.viewport)}`}
+          size={prefs.size}
+        />
+      </Figure>
     </div>
   );
 }
@@ -90,32 +104,24 @@ function Compared(props: FigureProps) {
   const board = model.board(shot.case, shot.viewport);
   const other = otherSkin(model, shot);
   if ((mode === 'swipe' || mode === 'diff') && board) return <WithBoard {...props} mode={mode} board={board} />;
-  const main = <ShotFigure {...props} />;
-  if (mode === 'board' && board) {
-    const name = item.board ?? item.title;
-    return (
-      <div className="rv-pair">
-        {main}
-        <Figure box={board} caption={`Board · ${name}`}>
-          <ShotImage
-            key={board.src}
-            picture={board}
-            alt={`Board ${name}, ${labelOf(model.viewports, shot.viewport)}`}
-            size={prefs.size}
-          />
-        </Figure>
-      </div>
-    );
-  }
+  if (mode === 'board' && board) return <BesideBoard {...props} board={board} />;
   if (mode === 'skins' && other)
     return (
       <div className="rv-pair">
         {/* Both skins shows the pins but takes none (comparison plan, step 4). */}
-        <ShotFigure {...props} pins={props.pins && (() => props.pins?.(false))} />
-        <ShotFigure model={model} item={item} shot={other} prefs={prefs} />
+        <ShotFigure
+          {...props}
+          caption={labelOf(model.skins, shot.skin)}
+          pins={props.pins && (() => props.pins?.(false))}
+        />
+        <ShotFigure model={model} item={item} shot={other} prefs={prefs} caption={labelOf(model.skins, other.skin)} />
       </div>
     );
-  return <div className="rv-single">{main}</div>;
+  return (
+    <div className="rv-single">
+      <ShotFigure {...props} />
+    </div>
+  );
 }
 
 function NoShot({ model, item }: { model: ReviewModel; item: Case }) {

@@ -128,7 +128,7 @@ function RemovedHead({ row, changes }: { row: CaseRow; changes?: ChangesView | u
             </span>
           ))}
           <span className="dim">
-            {still ? `Still in ${changes?.after}, without these captures` : `Not in ${changes?.after ?? 'After'}`}
+            {still ? 'Still in this revision, without these captures' : 'Not in this revision'}
           </span>
         </span>
       )}

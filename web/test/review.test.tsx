@@ -63,7 +63,9 @@ describe('Review', () => {
     const comments = screen.getByRole('button', { name: 'Comments' });
     expect(comments).toHaveAttribute('aria-keyshortcuts', 't');
     expect(comments).toHaveTextContent('');
-    expect(screen.getByText('scanned')).toBeInTheDocument();
+    // A scanned shot alone has no caption row: the path and the dock name everything it said.
+    expect(screen.queryByText('scanned')).toBeNull();
+    expect(screen.queryByText(/^Screenshot · /)).toBeNull();
     expect(screen.getByRole('tab', { name: 'Review' })).toHaveAttribute('aria-selected', 'true');
     expect(screen.getByRole('tab', { name: 'Matrix' })).toBeEnabled();
     expect(screen.getByRole('tab', { name: 'Coverage' })).toBeEnabled();
@@ -98,7 +100,7 @@ describe('Review', () => {
     fireEvent.load(full);
     expect(box.querySelector('img.shot-thumb')).toBeNull();
     fireEvent.error(screen.getByRole('img', { name: 'Board Home / Default, Desktop' }));
-    expect(screen.getByRole('alert')).toHaveTextContent('Image could not be read');
+    expect(screen.getByRole('alert')).toHaveTextContent('The image could not be loaded');
     expect(screen.getByRole('alert')).toHaveTextContent('boards/home.png');
   });
 

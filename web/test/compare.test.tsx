@@ -136,10 +136,15 @@ describe('Review comparing', () => {
     const line = await status();
     expect(line).toHaveTextContent('changed');
     expect(await within(line).findByText('2 regions')).toBeInTheDocument();
-    expect(line).toHaveTextContent('since abc122');
-    expect(line).toHaveTextContent('Dimensions 1440 × 1000 → 1440 × 900');
-    expect(screen.getByText(/^Before · abc122/)).toBeInTheDocument();
-    expect(screen.getByText(/^After · abc123/)).toBeInTheDocument();
+    // Each fact once: the path names Before, so no "since"; Beside puts each size on its panel.
+    expect(line).not.toHaveTextContent('since');
+    expect(line).not.toHaveTextContent('→');
+    expect(screen.getByText('Before · abc122')).toBeInTheDocument();
+    expect(screen.getByText('After · abc123')).toBeInTheDocument();
+    expect(screen.getByText('1440 × 1000')).toBeInTheDocument();
+    expect(screen.getByText('1440 × 900')).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: /^Before, abc122: / })).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: /^After, abc123: / })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Approve' })).toBeEnabled();
     fireEvent.click(screen.getByRole('button', { name: 'Region 2: open it in Swipe at 1:1' }));
     await waitFor(() => expect(search(router).get('mode')).toBe('swipe'));
@@ -181,7 +186,9 @@ describe('Review comparing', () => {
     open(comparing('&shot=home-scarab-phone'));
     const line = await status();
     expect(line).toHaveTextContent(/^added/i);
-    expect(line).toHaveTextContent('abc122 has no Scarab · Phone capture of this case');
+    expect(line).toHaveTextContent(/^added\s*no Before capture$/i);
+    expect(screen.getByText('No capture')).toBeInTheDocument();
+    expect(screen.getByText('Nothing to compare the After with.')).toBeInTheDocument();
     const swipe = screen.getByRole('button', { name: 'Swipe' });
     expect(swipe).toBeDisabled();
     expect(swipe.dataset.tip).toMatch(/needs both captures: there is no Before in abc122/);
@@ -190,14 +197,14 @@ describe('Review comparing', () => {
   it('shows an unchanged capture as unchanged, Before drawn from After', async () => {
     serve({});
     open(comparing('&shot=home-darkroom-desktop'));
-    expect(await status()).toHaveTextContent(/^unchanged.*Same bytes in both revisions/i);
+    expect(await status()).toHaveTextContent(/^unchanged$/i);
   });
 
   it('lets the reviewer pick the Before capture of a slot that cannot be paired', async () => {
     serve({});
     open(`/projects/scarab-app/review?case=checkout-error&before=${BEFORE}`);
     const line = await status();
-    expect(line).toHaveTextContent('2 in abc122, 1 in abc123: they cannot be paired.');
+    expect(line).toHaveTextContent('2 captures in Before, 1 in After');
     const pick = within(line).getByRole('group', { name: 'Which Before capture' });
     const second = within(pick).getByRole('button', { name: 'Capture 2' });
     fireEvent.click(second);
@@ -209,8 +216,9 @@ describe('Review comparing', () => {
     serve({ [`${API}/revisions/${BEFORE}`]: () => json(beforeRevision) });
     open(`/projects/scarab-app/review?case=upgrade&before=${BEFORE}&removed=upgrade-scarab-desktop`);
     const line = await status();
-    expect(line).toHaveTextContent('Only in abc122. Comments and decisions are off here.');
-    expect(screen.getByText('Not in abc123')).toBeInTheDocument();
+    expect(line).toHaveTextContent(/^removed\s*no After capture$/i);
+    expect(screen.getByText('After · abc123')).toBeInTheDocument();
+    expect(screen.getByText('No capture')).toBeInTheDocument();
     const approve = screen.getByRole('button', { name: 'Approve' });
     expect(approve).toBeDisabled();
     expect(approve.dataset.tip).toMatch(/comments and decisions belong to the revision under review/);
@@ -228,7 +236,10 @@ describe('Review comparing', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Diff' }));
     await waitFor(() => expect(search(router).get('mode')).toBe('diff'));
     expect(await screen.findByText(/Drawing the difference|No pixel differs|could not be drawn/)).toBeInTheDocument();
-    expect(await status()).toHaveTextContent('aligned at the top');
+    // No caption row; the sizes are on the status line, the rows only Before has on the image.
+    expect(await status()).toHaveTextContent('1440 × 1000 → 1440 × 900');
+    expect(screen.queryByText(/^Diff · /)).toBeNull();
+    expect(screen.getByText('Only in Before: rows 900–1000')).toBeInTheDocument();
     key('b');
     await waitFor(() => expect(search(router).get('mode')).toBe('skins'));
     key('b');

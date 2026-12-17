@@ -18,6 +18,10 @@ layout, controls, icons, grouping and states.
 | Matrix | [matrix-dark](reference/matrix-dark.png) | [matrix-light](reference/matrix-light.png) |
 | Coverage | [coverage-dark](reference/coverage-dark.png) | [coverage-light](reference/coverage-light.png) |
 | Findings | [findings-dark](reference/findings-dark.png) | [findings-light](reference/findings-light.png) |
+| Review, compared with a revision | [compare-dark](reference/compare-dark.png) | [compare-light](reference/compare-light.png) |
+| Review, Diff with sizes that differ | [compare-diff-sizes-dark](reference/compare-diff-sizes-dark.png) | [compare-diff-sizes-light](reference/compare-diff-sizes-light.png) |
+| Review, zoomed to 175 % | [review-zoom-dark](reference/review-zoom-dark.png) | [review-zoom-light](reference/review-zoom-light.png) |
+| Review, Beside zoomed together | [review-zoom-beside-dark](reference/review-zoom-beside-dark.png) | [review-zoom-beside-light](reference/review-zoom-beside-light.png) |
 
 ## What the reference shows
 
@@ -30,6 +34,11 @@ layout, controls, icons, grouping and states.
   Review status, Skins and Viewports as toggle chips, and Sections with counts that jump
   to the section. Across the top of the grid: Fit with steps, Crop or Whole, the
   magnifier, the more-viewports toggle, the surround and the bundle counts.
+- **Each fact once:** the path chip names the revision compared with and the dock names
+  the skin, viewport and mode, so the status line and captions do not repeat them. The
+  status line is the kind chip and one short fact; only Beside has captions.
+- **Zoom:** a pinch or ⌘/Ctrl + scroll zooms the screenshot alone, around the pointer;
+  the pills and dock keep their size and the dock shows the percentage.
 
 ## Intended differences
 

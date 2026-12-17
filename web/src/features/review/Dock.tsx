@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { tip } from '../../components/HoverLabel.js';
 import { Icon, viewportIcon, type IconName } from '../../components/Icon.js';
 import type { ReviewModel, Shot } from './model.js';
@@ -6,6 +6,7 @@ import { BOARD_PREF, boardModes, modeOfPref, nextMode, shownMode, type ModeOptio
 import type { CompareMode } from './compare/link.js';
 import { otherSkin, shotAt, shotOfVariant, variantsOf } from './selection.js';
 import type { Compare, Size, Surround, ViewPrefs } from './useViewPrefs.js';
+import { zoomPercent } from './zoom.js';
 
 interface DockProps {
   model: ReviewModel;
@@ -18,6 +19,8 @@ interface DockProps {
   awake: boolean;
   /** While comparing: the tray compares with Before. */
   tray?: Tray | undefined;
+  /** A free zoom (pinch, ⌘ + scroll, + and −): its percentage stands in for the pressed size. */
+  zoom?: number | undefined;
 }
 
 export interface Choice {
@@ -31,8 +34,10 @@ export interface Choice {
   icon?: IconName;
 }
 
-/** Toggle buttons for one choice. `tray` draws them in a grey tray, the pressed one raised. */
-export function Segment({ label, choices, tray = false }: { label: string; choices: Choice[]; tray?: boolean }) {
+/** Toggle buttons for one choice. `tray` draws them in a grey tray, the pressed one raised;
+    `extra` follows the buttons inside the group. */
+export function Segment(props: { label: string; choices: Choice[]; tray?: boolean; extra?: ReactNode }) {
+  const { label, choices, tray = false, extra } = props;
   return (
     <div className={tray ? 'seg tray' : 'seg'} role="group" aria-label={label}>
       {choices.map((c) => (
@@ -49,6 +54,7 @@ export function Segment({ label, choices, tray = false }: { label: string; choic
           {c.icon ? <Icon name={c.icon} /> : c.label}
         </button>
       ))}
+      {extra}
     </div>
   );
 }
@@ -156,10 +162,51 @@ const choicesOf = (tray: Tray): Choice[] =>
   }));
 
 const SIZE_CHOICES: [Size, string, string, IconName | undefined][] = [
-  ['fit', 'Fit', 'Fit: the whole screenshot', 'fit'],
+  ['fit', 'Fit', 'Fit (0): the whole screenshot', 'fit'],
   ['width', 'Width', 'Width: fit to the width', 'width'],
-  ['actual', '1:1', 'Actual size, 1:1', undefined],
+  ['actual', '1:1', 'Actual size, 1:1 (Shift+0)', undefined],
 ];
+
+/** The dock's Size group: Fit, Width and 1:1, and while zoomed freely its percentage, with no
+    size pressed. A size snaps back. */
+function SizeChoice({ prefs, onPrefs, zoom }: Pick<DockProps, 'prefs' | 'onPrefs' | 'zoom'>) {
+  return (
+    <Segment
+      label="Size"
+      tray
+      choices={SIZE_CHOICES.map(([key, label, title, icon]) => ({
+        key,
+        label,
+        title,
+        ...(icon && { icon }),
+        pressed: zoom === undefined && prefs.size === key,
+        onPick: () => onPrefs({ size: key }),
+      }))}
+      extra={
+        zoom !== undefined && (
+          <span className="dock-zoom" role="status" aria-label={`Zoom ${zoomPercent(zoom)}`}>
+            {zoomPercent(zoom)}
+          </span>
+        )
+      }
+    />
+  );
+}
+
+/** A dock key shows an unpinned dock for a moment, so the change it made can be seen. */
+export function useDockWake(): [boolean, () => void] {
+  const [awake, setAwake] = useState(false);
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(timer.current), []);
+  const wake = () => {
+    setAwake(true);
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => setAwake(false), WAKE_MS);
+  };
+  return [awake, wake];
+}
+
+const WAKE_MS = 1500;
 const SURROUND_CHOICES: [Surround, string][] = [
   ['dark', 'Dark surround (g)'],
   ['mid', 'Mid grey surround (g)'],
@@ -239,18 +286,7 @@ function DockControls(props: Omit<DockProps, 'model' | 'awake'> & { model: Revie
       {shot && <Sep />}
       {compare && <Segment label={compare.label} tray choices={choicesOf(compare)} />}
       {compare && <Sep />}
-      <Segment
-        label="Size"
-        tray
-        choices={SIZE_CHOICES.map(([key, label, title, icon]) => ({
-          key,
-          label,
-          title,
-          ...(icon && { icon }),
-          pressed: prefs.size === key,
-          onPick: () => onPrefs({ size: key }),
-        }))}
-      />
+      <SizeChoice prefs={prefs} onPrefs={onPrefs} zoom={props.zoom} />
       <Surrounds value={prefs.surround} onPick={(surround) => onPrefs({ surround })} />
       <Sep />
       <button

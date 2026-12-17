@@ -125,7 +125,6 @@ export function ComparePicker({ model, project }: { model: ReviewModel; project:
       {popup.open && (
         <Menu
           id={menuId}
-          model={model}
           earlier={earlier}
           before={link.before}
           popup={popup}
@@ -160,14 +159,13 @@ function ButtonFace(props: {
 
 interface MenuProps {
   id: string;
-  model: ReviewModel;
   earlier: ReturnType<typeof useEarlier>;
   before: string | undefined;
   popup: ReturnType<typeof usePopup>;
   onPick: (id: string | undefined) => void;
 }
 
-function Menu({ id, model, earlier, before, popup, onPick }: MenuProps) {
+function Menu({ id, earlier, before, popup, onPick }: MenuProps) {
   const { query } = earlier.list;
   const pick = (to: string | undefined) => () => {
     onPick(to);
@@ -184,7 +182,7 @@ function Menu({ id, model, earlier, before, popup, onPick }: MenuProps) {
       onKeyDown={popup.onKeyDown}
     >
       <p className="cmp-menu-head" aria-hidden="true">
-        Compare {model.revision.label} with
+        Compare with
       </p>
       {earlier.earlier.map((r, i) => (
         <button key={r.id} type="button" role="menuitemradio" aria-checked={r.id === before} onClick={pick(r.id)}>

@@ -18,7 +18,8 @@ import type { Size } from '../useViewPrefs.js';
 
 export interface Side {
   picture: Picture;
-  /** Short name on the image: "Before · a1b2c3d". */
+  /** The side's name with its revision, "Before · a1b2c3d", for the handle's accessible name;
+      the knob shows only the part before the dot ("Before"), as the path names the revision. */
   label: string;
   alt: string;
 }
@@ -43,6 +44,9 @@ export const unionOf = (a: { width: number; height: number }, b: { width: number
   width: Math.max(a.width, b.width),
   height: Math.max(a.height, b.height),
 });
+
+/** "Before" of "Before · a1b2c3d": what the knob and the hatched area say. */
+export const shortName = (side: Side) => side.label.split(' · ')[0] ?? side.label;
 
 const STEP = 5;
 const KEYS: Record<string, (at: number) => number> = {
@@ -101,19 +105,19 @@ interface SwipeProps {
   left: Side;
   right: Side;
   size: Size;
-  caption: string;
   /** Drawn over the right image in its own proportions: region outlines, pins. */
   overlay?: ReactNode;
   /** A region of the right image to open on: the handle starts at its middle. */
   focus?: Box | undefined;
 }
 
-export function Swipe({ left, right, size, caption, overlay, focus }: SwipeProps) {
+export function Swipe({ left, right, size, overlay, focus }: SwipeProps) {
   const outer = unionOf(left.picture, right.picture);
   const handle = useHandle(focus ? ((focus.x + focus.width / 2) / outer.width) * 100 : 50);
   const name = `Swipe between ${left.label} and ${right.label}`;
   return (
-    <Figure box={outer} caption={caption} aside="drag the handle, or ← → on it">
+    // No caption row: the dock names the mode, and the handle's knob which side is which.
+    <Figure box={outer}>
       {/* The pointer drags the handle anywhere on the image; the keyboard uses the handle itself. */}
       <div className={`shot-box size-${size} cmp-box cmp-swipe`} {...handle.pointer}>
         <div className="cmp-layer" style={layerStyle(right.picture, outer)}>
@@ -127,8 +131,6 @@ export function Swipe({ left, right, size, caption, overlay, focus }: SwipeProps
           </div>
         </div>
         {focus && <FocusMark focus={focus} outer={outer} />}
-        <span className="cmp-tag is-left">{left.label}</span>
-        <span className="cmp-tag is-right">{right.label}</span>
         <div
           className="cmp-handle"
           role="slider"
@@ -142,8 +144,8 @@ export function Swipe({ left, right, size, caption, overlay, focus }: SwipeProps
           onKeyDown={handle.onKeyDown}
         >
           <span className="cmp-knob" aria-hidden="true">
-            <span>◂ {left.label.split(' · ')[0]}</span>
-            <span>{right.label.split(' · ')[0]} ▸</span>
+            <span>◂ {shortName(left)}</span>
+            <span>{shortName(right)} ▸</span>
           </span>
         </div>
       </div>

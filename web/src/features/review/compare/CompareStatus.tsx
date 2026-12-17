@@ -1,6 +1,7 @@
-/* The line above the pair while comparing: the capture's status in words (changed with its
-   region count, unchanged, added, removed or ambiguous), what Before lacks, dimensions that
-   differ, and for an ambiguous slot the choice of capture. */
+/* The line above the pair while comparing: the capture's kind and one short fact (where it
+   changed, which side has no capture, sizes that differ), and for an ambiguous slot the choice
+   of capture. It names nothing the path ("vs <revision>" is Before) or the dock (skin, viewport,
+   mode) already shows. */
 import type { ReactNode } from 'react';
 import { ApiError } from '../../../app/api.js';
 import type { ReviewModel } from '../model.js';
@@ -55,15 +56,12 @@ function RegionsText({ regions }: { regions: Comparing['regions'] }) {
 
 function ChangedLine({ cmp, pair }: { cmp: Comparing; pair: Pair }) {
   const before = pair.before;
-  const sized = before && dims(before) !== dims(pair.after);
-  const aligned = cmp.mode === 'swipe' || cmp.mode === 'diff' ? ': aligned at the top' : '';
-  const hidden = cmp.mode === 'alone' ? `Before ${cmp.labels.before} hidden: Beside or Swipe shows it` : '';
+  // Beside puts each size on its own panel.
+  const sized = before && dims(before) !== dims(pair.after) && cmp.mode !== 'beside';
   return (
     <>
       <RegionsText regions={cmp.regions} />
-      <span className="dim">· since {cmp.labels.before}</span>
-      {sized && <b>{`Dimensions ${dims(before)} → ${dims(pair.after)}${aligned}`}</b>}
-      {hidden && <span className="dim">· {hidden}</span>}
+      {sized && <b>{`${dims(before)} → ${dims(pair.after)}`}</b>}
     </>
   );
 }
@@ -81,14 +79,13 @@ function Pick(props: { label: string; count: number; at: number; onPick: (i: num
   );
 }
 
+const captures = (n: number) => `${n} capture${n === 1 ? '' : 's'}`;
+
 function AmbiguousLine({ cmp, pair, onShot }: { cmp: Comparing; pair: Pair; onShot: (id: string) => void }) {
-  const { before, after } = cmp.labels;
   const at = Math.max(0, pair.afters.indexOf(pair.after.id));
   return (
     <>
-      <span>
-        {pair.befores.length} in {before}, {pair.afters.length} in {after}: they cannot be paired.
-      </span>
+      <span>{`${captures(pair.befores.length)} in Before, ${pair.afters.length} in After`}</span>
       {pair.afters.length > 1 && (
         <Pick
           label="Which After capture"
@@ -104,30 +101,14 @@ function AmbiguousLine({ cmp, pair, onShot }: { cmp: Comparing; pair: Pair; onSh
   );
 }
 
-function Detail({
-  model,
-  cmp,
-  pair,
-  onShot,
-}: {
-  model: ReviewModel;
-  cmp: Comparing;
-  pair: Pair;
-  onShot: (id: string) => void;
-}) {
-  const { before, after } = cmp.labels;
+function Detail({ cmp, pair, onShot }: { cmp: Comparing; pair: Pair; onShot: (id: string) => void }) {
   if (pair.kind === 'changed') return <ChangedLine cmp={cmp} pair={pair} />;
-  if (pair.kind === 'unchanged') return <span>since {before} · Same bytes in both revisions</span>;
-  if (pair.kind === 'added')
-    return (
-      <span>
-        in {after} · {before} has no {slotName(model, pair.after)} capture of this case
-      </span>
-    );
+  if (pair.kind === 'unchanged') return null;
+  if (pair.kind === 'added') return <span>no Before capture</span>;
   return <AmbiguousLine cmp={cmp} pair={pair} onShot={onShot} />;
 }
 
-export function CompareStatus(props: { model: ReviewModel; cmp: Comparing; pair: Pair; onShot: (id: string) => void }) {
+export function CompareStatus(props: { cmp: Comparing; pair: Pair; onShot: (id: string) => void }) {
   return (
     <div className="cmp-status" role="status">
       <KindChip kind={props.pair.kind} />

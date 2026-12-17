@@ -82,17 +82,20 @@ previous, then **Stop comparing**; **More revisions** past 50. With one revision
 "Only revision", and says why. Enter, Space or ↓ open it; ↑ ↓ Home End move; Escape returns
 to the button; Tab leaves; the screen's single keys stay out while it is open.
 
-**Review** (`useComparing.ts`, `CompareBody.tsx`). A status line names the capture's state:
+**Review** (`useComparing.ts`, `CompareBody.tsx`). A status line names the capture's state and one
+short fact, never what the path ("vs <label>" is Before) or the dock (skin, viewport, mode) shows:
 
 | State | Stage |
 | --- | --- |
-| changed | Before \| After at one scale, captions with label and size; the region count, `most of the image differs`, `no visible difference`, `only the size differs`, a refusal's reason, or busy with the wait; numbered outlines on After (Beside, Alone); a number opens Swipe at 1:1 there |
-| unchanged | Before (the same bytes) \| After |
-| added | After, and a box saying Before has no capture of this slot |
-| removed | Before alone (`removed=`), comments and decisions off with the reason, **Open previous capture** (Review on Before by id) |
-| ambiguous | The slot's captures cannot be paired: "Which After capture" switches the shot, "Which Before capture" the Before shown |
+| changed | The region count, `most of the image differs`, `no visible difference`, `only the size differs`, a refusal's reason, or busy with the wait; sizes that differ as `1440 × 1000 → 1440 × 900` (not in Beside, whose captions carry them); numbered outlines on After (Beside, Alone); a number opens Swipe at 1:1 there |
+| unchanged | The kind alone |
+| added | `no Before capture`; Before's box says "No capture", "Nothing to compare the After with." |
+| removed | `no After capture`; Before (`removed=`), After's box "No capture" with why comments and decisions are off, **Open previous capture** (Review on Before by id) |
+| ambiguous | `2 captures in Before, 1 in After`: "Which After capture" switches the shot, "Which Before capture" the Before shown |
 
-Not here (malformed id, another project's or an unknown revision), failed (Retry), Before
+Captions: Beside "Before · <label>" and "After · <label>", with each size only when the two
+differ; Both skins the skin names; Alone, Swipe and Diff none (Swipe's knob says Before and
+After; the images' names keep side and revision). Not here (malformed id, another project's or an unknown revision), failed (Retry), Before
 equal to After, and slow loading each have their own card, with **Compare with <previous>**
 and **Stop comparing**. `j`/`k` and the case list are unchanged; comments, pins and
 decisions act on After.
@@ -103,12 +106,15 @@ While comparing they need both captures (off with the reason for added, removed,
 a removed capture shows Beside only. Swipe (`Swipe.tsx`): Before left of the handle, an ARIA
 slider (←/→ 5 %, Home, End, drag). Diff (`Diff.tsx`, `diffPixels.ts`): a canvas, After at 30 %
 brightness, pixels that differ (a channel by more than 3, or 16 when scaled to at most 2 Mpx)
-lit amber. Different sizes align at the top with a note; the part one side lacks is hatched.
+lit amber. Different sizes align at the top; the part one side lacks is hatched and named
+("Only in After: rows 900–1000").
 Pins are placed in Beside and Alone only.
 
 **Matrix** (`ChangedSince.tsx`, `changes.ts`). **Changed since <label>** in the filter panel
 keeps the cases with a changed, added or ambiguous capture; with no Before it picks the
 previous revision. Those cells are ringed and flagged, unchanged cells in the same rows dimmed;
-captures only Before has are outlined rows in a last section and open Review on the capture.
+captures only Before has are outlined rows in a last section, "Only in the earlier revision ·
+N captures" (each row "Still in this revision, …" or "Not in this revision"), and open Review
+on the capture. A cell's name gives its kind; the chip names the revision.
 The change counts lead the counts row. A cell opens Review comparing. Flags and rings come
 from the index; no image is asked for a hidden cell.
