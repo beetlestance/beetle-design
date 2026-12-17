@@ -5,6 +5,11 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
 
 ## Unreleased
 
+## 0.6.1
+
+Artboard zoom, less repeated text while comparing, and Playwright reports made in a
+container. No database migration (schema 9).
+
 - **Playwright import:** a report made in a container or on CI, imported as just its output folder
   (for example `dist/` with `report.json` and `results/`), now finds its attachments. Without
   `results` in the config or a `results.json`, the only JSON report at the top is used.
