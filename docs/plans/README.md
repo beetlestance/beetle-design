@@ -4,7 +4,7 @@
 - [Backlog](backlog.md) tracks open work and questions awaiting review.
 - Active plans are approved and in progress. Proposed plans await approval.
 
-Active: [external services](active/external-services.md).
+No plan is active.
 
 D1 identity shipped ([security](../system/security.md#accounts-and-sessions)), then
 Viewers ([security](../system/security.md#viewers),
@@ -13,6 +13,11 @@ Viewers ([security](../system/security.md#viewers),
 Imports from standard tool output shipped ([imports](../system/imports.md),
 [decision 025](../decisions/025-imports-from-standard-output.md),
 [retired plan](https://github.com/beetlestance/beetle-design/blob/cc95e1d/docs/plans/active/standard-imports.md)).
+Optional PostgreSQL, S3-compatible storage and Redis shipped ([database](../system/database.md),
+[storage](../system/storage.md), [transient state](../system/transient-state.md),
+[decision 026](../decisions/026-environment-configured-services.md),
+[evidence](../evidence/2026-12-18-external-services-together.md),
+[retired plan](https://github.com/beetlestance/beetle-design/blob/3097aac/docs/plans/active/external-services.md)).
 
 | Proposed plan | Scope |
 | --- | --- |
