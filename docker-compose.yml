@@ -22,6 +22,18 @@ x-access: &access
   BEETLE_DESIGN_OIDC_CLIENT_SECRET: ${BEETLE_DESIGN_OIDC_CLIENT_SECRET:-}
   BEETLE_DESIGN_OIDC_OWNER_EMAIL: ${BEETLE_DESIGN_OIDC_OWNER_EMAIL:-}
 
+# Optional S3-compatible storage for committed blobs (docs/system/storage.md). Empty is unset; the
+# AWS SDK's credential chain also finds workload identity and instance roles.
+x-storage: &storage
+  BEETLE_DESIGN_S3_BUCKET: ${BEETLE_DESIGN_S3_BUCKET:-}
+  BEETLE_DESIGN_S3_REGION: ${BEETLE_DESIGN_S3_REGION:-}
+  BEETLE_DESIGN_S3_ENDPOINT: ${BEETLE_DESIGN_S3_ENDPOINT:-}
+  BEETLE_DESIGN_S3_PREFIX: ${BEETLE_DESIGN_S3_PREFIX:-}
+  BEETLE_DESIGN_S3_FORCE_PATH_STYLE: ${BEETLE_DESIGN_S3_FORCE_PATH_STYLE:-}
+  AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-}
+  AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-}
+  AWS_SESSION_TOKEN: ${AWS_SESSION_TOKEN:-}
+
 x-build: &build
   context: .
   args: { VCS_REF: '${BEETLE_DESIGN_SOURCE_REVISION:-local}' }
@@ -32,7 +44,7 @@ services:
     image: ${BEETLE_DESIGN_BACKEND_IMAGE:-beetle-design-backend:local}
     build: { <<: *build, target: backend }
     environment:
-      <<: *access
+      <<: [*access, *storage]
       BEETLE_DESIGN_SAMPLE: ${BEETLE_DESIGN_SAMPLE:-on}
     networks: [control]
     volumes: [data:/data]

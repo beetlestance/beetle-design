@@ -14,6 +14,7 @@ import { sqliteReviewStore } from '../adapters/sqlite/review-store.js';
 import { sqliteProjectRemoval } from '../adapters/sqlite/project-removal.js';
 import { schemaVersion } from '../adapters/sqlite/migrations.js';
 import { fsImporter } from '../adapters/imports/fs-importer.js';
+import type { BlobStore } from '../ports/blob-store.js';
 import type { Images, Rasters } from '../ports/images.js';
 import type { Runtime } from '../ports/runtime.js';
 import { systemRuntime } from './runtime.js';
@@ -21,6 +22,8 @@ import { systemRuntime } from './runtime.js';
 export interface Wiring {
   db: DatabaseSync;
   dataDir: string;
+  /** Where committed blobs go; the data volume by default (`bootstrap/blob-store.ts` chooses). */
+  blobs?: BlobStore;
   version: string;
   allowedHosts: readonly string[];
   runtime?: Runtime;
@@ -47,6 +50,9 @@ const oidcLogin = (options: Wiring, owner: OidcOwnerStore) =>
     owned: owner.owned,
     rememberOwner: owner.remember,
   };
+
+/** The blob store the entry point chose, else the data volume. */
+const blobsOf = (options: Wiring) => options.blobs ?? fsBlobStore(options.dataDir);
 
 export function wire(options: Wiring) {
   const runtime = options.runtime ?? systemRuntime;
@@ -76,7 +82,7 @@ export function wire(options: Wiring) {
     ...(oidc && options.oidc && { provider: { issuer: options.oidc.issuer, clientId: options.oidc.clientId } }),
     uploads: {
       uploads: sqliteUploadStore(options.db),
-      blobs: fsBlobStore(options.dataDir),
+      blobs: blobsOf(options),
       images: options.images ?? sharp,
       runtime,
       jobs: new Map(),

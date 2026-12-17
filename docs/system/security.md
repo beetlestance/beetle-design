@@ -132,3 +132,8 @@ its own address.
   busybox 1.37.0-r32 on arm64 only, until 31 January 2027, because Alpine 3.24's aarch64
   index has no fixed revision yet.
 - `.github/dependabot.yml` proposes weekly updates for actions, npm packages and images.
+- `@aws-sdk/client-s3` (exact version, bundled into `main.js` and `copy-blobs.js`) is loaded
+  for every installation but sends requests only when `BEETLE_DESIGN_S3_BUCKET` is set
+  ([storage](storage.md)). It reads credentials from the SDK's chain; the backend never logs them,
+  an endpoint value or an SDK error message. `ci/s3` pins its MinIO image by digest in the
+  workflow, which Dependabot does not update.
