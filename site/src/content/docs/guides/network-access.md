@@ -44,6 +44,9 @@ When upgrading an existing network installation, configure OIDC before starting
 the new release. Projects, reviews, and the CLI push token stay in the data volume.
 Each browser signs in again. A session lasts eight hours.
 
+To give the installation a new owner, change the issuer, client or secret, or check an
+upgrade, see [Recover the owner or change the provider](/guides/oidc-operations/).
+
 ## Connect to the provider over a private network
 
 When Design and its provider share a private network, set
