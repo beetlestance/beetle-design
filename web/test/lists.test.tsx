@@ -251,7 +251,7 @@ describe('Findings', () => {
     const box = await screen.findByRole('img', { name: 'Finding color-contrast: color-contrast on c1-scarab-phone' });
     expect(box).toHaveClass('finding-box', 'is-current');
     expect(box).toHaveStyle({ left: '10%', top: '10%', width: '50%', height: '5%' });
-    expect(screen.getByText('color-contrast · scanned')).toBeInTheDocument();
+    expect(screen.getByText('color-contrast')).toBeInTheDocument();
     expect(search(router).get('finding')).toBe(keyOf(body(), 1));
     // Moving to another case drops the highlight from the link.
     press('j');
@@ -260,7 +260,7 @@ describe('Findings', () => {
 
   it('marks a linked finding that has no box', async () => {
     open(`/projects/big-app/review?case=c2&shot=c2-scarab-desktop&finding=${keyOf(body(), 0)}`, body());
-    expect(await screen.findByText('region (no box) · scanned')).toBeInTheDocument();
+    expect(await screen.findByText('region (no box)')).toBeInTheDocument();
     expect(screen.queryByRole('img', { name: /^Finding/ })).toBeNull();
   });
 
@@ -278,7 +278,7 @@ describe('Findings', () => {
     const later = body();
     later.manifest.findings = later.manifest.findings.filter((f) => (f as { shot: string }).shot !== 'c1-scarab-phone');
     open(`/projects/big-app/review?case=c1&shot=c1-scarab-phone&finding=${keyOf(body(), 1)}`, later);
-    expect(await screen.findByText('The linked finding is not in this revision · scanned')).toBeInTheDocument();
+    expect(await screen.findByText('The linked finding is not in this revision')).toBeInTheDocument();
     expect(screen.getByRole('img', { name: /^Screenshot of/ })).toBeInTheDocument();
     expect(screen.queryByRole('img', { name: /^Finding/ })).toBeNull();
   });
@@ -306,7 +306,7 @@ describe('Findings', () => {
 
   it('says a box link is gone when the box moved more than 16 px', async () => {
     open(boxLink + keyOf(boxedAt(23), 0), boxedAt(60));
-    expect(await screen.findByText('The linked finding is not in this revision · scanned')).toBeInTheDocument();
+    expect(await screen.findByText('The linked finding is not in this revision')).toBeInTheDocument();
   });
 
   it('gives alike findings distinct keys, the same on every build', () => {

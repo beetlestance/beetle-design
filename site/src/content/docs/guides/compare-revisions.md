@@ -22,19 +22,23 @@ upload keep the same pair. With the keyboard: Tab to the button, `Enter` or `↓
 
 ## In Review
 
-The stage shows Before and After side by side at one scale, each captioned with its
-revision, skin, viewport and size. A line above says what happened to this capture:
+The stage shows Before and After side by side at one scale, captioned "Before" and "After"
+with their revisions, and with their sizes when the two differ. The path names Before
+("vs …") and the dock the skin and viewport, so nothing repeats them. A line above says what
+happened to this capture:
 
 - **Changed**, with how many regions differ, outlined and numbered on After. Click a number
   to look at that region in Swipe at actual size. It may also say **most of the image
   differs**, **no visible difference** (same pixels, different file) or why the regions
   could not be found.
+  When the sizes differ it gives both, for example **1440 × 1246 → 1440 × 1500** (Beside
+  puts them on the captions instead).
 - **Unchanged**: the same file in both revisions.
-- **Added**: Before has no capture of this case in this skin and viewport.
-- **Removed**: only Before has it. Before shows alone; comments and decisions are off,
+- **Added**: **no Before capture** of this case in this skin and viewport.
+- **Removed**: **no After capture**; only Before has it. Comments and decisions are off,
   because they belong to After. **Open previous capture** opens it in Before itself.
-- **Ambiguous**: the slot has several captures that cannot be paired; choose which one to
-  look at.
+- **Ambiguous**: for example **2 captures in Before, 1 in After**; they cannot be paired, so
+  choose which one to look at.
 
 `j` and `k` move through cases as usual. The comparison group in the dock changes how the
 pair is shown; `b` steps through it:
@@ -48,8 +52,11 @@ pair is shown; `b` steps through it:
 | Both skins | After in each skin |
 
 Swipe and Diff need both captures, so they are off for added, removed and ambiguous
-captures; the hover label says why. When the sizes differ, both are aligned at the top, a
-note says so, and the area only one image has is hatched. Pins are placed in Beside and
+captures; the hover label says why. Alone, Swipe and Diff have no caption: the dock names
+the mode and Swipe's handle says which side is Before. When the sizes differ, both are
+aligned at the top and the area only one image has is hatched and named, for example
+"Only in After: rows 1246–1500". Both skins captions each panel with its skin. Pinch, or
+scroll with `Ctrl` or `⌘` held, to zoom both panels together. Pins are placed in Beside and
 Alone. Without comparing, Swipe and Diff compare the screenshot with its board.
 
 If the link names a revision that is not in this project, or the comparison cannot be
@@ -62,5 +69,5 @@ loaded, the stage says so and offers **Compare with** the previous revision, **R
 changed, added or ambiguous capture. Turned on with no Before picked, it compares with the
 previous revision. Changed and added tiles get a coloured ring and a flag; unchanged tiles
 in those rows are dimmed. Captures only Before has are outlined, in their own section at
-the end. The change counts come first in the toolbar's counts. Click a tile to open it in
+the end, under "Only in the earlier revision". The change counts come first in the toolbar's counts. Click a tile to open it in
 Review, comparing.

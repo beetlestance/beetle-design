@@ -144,7 +144,12 @@ function removedRows(section: RemovedSection | undefined, nav: number): Row[] {
   if (!section || section.cases.length === 0) return [];
   const captures = section.cases.reduce((n, c) => n + c.entries.length, 0);
   const rows: Row[] = [
-    { kind: 'section', section: section.title, count: section.cases.length, note: `${captures} removed` },
+    {
+      kind: 'section',
+      section: section.title,
+      count: section.cases.length,
+      note: `· ${captures} capture${captures === 1 ? '' : 's'}`,
+    },
   ];
   for (const { item, entries } of section.cases)
     [...new Set(entries.map((e) => e.variant))].forEach((variant, i) =>

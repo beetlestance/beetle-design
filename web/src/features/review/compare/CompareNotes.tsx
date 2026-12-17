@@ -12,7 +12,7 @@ import type { ViewPrefs } from '../useViewPrefs.js';
 import { KindChip, slotName } from './CompareStatus.js';
 import type { RevisionItem } from './data.js';
 import { STOP } from './link.js';
-import { capturePicture, dims, type ChangeEntry } from './matching.js';
+import { capturePicture, type ChangeEntry } from './matching.js';
 import type { Comparing } from './useComparing.js';
 
 /** The ways on: compare with the previous revision, when there is one, or stop comparing. */
@@ -121,18 +121,17 @@ export function RemovedStage(props: {
     <div className={`rv-stage surround-${prefs.surround} size-${prefs.size} is-comparing`}>
       <div className="cmp-status" role="status">
         <KindChip kind="removed" />
-        <span>Only in {B}. Comments and decisions are off here.</span>
+        <span>no After capture</span>
       </div>
       <div className="rv-pair">
-        <Figure box={picture} common={common} caption={`Before · ${B} · ${slot}`} aside={dims(capture)}>
+        <Figure box={picture} common={common} caption={`Before · ${B}`}>
           <ShotImage key={picture.src} picture={picture} alt={`Before, ${B}: ${title}, ${slot}`} size={prefs.size} />
         </Figure>
-        <Figure box={picture} common={common} caption={`After · ${A} · ${slot}`} aside="none">
+        <Figure box={picture} common={common} caption={`After · ${A}`}>
           <div className="shot-box cmp-missing">
-            <p className="stage-title">Not in {A}</p>
+            <p className="stage-title">No capture</p>
             <p>
-              {entry.case} has no {slot} capture in the revision under review, so there is nothing to comment on or
-              decide.
+              Comments and decisions belong to the revision under review, so there is nothing to comment on or decide.
             </p>
             <OpenPrevious cmp={cmp} entry={entry} />
           </div>

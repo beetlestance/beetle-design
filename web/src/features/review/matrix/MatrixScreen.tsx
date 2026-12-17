@@ -20,6 +20,7 @@ import { MatrixGrid } from './MatrixGrid.js';
 import { MatrixTools } from './MatrixTools.js';
 import { NoMatch } from './NoMatch.js';
 import { fitTile, stepFrom, tileOf } from './scale.js';
+import { useMatrixPinch } from './useMatrixPinch.js';
 import { useLoupe } from './useLoupe.js';
 import { useFilters, useFold } from './useMatrixLink.js';
 
@@ -79,7 +80,7 @@ function useMatrixKeys(
   panel: ReturnType<typeof useFilterPanel>,
 ) {
   const covering = panel.open && panel.overlay;
-  return useScreenGuide(
+  const keys = useScreenGuide(
     {
       ...screenKeys('matrix', go),
       '-': () => setPrefs({ scale: stepFrom(tile, -1) }),
@@ -90,7 +91,13 @@ function useMatrixKeys(
     },
     () => covering && panel.close(),
   );
+  // A pinch over the grid steps like − and +.
+  const pinchRef = useMatrixPinch((by) => setPrefs({ scale: stepFrom(tile, by) }), keys.guide.step === undefined);
+  return { ...keys, pinchRef };
 }
+
+const screenClass = (docked: boolean, changes: boolean) =>
+  `rv mx${docked ? ' has-panel' : ''}${changes ? ' has-changes' : ''}`;
 
 /** The sections shown, in order, with their cases. */
 const sectionsOf = (layout: MatrixLayout): SectionCount[] =>
@@ -193,10 +200,10 @@ export function MatrixScreen({ model, project }: { model: ReviewModel; project: 
   const loupe = useLoupe(link.element);
   const docked = panel.open && !panel.overlay;
   const tile = tileOf(prefs.scale, fitTile(layout, win.width - (docked ? PANEL_SPACE : 0), win.height));
-  const { guide, open } = useMatrixKeys(go, tile, prefs, setPrefs, panel);
+  const { guide, open, pinchRef } = useMatrixKeys(go, tile, prefs, setPrefs, panel);
   const guiding = guide.step !== undefined;
   return (
-    <div className={`rv mx${docked ? ' has-panel' : ''}${cmp.view ? ' has-changes' : ''}`} data-guide={guide.part}>
+    <div ref={pinchRef} className={screenClass(docked, Boolean(cmp.view))} data-guide={guide.part}>
       <ScreenTop project={project} model={model} guiding={guiding} onGuide={open} />
       <main id="review-main" className="rv-main" aria-label="Matrix" inert={guiding}>
         <h1 className="sr-only">{`${model.project.name}: Matrix`}</h1>

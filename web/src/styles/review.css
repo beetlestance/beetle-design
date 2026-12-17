@@ -456,6 +456,11 @@ a.hp-name:hover {
   --share: 100%;
   --cw: var(--w);
   --ch: var(--h);
+  --fit-h: var(--avail);
+}
+/* --avail keeps 22px for a caption row; a figure without one may use it. */
+.rv-fig:not(:has(> figcaption)) {
+  --fit-h: calc(var(--avail) + 22px);
 }
 .rv-pair .rv-fig {
   --share: calc((100% - 24px) / 2);
@@ -464,7 +469,7 @@ a.hp-name:hover {
   width: min(
     calc(var(--share) * var(--w) / var(--cw)),
     calc(var(--w) * 1px),
-    calc(var(--avail) * var(--w) / var(--ch))
+    calc(var(--fit-h) * var(--w) / var(--ch))
   );
 }
 .size-width .rv-fig {
@@ -472,6 +477,11 @@ a.hp-name:hover {
 }
 .size-actual .rv-fig {
   width: calc(var(--w) * 1px);
+}
+/* A free zoom (pinch, ⌘ + scroll, + and −): every image at --zoom times its own pixels, so a
+   pair keeps one scale. Pins, findings and regions are placed in fractions of the image. */
+.rv.is-zoomed .rv-fig {
+  width: calc(var(--w) * var(--zoom) * 1px);
 }
 .rv-fig figcaption {
   display: flex;
@@ -646,6 +656,21 @@ a.hp-name:hover {
 }
 .seg.tray button:disabled {
   opacity: 0.3;
+}
+/* While zoomed freely, the percentage stands raised in the Size tray in place of a pressed size. */
+.dock-zoom {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 52px;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: var(--pill);
+  background: var(--thumb);
+  box-shadow: var(--shadow-thumb);
+  color: var(--ink);
+  font: 600 13px/1 var(--sans);
+  font-variant-numeric: tabular-nums;
 }
 .dock-sep {
   flex: none;

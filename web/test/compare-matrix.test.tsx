@@ -70,20 +70,22 @@ describe('Matrix: Changed since', () => {
 
     const g = await grid();
     const changed = await within(g).findByRole('gridcell', {
-      name: 'Home page, Scarab, Desktop: changed, not scanned, since abc122',
+      name: 'Home page, Scarab, Desktop: changed, not scanned',
     });
     expect(changed).toHaveClass('chg-changed');
-    expect(
-      within(g).getByRole('gridcell', { name: 'Home page, Scarab, Phone: added, not scanned, since abc122' }),
-    ).toHaveClass('chg-added');
+    expect(within(g).getByRole('gridcell', { name: 'Home page, Scarab, Phone: added, not scanned' })).toHaveClass(
+      'chg-added',
+    );
     // Unchanged in a row with a change: dimmed, not hidden.
     const same = within(g).getByRole('gridcell', {
-      name: 'Home page, Darkroom, Desktop: unchanged, not scanned, since abc122',
+      name: 'Home page, Darkroom, Desktop: unchanged, not scanned',
     });
     expect(same).toHaveClass('chg-unchanged');
     expect(document.querySelector('.mx.has-changes')).not.toBeNull();
     // Removed captures: their own rows after the rest, opening Review on the capture.
-    const removed = within(g).getByRole('gridcell', { name: 'Upgrade, Scarab, Desktop: removed, only in abc122' });
+    expect(within(g).getByRole('rowheader', { name: /^Only in the earlier revision · 1 capture$/ })).toBeVisible();
+    expect(within(g).getByText('Still in this revision, without these captures')).toBeInTheDocument();
+    const removed = within(g).getByRole('gridcell', { name: 'Upgrade, Scarab, Desktop: removed' });
     fireEvent.click(removed);
     await waitFor(() => expect(search(router).get('view')).toBeNull());
     expect(search(router).get('removed')).toBe('upgrade-scarab-desktop');

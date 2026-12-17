@@ -344,27 +344,6 @@
   outline: 2px solid var(--cmp-amber);
   outline-offset: 2px;
 }
-.cmp-tag {
-  position: absolute;
-  z-index: 2;
-  top: 10px;
-  display: inline-flex;
-  align-items: center;
-  height: 22px;
-  padding: 0 8px;
-  border-radius: var(--pill);
-  background: rgba(16, 16, 16, 0.78);
-  color: #f2f2f2;
-  font-size: 11.5px;
-  font-weight: 600;
-  pointer-events: none;
-}
-.cmp-tag.is-left {
-  left: 10px;
-}
-.cmp-tag.is-right {
-  right: 10px;
-}
 .cmp-focus {
   position: absolute;
   z-index: 2;

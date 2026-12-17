@@ -44,7 +44,7 @@ export function removedSection(
   before: ReviewModel | undefined,
   keep: (item: Case) => boolean,
 ): RemovedSection {
-  const title = `Only in ${index.before.label}`;
+  const title = 'Only in the earlier revision';
   const byCase = new Map<string, ChangeEntry[]>();
   for (const e of index.removed) {
     const list = byCase.get(e.case);

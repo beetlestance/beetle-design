@@ -8,6 +8,21 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
 - **Playwright import:** a report made in a container or on CI, imported as just its output folder
   (for example `dist/` with `report.json` and `results/`), now finds its attachments. Without
   `results` in the config or a `results.json`, the only JSON report at the top is used.
+- **Zoom on the artboard.** A trackpad pinch, or Ctrl/⌘ + wheel, over the screenshot in Review
+  zooms only the screenshot, from 10 to 800 % around the pointer, instead of the whole page;
+  the bars and the dock keep their size, and a pair zooms together. The dock's size group shows
+  the percentage; Fit, Width and 1:1 snap back. Keys: `0` Fit, Shift+`0` 1:1, `+` or `=` and
+  `-` step. In Matrix a pinch steps through the thumbnail sizes like − and +. Safari's pinch
+  gestures are handled too.
+- **Each fact once.** Comparing, the status line drops "since <revision>" (the path's "vs" names
+  Before), "Dimensions", "aligned at the top" and the Alone note; sizes that differ read
+  `1440 × 1000 → 1440 × 900`, and Beside shows them on the captions instead. Added and removed
+  captures say "no Before capture" and "no After capture"; their boxes say "No capture".
+  Captions are "Before · <revision>" and "After · <revision>" in Beside and the skin names in
+  Both skins; a screenshot alone, Alone, Swipe and Diff have no caption row, and Swipe's corner
+  labels are gone. The Compare with menu's heading is "Compare with". In Matrix, a cell's name
+  no longer ends "since <revision>" and removed captures sit under "Only in the earlier
+  revision". A failed image says "The image could not be loaded".
 
 ## 0.6.0
 

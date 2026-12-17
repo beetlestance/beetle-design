@@ -24,3 +24,30 @@ export function stepFrom(tile: number, by: -1 | 1): Scale {
   if (by > 0) return steps.find((s) => s > tile) ?? MAX_TILE;
   return steps.reverse().find((s) => s < tile) ?? MIN_TILE;
 }
+
+/* A pinch over the grid (or Ctrl/⌘ + wheel) steps through the same sizes as − and +: it gathers
+   until it passes a threshold, then moves one step and starts gathering again, so a pinch never
+   skips sizes. */
+
+/** Wheel delta, in pixels, a pinch gathers for one step: one mouse wheel notch. */
+export const PINCH_WHEEL = 50;
+/** Safari's pinch scale, relative to the last step, that moves one step. */
+export const PINCH_SCALE = 1.2;
+
+export type PinchStep = -1 | 0 | 1;
+
+/** Adds a wheel delta (negative is a pinch out, larger) to what the pinch has gathered. */
+export function wheelStep(sum: number, delta: number): { sum: number; step: PinchStep } {
+  const next = sum + delta;
+  if (next <= -PINCH_WHEEL) return { sum: 0, step: 1 };
+  if (next >= PINCH_WHEEL) return { sum: 0, step: -1 };
+  return { sum: next, step: 0 };
+}
+
+/** Safari: the gesture's scale against the scale at the last step. */
+export function gestureStep(base: number, scale: number): { base: number; step: PinchStep } {
+  if (base <= 0 || !Number.isFinite(scale)) return { base: 1, step: 0 };
+  if (scale / base >= PINCH_SCALE) return { base: scale, step: 1 };
+  if (scale / base <= 1 / PINCH_SCALE) return { base: scale, step: -1 };
+  return { base, step: 0 };
+}

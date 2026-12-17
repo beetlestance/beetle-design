@@ -56,7 +56,7 @@ A finding link names the finding by its rule, its shot and the element the scan 
 uses the finding's box, rounded to 16 pixels, so a box that moves a few pixels still
 matches. If a small move carries the box across a 16-pixel line, the link takes the
 finding of the same rule and shot whose box is nearest, within 16 pixels on every edge. The link keeps working in later revisions that still have the same finding. When a
-revision no longer has it, the link opens the screenshot and its caption says "The
+revision no longer has it, the link opens the screenshot and a note above it says "The
 linked finding is not in this revision".
 
 ## Keys

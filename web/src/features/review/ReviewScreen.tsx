@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useDelayed } from '../../components/useDelayed.js';
 import { Guide, guideKeys, useGuide, type GuideState } from './Guide.js';
@@ -20,7 +20,8 @@ import { CompareBody } from './compare/CompareBody.js';
 import { REMOVED_PARAM } from './compare/link.js';
 import { nextMode } from './compare/modes.js';
 import { useComparing } from './compare/useComparing.js';
-import { Dock, IdleDock, nextCompare, type Tray } from './Dock.js';
+import { Dock, IdleDock, nextCompare, useDockWake, type Tray } from './Dock.js';
+import { sizeEndsZoom, useStageZoom, zoomKeys, type StageZoom } from './useStageZoom.js';
 import { ExportDialog } from './export/ExportDialog.js';
 import { useLayers } from './useLayers.js';
 import { ReadOnly } from '../../components/ReadOnly.js';
@@ -84,21 +85,6 @@ function useLinkOpensComments(readOnly: boolean, asked: string | null, layers: R
   }, [open, setComments]);
 }
 
-/** A dock key shows an unpinned dock for a moment, so the change it made can be seen. */
-function useDockWake(): [boolean, () => void] {
-  const [awake, setAwake] = useState(false);
-  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  useEffect(() => () => clearTimeout(timer.current), []);
-  const wake = () => {
-    setAwake(true);
-    clearTimeout(timer.current);
-    timer.current = setTimeout(() => setAwake(false), WAKE_MS);
-  };
-  return [awake, wake];
-}
-
-const WAKE_MS = 1500;
-
 interface ScreenState {
   model: ReviewModel;
   sel: Selection;
@@ -109,6 +95,7 @@ interface ScreenState {
   guide: GuideState;
   wake: () => void;
   compare: ReturnType<typeof useComparing>;
+  zoom: StageZoom;
   /** Every case reviewed, right after the last decision. */
   finished: Finished | undefined;
   /** Opens All cases on the first case. */
@@ -117,7 +104,7 @@ interface ScreenState {
 
 /** The keys of the viewer plan. While the guide is open only its own keys work: next and back,
     `?` and Escape to close. */
-function useScreenKeys({ model, sel, work, layers, prefs, setPrefs, guide, wake, compare }: ScreenState) {
+function useScreenKeys({ model, sel, work, layers, prefs, setPrefs, guide, wake, compare, zoom }: ScreenState) {
   const [, goScreen] = useScreen();
   const cycle = (axis: 'skin' | 'viewport') => () => {
     const next = sel.shot && cycleShot(model, sel.shot, axis);
@@ -160,6 +147,7 @@ function useScreenKeys({ model, sel, work, layers, prefs, setPrefs, guide, wake,
     e: layers.openExport,
     Escape: closeAll,
     ...screenKeys('review', goScreen),
+    ...zoomKeys(zoom, (size) => view({ size })()),
   };
   // While Export comments is open, its dialog owns the keyboard (Escape closes it).
   useReviewKeys(layers.exportOpen ? {} : guide.step === undefined ? keys : guideKeys(guide));
@@ -191,10 +179,16 @@ function shownCase(sel: Selection, compare: ReturnType<typeof useComparing>) {
   return { removed: Boolean(removed), current: removed ? compare.active?.removed?.case : sel.item?.id };
 }
 
-export function ReviewScreen({ model, project }: { model: ReviewModel; project: string }) {
-  const [prefs, setPrefs] = useViewPrefs();
+/** Everything Review's screen holds: the view, the queue and case, the layers, the guide, the
+    comparison, the commenting and the zoom. */
+function useReviewScreen(model: ReviewModel, project: string) {
+  const [prefs, setStored] = useViewPrefs();
   const order = useReviewOrder(model, project, prefs.order);
   const sel = useSelection(model, order.queue, order.settled);
+  const layers = useLayers();
+  const guide = useGuide(sel.item !== undefined);
+  const zoom = useStageZoom(sel.item?.id, guide.step === undefined && !layers.exportOpen);
+  const setPrefs = sizeEndsZoom(zoom, setStored);
   const compare = useComparing(model, project, sel.shot, () => setPrefs({ size: 'actual' }));
   const shown = shownCase(sel, compare);
   // A removed capture belongs to Before: nothing on it can be commented on or decided.
@@ -204,13 +198,17 @@ export function ReviewScreen({ model, project }: { model: ReviewModel; project: 
     shown.removed ? undefined : sel.item,
     shown.removed ? undefined : sel.shot,
   );
-  const layers = useLayers();
   useLinkOpensComments(work.readOnly, sel.asked, layers);
-  const guide = useGuide(sel.item !== undefined);
   const [awake, wake] = useDockWake();
   const { finished, openAll } = useStageCards(model, order, sel, layers);
-  const state = { model, sel, work, layers, prefs, setPrefs, guide, wake, compare, finished, openAll };
+  const state = { model, sel, work, layers, prefs, setPrefs, guide, wake, compare, zoom, finished, openAll };
   const closeAll = useScreenKeys(state);
+  return { state, order, shown, awake, closeAll };
+}
+
+export function ReviewScreen({ model, project }: { model: ReviewModel; project: string }) {
+  const { state, order, shown, awake, closeAll } = useReviewScreen(model, project);
+  const { sel, work, layers, prefs, setPrefs, guide, zoom } = state;
   const guiding = guide.step !== undefined;
   const openGuide = () => {
     closeAll();
@@ -220,7 +218,12 @@ export function ReviewScreen({ model, project }: { model: ReviewModel; project: 
     ? `Not in ${model.revision.label}: comments and decisions belong to the revision under review`
     : undefined;
   return (
-    <div className={`rv ${layers.focus ? 'is-focus' : ''}`} data-guide={guide.part}>
+    <div
+      ref={zoom.rootRef}
+      className={`rv ${layers.focus ? 'is-focus' : ''} ${zoom.className}`}
+      style={zoom.style}
+      data-guide={guide.part}
+    >
       <header className="rv-top" inert={guiding}>
         <PathBar
           project={project}
@@ -301,6 +304,7 @@ function Main({ state, awake }: { state: ScreenState; awake: boolean }) {
             onShot={sel.pickShot}
             onFocus={() => layers.setFocus(true)}
             tray={trayOf(compare)}
+            zoom={state.zoom.zoom}
           />
         ) : (
           <IdleDock prefs={prefs} />

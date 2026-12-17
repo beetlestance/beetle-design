@@ -3,12 +3,14 @@ import type { Case, ReviewModel, Shot } from './model.js';
 import { labelOf } from './selection.js';
 
 /** Captions sit on their own line above each image, never on it: the top of a screen is
-    exactly what is under review. `box` is the image's size; `common`, when given, is the size
-    both images of a comparison are scaled by, so they share one scale. */
+    exactly what is under review. A caption names only what the path and the dock do not (which
+    panel is which, a size that differs); with nothing to say there is no caption row. `box` is
+    the image's size; `common`, when given, is the size both images of a comparison are scaled
+    by, so they share one scale. */
 export function Figure(props: {
   box: { width: number; height: number };
   common?: { width: number; height: number } | undefined;
-  caption: string;
+  caption?: string | undefined;
   aside?: string | undefined;
   children: ReactNode;
 }) {
@@ -21,10 +23,12 @@ export function Figure(props: {
   } as CSSProperties;
   return (
     <figure className="rv-fig" style={size}>
-      <figcaption>
-        <span>{caption}</span>
-        {aside && <span className="dim">{aside}</span>}
-      </figcaption>
+      {(caption || aside) && (
+        <figcaption>
+          <span>{caption}</span>
+          {aside && <span className="dim">{aside}</span>}
+        </figcaption>
+      )}
       {children}
     </figure>
   );

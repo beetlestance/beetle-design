@@ -69,7 +69,8 @@ shown.
 
 **Fit**, the default, sizes the thumbnails so the columns fill the window's width, but
 never so tall that a row takes more than about a third of the window. `-` and `=` (or the
-− and + buttons) step smaller or larger from the size on screen. **Crop** fills each tile
+− and + buttons) step smaller or larger from the size on screen; so does a pinch on a
+trackpad, or scrolling with `Ctrl` or `⌘` held, one size at a time. **Crop** fills each tile
 from the top; **Whole** shows the whole page. Your choices are remembered in this browser.
 
 ## Magnifier

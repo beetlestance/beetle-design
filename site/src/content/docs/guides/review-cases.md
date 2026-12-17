@@ -54,12 +54,19 @@ comment counts. **Section order** at the top of the list shows the cases in the 
 list's own order instead, under their section names; **Problems first** goes back. Close
 the list with × or `Escape`.
 
-Each image shows its thumbnail until the full image arrives. A caption above it says
-which skin and viewport it is, and whether the shot was scanned. A shot that was not
-scanned says **not scanned**: that is not the same as clean.
+Each image shows its thumbnail until the full image arrives. The path and the dock already
+say which case, skin and viewport you are looking at, so a screenshot on its own has no
+caption. Beside its board or the other skin, a caption names each panel. A shot that was
+not scanned says **not scanned** above it: that is not the same as clean.
 
-Opened from Findings, the finding's box is outlined on the screenshot, and the caption
+Opened from Findings, the finding's box is outlined on the screenshot, and a note above it
 names its rule. Other findings with a box on the same shot get a fainter outline.
+
+To zoom the screenshot, pinch on a trackpad or scroll with `Ctrl` or `⌘` held over it: only
+the screenshot grows, from 10 % to 800 %, around the pointer, and the bars and the dock stay
+as they are. Scroll with two fingers to move around. Beside a board, a revision or the other
+skin, both panels zoom together. The dock's size group shows the percentage; **Fit**,
+**Width** and **1:1** snap back, and the next case opens at your size.
 
 ## Comments and decisions
 
@@ -119,6 +126,8 @@ are kept as plain text, so the report notifies nobody.
 | `r` | Request changes |
 | `a` | Approve |
 | `p` | Pin or unpin the view dock |
+| `0` / `Shift` `0` | Fit / 1:1 |
+| `+` or `=` / `-` | Zoom in / out a step |
 | `e` | Export comments |
 | `?` | The guide |
 | `2` | Matrix: every case at once |
@@ -132,7 +141,7 @@ Until you choose a theme, Beetle Design follows your system's light or dark sett
 ## When something is wrong
 
 - **No screenshot for this case** lists the skins and viewports the case list expected.
-- **Image could not be read** names the file: it did not load or is not a valid image. The
+- **The image could not be loaded** names the file: it did not load or is not a valid image. The
   rest of the revision still works.
 - **No case "…" in this revision**: the link names a case this revision does not have,
   perhaps from another revision. **Open all cases** opens the first case with All cases.

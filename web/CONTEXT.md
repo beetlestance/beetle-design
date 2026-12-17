@@ -12,11 +12,11 @@ Query 5, Geist from `@fontsource-variable/geist`. No Node APIs (architecture che
 - States follow [web system docs](../docs/system/README.md#web): no loading line before
   400 ms; an unreachable installation is a banner with Retry, never an empty list.
 - Review (`src/features/review`): the model (`model.ts`) is built once per revision; the
-  case and shot live in the URL, view choices in `localStorage`. Images only by hash.
+  case and shot live in the URL, view choices in `localStorage`; a free zoom is not stored (`zoom.ts` pure, `useStageZoom.ts`, `usePinch.ts` the non-passive pinch listeners). Images only by hash.
   Matrix (`review/matrix`, `?view=matrix`) reuses the model; it is windowed by fixed sizes
   (`windowing.ts`), so only visible rows and columns and the focused cell are in the DOM.
   Filters (`filters.ts`, pure, in the link's query) choose the cases and columns `buildLayout`
-  lays out, with the fold (`more=1`, also in the link); `scale.ts` is Fit and the steps; `magnify.ts` the loupe's arithmetic; `FilterPanel.tsx` the side panel, `MatrixTools.tsx` the toolbar.
+  lays out, with the fold (`more=1`, also in the link); `scale.ts` is Fit, the steps and the pinch's stepping (`useMatrixPinch.ts`); `magnify.ts` the loupe's arithmetic; `FilterPanel.tsx` the side panel, `MatrixTools.tsx` the toolbar.
   Coverage and Findings (`review/lists`, `?view=coverage|findings`) are pure groupings
   (`coverage.ts`, `findings.ts`) shown in `WindowedList`, which reuses the Matrix windowing
   with one tab stop per list. `finding=` in Review is a stable key (`findingKeys.ts`: rule, shot,
