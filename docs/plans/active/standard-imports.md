@@ -45,36 +45,43 @@ page state, as Lighthouse does.
 
 ## Scope (first increment)
 
-1. **Playwright is the input for Playwright suites.**
-   - The `playwright` format reads the JSON reporter's file and the snapshot folders together:
-     - the report says which tests ran in which projects, with their title paths, files and status;
-     - the snapshot folders hold the baselines.
-   - A passing `toHaveScreenshot` attaches nothing, so the report alone does not hold the images.
-     Baselines are found through the suite's `snapshotPathTemplate`:
-     - read from the report's configuration when Playwright writes it there, otherwise
-     - given in the optional `beetle-design.playwright.json` as `snapshotPathTemplate`.
-
-     Today's reader assumes the default template only.
-   - Cases: one per test, titled by its describe titles and test title. Grouping comes from the
-     first describe title, or the spec file name when there is none.
-   - Skins and viewports come from Playwright projects, as today (the optional mapping file can name them).
-2. **Missing shots from runs, not lists.**
-   - A test that ran in a project but left no screenshot for it is a missing shot.
-   - A test that was skipped (`test.skip`, `test.fixme`) expects nothing.
-   - Nothing else is "expected", so a known gap is marked in the test code with
-     `test.fixme(…, 'reason')` and shows that reason.
+1. **The JSON report is the input.**
+   - A passing `toHaveScreenshot` leaves no trace in Playwright's JSON report. The report
+     keeps only `test.step` steps, attachments appear only on failure, and it does not carry
+     `snapshotPathTemplate` (checked in Playwright 1.65.1's reporter).
+   - So the suite attaches each screenshot to its test once the comparison passes:
+     `testInfo.attach('<name>.png', { path: testInfo.snapshotPath('<name>.png', { kind: 'screenshot' }), contentType: 'image/png' })`.
+     That's Playwright's own API: it resolves the suite's template, and the attachment is copied
+     into the output folder.
+   - The import archive is the report and its output folder. No baselines folder and no
+     template setting are needed.
+   - **Cases:** one per test, titled by its describe titles and test title.
+   - **Grouping:** by the first describe title, or the spec file name when there is none.
+   - **Skins:** Playwright projects.
+   - **Viewports:** the screenshot's width. 390, 834, 1440 and 2560 are named phone, tablet,
+     desktop and ultrawide; any other width is shown as "<width> px". The optional
+     `beetle-design.playwright.json` may rename widths or map a project to a viewport.
+   - **Variants:** several screenshots in one test at the same width are variants of its case,
+     named by their attachment names.
+2. **Missing shots from comparison across skins, not lists.**
+   - A screenshot (viewport and variant) that a case has in one project and not in another is
+     missing in that project: "Missing in darkroom · scarab has it".
+   - A skipped test (`test.skip`, `test.fixme`) expects nothing. A known gap is marked in the
+     test with `test.fixme(…, 'reason')` and shows "Not captured: <reason>".
 3. **Failed comparisons.**
-   - When a run's comparison failed, Playwright's `-actual` and `-diff` attachments are the
-     shot's evidence.
-   - The baseline stays the reviewed image. The case is marked "changed in this run" and its
-     diff is one click away.
-   - See open question 3 before this part is built.
+   - On failure Playwright attaches `<name>-expected.png`, `-actual.png` and `-diff.png`. The
+     expected image stands in as the baseline, the reviewed image.
+   - The case is marked "changed in this run", and the case popover names the projects and the
+     regions that differ.
+   - The view dock's existing comparison modes compare the baseline with this run's actual,
+     and the diff mode shows Playwright's diff. There are no new controls.
 4. **Findings from axe-core results.**
    - A test attaches its scan with
      `testInfo.attach('accessibility-scan-results', { body: JSON.stringify(results), contentType: 'application/json' })`,
      the pattern in Playwright's accessibility guide.
-   - The importer reads that attachment from the report and links it to the screenshot that
-     test took in the same project.
+   - The importer reads that attachment from the report. It links the attachment to the
+     screenshot attached just before it in the same test result, because attachments keep
+     their order. No naming rule is needed.
    - Every `violations[].nodes[]` becomes one finding: the rule id, the node's impact, its
      `failureSummary` as the message, `target` as the selector and `html` as the snippet.
    - Passes and inapplicable results are not stored. A scan with no violations still counts the
@@ -85,8 +92,7 @@ page state, as Lighthouse does.
    - The site's Playwright guide gives a short fixture that measures the rectangles: run axe,
      then call `page.locator(target).boundingBox()` for each node, on the page the screenshot
      was taken of.
-   - A rectangle outside the image, or on a shot taken from a different scroll position, is
-     dropped. Its finding stays, without a box.
+   - A rectangle outside the image is dropped; its finding stays, without a box.
 6. **Drop the `beetle-lab` format.** No deprecation period and no compatibility code: the format,
    its `CASES*.md` and `dist/a11y/raw` readers, their tests, fixtures, guide and documentation
    are deleted in the same release. `POST /api/v1/imports/beetle-lab` answers 400
@@ -95,17 +101,21 @@ page state, as Lighthouse does.
 
 ## Interface
 
-A prototype with two options is needed first. It starts from the approved prototype, and once
-approved its screenshots join the [design reference](../../design/README.md).
+A prototype is needed first. It starts from the approved prototype; once approved, its
+screenshots join the [design reference](../../design/README.md).
 
 - **Findings list and caption**, for a finding without a box:
   - show its selector and HTML snippet;
-  - replace "(no box)" with "Not measured on the screenshot".
-- **Review**, for a case whose comparison failed in the run:
-  - option A: a **Changed in this run** badge with the diff behind a toggle;
-  - option B: the diff opens beside the baseline, as in the comparison view.
-- **Review and Matrix**, for a shot marked `fixme`: show "Not captured: <reason>".
-- **Unlisted cases** no longer exist, so their label and filter are removed.
+  - show "Not measured on the screenshot", with the reason.
+- **Changed in this run:**
+  - the case badge in the path, with one line in the case popover;
+  - the dock's comparison modes compare Baseline with Actual.
+- **Review and Matrix:**
+  - "Not captured: <reason>" for `fixme` tests;
+  - "Missing in <project> · <other> has it" for gaps between skins.
+- **Matrix:**
+  - sections come from spec files and search covers cases and spec files;
+  - unlisted cases, notes and boards are gone.
 
 ## Contracts
 
@@ -115,35 +125,36 @@ approved its screenshots join the [design reference](../../design/README.md).
   - `shots[].evidence`: optional `actual` and `diff` files for a failed comparison.
 
   `findings[].box` already exists.
-- **Imports:** the format list loses `beetle-lab`; the optional
-  `beetle-design.playwright.json` gains `snapshotPathTemplate`. No database migration.
+- **Imports:** the format list loses `beetle-lab`. The optional
+  `beetle-design.playwright.json` may name viewport widths. No database migration.
 
 ## Changes in Beetle Lab (its own repository, not this plan's work)
 
-1. Add the built-in JSON reporter:
-   `reporter: [['list'], ['html', …], ['json', { outputFile: './dist/report.json' }]]`.
+1. Add the built-in JSON reporter (`['json', { outputFile: './dist/report.json' }]`).
 2. In `a11y.ts`, attach the axe results to the test as `accessibility-scan-results`, with node
-   rectangles. Keep its own report files if it still wants them; Beetle Design stops reading
-   them.
-3. Mark deliberate gaps with `test.fixme(…, 'reason')` rather than `[!]` lines in `CASES*.md`.
+   rectangles, right after the screenshot they belong to.
+3. Mark deliberate gaps with `test.fixme(…, 'reason')`. Delete `CASES*.md`.
+4. In `capture()` (and `fullPageShot`), attach each screenshot once its comparison passes, as in
+   Scope 1. The archive to import is `web/visual/dist` (`report.json` and `results/`).
 
 ## Tasks
 
-1. **Report and template.** Read `snapshotPathTemplate` (from the report or the mapping file)
-   and pair each run with its baselines.
-   - Fixtures: the default template, Beetle Lab's template, and one with `{platform}`.
-   - A dry run of Beetle Lab's suite gives 506 shots and its true missing count, with no case
-     list.
-2. **Missing and fixme.** Runs without shots are missing; `fixme` tests carry their reason.
-3. **Findings.** Read the axe attachment, map nodes to findings with snippets, and add boxes
-   from `boundingRect`. Tests cover:
+1. **Report attachments.** Cases, variants and viewports come from screenshot attachments and
+   image widths.
+   - Fixtures: a test with one shot, one with several widths, and one with variants at one width.
+   - A dry run of Beetle Lab's suite gives 506 shots with no case list.
+2. **Missing and fixme.** Missing shots come from comparing projects; `fixme` tests carry their
+   reason.
+3. **Findings.** Read the axe attachments, link each to the screenshot before it, map nodes to
+   findings with snippets, and add boxes from `boundingRect`. Tests cover:
    - a scan with no violations;
    - a node without a rectangle;
    - a rectangle outside the image;
    - an attachment over the size limit;
    - a non-JSON attachment.
-4. **Failed comparisons.**
-5. **Interface**, from the approved prototype option.
+4. **Failed comparisons.** Pair `-expected`, `-actual` and `-diff` attachments with their
+   screenshot.
+5. **Interface**, from the approved prototype.
 6. **Drop `beetle-lab`.** Delete its adapter, tests, fixtures, guide and documentation; update
    the system docs, the site guides and the CHANGELOG.
 
@@ -161,8 +172,9 @@ contrast checks.
 
 ## Decisions
 
-1. **Template source:** task 1 checks whether Playwright's JSON report carries
-   `snapshotPathTemplate` or resolved snapshot paths; if not, the mapping file gives it.
-2. **Several screenshots, one scan:** findings go to the test's last screenshot; when a test
-   takes several, the attachment name says which (`<screenshot name>.axe`).
-3. **Failed comparisons are imported**, since showing the change is the point of review.
+1. **No template setting:** Playwright's JSON report carries neither `snapshotPathTemplate` nor
+   passing screenshots, so the suite attaches each screenshot with `testInfo.snapshotPath`.
+2. **A scan belongs to the screenshot attached just before it** in the same test result.
+3. **Failed comparisons are imported**, since showing the change is the point of review. They
+   use the existing comparison modes, not new controls.
+4. **Viewports come from image widths**, not from screenshot names or projects.
