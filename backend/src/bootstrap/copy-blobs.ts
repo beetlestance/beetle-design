@@ -5,10 +5,11 @@
 import { existsSync } from 'node:fs';
 import { copyBlobs, describeCopy } from '../adapters/blobs/copy-blobs.js';
 import { fsBlobStore } from '../adapters/blobs/fs-blob-store.js';
-import { sqliteBlobList } from '../adapters/sqlite/blob-list.js';
 import { openDatabase, schemaState } from '../adapters/sqlite/database.js';
 import { openBlobStore } from './blob-store.js';
 import { loadConfig } from './config.js';
+import { openPostgresAsIs } from './database.js';
+import { sqliteStores, type DataStores } from './stores.js';
 
 const fail = (line: string, code: number): never => {
   console.error(line);
@@ -16,17 +17,24 @@ const fail = (line: string, code: number): never => {
 };
 
 const config = loadConfig(process.env);
+const message = (error: unknown) => (error instanceof Error ? error.message : String(error));
+
+/** The database the backend uses: the PostgreSQL one when configured, else the volume's SQLite. */
+async function source(): Promise<DataStores> {
+  if (config.postgres) return openPostgresAsIs(config).catch((error: unknown) => fail(message(error), 1));
+  if (!existsSync(config.databasePath)) fail(`No database at ${config.databasePath}; nothing to copy.`, 2);
+  const db = openDatabase(config.databasePath);
+  const state = schemaState(db);
+  if (state.kind !== 'current')
+    fail(`The database is at schema ${state.found}, not this release's; start this release's backend once first.`, 2);
+  return sqliteStores(db);
+}
+
 if (!config.s3) fail('Set BEETLE_DESIGN_S3_BUCKET and BEETLE_DESIGN_S3_REGION to the bucket to copy to.', 2);
-if (!existsSync(config.databasePath)) fail(`No database at ${config.databasePath}; nothing to copy.`, 2);
-const db = openDatabase(config.databasePath);
-const state = schemaState(db);
-if (state.kind !== 'current')
-  fail(`The database is at schema ${state.found}, not this release's; start this release's backend once first.`, 2);
-const target = await openBlobStore(config).catch((error: unknown) =>
-  fail(error instanceof Error ? error.message : String(error), 1),
-);
-const list = sqliteBlobList(db);
-const total = list.count();
+const stores = await source();
+const target = await openBlobStore(config).catch((error: unknown) => fail(message(error), 1));
+const list = stores.blobList;
+const total = await list.count();
 console.log(`Copying ${total} blobs from ${config.dataDir} to the bucket.`);
 const counts = await copyBlobs({
   records: list.from(),
@@ -35,7 +43,7 @@ const counts = await copyBlobs({
   target,
   log: (line) => console.log(line),
 });
-db.close();
+await stores.close();
 const { line, complete } = describeCopy(counts);
 console.log(line);
 process.exit(complete ? 0 : 1);

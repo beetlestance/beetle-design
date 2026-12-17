@@ -140,6 +140,10 @@ its own address.
   ([storage](storage.md)). It reads credentials from the SDK's chain; the backend never logs them,
   an endpoint value or an SDK error message. `ci/s3` pins its MinIO image by digest in the
   workflow, which Dependabot does not update.
+- `pg` (exact version, pure JavaScript; its optional native binding is never loaded) connects only
+  when `BEETLE_DESIGN_POSTGRES_URL` is set, and any `sslmode` checks the certificate. The backend
+  never logs the URL's user or password, or a server error message at startup, only codes.
+  `ci/postgres` pins its PostgreSQL image by digest the same way.
 - `@redis/client` (exact version, no dependencies, bundled into `main.js`) connects only when
   `BEETLE_DESIGN_REDIS_URL` is set. The backend never logs the URL's user or password, or a
   Redis error message, only codes. `ci/redis` pins its Valkey image by digest the same way.

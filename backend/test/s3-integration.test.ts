@@ -120,13 +120,14 @@ describe.skipIf(!endpoint)(endpoint ? 'S3 blob store against an S3-compatible se
     const before = testInstallation(dir, [host]);
     expect(await push(before.app, before.token, sampleBundle('r1').files)).toMatchObject({ state: 'sealed' });
     const list = sqliteBlobList(before.db);
+    const total = await list.count();
     const prefix = `installation/${randomBytes(4).toString('hex')}`;
     const target: BlobStore = s3BlobStore({ client, settings: { bucket, prefix }, dataDir: dir, parts });
     const copy = () =>
-      copyBlobs({ records: list.from(), total: list.count(), source: fsBlobStore(dir), target, log: () => undefined });
+      copyBlobs({ records: list.from(), total, source: fsBlobStore(dir), target, log: () => undefined });
     const first = await copy();
-    expect(first).toMatchObject({ copied: list.count(), present: 0, missing: 0, failed: 0 });
-    expect(await copy()).toMatchObject({ copied: 0, present: list.count(), missing: 0, failed: 0 });
+    expect(first).toMatchObject({ copied: total, present: 0, missing: 0, failed: 0 });
+    expect(await copy()).toMatchObject({ copied: 0, present: total, missing: 0, failed: 0 });
     before.db.close();
 
     const after = testInstallation(dir, [host], { blobs: target });

@@ -25,7 +25,17 @@ interface OwnerRow {
   email: string | null;
 }
 
-export function sqliteOidcOwner(db: DatabaseSync) {
+/** The installation's owner: the first verified OIDC account, bound for good. */
+export interface OidcOwnerStore {
+  /** Whether this account owns the installation, claiming it first when `eligible` and unowned. */
+  owns(issuer: string, subject: string, eligible: boolean): Promise<boolean>;
+  /** Whether the first sign-in has chosen an owner yet. */
+  owned(): Promise<boolean>;
+  remember(issuer: string, subject: string, profile: ProfileUpdate): Promise<void>;
+  owner(): Promise<OwnerProfile | undefined>;
+}
+
+export function sqliteOidcOwner(db: DatabaseSync): OidcOwnerStore {
   const claim = db.prepare(
     'INSERT INTO oidc_owner (singleton, issuer, subject) VALUES (1, ?, ?) ON CONFLICT (singleton) DO NOTHING',
   );
@@ -56,5 +66,3 @@ export function sqliteOidcOwner(db: DatabaseSync) {
     },
   };
 }
-
-export type OidcOwnerStore = ReturnType<typeof sqliteOidcOwner>;

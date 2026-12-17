@@ -133,10 +133,14 @@ function start(deps: UploadDeps, upload: Upload, manifest: BundleManifest): Seal
   deps.jobs.set(upload.id, job);
   job.done = check(deps, upload, manifest, images, job).then(
     () => void deps.jobs.delete(upload.id),
-    (error: unknown) => {
-      // Not the bundle's fault (a full disk, say): the upload stays open and can be sealed again.
+    async (error: unknown) => {
+      // Not the bundle's fault (a full disk, say): the upload stays open and can be sealed again,
+      // and it can expire again once its mark is cleared.
       deps.runtime.report(`checking upload ${upload.id}`, error);
       job.failed = `Checking stopped inside the installation (${(error as Error).message}); seal again to retry.`;
+      await deps.uploads
+        .unmarkChecking(upload.id)
+        .catch((cleared: unknown) => deps.runtime.report(`unmarking upload ${upload.id}`, cleared));
     },
   );
   return job;
@@ -160,6 +164,9 @@ export async function sealUpload(deps: UploadDeps, uploadId: string): Promise<Ou
     if (verified.failure.error === 'bundle_refused') await deps.uploads.refuse(upload.id, verified.failure.message);
     return verified;
   }
+  // Marked in the database before checking starts: from here on, expiry leaves the upload open.
+  if (!(await deps.uploads.markChecking(upload.id)))
+    return fail(409, 'upload_closed', 'This upload is no longer open; start a new one.');
   return { ok: true, value: checking(uploadId, start(deps, upload, verified.value)) };
 }
 

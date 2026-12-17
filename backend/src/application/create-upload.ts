@@ -18,9 +18,9 @@ export async function createUpload(deps: UploadDeps, request: UploadRequest): Pr
   if (problem) return fail(422, 'bundle_refused', problem);
   const now = deps.runtime.now();
   const cutoff = new Date(now.getTime() - limits.uploadHours * 3_600_000).toISOString();
-  // The jobs map itself, not a copy: expiry reads it inside its transaction, so a seal that starts
-  // while expiry waits for the database still keeps its upload open.
-  for (const stale of await deps.uploads.expire(cutoff, deps.jobs)) await deps.blobs.discard(stale);
+  // A seal marks its upload in the database before checking, and expiry reads the mark in the
+  // statement that refuses, so a check that has started always keeps its upload open.
+  for (const stale of await deps.uploads.expire(cutoff)) await deps.blobs.discard(stale);
   const files = request.files.map((f) => ({ path: f.path, size: f.size, sha256: f.sha256 }));
   const hashes = [...new Set(files.map((f) => f.sha256))];
   const id = deps.runtime.newId();

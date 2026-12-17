@@ -123,6 +123,9 @@ export const migrations: readonly string[] = [
    ) STRICT;
    ALTER TABLE sessions ADD COLUMN role TEXT NOT NULL DEFAULT 'owner' CHECK (role IN ('owner', 'viewer'));
    CREATE INDEX sessions_by_role ON sessions(role, expires_at);`,
+  // 10: whether an open upload's images are being checked. Expiry reads it in the statement that
+  // refuses, so a check that started just before can never be expired under it. Cleared at start.
+  `ALTER TABLE uploads ADD COLUMN checking INTEGER NOT NULL DEFAULT 0 CHECK (checking IN (0, 1));`,
 ];
 
 export const schemaVersion = migrations.length;

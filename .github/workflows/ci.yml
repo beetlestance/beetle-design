@@ -211,6 +211,42 @@ jobs:
         if: failure()
         run: docker logs ci-redis
 
+  # ci/postgres: the store atomicity contract, parity with SQLite, an installation run, the SQLite
+  # import and the startup diagnostics against a disposable PostgreSQL. Not a required check.
+  postgres:
+    name: ci/postgres
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      POSTGRES_IMAGE: cgr.dev/chainguard/postgres@sha256:bf999f3a15c52ac8dc5e894cda7d1bdfd02bec13b5300e4a95b4fc8ef9c35832
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Start PostgreSQL
+        # The disposable server's own password; not a real credential.
+        run: |
+          docker run -d --name ci-postgres -p 127.0.0.1:5432:5432 \
+            -e POSTGRES_USER=beetle -e POSTGRES_PASSWORD=ci-postgres-password -e POSTGRES_DB=beetle_design \
+            "$POSTGRES_IMAGE"
+          for _ in $(seq 1 30); do
+            docker exec ci-postgres pg_isready -h 127.0.0.1 -U beetle -d beetle_design && exit 0
+            sleep 1
+          done
+          exit 1
+      - name: PostgreSQL store suite
+        env:
+          BEETLE_DESIGN_TEST_POSTGRES_URL: postgres://beetle:ci-postgres-password@127.0.0.1:5432/beetle_design
+        run: npx vitest run backend/test/postgres-integration.test.ts --reporter=verbose
+      - name: PostgreSQL logs on failure
+        if: failure()
+        run: docker logs ci-postgres
+
   # Not a required check yet: new advisories can turn it red without a code change.
   supply-chain:
     name: ci/supply-chain

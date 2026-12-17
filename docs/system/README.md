@@ -10,7 +10,7 @@ Future work is in [plans](../plans/README.md).
 
 | Service | Image target | Does |
 | --- | --- | --- |
-| `backend` | `backend` | Fastify on 4571, internal network only. Before it listens it creates the data folders, migrates `design.sqlite` and installs the sample (below) ([decision 020](../decisions/020-http-only-operation.md)); healthy when `/api/v1/health` answers |
+| `backend` | `backend` | Fastify on 4571, internal network only. Before it listens it creates the data folders, migrates `design.sqlite` (or [PostgreSQL](database.md)) and installs the sample (below) ([decision 020](../decisions/020-http-only-operation.md)); healthy when `/api/v1/health` answers |
 | `web` | `web` | Nginx on 8080, published at `127.0.0.1:4570`: the built web app, `/api/` to the backend |
 
 Every service is read-only, drops all capabilities, has no new privileges, a 16 MiB `/tmp`
@@ -104,11 +104,11 @@ Review and Matrix compare the revision under review (After) with an earlier one 
 
 ## Database
 
-SQLite through `node:sqlite`, WAL, `synchronous = FULL`. The schema version is
-`PRAGMA user_version`, now 8: `projects`, `push_tokens`, `blobs`, `uploads` (with the
-revision a sealed upload published, and the manifest's product once read), `upload_files`,
-`revisions`, `revision_files`, `images`, `sessions` (account, browser, address; schema 8),
-`reviews`, `oidc_owner` (the owner's name and email; schema 8). Startup
+SQLite through `node:sqlite`, WAL, `synchronous = FULL`, or PostgreSQL ([database](database.md)).
+SQLite's schema version is `PRAGMA user_version`, now 10: `projects`, `push_tokens`, `blobs`,
+`uploads` (the revision a sealed upload published, the manifest's product, the checking mark),
+`upload_files`, `revisions`, `revision_files`, `images`, `sessions`, `reviews`, `oidc_owner`,
+`viewer_entries`, `identities`. Startup
 applies missing steps, each in one transaction, and refuses a database from a newer release.
 Known gap: it runs on the backend's main thread; the single owner worker is still to come.
 The core reaches it through asynchronous ports (`backend/src/ports/`). A check that guards a write

@@ -7,10 +7,10 @@ Data ports answer promises; a check that guards a write runs inside the store's 
 - Inputs: HTTP under `/api/v1`, including .zip imports (`POST /imports/{format}`, the one route that
   unpacks an archive: `adapters/imports/`, the page's zip rules ported, Beetle Lab and Playwright
   adapters in `adapters/imports/`; staged in `staging/import-*`, removed after, swept at start); environment (`BEETLE_DESIGN_DATA`, `_ORIGIN`, `_LISTEN_HOST`,
-  `_LISTEN_PORT`, `_SAMPLE` on/off, `_SAMPLE_DIR`, `_S3_*`, `_REDIS_*`); the sample bundle in `sample/`, written by
+  `_LISTEN_PORT`, `_SAMPLE` on/off, `_SAMPLE_DIR`, `_S3_*`, `_REDIS_*`, `_POSTGRES_*`); the sample bundle in `sample/`, written by
   `tools/sample/build.ts` and copied to `/app/sample` in the image.
 - Outputs: JSON shaped by `@beetle-design/contracts`; every response `no-store`.
-- Effects: startup (`bootstrap/prepare.ts`) creates `data/{backend,blobs,staging}`, migrates `design.sqlite` and
+- Effects: startup (`bootstrap/prepare.ts`) creates `data/{backend,blobs,staging}`, migrates `design.sqlite` (or PostgreSQL, `adapters/postgres/`, [database](../docs/system/database.md); `bootstrap/import-sqlite.ts` imports SQLite) and
   installs the sample as project `sample` through the push use cases (`application/install-sample.ts`),
   once: an unchanged sample adds nothing, a removed one is not put back
   (`data/backend/sample-installed`); The browser API manages the push token. Uploads stage in `staging/`, publish to `blobs/` or the
