@@ -238,11 +238,11 @@ describe('Findings', () => {
     expect(headings).toEqual(['color-contrast 2', 'region 2']);
     const rows = within(block(/color-contrast/)).getAllByRole('link');
     expect(rows.map((r) => r.getAttribute('aria-label'))).toEqual([
-      'c0 · Scarab · Desktop: color-contrast on c0-scarab-desktop #main, Not measured on the screenshot, minor',
-      'c1 · Scarab · Phone: color-contrast on c1-scarab-phone #main, Outlined on the screenshot, serious',
+      'c0 · Scarab · Desktop: Not measured on the screenshot, minor, color-contrast on c0-scarab-desktop #main',
+      'c1 · Scarab · Phone: Outlined on the screenshot, serious, color-contrast on c1-scarab-phone #main',
     ]);
     expect(rows[1]).toHaveTextContent(
-      'c1 · Scarab · Phone color-contrast on c1-scarab-phone #main Outlined on the screenshot serious',
+      'c1 · Scarab · Phone Outlined on the screenshot serious color-contrast on c1-scarab-phone #main',
     );
     const key = keyOf(body(), 1);
     expect(key).toMatch(/^[0-9a-z]{11}$/);
@@ -253,8 +253,10 @@ describe('Findings', () => {
     const router = open('/projects/big-app/review?view=findings', body());
     fireEvent.click(await screen.findByRole('link', { name: /^c1 · Scarab · Phone/ }));
     const box = await screen.findByRole('button', { name: /^Finding color-contrast, \w+: details$/ });
-    expect(box).toHaveClass('finding-box', 'is-current');
-    expect(box).toHaveStyle({ left: '10%', top: '10%', width: '50%', height: '5%' });
+    const outline = box.previousElementSibling;
+    expect(outline).toHaveClass('finding-box', 'is-current');
+    expect(outline).toHaveStyle({ left: '10%', top: '10%', width: '50%', height: '5%' });
+    expect(box).toHaveStyle({ left: '35%', top: '12.5%' });
     expect(screen.getByText('color-contrast')).toBeInTheDocument();
     expect(search(router).get('finding')).toBe(keyOf(body(), 1));
     // Moving to another case drops the highlight from the link.
@@ -275,7 +277,7 @@ describe('Findings', () => {
     later.manifest.findings = [finding('c0-scarab-phone', 'region', 'minor'), ...found.reverse()];
     open(`/projects/big-app/review?case=c1&shot=c1-scarab-phone&finding=${key}`, later);
     const box = await screen.findByRole('button', { name: /^Finding color-contrast, \w+: details$/ });
-    expect(box).toHaveClass('is-current');
+    expect(box.previousElementSibling).toHaveClass('is-current');
   });
 
   it('opens the shot and says so when the linked finding is gone', async () => {
@@ -305,7 +307,7 @@ describe('Findings', () => {
   it('follows a box link whose box moved 2 px across a grid line', async () => {
     open(boxLink + keyOf(boxedAt(23), 0), boxedAt(25));
     const box = await screen.findByRole('button', { name: /^Finding region, \w+: details$/ });
-    expect(box).toHaveClass('is-current');
+    expect(box.previousElementSibling).toHaveClass('is-current');
   });
 
   it('says a box link is gone when the box moved more than 16 px', async () => {

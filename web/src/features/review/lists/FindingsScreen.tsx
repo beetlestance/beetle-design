@@ -18,20 +18,25 @@ type Shown = Pick<Finding, 'message' | 'selector' | 'impact' | 'box'>;
 /** Whether the finding is drawn on its screenshot: a box, or none measured. */
 const measured = (finding: Shown) => (finding.box ? 'Outlined on the screenshot' : 'Not measured on the screenshot');
 
-/** The row's name repeats its visible text in order, so speech input can say what it sees (WCAG 2.5.3). */
+/** The row's name repeats its visible text in DOM order, so speech input can say what it sees
+    (WCAG 2.5.3). The message comes last: when the row cuts it short, what shows is still the
+    start of the name. */
 const nameOf = (main: string, finding: Shown) =>
-  `${main}: ${[finding.message, finding.selector].filter(Boolean).join(' ')}, ${measured(finding)}, ${finding.impact}`;
+  `${main}: ${measured(finding)}, ${finding.impact}, ${[finding.message, finding.selector].filter(Boolean).join(' ')}`;
 
-/** The message with its selector after it, whether it is outlined, and the severity chip. */
+/** Whether it is outlined and the severity chip (shown at the end of the row), then the message
+    with its selector after it, as in the reference. */
 function details(finding: Shown) {
   return (
     <>
+      <span className="ls-tags">
+        <span className="ls-measured">{measured(finding)}</span>{' '}
+        <Chip tone={TONES[finding.impact]}>{finding.impact}</Chip>
+      </span>{' '}
       <span className="ls-detail">
         {finding.message}
         {finding.selector && <span className="ls-selector"> {finding.selector}</span>}
-      </span>{' '}
-      <span className="ls-measured">{measured(finding)}</span>{' '}
-      <Chip tone={TONES[finding.impact]}>{finding.impact}</Chip>
+      </span>
     </>
   );
 }

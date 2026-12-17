@@ -120,6 +120,27 @@
   color: var(--ink);
   text-decoration: none;
 }
+/* A finding row: its tags sit at the end but come before the message in the DOM (see nameOf). */
+.ls-row:has(.ls-tags) {
+  grid-template-areas: 'main detail tags';
+}
+.ls-row:has(.ls-tags) .ls-main {
+  grid-area: main;
+}
+.ls-row:has(.ls-tags) .ls-detail {
+  grid-area: detail;
+}
+.ls-tags {
+  grid-area: tags;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.ls-measured {
+  color: var(--mute);
+  font-size: 12px;
+  white-space: nowrap;
+}
 a.ls-row:hover {
   background: var(--hover);
 }
@@ -175,10 +196,4 @@ a.ls-row:hover {
   font-size: 14px;
   font-weight: 600;
   color: var(--ink);
-}
-.ls-measured {
-  flex: none;
-  color: var(--mute);
-  font-size: 12px;
-  white-space: nowrap;
 }

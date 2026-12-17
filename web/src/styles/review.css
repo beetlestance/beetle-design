@@ -750,19 +750,24 @@ a.hp-name:hover {
 /* A box is a button: a click opens its finding's details beside it. It sits above the pin layer. */
 .finding-box {
   position: absolute;
+  box-shadow: inset 0 0 0 1px var(--fail);
+  opacity: 0.6;
+  pointer-events: none;
+}
+.finding-hit {
+  position: absolute;
+  translate: -50% -50%;
   padding: 0;
   border: 0;
   background: none;
-  box-shadow: inset 0 0 0 1px var(--fail);
-  opacity: 0.6;
   pointer-events: auto;
   cursor: pointer;
 }
-.finding-box:hover {
+.finding-mark:has(.finding-hit:hover) .finding-box,
+.finding-box.is-open {
   opacity: 1;
 }
-.finding-box:focus-visible {
-  opacity: 1;
+.finding-hit:focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
