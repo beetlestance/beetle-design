@@ -5,6 +5,9 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
 
 ## Unreleased
 
+- `tools/release/import.sh` prints the plan and exits 0 when a `dryRun=true` import
+  answers 200, and `IMPORT_TIMEOUT` (seconds, default 1800) bounds a slow upload.
+
 ## 0.7.0
 
 Imports read what Playwright and axe-core generate, and the `beetle-lab` format is gone
