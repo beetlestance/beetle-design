@@ -19,14 +19,18 @@ For snapshot folders, zip the spec folders with their `-snapshots/` folders inst
 
 It reads one of two inputs, in this order:
 
-1. **The JSON report**, `results.json` in the folder. Use this when your tests attach
+1. **The JSON report**: `results.json`, or the only JSON report at the folder's top (such as
+   `report.json`). Use this when your tests attach
    screenshots: `screenshot: 'on'`, or `testInfo.attach()` with a PNG file.
 2. **Snapshot folders**, when there is no report. These are the baselines that
    `toHaveScreenshot()` and `toMatchSnapshot()` keep beside each spec file.
 
 ## The JSON report
 
-Write the report into the project folder:
+Write the report into the project folder. A report written in a container or on CI may
+record absolute attachment paths; the import finds them below the folder you send, so an
+archive of just the output folder (for example `dist/` with `report.json` and `results/`)
+works:
 
 ```sh
 PLAYWRIGHT_JSON_OUTPUT_NAME=results.json npx playwright test --reporter=json
@@ -83,7 +87,7 @@ skin called `default`. To say what each project stands for, add
 | ---------- | ---------------------------------------------------------------------------- |
 | `product`  | The product name. Default: the archive's top folder name, else `Playwright`. |
 | `projects` | Project name → `viewport`, `skin` and an optional CSS `width`. With this map, every project must be in it. Use `""` for an unnamed project. |
-| `results`  | The report's path inside the folder. Default: `results.json`.                |
+| `results`  | The report's path inside the folder. Default: `results.json`, else the only JSON report at the top. |
 | `platform` | Snapshot folders only: `linux`, `darwin` or `win32`.                         |
 
 A viewport's width is the `width` you give, else 1440 for `desktop`, 390 for `phone`,

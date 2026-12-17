@@ -15,7 +15,7 @@ export interface ProjectMapping {
 
 export interface PlaywrightConfig {
   product?: string;
-  /** The JSON reporter's file, relative to the folder; `results.json` when not given. */
+  /** The JSON reporter's file, relative to the folder; else `results.json`, else the only JSON file at the top. */
   results?: string;
   /** Snapshot folders only: keep this platform's snapshots, skip the others. */
   platform?: Platform;
