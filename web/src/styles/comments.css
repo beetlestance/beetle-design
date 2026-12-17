@@ -265,8 +265,11 @@
   flex: 1;
   font-weight: 600;
 }
-.composer-foot .quiet {
-  flex: 1;
+.composer-foot {
+  justify-content: flex-end;
+}
+.composer-hint {
+  margin: 0;
   font-size: 12px;
 }
 .rv-composer textarea {

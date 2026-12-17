@@ -83,10 +83,10 @@ export function Composer(props: {
         placeholder="What should change? An agent gets this as a task."
         onChange={(event) => setText(event.target.value)}
       />
+      <p className="composer-hint quiet">
+        <kbd>Ctrl</kbd> <kbd>Enter</kbd> sends, <kbd>Esc</kbd> closes
+      </p>
       <div className="composer-foot">
-        <span className="quiet">
-          <kbd>Ctrl</kbd> <kbd>Enter</kbd> sends, <kbd>Esc</kbd> closes
-        </span>
         <button type="button" className="btn ghost" onClick={onClose}>
           Cancel
         </button>
