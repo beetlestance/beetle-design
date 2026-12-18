@@ -3,6 +3,17 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
+## Unreleased
+
+- Storage: a daily sweep deletes stored files nothing uses once they are older than
+  `BEETLE_DESIGN_BLOB_RETENTION_DAYS` (default 7, a whole number of 1 or more; any other value
+  stops startup). It removes blob and image records nothing names with their files, files left
+  without a record by a crash, and the staging of uploads that are not open. Revisions are never
+  deleted. It runs 30 seconds after start and every 24 hours, and logs one `unused_files_sweep`
+  line with counts and bytes. No database migration (schema 10).
+- S3-compatible storage now needs `s3:ListBucket` on the prefix for the sweep; without it the
+  backend still starts and each sweep logs an error.
+
 ## 0.11.0
 
 An Examples section for the sample, accessibility fixes in Review, backup and restore tools,

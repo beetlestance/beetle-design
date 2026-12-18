@@ -2,9 +2,9 @@
    keeps the bytes received so far, so an interrupted push resumes at its offset. */
 import { createHash } from 'node:crypto';
 import { createReadStream } from 'node:fs';
-import { appendFile, mkdir, open, rm, stat } from 'node:fs/promises';
+import { appendFile, mkdir, open, readdir, rm, stat } from 'node:fs/promises';
 import { join } from 'node:path';
-import type { BlobStore } from '../../ports/blob-store.js';
+import type { BlobStore, StagingFolder } from '../../ports/blob-store.js';
 
 const hex = /^[0-9a-f]{64}$/;
 const uploadId = /^[0-9a-f]{32}$/;
@@ -32,7 +32,24 @@ export const fileHash = (path: string): Promise<string> =>
       .on('end', () => resolve(hash.digest('hex')));
   });
 
-export type Staging = Pick<BlobStore, 'staged' | 'sameAt' | 'append' | 'discard'> & {
+/** The folder's newest change and the bytes of the files directly in it; undefined once gone. */
+async function folderOf(dir: string, upload: string): Promise<StagingFolder | undefined> {
+  try {
+    let modified = (await stat(dir)).mtimeMs;
+    let bytes = 0;
+    for (const name of await readdir(dir)) {
+      const file = await stat(join(dir, name)).catch(() => undefined);
+      if (!file) continue;
+      modified = Math.max(modified, file.mtimeMs);
+      if (file.isFile()) bytes += file.size;
+    }
+    return { upload, modified: new Date(modified), bytes };
+  } catch {
+    return undefined;
+  }
+}
+
+export type Staging = Pick<BlobStore, 'staged' | 'sameAt' | 'append' | 'discard' | 'stagingFolders'> & {
   /** Where a blob's staged bytes are. */
   part(upload: string, sha: string): string;
 };
@@ -62,5 +79,13 @@ export function staging(dataDir: string): Staging {
       return fileSize(part(upload, sha));
     },
     discard: (upload) => rm(stageDir(upload), { recursive: true, force: true }),
+    // Only upload ids: import-, restore-, backup- and made/ belong to other owners.
+    stagingFolders: async function* () {
+      const names = await readdir(join(dataDir, 'staging')).catch(() => [] as string[]);
+      for (const name of names.filter((n) => uploadId.test(n))) {
+        const folder = await folderOf(stageDir(name), name);
+        if (folder) yield folder;
+      }
+    },
   };
 }

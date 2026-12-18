@@ -1,14 +1,17 @@
-/* Blob records that nothing names any more, after an upload or a project was deleted. Shared by
-   both removals so they agree on what "named" means. Call inside the deleting transaction. */
+/* Blob records that nothing names any more, after an upload or a project was deleted or when the
+   unused-files sweep finds one. Shared by every removal and both databases so they agree on what
+   "named" means. Call inside the deleting transaction. */
 import type { DatabaseSync } from 'node:sqlite';
 
-// Every place a blob can be named. An image's own record does not count: it goes with the blob.
-const namedQuery = `
-  SELECT 1 FROM revision_files WHERE sha256 = ?1
-  UNION ALL SELECT 1 FROM revisions WHERE manifest_sha256 = ?1
-  UNION ALL SELECT 1 FROM upload_files WHERE sha256 = ?1
-  UNION ALL SELECT 1 FROM images WHERE thumbnail_sha256 = ?1
-  LIMIT 1`;
+/** Every place a blob can be named, as rows when the hash `sha` (a parameter or a column) is
+    named. An image's own record does not count: it goes with the blob. */
+export const namedBy = (sha: string) => `
+  SELECT 1 FROM revision_files WHERE sha256 = ${sha}
+  UNION ALL SELECT 1 FROM revisions WHERE manifest_sha256 = ${sha}
+  UNION ALL SELECT 1 FROM upload_files WHERE sha256 = ${sha}
+  UNION ALL SELECT 1 FROM images WHERE thumbnail_sha256 = ${sha}`;
+
+const namedQuery = `${namedBy('?1')} LIMIT 1`;
 
 function statements(db: DatabaseSync) {
   return {
