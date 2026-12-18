@@ -403,7 +403,7 @@ a.btn {
 .way .cmd {
   align-self: stretch;
 }
-/* Upload a bundle's drop zone: the whole card takes a dropped file; the zone also opens the file picker. */
+/* Upload screenshots' drop zone: the whole card takes a dropped file; the zone also opens the file picker. */
 .drop {
   width: 100%;
   height: 88px;

@@ -44,7 +44,7 @@ docker compose up -d --build
 
 The first start builds both images, so it takes a few minutes. Either way, open
 [http://127.0.0.1:4570](http://127.0.0.1:4570). A new installation shows three cards:
-**Push from a project**, **Upload a bundle** and **Try the sample**, a small made-up project
+**Push from a project**, **Upload screenshots** and **Try the sample**, a small made-up project
 to learn the viewer on, installed when the backend first starts.
 
 These docs are part of every installation, at `/docs/` on the same address.

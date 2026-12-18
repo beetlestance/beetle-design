@@ -56,6 +56,7 @@ export const routeAccess: Readonly<Record<string, Access>> = {
   [`POST ${upload}/batch`]: owner,
   [`POST ${upload}/seal`]: owner,
   'POST /api/v1/imports/:format': owner,
+  'POST /api/v1/imports/staged/:id': owner,
 };
 
 const keyOf = (method: string, url: string) => `${method === 'HEAD' ? 'GET' : method} ${url}`;

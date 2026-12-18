@@ -1,4 +1,4 @@
-/* A small read-only .zip reader for Upload a bundle (decision 017). It reads the central directory
+/* A small read-only .zip reader for Upload screenshots (decision 017). It reads the central directory
    and then each entry by byte range, so the archive is never loaded whole, and it refuses anything
    it does not need: encryption, ZIP64, split archives, links, odd paths and bomb-like sizes. */
 
