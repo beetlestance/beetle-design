@@ -22,6 +22,8 @@ grouping, states), not the content.
 | A Viewer's Review | [viewers-a-review-dark](reference/viewers-a-review-dark.png) | [viewers-a-review-light](reference/viewers-a-review-light.png) |
 | A Viewer opening a shared link | [viewers-a-link-dark](reference/viewers-a-link-dark.png) | [viewers-a-link-light](reference/viewers-a-link-light.png) |
 | Sign-in refused (not on the allow-list) | [viewers-refused-dark](reference/viewers-refused-dark.png) | [viewers-refused-light](reference/viewers-refused-light.png) |
+| Sign-in unavailable (session store not answering), 1440 px | [signin-unavailable-1440-dark](reference/signin-unavailable-1440-dark.png) | [signin-unavailable-1440-light](reference/signin-unavailable-1440-light.png) |
+| Sign-in unavailable, 390 px | [signin-unavailable-390-dark](reference/signin-unavailable-390-dark.png) | [signin-unavailable-390-light](reference/signin-unavailable-390-light.png) |
 | Review, Copy link on each comment | [links-copy-dark](reference/links-copy-dark.png) | [links-copy-light](reference/links-copy-light.png) |
 | Review, link copied | [links-copied-dark](reference/links-copied-dark.png) | [links-copied-light](reference/links-copied-light.png) |
 | Review, a comment link opened | [links-open-dark](reference/links-open-dark.png) | [links-open-light](reference/links-open-light.png) |

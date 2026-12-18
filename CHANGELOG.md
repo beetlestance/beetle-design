@@ -5,6 +5,9 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
 
 ## Unreleased
 
+- Sign-in: when the session store (Redis) does not answer, a browser opening the sign-in route is
+  sent to a **Sign-in is unavailable** page with Try again and the error code and local time,
+  instead of raw JSON. API clients keep the JSON 503 `state_unavailable`. No database migration.
 - Storage: a daily sweep deletes stored files nothing uses once they are older than
   `BEETLE_DESIGN_BLOB_RETENTION_DAYS` (default 7, a whole number of 1 or more; any other value
   stops startup). It removes blob and image records nothing names with their files, files left
