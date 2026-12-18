@@ -37,25 +37,34 @@ async function ensureSchema(sql: Sql, schema: string): Promise<void> {
   if (!exists) await sql.query(`CREATE SCHEMA IF NOT EXISTS "${schema}"`);
 }
 
-async function applySteps(client: pg.PoolClient, from: number): Promise<void> {
-  for (let step = from; step < schemaVersion; step++) {
-    await client.query('BEGIN');
-    try {
-      await client.query(migrations[step] ?? '');
+/** Every missing step and its rows in `beetle_design_migrations`, in one transaction. */
+async function applySteps(client: pg.PoolClient, from: number, steps: readonly string[]): Promise<void> {
+  if (from === steps.length) return;
+  await client.query('BEGIN');
+  try {
+    for (let step = from; step < steps.length; step++) {
+      await client.query(steps[step] ?? '');
       await client.query('INSERT INTO beetle_design_migrations (version, applied_at) VALUES ($1, $2)', [
         step + 1,
         new Date().toISOString(),
       ]);
-      await client.query('COMMIT');
-    } catch (error) {
-      await client.query('ROLLBACK');
-      throw error;
     }
+    await client.query('COMMIT');
+  } catch (error) {
+    await client.query('ROLLBACK');
+    throw error;
   }
 }
 
-/** Applies every missing step, each in its own transaction. Refuses a newer schema. */
-export async function migrate(pool: pg.Pool, schema: string): Promise<{ from: number; to: number }> {
+/** Applies every missing step in one transaction under the advisory lock, so a failure at any step
+    leaves the schema the previous release knows. Refuses a newer schema. `steps` is this
+    release's list; tests pass a longer one. No step may use a statement that cannot run in a
+    transaction (`CREATE INDEX CONCURRENTLY`): a release that ever needs one documents it. */
+export async function migrate(
+  pool: pg.Pool,
+  schema: string,
+  steps: readonly string[] = migrations,
+): Promise<{ from: number; to: number }> {
   const client = await pool.connect();
   try {
     await ensureSchema(client, schema);
@@ -63,10 +72,10 @@ export async function migrate(pool: pg.Pool, schema: string): Promise<{ from: nu
     try {
       await client.query(migrationTable);
       const from = await versionOf(client);
-      if (from > schemaVersion)
-        throw new Error(`schema_newer: database is at ${from}, this release knows ${schemaVersion}`);
-      await applySteps(client, from);
-      return { from, to: schemaVersion };
+      const to = steps.length;
+      if (from > to) throw new Error(`schema_newer: database is at ${from}, this release knows ${to}`);
+      await applySteps(client, from, steps);
+      return { from, to };
     } finally {
       await client.query(migrationUnlock);
     }

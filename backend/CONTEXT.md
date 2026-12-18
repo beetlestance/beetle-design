@@ -10,7 +10,7 @@ Data ports answer promises; a check that guards a write runs inside the store's 
   `_LISTEN_PORT`, `_SAMPLE` on/off, `_SAMPLE_DIR`, `_S3_*`, `_REDIS_*`, `_POSTGRES_*`); the sample bundle in `sample/`, written by
   `tools/sample/build.ts` and copied to `/app/sample` in the image.
 - Outputs: JSON shaped by `@beetle-design/contracts`; every response `no-store`.
-- Effects: startup (`bootstrap/prepare.ts`) creates `data/{backend,blobs,staging}`, migrates `design.sqlite` (or PostgreSQL, `adapters/postgres/`, [database](../docs/system/database.md); `bootstrap/import-sqlite.ts` imports SQLite) and
+- Effects: startup (`bootstrap/prepare.ts`) creates `data/{backend,blobs,staging}`, migrates `design.sqlite` (or PostgreSQL, `adapters/postgres/`, [database](../docs/system/database.md); `bootstrap/import-sqlite.ts` imports SQLite; all missing steps in one transaction; `bootstrap/backup.ts`/`restore.ts` archive the default volume, `adapters/archive/`) and
   installs the sample as project `_sample` (ids starting with `_` are the installation's; pushes and imports cannot name them)
   through the push use cases (`application/install-sample.ts`), once: an unchanged sample adds nothing, a removed one is not put back
   (`data/backend/sample-installed`); before it, a one-time move of project `sample` (`application/move-sample.ts`, `data/backend/sample-moved`); The browser API manages the push token. Uploads stage in `staging/`, publish to `blobs/` or the

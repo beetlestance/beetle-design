@@ -17,7 +17,7 @@ Every service is read-only, drops all capabilities, has no new privileges, a 16 
 and CPU, memory and process limits. Data lives in the named volume
 `beetle-design-<instance>-data`, owned by the image's `node` user (1000); committed blobs may
 live in an S3-compatible bucket instead ([storage](storage.md)), and pending sign-ins and rate
-limits in Redis ([transient state](transient-state.md)). Releases: [release pipeline](release.md).
+limits in Redis ([transient state](transient-state.md)). `backup.js`/`restore.js` archive the default volume ([database](database.md#backup-and-restore)). Releases: [release pipeline](release.md).
 
 ## API
 
@@ -108,7 +108,7 @@ SQLite's schema version is `PRAGMA user_version`, now 10: `projects`, `push_toke
 `uploads` (the revision a sealed upload published, the manifest's product, the checking mark),
 `upload_files`, `revisions`, `revision_files`, `images`, `sessions`, `reviews`, `oidc_owner`,
 `viewer_entries`, `identities`. Startup
-applies missing steps, each in one transaction, and refuses a database from a newer release.
+applies all missing steps in one transaction and refuses a database from a newer release.
 Known gap: it runs on the backend's main thread; the single owner worker is still to come.
 The core reaches it through asynchronous ports (`backend/src/ports/`). A check that guards a write
 runs in the store method's one transaction, never in the use case before it.

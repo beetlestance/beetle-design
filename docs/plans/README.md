@@ -21,6 +21,10 @@ Comment links and Playwright upload on Home shipped ([review](../system/review.m
 [retired plan](https://github.com/beetlestance/beetle-design/blob/69c1473/docs/plans/active/comment-links-and-upload.md)).
 The sample's own Examples section on Home, under the id `_sample`, shipped ([system](../system/README.md),
 [retired plan](https://github.com/beetlestance/beetle-design/blob/13c7739/docs/plans/proposed/sample-section.md)).
+Backup and restore of the default installation and one-transaction upgrades shipped
+([database](../system/database.md#backup-and-restore),
+[decision 027](../decisions/027-installation-lifecycle.md),
+[retired plan](https://github.com/beetlestance/beetle-design/blob/93d7642/docs/plans/proposed/installation-lifecycle.md)).
 
 | Active plan | Scope |
 | --- | --- |
@@ -29,7 +33,6 @@ The sample's own Examples section on Home, under the id `_sample`, shipped ([sys
 | Proposed plan | Scope |
 | --- | --- |
 | [Design package](proposed/design-package.md) | Format for live design packages from D2 onward |
-| [Installation lifecycle](proposed/installation-lifecycle.md) | Backup, restore and upgrade recovery for the default installation; operators back up PostgreSQL and buckets |
 
 The D0 viewer, review file, foundations, and app states are covered by the
 [system docs](../system/README.md). Network OIDC is covered by
