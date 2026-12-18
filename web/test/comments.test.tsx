@@ -3,7 +3,7 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createMemoryRouter, RouterProvider } from 'react-router-dom';
 import { routes } from '../src/app/App.js';
-import { json, mockApi, resetStorage, type Handler } from './helpers.js';
+import { json, mockApi, resetStorage, type Handler, textWithoutLabel } from './helpers.js';
 import { revision, sha } from './revision-fixture.js';
 
 const REVISION = 'GET /api/v1/projects/scarab-app/revisions/latest';
@@ -323,7 +323,7 @@ describe('Review decisions', () => {
     const comments = await screen.findByRole('button', { name: 'Comments, 1 open' });
     // A speech bubble with the open count beside it, no words.
     expect(comments.querySelector('svg')).not.toBeNull();
-    expect(comments).toHaveTextContent(/^1$/);
+    expect(textWithoutLabel(comments)).toBe('1');
     key('a');
     const ask = screen.getByRole('alertdialog', { name: 'This case has 1 open comment. Approve anyway?' });
     expect(within(ask).getByRole('button', { name: 'Cancel' })).toHaveFocus();

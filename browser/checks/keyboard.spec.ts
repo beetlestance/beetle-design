@@ -1,7 +1,8 @@
 /* Keyboard paths of the viewer accessibility plan: Tab reaches the main controls in order, the
    Matrix moves by arrow keys (ARIA grid) and magnifies with z, and Escape closes every panel,
    returning focus; `?` opens the guide on every screen; Compare with is a menu button and the
-   Swipe handle a slider. */
+   Swipe handle a slider; Help is a menu button and Keyboard shortcuts a dialog whose Alt+Shift
+   alternatives go by the key's place. */
 import { expect, test, type Page } from '@playwright/test';
 import { open, SCREENS, type Screen } from '../screens.js';
 
@@ -60,7 +61,7 @@ test('Review: Tab reaches the path, the screens, the review loop and the dock', 
     /^Review$/,
     /^Matrix$/,
     /^Switch to (light|dark) theme$/,
-    /^Guide$/,
+    /^Help$/,
     /^Comments/,
     /^Case \d+ \/ \d+/,
     /^Approve$/,
@@ -210,7 +211,7 @@ test('Export comments opens with e on Close, and Escape returns focus to its but
 
 test('The guide opens with ?, keeps focus on its buttons, and Escape returns focus', async ({ page }) => {
   await open(page, screen('review'));
-  const button = page.getByRole('button', { name: 'Guide' });
+  const button = page.getByRole('button', { name: 'Help' });
   await button.focus();
   await page.keyboard.press('?');
   const guide = page.getByRole('dialog', { name: 'Guide' });
@@ -227,7 +228,7 @@ test('The guide opens with ?, keeps focus on its buttons, and Escape returns foc
 test('? opens the guide at the screens step on Matrix, Coverage and Findings', async ({ page }) => {
   for (const name of ['matrix', 'coverage', 'findings']) {
     await open(page, screen(name));
-    const button = page.getByRole('button', { name: 'Guide' });
+    const button = page.getByRole('button', { name: 'Help' });
     await button.focus();
     await page.keyboard.press('?');
     const guide = page.getByRole('dialog', { name: 'Guide' });
@@ -237,4 +238,42 @@ test('? opens the guide at the screens step on Matrix, Coverage and Findings', a
     await expect(guide).toBeHidden();
     await expect(button).toBeFocused();
   }
+});
+
+test('Help is a menu button: Enter opens it on Guide, Escape returns to the button', async ({ page }) => {
+  await open(page, screen('review'));
+  const button = page.getByRole('button', { name: 'Help' });
+  await button.focus();
+  await page.keyboard.press('Enter');
+  const menu = page.getByRole('menu', { name: 'Help' });
+  await expect(menu.getByRole('menuitem', { name: 'Guide' })).toBeFocused();
+  await page.keyboard.press('ArrowDown');
+  await expect(menu.getByRole('menuitem', { name: 'Keyboard shortcuts' })).toBeFocused();
+  await page.keyboard.press('ArrowDown');
+  await expect(menu.getByRole('menuitemcheckbox', { name: 'Show labels' })).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(menu).toBeHidden();
+  await expect(button).toBeFocused();
+});
+
+test('Keyboard shortcuts: Tab stays inside; with single keys off, Alt+Shift+key works by its place', async ({
+  page,
+}) => {
+  await open(page, screen('review'));
+  const button = page.getByRole('button', { name: 'Help' });
+  await button.click();
+  await page.getByRole('menuitem', { name: 'Keyboard shortcuts' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Keyboard shortcuts' });
+  await expect(dialog.getByRole('button', { name: 'Close' })).toBeFocused();
+  await page.keyboard.press('Shift+Tab');
+  await expect(dialog.getByRole('button', { name: 'Done' })).toBeFocused();
+  await dialog.getByRole('switch', { name: 'Single-key shortcuts' }).click();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+  await expect(button).toBeFocused();
+  const cases = page.getByRole('list', { name: /^Cases/ });
+  await page.keyboard.press('l');
+  await expect(cases).toBeHidden();
+  await page.keyboard.press('Alt+Shift+KeyL');
+  await expect(cases).toBeVisible();
 });

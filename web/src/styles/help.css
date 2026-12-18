@@ -1,0 +1,336 @@
+/* Help: the menu under ?, Show labels and the Keyboard shortcuts dialog. Neutral chrome
+   (decision 012): a switch is on by lightness, not hue; the amber dot marks a key conflict. */
+
+/* A switch: the track, filled with ink when on. */
+.switch {
+  position: relative;
+  flex: none;
+  display: inline-block;
+  width: 34px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--pill);
+  background: var(--track);
+  box-shadow: inset 0 0 0 1px var(--mute);
+  cursor: pointer;
+}
+.switch::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--body);
+}
+.switch[aria-checked='true'],
+[aria-checked='true'] > .switch {
+  background: var(--ink);
+  box-shadow: none;
+}
+.switch[aria-checked='true']::after,
+[aria-checked='true'] > .switch::after {
+  left: 17px;
+  background: var(--bg);
+}
+.switch:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+/* The Help menu under ?. */
+.help-picker {
+  position: relative;
+  display: inline-flex;
+}
+.help-menu {
+  position: absolute;
+  z-index: 30;
+  top: calc(100% + 16px);
+  left: 50%;
+  translate: -50% 0;
+  display: flex;
+  flex-direction: column;
+  width: 300px;
+  padding: 6px;
+  border-radius: var(--r-lg);
+  background: var(--float);
+  box-shadow:
+    0 0 0 1px var(--ring-strong),
+    var(--shadow-float);
+}
+.help-menu button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 34px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: none;
+  color: var(--ink);
+  font: 400 13px/1 var(--sans);
+  text-align: left;
+  cursor: pointer;
+}
+.help-menu button:hover,
+.help-menu button:focus-visible {
+  background: var(--hover);
+}
+.help-keys {
+  display: inline-flex;
+  gap: 3px;
+  margin-left: auto;
+}
+.help-sep {
+  height: 1px;
+  margin: 6px 4px;
+  background: var(--ring);
+}
+.help-menu .help-labels {
+  padding: 6px 10px 8px;
+}
+.help-labels-text {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  line-height: 1.35;
+}
+.help-labels-name {
+  font-weight: 500;
+}
+.help-note {
+  font-size: 12px;
+  color: var(--body);
+}
+
+/* Show labels: a short name under each icon; the pills and the dock grow, the stage keeps clear. */
+.short-label {
+  display: none;
+}
+:root[data-labels='on'] .short-label {
+  display: block;
+  font: 500 11px/1 var(--sans);
+  white-space: nowrap;
+  color: inherit;
+}
+:root[data-labels='on'] .rv-path,
+:root[data-labels='on'] .rv-tabs,
+:root[data-labels='on'] .rv-loop {
+  height: 52px;
+}
+:root[data-labels='on'] :is(.icon-btn, .crumb-home, .cmp-pick.is-icon, .seg button):has(> .short-label) {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  width: auto;
+  min-width: 42px;
+  height: 40px;
+  padding: 0 8px;
+}
+:root[data-labels='on'] .icon-btn.decide:has(> .short-label) {
+  border-radius: 14px;
+}
+:root[data-labels='on'] .cmp-pick.is-icon:has(> .short-label) {
+  border-radius: 14px;
+  box-shadow: inset 0 0 0 1px var(--ring-strong);
+}
+:root[data-labels='on'] .seg.tray:has(.short-label) {
+  border-radius: 15px;
+}
+:root[data-labels='on'] .seg.tray button:has(> .short-label) {
+  min-width: 44px;
+  height: 38px;
+  border-radius: 12px;
+}
+:root[data-labels='on'] .rv-dock {
+  border-radius: 22px;
+}
+:root[data-labels='on'] .swatches {
+  display: inline-grid;
+  grid-template-columns: repeat(3, 22px);
+  justify-items: center;
+  align-items: center;
+  gap: 3px 6px;
+}
+:root[data-labels='on'] .swatches .short-label {
+  grid-column: 1 / -1;
+  color: var(--body);
+}
+:root[data-labels='on'] .crumb-home {
+  text-decoration: none;
+}
+:root[data-labels='on'] .count-dot {
+  top: -2px;
+  right: 2px;
+}
+:root[data-labels='on'] .rv-stage {
+  padding-bottom: 104px;
+  --avail: calc(100dvh - 80px - 104px - 22px);
+}
+/* A tablet: the dock wraps to two rows, centred, and the pills take two rows: the path across the
+   top, then the screens and the review loop. */
+@media (max-width: 1100px) {
+  :root[data-labels='on'] .rv-dock {
+    flex-wrap: wrap;
+    justify-content: center;
+    row-gap: 6px;
+    overflow: visible;
+  }
+  :root[data-labels='on'] .rv-dock .dock-sep {
+    display: none;
+  }
+  :root[data-labels='on'] .rv-top {
+    grid-template-columns: auto minmax(0, 1fr);
+    row-gap: 8px;
+  }
+  :root[data-labels='on'] .rv-path {
+    grid-column: 1 / -1;
+  }
+  :root[data-labels='on'] .tab {
+    padding: 0 8px;
+  }
+  :root[data-labels='on'] .rv-loop {
+    gap: 2px;
+  }
+  :root[data-labels='on'] .rv-loop .vsep {
+    margin: 0 2px;
+  }
+  :root[data-labels='on'] .pos {
+    white-space: nowrap;
+  }
+  :root[data-labels='on'] .rv-stage {
+    padding-top: 136px;
+    padding-bottom: 152px;
+    --avail: calc(100dvh - 136px - 152px - 22px);
+  }
+}
+
+/* Keyboard shortcuts. */
+.dialog.sc-dialog {
+  width: min(860px, 100%);
+  gap: 10px;
+}
+.sc-master {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: var(--r);
+  background: var(--track);
+  font-size: 13px;
+}
+.sc-master b {
+  font-weight: 600;
+  color: var(--ink);
+}
+.sc-note {
+  margin: 2px 0 0;
+  font-size: 12.5px;
+  color: var(--body);
+}
+.sc-cols {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 28px;
+}
+@media (max-width: 720px) {
+  .sc-cols {
+    grid-template-columns: 1fr;
+  }
+}
+.sc-group h3 {
+  margin: 14px 0 4px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--mute);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.sc-group ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sc-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  min-height: 36px;
+  padding: 0 4px;
+  font-size: 13px;
+  color: var(--ink);
+  box-shadow: inset 0 -1px 0 var(--ring);
+}
+.sc-row.is-edit {
+  padding-bottom: 8px;
+}
+.sc-row.is-off .sc-keys,
+.sc-row.is-off .sc-what,
+.sc-row.is-off .sc-fixed {
+  opacity: 0.6;
+}
+.sc-what {
+  flex: 1;
+}
+.sc-keys {
+  display: inline-flex;
+  gap: 3px;
+  min-width: 34px;
+}
+.sc-keys kbd {
+  min-width: 20px;
+  font-size: 12px;
+  text-align: center;
+  color: var(--ink);
+  box-shadow: inset 0 -1px 0 var(--ring-strong);
+}
+.sc-capture {
+  width: 96px;
+  height: 26px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: none;
+  box-shadow: inset 0 0 0 1.5px var(--ink);
+  color: var(--ink);
+  font: 500 12px/1 var(--sans);
+}
+.sc-capture::placeholder {
+  color: var(--ink);
+}
+.sc-problem {
+  order: 1;
+  flex-basis: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+}
+.sc-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--warn);
+}
+.btn.sc-small {
+  height: 26px;
+  padding: 0 10px;
+  font-size: 12px;
+  box-shadow: none;
+}
+.sc-fixed {
+  font-size: 12px;
+  color: var(--body);
+}
+.sc-foot {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 8px;
+}

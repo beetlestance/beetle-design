@@ -5,7 +5,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createMemoryRouter, RouterProvider } from 'react-router-dom';
 import { routes } from '../src/app/App.js';
-import { json, resetStorage } from './helpers.js';
+import { json, resetStorage, textWithoutLabel } from './helpers.js';
 import { revision } from './revision-fixture.js';
 import {
   AFTER,
@@ -77,7 +77,7 @@ describe('Compare with, in the path', () => {
     const router = open('/projects/scarab-app/review?case=home');
     const button = await screen.findByRole('button', { name: 'Compare with an earlier revision' });
     // Off, the picker is the history icon alone; its name and hover label say what it does.
-    expect(button).toHaveTextContent('');
+    expect(textWithoutLabel(button)).toBe('');
     expect(button).toHaveClass('is-icon');
     expect(button).toHaveAttribute('aria-expanded', 'false');
     fireEvent.click(button);

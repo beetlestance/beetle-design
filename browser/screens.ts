@@ -178,6 +178,43 @@ export const SCREENS: Screen[] = [
     },
   },
   {
+    name: 'review-help-menu',
+    path: `${review}?case=inbox`,
+    ready: async (page) => {
+      await reviewCase(page);
+      await page.getByRole('button', { name: 'Help' }).click();
+      await expect(page.getByRole('menu', { name: 'Help' })).toBeVisible();
+      // Away from the button, so its hover label is not in the picture.
+      await page.mouse.move(1430, 890);
+    },
+  },
+  {
+    // Show labels on (kept in this browser): a short name under every icon in the pills and dock.
+    name: 'review-labels',
+    path: `${review}?case=inbox`,
+    prepare: async (page) => {
+      await page.addInitScript(() => localStorage.setItem('beetle-design.labels', 'on'));
+    },
+    ready: async (page) => {
+      await reviewCase(page);
+      await expect(page.locator('html[data-labels="on"]')).toBeAttached();
+    },
+  },
+  {
+    // Keyboard shortcuts, changing Approve's key to t, which Comments has.
+    name: 'review-shortcuts-remap',
+    path: `${review}?case=inbox`,
+    ready: async (page) => {
+      await reviewCase(page);
+      await page.getByRole('button', { name: 'Help' }).click();
+      await page.getByRole('menuitem', { name: 'Keyboard shortcuts' }).click();
+      const dialog = page.getByRole('dialog', { name: 'Keyboard shortcuts' });
+      await dialog.getByRole('button', { name: 'Change the key for Approve' }).click();
+      await page.keyboard.press('t');
+      await expect(dialog.getByRole('alert')).toHaveText('t is used by Comments; choose another.');
+    },
+  },
+  {
     name: 'review-unknown-case',
     path: `${review}?case=checkout-empty`,
     ready: async (page) => {

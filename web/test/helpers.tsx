@@ -49,3 +49,10 @@ export function resetStorage() {
   localStorage.clear();
   localStorage.setItem(...GUIDE_SEEN);
 }
+
+/** A control's text while Show labels is off: without its short label (`.short-label`, hidden by CSS). */
+export function textWithoutLabel(element: Element): string {
+  const copy = element.cloneNode(true) as Element;
+  for (const label of copy.querySelectorAll('.short-label')) label.remove();
+  return copy.textContent ?? '';
+}

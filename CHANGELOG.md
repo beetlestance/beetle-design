@@ -5,6 +5,13 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
 
 ## Unreleased
 
+- Review, Matrix, Coverage and Findings: the **?** button opens a Help menu with **Guide**,
+  **Keyboard shortcuts** and a **Show labels** switch; `?` still opens the guide. Show labels
+  puts a short name under every icon in the top bars, the dock and the Matrix tools, kept in
+  this browser. **Keyboard shortcuts** turns single-key shortcuts off one by one or all at once
+  (then Alt+Shift with the same key works, Option+Shift on a Mac) and gives a letter shortcut
+  another free letter; a letter in use is refused with the shortcut that has it. Shortcuts still
+  never act while typing.
 - Review: each comment has **Copy link**, which copies a link to that comment
   (`comment=<id>` on Review's link) and says "Link copied." in the status line; where the
   clipboard is refused, the link shows there in a read-only field, selected. Opening the link

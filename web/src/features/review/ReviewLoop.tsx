@@ -1,6 +1,7 @@
 import { useRef, type ReactNode } from 'react';
 import { tip } from '../../components/HoverLabel.js';
 import { Icon } from '../../components/Icon.js';
+import { ShortLabel } from '../../components/ShortLabel.js';
 import { CaseQueue, type QueueProps } from './CaseQueue.js';
 
 /** The queue is in the chosen order (comment groups included once the review has loaded). */
@@ -42,6 +43,7 @@ export function ReviewLoop(props: LoopProps) {
           onClick={() => onGo(-1)}
         >
           <Icon name="prev" />
+          <ShortLabel text="Previous" />
         </button>
         <button
           ref={position}
@@ -63,6 +65,7 @@ export function ReviewLoop(props: LoopProps) {
           onClick={() => onGo(1)}
         >
           <Icon name="next" />
+          <ShortLabel text="Next" />
         </button>
         {after && <span className="vsep" aria-hidden="true" />}
         {after}
