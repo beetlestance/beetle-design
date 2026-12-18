@@ -12,7 +12,7 @@ Each phase ends with a release. D2 to D4 may be reordered by which review pain i
 | --- | --- |
 | D0, shipped | Screenshot viewer (Review, Matrix, Coverage, Findings) and review state in `review.json` |
 | D1, shipped | Revision comparison, comment export, identity; then read-only Viewers |
-| D2 | Render [design packages](proposed/design-package.md) live in a sandboxed frame: skins, viewports and content profiles switched live |
+| D2 | [Design packages](proposed/design-package.md) pushed instead of screenshots, rendered by a pinned browser into revisions, and shown live in a sandboxed frame: skins, viewports and content profiles switched live |
 | D3 | Built-in checks on every version: accessibility, layout (clipping, overlap, overflow), formatting (`NaN`, `undefined`), status tones, token drift; run against the rendered page, never the source |
 | D4 | Content mutation per field type, shrunk failures, triage into bug, expected or can't happen |
 | D5 | Local HTTP and MCP API for agents, with locks a person can take over; Git-backed versions and explorations in plain words |
