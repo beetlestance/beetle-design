@@ -1,0 +1,80 @@
+name: Screen readers
+
+# Representative review paths with real screen readers, through Guidepup (browser/screen-readers):
+# VoiceOver with WebKit (Safari's engine) on macOS and NVDA with Firefox on Windows. Not a required
+# check: hosted runners drive a real screen reader, which is slow and can be flaky. No Docker: the
+# Playwright config starts the built backend and serves dist/web with `vite preview`.
+# On request only until its first runs pass (both readers reported "not running" on the first
+# pull request run); pull requests touching web/ join once it is green.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: screen-readers-${{ github.ref }}
+  cancel-in-progress: true
+
+# Actions are pinned by commit SHA, as in ci.yml. The Guidepup setup CLI runs from npx at an exact
+# version (it is not a dependency of the repository); @guidepup/guidepup and @guidepup/playwright are
+# pinned in package.json.
+env:
+  GUIDEPUP_SETUP: '@guidepup/setup@0.30.0'
+
+jobs:
+  screen-reader:
+    name: screen-readers/${{ matrix.reader }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - reader: voiceover
+            os: macos-15
+            browser: webkit
+            setup: --ci --macos-record
+          - reader: nvda
+            os: windows-2025
+            browser: firefox
+            setup: --ci
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - name: Set up the machine for screen reader automation
+        run: npx --yes "$GUIDEPUP_SETUP" setup $SETUP_FLAGS
+        env:
+          SETUP_FLAGS: ${{ matrix.setup }}
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Install the screen reader's assets for the pinned Guidepup
+        run: npx --yes "$GUIDEPUP_SETUP" install
+      - name: Install the browser
+        run: npx playwright install "$BROWSER"
+        env:
+          BROWSER: ${{ matrix.browser }}
+      - run: npm run build
+      - name: Run the paths
+        run: npm run screen-readers -- --project "$READER"
+        env:
+          READER: ${{ matrix.reader }}
+      # The spoken phrase logs always; the report, traces and setup recordings for a failure.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: screen-readers-${{ matrix.reader }}
+          path: |
+            dist/screen-readers/phrases/
+            dist/screen-readers/report/
+            dist/screen-readers/results/
+            recordings/
+          if-no-files-found: warn
+          retention-days: 14

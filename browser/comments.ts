@@ -59,9 +59,15 @@ function commentsOn(revision: string, shot: ManifestShot) {
   ];
 }
 
-/** Answers the page's reads of the sample's review with the synthetic comments added. */
+/** Answers the page's reads of the sample's review with the synthetic comments added, and lets
+    Copy link use the clipboard (Chromium's permissions). */
 export async function withComments(page: Page): Promise<void> {
   await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+  await answerWithComments(page);
+}
+
+/** Answers the page's reads of the sample's review with the synthetic comments added (any browser). */
+export async function answerWithComments(page: Page): Promise<void> {
   await page.route(/\/api\/v1\/projects\/_sample\/revisions\/([0-9a-f]{32})\/review\.json$/, async (route: Route) => {
     if (route.request().method() !== 'GET') return route.fallback();
     const revision = /revisions\/([0-9a-f]{32})\//.exec(route.request().url())?.[1] ?? '';

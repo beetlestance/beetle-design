@@ -26,7 +26,11 @@ export default defineConfig({
   use: { ...desktop, baseURL, colorScheme: 'dark', reducedMotion: 'reduce', timezoneId: 'UTC', locale: 'en-GB' },
   projects: [
     { name: 'session', testMatch: 'session.setup.ts' },
-    { name: 'a11y', testMatch: ['checks/a11y.spec.ts', 'checks/keyboard.spec.ts'], ...afterSession },
+    {
+      name: 'a11y',
+      testMatch: ['checks/a11y.spec.ts', 'checks/keyboard.spec.ts', 'checks/verify-*.spec.ts'],
+      ...afterSession,
+    },
     { name: 'visual', testMatch: 'checks/visual.spec.ts', ...afterSession },
     { name: 'measure', testMatch: 'measure/*.spec.ts', timeout: 600_000, ...afterSession },
   ],

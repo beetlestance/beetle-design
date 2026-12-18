@@ -25,7 +25,7 @@ function chunk(type: string, data: Buffer): Buffer {
 }
 
 /** A flat grey 8-bit greyscale PNG. */
-function png(width: number, height: number, grey: number): Buffer {
+export function png(width: number, height: number, grey: number): Buffer {
   const header = Buffer.alloc(13);
   header.writeUInt32BE(width, 0);
   header.writeUInt32BE(height, 4);
@@ -38,7 +38,7 @@ function png(width: number, height: number, grey: number): Buffer {
 }
 
 /** A plain .zip of stored entries with UTF-8 names. */
-function zip(files: readonly { name: string; data: Buffer }[]): Buffer {
+export function zip(files: readonly { name: string; data: Buffer }[]): Buffer {
   const locals: Buffer[] = [];
   const records: Buffer[] = [];
   let offset = 0;
