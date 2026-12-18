@@ -16,6 +16,7 @@ import { clientErrorHandler, sendRefusal } from './http-errors.js';
 import { checkRawHeaders, maxHeaderBytes } from './raw-headers.js';
 import type { Importer } from '../../ports/importer.js';
 import { importPath, importRoutes, importTimeout } from './import-routes.js';
+import { stagedImports } from '../../application/staged-imports.js';
 import { bodyDeadline } from './body-deadline.js';
 import { compareRoutes } from './compare-routes.js';
 import { comparisons } from '../../application/compare-revisions.js';
@@ -148,7 +149,8 @@ export function buildServer(options: ServerOptions): FastifyInstance {
     accessRoutes(scope, options, session.actorOf);
   });
   uploadRoutes(app, options.uploads, options.tokens, session.guard);
-  const imports = { ...options.uploads, importer: options.importer, importing: { busy: false } };
+  const staged = stagedImports((context, error) => options.uploads.runtime.report(context, error));
+  const imports = { ...options.uploads, importer: options.importer, importing: { busy: false }, staged };
   importRoutes(app, imports, options.tokens, session.guard);
   reviewRoutes(app, reviewDeps, options.tokens, session);
 

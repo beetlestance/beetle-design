@@ -5,6 +5,7 @@
    earlier revision through the interface. */
 import { expect, type Page } from '@playwright/test';
 import { COMMENT_IDS, COMMENTED_SHOT, withComments } from './comments.js';
+import { otherZip, playwrightZip } from './upload-zips.js';
 
 export interface Screen {
   /** File-safe name, used for the baseline and the report. */
@@ -57,6 +58,21 @@ async function comparing(page: Page) {
   await expect(page.locator('.cmp-status')).toContainText(/changed/i);
 }
 
+/** Picks a .zip in Add project's Upload screenshots; a fixed revision keeps the screenshot stable. */
+async function pickUpload(page: Page, name: string, buffer: Buffer) {
+  await home(page);
+  await page.getByRole('button', { name: 'Add project' }).click();
+  const add = page.getByRole('dialog', { name: 'Add project' });
+  await add.getByLabel('Screenshots .zip file').setInputFiles({ name, mimeType: 'application/zip', buffer });
+}
+
+async function playwrightPicked(page: Page) {
+  await pickUpload(page, 'visual-dist.zip', playwrightZip());
+  const dialog = page.getByRole('dialog', { name: 'Import Playwright output' });
+  await dialog.getByLabel('Revision').fill('browser-check');
+  await dialog.getByLabel('Project').focus();
+}
+
 export const SCREENS: Screen[] = [
   { name: 'home', path: '/', ready: home },
   {
@@ -75,6 +91,28 @@ export const SCREENS: Screen[] = [
       await home(page);
       await page.getByRole('button', { name: 'Remove Release Smoke' }).click();
       await expect(page.getByRole('dialog', { name: 'Remove Release Smoke?' })).toBeVisible();
+    },
+  },
+  { name: 'home-upload-playwright', path: '/', ready: playwrightPicked },
+  {
+    // Check sends the archive as a kept dry run; nothing is published.
+    name: 'home-upload-preview',
+    path: '/',
+    ready: async (page) => {
+      await playwrightPicked(page);
+      const dialog = page.getByRole('dialog', { name: 'Import Playwright output' });
+      await dialog.getByRole('button', { name: 'Check' }).click();
+      await expect(dialog.getByRole('button', { name: 'Import' })).toBeVisible();
+      await expect(dialog.getByText('2 cases · 2 shots')).toBeVisible();
+    },
+  },
+  {
+    name: 'home-upload-refused',
+    path: '/',
+    ready: async (page) => {
+      await pickUpload(page, 'screens-backup.zip', otherZip());
+      const dialog = page.getByRole('dialog', { name: 'Cannot import this archive' });
+      await expect(dialog.getByRole('alert')).toContainText('not a Beetle Design bundle or Playwright output');
     },
   },
   { name: 'review', path: `${review}?case=inbox`, ready: reviewCase },

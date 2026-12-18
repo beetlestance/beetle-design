@@ -50,8 +50,9 @@ function Status({ state }: { state: UploadState }) {
   );
 }
 
-/** "Upload a bundle": drop one .zip of a bundle folder on the card, or choose it from the drop zone. It is read and checked in this
-    page, then sent through the same steps and checks as a push (decision 017). */
+/** "Upload screenshots": drop one .zip on the card, or choose it from the drop zone. A bundle is
+    read and checked in this page, then sent through the same steps and checks as a push (decision
+    017); Playwright output opens the import dialog, which the installation converts. */
 export function UploadWay({ upload, heading: H = 'h2' }: { upload: BundleUpload; heading?: 'h2' | 'h3' }) {
   const input = useRef<HTMLInputElement>(null);
   const zone = useRef<HTMLDivElement>(null);
@@ -70,16 +71,13 @@ export function UploadWay({ upload, heading: H = 'h2' }: { upload: BundleUpload;
   const over = useFileDrop(zone, !working, take);
   return (
     <div ref={zone} className={`way upload-way${over ? ' is-over' : ''}`}>
-      <H>Upload a bundle</H>
-      <p>
-        A .zip of a bundle folder: manifest.json and the files it names. This page unpacks and checks it, then sends it
-        through the same checks as a push.
-      </p>
+      <H>Upload screenshots</H>
+      <p>A Beetle Design bundle, or a zipped Playwright output folder (report.json and results/).</p>
       <input
         ref={input}
         type="file"
         accept=".zip,application/zip"
-        aria-label="Bundle .zip file"
+        aria-label="Screenshots .zip file"
         hidden
         onChange={(event) => {
           take(event.target.files);

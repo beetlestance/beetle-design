@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-/* Upload a bundle on Home (decision 017): pick or drop a .zip, the page checks it, sends it with the
+/* Upload screenshots with a bundle on Home (decision 017): pick or drop a .zip, the page checks it, sends it with the
    session's CSRF token, and says how it ended in a sentence. */
 import { createHash } from 'node:crypto';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
@@ -63,12 +63,12 @@ function api(seal: Handler) {
 
 async function choose(file: File) {
   const card = await screen.findByRole('region', { name: 'Review every screen before it is built.' });
-  expect(within(card).getByRole('heading', { name: 'Upload a bundle' })).toBeInTheDocument();
-  fireEvent.change(within(card).getByLabelText('Bundle .zip file'), { target: { files: [file] } });
+  expect(within(card).getByRole('heading', { name: 'Upload screenshots' })).toBeInTheDocument();
+  fireEvent.change(within(card).getByLabelText('Screenshots .zip file'), { target: { files: [file] } });
   return card;
 }
 
-describe('Upload a bundle', () => {
+describe('Upload screenshots: a bundle', () => {
   it('reads, sends and seals a .zip with the CSRF token, then links to the new revision', async () => {
     const { writes } = api(() => json({ id, state: 'checking', images: { checked: 0, total: 1 } }, 202));
     renderHome();
@@ -100,7 +100,7 @@ describe('Upload a bundle', () => {
     api(() => json(sealed, 202));
     renderHome();
     const card = await screen.findByRole('region', { name: 'Review every screen before it is built.' });
-    const zone = within(card).getByRole('heading', { name: 'Upload a bundle' }).parentElement as HTMLElement;
+    const zone = within(card).getByRole('heading', { name: 'Upload screenshots' }).parentElement as HTMLElement;
     fireEvent.drop(zone, { dataTransfer: { files: [zipFile(), zipFile()] } });
     expect(await screen.findByRole('alert')).toHaveTextContent('Choose one .zip file at a time.');
     fireEvent.drop(zone, { dataTransfer: { files: [zipFile()] } });

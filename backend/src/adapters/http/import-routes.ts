@@ -1,7 +1,8 @@
 /* POST /api/v1/imports/{format}: a .zip body streamed to staging, unpacked and converted on the
-   server, then published through the upload path (decision 020). The upload routes' credentials. */
+   server, then published through the upload path (decision 020); POST /api/v1/imports/staged/{id}
+   publishes a dry run kept with keep=true. The upload routes' credentials. */
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
-import { importArchive, type ImportDeps, type ImportRequest } from '../../application/import-archive.js';
+import { importArchive, publishStaged, type ImportDeps, type ImportRequest } from '../../application/import-archive.js';
 import { importFormats, type ImportFormat } from '../../ports/importer.js';
 import type { PushTokens } from '../../ports/push-tokens.js';
 import { tooLarge } from '../imports/fs-importer.js';
@@ -31,6 +32,7 @@ const options = {
     problem: 'revision must be 1 to 120 characters with no control characters.',
   },
   dryRun: { valid: (v: string) => v === 'true' || v === 'false', problem: 'dryRun must be true or false.' },
+  keep: { valid: (v: string) => v === 'true' || v === 'false', problem: 'keep must be true or false.' },
 } as const;
 
 type Options = Partial<Record<keyof typeof options, string>>;
@@ -55,8 +57,8 @@ function parse(format: string, query: Query): ImportRequest | string {
     return `The format must be one of ${importFormats.join(', ')}.`;
   const found = readOptions(query);
   if (typeof found === 'string') return found;
-  const { dryRun, ...rest } = found;
-  return { format: format as ImportFormat, dryRun: dryRun === 'true', ...rest };
+  const { dryRun, keep, ...rest } = found;
+  return { format: format as ImportFormat, dryRun: dryRun === 'true', keep: keep === 'true', ...rest };
 }
 
 const isStream = (body: unknown): body is AsyncIterable<Uint8Array> =>
@@ -82,6 +84,14 @@ async function handle(deps: ImportDeps, request: FastifyRequest<{ Params: { form
   return reply.code(outcome.value.dryRun ? 200 : 202).send(outcome.value);
 }
 
+/** POST /api/v1/imports/staged/{id}: publishes a kept dry run; no body. */
+async function handleStaged(deps: ImportDeps, id: string, reply: FastifyReply) {
+  if (!/^[0-9a-f]{32}$/.test(id)) return refuse(reply, 400, 'invalid_request', 'Need a staged import id.');
+  const outcome = await publishStaged(deps, id);
+  if (!outcome.ok) return refuse(reply, outcome.failure.status, outcome.failure.error, outcome.failure.message);
+  return reply.code(202).send(outcome.value);
+}
+
 export function importRoutes(app: FastifyInstance, deps: ImportDeps, tokens: PushTokens, session: Guard): void {
   app.register(async (scope) => {
     // The body is the request stream itself: importArchive stores it as it arrives, never in memory.
@@ -93,6 +103,9 @@ export function importRoutes(app: FastifyInstance, deps: ImportDeps, tokens: Pus
       `${importPath}:format`,
       { bodyLimit: deps.importer.archiveBytes },
       (request, reply) => handle(deps, request, reply),
+    );
+    scope.post<{ Params: { id: string } }>(`${importPath}staged/:id`, (request, reply) =>
+      handleStaged(deps, request.params.id, reply),
     );
   });
 }

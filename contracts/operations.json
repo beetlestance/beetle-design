@@ -242,11 +242,19 @@
     {
       "name": "importArchive",
       "method": "POST",
-      "path": "/imports/{format}?project={project}&revision={revision}&dryRun={dryRun}",
-      "request": "application/zip, at most 4 GiB; format is bundle or playwright; every query option is optional",
+      "path": "/imports/{format}?project={project}&revision={revision}&dryRun={dryRun}&keep={keep}",
+      "request": "application/zip, at most 4 GiB; format is bundle or playwright; every query option is optional; keep=true needs dryRun=true and answers staged",
       "response": "import-response",
       "status": 202,
       "auth": "push-token, or session + csrf; one import at a time (409 import_busy)"
+    },
+    {
+      "name": "publishStagedImport",
+      "method": "POST",
+      "path": "/imports/staged/{id}",
+      "response": "import-response",
+      "status": 202,
+      "auth": "push-token, or session + csrf (owner); no body; single use: 404 unknown, 410 expired or used, 409 import_busy"
     },
     {
       "name": "uploadStatus",
