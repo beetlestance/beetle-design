@@ -22,6 +22,4 @@ Open work, one line each. Shipped behaviour is in [system](../system/README.md).
   zoom and 320 px reflow fail.
 - At 320 px Home cuts off the theme switch.
 - Export comments' footer buttons cover its format choices at 640 × 400.
-- Text fields use the neutral ring (about 1.2:1 contrast); a 3:1 boundary changes the approved
-  chrome and needs a design decision first.
 - A future swipe handle needs keyboard and single-tap alternatives to dragging.
