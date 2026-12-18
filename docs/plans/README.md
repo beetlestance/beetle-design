@@ -16,10 +16,12 @@ Optional PostgreSQL, S3-compatible storage and Redis shipped ([database](../syst
 [decision 026](../decisions/026-environment-configured-services.md),
 [evidence](../evidence/2026-12-18-external-services-together.md),
 [retired plan](https://github.com/beetlestance/beetle-design/blob/3097aac/docs/plans/active/external-services.md)).
+Comment links and Playwright upload on Home shipped ([review](../system/review.md),
+[imports](../system/imports.md#staged-imports),
+[retired plan](https://github.com/beetlestance/beetle-design/blob/69c1473/docs/plans/active/comment-links-and-upload.md)).
 
 | Active plan | Scope |
 | --- | --- |
-| [Comment links and Playwright upload](active/comment-links-and-upload.md) | Copy link per comment and export links; Playwright zips on Home, checked then imported without a second upload |
 | [Viewer accessibility follow-ups](active/viewer-accessibility.md) | Show labels, shortcut settings, keyboard pinning, then manual verification |
 
 | Proposed plan | Scope |
