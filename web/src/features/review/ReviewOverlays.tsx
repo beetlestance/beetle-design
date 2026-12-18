@@ -27,7 +27,11 @@ export function ShotPins(props: {
       draft={work.composer?.pin}
       linked={linked}
       place={place && !work.readOnly}
-      onPoint={(pin: Pin | undefined) => work.compose(pin, work.composer?.primary)}
+      placing={work.placing}
+      onPoint={(pin: Pin | undefined) => {
+        work.placing.cancel();
+        work.compose(pin, work.composer?.primary);
+      }}
     />
   );
 }
@@ -69,7 +73,10 @@ export function ReviewOverlays(props: {
           pin={work.composer.pin}
           primary={work.composer.primary}
           saving={work.saver.saving}
-          onClearPin={work.clearPin}
+          onClearPin={() => work.setPin(undefined)}
+          placing={work.placing.point !== undefined}
+          canPlace={work.placing.canPlace}
+          onPlace={work.placing.start}
           onSend={work.send}
           onClose={work.closeComposer}
         />

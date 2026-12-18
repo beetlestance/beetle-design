@@ -24,6 +24,7 @@ screens (`browser/screens.ts`) at 1440 × 900:
 | `home-upload-refused` | `/`, Add project, a .zip that is neither kind: **Cannot import this archive** |
 | `review` | `/projects/sample/review?case=inbox` |
 | `review-comments` | The same, comments panel open |
+| `review-pin-keyboard` | The same, `c` then **Place pin**, the point moved by → and ↓ (nothing sent) |
 | `review-queue` | The same, **All cases** open (from the position in the review loop) |
 | `review-comment-copied` | `?case=inbox&shot=inbox-light-desktop`, three synthetic comments (`browser/comments.ts`), comments panel open, **Copy link** on comment 2 pressed: "Link copied." |
 | `review-comment-link` | The same with `comment=` of the fixed comment: panel open on it, focused, outlined |
@@ -58,7 +59,10 @@ screens (`browser/screens.ts`) at 1440 × 900:
   Swipe handle moves 5% with an arrow key and to its ends with Home and End; **Help** opens on
   Enter with focus on Guide, ↓ moves to Keyboard shortcuts and Show labels, Escape returns to
   it; **Keyboard shortcuts** keeps Tab inside, and with single keys off `l` does nothing while
-  Alt+Shift+L opens All cases.
+  Alt+Shift+L opens All cases; `c` then Shift+Tab reaches **Place pin**, whose point takes focus
+  with a visible outline, moves 10 px with → and 1 px with Shift+↓ (the status line says where),
+  is not covered by anything, returns to Place pin on Escape, and on Enter is placed with focus on
+  the text naming the pin.
 - **Screenshots** (`npm run visual`, `checks/visual.spec.ts`): each screen in the dark theme
   against `browser/baselines/<screen>.png`. Up to 0.2% of pixels may differ (per-pixel
   threshold 0.2) for anti-aliasing. Arrival times are masked.

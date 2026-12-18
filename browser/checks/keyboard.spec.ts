@@ -2,7 +2,7 @@
    Matrix moves by arrow keys (ARIA grid) and magnifies with z, and Escape closes every panel,
    returning focus; `?` opens the guide on every screen; Compare with is a menu button and the
    Swipe handle a slider; Help is a menu button and Keyboard shortcuts a dialog whose Alt+Shift
-   alternatives go by the key's place. */
+   alternatives go by the key's place; Place pin moves a point with arrow keys. */
 import { expect, test, type Page } from '@playwright/test';
 import { open, SCREENS, type Screen } from '../screens.js';
 
@@ -276,4 +276,54 @@ test('Keyboard shortcuts: Tab stays inside; with single keys off, Alt+Shift+key 
   await expect(cases).toBeHidden();
   await page.keyboard.press('Alt+Shift+KeyL');
   await expect(cases).toBeVisible();
+});
+
+test('Place pin: arrows move the point, Shift by one pixel, Enter places it, Escape returns to the box', async ({
+  page,
+}) => {
+  await open(page, screen('review'));
+  await page.getByRole('button', { name: 'Comment on this screenshot' }).waitFor();
+  await page.keyboard.press('c');
+  const form = page.getByRole('form', { name: 'New comment' });
+  await expect(form.getByRole('textbox')).toBeFocused();
+  // From the text, Shift+Tab reaches Place pin; Enter starts placing.
+  const place = form.getByRole('button', { name: 'Place pin' });
+  await page.keyboard.press('Shift+Tab');
+  await expect(place).toBeFocused();
+  await page.keyboard.press('Enter');
+  const point = page.getByRole('application', { name: 'Pin point' });
+  await expect(point).toBeFocused();
+  await expect(point).toHaveCSS('outline-style', 'solid');
+  const status = page.locator('.rv-saved [role="status"]');
+  const at = async () => {
+    const match = /^Pin at (\d+), (\d+)$/.exec((await status.textContent()) ?? '');
+    expect(match).not.toBeNull();
+    return { x: Number(match?.[1]), y: Number(match?.[2]) };
+  };
+  const start = await at();
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('Shift+ArrowDown');
+  await expect(status).toHaveText(`Pin at ${start.x + 10}, ${start.y + 1}`);
+  // Nothing covers the focused point: the comment box and the dock float elsewhere.
+  const box = await point.boundingBox();
+  const top = await page.evaluate(
+    ([x, y]) => document.elementFromPoint(x as number, y as number)?.className,
+    [(box?.x ?? 0) + (box?.width ?? 0) / 2, (box?.y ?? 0) + (box?.height ?? 0) / 2],
+  );
+  expect(top).toBe('pin-cross');
+  // Escape goes back to the comment box, without a pin, focus on Place pin.
+  await page.keyboard.press('Escape');
+  await expect(point).toBeHidden();
+  await expect(form).toBeVisible();
+  await expect(place).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(point).toBeFocused();
+  await page.keyboard.press('ArrowLeft');
+  await page.keyboard.press('Enter');
+  const text = form.getByRole('textbox', { name: `Comment pinned at ${start.x - 10}, ${start.y}` });
+  await expect(text).toBeFocused();
+  await expect(page.locator('.pin.is-draft')).toBeVisible();
+  // The comment box closes unsent.
+  await page.keyboard.press('Escape');
+  await expect(form).toBeHidden();
 });

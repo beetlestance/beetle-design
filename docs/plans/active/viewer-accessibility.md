@@ -4,7 +4,8 @@ Status: active, approved 18 December 2026 with its prototype states (`a11y-*`, n
 [design reference](../../design/README.md)). Build the four follow-ups in order: Show labels,
 shortcut settings, keyboard pinning, then verification. Show labels and shortcut settings are
 built (see [the system docs](../../system/README.md) and
-[browser checks](../../system/browser-checks.md)); keyboard pinning and verification remain.
+[browser checks](../../system/browser-checks.md)), and so is keyboard pinning; verification
+remains.
 
 ## Approved decisions
 
@@ -28,8 +29,9 @@ reviewers who rely on them. See [decision 012](../../decisions/012-neutral-viewe
   step names it in one sentence.
 - Built: single-character shortcuts can be turned off or remapped to free letters, stay
   inactive while typing, and with single keys off work as Alt+Shift+key by `event.code`.
-- Add keyboard placement for a pinned comment with a movable point and an explicit
-  confirmation. The existing keyboard comment action opens an unpinned composer.
+- Built: keyboard placement for a pinned comment. **Place pin** in the comment box shows a
+  movable point (arrows, Shift+arrows further); Enter confirms and Escape returns to the box.
+  The keyboard comment action still opens an unpinned composer.
 - Verify focus is visible and unobscured over the screenshot and around floating panels.
   Check panel focus restoration, dialog focus containment, tab navigation and dock
   navigation. Verify the auto-hide dock remains available on touch and while focused.

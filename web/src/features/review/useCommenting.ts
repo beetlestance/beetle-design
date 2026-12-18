@@ -6,6 +6,7 @@ import type { Case, ReviewModel, Shot } from './model.js';
 import { addComment, decide, moveComment, newCommentId } from './reviewEdits.js';
 import { caseOf, DECISION_LABEL, isOpen, type ReviewCase, type ReviewComment } from './reviewState.js';
 import { useReviewChanged, useReviewFile, useSaveReview } from './useReview.js';
+import { usePinPlacing } from './usePinPlacing.js';
 
 /** What a failed decision leaves: the case's decision before it. */
 const stillDecided = (entry: ReviewCase) =>
@@ -95,7 +96,7 @@ function useReviewActions(model: ReviewModel, project: string, item: Case | unde
     requestChanges,
     move,
     closeComposer: () => setDraft(undefined),
-    clearPin: () => setDraft((d) => d && { ...d, pin: undefined }),
+    setPin: (pin: Pin | undefined) => setDraft((d) => d && { ...d, pin }),
     cancelApprove: () => setConfirmFor(undefined),
   };
 }
@@ -130,6 +131,7 @@ export function useCommenting(model: ReviewModel, project: string, item: Case | 
   const actions = useReviewActions(model, project, item, shot);
   const readOnly = useReadOnly();
   const [said, say] = useSaid(actions.saver.note);
+  const placing = usePinPlacing(readOnly ? undefined : actions.composer, shot, actions.setPin);
   const refuse = () => say(READ_ONLY_SAID);
   const blocked: Pick<Actions, 'compose' | 'send' | 'approve' | 'requestChanges' | 'move'> = {
     compose: refuse,
@@ -138,7 +140,7 @@ export function useCommenting(model: ReviewModel, project: string, item: Case | 
     requestChanges: refuse,
     move: refuse,
   };
-  return { ...actions, ...(readOnly && blocked), readOnly, said, say };
+  return { ...actions, ...(readOnly && blocked), readOnly, said, say, placing };
 }
 
 export type Commenting = ReturnType<typeof useCommenting>;

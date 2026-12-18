@@ -14,6 +14,7 @@ import './styles/identity.css';
 import './styles/viewers.css';
 import './styles/import.css';
 import './styles/help.css';
+import './styles/pin-place.css';
 import { App } from './app/App.js';
 
 const root = document.getElementById('root');
