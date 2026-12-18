@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import { tip } from './HoverLabel.js';
 import { Icon } from './Icon.js';
+import { ShortLabel } from './ShortLabel.js';
 
 /** The theme: the reviewer's choice, kept in this browser, else the system's. `public/theme.js`
     applies a stored choice before the first paint (the CSP allows no inline script); tokens.css
@@ -64,6 +65,7 @@ export function ThemeButton() {
   return (
     <button type="button" className="icon-btn" aria-label={label} {...tip(label)} onClick={() => chooseTheme(next)}>
       <Icon name={theme === 'dark' ? 'sun' : 'moon'} />
+      <ShortLabel text="Theme" />
     </button>
   );
 }

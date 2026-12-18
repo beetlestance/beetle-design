@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { pressedKeys } from '../useReviewKeys.js';
 
 /** Which cell the loupe shows: the one under the pointer, or the focused one. */
 export type LoupeSource = 'pointer' | 'focus';
@@ -22,12 +23,9 @@ export interface PointerAt {
 /** A z pressed longer than this is held, and closes on release; a shorter press toggles. */
 const HOLD_MS = 350;
 
-const inField = (target: EventTarget | null) =>
-  target instanceof Element && target.closest('input, textarea, select, [contenteditable="true"]') != null;
-
-/** A z on its own, not typed into a field and not auto-repeated. */
-const plainZ = (event: KeyboardEvent) =>
-  event.key === 'z' && !event.repeat && !event.metaKey && !event.ctrlKey && !event.altKey && !inField(event.target);
+/** The magnifier's key (z, or the key the reviewer chose), not typed into a field and not
+    auto-repeated. */
+const magnifierKey = (event: KeyboardEvent) => !event.repeat && pressedKeys(event).includes('z');
 
 function cellUnder(event: PointerEvent): PointerAt | null {
   const cell = event.target instanceof Element ? event.target.closest<HTMLElement>('[data-cell]') : null;
@@ -72,6 +70,8 @@ export function useLoupe(grid: HTMLElement | null) {
   }, [grid, apply]);
 
   useEffect(() => {
+    // The place of the key that opened it, so its release is found whatever the key types.
+    let heldCode = '';
     const start = (source: LoupeSource, hold: LoupeState['hold']) => {
       setPointer(pointerRef.current);
       apply({ source, hold, since: performance.now() });
@@ -85,14 +85,17 @@ export function useLoupe(grid: HTMLElement | null) {
     const onDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape' && openRef.current) return apply(null);
       if (event.key === 'Alt' && !event.repeat && pointerRef.current) return start('pointer', 'alt');
-      if (plainZ(event)) return onZ(event);
-      if (event.key !== 'z') lastKey.current = performance.now();
+      if (magnifierKey(event)) {
+        heldCode = event.code;
+        return onZ(event);
+      }
+      if (!(event.repeat && event.code === heldCode)) lastKey.current = performance.now();
     };
     const onUp = (event: KeyboardEvent) => {
       const o = openRef.current;
       if (!o) return;
       const long = performance.now() - o.since > HOLD_MS;
-      if ((event.key === 'Alt' && o.hold === 'alt') || (event.key === 'z' && o.hold === 'z' && long)) apply(null);
+      if ((event.key === 'Alt' && o.hold === 'alt') || (event.code === heldCode && o.hold === 'z' && long)) apply(null);
     };
     const onBlur = () => openRef.current?.hold === 'alt' && apply(null);
     document.addEventListener('keydown', onDown);

@@ -28,6 +28,9 @@ screens (`browser/screens.ts`) at 1440 × 900:
 | `review-comment-copied` | `?case=inbox&shot=inbox-light-desktop`, three synthetic comments (`browser/comments.ts`), comments panel open, **Copy link** on comment 2 pressed: "Link copied." |
 | `review-comment-link` | The same with `comment=` of the fixed comment: panel open on it, focused, outlined |
 | `review-comment-unknown` | The same with `comment=` of a comment the review lacks: the status line says so |
+| `review-help-menu` | `?case=inbox`, the **Help** menu open |
+| `review-labels` | `?case=inbox` with **Show labels** on (stored before the page opens) |
+| `review-shortcuts-remap` | The same, **Keyboard shortcuts** open, **Change** on Approve and `t` pressed: "t is used by Comments" |
 | `review-unknown-case` | `?case=checkout-empty`, a case the revision does not have |
 | `review-guide` | The same, first-use guide open at step 1 (`?`) |
 | `review-compare-picker` | `?case=inbox&shot=inbox-light-desktop`, **Compare with** open |
@@ -52,7 +55,10 @@ screens (`browser/screens.ts`) at 1440 × 900:
   `?` opens the guide with focus on **Next**, and Escape closes it, focus back where it was; `e` opens
   **Export comments** from All cases with focus on Close, and Escape returns to its button;
   Enter or ↓ opens **Compare with**, Home and End move in it, Escape returns to its button; the
-  Swipe handle moves 5% with an arrow key and to its ends with Home and End.
+  Swipe handle moves 5% with an arrow key and to its ends with Home and End; **Help** opens on
+  Enter with focus on Guide, ↓ moves to Keyboard shortcuts and Show labels, Escape returns to
+  it; **Keyboard shortcuts** keeps Tab inside, and with single keys off `l` does nothing while
+  Alt+Shift+L opens All cases.
 - **Screenshots** (`npm run visual`, `checks/visual.spec.ts`): each screen in the dark theme
   against `browser/baselines/<screen>.png`. Up to 0.2% of pixels may differ (per-pixel
   threshold 0.2) for anti-aliasing. Arrival times are masked.

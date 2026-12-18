@@ -76,9 +76,10 @@ describe('first-use guide', () => {
     open();
     await screen.findByRole('heading', { name: 'Scarab app: Checkout error' });
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    const button = screen.getByRole('button', { name: 'Guide' });
+    const button = screen.getByRole('button', { name: 'Help' });
     button.focus();
     fireEvent.click(button);
+    fireEvent.click(await screen.findByRole('menuitem', { name: /^Guide/ }));
     expect(await screen.findByRole('dialog', { name: 'Guide' })).toBeInTheDocument();
     key('l');
     expect(screen.queryByRole('list', { name: /^Cases/, hidden: true })).not.toBeInTheDocument();
@@ -97,9 +98,10 @@ describe('guide on Matrix, Coverage and Findings', () => {
     open('/projects/scarab-app/review?view=matrix');
     await screen.findByRole('heading', { name: 'Scarab app: Matrix' });
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    const button = screen.getByRole('button', { name: 'Guide' });
+    const button = screen.getByRole('button', { name: 'Help' });
     button.focus();
     fireEvent.click(button);
+    fireEvent.click(await screen.findByRole('menuitem', { name: /^Guide/ }));
     const guide = await screen.findByRole('dialog', { name: 'Guide' });
     const step = guide.querySelector('[aria-live="polite"]') as HTMLElement;
     expect(step).toHaveTextContent('Step 2 of 5');

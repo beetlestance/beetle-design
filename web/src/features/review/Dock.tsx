@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { tip } from '../../components/HoverLabel.js';
 import { Icon, viewportIcon, type IconName } from '../../components/Icon.js';
+import { ShortLabel } from '../../components/ShortLabel.js';
 import type { ReviewModel, Shot } from './model.js';
 import { BOARD_PREF, modeOfPref, nextMode, shownMode, type ModeOption } from './compare/modes.js';
 import { stageModes } from './stageModes.js';
@@ -33,6 +34,8 @@ export interface Choice {
   onPick: () => void;
   /** Shown instead of the label, which stays the accessible name. */
   icon?: IconName;
+  /** The name under it while Show labels is on: the label for an icon, else none unless given. */
+  short?: string;
 }
 
 /** Toggle buttons for one choice. `tray` draws them in a grey tray, the pressed one raised;
@@ -53,6 +56,7 @@ export function Segment(props: { label: string; choices: Choice[]; tray?: boolea
           onClick={c.onPick}
         >
           {c.icon ? <Icon name={c.icon} /> : c.label}
+          {(c.icon || c.short) && <ShortLabel text={c.short ?? c.label} />}
         </button>
       ))}
       {extra}
@@ -179,7 +183,7 @@ function SizeChoice({ prefs, onPrefs, zoom }: Pick<DockProps, 'prefs' | 'onPrefs
         key,
         label,
         title,
-        ...(icon && { icon }),
+        ...(icon ? { icon } : { short: 'Actual' }),
         pressed: zoom === undefined && prefs.size === key,
         onPick: () => onPrefs({ size: key }),
       }))}
@@ -229,6 +233,7 @@ export function Surrounds({ value, onPick }: { value: Surround; onPick: (surroun
           onClick={() => onPick(key)}
         />
       ))}
+      <ShortLabel text="Surround" />
     </div>
   );
 }
@@ -251,6 +256,7 @@ function PinButton({ pinned, onPrefs }: { pinned: boolean; onPrefs: DockProps['o
       onClick={() => onPrefs({ dock: pinned ? 'auto' : 'pinned' })}
     >
       <PinIcon />
+      <ShortLabel text="Pin" />
     </button>
   );
 }
@@ -298,6 +304,7 @@ function DockControls(props: Omit<DockProps, 'model' | 'awake'> & { model: Revie
         onClick={onFocus}
       >
         <Icon name="focus" />
+        <ShortLabel text="Focus" />
       </button>
       <PinButton pinned={prefs.dock === 'pinned'} onPrefs={onPrefs} />
     </div>

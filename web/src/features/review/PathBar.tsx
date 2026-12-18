@@ -1,6 +1,7 @@
 import { tip } from '../../components/HoverLabel.js';
 import { Link } from 'react-router-dom';
 import { Icon } from '../../components/Icon.js';
+import { ShortLabel } from '../../components/ShortLabel.js';
 import { ComparePicker } from './compare/ComparePicker.js';
 import type { Case, Problems, ReviewModel } from './model.js';
 import type { Decision } from './reviewState.js';
@@ -101,6 +102,7 @@ export function PathBar(props: {
     <nav className="rv-path" aria-label="Path" data-part="path">
       <Link to="/" className="crumb-home" aria-label="All projects" {...tip('All projects')}>
         <Icon name="home" />
+        <ShortLabel text="Projects" />
       </Link>
       <span className="crumb-sep" aria-hidden="true">
         /

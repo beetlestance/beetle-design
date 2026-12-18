@@ -1,0 +1,83 @@
+---
+title: Keyboard and accessibility
+description: Show labels under the icons, and turn off or change the single-key shortcuts.
+sidebar:
+  order: 6
+---
+
+Review, Matrix, Coverage and Findings work with a keyboard as well as a mouse or touch. Every
+control can be reached with `Tab`, and pointing at a control, or tabbing to it, shows its name
+and its keys.
+
+## The Help menu
+
+The help button (a question mark in a circle, beside the screens) opens a small menu:
+
+- **Guide**: the five-step guide that points out each part of the screen. The `?` key still
+  opens it directly.
+- **Keyboard shortcuts**: every single-key shortcut, where you can turn them off or change them.
+- **Show labels**: a switch that puts a short name under every icon.
+
+Open the menu with a click, or with `Enter` or `↓` on the button. `↑` and `↓` move in it, and
+`Escape` closes it.
+
+## Show labels
+
+The icons in the top bars and the view dock have no words beside them, to keep the screenshot
+clear. Turn on **Show labels** in the Help menu to show a short name under each one: Projects,
+Compare, Theme, Help, Comments, Previous, Next, Changes, Approve, the viewport and comparison
+names, Fit, Width, Actual, Surround, Focus and Pin, and in the Matrix, Filters and Magnifier.
+
+Use it on a touchscreen, where there is no pointer to rest on a control, or whenever the names
+help. On a narrow window the top bar and the dock take two rows. The setting is kept in this
+browser until you turn it off.
+
+## Keyboard shortcuts
+
+**Keyboard shortcuts** lists the single-key shortcuts in groups: Move, Review, View, Compare and
+Matrix.
+
+- **Change** a shortcut, then press the letter you want instead. A letter another shortcut
+  already has is refused and the list says which shortcut has it; press another, or `Escape` to
+  keep the old one. Only letters `a` to `z` can be chosen.
+- Each shortcut's switch turns it off. The screen keys (`1` to `4`) and the zoom keys (`+`, `−`,
+  `0`) turn on and off together.
+- **Single-key shortcuts**, at the top, turns all of them off. The buttons still do everything,
+  and each shortcut then works with `Alt` and `Shift` held (`Option` and `Shift` on a Mac):
+  `Alt` `Shift` `j` for the next case, for example. `Shift` `0` (1:1) has no such form; use the
+  dock's **1:1**.
+- **Reset to defaults** brings back the keys below, all on.
+
+Shortcuts never act while you type in a comment or any other field, and `Ctrl` or `⌘`
+combinations are left to the browser. The hover labels, the guide and the Help menu show the keys
+as they are now. Your choices are kept in this browser.
+
+## Keys
+
+The default keys in Review:
+
+| Key | Does |
+| --- | --- |
+| `j` or `→` | Next case |
+| `k` or `←` | Previous case |
+| `s` / `v` | Next skin / next viewport of this shot |
+| `b` | Next comparison |
+| `g` | Next surround: dark, mid grey, light |
+| `l` | All cases; `↑` `↓` `Home` `End` move in the list |
+| `i` | Case details |
+| `f` | Focus mode: the screenshot only |
+| `t` | Comments on this case |
+| `c` | New comment |
+| `r` | Request changes |
+| `a` | Approve |
+| `p` | Pin or unpin the view dock |
+| `0` / `Shift` `0` | Fit / 1:1 |
+| `+` or `=` / `-` | Zoom in / out a step |
+| `e` | Export comments |
+| `?` | The guide |
+| `2` | Matrix: every case at once |
+| `3` / `4` | Coverage / Findings |
+| `Escape` | Close panels and the comment box, and leave focus mode |
+
+In the [Matrix](/guides/matrix/), `-` and `=` change the thumbnail size, `/` opens the filters
+and `z` the magnifier. The arrow keys and `Escape` always work: they are not single characters.

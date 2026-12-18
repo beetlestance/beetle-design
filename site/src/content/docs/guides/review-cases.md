@@ -14,8 +14,8 @@ the path, the screens, the review loop, the screenshot and the dock. Everything 
 part it explains is dimmed; the screenshot itself is never dimmed or covered with a
 tint. **Next** and **Back** move through it, and **Skip**, `Escape` or **Start
 reviewing** close it (on Matrix, Coverage and Findings, the last button is **Back to**
-that screen). Press `?`, or the help button (a question mark in a circle) beside the
-screens, to see it again. Matrix, Coverage and Findings have the same button and `?`
+that screen). Press `?`, or choose **Guide** in the help button's menu (a question mark in a
+circle, beside the screens), to see it again. Matrix, Coverage and Findings have the same button and `?`
 key; there the guide starts at the
 screens, and steps about parts only Review has say so. The sample project on Home is a
 good place to try it.
@@ -31,7 +31,8 @@ good place to try it.
 - **Top middle:** the screens: Review, [Matrix](/guides/matrix/),
   [Coverage and Findings](/guides/coverage-findings/) (`1` to `4`), the current one
   filled; then the theme button (a sun switches to the light theme, a moon to the dark
-  one) and the help button for the guide.
+  one) and the help button: the guide, keyboard shortcuts and **Show labels**
+  ([keyboard and accessibility](/guides/keyboard-accessibility/)).
 - **Top right:** the comments button (a speech bubble, with the number still open
   beside it), previous case, the position ("1 / 205"), next case, then **Request
   changes** (the pen) and **Approve** (the check). Click the position, or press `l`, for
@@ -44,7 +45,8 @@ good place to try it.
   and Focus (the corners icon, `f`). The pin at its end (`p`) unpins it: it then hides, leaving a small handle, and comes
   back when you point at the bottom edge, Tab into it or press a dock key.
 
-Point at any control, or Tab to it, for its name and its keys.
+Point at any control, or Tab to it, for its name and its keys. **Show labels** in the Help menu
+puts a short name under every icon instead.
 
 **All cases** comes in this order: comments an agent marked fixed, waiting for you;
 comments whose screenshot changed since; cases with problems (findings, failed
@@ -134,31 +136,13 @@ are kept as plain text, so the report notifies nobody.
 
 ## Keys
 
-| Key | Does |
-| --- | --- |
-| `j` or `→` | Next case |
-| `k` or `←` | Previous case |
-| `s` / `v` | Next skin / next viewport of this shot |
-| `b` | Next comparison |
-| `g` | Next surround: dark, mid grey, light |
-| `l` | All cases; `↑` `↓` `Home` `End` move in the list |
-| `i` | Case details |
-| `f` | Focus mode: the screenshot only |
-| `t` | Comments on this case |
-| `c` | New comment |
-| `r` | Request changes |
-| `a` | Approve |
-| `p` | Pin or unpin the view dock |
-| `0` / `Shift` `0` | Fit / 1:1 |
-| `+` or `=` / `-` | Zoom in / out a step |
-| `e` | Export comments |
-| `?` | The guide |
-| `2` | Matrix: every case at once |
-| `3` / `4` | Coverage / Findings |
-| `Escape` | Close panels and the comment box, and leave focus mode |
+Every action has a single-key shortcut, such as `j` for the next case and `a` for Approve. The
+full list, and how to turn them off or change them, is in
+[keyboard and accessibility](/guides/keyboard-accessibility/).
 
 Your surround, size, comparison, the dock's pin and the order of All cases are
-remembered in this browser, and so are the theme you chose and having seen the guide.
+remembered in this browser, and so are the theme you chose, having seen the guide, Show labels
+and your keyboard shortcuts.
 Until you choose a theme, Beetle Design follows your system's light or dark setting.
 
 ## When something is wrong

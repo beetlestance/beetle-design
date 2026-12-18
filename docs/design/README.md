@@ -119,6 +119,11 @@ layout, controls, icons, grouping and states.
 | A Playwright import in progress is the existing row under **Uploads** ("Checking images and making thumbnails"), not a project row | The plan keeps the existing upload row; the project row appears once published |
 | A .zip the reader refuses (damaged, links, odd paths) is said in the card's line, as before; only an archive that is neither kind opens **Cannot import this archive** | The reader's refusals were already shown there, for any upload |
 | A field the installation would refuse is said in the dialog before anything is sent | Every state says what is wrong |
+| The Keyboard shortcuts list uses the app's keys: `c` is New comment, `r` Request changes, `t` Comments; it adds Export comments (`e`), Zoom and size (`+ − 0`) and a Matrix group (Filters `/`, Magnifier `z`) | Every single-character key in the app can be turned off (WCAG 2.1.4); `r` keeps request changes (approved decision) |
+| A new key must be a letter `a` to `z`; a non-letter says "Use a letter, a to z." | Letters have an Alt+Shift form by their place on every layout; digits and symbols are fixed keys |
+| Show labels names the home icon **Projects**, not Home | Its accessible name is "All projects": the visible label must be part of it (WCAG 2.5.3) |
+| Show labels also names the Matrix tools' Filters and Magnifier icons | They are icon controls in the same top area |
+| The Help menu's Show labels is a menu checkbox drawn as a switch | A menu holds menu items only; the state is read out as checked |
 
 ## Known defects
 

@@ -13,6 +13,7 @@ import './styles/export.css';
 import './styles/identity.css';
 import './styles/viewers.css';
 import './styles/import.css';
+import './styles/help.css';
 import { App } from './app/App.js';
 
 const root = document.getElementById('root');
