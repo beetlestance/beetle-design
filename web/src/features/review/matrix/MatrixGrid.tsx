@@ -1,9 +1,9 @@
-import { useCallback, useEffect, type RefObject } from 'react';
+import { useCallback, useEffect, type CSSProperties, type RefObject } from 'react';
 import type { Marks } from '../CaseQueue.js';
 import type { Problems, ReviewModel } from '../model.js';
 import type { Frame } from '../useViewPrefs.js';
 import type { Cell } from './gridKeys.js';
-import { HEAD_HEIGHT, ROW_HEAD_WIDTH, type CaseRow, type MatrixLayout, type Row } from './layout.js';
+import { type CaseRow, type MatrixLayout, type Metrics, type Row } from './layout.js';
 import { Magnifier } from './Magnifier.js';
 import type { LoupeState, PointerAt } from './useLoupe.js';
 import { MatrixCell } from './MatrixCell.js';
@@ -18,6 +18,8 @@ interface GridProps {
   layout: MatrixLayout;
   /** Thumbnail height in pixels. */
   tile: number;
+  /** The grid's fixed sizes: wide, or narrow with case names above their rows. */
+  metrics: Metrics;
   frame: Frame;
   surround: string;
   start: Cell;
@@ -38,22 +40,26 @@ type Grid = ReturnType<typeof useGrid>;
 
 const casesShown = (layout: MatrixLayout) => layout.rows.reduce((n, r) => n + (r.kind === 'section' ? r.count : 0), 0);
 
-function Corner({ model, layout }: { model: ReviewModel; layout: MatrixLayout }) {
+function Corner({ model, layout, metrics }: { model: ReviewModel; layout: MatrixLayout; metrics: Metrics }) {
   const shown = casesShown(layout);
   const total = model.cases.length;
+  const cases =
+    shown === total
+      ? `${total.toLocaleString()} cases`
+      : `${shown.toLocaleString()} of ${total.toLocaleString()} cases`;
   return (
-    <div role="columnheader" aria-colindex={1} className="mx-corner" style={{ width: ROW_HEAD_WIDTH }}>
-      {shown === total
-        ? `${total.toLocaleString()} cases`
-        : `${shown.toLocaleString()} of ${total.toLocaleString()} cases`}
+    <div role="columnheader" aria-colindex={1} className="mx-corner" style={{ width: metrics.headWidth || undefined }}>
+      {cases}
+      {metrics.caseLine > 0 && ` · ${layout.columns.length} columns, side by side`}
     </div>
   );
 }
 
-function Head({ model, layout, grid }: { model: ReviewModel; layout: MatrixLayout; grid: Grid }) {
+function Head(props: { model: ReviewModel; layout: MatrixLayout; grid: Grid; metrics: Metrics }) {
+  const { model, layout, grid, metrics } = props;
   return (
-    <div role="row" aria-rowindex={1} className="mx-head" style={{ height: HEAD_HEIGHT }}>
-      <Corner model={model} layout={layout} />
+    <div role="row" aria-rowindex={1} className="mx-head" style={{ height: metrics.headHeight }}>
+      <Corner model={model} layout={layout} metrics={metrics} />
       {grid.cols.map((c) => {
         const col = layout.columns[c];
         if (!col) return null;
@@ -65,7 +71,7 @@ function Head({ model, layout, grid }: { model: ReviewModel; layout: MatrixLayou
             aria-colindex={c + 2}
             className="mx-colhead"
             title={name}
-            style={{ left: ROW_HEAD_WIDTH + (grid.colOffsets[c] ?? 0), width: grid.sizes.cols[c] }}
+            style={{ left: metrics.headWidth + (grid.colOffsets[c] ?? 0), width: grid.sizes.cols[c] }}
           >
             {name}
           </div>
@@ -90,16 +96,22 @@ function problemMarks(p: Problems): [string, string][] {
 
 /** The case, its variant, every problem it has and its review status, as short marks in the
     status colours. */
-function RowHead(props: { model: ReviewModel; row: CaseRow; marksOf: Marks; changes?: ChangesView | undefined }) {
-  const { model, row, marksOf, changes } = props;
-  if (row.removed) return <RemovedHead row={row} changes={changes} />;
+function RowHead(props: {
+  model: ReviewModel;
+  row: CaseRow;
+  marksOf: Marks;
+  width: number;
+  changes?: ChangesView | undefined;
+}) {
+  const { model, row, marksOf, width, changes } = props;
+  if (row.removed) return <RemovedHead row={row} width={width} changes={changes} />;
   const marks: [string, string][] = [
     ...(changes ? changeMarks(changes, row.item.id, false) : []),
     ...problemMarks(model.problemsOf(row.item.id)),
     ...marksOf(row.item.id),
   ];
   return (
-    <div role="rowheader" aria-colindex={1} className="mx-rowhead" style={{ width: ROW_HEAD_WIDTH }}>
+    <div role="rowheader" aria-colindex={1} className="mx-rowhead" style={{ width: width || undefined }}>
       <span className="mx-title">{row.item.title}</span>
       <span className="mx-id">
         {row.item.id}
@@ -119,11 +131,11 @@ function RowHead(props: { model: ReviewModel; row: CaseRow; marksOf: Marks; chan
 }
 
 /** A removed row: the case, its removed count and whether After still has the case. */
-function RemovedHead({ row, changes }: { row: CaseRow; changes?: ChangesView | undefined }) {
+function RemovedHead({ row, width, changes }: { row: CaseRow; width: number; changes?: ChangesView | undefined }) {
   const marks = changes ? changeMarks(changes, row.item.id, true) : [];
   const still = changes?.inAfter(row.item.id);
   return (
-    <div role="rowheader" aria-colindex={1} className="mx-rowhead is-removed" style={{ width: ROW_HEAD_WIDTH }}>
+    <div role="rowheader" aria-colindex={1} className="mx-rowhead is-removed" style={{ width: width || undefined }}>
       <span className="mx-title">{row.item.title}</span>
       <span className="mx-id">
         {row.item.id}
@@ -149,14 +161,15 @@ function GridRow(props: {
   model: ReviewModel;
   layout: MatrixLayout;
   grid: Grid;
+  metrics: Metrics;
   index: number;
   onOpen: GridProps['onOpen'];
   marksOf: Marks;
   changes?: ChangesView | undefined;
 }) {
-  const { model, layout, grid, index, onOpen, marksOf, changes } = props;
+  const { model, layout, grid, metrics, index, onOpen, marksOf, changes } = props;
   const row = layout.rows[index] as Row;
-  const top = HEAD_HEIGHT + (grid.rowOffsets[index] ?? 0);
+  const top = metrics.headHeight + (grid.rowOffsets[index] ?? 0);
   if (row.kind === 'section')
     return (
       <div role="row" aria-rowindex={index + 2} className="mx-section" style={{ top }}>
@@ -167,8 +180,13 @@ function GridRow(props: {
     );
   const nav = row.nav;
   return (
-    <div role="row" aria-rowindex={index + 2} className="mx-row" style={{ top, height: grid.sizes.tile }}>
-      <RowHead model={model} row={row} marksOf={marksOf} changes={changes} />
+    <div
+      role="row"
+      aria-rowindex={index + 2}
+      className="mx-row"
+      style={{ top, height: grid.sizes.tile + metrics.caseLine }}
+    >
+      <RowHead model={model} row={row} marksOf={marksOf} width={metrics.headWidth} changes={changes} />
       {grid.cols.map((c) => {
         const col = layout.columns[c];
         if (!col) return null;
@@ -182,7 +200,7 @@ function GridRow(props: {
             col={col}
             colIndex={c}
             id={cellId(at)}
-            left={ROW_HEAD_WIDTH + (grid.colOffsets[c] ?? 0)}
+            left={metrics.headWidth + (grid.colOffsets[c] ?? 0)}
             width={grid.sizes.cols[c] ?? 0}
             tabbable={grid.active.row === nav && grid.active.col === c}
             changes={changes}
@@ -200,10 +218,12 @@ function GridRow(props: {
 /** The matrix as an ARIA grid. Only the rows and columns on screen are in the DOM, plus the
     focused cell; each row is one strip of touching tiles on the chosen surround. */
 export function MatrixGrid(props: GridProps) {
-  const { model, layout, tile, frame, surround, start, onOpen, marksOf, loupe, onGrid, jumpRef, changes } = props;
-  const grid = useGrid(layout, tile, start);
-  const width = ROW_HEAD_WIDTH + (grid.colOffsets.at(-1) ?? 0);
-  const height = HEAD_HEIGHT + (grid.rowOffsets.at(-1) ?? 0) + TAIL;
+  const { model, layout, tile, metrics, frame, surround, start, onOpen, marksOf, loupe, onGrid, jumpRef, changes } =
+    props;
+  const grid = useGrid(layout, tile, start, metrics);
+  const width = metrics.headWidth + (grid.colOffsets.at(-1) ?? 0);
+  const height = metrics.headHeight + (grid.rowOffsets.at(-1) ?? 0) + TAIL;
+  const narrow = metrics.caseLine > 0;
   const gridRef = grid.ref;
   const setRef = useCallback(
     (el: HTMLDivElement | null) => {
@@ -233,17 +253,19 @@ export function MatrixGrid(props: GridProps) {
         aria-label="Matrix: cases by skin and viewport"
         aria-rowcount={layout.rows.length + 1}
         aria-colcount={layout.columns.length + 1}
-        className={`mx-grid surround-${surround} frame-${frame}${changes ? ' is-changes' : ''}`}
+        className={`mx-grid surround-${surround} frame-${frame}${changes ? ' is-changes' : ''}${narrow ? ' mx-narrow' : ''}`}
+        style={narrow ? ({ '--mx-line': `${metrics.caseLine}px` } as CSSProperties) : undefined}
         onKeyDown={grid.onKeyDown}
       >
         <div className="mx-sizer" style={{ width, height }}>
-          <Head model={model} layout={layout} grid={grid} />
+          <Head model={model} layout={layout} grid={grid} metrics={metrics} />
           {grid.rows.map((index) => (
             <GridRow
               key={index}
               model={model}
               layout={layout}
               grid={grid}
+              metrics={metrics}
               index={index}
               onOpen={onOpen}
               marksOf={marksOf}

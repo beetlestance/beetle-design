@@ -15,7 +15,7 @@ import { removedSection } from './changes.js';
 import { ChangedSince } from './ChangedSince.js';
 import { useMatrixCompare, type MatrixCompare } from './useMatrixCompare.js';
 import type { Cell } from './gridKeys.js';
-import { buildLayout, type MatrixLayout } from './layout.js';
+import { buildLayout, NARROW_METRICS, WIDE_METRICS, type MatrixLayout } from './layout.js';
 import { MatrixGrid } from './MatrixGrid.js';
 import { MatrixTools } from './MatrixTools.js';
 import { NoMatch } from './NoMatch.js';
@@ -199,7 +199,8 @@ export function MatrixScreen({ model, project }: { model: ReviewModel; project: 
   const link = useGridLink();
   const loupe = useLoupe(link.element);
   const docked = panel.open && !panel.overlay;
-  const tile = tileOf(prefs.scale, fitTile(layout, win.width - (docked ? PANEL_SPACE : 0), win.height));
+  const metrics = win.width <= NARROW ? NARROW_METRICS : WIDE_METRICS;
+  const tile = tileOf(prefs.scale, fitTile(layout, win.width - (docked ? PANEL_SPACE : 0), win.height, metrics));
   const { guide, open, pinchRef } = useMatrixKeys(go, tile, prefs, setPrefs, panel);
   const guiding = guide.step !== undefined;
   return (
@@ -241,6 +242,7 @@ export function MatrixScreen({ model, project }: { model: ReviewModel; project: 
               model={model}
               layout={layout}
               tile={tile}
+              metrics={metrics}
               frame={prefs.frame}
               surround={prefs.surround}
               start={startCell(model, layout, params.get('case'), params.get('shot'))}

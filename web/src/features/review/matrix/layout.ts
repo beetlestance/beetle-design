@@ -12,6 +12,18 @@ export const SECTION_HEIGHT = 56;
 export const HEAD_HEIGHT = 40;
 export const ROW_HEAD_WIDTH = 272;
 
+/** The grid's fixed sizes. Wide: a column of case names at the left. Narrow (760 px and under):
+    no such column; each case's name stands on a line of its own above its row, and the head has
+    a line above the column names for the cases and columns. */
+export interface Metrics {
+  headWidth: number;
+  headHeight: number;
+  /** The height of a case row's name line, above its tiles. */
+  caseLine: number;
+}
+export const WIDE_METRICS: Metrics = { headWidth: ROW_HEAD_WIDTH, headHeight: HEAD_HEIGHT, caseLine: 0 };
+export const NARROW_METRICS: Metrics = { headWidth: 0, headHeight: 60, caseLine: 44 };
+
 export interface Column {
   skin: Labelled;
   viewport: Viewport;
@@ -186,10 +198,10 @@ export function buildLayout(model: ReviewModel, opts: LayoutOptions): MatrixLayo
 }
 
 /** Pixel sizes for one thumbnail height: row heights (with the gap below) and column widths. */
-export function sizesOf(layout: MatrixLayout, tile: number) {
+export function sizesOf(layout: MatrixLayout, tile: number, caseLine = 0) {
   return {
     tile,
-    rows: layout.rows.map((r) => (r.kind === 'section' ? SECTION_HEIGHT : tile + ROW_GAP)),
+    rows: layout.rows.map((r) => (r.kind === 'section' ? SECTION_HEIGHT : tile + ROW_GAP + caseLine)),
     cols: layout.columns.map((c) => Math.round(tile * c.aspect)),
   };
 }

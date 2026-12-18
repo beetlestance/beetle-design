@@ -15,7 +15,7 @@ import { isRevisionId, useCompareLink } from './link.js';
 
 const when = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
 
-function useBeforeLabel(project: string, model: ReviewModel) {
+export function useBeforeLabel(project: string, model: ReviewModel) {
   const link = useCompareLink();
   const earlier = useEarlier(project, model.revision.id);
   const compared = useComparison(project, link.before, model.revision.id);
@@ -27,7 +27,7 @@ function useBeforeLabel(project: string, model: ReviewModel) {
 }
 
 /** Why the picker is off, or '' when there is something to compare with. */
-function offReason(earlier: ReturnType<typeof useEarlier>): string {
+export function offReason(earlier: ReturnType<typeof useEarlier>): string {
   const { total, query } = earlier.list;
   if (total === 1) return 'Only revision: push another bundle to compare';
   if (earlier.found && earlier.earlier.length === 0 && !query.hasNextPage) return 'No earlier revision to compare with';
@@ -129,11 +129,6 @@ interface MenuProps {
 }
 
 function Menu({ id, earlier, before, popup, onPick }: MenuProps) {
-  const { query } = earlier.list;
-  const pick = (to: string | undefined) => () => {
-    onPick(to);
-    popup.close();
-  };
   return (
     <div
       id={id}
@@ -144,6 +139,21 @@ function Menu({ id, earlier, before, popup, onPick }: MenuProps) {
       aria-label="Compare with"
       onKeyDown={popup.onKeyDown}
     >
+      <CompareChoices earlier={earlier} before={before} popup={popup} onPick={onPick} />
+    </div>
+  );
+}
+
+/** The menu's content: the earlier revisions, newest first, then Stop comparing. The narrow
+    layout's More menu shows it in place of its own items. */
+export function CompareChoices({ earlier, before, popup, onPick }: Omit<MenuProps, 'id'>) {
+  const { query } = earlier.list;
+  const pick = (to: string | undefined) => () => {
+    onPick(to);
+    popup.close();
+  };
+  return (
+    <>
       <p className="cmp-menu-head" aria-hidden="true">
         Compare with
       </p>
@@ -174,6 +184,6 @@ function Menu({ id, earlier, before, popup, onPick }: MenuProps) {
           </button>
         </>
       )}
-    </div>
+    </>
   );
 }

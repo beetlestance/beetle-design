@@ -47,6 +47,13 @@ grouping, states), not the content.
 | Home, Examples below Projects | [sample-section-dark](reference/sample-section-dark.png) | [sample-section-light](reference/sample-section-light.png) |
 | Home, a fresh installation with Examples | [sample-section-only-dark](reference/sample-section-only-dark.png) | [sample-section-only-light](reference/sample-section-only-light.png) |
 | A Viewer's Home with Examples | [sample-section-viewer-dark](reference/sample-section-viewer-dark.png) | [sample-section-viewer-light](reference/sample-section-viewer-light.png) |
+| Review, narrow (390 px) | [narrow-review-390-dark](reference/narrow-review-390-dark.png) | [narrow-review-390-light](reference/narrow-review-390-light.png) |
+| Review, narrow (720 × 450, 200 % zoom) | [narrow-review-720-dark](reference/narrow-review-720-dark.png) | [narrow-review-720-light](reference/narrow-review-720-light.png) |
+| Review, comments as a bottom sheet (390 px) | [narrow-comments-390-dark](reference/narrow-comments-390-dark.png) | [narrow-comments-390-light](reference/narrow-comments-390-light.png) |
+| Review, comments as a bottom sheet (720 × 450) | [narrow-comments-720-dark](reference/narrow-comments-720-dark.png) | [narrow-comments-720-light](reference/narrow-comments-720-light.png) |
+| Review, the More menu (390 px) | [narrow-menu-390-dark](reference/narrow-menu-390-dark.png) | [narrow-menu-390-light](reference/narrow-menu-390-light.png) |
+| Matrix, narrow (390 px) | [narrow-matrix-390-dark](reference/narrow-matrix-390-dark.png) | [narrow-matrix-390-light](reference/narrow-matrix-390-light.png) |
+| Home, narrow (320 px) | [narrow-home-320-dark](reference/narrow-home-320-dark.png) | [narrow-home-320-light](reference/narrow-home-320-light.png) |
 
 ## Rules
 

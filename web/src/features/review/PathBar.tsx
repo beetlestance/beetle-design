@@ -1,4 +1,5 @@
 import { tip } from '../../components/HoverLabel.js';
+import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { Icon } from '../../components/Icon.js';
 import { ShortLabel } from '../../components/ShortLabel.js';
@@ -96,8 +97,10 @@ export function PathBar(props: {
   decision?: Decision | undefined;
   detailsOpen: boolean;
   onDetails: () => void;
+  /** The narrow layout's More menu, at the end of the path. */
+  more?: ReactNode;
 }) {
-  const { project, model, item, decision, detailsOpen, onDetails } = props;
+  const { project, model, item, decision, detailsOpen, onDetails, more } = props;
   return (
     <nav className="rv-path" aria-label="Path" data-part="path">
       <Link to="/" className="crumb-home" aria-label="All projects" {...tip('All projects')}>
@@ -121,12 +124,13 @@ export function PathBar(props: {
       )}
       {item && (
         <>
-          <span className="crumb-sep" aria-hidden="true">
+          <span className="crumb-sep crumb-sep-case" aria-hidden="true">
             /
           </span>
           <CaseCrumb model={model} item={item} decision={decision} detailsOpen={detailsOpen} onDetails={onDetails} />
         </>
       )}
+      {more}
     </nav>
   );
 }
