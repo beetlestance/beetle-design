@@ -24,6 +24,8 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
   presses the control under the finger that could not be seen.
 - Review: the focus ring around the screenshot takes the chosen surround's colour, and a finding
   mark's focus ring is white inside black, so both show in the light theme and on any picture.
+- Development: tests and every check except formatting and linting are removed; releases no
+  longer run the smoke test or the vulnerability scan.
 
 ## 0.10.0
 

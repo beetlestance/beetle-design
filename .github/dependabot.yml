@@ -12,10 +12,7 @@ updates:
     schedule: { interval: weekly }
     # Wait a week after a release before proposing it.
     cooldown: { default-days: 7 }
-    # Playwright moves with its container image in browser/run.sh, by hand, so baselines are
-    # regenerated in the same change.
     ignore:
-      - { dependency-name: '@playwright/test' }
       # TypeScript majors wait until typescript-eslint supports them (its peer range ends below 7).
       - { dependency-name: typescript, update-types: [version-update:semver-major] }
       # Node types follow the Node major the runtime uses (24), not the newest Node.

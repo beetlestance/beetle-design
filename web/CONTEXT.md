@@ -1,7 +1,7 @@
 # web
 
 The browser app, served by Nginx in the `web` image. React 19, React Router 7, TanStack
-Query 5, Geist from `@fontsource-variable/geist`. No Node APIs (architecture check).
+Query 5, Geist from `@fontsource-variable/geist`. No Node APIs.
 
 - Layout: `src/app` (router, query client, API client), `src/features/<name>`,
   `src/components` (shared chrome), `src/styles` (tokens, then app styles), `container/`
@@ -24,8 +24,7 @@ Query 5, Geist from `@fontsource-variable/geist`. No Node APIs (architecture che
   Comments and decisions: `reviewState.ts` (checks on load, queue groups, shots changed since
   a decision, a fixed comment against the revision with the fix) and `reviewEdits.ts` (edits re-applied after a 409) are pure; `useReview.ts`
   holds the query and the save; `useRevisionLabel.ts` turns a revision id into its label and shots; `commentLink.ts` (pure) and `useCommentLinks.ts` are Copy link and `comment=` (`useSelection.ts` holds the link's case, shot, finding and comment); `review/export` is Export comments (`data.ts` its two reads, `RenderedReport.tsx` reads the Markdown back as React elements).
-  `Guide.tsx` is the first-use guide (seen-mark in `localStorage`; tests and browser checks set
-  it): it dims chrome layers by `data-part`, never the screenshot, and makes the rest inert;
+  `Guide.tsx` is the first-use guide (seen-mark in `localStorage`): it dims chrome layers by `data-part`, never the screenshot, and makes the rest inert;
   `useScreenGuide` opens it from step 2 on Matrix and the lists. Hover labels: `tip("Label (keys): hint")` on a control, one `components/HoverLabel.tsx`; line icons in `components/Icon.tsx`. Help (`review/help`): the menu, Show labels (`components/ShortLabel.tsx`, `data-labels`) and the Keyboard shortcuts dialog; `components/shortcuts.ts` (pure) and `settings.ts` (stored) say which key does what, and `useReviewKeys` asks them.
   Comparison (`review/compare`, [comparison](../docs/system/comparison.md)): `link.ts` (`before=`, `mode=`), `data.ts` (queries), `matching.ts` and `modes.ts` (pure), `useComparing.ts` (Review's state); Matrix's side is `matrix/useMatrixCompare.ts` and `changes.ts`.
 - Theme (`components/Theme.tsx`): the choice in `localStorage`, else the system's; `public/theme.js` sets `data-theme` before the first paint (the CSP allows no inline script).
@@ -37,4 +36,3 @@ Query 5, Geist from `@fontsource-variable/geist`. No Node APIs (architecture che
   card stays until a project of one's own arrives. `review/MovedSample.tsx` links an old `sample` link to `_sample`. `home/upload` is a small .zip reader (`zip.ts`, `unpack.ts`) with
   hard limits, and `send.ts` runs the push protocol with `write` (CSRF): batches of small
   files, four requests in flight, three tries each; decisions 017 and 018. `sniff.ts` reads only the central directory: a bundle takes that path, Playwright output opens `ImportDialog.tsx` (`useImportDialog.ts`; `staged.ts` checks once with `keep=true`, then publishes the staged id), anything else is refused. `components/Account.tsx` is Home's account menu; `features/installation` the Installation page (its Viewers row: `Viewers.tsx`, `allow-list.ts`); `app/people.ts` names actors. A Viewer's session is read only (`useReadOnly` in `app/account.ts`): write controls are not drawn, `components/ReadOnly.tsx` says so, and `useCommenting` answers `c`, `a` and `r` with a sentence; a session that ended goes to the sign-in card (`onSessionEnded`).
-- Test: `npx vitest run web`; `test/helpers.tsx` answers fetch by method and path.

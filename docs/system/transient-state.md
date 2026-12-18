@@ -62,13 +62,3 @@ message. The log then says where the state is kept, with the prefix.
   in again. The client reconnects with backoff (at most 5 seconds apart) and logs one line when
   Redis stops answering and one when it answers again, with an error code only.
 - **Shutdown.** `SIGTERM` closes the HTTP server, then the Redis connection, then the database.
-
-## Checks
-
-`backend/test/transient-state-contract.ts` is what both stores promise, including concurrent
-callbacks and concurrent attempts against one limit. It runs against process memory and a Redis
-double (`transient-state.test.ts`, with the settings and startup diagnostics), and against a real
-server (`redis-integration.test.ts`, with `BEETLE_DESIGN_TEST_REDIS_URL` set, else skipped with
-a message). `transient-state-http.test.ts` signs in through the routes with Redis and checks the
-503 answers. CI's `ci/redis` job runs the integration suite against a digest-pinned Valkey; it is
-not a required check.

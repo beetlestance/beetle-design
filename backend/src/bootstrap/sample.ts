@@ -84,7 +84,7 @@ export function describeMove(result: MoveResult): { line: string; warning: boole
 
 /** One line for the startup log. A refused sample is a fault in this release, but not in the
     installation: startup warns with the reason and goes on, and the installation starts without it.
-    The warning never contains "Sample project installed", which the CI smoke test looks for. */
+    The warning never contains "Sample project installed". */
 export function describeSample(result: SampleResult): { line: string; warning: boolean } {
   switch (result.kind) {
     case 'current':

@@ -116,15 +116,3 @@ A fresh installation can start on PostgreSQL directly: the first start creates t
 installs the sample, unless the data volume's sample marker says it was removed before. The
 sample's one-time move from `sample` to `_sample` ([system](README.md)) runs on either database,
 with its marker on the data volume.
-
-## Checks
-
-`backend/test/store-atomicity-contract.ts` holds the guarding checks and concurrent writes (one
-review version, one rotation, one owner, expiry against a check). It runs against SQLite
-(`store-atomicity.test.ts`) and PostgreSQL (`postgres-integration.test.ts`, which also compares
-every store answer with SQLite's (`store-parity.ts`), runs an installation through push, review,
-restart and removal, the import and its refusal, and the startup diagnostics). That suite runs
-with `BEETLE_DESIGN_TEST_POSTGRES_URL` set, else it is skipped with a message; each test uses its
-own schema and drops it. `postgres-config.test.ts` covers settings and error codes without a
-server. CI's `ci/postgres` job runs the suite against a digest-pinned PostgreSQL; it is not a
-required check.

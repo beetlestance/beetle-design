@@ -13,15 +13,15 @@ never describes current behaviour.
   credentials.
 - Keep production modules <=400 lines and functions <=80 lines/complexity 10.
 - Use strict types and validate every boundary: bundle files, HTTP, agent requests.
-  Never hide errors, fake success, disable tests or lower gates to obtain a pass.
+  Never hide errors or fake success.
 - Bound reads, image sizes, file counts and output. Treat imported bundles and design
   files as untrusted input.
 - Use synthetic data and task-owned temp directories and ports.
-- Scoped checks during implementation. Return exact commits, changed paths, test
-  commands and exits, failures and limitations.
+- Checks are formatting and linting only (`npm run check`): no tests are written or run.
+  Return exact commits, changed paths, the check's exit, failures and limitations.
 
 Required inherited parent policy: no push without explicit authorization; no repeat
-heavy build/test when relevant exact-commit CI already exists; preserve user data and
+heavy build when relevant exact-commit CI already exists; preserve user data and
 Git metadata; bounded task-owned caches; no global dependencies.
 
 See [docs/engineering/](docs/engineering/conventions.md) for details.

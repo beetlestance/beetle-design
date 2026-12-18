@@ -163,8 +163,7 @@ Findings (`?view=findings`): by rule, worst first, then case, each outlined or n
 
 Nginx sends a strict CSP (`default-src 'self'`, no inline script, no eval), `nosniff`,
 `frame-ancestors 'none'`; hashed assets are immutable, `index.html` is `no-cache`. Schema
-checks are precompiled Ajv code: nothing compiles code at run time. axe, screenshot and keyboard
-checks of every screen run in CI: [browser checks](browser-checks.md). Nginx gzips the app's HTML, CSS and JavaScript and the comparison index, 1 KB or more; never images, and no other API answer, so no session or token is in a compressed body.
+checks are precompiled Ajv code: nothing compiles code at run time. Nginx gzips the app's HTML, CSS and JavaScript and the comparison index, 1 KB or more; never images, and no other API answer, so no session or token is in a compressed body.
 
 ## Documentation site
 
@@ -177,4 +176,4 @@ Nginx serves `/docs/` with its own 404 page, `no-cache` pages and immutable `_as
 Its CSP (`site/csp-header.mjs`, built into `docs-csp.conf`) is the app's policy plus a SHA-256
 per inline script and style attribute Starlight emits, never `'unsafe-inline'`.
 Search (Pagefind) is kept and needs `'wasm-unsafe-eval'` on `/docs/` only. The build fails
-on an inline event handler. CI's `ci/docs` job builds the site and fails on a broken link.
+on an inline event handler or a broken link.

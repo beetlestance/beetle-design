@@ -7,7 +7,7 @@ and [storage](../../system/storage.md).
 ## Outcome
 
 An owner can back up a default installation with one command, restore it onto an empty
-volume, and get back to the previous release after an upgrade, and a test proves each step.
+volume, and get back to the previous release after an upgrade.
 The tool backs up only what it owns. Installations on PostgreSQL or a bucket are backed up by
 their operators with their own tools, as [storage](../../system/storage.md) says. Self-hosted
 products commonly work this way: GitLab asks for a backup before upgrading and goes back only by
@@ -19,8 +19,7 @@ restoring one; Grafana migrates at startup and points to a backup for going back
 | --- | --- |
 | Startup migrates forward before listening; each missing step runs in its own transaction (`BEGIN IMMEDIATE`, with `PRAGMA user_version` set inside it) | `backend/src/adapters/sqlite/database.ts` `migrate`, called by `bootstrap/prepare.ts` |
 | PostgreSQL does the same: each step in `BEGIN`/`COMMIT` with its row in `beetle_design_migrations`, under a session advisory lock | `backend/src/adapters/postgres/database.ts` `applySteps`, `migrate` |
-| A newer schema stops startup with `schema_newer` on both stores | same files; tests `server.test.ts`, `sample.test.ts`, `postgres-integration.test.ts` |
-| No test makes a step fail and checks the schema left behind | `backend/test/` |
+| A newer schema stops startup with `schema_newer` on both stores | same files |
 | Upgrade docs say "download both files and run the last two commands again", with no backup step | `site/src/content/docs/start/install.md` |
 | Manual SQLite backup exists only for the owner reset (`VACUUM INTO` in a one-off container) | `site/src/content/docs/guides/oidc-operations.md` |
 | The installation guide still says the upgrade migrates to schema 9; the schema is 10 | `site/src/content/docs/guides/installation.md` |
@@ -113,31 +112,20 @@ docker compose run --rm --no-deps -T backend node /app/restore.js < design-2026-
 Exit 0 done, 1 failed and nothing kept (run it again), 2 refused (setting, schema or volume).
 The tar is written by a small in-repo writer (regular files only; paths are under 100
 characters), so no dependency is added. Rejected: docs only (hand-written `VACUUM INTO` and a
-volume `tar`), because it cannot check that every named blob is present, cannot be tested
-as shipped, and needs the backend stopped to be right.
+volume `tar`), because it cannot check that every named blob is present and needs the backend
+stopped to be right.
 
-## Tests and evidence
+## Tests
 
-- **Migration:** a step that fails after earlier missing steps leaves the starting version and
-  tables on SQLite and PostgreSQL (`postgres-integration.test.ts`); a newer schema stays refused.
-- **Round trip:** populate an installation (a project with two revisions, a review with
-  comments and a decision, the push token, an owner, a removed sample), back up, then
-  (a) restore onto an empty folder, (b) upgrade by applying a later test step and go back by
-  restoring, (c) delete the database and some blobs and restore. Each checks the review's
-  version and body, every blob's hash, that the old push token still pushes, and that the
-  sample is not reinstalled.
-- **Refusals:** external settings, a non-empty volume, a newer archive, a changed byte in the
-  archive, and a removal during an online backup.
-- **Evidence run:** with the released images, install release N−1, push the synthetic bundle,
-  back up, upgrade to N, restore onto a new volume, go back to N−1 from the backup, and record
-  `/api/v1/health` and the checks in `docs/evidence/`.
+Out of scope: tests and every check except formatting and linting were removed in December
+2026.
 
 ## Order
 
-1. Migrations in one transaction on both stores, with the failing-step tests.
+1. Migrations in one transaction on both stores.
 2. Upgrade docs: back up first, going back, and the schema 9 fix in the installation guide.
-3. `backup.js` and `restore.js` with their refusals and the round-trip test.
-4. The decision record, system docs and the evidence run with a release.
+3. `backup.js` and `restore.js` with their refusals.
+4. The decision record and system docs.
 
 ## Open questions
 

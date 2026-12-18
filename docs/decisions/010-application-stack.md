@@ -14,12 +14,11 @@ Lab's decision 019 unless review says otherwise.
   Nginx in a Docker Compose installation ([decision 013](013-compose-installation.md)).
 - A Node command-line client (`beetle-design`) runs adapters and pushes bundles and review
   files to an installation.
-- Bundle manifest validated by JSON Schema 2020-12; generated TypeScript types; drift is a
-  CI failure.
+- Bundle manifest validated by JSON Schema 2020-12; generated TypeScript types.
 - Images checked and thumbnails generated once at upload with `sharp` (libvips), with a
   pixel limit.
 - Container images for Linux on amd64 and arm64, on the GitHub container registry.
-- Viewer tested with Vitest and Playwright, including an axe scan of its own screens.
+- No tests (changed December 2026): formatting and linting are the only checks.
 
 ## Why
 

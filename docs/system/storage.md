@@ -86,11 +86,3 @@ downloads as much as it uploads.
 The volume's `blobs/` folder is not used once the backend starts with the bucket; keep it until
 the installation has been checked, then delete it. Moving back from a bucket to the volume has
 no tool yet: blobs pushed after the switch exist only in the bucket.
-
-## Checks
-
-`backend/test/blob-store-contract.ts` is what every blob store promises; it runs against the
-data volume (`blob-store.test.ts`), an in-memory client double with the error paths
-(`s3-blob-store.test.ts`), and a real service (`s3-integration.test.ts`, with
-`BEETLE_DESIGN_TEST_S3_ENDPOINT` set, else skipped with a message). CI's `ci/s3` job runs the
-last against a digest-pinned MinIO; it is not a required check.
