@@ -1,13 +1,8 @@
 # Design package
 
-Status: proposed, 12 December 2026. Not needed for D0; read and written from phase D2
-([roadmap](../roadmap.md)). Recorded now so the D0 bundle format does not block it.
-
-## Outcome
-
-A design is a folder of plain files that any agent or person can write, any browser can
-render, and the checks can test, without committing to an application framework
-([decision 005](../../decisions/005-framework-neutral-design-package.md)).
+Status: proposed, for phase D2 ([roadmap](../roadmap.md)). A design is a folder of plain
+files that any agent can write, any browser can render and the checks can test, without an
+application framework (decision 005).
 
 ## Layout
 

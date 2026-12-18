@@ -1,5 +1,5 @@
 /* Short-lived state that no database row needs: pending OIDC sign-ins and request rate limits.
-   Process memory by default; Redis when BEETLE_DESIGN_REDIS_URL is set (docs/system/transient-state.md).
+   Process memory by default; Redis when BEETLE_DESIGN_REDIS_URL is set (docs/system/services.md).
    Browser sessions are not transient: the database keeps them. */
 
 /** One sign-in between its start and the provider's callback, kept under the browser's cookie. */

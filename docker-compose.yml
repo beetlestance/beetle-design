@@ -22,7 +22,7 @@ x-access: &access
   BEETLE_DESIGN_OIDC_CLIENT_SECRET: ${BEETLE_DESIGN_OIDC_CLIENT_SECRET:-}
   BEETLE_DESIGN_OIDC_OWNER_EMAIL: ${BEETLE_DESIGN_OIDC_OWNER_EMAIL:-}
 
-# Optional S3-compatible storage for committed blobs (docs/system/storage.md). Empty is unset; the
+# Optional S3-compatible storage for committed blobs (docs/system/services.md). Empty is unset; the
 # AWS SDK's credential chain also finds workload identity and instance roles.
 x-storage: &storage
   BEETLE_DESIGN_S3_BUCKET: ${BEETLE_DESIGN_S3_BUCKET:-}
@@ -34,12 +34,12 @@ x-storage: &storage
   AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-}
   AWS_SESSION_TOKEN: ${AWS_SESSION_TOKEN:-}
 
-# Optional Redis for pending sign-ins and rate limits (docs/system/transient-state.md). Empty is unset.
+# Optional Redis for pending sign-ins and rate limits (docs/system/services.md). Empty is unset.
 x-transient: &transient
   BEETLE_DESIGN_REDIS_URL: ${BEETLE_DESIGN_REDIS_URL:-}
   BEETLE_DESIGN_REDIS_PREFIX: ${BEETLE_DESIGN_REDIS_PREFIX:-}
 
-# Optional PostgreSQL for durable metadata instead of SQLite (docs/system/database.md). Empty is unset.
+# Optional PostgreSQL for durable metadata instead of SQLite (docs/system/services.md). Empty is unset.
 x-database: &database
   BEETLE_DESIGN_POSTGRES_URL: ${BEETLE_DESIGN_POSTGRES_URL:-}
   BEETLE_DESIGN_POSTGRES_SCHEMA: ${BEETLE_DESIGN_POSTGRES_SCHEMA:-}
