@@ -336,9 +336,17 @@
   padding: 8px;
   border: 0;
   border-radius: var(--r-sm);
-  background: var(--track);
+  background: var(--float);
+  box-shadow: inset 0 0 0 1px var(--field-line);
   color: var(--ink);
   font: 14px/1.4 var(--sans);
+}
+.rv-composer textarea:hover {
+  box-shadow: inset 0 0 0 1px var(--field-line-hover);
+}
+.rv-composer textarea:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 1.5px var(--ink);
 }
 kbd {
   padding: 1px 5px;
@@ -390,9 +398,17 @@ kbd {
   padding: 0 8px;
   border: 0;
   border-radius: var(--r-sm);
-  background: var(--track);
+  background: var(--float);
+  box-shadow: inset 0 0 0 1px var(--field-line);
   color: var(--ink);
   font: 12px var(--mono);
+}
+.saved-link input:hover {
+  box-shadow: inset 0 0 0 1px var(--field-line-hover);
+}
+.saved-link input:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 1.5px var(--ink);
 }
 .saved-link .icon-btn {
   flex: none;

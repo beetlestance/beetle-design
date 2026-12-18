@@ -42,6 +42,8 @@ grouping, states), not the content.
 | Keyboard shortcuts, remapping | [a11y-shortcuts-remap-dark](reference/a11y-shortcuts-remap-dark.png) | [a11y-shortcuts-remap-light](reference/a11y-shortcuts-remap-light.png) |
 | Review, placing a pin by keyboard | [a11y-pin-keyboard-dark](reference/a11y-pin-keyboard-dark.png) | [a11y-pin-keyboard-light](reference/a11y-pin-keyboard-light.png) |
 | Review, pin placed by keyboard | [a11y-pin-placed-dark](reference/a11y-pin-placed-dark.png) | [a11y-pin-placed-light](reference/a11y-pin-placed-light.png) |
+| Installation, text-field boundary (3:1) | [fields-installation-dark](reference/fields-installation-dark.png) | [fields-installation-light](reference/fields-installation-light.png) |
+| Review, comment box with the 3:1 boundary | [fields-composer-dark](reference/fields-composer-dark.png) | [fields-composer-light](reference/fields-composer-light.png) |
 | Home, Examples below Projects | [sample-section-dark](reference/sample-section-dark.png) | [sample-section-light](reference/sample-section-light.png) |
 | Home, a fresh installation with Examples | [sample-section-only-dark](reference/sample-section-only-dark.png) | [sample-section-only-light](reference/sample-section-only-light.png) |
 | A Viewer's Home with Examples | [sample-section-viewer-dark](reference/sample-section-viewer-dark.png) | [sample-section-viewer-light](reference/sample-section-viewer-light.png) |
