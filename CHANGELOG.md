@@ -3,19 +3,18 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
-## Unreleased
+## 0.10.0
+
+Comment links, Playwright output uploaded from Home, a Help menu with Show labels and shortcut
+settings, and pins placed from the keyboard. No database migration (schema 10).
 
 - Review: **Place pin** in the comment box pins a comment from the keyboard. Press `c`, then
   Place pin: a crosshair point appears on the screenshot with its coordinates; the arrow keys
   move it 10 px (1 px with Shift), `Enter` places it and `Escape` goes back to the comment box.
   The point's place is said politely as it moves. Pins are placed in Beside and Alone, at any
   zoom; the pin is saved in image pixels like a clicked one. No new shortcut.
-
-## 0.10.0
-
-Comment links, Playwright output uploaded from Home, and a Help menu with Show labels and
-shortcut settings. No database migration (schema 10).
-
+- Images: on arm64 the vulnerability gate excepts CVE-2026-124747 in busybox until 31 January
+  2027, for the exact aarch64 revisions Alpine has not fixed yet; amd64 images carry the fix.
 - Review, Matrix, Coverage and Findings: the **?** button opens a Help menu with **Guide**,
   **Keyboard shortcuts** and a **Show labels** switch; `?` still opens the guide. Show labels
   puts a short name under every icon in the top bars, the dock and the Matrix tools, kept in
