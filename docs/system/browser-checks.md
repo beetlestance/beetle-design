@@ -2,7 +2,7 @@
 
 What runs in a real browser against a running installation: `browser/` (Playwright and
 `@axe-core/playwright`, pinned in the root `package.json`). Plan:
-[viewer accessibility](../plans/proposed/viewer-accessibility.md); lane: Interface in
+[viewer accessibility](../plans/active/viewer-accessibility.md); lane: Interface in
 [verification](../engineering/verification.md).
 
 ## What is checked

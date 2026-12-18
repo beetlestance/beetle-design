@@ -1,7 +1,18 @@
 # Viewer accessibility follow-ups
 
-Status: proposed, 15 December 2026. The D0 viewer ships with the automated coverage
-described in [browser checks](../../system/browser-checks.md).
+Status: active, approved 18 December 2026 with its prototype states (`a11y-*`, now in the
+[design reference](../../design/README.md)). Build the four follow-ups in order: Show labels,
+shortcut settings, keyboard pinning, then verification. The D0 viewer ships with the automated
+coverage described in [browser checks](../../system/browser-checks.md).
+
+## Approved decisions
+
+- The **?** button opens a small Help menu: Guide, Keyboard shortcuts and a **Show labels**
+  switch. The `?` key still opens the guide.
+- With single-key shortcuts off, the alternatives are Alt+Shift+key (Option+Shift on a Mac);
+  Ctrl and Cmd combinations clash with browser commands.
+- Keyboard pinning starts from a **Place pin** button in the comment box, not a key sequence.
+- `r` keeps its meaning in the app (request changes).
 
 ## Outcome
 
