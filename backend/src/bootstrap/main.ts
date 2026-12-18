@@ -5,6 +5,8 @@ import { wire } from './wiring.js';
 import { describeBlobs, openBlobStore } from './blob-store.js';
 import { openTransientState } from './transient-state.js';
 import { sweepImports } from '../adapters/imports/fs-importer.js';
+import { systemRuntime } from './runtime.js';
+import { startUnusedSweep } from './unused-sweep.js';
 import pkg from '../../package.json' with { type: 'json' };
 
 const config = loadConfig(process.env);
@@ -44,9 +46,15 @@ await app.listen({ host: config.listenHost, port: config.listenPort });
 console.log(
   `Beetle Design backend ${pkg.version} on ${config.listenHost}:${config.listenPort}, origin ${config.origin.origin}, ${config.access} access`,
 );
+// Unused stored files and staging go after the retention; the first run starts in 30 seconds.
+const sweep = startUnusedSweep(
+  { uploads: stores.uploads, records: stores.unusedBlobs, blobs, now: systemRuntime.now },
+  config.blobRetentionDays,
+);
 const stop = () =>
   void app
     .close()
+    .then(() => sweep.stop())
     .then(() => transient.close())
     .catch((error: unknown) => console.error(`Closing Redis failed: ${String((error as Error)?.name ?? error)}`))
     .finally(() =>

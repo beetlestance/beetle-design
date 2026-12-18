@@ -1,14 +1,9 @@
 /* Blob records that nothing names any more, after an upload or a project was deleted; the same
    rules as adapters/sqlite/orphans.ts. Call inside the deleting transaction. */
+import { namedBy } from '../sqlite/orphans.js';
 import { changed, one, type Sql } from './sql.js';
 
-// Every place a blob can be named. An image's own record does not count: it goes with the blob.
-const named = `
-  SELECT 1 FROM revision_files WHERE sha256 = $1
-  UNION ALL SELECT 1 FROM revisions WHERE manifest_sha256 = $1
-  UNION ALL SELECT 1 FROM upload_files WHERE sha256 = $1
-  UNION ALL SELECT 1 FROM images WHERE thumbnail_sha256 = $1
-  LIMIT 1`;
+const named = `${namedBy('$1')} LIMIT 1`;
 
 const isNamed = async (sql: Sql, sha: string) => (await one(sql, named, [sha])) !== undefined;
 const dropBlob = async (sql: Sql, sha: string) =>

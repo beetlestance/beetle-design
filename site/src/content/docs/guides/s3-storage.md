@@ -12,8 +12,10 @@ partly sent uploads stay on the data volume either way, so keep backing the volu
 ## Set it up
 
 1. Create a bucket. Add a lifecycle rule that aborts incomplete multipart uploads after a day.
-2. Give Design an identity that may list the bucket and get, put and delete objects, and
-   abort multipart uploads, under its prefix.
+2. Give Design an identity that may list the bucket (`s3:ListBucket`) and get, put and
+   delete objects, and abort multipart uploads, under its prefix. Listing lets the daily
+   cleanup find files that nothing uses; without it the backend starts, but the cleanup logs
+   an error.
 3. Add the settings to `.env`:
 
    ```text
