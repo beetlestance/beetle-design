@@ -11,6 +11,16 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
 - Text fields (Viewers, import, Matrix search, comment box, copied link) have a boundary of at least 3:1
   against their surroundings in both themes (WCAG 1.4.11), a darker one on hover and a 1.5 px ink ring
   on focus. The comment box now fills with the popover colour.
+- Narrow layout for Review, Matrix, Coverage, Findings and Home at 760 px and under (200 % zoom,
+  phones, 320 px reflow). The top row is one bar, home / case, with a "⋯" menu holding the
+  project and revision, Compare with, the four screens, the theme, the Guide and Keyboard
+  shortcuts. The review loop keeps its own pill (its own row at 560 px and under). The dock
+  scrolls inside its pill, faded at the cut edge. Comments and the comment box open as a
+  full-width bottom sheet that never covers the review loop. At 560 px and under Review starts
+  on one image (a saved choice still wins). Matrix puts each case's name on its own line above
+  its row, with the columns side by side and scrolling together. At 480 px and under Home shows
+  the wordmark and account as their marks and Add project across the width. Wide windows are
+  unchanged.
 - Storage: a daily sweep deletes stored files nothing uses once they are older than
   `BEETLE_DESIGN_BLOB_RETENTION_DAYS` (default 7, a whole number of 1 or more; any other value
   stops startup). It removes blob and image records nothing names with their files, files left

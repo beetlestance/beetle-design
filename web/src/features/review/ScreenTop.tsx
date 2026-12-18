@@ -1,6 +1,7 @@
 import { useReadOnly } from '../../app/account.js';
 import { ReadOnlyPill } from '../../components/ReadOnly.js';
 import type { ReviewModel } from './model.js';
+import { MoreMenu } from './MoreMenu.js';
 import { PathBar } from './PathBar.js';
 import { ScreenTabs } from './ScreenTabs.js';
 
@@ -10,7 +11,13 @@ export function ScreenTop(props: { project: string; model: ReviewModel; guiding:
   const readOnly = useReadOnly();
   return (
     <header className="rv-top" inert={props.guiding}>
-      <PathBar project={props.project} model={props.model} detailsOpen={false} onDetails={() => undefined} />
+      <PathBar
+        project={props.project}
+        model={props.model}
+        detailsOpen={false}
+        onDetails={() => undefined}
+        more={<MoreMenu project={props.project} model={props.model} onGuide={props.onGuide} />}
+      />
       <ScreenTabs onGuide={props.onGuide} />
       {readOnly && <ReadOnlyPill />}
     </header>

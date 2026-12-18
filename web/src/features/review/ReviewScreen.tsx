@@ -3,6 +3,7 @@ import { useDelayed } from '../../components/useDelayed.js';
 import { Guide, guideKeys, useGuide, type GuideState } from './Guide.js';
 import type { ReviewModel } from './model.js';
 import { CaseDetails } from './CaseDetails.js';
+import { MoreMenu } from './MoreMenu.js';
 import { PathBar } from './PathBar.js';
 import { IdleLoop, ReviewLoop } from './ReviewLoop.js';
 import { AllReviewed, UnknownCase, useFinished, type Finished } from './StageCards.js';
@@ -206,6 +207,7 @@ export function ReviewScreen({ model, project }: { model: ReviewModel; project: 
           decision={sel.item && order.decisionOf(sel.item.id)}
           detailsOpen={layers.detailsOpen}
           onDetails={() => layers.setDetails((open) => !open)}
+          more={<MoreMenu project={project} model={model} onGuide={openGuide} />}
         />
         <ScreenTabs onGuide={openGuide} />
         {shown.current !== undefined && (

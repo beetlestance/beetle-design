@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { tip } from '../../components/HoverLabel.js';
 import { Icon, viewportIcon, type IconName } from '../../components/Icon.js';
 import { ShortLabel } from '../../components/ShortLabel.js';
@@ -277,6 +277,29 @@ export function Dock(props: DockProps) {
 
 const noop = () => undefined;
 
+/** The narrow dock scrolls sideways inside its pill: the edge with more to see fades. */
+function useScrollFade() {
+  const ref = useRef<HTMLDivElement>(null);
+  const [fade, setFade] = useState<'start' | 'end' | 'both' | undefined>();
+  const update = useCallback(() => {
+    const el = ref.current;
+    if (!el) return;
+    const start = el.scrollLeft > 1;
+    const end = el.scrollLeft + el.clientWidth < el.scrollWidth - 1;
+    setFade(start && end ? 'both' : start ? 'start' : end ? 'end' : undefined);
+  }, []);
+  useEffect(() => {
+    update();
+    const el = ref.current;
+    if (!el || typeof ResizeObserver === 'undefined') return undefined;
+    const watch = new ResizeObserver(update);
+    watch.observe(el);
+    for (const child of el.children) watch.observe(child);
+    return () => watch.disconnect();
+  }, [update]);
+  return { ref, fade, update };
+}
+
 /** A touch has no hover, so the first touch on the hidden dock shows it and does nothing else: the
     control under the finger, which could not be seen, is not pressed. Every touch keeps it awake. */
 function useTouchWake(away: boolean, onWake: (() => void) | undefined) {
@@ -322,26 +345,29 @@ export function IdleDock({ prefs }: { prefs: ViewPrefs }) {
 function DockControls(props: Omit<DockProps, 'model' | 'awake'> & { model: ReviewModel | undefined }) {
   const { model, shot, prefs, onPrefs, onShot, onFocus, tray } = props;
   const compare = tray ?? (shot && model && boardTray(model, shot, prefs, onPrefs));
+  const scroll = useScrollFade();
   return (
     <div className="rv-dock" role="group" aria-label="View">
-      {shot && model && <ShotChoices model={model} shot={shot} onShot={onShot} />}
-      {shot && <Sep />}
-      {compare && <Segment label={compare.label} tray choices={choicesOf(compare)} />}
-      {compare && <Sep />}
-      <SizeChoice prefs={prefs} onPrefs={onPrefs} zoom={props.zoom} />
-      <Surrounds value={prefs.surround} onPick={(surround) => onPrefs({ surround })} />
-      <Sep />
-      <button
-        type="button"
-        className="icon-btn"
-        aria-label="Focus"
-        {...tip('Focus mode (f): the screenshot only')}
-        onClick={onFocus}
-      >
-        <Icon name="focus" />
-        <ShortLabel text="Focus" />
-      </button>
-      <PinButton pinned={prefs.dock === 'pinned'} onPrefs={onPrefs} />
+      <div ref={scroll.ref} className="dock-scroll" data-fade={scroll.fade} onScroll={scroll.update}>
+        {shot && model && <ShotChoices model={model} shot={shot} onShot={onShot} />}
+        {shot && <Sep />}
+        {compare && <Segment label={compare.label} tray choices={choicesOf(compare)} />}
+        {compare && <Sep />}
+        <SizeChoice prefs={prefs} onPrefs={onPrefs} zoom={props.zoom} />
+        <Surrounds value={prefs.surround} onPick={(surround) => onPrefs({ surround })} />
+        <Sep />
+        <button
+          type="button"
+          className="icon-btn"
+          aria-label="Focus"
+          {...tip('Focus mode (f): the screenshot only')}
+          onClick={onFocus}
+        >
+          <Icon name="focus" />
+          <ShortLabel text="Focus" />
+        </button>
+        <PinButton pinned={prefs.dock === 'pinned'} onPrefs={onPrefs} />
+      </div>
     </div>
   );
 }
