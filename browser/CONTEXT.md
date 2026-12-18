@@ -9,7 +9,8 @@ and `@axe-core/playwright` are root dev dependencies, pinned exactly. Not shippe
   (`checks/visual.spec.ts`) and `measure` (`measure/`, run only by `npm run measure:matrix`;
   in-page probes in `measure/probe.ts`).
 - `screens.ts`: every screen and open state, and how to wait until it is settled. Add a
-  screen here and every check visits it.
+  screen here and every check visits it. `comments.ts` answers a screen's reads of the
+  sample's review with synthetic comments (`prepare`), leaving the installation unchanged.
 - `baselines/`: committed screenshots, rendered in the pinned container only.
 - `run.sh`: runs a command in the Playwright container pinned by digest (linux/amd64, host
   network). Never install browsers on the machine; never take baselines outside it.

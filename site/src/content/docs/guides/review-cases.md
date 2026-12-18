@@ -98,6 +98,16 @@ since you approved** (or **since you requested changes**) and names the shots. A
 request changes again to decide on the revision you see. Fixes, resolutions and decisions
 name who made them ([who did what](/guides/installation/#who-did-what)).
 
+### Share a comment
+
+Each comment in the panel has a link button (**Copy link**) at the end of its first line. It
+copies a link to that comment and the status line above the dock says **Link copied.** When the
+browser does not allow the clipboard, the link shows there in a field, selected: copy it with
+`Ctrl` or `⌘` `C`. Opening the link shows the case and shot with the comments open, that comment
+outlined, and its pin pulsing once (not when your system reduces motion). It works for fixed and
+resolved comments too, and for Viewers, who see it read only. If the comment was removed, the case
+opens as usual and the status line says the comment is not in this review.
+
 Everything is saved in the installation at once, where an agent reads it as
 `review.json`. If someone else saved first, your change is applied to their version; if
 it no longer fits, or the installation refuses it, a message says why and nothing is
@@ -117,8 +127,8 @@ clipboard; paste it into the pull request or issue yourself. When the browser do
 allow the clipboard, **Download .md** saves it as a file. Nothing in the review changes.
 
 Each comment names its author and has a reference such as `BD-3f9a6c21d0` that never changes, so you can
-recognise it in a later report, and a link that opens it in Beetle Design, on the revision
-it was made on. People need access to this installation to open the links. A comment
+recognise it in a later report, and a link that opens that comment in Beetle Design, on the
+revision it was made on. People need access to this installation to open the links. A comment
 whose revision is gone is exported without a link. Mentions, links and images in a comment
 are kept as plain text, so the report notifies nobody.
 

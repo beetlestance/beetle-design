@@ -101,3 +101,14 @@ order. All cases and Comments are side panels from under the top bar to the dock
 with ×. All cases says the review's progress (approved, changes, open comments, waiting for
 you) and lists each case as a status circle for its decision and its id, with its comment
 counts; Comments is titled "Comments · N" and starts with the decision line.
+
+**Comment links** (`commentLink.ts` pure, `useCommentLinks.ts`): Review's link plus
+`comment=<id>`, URL-encoded (`/projects/{p}/review?revision=&case=&shot=&comment=`). Each comment
+has **Copy link** (link icon); it copies the link for the revision on screen and the comment's shot
+when the revision has it, and the status line, a floating sentence above the dock, says "Link
+copied."; a missing or refused clipboard shows the link there in a read-only field, selected
+(Escape or × closes it). Once the review has loaded and the case has the comment, the panel opens
+once, the comment scrolls into view, takes focus and keeps a neutral inset outline, and its pin
+pulses once in its own colour (not with reduced motion); any status, any role. A comment the case
+lacks leaves the case as it opens and says "That comment is not in this review; it may have been
+removed."; a missing case keeps its card. Moving to another case or shot drops `comment=`.

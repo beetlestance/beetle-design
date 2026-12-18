@@ -59,13 +59,13 @@ const markdown = [
   '',
   '### `home`',
   '',
-  '- **BD-0000000001** · Reopened · Scarab · Desktop · pin 720, 450 · by Ada Owner · [Open in Beetle Design](http://design.example.com/projects/scarab-app/review?revision=fff&case=home&shot=home-scarab-desktop)',
+  '- **BD-0000000001** · Reopened · Scarab · Desktop · pin 720, 450 · by Ada Owner · [Open in Beetle Design](http://design.example.com/projects/scarab-app/review?revision=fff&case=home&shot=home-scarab-desktop&comment=c-1)',
   '',
   '  > Comment on home\\.',
   '',
   '### `checkout-error`',
   '',
-  '- **BD-0000000002** · Open · Scarab · Desktop · pin 720, 450 · by Ada Owner · [Open in Beetle Design](http://design.example.com/projects/scarab-app/review?revision=fff&case=checkout-error)',
+  '- **BD-0000000002** · Open · Scarab · Desktop · pin 720, 450 · by Ada Owner · [Open in Beetle Design](http://design.example.com/projects/scarab-app/review?revision=fff&case=checkout-error&comment=c-2)',
   '  The capture is missing from revision abc123: the link opens the case without it.',
   '',
   '  > Ask `@maria-k`\\.',
@@ -182,7 +182,7 @@ describe('Export comments', () => {
       within(shown).getByRole('heading', { name: 'Design review: Scarab app, revision abc123' }),
     ).toBeInTheDocument();
     const links = within(shown).getAllByRole('link', { name: 'Open in Beetle Design' });
-    expect(links[0]).toHaveAttribute('href', expect.stringContaining('case=home&shot=home-scarab-desktop'));
+    expect(links[0]).toHaveAttribute('href', expect.stringContaining('case=home&shot=home-scarab-desktop&comment=c-1'));
     expect(within(shown).getByText('@maria-k').tagName).toBe('CODE');
     expect(within(shown).getByText('Comment on home.')).toBeInTheDocument();
     expect(within(shown).getByText('Mention, link or image kept as plain text')).toBeInTheDocument();
