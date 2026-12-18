@@ -32,6 +32,8 @@ grouping, states), not the content.
 | Home, Playwright output picked | [upload-playwright-dark](reference/upload-playwright-dark.png) | [upload-playwright-light](reference/upload-playwright-light.png) |
 | Home, Playwright output checked | [upload-preview-dark](reference/upload-preview-dark.png) | [upload-preview-light](reference/upload-preview-light.png) |
 | Home, Playwright import publishing | [upload-importing-dark](reference/upload-importing-dark.png) | [upload-importing-light](reference/upload-importing-light.png) |
+| Home, Playwright import checking (synthetic data) | [import-checking-dark](reference/import-checking-dark.png) | [import-checking-light](reference/import-checking-light.png) |
+| Home, Playwright import check refused (synthetic data) | [import-problem-dark](reference/import-problem-dark.png) | [import-problem-light](reference/import-problem-light.png) |
 | Home, upload refused | [upload-refused-dark](reference/upload-refused-dark.png) | [upload-refused-light](reference/upload-refused-light.png) |
 | Review, labels off | [a11y-labels-off-dark](reference/a11y-labels-off-dark.png) | [a11y-labels-off-light](reference/a11y-labels-off-light.png) |
 | Review, Show labels on | [a11y-labels-on-dark](reference/a11y-labels-on-dark.png) | [a11y-labels-on-light](reference/a11y-labels-on-light.png) |
@@ -51,7 +53,10 @@ grouping, states), not the content.
 | Review, narrow (720 × 450, 200 % zoom) | [narrow-review-720-dark](reference/narrow-review-720-dark.png) | [narrow-review-720-light](reference/narrow-review-720-light.png) |
 | Review, comments as a bottom sheet (390 px) | [narrow-comments-390-dark](reference/narrow-comments-390-dark.png) | [narrow-comments-390-light](reference/narrow-comments-390-light.png) |
 | Review, comments as a bottom sheet (720 × 450) | [narrow-comments-720-dark](reference/narrow-comments-720-dark.png) | [narrow-comments-720-light](reference/narrow-comments-720-light.png) |
-| Review, the More menu (390 px) | [narrow-menu-390-dark](reference/narrow-menu-390-dark.png) | [narrow-menu-390-light](reference/narrow-menu-390-light.png) |
+| Review, the More menu with Show labels (390 px) | [narrow-menu-390-dark](reference/narrow-menu-390-dark.png) | [narrow-menu-390-light](reference/narrow-menu-390-light.png) |
+| Review, the guide's screens step (390 px) | [narrow-guide-390-dark](reference/narrow-guide-390-dark.png) | [narrow-guide-390-light](reference/narrow-guide-390-light.png) |
+| Review, Export comments on a short window (640 × 400) | [export-short-640-dark](reference/export-short-640-dark.png) | [export-short-640-light](reference/export-short-640-light.png) |
+| Review, Export comments (390 px) | [export-narrow-390-dark](reference/export-narrow-390-dark.png) | [export-narrow-390-light](reference/export-narrow-390-light.png) |
 | Matrix, narrow (390 px) | [narrow-matrix-390-dark](reference/narrow-matrix-390-dark.png) | [narrow-matrix-390-light](reference/narrow-matrix-390-light.png) |
 | Home, narrow (320 px) | [narrow-home-320-dark](reference/narrow-home-320-dark.png) | [narrow-home-320-light](reference/narrow-home-320-light.png) |
 

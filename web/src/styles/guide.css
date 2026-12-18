@@ -111,6 +111,18 @@
     var(--shadow-float);
 }
 
+/* Narrow: the screens are in the More menu, so the screens step keeps the path pill (which holds the
+   ⋯ button) lit and rings the button; the tabs pill is not there. */
+@media (max-width: 760px) {
+  .rv[data-guide='tabs'] [data-part='path'] {
+    opacity: 1;
+  }
+  .rv[data-guide='tabs'] .more-btn {
+    box-shadow: 0 0 0 2px var(--ink);
+    color: var(--ink);
+  }
+}
+
 .guide {
   position: fixed;
   z-index: 40;
@@ -184,6 +196,14 @@
 }
 .guide-at-loop {
   right: var(--edge);
+}
+@media (max-width: 760px) {
+  /* Under the ⋯ button, at the end of the top bar. */
+  .guide-at-tabs {
+    left: auto;
+    right: var(--edge);
+    transform: none;
+  }
 }
 .guide-at-stage {
   top: 50%;
