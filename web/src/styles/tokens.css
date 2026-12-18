@@ -8,6 +8,8 @@
   --press: rgba(255, 255, 255, 0.1);
   --ring: rgba(255, 255, 255, 0.08);
   --ring-strong: rgba(255, 255, 255, 0.14);
+  --field-line: #707070;
+  --field-line-hover: #8f8f8f;
   --ink: #ededed;
   --body: #a3a3a3;
   --mute: #8a8a8a;
@@ -41,6 +43,8 @@
     --press: rgba(0, 0, 0, 0.08);
     --ring: rgba(0, 0, 0, 0.08);
     --ring-strong: rgba(0, 0, 0, 0.14);
+    --field-line: #888888;
+    --field-line-hover: #666666;
     --ink: #171717;
     --body: #525252;
     --mute: #6b6b6b;
@@ -63,6 +67,8 @@
   --press: rgba(0, 0, 0, 0.08);
   --ring: rgba(0, 0, 0, 0.08);
   --ring-strong: rgba(0, 0, 0, 0.14);
+  --field-line: #888888;
+  --field-line-hover: #666666;
   --ink: #171717;
   --body: #525252;
   --mute: #6b6b6b;

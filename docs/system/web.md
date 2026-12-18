@@ -29,6 +29,8 @@ Viewers (add an email or `@domain`, remove with a confirmation saying how many s
 **Sign out everywhere**. A Viewer's session draws no write control and shows "Read only";
 `c`, `a` and `r` say read only in Review's status line.
 
+Text fields (the Viewers and import fields, the Matrix search, the comment box and the copied link) have a 3:1 boundary, `--field-line` (hover `--field-line-hover`), and a 1.5 px ink ring on focus; the comment box fills with `--float`.
+
 ## Review (`features/review`)
 
 `/projects/{p}/review?case=&shot=&finding=&comment=&revision=&before=&mode=` opens the latest
