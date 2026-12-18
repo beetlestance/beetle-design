@@ -3,7 +3,10 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
-## Unreleased
+## 0.12.0
+
+A narrow layout for phones and 200 % zoom, 3:1 text field borders, a page when sign-in is
+unavailable, and a sweep of unused stored files. No database migration (schema 10).
 
 - Sign-in: when the session store (Redis) does not answer, a browser opening the sign-in route is
   sent to a **Sign-in is unavailable** page with Try again and the error code and local time,
