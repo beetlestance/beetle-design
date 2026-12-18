@@ -124,6 +124,11 @@ layout, controls, icons, grouping and states.
 | Show labels names the home icon **Projects**, not Home | Its accessible name is "All projects": the visible label must be part of it (WCAG 2.5.3) |
 | Show labels also names the Matrix tools' Filters and Magnifier icons | They are icon controls in the same top area |
 | The Help menu's Show labels is a menu checkbox drawn as a switch | A menu holds menu items only; the state is read out as checked |
+| The point's coordinates are said by Review's status line (unseen); the hint by the point shows them | One polite live region says what happened in Review; the hint is not a second one |
+| While placing, the comment text stays in the Tab order | Nothing is trapped: Tab leaves the point, and the point stays until Enter, Escape or the box closes |
+| Near the image's right or bottom edge the hint sits left of or above the point | It stays on the screenshot |
+| The comment box stays above the dock once a pin is placed, not beside the pin | It is where a pointer-placed pin's box already is, and it never covers the point |
+| In Swipe, Diff and Both skins the box says "Pins go on Beside or Alone" instead of offering Place pin | Pins are placed in Beside and Alone only |
 
 ## Known defects
 

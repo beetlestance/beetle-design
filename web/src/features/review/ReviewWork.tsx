@@ -6,6 +6,7 @@ import { useEffect, useRef } from 'react';
 import { useFocusWhileOpen } from './Composer.js';
 import type { Commenting } from './useCommenting.js';
 import { UNKNOWN_COMMENT } from './commentLink.js';
+import { pointSentence } from './pinPlace.js';
 import type { CommentLinks } from './useCommentLinks.js';
 import { newlyFixed, type SaveNote } from './useReview.js';
 
@@ -224,15 +225,17 @@ function SaveBanner({ work }: { work: Commenting }) {
 
 /** Save results: a polite status for success; a banner above the dock for a failed save, a review
     that could not be loaded, or one changed outside this browser. Copy link and a link to a
-    comment the case does not have say so in the same status line, above the dock. */
+    comment the case does not have say so in the same status line, above the dock. A pin placed
+    from the keyboard has its point said there too, unseen: the hint by the point shows it. */
 export function SaveStatus({ work, links }: { work: Commenting; links: CommentLinks }) {
   const ok = sentenceOf(work, links);
+  const point = work.placing.point;
   return (
     <>
       <SaveBanner work={work} />
       <div className="rv-saved">
         <p role="status" className={ok ? 'saved-ok' : 'sr-only'}>
-          {ok}
+          {ok ?? (point && pointSentence(point))}
         </p>
         {links.field && <LinkField link={links.field} onClose={links.clearField} />}
       </div>

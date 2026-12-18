@@ -160,6 +160,26 @@ export const SCREENS: Screen[] = [
     },
   },
   {
+    // A pin placed from the keyboard: c opens the comment box, Place pin puts the point in the
+    // middle of the screen, two arrow presses move it. Nothing is sent.
+    name: 'review-pin-keyboard',
+    path: `${review}?case=inbox`,
+    ready: async (page) => {
+      await reviewCase(page);
+      await page.getByRole('button', { name: 'Comment on this screenshot' }).waitFor();
+      await page.keyboard.press('c');
+      const form = page.getByRole('form', { name: 'New comment' });
+      await form.getByRole('button', { name: 'Place pin' }).click();
+      const point = page.getByRole('application', { name: 'Pin point' });
+      await expect(point).toBeFocused();
+      await page.keyboard.press('ArrowRight');
+      await page.keyboard.press('ArrowDown');
+      await expect(page.locator('.pin-hint b')).toHaveText(/^Pin at \d+, \d+$/);
+      // Away from the stage, so no hover label is in the picture.
+      await page.mouse.move(1430, 890);
+    },
+  },
+  {
     name: 'review-queue',
     path: `${review}?case=inbox`,
     ready: async (page) => {

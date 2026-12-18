@@ -3,6 +3,14 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
+## Unreleased
+
+- Review: **Place pin** in the comment box pins a comment from the keyboard. Press `c`, then
+  Place pin: a crosshair point appears on the screenshot with its coordinates; the arrow keys
+  move it 10 px (1 px with Shift), `Enter` places it and `Escape` goes back to the comment box.
+  The point's place is said politely as it moves. Pins are placed in Beside and Alone, at any
+  zoom; the pin is saved in image pixels like a clicked one. No new shortcut.
+
 ## 0.10.0
 
 Comment links, Playwright output uploaded from Home, and a Help menu with Show labels and

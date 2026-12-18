@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent, type Ref } from 'react';
 
 export type Pin = { x: number; y: number };
 
@@ -15,19 +15,78 @@ export function useFocusWhileOpen<T extends HTMLElement>() {
   return ref;
 }
 
-/** The comment popover (viewer plan): opened by `c`, `r`, New comment or a click on the
-    screenshot, which pins it there. Focus goes to the text and returns where it was on close. */
-export function Composer(props: {
+interface PinProps {
   pin: Pin | undefined;
-  primary: 'comment' | 'changes';
-  saving: boolean;
+  /** A point is being placed from the keyboard. */
+  placing: boolean;
+  /** A screenshot on screen takes pins (Beside or Alone), so Place pin is offered. */
+  canPlace: boolean;
+  onPlace: () => void;
   onClearPin: () => void;
-  onSend: (text: string, requestChanges: boolean) => Promise<boolean>;
-  onClose: () => void;
-}) {
-  const { pin, primary, saving, onClearPin, onSend, onClose } = props;
-  const [text, setText] = useState('');
+}
+
+/** Focus after placing a pin from the keyboard: the text once placed, Place pin after Escape. */
+function useFocusAfterPlacing(placing: boolean, placed: boolean) {
   const field = useFocusWhileOpen<HTMLTextAreaElement>();
+  const button = useRef<HTMLButtonElement>(null);
+  const was = useRef(placing);
+  useEffect(() => {
+    if (was.current && !placing) (placed ? field.current : button.current)?.focus();
+    was.current = placing;
+  }, [placing, placed, field]);
+  return { field, button };
+}
+
+/** The comment box's heading: where the comment is pinned, and how to pin it. */
+function ComposerHead({
+  pin,
+  placing,
+  canPlace,
+  onPlace,
+  onClearPin,
+  button,
+}: PinProps & { button: Ref<HTMLButtonElement> }) {
+  if (placing)
+    return (
+      <div className="composer-head">
+        <label htmlFor="comment-text">Placing a pin…</label>
+      </div>
+    );
+  return (
+    <div className="composer-head">
+      <label htmlFor="comment-text">{pin ? `Comment pinned at ${pin.x}, ${pin.y}` : 'Comment on this shot'}</label>
+      {pin && (
+        <button type="button" className="btn ghost" onClick={onClearPin}>
+          Remove pin
+        </button>
+      )}
+      {!pin && canPlace && (
+        <>
+          <span className="quiet">Click the screenshot, or</span>
+          <button ref={button} type="button" className="btn ghost" onClick={onPlace}>
+            Place pin
+          </button>
+        </>
+      )}
+      {!pin && !canPlace && <span className="quiet">Pins go on Beside or Alone</span>}
+    </div>
+  );
+}
+
+/** The comment popover (viewer plan): opened by `c`, `r`, New comment or a click on the
+    screenshot, which pins it there; Place pin pins it from the keyboard. Focus goes to the text
+    and returns where it was on close. */
+export function Composer(
+  props: PinProps & {
+    primary: 'comment' | 'changes';
+    saving: boolean;
+    onSend: (text: string, requestChanges: boolean) => Promise<boolean>;
+    onClose: () => void;
+  },
+) {
+  const { primary, saving, onSend, onClose } = props;
+  const [text, setText] = useState('');
+  const { field, button: placeButton } = useFocusAfterPlacing(props.placing, props.pin !== undefined);
   const trimmed = text.trim();
   const send = async (requestChanges: boolean) => {
     if (!trimmed || saving) return;
@@ -56,7 +115,7 @@ export function Composer(props: {
   return (
     // eslint-disable-next-line jsx-a11y-x/no-noninteractive-element-interactions -- Escape and Ctrl+Enter inside the form
     <form
-      className={`rv-composer ${pin ? 'at-pin' : ''}`}
+      className={`rv-composer ${props.pin ? 'at-pin' : ''}`}
       aria-label="New comment"
       onKeyDown={onKey}
       onSubmit={(event) => {
@@ -64,16 +123,7 @@ export function Composer(props: {
         void send(primary === 'changes');
       }}
     >
-      <div className="composer-head">
-        <label htmlFor="comment-text">{pin ? `Comment pinned at ${pin.x}, ${pin.y}` : 'Comment on this shot'}</label>
-        {pin ? (
-          <button type="button" className="btn ghost" onClick={onClearPin}>
-            Remove pin
-          </button>
-        ) : (
-          <span className="quiet">Click the screenshot to pin</span>
-        )}
-      </div>
+      <ComposerHead {...props} button={placeButton} />
       <textarea
         id="comment-text"
         ref={field}

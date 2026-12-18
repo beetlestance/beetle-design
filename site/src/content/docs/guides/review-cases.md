@@ -86,7 +86,8 @@ skin, both panels zoom together. The dock's size group shows the percentage; **F
 ## Comments and decisions
 
 Click a point on the screenshot to write a comment pinned there, or press `c` for one
-without a pin. **Comment** saves it; **Comment and request changes** also sets the
+without a pin. To pin it from the keyboard, choose **Place pin** in the comment box and move the
+point with the arrow keys ([keyboard guide](/guides/keyboard-accessibility/#place-a-pin-from-the-keyboard)). **Comment** saves it; **Comment and request changes** also sets the
 decision. Press `t` for the case's comments: each shows who wrote it, open, fixed, resolved
 or reopened, the revision label it was made on, the agent's note when fixed, and **Image
 changed since this comment** when the screenshot is no longer the one you commented on. Fixed comments have **Resolve** and

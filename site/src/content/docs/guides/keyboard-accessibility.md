@@ -1,6 +1,6 @@
 ---
 title: Keyboard and accessibility
-description: Show labels under the icons, and turn off or change the single-key shortcuts.
+description: Show labels under the icons, turn off or change the single-key shortcuts, and pin comments from the keyboard.
 sidebar:
   order: 6
 ---
@@ -51,6 +51,23 @@ Matrix.
 Shortcuts never act while you type in a comment or any other field, and `Ctrl` or `⌘`
 combinations are left to the browser. The hover labels, the guide and the Help menu show the keys
 as they are now. Your choices are kept in this browser.
+
+## Place a pin from the keyboard
+
+A comment can be pinned to a point without a mouse:
+
+1. Press `c` (or **New comment**) to open the comment box.
+2. Choose **Place pin** (`Shift` `Tab` from the text, then `Enter`). A crosshair point appears
+   in the middle of the screenshot's first screen, with a hint that names its place in
+   screenshot pixels.
+3. The arrow keys move it 10 pixels; with `Shift` held, 50. It stops at the image's edges, and
+   a screen reader hears the new place after each move.
+4. `Enter` places the pin and returns to the text, which now says where the comment is pinned.
+   `Escape` goes back to the comment box without a pin.
+
+The placed pin is the same as one placed by a click: **Remove pin** takes it off. Pins are placed
+in the **Beside** and **Alone** comparisons, at any zoom; in Swipe, Diff and Both skins the comment
+box says so. While the point has focus, the arrow keys move it instead of changing case.
 
 ## Keys
 
