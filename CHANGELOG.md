@@ -5,6 +5,14 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
 
 ## Unreleased
 
+- Review: each comment has **Copy link**, which copies a link to that comment
+  (`comment=<id>` on Review's link) and says "Link copied." in the status line; where the
+  clipboard is refused, the link shows there in a read-only field, selected. Opening the link
+  opens the comments panel on the comment, focused and outlined, and its pin pulses once (not
+  with reduced motion), for any status and for Viewers. A link to a removed comment opens the case
+  and says so. Review's status line now sits above the dock.
+- Comment export: each item's **Open in Beetle Design** link opens its comment (`comment=<id>`).
+  The report stays the same bytes for the same selection.
 - Sign-in: the first owner sign-in matches `BEETLE_DESIGN_OIDC_OWNER_EMAIL` whatever the letter
   case, as Viewer entries already did. Before, a provider sending `owner@example.com` for a setting
   of `Owner@Example.com` was refused and nobody could become the owner.

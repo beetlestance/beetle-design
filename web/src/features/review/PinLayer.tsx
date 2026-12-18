@@ -31,6 +31,8 @@ export function PinLayer(props: {
   onPoint: (pin: Pin | undefined) => void;
   /** Whether a click pins a comment here; Swipe, Diff and Both skins show pins but take none. */
   place?: boolean;
+  /** The comment opened from a link: its pin pulses once. */
+  linked?: string | undefined;
 }) {
   const { shot, pins, draft, onPoint } = props;
   const takes = props.place ?? true;
@@ -48,7 +50,7 @@ export function PinLayer(props: {
       {pins.map(({ n, comment }) => (
         <span
           key={comment.id}
-          className={`pin st-${comment.status}`}
+          className={`pin st-${comment.status}${comment.id === props.linked ? ' is-linked' : ''}`}
           style={place(comment.pin as Pin, shot)}
           aria-hidden="true"
         >

@@ -60,7 +60,7 @@ The links open Beetle Design and need access to it.
 
 ### `inbox`
 
-- **BD-0123456789** · Open · Light · Desktop · pin 10, 20 · by Ada Owner · [Open in Beetle Design](https://design.example.com/projects/app/review?revision=…&case=inbox&shot=light%3Ainbox-desktop)
+- **BD-0123456789** · Open · Light · Desktop · pin 10, 20 · by Ada Owner · [Open in Beetle Design](https://design.example.com/projects/app/review?revision=…&case=inbox&shot=light%3Ainbox-desktop&comment=c-…)
 
   > The comment text.
 ```
@@ -73,8 +73,8 @@ time, so the same selection gives the same bytes whatever order the ids were sen
 the owner's name stays the same.
 
 - **Links** use the installation's origin (`BEETLE_DESIGN_ORIGIN`) and Review's own link:
-  `/projects/{p}/review?revision=<id>&case=<case>&shot=<shot>`, the revision the comment
-  was made on. A removed revision gets no link and the line "No link: the revision this
+  `/projects/{p}/review?revision=<id>&case=<case>&shot=<shot>&comment=<id>`, the revision the
+  comment was made on, opening on the comment (`comment=`, URL-encoded; [review](review.md)). A removed revision gets no link and the line "No link: the revision this
   comment was made on was removed."; a missing capture links the case without `shot` and
   says so in a line under the item.
 - **Plain text** (`export-text.ts`): every line of the comment is quoted (`  > `), so no

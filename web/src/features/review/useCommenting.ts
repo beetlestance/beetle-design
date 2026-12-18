@@ -103,11 +103,17 @@ function useReviewActions(model: ReviewModel, project: string, item: Case | unde
 /** How long a sentence said instead of an action stays on screen. */
 const SAID_MS = 6_000;
 
-/** A short sentence in Review's status line, gone after a few seconds. */
-function useSaid(): [string | undefined, (text: string) => void] {
+/** A short sentence in Review's status line, gone after a few seconds, or as soon as a save
+    has a new result (`latest`) so the newer sentence is the one said. */
+function useSaid(latest: unknown): [string | undefined, (text: string) => void] {
   const [said, setSaid] = useState<string>();
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
+  useEffect(() => {
+    if (latest === undefined) return;
+    clearTimeout(timer.current);
+    setSaid(undefined);
+  }, [latest]);
   const say = (text: string) => {
     setSaid(text);
     clearTimeout(timer.current);
@@ -123,7 +129,7 @@ type Actions = ReturnType<typeof useReviewActions>;
 export function useCommenting(model: ReviewModel, project: string, item: Case | undefined, shot: Shot | undefined) {
   const actions = useReviewActions(model, project, item, shot);
   const readOnly = useReadOnly();
-  const [said, say] = useSaid();
+  const [said, say] = useSaid(actions.saver.note);
   const refuse = () => say(READ_ONLY_SAID);
   const blocked: Pick<Actions, 'compose' | 'send' | 'approve' | 'requestChanges' | 'move'> = {
     compose: refuse,
@@ -132,7 +138,7 @@ export function useCommenting(model: ReviewModel, project: string, item: Case | 
     requestChanges: refuse,
     move: refuse,
   };
-  return { ...actions, ...(readOnly && blocked), readOnly, said };
+  return { ...actions, ...(readOnly && blocked), readOnly, said, say };
 }
 
 export type Commenting = ReturnType<typeof useCommenting>;

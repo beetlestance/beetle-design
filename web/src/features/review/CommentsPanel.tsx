@@ -1,6 +1,8 @@
 import { personOf, type People } from '../../app/people.js';
 import { Who } from '../../components/Avatar.js';
+import { useEffect, useRef } from 'react';
 import { tip } from '../../components/HoverLabel.js';
+import { Icon } from '../../components/Icon.js';
 import type { Case, ReviewModel, Shot } from './model.js';
 import { labelOf } from './selection.js';
 import {
@@ -14,6 +16,7 @@ import {
   type ReviewComment,
 } from './reviewState.js';
 import { useRevisionInfo, useRevisionLabel, type RevisionInfo } from './useRevisionLabel.js';
+import type { CommentLinks } from './useCommentLinks.js';
 
 const when = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
 const at = (iso: string | undefined) => (iso ? when.format(new Date(iso)) : undefined);
@@ -47,6 +50,8 @@ interface Actions {
   readOnly: boolean;
   onMove: (comment: ReviewComment, to: 'resolved' | 'reopened') => void;
   onShowShot: (shot: Shot) => void;
+  /** Copy link, and the comment a link opened. */
+  links: CommentLinks;
 }
 
 /** The agent's fix, by whom, and when the reviewer resolved it, as far as the review records them. */
@@ -77,6 +82,54 @@ function Resolution({
   );
 }
 
+/** The comment's number, status, the shot it was made on when another is shown, and Copy link. */
+function CommentHead(props: {
+  model: ReviewModel;
+  comment: ReviewComment;
+  n: number;
+  current: Shot | undefined;
+  onShowShot: (shot: Shot) => void;
+  onCopy: (comment: ReviewComment) => void;
+}) {
+  const { model, comment: c, n, current, onShowShot, onCopy } = props;
+  const shot = model.shotById(c.shot);
+  return (
+    <div className="cm-head">
+      <span className="cm-n" aria-hidden="true">
+        {n}
+      </span>
+      <span className="cm-status">{STATUS[c.status]}</span>
+      {shot && shot.id !== current?.id && (
+        <button type="button" className="btn ghost" onClick={() => onShowShot(shot)}>
+          Show {shotLabel(model, shot)}
+        </button>
+      )}
+      <button
+        type="button"
+        className="icon-btn cm-copy"
+        aria-label={`Copy link to comment ${n}`}
+        {...tip('Copy link')}
+        onClick={() => onCopy(c)}
+      >
+        <Icon name="link" />
+      </button>
+    </div>
+  );
+}
+
+/** A comment opened from a link scrolls into view and takes focus once; it stays outlined. */
+function useLinkFocus(focus: boolean, onFocused: () => void) {
+  const ref = useRef<HTMLLIElement>(null);
+  useEffect(() => {
+    const node = ref.current;
+    if (!focus || !node) return;
+    node.scrollIntoView?.({ block: 'nearest' });
+    node.focus({ preventScroll: true });
+    onFocused();
+  }, [focus, onFocused]);
+  return ref;
+}
+
 function CommentItem(
   props: {
     model: ReviewModel;
@@ -86,25 +139,21 @@ function CommentItem(
     people?: People | undefined;
   } & Actions,
 ) {
-  const { model, comment: c, n, current, people, saving, readOnly, onMove, onShowShot } = props;
-  const shot = model.shotById(c.shot);
+  const { model, comment: c, n, current, people, saving, readOnly, onMove, onShowShot, links } = props;
   const revision = useRevisionLabel(model, c.revision);
   const fix = useRevisionInfo(model, c.resolution?.revision ?? c.revision);
   const line = checkLine(model, c, fix);
   const where = [`revision ${revision}`, at(c.at), c.pin && `pinned at ${c.pin.x}, ${c.pin.y}`].filter(Boolean);
+  const linked = links.target === c.id;
+  const ref = useLinkFocus(links.focusId === c.id, links.onFocused);
   return (
-    <li className={`cm st-${c.status}`} aria-label={`Comment ${n}, ${STATUS[c.status]}`}>
-      <div className="cm-head">
-        <span className="cm-n" aria-hidden="true">
-          {n}
-        </span>
-        <span className="cm-status">{STATUS[c.status]}</span>
-        {shot && shot.id !== current?.id && (
-          <button type="button" className="btn ghost" onClick={() => onShowShot(shot)}>
-            Show {shotLabel(model, shot)}
-          </button>
-        )}
-      </div>
+    <li
+      ref={ref}
+      className={`cm st-${c.status}${linked ? ' is-linked' : ''}`}
+      aria-label={`Comment ${n}, ${STATUS[c.status]}`}
+      tabIndex={linked ? -1 : undefined}
+    >
+      <CommentHead model={model} comment={c} n={n} current={current} onShowShot={onShowShot} onCopy={links.copy} />
       {line && <p className="cm-check">{line}</p>}
       <p className="cm-text">{c.text}</p>
       <p className="cm-where">

@@ -1,8 +1,7 @@
 import { useEffect, useMemo, useRef, type ReactNode } from 'react';
-import { useSearchParams } from 'react-router-dom';
 import { useDelayed } from '../../components/useDelayed.js';
 import { Guide, guideKeys, useGuide, type GuideState } from './Guide.js';
-import type { QueueEntry, ReviewModel, Shot } from './model.js';
+import type { ReviewModel } from './model.js';
 import { CaseDetails } from './CaseDetails.js';
 import { PathBar } from './PathBar.js';
 import { IdleLoop, ReviewLoop } from './ReviewLoop.js';
@@ -12,13 +11,14 @@ import { CommentsButton, DecideButtons } from './ReviewWork.js';
 import { ReviewOverlays, ShotPins } from './ReviewOverlays.js';
 import { useCommenting, type Commenting } from './useCommenting.js';
 import { useReviewFile } from './useReview.js';
-import { screenKeys, ScreenTabs, useScreen, withChange } from './ScreenTabs.js';
-import { currentShot, cycleShot } from './selection.js';
+import { screenKeys, ScreenTabs, useScreen } from './ScreenTabs.js';
+import { cycleShot } from './selection.js';
+import { useSelection, type Selection } from './useSelection.js';
+import { useCommentLinks, type CommentLinks } from './useCommentLinks.js';
 import { Stage, StageNote } from './Stage.js';
 import { useReviewKeys, type KeyMap } from './useReviewKeys.js';
 import { nextOf, SURROUNDS, useViewPrefs, type QueueOrder, type ViewPrefs } from './useViewPrefs.js';
 import { CompareBody } from './compare/CompareBody.js';
-import { REMOVED_PARAM } from './compare/link.js';
 import { nextMode } from './compare/modes.js';
 import { useComparing } from './compare/useComparing.js';
 import { Dock, IdleDock, nextCompare, useDockWake, type Tray } from './Dock.js';
@@ -26,38 +26,6 @@ import { sizeEndsZoom, useStageZoom, zoomKeys, type StageZoom } from './useStage
 import { ExportDialog } from './export/ExportDialog.js';
 import { useLayers } from './useLayers.js';
 import { ReadOnly } from '../../components/ReadOnly.js';
-
-/** The case and shot live in the link, so a reload or a pasted link opens the same view. Without
-    a case in the link, the first in the queue opens once the review has settled, so it does not
-    jump when comment groups arrive. */
-function useSelection(model: ReviewModel, queue: QueueEntry[], settled: boolean) {
-  const [params, setParams] = useSearchParams();
-  const asked = params.get('case');
-  const caseId = asked ?? (settled ? queue[0]?.item.id : undefined);
-  const item = caseId ? model.caseById(caseId) : undefined;
-  const shot = item ? currentShot(model, item.id, params.get('shot')) : undefined;
-  // A finding from the link is highlighted until the reviewer moves to another case or shot.
-  const set = (change: Record<string, string | undefined>) =>
-    setParams(withChange(params, { finding: undefined, [REMOVED_PARAM]: undefined, ...change }), { replace: true });
-  const finding = params.get('finding') || undefined;
-  const go = (delta: number) => {
-    const at = queue.findIndex((e) => e.item.id === caseId);
-    const target = queue[Math.max(0, Math.min(queue.length - 1, at + delta))];
-    if (target && target.item.id !== caseId) set({ case: target.item.id, shot: undefined });
-  };
-  return {
-    asked,
-    settled,
-    item,
-    shot,
-    finding,
-    go,
-    open: (id: string) => set({ case: id, shot: undefined }),
-    pickShot: (s: Shot) => set({ shot: s.id }),
-    pickShotId: (id: string) => set({ shot: id }),
-    leaveRemoved: () => set({}),
-  };
-}
 
 /** The project's review: the queue in the chosen order, and each case's review marks. */
 function useReviewOrder(model: ReviewModel, project: string, by: QueueOrder) {
@@ -90,6 +58,7 @@ interface ScreenState {
   model: ReviewModel;
   sel: Selection;
   work: Commenting;
+  links: CommentLinks;
   layers: ReturnType<typeof useLayers>;
   prefs: ViewPrefs;
   setPrefs: (change: Partial<ViewPrefs>) => void;
@@ -105,7 +74,7 @@ interface ScreenState {
 
 /** The keys of the viewer plan. While the guide is open only its own keys work: next and back,
     `?` and Escape to close. */
-function useScreenKeys({ model, sel, work, layers, prefs, setPrefs, guide, wake, compare, zoom }: ScreenState) {
+function useScreenKeys({ model, sel, work, links, layers, prefs, setPrefs, guide, wake, compare, zoom }: ScreenState) {
   const [, goScreen] = useScreen();
   const cycle = (axis: 'skin' | 'viewport') => () => {
     const next = sel.shot && cycleShot(model, sel.shot, axis);
@@ -120,6 +89,7 @@ function useScreenKeys({ model, sel, work, layers, prefs, setPrefs, guide, wake,
     layers.closeAll();
     work.closeComposer();
     work.cancelApprove();
+    links.clearField();
   };
   const keys: KeyMap = {
     j: () => sel.go(1),
@@ -200,9 +170,12 @@ function useReviewScreen(model: ReviewModel, project: string) {
     shown.removed ? undefined : sel.shot,
   );
   useLinkOpensComments(work.readOnly, sel.asked, layers);
+  const links = useCommentLinks(model, work, shown.removed ? undefined : sel.item, sel.comment, () =>
+    layers.setComments(true),
+  );
   const [awake, wake] = useDockWake();
   const { finished, openAll } = useStageCards(model, order, sel, layers);
-  const state = { model, sel, work, layers, prefs, setPrefs, guide, wake, compare, zoom, finished, openAll };
+  const state = { model, sel, work, links, layers, prefs, setPrefs, guide, wake, compare, zoom, finished, openAll };
   const closeAll = useScreenKeys(state);
   return { state, order, shown, awake, closeAll };
 }
@@ -285,7 +258,7 @@ function trayOf(compare: ReturnType<typeof useComparing>): Tray | undefined {
 
 /** The screenshot, the dock, and what opens over them. Inert while the guide is open. */
 function Main({ state, awake }: { state: ScreenState; awake: boolean }) {
-  const { model, sel, work, layers, prefs, setPrefs, guide, compare } = state;
+  const { model, sel, work, links, layers, prefs, setPrefs, guide, compare } = state;
   const removed = Boolean(compare.active && compare.link.removed);
   return (
     <>
@@ -313,6 +286,7 @@ function Main({ state, awake }: { state: ScreenState; awake: boolean }) {
         <ReviewOverlays
           model={model}
           work={work}
+          links={links}
           item={removed ? undefined : sel.item}
           shot={sel.shot}
           commentsOpen={layers.commentsOpen}
@@ -324,8 +298,6 @@ function Main({ state, awake }: { state: ScreenState; awake: boolean }) {
   );
 }
 
-type Selection = ReturnType<typeof useSelection>;
-
 function Opening() {
   const slow = useDelayed(true);
   return slow ? <p role="status">Opening the review</p> : null;
@@ -333,7 +305,7 @@ function Opening() {
 
 function Body({ state }: { state: ScreenState }) {
   const { model, sel, prefs, work, compare, finished } = state;
-  const pins = (place: boolean) => <ShotPins work={work} shot={sel.shot} place={place} />;
+  const pins = (place: boolean) => <ShotPins work={work} shot={sel.shot} place={place} linked={state.links.target} />;
   if (finished)
     return (
       <StageNote surround={prefs.surround}>

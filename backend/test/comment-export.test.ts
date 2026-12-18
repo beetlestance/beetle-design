@@ -12,6 +12,7 @@ import {
 import { openDatabase, migrate } from '../src/adapters/sqlite/database.js';
 import { sqlitePushTokens } from '../src/adapters/sqlite/push-tokens.js';
 import { sqliteReviewStore } from '../src/adapters/sqlite/review-store.js';
+import { linkOf, type ExportItem } from '../src/domain/comment-export.js';
 import { wire } from '../src/bootstrap/wiring.js';
 import { browserHeaders, seedRevision, type SeedShot } from './installation.js';
 
@@ -208,8 +209,8 @@ describe('comment export report', () => {
     const again = await report(['c-earlier', 'c-reopened', 'c-open']);
     expect(again.markdown).toBe(first.markdown);
     expect(first).toMatchObject({ comments: 3, cases: 2, warnings: [] });
-    const link = (rev: string, c: string) =>
-      `${origin}/projects/sample-app/review?revision=${rev}&case=${c}&shot=light%3A${c}-desktop`;
+    const link = (rev: string, c: string, id: string) =>
+      `${origin}/projects/sample-app/review?revision=${rev}&case=${c}&shot=light%3A${c}-desktop&comment=${id}`;
     expect(first.markdown).toBe(
       [
         '## Design review: Sample app, revision 1.1.0',
@@ -219,17 +220,17 @@ describe('comment export report', () => {
         '',
         '### `inbox`',
         '',
-        `- **${ref('c-reopened')}** · Reopened · Light · Desktop · pin 10, 20 · by Owner · [Open in Beetle Design](${link(r2, 'inbox')})`,
+        `- **${ref('c-reopened')}** · Reopened · Light · Desktop · pin 10, 20 · by Owner · [Open in Beetle Design](${link(r2, 'inbox', 'c-reopened')})`,
         '',
         '  > Comment c-reopened.',
         '',
-        `- **${ref('c-earlier')}** · Open · Light · Desktop · pin 10, 20 · by Former account · revision 1.0.0 · [Open in Beetle Design](${link(r1, 'inbox')})`,
+        `- **${ref('c-earlier')}** · Open · Light · Desktop · pin 10, 20 · by Former account · revision 1.0.0 · [Open in Beetle Design](${link(r1, 'inbox', 'c-earlier')})`,
         '',
         '  > Comment c-earlier.',
         '',
         '### `settings`',
         '',
-        `- **${ref('c-open')}** · Open · Light · Desktop · pin 10, 20 · by Owner · [Open in Beetle Design](${link(r2, 'settings')})`,
+        `- **${ref('c-open')}** · Open · Light · Desktop · pin 10, 20 · by Owner · [Open in Beetle Design](${link(r2, 'settings', 'c-open')})`,
         '',
         '  > Comment c-open.',
         '',
@@ -245,7 +246,7 @@ describe('comment export report', () => {
       `- **${ref('c-removed')}** · Open · Light · Desktop · pin 10, 20 · by Owner · revision ffffffff (removed)\n  No link: the revision this comment was made on was removed.\n`,
     );
     expect(body.markdown).toContain(
-      `shot \`light:gone-desktop\` · pin 10, 20 · by Owner · revision 1.0.0 · [Open in Beetle Design](${origin}/projects/sample-app/review?revision=${r1}&case=sign-in)\n  The capture is missing from revision 1.0.0: the link opens the case without it.\n`,
+      `shot \`light:gone-desktop\` · pin 10, 20 · by Owner · revision 1.0.0 · [Open in Beetle Design](${origin}/projects/sample-app/review?revision=${r1}&case=sign-in&comment=c-missing)\n  The capture is missing from revision 1.0.0: the link opens the case without it.\n`,
     );
     expect(body.warnings).toEqual([
       {
@@ -328,5 +329,35 @@ describe('comment export report', () => {
     const after = await review();
     expect(after.headers.etag).toBe(before.headers.etag);
     expect(after.body).toBe(before.body);
+  });
+});
+
+describe('comment export links', () => {
+  const item = (id: string, extra: Partial<ExportItem> = {}): ExportItem => ({
+    id,
+    ref: 'BD-0123456789',
+    case: 'inbox',
+    shot: 'light:inbox-desktop',
+    revision: { id: 'a'.repeat(32), label: '1.0.0' },
+    skin: 'Light',
+    viewport: 'Desktop',
+    status: 'open',
+    by: 'admin',
+    text: 'Synthetic comment.',
+    removedRevision: false,
+    missingCapture: false,
+    plainText: false,
+    ...extra,
+  });
+  const links = { origin: 'https://design.example.com', project: 'app one' };
+
+  it('opens the comment, its id URL-encoded, after the revision, case and shot', () => {
+    expect(linkOf(item('agent:fix.1'), links)).toBe(
+      `https://design.example.com/projects/app%20one/review?revision=${'a'.repeat(32)}&case=inbox&shot=light%3Ainbox-desktop&comment=agent%3Afix.1`,
+    );
+    expect(linkOf(item('c-1', { missingCapture: true }), links)).toBe(
+      `https://design.example.com/projects/app%20one/review?revision=${'a'.repeat(32)}&case=inbox&comment=c-1`,
+    );
+    expect(linkOf(item('c-1', { removedRevision: true }), links)).toBeUndefined();
   });
 });

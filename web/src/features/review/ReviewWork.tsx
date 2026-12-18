@@ -1,9 +1,11 @@
 import { Banner } from '../../components/Banner.js';
 import { tip } from '../../components/HoverLabel.js';
 import { Icon } from '../../components/Icon.js';
-import type { ReactNode } from 'react';
+import { useEffect, useRef } from 'react';
 import { useFocusWhileOpen } from './Composer.js';
 import type { Commenting } from './useCommenting.js';
+import { UNKNOWN_COMMENT } from './commentLink.js';
+import type { CommentLinks } from './useCommentLinks.js';
 import { newlyFixed, type SaveNote } from './useReview.js';
 
 /** First in the review loop: the comments panel (`t`), a speech bubble with the count of open
@@ -160,36 +162,76 @@ function Changed({ work }: { work: Commenting }) {
   );
 }
 
-/** Save results: a polite status for success; a banner above the dock for a failed save, a review
-    that could not be loaded, or one changed outside this browser, in that order, one at a time. */
-export function SaveStatus({ work }: { work: Commenting }) {
+/** Where the clipboard refused Copy link: the link in a read-only field, selected, to copy by hand. */
+function LinkField({ link, onClose }: { link: string; onClose: () => void }) {
+  const field = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    field.current?.focus();
+    field.current?.select();
+  }, [link]);
+  return (
+    <div className="saved-ok saved-link">
+      <label>
+        <span>Copy the link</span>
+        <input
+          ref={field}
+          readOnly
+          value={link}
+          onKeyDown={(event) => {
+            if (event.key === 'Escape') onClose();
+          }}
+        />
+      </label>
+      <button type="button" className="icon-btn" aria-label="Dismiss" {...tip('Dismiss (Escape)')} onClick={onClose}>
+        <span aria-hidden="true">×</span>
+      </button>
+    </div>
+  );
+}
+
+/** The status line's sentence: what was just said (a Viewer's refusal, Link copied), else the last
+    save's result, else that the link names a comment the case does not have. */
+function sentenceOf(work: Commenting, links: CommentLinks): string | undefined {
   const { note } = work.saver;
-  // What a Viewer is told instead of an action, else the last save's result.
-  const ok = work.said ?? (note?.tone === 'ok' ? note.text : undefined);
-  const loadError = work.review.isError ? (work.review.error as Error).message : undefined;
-  let banner: ReactNode = <Changed work={work} />;
-  if (note?.tone === 'fail') banner = <SaveFailed note={note} saver={work.saver} />;
-  else if (loadError)
-    banner = (
-      <Banner
-        tone="fail"
-        action={
-          <button type="button" className="btn ghost" onClick={() => void work.review.refetch()}>
-            Retry
-          </button>
-        }
-      >
-        Comments and decisions could not be loaded: {loadError}
-      </Banner>
-    );
+  if (work.said) return work.said;
+  if (note?.tone === 'ok') return note.text;
+  return links.unknown ? UNKNOWN_COMMENT : undefined;
+}
+
+/** One banner at a time: a failed save, a review that could not be loaded, or one changed outside
+    this browser, in that order. */
+function SaveBanner({ work }: { work: Commenting }) {
+  const { note } = work.saver;
+  if (note?.tone === 'fail') return <SaveFailed note={note} saver={work.saver} />;
+  if (!work.review.isError) return <Changed work={work} />;
+  return (
+    <Banner
+      tone="fail"
+      action={
+        <button type="button" className="btn ghost" onClick={() => void work.review.refetch()}>
+          Retry
+        </button>
+      }
+    >
+      Comments and decisions could not be loaded: {(work.review.error as Error).message}
+    </Banner>
+  );
+}
+
+/** Save results: a polite status for success; a banner above the dock for a failed save, a review
+    that could not be loaded, or one changed outside this browser. Copy link and a link to a
+    comment the case does not have say so in the same status line, above the dock. */
+export function SaveStatus({ work, links }: { work: Commenting; links: CommentLinks }) {
+  const ok = sentenceOf(work, links);
   return (
     <>
+      <SaveBanner work={work} />
       <div className="rv-saved">
         <p role="status" className={ok ? 'saved-ok' : 'sr-only'}>
           {ok}
         </p>
+        {links.field && <LinkField link={links.field} onClose={links.clearField} />}
       </div>
-      {banner}
     </>
   );
 }
