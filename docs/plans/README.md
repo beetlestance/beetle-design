@@ -27,6 +27,7 @@ Comment links and Playwright upload on Home shipped ([review](../system/review.m
 | Proposed plan | Scope |
 | --- | --- |
 | [Design package](proposed/design-package.md) | Format for live design packages from D2 onward |
+| [The sample in its own section](proposed/sample-section.md) | Examples on Home below Projects; the sample under a reserved id no push can name |
 
 The D0 viewer, review file, foundations, and app states are covered by the
 [system docs](../system/README.md). Network OIDC is covered by
