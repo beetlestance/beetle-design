@@ -3,7 +3,10 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
-## Unreleased
+## 0.10.0
+
+Comment links, Playwright output uploaded from Home, and a Help menu with Show labels and
+shortcut settings. No database migration (schema 10).
 
 - Review, Matrix, Coverage and Findings: the **?** button opens a Help menu with **Guide**,
   **Keyboard shortcuts** and a **Show labels** switch; `?` still opens the guide. Show labels
