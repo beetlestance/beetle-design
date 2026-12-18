@@ -135,8 +135,29 @@
   align-items: center;
   gap: 8px;
 }
-.cm-head .btn {
-  margin-left: auto;
+.cm-head .cm-status {
+  margin-right: auto;
+}
+/* Copy link: a quiet icon button at the end of each comment's header row. */
+.cm-copy {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  color: var(--mute);
+}
+.cm-copy:hover {
+  color: var(--ink);
+}
+.cm-copy .ico {
+  width: 14px;
+  height: 14px;
+}
+/* A comment opened from its link: outlined in the ink grey (decision 012), the outline is its focus. */
+.cm.is-linked {
+  box-shadow: inset 0 0 0 1.5px var(--ink);
+}
+.cm.is-linked:focus {
+  outline: none;
 }
 .cm-n {
   font-variant-numeric: tabular-nums;
@@ -212,6 +233,7 @@
   outline-offset: 2px;
 }
 .pin {
+  --pin: var(--fail);
   position: absolute;
   display: grid;
   place-items: center;
@@ -219,18 +241,53 @@
   height: 22px;
   margin: -11px 0 0 -11px;
   border-radius: var(--pill);
-  background: var(--fail);
+  background: var(--pin);
   color: var(--brand-ink);
   font: 600 11px/1 var(--sans);
   pointer-events: none;
   box-shadow: 0 0 0 2px var(--float);
 }
 .pin.st-fixed {
-  background: var(--warn);
+  --pin: var(--warn);
 }
 .pin.st-resolved {
-  background: var(--ok);
+  --pin: var(--ok);
   opacity: 0.7;
+}
+/* The pin of a comment opened from its link pulses once, in the pin's own colour; with reduced
+   motion it does not. */
+@media (prefers-reduced-motion: no-preference) {
+  .pin.is-linked::before,
+  .pin.is-linked::after {
+    content: '';
+    position: absolute;
+    border-radius: 50%;
+    pointer-events: none;
+    opacity: 0;
+    animation: pin-pulse 1.6s ease-out 0.2s 1 both;
+  }
+  .pin.is-linked::before {
+    inset: -9px;
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--pin) 70%, transparent);
+  }
+  .pin.is-linked::after {
+    inset: -18px;
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--pin) 30%, transparent);
+  }
+}
+@keyframes pin-pulse {
+  0% {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+  35% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.1);
+  }
 }
 .pin.is-draft {
   background: var(--ink);
@@ -289,11 +346,13 @@ kbd {
   font: 11px var(--mono);
 }
 
+/* Review's status line: one floating sentence above the dock, where banners sit, so it never
+   covers the captions under the top pills. Above a banner when one shows. */
 .rv-saved {
   position: fixed;
   z-index: 12;
   left: 50%;
-  top: calc(var(--edge) + 56px);
+  bottom: 84px;
   transform: translateX(-50%);
   display: flex;
   flex-direction: column;
@@ -302,11 +361,43 @@ kbd {
   font-size: 13px;
   pointer-events: none;
 }
+.banner + .rv-saved {
+  bottom: 136px;
+}
 .saved-ok {
   margin: 0;
   padding: 8px 14px;
   border-radius: var(--r);
   pointer-events: auto;
+}
+/* Where the clipboard refused Copy link: the link, selected, to copy by hand. */
+.saved-link {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 6px 6px 14px;
+}
+.saved-link label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.saved-link input {
+  width: min(400px, 50vw);
+  height: 28px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: var(--track);
+  color: var(--ink);
+  font: 12px var(--mono);
+}
+.saved-link .icon-btn {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  color: var(--body);
 }
 .rv.is-focus .rv-comments,
 .rv.is-focus .pin {

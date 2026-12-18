@@ -4,10 +4,18 @@ import type { Case, ReviewModel, Shot } from './model.js';
 import { PinLayer } from './PinLayer.js';
 import { ConfirmApprove, SaveStatus } from './ReviewWork.js';
 import type { Commenting } from './useCommenting.js';
+import type { CommentLinks } from './useCommentLinks.js';
 
 /** Pins of the shot's comments over the screenshot, and, with `place`, the click that pins a new
-    one (never for a Viewer). Shown once the review has loaded, since nothing can be written before. */
-export function ShotPins({ work, shot, place = true }: { work: Commenting; shot: Shot | undefined; place?: boolean }) {
+    one (never for a Viewer). Shown once the review has loaded, since nothing can be written before.
+    The pin of a comment opened from a link (`linked`) pulses once. */
+export function ShotPins(props: {
+  work: Commenting;
+  shot: Shot | undefined;
+  place?: boolean;
+  linked?: string | undefined;
+}) {
+  const { work, shot, place = true, linked } = props;
   if (!shot || !work.ready) return null;
   const pins = work.entry.comments
     .map((comment, i) => ({ n: i + 1, comment }))
@@ -17,6 +25,7 @@ export function ShotPins({ work, shot, place = true }: { work: Commenting; shot:
       shot={shot}
       pins={pins}
       draft={work.composer?.pin}
+      linked={linked}
       place={place && !work.readOnly}
       onPoint={(pin: Pin | undefined) => work.compose(pin, work.composer?.primary)}
     />
@@ -28,13 +37,14 @@ export function ShotPins({ work, shot, place = true }: { work: Commenting; shot:
 export function ReviewOverlays(props: {
   model: ReviewModel;
   work: Commenting;
+  links: CommentLinks;
   item: Case | undefined;
   shot: Shot | undefined;
   commentsOpen: boolean;
   onCloseComments: () => void;
   onShot: (shot: Shot) => void;
 }) {
-  const { model, work, item, shot, commentsOpen, onCloseComments, onShot } = props;
+  const { model, work, links, item, shot, commentsOpen, onCloseComments, onShot } = props;
   return (
     <>
       {commentsOpen && item && (
@@ -50,6 +60,7 @@ export function ReviewOverlays(props: {
           onClose={onCloseComments}
           onMove={work.move}
           onShowShot={onShot}
+          links={links}
         />
       )}
       {work.composer && (
@@ -64,7 +75,7 @@ export function ReviewOverlays(props: {
         />
       )}
       {work.confirming && <ConfirmApprove work={work} />}
-      <SaveStatus work={work} />
+      <SaveStatus work={work} links={links} />
     </>
   );
 }

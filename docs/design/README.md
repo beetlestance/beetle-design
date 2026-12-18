@@ -106,7 +106,9 @@ layout, controls, icons, grouping and states.
 | Sign-out results and refusals are said in a status line; a refused Installation page is an alert | Every state says what happened |
 | The report has no "Exported by … on …" line | The same selection gives the same bytes, so a pasted report can replace its earlier copy |
 | Export references are `BD-` and 10 hex digits of the SHA-256 of the comment id, not 6 characters of the id | Ids are `c-` and a UUID, or any id an agent wrote; 40 bits keep a project's comments apart |
-| Export links have no `comment=` | Review opens a revision, case and shot from a link, not a comment |
+| A comment link's pulse ring is the pin's status colour (amber on a fixed comment), not blue | The app's pins are coloured by status; the approved choice is a ring in the pin's colour |
+| A link to a comment the review lacks leaves the owner's comments panel closed | The case opens as it would without the comment; only a Viewer's link opens the panel |
+| Where the clipboard is refused, Copy link shows the link selected in a read-only field in the status line, with × | The prototype ignored a refused clipboard; the link must still be copyable |
 | The export's info dot and the rendered report's links are neutral, not blue | [Decision 012](../decisions/012-neutral-viewer-chrome.md): colour only for status |
 | Export says "None of them were made on this revision." when only earlier comments are open, and a refused report as an alert in the preview | Every state says what is wrong; the prototype had neither |
 

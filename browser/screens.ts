@@ -4,11 +4,14 @@
    can compare: revision ids are not known in advance, so each comparing screen picks the
    earlier revision through the interface. */
 import { expect, type Page } from '@playwright/test';
+import { COMMENT_IDS, COMMENTED_SHOT, withComments } from './comments.js';
 
 export interface Screen {
   /** File-safe name, used for the baseline and the report. */
   name: string;
   path: string;
+  /** Runs before the page opens, such as answering its reads with synthetic data. */
+  prepare?: (page: Page) => Promise<void>;
   /** Waits until the screen is drawn; then opens the state the check is about. */
   ready: (page: Page) => Promise<void>;
 }
@@ -82,6 +85,40 @@ export const SCREENS: Screen[] = [
       await reviewCase(page);
       await page.getByRole('button', { name: /^Comments/ }).click();
       await expect(page.getByRole('region', { name: /^Comments on/ })).toBeVisible();
+    },
+  },
+  {
+    // Synthetic comments (comments.ts): Copy link on each, then the status line after one copy.
+    name: 'review-comment-copied',
+    path: `${review}?case=inbox&shot=${COMMENTED_SHOT}`,
+    prepare: withComments,
+    ready: async (page) => {
+      await reviewCase(page);
+      await page.getByRole('button', { name: /^Comments/ }).click();
+      const panel = page.getByRole('region', { name: /^Comments on/ });
+      await panel.getByRole('button', { name: 'Copy link to comment 2' }).click();
+      await expect(page.getByText('Link copied.')).toBeVisible();
+      // Away from the button, so its hover label is not in the picture.
+      await page.mouse.move(1430, 890);
+    },
+  },
+  {
+    name: 'review-comment-link',
+    path: `${review}?case=inbox&shot=${COMMENTED_SHOT}&comment=${encodeURIComponent(COMMENT_IDS[1])}`,
+    prepare: withComments,
+    ready: async (page) => {
+      await reviewCase(page);
+      await expect(page.getByRole('listitem', { name: 'Comment 2, Fixed' })).toBeFocused();
+      await expect(page.locator('.pin.is-linked')).toHaveText('2');
+    },
+  },
+  {
+    name: 'review-comment-unknown',
+    path: `${review}?case=inbox&shot=${COMMENTED_SHOT}&comment=c-removed-long-ago`,
+    prepare: withComments,
+    ready: async (page) => {
+      await reviewCase(page);
+      await expect(page.getByText('That comment is not in this review; it may have been removed.')).toBeVisible();
     },
   },
   {
@@ -206,6 +243,7 @@ export const A11Y_SCREENS: Screen[] = [
 
 /** Opens a screen in its state and waits until it is settled. */
 export async function open(page: Page, screen: Screen): Promise<void> {
+  await screen.prepare?.(page);
   await page.goto(screen.path);
   await screen.ready(page);
   await settled(page);

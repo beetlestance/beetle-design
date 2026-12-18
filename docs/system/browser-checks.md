@@ -22,6 +22,9 @@ screens (`browser/screens.ts`) at 1440 × 900:
 | `review` | `/projects/sample/review?case=inbox` |
 | `review-comments` | The same, comments panel open |
 | `review-queue` | The same, **All cases** open (from the position in the review loop) |
+| `review-comment-copied` | `?case=inbox&shot=inbox-light-desktop`, three synthetic comments (`browser/comments.ts`), comments panel open, **Copy link** on comment 2 pressed: "Link copied." |
+| `review-comment-link` | The same with `comment=` of the fixed comment: panel open on it, focused, outlined |
+| `review-comment-unknown` | The same with `comment=` of a comment the review lacks: the status line says so |
 | `review-unknown-case` | `?case=checkout-empty`, a case the revision does not have |
 | `review-guide` | The same, first-use guide open at step 1 (`?`) |
 | `review-compare-picker` | `?case=inbox&shot=inbox-light-desktop`, **Compare with** open |
@@ -52,7 +55,9 @@ screens (`browser/screens.ts`) at 1440 × 900:
   threshold 0.2) for anti-aliasing. Arrival times are masked.
 
 All runs share one browser session (`session.setup.ts`): the backend allows ten session
-exchanges a minute per address. The session marks the first-use guide as seen, so it shows
+exchanges a minute per address. The comment-link screens answer the page's reads of the sample's
+`review.json` with the comments added (`page.route`), so the installation's review and every
+other screen stay as they are. The session marks the first-use guide as seen, so it shows
 only in `review-guide`.
 
 ## Where it runs

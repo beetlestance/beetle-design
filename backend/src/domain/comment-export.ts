@@ -25,12 +25,14 @@ export interface ExportLinks {
   project: string;
 }
 
-/** Review's own link for the revision, case and shot a comment was made on; none when that
-    revision was removed, and the case without the shot when the shot is missing from it. */
+/** Review's own link for the revision, case and shot a comment was made on, opening on the
+    comment (`comment=`); none when that revision was removed, and the case without the shot when
+    the shot is missing from it. */
 export function linkOf(item: ExportItem, links: ExportLinks): string | undefined {
   if (item.removedRevision) return undefined;
   const query = new URLSearchParams({ revision: item.revision.id, case: item.case });
   if (!item.missingCapture) query.set('shot', item.shot);
+  query.set('comment', item.id);
   return `${links.origin}/projects/${encodeURIComponent(links.project)}/review?${query.toString()}`;
 }
 
