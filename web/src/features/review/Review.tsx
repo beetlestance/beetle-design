@@ -8,6 +8,7 @@ import { Banner } from '../../components/Banner.js';
 import { HoverLabel } from '../../components/HoverLabel.js';
 import { useDelayed } from '../../components/useDelayed.js';
 import { ApiError } from '../../app/api.js';
+import { MoreMenu } from './MoreMenu.js';
 import { PathBar } from './PathBar.js';
 import { ReviewScreen } from './ReviewScreen.js';
 import { ScreenTabs, useScreen } from './ScreenTabs.js';
@@ -44,7 +45,12 @@ function Waiting(props: { project: string; latest: boolean; review: boolean; que
   return (
     <div className="rv">
       <header className="rv-top">
-        <PathBar project={known.name} detailsOpen={false} onDetails={() => undefined} />
+        <PathBar
+          project={known.name}
+          detailsOpen={false}
+          onDetails={() => undefined}
+          more={<MoreMenu project={known.name} />}
+        />
         <ScreenTabs />
         {review && <IdleLoop total={known.cases} />}
       </header>

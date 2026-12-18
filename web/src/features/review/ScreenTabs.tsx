@@ -6,7 +6,7 @@ import { HelpMenu } from './help/HelpMenu.js';
 
 export type Screen = 'review' | 'matrix' | 'coverage' | 'findings';
 
-const SCREENS: [Screen, string, string][] = [
+export const SCREENS: [Screen, string, string][] = [
   ['review', 'Review', 'Review: one case at a time (1)'],
   ['matrix', 'Matrix', 'Matrix: every case at once (2)'],
   ['coverage', 'Coverage', 'Coverage: what is missing (3)'],

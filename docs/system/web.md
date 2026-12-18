@@ -61,6 +61,29 @@ revision unless named, one case at a time. Nginx serves `index.html` for any pat
   single keys off, Alt+Shift+key works by `event.code`. **Show labels** (`beetle-design.labels`,
   `data-labels`) puts a short name under each icon.
 
+## Narrow layout
+
+At 760 px and under (`styles/narrow.css`; wide windows are unchanged, see the
+[design reference](../design/README.md)):
+
+- **Top bar**: one pill, home / case (the project where no case is open), with a "⋯" button
+  (`MoreMenu.tsx`). Its menu holds the project and revision, **Compare with a revision**
+  (swaps the menu for the earlier revisions), the four screens, a Dark/Light switch, **Guide**
+  and **Keyboard shortcuts**. It is a menu button like Compare with: Enter, Space or ↓ open
+  it, ↑ ↓ Home End move, Escape closes it back on the button. The screens pill is hidden.
+- **Review loop**: its own pill beside the bar from 561 px; its own full-width row at 560 px and
+  under. Panels that open from the top (All cases, case details) start below it.
+- **Dock**: spans the window and scrolls sideways inside its pill, faded at the edge with more.
+- **Comments and the comment box**: a full-width bottom sheet, at most 62 % of the height, never
+  over the review loop. At 560 px and under a first visit shows one image (Alone); a saved
+  comparison choice wins. A single image sits in the middle of the height it may use.
+- **Matrix**: no name column; each case's name is on its own line above its row and stays at
+  the left while the columns, side by side without gaps, scroll together. Fit keeps tiles at
+  least 120 px (150 px at 560 px and under) high, so columns scroll rather than shrink. The
+  filter panel is the Filters button's overlay; the bundle counts are hidden.
+- **Home** at 480 px and under: the wordmark and the account name show only their marks, and
+  Add project spans the width; project rows stack.
+
 ## Matrix, Coverage, Findings
 
 - **Matrix** (`?view=matrix`, `review/matrix`): cases by section, a row per variant, skin ×

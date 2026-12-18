@@ -1,0 +1,353 @@
+/* The narrow layout, 760 px and under (docs/system/web.md, Narrow layout). Last in the cascade, so
+   it overrides the wide rules at the same specificity. Neutral chrome (decision 012); tokens only.
+   Wide windows are unchanged: what is added for narrow ones is hidden or inert above 760 px. */
+
+.more-picker {
+  display: none;
+}
+/* The dock's buttons, in a scrolling box of their own: at wide, the dock itself is the box. */
+.dock-scroll {
+  display: contents;
+}
+
+/* The More menu (MoreMenu.tsx). */
+.more-menu {
+  position: fixed;
+  z-index: 30;
+  top: calc(var(--edge) + 56px);
+  right: var(--edge);
+  display: flex;
+  flex-direction: column;
+  width: min(300px, calc(100% - 2 * var(--edge)));
+  max-height: calc(100dvh - var(--edge) - 56px - var(--edge));
+  overflow: auto;
+  padding: 6px;
+  border-radius: var(--r-lg);
+  background: var(--float);
+  box-shadow:
+    0 0 0 1px var(--ring-strong),
+    var(--shadow-float);
+}
+.more-menu button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 36px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: none;
+  color: var(--ink);
+  font: 400 13px/1 var(--sans);
+  text-align: left;
+  cursor: pointer;
+}
+.more-menu button:not(:disabled):hover,
+.more-menu button:focus-visible {
+  background: var(--hover);
+}
+.more-menu button:disabled {
+  color: var(--mute);
+  cursor: default;
+}
+.more-menu button[aria-checked='true']::after {
+  content: '✓';
+  margin-left: auto;
+}
+.more-menu button[aria-checked='true'] .more-keys {
+  display: none;
+}
+.more-proj {
+  margin: 0;
+  padding: 8px 10px 6px;
+  font-size: 13px;
+}
+.more-proj b {
+  font-weight: 600;
+}
+.more-proj span {
+  color: var(--body);
+}
+.more-head {
+  margin: 0;
+  padding: 8px 10px 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--mute);
+}
+.more-keys {
+  display: inline-flex;
+  gap: 3px;
+  margin-left: auto;
+}
+.more-sep {
+  height: 1px;
+  margin: 6px 4px;
+  background: var(--ring);
+}
+.more-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 40px;
+  padding: 0 4px 0 10px;
+  font-size: 13px;
+  color: var(--body);
+}
+.more-seg {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: var(--pill);
+  background: var(--track);
+}
+.more-menu .more-seg button {
+  width: auto;
+  min-height: 0;
+  height: 28px;
+  padding: 0 12px;
+  border-radius: var(--pill);
+  color: var(--body);
+}
+.more-menu .more-seg button::after {
+  content: none;
+}
+.more-menu .more-seg button[aria-checked='true'] {
+  background: var(--thumb);
+  box-shadow: var(--shadow-thumb);
+  color: var(--ink);
+}
+
+@media (max-width: 760px) {
+  /* One bar: home / case (the project on screens without a case), then the More button. The
+     review loop keeps its own pill beside it. */
+  .rv-top {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .rv-path {
+    justify-self: stretch;
+    padding-right: 6px;
+  }
+  .rv-path:has(.crumb-case) :is(.crumb-project, .crumb-rev, .cmp-picker, .crumb-sep-case),
+  .rv-path :is(.crumb-rev, .cmp-picker) {
+    display: none;
+  }
+  .crumb-project {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .more-picker {
+    display: inline-flex;
+    flex: none;
+    margin-left: auto;
+  }
+  .more-btn {
+    color: var(--body);
+  }
+  .more-btn:hover,
+  .more-btn[aria-expanded='true'] {
+    color: var(--ink);
+  }
+
+  /* The dock fits the window and scrolls inside its pill, faded where it is cut. */
+  .rv-dock-zone {
+    left: var(--edge);
+    right: var(--edge);
+    transform: none;
+    max-width: none;
+  }
+  .rv-dock-zone > .rv-dock,
+  :root[data-labels='on'] .rv-dock-zone > .rv-dock {
+    width: 100%;
+    overflow: hidden;
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+  }
+  .dock-scroll {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .dock-scroll::-webkit-scrollbar {
+    display: none;
+  }
+  .dock-scroll > * {
+    flex: none;
+  }
+  .dock-scroll[data-fade='end'] {
+    mask-image: linear-gradient(90deg, #000 calc(100% - 40px), transparent);
+  }
+  .dock-scroll[data-fade='start'] {
+    mask-image: linear-gradient(270deg, #000 calc(100% - 40px), transparent);
+  }
+  .dock-scroll[data-fade='both'] {
+    mask-image: linear-gradient(90deg, transparent, #000 40px, #000 calc(100% - 40px), transparent);
+  }
+  :root[data-labels='on'] .dock-scroll .dock-sep {
+    display: block;
+  }
+
+  .rv-stage,
+  :root[data-labels='on'] .rv-stage {
+    padding: 72px 16px 84px;
+    --avail: calc(100dvh - 72px - 84px - 22px);
+  }
+  /* A single image sits in the middle of the height it may use. */
+  .rv-single {
+    align-items: center;
+    min-height: calc(var(--avail) + 22px);
+  }
+
+  /* Comments and the comment box: a full-width bottom sheet, never over the review loop. */
+  .rv-comments,
+  .rv-composer,
+  .rv-composer.at-pin {
+    top: auto;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: auto;
+    transform: none;
+    border-radius: var(--r-lg) var(--r-lg) 0 0;
+    padding-top: 10px;
+  }
+  .rv-comments {
+    height: min(62%, calc(100% - 72px - 8px));
+  }
+  .rv-composer {
+    max-height: calc(100% - 72px - 8px);
+    overflow: auto;
+  }
+  .rv-comments::before,
+  .rv-composer::before {
+    content: '';
+    flex: none;
+    align-self: center;
+    width: 36px;
+    height: 4px;
+    margin: -2px 0 2px;
+    border-radius: 4px;
+    background: var(--ring-strong);
+  }
+
+  /* Matrix: the Filters button names itself; the bundle's counts make way. */
+  .mx-panel-btn {
+    display: inline-flex;
+    flex-direction: row;
+    width: auto;
+    gap: 6px;
+    padding: 0 12px 0 10px;
+    box-shadow: inset 0 0 0 1px var(--ring-strong);
+  }
+  .mx-panel-btn .short-label {
+    display: inline;
+    font: 500 13px/1 var(--sans);
+  }
+  .mx-tools .mx-counts {
+    display: none;
+  }
+  .mx .mx-main {
+    left: 0;
+  }
+  .mx-narrow .mx-corner {
+    position: sticky;
+    left: 0;
+    width: min(calc(100vw - 24px), 420px);
+    height: 20px;
+    align-items: center;
+    padding: 4px 12px 0;
+    box-shadow: none;
+    background: transparent;
+    font-size: 12px;
+  }
+  .mx-narrow .mx-colhead {
+    padding-top: 38px;
+  }
+  /* A case's name on its own line above its row, kept in view while the columns scroll. */
+  .mx-narrow .mx-rowhead {
+    position: sticky;
+    left: 0;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-content: center;
+    gap: 0 10px;
+    width: min(calc(100vw - 24px), 420px);
+    height: var(--mx-line);
+    padding: 4px 12px;
+  }
+  .mx-narrow .mx-title {
+    grid-column: 1 / -1;
+  }
+  .mx-narrow .mx-flags {
+    flex-wrap: nowrap;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+  .mx-narrow .mx-cell {
+    top: var(--mx-line);
+    height: calc(100% - var(--mx-line));
+  }
+}
+
+/* A phone: the review loop takes its own row under the bar, across the width. */
+@media (max-width: 560px) {
+  .rv-top {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 8px;
+  }
+  .rv-top > .rv-loop,
+  .rv-top > .read-only-pill {
+    justify-self: stretch;
+  }
+  .rv-loop {
+    justify-content: space-between;
+  }
+  .rv-loop .vsep {
+    margin: 0;
+  }
+  .rv-stage,
+  :root[data-labels='on'] .rv-stage {
+    padding-top: 136px;
+    --avail: calc(100dvh - 136px - 84px - 22px);
+  }
+  .rv-comments {
+    height: min(62%, calc(100% - 136px));
+  }
+  .rv-composer {
+    max-height: calc(100% - 136px);
+  }
+  .rv-queue,
+  .rv-case {
+    top: 128px;
+  }
+}
+
+/* A small phone: the wordmark and the account name shrink to their marks, so the theme switch fits. */
+@media (max-width: 480px) {
+  .brand.pill {
+    gap: 0;
+    padding: 0 7px;
+    font-size: 0;
+  }
+  .account-btn {
+    gap: 0;
+    padding: 0 4px;
+    font-size: 0;
+  }
+  .account-menu {
+    width: min(320px, calc(100% - 2 * var(--edge)));
+  }
+  .home-head {
+    flex-wrap: wrap;
+    row-gap: 12px;
+  }
+  .home-head .add-project {
+    flex: 1 0 100%;
+    height: 40px;
+  }
+}

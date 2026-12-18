@@ -17,9 +17,5 @@ Open work, one line each. Shipped behaviour is in [system](../system/README.md).
 
 ## Known defects
 
-- Review and Matrix have no narrow layout: below 760 px the screens, theme and Help controls
-  are hidden, the dock is wider than the window and panels cover the review loop, so 200 %
-  zoom and 320 px reflow fail.
-- At 320 px Home cuts off the theme switch.
 - Export comments' footer buttons cover its format choices at 640 × 400.
 - A future swipe handle needs keyboard and single-tap alternatives to dragging.
