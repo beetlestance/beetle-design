@@ -19,6 +19,9 @@ screens (`browser/screens.ts`) at 1440 × 900:
 | `home` | `/` |
 | `home-add-project` | `/`, the **Add project** dialog open |
 | `home-remove-project` | `/`, **Remove** on Release Smoke open (never confirmed) |
+| `home-upload-playwright` | `/`, Add project, a synthetic Playwright .zip picked (`browser/upload-zips.ts`): **Import Playwright output**, revision `browser-check` |
+| `home-upload-preview` | The same after **Check** (a kept dry run; nothing published): counts and notes, **Import** |
+| `home-upload-refused` | `/`, Add project, a .zip that is neither kind: **Cannot import this archive** |
 | `review` | `/projects/sample/review?case=inbox` |
 | `review-comments` | The same, comments panel open |
 | `review-queue` | The same, **All cases** open (from the position in the review loop) |
@@ -45,7 +48,7 @@ screens (`browser/screens.ts`) at 1440 × 900:
   **Add project**, each project and its **Remove** on Home, and the path, screens, review loop and
   **Approve** in Review, in that order; arrow keys and End move focus cell by cell in the
   Matrix grid, `z` opens the magnifier and `/` focuses the filter panel's search; Escape closes the magnifier and returns from the panel to the grid; **Add project** is a dialog that keeps Tab inside and Escape closes (focus back on its button), the comments panel
-  and the case list; the Remove dialog keeps Tab inside and Escape cancels it, focus back on **Remove**;
+  and the case list; the Remove dialog keeps Tab inside and Escape cancels it, focus back on **Remove**; **Import Playwright output** keeps Tab inside and Escape closes it, focus back on **Add project**;
   `?` opens the guide with focus on **Next**, and Escape closes it, focus back where it was; `e` opens
   **Export comments** from All cases with focus on Close, and Escape returns to its button;
   Enter or ↓ opens **Compare with**, Home and End move in it, Escape returns to its button; the

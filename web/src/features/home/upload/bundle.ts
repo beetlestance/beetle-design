@@ -15,7 +15,7 @@ export interface BundleFile {
 const manifest = 'manifest.json';
 
 /** Bundle paths: as stored when manifest.json is at the top, else inside one top folder. */
-export function bundlePaths(entries: readonly ZipEntry[]): string[] {
+export function bundlePaths(entries: readonly { path: string }[]): string[] {
   const paths = entries.map((e) => e.path);
   if (paths.includes(manifest)) return paths;
   const top = paths[0]?.split('/')[0] ?? '';

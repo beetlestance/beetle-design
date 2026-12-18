@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
     (docs/design/reference). Every control that shows one has its own accessible name. */
 const PATHS = {
   home: <path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z" />,
+  file: <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5M11 9h1M11 12h1M11 15h1" />,
   sun: (
     <>
       <circle cx="12" cy="12" r="4" />

@@ -37,7 +37,8 @@ and the operations in
 | `POST /api/v1/uploads/{id}/batch`                  | Push token, or session and CSRF | 200 `{ files, bytes }`                                |
 | `POST /api/v1/uploads/{id}/seal`                   | Push token, or session and CSRF | 202 upload status                                     |
 | `GET /api/v1/uploads/{id}`                         | Push token or session | 200 upload status                                     |
-| `POST /api/v1/imports/{format}`                    | Push token, or session and CSRF | 202 `{ upload, archive, bundle, notes }`; 200 on a dry run |
+| `POST /api/v1/imports/{format}`                    | Push token, or session and CSRF | 202 `{ upload, archive, bundle, notes }`; 200 on a dry run, with `staged` when kept |
+| `POST /api/v1/imports/staged/{id}`                 | Push token, or session and CSRF | 202 `{ upload, archive, bundle, notes }`; 404, 410, 409 |
 
 In the project list, `latest` is the newest revision with its counts, or `null`.
 Projects with the most recent activity come first.
@@ -59,7 +60,7 @@ keeps the record that it was installed, so startup never adds it back.
 ## Rules for every request
 
 - Uploads need the push token, `Authorization: Bearer <token>` (see [the push token](/guides/push-token/)),
-  or a browser session, which Home's **Upload a bundle** uses. A request that sends
+  or a browser session, which Home's **Upload screenshots** uses. A request that sends
   `Authorization` is checked as a token only.
 - Browser routes need a session (below). Browser writes also need `X-CSRF-Token` and the
   exact `Origin`; a request whose `Sec-Fetch-Site` is not `same-origin` is refused.
@@ -229,9 +230,10 @@ curl --fail-with-body -H "Authorization: Bearer $BEETLE_DESIGN_TOKEN" \
 | `project`  | Optional. The project id; else one is made from the product name. |
 | `revision` | `playwright`: the revision label, 1 to 120 characters. Default `import-` and the UTC time, for example `import-20261216T044305Z`. A bundle's label is in its `manifest.json`, so a `bundle` import refuses it. |
 | `dryRun`   | `true` runs every check and conversion, answers 200 with the counts and stores nothing. |
+| `keep`     | `true`, with `dryRun=true` only: keeps the checked archive and answers `staged: { id, expiresAt }` (below). |
 
 - The body is at most 4 GiB. A larger `Content-Length` answers 413 `body_too_large` at once.
-- The archive meets the rules of **Upload a bundle**: no encryption, no ZIP64, no links, no
+- The archive meets the rules of **Upload screenshots**: no encryption, no ZIP64, no links, no
   absolute or `..` paths, no name twice in any case, at most 40,001 files of 40 MiB, 4 GiB
   unpacked, and nothing that unpacks to over 200 times its packed size above 1 MiB. A
   refusal answers 422 `archive_refused` with a sentence; a conversion problem answers 422
@@ -243,9 +245,19 @@ curl --fail-with-body -H "Authorization: Bearer $BEETLE_DESIGN_TOKEN" \
   `GET /api/v1/uploads/{id}` (step 4 below) for the published revision. The import is listed
   under **Uploads** on Home like any upload.
 
+### Publish a checked import
+
+`POST /api/v1/imports/staged/{id}`, with no body, publishes a dry run sent with `keep=true`
+without the archive being sent again; Home's **Upload screenshots** does this for Playwright
+output. It answers 202 like an import, with `upload`. The id works once, for 15 minutes from the
+check, with the project and revision the check named. A used or expired id answers 410
+`staged_import_gone`, an unknown one 404 `staged_import_not_found` (a restart forgets every id),
+and another import running 409 `import_busy`. At most three checks are kept; a fourth makes the
+oldest answer 410. Only the owner's session or the push token may publish.
+
 ## Upload protocol
 
-An upload has four steps. The browser's **Upload a bundle** follows them, and any client
+An upload has four steps. The browser's **Upload screenshots** follows them for a bundle, and any client
 that wants to send only the files the installation lacks can too. For one request with a
 .zip, use the import route instead.
 

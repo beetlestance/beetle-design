@@ -12,8 +12,8 @@ Everything goes through the HTTP API, so any CI system can import with `curl`.
 Before importing your own, you can open the sample project from Home: **Try the sample**,
 then **Open the sample**, shows a small made-up app in Review, with each state the viewer has.
 
-Have a bundle as a .zip and a browser at hand? Skip the token: on Home, use
-**Upload a bundle** (below).
+Have a bundle or a Playwright output folder as a .zip and a browser at hand? Skip the token:
+on Home, use **Upload screenshots** (below).
 
 ## 1. Create a push token
 
@@ -77,8 +77,9 @@ a page with the project, when the upload started and the reason, and **Remove** 
 
 ## Or upload a .zip in the browser
 
-On Home, **Upload a bundle** takes one .zip of a bundle folder: drop it on the card, or
-choose it with **Drop a .zip here, or choose a file**. It needs no push token. The page reads and checks
+On Home, **Upload screenshots** takes one .zip of a bundle folder or of a Playwright output
+folder: drop it on the card, or choose it with **Drop a .zip here, or choose a file**. It needs no push token. For a bundle the page reads and checks
 the archive, then sends it through the same steps and checks, and shows how far it has
 got. When the revision is published it links to it. See
-[Bundles](/concepts/bundles/#upload-a-zip) for what the page refuses.
+[Bundles](/concepts/bundles/#upload-a-zip) for what the page refuses. Playwright output opens a
+dialog that checks it first ([Import a Playwright run](/guides/import-playwright/#from-home)).

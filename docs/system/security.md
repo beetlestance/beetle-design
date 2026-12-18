@@ -9,9 +9,9 @@ health needs neither. Upload and review.json routes take the push token or a ses
 ([decision 017](../decisions/017-browser-zip-upload.md)): a request with `Authorization` is
 checked as a token only; one with a cookie and no `Authorization` as a session.
 
-- **Upload a bundle.** The page unpacks the .zip itself. The reader refuses links, odd
+- **Upload screenshots.** The page unpacks a bundle .zip itself. The reader refuses links, odd
   paths, duplicates, overlaps, encryption, ZIP64 and bomb-like sizes before sending, and
-  every file then meets the push checks.
+  every file then meets the push checks. Playwright output goes to the import route.
 - **Imports.** `POST /api/v1/imports/{format}` is the one place the server unpacks an
   archive ([imports](imports.md)). Same credentials as uploads. The body is streamed to a
   task-owned folder under `staging/` (at most 4 GiB, refused early on `Content-Length`),

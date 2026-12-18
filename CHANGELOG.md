@@ -16,6 +16,17 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
 - Sign-in: the first owner sign-in matches `BEETLE_DESIGN_OIDC_OWNER_EMAIL` whatever the letter
   case, as Viewer entries already did. Before, a provider sending `owner@example.com` for a setting
   of `Owner@Example.com` was refused and nobody could become the owner.
+- Home: **Upload a bundle** is now **Upload screenshots** and also takes a zipped Playwright
+  output folder. The page reads only the archive's list of files: a bundle uploads as before,
+  Playwright output opens a dialog with the project (from the file name) and revision label, and
+  anything else is refused with nothing sent. **Check** sends the archive once as a dry run the
+  installation keeps; **Import** publishes it without sending it again
+  ([import guide](site/src/content/docs/guides/import-playwright.md#from-home)).
+- API: `POST /api/v1/imports/{format}?dryRun=true&keep=true` answers `staged: { id, expiresAt }`,
+  and `POST /api/v1/imports/staged/{id}` (owner, no body) publishes it: once, within 15 minutes,
+  at most three kept; 410 `staged_import_gone` when used or expired, 404
+  `staged_import_not_found`, 409 `import_busy`. Kept checks live under `staging/` and are swept at
+  start. No database migration.
 
 ## 0.9.0
 

@@ -1,0 +1,125 @@
+/* Upload screenshots: the Playwright import dialog and its refusal (ImportDialog.tsx), drawn as
+   the approved upload-* states. Neutral chrome (decision 012); only the refusal dot has a hue. */
+.dialog.is-wide.import-dialog {
+  width: min(560px, 100%);
+  gap: 0;
+}
+.import-dialog .sheet-head {
+  margin-bottom: 14px;
+}
+.im-file {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: var(--r-sm);
+  background: var(--track);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.im-file .ico {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  color: var(--body);
+}
+.im-file b {
+  font-weight: 600;
+}
+.im-fields {
+  display: grid;
+  gap: 14px;
+  margin-top: 16px;
+}
+.im-field {
+  display: grid;
+  gap: 6px;
+}
+.im-field label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.im-field .quiet {
+  margin: 0;
+  font-size: 12px;
+}
+.im-input {
+  height: 34px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--pill);
+  background: var(--bg);
+  box-shadow: inset 0 0 0 1px var(--ring-strong);
+  color: var(--ink);
+  font: 500 13px var(--mono);
+}
+.im-input:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 1.5px var(--ink);
+}
+.im-status:empty {
+  display: none;
+}
+.im-status > .quiet {
+  margin: 16px 0 0;
+  font-size: 13px;
+}
+.im-result {
+  margin-top: 18px;
+  padding: 14px 16px;
+  border-radius: var(--r);
+  box-shadow: inset 0 0 0 1px var(--ring-strong);
+}
+.im-sum {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.im-notes {
+  display: grid;
+  gap: 6px;
+  margin: 10px 0 0;
+  padding-left: 18px;
+  font-size: 13px;
+  color: var(--body);
+}
+.im-notes li::marker {
+  color: var(--mute);
+}
+.im-problem {
+  margin-top: 14px;
+}
+.im-foot {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 18px;
+}
+.im-foot > .quiet {
+  margin-right: auto;
+  font-size: 13px;
+}
+.im-under {
+  margin: 10px 0 0;
+  font-size: 12px;
+  text-align: right;
+}
+.im-refused {
+  display: flex;
+  align-items: baseline;
+  margin: 16px 0 0;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--ink);
+}
+.im-refused .sign-in-dot {
+  flex: none;
+}

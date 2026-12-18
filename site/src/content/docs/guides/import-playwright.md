@@ -63,7 +63,27 @@ export async function capture(page: Page, testInfo: TestInfo, name: string) {
 Call it as `await capture(page, testInfo, 'cart.png')`. Mark a screen you cannot capture yet with
 `test.fixme(true, 'pairing codes do not expire yet')`.
 
-## Import
+## From Home
+
+On Home, **Upload screenshots** (on the first-run card or in **Add project**) takes the same .zip.
+The page reads only the archive's list of files: one with `report.json`, `results.json` or a
+`*-snapshots` folder opens **Import Playwright output**; one with `manifest.json` is uploaded as a
+bundle; anything else is refused at once and nothing is sent.
+
+1. **Project** is the file name made a project id (`visual dist (2).zip` becomes
+   `visual-dist-2`). **Revision** is `import-` and the time in UTC; put your commit or build label
+   there if you have one.
+2. **Check** sends the archive once and shows the cases, shots and the notes a dry run gives.
+   Nothing is published. You can still change a field, but then **Check** again.
+3. **Import** publishes what was checked without sending the file again, so a large run over a
+   slow link is uploaded once. The upload appears under **Uploads** with its image checks, then
+   the project with its revision.
+
+A refusal keeps the dialog open with its sentence. A check can be imported once, within 15
+minutes; after that, or after a restart, **Import** says to check again. Viewers do not see
+**Upload screenshots**.
+
+## Import with curl
 
 Run the suite, zip the folder that holds `report.json` and the output folder, and send it:
 

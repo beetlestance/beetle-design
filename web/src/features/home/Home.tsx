@@ -8,6 +8,7 @@ import { signInCode, useAccount } from '../../app/account.js';
 import { ReadOnly } from '../../components/ReadOnly.js';
 import { Activity } from './Activity.js';
 import { AddProject } from './AddProject.js';
+import { ImportDialog } from './ImportDialog.js';
 import { FirstRun } from './FirstRun.js';
 import { SignIn } from '../../components/SignIn.js';
 import { ProjectList } from './ProjectList.js';
@@ -67,6 +68,10 @@ function Content({ projects, activity, upload, readOnly }: ContentProps) {
   return <OwnerContent list={projects.data.projects} activity={activity} upload={upload} />;
 }
 
+/** After the import dialog: Add project, which it replaced, or the first-run card's drop zone. */
+const uploadButton = () =>
+  document.querySelector<HTMLElement>('.add-project') ?? document.querySelector<HTMLElement>('.upload-way .drop');
+
 /** The owner's Home: uploads not yet published, then the first-run card or the projects with Add project. */
 function OwnerContent({
   list,
@@ -79,6 +84,7 @@ function OwnerContent({
 }) {
   const uploads = activity.data && <Activity activity={activity.data} />;
   const sample = findSample(list);
+  const dialog = <ImportDialog model={upload.dialog} returnFocus={uploadButton} />;
   // Until a project of one's own arrives, the first-run card stays, with the sample listed below it.
   if (list.every((project) => project === sample))
     return (
@@ -86,6 +92,7 @@ function OwnerContent({
         {uploads}
         <FirstRun sample={sample} upload={upload} />
         {sample && <ProjectList projects={[sample]} />}
+        {dialog}
       </>
     );
   return (
@@ -96,6 +103,7 @@ function OwnerContent({
       </div>
       {uploads}
       <ProjectList projects={list} />
+      {dialog}
     </>
   );
 }

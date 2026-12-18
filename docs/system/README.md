@@ -60,7 +60,7 @@ Socket limits (`serverLimits` in `server.ts`): a request within 5 min (8 MiB chu
 
 ## Uploads
 
-`beetle-design push`, **Upload a bundle**, imports and any other client use the same steps:
+`beetle-design push`, **Upload screenshots**, imports and any other client use the same steps:
 
 - **Start.** The file list must include `manifest.json` (at most 16 MiB) and no image over
   40 MiB; paths are relative and stay inside the bundle. Open uploads older than 24 hours
@@ -132,8 +132,8 @@ The revision label comes from the import's `revision` option.
 Home fetches the project list and the upload activity, each checked against its contract:
 
 - no answer for 400 ms: "Opening projects"; no project but the sample: three cards, **Push from
-  a project** (push token), **Upload a bundle** (one .zip dropped or chosen in its drop zone,
-  checked by `home/upload`, sent like a push) and **Try the sample**; **Add project** is a modal
+  a project** (push token), **Upload screenshots** (one .zip; a bundle checked by `home/upload` and
+  sent like a push, Playwright output [imported](imports.md#staged-imports)) and **Try the sample**; **Add project** is a modal
   dialog with the same cards (focus kept inside, Escape closes, page behind inert);
 - projects: three thumbnails (first shot of the first three cases), name, "Revision … · imported …",
   review progress (approved, changes, open comments, a bar, "n of total not reviewed"), **Remove**

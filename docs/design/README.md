@@ -111,6 +111,14 @@ layout, controls, icons, grouping and states.
 | Where the clipboard is refused, Copy link shows the link selected in a read-only field in the status line, with × | The prototype ignored a refused clipboard; the link must still be copyable |
 | The export's info dot and the rendered report's links are neutral, not blue | [Decision 012](../decisions/012-neutral-viewer-chrome.md): colour only for status |
 | Export says "None of them were made on this revision." when only earlier comments are open, and a refused report as an alert in the preview | Every state says what is wrong; the prototype had neither |
+| The checked import's summary counts cases and shots (and boards), not skins and viewports | The dry run reports those counts; skins and viewports show in Review once imported |
+| The import dialog says "Checked at 11:02", not "Checked 2 minutes ago" | A clock time stays true while the dialog is open |
+| The prefilled revision has seconds (`import-20261218T053007Z`) | It is the label the installation gives an import without one |
+| The check's notes are plain sentences, without code formatting | They are the adapter's sentences as the API sends them |
+| While checking, the primary button reads **Checking** and a line says the file is being sent; **Cancel** stops it | The prototype has no state between Check and its result |
+| A Playwright import in progress is the existing row under **Uploads** ("Checking images and making thumbnails"), not a project row | The plan keeps the existing upload row; the project row appears once published |
+| A .zip the reader refuses (damaged, links, odd paths) is said in the card's line, as before; only an archive that is neither kind opens **Cannot import this archive** | The reader's refusals were already shown there, for any upload |
+| A field the installation would refuse is said in the dialog before anything is sent | Every state says what is wrong |
 
 ## Known defects
 

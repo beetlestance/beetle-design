@@ -154,6 +154,21 @@ test('Add project keeps Tab inside; Escape closes it and returns focus to its bu
   await expect(page.getByRole('button', { name: 'Add project' })).toBeFocused();
 });
 
+test('Import Playwright output keeps Tab inside; Escape closes it and returns focus to Add project', async ({
+  page,
+}) => {
+  await open(page, screen('home-upload-playwright'));
+  const dialog = page.getByRole('dialog', { name: 'Import Playwright output' });
+  await expect(dialog.getByLabel('Project')).toBeFocused();
+  for (let n = 0; n < 6; n++) {
+    await page.keyboard.press('Tab');
+    await expect(dialog.locator(':focus')).toHaveCount(1);
+  }
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+  await expect(page.getByRole('button', { name: 'Add project' })).toBeFocused();
+});
+
 test('Remove asks in a dialog that keeps focus inside; Escape cancels and focus returns', async ({ page }) => {
   await open(page, screen('home-remove-project'));
   const dialog = page.getByRole('dialog', { name: 'Remove Release Smoke?' });

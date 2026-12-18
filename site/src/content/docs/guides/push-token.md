@@ -5,7 +5,7 @@ sidebar:
   order: 4
 ---
 
-CI and other integrations use the installation push token. **Upload a bundle** in the browser uses your session.
+CI and other integrations use the installation push token. **Upload screenshots** in the browser uses your session.
 
 ## Create or replace it
 

@@ -111,10 +111,16 @@ export async function sendBundle(source: ZipSource, files: readonly BundleFile[]
   on.sent(0, total);
   const at = { id: upload.id, csrf, chunk: upload.chunkSize, batch: upload.batch, retryAfter: on.retryAfter ?? 500 };
   await sendAll(source, sending, at, (bytes) => on.sent((sent += bytes), total));
-  let status = await write(`/uploads/${upload.id}/seal`, { method: 'POST', csrf }, checkUploadStatus);
-  while (status.state === 'checking') {
-    await new Promise((resolve) => setTimeout(resolve, on.every ?? 1000));
-    status = await getJson(`/uploads/${upload.id}`, checkUploadStatus);
+  const status = await write(`/uploads/${upload.id}/seal`, { method: 'POST', csrf }, checkUploadStatus);
+  return untilChecked(status, on.every);
+}
+
+/** Polls a sealed upload while the installation checks its images; answers the final status. */
+export async function untilChecked(status: UploadStatus, every = 1000): Promise<UploadStatus> {
+  let now = status;
+  while (now.state === 'checking') {
+    await new Promise((resolve) => setTimeout(resolve, every));
+    now = await getJson(`/uploads/${now.id}`, checkUploadStatus);
   }
-  return status;
+  return now;
 }
