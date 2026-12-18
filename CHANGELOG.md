@@ -3,7 +3,10 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
-## Unreleased
+## 0.11.0
+
+An Examples section for the sample, accessibility fixes in Review, backup and restore tools,
+and upgrades in one transaction. No database migration (schema 10).
 
 - Home: the sample moves to its own **Examples** section below Projects, and its project id is
   now `_sample`. A bookmarked or copied `/projects/sample/...` link answers "Nothing to review"
@@ -37,6 +40,8 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
   PostgreSQL, so a failed upgrade leaves the schema the previous release knows. Back up before
   upgrading; going back after an upgrade is restoring that backup and starting the previous
   release's images.
+- Documentation: decisions are one list, evidence and engineering notes are removed, and the
+  system docs are one short page per area.
 
 ## 0.10.0
 
