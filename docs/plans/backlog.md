@@ -5,7 +5,7 @@ Status: active. For the shipped product see [system](../system/README.md) and th
 
 | Work | Status and outcome |
 | --- | --- |
-| busybox exception | Remove the CVE-2026-38754 entry from `.trivyignore.yaml` once Alpine 3.24's aarch64 index has busybox 1.37.0-r33 or later and a release has checked it; it expires on 31 January 2027 either way. |
+| busybox exceptions | Remove the arm64 entries in `.trivyignore.yaml` once `apk upgrade` gets fixed busybox revisions on aarch64: CVE-2026-38754 (Alpine 3.24, 1.37.0-r33 or later) and CVE-2026-124747 (3.24 r35 or later; 3.25 1.38.0-r12 or later) and a release has checked it; both expire on 31 January 2027 either way. |
 | Viewers follow-ups | Viewers shipped ([security](../system/security.md#viewers)). Still open: browser checks (axe and screenshots, both themes) for the network Viewers row, the sign-in cards and a Viewer's Home and Review need an OIDC provider in the browser stack. Only the local row is checked today. |
 | Viewer accessibility | [Active](active/viewer-accessibility.md): Show labels, shortcut settings, keyboard pinning, then manual verification. |
 | Installation lifecycle | Specify and test backup, restore and upgrade recovery for SQLite and blobs. Startup applies forward migrations. |
