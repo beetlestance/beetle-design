@@ -65,6 +65,15 @@ design/
   × viewport (and each extra content profile the package asks to capture), captures PNGs
   and publishes them as the revision's shots through the existing upload steps. Without the
   service, design pushes are refused with a clear reason; screenshot pushes are unaffected.
+- **Load is per push, not per person.** People viewing a design never start a server-side
+  browser: their live frame renders in their own browser. The renderer runs one Chromium
+  with a queue; pushes wait their turn (`BEETLE_DESIGN_RENDER_CONCURRENCY`, default 1, each
+  extra page in parallel about 300–500 MB). Memory stays bounded however many reviewers or
+  agents there are; many pushes at once only wait longer.
+- **Only changed pages render.** Each render is keyed by the SHA-256 of everything it reads
+  (screen, components, styles, tokens, fixture, state, skin, viewport, runtime and browser
+  version). A key already rendered reuses its shot, so a push that changes one screen
+  renders only that screen's views.
 - **Live frame**: the browser shows the same page in an `<iframe sandbox="allow-scripts">`
   (opaque origin, no cookies, no same-origin access) served with
   `Content-Security-Policy: default-src 'none'` plus the package's own files and the
