@@ -11,8 +11,13 @@ export interface RevisionDetail {
   files: Pick<FileEntry, 'path' | 'sha256'>[];
 }
 
-/** Reads projects, revisions and images. Implemented by the SQLite adapter; every method answers
-    a promise so that a networked database can sit behind the same contract. */
+/** What moving a project did: `missing` when the project is unknown, `taken` when the new id is
+    already a project; nothing changes then. */
+export type ProjectMove = 'moved' | 'missing' | 'taken';
+
+/** Reads projects, revisions and images, and moves a project to a new id. Implemented by the SQLite
+    and PostgreSQL adapters; every method answers a promise so that a networked database can sit
+    behind the same contract. */
 export interface ProjectStore {
   /** Every project with its newest revision, most recent activity first. */
   list(): Promise<ProjectListing[]>;
@@ -38,4 +43,7 @@ export interface ProjectStore {
   projectImage(projectId: string, sha256: string): Promise<boolean>;
   /** True when a published revision names this blob as an image, or it is a thumbnail. */
   servable(sha256: string): Promise<boolean>;
+  /** Gives a project a new id in one transaction: its revisions, its review (comments and decisions
+      go with it) and the uploads that published its revisions. Refused when `to` exists. */
+  move(from: string, to: string): Promise<ProjectMove>;
 }

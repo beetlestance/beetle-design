@@ -45,6 +45,14 @@ failed a check. The backend removes its upload, starts without it, and tries aga
 next start. The line gives the reason; please report it. `BEETLE_DESIGN_SAMPLE=off` stops the
 attempt.
 
+**A link to `/projects/sample/...` says "Nothing to review".** The sample's project id is
+`_sample` now, and it is listed under **Examples** on Home. The page links to the same place in
+the example. A project of your own may be called `sample`; pushes to it never touch the example.
+
+**The backend logs "Warning: the sample could not move".** Startup moves a sample installed by
+an earlier release from project `sample` to `_sample` once. The move changed nothing and runs
+again at the next start, and the sample is not installed meanwhile; the line gives the reason.
+
 ## Error codes
 
 | Code                     | Status | Means and what to do                                                     |

@@ -99,11 +99,39 @@ describe('removing a project from Home', () => {
 
   it('says a removed sample is not added back', async () => {
     mockApi({
-      'GET /api/v1/projects': () => json({ projects: [shop, project('sample', 'Sample: Mossy')] }),
+      'GET /api/v1/projects': () => json({ projects: [shop, project('_sample', 'Sample: Mossy')] }),
       'GET /api/v1/activity': noActivity,
     });
     renderHome();
     const dialog = await openDialog('Sample: Mossy');
     expect(dialog).toHaveTextContent('setup does not add the sample back');
+  });
+
+  it('treats a project of the owner’s called sample as any other project', async () => {
+    mockApi({
+      'GET /api/v1/projects': () => json({ projects: [shop, project('sample', 'Sample')] }),
+      'GET /api/v1/activity': noActivity,
+    });
+    renderHome();
+    const dialog = await openDialog('Sample');
+    expect(dialog).toHaveTextContent('Push the bundle again to bring it back as a new project.');
+  });
+
+  it('after removing the last example, the section goes and focus is on the Projects heading', async () => {
+    mockApi({
+      'GET /api/v1/projects': [
+        () => json({ projects: [shop, project('_sample', 'Sample: Mossy')] }),
+        () => json({ projects: [shop] }),
+      ],
+      'GET /api/v1/activity': noActivity,
+      'GET /api/v1/session': () => json(session),
+      'DELETE /api/v1/projects/_sample': () => json(null, 204),
+    });
+    renderHome();
+    const dialog = await openDialog('Sample: Mossy');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Remove project' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(screen.queryByRole('region', { name: 'Examples' })).not.toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Projects' })).toHaveFocus();
   });
 });

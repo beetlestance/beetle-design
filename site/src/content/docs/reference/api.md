@@ -57,6 +57,12 @@ uses. While an upload for the project is open or being checked the answer is
 409 `project_busy`; an unknown project answers 404 `project_not_found`. Removing the sample
 keeps the record that it was installed, so startup never adds it back.
 
+Project ids that start with `_` belong to the installation: the shipped sample is `_sample`
+(it was `sample` before). The project routes above, `review.json`, comparison and comment
+export accept them; a push's `project` and an import's `project` option take only ids that
+start with a letter or digit, so a push or import to `_sample` answers 400 `invalid_request`,
+and `sample` is an ordinary project id. The project list includes `_sample` like any project.
+
 ## Rules for every request
 
 - Uploads need the push token, `Authorization: Bearer <token>` (see [the push token](/guides/push-token/)),

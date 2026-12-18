@@ -89,9 +89,8 @@ Socket limits (`serverLimits` in `server.ts`): a request within 5 min (8 MiB chu
 Checking runs in the backend's memory; after a restart mid-check the upload is `open` and
 sealing it again decodes only what was not recorded. 613 images took 22 s, peak 186 MiB ([evidence](../evidence/2026-12-13-image-checks.md)).
 
-**Sample.** The backend installs at startup `/app/sample` (from `tools/sample/build.ts`) as project `sample`
-via the push steps (`application/install-sample.ts`), once (marker `data/backend/sample-installed`);
-a refusal warns with the reason, removes its upload and the backend starts without it. `BEETLE_DESIGN_SAMPLE=off`.
+**Sample.** The backend installs at startup `/app/sample` (`BEETLE_DESIGN_SAMPLE_DIR`, from `tools/sample/build.ts`) as project `_sample` via the push steps (`application/install-sample.ts`), once (marker `data/backend/sample-installed`, kept by **Remove**); a refusal warns with the reason, removes its upload and the backend starts without it. `BEETLE_DESIGN_SAMPLE=off`. Ids starting with `_` are the installation's: read, review, compare, export and removal routes take `^_?[A-Za-z0-9][A-Za-z0-9._:-]{0,199}$` (`http/params.ts`), pushes and imports the pattern without `_`, and `projectIdFrom` yields `[a-z0-9-]`.
+Before installing, a one-time move (`application/move-sample.ts`, marker `data/backend/sample-moved`, also with the sample off) handles project `sample` from earlier releases: absent, nothing; every revision's manifest `product.generator` `beetle-design sample`, `ProjectStore.move` renames it to `_sample` in one transaction (projects, revisions, review, the uploads that published them); some pushed by the owner, it stays theirs and, if any is shipped, the installed marker is cleared so `_sample` is installed. A refused or failed move changes nothing, warns, skips the install and runs at the next start.
 
 Upload routes need the push token (`Authorization: Bearer`; only its SHA-256 is stored) or, with a cookie and no `Authorization`, a session with CSRF on writes
 ([decision 017](../decisions/017-browser-zip-upload.md)). **Remove** deletes a refused upload
@@ -131,10 +130,11 @@ The revision label comes from the import's `revision` option.
 
 Home fetches the project list and the upload activity, each checked against its contract:
 
-- no answer for 400 ms: "Opening projects"; no project but the sample: three cards, **Push from
-  a project** (push token), **Upload screenshots** (one .zip; a bundle checked by `home/upload` and
-  sent like a push, Playwright output [imported](imports.md#staged-imports)) and **Try the sample**; **Add project** is a modal
+- no answer for 400 ms: "Opening projects"; no project of one's own: two cards, **Push from
+  a project** (push token) and **Upload screenshots** (one .zip; a bundle checked by `home/upload` and
+  sent like a push, Playwright output [imported](imports.md#staged-imports)); **Add project** is a modal
   dialog with the same cards (focus kept inside, Escape closes, page behind inert);
+- **Examples** below Projects (or the cards): ids starting with `_` (the sample), "n example(s)", a line saying pushes never land there, ordinary rows; a Viewer's has no **Remove**; the Projects count leaves them out. `/projects/sample/...` that is unknown links to `_sample` with the same query when it exists;
 - projects: three thumbnails (first shot of the first three cases), name, "Revision … · imported …",
   review progress (approved, changes, open comments, a bar, "n of total not reviewed"), **Remove**
   behind a modal dialog and an arrow; the name's link covers the row; bundle counts are in Review;

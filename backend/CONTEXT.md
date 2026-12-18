@@ -11,9 +11,9 @@ Data ports answer promises; a check that guards a write runs inside the store's 
   `tools/sample/build.ts` and copied to `/app/sample` in the image.
 - Outputs: JSON shaped by `@beetle-design/contracts`; every response `no-store`.
 - Effects: startup (`bootstrap/prepare.ts`) creates `data/{backend,blobs,staging}`, migrates `design.sqlite` (or PostgreSQL, `adapters/postgres/`, [database](../docs/system/database.md); `bootstrap/import-sqlite.ts` imports SQLite) and
-  installs the sample as project `sample` through the push use cases (`application/install-sample.ts`),
-  once: an unchanged sample adds nothing, a removed one is not put back
-  (`data/backend/sample-installed`); The browser API manages the push token. Uploads stage in `staging/`, publish to `blobs/` or the
+  installs the sample as project `_sample` (ids starting with `_` are the installation's; pushes and imports cannot name them)
+  through the push use cases (`application/install-sample.ts`), once: an unchanged sample adds nothing, a removed one is not put back
+  (`data/backend/sample-installed`); before it, a one-time move of project `sample` (`application/move-sample.ts`, `data/backend/sample-moved`); The browser API manages the push token. Uploads stage in `staging/`, publish to `blobs/` or the
   S3 bucket ([storage](../docs/system/storage.md); `bootstrap/copy-blobs.ts` copies a volume's blobs there).
   The seal decodes images with `sharp` in the background (`application/seal-upload.ts`) and
   stores WebP thumbnails as blobs; `sharp` is the one package the image installs. Removing

@@ -6,8 +6,9 @@ import type { UploadDeps } from './deps.js';
 import { installBundle } from './install-bundle.js';
 import { removeUpload } from './upload-activity.js';
 
-/** The sample's project id; Home links to it by this id. */
-export const sampleProjectId = 'sample';
+/** The sample's project id: one of the installation's own, which no push or import can name. Home
+    lists it under Examples by its leading `_`. */
+export const sampleProjectId = '_sample';
 
 export type SampleResult =
   | { kind: 'current' }
@@ -33,7 +34,7 @@ async function dropUpload(deps: SampleDeps, uploadId: string | undefined, reason
 
 /** Pushes the sample through every check a pushed bundle meets and records that it was installed. */
 async function install(deps: SampleDeps, files: readonly BundleFile[]): Promise<SampleResult> {
-  const { uploadId, outcome } = await installBundle(deps, files, sampleProjectId);
+  const { uploadId, outcome } = await installBundle(deps, files, { own: sampleProjectId });
   if (!outcome.ok) return dropUpload(deps, uploadId, outcome.failure.message);
   const status = outcome.value;
   if (status.state !== 'sealed' || !status.revision)

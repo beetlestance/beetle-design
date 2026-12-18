@@ -12,7 +12,8 @@ import { ImportDialog } from './ImportDialog.js';
 import { FirstRun } from './FirstRun.js';
 import { SignIn } from '../../components/SignIn.js';
 import { ProjectList } from './ProjectList.js';
-import { findSample } from './SampleWay.js';
+import { Examples } from './Examples.js';
+import { splitProjects } from './projectGroups.js';
 import { useProjects } from './useProjects.js';
 import { inProgress, useActivity } from './useActivity.js';
 import { useBundleUpload, type BundleUpload } from './upload/useBundleUpload.js';
@@ -33,15 +34,17 @@ function useProjectsFollowUploads(activity: Uploads) {
   }, [client, running]);
 }
 
-/** A Viewer's Home: the projects, read only. No Add project, uploads or Remove (decision 022). */
+/** A Viewer's Home: the projects and Examples, read only. No Add project, uploads or Remove (decision 022). */
 function ViewerContent({ list }: { list: ProjectsResponse }) {
+  const { own, examples } = splitProjects(list.projects);
   return (
     <>
       <div className="home-head home-title">
         <h1>Home</h1>
         <ReadOnly />
       </div>
-      <ProjectList projects={list.projects} readOnly />
+      <ProjectList projects={own} readOnly />
+      <Examples examples={examples} readOnly />
     </>
   );
 }
@@ -72,7 +75,8 @@ function Content({ projects, activity, upload, readOnly }: ContentProps) {
 const uploadButton = () =>
   document.querySelector<HTMLElement>('.add-project') ?? document.querySelector<HTMLElement>('.upload-way .drop');
 
-/** The owner's Home: uploads not yet published, then the first-run card or the projects with Add project. */
+/** The owner's Home: uploads not yet published, then the first-run card or the projects with Add
+    project, then Examples. */
 function OwnerContent({
   list,
   activity,
@@ -83,15 +87,15 @@ function OwnerContent({
   upload: BundleUpload;
 }) {
   const uploads = activity.data && <Activity activity={activity.data} />;
-  const sample = findSample(list);
+  const { own, examples } = splitProjects(list);
   const dialog = <ImportDialog model={upload.dialog} returnFocus={uploadButton} />;
-  // Until a project of one's own arrives, the first-run card stays, with the sample listed below it.
-  if (list.every((project) => project === sample))
+  // Until a project of one's own arrives, the first-run card stays, with Examples below it.
+  if (own.length === 0)
     return (
       <>
         {uploads}
-        <FirstRun sample={sample} upload={upload} />
-        {sample && <ProjectList projects={[sample]} />}
+        <FirstRun upload={upload} />
+        <Examples examples={examples} />
         {dialog}
       </>
     );
@@ -99,10 +103,11 @@ function OwnerContent({
     <>
       <div className="home-head home-title">
         <h1>Home</h1>
-        <AddProject sample={sample} upload={upload} />
+        <AddProject upload={upload} />
       </div>
       {uploads}
-      <ProjectList projects={list} />
+      <ProjectList projects={own} />
+      <Examples examples={examples} />
       {dialog}
     </>
   );

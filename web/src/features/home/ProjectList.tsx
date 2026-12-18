@@ -1,12 +1,11 @@
-import type { ProjectsResponse } from '@beetle-design/contracts';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Icon } from '../../components/Icon.js';
+import type { Project } from './projectGroups.js';
 import { RemoveProject, type Removing } from './RemoveProject.js';
 import { Thumbs } from './Thumbs.js';
 import { when } from './when.js';
 
-type Project = ProjectsResponse['projects'][number];
 type Latest = NonNullable<Project['latest']>;
 
 /** A segment of the progress bar, sized by its count; none when the count is 0. */
@@ -88,16 +87,38 @@ function Row({ project, onRemove }: { project: Project; onRemove?: (opener: HTML
   );
 }
 
-/** Projects, most recent activity first, each with a strip of thumbnails from its latest revision,
-    its review progress, and Remove, which asks first; a Viewer (`readOnly`) has no Remove. */
-export function ProjectList({
+/** Project rows, most recent activity first, and the Remove dialog. `heading` takes focus when a
+    removal leaves no row to return to. */
+export function ProjectRows({
   projects,
-  readOnly = false,
+  readOnly,
+  heading,
 }: {
-  projects: ProjectsResponse['projects'];
-  readOnly?: boolean;
+  projects: readonly Project[];
+  readOnly: boolean;
+  heading: string;
 }) {
   const [removing, setRemoving] = useState<Removing>();
+  return (
+    <>
+      <ul className="hp-list">
+        {projects.map((project) => (
+          <Row
+            key={project.id}
+            project={project}
+            {...(!readOnly && { onRemove: (opener: HTMLElement) => setRemoving({ project, opener, heading }) })}
+          />
+        ))}
+      </ul>
+      {removing && <RemoveProject removing={removing} onClose={() => setRemoving(undefined)} />}
+    </>
+  );
+}
+
+/** Projects, most recent activity first, each with a strip of thumbnails from its latest revision,
+    its review progress, and Remove, which asks first; a Viewer (`readOnly`) has no Remove. The count
+    is of these projects only: Examples are counted in their own section. */
+export function ProjectList({ projects, readOnly = false }: { projects: readonly Project[]; readOnly?: boolean }) {
   return (
     <section className="home-section" aria-labelledby="projects-title">
       <div className="home-head">
@@ -106,16 +127,7 @@ export function ProjectList({
         </h2>
         <span className="quiet">{projects.length} on this installation</span>
       </div>
-      <ul className="hp-list">
-        {projects.map((project) => (
-          <Row
-            key={project.id}
-            project={project}
-            {...(!readOnly && { onRemove: (opener: HTMLElement) => setRemoving({ project, opener }) })}
-          />
-        ))}
-      </ul>
-      {removing && <RemoveProject removing={removing} onClose={() => setRemoving(undefined)} />}
+      <ProjectRows projects={projects} readOnly={readOnly} heading="projects-title" />
     </section>
   );
 }
