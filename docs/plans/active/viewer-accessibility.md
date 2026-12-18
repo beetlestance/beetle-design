@@ -2,8 +2,9 @@
 
 Status: active, approved 18 December 2026 with its prototype states (`a11y-*`, now in the
 [design reference](../../design/README.md)). Build the four follow-ups in order: Show labels,
-shortcut settings, keyboard pinning, then verification. The D0 viewer ships with the automated
-coverage described in [browser checks](../../system/browser-checks.md).
+shortcut settings, keyboard pinning, then verification. Show labels and shortcut settings are
+built (see [the system docs](../../system/README.md) and
+[browser checks](../../system/browser-checks.md)); keyboard pinning and verification remain.
 
 ## Approved decisions
 
@@ -23,10 +24,10 @@ reviewers who rely on them. See [decision 012](../../decisions/012-neutral-viewe
 
 ## Follow-ups
 
-- Offer a persistent **Show labels** setting for icon controls and make label discovery
-  work on touch. Decide whether to introduce it in the first-use guide.
-- Allow single-character shortcuts to be disabled or remapped. Keep them inactive while
-  typing. Define the alternative shortcut set during review.
+- Built: a persistent **Show labels** setting in the Help menu; the first-use guide's screens
+  step names it in one sentence.
+- Built: single-character shortcuts can be turned off or remapped to free letters, stay
+  inactive while typing, and with single keys off work as Alt+Shift+key by `event.code`.
 - Add keyboard placement for a pinned comment with a movable point and an explicit
   confirmation. The existing keyboard comment action opens an unpinned composer.
 - Verify focus is visible and unobscured over the screenshot and around floating panels.

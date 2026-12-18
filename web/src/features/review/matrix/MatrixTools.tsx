@@ -1,6 +1,7 @@
 import { tip } from '../../../components/HoverLabel.js';
 import type { RefObject } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
+import { ShortLabel } from '../../../components/ShortLabel.js';
 import { Segment, Surrounds } from '../Dock.js';
 import type { ReviewModel, Viewport } from '../model.js';
 import { withChange, type Screen } from '../ScreenTabs.js';
@@ -162,6 +163,7 @@ export function MatrixTools(props: ToolsProps) {
         onClick={onPanel}
       >
         <PanelIcon />
+        <ShortLabel text="Filters" />
       </button>
       <ScaleChoice prefs={prefs} onPrefs={onPrefs} tile={tile} />
       <Segment
@@ -183,6 +185,7 @@ export function MatrixTools(props: ToolsProps) {
         onClick={onMagnifier}
       >
         <LoupeIcon />
+        <ShortLabel text="Magnifier" />
       </button>
       {props.folded.length > 0 && <FoldChip folded={props.folded} unfolded={props.unfolded} onFold={props.onFold} />}
       <Surrounds value={prefs.surround} onPick={(surround) => onPrefs({ surround })} />

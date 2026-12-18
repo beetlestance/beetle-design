@@ -5,7 +5,7 @@ import { createMemoryRouter, RouterProvider } from 'react-router-dom';
 import { routes } from '../src/app/App.js';
 import { viewportIcon } from '../src/components/Icon.js';
 import { THEME_KEY } from '../src/components/Theme.js';
-import { json, mockApi, noActivity, renderHome, resetStorage } from './helpers.js';
+import { json, mockApi, noActivity, renderHome, resetStorage, textWithoutLabel } from './helpers.js';
 import { revision } from './revision-fixture.js';
 
 const REVIEW_URL = `/api/v1/projects/scarab-app/revisions/${'f'.repeat(32)}/review.json`;
@@ -51,9 +51,9 @@ describe('The theme', () => {
     const pill = screen.getByRole('tablist', { name: 'Screens' }).parentElement as HTMLElement;
     expect(within(pill).getByRole('tab', { name: 'Review' })).toHaveAttribute('aria-selected', 'true');
     expect(within(pill).getByRole('button', { name: 'Switch to dark theme' })).toBeInTheDocument();
-    const guide = within(pill).getByRole('button', { name: 'Guide' });
-    expect(guide).toHaveAttribute('aria-keyshortcuts', '?');
-    expect(guide).toHaveTextContent('');
+    const help = within(pill).getByRole('button', { name: 'Help' });
+    expect(help).toHaveAttribute('aria-haspopup', 'menu');
+    expect(help.querySelector('svg')).not.toBeNull();
   });
 });
 
@@ -64,7 +64,7 @@ describe('The Review dock', () => {
     const dock = screen.getByRole('group', { name: 'View' });
     const named = (name: string) => within(dock).getByRole('button', { name });
     for (const name of ['Desktop', 'Phone', 'With board', 'Alone', 'Both skins', 'Fit', 'Width', 'Focus']) {
-      expect(named(name)).toHaveTextContent('');
+      expect(textWithoutLabel(named(name))).toBe('');
       expect(named(name).querySelector('svg')).not.toBeNull();
     }
     expect(named('Desktop')).toHaveAttribute('data-tip', 'Desktop (v)');

@@ -1,4 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { shortcutSettings, useShortcutSettings } from './settings.js';
+import { ariaKey, keyCaps } from './shortcuts.js';
 
 /** A control's hover label, written "Label (keys): hint", for example
     "Previous case (k or ←)" or "Request changes (r): needs a comment". */
@@ -16,11 +18,15 @@ export function parseTip(text: string): Tip {
 
 const SHORTCUT: Record<string, string> = { '←': 'ArrowLeft', '→': 'ArrowRight' };
 
-/** Props for a control with a hover label. The keys are also given to assistive technology. */
+/** Props for a control with a hover label. The keys are also given to assistive technology, as
+    they are pressed now (the reviewer may have changed or turned off a shortcut). */
 export function tip(text: string, opts: { focusOnly?: boolean } = {}): Record<string, string> {
-  const { keys } = parseTip(text);
+  const settings = shortcutSettings();
+  const keys = parseTip(text)
+    .keys.map((k) => SHORTCUT[k] ?? ariaKey(k, settings))
+    .filter((k): k is string => k !== undefined);
   const props: Record<string, string> = { 'data-tip': text };
-  if (keys.length) props['aria-keyshortcuts'] = keys.map((k) => SHORTCUT[k] ?? k).join(' ');
+  if (keys.length) props['aria-keyshortcuts'] = keys.join(' ');
   // Over the screenshot itself the label would hide what is under review: keyboard focus only.
   if (opts.focusOnly) props['data-tip-focus'] = '';
   return props;
@@ -104,6 +110,7 @@ function place(label: HTMLElement, el: HTMLElement) {
     caps, and a hint. One label for the page; the control it describes points to it. */
 export function HoverLabel() {
   const target = useTarget();
+  const settings = useShortcutSettings();
   const ref = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     if (!target || !ref.current) return;
@@ -116,9 +123,7 @@ export function HoverLabel() {
   return (
     <div ref={ref} id={LABEL_ID} role="tooltip" className="hover-label">
       <span>{label}</span>
-      {keys.map((k) => (
-        <kbd key={k}>{CAP[k] ?? k}</kbd>
-      ))}
+      {keys.map((k) => keyCaps(k, settings)?.map((cap) => <kbd key={`${k}-${cap}`}>{CAP[cap] ?? cap}</kbd>))}
       {hint && <span className="hover-hint">{hint}</span>}
     </div>
   );

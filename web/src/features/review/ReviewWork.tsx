@@ -1,6 +1,7 @@
 import { Banner } from '../../components/Banner.js';
 import { tip } from '../../components/HoverLabel.js';
 import { Icon } from '../../components/Icon.js';
+import { ShortLabel } from '../../components/ShortLabel.js';
 import { useEffect, useRef } from 'react';
 import { useFocusWhileOpen } from './Composer.js';
 import type { Commenting } from './useCommenting.js';
@@ -30,6 +31,7 @@ export function CommentsButton(props: {
       onClick={onToggle}
     >
       <Icon name="comment" />
+      <ShortLabel text="Comments" />
       {work.open > 0 && (
         <span className="count-dot" aria-hidden="true">
           {work.open}
@@ -56,6 +58,7 @@ export function DecideButtons({ work, locked }: { work: Commenting; locked?: str
         onClick={work.requestChanges}
       >
         <Icon name="changes" />
+        <ShortLabel text="Changes" />
       </button>
       <button
         type="button"
@@ -67,6 +70,7 @@ export function DecideButtons({ work, locked }: { work: Commenting; locked?: str
         onClick={() => work.approve()}
       >
         <Icon name="approve" />
+        <ShortLabel text="Approve" />
       </button>
     </>
   );

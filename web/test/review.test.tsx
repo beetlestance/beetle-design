@@ -3,7 +3,7 @@ import { act, cleanup, fireEvent, render, screen, within } from '@testing-librar
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createMemoryRouter, RouterProvider } from 'react-router-dom';
 import { routes } from '../src/app/App.js';
-import { resetStorage } from './helpers.js';
+import { resetStorage, textWithoutLabel } from './helpers.js';
 import { buildModel } from '../src/features/review/model.js';
 import { manifest, revision, sha, summary } from './revision-fixture.js';
 
@@ -62,7 +62,7 @@ describe('Review', () => {
     expect(screen.getByRole('button', { name: 'Case 1 / 3, all cases' })).toHaveTextContent('1 / 3');
     const comments = screen.getByRole('button', { name: 'Comments' });
     expect(comments).toHaveAttribute('aria-keyshortcuts', 't');
-    expect(comments).toHaveTextContent('');
+    expect(textWithoutLabel(comments)).toBe('');
     // A scanned shot alone has no caption row: the path and the dock name everything it said.
     expect(screen.queryByText('scanned')).toBeNull();
     expect(screen.queryByText(/^Screenshot · /)).toBeNull();

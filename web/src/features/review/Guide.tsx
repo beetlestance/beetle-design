@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { Screen } from './ScreenTabs.js';
 import { useReviewKeys, type KeyMap } from './useReviewKeys.js';
+import { useShortcutSettings } from '../../components/settings.js';
+import { keyCaps, type ShortcutSettings } from '../../components/shortcuts.js';
 
 /** The part of Review a guide step explains; the layer carries it as `data-part`. */
 export type GuidePart = 'path' | 'tabs' | 'loop' | 'stage' | 'dock';
@@ -23,7 +25,7 @@ export const STEPS: Step[] = [
   {
     part: 'tabs',
     title: 'What you are looking at',
-    text: 'Review shows one case at a time. Matrix, Coverage and Findings show the whole project.',
+    text: 'Review shows one case at a time. Matrix, Coverage and Findings show the whole project. Help, the ? button, also has the keyboard shortcuts and Show labels.',
     keys: [
       ['1–4', 'switch screens'],
       ['?', 'this guide'],
@@ -140,13 +142,26 @@ export function useScreenGuide(keys: KeyMap, beforeOpen?: () => void) {
   return { guide, open };
 }
 
+/** The steps write keys as shown; these are their names in the shortcut settings. */
+const TOKEN: Record<string, string> = { '1–4': '1', '−': '-', '⇧0': 'Shift+0' };
+
+/** A step's key as it is pressed now: changed, with Alt and Shift, or none when it is off. */
+function capsOf(token: string, settings: ShortcutSettings): string[] | undefined {
+  const key = TOKEN[token] ?? token;
+  return keyCaps(key, settings)?.map((cap) => (cap === key ? token : cap));
+}
+
 function Keys({ keys }: { keys: Step['keys'] }) {
+  const settings = useShortcutSettings();
+  const lines = keys
+    .map(([key, does]) => ({ key, does, caps: key.split(' ').flatMap((k) => capsOf(k, settings) ?? []) }))
+    .filter((line) => line.caps.length > 0);
   return (
     <ul className="guide-keys">
-      {keys.map(([key, does]) => (
+      {lines.map(({ key, does, caps }) => (
         <li key={key}>
-          {key.split(' ').map((k) => (
-            <kbd key={k}>{k}</kbd>
+          {caps.map((k, i) => (
+            <kbd key={`${k}-${i}`}>{k}</kbd>
           ))}
           <span>{does}</span>
         </li>

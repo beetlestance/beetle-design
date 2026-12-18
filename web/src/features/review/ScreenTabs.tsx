@@ -1,8 +1,8 @@
 import { tip } from '../../components/HoverLabel.js';
-import { Icon } from '../../components/Icon.js';
 import { ThemeButton } from '../../components/Theme.js';
 import { useSearchParams } from 'react-router-dom';
 import type { KeyMap } from './useReviewKeys.js';
+import { HelpMenu } from './help/HelpMenu.js';
 
 export type Screen = 'review' | 'matrix' | 'coverage' | 'findings';
 
@@ -56,8 +56,8 @@ export function screenKeys(current: Screen, go: (screen: Screen) => void): KeyMa
   return Object.fromEntries(SCREENS.map(([id], i) => [String(i + 1), id === current ? () => undefined : () => go(id)]));
 }
 
-/** The middle pill: the four screens, the theme, then the guide (`?`), on every screen so the pill
-    keeps its width. Without `onGuide` (while the revision loads) the button is there but disabled. */
+/** The middle pill: the four screens, the theme, then Help (the guide, `?`), on every screen so the
+    pill keeps its width. Without `onGuide` (while the revision loads) Help is there but disabled. */
 export function ScreenTabs({ onGuide }: { onGuide?: (() => void) | undefined }) {
   const [screen, go] = useScreen();
   return (
@@ -67,17 +67,7 @@ export function ScreenTabs({ onGuide }: { onGuide?: (() => void) | undefined }) 
       </div>
       <span className="vsep" aria-hidden="true" />
       <ThemeButton />
-      <button
-        type="button"
-        className="icon-btn"
-        aria-label="Guide"
-        aria-haspopup="dialog"
-        disabled={!onGuide}
-        {...tip('Guide (?): what each part of the screen does')}
-        onClick={onGuide}
-      >
-        <Icon name="help" />
-      </button>
+      <HelpMenu onGuide={onGuide} />
     </div>
   );
 }
