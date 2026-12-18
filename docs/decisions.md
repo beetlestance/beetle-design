@@ -1,0 +1,29 @@
+# Decisions
+
+The choices that still constrain the code, one entry each. Code comments cite them by number
+("decision 012"). Change an entry when the decision changes; do not add a file per decision.
+Numbers missing from the list were retired.
+
+| No. | Decision |
+| --- | --- |
+| 001 | The interface is reviewed and approved before its API or backend is built. Design output is a specification to judge, never production code; generating application code is out of scope. |
+| 002 | MIT license with the Beetlestance notice. Third-party fonts, icons and brand assets keep their own terms and notices. |
+| 003 | Standalone public product: no private CI, registry or service; CI is GitHub Actions here. Beetle Lab is optional, through its public API only. |
+| 005 | A design (from D2) is a folder of plain HTML and CSS built from layout primitives, token-only styles, a content schema and fixtures; never a framework or binary format. |
+| 010 | Strict TypeScript. Web: React 19, Vite, React Router 7, TanStack Query and Virtual, Geist served locally. Backend: Node 24, Fastify 5, AJV, `node:sqlite`, `sharp`. Contracts are JSON Schema 2020-12. Checks are formatting and linting only. |
+| 012 | The viewer's chrome is neutral grey with zero chroma (dark `#1c1c1c`–`#2f2f2f`, text `#e3e3e3`; light is grey, not white). Hue only on small status marks and comment pins; Approve is emphasised by lightness. The reviewer picks the surround (dark, mid, light). Controls float over a full-screen surface and never resize the screenshot; Matrix has no gaps between columns. |
+| 013 | Installed with one `docker-compose.yml`: `web` (Nginx, the only published port, `127.0.0.1:4570`) and `backend` (Fastify). Every service read-only, no capabilities, no Docker socket. One data volume; each blob stored once by SHA-256. |
+| 014 | Review state lives in the installation's database; `review.json` is the exchange format agents read and write over HTTP with `ETag`/`If-Match`. |
+| 015 | One browser session per client: 256-bit random, only hashes stored, 8 hours, never renewed silently. Local access mints it by a same-origin exchange on loopback only; a `GET` never mints a credential. No CORS. |
+| 016 | One review per project across revisions. Comments and decisions record the revision id and shot hashes they were made on; the server stamps actors and times. One URL takes the push token or a session. |
+| 017 | The browser unpacks an upload .zip itself and sends files through the same upload routes as any client, with strict archive limits. |
+| 018 | Small files go several to a request (`/uploads/{id}/batch`, at most 8 MiB and 1,000 files), four requests in flight; each file takes the chunk write path. |
+| 019 | Network access needs HTTPS and an OpenID Connect provider. The first verified login with the configured owner email claims the installation; after that issuer and subject identify the owner. |
+| 020 | HTTP is the only interface: no command line or operator command. The backend migrates and installs the sample before listening. `POST /api/v1/imports/{format}` is the one route where the server unpacks an archive. |
+| 021 | Comment export produces one Markdown report the reviewer copies or downloads; the installation writes to no outside service. Direct publishing comes later. |
+| 022 | Identity now, teams in stages: actors are stored as identities and access checks name roles, never "the owner". Stage 2 is read-only Viewers; stage 3 is team review. |
+| 023 | The approved prototype ([design/](design/README.md)) is the interface reference. A difference is approved in the interface pull request or it is a defect. New prototypes start from the reference; approved screenshots replace the old ones. |
+| 024 | Viewers come from an owner-kept allow-list (exact emails, `@domain`, at most 1,000), read only, with write controls hidden. Every route declares its roles; removing an entry ends the affected sessions at once. |
+| 025 | Imports read what standard tools generate (Playwright JSON report, axe-core); no hand-kept case lists. Boxes only when measured. |
+| 026 | PostgreSQL, S3-compatible storage and Redis are each optional and chosen by environment. Durable state stays in the database; Redis holds only transient state. No silent fallback. One backend instance per installation. |
+| 027 | The tool backs up only what it owns (SQLite and volume blobs); external stores are the operator's. Restore writes only to an empty volume. Upgrades apply every missing migration step in one transaction; going back is restore plus the previous release's images. |

@@ -1,17 +1,27 @@
 # Backlog
 
-Status: active. For the shipped product see [system](../system/README.md) and the
-[changelog](../../CHANGELOG.md).
+Open work, one line each. Shipped behaviour is in [system](../system/README.md).
 
-| Work | Status and outcome |
-| --- | --- |
-| Viewer accessibility | [Active](active/viewer-accessibility.md): Show labels, shortcut settings and keyboard pinning built; verification is out of scope. |
-| External services | Shipped ([decision 026](../decisions/026-environment-configured-services.md), [evidence](../evidence/2026-12-18-external-services-together.md)). Still open: one backend instance per installation; replicas need shared upload staging, job recovery and cross-instance coordination for publication and cleanup. No tool moves data back from PostgreSQL or the bucket. |
-| SQLite ownership | Evaluate the planned database worker against measured main-thread contention. |
-| OIDC operations | Owner recovery, issuer, client, secret and address changes, and an upgrade check are documented ([guide](../../site/src/content/docs/guides/oidc-operations.md), [security](../system/security.md#owner-binding-and-provider-changes)). Still open: record that upgrade check, run by the owner signed in on an existing network installation (owner sign-in, a review deep link, persisted data, the push token), as evidence. |
-| Standard imports follow-ups | Shipped ([decision 025](../decisions/025-imports-from-standard-output.md)). Still open: the interface screenshots joining [design/reference](../design/README.md) once synthetic ones exist. |
-| D2 design packages | [Proposed](proposed/design-package.md). Decisions on interactive states, reusable components and imports remain open. |
+## Work
 
-The [roadmap](roadmap.md) covers future Git-backed workspaces, live rendering, built-in
-checks and contract export. Beetle Lab integration beyond bundle import can be revisited
-when the D3 check engines exist.
+- Several backend replicas: needs shared upload staging, job recovery and cross-instance
+  locks for publication and cleanup (one instance per installation today).
+- No tool moves data back from PostgreSQL to SQLite or from the bucket to the volume.
+- SQLite runs on the backend's main thread; evaluate a database worker against measured
+  contention.
+- Synthetic screenshots of the import and upload screens for the design reference.
+- D2 design packages: [proposed plan](proposed/design-package.md); interactive states,
+  reusable components and imports are open.
+- Team review (decision 022 stage 3) and direct publishing of comment reports: see the
+  [roadmap](roadmap.md).
+
+## Known defects
+
+- Review and Matrix have no narrow layout: below 760 px the screens, theme and Help controls
+  are hidden, the dock is wider than the window and panels cover the review loop, so 200 %
+  zoom and 320 px reflow fail.
+- At 320 px Home cuts off the theme switch.
+- Export comments' footer buttons cover its format choices at 640 × 400.
+- Text fields use the neutral ring (about 1.2:1 contrast); a 3:1 boundary changes the approved
+  chrome and needs a design decision first.
+- A future swipe handle needs keyboard and single-tap alternatives to dragging.

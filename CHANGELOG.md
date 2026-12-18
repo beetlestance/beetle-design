@@ -94,7 +94,7 @@ Database migration: SQLite schema 10 adds the upload checking mark; it runs at s
   that does not answer stops startup with the setting and an error code, never the password.
   Existing installations move with `node /app/import-sqlite.js`, which copies into an empty schema
   in one checked transaction and never changes the SQLite file, so going back is removing the
-  setting ([database](docs/system/database.md)). Nothing changes without the setting.
+  setting ([database](docs/system/services.md)). Nothing changes without the setting.
 - Uploads: a seal marks its upload as being checked in the database (SQLite schema 10), and expiry
   skips marked uploads in the same statement, so an upload whose check has started can no longer
   expire under it, and a check can no longer start on one that just expired.
@@ -117,14 +117,14 @@ database migration (schema 9).
   failed upload publishes nothing and resending the last chunk finishes it. A bad setting or a
   bucket that does not answer stops startup with the setting or the error code, never a key.
   Existing installations copy their files with `node /app/copy-blobs.js`, which verifies each one
-  by reading it back ([storage](docs/system/storage.md)). Nothing changes without the setting.
+  by reading it back ([storage](docs/system/services.md)). Nothing changes without the setting.
 - Sign-in: pending sign-ins and the session-start rate limit can live in Redis or Valkey.
   `BEETLE_DESIGN_REDIS_URL` (`redis://` or `rediss://` for TLS) selects it, with
   `BEETLE_DESIGN_REDIS_PREFIX` (default derived from the origin). A sign-in is taken atomically
   and works once; the limit stays 10 per minute per address. A bad setting or a Redis that does
   not answer stops startup with the setting and an error code, never the password. If Redis stops
   answering later, signing in answers 503 `state_unavailable` until it is back; signed-in
-  browsers keep working ([transient state](docs/system/transient-state.md)). Nothing changes
+  browsers keep working ([transient state](docs/system/services.md)). Nothing changes
   without the setting.
 
 ## 0.7.2
@@ -341,7 +341,7 @@ migration: the schema is the same as in 0.2.0 and 0.3.0.
 ## 0.3.0
 
 Breaking: the command line and the `setup` service are gone; everything runs over HTTP
-([decision 020](docs/decisions/020-http-only-operation.md)).
+([decision 020](docs/decisions.md)).
 
 - **No command line.** The `beetle-design` command is removed. Import a bundle, a Beetle Lab
   suite or a Playwright run with `POST /api/v1/imports/{format}` and a .zip (`curl` is

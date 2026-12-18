@@ -1,0 +1,109 @@
+# Data and services
+
+Where an installation keeps its state, the optional PostgreSQL, S3-compatible and Redis
+services (decision 026), migrations, and backup (decision 027). Each service is selected by
+setting its variable; an empty value is unset, so Compose passes every name through
+(`docker-compose.yml`, `.env.example`). Nothing falls back to another store.
+
+| Data | Default | With the service |
+| --- | --- | --- |
+| Metadata (projects, revisions, uploads, blobs and images, reviews, push token hash, session hashes, owner, Viewers) | `backend/design.sqlite` on the volume | `BEETLE_DESIGN_POSTGRES_URL` |
+| Committed files and thumbnails | `blobs/sha256/ab/cd/<hash>` on the volume | `<prefix>/blobs/<hash>` with `BEETLE_DESIGN_S3_BUCKET` |
+| Pending sign-ins, session-start rate limit | Process memory | `BEETLE_DESIGN_REDIS_URL` |
+| Upload and import staging, sample markers | Volume (`staging/`, `backend/`) | Volume, always |
+
+Startup (`bootstrap/prepare.ts`, `wiring.ts`): an invalid setting exits 2 with one line
+naming it; then each configured service is probed (`SELECT 1`, `HeadBucket`, `PING`), a
+refusal (bad credentials, missing database, untrusted certificate) fails at once, anything
+else is tried twice two seconds apart, then exit 1 with host and an error code. Messages
+never repeat a URL, user, password, endpoint or server message. The log says where each kind
+of state is kept. `SIGTERM` closes the HTTP server, Redis, then the database.
+
+## Database
+
+Code: `adapters/sqlite/`, `adapters/postgres/`, `bootstrap/database.ts`, `stores.ts`,
+`postgres-config.ts`. Both databases hold the same tables; every port in `backend/src/ports/`
+is asynchronous and has one adapter for each.
+
+- **SQLite**: `node:sqlite`, WAL, `synchronous = FULL`, schema version `PRAGMA user_version`,
+  now 10 (`migrations.ts`). Runs on the backend's main thread.
+- **PostgreSQL**: `postgres://` or `postgresql://` URL, at most one query parameter `sslmode`.
+  Any `sslmode` other than `disable` uses TLS and checks certificate and host name (private CA
+  via `NODE_EXTRA_CA_CERTS`). `BEETLE_DESIGN_POSTGRES_SCHEMA` (default `public`) gives one
+  schema per installation; the backend creates a missing one. Schema version in
+  `beetle_design_migrations`, now 1 (= SQLite 10). Text columns use `"C"` collation; times are
+  ISO 8601 text. Pool of 10, idle 30 s, 5 s wait; an unreachable database answers 500.
+- **Migrations**: all missing steps in one transaction (SQLite `BEGIN IMMEDIATE`, PostgreSQL
+  under a session advisory lock). A failure leaves the previous release's schema; a newer
+  schema stops startup (`schema_newer`). A step must be transactional: no `VACUUM`,
+  `PRAGMA journal_mode`/`foreign_keys` or `CREATE INDEX CONCURRENTLY`.
+- **Atomic writes**: a check that guards a write runs inside the store method's one
+  transaction (PostgreSQL takes the schema's transaction advisory lock first). A review
+  update is `UPDATE … WHERE version = $n` (`review_changed` on conflict).
+- **Checking mark**: a seal sets `uploads.checking` only while the upload is open; expiry
+  refuses only unmarked uploads in the same statement. Refusing, publishing or an
+  installation fault clears it; startup clears leftovers.
+
+## Blob storage
+
+Code: `adapters/blobs/`, `bootstrap/blob-store.ts`, `s3-config.ts`. Settings:
+`BEETLE_DESIGN_S3_BUCKET`, `_REGION` (required), `_ENDPOINT` (`https://` origin; `http://` on
+a private network only), `_PREFIX`, `_FORCE_PATH_STYLE`. Credentials come from the AWS SDK
+chain (`AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_SESSION_TOKEN`, roles). Needs
+`HeadBucket`, `GetObject`, `PutObject`, `DeleteObject`, `AbortMultipartUpload` on the prefix.
+
+- **Publish** (`receive-chunk.ts`, under the hash's lock): hash the staged file, upload it
+  (`PutObject` with `x-amz-checksum-sha256` up to 16 MiB, else multipart of 8 MiB parts),
+  check the stored size, then record the blob. An object already there at that size is not
+  written again. A failure answers 500, records nothing and keeps the staged file.
+- **Reads**: `HeadObject`, ranged and streamed `GetObject`. **Removal** deletes objects
+  nothing names; a missing object is not an error. Nothing sweeps orphans left by a crash.
+
+## Transient state
+
+Code: `ports/transient-state.ts`, `adapters/transient/`, `bootstrap/transient-state.ts`,
+`redis-config.ts`. A pending sign-in (5 minutes, at most 1,024 in memory) and the
+`session-start` counter per address (1 minute). In Redis: `<prefix>:login:<SHA-256 of the
+login cookie>` and `<prefix>:rate:session-start:<address>`, each operation one Lua script
+(the callback takes a login once, only when the state's hash matches). Default prefix
+`beetle-design:<12 hex of SHA-256 of BEETLE_DESIGN_ORIGIN>`. `redis://` or `rediss://`, database
+`/0`–`/99`, no Cluster; needs `EVAL`, `DEL`, `HSET`, `HGET`, `INCR`, `PTTL`, `PEXPIRE`.
+
+Losing it only restarts a sign-in under way. While Redis does not answer (commands fail at
+once when disconnected, after 2 s otherwise) `POST /api/v1/session` and the OIDC start and
+callback answer 503 `state_unavailable` with `Retry-After: 30`; every other route works.
+
+## Moving to a service
+
+The backend image carries offline tools, run with `docker compose run --rm --no-deps backend
+node /app/<tool>.js` while `web` and `backend` are stopped. Both verify what they write and
+never change the volume's SQLite file or blobs, so removing the setting goes back to the
+installation as it was; data written after the move is lost on the way back.
+
+- `import-sqlite.js` (`bootstrap/import-sqlite.ts`, `adapters/postgres/import-sqlite.ts`):
+  needs the file at schema 10 and an empty PostgreSQL schema; copies every table in one
+  transaction, checks row counts, review versions and upload links, then commits. Exit 0
+  imported, 1 nothing written, 2 setting missing or wrong schema.
+- `copy-blobs.js` (`bootstrap/copy-blobs.ts`): reads the database the settings select, copies
+  every recorded blob unless the bucket has it at that size, reads each back to check size
+  and SHA-256. Safe to rerun; exit 1 lists what to fix.
+
+## Backup and restore
+
+`/app/backup.js` and `/app/restore.js` (`bootstrap/backup.ts`, `restore.ts`, `archive-tool.ts`,
+`adapters/archive/`) cover the default installation only: with a PostgreSQL URL or bucket set
+both exit 2 naming the setting. The archive is an uncompressed tar on stdout or stdin
+(`archive/tar.ts`: regular files, paths under 100 characters; the reader refuses absolute
+paths, `..`, links and anything past the manifest's counts). Entries: `manifest.json` (format
+1, release, schema, time, counts, bytes, the database's SHA-256), `backend/design.sqlite`, the
+sample markers, and every blob the snapshot names. Not included: `staging/`, Redis, `.env`.
+
+- **Backup**: `VACUUM INTO` a file under `staging/` (consistent while the backend writes);
+  every named blob must be on the volume at its size and is hashed as it streams; a mismatch
+  or vanished blob is exit 1 with incomplete output.
+- **Restore**: refuses (exit 2) a volume with anything under `backend/` or `blobs/`, or a newer
+  schema. Writes to `staging/restore-<id>/`, checks hashes, `PRAGMA quick_check`, schema and
+  counts, then moves blobs, markers and last the database into place; a failure removes the
+  work folder (exit 1). No `--replace`.
+- **Going back after an upgrade**: restore the backup and start the previous release's images
+  by digest from its `beetle-design.env`.
