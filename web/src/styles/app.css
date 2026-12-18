@@ -492,6 +492,22 @@ a.btn {
 .home-section + .home-section {
   margin-top: 32px;
 }
+/* Examples under Projects (the sample), and under the first-run card on a fresh installation. */
+.home-section.examples {
+  margin-top: 48px;
+}
+.first-run + .examples {
+  margin-top: 56px;
+}
+.examples-head {
+  margin-bottom: 4px;
+}
+.examples-lead {
+  margin: 0 0 14px;
+  max-width: 80ch;
+  font-size: 13px;
+  color: var(--body);
+}
 .hp-body {
   min-width: 0;
 }

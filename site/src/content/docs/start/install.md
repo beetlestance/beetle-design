@@ -43,9 +43,9 @@ docker compose up -d --build
 ```
 
 The first start builds both images, so it takes a few minutes. Either way, open
-[http://127.0.0.1:4570](http://127.0.0.1:4570). A new installation shows three cards:
-**Push from a project**, **Upload screenshots** and **Try the sample**, a small made-up project
-to learn the viewer on, installed when the backend first starts.
+[http://127.0.0.1:4570](http://127.0.0.1:4570). A new installation shows two cards,
+**Push from a project** and **Upload screenshots**, and below them **Examples** with the sample,
+a small made-up project to learn the viewer on, installed when the backend first starts.
 
 These docs are part of every installation, at `/docs/` on the same address.
 
@@ -90,8 +90,11 @@ If you change the port, or open the installation under another name, set
 
 The image carries a small sample: six cases of a made-up task app on two skins and two
 viewports, with boards, a contrast finding, a known issue, missing shots and shots that
-were not scanned. The backend installs it as the project `sample`, with the same checks as a
-pushed bundle. Starting again adds nothing. Once installed, it is never put back if its
+were not scanned. The backend installs it as the project `_sample`, listed under **Examples** on
+Home, with the same checks as a pushed bundle. No push can name it, so a project of your own may
+be called `sample`. Starting again adds nothing. An installation from an earlier release, where
+the sample was project `sample`, moves it to `_sample` at its first start, once; if you pushed to
+`sample` too, that project stays yours with its history. Once installed, it is never put back if its
 project is gone, for example after **Remove** on Home. If the sample fails a check, the backend
 logs a warning with the reason, removes what it sent, and the installation starts without it. Set
 `BEETLE_DESIGN_SAMPLE=off` in `.env` before the first start to skip it.

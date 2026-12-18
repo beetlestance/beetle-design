@@ -1,6 +1,7 @@
 /* The screens and open states every browser check visits. The installation holds the sample
-   project (installed at startup) and one pushed project, so Home shows the list and Add project.
-   The sample also has a second revision (tools/sample/push-next.sh), so Review and the Matrix
+   project under Examples (installed at startup as `_sample`) and one pushed project, so Home shows
+   both sections and Add project. The sample also has a second revision (tools/sample/install-next.sh
+   restarts the backend with it), so Review and the Matrix
    can compare: revision ids are not known in advance, so each comparing screen picks the
    earlier revision through the interface. */
 import { expect, type Page } from '@playwright/test';
@@ -17,7 +18,7 @@ export interface Screen {
   ready: (page: Page) => Promise<void>;
 }
 
-const review = '/projects/sample/review';
+const review = '/projects/_sample/review';
 
 /** Every image on the page has loaded (thumbnails are lazy; only those in view are in the DOM). */
 export async function imagesLoaded(page: Page): Promise<void> {
@@ -35,7 +36,9 @@ export async function settled(page: Page): Promise<void> {
 
 async function home(page: Page) {
   await expect(page.getByRole('heading', { name: 'Home', level: 1 })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Sample: Mossy' })).toBeVisible();
+  await expect(
+    page.getByRole('region', { name: 'Examples' }).getByRole('link', { name: 'Sample: Mossy' }),
+  ).toBeVisible();
 }
 
 async function reviewCase(page: Page) {
@@ -73,8 +76,31 @@ async function playwrightPicked(page: Page) {
   await dialog.getByLabel('Project').focus();
 }
 
+/** A fresh installation: the page's reads of the project list keep only Examples (ids starting
+    with `_`), so the first-run cards show above them; the installation stays as it is. */
+async function onlyExamples(page: Page) {
+  await page.route(/\/api\/v1\/projects$/, async (route) => {
+    const answer = await route.fetch();
+    const body = (await answer.json()) as { projects: { id: string }[] };
+    await route.fulfill({ response: answer, json: { projects: body.projects.filter((p) => p.id.startsWith('_')) } });
+  });
+}
+
 export const SCREENS: Screen[] = [
   { name: 'home', path: '/', ready: home },
+  {
+    name: 'home-first-run',
+    path: '/',
+    prepare: onlyExamples,
+    ready: async (page) => {
+      await expect(
+        page.getByRole('heading', { level: 1, name: 'Review every screen before it is built.' }),
+      ).toBeVisible();
+      await expect(
+        page.getByRole('region', { name: 'Examples' }).getByRole('link', { name: 'Sample: Mossy' }),
+      ).toBeVisible();
+    },
+  },
   {
     name: 'home-add-project',
     path: '/',
@@ -116,6 +142,15 @@ export const SCREENS: Screen[] = [
     },
   },
   { name: 'review', path: `${review}?case=inbox`, ready: reviewCase },
+  {
+    // A link copied before the sample moved to `_sample`: the page links to the example.
+    name: 'review-sample-moved',
+    path: '/projects/sample/review?case=inbox',
+    ready: async (page) => {
+      await expect(page.getByText('Nothing to review')).toBeVisible();
+      await expect(page.getByRole('link', { name: 'open it in Examples' })).toBeVisible();
+    },
+  },
   {
     name: 'review-comments',
     path: `${review}?case=inbox`,

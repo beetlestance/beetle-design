@@ -1,7 +1,8 @@
-/* The sample bundle as a folder in the image (/app/sample) and a marker file on the data volume
-   that records it was installed, so a removed sample is never put back. */
+/* The sample bundle as a folder in the image (/app/sample) and two marker files on the data volume:
+   one records it was installed, so a removed sample is never put back; the other that the one-time
+   move from project `sample` to `_sample` has run. */
 import { createHash } from 'node:crypto';
-import { readdir, readFile, stat, writeFile } from 'node:fs/promises';
+import { readdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { join, relative, sep } from 'node:path';
 import type { BundleFile } from '../../domain/bundle.js';
 import { limits } from '../../domain/limits.js';
@@ -26,18 +27,25 @@ async function readFolder(folder: string): Promise<BundleFile[]> {
   return out.sort((a, b) => (a.path < b.path ? -1 : 1));
 }
 
+/** True when the marker file exists. */
+const present = (marker: string) =>
+  stat(marker).then(
+    () => true,
+    (error: NodeJS.ErrnoException) => {
+      if (error.code === 'ENOENT') return false;
+      throw error;
+    },
+  );
+
 export function fsSample(folder: string, dataDir: string): SampleBundle {
-  const marker = join(dataDir, 'backend', 'sample-installed');
+  const installed = join(dataDir, 'backend', 'sample-installed');
+  const moved = join(dataDir, 'backend', 'sample-moved');
   return {
     files: () => readFolder(folder),
-    installed: () =>
-      stat(marker).then(
-        () => true,
-        (error: NodeJS.ErrnoException) => {
-          if (error.code === 'ENOENT') return false;
-          throw error;
-        },
-      ),
-    recordInstalled: () => writeFile(marker, 'The sample project was installed here once.\n', { mode: 0o600 }),
+    installed: () => present(installed),
+    recordInstalled: () => writeFile(installed, 'The sample project was installed here once.\n', { mode: 0o600 }),
+    forgetInstalled: () => rm(installed, { force: true }),
+    moved: () => present(moved),
+    recordMoved: () => writeFile(moved, 'The sample project moved from sample to _sample here.\n', { mode: 0o600 }),
   };
 }

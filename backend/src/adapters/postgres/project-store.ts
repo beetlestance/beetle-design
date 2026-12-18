@@ -2,6 +2,7 @@
    adapters/sqlite/project-store.ts, with numbered parameters and quoted camelCase names. */
 import type pg from 'pg';
 import type { ProjectStore, RevisionDetail } from '../../ports/project-store.js';
+import { postgresProjectMove } from './project-move.js';
 import type { ImageRecord } from '../../domain/upload.js';
 import type { ProjectListing, RevisionInfo } from '../../domain/project.js';
 import type { RevisionSummary } from '../../domain/bundle.js';
@@ -153,6 +154,7 @@ export function postgresProjectStore(pool: pg.Pool): ProjectStore {
     revisionRefs: (projectId) => rows<RevisionRef>(pool, q.refs, [projectId]),
     images: (hashes) => imagesOf(pool, hashes),
     servable: async (sha) => (await one(pool, q.servable, [sha])) !== undefined,
+    move: postgresProjectMove(pool),
     list: async () => (await rows<Row>(pool, listQuery)).map(listing),
   };
 }

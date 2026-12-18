@@ -25,3 +25,7 @@ export interface ProjectSummary {
   createdAt: string;
   latest: (RevisionInfo & { review: ReviewProgress }) | null;
 }
+
+/** The installation's own projects (the shipped sample, `_sample`) have ids that start with `_`:
+    outside the pattern a push or an import may name, and outside what `projectIdFrom` yields. */
+export const isOwnProjectId = (id: string): boolean => /^_[A-Za-z0-9][A-Za-z0-9._:-]{0,199}$/.test(id);

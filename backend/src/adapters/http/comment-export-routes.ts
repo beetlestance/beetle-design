@@ -5,7 +5,7 @@ import type { FastifyInstance, FastifyReply } from 'fastify';
 import { checkCommentExportRequest } from '@beetle-design/contracts';
 import { listExport, previewExport, type ExportDeps } from '../../application/comment-export.js';
 import type { Outcome } from '../../domain/upload.js';
-import { projectIdPattern, revisionIdPattern } from './params.js';
+import { projectPathPattern, revisionIdPattern } from './params.js';
 
 const path = '/api/v1/projects/:project/comment-export';
 const error = (code: string, message: string) => ({ error: code, message });
@@ -26,14 +26,14 @@ export function commentExportRoutes(app: FastifyInstance, deps: ExportDeps): voi
   app.get<Request>(path, async (request, reply) => {
     const { project } = request.params;
     const revision = request.query.revision;
-    if (!projectIdPattern.test(project) || typeof revision !== 'string' || !revisionIdPattern.test(revision))
+    if (!projectPathPattern.test(project) || typeof revision !== 'string' || !revisionIdPattern.test(revision))
       return invalid(reply, 'Need a project id and one revision (an id or latest).');
     return send(reply, await listExport(deps, project, revision));
   });
 
   app.post<Request>(path, async (request, reply) => {
     const { project } = request.params;
-    if (!projectIdPattern.test(project)) return invalid(reply, 'Need a project id.');
+    if (!projectPathPattern.test(project)) return invalid(reply, 'Need a project id.');
     const body = checkCommentExportRequest(request.body);
     if (!body.ok)
       return invalid(

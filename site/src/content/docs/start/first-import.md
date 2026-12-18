@@ -9,8 +9,9 @@ A bundle is a folder of screenshots with a `manifest.json` that lists every case
 and viewport. Each bundle you import becomes a revision of a project, and Home lists it.
 Everything goes through the HTTP API, so any CI system can import with `curl`.
 
-Before importing your own, you can open the sample project from Home: **Try the sample**,
-then **Open the sample**, shows a small made-up app in Review, with each state the viewer has.
+Before importing your own, you can open the sample from Home: under **Examples**, below your
+projects, **Sample: Mossy** is a small made-up app with each state the viewer has. It is not one
+of your projects: pushes never land in it.
 
 Have a bundle or a Playwright output folder as a .zip and a browser at hand? Skip the token:
 on Home, use **Upload screenshots** (below).
@@ -69,7 +70,7 @@ Home shows it under **Uploads** with the images checked so far.
 
 To delete a project, use **Remove** on its row. A dialog names the project and what goes:
 its revisions, its review and its uploads, and the stored files no other project uses.
-Removing the sample is final too: the backend does not add it back.
+Removing the sample (under **Examples**) is final too: the backend does not add it back.
 
 If the installation refuses the bundle, the import answers `422` with the reason, or the
 upload ends `refused`. Home keeps a refused upload under **Uploads**, marked **Refused.**: **Details** opens

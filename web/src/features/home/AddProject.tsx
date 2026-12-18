@@ -2,14 +2,13 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { tip } from '../../components/HoverLabel.js';
 import { Dialog } from '../../components/Dialog.js';
 import { Ways } from './FirstRun.js';
-import type { Project } from './SampleWay.js';
 import type { BundleUpload } from './upload/useBundleUpload.js';
 
-/** "Add project": a dialog over Home with the same three ways as the first run. Escape or ×
+/** "Add project": a dialog over Home with the same two ways as the first run. Escape or ×
     closes it and puts focus back on the button; an upload carries on and stays under Uploads.
     Playwright output picked here replaces it with the import dialog, in the same render, so only
     one dialog holds the page inert at a time. */
-export function AddProject({ sample, upload }: { sample: Project | undefined; upload: BundleUpload }) {
+export function AddProject({ upload }: { upload: BundleUpload }) {
   const [wanted, setOpen] = useState(false);
   const importing = upload.dialog.state !== null;
   const open = wanted && !importing;
@@ -52,7 +51,7 @@ export function AddProject({ sample, upload }: { sample: Project | undefined; up
               <span aria-hidden="true">×</span>
             </button>
           </div>
-          <Ways sample={sample} upload={upload} heading="h3" />
+          <Ways upload={upload} heading="h3" />
         </Dialog>
       )}
     </>

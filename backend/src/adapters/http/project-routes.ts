@@ -3,7 +3,7 @@
 import type { FastifyInstance } from 'fastify';
 import { listProjects, type ListDeps } from '../../application/list-projects.js';
 import { removeProject, type RemovalDeps } from '../../application/remove-project.js';
-import { projectIdPattern } from './params.js';
+import { projectPathPattern } from './params.js';
 
 const error = (code: string, message: string) => ({ error: code, message });
 
@@ -11,7 +11,7 @@ export function projectRoutes(app: FastifyInstance, list: ListDeps, deps: Remova
   app.get('/api/v1/projects', async () => listProjects(list));
 
   app.delete<{ Params: { project: string } }>('/api/v1/projects/:project', async (request, reply) => {
-    if (!projectIdPattern.test(request.params.project))
+    if (!projectPathPattern.test(request.params.project))
       return reply.code(400).send(error('invalid_request', 'Need a project id.'));
     const removed = await removeProject(deps, request.params.project);
     if (!removed.ok)

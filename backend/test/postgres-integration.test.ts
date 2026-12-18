@@ -22,7 +22,8 @@ import {
   tempDir,
   testUrl,
 } from './postgres-harness.js';
-import { storeAtomicityContract } from './store-atomicity-contract.js';
+import { sampleMoveContract } from './sample-move-contract.js';
+import { storeAtomicityContract, type StoreHarness } from './store-atomicity-contract.js';
 import { parityScript } from './store-parity.js';
 import { migrate as migrateSqlite, openDatabase } from '../src/adapters/sqlite/database.js';
 import { sqliteStores } from '../src/bootstrap/stores.js';
@@ -53,6 +54,19 @@ describe.skipIf(!testUrl)(testUrl ? 'PostgreSQL stores against a real server' : 
 
   describe('store atomicity contract', () => {
     storeAtomicityContract(openHarness, closeHarness);
+  });
+
+  describe('sample move contract', () => {
+    // Deleting the old project row is the move's last statement: failing it undoes every one before.
+    const failMove = async (h: StoreHarness) => {
+      await h.exec(
+        "CREATE FUNCTION fail_move() RETURNS trigger LANGUAGE plpgsql AS $f$ BEGIN RAISE EXCEPTION 'synthetic failure'; END $f$",
+      );
+      await h.exec(
+        "CREATE TRIGGER fail_move BEFORE DELETE ON projects FOR EACH ROW WHEN (old.id = 'sample') EXECUTE FUNCTION fail_move()",
+      );
+    };
+    sampleMoveContract(openHarness, closeHarness, failMove);
   });
 
   it('answers every store call exactly as SQLite does', async () => {
@@ -109,7 +123,7 @@ describe.skipIf(!testUrl)(testUrl ? 'PostgreSQL stores against a real server' : 
     const second = await start(schema, dir);
     expect(second.lines.join('\n')).toContain('PostgreSQL schema is current at 1.');
     expect(second.lines.join('\n')).toContain('Sample project is installed and current.');
-    expect((await second.stores.projects.list()).map((p) => p.id).sort()).toEqual(['sample', 'sample-app']);
+    expect((await second.stores.projects.list()).map((p) => p.id).sort()).toEqual(['_sample', 'sample-app']);
     expect((await second.stores.projects.revisionPage('sample-app', undefined, 10))?.total).toBe(2);
     expect((await second.stores.reviews.read('sample-app'))?.version).toBe(1);
     expect(await second.stores.tokens.valid(token)).toBe(true);

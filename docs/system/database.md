@@ -113,7 +113,9 @@ To try again, drop the schema (`DROP SCHEMA <schema> CASCADE`) or use a new one.
 from PostgreSQL back to SQLite.
 
 A fresh installation can start on PostgreSQL directly: the first start creates the tables and
-installs the sample, unless the data volume's sample marker says it was removed before.
+installs the sample, unless the data volume's sample marker says it was removed before. The
+sample's one-time move from `sample` to `_sample` ([system](README.md)) runs on either database,
+with its marker on the data volume.
 
 ## Checks
 

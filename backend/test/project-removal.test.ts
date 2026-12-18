@@ -213,7 +213,7 @@ describe('removing a project', () => {
     expect(await sample()).toMatchObject({ kind: 'installed' });
     const app = build();
     const browser = await browserHeaders(app, host);
-    expect((await remove(app, 'sample', browser)).statusCode).toBe(204);
+    expect((await remove(app, '_sample', browser)).statusCode).toBe(204);
     expect(existsSync(join(dir, 'backend', 'sample-installed'))).toBe(true);
     expect(await sample()).toEqual({ kind: 'removed' });
     expect(await listed(app, browser)).toEqual([]);

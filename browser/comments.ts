@@ -62,7 +62,7 @@ function commentsOn(revision: string, shot: ManifestShot) {
 /** Answers the page's reads of the sample's review with the synthetic comments added. */
 export async function withComments(page: Page): Promise<void> {
   await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
-  await page.route(/\/api\/v1\/projects\/sample\/revisions\/([0-9a-f]{32})\/review\.json$/, async (route: Route) => {
+  await page.route(/\/api\/v1\/projects\/_sample\/revisions\/([0-9a-f]{32})\/review\.json$/, async (route: Route) => {
     if (route.request().method() !== 'GET') return route.fallback();
     const revision = /revisions\/([0-9a-f]{32})\//.exec(route.request().url())?.[1] ?? '';
     const response = await route.fetch();
@@ -70,7 +70,7 @@ export async function withComments(page: Page): Promise<void> {
       cases: Record<string, unknown>;
       people?: Record<string, unknown>;
     };
-    const shot = await shotOf(page, 'sample', revision);
+    const shot = await shotOf(page, '_sample', revision);
     review.cases.inbox = { comments: commentsOn(revision, shot) };
     review.people = {
       ...review.people,

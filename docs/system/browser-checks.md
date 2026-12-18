@@ -7,22 +7,26 @@ What runs in a real browser against a running installation: `browser/` (Playwrig
 
 ## What is checked
 
-The installation holds the sample project and one pushed project (`tools/release/smoke.sh`
-pushes "Release Smoke", revision `browser`), so Home shows its list. `tools/sample/push-next.sh`
-then pushes the sample's second revision, `sample-2` (`build.ts --next`: two inbox tasks edited
-in the light skin, Task detail's dark phone shot added, Settings' dark phone shot removed), so
-Review and the Matrix can compare; it is the sample's latest. Each check visits the same
+The installation holds the sample (`_sample`, under Examples) and one pushed project
+(`tools/release/smoke.sh` pushes "Release Smoke", revision `browser`), so Home shows both
+sections. No push can name `_sample`, so `tools/sample/install-next.sh` restarts the backend with
+`BEETLE_DESIGN_SAMPLE_DIR` on the sample's second revision, `sample-2` (`build.ts --next`, mounted
+by `tools/sample/next.compose.yml`: two inbox tasks edited in the light skin, Task detail's dark
+phone shot added, Settings' dark phone shot removed); the startup step installs it as the
+latest, so Review and the Matrix can compare. Each check visits the same
 screens (`browser/screens.ts`) at 1440 × 900:
 
 | Screen | Opened at |
 | --- | --- |
-| `home` | `/` |
+| `home` | `/`: Projects, then Examples with the sample |
+| `home-first-run` | `/`, the page's reads of the project list answered with Examples only (`page.route`): the first-run cards, then Examples |
 | `home-add-project` | `/`, the **Add project** dialog open |
 | `home-remove-project` | `/`, **Remove** on Release Smoke open (never confirmed) |
 | `home-upload-playwright` | `/`, Add project, a synthetic Playwright .zip picked (`browser/upload-zips.ts`): **Import Playwright output**, revision `browser-check` |
 | `home-upload-preview` | The same after **Check** (a kept dry run; nothing published): counts and notes, **Import** |
 | `home-upload-refused` | `/`, Add project, a .zip that is neither kind: **Cannot import this archive** |
-| `review` | `/projects/sample/review?case=inbox` |
+| `review` | `/projects/_sample/review?case=inbox` |
+| `review-sample-moved` | `/projects/sample/review?case=inbox`, a link from before the move: "Nothing to review" with the link to the example |
 | `review-comments` | The same, comments panel open |
 | `review-pin-keyboard` | The same, `c` then **Place pin**, the point moved by → and ↓ (nothing sent) |
 | `review-queue` | The same, **All cases** open (from the position in the review loop) |
@@ -49,7 +53,7 @@ screens (`browser/screens.ts`) at 1440 × 900:
   theme, tags WCAG 2.0, 2.1 and 2.2 A and AA. Any violation of any impact fails, with one
   line per element; no rule is turned off.
 - **Keyboard** (`checks/keyboard.spec.ts`, with `npm run a11y`): Tab reaches the chrome,
-  **Add project**, each project and its **Remove** on Home, and the path, screens, review loop and
+  **Add project**, each project and its **Remove** on Home, then the sample's under Examples, and the path, screens, review loop and
   **Approve** in Review, in that order; arrow keys and End move focus cell by cell in the
   Matrix grid, `z` opens the magnifier and `/` focuses the filter panel's search; Escape closes the magnifier and returns from the panel to the grid; **Add project** is a dialog that keeps Tab inside and Escape closes (focus back on its button), the comments panel
   and the case list; the Remove dialog keeps Tab inside and Escape cancels it, focus back on **Remove**; **Import Playwright output** keeps Tab inside and Escape closes it, focus back on **Add project**;
@@ -83,7 +87,7 @@ baselines passed under `linux/arm64` when they were made, so emulation is only f
 Dependabot leaves `@playwright/test` alone: it moves with the image by hand.
 
 In CI, `ci/a11y` and `ci/visual` (one matrix job in `.github/workflows/ci.yml`) build both
-images, start the stack and push with `smoke.sh` and `push-next.sh`, then run `browser/run.sh npm run a11y` or
+images, start the stack and push with `smoke.sh`, install `sample-2` with `install-next.sh`, then run `browser/run.sh npm run a11y` or
 `visual`. On failure the HTML report, screenshots, diffs and axe results
 (`dist/browser/report`, `dist/browser/results`) are uploaded as the `browser-<check>`
 artifact. Neither is a required check yet.
@@ -98,7 +102,8 @@ docker build --target backend -t beetle-design-backend:local .
 docker build --target web -t beetle-design-web:local .
 BEETLE_DESIGN_BACKEND_IMAGE=beetle-design-backend:local BEETLE_DESIGN_WEB_IMAGE=beetle-design-web:local \
   BEETLE_DESIGN_INSTANCE=browser tools/release/smoke.sh browser
-tools/sample/push-next.sh
+BEETLE_DESIGN_BACKEND_IMAGE=beetle-design-backend:local BEETLE_DESIGN_WEB_IMAGE=beetle-design-web:local \
+  BEETLE_DESIGN_INSTANCE=browser tools/sample/install-next.sh
 browser/run.sh npm run a11y
 browser/run.sh npm run visual
 browser/run.sh npm run visual:update     # after a deliberate change to a screen
