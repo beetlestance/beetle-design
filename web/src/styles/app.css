@@ -289,6 +289,21 @@ code {
   padding: 0 20px;
   font-size: 14px;
 }
+/* The sign-in page when the session store does not answer: the detail line with a status dot. */
+.sign-in .sign-in-detail {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+  font-variant-numeric: tabular-nums;
+}
+.sign-in-status {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--warn);
+}
 .ways {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));

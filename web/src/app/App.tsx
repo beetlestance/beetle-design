@@ -3,6 +3,7 @@ import { createBrowserRouter, RouterProvider, type RouteObject } from 'react-rou
 import { Home } from '../features/home/Home.js';
 import { Installation } from '../features/installation/Installation.js';
 import { RefusedUpload } from '../features/home/RefusedUpload.js';
+import { SignInUnavailable } from '../features/home/SignInUnavailable.js';
 import { Review } from '../features/review/Review.js';
 import { NotFound } from './NotFound.js';
 import { onSessionEnded } from './account.js';
@@ -11,6 +12,7 @@ export const routes: RouteObject[] = [
   { path: '/', element: <Home /> },
   { path: '/projects/:project/review', element: <Review /> },
   { path: '/uploads/:upload', element: <RefusedUpload /> },
+  { path: '/sign-in/unavailable', element: <SignInUnavailable /> },
   { path: '/installation', element: <Installation /> },
   { path: '*', element: <NotFound /> },
 ];

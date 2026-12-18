@@ -88,7 +88,11 @@ login cookie>` and `<prefix>:rate:session-start:<address>`, each operation one L
 
 Losing it only restarts a sign-in under way. While Redis does not answer (commands fail at
 once when disconnected, after 2 s otherwise) `POST /api/v1/session` and the OIDC start and
-callback answer 503 `state_unavailable` with `Retry-After: 30`; every other route works.
+callback answer 503 `state_unavailable` with `Retry-After: 30`; every other route works. A browser
+opening the OIDC start or callback (`GET` asking for `text/html`) gets 303 to
+`/sign-in/unavailable?code=state_unavailable[&return_to=<site path>]` instead of the JSON, a web
+page in the sign-in chrome that needs no session and no Redis: its **Try again** goes back to
+sign-in start. API clients, and `POST /api/v1/session`, keep the JSON 503.
 
 ## Moving to a service
 
