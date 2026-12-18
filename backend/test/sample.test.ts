@@ -39,7 +39,7 @@ describe('the sample project', () => {
   it('installs through the push checks with every viewer state present', async () => {
     expect(await install()).toEqual({ kind: 'installed', label: 'sample-1' });
     const [sample] = await projects();
-    expect(sample).toMatchObject({ id: 'sample', name: 'Sample: Mossy' });
+    expect(sample).toMatchObject({ id: '_sample', name: 'Sample: Mossy' });
     expect(sample?.latest?.summary).toEqual({
       cases: 6,
       shots: 16,

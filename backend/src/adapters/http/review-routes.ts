@@ -7,7 +7,7 @@ import { readReview, withPeople, writeReview, type ReviewDeps } from '../../appl
 import { etagOf, pushTokenAgent, reviewer, reviewLimits, type StoredReview } from '../../domain/review.js';
 import type { Outcome } from '../../domain/upload.js';
 import type { PushTokens } from '../../ports/push-tokens.js';
-import { projectIdPattern, revisionIdPattern } from './params.js';
+import { projectPathPattern, revisionIdPattern } from './params.js';
 import { pushTokenGuard } from './push-token-guard.js';
 
 type Guard = (request: FastifyRequest, reply: FastifyReply) => Promise<unknown>;
@@ -33,7 +33,7 @@ async function answer(reply: FastifyReply, deps: ReviewDeps, outcome: Outcome<St
 }
 
 const badParams = (params: Params) =>
-  !projectIdPattern.test(params.project) || !revisionIdPattern.test(params.revision);
+  !projectPathPattern.test(params.project) || !revisionIdPattern.test(params.revision);
 const paramsRefused = (reply: FastifyReply) =>
   reply.code(400).send(error('invalid_request', 'Need a project id and a revision id or latest.'));
 

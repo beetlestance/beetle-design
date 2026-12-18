@@ -1,6 +1,6 @@
 /* Startup preparation (decision 020): runs in the backend before it listens. Creates the data
-   folders, migrates the database forward and installs the sample project unless
-   BEETLE_DESIGN_SAMPLE=off. Safe on every start; a refused sample is a warning, not a failure. */
+   folders, migrates the database forward, moves the sample to `_sample` once and installs the
+   sample project unless BEETLE_DESIGN_SAMPLE=off. Safe on every start; a refused sample is a warning, not a failure. */
 import { mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { DatabaseSync } from 'node:sqlite';
@@ -9,7 +9,7 @@ import { sqliteUploadStore } from '../adapters/sqlite/upload-store.js';
 import type { BlobStore } from '../ports/blob-store.js';
 import type { UploadStore } from '../ports/upload-store.js';
 import type { Config } from './config.js';
-import { describeSample, runSample, type SampleSetup } from './sample.js';
+import { describeMove, describeSample, runMove, runSample, type SampleSetup } from './sample.js';
 
 export interface PrepareLog {
   info(line: string): void;
@@ -24,7 +24,8 @@ export async function dataFolders(dataDir: string): Promise<void> {
     await mkdir(join(dataDir, folder), { recursive: true, mode: 0o700 });
 }
 
-/** The startup steps after migrating: no upload is being checked yet, then the sample. */
+/** The startup steps after migrating: no upload is being checked yet, then the sample's one-time
+    move, whether or not the sample is on, then the sample unless the move was refused. */
 export async function afterMigrate(
   uploads: Pick<UploadStore, 'unmarkAll'>,
   setup: SampleSetup,
@@ -33,7 +34,10 @@ export async function afterMigrate(
 ): Promise<void> {
   const cleared = await uploads.unmarkAll();
   if (cleared > 0) log.info(`${cleared} uploads whose checking a restart interrupted are open again.`);
+  const move = describeMove(await runMove(setup));
+  if (move) (move.warning ? log.warn : log.info)(move.line);
   if (!config.sample) return log.info('Sample project is off (BEETLE_DESIGN_SAMPLE=off).');
+  if (move?.warning) return;
   const { line, warning } = describeSample(await runSample(setup));
   (warning ? log.warn : log.info)(line);
 }

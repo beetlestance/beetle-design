@@ -1,5 +1,6 @@
 import { checkUploadRequest } from '@beetle-design/contracts';
 import type { BundleFile, SourceFile } from '../domain/bundle.js';
+import { isOwnProjectId } from '../domain/project.js';
 import { fail, type Outcome, type UploadStatus } from '../domain/upload.js';
 import { createUpload } from './create-upload.js';
 import type { UploadDeps } from './deps.js';
@@ -23,15 +24,24 @@ export interface Installed {
   outcome: Outcome<UploadStatus>;
 }
 
+/** The project of a bundle the installation installs itself (the sample): one of its own ids, which
+    start with `_`, outside the pattern a push or an import may name. */
+export interface OwnProject {
+  own: string;
+}
+
 /** Starts a bundle the way a push does (start, chunks, seal), so it meets every check a pushed
-    bundle meets. Answers once the seal has started: images are then decoded in the background. */
+    bundle meets. Answers once the seal has started: images are then decoded in the background.
+    A pushed or imported project id meets the upload request's pattern; an installation's own
+    id is checked to start with `_` instead. */
 export async function startBundle(
   deps: UploadDeps,
   files: readonly SourceFile[],
-  project: string | undefined,
+  project: string | OwnProject | undefined,
 ): Promise<Installed> {
+  const pushed = typeof project === 'string' ? { project } : {};
   const request = checkUploadRequest({
-    ...(project === undefined ? {} : { project }),
+    ...pushed,
     files: files.map(({ path, size, sha256 }) => ({ path, size, sha256 })),
   });
   if (!request.ok)
@@ -39,7 +49,10 @@ export async function startBundle(
       uploadId: undefined,
       outcome: fail(422, 'bundle_refused', `The bundle's file list is invalid: ${request.errors.join('; ')}`),
     };
-  const created = await createUpload(deps, request.value);
+  if (typeof project === 'object' && !isOwnProjectId(project.own))
+    return { uploadId: undefined, outcome: fail(422, 'bundle_refused', `${project.own} is not an installation id.`) };
+  const own = typeof project === 'object' ? { project: project.own } : {};
+  const created = await createUpload(deps, { ...request.value, ...own });
   if (!created.ok) return { uploadId: undefined, outcome: created };
   const { id, missing, chunkSize } = created.value;
   const byHash = new Map(files.map((f) => [f.sha256, f]));
@@ -57,11 +70,12 @@ const inMemory = (file: BundleFile): SourceFile => ({
   read: async (offset, length) => file.bytes.subarray(offset, offset + length),
 });
 
-/** Installs a bundle held in memory (the sample) and waits for the checks: the final status. */
+/** Installs a bundle held in memory (the sample) under one of the installation's own project ids,
+    and waits for the checks: the final status. */
 export async function installBundle(
   deps: UploadDeps,
   files: readonly BundleFile[],
-  project: string,
+  project: OwnProject,
 ): Promise<Installed> {
   const started = await startBundle(deps, files.map(inMemory), project);
   if (!started.outcome.ok || !started.uploadId) return started;

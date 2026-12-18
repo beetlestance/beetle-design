@@ -120,8 +120,8 @@ jobs:
           docker build --target web --build-arg VCS_REF=${{ github.sha }} -t beetle-design-web:ci .
       - name: Start the stack and push a second project
         run: tools/release/smoke.sh browser
-      - name: Push the sample's second revision, to compare
-        run: tools/sample/push-next.sh
+      - name: Install the sample's second revision, to compare
+        run: tools/sample/install-next.sh
       - name: Run the checks in the Playwright container
         run: browser/run.sh npm run "$CHECK"
         env:

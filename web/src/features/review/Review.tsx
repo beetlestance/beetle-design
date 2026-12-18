@@ -19,6 +19,8 @@ import { IdleLoop } from './ReviewLoop.js';
 import { StageNote } from './Stage.js';
 import { useRevision } from './useRevision.js';
 import { useViewPrefs } from './useViewPrefs.js';
+import { MovedSample } from './MovedSample.js';
+import { formerSampleId } from '../home/projectGroups.js';
 
 const codeOf = (error: unknown) => (error instanceof ApiError ? error.code : 'unreachable');
 
@@ -67,6 +69,7 @@ function NotFound({ project }: { project: string }) {
       <p>
         There is no project <code>{project}</code> with that revision. Push a bundle to it, or check the link.
       </p>
+      {project === formerSampleId && <MovedSample />}
       <p>
         <Link to="/">Back to Home</Link>
       </p>

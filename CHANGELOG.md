@@ -3,6 +3,19 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
+## Unreleased
+
+- Home: the sample moves to its own **Examples** section below Projects, and its project id is
+  now `_sample`. A bookmarked or copied `/projects/sample/...` link answers "Nothing to review"
+  and links to the same place under `/projects/_sample/...`; the API keeps no alias. Ids that
+  start with `_` belong to the installation: read, review and removal routes accept them, but no
+  push or import can name one, so a push to `sample` makes an ordinary project of yours and the
+  next start no longer adds the sample to it. At its first start this release moves a sample
+  installed as `sample` to `_sample` once (its review goes with it); a `sample` project that also
+  holds your own pushes stays yours with its whole history, and the sample is installed beside
+  it. The first run and **Add project** show two cards: **Try the sample** is gone. Viewers see
+  Examples read only. No database migration (schema 10).
+
 ## 0.10.0
 
 Comment links, Playwright output uploaded from Home, a Help menu with Show labels and shortcut

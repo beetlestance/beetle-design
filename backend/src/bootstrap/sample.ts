@@ -1,7 +1,9 @@
-/* The startup sample step: installs the sample project shipped in the image through the same checks
-   as a push, unless BEETLE_DESIGN_SAMPLE=off. */
+/* The startup sample step: the one-time move of the sample from project `sample` to `_sample`, then
+   the sample project shipped in the image, installed through the same checks as a push, unless
+   BEETLE_DESIGN_SAMPLE=off. */
 import type { DatabaseSync } from 'node:sqlite';
-import { installSample, type SampleResult } from '../application/install-sample.js';
+import { installSample, sampleProjectId, type SampleDeps, type SampleResult } from '../application/install-sample.js';
+import { formerSampleId, moveSample, type MoveDeps, type MoveResult } from '../application/move-sample.js';
 import { fsBlobStore } from '../adapters/blobs/fs-blob-store.js';
 import { sharpImages } from '../adapters/images/sharp-images.js';
 import { fsSample } from '../adapters/sample/fs-sample.js';
@@ -27,12 +29,12 @@ interface SampleOptions {
 export type SampleSetup = SampleOptions &
   ({ db: DatabaseSync } | { stores: { uploads: UploadStore; projects: ProjectStore } });
 
-export function runSample(options: SampleSetup): Promise<SampleResult> {
+function sampleDeps(options: SampleSetup): SampleDeps & MoveDeps {
   const stores =
     'stores' in options
       ? options.stores
       : { uploads: sqliteUploadStore(options.db), projects: sqliteProjectStore(options.db) };
-  return installSample({
+  return {
     uploads: stores.uploads,
     blobs: options.blobs ?? fsBlobStore(options.dataDir),
     images: options.images ?? sharpImages(),
@@ -40,7 +42,44 @@ export function runSample(options: SampleSetup): Promise<SampleResult> {
     jobs: new Map(),
     projects: stores.projects,
     sample: fsSample(options.sampleDir, options.dataDir),
-  });
+  };
+}
+
+export function runSample(options: SampleSetup): Promise<SampleResult> {
+  return installSample(sampleDeps(options));
+}
+
+export function runMove(options: SampleSetup): Promise<MoveResult> {
+  return moveSample(sampleDeps(options));
+}
+
+const revisions = (n: number) => `${n} ${n === 1 ? 'revision' : 'revisions'}`;
+
+/** One line for the startup log about the move; none once it has run, or when there was nothing
+    to move. A refused move is a warning: startup leaves both ids as they were, skips the install
+    and tries again next time. */
+export function describeMove(result: MoveResult): { line: string; warning: boolean } | undefined {
+  const from = `project ${formerSampleId}`;
+  switch (result.kind) {
+    case 'done':
+    case 'absent':
+      return undefined;
+    case 'moved':
+      return {
+        line: `Sample move: ${from} (${revisions(result.revisions)}) is now ${sampleProjectId}.`,
+        warning: false,
+      };
+    case 'kept':
+      return {
+        line: `Sample move: ${from} has ${revisions(result.pushed)} pushed by the owner, so it stays theirs.`,
+        warning: false,
+      };
+    case 'refused':
+      return {
+        line: `Warning: the sample could not move from ${from} to ${sampleProjectId}: ${result.reason} Startup tries again next time.`,
+        warning: true,
+      };
+  }
 }
 
 /** One line for the startup log. A refused sample is a fault in this release, but not in the

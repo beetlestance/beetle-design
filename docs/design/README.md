@@ -45,6 +45,9 @@ layout, controls, icons, grouping and states.
 | Keyboard shortcuts, remapping | [a11y-shortcuts-remap-dark](reference/a11y-shortcuts-remap-dark.png) | [a11y-shortcuts-remap-light](reference/a11y-shortcuts-remap-light.png) |
 | Review, placing a pin by keyboard | [a11y-pin-keyboard-dark](reference/a11y-pin-keyboard-dark.png) | [a11y-pin-keyboard-light](reference/a11y-pin-keyboard-light.png) |
 | Review, pin placed by keyboard | [a11y-pin-placed-dark](reference/a11y-pin-placed-dark.png) | [a11y-pin-placed-light](reference/a11y-pin-placed-light.png) |
+| Home, Examples below Projects | [sample-section-dark](reference/sample-section-dark.png) | [sample-section-light](reference/sample-section-light.png) |
+| Home, a fresh installation with Examples | [sample-section-only-dark](reference/sample-section-only-dark.png) | [sample-section-only-light](reference/sample-section-only-light.png) |
+| A Viewer's Home with Examples | [sample-section-viewer-dark](reference/sample-section-viewer-dark.png) | [sample-section-viewer-light](reference/sample-section-viewer-light.png) |
 
 ## What the reference shows
 
@@ -129,6 +132,9 @@ layout, controls, icons, grouping and states.
 | Near the image's right or bottom edge the hint sits left of or above the point | It stays on the screenshot |
 | The comment box stays above the dock once a pin is placed, not beside the pin | It is where a pointer-placed pin's box already is, and it never covers the point |
 | In Swipe, Diff and Both skins the box says "Pins go on Beside or Alone" instead of offering Place pin | Pins are placed in Beside and Alone only |
+| An example's **Remove** sits beside the open arrow, as on every project row, not under its counts | The plan keeps the ordinary project row |
+| The example's row reads "Revision … · imported …", not the bundle's counts | The ordinary project row; the counts are in Review |
+| The first-run cards keep the app's headings and commands (**Push from a project**) | Only the sample card goes; the other cards are unchanged |
 
 ## Known defects
 

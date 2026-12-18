@@ -1,5 +1,6 @@
 import type { DatabaseSync } from 'node:sqlite';
 import type { ProjectStore, RevisionDetail } from '../../ports/project-store.js';
+import { sqliteProjectMove } from './project-move.js';
 import type { ImageRecord } from '../../domain/upload.js';
 import type { ProjectListing, RevisionInfo } from '../../domain/project.js';
 import type { RevisionSummary } from '../../domain/bundle.js';
@@ -154,6 +155,7 @@ export function sqliteProjectStore(db: DatabaseSync): ProjectStore {
     revisionRefs: async (projectId) => q.refs.all(projectId) as unknown as RevisionRef[],
     images: async (hashes) => images(q, hashes),
     servable: async (sha) => q.servable.get(sha) !== undefined,
+    move: sqliteProjectMove(db),
     list: async () =>
       (list.all() as unknown as Row[]).map((row): ProjectListing => ({
         id: row.id,

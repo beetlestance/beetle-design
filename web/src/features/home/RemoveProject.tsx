@@ -1,14 +1,16 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { ApiError, deletePath } from '../../app/api.js';
 import { ConfirmDialog } from '../../components/ConfirmDialog.js';
-import { sampleProjectId, type Project } from './SampleWay.js';
+import { isExample, type Project } from './projectGroups.js';
 
-/** Focus goes back to the Remove button; after a removal its row is gone, so to the list's heading,
-    or the page's when the list went too. */
-const returnTo = (opener: HTMLElement) => () =>
+/** Focus goes back to the Remove button; after a removal its row is gone, so to its section's heading,
+    then the Projects heading, or the page's when the section went too. */
+const returnTo = (opener: HTMLElement, heading: string) => () =>
   opener.isConnected
     ? opener
-    : (document.getElementById('projects-title') ?? document.querySelector<HTMLElement>('main h1'));
+    : (document.getElementById(heading) ??
+      document.getElementById('projects-title') ??
+      document.querySelector<HTMLElement>('main h1'));
 
 /** Asks before removing a project, naming it and what goes with it. The installation refuses
     while an upload for the project is open or checked; the dialog then stays open with the reason. */
@@ -16,10 +18,12 @@ export interface Removing {
   project: Project;
   /** The Remove button that opened the dialog. */
   opener: HTMLElement;
+  /** The id of its section's heading. */
+  heading: string;
 }
 
 export function RemoveProject({ removing, onClose }: { removing: Removing; onClose: () => void }) {
-  const { project, opener } = removing;
+  const { project, opener, heading } = removing;
   const client = useQueryClient();
   const remove = useMutation({
     mutationFn: () => deletePath(`/projects/${encodeURIComponent(project.id)}`),
@@ -41,14 +45,14 @@ export function RemoveProject({ removing, onClose }: { removing: Removing; onClo
       problem={problem}
       onConfirm={() => remove.mutate()}
       onCancel={onClose}
-      returnFocus={returnTo(opener)}
+      returnFocus={returnTo(opener, heading)}
     >
       <p>
         This deletes the project <b>{project.name}</b> from this installation: every revision, its review with all
         decisions and comments, and its uploads. Screenshots and thumbnails that no other project uses are deleted too.
       </p>
       <p>
-        {project.id === sampleProjectId
+        {isExample(project)
           ? 'This cannot be undone, and setup does not add the sample back.'
           : 'This cannot be undone. Push the bundle again to bring it back as a new project.'}
       </p>
