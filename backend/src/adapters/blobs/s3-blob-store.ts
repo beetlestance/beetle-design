@@ -4,8 +4,14 @@
    after that, so metadata never names an object that is not there. */
 import { createHash } from 'node:crypto';
 import { rm } from 'node:fs/promises';
-import { DeleteObjectCommand, GetObjectCommand, HeadObjectCommand } from '@aws-sdk/client-s3';
-import type { BlobStore } from '../../ports/blob-store.js';
+import {
+  DeleteObjectCommand,
+  GetObjectCommand,
+  HeadObjectCommand,
+  ListObjectsV2Command,
+  type ListObjectsV2CommandOutput,
+} from '@aws-sdk/client-s3';
+import type { BlobStore, StoredBlob } from '../../ports/blob-store.js';
 import { isMissing, type S3Send, type S3Settings } from './s3-client.js';
 import { bytesSource, defaultParts, uploadObject, withFileSource, type PartSizes } from './s3-upload.js';
 import { checkedHash, fileHash, staging } from './staging.js';
@@ -24,6 +30,35 @@ export const blobKey = (prefix: string, sha: string) => `${prefix ? `${prefix}/`
 /** The SDK's body in Node: an async iterable stream that can also be read whole. */
 interface Body extends AsyncIterable<Uint8Array> {
   transformToByteArray(): Promise<Uint8Array>;
+}
+
+const hash = /^[0-9a-f]{64}$/;
+
+type Listed = NonNullable<ListObjectsV2CommandOutput['Contents']>[number];
+
+/** The blob an object directly at `<Prefix><sha256>` holds; undefined for any other key. */
+function blobOf(object: Listed, Prefix: string): StoredBlob | undefined {
+  const key = object.Key ?? '';
+  const sha256 = key.slice(Prefix.length);
+  if (!key.startsWith(Prefix) || !hash.test(sha256) || !object.LastModified) return undefined;
+  return { sha256, size: object.Size ?? 0, modified: object.LastModified };
+}
+
+/** Every blob object under `<prefix>/blobs/`, a page of up to 1,000 keys at a time. Needs
+    `s3:ListBucket`. */
+async function* listBlobs(client: S3Send, Bucket: string, prefix: string): AsyncIterable<StoredBlob> {
+  const Prefix = `${prefix ? `${prefix}/` : ''}blobs/`;
+  let ContinuationToken: string | undefined;
+  do {
+    const page: ListObjectsV2CommandOutput = await client.send(
+      new ListObjectsV2Command({ Bucket, Prefix, ...(ContinuationToken && { ContinuationToken }) }),
+    );
+    for (const object of page.Contents ?? []) {
+      const blob = blobOf(object, Prefix);
+      if (blob) yield blob;
+    }
+    ContinuationToken = page.IsTruncated ? page.NextContinuationToken : undefined;
+  } while (ContinuationToken);
 }
 
 export function s3BlobStore(options: S3BlobStoreOptions): BlobStore {
@@ -54,6 +89,8 @@ export function s3BlobStore(options: S3BlobStoreOptions): BlobStore {
     sameAt: stage.sameAt,
     append: stage.append,
     discard: stage.discard,
+    stagingFolders: stage.stagingFolders,
+    list: () => listBlobs(client, Bucket, settings.prefix),
     publish: async (upload, sha) => {
       const staged = stage.part(upload, sha);
       if ((await fileHash(staged)) !== sha) {

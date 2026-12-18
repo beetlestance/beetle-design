@@ -10,6 +10,7 @@ import { postgresProjectStore } from '../adapters/postgres/project-store.js';
 import { postgresPushTokens } from '../adapters/postgres/push-tokens.js';
 import { postgresReviewStore } from '../adapters/postgres/review-store.js';
 import { postgresSessionStore } from '../adapters/postgres/session-store.js';
+import { postgresUnusedBlobs } from '../adapters/postgres/unused-blobs.js';
 import { postgresUploadStore } from '../adapters/postgres/upload-store.js';
 import { postgresViewerStore } from '../adapters/postgres/viewer-store.js';
 import { sqliteBlobList, type BlobList } from '../adapters/sqlite/blob-list.js';
@@ -20,6 +21,7 @@ import { sqliteProjectStore } from '../adapters/sqlite/project-store.js';
 import { sqlitePushTokens } from '../adapters/sqlite/push-tokens.js';
 import { sqliteReviewStore } from '../adapters/sqlite/review-store.js';
 import { sqliteSessionStore } from '../adapters/sqlite/session-store.js';
+import { sqliteUnusedBlobs } from '../adapters/sqlite/unused-blobs.js';
 import { sqliteUploadStore } from '../adapters/sqlite/upload-store.js';
 import { sqliteViewerStore } from '../adapters/sqlite/viewer-store.js';
 import type { ProjectRemoval } from '../ports/project-removal.js';
@@ -27,6 +29,7 @@ import type { ProjectStore } from '../ports/project-store.js';
 import type { ManagedPushTokens } from '../ports/push-tokens.js';
 import type { ReviewStore } from '../ports/review-store.js';
 import type { SessionStore } from '../ports/sessions.js';
+import type { UnusedBlobRecords } from '../ports/unused-blobs.js';
 import type { UploadStore } from '../ports/upload-store.js';
 import type { ViewerStore } from '../ports/viewers.js';
 
@@ -43,6 +46,7 @@ export interface DataStores {
   viewers: ViewerStore;
   owner: OidcOwnerStore;
   blobList: BlobList;
+  unusedBlobs: UnusedBlobRecords;
   close(): Promise<void>;
 }
 
@@ -59,6 +63,7 @@ export function sqliteStores(db: DatabaseSync): DataStores {
     viewers: sqliteViewerStore(db),
     owner: sqliteOidcOwner(db),
     blobList: sqliteBlobList(db),
+    unusedBlobs: sqliteUnusedBlobs(db),
     close: async () => db.close(),
   };
 }
@@ -76,6 +81,7 @@ export function postgresStores(pool: pg.Pool): DataStores {
     viewers: postgresViewerStore(pool),
     owner: postgresOidcOwner(pool),
     blobList: postgresBlobList(pool),
+    unusedBlobs: postgresUnusedBlobs(pool),
     close: () => pool.end(),
   };
 }

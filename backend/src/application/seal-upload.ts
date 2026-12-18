@@ -11,6 +11,7 @@ import { limits, manifestPath } from '../domain/limits.js';
 import { pngHeadBytes, pngSize } from '../domain/png.js';
 import { fail, type ImageRecord, type Outcome, type Upload, type UploadStatus } from '../domain/upload.js';
 import type { StoredOutcome } from '../ports/upload-store.js';
+import { blobLock } from './blob-lock.js';
 import type { SealJob, UploadDeps } from './deps.js';
 
 interface Image {
@@ -96,7 +97,12 @@ async function decodeOne(deps: UploadDeps, image: Image): Promise<string | undef
     height: decoded.height,
     thumbnail: { sha256: await deps.blobs.put(thumbnail.bytes), width: thumbnail.width, height: thumbnail.height },
   };
-  await deps.uploads.recordImage(record, thumbnail.bytes.length, deps.runtime.now().toISOString());
+  // Checked again and recorded under the thumbnail's lock, so the unused-files sweep cannot delete
+  // a file it found without a record between storing and recording.
+  await blobLock(record.thumbnail.sha256, async () => {
+    await deps.blobs.put(thumbnail.bytes);
+    await deps.uploads.recordImage(record, thumbnail.bytes.length, deps.runtime.now().toISOString());
+  });
   return undefined;
 }
 

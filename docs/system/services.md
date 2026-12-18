@@ -50,14 +50,31 @@ Code: `adapters/blobs/`, `bootstrap/blob-store.ts`, `s3-config.ts`. Settings:
 `BEETLE_DESIGN_S3_BUCKET`, `_REGION` (required), `_ENDPOINT` (`https://` origin; `http://` on
 a private network only), `_PREFIX`, `_FORCE_PATH_STYLE`. Credentials come from the AWS SDK
 chain (`AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_SESSION_TOKEN`, roles). Needs
-`HeadBucket`, `GetObject`, `PutObject`, `DeleteObject`, `AbortMultipartUpload` on the prefix.
+`HeadBucket`, `ListBucket` (`s3:ListBucket`, for keys under `<prefix>/blobs/`), `GetObject`,
+`PutObject`, `DeleteObject`, `AbortMultipartUpload` on the prefix.
 
 - **Publish** (`receive-chunk.ts`, under the hash's lock): hash the staged file, upload it
   (`PutObject` with `x-amz-checksum-sha256` up to 16 MiB, else multipart of 8 MiB parts),
   check the stored size, then record the blob. An object already there at that size is not
   written again. A failure answers 500, records nothing and keeps the staged file.
 - **Reads**: `HeadObject`, ranged and streamed `GetObject`. **Removal** deletes objects
-  nothing names; a missing object is not an error. Nothing sweeps orphans left by a crash.
+  nothing names; a missing object is not an error.
+- **Unused-files sweep** (`application/sweep-unused.ts`, `bootstrap/unused-sweep.ts`): 30 s
+  after start, then every 24 h, one run at a time, without delaying requests. A file is unused
+  when nothing names it (the removal rule, `sqlite/orphans.ts`) and it is older than
+  `BEETLE_DESIGN_BLOB_RETENTION_DAYS` (default 7, a whole number of days of at least 1; any
+  other value stops startup): by its record's `created_at`, or for a file with no record, its
+  modification time (`LastModified` in the bucket). It deletes blob and image records nothing
+  names with their files; stored files with no record (a crash between storing and recording),
+  listed from `blobs/sha256/ab/cd/<hash>` or with paginated `ListObjectsV2` under
+  `<prefix>/blobs/`; and `staging/<upload>/` folders of uploads that are not open (refused,
+  sealed, expired or unknown) whose newest file is older than the retention. It first expires
+  open uploads past 24 hours, as an upload start does. Each blob is checked again and deleted
+  under its hash's publish lock (thumbnails are recorded under it too); a missing file is not
+  an error. Revisions are never deleted, and nothing outside `blobs/` (the store in use) and
+  upload folders in `staging/` is touched; other names there are skipped. Each run logs one
+  JSON line `unused_files_sweep` with `count` and `bytes` for `unnamed`, `unrecorded` and
+  `staging`, `expired`, `errors` and the first error's name.
 
 ## Transient state
 
@@ -100,7 +117,8 @@ sample markers, and every blob the snapshot names. Not included: `staging/`, Red
 
 - **Backup**: `VACUUM INTO` a file under `staging/` (consistent while the backend writes);
   every named blob must be on the volume at its size and is hashed as it streams; a mismatch
-  or vanished blob is exit 1 with incomplete output.
+  or vanished blob is exit 1 with incomplete output. The sweep may run meanwhile: it deletes
+  only blobs nothing names, and leaves `staging/backup-*` alone.
 - **Restore**: refuses (exit 2) a volume with anything under `backend/` or `blobs/`, or a newer
   schema. Writes to `staging/restore-<id>/`, checks hashes, `PRAGMA quick_check`, schema and
   counts, then moves blobs, markers and last the database into place; a failure removes the

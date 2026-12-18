@@ -1,4 +1,18 @@
-/** Content-addressed bytes plus per-upload staging. Implemented on the data volume. */
+/** A stored blob as the store lists it: its hash, size and when it was last written. */
+export interface StoredBlob {
+  sha256: string;
+  size: number;
+  modified: Date;
+}
+
+/** An upload's staging folder: its newest change (the folder or a file in it) and its bytes. */
+export interface StagingFolder {
+  upload: string;
+  modified: Date;
+  bytes: number;
+}
+
+/** Content-addressed bytes plus per-upload staging: on the data volume or in an S3 bucket. */
 export interface BlobStore {
   /** Bytes already staged for this blob in this upload. */
   staged(upload: string, sha256: string): Promise<number>;
@@ -17,4 +31,8 @@ export interface BlobStore {
   remove(sha256: string): Promise<void>;
   /** Stores bytes the installation made itself (a thumbnail) and returns their SHA-256. */
   put(bytes: Uint8Array): Promise<string>;
+  /** Every stored blob, for the unused-files sweep; anything not named by a blob hash is skipped. */
+  list(): AsyncIterable<StoredBlob>;
+  /** Every upload folder under staging/; other names there are skipped. */
+  stagingFolders(): AsyncIterable<StagingFolder>;
 }

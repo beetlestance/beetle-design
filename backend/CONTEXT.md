@@ -6,7 +6,7 @@ Node, Fastify or database code; `ports` name what the core needs (asynchronous);
 
 - Inputs: HTTP under `/api/v1` ([api](../docs/system/api.md)); environment
   (`BEETLE_DESIGN_DATA`, `_ORIGIN`, `_ACCESS`, `_LISTEN_HOST`, `_LISTEN_PORT`, `_SAMPLE`,
-  `_SAMPLE_DIR`, `_OIDC_*`, `_POSTGRES_*`, `_S3_*`, `_REDIS_*`); the sample bundle in `sample/`
+  `_SAMPLE_DIR`, `_BLOB_RETENTION_DAYS`, `_OIDC_*`, `_POSTGRES_*`, `_S3_*`, `_REDIS_*`); the sample bundle in `sample/`
   (written by `tools/sample/build.ts`).
 - Outputs: JSON shaped by `@beetle-design/contracts`; every response `no-store`.
 - Effects: `bootstrap/prepare.ts` creates `data/{backend,blobs,staging}`, migrates SQLite or
@@ -16,7 +16,8 @@ Node, Fastify or database code; `ports` name what the core needs (asynchronous);
   tools: `import-sqlite.ts`, `copy-blobs.ts`, `backup.ts`, `restore.ts`
   ([services](../docs/system/services.md)).
 - Rules: a check that guards a write runs inside the store method's transaction. Removal
-  deletes only blobs nothing else names (`sqlite/orphans.ts`, under the blob lock). Every
+  deletes only blobs nothing else names (`sqlite/orphans.ts`, under the blob lock); the daily
+  unused-files sweep uses the same rule after the retention ([services](../docs/system/services.md#blob-storage)). Every
   route declares its roles in `route-access.ts`. `review.json` lifecycle rules live in
   `domain/review-merge.ts` ([review](../docs/system/review.md)).
 - Limits: `domain/limits.ts`, `serverLimits` in `server.ts`, `body-deadline.ts`; one import at

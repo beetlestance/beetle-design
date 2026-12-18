@@ -15,7 +15,9 @@ owner session with CSRF (decision 017).
    `manifest.json` (at most 16 MiB), no image over 40 MiB, relative paths inside the bundle.
    Answers the upload id, hashes not yet stored, `chunkSize` (8 MiB) and `batch`
    `{ bytes, files }`. Open uploads older than 24 hours are refused and their staging deleted
-   when the next upload starts.
+   when the next upload starts or the
+   [unused-files sweep](services.md#blob-storage) runs; it also deletes old staging of uploads
+   that are not open.
 2. **Chunks** `PUT /uploads/{id}/blobs/{sha256}?offset=n` to `staging/<upload>/<hash>.part`. A
    chunk starts at or before the bytes received; an overlap must match (`chunk_conflict`), a
    gap is `offset_mismatch`. A complete file is hashed (`hash_mismatch` drops it) and stored
