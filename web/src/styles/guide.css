@@ -17,7 +17,6 @@
     0 0 0 1px var(--ring-strong),
     var(--shadow-float);
   font: 500 12px/1.35 var(--sans);
-  pointer-events: none;
 }
 .hover-label kbd,
 .guide kbd {
@@ -67,10 +66,10 @@
   padding-top: 32px;
   pointer-events: auto;
 }
-.rv-dock-zone.is-away:not(:hover, :focus-within) > .rv-dock {
+.rv-dock-zone.is-away:not(:focus-within) > .rv-dock {
   opacity: 0;
 }
-.rv-dock-zone.is-away:not(:hover, :focus-within)::after {
+.rv-dock-zone.is-away:not(:focus-within)::after {
   content: '';
   position: absolute;
   left: 50%;
@@ -80,6 +79,16 @@
   margin-left: -24px;
   border-radius: var(--pill);
   background: var(--mute);
+}
+/* Pointing near the hidden dock shows it. A touch screen has no hover (a tap would leave it
+   stuck): there the first touch shows it (Dock.tsx). */
+@media (hover: hover) {
+  .rv-dock-zone.is-away:hover > .rv-dock {
+    opacity: 1;
+  }
+  .rv-dock-zone.is-away:hover::after {
+    content: none;
+  }
 }
 
 /* The guide dims every chrome layer but the one it explains. It never lays a scrim over the

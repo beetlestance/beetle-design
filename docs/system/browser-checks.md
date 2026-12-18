@@ -67,6 +67,26 @@ screens (`browser/screens.ts`) at 1440 × 900:
   with a visible outline, moves 10 px with → and 1 px with Shift+↓ (the status line says where),
   is not covered by anything, returns to Place pin on Escape, and on Enter is placed with focus on
   the text naming the pin.
+- **Verification** (`checks/verify-*.spec.ts`, with `npm run a11y`; the in-page measurements are
+  `checks/inspect.ts`): the plan's requirements, by measurement. Focus: every Tab stop on ten
+  screens, both themes, shows an outline or ring of 3:1 against what is behind it (or a light
+  ring beside a dark one, over the screenshot) that nothing covers; the seven dialogs never let
+  Tab reach the page behind; All cases, Comments and the case details give focus back on Escape;
+  the unpinned dock shows while focused, Tab reaches each control, and on a touch screen the
+  first tap shows it without pressing a hidden control. Meaning: anything in a status colour has
+  a status word (nine screens, both themes); the dock's groups, Help, Show labels and the loop
+  carry pressed, expanded and checked states; the screenshot's text alternative names the case,
+  skin and viewport (and Before or After); each pin's comment says where it is pinned and each
+  finding mark names its rule; opening a case is announced ("Case 2 of 6: title") and so is a
+  saved decision (the save is answered by `page.route`, so the installation's review is
+  unchanged); a hover label hides on Escape, can be hovered, and stays. Size and motion: every
+  control on every viewer screen is 24 × 24 CSS px or has the spacing WCAG 2.5.8 allows (inline
+  links and the keyboard pin point are its documented exceptions); eleven screens opened at
+  1440 × 900, then narrowed to 640 × 400 (200% of 1280 × 800) and 320 × 256, neither scroll
+  sideways nor have a control cut off or covered; with reduced motion nothing animates or
+  transitions; text fields have a 3:1 boundary. Defects not yet fixed are listed in
+  `verify-layout.spec.ts` (`KNOWN`, `FAINT_FIELDS`) and expected to fail, so a fix shows up as an
+  unexpected pass; the [plan](../plans/active/viewer-accessibility.md) records them.
 - **Screenshots** (`npm run visual`, `checks/visual.spec.ts`): each screen in the dark theme
   against `browser/baselines/<screen>.png`. Up to 0.2% of pixels may differ (per-pixel
   threshold 0.2) for anti-aliasing. Arrival times are masked.
@@ -91,6 +111,23 @@ images, start the stack and push with `smoke.sh`, install `sample-2` with `insta
 `visual`. On failure the HTML report, screenshots, diffs and axe results
 (`dist/browser/report`, `dist/browser/results`) are uploaded as the `browser-<check>`
 artifact. Neither is a required check yet.
+
+## Screen readers
+
+`.github/workflows/screen-readers.yml` (not a required check; on request only until its
+first runs pass, then also on pull requests that touch `web/`) runs `npm run screen-readers` with
+Guidepup (`@guidepup/guidepup`, `@guidepup/playwright`, pinned; the setup CLI from npx at an exact
+version): VoiceOver with WebKit on macOS and NVDA with Firefox on Windows. No Docker there: the
+config (`browser/screen-readers/playwright.config.ts`) starts the built backend on a fresh data
+folder with the sample and serves `dist/web` with `vite preview`, which proxies `/api` as the dev
+server does; global setup imports a synthetic ten-case project (`ten-cases.ts`). Four paths
+(`paths.ts`): move through the ten cases and hear each title; open a comment link and hear the
+comment; place a pin from the keyboard and hear its point; approve and hear it saved. Keys go to
+the page through Playwright; the screen reader listens (`heard.ts`: Guidepup's capture, its phrase
+log and last phrase), so its own key handling (browse mode, VoiceOver commands) is not tested. A
+phrase passes when it appears anywhere in what was said, ignoring case and punctuation. The phrase
+logs (`dist/screen-readers/phrases`) are always uploaded as `screen-readers-<reader>`. Never run it
+on a machine whose screen reader someone uses.
 
 ## Running and updating baselines
 

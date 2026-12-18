@@ -9,3 +9,4 @@ What was measured, at which commit. Each record is a new file that never changes
 | 2026-12-13 | [Matrix with 20,000 shots](2026-12-13-matrix-20000.md): open times, a full scroll, DOM size and memory |
 | 2026-12-17 | [Playwright import](2026-12-17-playwright-import.md): the real suite's standard output into a deployed installation |
 | 2026-12-18 | [External services together](2026-12-18-external-services-together.md): an installation moved to PostgreSQL, S3 and Redis, then rolled back |
+| 2026-12-18 | [Accessibility verification](2026-12-18-accessibility-verification.md): the viewer plan's requirements, check by check, with open defects |

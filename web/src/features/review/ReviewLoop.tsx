@@ -1,4 +1,4 @@
-import { useRef, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { tip } from '../../components/HoverLabel.js';
 import { Icon } from '../../components/Icon.js';
 import { ShortLabel } from '../../components/ShortLabel.js';
@@ -15,6 +15,24 @@ interface LoopProps extends QueueProps {
   after?: ReactNode;
 }
 
+/** What the case announcement says when another case opens: its place and title. */
+export function caseNews(position: number, total: number, title: string): string {
+  return `Case ${position} of ${total}: ${title}`;
+}
+
+/** A polite announcement each time another case opens (not for the one the page opened on), so a
+    screen reader hears where Next, Previous, a key or a decision went. */
+function useCaseNews(current: string, sentence: string): string {
+  const [news, setNews] = useState('');
+  const shown = useRef(current);
+  useEffect(() => {
+    if (shown.current === current) return;
+    shown.current = current;
+    setNews(sentence);
+  }, [current, sentence]);
+  return news;
+}
+
 /** The review loop at the top right, in the order the work happens: comments, previous, the
     position (which opens All cases), next, then the decision buttons, with a thin rule between
     the three groups as in the reference. */
@@ -25,6 +43,8 @@ export function ReviewLoop(props: LoopProps) {
   const total = queue.length;
   // A removed capture's case may not be in the revision under review.
   const at = index < 0 ? '–' : index + 1;
+  const title = queue[index]?.item.title;
+  const news = useCaseNews(current, title ? caseNews(index + 1, total, title) : '');
   const close = () => {
     onList(false);
     position.current?.focus();
@@ -69,6 +89,9 @@ export function ReviewLoop(props: LoopProps) {
         </button>
         {after && <span className="vsep" aria-hidden="true" />}
         {after}
+        <p role="status" className="sr-only">
+          {news}
+        </p>
       </nav>
       {listOpen && (
         <CaseQueue

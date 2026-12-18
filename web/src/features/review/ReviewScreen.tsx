@@ -274,6 +274,7 @@ function Main({ state, awake }: { state: ScreenState; awake: boolean }) {
             shot={removed ? undefined : sel.shot}
             prefs={prefs}
             awake={awake}
+            onWake={state.wake}
             onPrefs={setPrefs}
             onShot={sel.pickShot}
             onFocus={() => layers.setFocus(true)}

@@ -1,6 +1,6 @@
 import { personOf, type People } from '../../app/people.js';
 import { Who } from '../../components/Avatar.js';
-import { useEffect, useRef } from 'react';
+import { useEffect, useId, useRef } from 'react';
 import { tip } from '../../components/HoverLabel.js';
 import { Icon } from '../../components/Icon.js';
 import type { Case, ReviewModel, Shot } from './model.js';
@@ -146,16 +146,20 @@ function CommentItem(
   const where = [`revision ${revision}`, at(c.at), c.pin && `pinned at ${c.pin.x}, ${c.pin.y}`].filter(Boolean);
   const linked = links.target === c.id;
   const ref = useLinkFocus(links.focusId === c.id, links.onFocused);
+  const textId = useId();
   return (
     <li
       ref={ref}
       className={`cm st-${c.status}${linked ? ' is-linked' : ''}`}
       aria-label={`Comment ${n}, ${STATUS[c.status]}`}
+      aria-describedby={textId}
       tabIndex={linked ? -1 : undefined}
     >
       <CommentHead model={model} comment={c} n={n} current={current} onShowShot={onShowShot} onCopy={links.copy} />
       {line && <p className="cm-check">{line}</p>}
-      <p className="cm-text">{c.text}</p>
+      <p className="cm-text" id={textId}>
+        {c.text}
+      </p>
       <p className="cm-where">
         <Who person={personOf(people, c.by)} />
         {` · ${where.join(' · ')}`}

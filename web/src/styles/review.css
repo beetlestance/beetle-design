@@ -767,9 +767,11 @@ a.hp-name:hover {
 .finding-box.is-open {
   opacity: 1;
 }
+/* On the screenshot itself: a white ring inside a black one, seen on any picture. */
 .finding-hit:focus-visible {
-  outline: 2px solid var(--focus);
+  outline: 2px solid #ffffff;
   outline-offset: 2px;
+  box-shadow: 0 0 0 6px #000000;
 }
 .finding-box.is-current {
   box-shadow: inset 0 0 0 2px var(--fail);
