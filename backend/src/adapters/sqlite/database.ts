@@ -21,21 +21,23 @@ export function schemaState(db: DatabaseSync): SchemaState {
   return found > schemaVersion ? { kind: 'newer', found } : { kind: 'behind', found };
 }
 
-/** Applies every missing step, each in its own transaction. Refuses a newer database. */
-export function migrate(db: DatabaseSync): { from: number; to: number } {
+/** Applies every missing step in one transaction, so a failure at any step leaves the schema the
+    previous release knows. Refuses a newer database. `steps` is this release's list; tests pass
+    a longer one. No step may use a statement that cannot run in a transaction (`VACUUM`,
+    `PRAGMA journal_mode` or `foreign_keys`): a release that ever needs one documents it. */
+export function migrate(db: DatabaseSync, steps: readonly string[] = migrations): { from: number; to: number } {
   const from = userVersion(db);
-  if (from > schemaVersion)
-    throw new Error(`schema_newer: database is at ${from}, this release knows ${schemaVersion}`);
-  for (let step = from; step < schemaVersion; step++) {
-    db.exec('BEGIN IMMEDIATE');
-    try {
-      db.exec(migrations[step] ?? '');
-      db.exec(`PRAGMA user_version = ${step + 1}`);
-      db.exec('COMMIT');
-    } catch (error) {
-      db.exec('ROLLBACK');
-      throw error;
-    }
+  const to = steps.length;
+  if (from > to) throw new Error(`schema_newer: database is at ${from}, this release knows ${to}`);
+  if (from === to) return { from, to };
+  db.exec('BEGIN IMMEDIATE');
+  try {
+    for (let step = from; step < to; step++) db.exec(steps[step] ?? '');
+    db.exec(`PRAGMA user_version = ${to}`);
+    db.exec('COMMIT');
+  } catch (error) {
+    db.exec('ROLLBACK');
+    throw error;
   }
-  return { from, to: schemaVersion };
+  return { from, to };
 }

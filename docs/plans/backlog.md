@@ -6,7 +6,6 @@ Status: active. For the shipped product see [system](../system/README.md) and th
 | Work | Status and outcome |
 | --- | --- |
 | Viewer accessibility | [Active](active/viewer-accessibility.md): Show labels, shortcut settings and keyboard pinning built; verification is out of scope. |
-| Installation lifecycle | Specify backup, restore and upgrade recovery for SQLite and blobs. Startup applies forward migrations, each step in its own transaction. Proposed: [plan](proposed/installation-lifecycle.md). |
 | External services | Shipped ([decision 026](../decisions/026-environment-configured-services.md), [evidence](../evidence/2026-12-18-external-services-together.md)). Still open: one backend instance per installation; replicas need shared upload staging, job recovery and cross-instance coordination for publication and cleanup. No tool moves data back from PostgreSQL or the bucket. |
 | SQLite ownership | Evaluate the planned database worker against measured main-thread contention. |
 | OIDC operations | Owner recovery, issuer, client, secret and address changes, and an upgrade check are documented ([guide](../../site/src/content/docs/guides/oidc-operations.md), [security](../system/security.md#owner-binding-and-provider-changes)). Still open: record that upgrade check, run by the owner signed in on an existing network installation (owner sign-in, a review deep link, persisted data, the push token), as evidence. |

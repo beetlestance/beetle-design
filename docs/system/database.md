@@ -50,8 +50,9 @@ else is tried twice, two seconds apart. Then it stops (exit 1) with the setting,
 database, schema and an error code (`SQLSTATE 28P01 (invalid password)`, `ECONNREFUSED`,
 `TLS_NOT_SUPPORTED`, `SELF_SIGNED_CERT_IN_CHAIN`), never the user, password or a server message.
 
-Then it migrates: each missing step in its own transaction under a session advisory lock, so
-two backends starting at once migrate in turn. A schema from a newer release stops startup
+Then it migrates: all missing steps in one transaction under a session advisory lock, so
+two backends starting at once migrate in turn, and a failing step leaves the schema the previous
+release knows (SQLite does the same with `BEGIN IMMEDIATE`; [decision 027](../decisions/027-installation-lifecycle.md)). A schema from a newer release stops startup
 (`schema_newer`). Step 1 is SQLite's schema 10 in one step. Text columns use the `"C"`
 collation, so ordering matches SQLite's whatever the database's locale; times are ISO 8601 text.
 The log says where metadata is kept and the schema version.
@@ -104,7 +105,8 @@ unmigrated schema. Both orders leave the SQLite file and the volume's blobs as t
 
 **Backup.** Keep the SQLite file (and the copy above) until the installation has been checked.
 Back up PostgreSQL with its own tools (`pg_dump --schema=<schema>`), with the backend stopped or
-together with the data volume, so no record names a blob the volume copy lacks.
+together with the data volume, so no record names a blob the volume copy lacks; `backup.js`
+refuses this installation (below).
 
 **Rollback.** Stop the backend, remove `BEETLE_DESIGN_POSTGRES_URL` from `.env` and start it: it
 reads the unchanged SQLite file again. Anything pushed, reviewed or signed in after the switch
@@ -116,3 +118,43 @@ A fresh installation can start on PostgreSQL directly: the first start creates t
 installs the sample, unless the data volume's sample marker says it was removed before. The
 sample's one-time move from `sample` to `_sample` ([system](README.md)) runs on either database,
 with its marker on the data volume.
+
+## Backup and restore
+
+The image carries `/app/backup.js` and `/app/restore.js` (`bootstrap/backup.ts`, `restore.ts`,
+`archive-tool.ts`; `adapters/archive/`) for the default installation only: with
+`BEETLE_DESIGN_POSTGRES_URL` or `BEETLE_DESIGN_S3_BUCKET` set both exit 2 naming the setting
+([decision 027](../decisions/027-installation-lifecycle.md)). The archive is an uncompressed tar
+on standard output or input, written and read by `adapters/archive/tar.ts` (regular files only,
+paths under 100 characters; the reader refuses absolute paths, `..`, links, prefixes, bad
+checksums and anything past the manifest's counts and bytes). Entries, in order:
+`manifest.json` (format 1, release, schema, UTC time, counts of projects, revisions, reviews and
+blobs, database and blob bytes, the database's SHA-256), `backend/design.sqlite`, the sample
+markers `backend/sample-installed` and `sample-moved` when present, and every blob the snapshot's
+`blobs` table names. Not included: `staging/`, Redis, the `.env`, other files on the volume.
+
+- **Backup.** `VACUUM INTO` a file under `staging/` (one read transaction, so it is consistent
+  while the backend writes; set to rollback journal), refused (exit 2) without a database or at a
+  newer schema. Before writing anything it checks every named blob is on the volume at its size,
+  else exit 1 ("a removal ran during the backup"); each blob is hashed as it streams, and a
+  mismatch or a vanished blob is exit 1 with the output incomplete. Online is allowed; the guide
+  recommends stopping the backend.
+- **Restore.** Refuses (exit 2) a volume with any file under `backend/` or `blobs/`, and a
+  manifest schema newer than the image's. Writes entries to `staging/restore-<id>/`, checks every
+  hash, the database's SHA-256, `PRAGMA quick_check`, schema, counts and that every blob row is
+  present, then moves blobs, markers and last the database into place; any failure removes the
+  work folder (exit 1). No `--replace`: the operator empties the volume or uses a new one.
+- **Upgrades and going back.** Back up, then upgrade. Going back after a migration is restoring
+  that backup and starting the previous release's images by digest from its `beetle-design.env`.
+
+## Checks
+
+`backend/test/store-atomicity-contract.ts` holds the guarding checks and concurrent writes (one
+review version, one rotation, one owner, expiry against a check). It runs against SQLite
+(`store-atomicity.test.ts`) and PostgreSQL (`postgres-integration.test.ts`, which also compares
+every store answer with SQLite's (`store-parity.ts`), runs an installation through push, review,
+restart and removal, the import and its refusal, and the startup diagnostics). That suite runs
+with `BEETLE_DESIGN_TEST_POSTGRES_URL` set, else it is skipped with a message; each test uses its
+own schema and drops it. `postgres-config.test.ts` covers settings and error codes without a
+server. CI's `ci/postgres` job runs the suite against a digest-pinned PostgreSQL; it is not a
+required check.
