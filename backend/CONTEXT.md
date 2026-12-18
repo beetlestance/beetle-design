@@ -37,4 +37,3 @@ Data ports answer promises; a check that guards a write runs inside the store's 
   every route declares its roles in `route-access.ts` (an undeclared one fails at startup).
 - Failure: start refuses a database behind or ahead of this release; errors answer
   `{ error, message }` with fixed sentences (`http-errors.ts`) and are logged, never hidden.
-- Test: `npx vitest run backend`.

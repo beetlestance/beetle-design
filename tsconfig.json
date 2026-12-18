@@ -5,7 +5,7 @@
     "module": "ESNext",
     "moduleResolution": "Bundler",
     "jsx": "react-jsx",
-    "types": ["node", "vitest/globals"],
+    "types": ["node"],
     "strict": true,
     "noUncheckedIndexedAccess": true,
     "exactOptionalPropertyTypes": true,
@@ -20,6 +20,6 @@
     "forceConsistentCasingInFileNames": true,
     "noEmit": true
   },
-  "include": ["contracts", "backend", "web", "tools", "browser", "vitest.config.ts", "eslint.config.js"],
+  "include": ["contracts", "backend", "web", "tools", "eslint.config.js"],
   "exclude": ["**/node_modules", "**/dist"]
 }

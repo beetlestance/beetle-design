@@ -3,9 +3,9 @@
    known issue, an expected shot that is missing, a case not written yet, an unlisted case and
    shots that were not scanned, so every state of the viewer has something to show.
    Deterministic: the same script writes the same bytes.
-   `--next` writes the sample's second revision instead, for comparing two revisions in the
-   browser checks (install-next.sh): two inbox tasks edited in the light skin (changed), Task
-   detail's dark phone shot added and Settings' dark phone shot removed.
+   `--next` writes the sample's second revision instead, for comparing two revisions: two inbox
+   tasks edited in the light skin (changed), Task detail's dark phone shot added and Settings'
+   dark phone shot removed.
    Usage: node --import tsx tools/sample/build.ts [folder, default backend/sample] [--next] */
 import { createHash } from 'node:crypto';
 import { mkdir, rm, writeFile } from 'node:fs/promises';

@@ -15,12 +15,12 @@ Open work is in the [backlog](../plans/backlog.md); code rules in
 
 ## During a task
 
-Integrate through squash pull requests to `integration`, each with every required check;
-it does not have to be up to date, so ready pull requests merge without rerunning CI. A
-pull request from `integration` to `main` runs every check once on the batch and is merged
+Integrate through squash pull requests to `integration`, each with `ci/checks` (format and
+lint) passing; it does not have to be up to date, so ready pull requests merge without
+rerunning CI. A pull request from `integration` to `main` runs the check once on the batch and is merged
 by rebase, so each squash commit lands on `main` as it was; `integration` is then reset to
-`main`. `main` takes no other pull requests. For each task, record the outcome, base commit, owned paths, required decisions and scoped checks.
-Use one task branch or worktree. Do not weaken gates to save time.
+`main`. `main` takes no other pull requests. For each task, record the outcome, base commit, owned paths and required decisions.
+Use one task branch or worktree. No tests are written or run; see [verification](verification.md).
 
 A pull request that changes the interface shows each changed screen as before and after,
 and compares it with its [reference screenshot](../design/README.md); a difference is

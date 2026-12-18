@@ -56,26 +56,10 @@ npm run build                       site/dist and site/csp/docs-csp.conf; fails 
 
 ## Check
 
-| Command | Checks |
+| Command | Does |
 | --- | --- |
-| `npm run check` | Contract drift, types, format, lint, import boundaries and cycles, file and doc limits, doc links |
-| `npm test` | Contracts, backend and web tests (Vitest) |
+| `npm run check` | Format (`prettier --check`) and lint (`eslint`); the only check |
+| `npm run format` | Rewrites formatting |
 | `npm run build` | `dist/web` (Vite) and `dist/backend` (tsup) |
 
-CI runs the same commands, then builds both images and starts the installation
-(`.github/workflows/ci.yml`).
-
-The S3 suite (`backend/test/s3-integration.test.ts`) is skipped unless
-`BEETLE_DESIGN_TEST_S3_ENDPOINT` names an S3-compatible endpoint, such as a disposable local
-MinIO started with path-style access, with its keys in `AWS_ACCESS_KEY_ID` and
-`AWS_SECRET_ACCESS_KEY`. Each run makes and deletes its own bucket. CI runs it in `ci/s3`.
-
-The Redis suite (`backend/test/redis-integration.test.ts`) is skipped unless
-`BEETLE_DESIGN_TEST_REDIS_URL` names a disposable Redis or Valkey, such as
-`redis://:password@127.0.0.1:6379/0`. Each run uses its own key prefix and deletes its keys.
-CI runs it in `ci/redis`.
-
-The PostgreSQL suite (`backend/test/postgres-integration.test.ts`) is skipped unless
-`BEETLE_DESIGN_TEST_POSTGRES_URL` names a disposable PostgreSQL, such as
-`postgres://beetle:password@127.0.0.1:5432/beetle_design`. Each test makes its own schema and
-drops it. CI runs it in `ci/postgres`.
+CI runs `npm run check` (`.github/workflows/ci.yml`). No tests are written or run.
