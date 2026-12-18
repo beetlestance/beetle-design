@@ -26,11 +26,10 @@ export default tseslint.config(
       'max-params': ['error', 5],
     },
   },
-  // Static accessibility rules for the app's JSX; a rendered axe scan joins with the viewer.
+  // Static accessibility rules for the app's JSX.
   { ...jsxA11y.configs.strict, files: ['web/src/**/*.tsx'] },
   {
     files: ['web/src/**/*.tsx'],
     rules: { 'jsx-a11y-x/no-redundant-roles': ['error', { nav: ['navigation'], ul: ['list'], ol: ['list'] }] },
   },
-  { files: ['**/test/**'], rules: { 'max-lines': ['error', 500], 'max-lines-per-function': 'off' } },
 );

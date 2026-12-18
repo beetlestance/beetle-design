@@ -114,8 +114,3 @@ typing, with a modifier, or while the guide or the dialog is open). The dialog
   the installation's refusal as an alert in the preview. Escape closes the dialog and focus
   returns to what opened it. The list is read each time the dialog opens; each change of
   the choice asks for its report (`data.ts`).
-
-## Checks
-
-`npx vitest run backend/test/comment-export.test.ts web/test/export.test.tsx`. The axe suite
-opens the dialog on the sample (`review-export`, axe only: it has no screenshot baseline yet).

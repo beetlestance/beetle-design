@@ -30,7 +30,7 @@ prototypes were then drawn from the app and inherited it.
 
 ## Consequences
 
-- Visual baselines still guard against regressions; the reference guards the design. Both
-  are reviewed in an interface pull request.
+- The reference guards the design and is reviewed in an interface pull request. There are no
+  visual baselines (removed December 2026 with every test).
 - The D0 differences found on 16 December 2026 are listed in
   [design/](../design/README.md) and are fixed, not accepted.

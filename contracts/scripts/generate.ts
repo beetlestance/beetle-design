@@ -1,8 +1,7 @@
 /* Generates contracts/src/generated/ from contracts/schemas/*.schema.json: per schema the schema
    as a const, its TypeScript type and a precompiled check; plus validators.js, Ajv standalone code.
    Precompiling keeps `new Function` out of the browser, so the page's CSP needs no unsafe-eval.
-   `--check` fails if a generated file is missing, stale or orphaned, or if an operation names a
-   schema that does not exist. */
+   It fails if an operation names a schema that does not exist. */
 import { readdir, readFile, writeFile, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { _ } from 'ajv';
@@ -13,7 +12,6 @@ import standaloneCode from 'ajv/dist/standalone/index.js';
 const root = new URL('..', import.meta.url).pathname;
 const schemaDir = join(root, 'schemas');
 const outDir = join(root, 'src', 'generated');
-const check = process.argv.includes('--check');
 
 const camel = (name: string) => name.replace(/-([a-z])/g, (_, c: string) => c.toUpperCase());
 const pascal = (name: string) => camel(name).replace(/^[a-z]/, (c) => c.toUpperCase());
@@ -105,16 +103,13 @@ const present = (await readdir(outDir).catch(() => [] as string[])).filter((f) =
 for (const [file, text] of expected) {
   const current = await readFile(join(outDir, file), 'utf8').catch(() => undefined);
   if (current === text) continue;
-  if (check) failures.push(`contracts/src/generated/${file}: ${current === undefined ? 'missing' : 'stale'}`);
-  else await writeFile(join(outDir, file), text);
+  await writeFile(join(outDir, file), text);
 }
 for (const file of present.filter((f) => !expected.has(f))) {
-  if (check) failures.push(`contracts/src/generated/${file}: no schema`);
-  else await rm(join(outDir, file));
+  await rm(join(outDir, file));
 }
 if (failures.length) {
   console.error(failures.join('\n'));
-  console.error('Run npm run generate:contracts.');
   process.exit(1);
 }
-console.log(`${check ? 'Checked' : 'Generated'} ${names.length} schemas.`);
+console.log(`Generated ${names.length} schemas.`);

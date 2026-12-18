@@ -26,7 +26,7 @@ Each folder answers one question and owns its facts once.
 | The file format designs use | [Design package plan](plans/proposed/design-package.md) |
 | Open work and questions | [Backlog](plans/backlog.md) |
 | Code rules | [Conventions](engineering/conventions.md) |
-| Required checks | [Verification](engineering/verification.md) |
+| Checks (format and lint only) | [Verification](engineering/verification.md) |
 | Task execution and handoff | [Workflow](engineering/workflow.md) |
 
 ## Decisions

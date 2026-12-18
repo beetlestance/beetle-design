@@ -2,7 +2,7 @@
 
 Follow-up 4 of the [viewer accessibility plan](../plans/active/viewer-accessibility.md): each
 requirement, the check that verifies it and the result. The checks are described in
-[browser checks](../system/browser-checks.md).
+browser checks (removed in December 2026).
 
 ## Tested build
 

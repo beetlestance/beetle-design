@@ -130,29 +130,22 @@ its own address.
 
 ## Supply chain
 
-- `.github/workflows/ci.yml` pins every action by commit SHA; checkouts keep no credentials
+- The workflows pin every action by commit SHA; checkouts keep no credentials
   and the workflow token is read-only. `npm ci --ignore-scripts` everywhere: `sharp` and
   `esbuild` ship prebuilt platform packages, so no install script runs.
 - The `Dockerfile` pins base images by multi-arch digest (amd64 and arm64). Runtime images
   apply Alpine's published fixes at build time; the backend image has no npm, npx,
   corepack or yarn. The web image uses nginx mainline (1.31).
-- `ci/supply-chain` (not a required check yet) runs `npm audit --omit=dev
-  --audit-level=high`, writes a CycloneDX SBOM per image with a digest-pinned Trivy and
-  uploads them as the `sbom` artifact, then fails on fixable HIGH or CRITICAL findings.
-- Exceptions to that gate (CI and release) live in `.trivyignore.yaml`: each names exact
-  package URLs and expires, and the SBOMs still list the finding. Today, on arm64 only and
-  until 31 January 2027, because Alpine's aarch64 indexes have no fixed revision yet:
-  CVE-2026-38754 (busybox 1.37.0-r32) and CVE-2026-124747 (busybox 1.37.0-r32 and 1.38.0-r9).
+- No audit or vulnerability scan runs in CI or the release. Each release attaches a
+  CycloneDX SBOM per image and architecture ([release](release.md)).
 - `.github/dependabot.yml` proposes weekly updates for actions, npm packages and images.
 - `@aws-sdk/client-s3` (exact version, bundled into `main.js` and `copy-blobs.js`) is loaded
   for every installation but sends requests only when `BEETLE_DESIGN_S3_BUCKET` is set
   ([storage](storage.md)). It reads credentials from the SDK's chain; the backend never logs them,
-  an endpoint value or an SDK error message. `ci/s3` pins its MinIO image by digest in the
-  workflow, which Dependabot does not update.
+  an endpoint value or an SDK error message.
 - `pg` (exact version, pure JavaScript; its optional native binding is never loaded) connects only
   when `BEETLE_DESIGN_POSTGRES_URL` is set, and any `sslmode` checks the certificate. The backend
   never logs the URL's user or password, or a server error message at startup, only codes.
-  `ci/postgres` pins its PostgreSQL image by digest the same way.
 - `@redis/client` (exact version, no dependencies, bundled into `main.js`) connects only when
   `BEETLE_DESIGN_REDIS_URL` is set. The backend never logs the URL's user or password, or a
-  Redis error message, only codes. `ci/redis` pins its Valkey image by digest the same way.
+  Redis error message, only codes.

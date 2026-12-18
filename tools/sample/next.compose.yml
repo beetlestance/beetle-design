@@ -1,9 +1,0 @@
-# Compose override for the browser checks (tools/sample/install-next.sh): the backend reads the
-# sample's second revision from a host folder instead of the one in its image, so the startup
-# sample step installs it as `_sample`'s latest revision. Never used by an installation.
-services:
-  backend:
-    environment:
-      BEETLE_DESIGN_SAMPLE_DIR: /app/sample-next
-    volumes:
-      - ${BEETLE_DESIGN_SAMPLE_NEXT:?set by tools/sample/install-next.sh}:/app/sample-next:ro

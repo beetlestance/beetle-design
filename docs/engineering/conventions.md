@@ -11,7 +11,7 @@ files; a view renders. A function that reads files, validates, resizes images an
 is several responsibilities even when it is short.
 
 Each feature directory has an index of public entrypoints and a short `CONTEXT.md`:
-inputs, outputs, effects, limits, failure behaviour and its focused test command. Only
+inputs, outputs, effects, limits and failure behaviour. Only
 public entrypoints cross feature boundaries. No import cycles, deep private imports,
 parallel implementations or generic `utils` and `manager` buckets.
 
@@ -22,7 +22,6 @@ parallel implementations or generic `utils` and `manager` buckets.
 | Handwritten production module | 400 physical lines |
 | Function or method | 80 physical lines; cyclomatic complexity <= 10 |
 | Function parameters | <= 5; use a named input object when richer |
-| Test module | 500 lines |
 | Authored document | 180 lines; contract 220; decision 80; `CONTEXT.md` 40 |
 
 A limit is a guardrail, not evidence of good design. Splitting a function into forwarding
@@ -34,7 +33,7 @@ owner, review date and removal condition.
 - Strict TypeScript; no implicit `any`; exhaustive tagged unions.
 - Validate unknown input at every boundary: bundle manifests, files, HTTP and agent
   requests. JSON Schema is the source for wire and file shapes; generated types are
-  checked for drift.
+  rewritten by `npm run generate:contracts`.
 - Bundles and design files are untrusted. Enforce size, count and path limits before
   reading content; never follow a path outside the bundle.
 - Never hide errors or fake success. "Not scanned" and "not captured" are states, not
