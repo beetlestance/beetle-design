@@ -51,12 +51,17 @@
   color: var(--mute);
   cursor: default;
 }
-.more-menu button[aria-checked='true']::after {
+.more-menu button[aria-checked='true']:not(.help-labels)::after {
   content: '✓';
   margin-left: auto;
 }
 .more-menu button[aria-checked='true'] .more-keys {
   display: none;
+}
+.more-menu .help-labels {
+  justify-content: space-between;
+  min-height: 48px;
+  padding: 6px 10px;
 }
 .more-proj {
   margin: 0;

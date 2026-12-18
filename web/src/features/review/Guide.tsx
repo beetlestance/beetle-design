@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { Screen } from './ScreenTabs.js';
 import { useReviewKeys, type KeyMap } from './useReviewKeys.js';
 import { useShortcutSettings } from '../../components/settings.js';
@@ -66,6 +66,32 @@ export const STEPS: Step[] = [
     ],
   },
 ];
+
+/** Where the narrow layout starts: the screens are in the More menu, so the tabs step points at its
+    button (guide.css) and says so. */
+const NARROW = '(max-width: 760px)';
+const subscribeNarrow = (changed: () => void) => {
+  if (typeof window.matchMedia !== 'function') return () => undefined;
+  const query = window.matchMedia(NARROW);
+  query.addEventListener('change', changed);
+  return () => query.removeEventListener('change', changed);
+};
+const narrowNow = () => typeof window.matchMedia === 'function' && window.matchMedia(NARROW).matches;
+
+/** What a step says on a narrow window, where its part has moved: only the screens step changes. */
+const NARROW_TEXT: Partial<Record<GuidePart, { title: string; text: string }>> = {
+  tabs: {
+    title: 'Screens are in this menu',
+    text: 'The ⋯ button holds the screens: Review shows one case at a time; Matrix, Coverage and Findings show the whole project. It also has the Guide, Keyboard shortcuts and Show labels.',
+  },
+};
+
+/** The step as this window words it. */
+function useStep(at: number): Step | undefined {
+  const narrow = useSyncExternalStore(subscribeNarrow, narrowNow, () => false);
+  const step = STEPS[at];
+  return step && narrow ? { ...step, ...NARROW_TEXT[step.part] } : step;
+}
 
 /** Matrix, Coverage and Findings open the guide at its second step, the screens. */
 const SCREENS_STEP = 1;
@@ -185,7 +211,7 @@ export function Guide({ guide, screen = 'review' }: { guide: GuideState; screen?
   const onReview = screen === 'review';
   const primary = useRef<HTMLButtonElement>(null);
   const at = guide.step ?? 0;
-  const step = STEPS[at];
+  const step = useStep(at);
   const last = at === STEPS.length - 1;
   // Focus moves in the same commit that shows the step, not after paint: a key pressed or a
   // check made as the card appears always finds focus on the step's button.

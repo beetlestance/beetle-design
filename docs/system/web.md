@@ -68,9 +68,12 @@ At 760 px and under (`styles/narrow.css`; wide windows are unchanged, see the
 
 - **Top bar**: one pill, home / case (the project where no case is open), with a "⋯" button
   (`MoreMenu.tsx`). Its menu holds the project and revision, **Compare with a revision**
-  (swaps the menu for the earlier revisions), the four screens, a Dark/Light switch, **Guide**
-  and **Keyboard shortcuts**. It is a menu button like Compare with: Enter, Space or ↓ open
-  it, ↑ ↓ Home End move, Escape closes it back on the button. The screens pill is hidden.
+  (swaps the menu for the earlier revisions), the four screens, a Dark/Light switch, **Guide**,
+  **Keyboard shortcuts** and the **Show labels** switch (the same `beetle-design.labels` setting as
+  in the Help menu; the menu stays open as it is flipped). It is a menu button like Compare with: Enter, Space or ↓ open
+  it, ↑ ↓ Home End move, Escape closes it back on the button. The screens pill is hidden, so the
+  guide's screens step points at the "⋯" button instead ("Screens are in this menu") and its
+  card sits at the end of the bar.
 - **Review loop**: its own pill beside the bar from 561 px; its own full-width row at 560 px and
   under. Panels that open from the top (All cases, case details) start below it.
 - **Dock**: spans the window and scrolls sideways inside its pill, faded at the edge with more.
