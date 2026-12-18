@@ -12,3 +12,16 @@ vulnerabilities:
       - pkg:apk/alpine/ssl_client@1.37.0-r32?arch=aarch64&distro=3.24.2
     expired_at: 2027-01-31
     statement: busybox 1.37.0-r32 on aarch64; the fixed revision is not yet in Alpine 3.24's aarch64 index
+  # Both images on arm64 only. Alpine's aarch64 indexes still have busybox 1.38.0-r9 (3.25, the
+  # backend) and 1.37.0-r32 (3.24, the web image); amd64 already has the fixed r13 and r35. The
+  # purls match only those aarch64 revisions. Remove when `apk upgrade` gets a fixed revision.
+  - id: CVE-2026-124747
+    purls:
+      - pkg:apk/alpine/busybox@1.38.0-r9?arch=aarch64&distro=3.25.0
+      - pkg:apk/alpine/busybox-binsh@1.38.0-r9?arch=aarch64&distro=3.25.0
+      - pkg:apk/alpine/ssl_client@1.38.0-r9?arch=aarch64&distro=3.25.0
+      - pkg:apk/alpine/busybox@1.37.0-r32?arch=aarch64&distro=3.24.2
+      - pkg:apk/alpine/busybox-binsh@1.37.0-r32?arch=aarch64&distro=3.24.2
+      - pkg:apk/alpine/ssl_client@1.37.0-r32?arch=aarch64&distro=3.24.2
+    expired_at: 2027-01-31
+    statement: busybox on aarch64; the fixed revisions are not yet in Alpine's aarch64 indexes
