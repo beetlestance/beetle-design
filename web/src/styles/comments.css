@@ -228,8 +228,9 @@
   background: none;
   cursor: crosshair;
 }
+/* The ring lies on the surround the reviewer chose, so it takes the surround's strong colour, not the theme's. */
 .pin-layer:focus-visible {
-  outline: 2px solid var(--focus);
+  outline: 2px solid var(--cap-strong, var(--focus));
   outline-offset: 2px;
 }
 .pin {

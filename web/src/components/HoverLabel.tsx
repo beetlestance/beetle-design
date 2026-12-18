@@ -35,6 +35,8 @@ export function tip(text: string, opts: { focusOnly?: boolean } = {}): Record<st
 const CAP: Record<string, string> = { Escape: 'Esc' };
 const LABEL_ID = 'hover-label';
 const DELAY = 400;
+/** How long the label waits for the pointer to cross from the control to it, or back. */
+const GRACE = 300;
 
 function tipOf(target: EventTarget | null): HTMLElement | null {
   return target instanceof Element ? target.closest<HTMLElement>('[data-tip]') : null;
@@ -45,32 +47,54 @@ function describe(el: HTMLElement, on: boolean) {
   if (!on && el.getAttribute('aria-describedby') === LABEL_ID) el.removeAttribute('aria-describedby');
 }
 
+const inLabel = (node: EventTarget | null) =>
+  node instanceof Node && Boolean(document.getElementById(LABEL_ID)?.contains(node));
+
+/** The pointer is leaving `from` for `to`: away from both the control and its label. */
+function leaves(shown: HTMLElement | undefined, to: EventTarget | null): boolean {
+  return !(to instanceof Node && (shown?.contains(to) || inLabel(to)));
+}
+
 /** Which control's label shows: after a short rest under the pointer, or at once on keyboard
-    focus. A click, Escape, or leaving the control hides it. */
+    focus. A click, Escape, or leaving the control hides it. The pointer may move from the control
+    onto its label, which then stays (WCAG 1.4.13): leaving both hides it after a short grace. */
 function useTarget(): HTMLElement | undefined {
   const [target, setTarget] = useState<HTMLElement>();
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | undefined;
+    let grace: ReturnType<typeof setTimeout> | undefined;
+    let shown: HTMLElement | undefined;
     let pressedAt = 0;
+    const show = (el: HTMLElement | undefined) => {
+      clearTimeout(grace);
+      shown = el;
+      setTarget(el);
+    };
     const hide = () => {
       clearTimeout(timer);
-      setTarget(undefined);
+      show(undefined);
     };
     const over = (event: PointerEvent) => {
       const el = tipOf(event.target);
+      if (inLabel(event.target) || (el && el === shown)) return clearTimeout(grace);
       if (!el || el.hasAttribute('data-tip-focus')) return;
       clearTimeout(timer);
-      timer = setTimeout(() => setTarget(el), DELAY);
+      timer = setTimeout(() => show(el), DELAY);
     };
     const out = (event: PointerEvent) => {
-      const el = tipOf(event.target);
-      if (el && !el.contains(event.relatedTarget as Node | null)) hide();
+      const from = tipOf(event.target);
+      if (from && from !== shown && leaves(from, event.relatedTarget)) return clearTimeout(timer);
+      if ((from === shown || inLabel(event.target)) && leaves(shown, event.relatedTarget)) {
+        clearTimeout(grace);
+        grace = setTimeout(hide, GRACE);
+      }
     };
     const focus = (event: FocusEvent) => {
       const el = tipOf(event.target);
-      if (el && Date.now() - pressedAt > 300) setTarget(el);
+      if (el && Date.now() - pressedAt > 300) show(el);
     };
-    const press = () => {
+    const press = (event: PointerEvent) => {
+      if (inLabel(event.target)) return;
       pressedAt = Date.now();
       hide();
     };
@@ -80,12 +104,13 @@ function useTarget(): HTMLElement | undefined {
       ['pointerout', out as EventListener],
       ['focusin', focus as EventListener],
       ['focusout', hide],
-      ['pointerdown', press],
+      ['pointerdown', press as EventListener],
       ['keydown', key as EventListener],
     ];
     for (const [name, fn] of listeners) document.addEventListener(name, fn);
     return () => {
       clearTimeout(timer);
+      clearTimeout(grace);
       for (const [name, fn] of listeners) document.removeEventListener(name, fn);
     };
   }, []);

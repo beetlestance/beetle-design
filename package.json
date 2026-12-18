@@ -32,11 +32,14 @@
     "a11y": "playwright test --config browser/playwright.config.ts --project a11y",
     "visual": "playwright test --config browser/playwright.config.ts --project visual",
     "visual:update": "playwright test --config browser/playwright.config.ts --project visual --update-snapshots",
+    "screen-readers": "playwright test --config browser/screen-readers/playwright.config.ts",
     "measure:matrix": "tools/acceptance/measure-matrix.sh"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",
     "@eslint/js": "10.0.1",
+    "@guidepup/guidepup": "0.41.0",
+    "@guidepup/playwright": "0.21.0",
     "@playwright/test": "1.66.0",
     "@testing-library/jest-dom": "8.0.0",
     "@testing-library/react": "16.3.3",

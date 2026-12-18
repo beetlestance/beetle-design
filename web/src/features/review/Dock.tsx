@@ -19,6 +19,8 @@ interface DockProps {
   onFocus: () => void;
   /** Unpinned and not wanted: the dock hides, leaving a handle, until hovered, focused or woken. */
   awake: boolean;
+  /** Shows the hidden dock for a moment: a touch on it, which has no hover. */
+  onWake?: (() => void) | undefined;
   /** While comparing: the tray compares with Before. */
   tray?: Tray | undefined;
   /** A free zoom (pinch, ⌘ + scroll, + and −): its percentage stands in for the pressed size. */
@@ -265,14 +267,47 @@ function PinButton({ pinned, onPrefs }: { pinned: boolean; onPrefs: DockProps['o
     Unpinned, its zone reaches the bottom edge, so pointing there brings it back. */
 export function Dock(props: DockProps) {
   const away = props.prefs.dock === 'auto' && !props.awake;
+  const zone = useTouchWake(away, props.onWake);
   return (
-    <div className={`rv-dock-zone ${away ? 'is-away' : ''}`} data-part="dock">
+    <div ref={zone} className={`rv-dock-zone ${away ? 'is-away' : ''}`} data-part="dock">
       <DockControls {...props} />
     </div>
   );
 }
 
 const noop = () => undefined;
+
+/** A touch has no hover, so the first touch on the hidden dock shows it and does nothing else: the
+    control under the finger, which could not be seen, is not pressed. Every touch keeps it awake. */
+function useTouchWake(away: boolean, onWake: (() => void) | undefined) {
+  const zone = useRef<HTMLDivElement>(null);
+  const state = useRef({ away, onWake, swallow: false });
+  state.current.away = away;
+  state.current.onWake = onWake;
+  useEffect(() => {
+    const el = zone.current;
+    if (!el) return;
+    const down = (event: PointerEvent) => {
+      if (event.pointerType === 'mouse') return;
+      const dock = el.querySelector('.rv-dock');
+      state.current.swallow = state.current.away && dock !== null && getComputedStyle(dock).opacity === '0';
+      state.current.onWake?.();
+    };
+    const click = (event: MouseEvent) => {
+      if (!state.current.swallow) return;
+      state.current.swallow = false;
+      event.preventDefault();
+      event.stopPropagation();
+    };
+    el.addEventListener('pointerdown', down, true);
+    el.addEventListener('click', click, true);
+    return () => {
+      el.removeEventListener('pointerdown', down, true);
+      el.removeEventListener('click', click, true);
+    };
+  }, []);
+  return zone;
+}
 
 /** The dock while there is nothing to view (the revision loading, a case not in it): shown,
     dimmed and inert, as in the reference. */

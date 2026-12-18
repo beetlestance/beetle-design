@@ -15,6 +15,15 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
   holds your own pushes stays yours with its whole history, and the sample is installed beside
   it. The first run and **Add project** show two cards: **Try the sample** is gone. Viewers see
   Examples read only. No database migration (schema 10).
+- Review: opening another case is announced politely to screen readers, with its place and title
+  ("Case 2 of 6: Inbox"); a comment's text is read with its number and status; Escape on All
+  cases or the case details gives focus back to the button that opened them.
+- Hover labels stay while the pointer moves onto them, so a long label can be read (WCAG 1.4.13);
+  Escape still hides them.
+- Review: on a touch screen the first touch on the hidden (unpinned) dock shows it, and no longer
+  presses the control under the finger that could not be seen.
+- Review: the focus ring around the screenshot takes the chosen surround's colour, and a finding
+  mark's focus ring is white inside black, so both show in the light theme and on any picture.
 
 ## 0.10.0
 
