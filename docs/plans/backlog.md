@@ -9,7 +9,6 @@ Open work, one line each. Shipped behaviour is in [system](../system/README.md).
 - No tool moves data back from PostgreSQL to SQLite or from the bucket to the volume.
 - SQLite runs on the backend's main thread; evaluate a database worker against measured
   contention.
-- Synthetic screenshots of the import and upload screens for the design reference.
 - D2 design packages: [proposed plan](proposed/design-package.md); interactive states,
   reusable components and imports are open.
 - Team review (decision 022 stage 3) and direct publishing of comment reports: see the
@@ -17,5 +16,4 @@ Open work, one line each. Shipped behaviour is in [system](../system/README.md).
 
 ## Known defects
 
-- Export comments' footer buttons cover its format choices at 640 × 400.
 - A future swipe handle needs keyboard and single-tap alternatives to dragging.

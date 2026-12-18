@@ -373,6 +373,32 @@
     box-shadow: inset 0 -1px 0 var(--ring);
   }
 }
+/* A short window (640 × 400 and the like): the sheet starts near the top and its note and foot are
+   tighter, so the body, which scrolls, keeps most of the height and the foot never sits over it. */
+@media (max-height: 520px) {
+  .dialog-scrim.is-sheet:has(.dialog.ex) {
+    padding-top: 16px;
+  }
+  .dialog.ex {
+    max-height: calc(100dvh - 32px);
+  }
+  .ex-note {
+    margin-top: 6px;
+    padding-block: 4px;
+  }
+  .ex-foot {
+    padding-block: 8px;
+  }
+}
+/* A narrow tall window: the count takes its own line, the buttons share the next. */
+@media (max-width: 520px) and (min-height: 521px) {
+  .ex-foot {
+    flex-wrap: wrap;
+  }
+  .ex-foot .ex-dim {
+    flex-basis: 100%;
+  }
+}
 /* The case list shrinks so the foot stays in the panel. */
 .rv-queue ol {
   min-height: 0;

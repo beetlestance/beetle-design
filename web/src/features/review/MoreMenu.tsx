@@ -1,11 +1,11 @@
 /* The narrow layout's top bar (760 px and under): one "⋯" button at the end of the path, opening a
    menu with what the wide layout keeps in separate pills: the project and revision, Compare with,
-   the screens, the theme, and the Guide and Keyboard shortcuts. A menu button like Compare with:
+   the screens, the theme, the Guide, Keyboard shortcuts and the Show labels switch. A menu button like Compare with:
    Enter, Space or ↓ open it on the first item, ↑ ↓ Home End move, Escape closes it back on the
    button. */
 import { useEffect, useId, useState, type ReactNode } from 'react';
 import { tip } from '../../components/HoverLabel.js';
-import { useShortcutSettings } from '../../components/settings.js';
+import { setLabels, useLabels, useShortcutSettings } from '../../components/settings.js';
 import { ariaKey, keyCaps } from '../../components/shortcuts.js';
 import { chooseTheme, useTheme, type Theme } from '../../components/Theme.js';
 import { usePopup } from '../../components/usePopup.js';
@@ -91,6 +91,34 @@ function ThemeRow() {
   );
 }
 
+/** The Help menu's Show labels switch, the same setting; the menu stays open as it is flipped. */
+function LabelsSwitch() {
+  const labels = useLabels();
+  const nameId = useId();
+  const noteId = useId();
+  return (
+    <button
+      type="button"
+      role="menuitemcheckbox"
+      aria-checked={labels}
+      aria-labelledby={nameId}
+      aria-describedby={noteId}
+      className="help-labels"
+      onClick={() => setLabels(!labels)}
+    >
+      <span className="help-labels-text">
+        <span id={nameId} className="help-labels-name">
+          Show labels
+        </span>
+        <span id={noteId} className="help-note">
+          A name under every icon. Kept in this browser.
+        </span>
+      </span>
+      <span className="switch" aria-hidden="true" />
+    </button>
+  );
+}
+
 interface ItemsProps {
   popup: Popup;
   project: string;
@@ -161,6 +189,8 @@ function Rest({ popup, onGuide, onShortcuts }: Pick<ItemsProps, 'popup' | 'onGui
       <button type="button" role="menuitem" onClick={onShortcuts}>
         Keyboard shortcuts
       </button>
+      <span className="more-sep" role="separator" />
+      <LabelsSwitch />
     </>
   );
 }

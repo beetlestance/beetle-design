@@ -3,6 +3,17 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
+## Unreleased
+
+- Export comments: on a short window (640 × 400) the sheet starts near the top and its note and
+  foot are tighter, so the scrolling body keeps most of the height and the foot no longer sits over
+  the format choices; at 520 px and under the comment count has its own line above the buttons.
+- Narrow layout: the "⋯" menu has the **Show labels** switch, the same setting as in the Help menu.
+- Guide: at 760 px and under, the screens step points at the "⋯" button ("Screens are in this
+  menu") instead of the hidden screens pill.
+- Design reference: screenshots of the Playwright import dialog checking and refused-check states,
+  of Export comments on a short and a narrow window, and of the narrow guide step and menu.
+
 ## 0.12.0
 
 A narrow layout for phones and 200 % zoom, 3:1 text field borders, a page when sign-in is
