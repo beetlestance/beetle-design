@@ -1,76 +1,65 @@
-# Imports as built
+# Imports
 
-Status: current. Part of [what is built](README.md). Decision
-[020](../decisions/020-http-only-operation.md) and the
-[HTTP-only plan](https://github.com/beetlestance/beetle-design/blob/3b3802f67974a19bc21530762b33b2155290f9a9/docs/plans/active/http-only.md); decision [025](../decisions/025-imports-from-standard-output.md) for the Playwright format.
-
-`POST /api/v1/imports/{format}` takes a .zip and publishes it through the upload steps.
-It is the one place the server unpacks an archive; the page's **Upload screenshots** still
-unpacks a bundle in the browser ([decision 017](../decisions/017-browser-zip-upload.md)) and sends
-Playwright output here, checked once and then published from staging (below).
+`POST /api/v1/imports/{format}` takes a .zip, converts it and publishes it through the
+[upload steps](uploads.md). It is the one place the server unpacks an archive (decision 020).
+Code: `adapters/http/import-routes.ts`, `application/import-archive.ts`,
+`application/staged-imports.ts`, `adapters/imports/`.
 
 ## Request
 
 | Part | Rule |
 | --- | --- |
-| `format` | `bundle` or `playwright`; anything else 400 `invalid_request` |
-| Credentials | The upload routes' rule: push token, or a session with CSRF and the exact `Origin` |
-| Body | `Content-Type: application/zip`, at most 4 GiB; a `Content-Length` over that answers 413 `body_too_large` before any byte is read, and a body that passes it while streaming is cut off the same way |
-| `project` | Optional project id, as for an upload |
-| `revision` | The label for `playwright` (1 to 120 characters); default `import-<UTC time>`, for example `import-20261216T044305Z`. A `bundle` names its own in `manifest.json`, so `revision` is refused for it |
-| `dryRun` | `true`: every check and the conversion run; nothing is stored or published |
-| `keep` | `true` (needs `dryRun=true`, else 400): the dry run's folder is kept for a staged publish |
+| `format` | `bundle` or `playwright`; else 400 `invalid_request` |
+| Credentials | As uploads: push token, or an owner session with CSRF |
+| Body | `application/zip`, at most 4 GiB; a larger `Content-Length` is 413 before reading, a longer stream is cut off the same way |
+| `project` | Optional project id |
+| `revision` | Label for `playwright` (1–120 characters), default `import-<UTC time>` such as `import-20261216T044305Z`; refused for `bundle`, which names its own |
+| `dryRun=true` | Every check and the conversion; nothing stored. Answers 200 |
+| `keep=true` | With `dryRun=true` only: keep the result for a staged publish |
+
+Answer (`import-response.schema.json`): `{ dryRun, upload?, archive, bundle, notes, staged? }`
+— archive size and SHA-256, bundle name, revision and counts, the adapter's sentences. A real
+import answers 202 with `upload: { id, state }`; Home lists it like any upload.
 
 ## Steps
 
-`adapters/http/import-routes.ts`, `application/import-archive.ts`, `adapters/imports/`.
+1. **One at a time**: another import in progress answers 409 `import_busy`.
+2. **Receive** to `staging/import-<random>/archive.zip`, hashed as it arrives.
+3. **Unpack** (`zip.ts`, `unpack.ts`, ported from the page's reader with the same sentences):
+   headers checked before inflating; no links, odd paths, case-insensitive duplicates,
+   overlaps, encryption or ZIP64; at most 40,001 files, 40 MiB each, 4 GiB in all, no ratio
+   over 200:1 above 1 MiB; inflating stops past the declared size and the CRC-32 must match.
+   Refusal: 422 `archive_refused`.
+4. **Convert** (`convert.ts`): the input is the archive's top, the one folder holding
+   `manifest.json`, or the one folder everything sits in. Refusals are 422 `bundle_refused`
+   naming archive paths only.
+5. **Publish** (`startBundle` in `install-bundle.ts`), reading files 8 MiB at a time.
+6. **Clean up**: the folder is removed when the request ends (unless kept) and every
+   `staging/import-*` is swept at startup.
 
-1. **One at a time.** A second import while one is received, unpacked or sent answers 409
-   `import_busy`; nothing of it is read.
-2. **Receive.** The body goes to `staging/import-<random>/archive.zip` as it arrives, hashed
-   with SHA-256. Nginx passes it unbuffered (`location /api/v1/imports/`: 4 GiB, 30 min).
-3. **Unpack** (`zip.ts`, `unpack.ts`): the page reader's rules and sentences, ported. Every
-   entry's central and local header is checked before any byte is inflated; `node:zlib`
-   inflates each file to `files/`, stopping at the first byte past the declared size, and
-   the CRC-32 must match. A refusal answers 422 `archive_refused` with the sentence.
-4. **Convert** (`convert.ts`): the input starts at the archive's top, or in the one top
-   folder that holds `manifest.json` (bundle), or the one folder everything sits in. The
-   Playwright adapter reads that folder; the label comes from the query, never from Git. A
-   Playwright product without a config name takes the `project` id, else the top folder's
-   name, else `Playwright`. Their refusals answer 422 `bundle_refused`, naming archive paths only.
-5. **Publish** (`startBundle` in `application/install-bundle.ts`): start, chunks and seal,
-   as a push. Files are read from disk 8 MiB at a time. A seal refusal answers 422
-   `bundle_refused` and the upload stays refused under **Uploads** on Home.
-6. **Clean up.** The import's folder is removed when the request ends, whatever happened,
-   unless a kept dry run holds it; the backend removes every `staging/import-*` folder, kept
-   ones included, when it starts.
+## Adapters
+
+- **`bundle`**: a folder with `manifest.json` and the files it names.
+- **`playwright`** (decision 025): the JSON report (`results` in the config, else
+  `results.json`, else the only report-shaped JSON at the top) and each test's last-try
+  attachments, or without a report the `*-snapshots/<name>-<project>-<platform>.png`
+  baselines. A case per test (section: first describe, else the spec file); skin = project;
+  viewport by PNG width (390 phone, 834 tablet, 1440 desktop, 2560 ultrawide, else
+  `<width>px`; `beetle-design.playwright.json` may rename widths or map projects). Several
+  attachments at one width are variants. `test.fixme` in every project is a `known-issue`
+  case expecting nothing. A failed comparison's `-expected.png` is the shot, `-actual` and
+  `-diff` its `evidence`. `accessibility-scan-results` (axe-core JSON, at most 16 MiB) belongs
+  to the shot it names or the one attached before it; each `violations[].nodes[]` is a finding
+  with selector, snippet, and a `box` from `boundingRect` scaled by
+  `testEnvironment.windowWidth`, else `unmeasured` with the reason. The product name is the
+  config name, else `project`, else the top folder, else `Playwright`. Refuses duplicate ids,
+  non-PNG shots, bad scans, over 100,000 findings and any path leading outside.
 
 ## Staged imports
 
-`application/staged-imports.ts`. A dry run with `keep=true` answers `staged: { id, expiresAt }`
-and leaves its folder (archive and unpacked files) in `staging/import-<random>/`.
-`POST /api/v1/imports/staged/{id}` (owner: push token, or a session with CSRF; no body) then
-publishes the converted bundle through steps 5 and 6 without the archive being sent again, and
-answers 202 as an import does. The project and revision are the check's.
-
-- **Single use.** The id is used up as publishing starts, whatever the seal says; a second
-  request answers 410 `staged_import_gone`. So does one after 15 minutes; a timer removes the
-  folder then. An id never kept, or kept before a restart, answers 404 `staged_import_not_found`.
-- **One at a time.** While another import is received, unpacked or sent, 409 `import_busy`; the
-  check stays usable.
-- **Bounded.** At most three checks are kept; a fourth removes the oldest (410). Ids live in
-  the backend's memory, so no migration: a restart forgets them and sweeps their folders.
-
-## Answer
-
-`contracts/schemas/import-response.schema.json`: `{ dryRun, upload?, archive, bundle, notes, staged? }`.
-`archive` is the body's size and SHA-256; `bundle` the product name and revision, cases,
-shots, boards, files and bytes; `notes` the adapter's sentences. A dry run answers 200 without `upload`. Otherwise 202 with
-`upload: { id, state }` once the seal has started; `GET /api/v1/uploads/{id}` then reports
-image checks and the published revision or the refusal, and Home lists it like any upload.
-
-## Time limits
-
-Node's `requestTimeout` is 30 minutes so this route can receive 4 GiB; every other route
-keeps 5 minutes for its body through `adapters/http/body-deadline.ts` (408 `request_timeout`).
-The route's socket may stay quiet for 30 minutes while the archive is unpacked and sent.
+A dry run with `keep=true` answers `staged: { id, expiresAt }` and keeps its folder.
+`POST /api/v1/imports/staged/{id}` (owner, no body) publishes it through steps 5 and 6 and
+answers 202. The id is single use (then 410 `staged_import_gone`), expires after 15 minutes,
+at most three are kept (a fourth drops the oldest), and lives in memory only: after a restart
+404 `staged_import_not_found`. The page's **Upload screenshots** uses this for Playwright
+output: check once, then publish.

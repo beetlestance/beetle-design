@@ -8,5 +8,5 @@ Builds and release scripts, run with `node --import tsx`. Never shipped in an im
   copied art) and writes them with the manifest to `backend/sample`. Deterministic; run it
   again after changing a screen and commit the output. `--next <folder>` writes the second
   revision instead; an installation reads it with `BEETLE_DESIGN_SAMPLE_DIR`.
-- `release/`: scripts the release workflow runs (`docs/system/release.md`):
+- `release/`: scripts the release workflow runs ([release](../docs/system/release.md)):
   `push-candidate.sh`, `manifests.sh`, `read-env.sh`, `notes.sh`.
