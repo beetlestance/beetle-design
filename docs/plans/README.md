@@ -28,6 +28,7 @@ Comment links and Playwright upload on Home shipped ([review](../system/review.m
 | --- | --- |
 | [Design package](proposed/design-package.md) | Format for live design packages from D2 onward |
 | [The sample in its own section](proposed/sample-section.md) | Examples on Home below Projects; the sample under a reserved id no push can name |
+| [Installation lifecycle](proposed/installation-lifecycle.md) | Backup, restore and upgrade recovery for the default installation; operators back up PostgreSQL and buckets |
 
 The D0 viewer, review file, foundations, and app states are covered by the
 [system docs](../system/README.md). Network OIDC is covered by
