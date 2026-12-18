@@ -3,7 +3,10 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
-## Unreleased
+## 0.12.1
+
+Export comments fits short windows, Show labels in the narrow menu, the Guide on narrow screens,
+and dependency updates. No database migration (schema 10).
 
 - Export comments: on a short window (640 × 400) the sheet starts near the top and its note and
   foot are tighter, so the scrolling body keeps most of the height and the foot no longer sits over
