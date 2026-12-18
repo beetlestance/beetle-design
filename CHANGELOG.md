@@ -26,6 +26,17 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
   mark's focus ring is white inside black, so both show in the light theme and on any picture.
 - Development: tests and every check except formatting and linting are removed; releases no
   longer run the smoke test or the vulnerability scan.
+- Installation: `node /app/backup.js` in the backend image writes the default installation
+  (database snapshot, every screenshot it names checked by SHA-256, the sample's markers and a
+  manifest) as one uncompressed tar to standard output; `node /app/restore.js` reads it back onto
+  an empty volume only, after checking the manifest and every hash, and refuses a newer schema.
+  Both refuse with exit 2 when `BEETLE_DESIGN_POSTGRES_URL` or `BEETLE_DESIGN_S3_BUCKET` is set:
+  back those up with their own tools. Backup works while Design runs; stopping it first is
+  recommended. Guide: Back up, restore and upgrade.
+- Upgrades: startup applies all missing database steps in one transaction, on SQLite and
+  PostgreSQL, so a failed upgrade leaves the schema the previous release knows. Back up before
+  upgrading; going back after an upgrade is restoring that backup and starting the previous
+  release's images.
 
 ## 0.10.0
 

@@ -13,7 +13,9 @@ blobs. Code: `backend/src/adapters/blobs/`, `backend/src/bootstrap/blob-store.ts
 | Committed bundle files and thumbnails | `blobs/sha256/ab/cd/<hash>` on the data volume | `<prefix>/blobs/<hash>` in the bucket |
 
 A backup needs the data volume in both cases, the bucket's objects under the prefix when
-it is set, and the PostgreSQL schema when `BEETLE_DESIGN_POSTGRES_URL` is set. Redis, when configured, holds only [transient state](transient-state.md) and needs none. Back both up with the backend stopped, or the database may name a blob that the
+it is set, and the PostgreSQL schema when `BEETLE_DESIGN_POSTGRES_URL` is set. `backup.js`
+covers only the default installation and refuses the bucket setting: operators back up external
+stores with their own tools ([database](database.md#backup-and-restore)). Redis, when configured, holds only [transient state](transient-state.md) and needs none. Back both up with the backend stopped, or the database may name a blob that the
 copy of the bucket does not have yet.
 
 ## Settings

@@ -58,4 +58,4 @@ server refuses the writes too. A Viewer sees only their own name and email.
   including this browser, which then shows the sign-in page. On a loopback installation it
   closes the sessions and this browser starts a new one.
 
-Upgrading to this release migrates the database to schema 9. Back up the data volume first.
+The database is at schema 10. Before an upgrade, [back up](/guides/backup-restore/) the installation.

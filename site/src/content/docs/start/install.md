@@ -28,8 +28,18 @@ docker compose pull
 docker compose up -d --no-build
 ```
 
-Settings such as `BEETLE_DESIGN_PORT` go on new lines in the same `.env`. To upgrade,
-download both files of the newer release and run the last two commands again.
+Settings such as `BEETLE_DESIGN_PORT` go on new lines in the same `.env`. To upgrade, first
+back up:
+
+```sh
+docker compose stop web backend
+docker compose run --rm --no-deps -T backend node /app/backup.js > design-before-upgrade.tar
+```
+
+then download both files of the newer release and run the last two commands again. Going back
+to the previous release means restoring that backup and its images: see
+[Back up, restore and upgrade](/guides/backup-restore/). Releases up to 0.10.0 have no
+`backup.js`; for those, back up the data volume with the backend stopped.
 When upgrading from 0.2 or earlier, add `--remove-orphans` to `up` once: it removes the
 old `setup` container, which later releases no longer have.
 
@@ -68,7 +78,8 @@ keeps it:
 docker compose down
 ```
 
-Do not add `-v` unless you want to delete every project.
+Do not add `-v` unless you want to delete every project. To keep a copy elsewhere, see
+[Back up, restore and upgrade](/guides/backup-restore/).
 
 ## Settings
 

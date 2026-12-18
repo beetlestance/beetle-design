@@ -59,6 +59,7 @@ Each folder answers one question and owns its facts once.
 | [024](decisions/024-viewers-allow-list.md) | Viewers come from an allow-list and read only; every route declares its roles |
 | [025](decisions/025-imports-from-standard-output.md) | Imports read what Playwright and axe-core generate; no hand-written case lists |
 | [026](decisions/026-environment-configured-services.md) | PostgreSQL, S3-compatible storage and Redis are optional, each chosen by environment |
+| [027](decisions/027-installation-lifecycle.md) | The tool backs up what it owns; upgrades migrate in place in one transaction; going back is restore plus previous images |
 
 Authored pages stay within 180 lines, contracts within 220, decisions within 80 and
 CONTEXT.md within 40.
