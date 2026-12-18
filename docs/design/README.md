@@ -27,6 +27,24 @@ layout, controls, icons, grouping and states.
 | A Viewer's Review | [viewers-a-review-dark](reference/viewers-a-review-dark.png) | [viewers-a-review-light](reference/viewers-a-review-light.png) |
 | A Viewer opening a shared link | [viewers-a-link-dark](reference/viewers-a-link-dark.png) | [viewers-a-link-light](reference/viewers-a-link-light.png) |
 | Sign-in refused (not on the allow-list) | [viewers-refused-dark](reference/viewers-refused-dark.png) | [viewers-refused-light](reference/viewers-refused-light.png) |
+| Review, Copy link on each comment | [links-copy-dark](reference/links-copy-dark.png) | [links-copy-light](reference/links-copy-light.png) |
+| Review, link copied | [links-copied-dark](reference/links-copied-dark.png) | [links-copied-light](reference/links-copied-light.png) |
+| Review, a comment link opened | [links-open-dark](reference/links-open-dark.png) | [links-open-light](reference/links-open-light.png) |
+| Review, link to a removed comment | [links-unknown-dark](reference/links-unknown-dark.png) | [links-unknown-light](reference/links-unknown-light.png) |
+| Home, Upload screenshots | [upload-pick-dark](reference/upload-pick-dark.png) | [upload-pick-light](reference/upload-pick-light.png) |
+| Home, Playwright output picked | [upload-playwright-dark](reference/upload-playwright-dark.png) | [upload-playwright-light](reference/upload-playwright-light.png) |
+| Home, Playwright output checked | [upload-preview-dark](reference/upload-preview-dark.png) | [upload-preview-light](reference/upload-preview-light.png) |
+| Home, Playwright import publishing | [upload-importing-dark](reference/upload-importing-dark.png) | [upload-importing-light](reference/upload-importing-light.png) |
+| Home, upload refused | [upload-refused-dark](reference/upload-refused-dark.png) | [upload-refused-light](reference/upload-refused-light.png) |
+| Review, labels off | [a11y-labels-off-dark](reference/a11y-labels-off-dark.png) | [a11y-labels-off-light](reference/a11y-labels-off-light.png) |
+| Review, Show labels on | [a11y-labels-on-dark](reference/a11y-labels-on-dark.png) | [a11y-labels-on-light](reference/a11y-labels-on-light.png) |
+| Review, labels on with hover | [a11y-labels-on-hover-dark](reference/a11y-labels-on-hover-dark.png) | [a11y-labels-on-hover-light](reference/a11y-labels-on-hover-light.png) |
+| Review, labels on touch | [a11y-labels-touch-dark](reference/a11y-labels-touch-dark.png) | [a11y-labels-touch-light](reference/a11y-labels-touch-light.png) |
+| Keyboard shortcuts | [a11y-shortcuts-dark](reference/a11y-shortcuts-dark.png) | [a11y-shortcuts-light](reference/a11y-shortcuts-light.png) |
+| Keyboard shortcuts, single keys off | [a11y-shortcuts-off-dark](reference/a11y-shortcuts-off-dark.png) | [a11y-shortcuts-off-light](reference/a11y-shortcuts-off-light.png) |
+| Keyboard shortcuts, remapping | [a11y-shortcuts-remap-dark](reference/a11y-shortcuts-remap-dark.png) | [a11y-shortcuts-remap-light](reference/a11y-shortcuts-remap-light.png) |
+| Review, placing a pin by keyboard | [a11y-pin-keyboard-dark](reference/a11y-pin-keyboard-dark.png) | [a11y-pin-keyboard-light](reference/a11y-pin-keyboard-light.png) |
+| Review, pin placed by keyboard | [a11y-pin-placed-dark](reference/a11y-pin-placed-dark.png) | [a11y-pin-placed-light](reference/a11y-pin-placed-light.png) |
 
 ## What the reference shows
 
@@ -95,3 +113,4 @@ layout, controls, icons, grouping and states.
 ## Known defects
 
 Found by comparing every built screen with its prototype state on 16 December 2026. None remain.
+| The shortcut list gives `r` as request changes, not "Compare with a revision" | The app's existing meaning of `r` wins; Compare with stays reachable by Tab, Enter and ↓ |

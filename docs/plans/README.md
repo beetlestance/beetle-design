@@ -4,8 +4,6 @@
 - [Backlog](backlog.md) tracks open work and questions awaiting review.
 - Active plans are approved and in progress. Proposed plans await approval.
 
-No plan is active.
-
 D1 identity shipped ([security](../system/security.md#accounts-and-sessions)), then
 Viewers ([security](../system/security.md#viewers),
 [decision 024](../decisions/024-viewers-allow-list.md),
@@ -19,10 +17,13 @@ Optional PostgreSQL, S3-compatible storage and Redis shipped ([database](../syst
 [evidence](../evidence/2026-12-18-external-services-together.md),
 [retired plan](https://github.com/beetlestance/beetle-design/blob/3097aac/docs/plans/active/external-services.md)).
 
+| Active plan | Scope |
+| --- | --- |
+| [Comment links and Playwright upload](active/comment-links-and-upload.md) | Copy link per comment and export links; Playwright zips on Home, checked then imported without a second upload |
+| [Viewer accessibility follow-ups](active/viewer-accessibility.md) | Show labels, shortcut settings, keyboard pinning, then manual verification |
+
 | Proposed plan | Scope |
 | --- | --- |
-| [Viewer accessibility follow-ups](proposed/viewer-accessibility.md) | Approved 18 December 2026; prototype states come first |
-| [Comment links and Playwright upload](proposed/comment-links-and-upload.md) | Copy link per comment and export links; Playwright zips on Home, checked then imported without a second upload |
 | [Design package](proposed/design-package.md) | Format for live design packages from D2 onward |
 
 The D0 viewer, review file, foundations, and app states are covered by the

@@ -1,7 +1,10 @@
 # Comment links and Playwright upload
 
-Status: proposed, 18 December 2026. Direction chosen by the maintainer; build waits for the
-prototype states (`links-*`, `upload-*`) to be approved.
+Status: active, approved 18 December 2026 with its prototype states (`links-*`, `upload-*`,
+now in the [design reference](../../design/README.md)). Choices kept from the prototype: the
+status line sits above the dock; an opened comment has a neutral inset outline; the pin's pulse
+ring is in the pin's colour; the import fields stay editable after **Check** (a change needs a
+new check before **Import**).
 
 ## Outcome
 
