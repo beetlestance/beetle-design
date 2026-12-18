@@ -8,8 +8,9 @@ Open work, one line each. Shipped behaviour is in [system](../system/README.md).
   locks for publication and cleanup (one instance per installation today).
 - SQLite runs on the backend's main thread; evaluate a database worker against measured
   contention.
-- D2 design packages: [proposed plan](proposed/design-package.md); interactive states,
-  reusable components and imports are open.
+- D2: [proposed plan](proposed/design-package.md) awaiting approval.
+- Imports from Penpot and code-native canvases into a design package (after D2).
+- Recorded multi-step flows as design states (after D2).
 - Team review (decision 022 stage 3) and direct publishing of comment reports: see the
   [roadmap](roadmap.md).
 
