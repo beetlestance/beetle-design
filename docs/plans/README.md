@@ -5,8 +5,7 @@
 
 | Plan | Status |
 | --- | --- |
-| Active | None |
-| [D2: live design workspace](proposed/design-package.md) | Proposed |
+| [D2: live design workspace](active/d2-live-workspace.md) | Active |
 
 A plan in `proposed/` moves to `active/` when approved. A shipped plan is deleted; its
 behaviour goes into [docs/system](../system/README.md) and the
