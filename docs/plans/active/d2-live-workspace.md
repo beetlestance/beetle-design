@@ -1,6 +1,6 @@
 # D2: live design workspace
 
-Status: proposed, for phase D2 ([roadmap](../roadmap.md)). Needs approval, then an approved
+Status: active (approved 22 Dec 2026), phase D2 ([roadmap](../roadmap.md)). Next: an approved
 prototype of the screens (decision 001) before any API or backend work.
 
 ## Outcome

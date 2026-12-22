@@ -12,7 +12,7 @@ Each phase ends with a release. D2 to D4 may be reordered by which review pain i
 | --- | --- |
 | D0, shipped | Screenshot viewer (Review, Matrix, Coverage, Findings) and review state in `review.json` |
 | D1, shipped | Revision comparison, comment export, identity; then read-only Viewers |
-| D2 | [Live design workspace](proposed/design-package.md): designs as HTML and CSS inside Beetle Design, edited by agents through precise API operations, watched live in a sandboxed frame with skins, viewports and content profiles switched live; internal versions |
+| D2 | [Live design workspace](active/d2-live-workspace.md): designs as HTML and CSS inside Beetle Design, edited by agents through precise API operations, watched live in a sandboxed frame with skins, viewports and content profiles switched live; internal versions |
 | D3 | A pinned server-side browser renderer and pixel comparison; built-in checks on every version: accessibility, layout (clipping, overlap, overflow), formatting (`NaN`, `undefined`), status tones, token drift; run against the rendered page, never the source |
 | D4 | Content mutation per field type, shrunk failures, triage into bug, expected or can't happen |
 | D5 | MCP server for agents; explorations (parallel directions) in plain words |
