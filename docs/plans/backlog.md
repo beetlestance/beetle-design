@@ -8,7 +8,7 @@ Open work, one line each. Shipped behaviour is in [system](../system/README.md).
   locks for publication and cleanup (one instance per installation today).
 - SQLite runs on the backend's main thread; evaluate a database worker against measured
   contention.
-- D2: [proposed plan](proposed/design-package.md) awaiting approval.
+- D2: [active plan](active/d2-live-workspace.md).
 - Retention of old screenshot revisions (keep the last N, and any a comment or decision
   names) so storage does not grow without end.
 - Imports from Penpot and code-native canvases into a design package (after D2).
