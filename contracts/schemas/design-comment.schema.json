@@ -1,0 +1,119 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/beetlestance/beetle-design/main/contracts/schemas/design-comment.schema.json",
+  "title": "DesignComment",
+  "description": "One comment on a design, pinned to an element of a version; the installation sets id, status, at, by, resolution stamps, resolvedAt and resolvedBy.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "screen", "state", "version", "element", "look", "text", "status", "at", "by"],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^c[0-9a-f]{12}$"
+    },
+    "screen": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"
+    },
+    "state": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"
+    },
+    "version": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{32}$"
+    },
+    "element": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["file", "id", "fx", "fy"],
+      "properties": {
+        "file": {
+          "type": "string",
+          "pattern": "^(screens|components)/[a-z0-9][a-z0-9-]{0,39}\\.html$"
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,32}$"
+        },
+        "fx": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "fy": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      }
+    },
+    "look": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["skin", "viewport", "profile"],
+      "properties": {
+        "skin": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"
+        },
+        "viewport": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"
+        },
+        "profile": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"
+        }
+      }
+    },
+    "text": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4000
+    },
+    "status": {
+      "enum": ["open", "fixed", "resolved", "reopened"]
+    },
+    "at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "by": {
+      "type": "string",
+      "pattern": "^(local|user:[0-9a-f]{16}|token:[a-z0-9-]{1,40})$"
+    },
+    "resolution": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["note", "version", "at", "by"],
+      "properties": {
+        "note": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000
+        },
+        "version": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{32}$"
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "by": {
+          "type": "string",
+          "pattern": "^(local|user:[0-9a-f]{16}|token:[a-z0-9-]{1,40})$"
+        }
+      }
+    },
+    "resolvedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "resolvedBy": {
+      "type": "string",
+      "pattern": "^(local|user:[0-9a-f]{16}|token:[a-z0-9-]{1,40})$"
+    }
+  }
+}

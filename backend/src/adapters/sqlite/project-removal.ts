@@ -1,4 +1,5 @@
-/* Deleting a project with its revisions, review, uploads and design versions, in one transaction, and the blob
+/* Deleting a project with its revisions, review, uploads, design versions, comments and
+   decisions, in one transaction, and the blob
    and image records that nothing names afterwards (./orphans.ts). The check that no upload for
    the project is open runs inside the same transaction. */
 import type { DatabaseSync } from 'node:sqlite';
@@ -33,6 +34,8 @@ function statements(db: DatabaseSync) {
       'DELETE FROM design_version_files WHERE version_id IN (SELECT id FROM design_versions WHERE project_id = ?1)',
     ),
     dropDesignVersions: db.prepare('DELETE FROM design_versions WHERE project_id = ?'),
+    dropDesignComments: db.prepare('DELETE FROM design_comments WHERE project_id = ?'),
+    dropDesignDecisions: db.prepare('DELETE FROM design_decisions WHERE project_id = ?'),
     dropProject: db.prepare('DELETE FROM projects WHERE id = ?'),
     orphans: blobOrphans(db),
   };
@@ -69,6 +72,8 @@ function remove(db: DatabaseSync, q: Statements, projectId: string, belongs: Bel
     hashes.push(...column(q.designHashes.all(projectId), 'sha256'));
     q.dropDesignFiles.run(projectId);
     q.dropDesignVersions.run(projectId);
+    q.dropDesignComments.run(projectId);
+    q.dropDesignDecisions.run(projectId);
     q.dropProject.run(projectId);
     return { kind: 'removed', refused, orphans: q.orphans(hashes) };
   });

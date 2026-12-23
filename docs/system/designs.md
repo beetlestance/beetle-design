@@ -117,6 +117,47 @@ Operations, each an object with one member (`design-operations-request`):
   them read only in Review's dock ([web](web.md#designs)).
 - A checkpoint's `by` is `token:push` for the push token, else the session's account.
 
+## Comments and decisions
+
+Per item, stored one row each (`design_comments`, `design_decisions`), not as a `review.json`
+file (decision 014). Code: `domain/design-review.ts`, `application/design-review.ts`,
+`ports/design-review-store.ts`, `adapters/{sqlite,postgres}/design-review-store.ts`,
+`adapters/http/design-review-routes.ts`; shapes `design-comment`, `design-decision`,
+`design-review-response` and the `design-*-request` schemas. Credentials are those of the
+[editing API](#editing-api-agents): the push token is the agent, a browser session the reviewer.
+
+A comment is `{ id, screen, state, version, element: { file, id, fx, fy }, look: { skin,
+viewport, profile }, text, status, at, by, resolution?, resolvedAt?, resolvedBy? }`; `version`
+is the version it was made on (a checkpoint is allowed), `fx` and `fy` the 0..1 offset inside
+the element. A decision is `{ screen, decision, version, comment?, decidedAt, decidedBy }`.
+
+Routes under `/api/v1/projects/{p}/design`:
+
+| Route | Who | Answer |
+| --- | --- | --- |
+| `GET /review?screen=` | Agent, owner, Viewer | `{ comments, decisions, people }`, comments oldest first, optionally one screen's |
+| `POST /comments` `{ screen, state, version, element, look, text }` | Reviewer | 201 the comment, `open` |
+| `POST /comments/{id}/fix` `{ note, version }` | Agent | `open` or `reopened` → `fixed` with `resolution` |
+| `POST /comments/{id}/resolve`, `/reopen` | Reviewer | `fixed` → `resolved` (stamps `resolvedAt`, `resolvedBy`) or `reopened` |
+| `PUT /decisions/{screen}` `{ decision, version, comment? }` | Reviewer | `approved` or `changes`, replacing any |
+| `DELETE /decisions/{screen}` | Reviewer | 204, also when there was none |
+
+Rules:
+
+- The installation makes the id and stamps `at`, `by` and the resolution stamps. Comments are
+  never edited, moved or deleted (removing the project removes them). At most 50,000 per design;
+  `text` and `note` up to 4,000 characters.
+- A comment is refused (422 `comment_refused`, with `problems`) when its version is not this
+  design's, `states.json` in that version lacks the screen or state, `element.file` is another
+  screen's, or that file has no element `element.id`. `look` is kept as sent.
+- A status step that the status does not allow, or a fix naming another design's version, is
+  422 `comment_refused`; an unknown comment 404 `comment_not_found`.
+- A decision needs a named version (409 `not_named`, "Decisions are for named versions.") that
+  has the screen; `changes` needs a comment of that screen, and any comment named must be one
+  (422 `decision_refused`).
+- The wrong credential for a write is 403 `agent_only` or `reviewer_only`; a Viewer's write is
+  403 `forbidden_role`.
+
 ## Sample design
 
 At startup, unless `BEETLE_DESIGN_SAMPLE=off`, the backend installs `/app/sample-design`

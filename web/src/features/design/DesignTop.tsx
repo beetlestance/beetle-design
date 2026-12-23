@@ -38,11 +38,31 @@ function useVersionPick(workspace: Workspace) {
     change({ version: version.id === workspace.answer.head.id ? undefined : version.id }, false);
 }
 
-function VersionPick({ workspace }: { workspace: Workspace }) {
+/** Opens Compare in Review: this screen, else the entry screen, one version against another. */
+function useCompare(workspace: Workspace, screen: string | undefined) {
+  const [params] = useSearchParams();
+  const navigate = useNavigate();
+  const { project, design, answer } = workspace;
+  return (version: Version, against: Version) => {
+    const to = screen ?? design?.screens.find((s) => s.id === design.file.entry)?.id ?? design?.screens[0]?.id;
+    if (!to) return;
+    const next = { version: version.id === answer.head.id ? undefined : version.id, against: against.id };
+    void navigate(screenPath(project, to) + carried(params, next));
+  };
+}
+
+interface VersionPickProps {
+  workspace: Workspace;
+  onCompare: (version: Version, against: Version) => void;
+  /** Said instead of the version on screen: "v10 → v11". */
+  text?: string | undefined;
+}
+
+function VersionPick({ workspace, onCompare, text }: VersionPickProps) {
   const popup = usePopup();
   const pick = useVersionPick(workspace);
   const { answer, version, older } = workspace;
-  const label = versionLabel(answer.versions, version);
+  const label = text ?? versionLabel(answer.versions, version);
   return (
     <span className="dz-pickwrap">
       <button
@@ -73,6 +93,10 @@ function VersionPick({ workspace }: { workspace: Workspace }) {
             onPick={(v) => {
               pick(v);
               popup.close();
+            }}
+            onCompare={(v, against) => {
+              popup.close();
+              onCompare(v, against);
             }}
           />
         </div>
@@ -176,10 +200,13 @@ export function DesignTop(props: {
   screen?: string;
   /** The view's controls at the top right. */
   children?: ReactNode;
+  /** The version's label while comparing. */
+  versionText?: string;
 }) {
   const { workspace, view, screen, children } = props;
   const go = useGo(workspace, screen);
   const pick = useVersionPick(workspace);
+  const compare = useCompare(workspace, screen);
   const readOnly = useReadOnly();
   useReviewKeys(Object.fromEntries(VIEWS.map(([id], i) => [String(i + 1), () => (view === id ? undefined : go(id))])));
   return (
@@ -198,10 +225,10 @@ export function DesignTop(props: {
           /
         </span>
         <span className="dz-wide">
-          <VersionPick workspace={workspace} />
+          <VersionPick workspace={workspace} onCompare={compare} text={props.versionText} />
         </span>
         {screen !== undefined && <ScreenPick workspace={workspace} screen={screen} />}
-        <DesignMore workspace={workspace} view={view} onView={go} onVersion={pick} />
+        <DesignMore workspace={workspace} view={view} onView={go} onVersion={pick} onCompare={compare} />
       </nav>
       <Tabs view={view} go={go} />
       {children ?? (readOnly ? <ReadOnlyPill /> : null)}

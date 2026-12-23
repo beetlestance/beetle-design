@@ -81,6 +81,7 @@ export function wire(options: Wiring) {
     },
     store: stores.projects,
     designs: stores.designs,
+    designReviews: stores.designReviews,
     version: options.version,
     schema: stores.schema,
     allowedHosts: options.allowedHosts,

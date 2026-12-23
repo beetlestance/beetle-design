@@ -28,12 +28,15 @@ import { allowListRoutes } from './allow-list-routes.js';
 import { requireDeclaredAccess } from './route-access.js';
 import { designRoutes } from './design-routes.js';
 import { designEditRoutes } from './design-edit-routes.js';
+import { designReviewRoutes } from './design-review-routes.js';
 import { designLocks } from '../../application/design-locks.js';
+import type { DesignReviewStore } from '../../ports/design-review-store.js';
 import type { DesignStore } from '../../ports/design-store.js';
 
 export interface ServerOptions {
   store: ProjectStore;
   designs: DesignStore;
+  designReviews: DesignReviewStore;
   version: string;
   schema: number;
   /** Exact `Host` values accepted: the public origin's host and the internal listen address. */
@@ -173,6 +176,8 @@ export function buildServer(options: ServerOptions): FastifyInstance {
   importRoutes(app, imports, options.tokens, session.guard);
   reviewRoutes(app, reviewDeps, options.tokens, session);
   designEditRoutes(app, designDeps, options.tokens, session);
+  const designReviewDeps = { ...designDeps, designReviews: options.designReviews, owner: options.session.owner };
+  designReviewRoutes(app, designReviewDeps, options.tokens, session);
 
   app.setNotFoundHandler(async (_request, reply) => reply.code(404).send(error('not_found', 'No such API operation.')));
   // Fixed codes and sentences only: no exception text, path or stack reaches a client.

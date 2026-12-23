@@ -138,6 +138,21 @@ export const migrations: readonly string[] = [
      PRIMARY KEY (version_id, path)
    );
    CREATE INDEX design_version_files_by_sha256 ON design_version_files(sha256);`,
+  // 3: comments and decisions on designs, as SQLite's step 12.
+  `CREATE TABLE design_comments (
+     project_id ${t} NOT NULL REFERENCES projects(id),
+     id ${t} NOT NULL,
+     screen ${t} NOT NULL,
+     created_at ${t} NOT NULL,
+     body ${t} NOT NULL,
+     PRIMARY KEY (project_id, id)
+   );
+   CREATE TABLE design_decisions (
+     project_id ${t} NOT NULL REFERENCES projects(id),
+     screen ${t} NOT NULL,
+     body ${t} NOT NULL,
+     PRIMARY KEY (project_id, screen)
+   );`,
 ];
 
 export const schemaVersion = migrations.length;
@@ -160,4 +175,6 @@ export const tables = [
   'identities',
   'design_versions',
   'design_version_files',
+  'design_comments',
+  'design_decisions',
 ] as const;

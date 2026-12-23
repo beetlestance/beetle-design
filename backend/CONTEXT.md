@@ -23,7 +23,8 @@ Node, Fastify or database code; `ports` name what the core needs (asynchronous);
   `domain/review-merge.ts` ([review](../docs/system/review.md)). Design edits splice source
   text by element id (`domain/design-html.ts`, parse5), apply all or none
   (`domain/design-edit.ts`) and pass `designProblems` before one checkpoint is stored; screen
-  locks are in memory (`application/design-locks.ts`).
+  locks are in memory (`application/design-locks.ts`). A design's comments and decisions are per-item
+  operations with a row each (`domain/design-review.ts`), not a `review.json`.
 - Limits: `domain/limits.ts`, `serverLimits` in `server.ts`, `body-deadline.ts`; one import at
   a time; 8 MiB chunks and batches.
 - Failure: startup refuses a database ahead of this release and invalid settings; errors
