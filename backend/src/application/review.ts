@@ -25,14 +25,14 @@ export interface ReviewDeps {
   blobs: Pick<BlobStore, 'read'>;
   now: () => Date;
   /** The provider accounts known here: who each actor is, and who `admin` is. */
-  directory: () => Promise<Directory>;
+  directory: (actors: Iterable<string>) => Promise<Directory>;
 }
 
 /** A review as the installation answers it: with `people`, each actor it names as a display name. */
-export const withPeople = async (deps: Pick<ReviewDeps, 'directory'>, file: ReviewFile): Promise<ReviewFile> => ({
-  ...file,
-  people: peopleOf(actorsOf(file), await deps.directory()),
-});
+export async function withPeople(deps: Pick<ReviewDeps, 'directory'>, file: ReviewFile): Promise<ReviewFile> {
+  const actors = actorsOf(file);
+  return { ...file, people: peopleOf(actors, await deps.directory(actors)) };
+}
 
 export interface ReviewWrite {
   projectId: string;

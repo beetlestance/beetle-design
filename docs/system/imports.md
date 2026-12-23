@@ -10,7 +10,7 @@ Code: `adapters/http/import-routes.ts`, `application/import-archive.ts`,
 | Part | Rule |
 | --- | --- |
 | `format` | `bundle` or `playwright`; else 400 `invalid_request` |
-| Credentials | As uploads: push token, or an owner session with CSRF |
+| Credentials | As uploads: a token with **upload**, or a session with CSRF |
 | Body | `application/zip`, at most 4 GiB; a larger `Content-Length` is 413 before reading, a longer stream is cut off the same way |
 | `project` | Optional project id |
 | `revision` | Label for `playwright` (1–120 characters), default `import-<UTC time>` such as `import-20261216T044305Z`; refused for `bundle`, which names its own |

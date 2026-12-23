@@ -8,7 +8,6 @@ import {
 } from '@beetle-design/contracts';
 import { elementsOf } from './design-html.js';
 import type { DesignProblem } from './design.js';
-import type { Actor } from './review.js';
 
 export const designReviewLimits = { comments: 50_000 } as const;
 
@@ -43,12 +42,12 @@ export function anchorProblems(files: ReadonlyMap<string, string>, comment: Desi
 
 export type CommentStep = { kind: 'fix'; note: string; version: string } | { kind: 'resolve' } | { kind: 'reopen' };
 
-/** Who may take each step, and from which statuses. */
+/** From which statuses each step is taken; a fix needs a writer that may fix. */
 export const commentSteps = {
-  fix: { role: 'agent', from: ['open', 'reopened'], to: 'marked fixed' },
-  resolve: { role: 'reviewer', from: ['fixed'], to: 'resolved' },
-  reopen: { role: 'reviewer', from: ['fixed'], to: 'reopened' },
-} as const satisfies Record<CommentStep['kind'], { role: Actor['role']; from: DesignComment['status'][]; to: string }>;
+  fix: { from: ['open', 'reopened'], to: 'marked fixed' },
+  resolve: { from: ['fixed'], to: 'resolved' },
+  reopen: { from: ['fixed'], to: 'reopened' },
+} as const satisfies Record<CommentStep['kind'], { from: DesignComment['status'][]; to: string }>;
 
 /** The comment after a step; undefined when its status does not allow the step. */
 export function stepComment(

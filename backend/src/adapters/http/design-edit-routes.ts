@@ -1,6 +1,7 @@
 /* The agent editing API for a design (D2 step 3). Like review.json (decision 016) one URL takes
-   either credential: the push token (an agent, `token:push`) or a browser session (owner writes
-   with CSRF; Viewers read). Refusals name each problem so an agent can correct its operations. */
+   either credential: a personal access token or a browser session (writes with CSRF), each within
+   its person's role. A screen lock belongs to one credential. Refusals name each problem so an
+   agent can correct its operations. */
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { checkDesignLockRequest, checkDesignNameRequest, checkDesignOperationsRequest } from '@beetle-design/contracts';
 import {
@@ -16,14 +17,11 @@ import {
 import type { Holder } from '../../application/design-locks.js';
 import { idPattern } from '../../domain/design-html.js';
 import { designPathPattern } from '../../domain/design.js';
-import { pushTokenAgent } from '../../domain/review.js';
-import type { PushTokens } from '../../ports/push-tokens.js';
 import {
   answer,
   bad,
   design,
   designScope,
-  fromAgent,
   invalid,
   projectOf,
   screenPattern,
@@ -107,17 +105,12 @@ function writeRoutes(scope: FastifyInstance, deps: EditDeps, holder: HolderOf): 
   });
 }
 
-export function designEditRoutes(
-  app: FastifyInstance,
-  deps: EditDeps,
-  tokens: PushTokens,
-  session: DesignSession,
-): void {
-  const holder: HolderOf = (request, agent) =>
-    fromAgent(request)
-      ? { by: pushTokenAgent.name, agent: agent ?? 'Agent' }
-      : { by: session.actorOf(request), agent: agent ?? lockName(session.callerOf(request).name) };
-  designScope(app, tokens, session, (scope) => {
+export function designEditRoutes(app: FastifyInstance, deps: EditDeps, session: DesignSession): void {
+  const holder: HolderOf = (request, agent) => {
+    const { actor, name } = session.callerOf(request);
+    return { by: actor, agent: agent ?? lockName(name) };
+  };
+  designScope(app, session, (scope) => {
     readRoutes(scope, deps);
     writeRoutes(scope, deps, holder);
   });

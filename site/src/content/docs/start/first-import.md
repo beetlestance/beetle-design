@@ -1,6 +1,6 @@
 ---
 title: Import your first bundle
-description: Create a push token, zip a bundle folder and import it with one HTTP request.
+description: Create an access token, zip a bundle folder and import it with one HTTP request.
 sidebar:
   order: 2
 ---
@@ -16,11 +16,10 @@ of your projects: pushes never land in it.
 Have a bundle or a Playwright output folder as a .zip and a browser at hand? Skip the token:
 on Home, use **Upload screenshots** (below).
 
-## 1. Create a push token
+## 1. Create a token
 
-On Home, open **Add project** or find **Push from a project** on the first-run card.
-Choose **Manage push token**, then **Create push token**. Copy the token before
-closing the panel. See [the push token](/guides/push-token/) for replacing it.
+Open your account menu and select **Your tokens**, then **Create token**. Give it the **Upload**
+permission and copy it before closing the dialog. See [access tokens](/guides/push-token/).
 
 ## 2. Zip the bundle
 
@@ -79,7 +78,7 @@ a page with the project, when the upload started and the reason, and **Remove** 
 ## Or upload a .zip in the browser
 
 On Home, **Upload screenshots** takes one .zip of a bundle folder or of a Playwright output
-folder: drop it on the card, or choose it with **Drop a .zip here, or choose a file**. It needs no push token. For a bundle the page reads and checks
+folder: drop it on the card, or choose it with **Drop a .zip here, or choose a file**. It needs no token. For a bundle the page reads and checks
 the archive, then sends it through the same steps and checks, and shows how far it has
 got. When the revision is published it links to it. See
 [Bundles](/concepts/bundles/#upload-a-zip) for what the page refuses. Playwright output opens a

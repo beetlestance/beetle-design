@@ -1,6 +1,6 @@
 import { useId, type FormEvent, type ReactNode, type RefObject } from 'react';
-import { Dialog } from '../../components/Dialog.js';
-import { tip } from '../../components/HoverLabel.js';
+import { Dialog } from './Dialog.js';
+import { tip } from './HoverLabel.js';
 
 interface Props {
   title: string;
@@ -16,7 +16,7 @@ interface Props {
   children: ReactNode;
 }
 
-/** The Members tab's dialog with fields: a title, the fields, why it was refused, Cancel and one
+/** A dialog with fields: a title, the fields, why it was refused, Cancel and one
     confirming button. */
 export function AccessSheet(props: Props) {
   const titleId = useId();

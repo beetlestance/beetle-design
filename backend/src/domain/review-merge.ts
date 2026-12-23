@@ -60,10 +60,9 @@ function changedAnchor(stored: ReviewComment, sent: ReviewComment): string | und
 }
 
 function refusedMove(actor: Actor, id: string, from: string, to: string): string {
-  const rule =
-    actor.role === 'agent'
-      ? 'an agent only marks open or reopened comments fixed'
-      : 'a reviewer only resolves or reopens a fixed comment';
+  const rule = actor.fixes
+    ? 'only an open or reopened comment is marked fixed, and only a fixed one resolved or reopened'
+    : 'a reviewer only resolves or reopens a fixed comment';
   return `Comment ${id} cannot go from ${from} to ${to}: ${rule}.`;
 }
 
@@ -95,13 +94,14 @@ function changedComment(ctx: Context, stored: ReviewComment, sent: ReviewComment
     return stored;
   }
   if (sent.status === stored.status) return unchangedStatus(ctx, stored, sent);
-  if (!transitions[ctx.actor.role].includes(`${stored.status}>${sent.status}`)) {
+  if (!transitions(ctx.actor).includes(`${stored.status}>${sent.status}`)) {
     ctx.problems.push(refusedMove(ctx.actor, stored.id, stored.status, sent.status));
     return stored;
   }
-  if (ctx.actor.role === 'agent' && sent.resolution) return agentFix(ctx, stored, sent.status, sent.resolution);
+  if (ctx.actor.fixes && sent.status === 'fixed' && sent.resolution)
+    return agentFix(ctx, stored, sent.status, sent.resolution);
   if (!sameResolution(stored.resolution, sent.resolution))
-    ctx.problems.push(`Comment ${stored.id} changes its resolution; only the agent writes one.`);
+    ctx.problems.push(`Comment ${stored.id} changes its resolution; only a fix writes one.`);
   if (sent.status === 'resolved')
     return { ...stored, status: sent.status, resolvedAt: ctx.now, resolvedBy: ctx.actor.name };
   return { ...stored, status: sent.status };
@@ -120,10 +120,6 @@ function anchorProblem(ctx: Context, caseId: string, sent: ReviewComment): strin
 }
 
 function newComment(ctx: Context, caseId: string, sent: ReviewComment): ReviewComment | undefined {
-  if (ctx.actor.role !== 'reviewer') {
-    ctx.problems.push(`Comment ${sent.id} is new; only a reviewer adds comments.`);
-    return undefined;
-  }
   if (sent.status !== 'open' || sent.resolution) {
     ctx.problems.push(`New comment ${sent.id} must be open, with no resolution.`);
     return undefined;

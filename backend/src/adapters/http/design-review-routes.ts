@@ -1,5 +1,5 @@
-/* A design's comments and decisions (D2 step 4). Credentials as for editing: the push token is the
-   agent (`token:push`), a browser session the reviewer as its account. */
+/* A design's comments and decisions (D2 step 4). Credentials as for editing: a personal access
+   token writes as `token:<id>`, a browser session as its account. */
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { checkDesignCommentRequest, checkDesignDecisionRequest, checkDesignFixRequest } from '@beetle-design/contracts';
 import {
@@ -11,9 +11,9 @@ import {
   type DesignReviewDeps,
 } from '../../application/design-review.js';
 import type { CommentStep } from '../../domain/design-review.js';
-import { pushTokenAgent, reviewer, type Actor } from '../../domain/review.js';
-import type { PushTokens } from '../../ports/push-tokens.js';
-import { answer, bad, design, designScope, fromAgent, invalid, projectOf, screenPattern } from './design-http.js';
+import type { Actor } from '../../domain/review.js';
+import { answer, bad, design, designScope, invalid, projectOf, screenPattern } from './design-http.js';
+import { writerOf } from './writer.js';
 import type { DesignSession } from './design-http.js';
 
 const commentPattern = /^c[0-9a-f]{12}$/;
@@ -65,18 +65,13 @@ function decisionRoutes(scope: FastifyInstance, deps: DesignReviewDeps, actor: A
   scope.delete<Screen>(`${design}/decisions/:screen`, async (request, reply) => {
     const { project, screen } = request.params;
     if (!screenPattern.test(screen)) return bad(reply, 'Need a screen id.');
-    return answer(reply, await clearDesignDecision(deps, project, screen, actor(request)), 204);
+    return answer(reply, await clearDesignDecision(deps, project, screen), 204);
   });
 }
 
-export function designReviewRoutes(
-  app: FastifyInstance,
-  deps: DesignReviewDeps,
-  tokens: PushTokens,
-  session: DesignSession,
-): void {
-  const actor: ActorOf = (request) => (fromAgent(request) ? pushTokenAgent : reviewer(session.actorOf(request)));
-  designScope(app, tokens, session, (scope) => {
+export function designReviewRoutes(app: FastifyInstance, deps: DesignReviewDeps, session: DesignSession): void {
+  const actor: ActorOf = (request) => writerOf(session.callerOf(request), projectOf(request));
+  designScope(app, session, (scope) => {
     commentRoutes(scope, deps, actor);
     decisionRoutes(scope, deps, actor);
   });

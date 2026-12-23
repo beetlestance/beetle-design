@@ -9,7 +9,7 @@ import { postgresDesignStore } from '../adapters/postgres/design-store.js';
 import { schemaVersion as postgresSchema } from '../adapters/postgres/migrations.js';
 import { postgresProjectRemoval } from '../adapters/postgres/project-removal.js';
 import { postgresProjectStore } from '../adapters/postgres/project-store.js';
-import { postgresPushTokens } from '../adapters/postgres/push-tokens.js';
+import { postgresTokens } from '../adapters/postgres/tokens.js';
 import { postgresReviewStore } from '../adapters/postgres/review-store.js';
 import { postgresSessionStore } from '../adapters/postgres/session-store.js';
 import { postgresUnusedBlobs } from '../adapters/postgres/unused-blobs.js';
@@ -21,7 +21,7 @@ import { sqliteDesignStore } from '../adapters/sqlite/design-store.js';
 import { schemaVersion as sqliteSchema } from '../adapters/sqlite/migrations.js';
 import { sqliteProjectRemoval } from '../adapters/sqlite/project-removal.js';
 import { sqliteProjectStore } from '../adapters/sqlite/project-store.js';
-import { sqlitePushTokens } from '../adapters/sqlite/push-tokens.js';
+import { sqliteTokens } from '../adapters/sqlite/tokens.js';
 import { sqliteReviewStore } from '../adapters/sqlite/review-store.js';
 import { sqliteSessionStore } from '../adapters/sqlite/session-store.js';
 import { sqliteUnusedBlobs } from '../adapters/sqlite/unused-blobs.js';
@@ -31,7 +31,7 @@ import type { DesignReviewStore } from '../ports/design-review-store.js';
 import type { DesignStore } from '../ports/design-store.js';
 import type { ProjectRemoval } from '../ports/project-removal.js';
 import type { ProjectStore } from '../ports/project-store.js';
-import type { ManagedPushTokens } from '../ports/push-tokens.js';
+import type { TokenStore } from '../ports/tokens.js';
 import type { ReviewStore } from '../ports/review-store.js';
 import type { SessionStore } from '../ports/sessions.js';
 import type { UnusedBlobRecords } from '../ports/unused-blobs.js';
@@ -45,7 +45,7 @@ export interface DataStores {
   designs: DesignStore;
   designReviews: DesignReviewStore;
   uploads: UploadStore;
-  tokens: ManagedPushTokens;
+  tokens: TokenStore;
   reviews: ReviewStore;
   removal: ProjectRemoval;
   sessions: SessionStore;
@@ -63,7 +63,7 @@ export function sqliteStores(db: DatabaseSync): DataStores {
     designs: sqliteDesignStore(db),
     designReviews: sqliteDesignReviewStore(db),
     uploads: sqliteUploadStore(db),
-    tokens: sqlitePushTokens(db),
+    tokens: sqliteTokens(db),
     reviews: sqliteReviewStore(db),
     removal: sqliteProjectRemoval(db),
     sessions: sqliteSessionStore(db),
@@ -82,7 +82,7 @@ export function postgresStores(pool: pg.Pool): DataStores {
     designs: postgresDesignStore(pool),
     designReviews: postgresDesignReviewStore(pool),
     uploads: postgresUploadStore(pool),
-    tokens: postgresPushTokens(pool),
+    tokens: postgresTokens(pool),
     reviews: postgresReviewStore(pool),
     removal: postgresProjectRemoval(pool),
     sessions: postgresSessionStore(pool),

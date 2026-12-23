@@ -1,5 +1,5 @@
 /* Who made each change in a review (decision 022). Actors are stored as identities: `user:<id>` for
-   a signed-in account, `local` for a local installation's session, `token:<name>` for a token, and
+   a signed-in account, `local` for a local installation's session, `token:<id>` for a token, and
    `admin` from before identities, read as the installation's owner. A review answer carries the
    people it names as display names only: never an email or anything else about an account. */
 import type { ReviewFile } from './review.js';
@@ -16,12 +16,29 @@ export interface Person {
 export interface Directory {
   owner: string | undefined;
   names: ReadonlyMap<string, string | null>;
+  /** Tokens by actor. */
+  tokens: ReadonlyMap<string, TokenName>;
 }
 
-export const directoryOf = (users: readonly { actor: string; name: string | null; role: string | null }[]) => ({
+export const directoryOf = (
+  users: readonly { actor: string; name: string | null; role: string | null }[],
+  tokens: readonly TokenName[] = [],
+): Directory => ({
   owner: users.find((user) => user.role === 'owner')?.actor,
   names: new Map(users.map((user) => [user.actor, user.name])),
+  tokens: new Map(tokens.map((token) => [`token:${token.id}`, token])),
 });
+
+/** A token's name and whose it is (null: the Owner's). */
+interface TokenName {
+  id: string;
+  name: string;
+  owner: string | null;
+}
+
+/** The token ids among these actors: the names a directory needs. */
+export const tokenIdsIn = (actors: Iterable<string | null>): string[] =>
+  [...new Set(actors)].flatMap((actor) => (actor?.startsWith('token:') ? [actor.slice('token:'.length)] : []));
 
 export type People = Record<string, Person>;
 
@@ -40,9 +57,18 @@ export function personOf(actor: string, directory: Directory): Person {
   }
   if (actor === localActor) return { name: ownerName, kind: 'local' };
   if (actor === 'token:push') return { name: 'Agent (push token)', kind: 'agent' };
-  if (actor.startsWith('token:')) return { name: 'Agent', kind: 'agent' };
+  if (actor.startsWith('token:')) return tokenPerson(actor, directory);
   if (directory.names.has(actor)) return { name: directory.names.get(actor) ?? 'Member', kind: 'member' };
   return { name: 'Former account', kind: 'former' };
+}
+
+/** "CI upload · Maya R.": the token and the person it acts as, at most 120 characters. */
+function tokenPerson(actor: string, directory: Directory): Person {
+  const token = directory.tokens.get(actor);
+  if (!token) return { name: 'Agent', kind: 'agent' };
+  const owner = token.owner ?? directory.owner;
+  const person = owner === undefined ? ownerName : personOf(owner, directory).name;
+  return { name: [...`${token.name} · ${person}`].slice(0, nameLimit).join(''), kind: 'agent' };
 }
 
 /** Every actor a review names: comment authors, fixes, resolutions and decisions. */

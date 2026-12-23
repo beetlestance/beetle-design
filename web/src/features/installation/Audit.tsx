@@ -1,4 +1,5 @@
-/* The Audit tab (decision 022, stage 3): sign-ins and access changes, newest first, filtered. */
+/* The Audit tab (decision 022, stage 3): sign-ins, token use and access changes, newest first,
+   filtered. */
 import { useState } from 'react';
 import { keepPreviousData, useInfiniteQuery } from '@tanstack/react-query';
 import { checkAuditResponse, type AuditResponse } from '@beetle-design/contracts';
@@ -31,7 +32,14 @@ const actions: Record<Event['action'], string> = {
   member_blocked: 'Blocked a member',
   member_allowed: 'Allowed again',
   project_removed: 'Removed a project',
+  token_created: 'Created a token',
+  token_revoked: 'Revoked tokens',
+  token_expired: 'Token expired',
+  token_first_use: 'First use of the day',
+  token_refused: 'Refused',
 };
+
+const kindNames: Record<Event['kind'], string> = { 'sign-in': 'Sign-in', token: 'Token', access: 'Access' };
 
 function useAudit(filters: Filters) {
   return useInfiniteQuery({
@@ -81,6 +89,7 @@ function FilterBar({ filters, page, onChange }: FiltersProps) {
   const kinds = [
     ['', 'All'],
     ['sign-in', 'Sign-ins'],
+    ['token', 'Tokens'],
     ['access', 'Access'],
   ] as const;
   return (
@@ -126,7 +135,7 @@ function Row({ event }: { event: Event }) {
         {when(event.at)}
       </time>
       <b>{event.who}</b>
-      <span className="dim">{event.kind === 'sign-in' ? 'Sign-in' : 'Access'}</span>
+      <span className="dim">{kindNames[event.kind]}</span>
       <span>
         <span className={`ac-dot${event.outcome === 'ok' ? '' : ' is-fail'}`} aria-hidden="true" />
         {actions[event.action]}

@@ -3,6 +3,7 @@
    commit together and no change is planned on state another one has replaced. */
 import type { AccessState, Grant, Rule, User } from '../domain/access.js';
 import type { AuditEvent, AuditQuery } from '../domain/audit.js';
+import type { NewToken } from '../domain/tokens.js';
 import type { NewSession } from './sessions.js';
 
 export type Write =
@@ -15,6 +16,8 @@ export type Write =
   | { endSessions: (string | null)[] }
   | { endSession: string }
   | { addSession: NewSession }
+  | { addToken: NewToken }
+  | { revokeTokens: { ids: string[]; at: string } }
   | { audit: AuditEvent };
 
 export interface Change<T> {
@@ -34,7 +37,7 @@ export interface AccessStore {
   change<T>(now: string, plan: (state: AccessState) => Change<T>): Promise<T>;
   /** Newest first, at most `limit`. */
   audit(query: AuditQuery): Promise<AuditEvent[]>;
-  /** The actors named by rows since `since`. */
+  /** The actors named by rows since `since`; `own` as in `AuditQuery`. */
   auditActors(since: string, own?: string): Promise<string[]>;
   purgeAudit(before: string): Promise<void>;
 }

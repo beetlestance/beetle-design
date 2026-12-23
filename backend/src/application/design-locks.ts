@@ -6,7 +6,7 @@ import type { DesignLockResponse } from '@beetle-design/contracts';
 export type Lock = DesignLockResponse;
 
 export interface Holder {
-  /** The credential: token:push, local or user:<id>. */
+  /** The credential: token:<id>, local or user:<id>. */
   by: string;
   /** The agent's own name, or the credential's. */
   agent: string;

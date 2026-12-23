@@ -6,6 +6,7 @@ import { Installation } from '../features/installation/Installation.js';
 import { RefusedUpload } from '../features/home/RefusedUpload.js';
 import { SignInUnavailable } from '../features/home/SignInUnavailable.js';
 import { Review } from '../features/review/Review.js';
+import { TokensPage } from '../features/tokens/TokensPage.js';
 import { NotFound } from './NotFound.js';
 import { onSessionEnded } from './account.js';
 
@@ -18,6 +19,7 @@ export const routes: RouteObject[] = [
   { path: '/uploads/:upload', element: <RefusedUpload /> },
   { path: '/sign-in/unavailable', element: <SignInUnavailable /> },
   { path: '/installation', element: <Installation /> },
+  { path: '/tokens', element: <TokensPage /> },
   { path: '*', element: <NotFound /> },
 ];
 

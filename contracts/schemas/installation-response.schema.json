@@ -2,25 +2,46 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://raw.githubusercontent.com/beetlestance/beetle-design/main/contracts/schemas/installation-response.schema.json",
   "title": "InstallationResponse",
-  "description": "The Installation page, for the Owner and Admins: how people reach the installation, the sign-in provider and owner on a network installation, and the push token's status. Never a secret, a token or a hash.",
+  "description": "The Installation page, for the Owner and Admins: how people reach the installation, and the sign-in provider and owner on a network installation. Never a secret.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["access", "origin", "provider", "owner", "pushToken", "sessionHours"],
+  "required": ["access", "origin", "provider", "owner", "sessionHours"],
   "properties": {
-    "access": { "enum": ["local", "network"] },
-    "origin": { "description": "BEETLE_DESIGN_ORIGIN.", "type": "string", "minLength": 1, "maxLength": 2048 },
+    "access": {
+      "enum": ["local", "network"]
+    },
+    "origin": {
+      "description": "BEETLE_DESIGN_ORIGIN.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 2048
+    },
     "provider": {
       "description": "The OpenID Connect provider on a network installation; null on a local one.",
       "oneOf": [
-        { "type": "null" },
+        {
+          "type": "null"
+        },
         {
           "type": "object",
           "additionalProperties": false,
           "required": ["host", "issuer", "clientId"],
           "properties": {
-            "host": { "type": "string", "minLength": 1, "maxLength": 255 },
-            "issuer": { "type": "string", "minLength": 1, "maxLength": 2048 },
-            "clientId": { "type": "string", "minLength": 1, "maxLength": 512 }
+            "host": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            },
+            "issuer": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2048
+            },
+            "clientId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            }
           }
         }
       ]
@@ -28,27 +49,46 @@
     "owner": {
       "description": "The owner's provider account as last signed in; null on a local installation. name and email are null until the owner signs in with this release.",
       "oneOf": [
-        { "type": "null" },
+        {
+          "type": "null"
+        },
         {
           "type": "object",
           "additionalProperties": false,
           "required": ["name", "email"],
           "properties": {
-            "name": { "oneOf": [{ "type": "null" }, { "type": "string", "minLength": 1, "maxLength": 120 }] },
-            "email": { "oneOf": [{ "type": "null" }, { "type": "string", "minLength": 3, "maxLength": 254 }] }
+            "name": {
+              "oneOf": [
+                {
+                  "type": "null"
+                },
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 120
+                }
+              ]
+            },
+            "email": {
+              "oneOf": [
+                {
+                  "type": "null"
+                },
+                {
+                  "type": "string",
+                  "minLength": 3,
+                  "maxLength": 254
+                }
+              ]
+            }
           }
         }
       ]
     },
-    "pushToken": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": ["configured", "createdAt"],
-      "properties": {
-        "configured": { "type": "boolean" },
-        "createdAt": { "oneOf": [{ "type": "null" }, { "type": "string", "format": "date-time" }] }
-      }
-    },
-    "sessionHours": { "type": "integer", "minimum": 1, "maximum": 24 }
+    "sessionHours": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 24
+    }
   }
 }

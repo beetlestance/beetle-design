@@ -67,7 +67,7 @@ export const reviewFileSchema = {
       "pattern": "^[0-9a-f]{64}$"
     },
     "actor": {
-      "description": "Who made the change, set by the installation: user:<id> for a signed-in account (16 hex digits of the SHA-256 of its issuer and subject), local for a local installation's browser session, token:push for the push token, and admin (before identities) for the installation's owner.",
+      "description": "Who made the change, set by the installation: user:<id> for a signed-in account (16 hex digits of the SHA-256 of its issuer and subject), local for a local installation's browser session, token:<id> for a personal access token (token:push before tokens), and admin (before identities) for the installation's owner.",
       "type": "string",
       "pattern": "^(admin|local|user:[0-9a-f]{16}|token:[a-z0-9-]{1,40})$"
     },

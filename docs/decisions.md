@@ -19,7 +19,7 @@ Numbers missing from the list were retired.
 | 013 | Installed with one `docker-compose.yml`: `web` (Nginx, the only published port, `127.0.0.1:4570`) and `backend` (Fastify). Every service read-only, no capabilities, no Docker socket. One data volume; each blob stored once by SHA-256. |
 | 014 | Review state lives in the installation's database. For screenshot projects `review.json` is the exchange format agents read and write over HTTP with `ETag`/`If-Match`; a design's comments and decisions are small per-item operations (in the spirit of 006). |
 | 015 | One browser session per client: 256-bit random, only hashes stored, 8 hours, never renewed silently. Local access mints it by a same-origin exchange on loopback only; a `GET` never mints a credential. No CORS. |
-| 016 | One review per project across revisions. Comments and decisions record the revision id and shot hashes they were made on; the server stamps actors and times. One URL takes the push token or a session. |
+| 016 | One review per project across revisions. Comments and decisions record the revision id and shot hashes they were made on; the server stamps actors and times. One URL takes a personal access token or a session. |
 | 017 | The browser unpacks an upload .zip itself and sends files through the same upload routes as any client, with strict archive limits. |
 | 018 | Small files go several to a request (`/uploads/{id}/batch`, at most 8 MiB and 1,000 files), four requests in flight; each file takes the chunk write path. |
 | 019 | Network access needs HTTPS and an OpenID Connect provider. The first verified login with the configured owner email claims the installation; after that issuer and subject identify the owner. |

@@ -1,36 +1,38 @@
-/* What each API route needs (decision 022, stage 3): a permission, where it applies and whether the
-   push token is admitted. Every route the server registers must be declared here: registering one
-   that is not fails at startup, so no route is reachable by default. `public` routes need no
-   session (health and sign-in); `signed-in` ones any session. A permission is checked on the
-   installation, on the route's `:project`, or by the route itself (`route`: lists that show only
-   what the caller sees, and uploads and imports, whose project is in the request). Roles apply to
-   browser sessions; the push token is a separate credential for uploads, imports, review.json and
-   designs' editing and comments. */
+/* What each API route needs (decision 022, stage 3): a permission, where it applies and which token
+   permission admits a personal access token. Every route the server registers must be declared
+   here: registering one that is not fails at startup, so no route is reachable by default. `public`
+   routes need no session (health and sign-in); `signed-in` ones any session. A permission is
+   checked on the installation, on the route's `:project`, or by the route itself (`route`: lists
+   that show only what the caller sees, and uploads and imports, whose project is in the request).
+   A token is checked against its person's role like a session, and never reaches members, rules,
+   tokens, settings, sessions, removal or the audit list. */
 import type { FastifyInstance } from 'fastify';
 import { allows, roleOn, runsInstallation, type Need, type Standing } from '../../domain/access.js';
+import type { TokenPermission } from '../../domain/tokens.js';
 
 export interface Declaration {
   permission: 'public' | 'signed-in' | Need;
   scope: 'none' | 'installation' | 'project' | 'route';
-  /** Whether the push token is admitted as well as a session. */
-  token: boolean;
+  /** The token permission that admits a token; false: sessions only. */
+  token: TokenPermission | false;
 }
 
-const declare = (permission: Declaration['permission'], scope: Declaration['scope'], token = false): Declaration => ({
-  permission,
-  scope,
-  token,
-});
+const declare = (
+  permission: Declaration['permission'],
+  scope: Declaration['scope'],
+  token: Declaration['token'] = false,
+): Declaration => ({ permission, scope, token });
 
 const open = declare('public', 'none');
 const signedIn = declare('signed-in', 'none');
 const admin = declare('manage', 'installation');
-const read = declare('read', 'project');
-const judge = declare('judge', 'project');
-const write = declare('write', 'project');
+const read = declare('read', 'project', 'read');
+const judge = declare('judge', 'project', 'comment');
+const edit = declare('write', 'project', 'edit_designs');
+// Marking a comment fixed: a comment's step, for someone who may edit there.
+const fix = declare('write', 'project', 'comment');
 const manage = declare('manage', 'project');
-const agent = (declaration: Declaration): Declaration => ({ ...declaration, token: true });
-const upload = declare('write', 'route', true);
+const upload = declare('write', 'route', 'upload');
 
 const project = '/api/v1/projects/:project';
 const design = `${project}/design`;
@@ -59,46 +61,48 @@ export const routeAccess: Readonly<Record<string, Declaration>> = {
   'GET /api/v1/access-rules': admin,
   'POST /api/v1/access-rules': admin,
   'DELETE /api/v1/access-rules/:id': admin,
-  'GET /api/v1/push-token': admin,
-  'PUT /api/v1/push-token': admin,
+  // Everyone manages their own tokens; the handler keeps everyone's to the Owner and Admins.
+  'GET /api/v1/tokens': signedIn,
+  'POST /api/v1/tokens': signedIn,
+  'DELETE /api/v1/tokens/:id': signedIn,
   [`GET ${project}/members`]: manage,
   [`PUT ${project}/members/:id`]: manage,
   [`DELETE ${project}/members/:id`]: manage,
   [`DELETE ${project}`]: manage,
   // Lists and images across projects: each shows only what the caller sees.
-  'GET /api/v1/projects': declare('read', 'route'),
-  'GET /api/v1/blobs/:sha256': declare('read', 'route'),
-  'GET /api/v1/activity': declare('write', 'route'),
+  'GET /api/v1/projects': declare('read', 'route', 'read'),
+  'GET /api/v1/blobs/:sha256': declare('read', 'route', 'read'),
+  'GET /api/v1/activity': upload,
   'DELETE /api/v1/activity/uploads/:upload': declare('write', 'route'),
   // Reading a project.
   [`GET ${project}/revisions`]: read,
   [`GET ${project}/revisions/:revision`]: read,
   [`GET ${project}/compare`]: read,
   [`GET ${project}/compare/regions`]: read,
-  [`GET ${project}/revisions/:revision/review.json`]: agent(read),
+  [`GET ${project}/revisions/:revision/review.json`]: read,
   [`GET ${design}`]: read,
   [`GET ${design}/versions/:version/files`]: read,
-  [`GET ${design}/outline`]: agent(read),
-  [`GET ${design}/elements`]: agent(read),
-  [`GET ${design}/search`]: agent(read),
-  [`GET ${design}/versions/:version/changes`]: agent(read),
-  [`GET ${design}/review`]: agent(read),
+  [`GET ${design}/outline`]: read,
+  [`GET ${design}/elements`]: read,
+  [`GET ${design}/search`]: read,
+  [`GET ${design}/versions/:version/changes`]: read,
+  [`GET ${design}/review`]: read,
   // Comment export writes nothing: its POST only renders the report.
   [`GET ${project}/comment-export`]: read,
   [`POST ${project}/comment-export`]: read,
   // Judging: comment, resolve, reopen, decide.
-  [`PUT ${project}/revisions/:revision/review.json`]: agent(judge),
-  [`POST ${design}/comments`]: agent(judge),
-  [`POST ${design}/comments/:id/resolve`]: agent(judge),
-  [`POST ${design}/comments/:id/reopen`]: agent(judge),
-  [`PUT ${design}/decisions/:screen`]: agent(judge),
-  [`DELETE ${design}/decisions/:screen`]: agent(judge),
+  [`PUT ${project}/revisions/:revision/review.json`]: judge,
+  [`POST ${design}/comments`]: judge,
+  [`POST ${design}/comments/:id/resolve`]: judge,
+  [`POST ${design}/comments/:id/reopen`]: judge,
+  [`PUT ${design}/decisions/:screen`]: judge,
+  [`DELETE ${design}/decisions/:screen`]: judge,
+  [`POST ${design}/comments/:id/fix`]: fix,
   // Editing a design.
-  [`POST ${design}/comments/:id/fix`]: agent(write),
-  [`POST ${design}/operations`]: agent(write),
-  [`POST ${design}/versions`]: agent(write),
-  [`PUT ${design}/locks/:screen`]: agent(write),
-  [`DELETE ${design}/locks/:screen`]: agent(write),
+  [`POST ${design}/operations`]: edit,
+  [`POST ${design}/versions`]: edit,
+  [`PUT ${design}/locks/:screen`]: edit,
+  [`DELETE ${design}/locks/:screen`]: edit,
   // Uploads and imports into a project; a new project needs the Owner or an Admin.
   'POST /api/v1/uploads': upload,
   [`GET ${uploads}`]: upload,

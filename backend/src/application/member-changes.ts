@@ -21,7 +21,16 @@ import {
 import { entryLabel } from '../domain/access-entries.js';
 import { fail, type Outcome } from '../domain/upload.js';
 import type { Change, Write } from '../ports/access.js';
-import { auditOf, browsers, describeGrants, namesOf, type AccessDeps, type Editor, type Names } from './access-deps.js';
+import {
+  auditOf,
+  browsers,
+  describeGrants,
+  namesOf,
+  revocation,
+  type AccessDeps,
+  type Editor,
+  type Names,
+} from './access-deps.js';
 
 export interface MemberPatch {
   /** The every-project or installation role; `chosen` leaves only the chosen projects. */
@@ -229,6 +238,7 @@ function removeUser(deps: AccessDeps, { state, index, editor, user }: Removal): 
       }),
     },
     ...signOutWrites(deps, { state, editor, user }),
+    ...revocation(deps, { state, editor, owners: [user.actor], label: target }),
   ];
   return done({ sessionsEnded: state.sessions[user.actor] ?? 0, blocked }, writes);
 }

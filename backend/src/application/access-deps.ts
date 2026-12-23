@@ -2,7 +2,8 @@
    of grants reads in it. */
 import { everyProject, type Grant, type ProjectRole, type Standing } from '../domain/access.js';
 import type { AuditAction, AuditEvent, AuditKind } from '../domain/audit.js';
-import type { AccessStore } from '../ports/access.js';
+import type { AccessState } from '../domain/access.js';
+import type { AccessStore, Write } from '../ports/access.js';
 
 export interface AccessDeps {
   access: AccessStore;
@@ -66,3 +67,26 @@ export function describeGrants(grants: readonly Omit<Grant, 'holder'>[], names: 
 }
 
 export const browsers = (n: number) => `${n} ${n === 1 ? 'browser' : 'browsers'}`;
+
+interface Revocation {
+  state: AccessState;
+  editor: Editor;
+  /** Whose tokens go: people who lose their access. */
+  owners: readonly string[];
+  /** Who the audit row names. */
+  label: string;
+}
+
+/** Revokes these people's tokens, with one audit row for each person who had any: each sees
+    their own. */
+export function revocation(deps: Pick<AccessDeps, 'now' | 'newId'>, { state, editor, owners, label }: Revocation) {
+  return owners.flatMap((owner) => {
+    const ids = state.tokens.filter((token) => token.owner === owner).map((token) => token.id);
+    if (ids.length === 0) return [];
+    const name = state.users.find((user) => user.actor === owner)?.name;
+    const whose = !name || name === label ? '' : `${name}, `;
+    const detail = `${label}: ${whose}${ids.length} ${ids.length === 1 ? 'token' : 'tokens'} revoked`;
+    const audit = auditOf(deps, editor, { kind: 'token', action: 'token_revoked', target: label, detail });
+    return [{ revokeTokens: { ids, at: deps.now().toISOString() } }, { audit: { ...audit, owner } }] satisfies Write[];
+  });
+}
