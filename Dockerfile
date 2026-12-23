@@ -51,6 +51,8 @@ COPY --from=build /src/dist/backend /app
 COPY --from=backend-deps /deps/node_modules /app/node_modules
 # The sample project the backend installs by default (tools/sample/build.ts writes it).
 COPY --from=build /src/backend/sample /app/sample
+# The sample design (D2), stored as written.
+COPY --from=build /src/backend/sample-design /app/sample-design
 ENV NODE_ENV=production BEETLE_DESIGN_DATA=/data
 USER node
 EXPOSE 4571

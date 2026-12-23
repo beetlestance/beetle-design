@@ -1,0 +1,75 @@
+/* Designs' internal versions in SQLite: a version row and one row per file naming its blob.
+   Creating or appending a version runs in one transaction, which also records any blob it names
+   that the installation did not know yet. */
+import type { DatabaseSync } from 'node:sqlite';
+import type { DesignStore, DesignVersion, NewDesignVersion } from '../../ports/design-store.js';
+import { transaction } from './transaction.js';
+
+const columns = 'id, seq, name, message, created_at AS createdAt, created_by AS "by" FROM design_versions';
+
+function statements(db: DatabaseSync) {
+  return {
+    design: db.prepare("SELECT id, name FROM projects WHERE id = ? AND kind = 'design'"),
+    exists: db.prepare('SELECT 1 FROM projects WHERE id = ?'),
+    page: db.prepare(`SELECT ${columns} WHERE project_id = ? ORDER BY seq DESC LIMIT ?`),
+    count: db.prepare('SELECT count(*) AS n FROM design_versions WHERE project_id = ?'),
+    head: db.prepare(`SELECT ${columns} WHERE project_id = ? ORDER BY seq DESC LIMIT 1`),
+    byId: db.prepare(`SELECT ${columns} WHERE project_id = ? AND id = ?`),
+    files: db.prepare('SELECT path, sha256 FROM design_version_files WHERE version_id = ? ORDER BY path'),
+    named: db.prepare('SELECT count(*) AS n FROM design_versions WHERE project_id = ? AND name IS NOT NULL'),
+    project: db.prepare("INSERT INTO projects (id, name, kind, created_at) VALUES (?, ?, 'design', ?)"),
+    blob: db.prepare('INSERT OR IGNORE INTO blobs (sha256, size, created_at) VALUES (?, ?, ?)'),
+    version: db.prepare(
+      'INSERT INTO design_versions (id, project_id, seq, name, message, created_at, created_by) VALUES (?, ?, ?, ?, ?, ?, ?)',
+    ),
+    file: db.prepare('INSERT INTO design_version_files (version_id, path, sha256) VALUES (?, ?, ?)'),
+  };
+}
+
+type Statements = ReturnType<typeof statements>;
+
+const row = (value: unknown): DesignVersion => {
+  const r = value as DesignVersion;
+  return { id: r.id, seq: Number(r.seq), name: r.name, message: r.message, createdAt: r.createdAt, by: r.by };
+};
+
+function insert(q: Statements, projectId: string, seq: number, version: NewDesignVersion): void {
+  const name = version.named ? `v${Number((q.named.get(projectId) as { n: number }).n) + 1}` : null;
+  q.version.run(version.id, projectId, seq, name, version.message, version.at, version.by);
+  for (const file of version.files) {
+    q.blob.run(file.sha256, file.size, version.at);
+    q.file.run(version.id, file.path, file.sha256);
+  }
+}
+
+export function sqliteDesignStore(db: DatabaseSync): DesignStore {
+  const q = statements(db);
+  return {
+    design: async (projectId) => q.design.get(projectId) as { id: string; name: string } | undefined,
+    versions: async (projectId, limit) => ({
+      versions: q.page.all(projectId, limit).map(row),
+      total: Number((q.count.get(projectId) as { n: number }).n),
+    }),
+    version: async (projectId, versionId) => {
+      const found = versionId === 'head' ? q.head.get(projectId) : q.byId.get(projectId, versionId);
+      if (found === undefined) return undefined;
+      const version = row(found);
+      return { ...version, files: q.files.all(version.id) as unknown as { path: string; sha256: string }[] };
+    },
+    create: async (project, version) =>
+      transaction(db, () => {
+        if (q.exists.get(project.id) !== undefined) return 'taken';
+        q.project.run(project.id, project.name, version.at);
+        insert(q, project.id, 1, version);
+        return 'created';
+      }),
+    append: async (projectId, base, version) =>
+      transaction(db, () => {
+        if (q.design.get(projectId) === undefined) return 'missing';
+        const head = q.head.get(projectId);
+        if (head === undefined || row(head).id !== base) return 'stale';
+        insert(q, projectId, row(head).seq + 1, version);
+        return 'appended';
+      }),
+  };
+}

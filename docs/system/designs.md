@@ -1,0 +1,73 @@
+# Designs
+
+A design project holds a product's screens as plain HTML and CSS (decision 005), reviewed live
+in the reader's browser ([web](web.md#designs)). Phase D2 step 2: designs are read only; the
+editing API comes next ([plan](../plans/active/d2-live-workspace.md)). Code:
+`backend/src/domain/design.ts`, `application/design.ts`, `application/install-sample-design.ts`,
+`ports/design-store.ts`, `adapters/{sqlite,postgres}/design-store.ts`,
+`adapters/http/design-routes.ts`; shapes in `contracts/schemas/design-*.schema.json`.
+
+## Workspace files
+
+| Path | Holds |
+| --- | --- |
+| `design.json` | Name, entry screen, skins, viewports, content profiles (`design-file`) |
+| `tokens.json` | Values per skin and for every skin; `color.bg` is `--color-bg` (`design-tokens`) |
+| `states.json` | Per screen: the profiles it claims and its states; a state may open one element by `data-id` (`design-states`) |
+| `content.schema.json` | The content keys (a JSON object) |
+| `fixtures/<profile>.json` | Content for one profile |
+| `styles/<name>.css` | Shared classes; token variables only |
+| `components/<name>.html` | One `<template>`, placed with `<bd-use name>` |
+| `screens/<id>.html` | A screen |
+
+Names are lower case, digits and hyphens, up to 40 characters.
+
+## Checks
+
+A version's files are checked as a whole before any is stored (`designProblems`); a refusal
+names each file, and the line when one is to blame (up to 50):
+
+- Only the paths above; at most 300 files, 256 KiB each, 4 MiB together, UTF-8.
+- `design.json`, `tokens.json`, `states.json` and `content.schema.json` present and valid;
+  fixtures and the content schema are JSON objects.
+- References agree: the entry screen has a file, every profile a fixture, every skin token
+  values, every screen an entry in `states.json` and back, claimed profiles exist, state ids
+  are unique per screen.
+- Styles name no raw colour (`#hex`, `rgb()`, `hsl()`, `oklch()`, …) and define no custom
+  property: values live in `tokens.json`.
+- Markup has no `script`, `iframe`, `object`, `embed`, `link`, `meta`, `base` or `form`
+  element, no `on…=` handler and no `javascript:`. The only script is the viewer's runtime.
+
+## Versions
+
+Internal only, never exported as a repository (decision 008). Each file's bytes are a blob
+(the blob store of [services](services.md#blob-storage)); a version is the full list of path →
+SHA-256 in `design_version_files`, with its row in `design_versions`: `seq` from 1 within the
+design, a `name` (`v1`, `v2`, … in order) for a named version or none for a checkpoint, a
+`message`, `created_at` and `created_by` (`installation`, `local`, `user:<id>` or
+`agent:<name>`). A version is added only after the head it was based on, in one transaction
+that also records the blobs it names. Design files count as named for removal and the
+unused-files sweep; after the commit each blob is written again if the sweep took it in
+between. Removing the project removes its versions and every blob nothing else names.
+Projects carry `kind` (`screenshots` or `design`); a design has no revisions.
+
+## API
+
+- `GET /api/v1/projects/{p}/design`: `{ project, head, versions, total }`, the 200 newest
+  versions, newest first. 404 `project_not_found` for an unknown project or one that is not a
+  design.
+- `GET /api/v1/projects/{p}/design/versions/{v}/files`: `v` a version id or `head`; every file
+  as text, sorted by path. 404 `version_not_found`. A version never changes; texts are kept in
+  memory by hash (16 MiB).
+
+Both admit the owner and Viewers.
+
+## Sample design
+
+At startup, unless `BEETLE_DESIGN_SAMPLE=off`, the backend installs `/app/sample-design`
+(`BEETLE_DESIGN_SAMPLE_DESIGN_DIR`, the repository's `backend/sample-design/`: the Mossy app's
+three screens) as project `_design`, named version v1, through the same checks. Marker
+`data/backend/sample-design-installed`: a removed sample design is never put back. While its
+newest version is still the installation's own, a release whose sample files differ adds them as
+the next named version; once anyone else adds a version, it is kept as it is. A refusal warns and
+startup goes on.

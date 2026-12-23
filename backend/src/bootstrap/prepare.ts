@@ -9,14 +9,24 @@ import { sqliteUploadStore } from '../adapters/sqlite/upload-store.js';
 import type { BlobStore } from '../ports/blob-store.js';
 import type { UploadStore } from '../ports/upload-store.js';
 import type { Config } from './config.js';
-import { describeMove, describeSample, runMove, runSample, type SampleSetup } from './sample.js';
+import {
+  describeMove,
+  describeSample,
+  describeSampleDesign,
+  runMove,
+  runSample,
+  runSampleDesign,
+  type SampleSetup,
+} from './sample.js';
 
 export interface PrepareLog {
   info(line: string): void;
   warn(line: string): void;
 }
 
-export type PrepareConfig = Pick<Config, 'dataDir' | 'databasePath' | 'sample' | 'sampleDir'> & { blobs?: BlobStore };
+export type PrepareConfig = Pick<Config, 'dataDir' | 'databasePath' | 'sample' | 'sampleDir' | 'sampleDesignDir'> & {
+  blobs?: BlobStore;
+};
 
 /** The data folders; blobs and staging live on the volume whichever database is chosen. */
 export async function dataFolders(dataDir: string): Promise<void> {
@@ -25,7 +35,8 @@ export async function dataFolders(dataDir: string): Promise<void> {
 }
 
 /** The startup steps after migrating: no upload is being checked yet, then the sample's one-time
-    move, whether or not the sample is on, then the sample unless the move was refused. */
+    move, whether or not the sample is on, then the sample unless the move was refused, then the
+    sample design. */
 export async function afterMigrate(
   uploads: Pick<UploadStore, 'unmarkAll'>,
   setup: SampleSetup,
@@ -37,9 +48,12 @@ export async function afterMigrate(
   const move = describeMove(await runMove(setup));
   if (move) (move.warning ? log.warn : log.info)(move.line);
   if (!config.sample) return log.info('Sample project is off (BEETLE_DESIGN_SAMPLE=off).');
-  if (move?.warning) return;
-  const { line, warning } = describeSample(await runSample(setup));
-  (warning ? log.warn : log.info)(line);
+  if (!move?.warning) {
+    const { line, warning } = describeSample(await runSample(setup));
+    (warning ? log.warn : log.info)(line);
+  }
+  const design = describeSampleDesign(await runSampleDesign(setup));
+  (design.warning ? log.warn : log.info)(design.line);
 }
 
 /** Opens the migrated database. Throws `schema_newer` when the database is from a newer release. */
@@ -53,6 +67,7 @@ export async function prepare(config: PrepareConfig, log: PrepareLog = console):
       db,
       dataDir: config.dataDir,
       sampleDir: config.sampleDir,
+      sampleDesignDir: config.sampleDesignDir,
       ...(config.blobs && { blobs: config.blobs }),
     };
     await afterMigrate(sqliteUploadStore(db), setup, config, log);

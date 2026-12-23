@@ -53,6 +53,7 @@ upload and the backend starts without it. Before installing, `application/move-s
 (marker `sample-moved`) renames a project `sample` from earlier releases to `_sample` in one
 transaction when every revision's `product.generator` is `beetle-design sample`; a project
 with owner pushes stays theirs. A failed move changes nothing and retries at next start.
+The sample design is installed next ([designs](designs.md#sample-design)).
 
 ## Removal
 

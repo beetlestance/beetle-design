@@ -6,12 +6,13 @@ Node, Fastify or database code; `ports` name what the core needs (asynchronous);
 
 - Inputs: HTTP under `/api/v1` ([api](../docs/system/api.md)); environment
   (`BEETLE_DESIGN_DATA`, `_ORIGIN`, `_ACCESS`, `_LISTEN_HOST`, `_LISTEN_PORT`, `_SAMPLE`,
-  `_SAMPLE_DIR`, `_BLOB_RETENTION_DAYS`, `_OIDC_*`, `_POSTGRES_*`, `_S3_*`, `_REDIS_*`); the sample bundle in `sample/`
-  (written by `tools/sample/build.ts`).
+  `_SAMPLE_DIR`, `_SAMPLE_DESIGN_DIR`, `_BLOB_RETENTION_DAYS`, `_OIDC_*`, `_POSTGRES_*`, `_S3_*`, `_REDIS_*`); the sample bundle in `sample/`
+  (written by `tools/sample/build.ts`) and the sample design in `sample-design/` (stored as written).
 - Outputs: JSON shaped by `@beetle-design/contracts`; every response `no-store`.
 - Effects: `bootstrap/prepare.ts` creates `data/{backend,blobs,staging}`, migrates SQLite or
   PostgreSQL in one transaction and installs the sample as `_sample`
-  ([uploads](../docs/system/uploads.md#sample)). Uploads stage in `staging/` and publish to
+  ([uploads](../docs/system/uploads.md#sample)) and the sample design as `_design`
+  ([designs](../docs/system/designs.md)). Uploads stage in `staging/` and publish to
   `blobs/` or the bucket; the seal decodes images with `sharp` in the background. Offline
   tools: `import-sqlite.ts`, `copy-blobs.ts`, `backup.ts`, `restore.ts`
   ([services](../docs/system/services.md)).

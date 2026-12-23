@@ -42,6 +42,8 @@ export const routeAccess: Readonly<Record<string, Access>> = {
   [`GET ${project}/compare/regions`]: anyone,
   'GET /api/v1/blobs/:sha256': anyone,
   [`GET ${project}/revisions/:revision/review.json`]: anyone,
+  [`GET ${project}/design`]: anyone,
+  [`GET ${project}/design/versions/:version/files`]: anyone,
   // Comment export writes nothing: its POST only renders the report.
   [`GET ${project}/comment-export`]: anyone,
   [`POST ${project}/comment-export`]: anyone,

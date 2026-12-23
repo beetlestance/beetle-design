@@ -80,6 +80,7 @@ export function wire(options: Wiring) {
       newId: () => runtime.newId(),
     },
     store: stores.projects,
+    designs: stores.designs,
     version: options.version,
     schema: stores.schema,
     allowedHosts: options.allowedHosts,

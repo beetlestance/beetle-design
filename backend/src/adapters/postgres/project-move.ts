@@ -7,11 +7,12 @@ import { one, transaction, type Sql } from './sql.js';
 
 const q = {
   exists: 'SELECT 1 FROM projects WHERE id = $1',
-  copy: 'INSERT INTO projects (id, name, created_at) SELECT $1::text, name, created_at FROM projects WHERE id = $2',
+  copy: 'INSERT INTO projects (id, name, kind, created_at) SELECT $1::text, name, kind, created_at FROM projects WHERE id = $2',
   uploads:
     'UPDATE uploads SET project = $1 WHERE project = $2 AND id IN (SELECT upload_id FROM revisions WHERE project_id = $2)',
   revisions: 'UPDATE revisions SET project_id = $1 WHERE project_id = $2',
   review: 'UPDATE reviews SET project_id = $1 WHERE project_id = $2',
+  design: 'UPDATE design_versions SET project_id = $1 WHERE project_id = $2',
   drop: 'DELETE FROM projects WHERE id = $1',
 };
 
@@ -19,7 +20,7 @@ async function move(sql: Sql, from: string, to: string): Promise<ProjectMove> {
   if ((await one(sql, q.exists, [from])) === undefined) return 'missing';
   if ((await one(sql, q.exists, [to])) !== undefined) return 'taken';
   // Uploads first: they are found by the revisions that still name the old id.
-  for (const step of [q.copy, q.uploads, q.revisions, q.review]) await sql.query(step, [to, from]);
+  for (const step of [q.copy, q.uploads, q.revisions, q.review, q.design]) await sql.query(step, [to, from]);
   await sql.query(q.drop, [from]);
   return 'moved';
 }

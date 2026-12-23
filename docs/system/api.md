@@ -14,12 +14,13 @@ Browser writes need CSRF and the exact `Origin` ([security](security.md)).
 | `GET`, `DELETE /api/v1/sessions[/{id}]` | Owner | This account's sessions (at most 200 with total); end one or all |
 | `GET`, `POST /api/v1/viewers`, `DELETE /api/v1/viewers/{id}` | Owner | Allow-list ([Viewers](security.md#viewers)); `DELETE` answers `{ sessionsEnded }` |
 | `GET`, `PUT /api/v1/push-token` | Owner | Status and `ETag`; `PUT` needs `If-Match` and reveals the new token once |
-| `GET /api/v1/projects` | Session | Projects, most recent activity first, each with `latest` revision counts and review progress |
+| `GET /api/v1/projects` | Session | Projects, most recent activity first, each with its `kind` (`screenshots` or `design`) and `latest` revision counts and review progress (`null` for a design) |
 | `DELETE /api/v1/projects/{p}` | Owner | Removes the project ([uploads](uploads.md#removal)); 409 `project_busy` while an upload for it is open |
 | `GET /api/v1/projects/{p}/revisions/{r}` | Session | `r` an id or `latest`: manifest, path → SHA-256, image sizes and thumbnails |
 | `GET /api/v1/projects/{p}/revisions`, `/compare`, `/compare/regions` | Session | [Comparison](comparison.md) |
 | `GET`, `PUT /api/v1/projects/{p}/revisions/{r}/review.json` | Token or session (`PUT` owner) | [Review](review.md) |
 | `GET`, `POST /api/v1/projects/{p}/comment-export` | Session | [Comment export](comment-export.md) |
+| `GET /api/v1/projects/{p}/design`, `/design/versions/{v}/files` | Session | A design's versions; one version's files as text ([designs](designs.md)) |
 | `GET /api/v1/activity`, `DELETE /api/v1/activity/uploads/{id}` | Owner | Newest 50 open, checking or refused uploads; remove a refused one (409 `upload_open`, `upload_checking`, `upload_closed`) |
 | `GET /api/v1/blobs/{sha256}` | Session | A shot, board or thumbnail a published revision names; `immutable`, `nosniff`, `sandbox` CSP; anything else 404 |
 | `/api/v1/uploads…` | Token or owner session | [Uploads](uploads.md) |

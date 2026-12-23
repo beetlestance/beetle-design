@@ -3,6 +3,15 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
+## Unreleased
+
+- Designs (D2): a project can be a design, plain HTML and CSS files with internal versions
+  ([designs](docs/system/designs.md)). The installation ships the Mossy app as the sample design
+  `_design` (off with `BEETLE_DESIGN_SAMPLE=off`). New read routes `GET
+  /api/v1/projects/{p}/design` and `/design/versions/{v}/files`; projects now carry `kind`.
+  Migration: SQLite schema 11, PostgreSQL step 2 (a `kind` column on projects and two version
+  tables); the SQLite-to-PostgreSQL import copies them.
+
 ## 0.12.2
 
 Comment pins can be clicked. No database migration (schema 10).
