@@ -3,6 +3,25 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
+## 0.18.0
+
+Access step 4: service accounts. Database migration: SQLite schema 15, PostgreSQL schema 6
+(applied at startup). Off unless `BEETLE_DESIGN_OIDC_API_AUDIENCE` is set.
+
+- Machines sign in with the provider's client credentials; Beetle Design stores no secret for
+  them. Their access token is checked against the configured issuer's keys: asymmetric signature,
+  issuer, the API audience, expiry with 30 seconds of skew, and no `nonce` or `at_hash`.
+- An installation Admin registers a machine by issuer and subject (and optionally its client id)
+  in Installation, Service accounts, with permissions read, upload and edit designs on every
+  project. A service account never comments or decides, has no role, cannot create a project, and
+  never reaches members, tokens, settings or audit. Disable, edit or delete it at any time.
+- A verified machine that is not registered gets 403 and is listed as seen, ready to register.
+  Where the provider gives each client its own subject for a person, a person's API token can
+  appear there too: register only subjects you recognise as your machine clients.
+- Design edits by a service account show as "name (service account)". Audit adds service
+  accounts created, changed, disabled and deleted, first use of a day from an address, and
+  refused uses.
+
 ## 0.17.1
 
 No database migration (schema 14).
