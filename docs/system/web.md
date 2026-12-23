@@ -189,9 +189,13 @@ Review. The link carries `version`, `profile`, `skin`, `vp` and each view's choi
   pressing the current one again removes it. On a draft they are disabled and say why. Request
   changes takes one of the screen's open comments or a new one. A Viewer has no write controls.
 - **Compare** (`?against=<version>`): from "Compare with vN" under a named version in the picker,
-  the two versions live side by side with a rail of changed elements (from
-  [`changes`](designs.md#editing-api-agents)), token values and files. Choosing one (`sel`, `j`/`k`)
-  shows its screen and state and outlines the element in both; Escape or Stop comparing returns.
+  the two versions live side by side with a rail. **Changed in the files** lists elements (from
+  [`changes`](designs.md#editing-api-agents)), token values and files. **Looks different** lists what
+  the two pages on view draw differently, whatever changed it: size, place, colours, border, radius,
+  text size and weight, shadow and opacity, and elements only one of them has. A list's rows are one
+  line. Left out is what only follows: an element moved by its parent or a neighbour, a text style
+  taken from its parent. Choosing a line (`sel`: a number in the files, `file#id` in the second list; `j`/`k`) outlines the element in both; one from the
+  files also shows its screen and state. Escape or Stop comparing returns.
 - **Checks** (`?panel=checks`, `h`; its button counts what was found): what this browser found on
   the combination on view ([below](#checks)), by check, each finding outlined on the live page in
   its severity's colour. The selected one (`?finding=`) is scrolled to, outlined strongly and shows
@@ -223,7 +227,9 @@ the runtime writes token custom properties, expands `<bd-use>` (marking each ele
 component file), binds content keys, opens the state's element and answers `ready`, `result`,
 `opened`, `rects`, `elements`, `picked` (a press, when the viewer asks for pins) and `moved`
 (scrolled or resized, so rects are asked again); `reveal` scrolls to an element. It removes `script`, `iframe`,
-`meta`, `link`, `base` and similar from a design and follows no link.
+`meta`, `link`, `base` and similar from a design and follows no link. `measure` answers `measured`: up to
+2000 drawn elements with their boxes and styles, which Compare matches by file, `data-id` and copy
+(`differences.ts`); an endless animation is measured where it begins.
 
 ### Checks
 
@@ -241,6 +247,8 @@ a decision.
 | Status tones | An element with `data-tone="x"` that paints with none of the tokens `color.x`, `color.x-*`, itself or in its parts, or a tone without tokens |
 | Token drift | A colour, font size, radius or spacing that no token of the skin gives, judged where it is set |
 | Overflow | The page scrolls sideways, or an element scrolls both down and sideways |
+| Clipping | Text partly hidden by a box around it, with no ellipsis or line limit. Text hidden whole, or reached by scrolling, is not reported |
+| Overlap | Text or a control over another, when neither is positioned, moved, pulled by a negative margin or in the other's grid cell |
 
 - Review checks the combination on view. Findings and Coverage, while open, check every
   combination that loads: at each viewport in the first skin, and colours only (contrast, tones,

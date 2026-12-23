@@ -5,7 +5,7 @@ React Router 7, TanStack Query 5, Geist from `@fontsource-variable/geist`. No No
 
 - Three pages (`vite.config.ts`): the app, and in `frame/` the design runtime in its sandbox
   (`runtime.ts`, `listen.ts`, `render.ts`, `protocol.ts`, the only module the app shares with it)
-  and the same with the checks (`check.ts`, `checks/`, axe-core). The build inlines them into
+  and the same with the checks (`check.ts`, `checks/`, axe-core); `measure.ts` says how each element is drawn, for Compare. The build inlines them into
   `frame/index.html` and `frame/check.html` and writes their CSP to `dist/frame-headers.conf`.
 - Layout: `src/app` (router, query client, API client, `people.ts`, `account.ts`),
   `src/features/<name>`, `src/components` (shared chrome), `src/styles` (tokens, then app
@@ -37,7 +37,8 @@ React Router 7, TanStack Query 5, Geist from `@fontsource-variable/geist`. No No
   `FrameMarks.tsx` for pins and outlines over a frame (`frame/marks.ts` finds the elements);
   Checks: `checkStore.ts` (jobs and results), `CheckRunner.tsx` (the hidden frame), `useChecks.tsx`,
   `findings.ts` (merging), `DesignChecks.tsx` (the panel), `DesignFindings.tsx`, `DesignCoverage.tsx`;
-  Compare: `DesignCompare.tsx`, `changes.ts`; `DesignRow.tsx` is Home's row. `components/Segment.tsx` is the
+  Compare: `DesignCompare.tsx`, `changes.ts` (from the files), `useLooks.ts` and `differences.ts` (as
+  drawn); `DesignRow.tsx` is Home's row. `components/Segment.tsx` is the
   dock control shared with screenshot Review.
 - Home (`features/home`): projects, Examples (`projectGroups.ts`), upload activity, Remove
   (`components/ConfirmDialog.tsx`). `home/upload` is the .zip reader (`zip.ts`, `unpack.ts`),

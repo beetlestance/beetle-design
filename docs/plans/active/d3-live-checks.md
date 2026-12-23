@@ -2,7 +2,7 @@
 
 Status: approved (24 Dec 2026), phase D3 ([roadmap](../roadmap.md)). Step 1, the prototype, is
 approved (decision 001); step 2 shipped in 0.21.0 ([web](../../system/web.md#checks)), step 3 in
-0.22.0 ([web](../../system/web.md#design-and-implementation)).
+0.22.0 ([web](../../system/web.md#design-and-implementation)), step 4 in 0.23.0.
 
 ## Outcome
 
@@ -124,8 +124,9 @@ works on the side chosen, and the choice is in the link:
    Coverage. **Shipped in 0.21.0.**
 3. Both sides in one project: the toggle, pairing and Compare with design. **Shipped in 0.22.0.**
 4. Rendered differences in Compare; clipping and overlap, once false alarms are measured on the
-   sample. **Next.**
-5. Optional, decided separately: a runner for agents with nobody watching. A pinned Chromium
+   sample. **Shipped in 0.23.0.** On the sample neither check reported anything, in any state
+   and content that loads, at each viewport; each found the fault planted in a copy.
+5. **Open.** Optional, decided separately: a runner for agents with nobody watching. A pinned Chromium
    container (about 1 GB of memory, off unless configured, no egress) opens the same check page
    and returns findings as JSON, never images; `run_checks` and `read_checks` in the API and MCP.
 

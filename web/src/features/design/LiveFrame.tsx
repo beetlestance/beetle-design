@@ -10,6 +10,7 @@ import {
   type FromFrame,
   type Hit,
   type LoadPayload,
+  type Measured,
   type Rect,
   type ToFrame,
 } from '../../../frame/protocol.js';
@@ -41,6 +42,10 @@ export interface LiveFrameProps {
   onRects?: ((rects: Record<string, Rect[]>) => void) | undefined;
   onElements?: ((anchors: Anchor[]) => void) | undefined;
   onPick?: ((hit: Hit | null) => void) | undefined;
+  /** How every element is drawn, after each draw, at each width and when `look` changes. */
+  onMeasured?: ((elements: Measured[], look: string) => void) | undefined;
+  /** Names what is on view, and comes back with what was measured of it. */
+  look?: string | undefined;
 }
 
 const silent: FrameResult = {
@@ -62,11 +67,12 @@ interface Links {
   timer: { readonly current: ReturnType<typeof setTimeout> | undefined };
   ask: () => void;
   reveal: () => void;
+  measure: () => void;
 }
 
 /** `checked` is the check page's answer (CheckRunner). */
 type Answer = Exclude<FromFrame, { type: 'ready' | 'checked' }>;
-type Pass = Extract<Answer, { type: 'rects' | 'elements' | 'picked' | 'moved' }>;
+type Pass = Extract<Answer, { type: 'rects' | 'elements' | 'picked' | 'measured' | 'moved' }>;
 
 /** Answers about places: passed on, or asked again after the page moved. */
 function placed(message: Pass, { to, ask }: Links) {
@@ -74,16 +80,18 @@ function placed(message: Pass, { to, ask }: Links) {
   if (message.type === 'rects') props.onRects?.(message.rects);
   else if (message.type === 'elements') props.onElements?.(message.anchors);
   else if (message.type === 'picked') props.onPick?.(message.hit);
+  else if (message.type === 'measured') props.onMeasured?.(message.elements, message.look);
   else ask();
 }
 
 /** What an answer to the latest load does. */
 function answered(message: Answer, links: Links) {
-  const { state, to, timer, ask, reveal } = links;
+  const { state, to, timer, ask, reveal, measure } = links;
   if (message.type === 'result') {
     clearTimeout(timer.current);
     to.current.onResult?.(message);
     reveal();
+    measure();
   } else if (message.type === 'opened') {
     state.open = message.id;
     to.current.onOpened?.(message.id);
@@ -120,6 +128,12 @@ function useFrameLink(props: LiveFrameProps) {
     if (ready && key > 0 && anchor) post.current({ bd: 1, type: 'reveal', key, anchor });
   });
 
+  const measure = useRef(() => {
+    const { ready, key } = link.current;
+    const { onMeasured, width, look = '' } = latest.current;
+    if (ready && key > 0 && onMeasured) post.current({ bd: 1, type: 'measure', key, width, look });
+  });
+
   const send = useRef(() => {
     const { payload } = latest.current;
     const state = link.current;
@@ -134,7 +148,8 @@ function useFrameLink(props: LiveFrameProps) {
 
   useLayoutEffect(() => {
     const state = link.current;
-    const links: Links = { state, to: latest, timer, ask: ask.current, reveal: reveal.current };
+    const does = { ask: ask.current, reveal: reveal.current, measure: measure.current };
+    const links: Links = { state, to: latest, timer, ...does };
     const heard = (message: FromFrame) => {
       if (message.type === 'ready') {
         Object.assign(state, { ready: true, look: '' });
@@ -160,6 +175,8 @@ function useFrameLink(props: LiveFrameProps) {
   useEffect(() => ask.current(), [asked]);
   const shown = props.reveal && anchorKey(props.reveal);
   useEffect(() => reveal.current(), [shown]);
+  const measures = props.onMeasured !== undefined;
+  useEffect(() => measure.current(), [props.width, props.look, measures]);
   return { frame, link };
 }
 

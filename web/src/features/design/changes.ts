@@ -6,10 +6,11 @@ import { elementIn, tagOf } from './elements.js';
 import type { Design, ScreenDef, StateDef } from './model.js';
 
 export interface ChangeItem {
-  kind: 'Element' | 'Tokens' | 'File';
+  /** `Looks` is measured on the two pages; the others are read from the files. */
+  kind: 'Element' | 'Tokens' | 'File' | 'Looks';
   title: string;
   detail: string;
-  file: string;
+  file?: string;
   anchor?: Anchor;
   /** The skin a token change shows in. */
   skin?: string;
@@ -83,15 +84,24 @@ const uses = (design: Design, screen: string, component: string) =>
 
 /** The screen that shows a change: its own, one that places its component, else the one on screen. */
 export function screenOf(item: ChangeItem, to: Design, current: ScreenDef): ScreenDef {
+  if (item.kind === 'Looks' || !item.file) return current;
   const [folder, name = ''] = item.file.replace(/\.html$/, '').split('/');
   if (folder === 'screens') return to.screens.find((s) => s.id === name) ?? current;
   if (folder !== 'components' || uses(to, current.id, name)) return current;
   return to.screens.find((s) => uses(to, s.id, name)) ?? current;
 }
 
-/** The state that opens what holds the element, else the screen's default. */
-export function stateOf(item: ChangeItem | undefined, design: Design, screen: ScreenDef): StateDef {
-  const el = item?.anchor && elementIn(design, item.anchor);
+/** For a change in the files, the state that opens what holds the element; else the one in the link
+    (`asked`), or the screen's default. */
+export function stateOf(
+  item: ChangeItem | undefined,
+  design: Design,
+  screen: ScreenDef,
+  asked: string | null,
+): StateDef {
+  const el = item?.kind === 'Element' && item.anchor ? elementIn(design, item.anchor) : undefined;
+  const named = item && item.kind !== 'Looks' ? undefined : screen.states.find((s) => s.id === asked);
+  if (named) return named;
   const open = screen.states.find((s) => s.open !== null && el?.closest(`[data-id="${CSS.escape(s.open)}"]`));
   return open ?? screen.states.find((s) => s.open === null) ?? (screen.states[0] as StateDef);
 }

@@ -971,6 +971,7 @@
   font-size: 13px;
   font-weight: 600;
 }
+.dz-chtitle.is-looks,
 .dz-chdetail,
 .dz-chfile {
   grid-column: 1 / -1;
