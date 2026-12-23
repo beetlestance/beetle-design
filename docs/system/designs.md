@@ -58,7 +58,8 @@ design, a `name` (`v1`, `v2`, … in order) for a named version or none for a ch
 that also records the blobs it names. Design files count as named for removal and the
 unused-files sweep; after the commit each blob is written again if the sweep took it in
 between. Removing the project removes its versions and every blob nothing else names.
-Projects carry `kind` (`screenshots` or `design`); a design has no revisions.
+Projects carry `kind`: `design` once the project has a design, else `screenshots`. A design's
+project may also hold revisions of screenshots, its [implementation](#design-and-implementation).
 
 ## API
 
@@ -69,7 +70,35 @@ Projects carry `kind` (`screenshots` or `design`); a design has no revisions.
   as text, sorted by path. 404 `version_not_found`. A version never changes; texts are kept in
   memory by hash (16 MiB).
 
-Both admit anyone with a role on the project. The first also answers `editing`, the screen locks held now.
+- `POST /api/v1/projects/{p}/design` with `{ message?, files: [{ path, text }] }`
+  (`design-create-request`): creates the design as version v1, through the same
+  [checks](#checks). 201 `{ project, version }`; 409 `design_exists`; 422 `design_invalid`.
+  A project that does not exist is created, by the Owner or an Admin of the installation; a
+  screenshot project without a design gains one, by its Admins too. A token needs **edit
+  designs**. The body is at most 6 MiB, over MCP 1 MiB: start small and add screens by
+  [operations](#editing-api-agents).
+
+The reads admit anyone with a role on the project. The first also answers `editing`, the screen locks held now.
+
+## Design and implementation
+
+One project may hold a design and the screenshots of what was built from it. A bundle joins a
+design by naming its project (`?project=`, [uploads](uploads.md)); a design joins screenshots by
+the `POST` above. Nothing else is shared: comments, decisions and history stay with their side.
+Code: `application/pairs.ts`, `ports/pair-store.ts`, `adapters/http/pair-routes.ts`; pairing in
+`web/src/features/sides/pairing.ts` ([web](web.md#design-and-implementation)).
+
+- `GET /api/v1/projects/{p}/sides`: `{ design, implementation, pairs }`, which sides the project
+  has and what its Admins corrected.
+- `PUT /api/v1/projects/{p}/pairs/{kind}/{implementation}` `{ design }`: `kind` is `case`, `skin`
+  or `viewport`, `implementation` its id in the bundle, `design` the `screen/state`, skin or
+  viewport it belongs to, or null for none. Project Admins. The head must have it (422
+  `pair_refused`); at most 5,000 a project. `DELETE` goes back to pairing by id.
+
+Pairs without a correction are found by id in the viewer and never stored: a case
+`screen.state`, `screen:state` or `screen--state` is that state's; then the same words joined
+otherwise, and a screen's id alone for its default state, unless another case has the state.
+Skins and viewports pair by equal ids, case ignored.
 
 ## Editing API (agents)
 
@@ -133,7 +162,7 @@ query parameters plus the request schema from `contracts/`.
 | Token permission | Tools |
 | --- | --- |
 | read | `list_projects`, `read_design`, `read_outline`, `read_element`, `search_design`, `read_changes`, `read_review`, `read_comments_report` |
-| edit designs | `edit_design`, `name_version`, `lock_screen`, `unlock_screen` |
+| edit designs | `create_design`, `edit_design`, `name_version`, `lock_screen`, `unlock_screen` |
 | comment and decide | `add_comment`, `mark_fixed`, `resolve_comment`, `reopen_comment`, `decide`, `clear_decision` |
 
 - A tool is listed when the token has the permission and the person's role (or the service

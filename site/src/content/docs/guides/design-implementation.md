@@ -1,0 +1,66 @@
+---
+title: Compare a design with what was built
+description: Keep a live design and screenshots of its implementation in one project, and review one against the other.
+sidebar:
+  order: 10
+---
+
+A project can hold both a live design and screenshots of the product built from it. A
+**Design | Implementation** switch then appears beside the screens, in Review, Matrix, Findings and
+Coverage. Switching keeps your place: the same screen, state, skin and viewport on the other side.
+
+## Put both in one project
+
+Import the screenshots into the design's project, by its id:
+
+```sh
+curl -fsS -H "Authorization: Bearer $BEETLE_DESIGN_TOKEN" -H 'Content-Type: application/zip' \
+  --data-binary @my-bundle.zip 'http://127.0.0.1:4570/api/v1/imports/bundle?project=<id>'
+```
+
+Or start from the screenshots, and let an [agent](/guides/connect-agent/) create the design in their
+project. You need to be an Admin of the project.
+
+## Name cases after the design
+
+Name each case after its screen and state, and the rest pairs by itself:
+
+| In the design | In the bundle |
+| --- | --- |
+| Screen `inbox`, state `menu-open` | Case `inbox.menu-open` (`inbox:menu-open` and `inbox--menu-open` work too) |
+| Skin `dark` | Skin `dark` |
+| Viewport `phone` | Viewport `phone` |
+
+A case named only `inbox` is the screen's default state.
+
+## What is missing
+
+The states list, Matrix and Coverage say what one side lacks:
+
+- **Not implemented**: the design has the state, and the bundle has no case for it.
+- **Not captured**: the case has no screenshot in that skin and viewport.
+- **Not in the design**: the bundle has a case that the design does not.
+
+## Compare with design
+
+In the implementation's Review, choose **Compare with design**. The live page and the screenshot
+show at the same size:
+
+- **Beside**: one next to the other.
+- **Swipe**: drag the line, press where it should go, or use the arrow keys.
+- **Opacity**: fade the screenshot over the design.
+
+`b` changes between them, `s` and `v` change the skin and viewport, and Escape goes back. The version
+of the design is the one approved for the screen, or the newest named one; choose another above the
+page.
+
+You judge the difference: real data and fonts never match a design exactly, so Beetle Design gives no
+automatic verdict. Comments and decisions stay with their side, and approving the implementation does
+not approve the design.
+
+## Correct a pair
+
+When a case shows the wrong state, or none, an Admin of the project can choose the right one above the
+design in **Compare with design**, or **Not in the design**. A skin or viewport whose id the design
+does not have can be paired there too. The choice is kept for later uploads. **Pair by id again**
+undoes it.

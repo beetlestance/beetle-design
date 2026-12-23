@@ -77,7 +77,8 @@ revision unless named, one case at a time. Nginx serves `index.html` for any pat
 - **Dock**: skins, viewports, comparison modes (Beside, Alone, Swipe, Diff, Both skins), size,
   surround, Focus and pin, each with a hover label (on rest or focus, hoverable, Escape hides).
   Unpinned it hides until pointed at or focused; on touch the first tap only shows it.
-- **Findings**: `finding=` is a stable key (rule, shot, selector, else the box on a 16 px
+- **Findings**: a button beside Comments counts the shot's findings; its panel lists them,
+  worst first, and says when the shot was not scanned. `finding=` is a stable key (rule, shot, selector, else the box on a 16 px
   grid; nearest box within 16 px). Boxes are buttons opening the finding's details; `i` lists
   the case's status and problems. A shot with run `evidence` shows baseline and **Actual · this
   run** in Beside, Alone, Swipe and Diff. A `known-issue` case with no shot is "Not captured".
@@ -89,7 +90,7 @@ revision unless named, one case at a time. Nginx serves `index.html` for any pat
   panel returns focus to its button. A five-step guide opens on the first Review in a browser
   and on `?`.
 - **Keys**: `j`/`k`/arrows, `s`, `v`, `b`, `g`, `l`, `i`, `f`, `t`, `c`, `r`, `a`, `p`, `e`, `?`,
-  Escape, `1`–`4`, `0` (Fit), Shift+`0` (1:1), `+`/`=`/`-`. None act in a field, with Ctrl/⌘ or
+  `h` (the shot's findings), Escape, `1`–`4` (Review, Matrix, Findings, Coverage), `0` (Fit), Shift+`0` (1:1), `+`/`=`/`-`. None act in a field, with Ctrl/⌘ or
   while a dialog is open. **Keyboard shortcuts** (Help menu; `components/shortcuts.ts`,
   `localStorage` `beetle-design.shortcuts`) turns each off or remaps it to a free letter; with
   single keys off, Alt+Shift+key works by `event.code`. **Show labels** (`beetle-design.labels`,
@@ -136,10 +137,34 @@ At 760 px and under (`styles/narrow.css`; wide windows are unchanged, see the
 - **Findings** (`?view=findings`): by rule, worst first, then case.
 - Coverage and Findings rows have a fixed height and scroll inside the table after 12 rows.
 
+## Design and implementation
+
+`features/sides`. A project with a [design and screenshots](designs.md#design-and-implementation)
+has a **Design | Implementation** toggle before the view tabs (in the top bar on a phone). With one
+side, nothing here is drawn. The design is `/projects/{p}/design…`, the implementation
+`/projects/{p}/review…`.
+
+- Switching keeps the view and, in Review, the state, skin and viewport. `case=` also takes a
+  design's `screen/state`; `wanted=<skin>,<viewport>` (the design's ids) names a combination that
+  has no screenshot.
+- The states list, Matrix and Coverage follow the design's screens on both sides and name what one
+  lacks: "not implemented", "not captured", "not in the design". Coverage of the implementation
+  counts them. Review's frame says it and links to the other side.
+- `SidesProvider` reads `GET /sides`, then the design's version and the revision, and pairs them in
+  the browser (`pairing.ts`); a project with one side asks only `/sides`. The implementation is held
+  against the newest named version, else the head; the design's head is not polled there.
+- **Compare with design** (`?with=beside|swipe|opacity`, `review/against`; `b` changes it, Escape
+  stops) shows the live page and the screenshot at one scale. The design's version is the one
+  approved for the screen, else the newest named, else the head (`version=`), drawn with the `ideal`
+  profile. The swipe divider drags, jumps to a press and moves with the arrow keys. There is no
+  pixel verdict.
+- There, an Admin of the project chooses another state for the case, or **Not in the design**, and
+  a skin or viewport when its id found no pair; **Pair by id again** undoes it.
+
 ## Designs (`features/design`)
 
 A design project shows on Home with a **Design · live** badge, three screens drawn live, its
-version and how many claimed combinations load. It opens `/projects/{p}/design`. People do not edit
+version (and the implementation's revision) and how many claimed combinations load. It opens `/projects/{p}/design`. People do not edit
 a design (agents do, through the [API](designs.md#editing-api-agents)); they comment and decide in
 Review. The link carries `version`, `profile`, `skin`, `vp` and each view's choices.
 
