@@ -33,6 +33,10 @@ Installation (`/installation`, `features/installation`, Owner and Admins), tabs 
   a person's projects dialog, **Remove** with a confirmation, **Allow again** for a blocked
   person, **Invite by email** (copies the sign-in address), and the domain rules. An Admin sees
   the Owner and every Admin fixed. "Network only" locally.
+- **Service accounts:** name, client ID (or subject), permissions on all projects, last use,
+  **Edit**, **Disable**/**Enable** and **Delete** with a confirmation; **Register machine**, and
+  **Seen, not registered** with **Register**, which fills the subject and client ID. It says why
+  when off; "Network only" locally.
 - **Tokens** (`features/tokens`): **Yours** or **Everyone's**, each token's permissions, expiry
   (marked when 14 days or less off), last use and **Revoke** with a confirmation. **Create token**
   asks for a name, 30 days, 90 days or 1 year, and the permissions the role allows; the secret

@@ -45,6 +45,12 @@ const app = wire({
   auditDays: config.auditDays,
   ...(config.oidc && { oidc: config.oidc }),
 });
+if (config.oidc?.apiAudience)
+  console.log(
+    config.oidc.apiAudience === config.oidc.clientId
+      ? 'Service accounts are off: BEETLE_DESIGN_OIDC_API_AUDIENCE must differ from BEETLE_DESIGN_OIDC_CLIENT_ID.'
+      : 'Service accounts are on.',
+  );
 await app.listen({ host: config.listenHost, port: config.listenPort });
 console.log(
   `Beetle Design backend ${pkg.version} on ${config.listenHost}:${config.listenPort}, origin ${config.origin.origin}, ${config.access} access`,

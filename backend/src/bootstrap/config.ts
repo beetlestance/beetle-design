@@ -58,6 +58,13 @@ function readBackchannelOrigin(value: string | undefined): URL | undefined {
   return new URL(value);
 }
 
+function readApiAudience(value: string | undefined): string | undefined {
+  const audience = value?.trim();
+  if (audience && audience.length > 512)
+    throw new Error('BEETLE_DESIGN_OIDC_API_AUDIENCE must be at most 512 characters');
+  return audience || undefined;
+}
+
 function readOidc(env: NodeJS.ProcessEnv): OidcSettings {
   const required = (key: string): string => {
     const value = env[key];
@@ -70,9 +77,11 @@ function readOidc(env: NodeJS.ProcessEnv): OidcSettings {
   const ownerEmail = required('BEETLE_DESIGN_OIDC_OWNER_EMAIL');
   if (!/^[^\s@]+@[^\s@]+$/.test(ownerEmail)) throw new Error('BEETLE_DESIGN_OIDC_OWNER_EMAIL must be an email address');
   const backchannelOrigin = readBackchannelOrigin(env.BEETLE_DESIGN_OIDC_BACKCHANNEL_ORIGIN);
+  const apiAudience = readApiAudience(env.BEETLE_DESIGN_OIDC_API_AUDIENCE);
   return {
     issuer,
     ...(backchannelOrigin && { backchannelOrigin }),
+    ...(apiAudience && { apiAudience }),
     clientId: required('BEETLE_DESIGN_OIDC_CLIENT_ID'),
     clientSecret: required('BEETLE_DESIGN_OIDC_CLIENT_SECRET'),
     ownerEmail,

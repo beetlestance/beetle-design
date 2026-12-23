@@ -25,6 +25,9 @@ and the operations in
 | `GET /api/v1/tokens`                               | Session          | 200 `{ tokens, next }`: your own, or everyone's with `all=1` (Admins) |
 | `POST /api/v1/tokens`                              | Session and CSRF | 201 `{ secret, token }`                              |
 | `DELETE /api/v1/tokens/{id}`                       | Session and CSRF | 204; revokes it; 403 `owner_token` for an Admin on the Owner's token |
+| `GET /api/v1/service-accounts`, `…/seen`           | Session (Admins) | 200 `{ enabled, provider, accounts }`; `{ machines }` |
+| `POST /api/v1/service-accounts`                    | Session and CSRF (Admins) | 201 the account                              |
+| `PATCH`, `DELETE /api/v1/service-accounts/{id}`    | Session and CSRF (Admins) | 200 the account; 204                         |
 | `GET /api/v1/projects`                             | Session          | 200 `{ projects: [{ id, name, createdAt, latest }] }` |
 | `DELETE /api/v1/projects/{p}`                     | Session and CSRF | 204; removes the project and everything stored for it |
 | `GET /api/v1/activity`                             | Session          | 200 `{ uploads, total }`: uploads not published yet   |
@@ -78,6 +81,10 @@ and `sample` is an ordinary project id. The project list includes `_sample` like
 - Every answer has `Cache-Control: no-store`.
 - An error answers `{ error, message }`. `error` is a stable code; `message` is a sentence.
   The codes are listed in [Troubleshooting](/reference/troubleshooting/).
+
+A registered [service account](/guides/oidc-operations/#let-a-machine-in-with-the-provider-service-accounts)
+sends its provider access token in the same header, and is admitted where a token with **read**,
+**upload** or **edit designs** would be, on projects that exist. It never comments or decides.
 
 ## Browser sessions
 

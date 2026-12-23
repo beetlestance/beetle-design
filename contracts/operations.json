@@ -66,6 +66,47 @@
       "auth": "session + csrf; own, or any for the Owner or Admin"
     },
     {
+      "name": "listServiceAccounts",
+      "method": "GET",
+      "path": "/service-accounts",
+      "response": "service-accounts-response",
+      "status": 200,
+      "auth": "session; Owner or Admin"
+    },
+    {
+      "name": "createServiceAccount",
+      "method": "POST",
+      "path": "/service-accounts",
+      "request": "service-account-request",
+      "response": "service-account-response",
+      "status": 201,
+      "auth": "session + csrf; Owner or Admin; 409 service_accounts_off, service_account_exists or service_account_limit"
+    },
+    {
+      "name": "listSeenMachines",
+      "method": "GET",
+      "path": "/service-accounts/seen",
+      "response": "seen-machines-response",
+      "status": 200,
+      "auth": "session; Owner or Admin"
+    },
+    {
+      "name": "changeServiceAccount",
+      "method": "PATCH",
+      "path": "/service-accounts/{id}",
+      "request": "service-account-patch-request",
+      "response": "service-account-response",
+      "status": 200,
+      "auth": "session + csrf; Owner or Admin"
+    },
+    {
+      "name": "deleteServiceAccount",
+      "method": "DELETE",
+      "path": "/service-accounts/{id}",
+      "status": 204,
+      "auth": "session + csrf; Owner or Admin"
+    },
+    {
       "name": "readInstallation",
       "method": "GET",
       "path": "/installation",

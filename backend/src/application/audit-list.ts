@@ -1,13 +1,16 @@
 /* Reading the audit list (decision 022, stage 3): the Owner and Admins see every row; anyone else
    only their own sign-ins and token use. Rows past the retention are never read and are purged daily. */
 import type { AuditEvent, AuditKind, AuditQuery } from '../domain/audit.js';
+import { serviceIdsIn } from '../domain/machines.js';
 import { directoryOf, personOf, tokenIdsIn } from '../domain/people.js';
+import type { MachineStore } from '../ports/machines.js';
 import type { AccessStore } from '../ports/access.js';
 import type { TokenStore } from '../ports/tokens.js';
 
 export interface AuditDeps {
   access: AccessStore;
   tokens: TokenStore;
+  machines: MachineStore;
   now: () => Date;
   /** `BEETLE_DESIGN_AUDIT_DAYS`. */
   auditDays: number;
@@ -54,11 +57,14 @@ export async function listAudit(deps: AuditDeps, request: AuditRequest, own: str
   const found = await deps.access.audit(query);
   const events = found.slice(0, pageSize);
   const actors = await deps.access.auditActors(query.since, own);
-  const named = await deps.tokens.named(tokenIdsIn([...actors, ...events.map((event) => event.actor)]));
-  const directory = directoryOf(await deps.access.users(), named);
+  const all = [...actors, ...events.map((event) => event.actor)];
+  const named = await deps.tokens.named(tokenIdsIn(all));
+  const machines = await deps.machines.named(serviceIdsIn(all));
+  const directory = directoryOf(await deps.access.users(), named, machines);
   const nameOf = (actor: string) => personOf(actor, directory).name;
-  const whoOf = ({ actor, kind }: AuditEvent) => {
+  const whoOf = ({ actor, kind, action }: AuditEvent) => {
     if (actor !== null) return nameOf(actor);
+    if (action === 'machine_refused') return 'Unknown machine';
     return kind === 'token' ? 'Unknown token' : 'Unknown person';
   };
   const last = events.at(-1);

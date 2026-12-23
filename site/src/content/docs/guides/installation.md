@@ -49,7 +49,7 @@ things there only. A project you have no role on does not show for you.
 
 ## The Installation page
 
-**Installation** (`/installation`), for the Owner and Admins, has four tabs. **General** shows:
+**Installation** (`/installation`), for the Owner and Admins, has five tabs. **General** shows:
 
 - **Access:** network or local, and the installation's address.
 - **Sign-in provider:** the provider's host, issuer and client ID (never the secret).
@@ -66,10 +66,15 @@ seen. **Invite by email** takes an email or `@domain` (that domain only, not
 it copies. **Remove** asks first and signs the person out at once; someone a domain still admits
 stays blocked until **Allow again**. A loopback installation says **Network only**.
 
+**Service accounts** lists the machines that sign in with the provider's client credentials
+and those seen but not registered; see
+[service accounts](/guides/oidc-operations/#let-a-machine-in-with-the-provider-service-accounts).
+It needs network access.
+
 **Tokens** lists your [access tokens](/guides/push-token/) and, under **Everyone's**, everyone's,
 with **Revoke**.
 
-**Audit** lists sign-ins, refused sign-ins (without the email), access changes and token events,
+**Audit** lists sign-ins, refused sign-ins (without the email), access changes, and token and service account events,
 newest first. They are kept for 180 days (`BEETLE_DESIGN_AUDIT_DAYS`).
 
-The database is at schema 14 (PostgreSQL: 5). Before an upgrade, [back up](/guides/backup-restore/) the installation.
+The database is at schema 15 (PostgreSQL: 6). Before an upgrade, [back up](/guides/backup-restore/) the installation.

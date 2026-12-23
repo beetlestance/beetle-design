@@ -2,7 +2,8 @@
    browser route needs it, and writes also need the CSRF header and an exact Origin. Each session
    belongs to an account (accounts.ts, decision 022); what the account may do is read on every
    request and checked against the route's declaration (route-access.ts). The same guard takes a
-   request with `Authorization` as a personal access token (bearer.ts). */
+   request with `Authorization` as a personal access token (bearer.ts) or a service account's
+   provider token (machine-bearer.ts). */
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { checkSessionRequest } from '@beetle-design/contracts';
 import { auditOf } from '../../../application/access-deps.js';
@@ -147,10 +148,14 @@ const signOutOf =
 function tokenPath(options: SessionOptions, known: WeakMap<FastifyRequest, { caller: Caller }>) {
   const { now, newId, tokens, people: access, projects } = options;
   const local = options.access === 'local';
+  const failures = options.transient.limiter('bearer-failure', failuresPerMinute, 60_000);
+  const verifier = local ? undefined : options.machineTokens;
+  const deps = { machines: options.machines, events: tokens, now, newId };
   return bearer({
     deps: { tokens, access, projects, local, now, newId },
-    failures: options.transient.limiter('bearer-failure', failuresPerMinute, 60_000),
+    failures,
     known,
+    ...(verifier && { machines: { deps, verifier, failures, known } }),
   });
 }
 

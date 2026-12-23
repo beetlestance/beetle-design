@@ -6,6 +6,8 @@ export interface OidcSettings {
   clientId: string;
   clientSecret: string;
   ownerEmail: string;
+  /** `BEETLE_DESIGN_OIDC_API_AUDIENCE`: the audience of machines' access tokens. */
+  apiAudience?: string;
 }
 
 export interface LoginChecks {
@@ -38,7 +40,8 @@ export interface OidcClient {
   identify(callback: URL, checks: LoginChecks): Promise<Identity>;
 }
 
-function backchannelFetch(issuer: URL, origin: URL): oidc.CustomFetch {
+/** Sends requests for the issuer's origin to the private one, refusing its redirects. */
+export function backchannelFetch(issuer: URL, origin: URL): oidc.CustomFetch {
   return (input, options) => {
     const requested = new URL(input);
     const { body } = options;

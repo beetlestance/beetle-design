@@ -25,7 +25,9 @@ import { commentExportRoutes } from './comment-export-routes.js';
 import { installationRoutes } from './installation-routes.js';
 import { memberRoutes } from './member-routes.js';
 import { auditRoutes } from './audit-routes.js';
+import { serviceAccountRoutes } from './service-account-routes.js';
 import { directoryOf, tokenIdsIn } from '../../domain/people.js';
+import { serviceIdsIn } from '../../domain/machines.js';
 import type { Editor } from '../../application/access-deps.js';
 import { requireDeclaredAccess } from './route-access.js';
 import { designRoutes } from './design-routes.js';
@@ -95,8 +97,8 @@ const editorOf =
     return { actor, standing, address };
   };
 
-/** The Installation page: who reaches the installation and how, members, tokens and the audit
-    list. */
+/** The Installation page: who reaches the installation and how, members, service accounts,
+    tokens and the audit list. */
 function accessRoutes(scope: FastifyInstance, options: ServerOptions, session: Sessions) {
   const { access, origin, people, oidc, now, newId, projects, tokens, transient } = options.session;
   const creates = transient.limiter('token-create', tokenCreatesPerMinute, 60_000);
@@ -119,7 +121,16 @@ function accessRoutes(scope: FastifyInstance, options: ServerOptions, session: S
     ownerEmail: oidc?.ownerEmail,
     editorOf: editorOf(session),
   });
-  auditRoutes(scope, { access: people, tokens, now, auditDays: options.auditDays }, session.callerOf);
+  const { machines, machineTokens } = options.session;
+  serviceAccountRoutes(scope, {
+    access: people,
+    machines,
+    now,
+    newId,
+    issuer: machineTokens?.issuer,
+    editorOf: editorOf(session),
+  });
+  auditRoutes(scope, { access: people, tokens, machines, now, auditDays: options.auditDays }, session.callerOf);
 }
 
 function compareDepsOf(options: ServerOptions) {
@@ -212,14 +223,20 @@ export function buildServer(options: ServerOptions): FastifyInstance {
   app.get('/api/v1/health', async () => ({ status: 'ok' as const, version: options.version, schema: options.schema }));
   const session = sessions(options.session);
   const compareDeps = compareDepsOf(options);
-  const { people, tokens } = options.session;
+  const { people, tokens, machines } = options.session;
   const reviewDeps = {
     projects: options.store,
     reviews: options.reviews,
     blobs: options.uploads.blobs,
     now: () => options.uploads.runtime.now(),
-    directory: async (actors: Iterable<string>) =>
-      directoryOf(await people.users(), await tokens.named(tokenIdsIn(actors))),
+    directory: async (actors: Iterable<string>) => {
+      const named = [...actors];
+      return directoryOf(
+        await people.users(),
+        await tokens.named(tokenIdsIn(named)),
+        await machines.named(serviceIdsIn(named)),
+      );
+    },
   };
   const designDeps = { ...designDepsOf(options), random: Math.random };
   const exportDeps = { ...reviewDeps, reference: exportReference, origin: options.session.origin.origin };
