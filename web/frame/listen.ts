@@ -4,6 +4,7 @@
    In Run mode a [data-opens="id"] element toggles the element with that data-id, Escape or a
    click outside closes it, and the viewer is told so it can follow the state. */
 import { elementsShown, hitAt, rectsOf, reveal } from './marks.js';
+import { measure } from './measure.js';
 import { parseToFrame, type FrameFinding, type FromFrame, type LoadPayload, type ToFrame } from './protocol.js';
 import { byId, render } from './render.js';
 
@@ -94,6 +95,14 @@ async function checked(check: CheckPage, message: Extract<ToFrame, { type: 'chec
   }
 }
 
+/** Nothing is answered when the frame never gets the width asked for: a newer question is on its way. */
+async function measured({ key, width }: Extract<ToFrame, { type: 'measure' }>) {
+  if (!shown) return;
+  await sized(width);
+  settle();
+  say({ bd: 1, type: 'measured', key, elements: measure(shown.screenPath) });
+}
+
 /** The checks running now: what arrives meanwhile waits, so the page does not change under them. */
 let checking: Promise<void> | undefined;
 
@@ -105,6 +114,7 @@ function heard(message: ToFrame, check: CheckPage | undefined): void {
     checking = checked(check, message).finally(() => (checking = undefined));
     return;
   }
+  if (message.type === 'measure') return void measured(message).catch(() => undefined);
   const path = shown?.screenPath ?? '';
   if (message.type === 'reveal') reveal(path, message.anchor);
   else if (message.type === 'rects')

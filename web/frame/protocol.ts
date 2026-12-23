@@ -45,7 +45,29 @@ export interface Rect {
   h: number;
 }
 
-export const CHECKS = ['Accessibility', 'Formatting', 'Status tones', 'Token drift', 'Overflow'] as const;
+/** An element as it is drawn, for Compare. */
+export interface Measured extends Anchor {
+  /** Which of a list's copies. */
+  copy: number;
+  /** The nearest element with an id around it, by its place in the list. */
+  parent: number | null;
+  /** On the page, however far it is scrolled. */
+  rect: Rect;
+  /** What a reader sees, by name; one that paints nothing is left out. */
+  styles: Record<string, string>;
+}
+
+export const MEASURED_MAX = 2000;
+
+export const CHECKS = [
+  'Accessibility',
+  'Formatting',
+  'Status tones',
+  'Token drift',
+  'Overflow',
+  'Clipping',
+  'Overlap',
+] as const;
 export type CheckName = (typeof CHECKS)[number];
 export const SEVERITIES = ['error', 'warning', 'notice'] as const;
 export type Severity = (typeof SEVERITIES)[number];
@@ -73,6 +95,8 @@ export type ToFrame =
   | { bd: 1; type: 'elements'; key: number }
   /** Scrolls the page to an element. */
   | { bd: 1; type: 'reveal'; key: number; anchor: Anchor }
+  /** How every element is drawn, once the frame is this wide. */
+  | { bd: 1; type: 'measure'; key: number; width: number }
   /** The check page only: check what is drawn, once the frame is this wide. */
   | { bd: 1; type: 'check'; key: number; width: number; colourOnly: boolean };
 
@@ -85,6 +109,7 @@ export type FromFrame =
   /** The elements on screen a comment can name. */
   | { bd: 1; type: 'elements'; key: number; anchors: Anchor[] }
   | { bd: 1; type: 'picked'; key: number; hit: Hit | null }
+  | { bd: 1; type: 'measured'; key: number; elements: Measured[] }
   /** The page scrolled or was resized: rects asked before are stale. */
   | { bd: 1; type: 'moved'; key: number }
   /** `reason` says why the checks did not finish; `dropped`, how many findings were over the limit. */
@@ -108,6 +133,14 @@ const isAnchor = (v: unknown) => isRecord(v) && typeof v.file === 'string' && ty
 const isAnchors = (v: unknown) => Array.isArray(v) && v.every(isAnchor);
 const isHit = (v: unknown) =>
   v === null || (isRecord(v) && isAnchor(v) && Number.isFinite(v.fx) && Number.isFinite(v.fy));
+
+const isMeasured = (v: unknown) =>
+  isRecord(v) &&
+  isAnchor(v) &&
+  Number.isInteger(v.copy) &&
+  (v.parent === null || Number.isInteger(v.parent)) &&
+  isRect(v.rect) &&
+  isStringMap(v.styles);
 
 const isShort = (v: unknown) => typeof v === 'string' && v.length <= TEXT_MAX;
 const oneOf = (list: readonly string[]) => (v: unknown) => typeof v === 'string' && list.includes(v);
@@ -144,6 +177,7 @@ const COMMANDS: Record<ToFrame['type'], Shape> = {
   rects: { key: Number.isInteger, anchors: isAnchors },
   elements: { key: Number.isInteger },
   reveal: { key: Number.isInteger, anchor: isAnchor },
+  measure: { key: Number.isInteger, width: Number.isInteger },
   check: { key: Number.isInteger, width: Number.isInteger, colourOnly: (v) => typeof v === 'boolean' },
 };
 
@@ -168,6 +202,10 @@ const ANSWERS: Record<FromFrame['type'], Shape> = {
   },
   elements: { key: Number.isInteger, anchors: isAnchors },
   picked: { key: Number.isInteger, hit: isHit },
+  measured: {
+    key: Number.isInteger,
+    elements: (v) => Array.isArray(v) && v.length <= MEASURED_MAX && v.every(isMeasured),
+  },
   moved: { key: Number.isInteger },
   checked: { key: Number.isInteger, reason: isStringOrNull, findings: isFindings, dropped: Number.isInteger },
 };

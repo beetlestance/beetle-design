@@ -1,6 +1,6 @@
 /* One side of Compare: a version's page, live, with the selected element outlined. */
-import { useState } from 'react';
-import type { Anchor, Rect } from '../../../frame/protocol.js';
+import { useEffect, useEffectEvent, useState } from 'react';
+import type { Anchor, Measured, Rect } from '../../../frame/protocol.js';
 import { FrameMarks } from './FrameMarks.js';
 import { LiveFrame, type FrameResult } from './LiveFrame.js';
 import { drawingOf, type Design, type Look } from './model.js';
@@ -13,12 +13,18 @@ export function CompareFigure(props: {
   viewport: Design['file']['viewports'][number];
   scale: number;
   anchor: Anchor | undefined;
+  /** How the page is drawn, after each change; undefined when it cannot be. */
+  onLook: (elements: Measured[] | undefined) => void;
 }) {
-  const { label, note, design, look, viewport, scale, anchor } = props;
+  const { label, note, design, look, viewport, scale, anchor, onLook } = props;
   const [result, setResult] = useState<FrameResult>();
   const [rects, setRects] = useState<Record<string, Rect[]>>({});
   const drawing = look ? drawingOf(design, look) : { ok: false as const, reason: 'This screen is not in this version' };
   const failed = !drawing.ok ? drawing.reason : result && !result.ok ? result.reason : undefined;
+  const broken = useEffectEvent(() => onLook(undefined));
+  useEffect(() => {
+    if (failed !== undefined) broken();
+  }, [failed, viewport.id]);
   const size = { width: viewport.width * scale, height: viewport.height * scale };
   const boxes = anchor ? [anchor] : [];
   return (
@@ -38,6 +44,7 @@ export function CompareFigure(props: {
             onResult={setResult}
             anchors={boxes}
             onRects={setRects}
+            onMeasured={onLook}
           />
         )}
         {drawing.ok && (

@@ -1,0 +1,72 @@
+/* Where text and controls can be seen: their boxes, cut by whatever around them hides what does
+   not fit. */
+
+export interface Box {
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+}
+
+const HIDES = /^(hidden|clip)$/;
+const SCROLLS = /^(auto|scroll)$/;
+
+export const across = (a: Box, b: Box) => Math.min(a.right, b.right) - Math.max(a.left, b.left);
+export const down = (a: Box, b: Box) => Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+export const sizeOf = (b: Box) => ({ width: b.right - b.left, height: b.bottom - b.top });
+
+/** Its own text, not its children's. */
+export const textNodes = (el: Element) =>
+  [...el.childNodes].filter((n): n is Text => n instanceof Text && n.data.trim() !== '');
+
+/** The lines of an element's own text, each about as tall as its letters: a line's box is taller,
+    and in tight type it runs into the next one. */
+export function linesOf(el: Element): Box[] {
+  const letters = parseFloat(getComputedStyle(el).fontSize) * 0.7;
+  return textNodes(el).flatMap((node) => {
+    const range = document.createRange();
+    range.selectNodeContents(node);
+    return [...range.getClientRects()].map(({ left, right, top, bottom }) => {
+      const spare = Math.max(0, (bottom - top - letters) / 2);
+      return { left, right, top: top + spare, bottom: bottom - spare };
+    });
+  });
+}
+
+/** What an ancestor (or the element itself) does with what does not fit in it. */
+export interface Edge {
+  element: Element;
+  box: Box;
+  /** Cut off, or reached by scrolling. */
+  x: 'cut' | 'scrolled' | undefined;
+  y: 'cut' | 'scrolled' | undefined;
+}
+
+const kind = (overflow: string): Edge['x'] =>
+  HIDES.test(overflow) ? 'cut' : SCROLLS.test(overflow) ? 'scrolled' : undefined;
+
+/** Everything from the element up that hides what does not fit, the nearest first. An inline
+    element hides nothing, and the page itself scrolls. */
+export function edgesOf(el: Element): Edge[] {
+  const out: Edge[] = [];
+  for (let at: Element | null = el; at && at !== document.body; at = at.parentElement) {
+    const { overflowX, overflowY, display } = getComputedStyle(at);
+    const edge = { x: kind(overflowX), y: kind(overflowY) };
+    if (display === 'inline' || (!edge.x && !edge.y)) continue;
+    const r = at.getBoundingClientRect();
+    out.push({ element: at, box: { left: r.left, top: r.top, right: r.right, bottom: r.bottom }, ...edge });
+  }
+  return out;
+}
+
+/** The part of a box that the edges leave on screen; undefined when none of it is. */
+export function seen(box: Box, edges: Edge[]): Box | undefined {
+  const out = { ...box };
+  for (const edge of edges) {
+    if (edge.x)
+      Object.assign(out, { left: Math.max(out.left, edge.box.left), right: Math.min(out.right, edge.box.right) });
+    if (edge.y)
+      Object.assign(out, { top: Math.max(out.top, edge.box.top), bottom: Math.min(out.bottom, edge.box.bottom) });
+  }
+  return out.right > out.left && out.bottom > out.top ? out : undefined;
+}
