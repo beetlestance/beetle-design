@@ -51,6 +51,8 @@ revision unless named, one case at a time. Nginx serves `index.html` for any pat
   run** in Beside, Alone, Swipe and Diff. A `known-issue` case with no shot is "Not captured".
 - **Pins**: by click, or **Place pin** in the comment box (arrows 10 px, Shift 1 px in image
   pixels, Enter places, Escape returns; `pinPlace.ts`, `PinPlacer.tsx`), in Beside and Alone only.
+  Each saved comment's pin is a button ("Show comment N", every skin): it opens the comments
+  panel on that comment, which takes focus, and the pin pulses once (`useCommentLinks.show`).
 - **Accessibility**: opening another case is announced ("Case 2 of 6: title"); Escape on a
   panel returns focus to its button. A five-step guide opens on the first Review in a browser
   and on `?`.
