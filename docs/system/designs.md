@@ -2,7 +2,7 @@
 
 A design project holds a product's screens as plain HTML and CSS (decision 005), reviewed live
 in the reader's browser ([web](web.md#designs)). Phase D2 step 3: agents edit a design through the API
-by small operations ([plan](../plans/active/d2-live-workspace.md)). Code:
+by small operations. Code:
 `backend/src/domain/design.ts`, `application/design.ts`, `application/install-sample-design.ts`,
 `ports/design-store.ts`, `adapters/{sqlite,postgres}/design-store.ts`,
 `adapters/http/design-routes.ts`; editing in `domain/design-{html,edit,read}.ts`,

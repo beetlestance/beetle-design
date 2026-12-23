@@ -5,8 +5,7 @@
 
 | Plan | Status |
 | --- | --- |
-| [D2: live design workspace](active/d2-live-workspace.md) | Active |
-| [Access: many people and many agents](active/access.md) | Active |
+| [Agents: MCP server, MCP sign-in and the agent skill](proposed/agents.md) | Proposed |
 
 A plan in `proposed/` moves to `active/` when approved. A shipped plan is deleted; its
 behaviour goes into [docs/system](../system/README.md) and the
