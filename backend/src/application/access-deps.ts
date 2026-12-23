@@ -84,7 +84,7 @@ export function revocation(deps: Pick<AccessDeps, 'now' | 'newId'>, { state, edi
     const ids = state.tokens.filter((token) => token.owner === owner).map((token) => token.id);
     if (ids.length === 0) return [];
     const name = state.users.find((user) => user.actor === owner)?.name;
-    const whose = name === undefined || name === label ? '' : `${name}, `;
+    const whose = !name || name === label ? '' : `${name}, `;
     const detail = `${label}: ${whose}${ids.length} ${ids.length === 1 ? 'token' : 'tokens'} revoked`;
     const audit = auditOf(deps, editor, { kind: 'token', action: 'token_revoked', target: label, detail });
     return [{ revokeTokens: { ids, at: deps.now().toISOString() } }, { audit: { ...audit, owner } }] satisfies Write[];

@@ -57,7 +57,7 @@ export function bearer({ deps, failures, known }: Parts) {
       Past the limit nothing is recorded. */
   const refused = async (request: FastifyRequest, { token, answer, reason }: Refused): Promise<AccessRefusal> => {
     const address = client(request);
-    if (!(await failures.allow(token ? `token:${token.id}` : address))) return tooMany;
+    if (!(await failures.allow(token ? `token:${token.id}` : `ip:${address}`))) return tooMany;
     const route = `${request.method} ${request.routeOptions.url ?? ''}`;
     const project = projectOf(request, answer);
     // The route's pattern, never the address asked for.
