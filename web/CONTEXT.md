@@ -25,7 +25,10 @@ React Router 7, TanStack Query 5, Geist from `@fontsource-variable/geist`. No No
 - Designs (`features/design`): `model.ts` parses one version's files; `data.ts` polls the head and
   keeps files by version id; `view.ts` is the link; `LiveFrame.tsx` hosts the frame;
   `useCoverage.tsx` checks each combination once; `DesignScreen.tsx` draws Matrix, Review or
-  Coverage under `DesignTop.tsx`; `DesignRow.tsx` is Home's row. `components/Segment.tsx` is the
+  Coverage under `DesignTop.tsx`. Review's comments and decisions: `reviewData.ts`,
+  `useReviewing.ts`, `DesignComments.tsx`, `DesignComposer.tsx`, `ReviewActions.tsx`, and
+  `FrameMarks.tsx` for pins and outlines over a frame (`frame/marks.ts` finds the elements);
+  Compare: `DesignCompare.tsx`, `changes.ts`; `DesignRow.tsx` is Home's row. `components/Segment.tsx` is the
   dock control shared with screenshot Review.
 - Home (`features/home`): projects, Examples (`projectGroups.ts`), upload activity, Remove
   (`components/ConfirmDialog.tsx`). `home/upload` is the .zip reader (`zip.ts`, `unpack.ts`),

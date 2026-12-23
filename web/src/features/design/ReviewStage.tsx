@@ -1,6 +1,8 @@
 /* The live page under review with its caption: what is shown, and whether it is live, just updated
    or an older version. A state that does not load says why. */
 import { useEffect, useState } from 'react';
+import type { Anchor, Hit, Rect } from '../../../frame/protocol.js';
+import { anchorsOf, FrameMarks, type Marks } from './FrameMarks.js';
 import { LiveFrame, type FrameResult } from './LiveFrame.js';
 import { drawingOf, stateName, type Design, type Look } from './model.js';
 import { useFit } from './useFit.js';
@@ -33,10 +35,17 @@ export function ReviewStage(props: {
   viewport: Viewport;
   onScale: (scale: number) => void;
   onOpened: (id: string | null) => void;
+  /** Pins and outlines over the page; undefined while it runs. */
+  marks: Marks | undefined;
+  onPick: (hit: Hit | null) => void;
+  onSelect: (comment: string) => void;
+  /** Asks for the elements a comment can name, while one is being written. */
+  onElements: ((anchors: Anchor[]) => void) | undefined;
 }) {
-  const { workspace, look, viewport, onScale, onOpened } = props;
+  const { workspace, look, viewport, onScale, onOpened, marks, onPick, onSelect, onElements } = props;
   const { ref, scale } = useFit(viewport.width, viewport.height);
   const [result, setResult] = useState<FrameResult>();
+  const [rects, setRects] = useState<Record<string, Rect[]>>({});
   const drawing = drawingOf(workspace.design, look);
   const failed = !drawing.ok ? drawing.reason : result && !result.ok ? result.reason : undefined;
   const percent = Math.round(scale * 100);
@@ -59,6 +68,20 @@ export function ReviewStage(props: {
               title={`${look.screen.title}, ${stateName(look.state.id)}, live design`}
               onResult={setResult}
               onOpened={onOpened}
+              anchors={marks && anchorsOf(marks)}
+              onRects={setRects}
+              onPick={onPick}
+              onElements={onElements}
+            />
+          )}
+          {drawing.ok && marks && (
+            <FrameMarks
+              marks={marks}
+              rects={rects}
+              scale={scale}
+              width={viewport.width}
+              height={viewport.height}
+              onSelect={onSelect}
             />
           )}
           {failed !== undefined && (

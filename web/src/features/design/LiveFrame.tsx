@@ -3,7 +3,15 @@
    ready, and again when that changes. Only messages from this frame, well formed and answering
    the latest load, are heard. */
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
-import { parseFromFrame, type FromFrame, type LoadPayload, type ToFrame } from '../../../frame/protocol.js';
+import {
+  parseFromFrame,
+  type Anchor,
+  type FromFrame,
+  type Hit,
+  type LoadPayload,
+  type Rect,
+  type ToFrame,
+} from '../../../frame/protocol.js';
 
 export const FRAME_URL = '/frame/index.html';
 const ANSWER_MS = 5000;
@@ -25,6 +33,11 @@ export interface LiveFrameProps {
   onResult?: ((result: FrameResult) => void) | undefined;
   /** Run mode opened this data-id, or closed everything. */
   onOpened?: ((id: string | null) => void) | undefined;
+  /** Elements to report the places of, again after each draw, scroll and resize. */
+  anchors?: Anchor[] | undefined;
+  onRects?: ((rects: Record<string, Rect[]>) => void) | undefined;
+  onElements?: ((anchors: Anchor[]) => void) | undefined;
+  onPick?: ((hit: Hit | null) => void) | undefined;
 }
 
 const silent: FrameResult = {
@@ -32,6 +45,45 @@ const silent: FrameResult = {
   reason: `The runtime did not answer within ${ANSWER_MS / 1000} s`,
   ms: ANSWER_MS,
 };
+
+interface LinkState {
+  ready: boolean;
+  key: number;
+  look: string;
+  open: string | null;
+}
+
+interface Links {
+  state: LinkState;
+  to: { readonly current: LiveFrameProps };
+  timer: { readonly current: ReturnType<typeof setTimeout> | undefined };
+  ask: () => void;
+}
+
+type Answer = Exclude<FromFrame, { type: 'ready' }>;
+type Pass = Extract<Answer, { type: 'rects' | 'elements' | 'picked' | 'moved' }>;
+
+/** Answers about places: passed on, or asked again after the page moved. */
+function placed(message: Pass, { to, ask }: Links) {
+  const props = to.current;
+  if (message.type === 'rects') props.onRects?.(message.rects);
+  else if (message.type === 'elements') props.onElements?.(message.anchors);
+  else if (message.type === 'picked') props.onPick?.(message.hit);
+  else ask();
+}
+
+/** What an answer to the latest load does. */
+function answered(message: Answer, links: Links) {
+  const { state, to, timer, ask } = links;
+  if (message.type === 'result') {
+    clearTimeout(timer.current);
+    to.current.onResult?.(message);
+  } else if (message.type === 'opened') {
+    state.open = message.id;
+    to.current.onOpened?.(message.id);
+  } else return placed(message, links);
+  ask();
+}
 
 /** What the frame shows apart from the open element, which Run mode changes by itself. */
 const lookOf = (payload: Omit<LoadPayload, 'key'>) => JSON.stringify({ ...payload, open: null });
@@ -46,6 +98,16 @@ function useFrameLink(props: LiveFrameProps) {
     latest.current = props;
   });
 
+  const post = useRef((message: ToFrame) => frame.current?.contentWindow?.postMessage(message, '*'));
+
+  const ask = useRef(() => {
+    const { anchors, onElements } = latest.current;
+    const { ready, key } = link.current;
+    if (!ready || key === 0) return;
+    if (anchors) post.current({ bd: 1, type: 'rects', key, anchors });
+    if (onElements) post.current({ bd: 1, type: 'elements', key });
+  });
+
   const send = useRef(() => {
     const { payload } = latest.current;
     const state = link.current;
@@ -53,26 +115,19 @@ function useFrameLink(props: LiveFrameProps) {
     // A state Run mode reached by itself is already on screen: redrawing would lose what was typed.
     if (!state.ready || (look === state.look && payload.open === state.open)) return;
     Object.assign(state, { look, open: payload.open, key: state.key + 1 });
-    const message: ToFrame = { bd: 1, type: 'load', payload: { ...payload, key: state.key } };
-    frame.current?.contentWindow?.postMessage(message, '*');
+    post.current({ bd: 1, type: 'load', payload: { ...payload, key: state.key } });
     clearTimeout(timer.current);
     timer.current = setTimeout(() => latest.current.onResult?.(silent), ANSWER_MS);
   });
 
   useLayoutEffect(() => {
     const state = link.current;
+    const links: Links = { state, to: latest, timer, ask: ask.current };
     const heard = (message: FromFrame) => {
       if (message.type === 'ready') {
         Object.assign(state, { ready: true, look: '' });
         send.current();
-      } else if (message.key !== state.key) return;
-      else if (message.type === 'result') {
-        clearTimeout(timer.current);
-        latest.current.onResult?.(message);
-      } else if (message.type === 'opened') {
-        state.open = message.id;
-        latest.current.onOpened?.(message.id);
-      }
+      } else if (message.key === state.key) answered(message, links);
     };
     const onMessage = (event: MessageEvent) => {
       if (!frame.current || event.source !== frame.current.contentWindow) return;
@@ -89,6 +144,8 @@ function useFrameLink(props: LiveFrameProps) {
   }, []);
 
   useEffect(() => send.current(), [props.payload]);
+  const asked = JSON.stringify([props.anchors, props.onElements !== undefined]);
+  useEffect(() => ask.current(), [asked]);
   return { frame, link };
 }
 

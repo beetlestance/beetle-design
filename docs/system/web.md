@@ -107,8 +107,9 @@ At 760 px and under (`styles/narrow.css`; wide windows are unchanged, see the
 ## Designs (`features/design`)
 
 A design project shows on Home with a **Design · live** badge, three screens drawn live, its
-version and how many claimed combinations load. It opens `/projects/{p}/design`. All three views
-are read only for people (agents edit through the [API](designs.md#editing-api-agents)); the link carries `version`, `profile`, `skin`, `vp` and each view's choices.
+version and how many claimed combinations load. It opens `/projects/{p}/design`. People do not edit
+a design (agents do, through the [API](designs.md#editing-api-agents)); they comment and decide in
+Review. The link carries `version`, `profile`, `skin`, `vp` and each view's choices.
 
 - **Matrix** (entry): a section per screen with its state rows, skins × viewports across for one
   content profile. A cell is live only while on screen; a profile the screen does not claim is
@@ -118,6 +119,21 @@ are read only for people (agents edit through the [API](designs.md#editing-api-a
   `data-opens` trigger moves between the states by their start condition; Escape or a press outside
   goes back to the default state. While an agent holds a screen's lock, the dock ends with a
   pulsing mark and "{agent} editing", naming the screen when it is another one (read only).
+- **Comments** ([stored per item](designs.md#comments-and-decisions)): Review's panel (`t`; its
+  button counts the open ones) lists the screen's comments, numbered as their pins are, and "N on
+  other screens". The selected one (`?comment=`) shows its element and tag, offset and screen file.
+  A press on the live page pins the element under it (New comment, `c`, offers the elements on
+  screen as a list, the keyboard way); pins follow the element through skins, viewports and content
+  and are hidden in Run. A list's row or a component placed twice pins to the nearest element whose
+  id names it alone, such as the list. A fixed comment shows the agent's note and version, with
+  Resolve and Reopen. The review is read again every 5 s while the tab is visible.
+- **Decisions**: Request changes (`r`) and Approve (`a`) decide the screen at the version on screen;
+  pressing the current one again removes it. On a draft they are disabled and say why. Request
+  changes takes one of the screen's open comments or a new one. A Viewer has no write controls.
+- **Compare** (`?against=<version>`): from "Compare with vN" under a named version in the picker,
+  the two versions live side by side with a rail of changed elements (from
+  [`changes`](designs.md#editing-api-agents)), token values and files. Choosing one (`sel`, `j`/`k`)
+  shows its screen and state and outlines the element in both; Escape or Stop comparing returns.
 - **Coverage** (`/design/coverage`): screen × state × profile. Each claimed combination is loaded
   once per version in a hidden frame, in this browser; a failure shows the runtime's reason.
 - **Versions**: the picker lists named versions and the head checkpoint ("v12 draft"; the status
@@ -125,7 +141,8 @@ are read only for people (agents edit through the [API](designs.md#editing-api-a
   the tab is visible, and files only for a new version id.
 - **Invalid files**: `design.json`, `tokens.json`, `states.json`, `content.schema.json` or a
   fixture that fails its check is named on the page instead of a frame.
-- Keys: `j`/`k` or arrows (state), `s`, `v`, `1`–`3` (views), Escape (Run).
+- Keys: `j`/`k` or arrows (state), `s`, `v`, `t`, `c`, `a`, `r`, `1`–`3` (views), Escape (Run,
+  the comment box, Compare).
 
 ### The frame (`web/frame`)
 
@@ -135,8 +152,10 @@ Every page is `<iframe sandbox="allow-scripts">` (opaque origin, no cookies) on
 so a sign-in proxy in front would refuse any request it made). In development the dev server
 serves it as modules instead. The viewer posts files,
 skin, state and profile (`protocol.ts`, checked on both sides, only from the frame's own window);
-the runtime writes token custom properties, expands `<bd-use>`, binds content keys, opens the
-state's element and answers `ready`, `result`, `opened` and `rects`. It removes `script`, `iframe`,
+the runtime writes token custom properties, expands `<bd-use>` (marking each element with its
+component file), binds content keys, opens the state's element and answers `ready`, `result`,
+`opened`, `rects`, `elements`, `picked` (a press, when the viewer asks for pins) and `moved`
+(scrolled or resized, so rects are asked again). It removes `script`, `iframe`,
 `meta`, `link`, `base` and similar from a design and follows no link.
 
 ## Nginx

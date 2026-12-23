@@ -140,13 +140,15 @@ export interface Look {
   profile: string;
   skin: string;
   run?: boolean;
+  /** A press reports the element under it. */
+  pin?: boolean;
 }
 
 /** What a frame is asked to draw, or why this combination cannot be drawn. */
 export type Drawing = { ok: true; payload: Omit<LoadPayload, 'key'> } | { ok: false; reason: string };
 
 export function drawingOf(design: Design, look: Look): Drawing {
-  const { screen, state, profile, skin, run = false } = look;
+  const { screen, state, profile, skin, run = false, pin = false } = look;
   const html = design.html[screen.id];
   if (html === undefined) return { ok: false, reason: `screens/${screen.id}.html does not exist` };
   const fixture = design.fixtures[profile];
@@ -164,6 +166,7 @@ export function drawingOf(design: Design, look: Look): Drawing {
       fixture,
       open: state.open,
       run,
+      pin,
       opens: [...new Set(screen.states.flatMap((s) => (s.open === null ? [] : [s.open])))],
     },
   };

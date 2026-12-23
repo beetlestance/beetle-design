@@ -39,8 +39,9 @@ export function DesignMore(props: {
   view: View;
   onView: (view: View) => void;
   onVersion: (version: Version) => void;
+  onCompare: (version: Version, against: Version) => void;
 }) {
-  const { workspace, view, onView, onVersion } = props;
+  const { workspace, view, onView, onVersion, onCompare } = props;
   const popup = usePopup();
   const { answer, version } = workspace;
   return (
@@ -88,6 +89,10 @@ export function DesignMore(props: {
             onPick={(v) => {
               onVersion(v);
               popup.close();
+            }}
+            onCompare={(v, against) => {
+              popup.close();
+              onCompare(v, against);
             }}
           />
           <div className="more-sep" role="separator" />

@@ -1,0 +1,97 @@
+/* What Compare lists: the elements and files the installation says differ, with what differs read
+   from the two versions' files, and which screen and state show each. */
+import type { DesignChangesResponse } from '@beetle-design/contracts';
+import type { Anchor } from '../../../frame/protocol.js';
+import { elementIn, tagOf } from './elements.js';
+import type { Design, ScreenDef, StateDef } from './model.js';
+
+export interface ChangeItem {
+  kind: 'Element' | 'Tokens' | 'File';
+  title: string;
+  detail: string;
+  file: string;
+  anchor?: Anchor;
+  /** The skin a token change shows in. */
+  skin?: string;
+}
+
+const short = (s: string) => (s.length > 60 ? `${s.slice(0, 57)}…` : s);
+
+const ownText = (el: Element) =>
+  [...el.childNodes]
+    .filter((n) => n.nodeType === Node.TEXT_NODE)
+    .map((n) => n.textContent)
+    .join(' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+function difference(before: Element, after: Element): string {
+  const names = new Set([...before.getAttributeNames(), ...after.getAttributeNames()]);
+  const parts = [...names].flatMap((name) => {
+    const a = before.getAttribute(name);
+    const b = after.getAttribute(name);
+    return a === b ? [] : [`${name} changed: ${short(a ?? 'none')} → ${short(b ?? 'none')}`];
+  });
+  if (ownText(before) !== ownText(after))
+    parts.push(`text changed: “${short(ownText(before))}” → “${short(ownText(after))}”`);
+  return parts.join(' · ') || 'its children changed';
+}
+
+const nameOf = (file: string) => file.replace(/^.*\//, '').replace(/\.[a-z]+$/, '');
+
+function elementItem(from: Design, to: Design, change: DesignChangesResponse['elements'][number]): ChangeItem {
+  const anchor = { file: change.file, id: change.id };
+  const before = elementIn(from, anchor);
+  const after = elementIn(to, anchor);
+  const detail =
+    before && after ? difference(before, after) : `${change.change}: ${tagOf(after ? to : from, anchor) ?? 'element'}`;
+  return { kind: 'Element', title: `${nameOf(change.file)} · el:${change.id}`, detail, file: change.file, anchor };
+}
+
+function tokenItems(from: Design, to: Design): ChangeItem[] {
+  const sets = (d: Design) => ({ all: d.tokens.all, ...d.tokens.skins });
+  const before: Record<string, Record<string, string>> = sets(from);
+  const after: Record<string, Record<string, string>> = sets(to);
+  return Object.keys({ ...before, ...after }).flatMap((skin) =>
+    Object.keys({ ...before[skin], ...after[skin] })
+      .filter((name) => before[skin]?.[name] !== after[skin]?.[name])
+      .map((name) => ({
+        kind: 'Tokens' as const,
+        title: `${name} · ${skin === 'all' ? 'every skin' : skin}`,
+        detail: `${before[skin]?.[name] ?? 'none'} → ${after[skin]?.[name] ?? 'none'}`,
+        file: 'tokens.json',
+        ...(skin === 'all' ? {} : { skin }),
+      })),
+  );
+}
+
+export function changeItems(answer: DesignChangesResponse, from: Design, to: Design): ChangeItem[] {
+  const elements = answer.elements.map((change) => elementItem(from, to, change));
+  const tokens = tokenItems(from, to);
+  // A file whose changes are already listed by element or token is not listed again.
+  const listed = new Set([...elements, ...tokens].map((i) => i.file));
+  const files = (['added', 'removed', 'changed'] as const).flatMap((how) =>
+    answer.files[how]
+      .filter((path) => !listed.has(path))
+      .map((path) => ({ kind: 'File' as const, title: path, detail: `file ${how}`, file: path })),
+  );
+  return [...elements, ...tokens, ...files];
+}
+
+const uses = (design: Design, screen: string, component: string) =>
+  new RegExp(`<bd-use[^>]*\\sname=["']${component}["']`).test(design.html[screen] ?? '');
+
+/** The screen that shows a change: its own, one that places its component, else the one on screen. */
+export function screenOf(item: ChangeItem, to: Design, current: ScreenDef): ScreenDef {
+  const [folder, name = ''] = item.file.replace(/\.html$/, '').split('/');
+  if (folder === 'screens') return to.screens.find((s) => s.id === name) ?? current;
+  if (folder !== 'components' || uses(to, current.id, name)) return current;
+  return to.screens.find((s) => uses(to, s.id, name)) ?? current;
+}
+
+/** The state that opens what holds the element, else the screen's default. */
+export function stateOf(item: ChangeItem | undefined, design: Design, screen: ScreenDef): StateDef {
+  const el = item?.anchor && elementIn(design, item.anchor);
+  const open = screen.states.find((s) => s.open !== null && el?.closest(`[data-id="${CSS.escape(s.open)}"]`));
+  return open ?? screen.states.find((s) => s.open === null) ?? (screen.states[0] as StateDef);
+}

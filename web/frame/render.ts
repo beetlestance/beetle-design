@@ -34,6 +34,14 @@ function tokensCss(tokens: LoadPayload['tokens']): string {
   return `:root{${vars(tokens.all)}}${skins.join('')}`;
 }
 
+/** The attribute that says which component file an expanded element came from. */
+export const FILE = 'data-bd-file';
+
+/** Only the runtime says where an element came from. */
+const unstamp = (root: Element) => {
+  for (const el of root.querySelectorAll(`[${FILE}]`)) el.removeAttribute(FILE);
+};
+
 /** The element a component's template holds, with the use's attributes as `data-prop-*`. */
 function component(p: LoadPayload, use: Element): Element {
   const name = use.getAttribute('name') ?? '';
@@ -46,6 +54,8 @@ function component(p: LoadPayload, use: Element): Element {
   const first = template?.content.firstElementChild;
   if (!first) throw new DesignError(`components/${name}.html has no <template> with an element`);
   const node = first.cloneNode(true) as Element;
+  unstamp(node);
+  for (const el of [node, ...node.querySelectorAll('*')]) el.setAttribute(FILE, `components/${name}.html`);
   for (const a of use.attributes) if (a.name !== 'name') node.setAttribute(`data-prop-${a.name}`, a.value);
   return node;
 }
@@ -159,6 +169,7 @@ export function render(p: LoadPayload): string | null {
   document.documentElement.setAttribute('data-skin', p.skin);
   styleSheet().textContent = tokensCss(p.tokens) + p.css;
   const root = new DOMParser().parseFromString(`<body>${p.screen}</body>`, 'text/html').body;
+  unstamp(root);
   const drawn = attempt(() => {
     expand(p, root);
     for (const el of root.querySelectorAll(BANNED)) el.remove();

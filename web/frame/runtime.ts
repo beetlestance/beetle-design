@@ -2,7 +2,8 @@
    viewer posts what to draw; the runtime draws it and answers. A new load re-renders in place.
    In Run mode a [data-opens="id"] element toggles the element with that data-id, Escape or a
    click outside closes it, and the viewer is told so it can follow the state. */
-import { parseToFrame, type FromFrame, type LoadPayload, type Rect } from './protocol.js';
+import { elementsShown, hitAt, rectsOf } from './marks.js';
+import { parseToFrame, type FromFrame, type LoadPayload, type ToFrame } from './protocol.js';
 import { byId, render } from './render.js';
 
 let shown: LoadPayload | undefined;
@@ -41,15 +42,12 @@ function onClick(event: MouseEvent) {
   // A design's links never leave the frame.
   if (target.closest('a, area')) event.preventDefault();
   if (shown?.run) follow(target, shown.opens);
+  else if (shown?.pin) picked(shown, target, event);
 }
 
-function rectsOf(ids: string[]): Record<string, Rect> {
-  const out: Record<string, Rect> = {};
-  for (const id of ids) {
-    const r = byId(id)?.getBoundingClientRect();
-    if (r) out[id] = { x: r.left, y: r.top, w: r.width, h: r.height };
-  }
-  return out;
+function picked(at: LoadPayload, target: Element, event: MouseEvent) {
+  const hit = hitAt(at.screenPath, target, event.clientX, event.clientY);
+  say({ bd: 1, type: 'picked', key: at.key, hit });
 }
 
 function load(payload: LoadPayload) {
@@ -58,16 +56,37 @@ function load(payload: LoadPayload) {
   shown = payload;
   const reason = render(payload);
   window.scrollTo(0, scroll);
+  document.documentElement.style.cursor = payload.pin ? 'crosshair' : '';
   const ms = Math.round(performance.now() - began);
   say({ bd: 1, type: 'result', key: payload.key, ok: reason === null, reason, ms });
+}
+
+function heard(message: ToFrame) {
+  if (message.type === 'load') return load(message.payload);
+  const path = shown?.screenPath ?? '';
+  if (message.type === 'rects') say({ bd: 1, type: 'rects', key: message.key, rects: rectsOf(path, message.anchors) });
+  else say({ bd: 1, type: 'elements', key: message.key, anchors: elementsShown(path) });
+}
+
+/** At most one `moved` per frame drawn. */
+let moving = false;
+function moved() {
+  if (moving) return;
+  moving = true;
+  requestAnimationFrame(() => {
+    moving = false;
+    say({ bd: 1, type: 'moved', key: shown?.key ?? 0 });
+  });
 }
 
 window.addEventListener('message', (event) => {
   if (event.source !== window.parent || event.origin !== window.location.origin) return;
   const message = parseToFrame(event.data);
-  if (message?.type === 'load') load(message.payload);
-  else if (message?.type === 'rects') say({ bd: 1, type: 'rects', key: message.key, rects: rectsOf(message.ids) });
+  if (message) heard(message);
 });
+window.addEventListener('resize', moved);
+document.addEventListener('scroll', moved, true);
+document.addEventListener('transitionend', moved);
 document.addEventListener('click', onClick);
 document.addEventListener('auxclick', (event) => event.preventDefault());
 document.addEventListener('submit', (event) => event.preventDefault());
