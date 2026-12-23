@@ -1,11 +1,12 @@
-import { useId, type ReactNode } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Avatar } from '../../components/Avatar.js';
 import { Banner } from '../../components/Banner.js';
 import { Chrome } from '../../components/Chrome.js';
 import { Segment } from '../../components/Segment.js';
 import { SignIn } from '../../components/SignIn.js';
+import { SetRow } from '../../components/SetRow.js';
+import { ConnectAgent } from '../../components/ConnectAgent.js';
 import { ApiError } from '../../app/api.js';
 import { signInCode, useAccount } from '../../app/account.js';
 import { Tokens } from '../tokens/Tokens.js';
@@ -15,31 +16,18 @@ import { Audit } from './Audit.js';
 import { Members } from './Members.js';
 import { ServiceAccounts } from './ServiceAccounts.js';
 
-function Row({ label, children, action }: { label: string; children: ReactNode; action?: ReactNode }) {
-  const id = useId();
-  return (
-    <section className="set-row" aria-labelledby={id}>
-      <h2 id={id} className="set-label">
-        {label}
-      </h2>
-      <div className="set-body">{children}</div>
-      <div className="set-act">{action}</div>
-    </section>
-  );
-}
-
 function Access({ facts }: { facts: Facts }) {
   if (facts.access === 'network')
     return (
-      <Row label="Access">
+      <SetRow label="Access">
         <b>Network</b> · <code>{facts.origin}</code>
         <p className="dim">
           Set in <code>.env</code>. Change it there and restart Beetle Design.
         </p>
-      </Row>
+      </SetRow>
     );
   return (
-    <Row label="Access">
+    <SetRow label="Access">
       <b>Local</b> · this machine only, <code>{facts.origin}</code>
       <p className="dim">
         No sign-in on this machine: anyone at the machine is the owner. Comments and decisions are signed <b>Owner</b>.
@@ -48,13 +36,13 @@ function Access({ facts }: { facts: Facts }) {
         To open Beetle Design from other machines, set <code>BEETLE_DESIGN_ACCESS=network</code> and an OpenID Connect
         provider in <code>.env</code>.
       </p>
-    </Row>
+    </SetRow>
   );
 }
 
 function Provider({ provider }: { provider: NonNullable<Facts['provider']> }) {
   return (
-    <Row label="Sign-in provider">
+    <SetRow label="Sign-in provider">
       <b>{provider.host}</b>
       <p className="dim">
         <code>{provider.issuer}</code> · client <code>{provider.clientId}</code>
@@ -62,21 +50,21 @@ function Provider({ provider }: { provider: NonNullable<Facts['provider']> }) {
       <p className="dim">
         Nobody has a password here. Everyone in Members signs in with it; each needs a verified email.
       </p>
-    </Row>
+    </SetRow>
   );
 }
 
 function Owner({ facts }: { facts: Facts }) {
   if (!facts.owner)
     return (
-      <Row label="Owner">
+      <SetRow label="Owner">
         <b>Anyone at this machine</b>
         <p className="dim">There is no account to manage.</p>
-      </Row>
+      </SetRow>
     );
   const name = facts.owner.name ?? 'Owner';
   return (
-    <Row label="Owner">
+    <SetRow label="Owner">
       <div className="person">
         <Avatar person={{ name, kind: 'owner' }} />
         <div>
@@ -88,7 +76,7 @@ function Owner({ facts }: { facts: Facts }) {
         Tied to the provider account, not the email. Changing <code>BEETLE_DESIGN_OIDC_OWNER_EMAIL</code> later does not
         move ownership. The owner cannot be removed or given another role.
       </p>
-    </Row>
+    </SetRow>
   );
 }
 
@@ -116,14 +104,14 @@ function Sessions({ facts }: { facts: Facts }) {
     </button>
   );
   return (
-    <Row label="Sessions" action={everywhere}>
+    <SetRow label="Sessions" action={everywhere}>
       {list &&
         (network ? (
           <NetworkSessions list={list} signOuts={signOuts} />
         ) : (
           <LocalSessions list={list} signOuts={signOuts} />
         ))}
-    </Row>
+    </SetRow>
   );
 }
 
@@ -133,6 +121,7 @@ function General({ facts }: { facts: Facts }) {
       <Access facts={facts} />
       {facts.provider && <Provider provider={facts.provider} />}
       <Owner facts={facts} />
+      <ConnectAgent origin={facts.origin} createToken={<Link to="/installation?tab=tokens">Create a token</Link>} />
       <Sessions facts={facts} />
     </div>
   );
@@ -161,13 +150,13 @@ function MembersTab({ facts }: { facts: Facts }) {
   if (facts.access !== 'network')
     return (
       <div className="hp-list settings">
-        <Row label="Members">
+        <SetRow label="Members">
           <b>Network only</b>
           <p className="dim">
             On a local installation only this machine opens Beetle Design, so there is nobody to let in. People sign in
             with the OpenID Connect provider that network access uses.
           </p>
-        </Row>
+        </SetRow>
       </div>
     );
   return <Members owner={owner} provider={facts.provider?.host ?? 'the provider'} />;
@@ -177,13 +166,13 @@ function ServicesTab({ facts }: { facts: Facts }) {
   if (facts.access !== 'network')
     return (
       <div className="hp-list settings">
-        <Row label="Service accounts">
+        <SetRow label="Service accounts">
           <b>Network only</b>
           <p className="dim">
             A service account is a machine identity from the OpenID Connect provider that network access uses. On this
             machine, give scripts and agents a token.
           </p>
-        </Row>
+        </SetRow>
       </div>
     );
   return <ServiceAccounts />;
@@ -219,8 +208,8 @@ function Tabs({ facts }: { facts: Facts }) {
 const failureOf = (error: unknown) =>
   error instanceof ApiError && error.status === 403 ? error.message : 'Beetle Design is not answering';
 
-/** The Installation page (decision 022), for the Owner and Admins: how people reach it and browser
-    sessions; who has which role; the service accounts and access tokens; and the audit list. */
+/** The Installation page (decision 022), for the Owner and Admins: how people reach it, how agents
+    connect and browser sessions; who has which role; the service accounts and access tokens; and the audit list. */
 export function Installation() {
   const query = useInstallation();
   const facts = query.data;

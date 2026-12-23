@@ -209,6 +209,25 @@
   border-radius: 50%;
   background: var(--ok);
 }
+.connect-url {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+.connect-cmd {
+  margin: 8px 0 0;
+  padding: 10px 12px;
+  border-radius: var(--r-sm);
+  background: var(--track);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.connect-cmd code {
+  padding: 0;
+  background: none;
+}
 .set-note:empty {
   display: none;
 }

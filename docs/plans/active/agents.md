@@ -1,8 +1,7 @@
 # Agents: MCP server, MCP sign-in and the agent skill
 
-Status: proposed (23 Dec 2026), phase Agents ([roadmap](../roadmap.md)). The consent screen was
-approved with Access (`docs/design/reference/access-consent-*.png`); everything else here needs
-approval before work starts.
+Status: active (approved 23 Dec 2026), phase Agents ([roadmap](../roadmap.md)). The consent
+screen was approved with Access (`docs/design/reference/access-consent-*.png`).
 
 ## Outcome
 
@@ -78,8 +77,8 @@ so.
    agent". Agents can already connect with a token in a header.
 2. MCP sign-in: discovery, registration, authorize with consent, token exchange, audit.
 
-## Questions
+## Answers (23 Dec 2026)
 
-1. Uploads through MCP: left out (bundles are binary and large). Agree?
-2. No refresh tokens: an MCP sign-in lasts 30 days, then the person approves again. Agree?
-3. Open dynamic client registration (bounded, grants nothing until a person approves). Agree?
+1. Uploads stay out of MCP (bundles are binary and large).
+2. No refresh tokens: an MCP sign-in lasts 30 days, then the person approves again.
+3. Dynamic client registration is open, bounded, and grants nothing until a person approves.

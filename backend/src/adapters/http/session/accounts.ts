@@ -5,7 +5,7 @@
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { accessIndex, ownerStanding, standingOf, type Standing, type User } from '../../../domain/access.js';
 import { browserSummary } from '../../../domain/browser-summary.js';
-import type { Token } from '../../../domain/tokens.js';
+import type { Token, TokenPermission } from '../../../domain/tokens.js';
 import type { MachineStore } from '../../../ports/machines.js';
 import type { MachineVerifier } from '../../../ports/machine-tokens.js';
 import type { TokenStore } from '../../../ports/tokens.js';
@@ -59,6 +59,8 @@ export interface Caller {
   name: string;
   standing: Standing;
   address: string | null;
+  /** What a token or a service account may do; a session's caller has none. */
+  permissions?: readonly TokenPermission[];
   /** The token of a request that carries one; a session's caller has none. */
   token?: Token;
   /** The service account of a request that carries its provider token. */

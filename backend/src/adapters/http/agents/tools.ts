@@ -1,0 +1,225 @@
+/* The agents' tools: each one public operation of contracts/operations.json, so its method and
+   path come from there and its permissions from the route table (route-access.ts). Input schemas
+   are the operation's request schema plus its path and query parameters. The MCP server and the
+   agent skill both read this list. */
+import {
+  commentExportRequestSchema,
+  designCommentRequestSchema,
+  designDecisionRequestSchema,
+  designFixRequestSchema,
+  designLockRequestSchema,
+  designNameRequestSchema,
+  designOperationsRequestSchema,
+  operations,
+} from '@beetle-design/contracts';
+import { allows, type Need, type Standing } from '../../../domain/access.js';
+import { bestRole, type TokenPermission } from '../../../domain/tokens.js';
+import { screenPattern, versionPattern } from '../design-http.js';
+import { projectPathPattern, revisionIdPattern } from '../params.js';
+import { declarationOf } from '../route-access.js';
+
+export interface Parameter {
+  schema: { type: 'string'; description: string; pattern?: string; maxLength?: number };
+  /** Required unless it has a default or is optional. */
+  optional?: boolean;
+  default?: string;
+  /** What a path parameter must match before it is put in the path. */
+  pattern?: RegExp;
+}
+
+interface RequestSchema {
+  properties: Readonly<Record<string, unknown>>;
+  required?: readonly string[];
+}
+
+export interface AgentTool {
+  name: string;
+  description: string;
+  /** The operation's name in operations.json. */
+  operation: string;
+  body?: RequestSchema;
+  query?: Readonly<Record<string, Parameter>>;
+  /** Another operation, called instead when this argument is given. */
+  alternative?: { argument: string; operation: string; body: RequestSchema };
+}
+
+const text = (description: string, more: Partial<Parameter['schema']> = {}) => ({
+  type: 'string' as const,
+  description,
+  ...more,
+});
+
+const path = (description: string, pattern: RegExp, fallback?: string): Parameter => ({
+  schema: text(description, { pattern: pattern.source }),
+  pattern,
+  ...(fallback === undefined ? {} : { default: fallback }),
+});
+
+export const pathParameters: Readonly<Record<string, Parameter>> = {
+  project: path('A project id, as list_projects gives it.', projectPathPattern),
+  screen: path('A screen id.', screenPattern),
+  id: path('A comment id, as read_review gives it.', /^c[0-9a-f]{12}$/),
+  version: path('A version id, or head.', versionPattern, 'head'),
+};
+
+const version: Parameter = { schema: text('A version id, or head (the default).'), optional: true };
+
+const reads: AgentTool[] = [
+  { name: 'list_projects', operation: 'listProjects', description: 'The projects you can see, each with its kind.' },
+  { name: 'read_design', operation: 'readDesign', description: 'A design’s versions and who is editing it.' },
+  {
+    name: 'read_outline',
+    operation: 'readDesignOutline',
+    description: 'A design read small: screens, elements by id, components, classes, tokens and content keys.',
+    query: { version },
+  },
+  {
+    name: 'read_element',
+    operation: 'readDesignElement',
+    description: 'One element’s markup with its children.',
+    query: {
+      file: { schema: text('A markup path, such as screens/inbox.html.') },
+      id: { schema: text('The element’s data-id.') },
+      version,
+    },
+  },
+  {
+    name: 'search_design',
+    operation: 'searchDesign',
+    description: 'The lines of a design that contain a text.',
+    query: { q: { schema: text('The text, case ignored.', { maxLength: 200 }) }, version },
+  },
+  {
+    name: 'read_changes',
+    operation: 'readDesignChanges',
+    description: 'What a version changed, by file and element.',
+    query: { against: { schema: text('The version to compare with (default the one before).'), optional: true } },
+  },
+  {
+    name: 'read_review',
+    operation: 'readDesignReview',
+    description: 'A design’s comments and decisions.',
+    query: { screen: { schema: text('Only this screen’s.'), optional: true } },
+  },
+  {
+    name: 'read_comments_report',
+    operation: 'listCommentExport',
+    description:
+      'Review comments of a screenshot project (not a design). Without comments: the open and reopened ones. With their ids: a Markdown report of them.',
+    query: {
+      revision: {
+        schema: text('A revision id, or latest (the default).', { pattern: revisionIdPattern.source }),
+        default: 'latest',
+      },
+    },
+    alternative: { argument: 'comments', operation: 'previewCommentExport', body: commentExportRequestSchema },
+  },
+];
+
+const edits: AgentTool[] = [
+  {
+    name: 'edit_design',
+    operation: 'editDesign',
+    description:
+      'Edits a design by operations, all or none, as one checkpoint after base (the head from read_outline). Refusals name each problem.',
+    body: designOperationsRequestSchema,
+  },
+  {
+    name: 'name_version',
+    operation: 'nameDesignVersion',
+    description: 'Names the head checkpoint as the next version, which reviewers decide on.',
+    body: designNameRequestSchema,
+  },
+  {
+    name: 'lock_screen',
+    operation: 'lockDesignScreen',
+    description: 'Takes or renews a screen’s lock while you edit it; it lasts 45 seconds.',
+    body: designLockRequestSchema,
+  },
+  {
+    name: 'unlock_screen',
+    operation: 'unlockDesignScreen',
+    description: 'Gives up a screen’s lock.',
+    query: { agent: { schema: text('The agent name the lock was taken with.'), optional: true } },
+  },
+];
+
+const judging: AgentTool[] = [
+  {
+    name: 'add_comment',
+    operation: 'addDesignComment',
+    description: 'Comments on an element of a screen state.',
+    body: designCommentRequestSchema,
+  },
+  {
+    name: 'mark_fixed',
+    operation: 'fixDesignComment',
+    description: 'Marks an open or reopened comment fixed: what changed and the version that has the fix.',
+    body: designFixRequestSchema,
+  },
+  { name: 'resolve_comment', operation: 'resolveDesignComment', description: 'Resolves a fixed comment.' },
+  { name: 'reopen_comment', operation: 'reopenDesignComment', description: 'Reopens a fixed comment.' },
+  {
+    name: 'decide',
+    operation: 'decideDesignScreen',
+    description: 'Approves a screen at a named version, or asks for changes (which needs a comment on it).',
+    body: designDecisionRequestSchema,
+  },
+  { name: 'clear_decision', operation: 'clearDesignDecision', description: 'Clears a screen’s decision.' },
+];
+
+export const agentTools: readonly AgentTool[] = [...reads, ...edits, ...judging];
+
+export interface Route {
+  method: 'GET' | 'POST' | 'PUT' | 'DELETE';
+  /** As operations.json writes it, with the base path and without the query: `…/{project}/…`. */
+  path: string;
+}
+
+/** An operation's method and path; an unknown name is a programming error. */
+export function routeOf(name: string): Route {
+  const found = operations.operations.find((operation) => operation.name === name);
+  if (!found) throw new Error(`operations.json has no ${name}`);
+  return { method: found.method as Route['method'], path: `${operations.basePath}${found.path.split('?')[0]}` };
+}
+
+export const pathNames = (route: Route): string[] => [...route.path.matchAll(/\{(\w+)\}/g)].map((m) => m[1] as string);
+
+/** What the route table asks for an operation. */
+export function accessOf(name: string) {
+  const { method, path: template } = routeOf(name);
+  const declaration = declarationOf(method, template.replace(/\{(\w+)\}/g, ':$1'));
+  if (!declaration?.token) throw new Error(`${name} admits no token`);
+  return { ...declaration, token: declaration.token };
+}
+
+/** Whether these token permissions and this person's (or service account's) roles reach the tool
+    on some project. The call itself is checked again on the project it names. */
+export function usable(tool: AgentTool, permissions: readonly TokenPermission[], standing: Standing): boolean {
+  const { token, scope, permission } = accessOf(tool.operation);
+  if (!permissions.includes(token)) return false;
+  return scope !== 'project' || allows(bestRole(standing), permission as Need);
+}
+
+/** The tool's input as JSON Schema. */
+export function inputSchema(tool: AgentTool) {
+  const properties: Record<string, object> = {};
+  const required: string[] = [];
+  const parameters = [
+    ...pathNames(routeOf(tool.operation)).map((name) => [name, pathParameters[name] as Parameter] as const),
+    ...Object.entries(tool.query ?? {}),
+  ];
+  for (const [name, parameter] of parameters) {
+    properties[name] = parameter.schema;
+    if (!parameter.optional && parameter.default === undefined) required.push(name);
+  }
+  if (tool.body) {
+    Object.assign(properties, tool.body.properties);
+    required.push(...(tool.body.required ?? []));
+  }
+  if (tool.alternative) {
+    const { argument, body } = tool.alternative;
+    properties[argument] = body.properties[argument] as object;
+  }
+  return { type: 'object' as const, properties, required, additionalProperties: false };
+}

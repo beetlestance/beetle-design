@@ -34,6 +34,8 @@ import { designRoutes } from './design-routes.js';
 import { designEditRoutes } from './design-edit-routes.js';
 import { designReviewRoutes } from './design-review-routes.js';
 import { designLocks } from '../../application/design-locks.js';
+import { mcpRoutes } from './agents/mcp-routes.js';
+import { agentSkillRoutes } from './agents/skill-routes.js';
 import type { DesignReviewStore } from '../../ports/design-review-store.js';
 import type { DesignStore } from '../../ports/design-store.js';
 
@@ -181,10 +183,11 @@ function browserRoutes(
   activityRoutes(scope, options.uploads, standingOf);
   commentExportRoutes(scope, exportDeps);
   designRoutes(scope, designDeps, directory);
+  agentSkillRoutes(scope, options.session.origin.origin);
   accessRoutes(scope, options, session);
 }
 
-/** The HTTP API under /api/v1. Every response is JSON and `no-store`. */
+/** The HTTP API under /api/v1, and MCP at /mcp. Every response is `no-store`. */
 export function buildServer(options: ServerOptions): FastifyInstance {
   const app = Fastify({
     logger: false,
@@ -252,6 +255,7 @@ export function buildServer(options: ServerOptions): FastifyInstance {
   designEditRoutes(app, designDeps, session);
   const designReviewDeps = { ...designDeps, designReviews: options.designReviews, directory: reviewDeps.directory };
   designReviewRoutes(app, designReviewDeps, session);
+  mcpRoutes(app, { version: options.version, origin: options.session.origin.origin, session });
 
   app.setNotFoundHandler(async (_request, reply) => reply.code(404).send(error('not_found', 'No such API operation.')));
   // Fixed codes and sentences only: no exception text, path or stack reaches a client.
