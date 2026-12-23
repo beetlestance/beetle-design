@@ -3,14 +3,29 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
-## Unreleased
+## 0.13.0
 
-- Designs (D2): a project can be a design, plain HTML and CSS files with internal versions
-  ([designs](docs/system/designs.md)). The installation ships the Mossy app as the sample design
-  `_design` (off with `BEETLE_DESIGN_SAMPLE=off`). New read routes `GET
-  /api/v1/projects/{p}/design` and `/design/versions/{v}/files`; projects now carry `kind`.
-  Migration: SQLite schema 11, PostgreSQL step 2 (a `kind` column on projects and two version
-  tables); the SQLite-to-PostgreSQL import copies them.
+Designs, phase D2 step 2: a design lives in Beetle Design as plain HTML and CSS and is reviewed
+live. Database migration: SQLite schema 11, PostgreSQL step 2.
+
+- Designs: a project can be a design, HTML and CSS files with internal versions
+  ([designs](docs/system/designs.md)). Files are checked as a whole before they are stored: only
+  known paths, tokens for every colour, no scripts or handlers in markup, and references that
+  agree. Versions are never exported. Projects now carry `kind`.
+- The installation ships the Mossy app as the sample design `_design` (off with
+  `BEETLE_DESIGN_SAMPLE=off`); a later release's changed sample files become its next named
+  version while nobody else has added one.
+- New read routes: `GET /api/v1/projects/{p}/design` and `/design/versions/{v}/files`, for the
+  owner and Viewers.
+- Web: a design opens on its Matrix (screens and their states across skins and viewports, live,
+  only the cells on screen), Review of one screen (its states, skin, viewport and content
+  profile, version picker, and **Run**, where `data-opens` triggers move between the screen's
+  states), and Coverage (screen x state x claimed profile, loaded in the browser, failures with
+  the reason). Pages are drawn in a sandboxed frame (`/frame/index.html`) whose policy allows the
+  runtime and nothing else; `/assets/` now answers cross-origin reads, which that frame needs.
+  The view follows a new head within about two seconds.
+- Migration: a `kind` column on projects and two version tables; the SQLite-to-PostgreSQL
+  import copies them.
 
 ## 0.12.2
 
