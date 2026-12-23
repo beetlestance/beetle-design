@@ -289,6 +289,15 @@
       "auth": "token or session; ?against=<id> (default the version before)"
     },
     {
+      "name": "createDesign",
+      "method": "POST",
+      "path": "/projects/{project}/design",
+      "request": "design-create-request",
+      "response": "design-create-response",
+      "status": 201,
+      "auth": "token, or session (Admin of the project; the Owner or an Admin for a project that does not exist yet) + csrf; 409 design_exists, 422 design_invalid"
+    },
+    {
       "name": "editDesign",
       "method": "POST",
       "path": "/projects/{project}/design/operations",

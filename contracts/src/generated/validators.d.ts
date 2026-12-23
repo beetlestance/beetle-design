@@ -21,6 +21,8 @@ export declare const consentResponse: Validate;
 export declare const designChangesResponse: Validate;
 export declare const designComment: Validate;
 export declare const designCommentRequest: Validate;
+export declare const designCreateRequest: Validate;
+export declare const designCreateResponse: Validate;
 export declare const designDecision: Validate;
 export declare const designDecisionRequest: Validate;
 export declare const designElementResponse: Validate;

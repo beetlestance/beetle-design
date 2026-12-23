@@ -10,7 +10,7 @@ const columns = 'id, seq, name, message, created_at AS createdAt, created_by AS 
 function statements(db: DatabaseSync) {
   return {
     design: db.prepare("SELECT id, name FROM projects WHERE id = ? AND kind = 'design'"),
-    exists: db.prepare('SELECT 1 FROM projects WHERE id = ?'),
+    kind: db.prepare('SELECT kind FROM projects WHERE id = ?'),
     page: db.prepare(`SELECT ${columns} WHERE project_id = ? ORDER BY seq DESC LIMIT ?`),
     count: db.prepare('SELECT count(*) AS n FROM design_versions WHERE project_id = ?'),
     head: db.prepare(`SELECT ${columns} WHERE project_id = ? ORDER BY seq DESC LIMIT 1`),
@@ -18,6 +18,7 @@ function statements(db: DatabaseSync) {
     files: db.prepare('SELECT path, sha256 FROM design_version_files WHERE version_id = ? ORDER BY path'),
     named: db.prepare('SELECT count(*) AS n FROM design_versions WHERE project_id = ? AND name IS NOT NULL'),
     project: db.prepare("INSERT INTO projects (id, name, kind, created_at) VALUES (?, ?, 'design', ?)"),
+    both: db.prepare("UPDATE projects SET kind = 'design' WHERE id = ?"),
     blob: db.prepare('INSERT OR IGNORE INTO blobs (sha256, size, created_at) VALUES (?, ?, ?)'),
     version: db.prepare(
       'INSERT INTO design_versions (id, project_id, seq, name, message, created_at, created_by) VALUES (?, ?, ?, ?, ?, ?, ?)',
@@ -59,8 +60,10 @@ export function sqliteDesignStore(db: DatabaseSync): DesignStore {
     },
     create: async (project, version) =>
       transaction(db, () => {
-        if (q.exists.get(project.id) !== undefined) return 'taken';
-        q.project.run(project.id, project.name, version.at);
+        const existing = q.kind.get(project.id) as { kind: string } | undefined;
+        if (existing?.kind === 'design') return 'taken';
+        if (existing) q.both.run(project.id);
+        else q.project.run(project.id, project.name, version.at);
         insert(q, project.id, 1, version);
         return 'created';
       }),

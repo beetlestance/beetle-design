@@ -126,6 +126,8 @@ export const routeAccess: Readonly<Record<string, Declaration>> = {
   [`PUT ${design}/decisions/:screen`]: judge,
   [`DELETE ${design}/decisions/:screen`]: judge,
   [`POST ${design}/comments/:id/fix`]: fix,
+  // Creating a design in a project that has none; a new project needs the Owner or an Admin.
+  [`POST ${design}`]: declare('write', 'route', 'edit_designs'),
   // Editing a design.
   [`POST ${design}/operations`]: edit,
   [`POST ${design}/versions`]: edit,

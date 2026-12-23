@@ -19,6 +19,8 @@ export * from './consent-response.js';
 export * from './design-changes-response.js';
 export * from './design-comment.js';
 export * from './design-comment-request.js';
+export * from './design-create-request.js';
+export * from './design-create-response.js';
 export * from './design-decision.js';
 export * from './design-decision-request.js';
 export * from './design-element-response.js';

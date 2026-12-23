@@ -270,7 +270,7 @@ export function buildServer(options: ServerOptions): FastifyInstance {
   const imports = { ...options.uploads, importer: options.importer, importing: { busy: false }, staged };
   importRoutes(app, imports, credentials);
   reviewRoutes(app, reviewDeps, session);
-  designEditRoutes(app, designDeps, session);
+  designEditRoutes(app, designDeps, credentials);
   const designReviewDeps = { ...designDeps, designReviews: options.designReviews, directory: reviewDeps.directory };
   designReviewRoutes(app, designReviewDeps, session);
   pairRoutes(app, { ...designDeps, pairs: options.pairs }, session);

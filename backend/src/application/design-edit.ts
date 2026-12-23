@@ -1,14 +1,14 @@
 /* Agents' editing API for a design (D2 step 3): small reads (outline, one element, search, what
    changed) and edits by operation, all or none, as one checkpoint after the head they were
    written against. Screens an edit touches are locked to its holder (decision 006). */
-import type { DesignOperationsResponse } from '@beetle-design/contracts';
+import type { DesignCreateResponse, DesignFile, DesignOperationsResponse } from '@beetle-design/contracts';
 import { applyOperations, screenOf, type DesignOperation } from '../domain/design-edit.js';
-import { markupOf, MarkupError } from '../domain/design-html.js';
+import { ensureIds, markupOf, MarkupError } from '../domain/design-html.js';
 import { changes, outline, search } from '../domain/design-read.js';
-import { describeProblem, designProblems, type DesignProblem } from '../domain/design.js';
+import { describeProblem, designProblems, type DesignProblem, type DesignText } from '../domain/design.js';
 import { fail, type Outcome } from '../domain/upload.js';
 import type { DesignVersion } from '../ports/design-store.js';
-import { readDesignFiles, storeChecked, withoutFiles, type DesignDeps } from './design.js';
+import { createDesign, readDesignFiles, storeChecked, withoutFiles, type DesignDeps } from './design.js';
 import type { DesignLocks, Holder, Lock } from './design-locks.js';
 
 export interface EditDeps extends DesignDeps {
@@ -96,6 +96,32 @@ export interface Edit {
   operations: readonly DesignOperation[];
   message: string | undefined;
   holder: Holder;
+}
+
+/** Creates a design from an agent's or a person's files: a new project named as its design.json
+    says, or the design of an existing screenshot project. Elements without a `data-id` get one. */
+export async function addDesign(
+  deps: EditDeps,
+  project: string,
+  { files, message, by }: { files: readonly DesignText[]; message: string | null; by: string },
+): Promise<Outcome<DesignCreateResponse>> {
+  // Checked before ids are given, which needs well-shaped markup.
+  const problems = designProblems(files);
+  if (problems.length)
+    return refused(422, 'design_invalid', `Nothing was created: ${problems.map(describeProblem).join('; ')}`, problems);
+  const identified = files.map(({ path, text }) => ({
+    path,
+    text: path.endsWith('.html') ? ensureIds(text, deps.random).text : text,
+  }));
+  const { name } = JSON.parse(files.find((f) => f.path === 'design.json')?.text ?? '{}') as DesignFile;
+  const created = await createDesign(deps, { id: project, name, files: identified, message, by });
+  if (!created.ok) return created;
+  if (created.value === 'taken')
+    return fail(409, 'design_exists', 'The project has a design already; edit it with operations.');
+  const [design, { versions }] = await Promise.all([deps.designs.design(project), deps.designs.versions(project, 1)]);
+  const version = versions[0];
+  if (!design || !version) return fail(404, 'project_not_found', 'No such design.');
+  return { ok: true, value: { project: design, version } };
 }
 
 const lockedBy = (lock: Lock) =>
