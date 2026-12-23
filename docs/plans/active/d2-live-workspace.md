@@ -91,8 +91,16 @@ The API is shaped so an agent reads and sends only what a change needs.
   (opaque origin, no cookies) with `Content-Security-Policy: default-src 'none'` plus the
   design's files and the runtime. It updates within a second of each accepted edit.
 - Skin, viewport (frame width) and content profile switch without reloading.
-- Matrix shows skins × viewports live, one row per screen and state, for the content profile
-  chosen, rendering only the cells on screen.
+- **Matrix is the design's overview and entry**: skins × viewports live, one row per screen
+  and state, for the content profile chosen, rendering only the cells on screen. Opening a
+  screen or cell goes to Review for that screen.
+- **Review works on one screen at a time**: only that screen's states (prev/next steps through
+  them), only its comments, and the agent's activity when it edits that screen. Another
+  screen is chosen from Matrix or the screen switcher.
+- **Run** makes the page interactive: a trigger marked `data-opens="<id>"` opens the element a
+  state's start condition opens, so clicking moves between that screen's states (Escape or a
+  click outside goes back); fields accept typing. Pins are hidden while running. The runtime
+  derives this from `states.json`; designs still carry no scripts.
 - Coverage is a grid of screen × state × claimed profile; the reviewer's browser loads each
   combination in the background when a version opens and marks the ones that fail, with the
   reason. Combinations a screen does not claim are shown as not claimed, not as failures.
@@ -101,10 +109,10 @@ The API is shaped so an agent reads and sends only what a change needs.
 
 ## Screens to prototype first
 
-1. Review of a design: live frame, states grouped by screen, skin, viewport and profile
-   switches, the agent's activity ("editing Settings"), named versions.
+1. Review of one screen: live frame, that screen's states and comments, Run, skin, viewport
+   and profile switches, the agent's activity, named versions.
 2. Comparing two versions: changed elements listed and both pages live side by side.
-3. Matrix of a design, live.
+3. Matrix of a design, live, as its entry.
 4. Coverage of a design: screen × state × profile, with failing combinations.
 
 ## Delivery, each step a release
