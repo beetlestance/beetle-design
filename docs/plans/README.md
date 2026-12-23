@@ -6,7 +6,7 @@
 | Plan | Status |
 | --- | --- |
 | [D2: live design workspace](active/d2-live-workspace.md) | Active |
-| [Access: many people and many agents](proposed/access.md) | Proposed: prototype awaiting approval |
+| [Access: many people and many agents](active/access.md) | Active |
 
 A plan in `proposed/` moves to `active/` when approved. A shipped plan is deleted; its
 behaviour goes into [docs/system](../system/README.md) and the
