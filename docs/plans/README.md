@@ -5,8 +5,8 @@
 
 | Plan | Status |
 | --- | --- |
-| [D3: checks on the live page](active/d3-live-checks.md) | Active: prototype built, screens await approval |
-| [D4: break the design with content](proposed/d4-content-mutation.md) | Proposed |
+| [D3: checks on the live page](active/d3-live-checks.md) | Active: checks in Review, Findings and Coverage built (step 2) |
+| [D4: break the design with content](active/d4-content-mutation.md) | Active: prototype after D3 |
 
 A plan in `proposed/` moves to `active/` when approved. A shipped plan is deleted; its
 behaviour goes into [docs/system](../system/README.md) and the

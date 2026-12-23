@@ -77,6 +77,10 @@ grouping, states), not the content.
 | MCP sign-in consent as a Viewer (Access) | [access-consent-viewer-dark](reference/access-consent-viewer-dark.png) | [access-consent-viewer-light](reference/access-consent-viewer-light.png) |
 | A Reviewer's Review (Access) | [access-review-reviewer-dark](reference/access-review-reviewer-dark.png) | [access-review-reviewer-light](reference/access-review-reviewer-light.png) |
 | A Viewer's Review (Access) | [access-review-viewer-dark](reference/access-review-viewer-dark.png) | [access-review-viewer-light](reference/access-review-viewer-light.png) |
+| Design Review, Checks (D3) | [design-checks-dark](reference/design-checks-dark.png) | [design-checks-light](reference/design-checks-light.png) |
+| Design Review, Checks as a bottom sheet (390 px) (D3) | [design-checks-390-dark](reference/design-checks-390-dark.png) | [design-checks-390-light](reference/design-checks-390-light.png) |
+| Design Findings (D3) | [design-findings-dark](reference/design-findings-dark.png) | [design-findings-light](reference/design-findings-light.png) |
+| Design Coverage with findings (D3) | [design-coverage-dark](reference/design-coverage-dark.png) | [design-coverage-light](reference/design-coverage-light.png) |
 
 ## Rules
 

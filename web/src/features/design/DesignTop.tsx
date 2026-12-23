@@ -1,4 +1,4 @@
-/* The top row of a design's views: home / design / version / screen at the left, the three views
+/* The top row of a design's views: home / design / version / screen at the left, the four views
    and the theme in the middle, and at the right the view's own controls. At 760 px and under the
    middle pill and the version move into the "⋯" menu. */
 import type { ReactNode } from 'react';
@@ -14,9 +14,11 @@ import { useReviewKeys } from '../review/useReviewKeys.js';
 import { DesignMore } from './DesignMore.js';
 import { VersionList } from './VersionList.js';
 import { VIEWS, type View } from './views.js';
-import { carried, coveragePath, designPath, screenPath, useQueryChange } from './view.js';
+import { carried, coveragePath, designPath, findingsPath, screenPath, useQueryChange } from './view.js';
 import { versionLabel, type Version } from './versions.js';
 import type { Workspace } from './workspace.js';
+
+const PATHS = { matrix: designPath, findings: findingsPath, coverage: coveragePath };
 
 /** Opens a view, keeping the version, skin, viewport and profile; Review on the entry screen. */
 function useGo(workspace: Workspace, screen: string | undefined) {
@@ -25,8 +27,8 @@ function useGo(workspace: Workspace, screen: string | undefined) {
   const { project, design } = workspace;
   return (view: View) => {
     const entry = screen ?? design?.screens.find((s) => s.id === design.file.entry)?.id ?? design?.screens[0]?.id;
-    const path = view === 'coverage' ? coveragePath(project) : designPath(project);
-    const to = view === 'review' && entry ? screenPath(project, entry) : path;
+    const review = entry ? screenPath(project, entry) : designPath(project);
+    const to = view === 'review' ? review : PATHS[view](project);
     void navigate(to + carried(params));
   };
 }

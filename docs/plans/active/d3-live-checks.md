@@ -1,7 +1,7 @@
 # D3: checks on the live page
 
 Status: approved (24 Dec 2026), phase D3 ([roadmap](../roadmap.md)). Step 1, the prototype, is
-built and waits for approval of its screens (decision 001).
+approved (decision 001); step 2 shipped in 0.21.0 ([web](../../system/web.md#checks)).
 
 ## Outcome
 
@@ -30,7 +30,7 @@ one of them it looks as it does today.
   nothing" stay.
 - Results live in the page's memory, as Coverage's do today; nothing is sent to the server. They
   are labelled "checked in this browser": layout can differ between browsers and fonts.
-  Decision 007 ("a pinned browser") is amended to say so.
+  Decision 007 says so.
 
 ## Checks
 
@@ -43,7 +43,7 @@ A finding names its rule, severity (error, warning, notice), combination, the el
 | Formatting | Visible text with `NaN`, `undefined`, `null`, `[object Object]`, `Infinity`, `Invalid Date` or an unfilled `{{…}}` |
 | Status tones | An element marked with a tone (`data-tone`) uses colours that are not that tone's tokens |
 | Token drift | A computed colour, font size, radius or spacing that no token of the active skin produces |
-| Overflow | The page scrolls sideways, or an element extends past its scrolling ancestor |
+| Overflow | The page scrolls sideways, or an element scrolls both down and sideways |
 | Clipping | Text cut without an ellipsis the style asks for |
 | Overlap | Text or controls intersect when neither is positioned to overlay the other |
 

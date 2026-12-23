@@ -2,7 +2,7 @@
    or an older version. A state that does not load says why. */
 import { useEffect, useState } from 'react';
 import type { Anchor, Hit, Rect } from '../../../frame/protocol.js';
-import { anchorsOf, FrameMarks, type Marks } from './FrameMarks.js';
+import { anchorsOf, FrameMarks, revealOf, type Marks } from './FrameMarks.js';
 import { LiveFrame, type FrameResult } from './LiveFrame.js';
 import { drawingOf, stateName, type Design, type Look } from './model.js';
 import { useFit } from './useFit.js';
@@ -68,7 +68,8 @@ export function ReviewStage(props: {
               title={`${look.screen.title}, ${stateName(look.state.id)}, live design`}
               onResult={setResult}
               onOpened={onOpened}
-              anchors={marks && anchorsOf(marks)}
+              anchors={anchorsOf(marks)}
+              reveal={revealOf(marks)}
               onRects={setRects}
               onPick={onPick}
               onElements={onElements}

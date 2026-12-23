@@ -3,6 +3,25 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
+## 0.21.0
+
+Checks on live designs (D3, step 2). No database migration (schema 16).
+
+- Review of a design has a **Checks** panel (`h`) beside Comments: what the browser found on the
+  page on view, each finding outlined on its element. It checks accessibility (axe-core, WCAG 2.2 A
+  and AA, contrast included), text such as `NaN` or `undefined`, status tones, values no token
+  gives, and pages that scroll sideways.
+- New **Findings** view of a design: every finding of the version, worst first, with the profiles,
+  skins and viewports it was seen in. **Coverage** counts what was found in each combination. The
+  view keys are `1` Review, `2` Matrix, `3` Findings, `4` Coverage.
+- Checks run in the reader's own browser, in the same sandbox as the design; results stay in the
+  page and nothing is sent to the server. They never hold back naming or approving a version.
+- `data-tone="<name>"` marks an element that shows a status, so its colours are held to the tokens
+  `color.<name>`; the agent skill explains it.
+- A deployment with its own Nginx configuration must serve `/frame/check.html` as it serves
+  `/frame/index.html`, with the snippet `frame-headers.conf`.
+- The sample design's menu can be reached with the keyboard.
+
 ## 0.20.1
 
 No database migration (schema 16).

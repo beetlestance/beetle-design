@@ -1,4 +1,4 @@
-/* Review of one screen: its states at the left, the live page with its comment pins, comments and
+/* Review of one screen: its states at the left, the live page with its comment pins and findings, comments and
    decisions, and the dock's skin, viewport, profile and Run. In Run the page is live and the chosen
    state follows what it opens. */
 import { useState } from 'react';
@@ -10,6 +10,7 @@ import { Segment, Sep } from '../../components/Segment.js';
 import { ShortLabel } from '../../components/ShortLabel.js';
 import { useTheme } from '../../components/Theme.js';
 import { useReviewKeys } from '../review/useReviewKeys.js';
+import { DesignChecks } from './DesignChecks.js';
 import { DesignComments } from './DesignComments.js';
 import { DesignCompare } from './DesignCompare.js';
 import { ChangesChoice, DesignComposer } from './DesignComposer.js';
@@ -17,6 +18,7 @@ import { DesignDock } from './DesignDock.js';
 import { DesignTop } from './DesignTop.js';
 import { ReviewActions } from './ReviewActions.js';
 import { ReviewStage } from './ReviewStage.js';
+import { useCheckHere, type CheckedHere } from './useChecks.js';
 import { StatesRail } from './StatesRail.js';
 import type { ScreenDef, StateDef } from './model.js';
 import { carried, designPath, lookOf, useQueryChange } from './view.js';
@@ -149,26 +151,34 @@ function Controls(props: {
 
 type Drawn = Parameters<typeof ReviewStage>[0]['look'];
 
+/** The findings as outlines, while their panel is open. */
+const found = ({ findings }: CheckedHere, { finding }: Reviewing) =>
+  findings.map((f) => ({ anchors: f.anchors, severity: f.severity, selected: f.key === finding }));
+
 function Stage(props: {
   workspace: ReadyWorkspace;
   view: ReviewView;
   drawn: Drawn;
   reviewing: Reviewing;
+  checked: CheckedHere;
   onScale: (percent: number) => void;
   onElements: (anchors: Anchor[]) => void;
 }) {
-  const { workspace, view, drawn, reviewing, onScale, onElements } = props;
+  const { workspace, view, drawn, reviewing, checked, onScale, onElements } = props;
   const { run } = view;
+  const marks =
+    reviewing.panel === 'checks' && reviewing.marks
+      ? { ...reviewing.marks, found: found(checked, reviewing) }
+      : reviewing.marks;
   const select = (id: string) => {
     const comment = reviewing.mine.find((c) => c.id === id);
     if (comment) reviewing.select(comment);
-    reviewing.setPanel(true);
   };
   return (
     // eslint-disable-next-line jsx-a11y-x/click-events-have-key-events, jsx-a11y-x/no-noninteractive-element-interactions -- a press beside the running page closes it, as Escape does
     <main
       id="design-main"
-      className={reviewing.panel ? 'rv-main dz-stage is-talk' : 'rv-main dz-stage'}
+      className={reviewing.panel !== 'none' ? 'rv-main dz-stage is-talk' : 'rv-main dz-stage'}
       onClick={(event) => run && !(event.target as Element).closest('.dz-fig') && view.reset()}
     >
       <h1 className="sr-only">{`${workspace.answer.project.name}: ${drawn.screen.title}`}</h1>
@@ -180,7 +190,7 @@ function Stage(props: {
         viewport={view.look.viewport}
         onScale={onScale}
         onOpened={view.opened}
-        marks={reviewing.marks}
+        marks={marks}
         onPick={reviewing.writing.pick}
         onSelect={select}
         onElements={reviewing.writing.draft ? onElements : undefined}
@@ -191,7 +201,8 @@ function Stage(props: {
 
 function useCommentKeys(reviewing: Reviewing) {
   useReviewKeys({
-    t: () => reviewing.setPanel(!reviewing.panel),
+    t: () => reviewing.setPanel(reviewing.panel === 'comments' ? 'none' : 'comments'),
+    h: () => reviewing.setPanel(reviewing.panel === 'checks' ? 'none' : 'checks'),
     c: reviewing.newComment,
     a: reviewing.approve,
     r: reviewing.requestChanges,
@@ -206,17 +217,29 @@ function Screen({ workspace, screen }: { workspace: ReadyWorkspace; screen: Scre
   const { look, state, run } = view;
   const reviewing = useReviewing(workspace, { screen, state, run, look });
   useCommentKeys(reviewing);
+  const checked = useCheckHere(
+    workspace,
+    { screen, state, profile: look.profile.id, skin: look.skin.id },
+    look.viewport,
+  );
   const drawn = { screen, state, profile: look.profile.id, skin: look.skin.id, run, pin: reviewing.pin };
   return (
     <>
       <DesignTop workspace={workspace} view="review" screen={screen.id}>
-        <ReviewActions reviewing={reviewing} index={view.index} total={screen.states.length} onStep={view.step} />
+        <ReviewActions
+          reviewing={reviewing}
+          checked={checked}
+          index={view.index}
+          total={screen.states.length}
+          onStep={view.step}
+        />
       </DesignTop>
       <Stage
         workspace={workspace}
         view={view}
         drawn={drawn}
         reviewing={reviewing}
+        checked={checked}
         onScale={setPercent}
         onElements={setElements}
       />
@@ -232,7 +255,11 @@ function Screen({ workspace, screen }: { workspace: ReadyWorkspace; screen: Scre
           setSheet(false);
         }}
       />
-      {reviewing.panel && <DesignComments workspace={workspace} reviewing={reviewing} />}
+      {reviewing.panel === 'comments' && <DesignComments workspace={workspace} reviewing={reviewing} />}
+      {reviewing.panel === 'checks' && (
+        <DesignChecks version={workspace.design.versionId} checked={checked} reviewing={reviewing} />
+      )}
+      {checked.runner}
       {reviewing.choosing && <ChangesChoice reviewing={reviewing} />}
       {reviewing.writing.draft && (
         <DesignComposer design={workspace.design} reviewing={reviewing} elements={elements} />
