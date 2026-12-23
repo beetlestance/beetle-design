@@ -54,10 +54,11 @@ export function pickerRows({ versions, head, total }: DesignResponse): VersionRo
   });
 }
 
-/** Who made a version, from `installation`, `local`, `user:<id>` or `agent:<name>`. */
+/** Who made a version, from `installation`, `local`, `user:<id>`, `token:push` or `agent:<name>`. */
 export function authorName(by: string): string {
   if (by === 'installation') return 'Beetle Design';
   if (by === 'local') return 'This computer';
+  if (by === 'token:push') return 'Agent (push token)';
   if (by.startsWith('agent:')) return `Agent ${by.slice('agent:'.length)}`;
   return by.startsWith('user:') ? 'A team member' : by;
 }

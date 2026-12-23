@@ -40,4 +40,7 @@ export interface DesignStore {
   create(project: { id: string; name: string }, version: NewDesignVersion): Promise<'created' | 'taken'>;
   /** Adds a version after `base`, which must be the head; `stale` when it is not. */
   append(projectId: string, base: string, version: NewDesignVersion): Promise<'appended' | 'stale' | 'missing'>;
+  /** Names the head checkpoint `base` as the next named version with its message. `stale` when
+      `base` is not the head, `named` when it has a name already. */
+  name(projectId: string, base: string, message: string): Promise<'done' | 'stale' | 'named' | 'missing'>;
 }

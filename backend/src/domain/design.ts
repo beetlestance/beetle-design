@@ -8,6 +8,7 @@ import {
   type DesignStates,
   type DesignTokens,
 } from '@beetle-design/contracts';
+import { repeatedIds } from './design-html.js';
 
 /** The paths a design may hold, as `design-files-response` names them. */
 export const designPathPattern =
@@ -27,6 +28,8 @@ export interface DesignText {
 
 /** Why a version's files were refused: the file (and line, when one is to blame) and the rule. */
 export interface DesignProblem {
+  /** The operation to blame, when an edit was refused. */
+  operation?: number;
   path: string;
   line?: number;
   message: string;
@@ -85,15 +88,18 @@ function sizeProblems(files: readonly DesignText[], problems: DesignProblem[]): 
   for (const path of required) if (!files.some((f) => f.path === path)) problems.push({ path, message: 'is missing' });
 }
 
+function markupProblems(file: DesignText, problems: DesignProblem[]): void {
+  lineProblems(file, unsafeMarkup, 'has a script, handler, frame or link; designs carry no scripts', problems);
+  for (const id of repeatedIds(file.text)) problems.push({ path: file.path, message: `repeats element id ${id}` });
+}
+
 function contentProblems(files: readonly DesignText[], problems: DesignProblem[]): void {
   for (const file of files) {
     if (file.path.startsWith('styles/')) {
       lineProblems(file, rawColour, 'names a raw colour; use a token', problems);
       lineProblems(file, /^\s*--[\w-]+\s*:/, 'defines a custom property; tokens live in tokens.json', problems);
     }
-    if (file.path.endsWith('.html')) {
-      lineProblems(file, unsafeMarkup, 'has a script, handler, frame or link; designs carry no scripts', problems);
-    }
+    if (file.path.endsWith('.html')) markupProblems(file, problems);
     if (file.path.startsWith('fixtures/') || file.path === 'content.schema.json') {
       const value = parseJson(file, problems);
       if (value !== undefined && (typeof value !== 'object' || value === null || Array.isArray(value)))

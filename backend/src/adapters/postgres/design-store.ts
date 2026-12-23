@@ -20,6 +20,7 @@ const q = {
   version:
     'INSERT INTO design_versions (id, project_id, seq, name, message, created_at, created_by) VALUES ($1, $2, $3, $4, $5, $6, $7)',
   file: 'INSERT INTO design_version_files (version_id, path, sha256) VALUES ($1, $2, $3)',
+  rename: 'UPDATE design_versions SET name = $1, message = $2 WHERE id = $3',
 };
 
 const count = async (sql: Sql, text: string, projectId: string) =>
@@ -65,6 +66,15 @@ export function postgresDesignStore(pool: pg.Pool): DesignStore {
         if (!head || head.id !== base) return 'stale';
         await insert(sql, projectId, Number(head.seq) + 1, next);
         return 'appended';
+      }),
+    name: (projectId, base, message) =>
+      transaction(pool, async (sql) => {
+        if ((await one(sql, q.design, [projectId])) === undefined) return 'missing';
+        const head = await one<DesignVersion>(sql, q.head, [projectId]);
+        if (!head || head.id !== base) return 'stale';
+        if (head.name !== null) return 'named';
+        await sql.query(q.rename, [`v${(await count(sql, q.named, projectId)) + 1}`, message, base]);
+        return 'done';
       }),
   };
 }

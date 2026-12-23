@@ -108,7 +108,7 @@ At 760 px and under (`styles/narrow.css`; wide windows are unchanged, see the
 
 A design project shows on Home with a **Design · live** badge, three screens drawn live, its
 version and how many claimed combinations load. It opens `/projects/{p}/design`. All three views
-are read only; the link carries `version`, `profile`, `skin`, `vp` and each view's choices.
+are read only for people (agents edit through the [API](designs.md#editing-api-agents)); the link carries `version`, `profile`, `skin`, `vp` and each view's choices.
 
 - **Matrix** (entry): a section per screen with its state rows, skins × viewports across for one
   content profile. A cell is live only while on screen; a profile the screen does not claim is
@@ -116,7 +116,8 @@ are read only; the link carries `version`, `profile`, `skin`, `vp` and each view
 - **Review** (`/design/screens/{screen}?state=&run=1`): one screen's states at the left, previous
   and next through them, and the dock's skin, viewport, profile and **Run**. Running, a
   `data-opens` trigger moves between the states by their start condition; Escape or a press outside
-  goes back to the default state.
+  goes back to the default state. While an agent holds a screen's lock, the dock ends with a
+  pulsing mark and "{agent} editing", naming the screen when it is another one (read only).
 - **Coverage** (`/design/coverage`): screen × state × profile. Each claimed combination is loaded
   once per version in a hidden frame, in this browser; a failure shows the runtime's reason.
 - **Versions**: the picker lists named versions and the head checkpoint ("v12 draft"; the status

@@ -17,6 +17,8 @@ export interface Failure {
   error: string;
   message: string;
   status: number;
+  /** Each problem behind a refusal (a design's checks or an operation), at most 50. */
+  problems?: { operation?: number; path?: string; line?: number; message: string }[];
 }
 
 export type Outcome<T> = { ok: true; value: T } | { ok: false; failure: Failure };

@@ -7,7 +7,8 @@ Sessions, sign-in, roles and the supply chain. Code: `backend/src/adapters/http/
 
 ## Sessions (decision 015)
 
-- **Credentials**: upload, import and review.json routes take the push token or a session; a
+- **Credentials**: upload, import, review.json and the design editing routes take the push
+  token or a session; a
   request with `Authorization` is checked as a token only. Every other route but health and
   the OIDC routes needs a session.
 - **Local exchange**: `POST /api/v1/session` with `X-Beetle-Design: session`, the exact origin

@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/beetlestance/beetle-design/main/contracts/schemas/design-name-request.schema.json",
+  "title": "DesignNameRequest",
+  "description": "Names the head checkpoint as the next named version, with its intent.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["base", "message"],
+  "properties": {
+    "base": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{32}$"
+    },
+    "message": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 500
+    }
+  }
+}

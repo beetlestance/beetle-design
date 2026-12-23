@@ -1,0 +1,230 @@
+/* Editing a design by operations (D2 step 3, decision 006): each operation names its target and
+   changes only that, in order, on the files of the base version. The caller checks the result
+   as a whole (designProblems) and stores it as one checkpoint, or refuses every operation.
+   Pure: files in, files out. */
+import type { DesignOperationsRequest } from '@beetle-design/contracts';
+import { designPathPattern, type DesignProblem } from './design.js';
+import { elementsOf, ensureIds, insert, MarkupError, move, remove, setAttribute } from './design-html.js';
+
+export type DesignOperation = DesignOperationsRequest['operations'][number];
+
+export interface Edited {
+  files: Map<string, string>;
+  /** Paths the operations changed, created or deleted. */
+  touched: Set<string>;
+  inserted: { operation: number; file: string; id: string }[];
+}
+
+class Refusal extends Error {
+  constructor(
+    readonly path: string,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
+const jsonText = (value: unknown) => `${JSON.stringify(value, null, 2)}\n`;
+
+function readFile(files: Map<string, string>, path: string): string {
+  const text = files.get(path);
+  if (text === undefined) throw new Refusal(path, 'does not exist');
+  return text;
+}
+
+function readJson(files: Map<string, string>, path: string): unknown {
+  try {
+    return JSON.parse(readFile(files, path)) as unknown;
+  } catch (e) {
+    if (e instanceof Refusal) throw e;
+    throw new Refusal(path, 'is not valid JSON');
+  }
+}
+
+const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null;
+
+type Container = Record<string, unknown> | unknown[];
+
+/** The key as an index into a list; `-` is the end. */
+function indexIn(list: unknown[], key: string, path: string): number {
+  const index = key === '-' ? list.length : Number(key);
+  if (!Number.isInteger(index) || index < 0 || index > list.length) throw new Refusal(path, `has no list item ${key}`);
+  return index;
+}
+
+/** The container under `key`, made an object when it is not a container yet. */
+function child(node: Container, key: string, path: string): Container {
+  const at = Array.isArray(node) ? indexIn(node, key, path) : key;
+  const current = (node as Record<string | number, unknown>)[at];
+  if (isRecord(current)) return current as Container;
+  const made = {};
+  (node as Record<string | number, unknown>)[at] = made;
+  return made;
+}
+
+/** Sets or removes `key` of the container. */
+function setLast(node: Container, key: string, value: unknown, path: string): void {
+  if (Array.isArray(node)) {
+    const index = indexIn(node, key, path);
+    if (value === undefined) node.splice(index, 1);
+    else node[index] = value;
+    return;
+  }
+  if (value !== undefined) node[key] = value;
+  else if (key in node) delete node[key];
+  else throw new Refusal(path, `has no ${key}`);
+}
+
+/** Sets (or, with undefined, removes) the value at a path of keys, creating objects on the way. */
+function setIn(root: unknown, keys: readonly string[], value: unknown, path: string): unknown {
+  const last = keys.at(-1);
+  if (last === undefined) {
+    if (value === undefined) throw new Refusal(path, 'cannot remove the whole file');
+    return value;
+  }
+  if (!isRecord(root)) throw new Refusal(path, 'is not a JSON object');
+  let node = root as Container;
+  for (const key of keys.slice(0, -1)) node = child(node, key, path);
+  setLast(node, last, value, path);
+  return root;
+}
+
+const pointerKeys = (pointer: string) =>
+  pointer
+    .slice(1)
+    .split('/')
+    .map((k) => k.replace(/~1/g, '/').replace(/~0/g, '~'));
+
+function setJson(files: Map<string, string>, path: string, keys: string[], value: unknown): void {
+  if (!path.endsWith('.json')) throw new Refusal(path, 'is not a JSON file');
+  files.set(path, jsonText(setIn(readJson(files, path), keys, value, path)));
+}
+
+function markup(files: Map<string, string>, path: string, edit: (text: string) => string): void {
+  if (!path.endsWith('.html')) throw new Refusal(path, 'is not markup');
+  try {
+    files.set(path, edit(readFile(files, path)));
+  } catch (e) {
+    if (e instanceof MarkupError) throw new Refusal(path, e.message);
+    throw e;
+  }
+}
+
+type Args = { [K in keyof DesignOperation]-?: NonNullable<DesignOperation[K]> };
+type Handlers = { [K in keyof Args]: (files: Map<string, string>, arg: Args[K]) => string };
+
+function replaceOnce(files: Map<string, string>, { file, old, new: next }: Args['replace']): string {
+  const text = readFile(files, file);
+  const first = text.indexOf(old);
+  if (first === -1) throw new Refusal(file, 'does not contain the old text');
+  if (text.indexOf(old, first + 1) !== -1) throw new Refusal(file, 'contains the old text more than once');
+  files.set(file, text.slice(0, first) + next + text.slice(first + old.length));
+  return file;
+}
+
+/** Each operation: applies it and answers the file it touched. */
+const handlers: Handlers = {
+  setToken: (files, { skin, name, value }) => {
+    setJson(files, 'tokens.json', skin === 'all' ? ['all', name] : ['skins', skin, name], value ?? undefined);
+    return 'tokens.json';
+  },
+  setAttribute: (files, { file, id, name, value }) => {
+    markup(files, file, (t) => setAttribute(t, id, name, value));
+    return file;
+  },
+  insert: (files, { file, target, at, html }) => {
+    markup(files, file, (t) => insert(t, target, at, html));
+    return file;
+  },
+  move: (files, { file, id, target, at }) => {
+    markup(files, file, (t) => move(t, id, target, at));
+    return file;
+  },
+  remove: (files, { file, id }) => {
+    markup(files, file, (t) => remove(t, id));
+    return file;
+  },
+  replace: replaceOnce,
+  setJson: (files, arg) => {
+    setJson(files, arg.file, pointerKeys(arg.pointer), 'value' in arg ? arg.value : undefined);
+    return arg.file;
+  },
+  setFixture: (files, arg) => {
+    const path = `fixtures/${arg.profile}.json`;
+    setJson(files, path, arg.key.split('.'), 'value' in arg ? arg.value : undefined);
+    return path;
+  },
+  writeFile: (files, { file, text }) => {
+    if (!designPathPattern.test(file)) throw new Refusal(file, 'is not a path a design holds');
+    if (files.has(file)) throw new Refusal(file, 'exists already; change it by operations');
+    files.set(file, text);
+    return file;
+  },
+  deleteFile: (files, { file }) => {
+    if (!files.delete(file)) throw new Refusal(file, 'does not exist');
+    return file;
+  },
+};
+
+function apply(files: Map<string, string>, op: DesignOperation): string {
+  const [name, arg] = Object.entries(op)[0] as [keyof Handlers, never];
+  return handlers[name](files, arg);
+}
+
+/** The new ids of elements an operation put into a file, found by comparing ids before and after. */
+const idsIn = (text: string | undefined) =>
+  new Set(text === undefined ? [] : elementsOf(text).flatMap((e) => (e.id ? [e.id] : [])));
+
+/** Applies one operation; an insert or a new file gets its ids now, so the answer can name them. */
+/** Gives ids to the elements of a markup file; answers every id it then has. */
+function idsAfterEnsuring(files: Map<string, string>, path: string, random: () => number): Set<string> {
+  const text = files.get(path);
+  if (text === undefined || !path.endsWith('.html')) return new Set();
+  const withIds = ensureIds(text, random).text;
+  files.set(path, withIds);
+  return idsIn(withIds);
+}
+
+function applyOne(
+  files: Map<string, string>,
+  op: DesignOperation,
+  random: () => number,
+): { path: string; ids: string[] } {
+  const target = op.insert?.file ?? op.writeFile?.file;
+  if (target === undefined) return { path: apply(files, op), ids: [] };
+  // Elements already there get their ids first, so the answer names only what was inserted.
+  const known = idsAfterEnsuring(files, target, random);
+  const path = apply(files, op);
+  return { path, ids: [...idsAfterEnsuring(files, path, random)].filter((id) => !known.has(id)) };
+}
+
+/** Applies every operation in order; then gives each element without an id one. Refuses at the
+    first operation that cannot apply, naming it. */
+export function applyOperations(
+  base: ReadonlyMap<string, string>,
+  operations: readonly DesignOperation[],
+  random: () => number,
+): { ok: true; edited: Edited } | { ok: false; problems: DesignProblem[] } {
+  const files = new Map(base);
+  const touched = new Set<string>();
+  const inserted: Edited['inserted'] = [];
+  for (const [index, op] of operations.entries()) {
+    try {
+      const { path, ids } = applyOne(files, op, random);
+      touched.add(path);
+      for (const id of ids) inserted.push({ operation: index, file: path, id });
+    } catch (e) {
+      if (e instanceof Refusal)
+        return { ok: false, problems: [{ operation: index, path: e.path, message: e.message }] };
+      throw e;
+    }
+  }
+  for (const path of touched) {
+    const text = files.get(path);
+    if (text !== undefined && path.endsWith('.html')) files.set(path, ensureIds(text, random).text);
+  }
+  return { ok: true, edited: { files, touched, inserted } };
+}
+
+/** The screen a path belongs to, for locks: `screens/<id>.html`. */
+export const screenOf = (path: string): string | undefined => /^screens\/([a-z0-9-]+)\.html$/.exec(path)?.[1];
