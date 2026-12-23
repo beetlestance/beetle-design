@@ -27,6 +27,37 @@ export const errorResponseSchema = {
       "description": "A finer reason for some errors, such as invalid_viewer_entry's format, wildcard or owner.",
       "type": "string",
       "pattern": "^[a-z][a-z_]{1,31}$"
+    },
+    "problems": {
+      "description": "Each problem behind a refusal, such as design_invalid or operation_refused: the operation (index), the file and line, and the rule.",
+      "type": "array",
+      "maxItems": 50,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "message"
+        ],
+        "properties": {
+          "operation": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "path": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "line": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "message": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          }
+        }
+      }
     }
   }
 } as const;

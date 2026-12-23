@@ -20,7 +20,9 @@ Browser writes need CSRF and the exact `Origin` ([security](security.md)).
 | `GET /api/v1/projects/{p}/revisions`, `/compare`, `/compare/regions` | Session | [Comparison](comparison.md) |
 | `GET`, `PUT /api/v1/projects/{p}/revisions/{r}/review.json` | Token or session (`PUT` owner) | [Review](review.md) |
 | `GET`, `POST /api/v1/projects/{p}/comment-export` | Session | [Comment export](comment-export.md) |
-| `GET /api/v1/projects/{p}/design`, `/design/versions/{v}/files` | Session | A design's versions; one version's files as text ([designs](designs.md)) |
+| `GET /api/v1/projects/{p}/design`, `/design/versions/{v}/files` | Session | A design's versions and who is editing; one version's files as text ([designs](designs.md)) |
+| `GET /api/v1/projects/{p}/design/outline`, `/elements`, `/search`, `/versions/{v}/changes` | Push token or session | A design read small ([designs](designs.md#editing-api-agents)) |
+| `POST /api/v1/projects/{p}/design/operations`, `/versions`; `PUT`, `DELETE /design/locks/{screen}` | Push token or owner session + CSRF | Edit by operations, name the head, screen locks |
 | `GET /api/v1/activity`, `DELETE /api/v1/activity/uploads/{id}` | Owner | Newest 50 open, checking or refused uploads; remove a refused one (409 `upload_open`, `upload_checking`, `upload_closed`) |
 | `GET /api/v1/blobs/{sha256}` | Session | A shot, board or thumbnail a published revision names; `immutable`, `nosniff`, `sandbox` CSP; anything else 404 |
 | `/api/v1/uploads…` | Token or owner session | [Uploads](uploads.md) |

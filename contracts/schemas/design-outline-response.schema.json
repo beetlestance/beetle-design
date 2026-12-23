@@ -1,0 +1,289 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/beetlestance/beetle-design/main/contracts/schemas/design-outline-response.schema.json",
+  "title": "DesignOutlineResponse",
+  "description": "A design in outline, for an agent to read instead of whole files: screens with their states and elements, components, classes, tokens and content keys, and who is editing.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "entry",
+    "skins",
+    "viewports",
+    "profiles",
+    "screens",
+    "components",
+    "styles",
+    "tokens",
+    "keys",
+    "editing"
+  ],
+  "properties": {
+    "version": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{32}$"
+    },
+    "entry": {
+      "type": "string"
+    },
+    "skins": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "viewports": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "profiles": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "screens": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "file", "profiles", "states", "elements"],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "file": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120,
+            "description": "A workspace path, such as screens/inbox.html."
+          },
+          "profiles": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "states": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "elements": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["id", "tag"],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_-]{1,32}$",
+                  "description": "An element's data-id within its file."
+                },
+                "tag": {
+                  "type": "string",
+                  "maxLength": 40
+                },
+                "parent": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_-]{1,32}$",
+                  "description": "An element's data-id within its file."
+                },
+                "class": {
+                  "type": "string",
+                  "maxLength": 300
+                },
+                "k": {
+                  "type": "string",
+                  "maxLength": 200,
+                  "description": "data-k, data-v or a data-bind key."
+                },
+                "each": {
+                  "type": "string",
+                  "maxLength": 200
+                },
+                "use": {
+                  "type": "string",
+                  "maxLength": 40,
+                  "description": "The component a bd-use places."
+                },
+                "opens": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_-]{1,32}$",
+                  "description": "An element's data-id within its file."
+                },
+                "text": {
+                  "type": "string",
+                  "maxLength": 60,
+                  "description": "Literal text, cut to 60 characters."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "components": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "file", "elements"],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "file": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120,
+            "description": "A workspace path, such as screens/inbox.html."
+          },
+          "elements": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["id", "tag"],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_-]{1,32}$",
+                  "description": "An element's data-id within its file."
+                },
+                "tag": {
+                  "type": "string",
+                  "maxLength": 40
+                },
+                "parent": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_-]{1,32}$",
+                  "description": "An element's data-id within its file."
+                },
+                "class": {
+                  "type": "string",
+                  "maxLength": 300
+                },
+                "k": {
+                  "type": "string",
+                  "maxLength": 200,
+                  "description": "data-k, data-v or a data-bind key."
+                },
+                "each": {
+                  "type": "string",
+                  "maxLength": 200
+                },
+                "use": {
+                  "type": "string",
+                  "maxLength": 40,
+                  "description": "The component a bd-use places."
+                },
+                "opens": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_-]{1,32}$",
+                  "description": "An element's data-id within its file."
+                },
+                "text": {
+                  "type": "string",
+                  "maxLength": 60,
+                  "description": "Literal text, cut to 60 characters."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "styles": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["file", "classes"],
+        "properties": {
+          "file": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120,
+            "description": "A workspace path, such as screens/inbox.html."
+          },
+          "classes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "tokens": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["all", "skins"],
+      "properties": {
+        "all": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "skins": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "keys": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Every content key in content.schema.json, dot separated; [] marks a list."
+    },
+    "editing": {
+      "type": "array",
+      "maxItems": 300,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["screen", "agent", "by", "since", "expiresAt"],
+        "properties": {
+          "screen": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"
+          },
+          "agent": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40,
+            "description": "The agent's own name, or the credential's when it gave none."
+          },
+          "by": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "The credential that holds it: token:push, local or user:<id>."
+          },
+          "since": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "description": "The screens agents are editing now."
+    }
+  }
+}

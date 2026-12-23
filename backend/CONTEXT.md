@@ -20,8 +20,11 @@ Node, Fastify or database code; `ports` name what the core needs (asynchronous);
   deletes only blobs nothing else names (`sqlite/orphans.ts`, under the blob lock); the daily
   unused-files sweep uses the same rule after the retention ([services](../docs/system/services.md#blob-storage)). Every
   route declares its roles in `route-access.ts`. `review.json` lifecycle rules live in
-  `domain/review-merge.ts` ([review](../docs/system/review.md)).
+  `domain/review-merge.ts` ([review](../docs/system/review.md)). Design edits splice source
+  text by element id (`domain/design-html.ts`, parse5), apply all or none
+  (`domain/design-edit.ts`) and pass `designProblems` before one checkpoint is stored; screen
+  locks are in memory (`application/design-locks.ts`).
 - Limits: `domain/limits.ts`, `serverLimits` in `server.ts`, `body-deadline.ts`; one import at
   a time; 8 MiB chunks and batches.
 - Failure: startup refuses a database ahead of this release and invalid settings; errors
-  answer `{ error, message }` with fixed sentences (`http-errors.ts`) and are logged.
+  answer `{ error, message, problems? }` with fixed sentences (`http-errors.ts`) and are logged.

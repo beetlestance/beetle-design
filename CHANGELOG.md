@@ -3,6 +3,26 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
+## 0.14.0
+
+Designs, phase D2 step 3: agents edit a design through the API. No database migration (schema 11).
+
+- Read small: `GET …/design/outline` (screens, states, elements by id, components, classes,
+  tokens, content keys), `/elements` (one element's markup), `/search`, and
+  `/versions/{v}/changes` (files and elements a version changed).
+- Edit by operation: `POST …/design/operations` applies `setToken`, `setAttribute`, `insert`,
+  `move`, `remove`, `replace`, `setJson`, `setFixture`, `writeFile` and `deleteFile` in order,
+  all or none, against the head as base, and stores one checkpoint. Refusals change nothing and
+  name each problem. Elements without a `data-id` get one; inserted elements' ids are answered.
+- `POST …/design/versions` names the head checkpoint as the next `vN`.
+- Screen locks (45 s, renewed by `PUT …/design/locks/{screen}`): an edit to a screen takes its
+  lock and is refused while another agent holds it. Review's dock shows who is editing.
+- The push token, or an owner session with CSRF, may edit; Viewers read. `error-response` gains
+  `problems`.
+- Design checks are stricter for every version: markup must be well shaped (end tags, no
+  misnesting, at most 200 deep), and handlers, frames and script URLs are also found on the
+  parsed elements, so a handler split across lines or an entity-encoded `javascript:` is refused.
+
 ## 0.13.1
 
 Designs draw behind a sign-in proxy. No database migration (schema 11).

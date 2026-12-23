@@ -23,6 +23,7 @@ function statements(db: DatabaseSync) {
       'INSERT INTO design_versions (id, project_id, seq, name, message, created_at, created_by) VALUES (?, ?, ?, ?, ?, ?, ?)',
     ),
     file: db.prepare('INSERT INTO design_version_files (version_id, path, sha256) VALUES (?, ?, ?)'),
+    rename: db.prepare('UPDATE design_versions SET name = ?, message = ? WHERE id = ?'),
   };
 }
 
@@ -70,6 +71,15 @@ export function sqliteDesignStore(db: DatabaseSync): DesignStore {
         if (head === undefined || row(head).id !== base) return 'stale';
         insert(q, projectId, row(head).seq + 1, version);
         return 'appended';
+      }),
+    name: async (projectId, base, message) =>
+      transaction(db, () => {
+        if (q.design.get(projectId) === undefined) return 'missing';
+        const head = q.head.get(projectId);
+        if (head === undefined || row(head).id !== base) return 'stale';
+        if (row(head).name !== null) return 'named';
+        q.rename.run(`v${Number((q.named.get(projectId) as { n: number }).n) + 1}`, message, base);
+        return 'done';
       }),
   };
 }

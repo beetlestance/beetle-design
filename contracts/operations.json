@@ -2,7 +2,13 @@
   "version": 1,
   "basePath": "/api/v1",
   "operations": [
-    { "name": "health", "method": "GET", "path": "/health", "response": "health-response", "status": 200 },
+    {
+      "name": "health",
+      "method": "GET",
+      "path": "/health",
+      "response": "health-response",
+      "status": 200
+    },
     {
       "name": "startSession",
       "method": "POST",
@@ -20,7 +26,13 @@
       "status": 200,
       "auth": "session"
     },
-    { "name": "endSession", "method": "DELETE", "path": "/session", "status": 204, "auth": "session + csrf" },
+    {
+      "name": "endSession",
+      "method": "DELETE",
+      "path": "/session",
+      "status": 204,
+      "auth": "session + csrf"
+    },
     {
       "name": "readSignIn",
       "method": "GET",
@@ -138,6 +150,72 @@
       "response": "design-files-response",
       "status": 200,
       "auth": "session; version is a version id or head"
+    },
+    {
+      "name": "readDesignOutline",
+      "method": "GET",
+      "path": "/projects/{project}/design/outline",
+      "response": "design-outline-response",
+      "status": 200,
+      "auth": "push token or session; ?version=<id> (default head)"
+    },
+    {
+      "name": "readDesignElement",
+      "method": "GET",
+      "path": "/projects/{project}/design/elements",
+      "response": "design-element-response",
+      "status": 200,
+      "auth": "push token or session; ?file=&id=&version="
+    },
+    {
+      "name": "searchDesign",
+      "method": "GET",
+      "path": "/projects/{project}/design/search",
+      "response": "design-search-response",
+      "status": 200,
+      "auth": "push token or session; ?q=&version="
+    },
+    {
+      "name": "readDesignChanges",
+      "method": "GET",
+      "path": "/projects/{project}/design/versions/{version}/changes",
+      "response": "design-changes-response",
+      "status": 200,
+      "auth": "push token or session; ?against=<id> (default the version before)"
+    },
+    {
+      "name": "editDesign",
+      "method": "POST",
+      "path": "/projects/{project}/design/operations",
+      "request": "design-operations-request",
+      "response": "design-operations-response",
+      "status": 201,
+      "auth": "push token, or session (owner) + csrf; a design project only; 409 head_moved, 423 screen_locked, 422 operation_refused or design_invalid"
+    },
+    {
+      "name": "nameDesignVersion",
+      "method": "POST",
+      "path": "/projects/{project}/design/versions",
+      "request": "design-name-request",
+      "response": "design-operations-response",
+      "status": 201,
+      "auth": "push token, or session (owner) + csrf; a design project only; 409 head_moved or already_named"
+    },
+    {
+      "name": "lockDesignScreen",
+      "method": "PUT",
+      "path": "/projects/{project}/design/locks/{screen}",
+      "request": "design-lock-request",
+      "response": "design-lock-response",
+      "status": 200,
+      "auth": "push token, or session (owner) + csrf; a design project only; 423 screen_locked"
+    },
+    {
+      "name": "unlockDesignScreen",
+      "method": "DELETE",
+      "path": "/projects/{project}/design/locks/{screen}",
+      "status": 204,
+      "auth": "push token, or session (owner) + csrf; a design project only"
     },
     {
       "name": "compareRevisions",
