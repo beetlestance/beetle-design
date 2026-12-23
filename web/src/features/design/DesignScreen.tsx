@@ -1,0 +1,193 @@
+/* A design's route: asks for its versions and the files of the one shown, then draws Matrix,
+   Review or Coverage. */
+import { useEffect, useRef, useState } from 'react';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
+import { signInCode } from '../../app/account.js';
+import { ApiError } from '../../app/api.js';
+import { Banner } from '../../components/Banner.js';
+import { Chrome } from '../../components/Chrome.js';
+import { HoverLabel } from '../../components/HoverLabel.js';
+import { SignIn } from '../../components/SignIn.js';
+import { useDelayed } from '../../components/useDelayed.js';
+import { DesignCoverage } from './DesignCoverage.js';
+import { DesignMatrix } from './DesignMatrix.js';
+import { DesignReview } from './DesignReview.js';
+import { DesignTop } from './DesignTop.js';
+import { useDesign, useDesignFiles } from './data.js';
+import { useCoverage } from './useCoverage.js';
+import type { ParsedDesign } from './model.js';
+import type { View } from './views.js';
+import type { Workspace } from './workspace.js';
+
+const NEW_MS = 6000;
+
+/** True for a few seconds after the head moves while the page is open. */
+function useJustUpdated(head: string | undefined): boolean {
+  const seen = useRef(head);
+  const [updated, setUpdated] = useState(false);
+  useEffect(() => {
+    const before = seen.current;
+    seen.current = head;
+    if (before === undefined || head === undefined || before === head) return undefined;
+    setUpdated(true);
+    const timer = setTimeout(() => setUpdated(false), NEW_MS);
+    return () => clearTimeout(timer);
+  }, [head]);
+  return updated;
+}
+
+const codeOf = (error: unknown) => (error instanceof ApiError ? error.code : 'unreachable');
+
+/** The version the link names, else the head, and its files. */
+function useShown(project: string) {
+  const [params] = useSearchParams();
+  const design = useDesign(project);
+  const head = design.data?.head;
+  const named = params.get('version');
+  // A version the link names that is not listed is still asked for by its id.
+  const files = useDesignFiles(project, named ?? head?.id);
+  const listed = design.data?.versions.find((v) => v.id === named);
+  return { design, files, head, named, version: files.data?.version ?? listed ?? head };
+}
+
+type Shown = ReturnType<typeof useShown>;
+
+const contentOf = (parsed: ParsedDesign | undefined) => ({
+  design: parsed?.ok ? parsed.design : undefined,
+  problems: parsed?.ok === false ? parsed.problems : undefined,
+});
+
+/** Nothing until the versions have answered. */
+function workspaceOf(project: string, shown: Shown, updated: boolean): Omit<Workspace, 'coverage'> | undefined {
+  const { design, files, head, named, version } = shown;
+  if (!design.data || !version || !head) return undefined;
+  return {
+    project,
+    answer: design.data,
+    version,
+    older: named !== null && named !== head.id,
+    updated: updated && named === null,
+    ...contentOf(files.data?.parsed),
+  };
+}
+
+function useWorkspace(project: string) {
+  const shown = useShown(project);
+  const updated = useJustUpdated(shown.head?.id);
+  const base = workspaceOf(project, shown, updated);
+  const coverage = useCoverage(base?.design);
+  const workspace: Workspace | undefined = base && { ...base, coverage };
+  return { workspace, design: shown.design, files: shown.files };
+}
+
+/** The version's files that cannot be read, each named. */
+function Problems({ workspace }: { workspace: Workspace }) {
+  return (
+    <div className="dz-note" role="alert">
+      <h1>This version cannot be shown</h1>
+      <ul>
+        {workspace.problems?.map((p) => (
+          <li key={`${p.file}:${p.message}`}>
+            <code>{p.file}</code> {p.message}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+const VIEW = { matrix: DesignMatrix, review: DesignReview, coverage: DesignCoverage };
+
+function Loaded({ workspace, view }: { workspace: Workspace; view: View }) {
+  const View = VIEW[view];
+  if (workspace.design) return <View workspace={{ ...workspace, design: workspace.design }} />;
+  return (
+    <>
+      <DesignTop workspace={workspace} view={view} />
+      <main id="design-main" className="rv-main dz-page">
+        {workspace.problems ? (
+          <Problems workspace={workspace} />
+        ) : (
+          <p className="dz-note" role="status">
+            Opening the design
+          </p>
+        )}
+      </main>
+    </>
+  );
+}
+
+/** Nothing to draw yet: waiting, or why there never will be. */
+function Waiting({ project, code, pending }: { project: string; code: string | undefined; pending: boolean }) {
+  const slow = useDelayed(pending);
+  const missing = code === 'project_not_found';
+  return (
+    <Chrome>
+      <main className="page">
+        {slow && (
+          <p className="quiet" role="status">
+            Opening the design
+          </p>
+        )}
+        {missing && (
+          <>
+            <h1>No design here</h1>
+            <p className="lead">
+              There is no design <code>{project}</code> on this installation.
+            </p>
+            <Link to="/">Back to Home</Link>
+          </>
+        )}
+      </main>
+    </Chrome>
+  );
+}
+
+function Design({ project, view }: { project: string; view: View }) {
+  const { workspace, design, files } = useWorkspace(project);
+  const error = design.error ?? files.error;
+  const signIn = signInCode(error);
+  if (signIn)
+    return (
+      <Chrome>
+        <main className="page">
+          <SignIn link ended={signIn === 'session_ended'} />
+        </main>
+      </Chrome>
+    );
+  const code = error ? codeOf(error) : undefined;
+  return (
+    <>
+      {workspace ? (
+        <div className="rv dz">
+          <Loaded workspace={workspace} view={view} />
+          {workspace.coverage.runner}
+        </div>
+      ) : (
+        <Waiting project={project} code={code} pending={design.isPending} />
+      )}
+      <HoverLabel />
+      {code !== undefined && code !== 'project_not_found' && (
+        <Banner
+          tone="fail"
+          action={
+            <button
+              type="button"
+              className="btn ghost"
+              onClick={() => void Promise.all([design.refetch(), files.refetch()])}
+            >
+              Retry
+            </button>
+          }
+        >
+          {code === 'unreachable' ? 'Beetle Design is not answering' : (error as Error).message}
+        </Banner>
+      )}
+    </>
+  );
+}
+
+export function DesignScreen({ view }: { view: View }) {
+  const { project = '' } = useParams();
+  return <Design key={project} project={project} view={view} />;
+}

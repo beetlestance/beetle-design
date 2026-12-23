@@ -22,6 +22,11 @@ export interface Removing {
   heading: string;
 }
 
+const contentsOf = (project: Project) =>
+  project.kind === 'design'
+    ? 'its design files and every version of them.'
+    : 'every revision, its review with all decisions and comments, and its uploads. Screenshots and thumbnails that no other project uses are deleted too.';
+
 export function RemoveProject({ removing, onClose }: { removing: Removing; onClose: () => void }) {
   const { project, opener, heading } = removing;
   const client = useQueryClient();
@@ -48,13 +53,14 @@ export function RemoveProject({ removing, onClose }: { removing: Removing; onClo
       returnFocus={returnTo(opener, heading)}
     >
       <p>
-        This deletes the project <b>{project.name}</b> from this installation: every revision, its review with all
-        decisions and comments, and its uploads. Screenshots and thumbnails that no other project uses are deleted too.
+        This deletes the project <b>{project.name}</b> from this installation: {contentsOf(project)}
       </p>
       <p>
         {isExample(project)
           ? 'This cannot be undone, and setup does not add the sample back.'
-          : 'This cannot be undone. Push the bundle again to bring it back as a new project.'}
+          : project.kind === 'design'
+            ? 'This cannot be undone.'
+            : 'This cannot be undone. Push the bundle again to bring it back as a new project.'}
       </p>
     </ConfirmDialog>
   );
