@@ -163,7 +163,7 @@ export function DesignComments({ workspace, reviewing }: { workspace: ReadyWorks
           type="button"
           className="icon-btn panel-x"
           aria-label="Hide comments"
-          onClick={() => reviewing.setPanel(false)}
+          onClick={() => reviewing.setPanel('none')}
           {...tip('Hide comments (t)')}
         >
           <span aria-hidden="true">×</span>

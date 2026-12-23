@@ -45,10 +45,36 @@ export interface Rect {
   h: number;
 }
 
+export const CHECKS = ['Accessibility', 'Formatting', 'Status tones', 'Token drift', 'Overflow'] as const;
+export type CheckName = (typeof CHECKS)[number];
+export const SEVERITIES = ['error', 'warning', 'notice'] as const;
+export type Severity = (typeof SEVERITIES)[number];
+
+/** One problem the check page measured, on the nearest element with a `data-id`; a list's copies
+    and equal problems on one element are one finding with a count. */
+export interface FrameFinding {
+  check: CheckName;
+  rule: string;
+  severity: Severity;
+  /** Null when no element with an id holds it. */
+  anchor: Anchor | null;
+  message: string;
+  /** What was measured. */
+  found: string;
+  count: number;
+}
+
+export const FINDINGS_MAX = 500;
+export const TEXT_MAX = 300;
+
 export type ToFrame =
   | { bd: 1; type: 'load'; payload: LoadPayload }
   | { bd: 1; type: 'rects'; key: number; anchors: Anchor[] }
-  | { bd: 1; type: 'elements'; key: number };
+  | { bd: 1; type: 'elements'; key: number }
+  /** Scrolls the page to an element. */
+  | { bd: 1; type: 'reveal'; key: number; anchor: Anchor }
+  /** The check page only: check what is drawn, once the frame is this wide. */
+  | { bd: 1; type: 'check'; key: number; width: number; colourOnly: boolean };
 
 export type FromFrame =
   | { bd: 1; type: 'ready' }
@@ -60,7 +86,9 @@ export type FromFrame =
   | { bd: 1; type: 'elements'; key: number; anchors: Anchor[] }
   | { bd: 1; type: 'picked'; key: number; hit: Hit | null }
   /** The page scrolled or was resized: rects asked before are stale. */
-  | { bd: 1; type: 'moved'; key: number };
+  | { bd: 1; type: 'moved'; key: number }
+  /** `reason` says why the checks did not finish. */
+  | { bd: 1; type: 'checked'; key: number; reason: string | null; findings: FrameFinding[] };
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const isStrings = (v: unknown): v is string[] => Array.isArray(v) && v.every((s) => typeof s === 'string');
@@ -80,6 +108,20 @@ const isAnchor = (v: unknown) => isRecord(v) && typeof v.file === 'string' && ty
 const isAnchors = (v: unknown) => Array.isArray(v) && v.every(isAnchor);
 const isHit = (v: unknown) =>
   v === null || (isRecord(v) && isAnchor(v) && Number.isFinite(v.fx) && Number.isFinite(v.fy));
+
+const isShort = (v: unknown) => typeof v === 'string' && v.length <= TEXT_MAX;
+const oneOf = (list: readonly string[]) => (v: unknown) => typeof v === 'string' && list.includes(v);
+const FINDING: Shape = {
+  check: oneOf(CHECKS),
+  rule: isShort,
+  severity: oneOf(SEVERITIES),
+  anchor: (v) => v === null || isAnchor(v),
+  message: isShort,
+  found: isShort,
+  count: Number.isInteger,
+};
+const isFindings = (v: unknown) =>
+  Array.isArray(v) && v.length <= FINDINGS_MAX && v.every((f) => isRecord(f) && matches(f, FINDING));
 
 const PAYLOAD: Shape = {
   key: Number.isInteger,
@@ -101,6 +143,8 @@ const COMMANDS: Record<ToFrame['type'], Shape> = {
   load: { payload: (v) => isRecord(v) && matches(v, PAYLOAD) },
   rects: { key: Number.isInteger, anchors: isAnchors },
   elements: { key: Number.isInteger },
+  reveal: { key: Number.isInteger, anchor: isAnchor },
+  check: { key: Number.isInteger, width: Number.isInteger, colourOnly: (v) => typeof v === 'boolean' },
 };
 
 export function parseToFrame(data: unknown): ToFrame | undefined {
@@ -125,6 +169,7 @@ const ANSWERS: Record<FromFrame['type'], Shape> = {
   elements: { key: Number.isInteger, anchors: isAnchors },
   picked: { key: Number.isInteger, hit: isHit },
   moved: { key: Number.isInteger },
+  checked: { key: Number.isInteger, reason: isStringOrNull, findings: isFindings },
 };
 
 export function parseFromFrame(data: unknown): FromFrame | undefined {

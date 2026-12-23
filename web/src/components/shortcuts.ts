@@ -35,6 +35,7 @@ export const SHORTCUTS: Shortcut[] = [
   one('changes', 'r', 'Request changes', 'Review'),
   one('comment', 'c', 'New comment', 'Review'),
   one('comments', 't', 'Comments', 'Review'),
+  one('checks', 'h', 'Checks', 'Review'),
   one('export', 'e', 'Export comments', 'Review'),
   one('skin', 's', 'Next skin', 'View'),
   one('viewport', 'v', 'Next viewport', 'View'),

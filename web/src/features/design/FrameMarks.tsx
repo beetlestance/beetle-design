@@ -1,6 +1,6 @@
 /* What is drawn over a live frame, from the rects the frame reports: outlines of elements and
    comment pins, which follow their element through skins, viewports and content. */
-import { anchorKey, type Anchor, type Hit, type Rect } from '../../../frame/protocol.js';
+import { anchorKey, type Anchor, type Hit, type Rect, type Severity } from '../../../frame/protocol.js';
 
 export interface Pin extends Hit {
   comment: string;
@@ -9,15 +9,32 @@ export interface Pin extends Hit {
   selected: boolean;
 }
 
+export interface Found {
+  anchors: Anchor[];
+  severity: Severity;
+  selected: boolean;
+}
+
 export interface Marks {
   pins: Pin[];
   /** The comment being written. */
   draft: Hit | undefined;
   boxes: Anchor[];
+  /** What the checks found, the worst first. */
+  found?: Found[];
 }
 
-export const anchorsOf = ({ pins, draft, boxes }: Marks): Anchor[] =>
-  [...pins, ...(draft ? [draft] : []), ...boxes].map(({ file, id }) => ({ file, id }));
+const allOf = ({ pins, draft, boxes, found = [] }: Marks): Anchor[] =>
+  [...pins, ...(draft ? [draft] : []), ...boxes, ...found.flatMap((f) => f.anchors)].map(({ file, id }) => ({
+    file,
+    id,
+  }));
+
+/** The elements to ask the frame for. */
+export const anchorsOf = (marks: Marks | undefined) => marks && allOf(marks);
+
+/** The chosen finding's element, to scroll to. */
+export const revealOf = (marks: Marks | undefined) => marks?.found?.find((f) => f.selected)?.anchors[0];
 
 interface Frame {
   rects: Record<string, Rect[]>;
@@ -49,6 +66,26 @@ function Boxes({ frame, anchors }: { frame: Frame; anchors: Anchor[] }) {
   );
 }
 
+/** The worst is drawn last, on top; the selected one above all, with its element's name. */
+function FoundBoxes({ frame, found }: { frame: Frame; found: Found[] }) {
+  const { scale } = frame;
+  const order = [...found].reverse().sort((a, b) => Number(a.selected) - Number(b.selected));
+  return order.flatMap((f, n) =>
+    f.anchors.flatMap((a) =>
+      (frame.rects[anchorKey(a)] ?? []).map((r, i) => (
+        <span
+          key={`${n} ${anchorKey(a)} ${i}`}
+          className={`dz-found is-${f.severity}${f.selected ? ' is-sel' : ''}`}
+          aria-hidden="true"
+          style={{ left: r.x * scale, top: r.y * scale, width: r.w * scale, height: r.h * scale }}
+        >
+          {f.selected && i === 0 && <b className={r.y * scale < 28 ? 'is-under' : undefined}>el:{a.id}</b>}
+        </span>
+      )),
+    ),
+  );
+}
+
 export function FrameMarks(props: Frame & { marks: Marks; onSelect?: (comment: string) => void }) {
   const { marks, onSelect, ...frame } = props;
   const selected = marks.pins.filter((p) => p.selected);
@@ -56,6 +93,7 @@ export function FrameMarks(props: Frame & { marks: Marks; onSelect?: (comment: s
   return (
     <div className="dz-overlay">
       <Boxes frame={frame} anchors={[...marks.boxes, ...selected, ...(marks.draft ? [marks.draft] : [])]} />
+      <FoundBoxes frame={frame} found={marks.found ?? []} />
       {marks.pins.map((pin) => {
         const at = pointOf(frame, pin);
         return (

@@ -1,7 +1,8 @@
-/* The review loop at the top right: comments, the screen's states, then Request changes and
+/* The review loop at the top right: comments, checks, the screen's states, then Request changes and
    Approve, which only a named version takes. */
 import { tip } from '../../components/HoverLabel.js';
 import { Icon } from '../../components/Icon.js';
+import type { CheckedHere } from './useChecks.js';
 import { isOpen, type Reviewing } from './useReviewing.js';
 import { ReadOnly, ReviewerChip } from '../../components/ReadOnly.js';
 
@@ -12,14 +13,37 @@ function Talk({ reviewing }: { reviewing: Reviewing }) {
       type="button"
       className="icon-btn talk"
       aria-label={`Comments, ${open} open`}
-      aria-expanded={reviewing.panel}
+      aria-expanded={reviewing.panel === 'comments'}
       {...tip('Comments (t)')}
-      onClick={() => reviewing.setPanel(!reviewing.panel)}
+      onClick={() => reviewing.setPanel(reviewing.panel === 'comments' ? 'none' : 'comments')}
     >
       <Icon name="comment" />
       {open > 0 && (
         <span className="count-dot" aria-hidden="true">
           {open}
+        </span>
+      )}
+    </button>
+  );
+}
+
+function Checks({ reviewing, checked }: { reviewing: Reviewing; checked: CheckedHere }) {
+  const { result, findings } = checked;
+  const n = findings.length;
+  const said = !result ? 'checking' : result.reason === null ? `${n} found` : 'not checked';
+  return (
+    <button
+      type="button"
+      className="icon-btn talk"
+      aria-label={`Checks, ${said}`}
+      aria-expanded={reviewing.panel === 'checks'}
+      {...tip('Checks (h)')}
+      onClick={() => reviewing.setPanel(reviewing.panel === 'checks' ? 'none' : 'checks')}
+    >
+      <Icon name="checks" />
+      {n > 0 && (
+        <span className="count-dot" aria-hidden="true">
+          {n}
         </span>
       )}
     </button>
@@ -55,14 +79,16 @@ function Decide({ reviewing, decision, onClick }: DecideProps) {
 
 export function ReviewActions(props: {
   reviewing: Reviewing;
+  checked: CheckedHere;
   index: number;
   total: number;
   onStep: (by: number) => void;
 }) {
-  const { reviewing, index, total, onStep } = props;
+  const { reviewing, checked, index, total, onStep } = props;
   return (
     <nav className="rv-loop" aria-label="Review">
       <Talk reviewing={reviewing} />
+      <Checks reviewing={reviewing} checked={checked} />
       <span className="vsep" aria-hidden="true" />
       <button
         type="button"

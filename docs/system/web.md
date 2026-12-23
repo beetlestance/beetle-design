@@ -166,20 +166,29 @@ Review. The link carries `version`, `profile`, `skin`, `vp` and each view's choi
   the two versions live side by side with a rail of changed elements (from
   [`changes`](designs.md#editing-api-agents)), token values and files. Choosing one (`sel`, `j`/`k`)
   shows its screen and state and outlines the element in both; Escape or Stop comparing returns.
+- **Checks** (`?panel=checks`, `h`; its button counts what was found): what this browser found on
+  the combination on view ([below](#checks)), by check, each finding outlined on the live page in
+  its severity's colour. The selected one (`?finding=`) is scrolled to, outlined strongly and shows
+  its severity, measurement, rule and file. The panel shares its place with Comments; `?panel=`
+  is `comments`, `checks` or `none`.
+- **Findings** (`/design/findings`): every finding of the version, by check, worst first, with the
+  profiles, skins and viewports it was seen in. A row opens Review where it was first seen.
 - **Coverage** (`/design/coverage`): screen × state × profile. Each claimed combination is loaded
-  once per version in a hidden frame, in this browser; a failure shows the runtime's reason.
+  once per version in a hidden frame, in this browser, then checked; a cell counts its errors and
+  other findings, or says "does not load" (the runtime's reason is listed below), "not checked" or
+  "nothing found".
 - **Versions**: the picker lists named versions and the head checkpoint ("v12 draft"; the status
   line says "v12 checkpoint 2"). An older version is read only. The head is asked every 2 s while
   the tab is visible, and files only for a new version id.
 - **Invalid files**: `design.json`, `tokens.json`, `states.json`, `content.schema.json` or a
   fixture that fails its check is named on the page instead of a frame.
-- Keys: `j`/`k` or arrows (state), `s`, `v`, `t`, `c`, `a`, `r`, `1`–`3` (views), Escape (Run,
+- Keys: `j`/`k` or arrows (state), `s`, `v`, `t`, `h`, `c`, `a`, `r`, `1`–`4` (views), Escape (Run,
   the comment box, Compare).
 
 ### The frame (`web/frame`)
 
 Every page is `<iframe sandbox="allow-scripts">` (opaque origin, no cookies) on
-`/frame/index.html`, whose runtime is its only script, inline: the build (`vite.config.ts`) bundles
+`/frame/index.html` (or `/frame/check.html`, [below](#checks)), whose runtime is its only script, inline: the build (`vite.config.ts`) bundles
 `frame/runtime.ts` into the page, so the frame requests nothing (an opaque origin sends no cookie,
 so a sign-in proxy in front would refuse any request it made). In development the dev server
 serves it as modules instead. The viewer posts files,
@@ -187,18 +196,42 @@ skin, state and profile (`protocol.ts`, checked on both sides, only from the fra
 the runtime writes token custom properties, expands `<bd-use>` (marking each element with its
 component file), binds content keys, opens the state's element and answers `ready`, `result`,
 `opened`, `rects`, `elements`, `picked` (a press, when the viewer asks for pins) and `moved`
-(scrolled or resized, so rects are asked again). It removes `script`, `iframe`,
+(scrolled or resized, so rects are asked again); `reveal` scrolls to an element. It removes `script`, `iframe`,
 `meta`, `link`, `base` and similar from a design and follows no link.
+
+### Checks
+
+`/frame/check.html` is the same runtime with the checks (`frame/check.ts`, `frame/checks/`) and
+axe-core (its licence notice kept in the page), so the 680 KB load only where checks run. One hidden
+frame (`CheckRunner.tsx`) draws a combination, waits for its width, ends its animations and answers
+`checked`: rule, severity, element (`data-id` and file), message, measurement. Results stay in the
+page's memory for the last four versions; nothing is sent to the server. Findings never hold back
+a decision.
+
+| Check | Finds |
+| --- | --- |
+| Accessibility | axe-core's WCAG 2.2 A and AA rules, contrast included |
+| Formatting | Text or a field with `NaN`, `undefined`, `null`, `[object …]`, `Infinity`, `Invalid Date` or `{{…}}`, except in `code`, `pre`, `kbd` and `samp` |
+| Status tones | An element with `data-tone="x"` that uses none of the tokens `color.x`, `color.x-*`, or a tone without tokens |
+| Token drift | A colour, font size, radius or spacing that no token of the skin gives, judged where it is set |
+| Overflow | The page scrolls sideways, or an element scrolls both down and sideways |
+
+- Review checks the combination on view. Findings and Coverage, while open, check every
+  combination that loads: at each viewport in the first skin, and colours only (contrast, tones,
+  colour tokens) in each other skin at the widest viewport.
+- One line per rule and element of a screen; a value no token gives is one line for all its
+  elements. An element without a `data-id` counts for the nearest one around it.
+- A check that does not answer in 30 s is "not checked" with **Check again**, never clean.
 
 ## Nginx
 
 Strict CSP (`default-src 'self'`, no inline script, no eval), `nosniff`,
-`frame-ancestors 'none'`; hashed assets immutable, `index.html` `no-cache`. `/frame/index.html` has its
-own policy, written by the build to `dist/frame-headers.conf` (the image's
-`/etc/nginx/snippets/frame-headers.conf`): `default-src 'none'; script-src 'sha256-…'` (the inline
-runtime's hash) `; style-src 'unsafe-inline'; img-src data:; font-src data:; base-uri 'none';
+`frame-ancestors 'none'`; hashed assets immutable, `index.html` `no-cache`. `/frame/index.html` and `/frame/check.html` have
+their own policy, written by the build to `dist/frame-headers.conf` (the image's
+`/etc/nginx/snippets/frame-headers.conf`): `default-src 'none'; script-src 'sha256-…'` (both inline
+scripts' hashes) `; style-src 'unsafe-inline'; img-src data:; font-src data:; base-uri 'none';
 form-action 'none'; frame-ancestors 'self'`. A deployment with its own Nginx config includes that
-snippet in its `location = /frame/index.html`. Schema checks are
+snippet in a location for both (`~ ^/frame/(index|check)\.html$`). Schema checks are
 precompiled Ajv code. Gzip for HTML, CSS, JavaScript and the comparison index only (no image,
 no other API answer). `/api/v1/imports/` is passed unbuffered (4 GiB, 30 min). `/api/`, `/mcp`,
 `/oauth/` and `/.well-known/oauth-*` go to the backend (in development, Vite's proxy does the
