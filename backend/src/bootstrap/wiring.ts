@@ -108,6 +108,7 @@ export function wire(options: Wiring) {
     oauth: stores.oauth,
     designs: stores.designs,
     designReviews: stores.designReviews,
+    pairs: stores.pairs,
     version: options.version,
     auditDays: auditDaysOf(options),
     schema: stores.schema,

@@ -291,6 +291,16 @@ export const migrations: readonly string[] = [
    );
    CREATE INDEX oauth_authorizations_by_client ON oauth_authorizations(client_id);
    CREATE INDEX oauth_authorizations_by_expiry ON oauth_authorizations(expires_at);`,
+  // 8: the pairs an Admin corrected between a design and its implementation (SQLite 17).
+  `CREATE TABLE pairs (
+     project_id ${t} NOT NULL REFERENCES projects(id),
+     kind ${t} NOT NULL CHECK (kind IN ('case', 'skin', 'viewport')),
+     implementation ${t} NOT NULL,
+     design ${t},
+     paired_by ${t} NOT NULL,
+     paired_at ${t} NOT NULL,
+     PRIMARY KEY (project_id, kind, implementation)
+   );`,
 ];
 
 export const schemaVersion = migrations.length;
@@ -320,4 +330,5 @@ export const tables = [
   'seen_machines',
   'oauth_clients',
   'oauth_authorizations',
+  'pairs',
 ] as const;
