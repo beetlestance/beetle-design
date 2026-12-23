@@ -1,5 +1,6 @@
 /* The upload protocol under /api/v1/uploads: start, send chunks or batches of small files, seal, poll. Two credentials on
-   the same routes (decision 017): the push token, or a browser session with CSRF on writes. */
+   the same routes (decision 017): a personal access token, or a browser session with CSRF on
+   writes. */
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { checkUploadRequest } from '@beetle-design/contracts';
 import { createUpload } from '../../application/create-upload.js';
@@ -9,17 +10,9 @@ import { sealUpload, uploadStatus } from '../../application/seal-upload.js';
 import type { UploadDeps } from '../../application/deps.js';
 import { limits } from '../../domain/limits.js';
 import type { Outcome } from '../../domain/upload.js';
-import type { PushTokens } from '../../ports/push-tokens.js';
-import { pushTokenGuard } from './push-token-guard.js';
 import { allowUpload, type UploadSession } from './upload-access.js';
 
 const error = (code: string, message: string) => ({ error: code, message });
-
-/** A request with a session cookie and no Authorization header is the browser's **Upload a
-    bundle**; anything else is a client of the push token, as before, so a missing token still
-    answers `token_required`. A request that sends Authorization never falls back to the cookie. */
-const fromBrowser = (request: FastifyRequest) =>
-  request.headers.authorization === undefined && request.headers.cookie !== undefined;
 
 function send<T>(reply: FastifyReply, outcome: Outcome<T>, status: number) {
   if (outcome.ok) return reply.code(status).send(outcome.value);
@@ -27,15 +20,19 @@ function send<T>(reply: FastifyReply, outcome: Outcome<T>, status: number) {
   return reply.code(outcome.failure.status).send(error(code, message));
 }
 
-/** The upload routes' credentials: the push token, or a browser session with CSRF on writes. */
-export function uploadCredentials(tokens: PushTokens, session: UploadSession['guard']) {
-  const token = pushTokenGuard(tokens);
-  return async (request: FastifyRequest, reply: FastifyReply) =>
-    fromBrowser(request) ? session(request, reply) : token(request, reply);
+/** The upload routes' credentials: a token, or a browser session with CSRF on writes. A request
+    with neither is told to send a token, which is what a client without a browser does. */
+export function uploadCredentials(session: UploadSession['guard']) {
+  return async (request: FastifyRequest, reply: FastifyReply) => {
+    const { authorization, cookie } = request.headers;
+    if (authorization === undefined && cookie === undefined)
+      return reply.code(401).send(error('token_required', 'Send a token as "Authorization: Bearer <token>".'));
+    return session(request, reply);
+  };
 }
 
-export function uploadRoutes(app: FastifyInstance, deps: UploadDeps, tokens: PushTokens, session: UploadSession): void {
-  const credentials = uploadCredentials(tokens, session.guard);
+export function uploadRoutes(app: FastifyInstance, deps: UploadDeps, session: UploadSession): void {
+  const credentials = uploadCredentials(session.guard);
   app.register(async (scope) => {
     scope.addContentTypeParser(
       'application/octet-stream',
@@ -43,9 +40,8 @@ export function uploadRoutes(app: FastifyInstance, deps: UploadDeps, tokens: Pus
       (_req, body, done) => done(null, body),
     );
     scope.addHook('onRequest', credentials);
-    // A browser session uploads only where its role allows; the request names the project.
+    // A session or token uploads only where its role allows; the request names the project.
     scope.addHook('preHandler', async (request, reply) => {
-      if (!fromBrowser(request)) return undefined;
       const { upload } = request.params as { upload?: string };
       if (upload === undefined) {
         const body = request.body as { project?: unknown } | null;

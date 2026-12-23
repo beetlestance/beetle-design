@@ -90,7 +90,7 @@ Machine identities belong to the provider; Beetle Design stores no secret for th
 
 Not a kind of its own. The migration turns it into an ordinary token named "Push token",
 owned by the Owner, with the same hash and today's powers as permissions (read, upload,
-comment and decide), expiring 365 days after the migration like any token at the maximum.
+comment and decide, edit designs), expiring 365 days after the migration like any token at the maximum.
 Scripts keep working until then; it is listed, renewed and revoked like the others.
 `GET`/`PUT /api/v1/push-token` are removed in that release.
 

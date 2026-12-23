@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { sendJson } from '../../app/api.js';
-import { AccessSheet } from './AccessSheet.js';
+import { AccessSheet } from '../../components/AccessSheet.js';
 import { memberLabel, roleNames, useAccessChange, type Member, type Project, type ProjectRole } from './member-data.js';
 
 type Picks = Record<string, ProjectRole | ''>;

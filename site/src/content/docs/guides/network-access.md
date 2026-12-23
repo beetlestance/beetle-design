@@ -41,7 +41,7 @@ need a verified email. Admin is given to a person after they have signed in. Rem
 signs them out at once. See [roles](/guides/installation/#roles).
 
 When upgrading an existing network installation, configure OIDC before starting
-the new release. Projects, reviews, and the CLI push token stay in the data volume.
+the new release. Projects, reviews, and access tokens stay in the data volume.
 Each browser signs in again. A session lasts eight hours.
 
 To give the installation a new owner, change the issuer, client or secret, or check an

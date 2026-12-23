@@ -1,5 +1,5 @@
 /* Sends a read bundle through the upload protocol a push uses (start, batches and chunks, seal,
-   poll), with the browser session instead of the push token (decisions 017 and 018). Small files
+   poll), with the browser session instead of a token (decisions 017 and 018). Small files
    go several to a request, four requests in flight; the installation checks everything again. */
 import {
   checkBatchResponse,

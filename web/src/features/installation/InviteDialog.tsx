@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { sendJson } from '../../app/api.js';
-import { AccessSheet } from './AccessSheet.js';
+import { AccessSheet } from '../../components/AccessSheet.js';
 import { choices, useAccessChange, type Project } from './member-data.js';
 
 type InviteRole = 'reviewer' | 'viewer';

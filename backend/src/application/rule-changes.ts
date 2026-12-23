@@ -15,7 +15,7 @@ import {
 import { entryLabel, maxAccessRules, parseEntry, sameEmail } from '../domain/access-entries.js';
 import { fail, type Outcome } from '../domain/upload.js';
 import type { Change, Write } from '../ports/access.js';
-import { auditOf, browsers, describeGrants, namesOf, type AccessDeps, type Editor } from './access-deps.js';
+import { auditOf, browsers, describeGrants, namesOf, revocation, type AccessDeps, type Editor } from './access-deps.js';
 
 export interface NewRule {
   entry: string;
@@ -160,6 +160,7 @@ export function removeRule(deps: AccessDeps, editor: Editor, id: string) {
       { dropRule: rule.id },
       { endSessions: lost.map((user) => user.actor) },
       { audit: auditOf(deps, editor, { action: 'rule_removed', target: label, detail: label }) },
+      ...revocation(deps, { state, editor, owners: lost.map((user) => user.actor), label: `${label} removed` }),
     ];
     if (ended > 0)
       writes.push({

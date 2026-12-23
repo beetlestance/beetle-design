@@ -1,16 +1,17 @@
 # Security
 
 Sessions, sign-in, roles and the supply chain. Code: `backend/src/adapters/http/session/`,
-`route-access.ts`, `member-routes.ts`, `domain/access.ts`, `domain/access-entries.ts`,
-`application/sign-in.ts`, `bootstrap/config.ts`. Archive and upload limits are in [imports](imports.md) and
+`route-access.ts`, `member-routes.ts`, `token-routes.ts`, `session/bearer.ts`, `domain/access.ts`,
+`domain/access-entries.ts`, `domain/tokens.ts`, `application/sign-in.ts`, `application/token-auth.ts`, `bootstrap/config.ts`. Archive and upload limits are in [imports](imports.md) and
 [uploads](uploads.md).
 
 ## Sessions (decision 015)
 
-- **Credentials**: upload, import, review.json and the design editing routes take the push
-  token or a session; a
-  request with `Authorization` is checked as a token only. Every other route but health and
-  the OIDC routes needs a session.
+- **Credentials**: a browser session or a [personal access token](#personal-access-tokens). A
+  request with `Authorization: Bearer` is checked as a token only, never its cookie. Another
+  scheme, such as the Basic credentials of a proxy in front, is ignored: the session decides,
+  with CSRF as always. A second `Authorization` header is 400. Every route but health and the OIDC routes needs one of the two,
+  and some need a session.
 - **Local exchange**: `POST /api/v1/session` with `X-Beetle-Design: session`, the exact origin
   as `Origin` and `Sec-Fetch-Site: same-origin` mints a 256-bit token in `bd_session`
   (`HttpOnly`, `SameSite=Strict`, `Path=/api/`, `Secure` on HTTPS, 8 hours). Only its SHA-256
@@ -47,12 +48,13 @@ provider must still advertise the public issuer. `http://` there is for a truste
 
 - A person is `user:<16 hex of SHA-256 of issuer\nsubject>` (`users`), or `local`. A session
   records only the person; roles are read from the database on every request, so a change or a
-  removal applies to the next one. The push token writes as `token:push`.
+  removal applies to the next one. A token writes as `token:<id>`; `token:push` is history from
+  the former push token.
 - A person's display name (`name`, else given and family name, else `preferred_username`,
   else the email's local part; cleaned, at most 120) and email are refreshed at each sign-in,
   from UserInfo when the ID token lacks them.
 - Answers on review screens name actors through `people`, never emails: the person's name,
-  `Owner`, `Agent (push token)` or `Former account`. Emails appear only in the Owner's and
+  `Owner`, a token as `name · person`, `Agent (push token)` (history) or `Former account`. Emails appear only in the Owner's and
   Admins' member lists, a project Admin's member list and the audit list.
 - Session records keep times, a browser summary ("Firefox on macOS") and the client address
   (`X-Real-IP`, else the socket), listed by opaque id; another account's id is 404.
@@ -62,7 +64,7 @@ provider must still advertise the public issuer. `http://` there is for a truste
 | Role | Given on | May |
 | --- | --- | --- |
 | Owner | the installation | Everything; the only one who gives, changes or removes Admin |
-| Admin | the installation or a project | Upload, import and edit designs; remove the project; manage its Reviewers and Viewers. On the installation also settings, push token, members and audit |
+| Admin | the installation or a project | Upload, import and edit designs; remove the project; manage its Reviewers and Viewers. On the installation also settings, any token, members and audit |
 | Reviewer | every project or chosen ones | Comment, resolve, reopen and decide |
 | Viewer | every project or chosen ones | Read and export comments |
 
@@ -83,7 +85,32 @@ provider must still advertise the public issuer. `http://` there is for a truste
   lists only uploads the caller could make.
 - Each route declares one permission and where it applies (`route-access.ts`); an undeclared
   route fails at startup. A refused role is 403 `forbidden_role`, before the CSRF check.
-  Bearer tokens are not affected by roles: the push token works as before.
+  A token is checked against its person's role the same way.
+
+## Personal access tokens
+
+- **One kind**: `bd_` and 256 random bits, stored as its SHA-256 only and answered once. It has a
+  name, permissions, every project, an expiry (90 days unless given, 365 at most), its last use
+  to the minute and revocation. A person has at most 50 live tokens and makes at most 20 a minute.
+- **Permissions**: **read** (always), **comment and decide** (comment, resolve, reopen, decide),
+  **upload** (uploads, imports, the upload list) and **edit designs** (operations, versions,
+  screen locks). Creating one asks only for what the person's role gives somewhere.
+- **Reach**: on every request a token is its permissions within its person's current role on the
+  project, so a role change narrows it at once: a Reviewer's token cannot upload or edit.
+  Marking a comment fixed needs **comment and decide** and a person who may upload on that
+  project. No token reaches members, rules, tokens, sessions, the installation, audit, removal
+  or `/session`.
+- **Managing** (`/api/v1/tokens`) needs a session: everyone their own; the Owner and Admins list
+  everyone's (`?all=1`) and revoke any, and never see a secret.
+- **Ending**: removing a person, or a rule that was what admitted them, revokes their tokens in
+  the same transaction; letting them back in does not restore them. A loopback installation has
+  no members, so only the Owner's tokens work there.
+- **Refusals**: 401 `token_required` or `token_invalid`, 403 `token_not_allowed`,
+  `token_permission` or `forbidden_role`, 404 `project_not_found`; past 60 refusals a minute
+  from one address with no token the installation knows, or of one known token, 429
+  `too_many_attempts`; the two are counted apart. A valid request is never slowed by either.
+- **The former push token** was migrated into a token named **Push token**, the Owner's, with
+  all four permissions and the same secret, expiring 365 days after the upgrade.
 
 ## Members and access rules (decision 024)
 
@@ -105,13 +132,17 @@ provider must still advertise the public issuer. `http://` there is for a truste
 
 ## Audit
 
-Sign-ins, refusals, sign-outs, access changes and project removals go to `audit_events`, which
-nothing edits. An access change and its row commit in one transaction. A refused sign-in is
-stored without the email: only an HMAC of it, keyed with the OIDC client secret, to count
-repeats within 24 hours in one row. Rows are kept `BEETLE_DESIGN_AUDIT_DAYS` (default 180,
-30 to 730) and purged daily. `GET /api/v1/audit` shows the Owner and Admins every row and
-anyone else their own sign-ins and sign-outs. Sessions ended by another person's change are
-recorded as access rows, so they are not in anyone's own list. Token use is not audited yet.
+Sign-ins, refusals, sign-outs, access changes, project removals and token events go to
+`audit_events`, which nothing edits. An access change and its row commit in one transaction. A
+refused sign-in is stored without the email: only an HMAC of it, keyed with the OIDC client
+secret, to count repeats within 24 hours in one row. Token rows record creation, revocation,
+expiry (looked for daily), the first use of a UTC day from each address, and refused uses, with
+the route pattern and reason; repeats within 24 hours are one counted row, and no secret or
+request value is kept. Rows are kept `BEETLE_DESIGN_AUDIT_DAYS` (default 180, 30 to 730) and
+purged daily. `GET /api/v1/audit` shows the Owner and Admins every row and anyone else their own
+sign-ins, sign-outs and token rows, including their tokens' use and another person's
+revocation of their tokens (by name, without that person's address). Sessions ended by another
+person's change are recorded as access rows, so they are not in anyone's own list.
 
 ## Supply chain
 

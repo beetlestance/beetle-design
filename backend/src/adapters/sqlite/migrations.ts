@@ -232,6 +232,31 @@ export const migrations: readonly string[] = [
    CREATE INDEX audit_events_by_actor ON audit_events(actor, at);
    CREATE INDEX audit_events_by_kind ON audit_events(kind, at);
    CREATE INDEX audit_events_by_repeat ON audit_events(repeat_key, at);`,
+  // 14: personal access tokens. The push token becomes one of the Owner's, named "Push token",
+  // with the same hash and every permission it had, expiring a year from now. `owner` is NULL for
+  // the Owner, who may not have signed in yet.
+  `CREATE TABLE tokens (
+     id TEXT PRIMARY KEY,
+     owner TEXT,
+     name TEXT NOT NULL CHECK (length(name) BETWEEN 1 AND 60),
+     how TEXT NOT NULL CHECK (how IN ('created', 'mcp', 'migrated')),
+     hash TEXT NOT NULL UNIQUE,
+     hint TEXT,
+     permissions TEXT NOT NULL,
+     created_at TEXT NOT NULL,
+     expires_at TEXT NOT NULL,
+     last_used_at TEXT,
+     revoked_at TEXT,
+     expiry_recorded INTEGER NOT NULL DEFAULT 0 CHECK (expiry_recorded IN (0, 1))
+   ) STRICT;
+   INSERT INTO tokens (id, name, how, hash, permissions, created_at, expires_at)
+     SELECT id, 'Push token', 'migrated', hash, 'read,comment,upload,edit_designs', created_at,
+       strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '+365 days')
+     FROM push_tokens;
+   DROP TABLE push_tokens;
+   CREATE INDEX tokens_by_owner ON tokens(owner, created_at);
+   CREATE INDEX tokens_by_created ON tokens(created_at, id);
+   ALTER TABLE audit_events ADD COLUMN owner TEXT;`,
 ];
 
 export const schemaVersion = migrations.length;

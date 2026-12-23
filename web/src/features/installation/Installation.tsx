@@ -1,22 +1,18 @@
-import { useId, useRef, useState, type ReactNode } from 'react';
+import { useId, type ReactNode } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Avatar, Who } from '../../components/Avatar.js';
+import { Avatar } from '../../components/Avatar.js';
 import { Banner } from '../../components/Banner.js';
 import { Chrome } from '../../components/Chrome.js';
-import { Dialog } from '../../components/Dialog.js';
-import { tip } from '../../components/HoverLabel.js';
 import { Segment } from '../../components/Segment.js';
 import { SignIn } from '../../components/SignIn.js';
 import { ApiError } from '../../app/api.js';
 import { signInCode, useAccount } from '../../app/account.js';
-import { PushTokenControl } from '../home/PushWays.js';
-import { dated, useInstallation, useSessions, useSignOuts, type Installation as Facts } from './data.js';
+import { Tokens } from '../tokens/Tokens.js';
+import { useInstallation, useSessions, useSignOuts, type Installation as Facts } from './data.js';
 import { LocalSessions, NetworkSessions } from './Sessions.js';
 import { Audit } from './Audit.js';
 import { Members } from './Members.js';
-
-const agent = { name: 'Agent (push token)', kind: 'agent' as const };
 
 function Row({ label, children, action }: { label: string; children: ReactNode; action?: ReactNode }) {
   const id = useId();
@@ -95,58 +91,6 @@ function Owner({ facts }: { facts: Facts }) {
   );
 }
 
-function PushToken({ facts }: { facts: Facts }) {
-  const client = useQueryClient();
-  const [open, setOpen] = useState(false);
-  const button = useRef<HTMLButtonElement>(null);
-  const close = useRef<HTMLButtonElement>(null);
-  const titleId = useId();
-  const { configured, createdAt } = facts.pushToken;
-  const manage = (
-    <button ref={button} type="button" className="btn ghost" aria-haspopup="dialog" onClick={() => setOpen(true)}>
-      Manage push token
-    </button>
-  );
-  return (
-    <Row label="Push token" action={manage}>
-      <b>{configured ? 'Set' : 'Not set'}</b>
-      {configured && createdAt && ` · created ${dated.format(new Date(createdAt))}`}
-      <p className="dim">
-        CI and agents send bundles and mark comments fixed with it. Their work shows as <Who person={agent} />. Only the
-        Owner and Admins see this page.
-      </p>
-      {open && (
-        <Dialog
-          labelledBy={titleId}
-          canClose
-          onClose={() => setOpen(false)}
-          initialFocus={close}
-          returnFocus={() => button.current}
-        >
-          <div className="sheet-head">
-            <h2 id={titleId}>Push token</h2>
-            <button
-              ref={close}
-              type="button"
-              className="icon-btn sheet-close"
-              aria-label="Close"
-              {...tip('Close (Escape)')}
-              onClick={() => setOpen(false)}
-            >
-              <span aria-hidden="true">×</span>
-            </button>
-          </div>
-          <PushTokenControl
-            start
-            onDone={() => setOpen(false)}
-            onChanged={() => void client.invalidateQueries({ queryKey: ['installation'] })}
-          />
-        </Dialog>
-      )}
-    </Row>
-  );
-}
-
 function Sessions({ facts }: { facts: Facts }) {
   const client = useQueryClient();
   const navigate = useNavigate();
@@ -188,7 +132,6 @@ function General({ facts }: { facts: Facts }) {
       <Access facts={facts} />
       {facts.provider && <Provider provider={facts.provider} />}
       <Owner facts={facts} />
-      <PushToken facts={facts} />
       <Sessions facts={facts} />
     </div>
   );
@@ -197,6 +140,7 @@ function General({ facts }: { facts: Facts }) {
 const tabs = [
   ['general', 'General'],
   ['members', 'Members'],
+  ['tokens', 'Tokens'],
   ['audit', 'Audit'],
 ] as const;
 
@@ -246,6 +190,7 @@ function Tabs({ facts }: { facts: Facts }) {
       </div>
       {tab === 'general' && <General facts={facts} />}
       {tab === 'members' && <MembersTab facts={facts} />}
+      {tab === 'tokens' && <Tokens />}
       {tab === 'audit' && <Audit />}
     </>
   );
@@ -255,8 +200,8 @@ function Tabs({ facts }: { facts: Facts }) {
 const failureOf = (error: unknown) =>
   error instanceof ApiError && error.status === 403 ? error.message : 'Beetle Design is not answering';
 
-/** The Installation page (decision 022), for the Owner and Admins: how people reach it, the push
-    token and browser sessions; who has which role; and the audit list. */
+/** The Installation page (decision 022), for the Owner and Admins: how people reach it and browser
+    sessions; who has which role; the access tokens; and the audit list. */
 export function Installation() {
   const query = useInstallation();
   const facts = query.data;

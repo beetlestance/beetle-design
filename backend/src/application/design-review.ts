@@ -25,7 +25,7 @@ import { readDesignFiles, type DesignDeps } from './design.js';
 
 export interface DesignReviewDeps extends DesignDeps {
   designReviews: DesignReviewStore;
-  directory: () => Promise<Directory>;
+  directory: (actors: Iterable<string>) => Promise<Directory>;
 }
 
 const missing = () => fail(404, 'project_not_found', 'No such design.');
@@ -41,11 +41,6 @@ const unknownVersion = (version: string) => ({
   message: `version ${version} is not a version of this design`,
 });
 
-const forRole = (role: Actor['role']) =>
-  role === 'agent'
-    ? fail(403, 'agent_only', 'Only an agent does that, with its token.')
-    : fail(403, 'reviewer_only', 'Only a reviewer does that, signed in in a browser.');
-
 /** The design's comments and decisions, optionally one screen's, with the people they name. */
 export async function readDesignReview(
   deps: DesignReviewDeps,
@@ -54,7 +49,8 @@ export async function readDesignReview(
 ): Promise<Outcome<DesignReviewResponse>> {
   if (!(await deps.designs.design(project))) return missing();
   const { comments, decisions } = await deps.designReviews.read(project, screen);
-  const people = peopleOf(reviewActors(comments, decisions), await deps.directory());
+  const actors = reviewActors(comments, decisions);
+  const people = peopleOf(actors, await deps.directory(actors));
   return { ok: true, value: { comments, decisions, people } };
 }
 
@@ -70,7 +66,6 @@ export async function addDesignComment(
   actor: Actor,
   request: DesignCommentRequest,
 ): Promise<Outcome<DesignComment>> {
-  if (actor.role !== 'reviewer') return forRole('reviewer');
   if (!(await deps.designs.design(project))) return missing();
   const files = await versionFiles(deps, project, request.version);
   if (!files) return refused('comment_refused', [unknownVersion(request.version)]);
@@ -100,8 +95,7 @@ export async function changeDesignComment(
   actor: Actor,
   step: CommentStep,
 ): Promise<Outcome<DesignComment>> {
-  const { role } = commentSteps[step.kind];
-  if (actor.role !== role) return forRole(role);
+  if (step.kind === 'fix' && !actor.fixes) return fail(403, 'agent_only', 'Only an agent does that, with its token.');
   if (!(await deps.designs.design(project))) return missing();
   if (step.kind === 'fix' && !(await deps.designs.version(project, step.version)))
     return refused('comment_refused', [unknownVersion(step.version)]);
@@ -137,7 +131,6 @@ export async function decideDesignScreen(
   actor: Actor,
   request: DesignDecisionRequest,
 ): Promise<Outcome<DesignDecision>> {
-  if (actor.role !== 'reviewer') return forRole('reviewer');
   if (!(await deps.designs.design(project))) return missing();
   const version = await deps.designs.version(project, request.version);
   const files = version && (await versionFiles(deps, project, request.version));
@@ -161,9 +154,7 @@ export async function clearDesignDecision(
   deps: DesignReviewDeps,
   project: string,
   screen: string,
-  actor: Actor,
 ): Promise<Outcome<undefined>> {
-  if (actor.role !== 'reviewer') return forRole('reviewer');
   if (!(await deps.designs.design(project))) return missing();
   await deps.designReviews.clear(project, screen);
   return { ok: true, value: undefined };

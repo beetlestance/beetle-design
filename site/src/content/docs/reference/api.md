@@ -18,27 +18,28 @@ and the operations in
 | `POST /api/v1/session`                             | Same-origin page | 201 `{ csrf, expiresAt, access, account }` and the session cookie |
 | `GET /api/v1/session`                              | Session          | 200 `{ csrf, expiresAt, access, account }`             |
 | `DELETE /api/v1/session`                           | Session and CSRF | 204; signs out this browser only                      |
-| `GET /api/v1/installation`                         | Session, owner   | 200 `{ access, origin, provider, owner, pushToken, sessionHours }` |
+| `GET /api/v1/installation`                         | Session, owner   | 200 `{ access, origin, provider, owner, sessionHours }` |
 | `GET /api/v1/sessions`                             | Session, owner   | 200 `{ sessionHours, total, sessions }`: this account's browsers |
 | `DELETE /api/v1/sessions/{id}`                     | Session and CSRF, owner | 204; signs out that browser                   |
 | `DELETE /api/v1/sessions`                          | Session and CSRF, owner | 204; signs out every browser, this one too   |
-| `GET /api/v1/push-token`                          | Session | 200 `{ configured }` and an ETag |
-| `PUT /api/v1/push-token`                          | Session and CSRF; `If-Match` | 200 `{ token }` and a new ETag |
+| `GET /api/v1/tokens`                               | Session          | 200 `{ tokens, next }`: your own, or everyone's with `all=1` (Admins) |
+| `POST /api/v1/tokens`                              | Session and CSRF | 201 `{ secret, token }`                              |
+| `DELETE /api/v1/tokens/{id}`                       | Session and CSRF | 204; revokes it                                      |
 | `GET /api/v1/projects`                             | Session          | 200 `{ projects: [{ id, name, createdAt, latest }] }` |
 | `DELETE /api/v1/projects/{p}`                     | Session and CSRF | 204; removes the project and everything stored for it |
 | `GET /api/v1/activity`                             | Session          | 200 `{ uploads, total }`: uploads not published yet   |
 | `DELETE /api/v1/activity/uploads/{id}`             | Session and CSRF | 204; removes a refused upload                         |
-| `GET /api/v1/projects/{p}/revisions/{r}/review.json` | Push token or session | 200 the project's `review.json`, with `ETag` |
-| `PUT /api/v1/projects/{p}/revisions/{r}/review.json` | Push token, or session and CSRF; `If-Match` | 200 the stored `review.json`, with its new `ETag` |
+| `GET /api/v1/projects/{p}/revisions/{r}/review.json` | Token or session | 200 the project's `review.json`, with `ETag` |
+| `PUT /api/v1/projects/{p}/revisions/{r}/review.json` | Token, or session and CSRF; `If-Match` | 200 the stored `review.json`, with its new `ETag` |
 | `GET /api/v1/projects/{p}/comment-export?revision=r` | Session | 200 `{ project, revision, current, earlier, excluded, people }`: the comments that may be exported |
 | `POST /api/v1/projects/{p}/comment-export`         | Session and CSRF | 200 `{ markdown, comments, cases, warnings }`: the report of the chosen comments |
-| `POST /api/v1/uploads`                             | Push token, or session and CSRF | 201 `{ id, missing, chunkSize, batch }`               |
-| `PUT /api/v1/uploads/{id}/blobs/{sha256}?offset=n` | Push token, or session and CSRF | 200 `{ sha256, offset, size, complete }`              |
-| `POST /api/v1/uploads/{id}/batch`                  | Push token, or session and CSRF | 200 `{ files, bytes }`                                |
-| `POST /api/v1/uploads/{id}/seal`                   | Push token, or session and CSRF | 202 upload status                                     |
-| `GET /api/v1/uploads/{id}`                         | Push token or session | 200 upload status                                     |
-| `POST /api/v1/imports/{format}`                    | Push token, or session and CSRF | 202 `{ upload, archive, bundle, notes }`; 200 on a dry run, with `staged` when kept |
-| `POST /api/v1/imports/staged/{id}`                 | Push token, or session and CSRF | 202 `{ upload, archive, bundle, notes }`; 404, 410, 409 |
+| `POST /api/v1/uploads`                             | Token, or session and CSRF | 201 `{ id, missing, chunkSize, batch }`               |
+| `PUT /api/v1/uploads/{id}/blobs/{sha256}?offset=n` | Token, or session and CSRF | 200 `{ sha256, offset, size, complete }`              |
+| `POST /api/v1/uploads/{id}/batch`                  | Token, or session and CSRF | 200 `{ files, bytes }`                                |
+| `POST /api/v1/uploads/{id}/seal`                   | Token, or session and CSRF | 202 upload status                                     |
+| `GET /api/v1/uploads/{id}`                         | Token or session | 200 upload status                                     |
+| `POST /api/v1/imports/{format}`                    | Token, or session and CSRF | 202 `{ upload, archive, bundle, notes }`; 200 on a dry run, with `staged` when kept |
+| `POST /api/v1/imports/staged/{id}`                 | Token, or session and CSRF | 202 `{ upload, archive, bundle, notes }`; 404, 410, 409 |
 
 In the project list, `latest` is the newest revision with its counts, or `null`.
 Projects with the most recent activity come first.
@@ -65,9 +66,11 @@ and `sample` is an ordinary project id. The project list includes `_sample` like
 
 ## Rules for every request
 
-- Uploads need the push token, `Authorization: Bearer <token>` (see [the push token](/guides/push-token/)),
-  or a browser session, which Home's **Upload screenshots** uses. A request that sends
-  `Authorization` is checked as a token only.
+- A script or agent sends an [access token](/guides/push-token/), `Authorization: Bearer <token>`,
+  which is checked as a token only: cookies are ignored. Another
+  `Authorization` scheme, such as a proxy's Basic, is left alone and the session decides. It is admitted on reads of projects and
+  on the upload, import, review, comment and design editing routes, as its permissions and its
+  person's role allow. Everything else needs a browser session.
 - Browser routes need a session (below). Browser writes also need `X-CSRF-Token` and the
   exact `Origin`; a request whose `Sec-Fetch-Site` is not `same-origin` is refused.
 - The `Host` header must be the host of `BEETLE_DESIGN_ORIGIN`. Any other host gets
@@ -97,8 +100,8 @@ that person's own sign-in). Roles are read on every request.
 
 A session whose role does not reach answers 403 `forbidden_role`; a project it has no role on
 answers 404 `project_not_found`. On a network installation, a request whose session has ended
-(signed out, expired, or its access removed) answers 401 `session_ended`. The push token is not
-affected by roles.
+(signed out, expired, or its access removed) answers 401 `session_ended`. A token is held to its
+person's role in the same way.
 
 ## Installation and sessions
 
@@ -108,8 +111,7 @@ anyone's own. Writes need the CSRF header and the exact `Origin`.
 - `GET /api/v1/installation`
   ([`installation-response.schema.json`](https://github.com/beetlestance/beetle-design/blob/main/contracts/schemas/installation-response.schema.json)):
   `access` and `origin`; `provider` (`host`, `issuer`, `clientId`, never the secret) or
-  `null` on a loopback installation; `owner` (`name`, `email`) or `null`; `pushToken`
-  (`configured`, `createdAt`); `sessionHours`.
+  `null` on a loopback installation; `owner` (`name`, `email`) or `null`; `sessionHours`.
 - `GET /api/v1/sessions`
   ([`sessions-response.schema.json`](https://github.com/beetlestance/beetle-design/blob/main/contracts/schemas/sessions-response.schema.json)):
   this account's live sessions, newest first, at most 200, and their `total`. Each has an
@@ -169,21 +171,24 @@ A project has one review: every decision and comment, as
 [`review-file.schema.json`](https://github.com/beetlestance/beetle-design/blob/main/contracts/schemas/review-file.schema.json).
 Read and write it through any of the project's revisions; `r` is a revision id or `latest`.
 
-- With `Authorization: Bearer <push token>` you act as an agent (`token:push`). Without it,
+- With `Authorization: Bearer <token>` you act as that token's person, stored as `token:<id>`
+  (writing needs **Comment and decide**). Without it,
   you need a browser session and act as the reviewer: `user:<id>` for the signed-in owner of
   a network installation, `local` on a loopback one. `admin`, written by earlier releases,
   is the owner.
 - Every answer adds `people`, which names each actor in the review: `{ "name": "Ada Owner",
-  "kind": "owner" }`, `Owner` (`local`), `Agent (push token)` (`agent`), or `Former account`
+  "kind": "owner" }`, `Owner` (`local`), `CI upload · Ada Owner` or, for the former push token, `Agent (push token)`
+  (`agent`), or `Former account`
   (`former`) for an account that no longer owns the installation. It never holds an email
   and is not stored; a `PUT` may leave it out.
 - `ETag` is `"v<n>"`; `"v0"` means nobody has written the review yet. A `PUT` needs
   `If-Match` with the `ETag` you read. If the review changed since, the answer is
   409 `review_changed`; without `If-Match` it is 428 `precondition_required`.
-- An agent may only move a comment from `open` or `reopened` to `fixed`, with a
-  `resolution` of `revision` (the label or id of a revision already pushed; the installation
-  stores the id) and a one-line `note`. The reviewer adds comments, decides,
-  and moves `fixed` to `resolved` or `reopened`. Comments are never deleted, and what a
+- Only a token whose person may upload to the project moves a comment from `open` or
+  `reopened` to `fixed`, with a `resolution` of `revision` (the label or id of a revision already
+  pushed; the installation stores the id) and a one-line `note`. A session or a token adds
+  comments, decides, and moves `fixed` to `resolved` or `reopened`, where the person's role is
+  Reviewer or above. Comments are never deleted, and what a
   comment says and points at never changes. Anything else answers 422 `review_refused`.
 - The installation fills `at`, `by`, `resolvedAt`, `resolvedBy`, `decidedAt` and
   `decidedBy`; you may leave them out.
@@ -233,14 +238,14 @@ An id that is not an open or reopened comment of the project answers
   spans, so pasting the report notifies and links nothing.
 - The report has no time and names no author: the same selection gives the same bytes.
 
-## Push token management
+## Token management
 
-Read `GET /api/v1/push-token` to see whether a token is configured. To issue a new
-token, send a bodyless `PUT` with the status response's ETag in `If-Match` and the
-session's CSRF header. The response reveals the token once and immediately replaces
-any previous token. A missing precondition returns 428. A stale ETag returns 412
-`push_token_changed`. Read the current status before retrying. A push token grants
-access to the upload and review protocol only.
+These need a browser session: no token can manage tokens. `POST /api/v1/tokens` takes
+`{ name, permissions, days }` (`permissions` of `read`, `comment`, `upload`, `edit_designs`;
+`days` 1 to 365, default 90) and answers 201 with the `secret`, shown only then. A permission the
+role does not give is 403 `forbidden_role`; a person holds at most 50 live tokens (409
+`token_limit`). `GET` lists live tokens, newest first, 100 a page (`cursor` from `next`).
+`DELETE` revokes one (204, or 404 `token_not_found`). See [access tokens](/guides/push-token/).
 
 ## Import a .zip
 
@@ -287,7 +292,7 @@ output. It answers 202 like an import, with `upload`. The id works once, for 15 
 check, with the project and revision the check named. A used or expired id answers 410
 `staged_import_gone`, an unknown one 404 `staged_import_not_found` (a restart forgets every id),
 and another import running 409 `import_busy`. At most three checks are kept; a fourth makes the
-oldest answer 410. Only the owner's session or the push token may publish.
+oldest answer 410. It needs what an import needs.
 
 ## Upload protocol
 

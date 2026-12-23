@@ -5,9 +5,9 @@ import type { DesignResponse } from '@beetle-design/contracts';
 import { when } from '../home/when.js';
 import { authorName, pickerRows, type Version, type VersionRow } from './versions.js';
 
-const metaOf = ({ version, checkpoints }: VersionRow) =>
+const metaOf = ({ version, checkpoints }: VersionRow, people: DesignResponse['people']) =>
   [
-    authorName(version.by),
+    authorName(version.by, people),
     checkpoints === undefined ? undefined : `${checkpoints} ${checkpoints === 1 ? 'checkpoint' : 'checkpoints'}`,
     when.format(new Date(version.createdAt)),
   ]
@@ -40,7 +40,7 @@ export function VersionList(props: {
               <span className={`dz-badge ${row.draft ? 'is-warn' : 'is-ok'}`}>{row.draft ? 'draft' : 'named'}</span>
             </span>
             {row.version.message && <span className="dz-vmsg">{row.version.message}</span>}
-            <span className="dz-vmeta">{metaOf(row)}</span>
+            <span className="dz-vmeta">{metaOf(row, answer.people)}</span>
           </button>
           {row.previous && (
             <button

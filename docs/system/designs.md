@@ -71,7 +71,9 @@ Both admit anyone with a role on the project. The first also answers `editing`, 
 ## Editing API (agents)
 
 Under `/api/v1/projects/{p}/design`. One URL takes either credential, as `review.json` does
-(decision 016): the push token (`Authorization: Bearer`, writes as `token:push`) or a browser
+(decision 016): a [token](security.md#personal-access-tokens) (`Authorization: Bearer`, writes
+as `token:<id>`; edits need **edit designs**, comments and decisions **comment and decide**, both
+within its person's role) or a browser
 session (reads for any role on the project; comments and decisions for Reviewers and above,
 edits and `fix` for its Admins; writes with CSRF). Every read takes
 `?version=<id>` (default `head`).
@@ -116,7 +118,7 @@ Operations, each an object with one member (`design-operations-request`):
   A lock lasts 45 seconds; `PUT /locks/{screen}` renews it while an agent thinks. Locks are kept
   in the backend's memory (one instance per installation); a restart ends them. Reviewers see
   them read only in Review's dock ([web](web.md#designs)).
-- A checkpoint's `by` is `token:push` for the push token, else the session's account.
+- A checkpoint's `by` is `token:<id>` for a token, else the session's account.
 
 ## Comments and decisions
 
@@ -125,7 +127,8 @@ file (decision 014). Code: `domain/design-review.ts`, `application/design-review
 `ports/design-review-store.ts`, `adapters/{sqlite,postgres}/design-review-store.ts`,
 `adapters/http/design-review-routes.ts`; shapes `design-comment`, `design-decision`,
 `design-review-response` and the `design-*-request` schemas. Credentials are those of the
-[editing API](#editing-api-agents): the push token is the agent, a browser session the reviewer.
+[editing API](#editing-api-agents): a token is an agent acting for its person and alone (with `fix`) may mark
+fixed, a browser session is the reviewer.
 
 A comment is `{ id, screen, state, version, element: { file, id, fx, fy }, look: { skin,
 viewport, profile }, text, status, at, by, resolution?, resolvedAt?, resolvedBy? }`; `version`

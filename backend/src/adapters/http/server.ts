@@ -2,10 +2,9 @@ import { createHash } from 'node:crypto';
 import Fastify, { type FastifyInstance, type FastifyRequest } from 'fastify';
 import type { ProjectStore } from '../../ports/project-store.js';
 import type { UploadDeps } from '../../application/deps.js';
-import type { ManagedPushTokens } from '../../ports/push-tokens.js';
 import type { ReviewStore } from '../../ports/review-store.js';
 import type { ProjectRemoval } from '../../ports/project-removal.js';
-import { pushTokenRoutes } from './push-token-routes.js';
+import { tokenCreatesPerMinute, tokenRoutes } from './token-routes.js';
 import { projectRoutes } from './project-routes.js';
 import { reviewRoutes } from './review-routes.js';
 import { uploadRoutes } from './upload-routes.js';
@@ -26,7 +25,7 @@ import { commentExportRoutes } from './comment-export-routes.js';
 import { installationRoutes } from './installation-routes.js';
 import { memberRoutes } from './member-routes.js';
 import { auditRoutes } from './audit-routes.js';
-import { directoryOf } from '../../domain/people.js';
+import { directoryOf, tokenIdsIn } from '../../domain/people.js';
 import type { Editor } from '../../application/access-deps.js';
 import { requireDeclaredAccess } from './route-access.js';
 import { designRoutes } from './design-routes.js';
@@ -47,7 +46,6 @@ export interface ServerOptions {
   /** Exact `Host` values accepted: the public origin's host and the internal listen address. */
   allowedHosts: readonly string[];
   uploads: UploadDeps;
-  tokens: ManagedPushTokens;
   session: SessionOptions;
   reviews: ReviewStore;
   removal: ProjectRemoval;
@@ -97,11 +95,21 @@ const editorOf =
     return { actor, standing, address };
   };
 
-/** The Installation page: who reaches the installation and how, members and the audit list. */
+/** The Installation page: who reaches the installation and how, members, tokens and the audit
+    list. */
 function accessRoutes(scope: FastifyInstance, options: ServerOptions, session: Sessions) {
-  const { access, origin, people, oidc, now, newId, projects } = options.session;
+  const { access, origin, people, oidc, now, newId, projects, tokens, transient } = options.session;
+  const creates = transient.limiter('token-create', tokenCreatesPerMinute, 60_000);
+  tokenRoutes(scope, {
+    access: people,
+    tokens,
+    now,
+    newId,
+    editorOf: editorOf(session),
+    allowCreate: async (actor) => creates.allow(actor),
+  });
   const owner = () => people.owner();
-  installationRoutes(scope, { access, origin, provider: options.provider, owner, tokens: options.tokens });
+  installationRoutes(scope, { access, origin, provider: options.provider, owner });
   memberRoutes(scope, {
     access: people,
     projects,
@@ -111,7 +119,7 @@ function accessRoutes(scope: FastifyInstance, options: ServerOptions, session: S
     ownerEmail: oidc?.ownerEmail,
     editorOf: editorOf(session),
   });
-  auditRoutes(scope, { access: people, now, auditDays: options.auditDays }, session.callerOf);
+  auditRoutes(scope, { access: people, tokens, now, auditDays: options.auditDays }, session.callerOf);
 }
 
 function compareDepsOf(options: ServerOptions) {
@@ -139,15 +147,15 @@ interface BrowserDeps {
   designDeps: Parameters<typeof designRoutes>[1];
 }
 
-/** Browser routes: every one needs a session (decision 015). */
+/** Browser routes: every one needs a session (decision 015), or a token the route admits. */
 function browserRoutes(
   scope: FastifyInstance,
   options: ServerOptions,
   session: ReturnType<typeof sessions>,
   { compareDeps, exportDeps, designDeps }: BrowserDeps,
 ): void {
+  const { directory } = exportDeps;
   scope.addHook('onRequest', session.guard);
-  pushTokenRoutes(scope, options.tokens, () => options.uploads.runtime.now());
   const list = { projects: options.store, reviews: options.reviews, blobs: options.uploads.blobs };
   const standingOf = (request: FastifyRequest) => session.callerOf(request).standing;
   projectRoutes(scope, {
@@ -161,7 +169,7 @@ function browserRoutes(
   compareRoutes(scope, compareDeps);
   activityRoutes(scope, options.uploads, standingOf);
   commentExportRoutes(scope, exportDeps);
-  designRoutes(scope, designDeps);
+  designRoutes(scope, designDeps, directory);
   accessRoutes(scope, options, session);
 }
 
@@ -204,27 +212,29 @@ export function buildServer(options: ServerOptions): FastifyInstance {
   app.get('/api/v1/health', async () => ({ status: 'ok' as const, version: options.version, schema: options.schema }));
   const session = sessions(options.session);
   const compareDeps = compareDepsOf(options);
-  const { people } = options.session;
+  const { people, tokens } = options.session;
   const reviewDeps = {
     projects: options.store,
     reviews: options.reviews,
     blobs: options.uploads.blobs,
     now: () => options.uploads.runtime.now(),
-    directory: async () => directoryOf(await people.users()),
+    directory: async (actors: Iterable<string>) =>
+      directoryOf(await people.users(), await tokens.named(tokenIdsIn(actors))),
   };
   const designDeps = { ...designDepsOf(options), random: Math.random };
   const exportDeps = { ...reviewDeps, reference: exportReference, origin: options.session.origin.origin };
   app.register(async (scope) => session.routes(scope));
   app.register(async (scope) => browserRoutes(scope, options, session, { compareDeps, exportDeps, designDeps }));
-  const credentials = { guard: session.guard, callerOf: session.callerOf, projects: options.session.projects };
-  uploadRoutes(app, options.uploads, options.tokens, credentials);
+  const { guard, callerOf, refused } = session;
+  const credentials = { guard, callerOf, refused, projects: options.session.projects };
+  uploadRoutes(app, options.uploads, credentials);
   const staged = stagedImports((context, error) => options.uploads.runtime.report(context, error));
   const imports = { ...options.uploads, importer: options.importer, importing: { busy: false }, staged };
-  importRoutes(app, imports, options.tokens, credentials);
-  reviewRoutes(app, reviewDeps, options.tokens, session);
-  designEditRoutes(app, designDeps, options.tokens, session);
+  importRoutes(app, imports, credentials);
+  reviewRoutes(app, reviewDeps, session);
+  designEditRoutes(app, designDeps, session);
   const designReviewDeps = { ...designDeps, designReviews: options.designReviews, directory: reviewDeps.directory };
-  designReviewRoutes(app, designReviewDeps, options.tokens, session);
+  designReviewRoutes(app, designReviewDeps, session);
 
   app.setNotFoundHandler(async (_request, reply) => reply.code(404).send(error('not_found', 'No such API operation.')));
   // Fixed codes and sentences only: no exception text, path or stack reaches a client.

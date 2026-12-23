@@ -218,6 +218,29 @@ export const migrations: readonly string[] = [
    CREATE INDEX audit_events_by_actor ON audit_events(actor, at);
    CREATE INDEX audit_events_by_kind ON audit_events(kind, at);
    CREATE INDEX audit_events_by_repeat ON audit_events(repeat_key, at);`,
+  // 5: personal access tokens, as SQLite's step 14.
+  `CREATE TABLE tokens (
+     id ${t} PRIMARY KEY,
+     owner ${t},
+     name ${t} NOT NULL CHECK (char_length(name) BETWEEN 1 AND 60),
+     how ${t} NOT NULL CHECK (how IN ('created', 'mcp', 'migrated')),
+     hash ${t} NOT NULL UNIQUE,
+     hint ${t},
+     permissions ${t} NOT NULL,
+     created_at ${t} NOT NULL,
+     expires_at ${t} NOT NULL,
+     last_used_at ${t},
+     revoked_at ${t},
+     expiry_recorded integer NOT NULL DEFAULT 0 CHECK (expiry_recorded IN (0, 1))
+   );
+   INSERT INTO tokens (id, name, how, hash, permissions, created_at, expires_at)
+     SELECT id, 'Push token', 'migrated', hash, 'read,comment,upload,edit_designs', created_at,
+       to_char((now() + interval '365 days') AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')
+     FROM push_tokens;
+   DROP TABLE push_tokens;
+   CREATE INDEX tokens_by_owner ON tokens(owner, created_at);
+   CREATE INDEX tokens_by_created ON tokens(created_at, id);
+   ALTER TABLE audit_events ADD COLUMN owner ${t};`,
 ];
 
 export const schemaVersion = migrations.length;
@@ -225,7 +248,7 @@ export const schemaVersion = migrations.length;
 /** Every table, parents before children: the import's copy order. */
 export const tables = [
   'projects',
-  'push_tokens',
+  'tokens',
   'blobs',
   'uploads',
   'upload_files',

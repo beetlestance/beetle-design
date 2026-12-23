@@ -1,6 +1,6 @@
-/* Where a browser session may upload or import (route-access.ts, `route` scope): into a project it
-   is Admin of. Creating a project, or an upload that names none (its manifest decides), needs the
-   Owner or an Admin. The push token is not asked here. */
+/* Where a session may upload or import (route-access.ts, `route` scope): into a project it
+   is Admin of, and likewise a token, within its person's role. Creating a project, or an upload
+   that names none (its manifest decides), needs the Owner or an Admin. */
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { runsInstallation } from '../../domain/access.js';
 import { forbiddenRole, noProject, projectRefusal, type AccessRefusal } from './route-access.js';
@@ -9,6 +9,8 @@ import type { Caller } from './session/index.js';
 export interface UploadSession {
   guard: (request: FastifyRequest, reply: FastifyReply) => Promise<unknown>;
   callerOf: (request: FastifyRequest) => Caller;
+  /** Records a token's use that the route refused. */
+  refused: (request: FastifyRequest, refusal: AccessRefusal) => Promise<void>;
   projects: () => Promise<{ id: string }[]>;
 }
 
@@ -36,6 +38,7 @@ export async function allowUpload(
 ) {
   const refused = refusalFor(session.callerOf(request), destination);
   if (!refused) return undefined;
+  await session.refused(request, refused);
   if (destination.close && !request.raw.complete) reply.header('Connection', 'close');
   return reply.code(refused.status).send({ error: refused.error, message: refused.message });
 }

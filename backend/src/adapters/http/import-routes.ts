@@ -4,7 +4,6 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { importArchive, publishStaged, type ImportDeps, type ImportRequest } from '../../application/import-archive.js';
 import { importFormats, type ImportFormat } from '../../ports/importer.js';
-import type { PushTokens } from '../../ports/push-tokens.js';
 import { tooLarge } from '../imports/fs-importer.js';
 import { projectIdPattern } from './params.js';
 import { uploadCredentials } from './upload-routes.js';
@@ -104,13 +103,12 @@ async function destination(deps: ImportDeps, request: FastifyRequest): Promise<s
   return (found?.ok && found.value.project) || null;
 }
 
-export function importRoutes(app: FastifyInstance, deps: ImportDeps, tokens: PushTokens, session: UploadSession): void {
+export function importRoutes(app: FastifyInstance, deps: ImportDeps, session: UploadSession): void {
   app.register(async (scope) => {
     // The body is the request stream itself: importArchive stores it as it arrives, never in memory.
     scope.addContentTypeParser('application/zip', (_request, payload, done) => done(null, payload));
-    scope.addHook('onRequest', uploadCredentials(tokens, session.guard));
+    scope.addHook('onRequest', uploadCredentials(session.guard));
     scope.addHook('preHandler', async (request, reply) => {
-      if (request.headers.authorization !== undefined) return undefined;
       // A refusal leaves the archive unread, so the connection goes with it.
       return allowUpload(session, request, reply, { project: await destination(deps, request), close: true });
     });

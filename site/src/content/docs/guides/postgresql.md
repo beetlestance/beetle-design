@@ -48,7 +48,7 @@ docker compose up -d
 The tool reads the SQLite file without changing it, copies everything into the empty schema in
 one go, checks that every table has the same number of rows and every review the same version,
 and only then keeps the result. It refuses a schema that already has data, and if anything goes
-wrong it writes nothing. Everyone stays signed in, and your push token keeps working.
+wrong it writes nothing. Everyone stays signed in, and your access tokens keep working.
 
 ## Go back
 

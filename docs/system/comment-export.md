@@ -8,7 +8,7 @@ Code: `domain/comment-export.ts`, `export-text.ts`, `export-places.ts`,
 
 ## Operations
 
-Session only (no push token); `POST` needs CSRF.
+A session, or a token with **read**; a session's `POST` needs CSRF.
 
 - `GET /api/v1/projects/{p}/comment-export?revision=<id|latest>` → `current` (made on that
   revision), `earlier`, `excluded` (fixed and resolved, never exported) and `people`.

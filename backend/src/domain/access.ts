@@ -62,6 +62,8 @@ export interface AccessState {
   sessions: Record<string, number>;
   /** The projects that exist, read with the rest so a change checks them in its transaction. */
   projects: { id: string; name: string }[];
+  /** Every live token (not revoked or expired); `owner` null is the Owner's. */
+  tokens: { id: string; owner: string | null; name: string }[];
 }
 
 /** What a signed-in person holds now. */

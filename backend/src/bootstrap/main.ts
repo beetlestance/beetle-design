@@ -8,6 +8,7 @@ import { sweepImports } from '../adapters/imports/fs-importer.js';
 import { systemRuntime } from './runtime.js';
 import { startUnusedSweep } from './unused-sweep.js';
 import { auditCutoff } from '../application/audit-list.js';
+import { recordExpired } from '../application/token-auth.js';
 import pkg from '../../package.json' with { type: 'json' };
 
 const config = loadConfig(process.env);
@@ -53,10 +54,11 @@ const sweep = startUnusedSweep(
   { uploads: stores.uploads, records: stores.unusedBlobs, blobs, now: systemRuntime.now },
   config.blobRetentionDays,
 );
-// Audit rows past the retention go at start and then daily; they are never read meanwhile.
+// At start and then daily: the audit row of each token that has expired, and audit rows past the
+// retention go; they are never read meanwhile.
 const purgeAudit = () =>
-  void stores.access
-    .purgeAudit(auditCutoff(systemRuntime.now(), config.auditDays))
+  void recordExpired({ tokens: stores.tokens, ...systemRuntime })
+    .then(() => stores.access.purgeAudit(auditCutoff(systemRuntime.now(), config.auditDays)))
     .catch((error: unknown) =>
       console.error(`Purging the audit list failed: ${String((error as Error)?.name ?? error)}`),
     );

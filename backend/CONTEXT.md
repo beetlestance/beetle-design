@@ -19,6 +19,10 @@ Node, Fastify or database code; `ports` name what the core needs (asynchronous);
 - Access (decision 022): `domain/access.ts` says which role applies; `ports/access.ts` changes
   people, rules, grants, sessions and audit rows in one transaction;
   `adapters/http/route-access.ts` declares every route's permission.
+- Tokens: `domain/tokens.ts`, `application/token-auth.ts` (who a request's token acts as, its
+  use rows) and `application/tokens.ts`; `adapters/http/session/bearer.ts` is the token path of
+  the guard. A token is checked against its person's role on every request and its secret is
+  stored only as a hash ([security](../docs/system/security.md#personal-access-tokens)).
 - Rules: a check that guards a write runs inside the store method's transaction. Removal
   deletes only blobs nothing else names (`sqlite/orphans.ts`, under the blob lock); the daily
   unused-files sweep uses the same rule after the retention ([services](../docs/system/services.md#blob-storage)). Every

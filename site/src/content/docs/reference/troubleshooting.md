@@ -23,7 +23,7 @@ open, then run `docker compose up -d`.
 On the first sign-in, the provider must return the configured email as verified.
 
 **An import answers `token_required`.** Send `Authorization: Bearer <token>`.
-See [the push token](/guides/push-token/).
+See [access tokens](/guides/push-token/).
 
 **Sending `review.json` answers `review_changed`.** Someone changed the review after you
 read it. Read it again (it replaces your file), redo your changes, and send it again.
@@ -62,8 +62,13 @@ again at the next start, and the sample is not installed meanwhile; the line giv
 | `import_busy`            | 409    | Another import is being unpacked. Send yours again when it has finished. |
 | `staged_import_not_found` | 404   | No checked import has that id, or the installation restarted since the check. Check the archive again. |
 | `staged_import_gone`     | 410    | The check was already imported, or is over 15 minutes old. Check the archive again. |
-| `token_required`         | 401    | No push token and no browser session was sent.                           |
-| `token_invalid`          | 401    | The token is wrong or was replaced. Create a new one.                    |
+| `token_required`         | 401    | No token and no browser session was sent.                                |
+| `token_invalid`          | 401    | The token is wrong, revoked or expired. Create a new one.                |
+| `token_permission`       | 403    | The token lacks the permission. Create one that has it.                  |
+| `token_not_allowed`      | 403    | No token can do this; use the browser.                                   |
+| `token_not_found`        | 404    | No such token, or it is not yours to revoke.                             |
+| `token_limit`            | 409    | You hold 50 live tokens. Revoke one first.                               |
+| `too_many_attempts`      | 429    | Too many refused or too many new tokens; wait a minute.                  |
 | `host_not_allowed`       | 403    | The `Host` is not the configured origin. Set `BEETLE_DESIGN_ORIGIN`.     |
 | `session_required`       | 401    | No browser session. The page starts one by itself; reload it.            |
 | `oidc_required`          | 401    | Sign in through the installation’s OIDC provider.                       |

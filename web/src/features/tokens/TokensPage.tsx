@@ -1,0 +1,39 @@
+/* /tokens: anyone's own personal access tokens, from the account menu (decision 022, stage 3). */
+import { signInCode, useAccount } from '../../app/account.js';
+import { Banner } from '../../components/Banner.js';
+import { Chrome } from '../../components/Chrome.js';
+import { SignIn } from '../../components/SignIn.js';
+import { Tokens } from './Tokens.js';
+
+export function TokensPage() {
+  const account = useAccount();
+  const signIn = signInCode(account.error);
+  return (
+    <Chrome account>
+      <main className="page installation">
+        {signIn ? (
+          <SignIn ended={signIn === 'session_ended'} />
+        ) : (
+          <>
+            <div className="home-head">
+              <h1>Tokens</h1>
+            </div>
+            {account.data && <Tokens />}
+          </>
+        )}
+      </main>
+      {account.isError && !signIn && (
+        <Banner
+          tone="fail"
+          action={
+            <button type="button" className="btn ghost" onClick={() => void account.refetch()}>
+              Retry
+            </button>
+          }
+        >
+          Beetle Design is not answering
+        </Banner>
+      )}
+    </Chrome>
+  );
+}

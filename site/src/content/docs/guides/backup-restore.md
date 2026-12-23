@@ -62,7 +62,7 @@ commands: that is a new volume.
 
 Before writing anything, the restore reads `manifest.json` and refuses an archive from a newer
 release. It then writes every file to a folder of its own, checks every SHA-256, the database
-and its counts, and only then moves them into place. Projects, reviews, the push token, the
+and its counts, and only then moves them into place. Projects, reviews, access tokens, the
 owner and members come back; everyone stays signed in and agents keep their token. A backup from
 an older release is fine: the next start updates the database.
 

@@ -44,7 +44,7 @@ function roleLine(account: Account, role: Role): string {
 /** The account's mark: everyone's initials sit on the same neutral disc. */
 const markOf = (account: Account) => ({ name: account.name, kind: account.kind }) as const;
 
-function AccountMenu({ session, id }: { session: SessionResponse; id: string }) {
+function AccountMenu({ session, id, onGo }: { session: SessionResponse; id: string; onGo: () => void }) {
   const { signOut, problem, busy } = useSignOut();
   const { account, role } = session;
   return (
@@ -63,10 +63,17 @@ function AccountMenu({ session, id }: { session: SessionResponse; id: string }) 
         </div>
       </div>
       {runsInstallation(session) && (
-        <Link className="menu-item" to="/installation">
+        <Link className="menu-item" to="/installation" onClick={onGo}>
           Installation
         </Link>
       )}
+      <Link
+        className="menu-item"
+        to={runsInstallation(session) ? '/installation?tab=tokens' : '/tokens'}
+        onClick={onGo}
+      >
+        Your tokens
+      </Link>
       {account.kind !== 'local' && (
         <button type="button" className="menu-item" aria-disabled={busy} onClick={() => !busy && void signOut()}>
           Sign out
@@ -82,8 +89,8 @@ function AccountMenu({ session, id }: { session: SessionResponse; id: string }) 
 }
 
 /** The account in Home's right pill: the avatar and name, opening a menu with who is signed in,
- **Installation** (for the Owner and Admins) and, for a provider account, **Sign out**. Nothing shows
-    without a session. */
+ **Installation** (for the Owner and Admins), **Your tokens** and, for a provider account,
+ **Sign out**. Nothing shows without a session. */
 export function AccountButton() {
   const session = useAccount().data;
   const [open, setOpen] = useState(false);
@@ -120,7 +127,7 @@ export function AccountButton() {
         <Avatar person={markOf(account)} size="sm" />
         {account.name}
       </button>
-      {open && <AccountMenu session={session} id={id} />}
+      {open && <AccountMenu session={session} id={id} onGo={() => setOpen(false)} />}
     </div>
   );
 }

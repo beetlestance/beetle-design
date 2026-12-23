@@ -1,19 +1,29 @@
-/* Reading a design (D2): its versions, and every file of one version. Session required (the
+/* Reading a design (D2): its versions, and every file of one version. Session or token required (the
    caller registers these inside the browser scope); Viewers read too. */
 import type { FastifyInstance } from 'fastify';
 import { readDesign, readDesignFiles, type DesignDeps } from '../../application/design.js';
+import { peopleOf, type Directory } from '../../domain/people.js';
 import { projectPathPattern } from './params.js';
 
 const error = (code: string, message: string) => ({ error: code, message });
 const design = '/api/v1/projects/:project/design';
 
-export function designRoutes(app: FastifyInstance, deps: DesignDeps): void {
+/** The accounts and tokens that made these versions, as `people` names them. */
+const authors = (versions: readonly { by: string }[]) =>
+  versions.map((v) => v.by).filter((by) => /^(user:[0-9a-f]{16}|token:[a-z0-9-]{1,40})$/.test(by));
+
+export function designRoutes(
+  app: FastifyInstance,
+  deps: DesignDeps,
+  directory: (actors: Iterable<string>) => Promise<Directory>,
+): void {
   app.get<{ Params: { project: string } }>(design, async (request, reply) => {
     if (!projectPathPattern.test(request.params.project))
       return reply.code(400).send(error('invalid_request', 'Need a project id.'));
     const read = await readDesign(deps, request.params.project);
     if (!read.ok) return reply.code(read.failure.status).send(error(read.failure.error, read.failure.message));
-    return read.value;
+    const actors = authors([read.value.head, ...read.value.versions]);
+    return { ...read.value, people: peopleOf(actors, await directory(actors)) };
   });
 
   app.get<{ Params: { project: string; version: string } }>(

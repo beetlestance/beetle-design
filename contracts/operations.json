@@ -42,20 +42,28 @@
       "auth": "none; network installations with OIDC only (404 otherwise)"
     },
     {
-      "name": "readPushTokenStatus",
+      "name": "listTokens",
       "method": "GET",
-      "path": "/push-token",
-      "response": "push-token-status",
+      "path": "/tokens?all={all}&cursor={cursor}",
+      "response": "tokens-response",
       "status": 200,
-      "auth": "session; Owner or Admin"
+      "auth": "session; own tokens; all=1: Owner or Admin"
     },
     {
-      "name": "replacePushToken",
-      "method": "PUT",
-      "path": "/push-token",
-      "response": "push-token-response",
-      "status": 200,
-      "auth": "session; Owner or Admin + csrf; If-Match required"
+      "name": "createToken",
+      "method": "POST",
+      "path": "/tokens",
+      "request": "token-request",
+      "response": "token-created-response",
+      "status": 201,
+      "auth": "session + csrf"
+    },
+    {
+      "name": "revokeToken",
+      "method": "DELETE",
+      "path": "/tokens/{id}",
+      "status": 204,
+      "auth": "session + csrf; own, or any for the Owner or Admin"
     },
     {
       "name": "readInstallation",
@@ -213,7 +221,7 @@
       "path": "/projects/{project}/design/outline",
       "response": "design-outline-response",
       "status": 200,
-      "auth": "push token or session; ?version=<id> (default head)"
+      "auth": "token or session; ?version=<id> (default head)"
     },
     {
       "name": "readDesignElement",
@@ -221,7 +229,7 @@
       "path": "/projects/{project}/design/elements",
       "response": "design-element-response",
       "status": 200,
-      "auth": "push token or session; ?file=&id=&version="
+      "auth": "token or session; ?file=&id=&version="
     },
     {
       "name": "searchDesign",
@@ -229,7 +237,7 @@
       "path": "/projects/{project}/design/search",
       "response": "design-search-response",
       "status": 200,
-      "auth": "push token or session; ?q=&version="
+      "auth": "token or session; ?q=&version="
     },
     {
       "name": "readDesignChanges",
@@ -237,7 +245,7 @@
       "path": "/projects/{project}/design/versions/{version}/changes",
       "response": "design-changes-response",
       "status": 200,
-      "auth": "push token or session; ?against=<id> (default the version before)"
+      "auth": "token or session; ?against=<id> (default the version before)"
     },
     {
       "name": "editDesign",
@@ -246,7 +254,7 @@
       "request": "design-operations-request",
       "response": "design-operations-response",
       "status": 201,
-      "auth": "push token, or session (the role the route needs) + csrf; a design project only; 409 head_moved, 423 screen_locked, 422 operation_refused or design_invalid"
+      "auth": "token, or session (the role the route needs) + csrf; a design project only; 409 head_moved, 423 screen_locked, 422 operation_refused or design_invalid"
     },
     {
       "name": "nameDesignVersion",
@@ -255,7 +263,7 @@
       "request": "design-name-request",
       "response": "design-operations-response",
       "status": 201,
-      "auth": "push token, or session (the role the route needs) + csrf; a design project only; 409 head_moved or already_named"
+      "auth": "token, or session (the role the route needs) + csrf; a design project only; 409 head_moved or already_named"
     },
     {
       "name": "lockDesignScreen",
@@ -264,14 +272,14 @@
       "request": "design-lock-request",
       "response": "design-lock-response",
       "status": 200,
-      "auth": "push token, or session (the role the route needs) + csrf; a design project only; 423 screen_locked"
+      "auth": "token, or session (the role the route needs) + csrf; a design project only; 423 screen_locked"
     },
     {
       "name": "unlockDesignScreen",
       "method": "DELETE",
       "path": "/projects/{project}/design/locks/{screen}",
       "status": 204,
-      "auth": "push token, or session (the role the route needs) + csrf; a design project only"
+      "auth": "token, or session (the role the route needs) + csrf; a design project only"
     },
     {
       "name": "compareRevisions",
@@ -303,7 +311,7 @@
       "path": "/projects/{project}/revisions/{revision}/review.json",
       "response": "review-file",
       "status": 200,
-      "auth": "push-token or session"
+      "auth": "token or session"
     },
     {
       "name": "writeReview",
@@ -312,7 +320,7 @@
       "request": "review-file",
       "response": "review-file",
       "status": 200,
-      "auth": "push-token, or session + csrf; If-Match required"
+      "auth": "token, or session + csrf; If-Match required"
     },
     {
       "name": "listCommentExport",
@@ -361,7 +369,7 @@
       "request": "upload-request",
       "response": "upload-response",
       "status": 201,
-      "auth": "push-token, or session + csrf"
+      "auth": "token, or session + csrf"
     },
     {
       "name": "sendChunk",
@@ -370,7 +378,7 @@
       "request": "application/octet-stream, at most chunkSize bytes",
       "response": "chunk-response",
       "status": 200,
-      "auth": "push-token, or session + csrf"
+      "auth": "token, or session + csrf"
     },
     {
       "name": "sendBatch",
@@ -379,7 +387,7 @@
       "request": "application/octet-stream, at most batch.bytes: u32 count, then per file its raw SHA-256 (32 bytes), u32 length and bytes (big-endian)",
       "response": "batch-response",
       "status": 200,
-      "auth": "push-token, or session + csrf"
+      "auth": "token, or session + csrf"
     },
     {
       "name": "sealUpload",
@@ -387,7 +395,7 @@
       "path": "/uploads/{upload}/seal",
       "response": "upload-status",
       "status": 202,
-      "auth": "push-token, or session + csrf"
+      "auth": "token, or session + csrf"
     },
     {
       "name": "importArchive",
@@ -396,7 +404,7 @@
       "request": "application/zip, at most 4 GiB; format is bundle or playwright; every query option is optional; keep=true needs dryRun=true and answers staged",
       "response": "import-response",
       "status": 202,
-      "auth": "push-token, or session + csrf; one import at a time (409 import_busy)"
+      "auth": "token, or session + csrf; one import at a time (409 import_busy)"
     },
     {
       "name": "publishStagedImport",
@@ -404,7 +412,7 @@
       "path": "/imports/staged/{id}",
       "response": "import-response",
       "status": 202,
-      "auth": "push-token, or session + csrf (owner); no body; single use: 404 unknown, 410 expired or used, 409 import_busy"
+      "auth": "token, or session + csrf (owner); no body; single use: 404 unknown, 410 expired or used, 409 import_busy"
     },
     {
       "name": "uploadStatus",
@@ -412,7 +420,7 @@
       "path": "/uploads/{upload}",
       "response": "upload-status",
       "status": 200,
-      "auth": "push-token or session"
+      "auth": "token or session"
     },
     {
       "name": "readDesignReview",
@@ -420,7 +428,7 @@
       "path": "/projects/{project}/design/review?screen={screen}",
       "response": "design-review-response",
       "status": 200,
-      "auth": "push-token or session"
+      "auth": "token or session"
     },
     {
       "name": "addDesignComment",
@@ -429,7 +437,7 @@
       "request": "design-comment-request",
       "response": "design-comment",
       "status": 201,
-      "auth": "owner session + csrf"
+      "auth": "token, or session + csrf (Reviewer)"
     },
     {
       "name": "fixDesignComment",
@@ -438,7 +446,7 @@
       "request": "design-fix-request",
       "response": "design-comment",
       "status": 200,
-      "auth": "push-token"
+      "auth": "token"
     },
     {
       "name": "resolveDesignComment",
@@ -446,7 +454,7 @@
       "path": "/projects/{project}/design/comments/{id}/resolve",
       "response": "design-comment",
       "status": 200,
-      "auth": "owner session + csrf"
+      "auth": "token, or session + csrf (Reviewer)"
     },
     {
       "name": "reopenDesignComment",
@@ -454,7 +462,7 @@
       "path": "/projects/{project}/design/comments/{id}/reopen",
       "response": "design-comment",
       "status": 200,
-      "auth": "owner session + csrf"
+      "auth": "token, or session + csrf (Reviewer)"
     },
     {
       "name": "decideDesignScreen",
@@ -463,14 +471,14 @@
       "request": "design-decision-request",
       "response": "design-decision",
       "status": 200,
-      "auth": "owner session + csrf"
+      "auth": "token, or session + csrf (Reviewer)"
     },
     {
       "name": "clearDesignDecision",
       "method": "DELETE",
       "path": "/projects/{project}/design/decisions/{screen}",
       "status": 204,
-      "auth": "owner session + csrf"
+      "auth": "token, or session + csrf (Reviewer)"
     }
   ]
 }

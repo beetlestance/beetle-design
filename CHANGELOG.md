@@ -3,6 +3,26 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
+## 0.17.0
+
+Access step 3: personal access tokens. Database migration: SQLite schema 14, PostgreSQL schema 5
+(applied at startup). The push token becomes an ordinary token; agents using it keep working.
+
+- One kind of token for people, scripts and agents: a name, permissions (read; comment and
+  decide; upload; edit designs), every project, and an expiry of 90 days by default and 365 at
+  most. The secret is shown once; only its hash and last four characters are kept.
+- A token acts as its person within that person's current role: a Reviewer's token cannot upload
+  or edit, and a token never reaches members, rules, tokens, settings or audit. Comments and
+  decisions made with a token show its name and its person.
+- Removing or blocking a person revokes their tokens at once. Installation Admins see and revoke
+  every token in Installation, Tokens; everyone manages their own from the account menu.
+- The push token is migrated to a token named "Push token", owned by the Owner, with the same
+  secret, all four permissions, and an expiry 365 days after the upgrade. `GET` and
+  `PUT /api/v1/push-token` are removed; create a token with `POST /api/v1/tokens` instead.
+  Comment and decide is new for this secret: an agent holding it may now resolve comments and
+  approve screens. Revoke it and create a narrower token if that is not wanted.
+- Audit adds token created, revoked, expired, first use of a day from an address, and refused use.
+
 ## 0.16.0
 
 Access step 2: members, roles and audit. Database migration: SQLite schema 13, PostgreSQL schema
