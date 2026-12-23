@@ -24,6 +24,8 @@ export interface Config {
   sampleDesignDir: string;
   /** Days an unused stored file is kept before the sweep deletes it; `BEETLE_DESIGN_BLOB_RETENTION_DAYS`, default 7. */
   blobRetentionDays: number;
+  /** Days the audit list is kept; `BEETLE_DESIGN_AUDIT_DAYS`, 30 to 730, default 180. */
+  auditDays: number;
   /** S3-compatible storage for committed blobs, when `BEETLE_DESIGN_S3_BUCKET` is set. */
   s3?: S3Settings;
   /** Redis for pending sign-ins and rate limits, when `BEETLE_DESIGN_REDIS_URL` is set. */
@@ -98,6 +100,14 @@ function retentionDays(env: NodeJS.ProcessEnv): number {
   return days;
 }
 
+function auditDays(env: NodeJS.ProcessEnv): number {
+  const raw = env.BEETLE_DESIGN_AUDIT_DAYS?.trim() || '180';
+  const days = /^\d{1,3}$/.test(raw) ? Number(raw) : NaN;
+  if (!Number.isInteger(days) || days < 30 || days > 730)
+    throw new Error(`BEETLE_DESIGN_AUDIT_DAYS must be a whole number of days from 30 to 730, got "${raw}"`);
+  return days;
+}
+
 function port(value: string, name: string): number {
   const n = Number(value);
   if (!Number.isInteger(n) || n < 1 || n > 65535) throw new Error(`${name} must be a port number, got "${value}"`);
@@ -124,6 +134,7 @@ export function readConfig(env: NodeJS.ProcessEnv): Config {
     ...(access === 'network' && { oidc: readOidc(env) }),
     ...samples(env),
     blobRetentionDays: retentionDays(env),
+    auditDays: auditDays(env),
     ...storage,
     ...transient,
     ...database,

@@ -178,7 +178,7 @@
             "maxLength": 120
           },
           "kind": {
-            "enum": ["owner", "local", "agent", "former"]
+            "enum": ["owner", "member", "local", "agent", "former"]
           }
         }
       }

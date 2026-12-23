@@ -1,0 +1,51 @@
+/* The audit list (decision 022, stage 3): sign-ins and access changes. A row never holds a secret,
+   and a refused sign-in never holds its email: only a keyed hash in `repeatKey`, to count repeats. */
+
+export type AuditKind = 'sign-in' | 'access';
+
+export type AuditAction =
+  | 'signed_in'
+  | 'signed_out'
+  | 'refused'
+  | 'session_ended'
+  | 'invited'
+  | 'rule_added'
+  | 'rule_removed'
+  | 'role_changed'
+  | 'member_removed'
+  | 'member_blocked'
+  | 'member_allowed'
+  | 'project_removed';
+
+export interface AuditEvent {
+  id: string;
+  at: string;
+  kind: AuditKind;
+  action: AuditAction;
+  /** Who did it; null for a sign-in that was refused. */
+  actor: string | null;
+  target: string | null;
+  project: string | null;
+  address: string | null;
+  outcome: 'ok' | 'refused';
+  detail: string | null;
+  /** Rows with the same key within a day are one row, counted. */
+  repeatKey: string | null;
+  count: number;
+}
+
+export interface AuditQuery {
+  /** Rows older than this are past retention or outside the asked window. */
+  since: string;
+  actor?: string;
+  kind?: AuditKind;
+  project?: string;
+  /** Own sign-ins only, for a person who does not run the installation. */
+  own?: string;
+  /** The last row of the previous page. */
+  before?: { at: string; id: string };
+  limit: number;
+}
+
+/** How long repeats are counted in one row. */
+export const repeatWindowMs = 24 * 3_600_000;

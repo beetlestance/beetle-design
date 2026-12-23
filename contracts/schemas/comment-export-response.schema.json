@@ -34,7 +34,7 @@
         "required": ["name", "kind"],
         "properties": {
           "name": { "type": "string", "minLength": 1, "maxLength": 120 },
-          "kind": { "enum": ["owner", "local", "agent", "former"] }
+          "kind": { "enum": ["owner", "member", "local", "agent", "former"] }
         }
       }
     }

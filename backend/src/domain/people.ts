@@ -4,21 +4,24 @@
    people it names as display names only: never an email or anything else about an account. */
 import type { ReviewFile } from './review.js';
 
-export type PersonKind = 'owner' | 'local' | 'agent' | 'former';
-
-/** What a browser session may do (decision 022). Access checks name roles, never "the owner". */
-export type Role = 'owner' | 'viewer';
+export type PersonKind = 'owner' | 'member' | 'local' | 'agent' | 'former';
 
 export interface Person {
   name: string;
   kind: PersonKind;
 }
 
-/** The installation's owner, when a provider account owns it: its actor id and display name. */
-export interface OwnerRef {
-  actor: string;
-  name: string | null;
+/** The provider accounts that have signed in: each actor's display name, and which one is the
+    owner. Names stay after a person is removed. */
+export interface Directory {
+  owner: string | undefined;
+  names: ReadonlyMap<string, string | null>;
 }
+
+export const directoryOf = (users: readonly { actor: string; name: string | null; role: string | null }[]) => ({
+  owner: users.find((user) => user.role === 'owner')?.actor,
+  names: new Map(users.map((user) => [user.actor, user.name])),
+});
 
 export type People = Record<string, Person>;
 
@@ -29,12 +32,16 @@ export const legacyOwner = 'admin';
 
 const ownerName = 'Owner';
 
-/** One actor as people see it. An account that is not the owner reads "Former account". */
-export function personOf(actor: string, owner: OwnerRef | undefined): Person {
-  if (actor === legacyOwner || actor === owner?.actor) return { name: owner?.name ?? ownerName, kind: 'owner' };
+/** One actor as people see it. An account nobody here knows reads "Former account". */
+export function personOf(actor: string, directory: Directory): Person {
+  if (actor === legacyOwner || actor === directory.owner) {
+    const name = directory.owner === undefined ? undefined : directory.names.get(directory.owner);
+    return { name: name ?? ownerName, kind: 'owner' };
+  }
   if (actor === localActor) return { name: ownerName, kind: 'local' };
   if (actor === 'token:push') return { name: 'Agent (push token)', kind: 'agent' };
   if (actor.startsWith('token:')) return { name: 'Agent', kind: 'agent' };
+  if (directory.names.has(actor)) return { name: directory.names.get(actor) ?? 'Member', kind: 'member' };
   return { name: 'Former account', kind: 'former' };
 }
 
@@ -54,9 +61,9 @@ export function actorsOf(file: ReviewFile): Set<string> {
 }
 
 /** The people directory for a set of actors, keys sorted so the same review gives the same bytes. */
-export function peopleOf(actors: Iterable<string>, owner: OwnerRef | undefined): People {
+export function peopleOf(actors: Iterable<string>, directory: Directory): People {
   const people: People = {};
-  for (const actor of [...new Set(actors)].sort()) people[actor] = personOf(actor, owner);
+  for (const actor of [...new Set(actors)].sort()) people[actor] = personOf(actor, directory);
   return people;
 }
 

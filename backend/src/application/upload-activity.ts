@@ -3,6 +3,7 @@ import { fail, type Outcome } from '../domain/upload.js';
 import type { StoredActivity } from '../ports/upload-store.js';
 import { deleteUnusedBlobs } from './blob-lock.js';
 import type { UploadDeps } from './deps.js';
+import { uploadProject } from './remove-project.js';
 
 /** The stored state, with `checking` and its count while the backend decodes this upload's images. */
 function withJob(deps: UploadDeps, stored: StoredActivity): UploadActivity {
@@ -14,10 +15,17 @@ function withJob(deps: UploadDeps, stored: StoredActivity): UploadActivity {
   return { ...rest, state: stored.state, ...(why ? { reason: why } : {}) };
 }
 
-/** Uploads that have not become revisions, newest first: open, checking or refused with the reason. */
-export async function uploadActivity(deps: UploadDeps): Promise<Activity> {
+/** Uploads that have not become revisions, newest first: open, checking or refused with the reason.
+    `visible` keeps the caller's own projects' among them; left out, all are listed. */
+export async function uploadActivity(
+  deps: UploadDeps,
+  visible?: (project: string | null) => boolean,
+): Promise<Activity> {
   const { uploads, total } = await deps.uploads.activity(activityListed);
-  return { uploads: uploads.map((stored) => withJob(deps, stored)), total };
+  const listed = visible
+    ? uploads.filter((u) => visible(uploadProject({ project: u.project, product: u.product?.name ?? null })))
+    : uploads;
+  return { uploads: listed.map((stored) => withJob(deps, stored)), total: visible ? listed.length : total };
 }
 
 /** Removes a refused upload: its records, its staging, and the blobs nothing else names. An open

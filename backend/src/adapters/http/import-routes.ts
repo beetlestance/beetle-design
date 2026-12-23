@@ -7,7 +7,8 @@ import { importFormats, type ImportFormat } from '../../ports/importer.js';
 import type { PushTokens } from '../../ports/push-tokens.js';
 import { tooLarge } from '../imports/fs-importer.js';
 import { projectIdPattern } from './params.js';
-import { uploadCredentials, type Guard } from './upload-routes.js';
+import { uploadCredentials } from './upload-routes.js';
+import { allowUpload, type UploadSession } from './upload-access.js';
 
 /** Receiving and unpacking 4 GiB needs far longer than other requests: 30 minutes, socket idle included. */
 export const importTimeout = 30 * 60 * 1000;
@@ -92,11 +93,27 @@ async function handleStaged(deps: ImportDeps, id: string, reply: FastifyReply) {
   return reply.code(202).send(outcome.value);
 }
 
-export function importRoutes(app: FastifyInstance, deps: ImportDeps, tokens: PushTokens, session: Guard): void {
+/** Where an import goes: the `project` it names, or the one its kept check named. */
+async function destination(deps: ImportDeps, request: FastifyRequest): Promise<string | null> {
+  const { id } = request.params as { id?: string };
+  if (id === undefined) {
+    const { project } = request.query as Query;
+    return typeof project === 'string' ? project : null;
+  }
+  const found = /^[0-9a-f]{32}$/.test(id) ? await deps.staged.find(id, deps.runtime.now()) : undefined;
+  return (found?.ok && found.value.project) || null;
+}
+
+export function importRoutes(app: FastifyInstance, deps: ImportDeps, tokens: PushTokens, session: UploadSession): void {
   app.register(async (scope) => {
     // The body is the request stream itself: importArchive stores it as it arrives, never in memory.
     scope.addContentTypeParser('application/zip', (_request, payload, done) => done(null, payload));
-    scope.addHook('onRequest', uploadCredentials(tokens, session));
+    scope.addHook('onRequest', uploadCredentials(tokens, session.guard));
+    scope.addHook('preHandler', async (request, reply) => {
+      if (request.headers.authorization !== undefined) return undefined;
+      // A refusal leaves the archive unread, so the connection goes with it.
+      return allowUpload(session, request, reply, { project: await destination(deps, request), close: true });
+    });
     // The socket may stay quiet that long while the archive is unpacked. (Injected test requests have no socket timer.)
     scope.addHook('onRequest', async (request) => void request.raw.socket?.setTimeout?.(importTimeout));
     scope.post<{ Params: { format: string } }>(

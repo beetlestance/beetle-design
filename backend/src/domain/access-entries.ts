@@ -1,12 +1,12 @@
-/* Who may sign in as a Viewer (decision 022, stage 2): entries the owner adds, each an exact email
-   or `@domain`. Both sides are normalised the same way before they are compared: trimmed, ASCII
-   lower case, the domain as IDNA A-labels. An email entry matches that address only (no `+tag` or
-   dot folding); a domain entry matches when the part after the last `@` equals it exactly, so
-   `@example.com` admits neither `eu.example.com` nor `example.community`. No wildcards. */
+/* Who may sign in besides the owner (decision 022): access rules, each an exact email or `@domain`.
+   Both sides are normalised the same way before they are compared: trimmed, ASCII lower case, the
+   domain as IDNA A-labels. An email rule matches that address only (no `+tag` or dot folding); a
+   domain rule matches when the part after the last `@` equals it exactly, so `@example.com` admits
+   neither `eu.example.com` nor `example.community`. No wildcards. */
 
 export type EntryKind = 'email' | 'domain';
 
-export interface ViewerEntryValue {
+export interface EntryValue {
   kind: EntryKind;
   /** Normalised: `name@example.com` for an email, `example.com` for a domain (no `@`). */
   value: string;
@@ -15,10 +15,10 @@ export interface ViewerEntryValue {
 /** Why a typed entry is refused before anything is stored. */
 export type EntryRefusal = 'format' | 'wildcard';
 
-export type ParsedEntry = ({ ok: true } & ViewerEntryValue) | { ok: false; reason: EntryRefusal };
+export type ParsedEntry = ({ ok: true } & EntryValue) | { ok: false; reason: EntryRefusal };
 
-/** The most entries an installation keeps. */
-export const maxViewerEntries = 1000;
+/** The most access rules an installation keeps. */
+export const maxAccessRules = 1000;
 /** The longest entry accepted as typed, before it is trimmed. */
 export const maxEntryInput = 300;
 
@@ -72,19 +72,14 @@ export function parseEntry(raw: string): ParsedEntry {
 }
 
 /** How an entry reads: the email, or `@` and the domain. */
-export const entryLabel = (entry: ViewerEntryValue): string =>
-  entry.kind === 'domain' ? `@${entry.value}` : entry.value;
+export const entryLabel = (entry: EntryValue): string => (entry.kind === 'domain' ? `@${entry.value}` : entry.value);
 
 /** Whether one entry admits a verified email. */
-export function entryMatches(entry: ViewerEntryValue, email: string): boolean {
+export function entryMatches(entry: EntryValue, email: string): boolean {
   const normal = normaliseEmail(email);
   if (!normal) return false;
   return entry.kind === 'email' ? normal === entry.value : normal.slice(normal.lastIndexOf('@') + 1) === entry.value;
 }
-
-/** Whether any of the entries admits the email. */
-export const admits = (entries: readonly ViewerEntryValue[], email: string): boolean =>
-  entries.some((entry) => entryMatches(entry, email));
 
 /** Whether two emails are the same address once both are normalised. */
 export function sameEmail(a: string | null | undefined, b: string | null | undefined): boolean {

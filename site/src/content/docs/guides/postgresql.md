@@ -6,7 +6,7 @@ sidebar:
 ---
 
 Design keeps its records (projects and revisions, uploads, reviews, browser sessions, the push
-token's hash, Viewers and the owner) in a SQLite file on its data volume. It can keep them in a
+token's hash, members and roles, and the audit list) in a SQLite file on its data volume. It can keep them in a
 PostgreSQL database you already run instead. Screenshots and thumbnails stay on the data volume,
 or in your bucket if you [use one](/guides/s3-storage/), so the volume is still needed.
 

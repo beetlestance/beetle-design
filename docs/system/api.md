@@ -1,34 +1,41 @@
 # HTTP API
 
 Operations: `contracts/operations.json`; bodies: `contracts/schemas/`; routes:
-`backend/src/adapters/http/`. Every route declares the roles it admits in `route-access.ts`
-(an undeclared route fails at startup). "Owner" routes answer a Viewer 403 `forbidden_role`.
-Browser writes need CSRF and the exact `Origin` ([security](security.md)).
+`backend/src/adapters/http/`. Every route declares its permission and scope in
+`route-access.ts` (an undeclared route fails at startup). A session whose role does not reach
+answers 403 `forbidden_role`; a project the caller has no role on answers 404
+`project_not_found`. Below, "Admin" means the Owner or an Admin of the installation, "project
+Admin" also the Admin of that project, and "Reviewer" any role that may judge
+([roles](security.md#roles-decision-022-stage-3)). Browser writes need CSRF and the exact
+`Origin` ([security](security.md)).
 
 | Operation | Access | Answer |
 | --- | --- | --- |
 | `GET /api/v1/health` | Public | `{ status, version, schema }` |
-| `POST`, `GET`, `DELETE /api/v1/session` | Exchange / session | `{ csrf, expiresAt, access, role, account }`; `GET` repeats it, never mints; `DELETE` signs out this browser |
+| `POST`, `GET`, `DELETE /api/v1/session` | Exchange / session | `{ csrf, expiresAt, access, role, every, projects, account }`; `GET` repeats it, never mints; `DELETE` signs out this browser |
 | `GET /api/v1/auth/oidc`, `/start`, `/callback` | Public | Network sign-in ([security](security.md)) |
-| `GET /api/v1/installation` | Owner | Access, origin, provider, owner, push token status |
-| `GET`, `DELETE /api/v1/sessions[/{id}]` | Owner | This account's sessions (at most 200 with total); end one or all |
-| `GET`, `POST /api/v1/viewers`, `DELETE /api/v1/viewers/{id}` | Owner | Allow-list ([Viewers](security.md#viewers)); `DELETE` answers `{ sessionsEnded }` |
-| `GET`, `PUT /api/v1/push-token` | Owner | Status and `ETag`; `PUT` needs `If-Match` and reveals the new token once |
-| `GET /api/v1/projects` | Session | Projects, most recent activity first, each with its `kind` (`screenshots` or `design`) and `latest` revision counts and review progress (`null` for a design) |
-| `DELETE /api/v1/projects/{p}` | Owner | Removes the project ([uploads](uploads.md#removal)); 409 `project_busy` while an upload for it is open |
+| `GET /api/v1/installation` | Admin | Access, origin, provider, owner, push token status |
+| `GET`, `DELETE /api/v1/sessions[/{id}]` | Session | This account's sessions (at most 200 with total); end one or all |
+| `GET /api/v1/members`, `PATCH`, `DELETE /api/v1/members/{id}` | Admin | People and invited emails; change a role or chosen projects, or allow a blocked person again (`blocked` alone, else 400); remove. 400 for a project named twice; 409 `installation_admin` (projects for an installation Admin), `no_access_left` (remove instead) |
+| `GET`, `POST /api/v1/access-rules`, `DELETE /api/v1/access-rules/{id}` | Admin | [Access rules](security.md#members-and-access-rules-decision-024); `DELETE` answers `{ sessionsEnded }` |
+| `GET /api/v1/projects/{p}/members`, `PUT`, `DELETE /members/{id}` | Project Admin | Who has a role on the project; set or take it (204). A project Admin's changes apply to that project only: taking a role writes `none` (listed as such), and never withdraws an invite, blocks or removes anyone, which the installation's Admins do through `/members` and `/access-rules` |
+| `GET /api/v1/audit` | Session | `?actor&kind&project&days&cursor` (`days` 1, 7, 180 or the retention): 100 rows a page; others than Admins get their own sign-ins |
+| `GET`, `PUT /api/v1/push-token` | Admin | Status and `ETag`; `PUT` needs `If-Match` and reveals the new token once |
+| `GET /api/v1/projects` | Session | The projects the caller sees, most recent activity first, each with its `kind` (`screenshots` or `design`) and `latest` revision counts and review progress (`null` for a design) |
+| `DELETE /api/v1/projects/{p}` | Project Admin | Removes the project ([uploads](uploads.md#removal)); 409 `project_busy` while an upload for it is open |
 | `GET /api/v1/projects/{p}/revisions/{r}` | Session | `r` an id or `latest`: manifest, path → SHA-256, image sizes and thumbnails |
 | `GET /api/v1/projects/{p}/revisions`, `/compare`, `/compare/regions` | Session | [Comparison](comparison.md) |
-| `GET`, `PUT /api/v1/projects/{p}/revisions/{r}/review.json` | Token or session (`PUT` owner) | [Review](review.md) |
+| `GET`, `PUT /api/v1/projects/{p}/revisions/{r}/review.json` | Token or session (`PUT` Reviewer) | [Review](review.md) |
 | `GET`, `POST /api/v1/projects/{p}/comment-export` | Session | [Comment export](comment-export.md) |
 | `GET /api/v1/projects/{p}/design`, `/design/versions/{v}/files` | Session | A design's versions and who is editing; one version's files as text ([designs](designs.md)) |
 | `GET /api/v1/projects/{p}/design/outline`, `/elements`, `/search`, `/versions/{v}/changes` | Push token or session | A design read small ([designs](designs.md#editing-api-agents)) |
-| `POST /api/v1/projects/{p}/design/operations`, `/versions`; `PUT`, `DELETE /design/locks/{screen}` | Push token or owner session + CSRF | Edit by operations, name the head, screen locks |
+| `POST /api/v1/projects/{p}/design/operations`, `/versions`; `PUT`, `DELETE /design/locks/{screen}` | Push token or project Admin session + CSRF | Edit by operations, name the head, screen locks |
 | `GET /api/v1/projects/{p}/design/review` | Push token or session | A design's comments, decisions and people ([designs](designs.md#comments-and-decisions)) |
-| `POST /api/v1/projects/{p}/design/comments[/{id}/fix\|resolve\|reopen]`; `PUT`, `DELETE /design/decisions/{screen}` | Push token (`fix`) or owner session + CSRF (the rest) | [Comments and decisions](designs.md#comments-and-decisions) |
-| `GET /api/v1/activity`, `DELETE /api/v1/activity/uploads/{id}` | Owner | Newest 50 open, checking or refused uploads; remove a refused one (409 `upload_open`, `upload_checking`, `upload_closed`) |
+| `POST /api/v1/projects/{p}/design/comments[/{id}/fix\|resolve\|reopen]`; `PUT`, `DELETE /design/decisions/{screen}` | Push token or session + CSRF (`fix` project Admin, the rest Reviewer) | [Comments and decisions](designs.md#comments-and-decisions) |
+| `GET /api/v1/activity`, `DELETE /api/v1/activity/uploads/{id}` | Session | Of the newest 50 open, checking or refused uploads, those of projects the caller administers; remove a refused one (409 `upload_open`, `upload_checking`, `upload_closed`) |
 | `GET /api/v1/blobs/{sha256}` | Session | A shot, board or thumbnail a published revision names; `immutable`, `nosniff`, `sandbox` CSP; anything else 404 |
-| `/api/v1/uploads…` | Token or owner session | [Uploads](uploads.md) |
-| `POST /api/v1/imports/{format}`, `/imports/staged/{id}` | Token or owner session | [Imports](imports.md) |
+| `/api/v1/uploads…` | Token or project Admin session | [Uploads](uploads.md) |
+| `POST /api/v1/imports/{format}`, `/imports/staged/{id}` | Token or project Admin session | [Imports](imports.md) |
 
 ## Rules for every request
 

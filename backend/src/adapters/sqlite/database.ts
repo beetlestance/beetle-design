@@ -1,4 +1,5 @@
 import { DatabaseSync } from 'node:sqlite';
+import { accountActor } from '../actor-id.js';
 import { migrations, schemaVersion } from './migrations.js';
 
 export type SchemaState = { kind: 'current' } | { kind: 'behind'; found: number } | { kind: 'newer'; found: number };
@@ -30,6 +31,8 @@ export function migrate(db: DatabaseSync, steps: readonly string[] = migrations)
   const to = steps.length;
   if (from > to) throw new Error(`schema_newer: database is at ${from}, this release knows ${to}`);
   if (from === to) return { from, to };
+  // Step 13 names the owner's actor, a hash SQLite has no function for.
+  db.function('beetle_actor', (issuer, subject) => accountActor(String(issuer), String(subject)));
   db.exec('BEGIN IMMEDIATE');
   try {
     for (let step = from; step < to; step++) db.exec(steps[step] ?? '');

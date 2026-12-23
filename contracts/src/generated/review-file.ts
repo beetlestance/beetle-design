@@ -88,6 +88,7 @@ export const reviewFileSchema = {
         "kind": {
           "enum": [
             "owner",
+            "member",
             "local",
             "agent",
             "former"

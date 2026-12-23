@@ -1,10 +1,10 @@
 import { useEffect } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import type { ProjectsResponse } from '@beetle-design/contracts';
+import type { ProjectsResponse, SessionResponse } from '@beetle-design/contracts';
 import { Chrome } from '../../components/Chrome.js';
 import { Banner } from '../../components/Banner.js';
 import { useDelayed } from '../../components/useDelayed.js';
-import { signInCode, useAccount } from '../../app/account.js';
+import { runsInstallation, signInCode, useAccount } from '../../app/account.js';
 import { ReadOnly } from '../../components/ReadOnly.js';
 import { Activity } from './Activity.js';
 import { AddProject } from './AddProject.js';
@@ -34,17 +34,21 @@ function useProjectsFollowUploads(activity: Uploads) {
   }, [client, running]);
 }
 
-/** A Viewer's Home: the projects and Examples, read only. No Add project, uploads or Remove (decision 022). */
-function ViewerContent({ list }: { list: ProjectsResponse }) {
+/** Home for anyone but the Owner and Admins: the projects they have a role on, and Examples. No Add
+    project or uploads; Remove only on a project they are Admin of (decision 022). */
+function MemberContent({ list, viewer }: { list: ProjectsResponse; viewer: boolean }) {
   const { own, examples } = splitProjects(list.projects);
   return (
     <>
       <div className="home-head home-title">
         <h1>Home</h1>
-        <ReadOnly />
+        {viewer && <ReadOnly />}
       </div>
-      <ProjectList projects={own} readOnly />
-      <Examples examples={examples} readOnly />
+      {list.projects.length === 0 && (
+        <p className="quiet">No projects yet. A project appears here once you have a role on it.</p>
+      )}
+      {own.length > 0 && <ProjectList projects={own} />}
+      <Examples examples={examples} />
     </>
   );
 }
@@ -53,11 +57,11 @@ interface ContentProps {
   projects: Projects;
   activity: Uploads;
   upload: BundleUpload;
-  readOnly: boolean;
+  session: SessionResponse | undefined;
 }
 
-/** What the page holds: loading line, the sign-in card, a Viewer's projects, or the owner's Home. */
-function Content({ projects, activity, upload, readOnly }: ContentProps) {
+/** What the page holds: loading line, the sign-in card, a member's projects, or an Admin's Home. */
+function Content({ projects, activity, upload, session }: ContentProps) {
   const slow = useDelayed(projects.isPending);
   if (projects.isPending)
     return slow ? (
@@ -66,8 +70,8 @@ function Content({ projects, activity, upload, readOnly }: ContentProps) {
       </p>
     ) : null;
   if (needsSignIn(projects.error)) return <SignIn ended={signInCode(projects.error) === 'session_ended'} />;
-  if (!projects.data) return null;
-  if (readOnly) return <ViewerContent list={projects.data} />;
+  if (!projects.data || !session) return null;
+  if (!runsInstallation(session)) return <MemberContent list={projects.data} viewer={session.role === 'viewer'} />;
   return <OwnerContent list={projects.data.projects} activity={activity} upload={upload} />;
 }
 
@@ -75,7 +79,7 @@ function Content({ projects, activity, upload, readOnly }: ContentProps) {
 const uploadButton = () =>
   document.querySelector<HTMLElement>('.add-project') ?? document.querySelector<HTMLElement>('.upload-way .drop');
 
-/** The owner's Home: uploads not yet published, then the first-run card or the projects with Add
+/** The Owner's and Admins' Home: uploads not yet published, then the first-run card or the projects with Add
     project, then Examples. */
 function OwnerContent({
   list,
@@ -116,10 +120,10 @@ function OwnerContent({
 /** Home: uploads not yet published, the projects on this installation, or the first-run card. */
 export function Home() {
   const account = useAccount();
-  const readOnly = account.data?.role === 'viewer';
+  const session = account.data;
   const projects = useProjects();
-  // The owner's uploads, once it is known this is not a Viewer.
-  const activity = useActivity(!account.isPending && !readOnly);
+  // Uploads not yet published, once it is known this is the Owner or an Admin.
+  const activity = useActivity(runsInstallation(session));
   const upload = useBundleUpload();
   useProjectsFollowUploads(activity);
   const failed = [projects, activity].filter((q) => q.isError && !needsSignIn(q.error));
@@ -127,7 +131,7 @@ export function Home() {
   return (
     <Chrome account>
       <main className="page">
-        <Content projects={projects} activity={activity} upload={upload} readOnly={readOnly} />
+        <Content projects={projects} activity={activity} upload={upload} session={session} />
       </main>
       {failed.length > 0 && (
         <Banner

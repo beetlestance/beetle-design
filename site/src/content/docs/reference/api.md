@@ -83,18 +83,27 @@ On a loopback installation, the page starts a session itself: `POST /api/v1/sess
 `Sec-Fetch-Site: same-origin`. Each browser gets its own session in the `bd_session`
 cookie (`HttpOnly`, `SameSite=Strict`, 8 hours). The installation stores only a hash of it.
 `GET /api/v1/session` gives a reloaded page its CSRF token again; it never starts a session.
-Both answers carry `role` (`owner` or `viewer`) and `account`: `{ kind, name, email, provider }`,
-`kind` being `local` (named `Owner`, no email), `owner` or `viewer` (the name and email from that
-person's own sign-in).
+Both answers carry `role` (`owner`, `admin`, `reviewer`, `viewer`, or `member` for someone with
+roles on chosen projects only), `every` (the role on every project, or `null`), `projects`
+(`{ id, role }` for each chosen project) and `account`: `{ kind, name, email, provider }`,
+`kind` being `local` (named `Owner`, no email), `owner` or `member` (the name and email from
+that person's own sign-in). Roles are read on every request.
 
-A Viewer's session reads: projects, revisions, review files, comment exports and images.
-Every other route answers a Viewer 403 `forbidden_role`, writes included. On a network
-installation, a request whose session has ended (signed out, expired, or its allow-list entry
-removed) answers 401 `session_ended`.
+| Role     | A session may                                                             |
+| -------- | ------------------------------------------------------------------------- |
+| Viewer   | Read projects, revisions, review files, comment exports and images        |
+| Reviewer | Also comment, resolve, reopen and decide                                  |
+| Admin    | Also upload, import, edit designs and remove the project                  |
+
+A session whose role does not reach answers 403 `forbidden_role`; a project it has no role on
+answers 404 `project_not_found`. On a network installation, a request whose session has ended
+(signed out, expired, or its access removed) answers 401 `session_ended`. The push token is not
+affected by roles.
 
 ## Installation and sessions
 
-These need the owner's browser session; a Viewer gets 403 `forbidden_role`.
+The installation, members and rules need the Owner's or an Admin's browser session; sessions are
+anyone's own. Writes need the CSRF header and the exact `Origin`.
 
 - `GET /api/v1/installation`
   ([`installation-response.schema.json`](https://github.com/beetlestance/beetle-design/blob/main/contracts/schemas/installation-response.schema.json)):
@@ -109,18 +118,34 @@ These need the owner's browser session; a Viewer gets 403 `forbidden_role`.
 - `DELETE /api/v1/sessions/{id}` signs out one browser (404 `session_not_found` for an
   ended one or another account's); `DELETE /api/v1/sessions` signs out all of them. Both need
   the CSRF header and the exact `Origin`; signing out this browser clears its cookie.
-- `GET /api/v1/viewers`
-  ([`viewers-response.schema.json`](https://github.com/beetlestance/beetle-design/blob/main/contracts/schemas/viewers-response.schema.json)):
-  the allow-list, its `limit` (1,000) and each entry's `id`, `kind` (`email` or `domain`),
-  `value`, `createdAt`, the `people` who signed in through it and their live `sessions`.
-  Empty on a loopback installation.
-- `POST /api/v1/viewers` with `{ "entry": "ada@example.com" }` or `{ "entry": "@example.com" }`
-  adds an entry (201). 400 `invalid_viewer_entry` with `reason` `format`, `wildcard` or
-  `owner`; 409 `viewer_entry_exists`, `viewer_entries_full`, or `viewers_need_network` on a
-  loopback installation.
-- `DELETE /api/v1/viewers/{id}` removes an entry and ends the sessions of the Viewers it no
-  longer admits: `{ "sessionsEnded": 1 }`; 404 `viewer_entry_not_found`. Both writes need the
-  CSRF header and the exact `Origin`.
+- `GET /api/v1/members`
+  ([`members-response.schema.json`](https://github.com/beetlestance/beetle-design/blob/main/contracts/schemas/members-response.schema.json)): people and invited
+  emails with `status` (`active`, `invited`, `blocked`), `role`, chosen `projects`,
+  `lastSeenAt` and live `sessions`.
+- `PATCH /api/v1/members/{id}`
+  ([`member-request.schema.json`](https://github.com/beetlestance/beetle-design/blob/main/contracts/schemas/member-request.schema.json)): `role` (`admin`,
+  `reviewer`, `viewer`, or `chosen` for chosen projects only), `projects`, or
+  `{ "blocked": false }`. 403 `owner_only` where only the Owner may; 409 `not_signed_in` for
+  Admin to someone who has not signed in; 409 `installation_admin` for `projects` on an
+  installation Admin and `no_access_left` when nothing would be left; 400 for a project named
+  twice or `blocked` sent with another field. `DELETE` removes the member:
+  `{ "sessionsEnded": 1, "blocked": false }`.
+- `GET`, `POST /api/v1/access-rules`
+  ([`access-rule-request.schema.json`](https://github.com/beetlestance/beetle-design/blob/main/contracts/schemas/access-rule-request.schema.json)):
+  `{ "entry": "ada@example.com", "role": "reviewer" }`, optionally with `projects`. 400
+  `invalid_access_rule` with `reason` `format`, `wildcard` or `owner`; 409
+  `access_rule_exists`, `access_rules_full`, `already_member` or
+  `access_rules_need_network`. `DELETE /api/v1/access-rules/{id}` answers
+  `{ "sessionsEnded": 1 }`.
+- `GET /api/v1/projects/{project}/members`, `PUT` (`{ "role": "viewer" }`) and
+  `DELETE …/members/{id}`: a project's roles, for its Admin. A project Admin's changes apply to that project only: taking a role leaves
+  `none` there, and a person with no role anywhere is signed out. Withdrawing invites, blocking
+  and removing people are installation Admin actions. An installation Admin's cannot be
+  set per project (409 `installation_admin`).
+- `GET /api/v1/audit?actor=&kind=&project=&days=&cursor=`
+  ([`audit-response.schema.json`](https://github.com/beetlestance/beetle-design/blob/main/contracts/schemas/audit-response.schema.json)): `days` is 1, 7 (default),
+  180 or the retention set; `next` is the cursor of the next page. Others than the Owner and Admins see their own
+  sign-ins.
 
 On a network installation, sign in through `GET /api/v1/auth/oidc/start`. Before that,
 `GET /api/v1/auth/oidc` answers anyone with the provider's host, how long a session lasts and

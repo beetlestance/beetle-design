@@ -16,7 +16,7 @@
       "maxLength": 1000
     },
     "reason": {
-      "description": "A finer reason for some errors, such as invalid_viewer_entry's format, wildcard or owner.",
+      "description": "A finer reason for some errors, such as invalid_access_rule's format, wildcard or owner.",
       "type": "string",
       "pattern": "^[a-z][a-z_]{1,31}$"
     },

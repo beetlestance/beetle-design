@@ -12,6 +12,7 @@ import './styles/compare.css';
 import './styles/export.css';
 import './styles/identity.css';
 import './styles/viewers.css';
+import './styles/access.css';
 import './styles/import.css';
 import './styles/help.css';
 import './styles/pin-place.css';

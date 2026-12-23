@@ -11,8 +11,7 @@ import { limits } from '../../domain/limits.js';
 import type { Outcome } from '../../domain/upload.js';
 import type { PushTokens } from '../../ports/push-tokens.js';
 import { pushTokenGuard } from './push-token-guard.js';
-
-export type Guard = (request: FastifyRequest, reply: FastifyReply) => Promise<unknown>;
+import { allowUpload, type UploadSession } from './upload-access.js';
 
 const error = (code: string, message: string) => ({ error: code, message });
 
@@ -29,13 +28,14 @@ function send<T>(reply: FastifyReply, outcome: Outcome<T>, status: number) {
 }
 
 /** The upload routes' credentials: the push token, or a browser session with CSRF on writes. */
-export function uploadCredentials(tokens: PushTokens, session: Guard): Guard {
+export function uploadCredentials(tokens: PushTokens, session: UploadSession['guard']) {
   const token = pushTokenGuard(tokens);
-  return async (request, reply) => (fromBrowser(request) ? session(request, reply) : token(request, reply));
+  return async (request: FastifyRequest, reply: FastifyReply) =>
+    fromBrowser(request) ? session(request, reply) : token(request, reply);
 }
 
-export function uploadRoutes(app: FastifyInstance, deps: UploadDeps, tokens: PushTokens, session: Guard): void {
-  const credentials = uploadCredentials(tokens, session);
+export function uploadRoutes(app: FastifyInstance, deps: UploadDeps, tokens: PushTokens, session: UploadSession): void {
+  const credentials = uploadCredentials(tokens, session.guard);
   app.register(async (scope) => {
     scope.addContentTypeParser(
       'application/octet-stream',
@@ -43,6 +43,18 @@ export function uploadRoutes(app: FastifyInstance, deps: UploadDeps, tokens: Pus
       (_req, body, done) => done(null, body),
     );
     scope.addHook('onRequest', credentials);
+    // A browser session uploads only where its role allows; the request names the project.
+    scope.addHook('preHandler', async (request, reply) => {
+      if (!fromBrowser(request)) return undefined;
+      const { upload } = request.params as { upload?: string };
+      if (upload === undefined) {
+        const body = request.body as { project?: unknown } | null;
+        const project = typeof body?.project === 'string' ? body.project : null;
+        return allowUpload(session, request, reply, { project });
+      }
+      const stored = /^[0-9a-f]{32}$/.test(upload) ? await deps.uploads.get(upload) : undefined;
+      return allowUpload(session, request, reply, { project: stored?.project ?? null, upload: true });
+    });
 
     scope.post('/api/v1/uploads', { bodyLimit: 9 * 1024 * 1024 }, async (request, reply) => {
       const body = checkUploadRequest(request.body);

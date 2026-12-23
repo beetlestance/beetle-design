@@ -17,7 +17,7 @@ import {
   type CommentStep,
 } from '../domain/design-review.js';
 import { describeProblem, type DesignProblem } from '../domain/design.js';
-import { peopleOf, type OwnerRef } from '../domain/people.js';
+import { peopleOf, type Directory } from '../domain/people.js';
 import type { Actor } from '../domain/review.js';
 import { fail, type Outcome } from '../domain/upload.js';
 import type { DesignReviewStore } from '../ports/design-review-store.js';
@@ -25,7 +25,7 @@ import { readDesignFiles, type DesignDeps } from './design.js';
 
 export interface DesignReviewDeps extends DesignDeps {
   designReviews: DesignReviewStore;
-  owner: () => Promise<OwnerRef | undefined>;
+  directory: () => Promise<Directory>;
 }
 
 const missing = () => fail(404, 'project_not_found', 'No such design.');
@@ -54,7 +54,7 @@ export async function readDesignReview(
 ): Promise<Outcome<DesignReviewResponse>> {
   if (!(await deps.designs.design(project))) return missing();
   const { comments, decisions } = await deps.designReviews.read(project, screen);
-  const people = peopleOf(reviewActors(comments, decisions), await deps.owner());
+  const people = peopleOf(reviewActors(comments, decisions), await deps.directory());
   return { ok: true, value: { comments, decisions, people } };
 }
 

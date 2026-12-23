@@ -1,7 +1,8 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate } from 'react-router-dom';
-import { useAccount, type Account } from '../app/account.js';
+import type { SessionResponse } from '@beetle-design/contracts';
+import { runsInstallation, useAccount, type Account, type Role } from '../app/account.js';
 import { ApiError, deletePath } from '../app/api.js';
 import { Avatar } from './Avatar.js';
 
@@ -27,18 +28,25 @@ function useSignOut() {
   return { signOut, problem, busy };
 }
 
-function role(account: Account): string {
+const roleNames: Record<Role, string> = {
+  owner: 'Owner of this installation',
+  admin: 'Admin',
+  reviewer: 'Reviewer',
+  viewer: 'Viewer',
+  member: 'Member',
+};
+
+function roleLine(account: Account, role: Role): string {
   const provider = account.provider ? `signed in with ${account.provider}` : 'no sign-in on this machine';
-  return `${account.kind === 'viewer' ? 'Viewer' : 'Owner of this installation'} · ${provider}`;
+  return `${roleNames[role]} · ${provider}`;
 }
 
-/** The account's mark: a Viewer's initials sit on the same neutral disc as the owner's. */
-const markOf = (account: Account) =>
-  ({ name: account.name, kind: account.kind === 'local' ? 'local' : 'owner' }) as const;
+/** The account's mark: everyone's initials sit on the same neutral disc. */
+const markOf = (account: Account) => ({ name: account.name, kind: account.kind }) as const;
 
-function AccountMenu({ account, id }: { account: Account; id: string }) {
+function AccountMenu({ session, id }: { session: SessionResponse; id: string }) {
   const { signOut, problem, busy } = useSignOut();
-  const viewer = account.kind === 'viewer';
+  const { account, role } = session;
   return (
     <div className="account-menu" id={id} role="group" aria-label="Account">
       <div className="account-who">
@@ -46,15 +54,15 @@ function AccountMenu({ account, id }: { account: Account; id: string }) {
         <div>
           <b>{account.name}</b>
           {account.email && <div className="dim">{account.email}</div>}
-          <div className="dim">{role(account)}</div>
-          {viewer && (
+          <div className="dim">{roleLine(account, role)}</div>
+          {role === 'viewer' && (
             <div className="dim account-note">
-              Read only. You can open every project and shared link, and export comments.
+              Read only. You can open the projects you see and their links, and export comments.
             </div>
           )}
         </div>
       </div>
-      {!viewer && (
+      {runsInstallation(session) && (
         <Link className="menu-item" to="/installation">
           Installation
         </Link>
@@ -74,10 +82,10 @@ function AccountMenu({ account, id }: { account: Account; id: string }) {
 }
 
 /** The account in Home's right pill: the avatar and name, opening a menu with who is signed in,
- **Installation** (not for a Viewer) and, for a provider account, **Sign out**. Nothing shows
+ **Installation** (for the Owner and Admins) and, for a provider account, **Sign out**. Nothing shows
     without a session. */
 export function AccountButton() {
-  const account = useAccount().data?.account;
+  const session = useAccount().data;
   const [open, setOpen] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
   const area = useRef<HTMLDivElement>(null);
@@ -90,7 +98,8 @@ export function AccountButton() {
     document.addEventListener('pointerdown', away);
     return () => document.removeEventListener('pointerdown', away);
   }, [open]);
-  if (!account) return null;
+  if (!session) return null;
+  const { account } = session;
   const onKeyDown = (event: KeyboardEvent) => {
     if (event.key !== 'Escape' || !open) return;
     event.preventDefault();
@@ -111,7 +120,7 @@ export function AccountButton() {
         <Avatar person={markOf(account)} size="sm" />
         {account.name}
       </button>
-      {open && <AccountMenu account={account} id={id} />}
+      {open && <AccountMenu session={session} id={id} />}
     </div>
   );
 }

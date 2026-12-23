@@ -34,11 +34,11 @@ If the email is not verified, or an account the owner has not allowed signs in, 
 page says so and nothing is saved; **Use another account** asks the provider for its sign-in
 form again.
 
-To let other people read, add them on **Installation** under **Viewers**: an exact email, or
-`@example.com` for everyone with an address at that domain (not its subdomains). Viewers sign
-in with the same provider and need a verified email. They open every project, link and case
-and export comments, but cannot comment, decide, upload or remove. Removing an entry signs
-its Viewers out at once.
+To let other people in, open **Installation**, **Members**, **Invite by email**: an exact email,
+or `@example.com` for everyone with an address at that domain (not its subdomains), as
+Reviewer or Viewer, on every project or chosen ones. They sign in with the same provider and
+need a verified email. Admin is given to a person after they have signed in. Removing a person
+signs them out at once. See [roles](/guides/installation/#roles).
 
 When upgrading an existing network installation, configure OIDC before starting
 the new release. Projects, reviews, and the CLI push token stay in the data volume.

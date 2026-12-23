@@ -1,11 +1,19 @@
 import { randomBytes } from 'node:crypto';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { cookieValue, sessionHours } from './cookies.js';
-import { cleanEmail, displayName, type Role } from '../../../domain/people.js';
-import { accountActor, type ProfileUpdate } from '../../sqlite/oidc-owner.js';
-import { admission, type AdmissionRules, type Grant, type SignInProblem } from './admission.js';
+import { cleanEmail, displayName } from '../../../domain/people.js';
+import type { SignInProblem } from '../../../application/sign-in.js';
 import type { OidcClient } from './oidc-client.js';
 import type { LoginTransactions } from '../../../ports/transient-state.js';
+
+/** What a verified ID token says about the account, cleaned. */
+export interface Verified {
+  issuer: string;
+  subject: string;
+  name: string | undefined;
+  email: string | undefined;
+  verified: boolean;
+}
 
 const path = '/api/v1/auth/oidc';
 const cookieName = '__Host-bd_oidc';
@@ -14,7 +22,7 @@ const random = () => randomBytes(32).toString('base64url');
 const loginCookie = (value: string, age: number) =>
   `${cookieName}=${value}; Max-Age=${age}; Path=/; Secure; HttpOnly; SameSite=Lax`;
 
-export interface OidcRoutesOptions extends AdmissionRules {
+export interface OidcRoutesOptions {
   origin: URL;
   now: () => Date;
   client: OidcClient;
@@ -23,11 +31,10 @@ export interface OidcRoutesOptions extends AdmissionRules {
   /** Where a sign-in waits between start and callback: process memory or Redis. */
   logins: LoginTransactions;
   allowStart(request: FastifyRequest): Promise<boolean>;
-  /** Keeps the name and email the provider says at this sign-in: the owner's, or a Viewer's identity. */
-  remember(issuer: string, subject: string, profile: ProfileUpdate, role: Role): Promise<void>;
-  /** Starts a session for the account (its actor id) in the role granted; false, with no session,
-      when a Viewer's email is no longer admitted by then. */
-  issueSession(reply: FastifyReply, request: FastifyRequest, account: string, grant: Grant): Promise<boolean>;
+  /** Whether the first sign-in has chosen an owner yet. */
+  owned(): Promise<boolean>;
+  /** Admits the account and starts its session, or answers why not. */
+  signIn(request: FastifyRequest, reply: FastifyReply, identity: Verified): Promise<SignInProblem | undefined>;
 }
 
 function onSite(target: string | null, origin: URL): string {
@@ -120,15 +127,15 @@ export function oidcRoutes(app: FastifyInstance, options: OidcRoutesOptions) {
     reply.header('Set-Cookie', loginCookie('', 0));
     const identity = await options.client.identify(url, login).catch(() => undefined);
     if (!identity) return refuse(reply, options.origin, 'failed', login.returnTo);
-    // Nothing is stored for a refused account.
-    const admitted = await admission(identity, options);
-    if ('refused' in admitted) return refuse(reply, options.origin, admitted.refused, login.returnTo);
-    // A Viewer's entry may be removed while this sign-in finishes: the session is stored only if an
-    // entry still admits the email, checked in the same transaction.
-    if (!(await options.issueSession(reply, request, accountActor(identity.iss, identity.sub), admitted)))
-      return refuse(reply, options.origin, 'not_allowed', login.returnTo);
-    const profile = { name: displayName(identity), email: cleanEmail(identity.email) };
-    await options.remember(identity.iss, identity.sub, profile, admitted.role);
+    // A refused account leaves only an audit row, with no email.
+    const refused = await options.signIn(request, reply, {
+      issuer: identity.iss,
+      subject: identity.sub,
+      name: displayName(identity),
+      email: cleanEmail(identity.email),
+      verified: identity.email_verified === true,
+    });
+    if (refused) return refuse(reply, options.origin, refused, login.returnTo);
     return reply.redirect(login.returnTo);
   });
 }

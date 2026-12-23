@@ -1,7 +1,7 @@
 /* Numbered forward migrations for PostgreSQL. A released step is never edited; a new step is
    appended. The table `beetle_design_migrations` in the installation's schema records each step
-   applied. Step 1 is SQLite's schema 10 (adapters/sqlite/migrations.ts) in one step, so the import
-   (`import-sqlite.ts`) copies table for table. Text columns use the "C" collation, ordering bytes
+   applied. Step 1 is SQLite's schema 10 (adapters/sqlite/migrations.ts) in one step; each later step
+   mirrors one of SQLite's, so the import (`import-sqlite.ts`) copies table for table. Text columns use the "C" collation, ordering bytes
    as SQLite does, whatever the database's locale; times stay ISO 8601 text, as in SQLite. */
 
 const t = 'text COLLATE "C"';
@@ -153,6 +153,71 @@ export const migrations: readonly string[] = [
      body ${t} NOT NULL,
      PRIMARY KEY (project_id, screen)
    );`,
+  // 4: members and roles, as SQLite's step 13.
+  `CREATE TABLE users (
+     actor ${t} PRIMARY KEY,
+     issuer ${t} NOT NULL,
+     subject ${t} NOT NULL,
+     name ${t},
+     email ${t},
+     role ${t} CHECK (role IN ('owner', 'admin')),
+     own integer NOT NULL DEFAULT 0 CHECK (own IN (0, 1)),
+     blocked integer NOT NULL DEFAULT 0 CHECK (blocked IN (0, 1)),
+     created_at ${t} NOT NULL,
+     signed_in_at ${t},
+     UNIQUE (issuer, subject)
+   );
+   CREATE UNIQUE INDEX users_one_owner ON users(role) WHERE role = 'owner';
+   INSERT INTO users (actor, issuer, subject, name, email, role, created_at)
+     SELECT 'user:' || left(encode(sha256(convert_to(issuer || chr(10) || subject, 'UTF8')), 'hex'), 16),
+       issuer, subject, name, email, 'owner', to_char(now() AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')
+     FROM oidc_owner;
+   INSERT INTO users (actor, issuer, subject, name, email, created_at, signed_in_at)
+     SELECT actor, issuer, subject, name, email, signed_in_at, signed_in_at FROM identities
+     ON CONFLICT DO NOTHING;
+   UPDATE users SET signed_in_at = (SELECT signed_in_at FROM identities WHERE identities.actor = users.actor)
+     WHERE role = 'owner';
+   CREATE TABLE access_rules (
+     id ${t} PRIMARY KEY,
+     kind ${t} NOT NULL CHECK (kind IN ('email', 'domain')),
+     value ${t} NOT NULL CHECK (char_length(value) BETWEEN 1 AND 254),
+     role ${t} NOT NULL CHECK (role IN ('reviewer', 'viewer')),
+     created_at ${t} NOT NULL,
+     created_by ${t} NOT NULL,
+     UNIQUE (kind, value)
+   );
+   INSERT INTO access_rules (id, kind, value, role, created_at, created_by)
+     SELECT id, kind, value, 'viewer', created_at, created_by FROM viewer_entries;
+   CREATE TABLE grants (
+     holder ${t} NOT NULL,
+     project ${t} NOT NULL,
+     role ${t} NOT NULL CHECK (role IN ('admin', 'reviewer', 'viewer', 'none')),
+     PRIMARY KEY (holder, project)
+   );
+   INSERT INTO grants (holder, project, role) SELECT id, '', 'viewer' FROM viewer_entries;
+   DROP TABLE viewer_entries;
+   DROP TABLE identities;
+   DROP TABLE oidc_owner;
+   DROP INDEX sessions_by_role;
+   ALTER TABLE sessions DROP COLUMN role;
+   CREATE TABLE audit_events (
+     id ${t} PRIMARY KEY,
+     at ${t} NOT NULL,
+     kind ${t} NOT NULL,
+     action ${t} NOT NULL,
+     actor ${t},
+     target ${t},
+     project ${t},
+     address ${t},
+     outcome ${t} NOT NULL CHECK (outcome IN ('ok', 'refused')),
+     detail ${t},
+     repeat_key ${t},
+     count integer NOT NULL CHECK (count > 0)
+   );
+   CREATE INDEX audit_events_by_time ON audit_events(at, id);
+   CREATE INDEX audit_events_by_actor ON audit_events(actor, at);
+   CREATE INDEX audit_events_by_kind ON audit_events(kind, at);
+   CREATE INDEX audit_events_by_repeat ON audit_events(repeat_key, at);`,
 ];
 
 export const schemaVersion = migrations.length;
@@ -170,9 +235,10 @@ export const tables = [
   'sessions',
   'pairing_codes',
   'reviews',
-  'oidc_owner',
-  'viewer_entries',
-  'identities',
+  'users',
+  'access_rules',
+  'grants',
+  'audit_events',
   'design_versions',
   'design_version_files',
   'design_comments',

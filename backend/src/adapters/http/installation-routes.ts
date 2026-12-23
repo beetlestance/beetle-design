@@ -1,9 +1,8 @@
 /* The Installation page's facts (decision 022): how people reach the installation, the sign-in
-   provider and its owner, and the push token. Behind the session guard, for the owner only. Never
-   the client secret, a token or a hash. */
+   provider and its owner, and the push token. Behind the session guard, for the Owner and Admins.
+   Never the client secret, a token or a hash. */
 import type { FastifyInstance } from 'fastify';
 import type { ManagedPushTokens } from '../../ports/push-tokens.js';
-import type { OwnerProfile } from '../sqlite/oidc-owner.js';
 import { sessionHours } from './session/index.js';
 
 export interface InstallationFacts {
@@ -11,7 +10,7 @@ export interface InstallationFacts {
   origin: URL;
   /** The OpenID Connect issuer and client of a network installation. */
   provider?: { issuer: URL; clientId: string } | undefined;
-  owner: () => Promise<OwnerProfile | undefined>;
+  owner: () => Promise<{ name: string | null; email: string | null } | undefined>;
   tokens: Pick<ManagedPushTokens, 'version' | 'createdAt'>;
 }
 

@@ -7,6 +7,7 @@ import { openTransientState } from './transient-state.js';
 import { sweepImports } from '../adapters/imports/fs-importer.js';
 import { systemRuntime } from './runtime.js';
 import { startUnusedSweep } from './unused-sweep.js';
+import { auditCutoff } from '../application/audit-list.js';
 import pkg from '../../package.json' with { type: 'json' };
 
 const config = loadConfig(process.env);
@@ -40,6 +41,7 @@ const app = wire({
   allowedHosts: [config.origin.host, `127.0.0.1:${config.listenPort}`],
   origin: config.origin,
   access: config.access,
+  auditDays: config.auditDays,
   ...(config.oidc && { oidc: config.oidc }),
 });
 await app.listen({ host: config.listenHost, port: config.listenPort });
@@ -51,9 +53,20 @@ const sweep = startUnusedSweep(
   { uploads: stores.uploads, records: stores.unusedBlobs, blobs, now: systemRuntime.now },
   config.blobRetentionDays,
 );
+// Audit rows past the retention go at start and then daily; they are never read meanwhile.
+const purgeAudit = () =>
+  void stores.access
+    .purgeAudit(auditCutoff(systemRuntime.now(), config.auditDays))
+    .catch((error: unknown) =>
+      console.error(`Purging the audit list failed: ${String((error as Error)?.name ?? error)}`),
+    );
+purgeAudit();
+const auditTimer = setInterval(purgeAudit, 24 * 3_600_000);
+auditTimer.unref();
 const stop = () =>
   void app
     .close()
+    .then(() => clearInterval(auditTimer))
     .then(() => sweep.stop())
     .then(() => transient.close())
     .catch((error: unknown) => console.error(`Closing Redis failed: ${String((error as Error)?.name ?? error)}`))

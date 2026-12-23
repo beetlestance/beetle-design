@@ -3,6 +3,7 @@
 import { tip } from '../../components/HoverLabel.js';
 import { Icon } from '../../components/Icon.js';
 import { isOpen, type Reviewing } from './useReviewing.js';
+import { ReadOnly, ReviewerChip } from '../../components/ReadOnly.js';
 
 function Talk({ reviewing }: { reviewing: Reviewing }) {
   const open = reviewing.mine.filter(isOpen).length;
@@ -84,11 +85,14 @@ export function ReviewActions(props: {
       >
         <Icon name="next" />
       </button>
-      {!reviewing.readOnly && (
+      <span className="vsep" aria-hidden="true" />
+      {reviewing.readOnly ? (
+        <ReadOnly />
+      ) : (
         <>
-          <span className="vsep" aria-hidden="true" />
           <Decide reviewing={reviewing} decision="changes" onClick={reviewing.requestChanges} />
           <Decide reviewing={reviewing} decision="approved" onClick={reviewing.approve} />
+          <ReviewerChip />
         </>
       )}
     </nav>

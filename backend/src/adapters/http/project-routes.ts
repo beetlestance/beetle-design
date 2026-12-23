@@ -1,19 +1,41 @@
 /* Home's project list, and removing a whole project. Session required, and CSRF for the removal
-   (the caller registers these inside the browser scope). */
-import type { FastifyInstance } from 'fastify';
+   (the caller registers these inside the browser scope). The list shows only the projects the
+   caller has a role on. */
+import type { FastifyInstance, FastifyRequest } from 'fastify';
+import { auditOf, type Editor } from '../../application/access-deps.js';
 import { listProjects, type ListDeps } from '../../application/list-projects.js';
 import { removeProject, type RemovalDeps } from '../../application/remove-project.js';
+import { roleOn } from '../../domain/access.js';
 import { projectPathPattern } from './params.js';
+import type { Caller } from './session/index.js';
 
 const error = (code: string, message: string) => ({ error: code, message });
 
-export function projectRoutes(app: FastifyInstance, list: ListDeps, deps: RemovalDeps): void {
-  app.get('/api/v1/projects', async () => listProjects(list));
+export interface ProjectRouteDeps {
+  list: ListDeps;
+  removal: RemovalDeps;
+  projects: () => Promise<{ id: string; name: string }[]>;
+  callerOf: (request: FastifyRequest) => Caller;
+  editorOf: (request: FastifyRequest) => Editor;
+}
+
+export function projectRoutes(app: FastifyInstance, deps: ProjectRouteDeps): void {
+  app.get('/api/v1/projects', async (request) => {
+    const { standing } = deps.callerOf(request);
+    return listProjects(deps.list, (project) => roleOn(standing, project) !== null);
+  });
 
   app.delete<{ Params: { project: string } }>('/api/v1/projects/:project', async (request, reply) => {
-    if (!projectPathPattern.test(request.params.project))
-      return reply.code(400).send(error('invalid_request', 'Need a project id.'));
-    const removed = await removeProject(deps, request.params.project);
+    const { project } = request.params;
+    if (!projectPathPattern.test(project)) return reply.code(400).send(error('invalid_request', 'Need a project id.'));
+    const name = (await deps.projects()).find((found) => found.id === project)?.name ?? project;
+    const record = auditOf(deps.removal.runtime, deps.editorOf(request), {
+      action: 'project_removed',
+      target: name,
+      project,
+      detail: name,
+    });
+    const removed = await removeProject(deps.removal, project, record);
     if (!removed.ok)
       return reply.code(removed.failure.status).send(error(removed.failure.error, removed.failure.message));
     return reply.code(204).send();

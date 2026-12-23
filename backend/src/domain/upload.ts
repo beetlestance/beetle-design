@@ -17,6 +17,8 @@ export interface Failure {
   error: string;
   message: string;
   status: number;
+  /** A finer reason, such as a rule's `wildcard`. */
+  reason?: string;
   /** Each problem behind a refusal (a design's checks or an operation), at most 50. */
   problems?: { operation?: number; path?: string; line?: number; message: string }[];
 }

@@ -164,6 +164,74 @@ export const migrations: readonly string[] = [
      body TEXT NOT NULL,
      PRIMARY KEY (project_id, screen)
    ) STRICT;`,
+  // 13: members and roles (decision 022, stage 3). `users` takes over the owner and the Viewers'
+  // identities, with the installation role; the allow-list becomes access rules, each entry a
+  // Viewer on every project as before; `grants` holds the roles of people and rules; sessions no
+  // longer store a role (it is read on every request); the audit list. `beetle_actor` is the
+  // actor id of a provider account, registered by `migrate` (database.ts).
+  `CREATE TABLE users (
+     actor TEXT PRIMARY KEY,
+     issuer TEXT NOT NULL,
+     subject TEXT NOT NULL,
+     name TEXT,
+     email TEXT,
+     role TEXT CHECK (role IN ('owner', 'admin')),
+     own INTEGER NOT NULL DEFAULT 0 CHECK (own IN (0, 1)),
+     blocked INTEGER NOT NULL DEFAULT 0 CHECK (blocked IN (0, 1)),
+     created_at TEXT NOT NULL,
+     signed_in_at TEXT,
+     UNIQUE (issuer, subject)
+   ) STRICT;
+   CREATE UNIQUE INDEX users_one_owner ON users(role) WHERE role = 'owner';
+   INSERT INTO users (actor, issuer, subject, name, email, role, created_at)
+     SELECT beetle_actor(issuer, subject), issuer, subject, name, email, 'owner', strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+     FROM oidc_owner;
+   INSERT INTO users (actor, issuer, subject, name, email, created_at, signed_in_at)
+     SELECT actor, issuer, subject, name, email, signed_in_at, signed_in_at FROM identities WHERE true
+     ON CONFLICT DO NOTHING;
+   UPDATE users SET signed_in_at = (SELECT signed_in_at FROM identities WHERE identities.actor = users.actor)
+     WHERE role = 'owner';
+   CREATE TABLE access_rules (
+     id TEXT PRIMARY KEY,
+     kind TEXT NOT NULL CHECK (kind IN ('email', 'domain')),
+     value TEXT NOT NULL CHECK (length(value) BETWEEN 1 AND 254),
+     role TEXT NOT NULL CHECK (role IN ('reviewer', 'viewer')),
+     created_at TEXT NOT NULL,
+     created_by TEXT NOT NULL,
+     UNIQUE (kind, value)
+   ) STRICT;
+   INSERT INTO access_rules (id, kind, value, role, created_at, created_by)
+     SELECT id, kind, value, 'viewer', created_at, created_by FROM viewer_entries;
+   CREATE TABLE grants (
+     holder TEXT NOT NULL,
+     project TEXT NOT NULL,
+     role TEXT NOT NULL CHECK (role IN ('admin', 'reviewer', 'viewer', 'none')),
+     PRIMARY KEY (holder, project)
+   ) STRICT, WITHOUT ROWID;
+   INSERT INTO grants (holder, project, role) SELECT id, '', 'viewer' FROM viewer_entries;
+   DROP TABLE viewer_entries;
+   DROP TABLE identities;
+   DROP TABLE oidc_owner;
+   DROP INDEX sessions_by_role;
+   ALTER TABLE sessions DROP COLUMN role;
+   CREATE TABLE audit_events (
+     id TEXT PRIMARY KEY,
+     at TEXT NOT NULL,
+     kind TEXT NOT NULL,
+     action TEXT NOT NULL,
+     actor TEXT,
+     target TEXT,
+     project TEXT,
+     address TEXT,
+     outcome TEXT NOT NULL CHECK (outcome IN ('ok', 'refused')),
+     detail TEXT,
+     repeat_key TEXT,
+     count INTEGER NOT NULL CHECK (count > 0)
+   ) STRICT;
+   CREATE INDEX audit_events_by_time ON audit_events(at, id);
+   CREATE INDEX audit_events_by_actor ON audit_events(actor, at);
+   CREATE INDEX audit_events_by_kind ON audit_events(kind, at);
+   CREATE INDEX audit_events_by_repeat ON audit_events(repeat_key, at);`,
 ];
 
 export const schemaVersion = migrations.length;

@@ -6,7 +6,7 @@ Node, Fastify or database code; `ports` name what the core needs (asynchronous);
 
 - Inputs: HTTP under `/api/v1` ([api](../docs/system/api.md)); environment
   (`BEETLE_DESIGN_DATA`, `_ORIGIN`, `_ACCESS`, `_LISTEN_HOST`, `_LISTEN_PORT`, `_SAMPLE`,
-  `_SAMPLE_DIR`, `_SAMPLE_DESIGN_DIR`, `_BLOB_RETENTION_DAYS`, `_OIDC_*`, `_POSTGRES_*`, `_S3_*`, `_REDIS_*`); the sample bundle in `sample/`
+  `_SAMPLE_DIR`, `_SAMPLE_DESIGN_DIR`, `_BLOB_RETENTION_DAYS`, `_AUDIT_DAYS`, `_OIDC_*`, `_POSTGRES_*`, `_S3_*`, `_REDIS_*`); the sample bundle in `sample/`
   (written by `tools/sample/build.ts`) and the sample design in `sample-design/` (stored as written).
 - Outputs: JSON shaped by `@beetle-design/contracts`; every response `no-store`.
 - Effects: `bootstrap/prepare.ts` creates `data/{backend,blobs,staging}`, migrates SQLite or
@@ -16,6 +16,9 @@ Node, Fastify or database code; `ports` name what the core needs (asynchronous);
   `blobs/` or the bucket; the seal decodes images with `sharp` in the background. Offline
   tools: `import-sqlite.ts`, `copy-blobs.ts`, `backup.ts`, `restore.ts`
   ([services](../docs/system/services.md)).
+- Access (decision 022): `domain/access.ts` says which role applies; `ports/access.ts` changes
+  people, rules, grants, sessions and audit rows in one transaction;
+  `adapters/http/route-access.ts` declares every route's permission.
 - Rules: a check that guards a write runs inside the store method's transaction. Removal
   deletes only blobs nothing else names (`sqlite/orphans.ts`, under the blob lock); the daily
   unused-files sweep uses the same rule after the retention ([services](../docs/system/services.md#blob-storage)). Every

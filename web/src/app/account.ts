@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { useParams } from 'react-router-dom';
 import { checkSessionResponse, type SessionResponse } from '@beetle-design/contracts';
 import { ApiError, getJson } from './api.js';
 
@@ -15,10 +16,34 @@ export function useAccount() {
   });
 }
 
-/** Whether this browser's session is a Viewer's: read only (decision 022). Unknown while the session
-    loads; the installation refuses a Viewer's writes whatever the page shows. */
+export type ProjectRole = SessionResponse['projects'][number]['role'];
+
+const rank: Record<ProjectRole, number> = { viewer: 1, reviewer: 2, admin: 3 };
+
+/** Whether the session is the Owner's or an Admin's: the installation's own pages and every project. */
+export const runsInstallation = (session: SessionResponse | undefined): boolean =>
+  session?.role === 'owner' || session?.role === 'admin';
+
+/** The role that applies on a project: the highest of the installation's and the project's own. */
+export function roleOn(session: SessionResponse | undefined, project: string): ProjectRole | undefined {
+  if (!session) return undefined;
+  if (runsInstallation(session)) return 'admin';
+  const own = session.projects.find((found) => found.id === project)?.role;
+  const held = [session.every ?? undefined, own].filter((role) => role !== undefined);
+  return held.sort((a, b) => rank[b] - rank[a])[0];
+}
+
+/** The signed-in person's role on the route's project. Unknown while the session loads. */
+export function useProjectRole(): ProjectRole | undefined {
+  const { project } = useParams();
+  const session = useAccount().data;
+  return project ? roleOn(session, project) : undefined;
+}
+
+/** Whether this person is a Viewer of the route's project: read only (decision 022). Unknown while
+    the session loads; the installation refuses a Viewer's writes whatever the page shows. */
 export function useReadOnly(): boolean {
-  return useAccount().data?.role === 'viewer';
+  return useProjectRole() === 'viewer';
 }
 
 /** The answers that mean this browser must sign in: none yet, or the session ended. */

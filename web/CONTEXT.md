@@ -34,7 +34,9 @@ React Router 7, TanStack Query 5, Geist from `@fontsource-variable/geist`. No No
   (`components/ConfirmDialog.tsx`). `home/upload` is the .zip reader (`zip.ts`, `unpack.ts`),
   `send.ts` the push protocol (decisions 017, 018), `sniff.ts` routes Playwright output to
   `ImportDialog.tsx` and `staged.ts`.
-- `features/installation`: the Installation page and its Viewers row. A Viewer's session is
-  read only (`useReadOnly`): write controls are not drawn.
+- `features/installation`: Installation's General, Members and Audit tabs (`member-data.ts`
+  holds the members' reads, writes and wording).
+- Roles (`app/account.ts`: `roleOn`, `runsInstallation`, `useReadOnly`): a Viewer of the
+  route's project draws no write control; `components/ReadOnly.tsx` has the role chips.
 - Theme (`components/Theme.tsx`, `public/theme.js` before first paint; the CSP allows no inline
   script).

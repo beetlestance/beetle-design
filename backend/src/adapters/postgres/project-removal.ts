@@ -4,6 +4,8 @@
    that no upload for the project is open runs inside the same transaction. */
 import type pg from 'pg';
 import type { PendingUpload, ProjectRemoval, ProjectRemovalResult } from '../../ports/project-removal.js';
+import type { AuditEvent } from '../../domain/audit.js';
+import { insertAuditEvent } from './access-store.js';
 import { blobOrphans } from './orphans.js';
 import { changed, one, rows, transaction, type Sql } from './sql.js';
 
@@ -29,6 +31,7 @@ const q = {
   dropDesignVersions: 'DELETE FROM design_versions WHERE project_id = $1',
   dropDesignComments: 'DELETE FROM design_comments WHERE project_id = $1',
   dropDesignDecisions: 'DELETE FROM design_decisions WHERE project_id = $1',
+  dropGrants: 'DELETE FROM grants WHERE project = $1',
   dropProject: 'DELETE FROM projects WHERE id = $1',
 };
 
@@ -44,7 +47,12 @@ async function dropUpload(sql: Sql, id: string, drop: string): Promise<string[]>
 
 type Belongs = (upload: PendingUpload) => boolean;
 
-async function remove(sql: Sql, projectId: string, belongs: Belongs): Promise<ProjectRemovalResult> {
+async function remove(
+  sql: Sql,
+  projectId: string,
+  belongs: Belongs,
+  record: AuditEvent,
+): Promise<ProjectRemovalResult> {
   const mine = (await rows<PendingUpload>(sql, q.pending)).filter(belongs);
   if (mine.some((upload) => upload.state === 'open')) return { kind: 'busy' };
   if ((await one(sql, q.exists, [projectId])) === undefined) return { kind: 'missing' };
@@ -58,12 +66,13 @@ async function remove(sql: Sql, projectId: string, belongs: Belongs): Promise<Pr
   await sql.query(q.dropReview, [projectId]);
   hashes.push(...(await column(sql, q.designHashes, projectId, 'sha256')));
   const designSteps = [q.dropDesignFiles, q.dropDesignVersions, q.dropDesignComments, q.dropDesignDecisions];
-  for (const step of [...designSteps, q.dropProject]) await sql.query(step, [projectId]);
+  for (const step of [...designSteps, q.dropGrants, q.dropProject]) await sql.query(step, [projectId]);
+  await insertAuditEvent(sql, record);
   return { kind: 'removed', refused, orphans: await blobOrphans(sql, hashes) };
 }
 
 export function postgresProjectRemoval(pool: pg.Pool): ProjectRemoval {
   return {
-    remove: (projectId, belongs) => transaction(pool, (sql) => remove(sql, projectId, belongs)),
+    remove: (projectId, belongs, record) => transaction(pool, (sql) => remove(sql, projectId, belongs, record)),
   };
 }

@@ -7,7 +7,7 @@ export const installationResponseSchema = {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://raw.githubusercontent.com/beetlestance/beetle-design/main/contracts/schemas/installation-response.schema.json",
   "title": "InstallationResponse",
-  "description": "The Installation page, for the owner only: how people reach the installation, the sign-in provider and owner on a network installation, and the push token's status. Never a secret, a token or a hash.",
+  "description": "The Installation page, for the Owner and Admins: how people reach the installation, the sign-in provider and owner on a network installation, and the push token's status. Never a secret, a token or a hash.",
   "type": "object",
   "additionalProperties": false,
   "required": [
