@@ -148,6 +148,22 @@ export const migrations: readonly string[] = [
      PRIMARY KEY (version_id, path)
    ) STRICT, WITHOUT ROWID;
    CREATE INDEX design_version_files_by_sha256 ON design_version_files(sha256);`,
+  // 12: comments and decisions on designs (D2 step 4), one row per item holding it as JSON
+  // (`design-comment`, `design-decision`); one decision per screen.
+  `CREATE TABLE design_comments (
+     project_id TEXT NOT NULL REFERENCES projects(id),
+     id TEXT NOT NULL,
+     screen TEXT NOT NULL,
+     created_at TEXT NOT NULL,
+     body TEXT NOT NULL,
+     PRIMARY KEY (project_id, id)
+   ) STRICT;
+   CREATE TABLE design_decisions (
+     project_id TEXT NOT NULL REFERENCES projects(id),
+     screen TEXT NOT NULL,
+     body TEXT NOT NULL,
+     PRIMARY KEY (project_id, screen)
+   ) STRICT;`,
 ];
 
 export const schemaVersion = migrations.length;

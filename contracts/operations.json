@@ -357,6 +357,64 @@
       "response": "upload-status",
       "status": 200,
       "auth": "push-token or session"
+    },
+    {
+      "name": "readDesignReview",
+      "method": "GET",
+      "path": "/projects/{project}/design/review?screen={screen}",
+      "response": "design-review-response",
+      "status": 200,
+      "auth": "push-token or session"
+    },
+    {
+      "name": "addDesignComment",
+      "method": "POST",
+      "path": "/projects/{project}/design/comments",
+      "request": "design-comment-request",
+      "response": "design-comment",
+      "status": 201,
+      "auth": "owner session + csrf"
+    },
+    {
+      "name": "fixDesignComment",
+      "method": "POST",
+      "path": "/projects/{project}/design/comments/{id}/fix",
+      "request": "design-fix-request",
+      "response": "design-comment",
+      "status": 200,
+      "auth": "push-token"
+    },
+    {
+      "name": "resolveDesignComment",
+      "method": "POST",
+      "path": "/projects/{project}/design/comments/{id}/resolve",
+      "response": "design-comment",
+      "status": 200,
+      "auth": "owner session + csrf"
+    },
+    {
+      "name": "reopenDesignComment",
+      "method": "POST",
+      "path": "/projects/{project}/design/comments/{id}/reopen",
+      "response": "design-comment",
+      "status": 200,
+      "auth": "owner session + csrf"
+    },
+    {
+      "name": "decideDesignScreen",
+      "method": "PUT",
+      "path": "/projects/{project}/design/decisions/{screen}",
+      "request": "design-decision-request",
+      "response": "design-decision",
+      "status": 200,
+      "auth": "owner session + csrf"
+    },
+    {
+      "name": "clearDesignDecision",
+      "method": "DELETE",
+      "path": "/projects/{project}/design/decisions/{screen}",
+      "status": 204,
+      "auth": "owner session + csrf"
     }
   ]
 }

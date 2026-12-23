@@ -1,7 +1,8 @@
 /* Which roles each API route admits (decision 022). Every route the server registers must be
    declared here: registering one that is not fails at startup, so a new route cannot be reachable
    by a Viewer by accident. `public` routes need no session (health and sign-in). The push token
-   is a separate credential with its own scope (uploads, imports and review.json) and is never a
+   is a separate credential with its own scope (uploads, imports, review.json and
+   designs' editing and comments) and is never a
    Viewer; these roles apply to browser sessions. */
 import type { FastifyInstance } from 'fastify';
 import type { Role } from '../../domain/people.js';
@@ -48,6 +49,7 @@ export const routeAccess: Readonly<Record<string, Access>> = {
   [`GET ${project}/design/elements`]: anyone,
   [`GET ${project}/design/search`]: anyone,
   [`GET ${project}/design/versions/:version/changes`]: anyone,
+  [`GET ${project}/design/review`]: anyone,
   // Comment export writes nothing: its POST only renders the report.
   [`GET ${project}/comment-export`]: anyone,
   [`POST ${project}/comment-export`]: anyone,
@@ -58,6 +60,12 @@ export const routeAccess: Readonly<Record<string, Access>> = {
   [`POST ${project}/design/versions`]: owner,
   [`PUT ${project}/design/locks/:screen`]: owner,
   [`DELETE ${project}/design/locks/:screen`]: owner,
+  [`POST ${project}/design/comments`]: owner,
+  [`POST ${project}/design/comments/:id/fix`]: owner,
+  [`POST ${project}/design/comments/:id/resolve`]: owner,
+  [`POST ${project}/design/comments/:id/reopen`]: owner,
+  [`PUT ${project}/design/decisions/:screen`]: owner,
+  [`DELETE ${project}/design/decisions/:screen`]: owner,
   'GET /api/v1/activity': owner,
   'DELETE /api/v1/activity/uploads/:upload': owner,
   'POST /api/v1/uploads': owner,

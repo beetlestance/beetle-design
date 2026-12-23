@@ -1,0 +1,72 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/beetlestance/beetle-design/main/contracts/schemas/design-comment-request.schema.json",
+  "title": "DesignCommentRequest",
+  "description": "A reviewer’s new comment: what they saw and said.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["screen", "state", "version", "element", "look", "text"],
+  "properties": {
+    "screen": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"
+    },
+    "state": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"
+    },
+    "version": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{32}$"
+    },
+    "element": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["file", "id", "fx", "fy"],
+      "properties": {
+        "file": {
+          "type": "string",
+          "pattern": "^(screens|components)/[a-z0-9][a-z0-9-]{0,39}\\.html$"
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,32}$"
+        },
+        "fx": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "fy": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      }
+    },
+    "look": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["skin", "viewport", "profile"],
+      "properties": {
+        "skin": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"
+        },
+        "viewport": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"
+        },
+        "profile": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"
+        }
+      }
+    },
+    "text": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4000
+    }
+  }
+}
