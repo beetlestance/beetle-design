@@ -20,6 +20,7 @@ import type { ParsedDesign } from './model.js';
 import type { View } from './views.js';
 import { designPath } from './view.js';
 import type { Workspace } from './workspace.js';
+import { SidesProvider, useSides } from '../sides/context.js';
 
 const NEW_MS = 6000;
 
@@ -161,6 +162,7 @@ function Waiting({ project, code, pending }: { project: string; code: string | u
 
 function Design({ project, view }: { project: string; view: View }) {
   const { workspace, design, files } = useWorkspace(project);
+  const { both } = useSides();
   const error = design.error ?? files.error;
   const signIn = signInCode(error);
   if (signIn)
@@ -175,7 +177,7 @@ function Design({ project, view }: { project: string; view: View }) {
   return (
     <>
       {workspace ? (
-        <div className="rv dz">
+        <div className={both ? 'rv dz has-sides' : 'rv dz'}>
           <Loaded workspace={workspace} view={view} />
           {workspace.coverage.runner}
         </div>
@@ -205,5 +207,10 @@ function Design({ project, view }: { project: string; view: View }) {
 
 export function DesignScreen({ view }: { view: View }) {
   const { project = '' } = useParams();
-  return <Design key={project} project={project} view={view} />;
+  const [params] = useSearchParams();
+  return (
+    <SidesProvider key={project} project={project} side="design" params={params}>
+      <Design project={project} view={view} />
+    </SidesProvider>
+  );
 }

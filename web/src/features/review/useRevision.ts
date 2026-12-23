@@ -16,10 +16,11 @@ export async function loadRevision(project: string, revision: string): Promise<R
   return buildModel(response, manifest.value);
 }
 
-export function useRevision(project: string, revision: string) {
+export function useRevision(project: string, revision: string, enabled = true) {
   return useQuery({
     queryKey: ['revision', project, revision],
     queryFn: () => loadRevision(project, revision),
+    enabled,
     // A revision never changes; `latest` is asked again when the window regains focus.
     staleTime: revision === 'latest' ? 5_000 : Infinity,
   });

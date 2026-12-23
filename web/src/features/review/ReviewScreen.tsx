@@ -1,32 +1,32 @@
-import { useEffect, useMemo, useRef, type ReactNode } from 'react';
-import { useDelayed } from '../../components/useDelayed.js';
-import { Guide, guideKeys, useGuide, type GuideState } from './Guide.js';
+import { useEffect, useMemo, useRef } from 'react';
+import { Guide, guideKeys, useGuide } from './Guide.js';
 import type { ReviewModel } from './model.js';
 import { CaseDetails } from './CaseDetails.js';
 import { MoreMenu } from './MoreMenu.js';
 import { PathBar } from './PathBar.js';
 import { IdleLoop, ReviewLoop } from './ReviewLoop.js';
-import { AllReviewed, UnknownCase, useFinished, type Finished } from './StageCards.js';
+import { useFinished } from './StageCards.js';
 import { caseOf, caseReview, reviewQueue } from './reviewState.js';
 import { CommentsButton, DecideButtons } from './ReviewWork.js';
-import { ReviewOverlays, ShotPins } from './ReviewOverlays.js';
+import { Body, type ScreenState } from './ReviewBody.js';
+import { ReviewOverlays } from './ReviewOverlays.js';
 import { useCommenting, type Commenting } from './useCommenting.js';
 import { useReviewFile } from './useReview.js';
 import { screenKeys, ScreenTabs, useScreen } from './ScreenTabs.js';
 import { cycleShot } from './selection.js';
 import { useSelection, type Selection } from './useSelection.js';
-import { useCommentLinks, type CommentLinks } from './useCommentLinks.js';
-import { Stage, StageNote } from './Stage.js';
+import { useCommentLinks } from './useCommentLinks.js';
 import { useReviewKeys, type KeyMap } from './useReviewKeys.js';
 import { nextOf, SURROUNDS, useViewPrefs, type QueueOrder, type ViewPrefs } from './useViewPrefs.js';
-import { CompareBody } from './compare/CompareBody.js';
 import { nextMode } from './compare/modes.js';
 import { useComparing } from './compare/useComparing.js';
 import { Dock, IdleDock, nextCompare, useDockWake, type Tray } from './Dock.js';
-import { sizeEndsZoom, useStageZoom, zoomKeys, type StageZoom } from './useStageZoom.js';
+import { sizeEndsZoom, useStageZoom, zoomKeys } from './useStageZoom.js';
 import { ExportDialog } from './export/ExportDialog.js';
 import { useLayers } from './useLayers.js';
 import { ReadOnly, ReviewerChip } from '../../components/ReadOnly.js';
+import { CaseDockEnd, CasePath, CaseStates, useCaseSide } from './CaseSide.js';
+import { FindingsButton, ShotFindings } from './ShotFindings.js';
 
 /** The project's review: the queue in the chosen order, and each case's review marks. */
 function useReviewOrder(model: ReviewModel, project: string, by: QueueOrder) {
@@ -61,24 +61,6 @@ function useLinkOpensComments(readOnly: boolean, asked: string | null, layers: R
   }, [open, setComments]);
 }
 
-interface ScreenState {
-  model: ReviewModel;
-  sel: Selection;
-  work: Commenting;
-  links: CommentLinks;
-  layers: ReturnType<typeof useLayers>;
-  prefs: ViewPrefs;
-  setPrefs: (change: Partial<ViewPrefs>) => void;
-  guide: GuideState;
-  wake: () => void;
-  compare: ReturnType<typeof useComparing>;
-  zoom: StageZoom;
-  /** Every case reviewed, right after the last decision. */
-  finished: Finished | undefined;
-  /** Opens All cases on the first case. */
-  openAll: (() => void) | undefined;
-}
-
 /** The keys of the viewer plan. While the guide is open only its own keys work: next and back,
     `?` and Escape to close. */
 function useScreenKeys({ model, sel, work, links, layers, prefs, setPrefs, guide, wake, compare, zoom }: ScreenState) {
@@ -105,6 +87,7 @@ function useScreenKeys({ model, sel, work, links, layers, prefs, setPrefs, guide
     i: () => layers.setDetails((open) => !open),
     f: () => layers.setFocus((on) => !on),
     t: () => layers.setComments(),
+    h: () => layers.setFindings(),
     c: () => work.compose(),
     r: work.requestChanges,
     a: () => work.approve(),
@@ -163,6 +146,7 @@ function useReviewScreen(model: ReviewModel, project: string) {
   const [prefs, setStored] = useViewPrefs();
   const order = useReviewOrder(model, project, prefs.order);
   const sel = useSelection(model, order.queue, order.settled);
+  const side = useCaseSide(sel);
   const layers = useLayers();
   const guide = useGuide(sel.item !== undefined);
   const zoom = useStageZoom(sel.item?.id, guide.step === undefined && !layers.exportOpen);
@@ -182,26 +166,75 @@ function useReviewScreen(model: ReviewModel, project: string) {
   );
   const [awake, wake] = useDockWake();
   const { finished, openAll } = useStageCards(model, order, sel, layers);
-  const state = { model, sel, work, links, layers, prefs, setPrefs, guide, wake, compare, zoom, finished, openAll };
+  const state = {
+    ...{ model, sel, side, work, links, layers, prefs, setPrefs, guide, wake, compare, zoom },
+    ...{ finished, openAll },
+  };
   const closeAll = useScreenKeys(state);
   return { state, order, shown, awake, closeAll };
 }
 
+/** The review loop at the top right; dimmed while no case is on view. */
+function Loop({ screen }: { screen: ReturnType<typeof useReviewScreen> }) {
+  const { state, order, shown } = screen;
+  const { model, sel, work, layers, prefs, setPrefs } = state;
+  if (shown.current === undefined) return <IdleLoop total={order.queue.length} />;
+  const locked = shown.removed
+    ? `Not in ${model.revision.label}: comments and decisions belong to the revision under review`
+    : undefined;
+  return (
+    <ReviewLoop
+      queue={order.queue}
+      reviewOf={order.reviewOf}
+      current={shown.current}
+      order={prefs.order}
+      onOrder={(next) => {
+        // The case on screen stays put: without one in the link, the queue's first would change.
+        if (!sel.asked && sel.item) sel.open(sel.item.id);
+        setPrefs({ order: next });
+      }}
+      listOpen={layers.listOpen}
+      onList={layers.setList}
+      onExport={layers.openExport}
+      onGo={sel.go}
+      onPick={sel.open}
+      before={
+        <>
+          <CommentsButton
+            work={work}
+            open={layers.commentsOpen}
+            locked={locked}
+            onToggle={() => layers.setComments()}
+          />
+          <FindingsButton
+            model={model}
+            shot={shown.removed ? undefined : sel.shot}
+            open={layers.findingsOpen}
+            onToggle={() => layers.setFindings()}
+          />
+        </>
+      }
+      after={<LoopEnd work={work} locked={locked} />}
+    />
+  );
+}
+
 export function ReviewScreen({ model, project }: { model: ReviewModel; project: string }) {
-  const { state, order, shown, awake, closeAll } = useReviewScreen(model, project);
-  const { sel, work, layers, prefs, setPrefs, guide, zoom } = state;
+  const screen = useReviewScreen(model, project);
+  const { state, order, shown, awake, closeAll } = screen;
+  const { sel, side, layers, guide, zoom } = state;
+  const [, goScreen] = useScreen();
   const guiding = guide.step !== undefined;
   const openGuide = () => {
     closeAll();
     guide.open();
   };
-  const locked = shown.removed
-    ? `Not in ${model.revision.label}: comments and decisions belong to the revision under review`
-    : undefined;
+  const onDetails = () => layers.setDetails((open) => !open);
+  const onMatrix = () => goScreen('matrix');
   return (
     <div
       ref={zoom.rootRef}
-      className={`rv ${layers.focus ? 'is-focus' : ''} ${zoom.className}`}
+      className={`rv ${side ? 'has-sides' : ''} ${layers.focus ? 'is-focus' : ''} ${zoom.className}`}
       style={zoom.style}
       data-guide={guide.part}
     >
@@ -209,43 +242,25 @@ export function ReviewScreen({ model, project }: { model: ReviewModel; project: 
         <PathBar
           project={project}
           model={model}
-          item={sel.item}
+          item={side?.groups ? undefined : sel.item}
           decision={sel.item && order.decisionOf(sel.item.id)}
           detailsOpen={layers.detailsOpen}
-          onDetails={() => layers.setDetails((open) => !open)}
+          onDetails={onDetails}
+          screens={<CasePath side={side} onMatrix={onMatrix} />}
           more={<MoreMenu project={project} model={model} onGuide={openGuide} />}
         />
-        <ScreenTabs onGuide={openGuide} />
-        {shown.current !== undefined && (
-          <ReviewLoop
-            queue={order.queue}
-            reviewOf={order.reviewOf}
-            current={shown.current}
-            order={prefs.order}
-            onOrder={(next) => {
-              // The case on screen stays put: without one in the link, the queue's first would change.
-              if (!sel.asked && sel.item) sel.open(sel.item.id);
-              setPrefs({ order: next });
-            }}
-            listOpen={layers.listOpen}
-            onList={layers.setList}
-            onExport={layers.openExport}
-            onGo={sel.go}
-            onPick={sel.open}
-            before={
-              <CommentsButton
-                work={work}
-                open={layers.commentsOpen}
-                locked={locked}
-                onToggle={() => layers.setComments()}
-              />
-            }
-            after={<LoopEnd work={work} locked={locked} />}
-          />
-        )}
-        {shown.current === undefined && <IdleLoop total={order.queue.length} />}
+        <ScreenTabs onGuide={openGuide} at={side?.at} />
+        <Loop screen={screen} />
       </header>
       <Main state={state} awake={awake || guiding} />
+      <CaseStates
+        side={shown.removed ? undefined : side}
+        hasCase={sel.item !== undefined}
+        decisionOf={order.decisionOf}
+        detailsOpen={layers.detailsOpen}
+        onDetails={onDetails}
+        onMatrix={onMatrix}
+      />
       <Guide guide={guide} />
       {layers.exportOpen && <ExportDialog project={project} revision={model.revision.id} {...layers.exportDialog} />}
     </div>
@@ -264,9 +279,30 @@ function trayOf(compare: ReturnType<typeof useComparing>): Tray | undefined {
   };
 }
 
+/** The dock for the case, or for a state that no case implements; idle with neither. */
+function StageDock({ state, removed, awake }: { state: ScreenState; removed: boolean; awake: boolean }) {
+  const { model, sel, side, layers, prefs, setPrefs, compare } = state;
+  if (!sel.item && !sel.absent && !removed) return <IdleDock prefs={prefs} />;
+  return (
+    <Dock
+      model={model}
+      shot={removed ? undefined : sel.shot}
+      prefs={prefs}
+      awake={awake}
+      onWake={state.wake}
+      onPrefs={setPrefs}
+      onShot={sel.pickShot}
+      onFocus={() => layers.setFocus(true)}
+      tray={trayOf(compare)}
+      zoom={state.zoom.zoom}
+      extra={side && !removed && <CaseDockEnd side={side} sel={sel} />}
+    />
+  );
+}
+
 /** The screenshot, the dock, and what opens over them. Inert while the guide is open. */
 function Main({ state, awake }: { state: ScreenState; awake: boolean }) {
-  const { model, sel, work, links, layers, prefs, setPrefs, guide, compare } = state;
+  const { model, sel, work, links, layers, guide, compare } = state;
   const removed = Boolean(compare.active && compare.link.removed);
   return (
     <>
@@ -276,22 +312,7 @@ function Main({ state, awake }: { state: ScreenState; awake: boolean }) {
       <main id="review-main" className="rv-main" aria-label="Screenshot" inert={guide.step !== undefined}>
         <h1 className="sr-only">{sel.item ? `${model.project.name}: ${sel.item.title}` : model.project.name}</h1>
         <Body state={state} />
-        {sel.item || removed ? (
-          <Dock
-            model={model}
-            shot={removed ? undefined : sel.shot}
-            prefs={prefs}
-            awake={awake}
-            onWake={state.wake}
-            onPrefs={setPrefs}
-            onShot={sel.pickShot}
-            onFocus={() => layers.setFocus(true)}
-            tray={trayOf(compare)}
-            zoom={state.zoom.zoom}
-          />
-        ) : (
-          <IdleDock prefs={prefs} />
-        )}
+        <StageDock state={state} removed={removed} awake={awake} />
         <ReviewOverlays
           model={model}
           work={work}
@@ -302,78 +323,16 @@ function Main({ state, awake }: { state: ScreenState; awake: boolean }) {
           onCloseComments={() => layers.setComments(false)}
           onShot={sel.pickShot}
         />
+        {layers.findingsOpen && !removed && (
+          <ShotFindings
+            model={model}
+            shot={sel.shot}
+            selected={sel.finding}
+            onSelect={sel.pickFinding}
+            onClose={() => layers.setFindings(false)}
+          />
+        )}
       </main>
     </>
-  );
-}
-
-function Opening() {
-  const slow = useDelayed(true);
-  return slow ? <p role="status">Opening the review</p> : null;
-}
-
-function Body({ state }: { state: ScreenState }) {
-  const { model, sel, prefs, work, compare, finished } = state;
-  const pins = (place: boolean) => (
-    <ShotPins work={work} shot={sel.shot} place={place} linked={state.links.target} onShow={state.links.show} />
-  );
-  if (finished)
-    return (
-      <StageNote surround={prefs.surround}>
-        <AllReviewed
-          finished={finished}
-          onFirst={() => {
-            finished.dismiss();
-            const first = model.queue[0]?.item.id;
-            if (first) sel.open(first);
-          }}
-        />
-      </StageNote>
-    );
-  const plain = <Plain model={model} sel={sel} prefs={prefs} pins={pins} openAll={state.openAll} />;
-  const cmp = compare.active;
-  if (!cmp) return plain;
-  return (
-    <CompareBody
-      model={model}
-      project={model.project.id}
-      compare={compare}
-      cmp={cmp}
-      item={sel.item}
-      shot={sel.shot}
-      prefs={prefs}
-      highlight={sel.finding}
-      pins={pins}
-      onShot={sel.pickShotId}
-      onLeaveRemoved={sel.leaveRemoved}
-      plain={plain}
-    />
-  );
-}
-
-function Plain(props: {
-  model: ReviewModel;
-  sel: Selection;
-  prefs: ViewPrefs;
-  pins: (place: boolean) => ReactNode;
-  openAll: (() => void) | undefined;
-}) {
-  const { model, sel, prefs, pins } = props;
-  if (sel.item)
-    return <Stage model={model} item={sel.item} shot={sel.shot} prefs={prefs} highlight={sel.finding} pins={pins} />;
-  if (!sel.asked && !sel.settled)
-    return (
-      <StageNote surround={prefs.surround}>
-        <Opening />
-      </StageNote>
-    );
-  return (
-    <StageNote surround={prefs.surround}>
-      {sel.asked ? (
-        <UnknownCase model={model} id={sel.asked} onAll={props.openAll} />
-      ) : (
-        <p className="stage-title">This revision has no cases</p>
-      )}
-    </StageNote>
   );
 }

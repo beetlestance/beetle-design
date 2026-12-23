@@ -140,7 +140,8 @@ function rowsOf(model: ReviewModel, cases: Case[]): Row[] {
   let nav = 0;
   for (const section of sections) {
     const inSection = cases.filter((c) => c.section === section);
-    rows.push({ kind: 'section', section, count: inSection.length });
+    const count = inSection.filter((c) => !model.absent?.has(c.id)).length;
+    rows.push({ kind: 'section', section, count, ...(count === 0 ? { note: 'not implemented' } : {}) });
     for (const item of inSection) {
       const variants = variantsOf(model, item.id);
       (variants.length > 0 ? variants : ['']).forEach((variant, i) =>
