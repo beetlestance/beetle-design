@@ -8,14 +8,19 @@ Open work, one line each. Shipped behaviour is in [system](../system/README.md).
   locks for publication and cleanup (one instance per installation today).
 - SQLite runs on the backend's main thread; evaluate a database worker against measured
   contention.
-- D2: [active plan](active/d2-live-workspace.md).
+- Designs: a pin on a list row or on a component used twice on a screen (each needs its own
+  element id); Compare's changes rail covers the second page at phone width; `GET …/design/review`
+  is not paginated.
+- Access: a project Admin who is not an installation Admin manages that project's people through
+  the API only (no screen); removing a project leaves a rule that covered only it empty; a
+  service account cannot create a project (a CI's first upload needs it to exist).
+- Contracts generator: `uniqueItems` on items without a `type` emits a broken import.
 - Retention of old screenshot revisions (keep the last N, and any a comment or decision
   names) so storage does not grow without end.
 - Imports from Penpot and code-native canvases into a design package (after D2).
 - Recorded multi-step flows as design states (after D2).
-- Access (roles, personal tokens, service accounts, audit), the MCP server and the agent
-  skill, combined decisions and direct publishing of comment reports: see the
-  [roadmap](roadmap.md).
+- The MCP server and the agent skill ([proposed plan](proposed/agents.md)), combined decisions
+  and direct publishing of comment reports: see the [roadmap](roadmap.md).
 
 ## Known defects
 
