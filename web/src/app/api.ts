@@ -149,3 +149,15 @@ export async function write<T>(path: string, init: RequestInit & { csrf: string 
   if (!response.ok) throw failure(response, body);
   return checked(body, check);
 }
+
+/** A write with a JSON body and the session's CSRF token, where the page does not read the answer
+    (it reads the list again); any status but 2xx is an ApiError. */
+export async function sendJson(method: 'POST' | 'PATCH', path: string, value: unknown): Promise<void> {
+  const csrf = await csrfToken();
+  const { response, body } = await call(path, {
+    method,
+    headers: { 'content-type': 'application/json', 'x-csrf-token': csrf },
+    body: JSON.stringify(value),
+  });
+  if (!response.ok) throw failure(response, body);
+}

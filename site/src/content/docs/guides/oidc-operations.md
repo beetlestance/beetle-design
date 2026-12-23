@@ -19,8 +19,8 @@ each sign-in. From then on the owner is matched by issuer and subject only:
 - The provider account can change its email, and it stays the owner.
 - Changing `BEETLE_DESIGN_OIDC_OWNER_EMAIL` does not move ownership once an owner exists.
 - A new account at the provider, even with the same email, is a different subject: it is
-  not the owner. If a Viewers entry admits its email it signs in as a Viewer, otherwise it is
-  refused.
+  not the owner. If an access rule admits its email it signs in with that role, otherwise it
+  is refused.
 - Nothing in the app moves ownership, and nothing removes it.
 
 The push token does not depend on the owner or on sessions, so CI and agents keep pushing
@@ -29,15 +29,15 @@ through everything on this page.
 ## Give the installation a new owner
 
 Do this when the owner's provider account is gone (deleted, or recreated with a new subject),
-or for an issuer change (below). It removes the owner record and the owner's browser sessions,
+or for an issuer change (below). It takes the Owner role away and ends the owner's browser sessions,
 so the next qualifying sign-in claims the installation again. Projects, revisions, reviews,
-Viewers, their sessions and the push token are kept.
+members, their roles and sessions, and the push token are kept.
 
 1. Set `BEETLE_DESIGN_OIDC_OWNER_EMAIL` in `.env` to the new owner's email, exactly as the
    provider will send it, and stop Design: `docker compose stop web backend`.
 2. Back up, then reset, as below for your database.
 3. Start Design (`docker compose up -d`) and sign in as the new owner before anyone else needs
-   to: until an owner exists, only the configured email can sign in, and no Viewer can.
+   to: until an owner exists, only the configured email can sign in.
 
 **SQLite** (the default). The backend image has Node but no `sqlite3` program, so each step
 runs a short script in a one-off backend container. Show the current owner:
@@ -45,7 +45,7 @@ runs a short script in a one-off backend container. Show the current owner:
 ```sh
 docker compose run --rm --no-deps -T backend node - <<'EOF'
 const db = new (require('node:sqlite').DatabaseSync)('/data/backend/design.sqlite', { readOnly: true });
-console.log(db.prepare('SELECT issuer, subject, name, email FROM oidc_owner').all());
+console.log(db.prepare("SELECT issuer, subject, name, email FROM users WHERE role = 'owner'").all());
 EOF
 ```
 
@@ -63,7 +63,10 @@ Remove the owner and the owner's sessions in one transaction:
 ```sh
 docker compose run --rm --no-deps -T backend node - <<'EOF'
 const db = new (require('node:sqlite').DatabaseSync)('/data/backend/design.sqlite');
-db.exec("BEGIN IMMEDIATE; DELETE FROM sessions WHERE role = 'owner'; DELETE FROM oidc_owner; COMMIT;");
+db.exec(`BEGIN IMMEDIATE;
+  DELETE FROM sessions WHERE account IN (SELECT actor FROM users WHERE role = 'owner');
+  UPDATE users SET role = NULL WHERE role = 'owner';
+  COMMIT;`);
 EOF
 ```
 
@@ -74,9 +77,10 @@ To undo it, stop Design and copy `design.sqlite.before-owner-reset` back over `d
 
 ```sql
 BEGIN;
-SELECT issuer, subject, name, email FROM design_main.oidc_owner;
-DELETE FROM design_main.sessions WHERE role = 'owner';
-DELETE FROM design_main.oidc_owner;
+SELECT issuer, subject, name, email FROM design_main.users WHERE role = 'owner';
+DELETE FROM design_main.sessions
+  WHERE account IN (SELECT actor FROM design_main.users WHERE role = 'owner');
+UPDATE design_main.users SET role = NULL WHERE role = 'owner';
 COMMIT;
 ```
 
@@ -85,13 +89,13 @@ After the reset:
 - Comments, resolutions and decisions the previous owner account made stay, but show as
   **Former account**: an author is named by an id made from issuer and subject, and only the
   current owner's id shows the owner's name. Work from before identities shows the owner.
-- Viewers keep their entries and their sessions.
+- Members keep their roles and sessions.
 
 ## Change the issuer or the client ID
 
 Design keys every browser session to `BEETLE_DESIGN_OIDC_ISSUER` and
 `BEETLE_DESIGN_OIDC_CLIENT_ID` as configured. After a change to either, no earlier session
-opens: every browser, owner and Viewers, gets "Your session ended" and signs in again. The
+opens: every browser, whoever's, gets "Your session ended" and signs in again. The
 old session records are never used again.
 
 **Same issuer, new client ID.** The owner stays the owner if the provider gives the account
@@ -107,9 +111,10 @@ the new one. Plan it as an owner reset:
    `BEETLE_DESIGN_OIDC_CLIENT_SECRET` and `BEETLE_DESIGN_OIDC_OWNER_EMAIL` in `.env`, start
    Design, and sign in as the owner first.
 
-The issuer must be the provider's `issuer` exactly, as its discovery document gives it. Viewers
-are admitted by email, so their entries keep working; each Viewer is a new account at the new
-issuer, so **Viewers** may list them once for each issuer.
+The issuer must be the provider's `issuer` exactly, as its discovery document gives it. Access
+rules admit by email, so they keep working; each person is a new account at the new issuer, so
+**Members** may list them once for each issuer, and roles given to a person must be given
+again.
 `BEETLE_DESIGN_OIDC_BACKCHANNEL_ORIGIN` only changes where the backend reaches the provider: it
 affects neither sessions nor the owner.
 

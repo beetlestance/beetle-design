@@ -26,7 +26,7 @@ import { Dock, IdleDock, nextCompare, useDockWake, type Tray } from './Dock.js';
 import { sizeEndsZoom, useStageZoom, zoomKeys, type StageZoom } from './useStageZoom.js';
 import { ExportDialog } from './export/ExportDialog.js';
 import { useLayers } from './useLayers.js';
-import { ReadOnly } from '../../components/ReadOnly.js';
+import { ReadOnly, ReviewerChip } from '../../components/ReadOnly.js';
 
 /** The project's review: the queue in the chosen order, and each case's review marks. */
 function useReviewOrder(model: ReviewModel, project: string, by: QueueOrder) {
@@ -40,7 +40,13 @@ function useReviewOrder(model: ReviewModel, project: string, by: QueueOrder) {
 
 /** The end of the review loop: the decisions, or for a Viewer the Read only note (decision 022). */
 function LoopEnd({ work, locked }: { work: Commenting; locked: string | undefined }) {
-  return work.readOnly ? <ReadOnly /> : <DecideButtons work={work} locked={locked} />;
+  if (work.readOnly) return <ReadOnly />;
+  return (
+    <>
+      <DecideButtons work={work} locked={locked} />
+      <ReviewerChip />
+    </>
+  );
 }
 
 /** A Viewer who opens a link to a case (an exported comment's) lands with its comments open. */

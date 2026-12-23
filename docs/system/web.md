@@ -20,16 +20,28 @@ it. Review state, comparison and export screens are in [review](review.md),
 
 ## Chrome and Installation
 
-Top right: **Docs** (`/docs/`), the theme button and, on Home, the account menu (email,
-provider, **Installation**, **Sign out** over the network). The theme follows the system until
-chosen; `localStorage`, applied before first paint by `public/theme.js` (`data-theme`).
-Installation (`/installation`, `features/installation`): Access, Sign-in provider, Owner,
-Viewers (add an email or `@domain`, remove with a confirmation saying how many sessions end;
-"Network only" locally), Push token (**Manage push token**), Sessions with **Sign out** and
-**Sign out everywhere**. A Viewer's session draws no write control and shows "Read only";
-`c`, `a` and `r` say read only in Review's status line.
+Top right: **Docs** (`/docs/`), the theme button and, on Home, the account menu (email, role,
+provider, **Installation** for the Owner and Admins, **Sign out** over the network). The theme
+follows the system until chosen; `localStorage`, applied before first paint by
+`public/theme.js` (`data-theme`).
 
-Text fields (the Viewers and import fields, the Matrix search, the comment box and the copied link) have a 3:1 boundary, `--field-line` (hover `--field-line-hover`), and a 1.5 px ink ring on focus; the comment box fills with `--float`.
+Installation (`/installation`, `features/installation`, Owner and Admins), tabs by `?tab=`:
+
+- **General:** Access, Sign-in provider, Owner, Push token (**Manage push token**), Sessions
+  with **Sign out** and **Sign out everywhere**.
+- **Members:** people and invited emails with role, projects and last seen; the role picker,
+  a person's projects dialog, **Remove** with a confirmation, **Allow again** for a blocked
+  person, **Invite by email** (copies the sign-in address), and the domain rules. An Admin sees
+  the Owner and every Admin fixed. "Network only" locally.
+- **Audit:** filters by kind, actor, project and window; **Load more**.
+
+Roles (`app/account.ts`): Home shows Add project and uploads to the Owner and Admins, and
+**Remove** on a project only to its Admin. A Reviewer's review shows the decisions and a
+**Reviewer** chip; a Viewer's draws no write control and shows **Viewer · read only**, and
+`c`, `a` and `r` say read only in Review's status line. A project Admin who is not an
+installation Admin has no screen for members or uploads yet; the API serves both.
+
+Text fields (the invite and import fields, the Matrix search, the comment box and the copied link) have a 3:1 boundary, `--field-line` (hover `--field-line-hover`), and a 1.5 px ink ring on focus; the comment box fills with `--float`.
 
 ## Review (`features/review`)
 

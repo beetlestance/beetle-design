@@ -41,8 +41,8 @@ export interface ProjectStore {
   ): Promise<{ revisions: RevisionInfo[]; total: number } | undefined>;
   /** True when a revision of this project names the blob as an image (a shot or a board) that was decoded. */
   projectImage(projectId: string, sha256: string): Promise<boolean>;
-  /** True when a published revision names this blob as an image, or it is a thumbnail. */
-  servable(sha256: string): Promise<boolean>;
+  /** The projects with a published revision naming this blob as an image or its thumbnail. */
+  blobProjects(sha256: string): Promise<string[]>;
   /** Gives a project a new id in one transaction: its revisions, its review (comments and decisions
       go with it) and the uploads that published its revisions. Refused when `to` exists. */
   move(from: string, to: string): Promise<ProjectMove>;

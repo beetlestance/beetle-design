@@ -33,7 +33,7 @@ It leaves out uploads still being sent (a client sends them again), Redis and th
 which holds your sign-in secret. Other files you put on the volume yourself, such as a
 `design.sqlite.bak`, are not included.
 
-The archive holds every review, the owner's and Viewers' emails, and the hashes of the push
+The archive holds every review, members' emails, the audit list, and the hashes of the push
 token and browser sessions. Keep it as private as the data volume.
 
 **While Design runs.** The backup also works with the backend running: the database copy is
@@ -63,7 +63,7 @@ commands: that is a new volume.
 Before writing anything, the restore reads `manifest.json` and refuses an archive from a newer
 release. It then writes every file to a folder of its own, checks every SHA-256, the database
 and its counts, and only then moves them into place. Projects, reviews, the push token, the
-owner and Viewers come back; everyone stays signed in and agents keep their token. A backup from
+owner and members come back; everyone stays signed in and agents keep their token. A backup from
 an older release is fine: the next start updates the database.
 
 ## Upgrade

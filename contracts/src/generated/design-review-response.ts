@@ -231,6 +231,7 @@ export const designReviewResponseSchema = {
           "kind": {
             "enum": [
               "owner",
+              "member",
               "local",
               "agent",
               "former"

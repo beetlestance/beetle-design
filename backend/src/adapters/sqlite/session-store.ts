@@ -13,17 +13,15 @@ function accountFilter(accounts: readonly (string | null)[]): { sql: string; val
 
 export function sqliteSessionStore(db: DatabaseSync): SessionStore {
   const insert = db.prepare(
-    'INSERT INTO sessions (id, token_hash, created_at, expires_at, account, role, browser, address) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+    'INSERT INTO sessions (id, token_hash, created_at, expires_at, account, browser, address) VALUES (?, ?, ?, ?, ?, ?, ?)',
   );
   const find = db.prepare(
-    'SELECT id, expires_at AS expiresAt, account, role FROM sessions WHERE token_hash = ? AND expires_at > ?',
+    'SELECT id, expires_at AS expiresAt, account FROM sessions WHERE token_hash = ? AND expires_at > ?',
   );
-  const revoke = db.prepare('DELETE FROM sessions WHERE id = ?');
   const purge = db.prepare('DELETE FROM sessions WHERE expires_at <= ?');
-  const columns = 'id, created_at AS createdAt, expires_at AS expiresAt, account, role, browser, address';
+  const columns = 'id, created_at AS createdAt, expires_at AS expiresAt, account, browser, address';
   return {
-    create: async (s) =>
-      void insert.run(s.id, s.tokenHash, s.createdAt, s.expiresAt, s.account, s.role, s.browser, s.address),
+    create: async (s) => void insert.run(s.id, s.tokenHash, s.createdAt, s.expiresAt, s.account, s.browser, s.address),
     find: async (tokenHash, now) => find.get(tokenHash, now) as SessionRecord | undefined,
     list: async (accounts, now, limit) => {
       const filter = accountFilter(accounts);
@@ -40,11 +38,6 @@ export function sqliteSessionStore(db: DatabaseSync): SessionStore {
       const filter = accountFilter(accounts);
       const sql = `SELECT 1 FROM sessions WHERE id = ? AND ${filter.sql} AND expires_at > ?`;
       return db.prepare(sql).get(id, ...filter.values, now) !== undefined;
-    },
-    revoke: async (id) => void revoke.run(id),
-    revokeAll: async (accounts) => {
-      const filter = accountFilter(accounts);
-      db.prepare(`DELETE FROM sessions WHERE ${filter.sql}`).run(...filter.values);
     },
     purge: async (now) => void purge.run(now),
   };

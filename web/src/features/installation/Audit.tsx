@@ -1,0 +1,180 @@
+/* The Audit tab (decision 022, stage 3): sign-ins and access changes, newest first, filtered. */
+import { useState } from 'react';
+import { keepPreviousData, useInfiniteQuery } from '@tanstack/react-query';
+import { checkAuditResponse, type AuditResponse } from '@beetle-design/contracts';
+import { getJson } from '../../app/api.js';
+import { useProjects } from '../home/useProjects.js';
+import { problemOf, when } from './member-data.js';
+
+type Event = AuditResponse['events'][number];
+
+interface Filters {
+  kind: '' | Event['kind'];
+  actor: string;
+  project: string;
+  /** '1', '7' or the retention. */
+  days: string;
+}
+
+const everything: Filters = { kind: '', actor: '', project: '', days: '7' };
+
+const actions: Record<Event['action'], string> = {
+  signed_in: 'Signed in',
+  signed_out: 'Signed out',
+  refused: 'Refused',
+  session_ended: 'Signed out by a change',
+  invited: 'Invited',
+  rule_added: 'Added a domain',
+  rule_removed: 'Removed a rule',
+  role_changed: 'Changed a role',
+  member_removed: 'Removed a member',
+  member_blocked: 'Blocked a member',
+  member_allowed: 'Allowed again',
+  project_removed: 'Removed a project',
+};
+
+function useAudit(filters: Filters) {
+  return useInfiniteQuery({
+    queryKey: ['audit', filters],
+    queryFn: ({ pageParam }) => {
+      const query = new URLSearchParams(Object.entries(filters).filter(([, value]) => value !== ''));
+      if (pageParam) query.set('cursor', pageParam);
+      return getJson(`/audit?${query.toString()}`, checkAuditResponse);
+    },
+    initialPageParam: '',
+    // The retention, and so the last option, stays known while a filter loads.
+    placeholderData: keepPreviousData,
+    getNextPageParam: (page) => page.next ?? undefined,
+  });
+}
+
+interface SelectProps {
+  label: string;
+  value: string;
+  options: [string, string][];
+  onChange: (value: string) => void;
+}
+
+function Select({ label, value, options, onChange }: SelectProps) {
+  return (
+    <label className="ac-select">
+      {label}
+      <select value={value} onChange={(event) => onChange(event.target.value)}>
+        {options.map(([option, name]) => (
+          <option key={option} value={option}>
+            {name}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
+
+interface FiltersProps {
+  filters: Filters;
+  page: AuditResponse | undefined;
+  onChange: (change: Partial<Filters>) => void;
+}
+
+function FilterBar({ filters, page, onChange }: FiltersProps) {
+  const projects = useProjects().data?.projects ?? [];
+  const kinds = [
+    ['', 'All'],
+    ['sign-in', 'Sign-ins'],
+    ['access', 'Access'],
+  ] as const;
+  return (
+    <div className="ac-sub">
+      <div className="seg tray" role="group" aria-label="Kind">
+        {kinds.map(([kind, name]) => (
+          <button key={kind} type="button" aria-pressed={filters.kind === kind} onClick={() => onChange({ kind })}>
+            {name}
+          </button>
+        ))}
+      </div>
+      <Select
+        label="Actor"
+        value={filters.actor}
+        options={[['', 'Anyone'], ...(page?.actors.map((a): [string, string] => [a.id, a.name]) ?? [])]}
+        onChange={(actor) => onChange({ actor })}
+      />
+      <Select
+        label="Project"
+        value={filters.project}
+        options={[['', 'Any'], ...projects.map((p): [string, string] => [p.id, p.name])]}
+        onChange={(project) => onChange({ project })}
+      />
+      <Select
+        label="When"
+        value={filters.days}
+        options={[
+          ['1', 'Last 24 hours'],
+          ['7', 'Last 7 days'],
+          [String(page?.days ?? 180), `Last ${page?.days ?? 180} days`],
+        ]}
+        onChange={(days) => onChange({ days })}
+      />
+    </div>
+  );
+}
+
+function Row({ event }: { event: Event }) {
+  const details = [event.detail, event.count > 1 ? `${event.count} times` : null, event.address];
+  return (
+    <li className="ac-row ac-audit">
+      <time className="dim" dateTime={event.at}>
+        {when(event.at)}
+      </time>
+      <b>{event.who}</b>
+      <span className="dim">{event.kind === 'sign-in' ? 'Sign-in' : 'Access'}</span>
+      <span>
+        <span className={`ac-dot${event.outcome === 'ok' ? '' : ' is-fail'}`} aria-hidden="true" />
+        {actions[event.action]}
+      </span>
+      <span className="dim">{details.filter(Boolean).join(' · ')}</span>
+    </li>
+  );
+}
+
+export function Audit() {
+  const [filters, setFilters] = useState(everything);
+  const query = useAudit(filters);
+  const events = query.data?.pages.flatMap((page) => page.events) ?? [];
+  const page = query.data?.pages[0];
+  return (
+    <>
+      <div className="ac-bar">
+        <button type="button" className="btn plain" onClick={() => setFilters(everything)}>
+          Clear filters
+        </button>
+      </div>
+      <FilterBar filters={filters} page={page} onChange={(change) => setFilters({ ...filters, ...change })} />
+      {query.isError && (
+        <p className="up-problem" role="alert">
+          {problemOf(query.error)}
+        </p>
+      )}
+      <ul className="hp-list" aria-label="Audit">
+        <li className="ac-row ac-audit ac-th" aria-hidden="true">
+          <span>When</span>
+          <span>Who</span>
+          <span>Kind</span>
+          <span>What</span>
+          <span>Details</span>
+        </li>
+        {events.map((event) => (
+          <Row key={event.id} event={event} />
+        ))}
+        {query.data && events.length === 0 && <li className="ac-row dim">Nothing in this time for these filters.</li>}
+      </ul>
+      {query.hasNextPage && (
+        <button type="button" className="btn ghost" onClick={() => void query.fetchNextPage()}>
+          Load more
+        </button>
+      )}
+      <p className="dim ac-help">
+        {page && `Kept ${page.days} days. `}Secrets and refused emails are never shown. Owner and Admins only.
+      </p>
+    </>
+  );
+}

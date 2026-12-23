@@ -7,7 +7,7 @@ export const sessionResponseSchema = {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://raw.githubusercontent.com/beetlestance/beetle-design/main/contracts/schemas/session-response.schema.json",
   "title": "SessionResponse",
-  "description": "A live browser session: the CSRF token to send as X-CSRF-Token on writes, when it ends, its role and the account it belongs to (only this session's own account).",
+  "description": "A live browser session: the CSRF token to send as X-CSRF-Token on writes, when it ends, the roles its account holds now and the account (only its own).",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -15,6 +15,8 @@ export const sessionResponseSchema = {
     "expiresAt",
     "access",
     "role",
+    "every",
+    "projects",
     "account"
   ],
   "properties": {
@@ -33,14 +35,17 @@ export const sessionResponseSchema = {
       ]
     },
     "role": {
-      "description": "What the session may do: owner, or viewer (read only).",
+      "description": "owner or admin of the installation; else reviewer or viewer on every project; member: roles on chosen projects only.",
       "enum": [
         "owner",
-        "viewer"
+        "admin",
+        "reviewer",
+        "viewer",
+        "member"
       ]
     },
     "account": {
-      "description": "owner: the installation's owner, signed in with the provider (its host in provider). viewer: a person the owner allows, read only, with their own name and email only. local: anyone at the machine of a local installation, shown as Owner, with no email or provider.",
+      "description": "owner: the installation's owner, signed in with the provider (its host in provider). member: anyone else signed in, with their own name and email only. local: anyone at the machine of a local installation, shown as Owner, with no email or provider.",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -53,7 +58,7 @@ export const sessionResponseSchema = {
         "kind": {
           "enum": [
             "owner",
-            "viewer",
+            "member",
             "local"
           ]
         },
@@ -85,6 +90,47 @@ export const sessionResponseSchema = {
               "maxLength": 255
             }
           ]
+        }
+      }
+    },
+    "every": {
+      "description": "The role on every project from reviewer and viewer grants.",
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "enum": [
+            "admin",
+            "reviewer",
+            "viewer"
+          ]
+        }
+      ]
+    },
+    "projects": {
+      "type": "array",
+      "maxItems": 10000,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "role"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "role": {
+            "enum": [
+              "admin",
+              "reviewer",
+              "viewer"
+            ]
+          }
         }
       }
     }

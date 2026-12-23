@@ -33,6 +33,9 @@ import {
 
 type Query = Record<string, string | undefined>;
 
+/** A person's name as a lock shows it: at most 40 characters. */
+const lockName = (name: string) => [...name].slice(0, 40).join('').trim();
+
 const versionOf = (request: FastifyRequest) => ((request.query ?? {}) as Query).version ?? 'head';
 type HolderOf = (request: FastifyRequest, agent: string | undefined) => Holder;
 
@@ -113,7 +116,7 @@ export function designEditRoutes(
   const holder: HolderOf = (request, agent) =>
     fromAgent(request)
       ? { by: pushTokenAgent.name, agent: agent ?? 'Agent' }
-      : { by: session.actorOf(request), agent: agent ?? 'Owner' };
+      : { by: session.actorOf(request), agent: agent ?? lockName(session.callerOf(request).name) };
   designScope(app, tokens, session, (scope) => {
     readRoutes(scope, deps);
     writeRoutes(scope, deps, holder);

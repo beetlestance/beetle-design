@@ -10,6 +10,7 @@ type Guard = (request: FastifyRequest, reply: FastifyReply) => Promise<unknown>;
 export interface DesignSession {
   guard: Guard;
   actorOf: (request: FastifyRequest) => string;
+  callerOf: (request: FastifyRequest) => { name: string };
 }
 
 export const design = '/api/v1/projects/:project/design';

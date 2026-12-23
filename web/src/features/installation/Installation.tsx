@@ -1,18 +1,20 @@
 import { useId, useRef, useState, type ReactNode } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Avatar, Who } from '../../components/Avatar.js';
 import { Banner } from '../../components/Banner.js';
 import { Chrome } from '../../components/Chrome.js';
 import { Dialog } from '../../components/Dialog.js';
 import { tip } from '../../components/HoverLabel.js';
+import { Segment } from '../../components/Segment.js';
 import { SignIn } from '../../components/SignIn.js';
 import { ApiError } from '../../app/api.js';
-import { signInCode } from '../../app/account.js';
+import { signInCode, useAccount } from '../../app/account.js';
 import { PushTokenControl } from '../home/PushWays.js';
 import { dated, useInstallation, useSessions, useSignOuts, type Installation as Facts } from './data.js';
 import { LocalSessions, NetworkSessions } from './Sessions.js';
-import { LocalViewers, ViewersBody } from './Viewers.js';
+import { Audit } from './Audit.js';
+import { Members } from './Members.js';
 
 const agent = { name: 'Agent (push token)', kind: 'agent' as const };
 
@@ -61,7 +63,7 @@ function Provider({ provider }: { provider: NonNullable<Facts['provider']> }) {
         <code>{provider.issuer}</code> · client <code>{provider.clientId}</code>
       </p>
       <p className="dim">
-        Nobody has a password here. The owner and the Viewers below sign in with it; each needs a verified email.
+        Nobody has a password here. Everyone in Members signs in with it; each needs a verified email.
       </p>
     </Row>
   );
@@ -87,7 +89,7 @@ function Owner({ facts }: { facts: Facts }) {
       </div>
       <p className="dim">
         Tied to the provider account, not the email. Changing <code>BEETLE_DESIGN_OIDC_OWNER_EMAIL</code> later does not
-        move ownership. The owner cannot be removed and is never a Viewer.
+        move ownership. The owner cannot be removed or given another role.
       </p>
     </Row>
   );
@@ -110,8 +112,8 @@ function PushToken({ facts }: { facts: Facts }) {
       <b>{configured ? 'Set' : 'Not set'}</b>
       {configured && createdAt && ` · created ${dated.format(new Date(createdAt))}`}
       <p className="dim">
-        CI and agents send bundles and mark comments fixed with it. Their work shows as <Who person={agent} />. Viewers
-        never see it.
+        CI and agents send bundles and mark comments fixed with it. Their work shows as <Who person={agent} />. Only the
+        Owner and Admins see this page.
       </p>
       {open && (
         <Dialog
@@ -180,21 +182,72 @@ function Sessions({ facts }: { facts: Facts }) {
   );
 }
 
-/** Who else may sign in, read only (decision 022, stage 2): network installations only. */
-function Viewers({ facts }: { facts: Facts }) {
-  return <Row label="Viewers">{facts.access === 'network' ? <ViewersBody /> : <LocalViewers />}</Row>;
-}
-
-function Rows({ facts }: { facts: Facts }) {
+function General({ facts }: { facts: Facts }) {
   return (
     <div className="hp-list settings">
       <Access facts={facts} />
       {facts.provider && <Provider provider={facts.provider} />}
       <Owner facts={facts} />
-      <Viewers facts={facts} />
       <PushToken facts={facts} />
       <Sessions facts={facts} />
     </div>
+  );
+}
+
+const tabs = [
+  ['general', 'General'],
+  ['members', 'Members'],
+  ['audit', 'Audit'],
+] as const;
+
+type Tab = (typeof tabs)[number][0];
+
+/** The tab named in the address, General otherwise. */
+function useTab() {
+  const [params, setParams] = useSearchParams();
+  const tab: Tab = tabs.find(([key]) => key === params.get('tab'))?.[0] ?? 'general';
+  const open = (next: Tab) => setParams(next === 'general' ? {} : { tab: next }, { replace: true });
+  return { tab, open };
+}
+
+function MembersTab({ facts }: { facts: Facts }) {
+  const owner = useAccount().data?.role === 'owner';
+  if (facts.access !== 'network')
+    return (
+      <div className="hp-list settings">
+        <Row label="Members">
+          <b>Network only</b>
+          <p className="dim">
+            On a local installation only this machine opens Beetle Design, so there is nobody to let in. People sign in
+            with the OpenID Connect provider that network access uses.
+          </p>
+        </Row>
+      </div>
+    );
+  return <Members owner={owner} provider={facts.provider?.host ?? 'the provider'} />;
+}
+
+function Tabs({ facts }: { facts: Facts }) {
+  const { tab, open } = useTab();
+  return (
+    <>
+      <div className="ac-tabs">
+        <Segment
+          tray
+          label="Installation"
+          choices={tabs.map(([key, label]) => ({
+            key,
+            label,
+            title: label,
+            pressed: tab === key,
+            onPick: () => open(key),
+          }))}
+        />
+      </div>
+      {tab === 'general' && <General facts={facts} />}
+      {tab === 'members' && <MembersTab facts={facts} />}
+      {tab === 'audit' && <Audit />}
+    </>
   );
 }
 
@@ -202,8 +255,8 @@ function Rows({ facts }: { facts: Facts }) {
 const failureOf = (error: unknown) =>
   error instanceof ApiError && error.status === 403 ? error.message : 'Beetle Design is not answering';
 
-/** The Installation page (decision 022): how people reach this installation, who owns it, who else
-    may sign in as a Viewer, the push token and the browser sessions, for the owner only. */
+/** The Installation page (decision 022), for the Owner and Admins: how people reach it, the push
+    token and browser sessions; who has which role; and the audit list. */
 export function Installation() {
   const query = useInstallation();
   const facts = query.data;
@@ -229,7 +282,7 @@ export function Installation() {
           <h1>Installation</h1>
           {where && <span className="quiet">{where}</span>}
         </div>
-        {facts && <Rows facts={facts} />}
+        {facts && <Tabs facts={facts} />}
       </main>
       {query.isError && (
         <Banner tone="fail" action={retry}>

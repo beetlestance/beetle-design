@@ -4,6 +4,8 @@
    the project is open runs inside the same transaction. */
 import type { DatabaseSync } from 'node:sqlite';
 import type { PendingUpload, ProjectRemoval, ProjectRemovalResult } from '../../ports/project-removal.js';
+import type { AuditEvent } from '../../domain/audit.js';
+import { insertAuditEvent } from './access-store.js';
 import { blobOrphans } from './orphans.js';
 import { transaction } from './transaction.js';
 
@@ -36,6 +38,7 @@ function statements(db: DatabaseSync) {
     dropDesignVersions: db.prepare('DELETE FROM design_versions WHERE project_id = ?'),
     dropDesignComments: db.prepare('DELETE FROM design_comments WHERE project_id = ?'),
     dropDesignDecisions: db.prepare('DELETE FROM design_decisions WHERE project_id = ?'),
+    dropGrants: db.prepare('DELETE FROM grants WHERE project = ?'),
     dropProject: db.prepare('DELETE FROM projects WHERE id = ?'),
     orphans: blobOrphans(db),
   };
@@ -54,7 +57,13 @@ function dropUpload(q: Statements, id: string, drop: Statements['dropSealed']): 
 
 type Belongs = (upload: PendingUpload) => boolean;
 
-function remove(db: DatabaseSync, q: Statements, projectId: string, belongs: Belongs): ProjectRemovalResult {
+function remove(
+  db: DatabaseSync,
+  q: Statements,
+  projectId: string,
+  belongs: Belongs,
+  record: AuditEvent,
+): ProjectRemovalResult {
   return transaction(db, (): ProjectRemovalResult => {
     const mine = (q.pending.all() as unknown as PendingUpload[]).filter(belongs);
     if (mine.some((upload) => upload.state === 'open')) return { kind: 'busy' };
@@ -74,7 +83,9 @@ function remove(db: DatabaseSync, q: Statements, projectId: string, belongs: Bel
     q.dropDesignVersions.run(projectId);
     q.dropDesignComments.run(projectId);
     q.dropDesignDecisions.run(projectId);
+    q.dropGrants.run(projectId);
     q.dropProject.run(projectId);
+    insertAuditEvent(db, record);
     return { kind: 'removed', refused, orphans: q.orphans(hashes) };
   });
 }
@@ -82,6 +93,6 @@ function remove(db: DatabaseSync, q: Statements, projectId: string, belongs: Bel
 export function sqliteProjectRemoval(db: DatabaseSync): ProjectRemoval {
   const q = statements(db);
   return {
-    remove: async (projectId, belongs) => remove(db, q, projectId, belongs),
+    remove: async (projectId, belongs, record) => remove(db, q, projectId, belongs, record),
   };
 }

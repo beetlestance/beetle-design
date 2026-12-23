@@ -1,92 +1,153 @@
-/* Which roles each API route admits (decision 022). Every route the server registers must be
-   declared here: registering one that is not fails at startup, so a new route cannot be reachable
-   by a Viewer by accident. `public` routes need no session (health and sign-in). The push token
-   is a separate credential with its own scope (uploads, imports, review.json and
-   designs' editing and comments) and is never a
-   Viewer; these roles apply to browser sessions. */
+/* What each API route needs (decision 022, stage 3): a permission, where it applies and whether the
+   push token is admitted. Every route the server registers must be declared here: registering one
+   that is not fails at startup, so no route is reachable by default. `public` routes need no
+   session (health and sign-in); `signed-in` ones any session. A permission is checked on the
+   installation, on the route's `:project`, or by the route itself (`route`: lists that show only
+   what the caller sees, and uploads and imports, whose project is in the request). Roles apply to
+   browser sessions; the push token is a separate credential for uploads, imports, review.json and
+   designs' editing and comments. */
 import type { FastifyInstance } from 'fastify';
-import type { Role } from '../../domain/people.js';
+import { allows, roleOn, runsInstallation, type Need, type Standing } from '../../domain/access.js';
 
-export type Access = 'public' | readonly Role[];
+export interface Declaration {
+  permission: 'public' | 'signed-in' | Need;
+  scope: 'none' | 'installation' | 'project' | 'route';
+  /** Whether the push token is admitted as well as a session. */
+  token: boolean;
+}
 
-const owner: readonly Role[] = ['owner'];
-const anyone: readonly Role[] = ['owner', 'viewer'];
+const declare = (permission: Declaration['permission'], scope: Declaration['scope'], token = false): Declaration => ({
+  permission,
+  scope,
+  token,
+});
+
+const open = declare('public', 'none');
+const signedIn = declare('signed-in', 'none');
+const admin = declare('manage', 'installation');
+const read = declare('read', 'project');
+const judge = declare('judge', 'project');
+const write = declare('write', 'project');
+const manage = declare('manage', 'project');
+const agent = (declaration: Declaration): Declaration => ({ ...declaration, token: true });
+const upload = declare('write', 'route', true);
+
 const project = '/api/v1/projects/:project';
-const upload = '/api/v1/uploads/:upload';
+const design = `${project}/design`;
+const uploads = '/api/v1/uploads/:upload';
 
 /** `METHOD path`, with the path as Fastify registers it. A HEAD route is its GET's. */
-export const routeAccess: Readonly<Record<string, Access>> = {
-  'GET /api/v1/health': 'public',
-  'GET /api/v1/auth/oidc': 'public',
-  'GET /api/v1/auth/oidc/start': 'public',
-  'GET /api/v1/auth/oidc/callback': 'public',
+export const routeAccess: Readonly<Record<string, Declaration>> = {
+  'GET /api/v1/health': open,
+  'GET /api/v1/auth/oidc': open,
+  'GET /api/v1/auth/oidc/start': open,
+  'GET /api/v1/auth/oidc/callback': open,
   // The local exchange: refused on a network installation, which signs in through OIDC.
-  'POST /api/v1/session': 'public',
-  // Everyone reads and ends their own session.
-  'GET /api/v1/session': anyone,
-  'DELETE /api/v1/session': anyone,
-  // Installation and access: the owner's.
-  'GET /api/v1/installation': owner,
-  'GET /api/v1/sessions': owner,
-  'DELETE /api/v1/sessions': owner,
-  'DELETE /api/v1/sessions/:id': owner,
-  'GET /api/v1/viewers': owner,
-  'POST /api/v1/viewers': owner,
-  'DELETE /api/v1/viewers/:id': owner,
-  'GET /api/v1/push-token': owner,
-  'PUT /api/v1/push-token': owner,
-  // Reading: everyone.
-  'GET /api/v1/projects': anyone,
-  [`GET ${project}/revisions`]: anyone,
-  [`GET ${project}/revisions/:revision`]: anyone,
-  [`GET ${project}/compare`]: anyone,
-  [`GET ${project}/compare/regions`]: anyone,
-  'GET /api/v1/blobs/:sha256': anyone,
-  [`GET ${project}/revisions/:revision/review.json`]: anyone,
-  [`GET ${project}/design`]: anyone,
-  [`GET ${project}/design/versions/:version/files`]: anyone,
-  [`GET ${project}/design/outline`]: anyone,
-  [`GET ${project}/design/elements`]: anyone,
-  [`GET ${project}/design/search`]: anyone,
-  [`GET ${project}/design/versions/:version/changes`]: anyone,
-  [`GET ${project}/design/review`]: anyone,
+  'POST /api/v1/session': open,
+  // Everyone reads and ends their own sessions, and reads their own sign-ins.
+  'GET /api/v1/session': signedIn,
+  'DELETE /api/v1/session': signedIn,
+  'GET /api/v1/sessions': signedIn,
+  'DELETE /api/v1/sessions': signedIn,
+  'DELETE /api/v1/sessions/:id': signedIn,
+  'GET /api/v1/audit': signedIn,
+  // The installation and who reaches it: the Owner and Admins.
+  'GET /api/v1/installation': admin,
+  'GET /api/v1/members': admin,
+  'PATCH /api/v1/members/:id': admin,
+  'DELETE /api/v1/members/:id': admin,
+  'GET /api/v1/access-rules': admin,
+  'POST /api/v1/access-rules': admin,
+  'DELETE /api/v1/access-rules/:id': admin,
+  'GET /api/v1/push-token': admin,
+  'PUT /api/v1/push-token': admin,
+  [`GET ${project}/members`]: manage,
+  [`PUT ${project}/members/:id`]: manage,
+  [`DELETE ${project}/members/:id`]: manage,
+  [`DELETE ${project}`]: manage,
+  // Lists and images across projects: each shows only what the caller sees.
+  'GET /api/v1/projects': declare('read', 'route'),
+  'GET /api/v1/blobs/:sha256': declare('read', 'route'),
+  'GET /api/v1/activity': declare('write', 'route'),
+  'DELETE /api/v1/activity/uploads/:upload': declare('write', 'route'),
+  // Reading a project.
+  [`GET ${project}/revisions`]: read,
+  [`GET ${project}/revisions/:revision`]: read,
+  [`GET ${project}/compare`]: read,
+  [`GET ${project}/compare/regions`]: read,
+  [`GET ${project}/revisions/:revision/review.json`]: agent(read),
+  [`GET ${design}`]: read,
+  [`GET ${design}/versions/:version/files`]: read,
+  [`GET ${design}/outline`]: agent(read),
+  [`GET ${design}/elements`]: agent(read),
+  [`GET ${design}/search`]: agent(read),
+  [`GET ${design}/versions/:version/changes`]: agent(read),
+  [`GET ${design}/review`]: agent(read),
   // Comment export writes nothing: its POST only renders the report.
-  [`GET ${project}/comment-export`]: anyone,
-  [`POST ${project}/comment-export`]: anyone,
-  // Writing, and the owner's upload activity: the owner's.
-  [`DELETE ${project}`]: owner,
-  [`PUT ${project}/revisions/:revision/review.json`]: owner,
-  [`POST ${project}/design/operations`]: owner,
-  [`POST ${project}/design/versions`]: owner,
-  [`PUT ${project}/design/locks/:screen`]: owner,
-  [`DELETE ${project}/design/locks/:screen`]: owner,
-  [`POST ${project}/design/comments`]: owner,
-  [`POST ${project}/design/comments/:id/fix`]: owner,
-  [`POST ${project}/design/comments/:id/resolve`]: owner,
-  [`POST ${project}/design/comments/:id/reopen`]: owner,
-  [`PUT ${project}/design/decisions/:screen`]: owner,
-  [`DELETE ${project}/design/decisions/:screen`]: owner,
-  'GET /api/v1/activity': owner,
-  'DELETE /api/v1/activity/uploads/:upload': owner,
-  'POST /api/v1/uploads': owner,
-  [`GET ${upload}`]: owner,
-  [`PUT ${upload}/blobs/:sha256`]: owner,
-  [`POST ${upload}/batch`]: owner,
-  [`POST ${upload}/seal`]: owner,
-  'POST /api/v1/imports/:format': owner,
-  'POST /api/v1/imports/staged/:id': owner,
+  [`GET ${project}/comment-export`]: read,
+  [`POST ${project}/comment-export`]: read,
+  // Judging: comment, resolve, reopen, decide.
+  [`PUT ${project}/revisions/:revision/review.json`]: agent(judge),
+  [`POST ${design}/comments`]: agent(judge),
+  [`POST ${design}/comments/:id/resolve`]: agent(judge),
+  [`POST ${design}/comments/:id/reopen`]: agent(judge),
+  [`PUT ${design}/decisions/:screen`]: agent(judge),
+  [`DELETE ${design}/decisions/:screen`]: agent(judge),
+  // Editing a design.
+  [`POST ${design}/comments/:id/fix`]: agent(write),
+  [`POST ${design}/operations`]: agent(write),
+  [`POST ${design}/versions`]: agent(write),
+  [`PUT ${design}/locks/:screen`]: agent(write),
+  [`DELETE ${design}/locks/:screen`]: agent(write),
+  // Uploads and imports into a project; a new project needs the Owner or an Admin.
+  'POST /api/v1/uploads': upload,
+  [`GET ${uploads}`]: upload,
+  [`PUT ${uploads}/blobs/:sha256`]: upload,
+  [`POST ${uploads}/batch`]: upload,
+  [`POST ${uploads}/seal`]: upload,
+  'POST /api/v1/imports/:format': upload,
+  'POST /api/v1/imports/staged/:id': upload,
 };
 
 const keyOf = (method: string, url: string) => `${method === 'HEAD' ? 'GET' : method} ${url}`;
 
-/** What a route admits; undefined for a route nobody declared (refused). */
-export const accessOf = (method: string, url: string | undefined): Access | undefined =>
+/** What a route needs; undefined for a route nobody declared (refused). */
+export const declarationOf = (method: string, url: string | undefined): Declaration | undefined =>
   url === undefined ? undefined : routeAccess[keyOf(method, url)];
 
-/** Whether a session with this role may use the route. An undeclared route admits nobody. */
-export function admitsRole(method: string, url: string | undefined, role: Role): boolean {
-  const access = accessOf(method, url);
-  return access !== undefined && (access === 'public' || access.includes(role));
+export interface AccessRefusal {
+  status: number;
+  error: string;
+  message: string;
+}
+
+export const forbiddenRole: AccessRefusal = {
+  status: 403,
+  error: 'forbidden_role',
+  message: 'Your role cannot do that here.',
+};
+
+/** A project the caller has no role on reads exactly as one that does not exist. */
+export const noProject: AccessRefusal = { status: 404, error: 'project_not_found', message: 'No such project.' };
+
+/** Why the caller's role does not reach this need on the project; undefined when it does. */
+export function projectRefusal(standing: Standing, project: string, need: Need): AccessRefusal | undefined {
+  const role = roleOn(standing, project);
+  if (!role) return noProject;
+  return allows(role, need) ? undefined : forbiddenRole;
+}
+
+/** Why a session may not use the route; `route` scopes are checked by the route itself. */
+export function refusalOf(
+  declaration: Declaration | undefined,
+  standing: Standing,
+  project: string | undefined,
+): AccessRefusal | undefined {
+  if (!declaration) return forbiddenRole;
+  const { permission, scope } = declaration;
+  if (permission === 'public' || permission === 'signed-in' || scope === 'route') return undefined;
+  if (scope === 'installation') return runsInstallation(standing) ? undefined : forbiddenRole;
+  return projectRefusal(standing, project ?? '', permission);
 }
 
 /** Refuses, at registration, any route without a declaration. Add it before any route. */
@@ -94,7 +155,7 @@ export function requireDeclaredAccess(app: FastifyInstance): void {
   app.addHook('onRoute', (route) => {
     const methods = Array.isArray(route.method) ? route.method : [route.method];
     for (const method of methods)
-      if (accessOf(method, route.url) === undefined)
-        throw new Error(`route ${method} ${route.url} declares no roles (route-access.ts)`);
+      if (!declarationOf(method, route.url))
+        throw new Error(`route ${method} ${route.url} declares no access (route-access.ts)`);
   });
 }

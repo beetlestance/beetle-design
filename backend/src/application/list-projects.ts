@@ -39,9 +39,13 @@ async function summarize(deps: ListDeps, project: ProjectListing): Promise<Proje
   return { ...project, latest: { ...latest, review: await progressOf(deps, project.id, manifestSha256) } };
 }
 
-/** Every project on this installation, most recent first. */
-export async function listProjects(deps: ListDeps): Promise<{ projects: ProjectSummary[] }> {
+/** Every project the caller sees, most recent first. */
+export async function listProjects(
+  deps: ListDeps,
+  visible: (project: string) => boolean,
+): Promise<{ projects: ProjectSummary[] }> {
   const projects: ProjectSummary[] = [];
-  for (const project of await deps.projects.list()) projects.push(await summarize(deps, project));
+  for (const project of await deps.projects.list())
+    if (visible(project.id)) projects.push(await summarize(deps, project));
   return { projects };
 }

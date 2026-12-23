@@ -3,6 +3,26 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
+## 0.16.0
+
+Access step 2: members, roles and audit. Database migration: SQLite schema 13, PostgreSQL schema
+4 (applied at startup). Everyone the Viewers list allowed becomes a Viewer on every project.
+
+- Roles on the installation or on a project: Owner, Admin, Reviewer and Viewer. Reviewers
+  comment, resolve, reopen and decide; they never upload or edit designs. Viewers read and export.
+  Only the Owner gives, changes or removes Admin.
+- Access rules replace the Viewers list: invite an email or allow a domain with a role on every
+  project or on chosen ones. Removing or blocking someone ends their sessions at once.
+- Installation has General, Members and Audit tabs. Audit lists sign-ins and access changes for
+  180 days (`BEETLE_DESIGN_AUDIT_DAYS`, 30 to 730). A refused sign-in is counted, and its email is
+  never stored or shown.
+- Every route declares its permission; a refused role answers 403 `forbidden_role`, and a
+  project the caller has no role on answers 404 and is missing from the list.
+- API: `/api/v1/members`, `/api/v1/access-rules`, `/api/v1/audit` and project members replace the
+  viewer routes. The push token works as before.
+- Not yet: a project Admin who is not an installation Admin manages that project's people
+  through the API only. Personal tokens and service accounts come in the next releases.
+
 ## 0.15.0
 
 Designs, phase D2 step 4: comments, decisions and comparison. Database migration: SQLite schema

@@ -66,8 +66,10 @@ const q = {
   projectImage: `SELECT 1 FROM revision_files f JOIN revisions r ON r.id = f.revision_id JOIN images i ON i.sha256 = f.sha256
                  WHERE r.project_id = $1 AND f.sha256 = $2 AND f.path <> 'manifest.json' LIMIT 1`,
   // Images only: the manifest is served inside the revision answer, never as a blob.
-  servable: `SELECT 1 FROM images WHERE thumbnail_sha256 = $1
-             UNION ALL SELECT 1 FROM revision_files WHERE sha256 = $1 AND path <> 'manifest.json' LIMIT 1`,
+  blobProjects: `SELECT r.project_id AS project FROM revision_files f JOIN revisions r ON r.id = f.revision_id
+             WHERE f.sha256 = $1 AND f.path <> 'manifest.json'
+             UNION SELECT r.project_id FROM images i JOIN revision_files f ON f.sha256 = i.sha256
+             JOIN revisions r ON r.id = f.revision_id WHERE i.thumbnail_sha256 = $1 AND f.path <> 'manifest.json'`,
 };
 
 interface ImageRow {
@@ -155,7 +157,7 @@ export function postgresProjectStore(pool: pg.Pool): ProjectStore {
     projectImage: async (projectId, sha) => (await one(pool, q.projectImage, [projectId, sha])) !== undefined,
     revisionRefs: (projectId) => rows<RevisionRef>(pool, q.refs, [projectId]),
     images: (hashes) => imagesOf(pool, hashes),
-    servable: async (sha) => (await one(pool, q.servable, [sha])) !== undefined,
+    blobProjects: async (sha) => (await rows<{ project: string }>(pool, q.blobProjects, [sha])).map((r) => r.project),
     move: postgresProjectMove(pool),
     list: async () => (await rows<Row>(pool, listQuery)).map(listing),
   };

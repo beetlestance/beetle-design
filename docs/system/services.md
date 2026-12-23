@@ -7,7 +7,7 @@ setting its variable; an empty value is unset, so Compose passes every name thro
 
 | Data | Default | With the service |
 | --- | --- | --- |
-| Metadata (projects, revisions, uploads, blobs and images, reviews, push token hash, session hashes, owner, Viewers) | `backend/design.sqlite` on the volume | `BEETLE_DESIGN_POSTGRES_URL` |
+| Metadata (projects, revisions, uploads, blobs and images, reviews, push token hash, session hashes, people, access rules, roles, audit) | `backend/design.sqlite` on the volume | `BEETLE_DESIGN_POSTGRES_URL` |
 | Committed files and thumbnails | `blobs/sha256/ab/cd/<hash>` on the volume | `<prefix>/blobs/<hash>` with `BEETLE_DESIGN_S3_BUCKET` |
 | Pending sign-ins, session-start rate limit | Process memory | `BEETLE_DESIGN_REDIS_URL` |
 | Upload and import staging, sample markers | Volume (`staging/`, `backend/`) | Volume, always |
