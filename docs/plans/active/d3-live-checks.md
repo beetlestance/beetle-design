@@ -1,8 +1,7 @@
 # D3: checks on the live page
 
-Status: proposed (24 Dec 2026), phase D3 ([roadmap](../roadmap.md)). Needs approval, then an
-approved prototype of the screens (decision 001). Replaces the first proposal, which drew every
-combination on the server and stored images.
+Status: approved (24 Dec 2026), phase D3 ([roadmap](../roadmap.md)). Step 1, the prototype, is
+built and waits for approval of its screens (decision 001).
 
 ## Outcome
 
@@ -102,6 +101,18 @@ works on the side chosen, and the choice is in the link:
 3. Design Review: a Checks panel beside Comments, findings outlined in the live frame; the
    design's Findings and Coverage with results.
 4. Compare of two design versions: rendered differences in the rail, outlined in both pages.
+
+## What the prototype settled
+
+- The toggle sits in the middle pill before the view tabs; the path beside it names the side's
+  own version (`v11`) or revision (`r8`). On a phone the toggle stays in the top bar.
+- Checks and uploaded findings share one panel and one button beside Comments.
+- One line per rule and element, with where it happens ("Light · every viewport"); repeated rows
+  count. Token drift groups by value.
+- The states list names a missing side in place ("not implemented", "not in the design").
+- Compare with design starts from the implementation, against the `ideal` profile. The swipe
+  divider drags, jumps to a click and moves with the arrow keys.
+- "Looks different" leaves out elements that only moved because a neighbour or parent did.
 
 ## Delivery, each step a release
 
