@@ -4,10 +4,13 @@
    In Run mode a [data-opens="id"] element toggles the element with that data-id, Escape or a
    click outside closes it, and the viewer is told so it can follow the state. */
 import { elementsShown, hitAt, rectsOf, reveal } from './marks.js';
+import { measure } from './measure.js';
 import { parseToFrame, type FrameFinding, type FromFrame, type LoadPayload, type ToFrame } from './protocol.js';
 import { byId, render } from './render.js';
 
 let shown: LoadPayload | undefined;
+/** The page on screen was drawn whole. */
+let whole = false;
 
 const say = (message: FromFrame) => window.parent.postMessage(message, window.location.origin);
 
@@ -56,6 +59,7 @@ function load(payload: LoadPayload) {
   const scroll = shown?.screenPath === payload.screenPath ? window.scrollY : 0;
   shown = payload;
   const reason = render(payload);
+  whole = reason === null;
   window.scrollTo(0, scroll);
   document.documentElement.style.cursor = payload.pin ? 'crosshair' : '';
   const ms = Math.round(performance.now() - began);
@@ -94,6 +98,15 @@ async function checked(check: CheckPage, message: Extract<ToFrame, { type: 'chec
   }
 }
 
+/** Nothing is answered for a page that could not be drawn, or when the frame never gets the width
+    asked for: a newer question is on its way. */
+async function measured({ key, width, look }: Extract<ToFrame, { type: 'measure' }>) {
+  await sized(width);
+  if (!shown || !whole) return;
+  settle();
+  say({ bd: 1, type: 'measured', key, look, elements: measure(shown.screenPath) });
+}
+
 /** The checks running now: what arrives meanwhile waits, so the page does not change under them. */
 let checking: Promise<void> | undefined;
 
@@ -105,6 +118,7 @@ function heard(message: ToFrame, check: CheckPage | undefined): void {
     checking = checked(check, message).finally(() => (checking = undefined));
     return;
   }
+  if (message.type === 'measure') return void measured(message).catch(() => undefined);
   const path = shown?.screenPath ?? '';
   if (message.type === 'reveal') reveal(path, message.anchor);
   else if (message.type === 'rects')

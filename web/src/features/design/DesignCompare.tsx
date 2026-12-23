@@ -1,10 +1,12 @@
 /* Compare: an earlier version and the one on screen, live side by side, with a rail of what
    changed. Choosing a change shows its screen and state and outlines the element in both. */
+import { useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Segment, Sep } from '../../components/Segment.js';
 import { viewportIcon } from '../../components/Icon.js';
 import { useTheme } from '../../components/Theme.js';
 import { useReviewKeys } from '../review/useReviewKeys.js';
+import { anchorKey } from '../../../frame/protocol.js';
 import { changeItems, screenOf, stateOf, type ChangeItem } from './changes.js';
 import { CompareFigure } from './CompareFigure.js';
 import { useDesignFiles } from './data.js';
@@ -13,6 +15,7 @@ import { DesignTop } from './DesignTop.js';
 import { stateName, type Design, type ScreenDef } from './model.js';
 import { useDesignChanges } from './reviewData.js';
 import { useFit } from './useFit.js';
+import { useLooks } from './useLooks.js';
 import { carried, lookOf, screenPath, useQueryChange } from './view.js';
 import { labelOfId } from './versions.js';
 import type { ReadyWorkspace } from './workspace.js';
@@ -33,44 +36,102 @@ function useCompared(workspace: ReadyWorkspace, against: string) {
 /** The changes, the one chosen (`sel` in the link) and how to choose another. */
 function useChanges(workspace: ReadyWorkspace, screen: ScreenDef, against: string) {
   const [params] = useQueryChange();
+  const { skin, viewport, profile } = lookOf(workspace.design, params, useTheme());
   const navigate = useNavigate();
   const { project, design } = workspace;
   const compared = useCompared(workspace, against);
-  const { items } = compared;
-  const last = Math.max(0, (items?.length ?? 1) - 1);
-  const sel = Math.min(Math.max(0, Number(params.get('sel')) || 0), last);
-  const select = (index: number) => {
-    const item = items?.[index];
+  const files = compared.items;
+  const sel = params.get('sel') ?? '0';
+  const inFiles = files?.[Number(sel)];
+  const state = stateOf(inFiles, design, screen, params.get('state'));
+  const looks = useLooks([screen.id, state.id, skin.id, viewport.id, profile.id, design.versionId, against].join());
+  const items = files && [...files, ...(looks.items ?? [])];
+  const index = items?.findIndex((item, i) => selOf(item, i) === sel) ?? -1;
+  const select = (to: number) => {
+    const item = items?.[to];
     if (!item) return;
-    const to = screenOf(item, design, screen);
-    const next = { against, sel: String(index), ...(item.skin ? { skin: item.skin } : {}) };
-    void navigate(screenPath(project, to.id) + carried(params, next), { replace: true });
+    const on = screenOf(item, design, screen);
+    // What looks different belongs to the state on view; a change in the files brings its own.
+    const at = item.kind === 'Looks' ? { state: state.id } : {};
+    const next = { against, sel: selOf(item, to), ...at, ...(item.skin ? { skin: item.skin } : {}) };
+    void navigate(screenPath(project, on.id) + carried(params, next), { replace: true });
   };
-  return { ...compared, sel, selected: items?.[sel], select };
+  // One that no longer looks different, or is not measured yet, stands between the two lists.
+  const step = (by: 1 | -1) => {
+    if (index >= 0) return select(index + by);
+    if (files) select(by > 0 ? files.length : files.length - 1);
+  };
+  const combo = `${screen.title} · ${stateName(state.id)}, ${skin.label} · ${viewport.label} ${viewport.width}`;
+  return { ...compared, files, looks, combo, state, index, selected: items?.[index], select, step };
 }
+
+/** A change in the files is chosen by its number, what looks different by its element: which
+    elements do depends on the skin and the viewport. */
+const selOf = (item: ChangeItem, index: number) =>
+  item.kind === 'Looks' && item.anchor ? anchorKey(item.anchor) : String(index);
 
 type Changes = ReturnType<typeof useChanges>;
 
-function Rail({ changes }: { changes: Changes }) {
-  const { items, sel, select, failed } = changes;
-  const count = items && new Set(items.map((i) => i.file)).size;
+function Item({ item, current, onPick }: { item: ChangeItem; current: boolean; onPick: () => void }) {
+  const line = useRef<HTMLLIElement>(null);
+  // The keys may choose one that the rail has scrolled away.
+  useEffect(() => {
+    if (current) line.current?.scrollIntoView({ block: 'nearest' });
+  }, [current]);
   return (
-    <aside className="dz-rail dz-changes" aria-label="Changes">
-      <h2>{items ? `Changed · ${items.length}` : 'Changes'}</h2>
-      {!items && <p role="status">{failed ? 'The changes could not be read.' : 'Comparing'}</p>}
-      {items && <p>{items.length ? `${count} ${count === 1 ? 'file' : 'files'}` : 'Nothing differs.'}</p>}
+    <li ref={line}>
+      <button type="button" className="dz-ch" aria-current={current} onClick={onPick}>
+        {item.kind !== 'Looks' && <span className="dz-chkind">{item.kind}</span>}
+        <span className={item.kind === 'Looks' ? 'dz-chtitle is-looks' : 'dz-chtitle'}>{item.title}</span>
+        <span className="dz-chdetail">{item.detail}</span>
+        {item.file && <span className="dz-chfile">{item.file}</span>}
+      </button>
+    </li>
+  );
+}
+
+function saidOf({ items, failed }: Changes['looks']): string {
+  if (!items) return failed ? 'One of the pages cannot be drawn.' : 'Measuring both pages';
+  return items.length > 0 ? `${items.length} looking different` : 'Nothing looks different here.';
+}
+
+/** What the two pages on view show differently, whatever changed it. */
+function LooksList({ changes }: { changes: Changes }) {
+  const { looks, files, combo, index, select } = changes;
+  const from = files?.length ?? 0;
+  const { items = [] } = looks;
+  const said = saidOf(looks);
+  return (
+    <section aria-label="Looks different">
+      <h2>{looks.items ? `Looks different · ${items.length}` : 'Looks different'}</h2>
+      <p>{combo}</p>
+      <p role="status" className={items.length > 0 ? 'sr-only' : undefined}>
+        {said}
+      </p>
       <ul>
-        {items?.map((item: ChangeItem, i) => (
-          <li key={`${item.file} ${item.title}`}>
-            <button type="button" className="dz-ch" aria-current={i === sel} onClick={() => select(i)}>
-              <span className="dz-chkind">{item.kind}</span>
-              <span className="dz-chtitle">{item.title}</span>
-              <span className="dz-chdetail">{item.detail}</span>
-              <span className="dz-chfile">{item.file}</span>
-            </button>
-          </li>
+        {items.map((item, i) => (
+          <Item key={selOf(item, i)} item={item} current={from + i === index} onPick={() => select(from + i)} />
         ))}
       </ul>
+    </section>
+  );
+}
+
+function Rail({ changes }: { changes: Changes }) {
+  const { files, before, index, select, failed } = changes;
+  return (
+    <aside className="dz-rail dz-changes" aria-label="Changes">
+      <section aria-label="Changed in the files">
+        <h2>{files ? `Changed in the files · ${files.length}` : 'Changed in the files'}</h2>
+        {!files && <p role="status">{failed ? 'The changes could not be read.' : 'Comparing'}</p>}
+        {files?.length === 0 && <p>Nothing differs.</p>}
+        <ul>
+          {files?.map((item, i) => (
+            <Item key={`${item.file} ${item.title}`} item={item} current={i === index} onPick={() => select(i)} />
+          ))}
+        </ul>
+      </section>
+      {before && <LooksList changes={changes} />}
     </aside>
   );
 }
@@ -85,9 +146,8 @@ function Pair(props: {
 }) {
   const { workspace, screen, against, changes, look, fit } = props;
   const { design, answer } = workspace;
-  const { before, selected } = changes;
-  const state = stateOf(selected, design, screen);
-  const side = (label: string, at: Design, id: string) => {
+  const { before, selected, state, looks } = changes;
+  const side = (label: 'Before' | 'After', at: Design, id: string) => {
     const of = at.screens.find((s) => s.id === screen.id);
     const same = of?.states.find((s) => s.id === state.id) ?? of?.states[0];
     const version = answer.versions.find((v) => v.id === id);
@@ -101,6 +161,8 @@ function Pair(props: {
         viewport={look.viewport}
         scale={fit.scale}
         anchor={selected?.anchor}
+        combo={looks.combo}
+        onLook={looks.report(label === 'Before' ? 'before' : 'after')}
       />
     );
   };
@@ -129,8 +191,8 @@ export function DesignCompare(props: { workspace: ReadyWorkspace; screen: Screen
   const fit = useFit(narrow ? viewport.width : viewport.width * 2 + GAP * 2, viewport.height);
   const stop = () => change({ against: undefined, sel: undefined });
   useReviewKeys({
-    j: () => changes.select(changes.sel + 1),
-    k: () => changes.select(changes.sel - 1),
+    j: () => changes.step(1),
+    k: () => changes.step(-1),
     Escape: stop,
   });
   const { file } = workspace.design;
@@ -141,7 +203,7 @@ export function DesignCompare(props: { workspace: ReadyWorkspace; screen: Screen
         workspace={workspace}
         view="review"
         screen={screen.id}
-        at={{ key: `${screen.id}/${stateOf(changes.selected, workspace.design, screen).id}` }}
+        at={{ key: `${screen.id}/${changes.state.id}` }}
         versionText={`${labelOfId(versions, against)} → ${labelOfId(versions, workspace.design.versionId)}`}
       >
         <div className="rv-loop">

@@ -28,6 +28,8 @@ Changing the state, skin, viewport or content checks again.
 | Status tones | An element marked `data-tone="warning"` that does not use the colours `color.warning` |
 | Token drift | A colour, font size, radius or spacing that is not one of the design's tokens |
 | Overflow | A page that scrolls sideways, or a list that scrolls both ways |
+| Clipping | Text that is cut off, without an ellipsis to say that there is more |
+| Overlap | Text or a button that lies over another by accident, not because it is positioned there |
 
 No finding stops you from approving, and no findings does not mean the page is accessible: a
 program finds only some problems.
@@ -41,6 +43,18 @@ program finds only some problems.
 
 Both check every combination while they are open: the layout at each viewport, and the colours in
 each skin.
+
+## What changed between two versions
+
+Open the version picker in Review and choose **Compare with** under an earlier version. Both are
+drawn live, side by side, with two lists:
+
+- **Changed in the files**: the elements, tokens and files that were edited.
+- **Looks different**: what the two pages on view draw differently, such as "8 px taller" or
+  "background #5bb89a → #4f8cff". One edited line of CSS shows here on every element it reaches.
+  Change the skin or viewport to compare there.
+
+Press `j` and `k` to go through both lists; the element is outlined in both pages.
 
 ## Where it runs
 

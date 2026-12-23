@@ -3,7 +3,8 @@
 import { anchorKey, type Anchor, type Hit, type Rect } from './protocol.js';
 import { FILE } from './render.js';
 
-const fileOf = (el: Element, screenPath: string) => el.getAttribute(FILE) ?? screenPath;
+/** The file that holds an element: its component's, else the screen's. */
+export const fileOf = (el: Element, screenPath: string) => el.getAttribute(FILE) ?? screenPath;
 
 /** Every element with an id, by `anchorKey`; a list's copies (`id.0`, `id.1`) count as their source. */
 function shown(screenPath: string): Map<string, Element[]> {
