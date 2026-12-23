@@ -1,0 +1,12 @@
+{
+  "tasks": [
+    { "title": "Repot the ferns", "tag": "Garden", "due": "Dec 12", "done": true },
+    { "title": "Pay the water bill", "tag": "Home", "due": "Dec 13", "done": true },
+    { "title": "Sort seed packets", "tag": "Later", "due": "Dec 14", "done": false },
+    { "title": "Prune the roses", "tag": "Garden", "due": "Dec 14", "done": false },
+    { "title": "Return books", "tag": "Errand", "due": "Dec 15", "done": false },
+    { "title": "Fix the gate latch", "tag": "Home", "due": "Dec 16", "done": false },
+    { "title": "Order compost", "tag": "Garden", "due": "Dec 18", "done": false }
+  ],
+  "settings": { "on": { "daily": true, "evening": true, "weekly": false, "sounds": false } }
+}

@@ -21,6 +21,7 @@ export const projectsResponseSchema = {
         "required": [
           "id",
           "name",
+          "kind",
           "createdAt",
           "latest"
         ],
@@ -34,6 +35,13 @@ export const projectsResponseSchema = {
             "type": "string",
             "minLength": 1,
             "maxLength": 120
+          },
+          "kind": {
+            "enum": [
+              "screenshots",
+              "design"
+            ],
+            "description": "A screenshot project holds pushed revisions (latest is its newest); a design holds HTML and CSS files and has no revisions (latest is null)."
           },
           "createdAt": {
             "type": "string",

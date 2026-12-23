@@ -1,0 +1,15 @@
+{
+  "name": "Mossy",
+  "entry": "inbox",
+  "skins": [{ "id": "light", "label": "Light" }, { "id": "dark", "label": "Dark" }],
+  "viewports": [
+    { "id": "phone", "label": "Phone", "width": 390, "height": 844 },
+    { "id": "tablet", "label": "Tablet", "width": 768, "height": 1024 },
+    { "id": "desktop", "label": "Desktop", "width": 1280, "height": 800 }
+  ],
+  "profiles": [
+    { "id": "ideal", "label": "Ideal" },
+    { "id": "empty", "label": "Empty" },
+    { "id": "extreme", "label": "Extreme" }
+  ]
+}
