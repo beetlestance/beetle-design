@@ -111,6 +111,7 @@ export function machineBearer({ deps, verifier, failures, known }: MachineParts)
       standing,
       address: client(request),
       machine: account.id,
+      permissions: account.permissions,
     };
     known.set(request, { caller });
     return undefined;

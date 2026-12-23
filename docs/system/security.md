@@ -4,7 +4,7 @@ Sessions, sign-in, roles and the supply chain. Code: `backend/src/adapters/http/
 `route-access.ts`, `member-routes.ts`, `token-routes.ts`, `session/bearer.ts`, `domain/access.ts`,
 `domain/access-entries.ts`, `domain/tokens.ts`, `application/sign-in.ts`, `application/token-auth.ts`,
 `session/machine-keys.ts`, `session/machine-bearer.ts`, `application/service-accounts.ts`,
-`bootstrap/config.ts`. Archive and upload limits are in [imports](imports.md) and
+`bootstrap/config.ts`, `adapters/http/agents/`. Archive and upload limits are in [imports](imports.md) and
 [uploads](uploads.md).
 
 ## Sessions (decision 015)
@@ -161,6 +161,25 @@ Machines whose identity belongs to the sign-in provider. Beetle Design stores no
   404 `project_not_found`, 429 `too_many_attempts` past 60 a minute, counted apart for each
   account, each unregistered machine and each address sending unverifiable tokens. A valid
   request is never slowed. The raw token is never logged or stored.
+
+## MCP
+
+`/mcp` (`adapters/http/agents/`) is the API under another protocol, never a second way to the data.
+
+- **Credential**: `Authorization: Bearer` only, a [personal access token](#personal-access-tokens)
+  or a [service account](#service-accounts). A cookie is never read. Without a good token: 401
+  with `WWW-Authenticate: Bearer`.
+- **Origin**: when sent, it must be exactly the installation's (403 `origin_not_allowed`), and
+  `Host` is checked as everywhere, so a web page cannot reach it, DNS rebinding included.
+- **Every tool call** is one API request made in process with the caller's header and address:
+  the route's permission, validation, refusals, audit rows and refusal limits are the API's.
+  `tools/list` hides what the token and roles cannot use; hiding is not the check. A tool name is
+  one of a fixed list, and only values matching an id's pattern go into a path, so no argument
+  chooses another route. Nothing fetches a URL the client names.
+- **Bounds**: 1 MiB per request, one JSON-RPC message (no batches), no session or stream (`GET`
+  and `DELETE` answer 405). Refusals are limited per token, account and address as above; valid
+  requests are not.
+- What a result holds was written by people and agents; the client treats it as data.
 
 ## Members and access rules (decision 024)
 

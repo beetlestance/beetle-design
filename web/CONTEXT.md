@@ -8,7 +8,8 @@ React Router 7, TanStack Query 5, Geist from `@fontsource-variable/geist`. No No
   inlines the runtime into `frame/index.html` and writes its CSP to `dist/frame-headers.conf`.
 - Layout: `src/app` (router, query client, API client, `people.ts`, `account.ts`),
   `src/features/<name>`, `src/components` (shared chrome), `src/styles` (tokens, then app
-  styles), `container/` (Nginx config and headers; `/docs/` serves the built `site/`).
+  styles), `container/` (Nginx config and headers; `/api/` and `/mcp` go to the backend, `/docs/` serves
+  the built `site/`).
 - Inputs: `/api/v1` only, through `getJson`, which checks every body with the contract's
   precompiled check; nothing unchecked reaches a view.
 - Chrome is neutral grey (decision 012 in [decisions](../docs/decisions.md)); colour is for
@@ -38,7 +39,8 @@ React Router 7, TanStack Query 5, Geist from `@fontsource-variable/geist`. No No
   Audit tabs (`member-data.ts` holds the members' reads, writes and wording,
   `machine-data.ts` the service accounts').
 - `features/tokens`: the token list and dialogs, on Installation's Tokens tab and at `/tokens`;
-  `components/AccessSheet.tsx` is the form dialog they share with members.
+  `components/AccessSheet.tsx` is the form dialog they share with members, and
+  `components/ConnectAgent.tsx` the agent row `/tokens` shares with Installation's General.
 - Roles (`app/account.ts`: `roleOn`, `runsInstallation`, `useReadOnly`): a Viewer of the
   route's project draws no write control; `components/ReadOnly.tsx` has the role chips.
 - Theme (`components/Theme.tsx`, `public/theme.js` before first paint; the CSP allows no inline

@@ -3,6 +3,23 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
+## 0.19.0
+
+Agents step 1: an MCP server and the agent skill. No database migration (schema 15).
+
+- MCP server at `/mcp` (Streamable HTTP, stateless) for agents such as Claude Code. An agent
+  connects with a personal access token or a service account in `Authorization: Bearer`. Each
+  tool is one request of the public API, so the token's permissions, its person's role, validation
+  and audit apply unchanged; an agent sees only the tools it may use. Read, edit designs (batches,
+  naming, screen locks), and comment and decide; uploads stay on the HTTP API.
+- `GET /api/v1/agent-skill` downloads a skill (`SKILL.md`) describing how to connect, the editing
+  operations with examples, and the upload command.
+- "Connect an agent" in Installation, General and on everyone's Tokens page: the MCP address, a
+  `claude mcp add` example (it saves the token in the agent's configuration, so use a narrow
+  token with a short expiry) and the skill download.
+- The bundled web server forwards `/mcp` to the backend. An installation behind a sign-in proxy
+  must let `/mcp` through, as it does `/api/v1` for tokens.
+
 ## 0.18.0
 
 Access step 4: service accounts. Database migration: SQLite schema 15, PostgreSQL schema 6

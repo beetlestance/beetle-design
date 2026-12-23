@@ -36,6 +36,8 @@ where "Token" is written and on every other read of a project, and on `GET /acti
 | `GET /api/v1/projects/{p}/design/review` | Token or session | A design's comments, decisions and people ([designs](designs.md#comments-and-decisions)) |
 | `POST /api/v1/projects/{p}/design/comments[/{id}/fix\|resolve\|reopen]`; `PUT`, `DELETE /design/decisions/{screen}` | Token or session + CSRF (`fix` project Admin, the rest Reviewer) | [Comments and decisions](designs.md#comments-and-decisions) |
 | `GET /api/v1/activity`, `DELETE /api/v1/activity/uploads/{id}` | Session | Of the newest 50 open, checking or refused uploads, those of projects the caller administers; remove a refused one (409 `upload_open`, `upload_checking`, `upload_closed`) |
+| `GET /api/v1/agent-skill` | Token (**read**) or session | A .zip with `beetle-design/SKILL.md` for [agents](designs.md#agents-mcp-and-the-skill) |
+| `POST /mcp` | Token (not a session) | MCP, one JSON-RPC message ([MCP](#mcp)); `GET`, `DELETE` 405 |
 | `GET /api/v1/blobs/{sha256}` | Session | A shot, board or thumbnail a published revision names; `immutable`, `nosniff`, `sandbox` CSP; anything else 404 |
 | `/api/v1/uploads…` | Token or project Admin session | [Uploads](uploads.md) |
 | `POST /api/v1/imports/{format}`, `/imports/staged/{id}` | Token or project Admin session | [Imports](imports.md) |
@@ -65,6 +67,18 @@ curl --fail-with-body -X PUT -H "$auth" -H 'If-Match: "v3"' \
   -H 'Content-Type: application/json' -d @review.json \
   "$base/projects/{p}/revisions/latest/review.json"                     # comment and decide
 ```
+
+## MCP
+
+`/mcp`, outside `/api/v1`, is the Streamable HTTP transport of the
+[Model Context Protocol](https://modelcontextprotocol.io), stateless. Send each message by
+`POST` with `Authorization: Bearer`, `Content-Type: application/json` and
+`Accept: application/json, text/event-stream`; the answer is JSON (202 for a notification).
+It serves `initialize`, `ping`, `tools/list` and `tools/call`
+([tools](designs.md#agents-mcp-and-the-skill)). A tool result is the API's response body, as
+JSON text and `structuredContent`; a refusal is the same with `isError` and the API's
+`{ error, message, problems? }`. 400 with a JSON-RPC error for a batch (-32600) or a body that
+is not JSON (-32700).
 
 ## Service accounts
 
