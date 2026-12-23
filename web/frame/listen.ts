@@ -9,6 +9,8 @@ import { parseToFrame, type FrameFinding, type FromFrame, type LoadPayload, type
 import { byId, render } from './render.js';
 
 let shown: LoadPayload | undefined;
+/** The page on screen was drawn whole. */
+let whole = false;
 
 const say = (message: FromFrame) => window.parent.postMessage(message, window.location.origin);
 
@@ -57,6 +59,7 @@ function load(payload: LoadPayload) {
   const scroll = shown?.screenPath === payload.screenPath ? window.scrollY : 0;
   shown = payload;
   const reason = render(payload);
+  whole = reason === null;
   window.scrollTo(0, scroll);
   document.documentElement.style.cursor = payload.pin ? 'crosshair' : '';
   const ms = Math.round(performance.now() - began);
@@ -95,12 +98,13 @@ async function checked(check: CheckPage, message: Extract<ToFrame, { type: 'chec
   }
 }
 
-/** Nothing is answered when the frame never gets the width asked for: a newer question is on its way. */
-async function measured({ key, width }: Extract<ToFrame, { type: 'measure' }>) {
-  if (!shown) return;
+/** Nothing is answered for a page that could not be drawn, or when the frame never gets the width
+    asked for: a newer question is on its way. */
+async function measured({ key, width, look }: Extract<ToFrame, { type: 'measure' }>) {
   await sized(width);
+  if (!shown || !whole) return;
   settle();
-  say({ bd: 1, type: 'measured', key, elements: measure(shown.screenPath) });
+  say({ bd: 1, type: 'measured', key, look, elements: measure(shown.screenPath) });
 }
 
 /** The checks running now: what arrives meanwhile waits, so the page does not change under them. */

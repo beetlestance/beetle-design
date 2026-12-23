@@ -13,18 +13,19 @@ export function CompareFigure(props: {
   viewport: Design['file']['viewports'][number];
   scale: number;
   anchor: Anchor | undefined;
-  /** How the page is drawn, after each change; undefined when it cannot be. */
-  onLook: (elements: Measured[] | undefined) => void;
+  /** Names what is compared; it comes back with how the page is drawn, undefined when it cannot be. */
+  combo: string;
+  onLook: (elements: Measured[] | undefined, combo: string) => void;
 }) {
-  const { label, note, design, look, viewport, scale, anchor, onLook } = props;
+  const { label, note, design, look, viewport, scale, anchor, combo, onLook } = props;
   const [result, setResult] = useState<FrameResult>();
   const [rects, setRects] = useState<Record<string, Rect[]>>({});
   const drawing = look ? drawingOf(design, look) : { ok: false as const, reason: 'This screen is not in this version' };
   const failed = !drawing.ok ? drawing.reason : result && !result.ok ? result.reason : undefined;
-  const broken = useEffectEvent(() => onLook(undefined));
+  const broken = useEffectEvent(() => onLook(undefined, combo));
   useEffect(() => {
     if (failed !== undefined) broken();
-  }, [failed, viewport.id]);
+  }, [failed, combo]);
   const size = { width: viewport.width * scale, height: viewport.height * scale };
   const boxes = anchor ? [anchor] : [];
   return (
@@ -45,6 +46,7 @@ export function CompareFigure(props: {
             anchors={boxes}
             onRects={setRects}
             onMeasured={onLook}
+            look={combo}
           />
         )}
         {drawing.ok && (

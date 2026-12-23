@@ -194,7 +194,7 @@ Review. The link carries `version`, `profile`, `skin`, `vp` and each view's choi
   the two pages on view draw differently, whatever changed it: size, place, colours, border, radius,
   text size and weight, shadow and opacity, and elements only one of them has. A list's rows are one
   line. Left out is what only follows: an element moved by its parent or a neighbour, a text style
-  taken from its parent. Choosing a line (`sel`, `j`/`k`) outlines the element in both; one from the
+  taken from its parent. Choosing a line (`sel`: a number in the files, `file#id` in the second list; `j`/`k`) outlines the element in both; one from the
   files also shows its screen and state. Escape or Stop comparing returns.
 - **Checks** (`?panel=checks`, `h`; its button counts what was found): what this browser found on
   the combination on view ([below](#checks)), by check, each finding outlined on the live page in
@@ -248,7 +248,7 @@ a decision.
 | Token drift | A colour, font size, radius or spacing that no token of the skin gives, judged where it is set |
 | Overflow | The page scrolls sideways, or an element scrolls both down and sideways |
 | Clipping | Text partly hidden by a box around it, with no ellipsis or line limit. Text hidden whole, or reached by scrolling, is not reported |
-| Overlap | Text or a control over another, when neither is positioned, moved or in the other's grid cell |
+| Overlap | Text or a control over another, when neither is positioned, moved, pulled by a negative margin or in the other's grid cell |
 
 - Review checks the combination on view. Findings and Coverage, while open, check every
   combination that loads: at each viewport in the first skin, and colours only (contrast, tones,

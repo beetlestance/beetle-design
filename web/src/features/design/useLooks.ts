@@ -14,8 +14,8 @@ interface Drawn {
 
 export function useLooks(combo: string) {
   const [drawn, setDrawn] = useState<Partial<Record<Side, Drawn>>>({});
-  const report = (side: Side) => (elements: Measured[] | undefined) =>
-    setDrawn((was) => ({ ...was, [side]: { combo, elements } }));
+  const report = (side: Side) => (elements: Measured[] | undefined, of: string) =>
+    setDrawn((was) => ({ ...was, [side]: { combo: of, elements } }));
   const { before, after } = drawn;
   const ready = before?.combo === combo && after?.combo === combo;
   const from = ready ? before.elements : undefined;
@@ -24,12 +24,15 @@ export function useLooks(combo: string) {
     () =>
       from &&
       to &&
-      differences(from, to).map(({ anchor, rows, detail }): ChangeItem => {
-        return { kind: 'Looks', title: `el:${anchor.id}${rows > 1 ? ` · ${rows} rows` : ''}`, detail, anchor };
+      differences(from, to).map(({ anchor, rows, detail }, _, all): ChangeItem => {
+        const title = `el:${anchor.id}${rows > 1 ? ` · ${rows} rows` : ''}`;
+        // The file is said only when two files have the id.
+        const twin = all.some(({ anchor: a }) => a.id === anchor.id && a.file !== anchor.file);
+        return { kind: 'Looks', title, detail, anchor, ...(twin ? { file: anchor.file } : {}) };
       }),
     [from, to],
   );
-  return { items, failed: ready && !items, report };
+  return { items, failed: ready && !items, report, combo };
 }
 
 export type Looks = ReturnType<typeof useLooks>;

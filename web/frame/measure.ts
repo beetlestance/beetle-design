@@ -55,13 +55,15 @@ export function measure(screenPath: string): Measured[] {
   const at = new Map<Element, number>();
   const copies = new Map<string, number>();
   const out: Measured[] = [];
-  const drawn = [...document.body.querySelectorAll('[data-id]')].filter(isShown).slice(0, MEASURED_MAX);
-  for (const el of drawn) {
-    const r = el.getBoundingClientRect();
+  for (const el of document.body.querySelectorAll('[data-id]')) {
     const id = (el.getAttribute('data-id') ?? '').split('.')[0] ?? '';
     const file = fileOf(el, screenPath);
     const copy = copies.get(`${file}#${id}`) ?? 0;
     copies.set(`${file}#${id}`, copy + 1);
+    // A hidden copy keeps its number, so the ones after it are still held beside their own.
+    if (!isShown(el)) continue;
+    if (out.length === MEASURED_MAX) break;
+    const r = el.getBoundingClientRect();
     const holder = el.parentElement?.closest('[data-id]');
     at.set(el, out.length);
     out.push({

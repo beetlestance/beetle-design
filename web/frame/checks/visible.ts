@@ -45,12 +45,31 @@ export interface Edge {
 const kind = (overflow: string): Edge['x'] =>
   HIDES.test(overflow) ? 'cut' : SCROLLS.test(overflow) ? 'scrolled' : undefined;
 
+/** Whether an ancestor holds a positioned element: what lies between the two does not cut it. */
+function holds({ position, transform, filter, perspective }: CSSStyleDeclaration, lifted: string): boolean {
+  const moved = transform !== 'none' || filter !== 'none' || perspective !== 'none';
+  return moved || (lifted === 'absolute' && position !== 'static');
+}
+
+/** The element and its ancestors, without those a positioned element between them is not held by. */
+function holders(el: Element): { at: Element; style: CSSStyleDeclaration }[] {
+  const out: { at: Element; style: CSSStyleDeclaration }[] = [];
+  let lifted: string | undefined;
+  for (let at: Element | null = el; at && at !== document.body; at = at.parentElement) {
+    const style = getComputedStyle(at);
+    if (lifted && !holds(style, lifted)) continue;
+    lifted = /^(absolute|fixed)$/.test(style.position) ? style.position : undefined;
+    out.push({ at, style });
+  }
+  return out;
+}
+
 /** Everything from the element up that hides what does not fit, the nearest first. An inline
     element hides nothing, and the page itself scrolls. */
 export function edgesOf(el: Element): Edge[] {
   const out: Edge[] = [];
-  for (let at: Element | null = el; at && at !== document.body; at = at.parentElement) {
-    const { overflowX, overflowY, display } = getComputedStyle(at);
+  for (const { at, style } of holders(el)) {
+    const { overflowX, overflowY, display } = style;
     const edge = { x: kind(overflowX), y: kind(overflowY) };
     if (display === 'inline' || (!edge.x && !edge.y)) continue;
     const r = at.getBoundingClientRect();

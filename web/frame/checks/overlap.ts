@@ -1,5 +1,5 @@
 /* Text and controls that lie over each other when nothing asked them to: neither is positioned,
-   transformed or placed in the other's grid cell. */
+   transformed, pulled by a negative margin or placed in the other's grid cell. */
 import { shownElements, type Problem } from './problem.js';
 import { across, down, edgesOf, linesOf, seen, textNodes, type Box } from './visible.js';
 
@@ -12,18 +12,17 @@ interface Thing {
   box: Box;
 }
 
-const boxOf = (el: Element): Box => {
-  const { left, right, top, bottom } = el.getBoundingClientRect();
-  return { left, right, top, bottom };
-};
+/** One box, or one for each line of a link that wraps. */
+const boxesOf = (el: Element): Box[] =>
+  [...el.getClientRects()].map(({ left, right, top, bottom }) => ({ left, right, top, bottom }));
 
-/** Text by its lines, a control by its box; only the part on screen. */
+/** Text by its lines, a control by its boxes too; only the part on screen. */
 function things(): Thing[] {
   return shownElements().flatMap((element) => {
     const control = element.matches(CONTROL);
     if (!control && textNodes(element).length === 0) return [];
     const edges = edgesOf(element);
-    const boxes = control ? [boxOf(element)] : linesOf(element);
+    const boxes = [...(control ? boxesOf(element) : []), ...linesOf(element)];
     return boxes.flatMap((box) => {
       const box2 = seen(box, edges);
       return box2 ? [{ element, box: box2 }] : [];
@@ -31,12 +30,15 @@ function things(): Thing[] {
   });
 }
 
+const SIDES = ['marginTop', 'marginRight', 'marginBottom', 'marginLeft'] as const;
+
 /** Taken out of the flow, or moved from its place in it: over something else on purpose. */
 function lifted(el: Element): boolean {
   const style = getComputedStyle(el);
   if (/^(absolute|fixed|sticky)$/.test(style.position)) return true;
   if (style.position === 'relative' && [style.top, style.left, style.right, style.bottom].some((v) => parseFloat(v)))
     return true;
+  if (SIDES.some((side) => parseFloat(style[side]) < 0)) return true;
   return style.transform !== 'none' || style.translate !== 'none' || style.float !== 'none';
 }
 

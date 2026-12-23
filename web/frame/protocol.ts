@@ -95,8 +95,8 @@ export type ToFrame =
   | { bd: 1; type: 'elements'; key: number }
   /** Scrolls the page to an element. */
   | { bd: 1; type: 'reveal'; key: number; anchor: Anchor }
-  /** How every element is drawn, once the frame is this wide. */
-  | { bd: 1; type: 'measure'; key: number; width: number }
+  /** How every element is drawn, once the frame is this wide; `look` comes back with the answer. */
+  | { bd: 1; type: 'measure'; key: number; width: number; look: string }
   /** The check page only: check what is drawn, once the frame is this wide. */
   | { bd: 1; type: 'check'; key: number; width: number; colourOnly: boolean };
 
@@ -109,7 +109,7 @@ export type FromFrame =
   /** The elements on screen a comment can name. */
   | { bd: 1; type: 'elements'; key: number; anchors: Anchor[] }
   | { bd: 1; type: 'picked'; key: number; hit: Hit | null }
-  | { bd: 1; type: 'measured'; key: number; elements: Measured[] }
+  | { bd: 1; type: 'measured'; key: number; look: string; elements: Measured[] }
   /** The page scrolled or was resized: rects asked before are stale. */
   | { bd: 1; type: 'moved'; key: number }
   /** `reason` says why the checks did not finish; `dropped`, how many findings were over the limit. */
@@ -134,13 +134,17 @@ const isAnchors = (v: unknown) => Array.isArray(v) && v.every(isAnchor);
 const isHit = (v: unknown) =>
   v === null || (isRecord(v) && isAnchor(v) && Number.isFinite(v.fx) && Number.isFinite(v.fy));
 
-const isMeasured = (v: unknown) =>
+const STYLES_MAX = 20;
+const isStyles = (v: unknown) =>
+  isStringMap(v) && Object.keys(v).length <= STYLES_MAX && Object.values(v).every((s) => s.length <= TEXT_MAX);
+/** An element's parent comes before it in the list. */
+const isMeasured = (v: unknown, at: number) =>
   isRecord(v) &&
   isAnchor(v) &&
   Number.isInteger(v.copy) &&
-  (v.parent === null || Number.isInteger(v.parent)) &&
+  (v.parent === null || (Number.isInteger(v.parent) && Number(v.parent) >= 0 && Number(v.parent) < at)) &&
   isRect(v.rect) &&
-  isStringMap(v.styles);
+  isStyles(v.styles);
 
 const isShort = (v: unknown) => typeof v === 'string' && v.length <= TEXT_MAX;
 const oneOf = (list: readonly string[]) => (v: unknown) => typeof v === 'string' && list.includes(v);
@@ -177,7 +181,7 @@ const COMMANDS: Record<ToFrame['type'], Shape> = {
   rects: { key: Number.isInteger, anchors: isAnchors },
   elements: { key: Number.isInteger },
   reveal: { key: Number.isInteger, anchor: isAnchor },
-  measure: { key: Number.isInteger, width: Number.isInteger },
+  measure: { key: Number.isInteger, width: Number.isInteger, look: (v) => typeof v === 'string' },
   check: { key: Number.isInteger, width: Number.isInteger, colourOnly: (v) => typeof v === 'boolean' },
 };
 
@@ -204,6 +208,7 @@ const ANSWERS: Record<FromFrame['type'], Shape> = {
   picked: { key: Number.isInteger, hit: isHit },
   measured: {
     key: Number.isInteger,
+    look: (v) => typeof v === 'string',
     elements: (v) => Array.isArray(v) && v.length <= MEASURED_MAX && v.every(isMeasured),
   },
   moved: { key: Number.isInteger },

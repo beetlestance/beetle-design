@@ -6,6 +6,7 @@ import { Segment, Sep } from '../../components/Segment.js';
 import { viewportIcon } from '../../components/Icon.js';
 import { useTheme } from '../../components/Theme.js';
 import { useReviewKeys } from '../review/useReviewKeys.js';
+import { anchorKey } from '../../../frame/protocol.js';
 import { changeItems, screenOf, stateOf, type ChangeItem } from './changes.js';
 import { CompareFigure } from './CompareFigure.js';
 import { useDesignFiles } from './data.js';
@@ -40,23 +41,34 @@ function useChanges(workspace: ReadyWorkspace, screen: ScreenDef, against: strin
   const { project, design } = workspace;
   const compared = useCompared(workspace, against);
   const files = compared.items;
-  const sel = Math.max(0, Number(params.get('sel')) || 0);
-  const inFiles = files?.[sel];
+  const sel = params.get('sel') ?? '0';
+  const inFiles = files?.[Number(sel)];
   const state = stateOf(inFiles, design, screen, params.get('state'));
   const looks = useLooks([screen.id, state.id, skin.id, viewport.id, profile.id, design.versionId, against].join());
   const items = files && [...files, ...(looks.items ?? [])];
-  const select = (index: number) => {
-    const item = items?.[index];
+  const index = items?.findIndex((item, i) => selOf(item, i) === sel) ?? -1;
+  const select = (to: number) => {
+    const item = items?.[to];
     if (!item) return;
-    const to = screenOf(item, design, screen);
+    const on = screenOf(item, design, screen);
     // What looks different belongs to the state on view; a change in the files brings its own.
     const at = item.kind === 'Looks' ? { state: state.id } : {};
-    const next = { against, sel: String(index), ...at, ...(item.skin ? { skin: item.skin } : {}) };
-    void navigate(screenPath(project, to.id) + carried(params, next), { replace: true });
+    const next = { against, sel: selOf(item, to), ...at, ...(item.skin ? { skin: item.skin } : {}) };
+    void navigate(screenPath(project, on.id) + carried(params, next), { replace: true });
+  };
+  // One that no longer looks different, or is not measured yet, stands between the two lists.
+  const step = (by: 1 | -1) => {
+    if (index >= 0) return select(index + by);
+    if (files) select(by > 0 ? files.length : files.length - 1);
   };
   const combo = `${screen.title} · ${stateName(state.id)}, ${skin.label} · ${viewport.label} ${viewport.width}`;
-  return { ...compared, files, looks, combo, state, sel, selected: items?.[sel], select };
+  return { ...compared, files, looks, combo, state, index, selected: items?.[index], select, step };
 }
+
+/** A change in the files is chosen by its number, what looks different by its element: which
+    elements do depends on the skin and the viewport. */
+const selOf = (item: ChangeItem, index: number) =>
+  item.kind === 'Looks' && item.anchor ? anchorKey(item.anchor) : String(index);
 
 type Changes = ReturnType<typeof useChanges>;
 
@@ -78,20 +90,27 @@ function Item({ item, current, onPick }: { item: ChangeItem; current: boolean; o
   );
 }
 
+function saidOf({ items, failed }: Changes['looks']): string {
+  if (!items) return failed ? 'One of the pages cannot be drawn.' : 'Measuring both pages';
+  return items.length > 0 ? `${items.length} looking different` : 'Nothing looks different here.';
+}
+
 /** What the two pages on view show differently, whatever changed it. */
 function LooksList({ changes }: { changes: Changes }) {
-  const { looks, files, combo, sel, select } = changes;
+  const { looks, files, combo, index, select } = changes;
   const from = files?.length ?? 0;
-  const { items } = looks;
+  const { items = [] } = looks;
+  const said = saidOf(looks);
   return (
     <section aria-label="Looks different">
-      <h2>{items ? `Looks different · ${items.length}` : 'Looks different'}</h2>
+      <h2>{looks.items ? `Looks different · ${items.length}` : 'Looks different'}</h2>
       <p>{combo}</p>
-      {!items && <p role="status">{looks.failed ? 'One of the pages cannot be drawn.' : 'Measuring both pages'}</p>}
-      {items?.length === 0 && <p>Nothing looks different here.</p>}
+      <p role="status" className={items.length > 0 ? 'sr-only' : undefined}>
+        {said}
+      </p>
       <ul>
-        {items?.map((item, i) => (
-          <Item key={item.title + item.detail} item={item} current={from + i === sel} onPick={() => select(from + i)} />
+        {items.map((item, i) => (
+          <Item key={selOf(item, i)} item={item} current={from + i === index} onPick={() => select(from + i)} />
         ))}
       </ul>
     </section>
@@ -99,7 +118,7 @@ function LooksList({ changes }: { changes: Changes }) {
 }
 
 function Rail({ changes }: { changes: Changes }) {
-  const { files, before, sel, select, failed } = changes;
+  const { files, before, index, select, failed } = changes;
   return (
     <aside className="dz-rail dz-changes" aria-label="Changes">
       <section aria-label="Changed in the files">
@@ -108,7 +127,7 @@ function Rail({ changes }: { changes: Changes }) {
         {files?.length === 0 && <p>Nothing differs.</p>}
         <ul>
           {files?.map((item, i) => (
-            <Item key={`${item.file} ${item.title}`} item={item} current={i === sel} onPick={() => select(i)} />
+            <Item key={`${item.file} ${item.title}`} item={item} current={i === index} onPick={() => select(i)} />
           ))}
         </ul>
       </section>
@@ -142,6 +161,7 @@ function Pair(props: {
         viewport={look.viewport}
         scale={fit.scale}
         anchor={selected?.anchor}
+        combo={looks.combo}
         onLook={looks.report(label === 'Before' ? 'before' : 'after')}
       />
     );
@@ -171,8 +191,8 @@ export function DesignCompare(props: { workspace: ReadyWorkspace; screen: Screen
   const fit = useFit(narrow ? viewport.width : viewport.width * 2 + GAP * 2, viewport.height);
   const stop = () => change({ against: undefined, sel: undefined });
   useReviewKeys({
-    j: () => changes.select(changes.sel + 1),
-    k: () => changes.select(changes.sel - 1),
+    j: () => changes.step(1),
+    k: () => changes.step(-1),
     Escape: stop,
   });
   const { file } = workspace.design;

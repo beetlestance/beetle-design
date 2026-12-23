@@ -42,8 +42,10 @@ export interface LiveFrameProps {
   onRects?: ((rects: Record<string, Rect[]>) => void) | undefined;
   onElements?: ((anchors: Anchor[]) => void) | undefined;
   onPick?: ((hit: Hit | null) => void) | undefined;
-  /** How every element is drawn, after each draw and at each width. */
-  onMeasured?: ((elements: Measured[]) => void) | undefined;
+  /** How every element is drawn, after each draw, at each width and when `look` changes. */
+  onMeasured?: ((elements: Measured[], look: string) => void) | undefined;
+  /** Names what is on view, and comes back with what was measured of it. */
+  look?: string | undefined;
 }
 
 const silent: FrameResult = {
@@ -78,7 +80,7 @@ function placed(message: Pass, { to, ask }: Links) {
   if (message.type === 'rects') props.onRects?.(message.rects);
   else if (message.type === 'elements') props.onElements?.(message.anchors);
   else if (message.type === 'picked') props.onPick?.(message.hit);
-  else if (message.type === 'measured') props.onMeasured?.(message.elements);
+  else if (message.type === 'measured') props.onMeasured?.(message.elements, message.look);
   else ask();
 }
 
@@ -128,8 +130,8 @@ function useFrameLink(props: LiveFrameProps) {
 
   const measure = useRef(() => {
     const { ready, key } = link.current;
-    const { onMeasured, width } = latest.current;
-    if (ready && key > 0 && onMeasured) post.current({ bd: 1, type: 'measure', key, width });
+    const { onMeasured, width, look = '' } = latest.current;
+    if (ready && key > 0 && onMeasured) post.current({ bd: 1, type: 'measure', key, width, look });
   });
 
   const send = useRef(() => {
@@ -174,7 +176,7 @@ function useFrameLink(props: LiveFrameProps) {
   const shown = props.reveal && anchorKey(props.reveal);
   useEffect(() => reveal.current(), [shown]);
   const measures = props.onMeasured !== undefined;
-  useEffect(() => measure.current(), [props.width, measures]);
+  useEffect(() => measure.current(), [props.width, props.look, measures]);
   return { frame, link };
 }
 
