@@ -9,7 +9,12 @@ const frameCors: Plugin = {
   name: 'design-frame-cors',
   configureServer(server) {
     server.middlewares.use((request, response, next) => {
-      if (request.headers.origin === 'null' && /^\/(frame\/|@vite\/|@id\/|node_modules\/)/.test(request.url ?? ''))
+      if (
+        request.headers.origin === 'null' &&
+        /^\/(frame\/|@vite\/|@id\/|@react-refresh|node_modules\/|@fs\/[^?]*\/node_modules\/vite\/)/.test(
+          request.url ?? '',
+        )
+      )
         response.setHeader('access-control-allow-origin', 'null');
       next();
     });

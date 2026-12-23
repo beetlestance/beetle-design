@@ -17,6 +17,7 @@ import { useDesign, useDesignFiles } from './data.js';
 import { useCoverage } from './useCoverage.js';
 import type { ParsedDesign } from './model.js';
 import type { View } from './views.js';
+import { designPath } from './view.js';
 import type { Workspace } from './workspace.js';
 
 const NEW_MS = 6000;
@@ -68,6 +69,7 @@ function workspaceOf(project: string, shown: Shown, updated: boolean): Omit<Work
     older: named !== null && named !== head.id,
     updated: updated && named === null,
     ...contentOf(files.data?.parsed),
+    failed: files.isError && !files.data,
   };
 }
 
@@ -105,15 +107,26 @@ function Loaded({ workspace, view }: { workspace: Workspace; view: View }) {
     <>
       <DesignTop workspace={workspace} view={view} />
       <main id="design-main" className="rv-main dz-page">
-        {workspace.problems ? (
-          <Problems workspace={workspace} />
-        ) : (
-          <p className="dz-note" role="status">
-            Opening the design
-          </p>
-        )}
+        <Nothing workspace={workspace} />
       </main>
     </>
+  );
+}
+
+/** Why the view has nothing to draw: still on its way, not to be had, or files that are not valid. */
+function Nothing({ workspace }: { workspace: Workspace }) {
+  if (workspace.problems) return <Problems workspace={workspace} />;
+  if (!workspace.failed)
+    return (
+      <p className="dz-note" role="status">
+        Opening the design
+      </p>
+    );
+  return (
+    <div className="dz-note">
+      <h1>This version could not be opened</h1>
+      <Link to={designPath(workspace.project)}>Show the current version</Link>
+    </div>
   );
 }
 

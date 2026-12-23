@@ -15,6 +15,8 @@ export interface Workspace {
   /** Undefined while the files are on their way, or when one is invalid. */
   design: Design | undefined;
   problems: FileProblem[] | undefined;
+  /** The version's files could not be asked for. */
+  failed: boolean;
   coverage: Coverage;
 }
 

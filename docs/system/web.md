@@ -104,10 +104,45 @@ At 760 px and under (`styles/narrow.css`; wide windows are unchanged, see the
 - **Findings** (`?view=findings`): by rule, worst first, then case.
 - Coverage and Findings rows have a fixed height and scroll inside the table after 12 rows.
 
+## Designs (`features/design`)
+
+A design project shows on Home with a **Design · live** badge, three screens drawn live, its
+version and how many claimed combinations load. It opens `/projects/{p}/design`. All three views
+are read only; the link carries `version`, `profile`, `skin`, `vp` and each view's choices.
+
+- **Matrix** (entry): a section per screen with its state rows, skins × viewports across for one
+  content profile. A cell is live only while on screen; a profile the screen does not claim is
+  "Not claimed". Screen, skin and viewport chips filter; a cell or screen name opens Review.
+- **Review** (`/design/screens/{screen}?state=&run=1`): one screen's states at the left, previous
+  and next through them, and the dock's skin, viewport, profile and **Run**. Running, a
+  `data-opens` trigger moves between the states by their start condition; Escape or a press outside
+  goes back to the default state.
+- **Coverage** (`/design/coverage`): screen × state × profile. Each claimed combination is loaded
+  once per version in a hidden frame, in this browser; a failure shows the runtime's reason.
+- **Versions**: the picker lists named versions and the head checkpoint ("v12 draft"; the status
+  line says "v12 checkpoint 2"). An older version is read only. The head is asked every 2 s while
+  the tab is visible, and files only for a new version id.
+- **Invalid files**: `design.json`, `tokens.json`, `states.json`, `content.schema.json` or a
+  fixture that fails its check is named on the page instead of a frame.
+- Keys: `j`/`k` or arrows (state), `s`, `v`, `1`–`3` (views), Escape (Run).
+
+### The frame (`web/frame`)
+
+Every page is `<iframe sandbox="allow-scripts">` (opaque origin, no cookies) on
+`/frame/index.html`, a second Vite entry whose runtime is its only script. The viewer posts files,
+skin, state and profile (`protocol.ts`, checked on both sides, only from the frame's own window);
+the runtime writes token custom properties, expands `<bd-use>`, binds content keys, opens the
+state's element and answers `ready`, `result`, `opened` and `rects`. It removes `script`, `iframe`,
+`meta`, `link`, `base` and similar from a design and follows no link.
+
 ## Nginx
 
 Strict CSP (`default-src 'self'`, no inline script, no eval), `nosniff`,
-`frame-ancestors 'none'`; hashed assets immutable, `index.html` `no-cache`. Schema checks are
+`frame-ancestors 'none'`; hashed assets immutable, `index.html` `no-cache`. `/frame/index.html` has its
+own policy (`default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src data:;
+font-src data:; base-uri 'none'; form-action 'none'; frame-ancestors 'self'`), and `/assets/`
+sends `Access-Control-Allow-Origin: *`, without which the opaque-origin frame cannot fetch its
+module scripts. Schema checks are
 precompiled Ajv code. Gzip for HTML, CSS, JavaScript and the comparison index only (no image,
 no other API answer). `/api/v1/imports/` is passed unbuffered (4 GiB, 30 min).
 

@@ -1,5 +1,6 @@
 /* The Matrix's screen, skin and viewport filters, kept in the link. One of each stays chosen. */
 import type { Design } from './model.js';
+import { useSheet } from './useSheet.js';
 
 export type Filter = 'screens' | 'skins' | 'vps';
 
@@ -24,6 +25,7 @@ export function MatrixFilters(props: {
   onClose: () => void;
 }) {
   const { design, choices, onChange, open, onClose } = props;
+  const sheet = useSheet(open, onClose);
   const groups: [Filter, string, { id: string; label: string }[]][] = [
     ['screens', 'Screens', design.screens.map((s) => ({ id: s.id, label: s.title }))],
     ['skins', 'Skins', design.file.skins],
@@ -39,7 +41,11 @@ export function MatrixFilters(props: {
       );
   };
   return (
-    <aside className={open ? 'dz-rail dz-filters is-open' : 'dz-rail dz-filters'} aria-label="Matrix filters">
+    <aside
+      ref={sheet}
+      className={open ? 'dz-rail dz-filters is-open' : 'dz-rail dz-filters'}
+      aria-label="Matrix filters"
+    >
       <div className="dz-rail-head dz-narrow">
         <span>Filters</span>
         <button type="button" className="btn ghost" onClick={onClose}>

@@ -65,9 +65,15 @@
 .dz-badge.is-fail::before {
   background: var(--fail);
 }
+/* The screen stays readable; a long design name gives way first. */
 .dz-pickwrap {
   display: inline-flex;
+  flex: none;
+}
+.dz .crumb-project {
   min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .dz-pick {
   display: inline-flex;
@@ -198,6 +204,12 @@
 .dz-vmeta {
   font-size: 12px;
   color: var(--mute);
+}
+/* Run is a mode: pressed, it is as strong as a chosen tab. */
+.rv-dock-zone .icon-btn.dz-run[aria-pressed='true'],
+.rv-dock-zone .icon-btn.dz-run[aria-pressed='true']:hover {
+  background: var(--ink);
+  color: var(--bg);
 }
 .dz-pos {
   display: inline-flex;
@@ -436,10 +448,12 @@
 }
 
 /* Matrix. */
+/* The grid scrolls under the top row, not behind it. */
 .dz-mx {
+  top: var(--row2);
   left: 280px;
   overflow: auto;
-  padding: var(--row2) 16px 96px 0;
+  padding: 0 16px 96px 0;
   background: var(--bg);
 }
 .dz-counts {
@@ -461,7 +475,7 @@
 .dz-mxhead {
   position: sticky;
   z-index: 3;
-  top: calc(-1 * var(--row2));
+  top: 0;
   display: flex;
   width: max-content;
   min-width: 100%;
@@ -524,7 +538,7 @@
   position: relative;
   flex: none;
   overflow: hidden;
-  background: var(--stage-dark);
+  background: var(--track);
 }
 .dz-cell:first-child {
   border-radius: var(--r-sm) 0 0 var(--r-sm);
@@ -674,6 +688,9 @@
   top: 0;
   left: 0;
 }
+.hp-body a.hp-name:has(+ .dz-kind) {
+  display: inline;
+}
 .hp-body .dz-kind {
   margin-left: 8px;
   vertical-align: 1px;
@@ -736,8 +753,11 @@
   .dz-stage {
     padding-top: 136px;
   }
-  .dz-mx,
-  .dz-page {
+  /* A Viewer's "Read only" pill takes its own row under the path. */
+  .dz:has(.read-only-pill) .dz-mx {
+    top: 128px;
+  }
+  .dz:has(.read-only-pill) .dz-page {
     padding-top: 128px;
   }
 }

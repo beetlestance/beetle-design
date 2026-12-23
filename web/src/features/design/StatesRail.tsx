@@ -4,6 +4,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { Icon } from '../../components/Icon.js';
 import { stateName, type ScreenDef, type StateDef } from './model.js';
 import { comboKey, type Coverage } from './useCoverage.js';
+import { useSheet } from './useSheet.js';
 import { carried, designPath } from './view.js';
 
 export function StatesRail(props: {
@@ -18,10 +19,11 @@ export function StatesRail(props: {
 }) {
   const { project, screen, current, coverage, onPick, onClose, open } = props;
   const [params] = useSearchParams();
+  const sheet = useSheet(open, onClose);
   const fails = (state: StateDef) =>
     screen.profiles.some((p) => coverage.results.get(comboKey(screen.id, state.id, p))?.ok === false);
   return (
-    <aside className={open ? 'dz-rail dz-states is-open' : 'dz-rail dz-states'} aria-label="States">
+    <aside ref={sheet} className={open ? 'dz-rail dz-states is-open' : 'dz-rail dz-states'} aria-label="States">
       <div className="dz-rail-head">
         <Link className="dz-back" to={designPath(project) + carried(params)}>
           <Icon name="prev" />

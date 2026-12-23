@@ -131,7 +131,7 @@ function Controls(props: { workspace: ReadyWorkspace; view: ReviewView; percent:
       <Sep />
       <button
         type="button"
-        className="icon-btn"
+        className="icon-btn dz-run"
         aria-label="Run the prototype"
         aria-pressed={view.run}
         {...tip(view.run ? 'Stop running: Escape goes back to the default state' : 'Run the prototype')}
