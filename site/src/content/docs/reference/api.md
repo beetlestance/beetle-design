@@ -74,6 +74,8 @@ and `sample` is an ordinary project id. The project list includes `_sample` like
   `Authorization` scheme, such as a proxy's Basic, is left alone and the session decides. It is admitted on reads of projects and
   on the upload, import, review, comment and design editing routes, as its permissions and its
   person's role allow. Everything else needs a browser session.
+- An MCP client can get a token by itself, with OAuth 2.1 after a person approves it in the
+  browser: see [Connect an agent](/guides/connect-agent/).
 - Browser routes need a session (below). Browser writes also need `X-CSRF-Token` and the
   exact `Origin`; a request whose `Sec-Fetch-Site` is not `same-origin` is refused.
 - The `Host` header must be the host of `BEETLE_DESIGN_ORIGIN`. Any other host gets

@@ -12,27 +12,49 @@ account menu, and for the Owner and Admins also on **Installation**, **General**
 
 ## With MCP
 
-1. Create a [personal access token](/guides/push-token/) with the permissions the work needs:
-   **Read** alone, **Edit designs** to change designs, **Comment and decide** to review.
-2. Add the server to your agent. For Claude Code:
+Add the server by its address alone. For Claude Code:
 
-   ```sh
-   claude mcp add --transport http beetle-design https://design.example.com/mcp \
-     --header "Authorization: Bearer $BEETLE_DESIGN_TOKEN"
-   ```
+```sh
+claude mcp add --transport http beetle-design https://design.example.com/mcp
+```
 
-   This command saves the token itself in the agent's configuration file. Use a token made for
-   this agent, with only the permissions the work needs and a short expiry, and revoke it when the
-   agent no longer needs it.
+Then, in Claude Code, run `/mcp`, choose **beetle-design** and authenticate. Your browser opens
+the installation: sign in if asked, check the request and select **Approve**.
+
+- The app's name is what the app calls itself; Beetle Design cannot verify it. Approve only a
+  sign-in you just started yourself, and check where it says it returns to.
+- An app that is a website, not a program on your computer, gets a warning naming the host the
+  token goes to, and only **Read** is ticked.
+- Tick the permissions the work needs. **Read** is always on, and you can give no more than your
+  role does: a Viewer's agent only reads; a Reviewer's can also comment and decide.
+- It lasts 30 days, then the agent asks you to sign in again.
+- The token is listed under **Your tokens** as "name · MCP". **Revoke** it there to disconnect
+  the agent.
+
+On a local installation there is no sign-in: you approve as the Owner.
 
 The agent sees only the tools its token and your role can use, and everything it does is
 checked, shown and recorded as that token. Uploads and imports are not tools; use
-[Import a screenshot bundle](/guides/import-bundle/). A machine identity from your sign-in
-provider ([service accounts](/guides/oidc-operations/#let-a-machine-in-with-the-provider-service-accounts))
-works the same way, without comments and decisions.
+[Import a screenshot bundle](/guides/import-bundle/).
 
-The server speaks the Streamable HTTP transport without sessions or streams. There is no sign-in
-in the browser for agents yet: they need the token in the header.
+The server speaks the Streamable HTTP transport without sessions or streams.
+
+### With a token instead
+
+Where no browser can be used, create a
+[personal access token](/guides/push-token/) with the permissions the work needs and add it as a
+header:
+
+```sh
+claude mcp add --transport http beetle-design https://design.example.com/mcp \
+  --header "Authorization: Bearer $BEETLE_DESIGN_TOKEN"
+```
+
+This command saves the token itself in the agent's configuration file. Use a token made for this
+agent, with only the permissions the work needs and a short expiry, and revoke it when the agent
+no longer needs it. A machine identity from your sign-in provider
+([service accounts](/guides/oidc-operations/#let-a-machine-in-with-the-provider-service-accounts))
+works the same way, without comments and decisions.
 
 ## Without MCP
 
@@ -41,8 +63,15 @@ holds `beetle-design/SKILL.md`, in the Agent Skills format: how to connect to th
 every operation over the HTTP API and an example of each edit. Unzip it where your agent reads
 skills, such as `~/.claude/skills/`. It contains no token. Download it again after an upgrade.
 
-## Behind a sign-in proxy
+## Behind a proxy
 
-If a proxy in front of Beetle Design signs people in, it must let `/mcp` through to Beetle
-Design with the `Authorization` header, as it does for `/api/v1` requests with a token. An agent
-cannot complete a proxy's browser sign-in. Keep the `Host` header as the browser sends it.
+A proxy in front of Beetle Design must let these paths through to it, without its own sign-in:
+
+- `/mcp`, with the `Authorization` header, as for `/api/v1` requests with a token
+- `/oauth/*`
+- `/.well-known/oauth-*` (leave other `/.well-known/` paths, such as certificate challenges, as
+  they are)
+
+An agent cannot complete a proxy's browser sign-in. Keep the `Host` header as the browser sends
+it, and set `BEETLE_DESIGN_ORIGIN` to the address people and agents use: the sign-in's addresses
+come from it.

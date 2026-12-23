@@ -123,7 +123,8 @@ Operations, each an object with one member (`design-operations-request`):
 ## Agents: MCP and the skill
 
 Code: `adapters/http/agents/`. Agents connect to `/mcp` ([api](api.md#mcp),
-[security](security.md#mcp)); each tool is one operation above or below, its input the path and
+[security](security.md#mcp)), with a token in a header or by
+[signing in](security.md#mcp-sign-in-oauth-21); each tool is one operation above or below, its input the path and
 query parameters plus the request schema from `contracts/`.
 
 | Token permission | Tools |

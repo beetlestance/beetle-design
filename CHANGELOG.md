@@ -3,6 +3,28 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
+## 0.20.0
+
+Agents step 2: MCP sign-in. Database migration: SQLite schema 16, PostgreSQL schema 7 (applied at
+startup).
+
+- An MCP client such as Claude Code connects with only the address `https://<host>/mcp`: it finds
+  the sign-in through the standard metadata (`/.well-known/oauth-protected-resource`,
+  `/.well-known/oauth-authorization-server`), registers itself, and opens the browser. The person
+  signs in and approves on a consent screen that names the app (unverified), where it returns
+  to, the permissions (never more than their role) and the lifetime.
+- Approval gives the app an ordinary personal access token for 30 days, listed in Tokens as
+  "app · MCP" and revoked like any token. There are no refresh tokens: after 30 days the person
+  approves again.
+- OAuth 2.1 with PKCE (S256 only), one-time codes for 60 seconds (a reused code revokes the token),
+  exact return addresses (any port on the local machine, per RFC 8252), open registration that
+  grants nothing until a person approves, capped per address and per app.
+- When the token would go to a website rather than the local machine, the consent screen shows
+  that site with a warning and ticks only Read.
+- Audit adds app registered, consent given or refused, and tokens issued by MCP sign-in.
+- The bundled web server forwards `/oauth/` and `/.well-known/oauth-*`. An installation behind a
+  sign-in proxy must let `/mcp`, `/oauth/*` and `/.well-known/oauth-*` through.
+
 ## 0.19.0
 
 Agents step 1: an MCP server and the agent skill. No database migration (schema 15).

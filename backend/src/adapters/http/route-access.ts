@@ -47,6 +47,16 @@ export const routeAccess: Readonly<Record<string, Declaration>> = {
   'POST /mcp': declare('signed-in', 'none', 'read'),
   'GET /mcp': open,
   'DELETE /mcp': open,
+  // MCP sign-in: discovery and the OAuth endpoints are public and grant nothing by themselves.
+  'GET /.well-known/oauth-protected-resource': open,
+  'GET /.well-known/oauth-protected-resource/mcp': open,
+  'GET /.well-known/oauth-authorization-server': open,
+  'POST /oauth/register': open,
+  'GET /oauth/authorize': open,
+  'POST /oauth/token': open,
+  // The consent screen: a signed-in person answers for themselves, never a token.
+  'GET /api/v1/oauth/requests/:id': signedIn,
+  'POST /api/v1/oauth/requests/:id': signedIn,
   // The agent skill: instructions for agents, no project data.
   'GET /api/v1/agent-skill': declare('signed-in', 'none', 'read'),
   'GET /api/v1/health': open,

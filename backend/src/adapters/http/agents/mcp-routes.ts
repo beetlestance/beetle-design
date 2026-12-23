@@ -8,6 +8,7 @@ import type { Caller } from '../session/index.js';
 import { handleMcp } from './mcp-server.js';
 
 export const mcpPath = '/mcp';
+const resourceMetadata = `/.well-known/oauth-protected-resource${mcpPath}`;
 const bodyBytes = 1024 * 1024;
 
 export interface McpDeps {
@@ -53,7 +54,9 @@ export function mcpRoutes(app: FastifyInstance, { version, origin, session }: Mc
   app.register(async (scope) => {
     scope.addHook('onRequest', checkOrigin(origin));
     scope.addHook('onSend', async (_request, reply, payload) => {
-      if (reply.statusCode === 401) reply.header('WWW-Authenticate', 'Bearer');
+      // Where a client finds how to sign in (RFC 9728).
+      if (reply.statusCode === 401)
+        reply.header('WWW-Authenticate', `Bearer resource_metadata="${origin}${resourceMetadata}"`);
       return payload;
     });
     scope.setErrorHandler(async (thrown, request, reply) => failure(thrown, request, reply));

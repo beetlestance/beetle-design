@@ -10,4 +10,5 @@ What agents connect with: the MCP server at `/mcp` and the agent skill download
   store is read here.
 - `mcp-routes.ts` (HTTP rules), `mcp-server.ts` (the protocol, `@modelcontextprotocol/sdk`, a new
   server per request).
+- A 401 names the sign-in's metadata; the sign-in itself is `../oauth/`.
 - `skill.ts`, `zip.ts`, `skill-routes.ts`: `SKILL.md` and its download.

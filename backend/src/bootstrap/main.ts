@@ -9,6 +9,7 @@ import { systemRuntime } from './runtime.js';
 import { startUnusedSweep } from './unused-sweep.js';
 import { auditCutoff } from '../application/audit-list.js';
 import { recordExpired } from '../application/token-auth.js';
+import { purgeSignIns } from '../application/oauth-clients.js';
 import pkg from '../../package.json' with { type: 'json' };
 
 const config = loadConfig(process.env);
@@ -61,10 +62,11 @@ const sweep = startUnusedSweep(
   config.blobRetentionDays,
 );
 // At start and then daily: the audit row of each token that has expired, and audit rows past the
-// retention go; they are never read meanwhile.
+// retention go; they are never read meanwhile. Expired MCP sign-ins and unused clients go too.
 const purgeAudit = () =>
   void recordExpired({ tokens: stores.tokens, ...systemRuntime })
     .then(() => stores.access.purgeAudit(auditCutoff(systemRuntime.now(), config.auditDays)))
+    .then(() => purgeSignIns(stores.oauth, systemRuntime.now()))
     .catch((error: unknown) =>
       console.error(`Purging the audit list failed: ${String((error as Error)?.name ?? error)}`),
     );

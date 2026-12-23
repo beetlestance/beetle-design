@@ -65,7 +65,7 @@ export async function listTokens(deps: TokenDeps, editor: Editor, request: Token
 
 /** What the person holds in this transaction: an access change may have landed since the request
     began. */
-function standingNow(state: AccessState, editor: Editor): Standing | undefined {
+export function standingNow(state: AccessState, editor: Editor): Standing | undefined {
   if (editor.standing.installation === 'owner') return editor.standing;
   const user = state.users.find((found) => found.actor === editor.actor);
   return user && standingOf(accessIndex(state), user);

@@ -264,6 +264,33 @@ export const migrations: readonly string[] = [
      last_seen_at ${t} NOT NULL,
      PRIMARY KEY (issuer, subject)
    );`,
+  // 7: MCP sign-in, as SQLite's step 16.
+  `CREATE TABLE oauth_clients (
+     id ${t} PRIMARY KEY,
+     name ${t} NOT NULL CHECK (char_length(name) BETWEEN 1 AND 80),
+     redirect_uris ${t} NOT NULL,
+     address ${t} NOT NULL,
+     created_at ${t} NOT NULL,
+     used_until ${t}
+   );
+   CREATE TABLE oauth_authorizations (
+     id ${t} PRIMARY KEY,
+     client_id ${t} NOT NULL REFERENCES oauth_clients(id) ON DELETE CASCADE,
+     redirect_uri ${t} NOT NULL,
+     state ${t},
+     code_challenge ${t} NOT NULL,
+     resource ${t} NOT NULL,
+     address ${t} NOT NULL,
+     created_at ${t} NOT NULL,
+     expires_at ${t} NOT NULL,
+     code_hash ${t} UNIQUE,
+     actor ${t},
+     owner ${t},
+     permissions ${t},
+     token_id ${t}
+   );
+   CREATE INDEX oauth_authorizations_by_client ON oauth_authorizations(client_id);
+   CREATE INDEX oauth_authorizations_by_expiry ON oauth_authorizations(expires_at);`,
 ];
 
 export const schemaVersion = migrations.length;
@@ -291,4 +318,6 @@ export const tables = [
   'design_decisions',
   'service_accounts',
   'seen_machines',
+  'oauth_clients',
+  'oauth_authorizations',
 ] as const;
