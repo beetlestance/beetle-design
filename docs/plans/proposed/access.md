@@ -80,7 +80,9 @@ Machine identities belong to the provider; Beetle Design stores no secret for th
   `exp` and `nbf` with 30 s skew, access tokens only (`typ` `JWT` or `at+jwt`, no `nonce` or
   `at_hash`).
 - An Admin registers it by issuer and `sub`, with a name and permissions: **read**,
-  **upload**, **edit designs**. A service account never comments or decides. A client id, when given, must also match `azp` or `client_id`.
+  **upload**, **edit designs**. A service account never comments or decides. It holds no role: its
+  permissions alone grant those powers, on every project (as tokens, for now), and the route
+  table above is for people. A client id, when given, must also match `azp` or `client_id`.
 - A verified but unregistered machine gets 403 and is listed as "seen", ready to register.
   A person's provider token is not accepted as a bearer in this phase.
 
