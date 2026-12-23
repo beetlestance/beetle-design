@@ -1,0 +1,763 @@
+/* A design's views (features/design), on the chrome of review.css. Neutral (decision 012): hue is
+   for status only; colour inside a frame belongs to the design. */
+.dz {
+  --row2: calc(var(--edge) + 60px);
+}
+.dz-iframe {
+  display: block;
+  border: 0;
+  background: transparent;
+  transform-origin: 0 0;
+  color-scheme: normal;
+}
+.dz-iframe.is-inert {
+  pointer-events: none;
+}
+.dz-hidden {
+  position: fixed;
+  left: -9999px;
+  top: 0;
+  width: 1280px;
+  height: 800px;
+  overflow: hidden;
+  visibility: hidden;
+}
+
+/* The path, the version and screen pickers. */
+.dz-kind {
+  margin-left: 4px;
+}
+.dz-dot {
+  flex: none;
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--ok);
+}
+.dz-badge {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: var(--pill);
+  box-shadow: inset 0 0 0 1px var(--ring-strong);
+  color: var(--body);
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.dz-badge::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--mute);
+}
+.dz-badge.is-ok::before {
+  background: var(--ok);
+}
+.dz-badge.is-warn::before {
+  background: var(--warn);
+}
+.dz-badge.is-fail::before {
+  background: var(--fail);
+}
+/* The screen stays readable; a long design name gives way first. */
+.dz-pickwrap {
+  display: inline-flex;
+  flex: none;
+}
+.dz .crumb-project {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.dz-pick {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  height: 28px;
+  padding: 0 8px 0 10px;
+  border: 0;
+  border-radius: var(--pill);
+  background: none;
+  box-shadow: inset 0 0 0 1px var(--ring-strong);
+  color: var(--body);
+  font: 500 12px/1 var(--sans);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.dz-pick.is-screen {
+  color: var(--ink);
+  font-weight: 600;
+}
+.dz-pick > span:not(.dz-dot) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.dz-pick .ico {
+  flex: none;
+  width: 14px;
+  height: 14px;
+}
+.dz-pick:hover,
+.dz-pick[aria-expanded='true'] {
+  background: var(--hover);
+  color: var(--ink);
+}
+.dz-pop {
+  position: fixed;
+  z-index: 30;
+  top: var(--row2);
+  left: var(--edge);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: min(380px, calc(100% - 2 * var(--edge)));
+  max-height: calc(100dvh - var(--row2) - var(--edge));
+  overflow: auto;
+  padding: 8px;
+  border-radius: var(--r-lg);
+  background: var(--float);
+  box-shadow:
+    0 0 0 1px var(--ring-strong),
+    var(--shadow-float);
+}
+.dz-pop.is-screens {
+  left: 340px;
+  width: 260px;
+}
+.dz-menu-head {
+  margin: 4px 10px 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--body);
+}
+.dz-pop.is-screens button {
+  display: flex;
+  flex: none;
+  align-items: center;
+  min-height: 34px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: none;
+  color: var(--body);
+  font: 400 13px var(--sans);
+  text-align: left;
+  cursor: pointer;
+}
+.dz-pop.is-screens button:hover,
+.dz-pop button:focus-visible {
+  background: var(--hover);
+  color: var(--ink);
+}
+.dz-pop.is-screens button[aria-checked='true'] {
+  background: var(--press);
+  color: var(--ink);
+}
+.dz-pop.is-screens button[aria-checked='true']::after {
+  content: '✓';
+  margin-left: auto;
+}
+/* In the narrow menu as well, so these outrank .more-menu button. */
+:is(.dz-pop, .more-menu) button.dz-vrow {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  width: 100%;
+  padding: 10px;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: none;
+  color: var(--body);
+  font: 400 13px/1.35 var(--sans);
+  text-align: left;
+  cursor: pointer;
+}
+:is(.dz-pop, .more-menu) button.dz-vrow:hover {
+  background: var(--hover);
+}
+:is(.dz-pop, .more-menu) button.dz-vrow[aria-checked='true'] {
+  background: var(--press);
+  box-shadow: inset 0 0 0 1px var(--ring-strong);
+}
+.more-menu button.dz-vrow[aria-checked='true']::after {
+  content: none;
+}
+.dz-vhead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink);
+  font-size: 14px;
+}
+.dz-vmsg {
+  color: var(--ink);
+}
+.dz-vmeta {
+  font-size: 12px;
+  color: var(--mute);
+}
+/* Run is a mode: pressed, it is as strong as a chosen tab. */
+.rv-dock-zone .icon-btn.dz-run[aria-pressed='true'],
+.rv-dock-zone .icon-btn.dz-run[aria-pressed='true']:hover {
+  background: var(--ink);
+  color: var(--bg);
+}
+.dz-pos {
+  display: inline-flex;
+  align-items: center;
+  color: var(--body);
+  cursor: default;
+}
+.dz-pos:hover {
+  background: none;
+}
+
+/* The stage under review. */
+.dz-stage {
+  display: flex;
+  padding: 116px 24px 84px 264px;
+  background: var(--stage-dark);
+}
+.dz-fit {
+  flex: 1;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  min-width: 0;
+  min-height: 0;
+}
+.dz-fig {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+}
+.dz-fig figcaption {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 24px;
+  color: var(--cap-dark-strong);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.dz-cap {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.dz-fig figcaption .dz-badge {
+  background: var(--float);
+}
+.dz-live {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  color: var(--cap-dark);
+  font-weight: 500;
+}
+.dz-live.is-new {
+  color: var(--cap-dark-strong);
+}
+.dz-live.is-new .dz-dot {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ok) 35%, transparent);
+}
+.dz-fw {
+  position: relative;
+  overflow: hidden;
+  border-radius: 4px;
+  box-shadow:
+    0 0 0 1px var(--ring),
+    var(--shadow-float);
+}
+.dz-failnote {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 12px;
+  max-width: 640px;
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: var(--r-sm);
+  background: var(--float);
+  box-shadow:
+    inset 3px 0 0 var(--fail),
+    0 0 0 1px var(--ring-strong);
+  color: var(--ink);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+/* The states and filter rails. */
+.dz-rail {
+  position: fixed;
+  z-index: 9;
+  top: var(--row2);
+  left: var(--edge);
+  bottom: 84px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 240px;
+  padding: 12px;
+  overflow: auto;
+  border-radius: var(--r-lg);
+  background: var(--float);
+  box-shadow:
+    0 0 0 1px var(--ring-strong),
+    var(--shadow-float);
+}
+.dz-filters {
+  bottom: var(--edge);
+  width: 248px;
+  gap: 18px;
+}
+.dz-rail h2 {
+  margin: 0 0 6px 2px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--body);
+}
+.dz-rail ul {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.dz-rail-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.dz-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 28px;
+  padding: 0 10px 0 6px;
+  border-radius: var(--pill);
+  color: var(--body);
+  font-size: 13px;
+  text-decoration: none;
+}
+.dz-back:hover {
+  background: var(--hover);
+  color: var(--ink);
+}
+.dz-back .ico {
+  width: 14px;
+  height: 14px;
+}
+.dz-close,
+.dz-rail-head.dz-narrow,
+.dock-btn.dz-narrow {
+  display: none;
+}
+.dz-st {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  height: 36px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: none;
+  color: var(--body);
+  font: 400 13px var(--sans);
+  text-align: left;
+  cursor: pointer;
+}
+.dz-st:hover {
+  background: var(--hover);
+  color: var(--ink);
+}
+.dz-st[aria-current='true'] {
+  background: var(--press);
+  color: var(--ink);
+  font-weight: 500;
+}
+.dz-stname {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dz-mark {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1.5px var(--mute);
+}
+.dz-mark.is-fail {
+  background: var(--fail);
+  box-shadow: none;
+}
+.dz-fails {
+  font-size: 12px;
+  color: var(--mute);
+}
+.dz-dim {
+  flex: none;
+  padding: 0 6px;
+  color: var(--mute);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.dz-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.dz-chip {
+  height: 28px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--pill);
+  background: none;
+  box-shadow: inset 0 0 0 1px var(--ring-strong);
+  color: var(--body);
+  font: 500 13px var(--sans);
+  cursor: pointer;
+}
+.dz-chip:hover {
+  background: var(--hover);
+  color: var(--ink);
+}
+.dz-chip[aria-pressed='true'] {
+  background: var(--ink);
+  box-shadow: none;
+  color: var(--bg);
+}
+
+/* Matrix. */
+/* The grid scrolls under the top row, not behind it. */
+.dz-mx {
+  top: var(--row2);
+  left: 280px;
+  overflow: auto;
+  padding: 0 16px 96px 0;
+  background: var(--bg);
+}
+.dz-counts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  margin: 0;
+  color: var(--body);
+  font-size: 13px;
+}
+.dz-counts b {
+  color: var(--ink);
+  font-weight: 600;
+}
+.dz-mx > .dz-counts {
+  padding: 8px 12px 12px 0;
+}
+.dz-mxhead {
+  position: sticky;
+  z-index: 3;
+  top: 0;
+  display: flex;
+  width: max-content;
+  min-width: 100%;
+  padding: 8px 0 6px;
+  background: var(--bg);
+  color: var(--body);
+  font-size: 12px;
+}
+.dz-mxhead b {
+  color: var(--ink);
+  font-weight: 600;
+}
+.dz-mxvps {
+  display: flex;
+  margin-top: 2px;
+}
+.dz-mxvps span {
+  overflow: hidden;
+  white-space: nowrap;
+}
+.dz-mxscreen {
+  margin-top: 26px;
+}
+.dz-mxscreen h2 {
+  margin: 0 0 4px;
+}
+.dz-mxtitle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 8px 0 0;
+  border-radius: var(--pill);
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.dz-mxtitle span {
+  color: var(--mute);
+  font-size: 12px;
+  font-weight: 400;
+}
+.dz-mxtitle .ico {
+  width: 14px;
+  height: 14px;
+  color: var(--mute);
+}
+.dz-mxlabel {
+  margin: 4px 0;
+  color: var(--body);
+  font-size: 12px;
+  font-weight: 400;
+}
+.dz-mxcells {
+  display: flex;
+  width: max-content;
+}
+.dz-cell {
+  position: relative;
+  flex: none;
+  overflow: hidden;
+  background: var(--track);
+}
+.dz-cell:first-child {
+  border-radius: var(--r-sm) 0 0 var(--r-sm);
+}
+.dz-cell:last-child {
+  border-radius: 0 var(--r-sm) var(--r-sm) 0;
+}
+.dz-cell.is-idle {
+  background: repeating-linear-gradient(135deg, transparent 0 8px, var(--ring) 8px 9px), var(--track);
+}
+/* A line between cells, drawn over the frames. */
+.dz-cell + .dz-cell::before {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 1px;
+  background: var(--ring-strong);
+}
+.dz-ph {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  padding: 12px 6px;
+  color: var(--body);
+  font-size: 11px;
+  text-align: center;
+}
+.dz-open {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  border-radius: inherit;
+}
+.dz-open:hover,
+.dz-open:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+
+/* Coverage and the notes in place of a view. */
+.dz-page {
+  overflow: auto;
+  padding: 92px 32px 96px;
+  background: var(--bg);
+}
+.dz-page h1 {
+  margin: 0 0 8px;
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+.dz-note code {
+  color: var(--ink);
+  font-weight: 600;
+}
+.dz-note li {
+  margin-bottom: 6px;
+  overflow-wrap: anywhere;
+}
+.dz-covgrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+  align-items: start;
+  gap: 32px;
+}
+.dz-covgrid h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 28px 0 8px;
+  color: var(--body);
+  font-size: 13px;
+  font-weight: 600;
+}
+.dz-cvlist,
+.dz-cvscroll {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow: auto;
+  border-radius: var(--r-lg);
+  box-shadow: inset 0 0 0 1px var(--ring);
+}
+.dz-cvfail {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px 16px;
+  box-shadow: inset 3px 0 0 var(--fail);
+}
+.dz-cvfail > div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+}
+.dz-cvfail .btn {
+  display: inline-flex;
+  align-items: center;
+  margin-left: auto;
+  text-decoration: none;
+}
+.dz-cvfail p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.dz-cvfail .dz-cvmeta,
+.dz-nc {
+  color: var(--mute);
+  font-size: 12px;
+}
+.dz-cvok {
+  margin: 0;
+  padding: 14px 16px;
+  border-radius: var(--r-lg);
+  box-shadow: inset 0 0 0 1px var(--ring);
+  color: var(--body);
+  font-size: 13px;
+}
+.dz-cvtable {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  text-align: left;
+}
+.dz-cvtable :is(th, td) {
+  padding: 11px 14px;
+  text-align: left;
+  box-shadow: inset 0 -1px 0 var(--ring);
+}
+.dz-cvtable thead th {
+  color: var(--mute);
+  font-size: 12px;
+}
+.dz-cvtable tbody tr:last-child :is(th, td) {
+  box-shadow: none;
+}
+
+/* Home: a design's thumbnails and badge. */
+.hp-thumb.dz-thumb .dz-iframe {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+.hp-body a.hp-name:has(+ .dz-kind) {
+  display: inline;
+}
+.hp-body .dz-kind {
+  margin-left: 8px;
+  vertical-align: 1px;
+}
+
+@media (max-width: 1080px) {
+  .dz-covgrid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+}
+
+/* Narrow (docs/system/web.md): the version moves into the "⋯" menu, the rails become a bottom
+   sheet opened from the dock, and the stage starts below the loop. */
+@media (max-width: 760px) {
+  .dz .dz-wide,
+  .dz .dz-kind {
+    display: none;
+  }
+  .dz-stage {
+    padding: 72px 16px 84px;
+  }
+  .dz-pop.is-screens {
+    left: var(--edge);
+    top: 72px;
+  }
+  .dz-fig figcaption {
+    font-size: 11px;
+    gap: 8px;
+  }
+  .dz-rail {
+    display: none;
+  }
+  .dz-rail.is-open {
+    display: flex;
+    top: auto;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: auto;
+    max-height: 56%;
+    border-radius: var(--r-lg) var(--r-lg) 0 0;
+  }
+  .dz-close,
+  .dock-btn.dz-narrow {
+    display: inline-block;
+  }
+  .dz-rail-head.dz-narrow {
+    display: flex;
+  }
+  .dz-mx {
+    left: 0;
+    padding-left: 12px;
+  }
+  .dz-page {
+    padding: 80px 16px 96px;
+  }
+}
+@media (max-width: 560px) {
+  .dz-stage {
+    padding-top: 136px;
+  }
+  /* A Viewer's "Read only" pill takes its own row under the path. */
+  .dz:has(.read-only-pill) .dz-mx {
+    top: 128px;
+  }
+  .dz:has(.read-only-pill) .dz-page {
+    padding-top: 128px;
+  }
+}

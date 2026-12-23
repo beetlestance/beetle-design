@@ -1,0 +1,57 @@
+/* What the link says about the view: version, profile, skin, viewport, state, Run and the Matrix
+   filters. Every view is a stable link; an unknown value falls back to the design's first. */
+import { useCallback } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import type { Design } from './model.js';
+
+export type Change = Record<string, string | undefined>;
+
+export function withQuery(params: URLSearchParams, change: Change): URLSearchParams {
+  const next = new URLSearchParams(params);
+  for (const [k, v] of Object.entries(change)) {
+    if (v === undefined) next.delete(k);
+    else next.set(k, v);
+  }
+  return next;
+}
+
+const KEPT = ['version', 'profile', 'skin', 'vp'];
+
+/** The query another view of the design opens with: what holds across views, then `change`. */
+export function carried(params: URLSearchParams, change: Change = {}): string {
+  const kept = new URLSearchParams([...params].filter(([k]) => KEPT.includes(k)));
+  const query = withQuery(kept, change).toString();
+  return query ? `?${query}` : '';
+}
+
+export const designPath = (project: string) => `/projects/${encodeURIComponent(project)}/design`;
+export const coveragePath = (project: string) => `${designPath(project)}/coverage`;
+export const screenPath = (project: string, screen: string) =>
+  `${designPath(project)}/screens/${encodeURIComponent(screen)}`;
+
+const pick = <T extends { id: string }>(list: readonly T[], id: string | null, fallback?: string): T =>
+  list.find((x) => x.id === id) ?? list.find((x) => x.id === fallback) ?? (list[0] as T);
+
+/** The design's skin, viewport and profile as the link and the window choose them. */
+export function lookOf(design: Design, params: URLSearchParams, theme: string) {
+  const { skins, viewports, profiles } = design.file;
+  const narrow = window.matchMedia('(max-width: 760px)').matches;
+  const widest = [...viewports].sort((a, b) => a.width - b.width);
+  const fallback = (narrow ? widest[0] : viewports.find((v) => v.id === 'desktop'))?.id ?? widest.at(-1)?.id;
+  return {
+    // Without a choice, the design's skin of the viewer's own theme.
+    skin: pick(skins, params.get('skin'), theme),
+    viewport: pick(viewports, params.get('vp'), fallback),
+    profile: pick(profiles, params.get('profile')),
+  };
+}
+
+/** The link and a setter that keeps the rest of it. `replace` leaves no history entry. */
+export function useQueryChange() {
+  const [params, setParams] = useSearchParams();
+  const change = useCallback(
+    (next: Change, replace = true) => setParams((now) => withQuery(now, next), { replace }),
+    [setParams],
+  );
+  return [params, change] as const;
+}

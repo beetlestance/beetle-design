@@ -1,0 +1,122 @@
+/* A design's page, live, in an `<iframe sandbox="allow-scripts">`: opaque origin, no cookies, the
+   runtime its only script (frame/). The viewer posts what to draw once the runtime says it is
+   ready, and again when that changes. Only messages from this frame, well formed and answering
+   the latest load, are heard. */
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
+import { parseFromFrame, type FromFrame, type LoadPayload, type ToFrame } from '../../../frame/protocol.js';
+
+export const FRAME_URL = '/frame/index.html';
+const ANSWER_MS = 5000;
+
+export interface FrameResult {
+  ok: boolean;
+  reason: string | null;
+  ms: number;
+}
+
+export interface LiveFrameProps {
+  payload: Omit<LoadPayload, 'key'>;
+  width: number;
+  height: number;
+  scale: number;
+  title: string;
+  /** Out of the tab order and deaf to the pointer: a thumbnail. */
+  inert?: boolean;
+  onResult?: ((result: FrameResult) => void) | undefined;
+  /** Run mode opened this data-id, or closed everything. */
+  onOpened?: ((id: string | null) => void) | undefined;
+}
+
+const silent: FrameResult = {
+  ok: false,
+  reason: `The runtime did not answer within ${ANSWER_MS / 1000} s`,
+  ms: ANSWER_MS,
+};
+
+/** What the frame shows apart from the open element, which Run mode changes by itself. */
+const lookOf = (payload: Omit<LoadPayload, 'key'>) => JSON.stringify({ ...payload, open: null });
+
+function useFrameLink(props: LiveFrameProps) {
+  const frame = useRef<HTMLIFrameElement>(null);
+  const latest = useRef(props);
+  const link = useRef({ ready: false, key: 0, look: '', open: null as string | null });
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+
+  useLayoutEffect(() => {
+    latest.current = props;
+  });
+
+  const send = useRef(() => {
+    const { payload } = latest.current;
+    const state = link.current;
+    const look = lookOf(payload);
+    // A state Run mode reached by itself is already on screen: redrawing would lose what was typed.
+    if (!state.ready || (look === state.look && payload.open === state.open)) return;
+    Object.assign(state, { look, open: payload.open, key: state.key + 1 });
+    const message: ToFrame = { bd: 1, type: 'load', payload: { ...payload, key: state.key } };
+    frame.current?.contentWindow?.postMessage(message, '*');
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => latest.current.onResult?.(silent), ANSWER_MS);
+  });
+
+  useLayoutEffect(() => {
+    const state = link.current;
+    const heard = (message: FromFrame) => {
+      if (message.type === 'ready') {
+        Object.assign(state, { ready: true, look: '' });
+        send.current();
+      } else if (message.key !== state.key) return;
+      else if (message.type === 'result') {
+        clearTimeout(timer.current);
+        latest.current.onResult?.(message);
+      } else if (message.type === 'opened') {
+        state.open = message.id;
+        latest.current.onOpened?.(message.id);
+      }
+    };
+    const onMessage = (event: MessageEvent) => {
+      if (!frame.current || event.source !== frame.current.contentWindow) return;
+      const message = parseFromFrame(event.data);
+      if (message) heard(message);
+    };
+    window.addEventListener('message', onMessage);
+    // A runtime that never starts (blocked or missing) is said, not left blank.
+    if (!state.ready) timer.current = setTimeout(() => latest.current.onResult?.(silent), ANSWER_MS);
+    return () => {
+      window.removeEventListener('message', onMessage);
+      clearTimeout(timer.current);
+    };
+  }, []);
+
+  useEffect(() => send.current(), [props.payload]);
+  return { frame, link };
+}
+
+function Frame(props: LiveFrameProps & { onLeft: () => void }) {
+  const { width, height, scale, title, inert = false, onLeft } = props;
+  const { frame } = useFrameLink(props);
+  const loads = useRef(0);
+  const style: CSSProperties = { width, height, transform: `scale(${scale})` };
+  return (
+    <iframe
+      ref={frame}
+      className={inert ? 'dz-iframe is-inert' : 'dz-iframe'}
+      sandbox="allow-scripts"
+      src={FRAME_URL}
+      title={title}
+      style={style}
+      tabIndex={inert ? -1 : 0}
+      // A second load is the page having navigated away from the runtime: start it again.
+      onLoad={() => {
+        loads.current += 1;
+        if (loads.current > 1) onLeft();
+      }}
+    />
+  );
+}
+
+export function LiveFrame(props: LiveFrameProps) {
+  const [life, setLife] = useState(0);
+  // Three restarts, then the frame is left as it is: a design cannot make the viewer loop.
+  return <Frame key={life} {...props} onLeft={() => setLife((n) => Math.min(n + 1, 3))} />;
+}

@@ -1,0 +1,18 @@
+/* The scale that shows a whole viewport in the space the stage leaves it, never above 1. */
+import { useCallback, useEffect, useState } from 'react';
+
+const CAPTION = 30;
+
+export function useFit(width: number, height: number) {
+  const [element, setElement] = useState<HTMLElement | null>(null);
+  const [space, setSpace] = useState({ width: 0, height: 0 });
+  const ref = useCallback((el: HTMLElement | null) => setElement(el), []);
+  useEffect(() => {
+    if (!element) return undefined;
+    const watch = new ResizeObserver(() => setSpace({ width: element.clientWidth, height: element.clientHeight }));
+    watch.observe(element);
+    return () => watch.disconnect();
+  }, [element]);
+  const scale = Math.min(1, space.width / width, (space.height - CAPTION) / height);
+  return { ref, scale: Math.max(0.05, scale) };
+}

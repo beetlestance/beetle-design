@@ -1,6 +1,6 @@
 import { useEffect, useRef, type KeyboardEvent, type ReactNode } from 'react';
 import { tip } from '../../components/HoverLabel.js';
-import { Segment } from './Dock.js';
+import { Segment } from '../../components/Segment.js';
 import type { QueueEntry } from './model.js';
 import type { CaseReview, Decision } from './reviewState.js';
 import type { QueueOrder } from './useViewPrefs.js';
