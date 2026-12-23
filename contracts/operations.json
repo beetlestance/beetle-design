@@ -124,6 +124,22 @@
       "auth": "session; limit 1 to 200, default 50; cursor is the previous page's next"
     },
     {
+      "name": "readDesign",
+      "method": "GET",
+      "path": "/projects/{project}/design",
+      "response": "design-response",
+      "status": 200,
+      "auth": "session; a design project only (404 project_not_found otherwise)"
+    },
+    {
+      "name": "readDesignFiles",
+      "method": "GET",
+      "path": "/projects/{project}/design/versions/{version}/files",
+      "response": "design-files-response",
+      "status": 200,
+      "auth": "session; version is a version id or head"
+    },
+    {
       "name": "compareRevisions",
       "method": "GET",
       "path": "/projects/{project}/compare?before={revision}&after={revision}&unchanged={unchanged}",

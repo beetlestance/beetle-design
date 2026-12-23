@@ -3,6 +3,8 @@
 The browser app, served by Nginx in the `web` image ([web](../docs/system/web.md)). React 19,
 React Router 7, TanStack Query 5, Geist from `@fontsource-variable/geist`. No Node APIs.
 
+- Two pages (`vite.config.ts`): the app, and `frame/`, the design runtime in its sandbox
+  (`runtime.ts`, `render.ts`, `protocol.ts`, the only module the app shares with it).
 - Layout: `src/app` (router, query client, API client, `people.ts`, `account.ts`),
   `src/features/<name>`, `src/components` (shared chrome), `src/styles` (tokens, then app
   styles), `container/` (Nginx config and headers; `/docs/` serves the built `site/`).
@@ -19,6 +21,11 @@ React Router 7, TanStack Query 5, Geist from `@fontsource-variable/geist`. No No
   `matching.ts`, `modes.ts`, `useComparing.ts`), `export/`, `help/`. `Guide.tsx` is the
   first-use guide; hover labels go through `tip()` and `components/HoverLabel.tsx`; icons in
   `components/Icon.tsx`.
+- Designs (`features/design`): `model.ts` parses one version's files; `data.ts` polls the head and
+  keeps files by version id; `view.ts` is the link; `LiveFrame.tsx` hosts the frame;
+  `useCoverage.tsx` checks each combination once; `DesignScreen.tsx` draws Matrix, Review or
+  Coverage under `DesignTop.tsx`; `DesignRow.tsx` is Home's row. `components/Segment.tsx` is the
+  dock control shared with screenshot Review.
 - Home (`features/home`): projects, Examples (`projectGroups.ts`), upload activity, Remove
   (`components/ConfirmDialog.tsx`). `home/upload` is the .zip reader (`zip.ts`, `unpack.ts`),
   `send.ts` the push protocol (decisions 017, 018), `sniff.ts` routes Playwright output to

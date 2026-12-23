@@ -20,6 +20,8 @@ export interface Config {
   sample: boolean;
   /** Where the image keeps the sample bundle. */
   sampleDir: string;
+  /** Where the image keeps the sample design; `BEETLE_DESIGN_SAMPLE_DESIGN_DIR`, default /app/sample-design. */
+  sampleDesignDir: string;
   /** Days an unused stored file is kept before the sweep deletes it; `BEETLE_DESIGN_BLOB_RETENTION_DAYS`, default 7. */
   blobRetentionDays: number;
   /** S3-compatible storage for committed blobs, when `BEETLE_DESIGN_S3_BUCKET` is set. */
@@ -81,6 +83,13 @@ function sampleOn(env: NodeJS.ProcessEnv): boolean {
   return value === 'on';
 }
 
+/** Whether the samples install, and where the image keeps them. */
+const samples = (env: NodeJS.ProcessEnv) => ({
+  sample: sampleOn(env),
+  sampleDir: env.BEETLE_DESIGN_SAMPLE_DIR ?? '/app/sample',
+  sampleDesignDir: env.BEETLE_DESIGN_SAMPLE_DESIGN_DIR ?? '/app/sample-design',
+});
+
 function retentionDays(env: NodeJS.ProcessEnv): number {
   const raw = env.BEETLE_DESIGN_BLOB_RETENTION_DAYS?.trim() || '7';
   const days = /^\d{1,5}$/.test(raw) ? Number(raw) : NaN;
@@ -113,8 +122,7 @@ export function readConfig(env: NodeJS.ProcessEnv): Config {
     origin,
     access,
     ...(access === 'network' && { oidc: readOidc(env) }),
-    sample: sampleOn(env),
-    sampleDir: env.BEETLE_DESIGN_SAMPLE_DIR ?? '/app/sample',
+    ...samples(env),
     blobRetentionDays: retentionDays(env),
     ...storage,
     ...transient,

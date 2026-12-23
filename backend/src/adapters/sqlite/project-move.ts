@@ -9,13 +9,14 @@ export function sqliteProjectMove(db: DatabaseSync): (from: string, to: string) 
   const q = {
     exists: db.prepare('SELECT 1 FROM projects WHERE id = ?'),
     copy: db.prepare(
-      'INSERT INTO projects (id, name, created_at) SELECT ?, name, created_at FROM projects WHERE id = ?',
+      'INSERT INTO projects (id, name, kind, created_at) SELECT ?, name, kind, created_at FROM projects WHERE id = ?',
     ),
     uploads: db.prepare(
       'UPDATE uploads SET project = ?1 WHERE project = ?2 AND id IN (SELECT upload_id FROM revisions WHERE project_id = ?2)',
     ),
     revisions: db.prepare('UPDATE revisions SET project_id = ? WHERE project_id = ?'),
     review: db.prepare('UPDATE reviews SET project_id = ? WHERE project_id = ?'),
+    design: db.prepare('UPDATE design_versions SET project_id = ? WHERE project_id = ?'),
     drop: db.prepare('DELETE FROM projects WHERE id = ?'),
   };
   return async (from, to) =>
@@ -27,6 +28,7 @@ export function sqliteProjectMove(db: DatabaseSync): (from: string, to: string) 
       q.uploads.run(to, from);
       q.revisions.run(to, from);
       q.review.run(to, from);
+      q.design.run(to, from);
       q.drop.run(from);
       return 'moved';
     });

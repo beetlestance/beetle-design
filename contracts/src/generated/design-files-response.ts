@@ -1,0 +1,112 @@
+// Generated from contracts/schemas/design-files-response.schema.json by contracts/scripts/generate.ts. Do not edit.
+import type { FromSchema } from 'json-schema-to-ts';
+import { checker, type Check } from '../check.js';
+import { designFilesResponse } from './validators.js';
+
+export const designFilesResponseSchema = {
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/beetlestance/beetle-design/main/contracts/schemas/design-files-response.schema.json",
+  "title": "DesignFilesResponse",
+  "description": "Every file of one version of a design, as UTF-8 text, sorted by path. A version never changes, so a reader may keep it.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "files"
+  ],
+  "properties": {
+    "version": {
+      "$ref": "#/$defs/version"
+    },
+    "files": {
+      "type": "array",
+      "maxItems": 300,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "path",
+          "sha256",
+          "text"
+        ],
+        "properties": {
+          "path": {
+            "type": "string",
+            "pattern": "^(design\\.json|tokens\\.json|states\\.json|content\\.schema\\.json|fixtures/[a-z0-9][a-z0-9-]{0,39}\\.json|styles/[a-z0-9][a-z0-9-]{0,39}\\.css|components/[a-z0-9][a-z0-9-]{0,39}\\.html|screens/[a-z0-9][a-z0-9-]{0,39}\\.html)$"
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 262144
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "version": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "seq",
+        "name",
+        "message",
+        "createdAt",
+        "by"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{32}$"
+        },
+        "seq": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "The checkpoint number within the design, from 1."
+        },
+        "name": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "string",
+              "pattern": "^v[1-9][0-9]{0,5}$"
+            }
+          ],
+          "description": "v1, v2, … for a named version; null for a checkpoint."
+        },
+        "message": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 500
+            }
+          ]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "by": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Who made it: installation, local, user:<id> or agent:<name>."
+        }
+      }
+    }
+  }
+} as const;
+
+export type DesignFilesResponse = FromSchema<typeof designFilesResponseSchema>;
+
+export const checkDesignFilesResponse: Check<DesignFilesResponse> = checker(designFilesResponse);

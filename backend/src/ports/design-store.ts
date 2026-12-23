@@ -1,0 +1,43 @@
+/** One version of a design: a checkpoint, or a named version (v1, v2, ...) with its intent. */
+export interface DesignVersion {
+  id: string;
+  /** The checkpoint number within the design, from 1. */
+  seq: number;
+  name: string | null;
+  message: string | null;
+  createdAt: string;
+  /** Who made it: `installation`, `local`, `user:<id>` or `agent:<name>`. */
+  by: string;
+}
+
+/** A file of a version: its path and the blob holding its bytes. */
+export interface DesignFileRef {
+  path: string;
+  sha256: string;
+}
+
+/** A version to store. Its files' blobs are already in the blob store; the store records them. */
+export interface NewDesignVersion {
+  id: string;
+  /** A named version takes the next name (v1, v2, ...); a checkpoint has none. */
+  named: boolean;
+  message: string | null;
+  by: string;
+  at: string;
+  files: (DesignFileRef & { size: number })[];
+}
+
+/** Designs' internal versions (decision 008): each version lists every path with its blob hash.
+    Implemented by the SQLite and PostgreSQL adapters. */
+export interface DesignStore {
+  /** The design's id and name; undefined when the project is unknown or not a design. */
+  design(projectId: string): Promise<{ id: string; name: string } | undefined>;
+  /** Up to `limit` versions, newest first, and how many the design has. */
+  versions(projectId: string, limit: number): Promise<{ versions: DesignVersion[]; total: number }>;
+  /** A version by id, or the newest with `head`, with its files sorted by path. */
+  version(projectId: string, versionId: string): Promise<(DesignVersion & { files: DesignFileRef[] }) | undefined>;
+  /** Creates a design project with its first version; `taken` when the id is a project already. */
+  create(project: { id: string; name: string }, version: NewDesignVersion): Promise<'created' | 'taken'>;
+  /** Adds a version after `base`, which must be the head; `stale` when it is not. */
+  append(projectId: string, base: string, version: NewDesignVersion): Promise<'appended' | 'stale' | 'missing'>;
+}

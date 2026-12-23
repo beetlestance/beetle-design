@@ -1,0 +1,19 @@
+.btn { height: 36px; padding: 0 var(--space-4); border: 1px solid var(--color-line); border-radius: var(--radius-sm); background: var(--color-surface); color: var(--color-ink); font: inherit; text-transform: uppercase; letter-spacing: .04em; cursor: pointer; }
+.btn.primary { background: var(--color-accent); border-color: var(--color-accent); color: var(--color-accent-ink); }
+.chip { padding: 2px var(--space-2); border-radius: var(--radius-pill); background: var(--color-chip); color: var(--color-mute); font-size: var(--font-sm); text-transform: uppercase; }
+.input { height: 40px; padding: 0 var(--space-3); border: 1px solid var(--color-line); border-radius: var(--radius-sm); background: var(--color-bg); color: var(--color-ink); font: inherit; min-width: 0; width: 100%; }
+.field { flex: 1; min-width: 0; }
+.avatar { width: 56px; height: 56px; border-radius: var(--radius-pill); background: var(--color-chip); flex: none; }
+.check { width: 20px; height: 20px; border-radius: var(--radius-pill); border: 2px solid var(--color-mute); flex: none; }
+.check[data-done="true"] { background: var(--color-accent); border-color: var(--color-accent); box-shadow: inset 0 0 0 5px var(--color-accent), inset 0 0 0 10px var(--color-accent-ink); }
+.task-row { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3) 0; }
+.task-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-transform: uppercase; letter-spacing: .02em; }
+.task-row .check[data-done="true"] ~ .task-title { color: var(--color-mute); }
+.task-due { width: 64px; text-align: right; text-transform: uppercase; flex: none; }
+.setting { display: flex; justify-content: space-between; align-items: center; padding: var(--space-3) 0; text-transform: uppercase; letter-spacing: .02em; }
+.setting + .setting { border-top: 1px solid var(--color-line); }
+.toggle { width: 44px; height: 24px; border-radius: var(--radius-pill); background: var(--color-chip); position: relative; flex: none; }
+.toggle::after { content: ''; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: var(--radius-pill); background: var(--color-mute); }
+.toggle[data-on="true"] { background: var(--color-accent); }
+.toggle[data-on="true"]::after { left: 23px; background: var(--color-accent-ink); }
+@media (max-width: 480px) { .task-row .chip { display: none; } .task-due { width: auto; } }

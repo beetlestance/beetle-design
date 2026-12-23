@@ -68,6 +68,7 @@ const PATHS = {
       <path d="M3.5 4v4.5H8M12 7.5V12l3 2" />
     </>
   ),
+  play: <path d="M8 5l11 7-11 7z" />,
   down: <path d="M6 9l6 6 6-6" />,
   skins: (
     <>

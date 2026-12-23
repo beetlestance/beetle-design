@@ -1,5 +1,6 @@
 import { QueryCache, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createBrowserRouter, RouterProvider, type RouteObject } from 'react-router-dom';
+import { DesignScreen } from '../features/design/DesignScreen.js';
 import { Home } from '../features/home/Home.js';
 import { Installation } from '../features/installation/Installation.js';
 import { RefusedUpload } from '../features/home/RefusedUpload.js';
@@ -11,6 +12,9 @@ import { onSessionEnded } from './account.js';
 export const routes: RouteObject[] = [
   { path: '/', element: <Home /> },
   { path: '/projects/:project/review', element: <Review /> },
+  { path: '/projects/:project/design', element: <DesignScreen view="matrix" /> },
+  { path: '/projects/:project/design/coverage', element: <DesignScreen view="coverage" /> },
+  { path: '/projects/:project/design/screens/:screen', element: <DesignScreen view="review" /> },
   { path: '/uploads/:upload', element: <RefusedUpload /> },
   { path: '/sign-in/unavailable', element: <SignInUnavailable /> },
   { path: '/installation', element: <Installation /> },

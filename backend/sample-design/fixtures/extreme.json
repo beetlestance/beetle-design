@@ -1,0 +1,168 @@
+{
+  "inbox": {
+    "count": "1,204 open",
+    "title": "Inbox of the household and the allotment"
+  },
+  "user": {
+    "name": "Alexandria Montgomery-Featherstonehaugh",
+    "email": "alexandria.montgomery-featherstonehaugh@mossy.example"
+  },
+  "tasks": [
+    {
+      "title": "Renegotiate the quarterly garden-supply contract with the three suppliers",
+      "tag": "Garden",
+      "due": "Dec 12",
+      "done": true
+    },
+    {
+      "title": "Pay the water bill",
+      "tag": "Home",
+      "due": "Dec 13",
+      "done": false
+    },
+    {
+      "title": "Sort seed packets by sowing month, then by colour",
+      "tag": "Later",
+      "due": "Dec 14",
+      "done": false
+    },
+    {
+      "title": "Prune the roses",
+      "tag": "Errand",
+      "due": "Dec 15",
+      "done": false
+    },
+    {
+      "title": "Return books",
+      "tag": "Garden",
+      "due": "Dec 16",
+      "done": false
+    },
+    {
+      "title": "Fix the gate latch before the neighbours' dog gets out again",
+      "tag": "Home",
+      "due": "Dec 17",
+      "done": true
+    },
+    {
+      "title": "Renegotiate the quarterly garden-supply contract with the three suppliers",
+      "tag": "Garden",
+      "due": "Dec 18",
+      "done": false
+    },
+    {
+      "title": "Pay the water bill",
+      "tag": "Home",
+      "due": "Dec 19",
+      "done": false
+    },
+    {
+      "title": "Sort seed packets by sowing month, then by colour",
+      "tag": "Later",
+      "due": "Dec 20",
+      "done": false
+    },
+    {
+      "title": "Prune the roses",
+      "tag": "Errand",
+      "due": "Dec 21",
+      "done": false
+    },
+    {
+      "title": "Return books",
+      "tag": "Garden",
+      "due": "Dec 22",
+      "done": true
+    },
+    {
+      "title": "Fix the gate latch before the neighbours' dog gets out again",
+      "tag": "Home",
+      "due": "Dec 23",
+      "done": false
+    },
+    {
+      "title": "Renegotiate the quarterly garden-supply contract with the three suppliers",
+      "tag": "Garden",
+      "due": "Dec 24",
+      "done": false
+    },
+    {
+      "title": "Pay the water bill",
+      "tag": "Home",
+      "due": "Dec 25",
+      "done": false
+    },
+    {
+      "title": "Sort seed packets by sowing month, then by colour",
+      "tag": "Later",
+      "due": "Dec 26",
+      "done": false
+    },
+    {
+      "title": "Prune the roses",
+      "tag": "Errand",
+      "due": "Dec 27",
+      "done": true
+    },
+    {
+      "title": "Return books",
+      "tag": "Garden",
+      "due": "Dec 28",
+      "done": false
+    },
+    {
+      "title": "Fix the gate latch before the neighbours' dog gets out again",
+      "tag": "Home",
+      "due": "Dec 29",
+      "done": false
+    },
+    {
+      "title": "Renegotiate the quarterly garden-supply contract with the three suppliers",
+      "tag": "Garden",
+      "due": "Dec 12",
+      "done": false
+    },
+    {
+      "title": "Pay the water bill",
+      "tag": "Home",
+      "due": "Dec 13",
+      "done": false
+    },
+    {
+      "title": "Sort seed packets by sowing month, then by colour",
+      "tag": "Later",
+      "due": "Dec 14",
+      "done": true
+    },
+    {
+      "title": "Prune the roses",
+      "tag": "Errand",
+      "due": "Dec 15",
+      "done": false
+    },
+    {
+      "title": "Return books",
+      "tag": "Garden",
+      "due": "Dec 16",
+      "done": false
+    },
+    {
+      "title": "Fix the gate latch before the neighbours' dog gets out again",
+      "tag": "Home",
+      "due": "Dec 17",
+      "done": false
+    }
+  ],
+  "detail": {
+    "title": "Renegotiate the quarterly garden-supply contract with the three suppliers",
+    "notes": "Call all three suppliers, compare the unit prices for peat, bark and grit, and write the figures into the shared sheet before Friday. Call all three suppliers, compare the unit prices for peat, bark and grit, and write the figures into the shared sheet before Friday. Call all three suppliers, compare the unit prices for peat, bark and grit, and write the figures into the shared sheet before Friday. "
+  },
+  "settings": {
+    "on": {
+      "daily": true,
+      "evening": true,
+      "weekly": true,
+      "sounds": true
+    }
+  }
+}

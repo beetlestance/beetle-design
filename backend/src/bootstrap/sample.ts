@@ -6,7 +6,10 @@ import { installSample, sampleProjectId, type SampleDeps, type SampleResult } fr
 import { formerSampleId, moveSample, type MoveDeps, type MoveResult } from '../application/move-sample.js';
 import { fsBlobStore } from '../adapters/blobs/fs-blob-store.js';
 import { sharpImages } from '../adapters/images/sharp-images.js';
-import { fsSample } from '../adapters/sample/fs-sample.js';
+import { fsSample, fsSampleDesign } from '../adapters/sample/fs-sample.js';
+import { sqliteDesignStore } from '../adapters/sqlite/design-store.js';
+import { installSampleDesign, sampleDesignId, type SampleDesignResult } from '../application/install-sample-design.js';
+import type { DesignStore } from '../ports/design-store.js';
 import { sqliteProjectStore } from '../adapters/sqlite/project-store.js';
 import { sqliteUploadStore } from '../adapters/sqlite/upload-store.js';
 import type { ProjectStore } from '../ports/project-store.js';
@@ -19,6 +22,7 @@ import { systemRuntime } from './runtime.js';
 interface SampleOptions {
   dataDir: string;
   sampleDir: string;
+  sampleDesignDir: string;
   /** Where committed blobs go; the data volume by default. */
   blobs?: BlobStore;
   runtime?: Runtime;
@@ -27,7 +31,7 @@ interface SampleOptions {
 
 /** The SQLite database, or the stores the entry point opened. */
 export type SampleSetup = SampleOptions &
-  ({ db: DatabaseSync } | { stores: { uploads: UploadStore; projects: ProjectStore } });
+  ({ db: DatabaseSync } | { stores: { uploads: UploadStore; projects: ProjectStore; designs: DesignStore } });
 
 function sampleDeps(options: SampleSetup): SampleDeps & MoveDeps {
   const stores =
@@ -47,6 +51,15 @@ function sampleDeps(options: SampleSetup): SampleDeps & MoveDeps {
 
 export function runSample(options: SampleSetup): Promise<SampleResult> {
   return installSample(sampleDeps(options));
+}
+
+export function runSampleDesign(options: SampleSetup): Promise<SampleDesignResult> {
+  return installSampleDesign({
+    designs: 'stores' in options ? options.stores.designs : sqliteDesignStore(options.db),
+    blobs: options.blobs ?? fsBlobStore(options.dataDir),
+    runtime: options.runtime ?? systemRuntime,
+    sample: fsSampleDesign(options.sampleDesignDir, options.dataDir),
+  });
 }
 
 export function runMove(options: SampleSetup): Promise<MoveResult> {
@@ -98,6 +111,29 @@ export function describeSample(result: SampleResult): { line: string; warning: b
         line:
           `Warning: the sample project was refused, so this installation starts without it: ${result.reason} ` +
           'Startup tries again next time; set BEETLE_DESIGN_SAMPLE=off to skip it.',
+        warning: true,
+      };
+  }
+}
+
+/** One line for the startup log about the sample design (D2); a refused one is a warning and the
+    installation starts without it. */
+export function describeSampleDesign(result: SampleDesignResult): { line: string; warning: boolean } {
+  const id = sampleDesignId;
+  switch (result.kind) {
+    case 'current':
+      return { line: `Sample design ${id} is installed and current.`, warning: false };
+    case 'removed':
+      return { line: `Sample design ${id} was removed here; it is not installed again.`, warning: false };
+    case 'kept':
+      return { line: `Sample design ${id} has newer versions made here; it is kept as it is.`, warning: false };
+    case 'installed':
+      return { line: `Sample design ${id} installed.`, warning: false };
+    case 'updated':
+      return { line: `Sample design ${id} updated to this release's files as a new named version.`, warning: false };
+    case 'refused':
+      return {
+        line: `Warning: the sample design was refused, and any installed one stays as it was: ${result.reason}`,
         warning: true,
       };
   }

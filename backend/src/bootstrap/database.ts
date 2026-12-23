@@ -32,6 +32,7 @@ async function preparePostgres(config: StoresConfig, log: PrepareLog, check?: Po
       stores,
       dataDir: config.dataDir,
       sampleDir: config.sampleDir,
+      sampleDesignDir: config.sampleDesignDir,
       ...(config.blobs && { blobs: config.blobs }),
     };
     await afterMigrate(stores.uploads, setup, config, log);

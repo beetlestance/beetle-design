@@ -1,0 +1,70 @@
+/* Designs' internal versions in PostgreSQL; the same rules as adapters/sqlite/design-store.ts.
+   Creating or appending runs in one transaction holding the write lock. */
+import type pg from 'pg';
+import type { DesignStore, DesignVersion, NewDesignVersion } from '../../ports/design-store.js';
+import { one, rows, transaction, type Sql } from './sql.js';
+
+const columns = 'id, seq, name, message, created_at AS "createdAt", created_by AS "by" FROM design_versions';
+
+const q = {
+  design: "SELECT id, name FROM projects WHERE id = $1 AND kind = 'design'",
+  exists: 'SELECT 1 FROM projects WHERE id = $1',
+  page: `SELECT ${columns} WHERE project_id = $1 ORDER BY seq DESC LIMIT $2`,
+  count: 'SELECT count(*) AS n FROM design_versions WHERE project_id = $1',
+  head: `SELECT ${columns} WHERE project_id = $1 ORDER BY seq DESC LIMIT 1`,
+  byId: `SELECT ${columns} WHERE project_id = $1 AND id = $2`,
+  files: 'SELECT path, sha256 FROM design_version_files WHERE version_id = $1 ORDER BY path',
+  named: 'SELECT count(*) AS n FROM design_versions WHERE project_id = $1 AND name IS NOT NULL',
+  project: "INSERT INTO projects (id, name, kind, created_at) VALUES ($1, $2, 'design', $3)",
+  blob: 'INSERT INTO blobs (sha256, size, created_at) VALUES ($1, $2, $3) ON CONFLICT (sha256) DO NOTHING',
+  version:
+    'INSERT INTO design_versions (id, project_id, seq, name, message, created_at, created_by) VALUES ($1, $2, $3, $4, $5, $6, $7)',
+  file: 'INSERT INTO design_version_files (version_id, path, sha256) VALUES ($1, $2, $3)',
+};
+
+const count = async (sql: Sql, text: string, projectId: string) =>
+  Number((await one<{ n: string | number }>(sql, text, [projectId]))?.n ?? 0);
+
+const version = (r: DesignVersion): DesignVersion => ({ ...r, seq: Number(r.seq) });
+
+async function insert(sql: Sql, projectId: string, seq: number, next: NewDesignVersion): Promise<void> {
+  const name = next.named ? `v${(await count(sql, q.named, projectId)) + 1}` : null;
+  await sql.query(q.version, [next.id, projectId, seq, name, next.message, next.at, next.by]);
+  for (const file of next.files) {
+    await sql.query(q.blob, [file.sha256, file.size, next.at]);
+    await sql.query(q.file, [next.id, file.path, file.sha256]);
+  }
+}
+
+export function postgresDesignStore(pool: pg.Pool): DesignStore {
+  return {
+    design: (projectId) => one<{ id: string; name: string }>(pool, q.design, [projectId]),
+    versions: async (projectId, limit) => ({
+      versions: (await rows<DesignVersion>(pool, q.page, [projectId, limit])).map(version),
+      total: await count(pool, q.count, projectId),
+    }),
+    version: async (projectId, versionId) => {
+      const found =
+        versionId === 'head'
+          ? await one<DesignVersion>(pool, q.head, [projectId])
+          : await one<DesignVersion>(pool, q.byId, [projectId, versionId]);
+      if (!found) return undefined;
+      return { ...version(found), files: await rows<{ path: string; sha256: string }>(pool, q.files, [found.id]) };
+    },
+    create: (project, next) =>
+      transaction(pool, async (sql) => {
+        if ((await one(sql, q.exists, [project.id])) !== undefined) return 'taken';
+        await sql.query(q.project, [project.id, project.name, next.at]);
+        await insert(sql, project.id, 1, next);
+        return 'created';
+      }),
+    append: (projectId, base, next) =>
+      transaction(pool, async (sql) => {
+        if ((await one(sql, q.design, [projectId])) === undefined) return 'missing';
+        const head = await one<DesignVersion>(sql, q.head, [projectId]);
+        if (!head || head.id !== base) return 'stale';
+        await insert(sql, projectId, Number(head.seq) + 1, next);
+        return 'appended';
+      }),
+  };
+}

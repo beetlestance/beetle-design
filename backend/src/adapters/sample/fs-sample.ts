@@ -1,4 +1,5 @@
-/* The sample bundle as a folder in the image (/app/sample) and two marker files on the data volume:
+/* The sample bundle as a folder in the image (/app/sample) and two marker files on the data volume
+   (the sample design, below, has its own):
    one records it was installed, so a removed sample is never put back; the other that the one-time
    move from project `sample` to `_sample` has run. */
 import { createHash } from 'node:crypto';
@@ -6,7 +7,7 @@ import { readdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { join, relative, sep } from 'node:path';
 import type { BundleFile } from '../../domain/bundle.js';
 import { limits } from '../../domain/limits.js';
-import type { SampleBundle } from '../../ports/sample.js';
+import type { SampleBundle, SampleDesign } from '../../ports/sample.js';
 
 /** The shipped sample has 19 files; anything far larger means the folder is not the sample. */
 const maxFiles = 256;
@@ -47,5 +48,18 @@ export function fsSample(folder: string, dataDir: string): SampleBundle {
     forgetInstalled: () => rm(installed, { force: true }),
     moved: () => present(moved),
     recordMoved: () => writeFile(moved, 'The sample project moved from sample to _sample here.\n', { mode: 0o600 }),
+  };
+}
+
+/** The sample design as a folder in the image (/app/sample-design), and its own marker: a removed
+    sample design is never put back. */
+export function fsSampleDesign(folder: string, dataDir: string): SampleDesign {
+  const installed = join(dataDir, 'backend', 'sample-design-installed');
+  const decoder = new TextDecoder('utf-8', { fatal: true });
+  return {
+    files: async () =>
+      (await readFolder(folder)).map((file) => ({ path: file.path, text: decoder.decode(file.bytes) })),
+    installed: () => present(installed),
+    recordInstalled: () => writeFile(installed, 'The sample design was installed here once.\n', { mode: 0o600 }),
   };
 }

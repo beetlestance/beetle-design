@@ -1,6 +1,6 @@
 /* Comment export's right pane: what leaves the installation, the report's warnings, and the
    report itself, as Markdown or as a pull request shows it (read back from the same text). */
-import { Segment } from '../Dock.js';
+import { Segment } from '../../../components/Segment.js';
 import type { ExportList, ExportReport } from './data.js';
 import { RenderedReport } from './RenderedReport.js';
 

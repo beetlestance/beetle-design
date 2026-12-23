@@ -16,6 +16,7 @@ import './styles/import.css';
 import './styles/help.css';
 import './styles/pin-place.css';
 import './styles/narrow.css';
+import './styles/design.css';
 import { App } from './app/App.js';
 
 const root = document.getElementById('root');

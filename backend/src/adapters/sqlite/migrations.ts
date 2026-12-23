@@ -126,6 +126,28 @@ export const migrations: readonly string[] = [
   // 10: whether an open upload's images are being checked. Expiry reads it in the statement that
   // refuses, so a check that started just before can never be expired under it. Cleared at start.
   `ALTER TABLE uploads ADD COLUMN checking INTEGER NOT NULL DEFAULT 0 CHECK (checking IN (0, 1));`,
+  // 11: designs (D2). A project is screenshots (pushed revisions) or a design (HTML and CSS files).
+  // A design's versions are internal: each is the full list of path -> blob, the first `seq` 1;
+  // a named version (v1, v2, ...) has a name and its intent as the message.
+  `ALTER TABLE projects ADD COLUMN kind TEXT NOT NULL DEFAULT 'screenshots' CHECK (kind IN ('screenshots', 'design'));
+   CREATE TABLE design_versions (
+     id TEXT PRIMARY KEY,
+     project_id TEXT NOT NULL REFERENCES projects(id),
+     seq INTEGER NOT NULL CHECK (seq > 0),
+     name TEXT,
+     message TEXT,
+     created_at TEXT NOT NULL,
+     created_by TEXT NOT NULL,
+     UNIQUE (project_id, seq),
+     UNIQUE (project_id, name)
+   ) STRICT;
+   CREATE TABLE design_version_files (
+     version_id TEXT NOT NULL REFERENCES design_versions(id),
+     path TEXT NOT NULL,
+     sha256 TEXT NOT NULL REFERENCES blobs(sha256),
+     PRIMARY KEY (version_id, path)
+   ) STRICT, WITHOUT ROWID;
+   CREATE INDEX design_version_files_by_sha256 ON design_version_files(sha256);`,
 ];
 
 export const schemaVersion = migrations.length;

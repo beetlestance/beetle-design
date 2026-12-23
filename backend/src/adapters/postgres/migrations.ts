@@ -118,11 +118,31 @@ export const migrations: readonly string[] = [
      signed_in_at ${t} NOT NULL,
      UNIQUE (issuer, subject)
    );`,
+  // 2: designs (D2), as SQLite's step 11.
+  `ALTER TABLE projects ADD COLUMN kind ${t} NOT NULL DEFAULT 'screenshots' CHECK (kind IN ('screenshots', 'design'));
+   CREATE TABLE design_versions (
+     id ${t} PRIMARY KEY,
+     project_id ${t} NOT NULL REFERENCES projects(id),
+     seq integer NOT NULL CHECK (seq > 0),
+     name ${t},
+     message ${t},
+     created_at ${t} NOT NULL,
+     created_by ${t} NOT NULL,
+     UNIQUE (project_id, seq),
+     UNIQUE (project_id, name)
+   );
+   CREATE TABLE design_version_files (
+     version_id ${t} NOT NULL REFERENCES design_versions(id),
+     path ${t} NOT NULL,
+     sha256 ${t} NOT NULL REFERENCES blobs(sha256),
+     PRIMARY KEY (version_id, path)
+   );
+   CREATE INDEX design_version_files_by_sha256 ON design_version_files(sha256);`,
 ];
 
 export const schemaVersion = migrations.length;
 
-/** Every table step 1 creates, parents before children: the import's copy order. */
+/** Every table, parents before children: the import's copy order. */
 export const tables = [
   'projects',
   'push_tokens',
@@ -138,4 +158,6 @@ export const tables = [
   'oidc_owner',
   'viewer_entries',
   'identities',
+  'design_versions',
+  'design_version_files',
 ] as const;

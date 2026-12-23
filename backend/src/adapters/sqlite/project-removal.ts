@@ -1,4 +1,4 @@
-/* Deleting a project with its revisions, review and uploads, in one transaction, and the blob
+/* Deleting a project with its revisions, review, uploads and design versions, in one transaction, and the blob
    and image records that nothing names afterwards (./orphans.ts). The check that no upload for
    the project is open runs inside the same transaction. */
 import type { DatabaseSync } from 'node:sqlite';
@@ -26,6 +26,13 @@ function statements(db: DatabaseSync) {
     dropSealed: db.prepare("DELETE FROM uploads WHERE id = ? AND state = 'sealed'"),
     dropRefused: db.prepare("DELETE FROM uploads WHERE id = ? AND state = 'refused'"),
     dropReview: db.prepare('DELETE FROM reviews WHERE project_id = ?'),
+    designHashes: db.prepare(
+      `SELECT DISTINCT sha256 FROM design_version_files WHERE version_id IN (SELECT id FROM design_versions WHERE project_id = ?1)`,
+    ),
+    dropDesignFiles: db.prepare(
+      'DELETE FROM design_version_files WHERE version_id IN (SELECT id FROM design_versions WHERE project_id = ?1)',
+    ),
+    dropDesignVersions: db.prepare('DELETE FROM design_versions WHERE project_id = ?'),
     dropProject: db.prepare('DELETE FROM projects WHERE id = ?'),
     orphans: blobOrphans(db),
   };
@@ -59,6 +66,9 @@ function remove(db: DatabaseSync, q: Statements, projectId: string, belongs: Bel
     for (const id of sealed) hashes.push(...dropUpload(q, id, q.dropSealed));
     for (const id of refused) hashes.push(...dropUpload(q, id, q.dropRefused));
     q.dropReview.run(projectId);
+    hashes.push(...column(q.designHashes.all(projectId), 'sha256'));
+    q.dropDesignFiles.run(projectId);
+    q.dropDesignVersions.run(projectId);
     q.dropProject.run(projectId);
     return { kind: 'removed', refused, orphans: q.orphans(hashes) };
   });

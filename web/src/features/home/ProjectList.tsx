@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Icon } from '../../components/Icon.js';
+import { DesignMeta, DesignStatus, DesignThumbs } from '../design/DesignRow.js';
 import type { Project } from './projectGroups.js';
 import { RemoveProject, type Removing } from './RemoveProject.js';
 import { Thumbs } from './Thumbs.js';
@@ -56,18 +57,28 @@ function Meta({ project }: { project: Project }) {
   );
 }
 
+function Summary({ project }: { project: Project }) {
+  if (project.kind === 'design') return <DesignStatus project={project.id} />;
+  return project.latest ? <Progress latest={project.latest} /> : <div className="hp-status quiet">No revision yet</div>;
+}
+
 function Row({ project, onRemove }: { project: Project; onRemove?: (opener: HTMLElement) => void }) {
+  const design = project.kind === 'design';
   return (
     <li className="hp-row">
-      <Thumbs project={project.id} revision={project.latest?.id} />
+      {design ? <DesignThumbs project={project.id} /> : <Thumbs project={project.id} revision={project.latest?.id} />}
       <div className="hp-body">
         {/* The name's link covers the row, as the reference's whole row opens the project. */}
-        <Link className="hp-name hp-open" to={`/projects/${encodeURIComponent(project.id)}/review`}>
+        <Link
+          className="hp-name hp-open"
+          to={`/projects/${encodeURIComponent(project.id)}/${design ? 'design' : 'review'}`}
+        >
           {project.name}
         </Link>
-        <Meta project={project} />
+        {design && <span className="dz-badge is-ok dz-kind">Design · live</span>}
+        {design ? <DesignMeta project={project.id} /> : <Meta project={project} />}
       </div>
-      {project.latest ? <Progress latest={project.latest} /> : <div className="hp-status quiet">No revision yet</div>}
+      <Summary project={project} />
       <div className="hp-end">
         {onRemove && (
           <button
