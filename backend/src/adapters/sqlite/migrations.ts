@@ -287,6 +287,7 @@ export const migrations: readonly string[] = [
      id TEXT PRIMARY KEY,
      name TEXT NOT NULL CHECK (length(name) BETWEEN 1 AND 80),
      redirect_uris TEXT NOT NULL,
+     address TEXT NOT NULL,
      created_at TEXT NOT NULL,
      used_until TEXT
    ) STRICT;
@@ -297,6 +298,7 @@ export const migrations: readonly string[] = [
      state TEXT,
      code_challenge TEXT NOT NULL,
      resource TEXT NOT NULL,
+     address TEXT NOT NULL,
      created_at TEXT NOT NULL,
      expires_at TEXT NOT NULL,
      code_hash TEXT UNIQUE,

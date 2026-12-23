@@ -50,7 +50,8 @@ Installation (`/installation`, `features/installation`, Owner and Admins), tabs 
 Consent (`/consent?request=`, `features/consent`): where an MCP client's sign-in asks. Signed
 out, the sign-in card comes first and returns here. It shows the client's name (unverified), who
 is signed in, the permissions as checkboxes within the role (read fixed, upload unticked), where
-it returns to, the projects and the 30 days, with **Deny** and **Approve** (**Approve read only**
+it returns to, the projects and the 30 days (a return address that is not this computer adds a
+warning naming its host, and only read is ticked), with **Deny** and **Approve** (**Approve read only**
 for a Viewer); an answered or expired request says the sign-in is over. No Docs link or account
 menu.
 

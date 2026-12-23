@@ -5,11 +5,13 @@ import type { AuditEvent } from '../domain/audit.js';
 import type { Authorization, OAuthClient } from '../domain/oauth.js';
 
 export interface OAuthStore {
-  /** Stores a client and its audit row. At the limit the oldest client that never received a
+  /** Stores a client and its audit row. An address holding its most clients without a token
+      loses its own oldest first. At the overall limit the oldest client that never received a
       token and has no sign-in under way goes first; false when there is none, storing nothing. */
   register(client: OAuthClient, audit: AuditEvent): Promise<boolean>;
   client(id: string): Promise<OAuthClient | undefined>;
-  /** Stores a pending authorization; at the limit the oldest pending one goes. False, storing
+  /** Stores a pending authorization. At an address's or a client's limit its oldest pending one
+      goes, the same address's first; then, at the overall limit, the oldest. False, storing
       nothing, when its client is gone. */
   addRequest(authorization: Authorization): Promise<boolean>;
   request(id: string): Promise<Authorization | undefined>;

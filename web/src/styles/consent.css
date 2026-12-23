@@ -8,6 +8,20 @@
 .sign-in.consent .lead {
   overflow-wrap: anywhere;
 }
+.consent-warning {
+  align-self: stretch;
+  margin: 4px 0 0;
+  padding: 12px 16px;
+  border-radius: var(--r);
+  box-shadow: inset 0 0 0 1px var(--warn);
+  color: var(--ink);
+  font-size: 13px;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.consent-warning b {
+  font-weight: 600;
+}
 .consent-choices,
 .consent-facts {
   align-self: stretch;
@@ -26,9 +40,6 @@
 }
 .consent-choices .ac-check > span {
   font-weight: 500;
-}
-.consent-choices input {
-  accent-color: var(--ink);
 }
 .consent-choices .dim {
   color: var(--body);

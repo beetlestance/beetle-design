@@ -8,9 +8,10 @@ import type { OAuthStore } from '../../ports/oauth.js';
 import { insertAuditEvent } from './access-store.js';
 import { transaction } from './transaction.js';
 
-const clientColumns = 'id, name, redirect_uris AS redirectUris, created_at AS createdAt, used_until AS usedUntil';
+const clientColumns =
+  'id, name, redirect_uris AS redirectUris, address, created_at AS createdAt, used_until AS usedUntil';
 const columns = `id, client_id AS clientId, redirect_uri AS redirectUri, state, code_challenge AS codeChallenge,
-  resource, created_at AS createdAt, expires_at AS expiresAt, code_hash AS codeHash, actor, owner,
+  resource, address, created_at AS createdAt, expires_at AS expiresAt, code_hash AS codeHash, actor, owner,
   permissions, token_id AS tokenId`;
 
 type ClientRow = Omit<OAuthClient, 'redirectUris'> & { redirectUris: string };
@@ -47,8 +48,21 @@ export function applySignIn(db: DatabaseSync, write: Write): boolean {
   return true;
 }
 
-/** Makes room for one more client; false when every one has a token or a sign-in under way. */
-function makeRoom(db: DatabaseSync, now: string): boolean {
+/** The address's own oldest clients without a token, past its most; one with a sign-in under
+    way is kept longest. */
+function capAddress(db: DatabaseSync, address: string, now: string): void {
+  db.prepare(
+    `DELETE FROM oauth_clients WHERE id IN (SELECT id FROM oauth_clients c
+       WHERE used_until IS NULL AND address = ?
+       ORDER BY EXISTS (SELECT 1 FROM oauth_authorizations a WHERE a.client_id = c.id AND a.expires_at > ?) DESC,
+         created_at DESC, id DESC LIMIT -1 OFFSET ?)`,
+  ).run(address, now, oauthLimits.unusedPerAddress - 1);
+}
+
+/** Makes room for one more client; false when every one has a token or a sign-in under way. A
+    client that ever received a token is never dropped here. */
+function makeRoom(db: DatabaseSync, address: string, now: string): boolean {
+  capAddress(db, address, now);
   const { n } = db.prepare('SELECT count(*) AS n FROM oauth_clients').get() as { n: number };
   if (Number(n) < oauthLimits.clients) return true;
   const dropped = db
@@ -61,17 +75,33 @@ function makeRoom(db: DatabaseSync, now: string): boolean {
   return Number(dropped.changes) > 0;
 }
 
-function addRequest(db: DatabaseSync, a: Authorization): boolean {
-  if (!db.prepare('SELECT 1 FROM oauth_clients WHERE id = ?').get(a.clientId)) return false;
-  db.prepare('DELETE FROM oauth_authorizations WHERE expires_at <= ?').run(a.createdAt);
+/** Drops pending authorizations so that one more fits: the address's own first, so one source
+    cannot push out another's, then the client's (this address's before others'), then the
+    oldest of all. */
+function capPending(db: DatabaseSync, a: Authorization): void {
+  db.prepare(
+    `DELETE FROM oauth_authorizations WHERE id IN (SELECT id FROM oauth_authorizations
+       WHERE code_hash IS NULL AND address = ? ORDER BY created_at DESC, id DESC LIMIT -1 OFFSET ?)`,
+  ).run(a.address, oauthLimits.pendingEach - 1);
+  db.prepare(
+    `DELETE FROM oauth_authorizations WHERE id IN (SELECT id FROM oauth_authorizations
+       WHERE code_hash IS NULL AND client_id = ?
+       ORDER BY (address = ?), created_at DESC, id DESC LIMIT -1 OFFSET ?)`,
+  ).run(a.clientId, a.address, oauthLimits.pendingEach - 1);
   db.prepare(
     `DELETE FROM oauth_authorizations WHERE id IN (SELECT id FROM oauth_authorizations WHERE code_hash IS NULL
        ORDER BY created_at DESC, id DESC LIMIT -1 OFFSET ?)`,
   ).run(oauthLimits.pending - 1);
+}
+
+function addRequest(db: DatabaseSync, a: Authorization): boolean {
+  if (!db.prepare('SELECT 1 FROM oauth_clients WHERE id = ?').get(a.clientId)) return false;
+  db.prepare('DELETE FROM oauth_authorizations WHERE expires_at <= ?').run(a.createdAt);
+  capPending(db, a);
   db.prepare(
-    `INSERT INTO oauth_authorizations (id, client_id, redirect_uri, state, code_challenge, resource,
-       created_at, expires_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-  ).run(a.id, a.clientId, a.redirectUri, a.state, a.codeChallenge, a.resource, a.createdAt, a.expiresAt);
+    `INSERT INTO oauth_authorizations (id, client_id, redirect_uri, state, code_challenge, resource, address,
+       created_at, expires_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+  ).run(a.id, a.clientId, a.redirectUri, a.state, a.codeChallenge, a.resource, a.address, a.createdAt, a.expiresAt);
   return true;
 }
 
@@ -79,13 +109,10 @@ export function sqliteOAuth(db: DatabaseSync): OAuthStore {
   return {
     register: async (client, audit) =>
       transaction(db, () => {
-        if (!makeRoom(db, client.createdAt)) return false;
-        db.prepare('INSERT INTO oauth_clients (id, name, redirect_uris, created_at) VALUES (?, ?, ?, ?)').run(
-          client.id,
-          client.name,
-          JSON.stringify(client.redirectUris),
-          client.createdAt,
-        );
+        if (!makeRoom(db, client.address, client.createdAt)) return false;
+        db.prepare(
+          'INSERT INTO oauth_clients (id, name, redirect_uris, address, created_at) VALUES (?, ?, ?, ?, ?)',
+        ).run(client.id, client.name, JSON.stringify(client.redirectUris), client.address, client.createdAt);
         insertAuditEvent(db, audit);
         return true;
       }),

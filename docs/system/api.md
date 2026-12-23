@@ -93,7 +93,8 @@ answer `temporarily_unavailable`. Every response is `no-store`; no CORS headers.
   ignored). 201 `{ client_id, client_id_issued_at, client_name, redirect_uris,
   token_endpoint_auth_method: "none", grant_types, response_types }`.
 - `GET /oauth/authorize?response_type=code&client_id&redirect_uri&code_challenge&code_challenge_method=S256[&state][&resource]`:
-  303 to `/consent?request=<id>`, or with `error` to a loopback redirect URI, else 400.
+  303 to `/consent?request=<id>`, or with `error` to a loopback redirect URI, else 400. A
+  loopback `redirect_uri` may use any port; `state` is printable ASCII, at most 1,024.
 - `POST /oauth/token`: form-encoded `grant_type=authorization_code`, `code`, `redirect_uri`,
   `client_id`, `code_verifier`, optionally `resource` (`oauth-token-request`). 200
   `{ access_token, token_type: "Bearer", expires_in }`.

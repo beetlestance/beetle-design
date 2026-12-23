@@ -23,6 +23,8 @@ the installation: sign in if asked, check the request and select **Approve**.
 
 - The app's name is what the app calls itself; Beetle Design cannot verify it. Approve only a
   sign-in you just started yourself, and check where it says it returns to.
+- An app that is a website, not a program on your computer, gets a warning naming the host the
+  token goes to, and only **Read** is ticked.
 - Tick the permissions the work needs. **Read** is always on, and you can give no more than your
   role does: a Viewer's agent only reads; a Reviewer's can also comment and decide.
 - It lasts 30 days, then the agent asks you to sign in again.

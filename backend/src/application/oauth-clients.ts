@@ -22,7 +22,7 @@ export interface Registration {
 export async function registerClient(deps: ClientDeps, registration: Registration): Promise<OAuthClient | undefined> {
   const { id, name, redirectUris, address } = registration;
   const at = deps.now().toISOString();
-  const client: OAuthClient = { id, name, redirectUris, createdAt: at, usedUntil: null };
+  const client: OAuthClient = { id, name, redirectUris, address, createdAt: at, usedUntil: null };
   const audit: AuditEvent = {
     id: deps.newId(),
     at,
@@ -42,7 +42,7 @@ export async function registerClient(deps: ClientDeps, registration: Registratio
 
 export type NewRequest = Pick<
   Authorization,
-  'id' | 'clientId' | 'redirectUri' | 'state' | 'codeChallenge' | 'resource'
+  'id' | 'clientId' | 'redirectUri' | 'state' | 'codeChallenge' | 'resource' | 'address'
 >;
 
 /** Holds a checked authorization request until a person answers it. */

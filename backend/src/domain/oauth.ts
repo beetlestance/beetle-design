@@ -2,12 +2,16 @@
    unverified: its name is its own word and it holds no secret. An authorization waits for a person
    (`pending`), then holds a one-time code (`approved`), then records the token the code made
    (`used`). Only the code's SHA-256 is stored, and no token exists before the code is exchanged. */
-import { tokenName, type TokenPermission } from './tokens.js';
+import type { TokenPermission } from './tokens.js';
 
 export const oauthLimits = {
   clients: 1000,
   /** Authorizations waiting for a person. */
   pending: 1000,
+  /** Of those, the most one client and one address hold. */
+  pendingEach: 20,
+  /** The most clients without a token one address holds. */
+  unusedPerAddress: 20,
   redirectUris: 5,
   redirectUri: 512,
   clientName: 80,
@@ -26,6 +30,8 @@ export interface OAuthClient {
   id: string;
   name: string;
   redirectUris: string[];
+  /** Where it registered from. */
+  address: string;
   createdAt: string;
   /** The latest expiry of a token made for this client; null before the first. */
   usedUntil: string | null;
@@ -39,6 +45,8 @@ export interface Authorization {
   state: string | null;
   codeChallenge: string;
   resource: string;
+  /** Where it was asked from. */
+  address: string;
   createdAt: string;
   expiresAt: string;
   /** Set on approval. */
@@ -52,15 +60,22 @@ export interface Authorization {
   tokenId: string | null;
 }
 
-/** A name as registered: the rules of a token's name, and no zero-width characters. */
+/** The shape of the ids registration issues; anything else is no client and is never looked up. */
+export const clientIdPattern = /^mcp_[A-Za-z0-9_-]{22}$/;
+
+/** Printable ASCII of a bounded length: it goes back to the client as sent. */
+export const isState = (state: string): boolean => state.length <= oauthLimits.state && /^[ -~]*$/.test(state);
+
+/** Control, format, unassigned and private-use characters, line and paragraph separators, every
+    space but U+0020, and characters that draw as blank (fillers, U+2800, the null notehead). */
+const unseen = /[\p{C}\p{Zl}\p{Zp}\p{Default_Ignorable_Code_Point}\u2800\u{1d159}]|(?! )\p{Zs}/u;
+
+/** A name as registered, checked whole: visible, within its length and not a secret. */
 export function clientName(sent: string): string | undefined {
+  if (unseen.test(sent)) return undefined;
   const name = sent.trim();
-  if (/[\u00ad\u061c\u180e\u200b-\u200d\u2060-\u2064\ufeff]/.test(name)) return undefined;
-  if ([...name].length > oauthLimits.clientName) return undefined;
-  // Checked a token name's length at a time: the same characters are refused throughout.
-  const parts = name.match(/.{1,60}/gsu) ?? [];
-  if (/bdp?_[A-Za-z0-9_-]{43}/.test(name)) return undefined;
-  return parts.length > 0 && parts.every((part) => tokenName(part) !== undefined) ? name : undefined;
+  if (!/[\p{L}\p{N}\p{P}\p{S}]/u.test(name) || [...name].length > oauthLimits.clientName) return undefined;
+  return /bdp?_[A-Za-z0-9_-]{43}/.test(name) ? undefined : name;
 }
 
 /** `name · MCP`, within a token name's 60 characters. */
@@ -82,6 +97,15 @@ export function isRedirectUri(uri: string): boolean {
   if (url.username || url.password) return false;
   return url.protocol === 'https:' || isLoopback(uri);
 }
+
+/** A loopback URI without its port; any other URI as it is. */
+const portless = (uri: string): string =>
+  uri.replace(/^(http:\/\/(?:127\.0\.0\.1|\[::1\]|localhost)):\d{1,5}(?=[/?]|$)/, '$1');
+
+/** Whether `sent` is a registered redirect URI. An `https` one matches exactly; a loopback one
+    on any port (RFC 8252 §7.3), its scheme, host, path and query still exactly. */
+export const isRegistered = (registered: readonly string[], sent: string): boolean =>
+  registered.includes(sent) || (isRedirectUri(sent) && registered.some((uri) => portless(uri) === portless(sent)));
 
 export const challengePattern = /^[A-Za-z0-9_-]{43}$/;
 export const verifierPattern = /^[A-Za-z0-9._~-]{43,128}$/;

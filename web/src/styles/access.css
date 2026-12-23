@@ -247,7 +247,7 @@
 }
 .ac-check input {
   margin: 3px 0 0;
-  accent-color: var(--strong);
+  accent-color: var(--ink);
 }
 .ac-check.is-off {
   opacity: 0.55;

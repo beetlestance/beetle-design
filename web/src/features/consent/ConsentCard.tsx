@@ -17,6 +17,24 @@ const roleWords: Record<Consent['role'], string> = {
   viewer: 'a Viewer',
 };
 
+const loopbackHosts = new Set(['127.0.0.1', '[::1]', 'localhost']);
+
+/** The host the token goes to when the app is not on this computer. */
+function remoteHost(redirectUri: string): string | undefined {
+  const url = new URL(redirectUri);
+  return url.protocol === 'http:' && loopbackHosts.has(url.hostname) ? undefined : url.host;
+}
+
+/** A sign-in that returns to a website: anyone may register one, so say where the token goes. */
+function Destination({ host }: { host: string }) {
+  return (
+    <p className="consent-warning" role="note">
+      This app will receive a token for your account at <b>{host}</b>. Approve only if you started this and trust that
+      site.
+    </p>
+  );
+}
+
 /** The strongest thing ticked, for the heading. */
 function verb(chosen: ReadonlySet<Permission>): string {
   if (chosen.has('edit_designs')) return 'edit designs';
@@ -83,9 +101,10 @@ interface CardProps {
 
 export function ConsentCard({ request, consent, person }: CardProps) {
   const readOnly = consent.permissions.length === 1;
+  const host = remoteHost(consent.redirectUri);
   const [chosen, setChosen] = useState<ReadonlySet<Permission>>(
-    // Upload is asked for: no MCP tool uploads.
-    () => new Set(consent.permissions.filter((permission) => permission !== 'upload')),
+    // For a website only read; otherwise all but upload, which no MCP tool does.
+    () => new Set(consent.permissions.filter((permission) => (host ? permission === 'read' : permission !== 'upload'))),
   );
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState('');
@@ -110,6 +129,7 @@ export function ConsentCard({ request, consent, person }: CardProps) {
       <p className="lead">
         Signed in as <b>{person}</b> on {window.location.host}. What it does is shown as “{name} · MCP · {person}”.
       </p>
+      {host && <Destination host={host} />}
       <Choices consent={consent} chosen={chosen} onChosen={setChosen} />
       <Facts consent={consent} readOnly={readOnly} />
       {problem && (

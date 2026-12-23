@@ -4,7 +4,7 @@ import type { FastifyReply, FastifyRequest } from 'fastify';
 import { checkOauthTokenRequest, type OauthTokenRequest } from '@beetle-design/contracts';
 import { exchangeCode, type ExchangeDeps } from '../../../application/oauth-exchange.js';
 import { secretHash } from '../../../application/token-auth.js';
-import { verifierPattern } from '../../../domain/oauth.js';
+import { clientIdPattern, verifierPattern } from '../../../domain/oauth.js';
 import type { OAuthStore } from '../../../ports/oauth.js';
 import type { RateLimiter } from '../../../ports/transient-state.js';
 import { client as addressOf } from '../session/accounts.js';
@@ -31,7 +31,7 @@ const complete = (body: OauthTokenRequest): body is Exchange =>
   Boolean(body.code && body.client_id && body.redirect_uri) && verifierPattern.test(body.code_verifier ?? '');
 
 async function exchange(deps: TokenEndpointDeps, request: FastifyRequest, reply: FastifyReply, body: Exchange) {
-  const found = await deps.oauth.client(body.client_id);
+  const found = clientIdPattern.test(body.client_id) ? await deps.oauth.client(body.client_id) : undefined;
   if (!found) return oauthError(reply, 400, 'invalid_client', 'This client is not registered.');
   const secret = newAccessToken();
   const outcome = await exchangeCode(deps, {

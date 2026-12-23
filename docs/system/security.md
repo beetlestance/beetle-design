@@ -197,17 +197,22 @@ provider still signs the person in, and a local installation's Owner approves on
 - **Registration** (`POST /oauth/register`, RFC 7591) is open and grants nothing. Public clients
   only, no secret. 1 to 5 redirect URIs, each `https`, or `http` on `127.0.0.1`, `[::1]` or
   `localhost` with any port: printable ASCII of at most 512 characters, no fragment or
-  credentials. The name is at most 80 visible characters. 20 an hour per address. At 1,000
-  clients the oldest that never received a token and has no sign-in under way goes first; when
-  there is none, 503. A client is removed 30 days after it registered, or after its last token
+  credentials. The name is at most 80 characters, checked whole: no control, format, separator
+  or blank-looking character, and no space but U+0020. 20 an hour per address. One address holds
+  at most 20 clients that never received a token, losing its own oldest first. At 1,000 clients
+  the oldest that never received a token and has no sign-in under way goes first; when there is
+  none, 503. A client that received a token is never dropped for another. A client is removed 30 days after it registered, or after its last token
   expired, so a client signing in again when its token runs out is still known.
 - **Authorization** (`GET /oauth/authorize`): nothing is redirected to unless the client is
-  known and `redirect_uri` is exactly one it registered (the port included). `code` only, PKCE
-  `S256` only; `resource`, when sent, must be `<origin>/mcp`; `state` (at most 1,024) goes back
-  as sent, with `iss` (RFC 9207). Any other error is sent back only to a loopback URI, and shown
+  known and `redirect_uri` is one it registered: an `https` URI exactly; a loopback one
+  (`127.0.0.1`, `[::1]`, `localhost`) on any port, with the same scheme, host, path and query
+  (RFC 8252 §7.3). A `client_id` not of the shape registration issues is never looked up. `code`
+  only, PKCE `S256` only; `resource`, when sent, must be `<origin>/mcp`; `state` (printable
+  ASCII, at most 1,024) goes back as sent, with `iss` (RFC 9207). Any other error is sent back only to a loopback URI, and shown
   for an `https` one: anyone may register one, so this is not an open redirect. The checked
-  request is held server-side for 10 minutes under a random id (at most 1,000 pending, the
-  oldest dropped first; 30 a minute per address), and the browser goes to `/consent?request=<id>`.
+  request is held server-side for 10 minutes under a random id (30 a minute per address; at
+  most 20 pending per address and per client, their oldest dropped first and an address's own
+  before others', and 1,000 in all), and the browser goes to `/consent?request=<id>`.
 - **Consent** needs a browser session, and signing in returns to the same request. The answer
   (`POST /api/v1/oauth/requests/{id}`) needs CSRF and the exact `Origin`, carries only the
   decision and permissions, and works once. A person approves only what their role gives
@@ -221,7 +226,9 @@ provider still signs the person in, and a local installation's Owner approves on
   token. A wrong detail ends the code. Using a code again fails and revokes the token it made
   (remembered for 24 hours).
 - **Threats**: the client's name is its own claim, so the screen marks it unverified and shows
-  where it returns to. Anyone can send a person a link for a client they registered; approving
+  where it returns to. When that is not this computer, it also warns that a token goes to that
+  host and ticks only **read**. A proxy that hides client addresses makes everyone share the
+  per-address limits. Anyone can send a person a link for a client they registered; approving
   it gives them a token, so the screen says to approve only a sign-in one started oneself, the
   page cannot be framed, and every token is listed and revocable. A stolen code is useless
   without the verifier. No CORS header is sent, so a web page cannot register or read a token.
