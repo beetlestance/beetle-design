@@ -19,8 +19,8 @@ block naming or approving.
 | Design | HTML and CSS inside Beetle Design | Always live; never a screenshot |
 | Implementation | A built product, running somewhere else | Screenshots its team or CI uploads |
 
-An implementation may have a design to be held against, or none: then its screenshots are
-reviewed on their own, as screenshot projects are today.
+Both belong to one project. A project may have a design, an implementation, or both; with only
+one of them it looks as it does today.
 
 ## Where the checks run
 
@@ -66,32 +66,49 @@ files. Both frames also report each `data-id`'s box and computed styles, and the
 elements that look different ("moved 8 px down", "colour changed"). It catches what a token or
 stylesheet change did to elements whose markup did not change.
 
-## Implementation against design
+## One project, Design or Implementation
 
-- A screenshot project may name the design it implements. Its cases, skins and viewports pair
-  with the design's screens, states, skins and viewports by id; an Admin can correct a pair.
-- A pair shows the uploaded screenshot beside the live design at the same viewport and skin, or
-  one over the other with a swipe or an opacity slider. The design side stays live; nothing is
-  drawn on the server.
-- The reviewer judges the differences and comments on the screenshot. There is no automatic
-  pixel verdict: real data and font rendering differ even when the build is right.
-- Coverage lists what is not matched: design screens and states with no screenshot, and
-  screenshots with no design.
-- The pair records the design's named version, by default the newest approved one.
+A project with both has one toggle, **Design | Implementation**, beside the view tabs. Every view
+works on the side chosen, and the choice is in the link:
+
+| View | Design | Implementation |
+| --- | --- | --- |
+| Review | The live page | The uploaded screenshot |
+| Matrix | Live cells | Screenshots |
+| Findings (new for designs) | The checks below | Findings uploaded with the screenshots |
+| Coverage | Combinations checked, failing, not checked | Captured, missing, not captured |
+
+- Switching keeps the place: the same screen, state, skin and viewport on the other side. When
+  the other side has no match, the view says so ("Not implemented yet", "Not in the design").
+- In Review, **Compare with design** shows the screenshot and the live page together: side by
+  side, swipe, or an opacity slider. The design stays live; nothing is drawn on the server.
+- Cases, skins and viewports pair with the design's screens, states, skins and viewports by id;
+  an Admin can correct a pair. The screenshot revision is held against a named version of the
+  design, by default the newest approved one.
+- Comments, decisions and history stay with their side: design comments pin to elements and
+  versions, implementation comments to screenshots and revisions. Approving one never approves
+  the other.
+- There is no automatic pixel verdict: real data and font rendering differ even when the build
+  is right. The reviewer judges.
+- Today a project is either `screenshots` or `design`, and a design has no revisions. The project
+  gains both sides, and an upload names the project it belongs to (`?project=`). Existing
+  projects keep working unchanged; joining two existing projects is left out.
 
 ## Screens to prototype first
 
-1. Design Review: a Checks panel beside Comments, findings outlined in the live frame.
-2. Coverage: each combination shows clean, failing (with counts) or not checked.
-3. Compare: rendered differences in the rail, outlined in both pages.
-4. Implementation against design: the pair (side by side, swipe, overlay), naming the design a
-   project implements, and the unmatched list.
+1. The Design | Implementation toggle in Review, Matrix, Findings and Coverage, with the "no
+   match" states and a project that has only one side.
+2. Compare with design: side by side, swipe and opacity.
+3. Design Review: a Checks panel beside Comments, findings outlined in the live frame; the
+   design's Findings and Coverage with results.
+4. Compare of two design versions: rendered differences in the rail, outlined in both pages.
 
 ## Delivery, each step a release
 
 1. Prototype the four screens and approve them (no release).
-2. Accessibility, formatting, status tones, token drift and overflow, in Review and Coverage.
-3. Implementation against design.
+2. Accessibility, formatting, status tones, token drift and overflow, in Review, Findings and
+   Coverage.
+3. Both sides in one project: the toggle, pairing and Compare with design.
 4. Rendered differences in Compare; clipping and overlap, once false alarms are measured on the
    sample.
 5. Optional, decided separately: a runner for agents with nobody watching. A pinned Chromium
