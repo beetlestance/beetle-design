@@ -22,10 +22,12 @@ export const authorizationsPerMinute = 30;
 export const consentPage = '/consent';
 
 export interface AuthorizeDeps extends ClientDeps {
-  /** The installation's public origin. */
+  /** The issuer: the MCP origin. */
   issuer: string;
-  /** The one resource a token is for: the origin's `/mcp`. */
-  resource: string;
+  /** The web origin, where the consent page is. */
+  web: string;
+  /** The addresses of the one resource a token is for, `/mcp`; the first is the one published. */
+  resources: readonly string[];
   limiter: RateLimiter;
 }
 
@@ -43,7 +45,7 @@ const single = (query: URLSearchParams, name: string): string | undefined => {
 };
 
 /** What is wrong with a request whose client and redirect URI hold. */
-function problemIn(query: URLSearchParams, resource: string): Problem | undefined {
+function problemIn(query: URLSearchParams, resources: readonly string[]): Problem | undefined {
   if ([...new Set(query.keys())].some((name) => query.getAll(name).length > 1))
     return problem('invalid_request', 'Send each parameter once.');
   if (!isState(query.get('state') ?? ''))
@@ -52,8 +54,9 @@ function problemIn(query: URLSearchParams, resource: string): Problem | undefine
     return problem('unsupported_response_type', 'Only the response type "code" is offered.');
   if (query.get('code_challenge_method') !== 'S256' || !challengePattern.test(query.get('code_challenge') ?? ''))
     return problem('invalid_request', 'PKCE with code_challenge_method S256 is required.');
-  if (query.has('resource') && query.get('resource') !== resource)
-    return problem('invalid_target', `The only resource is ${resource}.`);
+  const resource = query.get('resource');
+  if (resource !== null && !resources.includes(resource))
+    return problem('invalid_target', `The only resource is ${resources[0]}.`);
   return undefined;
 }
 
@@ -74,7 +77,7 @@ export const authorization = (deps: AuthorizeDeps) => async (request: FastifyReq
   const found = await target(deps, query);
   if (typeof found === 'string') return oauthError(reply, 400, 'invalid_request', found);
   reply.header('Referrer-Policy', 'no-referrer');
-  const wrong = problemIn(query, deps.resource);
+  const wrong = problemIn(query, deps.resources);
   if (wrong) {
     if (!isLoopback(found.redirectUri)) return oauthError(reply, 400, wrong.error, wrong.description);
     const sent = single(query, 'state');
@@ -89,11 +92,11 @@ export const authorization = (deps: AuthorizeDeps) => async (request: FastifyReq
     redirectUri: found.redirectUri,
     state: query.get('state'),
     codeChallenge: query.get('code_challenge') as string,
-    resource: deps.resource,
+    resource: query.get('resource') ?? (deps.resources[0] as string),
     address: addressOf(request),
   });
   if (!held) return oauthError(reply, 400, 'invalid_request', 'This app is no longer registered.');
-  const page = new URL(consentPage, deps.issuer);
+  const page = new URL(consentPage, deps.web);
   page.searchParams.set('request', id);
   return reply.redirect(page.href, 303);
 };

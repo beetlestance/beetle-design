@@ -72,6 +72,29 @@ A proxy in front of Beetle Design must let these paths through to it, without it
 - `/.well-known/oauth-*` (leave other `/.well-known/` paths, such as certificate challenges, as
   they are)
 
-An agent cannot complete a proxy's browser sign-in. Keep the `Host` header as the browser sends
-it, and set `BEETLE_DESIGN_ORIGIN` to the address people and agents use: the sign-in's addresses
-come from it.
+An agent cannot complete a proxy's browser sign-in. Keep the `Host` header as it was sent, and
+set `BEETLE_DESIGN_ORIGIN` to the address people use: the sign-in's addresses come from the
+configuration.
+
+### When the proxy cannot let agents through
+
+If the same installation is also reachable at a second name without the sign-in proxy, such as a
+private network name, set that address too:
+
+```sh
+BEETLE_DESIGN_ORIGIN=https://design.example.com
+BEETLE_DESIGN_MCP_ORIGIN=https://design.private.example.com
+```
+
+Agents then use `https://design.private.example.com/mcp`: **Connect an agent** and the skill show
+it. Everything a program calls is on that address. Only the approval happens in your browser, on
+`https://design.example.com`, so the computer running the browser must reach that one and the
+agent must reach the other.
+
+- Point the second name at the web service, and keep its `Host` header. A proxy that rewrites
+  `Host` leaves Beetle Design unable to tell which address was used.
+- The sign-in proxy does not protect the second address; Beetle Design's own checks do. Keep it
+  on a network only your agents' machines can reach.
+- Use `https` where you can. Over `http`, tokens travel in clear, and some agents refuse it.
+- An agent already added with the old address keeps its token until it expires; add the new
+  address before it signs in again.

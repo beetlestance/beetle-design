@@ -1,5 +1,5 @@
 /* SKILL.md (the Agent Skills format) for agents, written from the tool list, operations.json and
-   the request schemas, all built into the backend; only the installation's origin is filled in. */
+   the request schemas, all built into the backend; only the installation's addresses are filled in. */
 import { designOperationsRequestSchema, type DesignOperationsRequest } from '@beetle-design/contracts';
 import { accessOf, agentTools, routeOf, type AgentTool } from './tools.js';
 import { permissionWords } from '../../../domain/tokens.js';
@@ -52,7 +52,7 @@ function row(tool: AgentTool): string {
   return `| \`${tool.name}\` | ${calls} | ${takes.filter(Boolean).join('; ')} | ${needs} | ${tool.description} |`;
 }
 
-export function agentSkill(origin: string): string {
+export function agentSkill(origin: string, mcpOrigin: string): string {
   return `---
 name: beetle-design
 description: Read and edit product designs, and read and answer their review comments, in the Beetle Design installation at ${origin}. Use when the user asks about its projects, screens, designs, comments or decisions.
@@ -70,7 +70,7 @@ With MCP (Streamable HTTP), the tools below are the server's own. Add the server
 person then signs in in their browser and approves what you may do:
 
 \`\`\`sh
-claude mcp add --transport http beetle-design ${origin}/mcp
+claude mcp add --transport http beetle-design ${mcpOrigin}/mcp
 \`\`\`
 
 Over the HTTP API, or where no browser can be used, you need a token: the person creates one at
@@ -82,9 +82,9 @@ file, so do not do that unless the person says to.
 Without MCP, call the HTTP API:
 
 \`\`\`sh
-curl -fsS -H "Authorization: Bearer $BEETLE_DESIGN_TOKEN" ${origin}/api/v1/projects
+curl -fsS -H "Authorization: Bearer $BEETLE_DESIGN_TOKEN" ${mcpOrigin}/api/v1/projects
 curl -sS -H "Authorization: Bearer $BEETLE_DESIGN_TOKEN" -H 'Content-Type: application/json' \\
-  -d @operations.json ${origin}/api/v1/projects/PROJECT/design/operations
+  -d @operations.json ${mcpOrigin}/api/v1/projects/PROJECT/design/operations
 \`\`\`
 
 A refusal answers \`{ "error", "message", "problems"? }\` and changes nothing.

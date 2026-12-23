@@ -13,8 +13,9 @@ const bodyBytes = 1024 * 1024;
 
 export interface McpDeps {
   version: string;
-  /** The installation's public origin, the only `Origin` accepted. */
+  /** The web origin and the address programs use: the only `Origin`s accepted. */
   origin: string;
+  mcpOrigin: string;
   session: {
     guard: (request: FastifyRequest, reply: FastifyReply) => Promise<unknown>;
     callerOf: (request: FastifyRequest) => Caller;
@@ -26,9 +27,9 @@ const rpcError = (reply: FastifyReply, code: number, message: string) =>
   reply.code(400).send({ jsonrpc: '2.0', id: null, error: { code, message } });
 
 /** A page of another origin must not reach this endpoint, DNS rebinding included. */
-const checkOrigin = (origin: string) => async (request: FastifyRequest, reply: FastifyReply) => {
+const checkOrigin = (accepted: readonly string[]) => async (request: FastifyRequest, reply: FastifyReply) => {
   const sent = request.headers.origin;
-  if (sent !== undefined && sent !== origin)
+  if (sent !== undefined && !accepted.includes(sent))
     return reply.code(403).send(error('origin_not_allowed', 'Requests from other sites are refused.'));
   return undefined;
 };
@@ -50,13 +51,13 @@ function failure(thrown: unknown, request: FastifyRequest, reply: FastifyReply) 
   return reply.code(status).send(error(code, message));
 }
 
-export function mcpRoutes(app: FastifyInstance, { version, origin, session }: McpDeps): void {
+export function mcpRoutes(app: FastifyInstance, { version, origin, mcpOrigin, session }: McpDeps): void {
   app.register(async (scope) => {
-    scope.addHook('onRequest', checkOrigin(origin));
+    scope.addHook('onRequest', checkOrigin([origin, mcpOrigin]));
     scope.addHook('onSend', async (_request, reply, payload) => {
       // Where a client finds how to sign in (RFC 9728).
       if (reply.statusCode === 401)
-        reply.header('WWW-Authenticate', `Bearer resource_metadata="${origin}${resourceMetadata}"`);
+        reply.header('WWW-Authenticate', `Bearer resource_metadata="${mcpOrigin}${resourceMetadata}"`);
       return payload;
     });
     scope.setErrorHandler(async (thrown, request, reply) => failure(thrown, request, reply));

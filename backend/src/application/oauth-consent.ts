@@ -18,7 +18,7 @@ import type { ClientDeps } from './oauth-clients.js';
 import { ownerKey, standingNow } from './tokens.js';
 
 export interface ConsentDeps extends Pick<AccessDeps, 'access' | 'projects' | 'now' | 'newId'>, ClientDeps {
-  /** The installation's public origin: the issuer. */
+  /** The issuer, sent back as `iss`: the MCP origin. */
   issuer: string;
 }
 

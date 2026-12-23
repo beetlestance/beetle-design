@@ -29,6 +29,8 @@ interface WiringOptions {
   rasters?: Rasters;
   /** The address people open; defaults to http:// and the first allowed host. */
   origin?: URL;
+  /** `BEETLE_DESIGN_MCP_ORIGIN`, the address programs use; the origin by default. */
+  mcpOrigin?: URL;
   access?: 'local' | 'network';
   oidc?: OidcSettings;
   loginClient?: OidcClient;
@@ -77,6 +79,12 @@ const storesOf = (options: Wiring) => ('stores' in options ? options.stores : sq
 
 const auditDaysOf = (options: Wiring) => options.auditDays ?? 180;
 
+/** The web origin people open, and the address programs use. */
+function originsOf(options: Wiring) {
+  const origin = options.origin ?? new URL(`http://${options.allowedHosts[0] ?? '127.0.0.1'}`);
+  return { origin, mcpOrigin: options.mcpOrigin ?? origin };
+}
+
 export function wire(options: Wiring) {
   const runtime = options.runtime ?? systemRuntime;
   const sharp = sharpImages();
@@ -85,7 +93,7 @@ export function wire(options: Wiring) {
   return buildServer({
     session: {
       store: stores.sessions,
-      origin: options.origin ?? new URL(`http://${options.allowedHosts[0] ?? '127.0.0.1'}`),
+      ...originsOf(options),
       access: options.access ?? 'local',
       people: stores.access,
       tokens: stores.tokens,

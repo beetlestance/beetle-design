@@ -78,8 +78,9 @@ and `sample` is an ordinary project id. The project list includes `_sample` like
   browser: see [Connect an agent](/guides/connect-agent/).
 - Browser routes need a session (below). Browser writes also need `X-CSRF-Token` and the
   exact `Origin`; a request whose `Sec-Fetch-Site` is not `same-origin` is refused.
-- The `Host` header must be the host of `BEETLE_DESIGN_ORIGIN`. Any other host gets
-  403 `host_not_allowed`.
+- The `Host` header must be the host of `BEETLE_DESIGN_ORIGIN`, or of
+  `BEETLE_DESIGN_MCP_ORIGIN` when [set](/guides/connect-agent/#when-the-proxy-cannot-let-agents-through).
+  Any other host gets 403 `host_not_allowed`.
 - Every answer has `Cache-Control: no-store`.
 - An error answers `{ error, message }`. `error` is a stable code; `message` is a sentence.
   The codes are listed in [Troubleshooting](/reference/troubleshooting/).

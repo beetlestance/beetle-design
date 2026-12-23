@@ -147,6 +147,11 @@ Register the new one at the provider before changing the origin, then set
 address, because their session cookie belongs to the old one. The owner and the access tokens do
 not change; update the address integrations push to.
 
+If programs cannot pass a sign-in proxy in front of that address, give them a second one, such as
+a private network name without the proxy, with `BEETLE_DESIGN_MCP_ORIGIN`
+([Connect an agent](/guides/connect-agent/#when-the-proxy-cannot-let-agents-through)). The redirect
+URI stays on `BEETLE_DESIGN_ORIGIN`.
+
 ## Let a machine in with the provider (service accounts)
 
 A script or CI job can call the API with its own provider identity instead of a personal

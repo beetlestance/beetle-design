@@ -20,6 +20,8 @@ import { newSessionToken } from './secrets.js';
 export interface SessionOptions {
   store: SessionStore;
   origin: URL;
+  /** Where programs call (decision 028); the origin unless configured. */
+  mcpOrigin: URL;
   access: 'local' | 'network';
   now: () => Date;
   newId: () => string;

@@ -91,6 +91,7 @@ Docker Compose reads `.env`. Every value in `.env.example` is the default.
 | `BEETLE_DESIGN_BIND`                | `127.0.0.1`             | The host address the web service listens on.                                 |
 | `BEETLE_DESIGN_PORT`                | `4570`                  | The host port.                                                               |
 | `BEETLE_DESIGN_ORIGIN`              | `http://127.0.0.1:4570` | The exact address people open. The API answers only to it.                   |
+| `BEETLE_DESIGN_MCP_ORIGIN`          | the origin              | The address agents use, when it is another one.                              |
 | `BEETLE_DESIGN_SAMPLE`              | `on`                    | `off` stops the backend from installing the sample project.                  |
 | `BEETLE_DESIGN_BLOB_RETENTION_DAYS` | `7`                     | Days a stored file nothing uses is kept before the daily cleanup deletes it. |
 | `BEETLE_DESIGN_AUDIT_DAYS`          | `180`                   | Days the audit list of sign-ins and access changes is kept (30 to 730).      |

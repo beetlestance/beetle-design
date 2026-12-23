@@ -87,6 +87,13 @@ access tokens, at most 512 characters and different from `BEETLE_DESIGN_OIDC_CLI
 leaves them off, and startup says so). The backend then reads the issuer's keys when a machine
 calls, through `BEETLE_DESIGN_OIDC_BACKCHANNEL_ORIGIN` when set; nothing is read at startup.
 
+## Address for programs
+
+`BEETLE_DESIGN_MCP_ORIGIN` (optional) is a second address of the same installation for MCP
+clients and other programs, such as a private network name without a sign-in proxy
+([rules](security.md#two-addresses-decision-028)). Whatever serves that name must reach the web
+service and keep the `Host` header.
+
 ## Transient state
 
 Code: `ports/transient-state.ts`, `adapters/transient/`, `bootstrap/transient-state.ts`,

@@ -3,6 +3,17 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
+## 0.20.1
+
+No database migration (schema 16).
+
+- `BEETLE_DESIGN_MCP_ORIGIN`: the address MCP clients use, when it is not `BEETLE_DESIGN_ORIGIN`
+  (for example a private network name without the sign-in proxy). Everything a program calls is
+  on it: the sign-in metadata, issuer, registration, token exchange and `/mcp`. Sign-in and the
+  consent screen stay on `BEETLE_DESIGN_ORIGIN`. Both come from configuration, never from a
+  request's `Host` (decision 028). Unset, nothing changes.
+- "Connect an agent", the agent skill and token examples show the MCP address.
+
 ## 0.20.0
 
 Agents step 2: MCP sign-in. Database migration: SQLite schema 16, PostgreSQL schema 7 (applied at

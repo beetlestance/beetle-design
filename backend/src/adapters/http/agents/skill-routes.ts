@@ -4,8 +4,8 @@ import type { FastifyInstance } from 'fastify';
 import { agentSkill } from './skill.js';
 import { zipOf } from './zip.js';
 
-export function agentSkillRoutes(app: FastifyInstance, origin: string): void {
-  const archive = zipOf('beetle-design/SKILL.md', agentSkill(origin));
+export function agentSkillRoutes(app: FastifyInstance, origin: string, mcpOrigin: string): void {
+  const archive = zipOf('beetle-design/SKILL.md', agentSkill(origin, mcpOrigin));
   app.get('/api/v1/agent-skill', async (_request, reply) =>
     reply
       .type('application/zip')

@@ -1,7 +1,7 @@
 /* Create token, then the secret, shown this once (decision 022, stage 3). */
 import { useId, useRef, useState } from 'react';
 import type { TokenCreatedResponse } from '@beetle-design/contracts';
-import { useAccount } from '../../app/account.js';
+import { useAccount, useProgramOrigin } from '../../app/account.js';
 import { AccessSheet } from '../../components/AccessSheet.js';
 import { Dialog } from '../../components/Dialog.js';
 import { tip } from '../../components/HoverLabel.js';
@@ -172,7 +172,8 @@ function TokenSecret({ created, returnFocus, onClose }: CreatedProps) {
   const titleId = useId();
   const done = useRef<HTMLButtonElement>(null);
   const { secret, token } = created;
-  const curl = `curl -H "Authorization: Bearer $BEETLE_DESIGN_TOKEN" ${window.location.origin}/api/v1/projects`;
+  const programs = useProgramOrigin(window.location.origin);
+  const curl = `curl -H "Authorization: Bearer $BEETLE_DESIGN_TOKEN" ${programs}/api/v1/projects`;
   return (
     <Dialog
       labelledBy={titleId}
