@@ -3,6 +3,16 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
+## 0.23.0
+
+What looks different between two versions of a design (D3, step 4). No database migration.
+
+- Compare of a design's versions has a second list, **Looks different**: what the two pages on view
+  draw differently (size, place, colours, border, text), measured in the browser for the state, skin
+  and viewport on screen. The list of edited elements, tokens and files is now **Changed in the files**.
+- Two more checks on live designs: **Clipping** (text cut off without an ellipsis) and **Overlap**
+  (text or a control lying over another by accident), in Review, Findings and Coverage.
+
 ## 0.22.0
 
 A design and what was built from it, in one project (D3, step 3). Database migration: SQLite schema

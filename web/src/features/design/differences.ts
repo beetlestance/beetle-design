@@ -23,11 +23,17 @@ interface Delta {
 const INHERITED = new Set(['text colour', 'font size', 'font weight']);
 const keyOf = (m: Measured) => `${anchorKey(m)} ${m.copy}`;
 
+/** A shadow's value is too long to read in a list, so only what happened to it is said. */
+function styleChange(name: string, from: string | undefined, to: string | undefined): string {
+  if (name === 'shadow') return `shadow ${from === undefined ? 'added' : to === undefined ? 'removed' : 'changed'}`;
+  return `${name} ${from ?? 'none'} → ${to ?? 'none'}`;
+}
+
 function styleChanges(before: Measured, after: Measured): string[] {
   const names = Object.keys({ ...before.styles, ...after.styles });
   return names
     .filter((name) => before.styles[name] !== after.styles[name])
-    .map((name) => `${name} ${before.styles[name] ?? 'none'} → ${after.styles[name] ?? 'none'}`);
+    .map((name) => styleChange(name, before.styles[name], after.styles[name]));
 }
 
 function deltaOf(before: Measured | undefined, at: Measured): Delta {

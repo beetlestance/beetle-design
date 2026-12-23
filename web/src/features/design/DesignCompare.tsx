@@ -1,5 +1,6 @@
 /* Compare: an earlier version and the one on screen, live side by side, with a rail of what
    changed. Choosing a change shows its screen and state and outlines the element in both. */
+import { useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Segment, Sep } from '../../components/Segment.js';
 import { viewportIcon } from '../../components/Icon.js';
@@ -60,8 +61,13 @@ function useChanges(workspace: ReadyWorkspace, screen: ScreenDef, against: strin
 type Changes = ReturnType<typeof useChanges>;
 
 function Item({ item, current, onPick }: { item: ChangeItem; current: boolean; onPick: () => void }) {
+  const line = useRef<HTMLLIElement>(null);
+  // The keys may choose one that the rail has scrolled away.
+  useEffect(() => {
+    if (current) line.current?.scrollIntoView({ block: 'nearest' });
+  }, [current]);
   return (
-    <li>
+    <li ref={line}>
       <button type="button" className="dz-ch" aria-current={current} onClick={onPick}>
         {item.kind !== 'Looks' && <span className="dz-chkind">{item.kind}</span>}
         <span className={item.kind === 'Looks' ? 'dz-chtitle is-looks' : 'dz-chtitle'}>{item.title}</span>

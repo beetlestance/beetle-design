@@ -80,6 +80,7 @@ grouping, states), not the content.
 | Design Review, Checks (D3) | [design-checks-dark](reference/design-checks-dark.png) | [design-checks-light](reference/design-checks-light.png) |
 | Design Review, Checks as a bottom sheet (390 px) (D3) | [design-checks-390-dark](reference/design-checks-390-dark.png) | [design-checks-390-light](reference/design-checks-390-light.png) |
 | Design Findings (D3) | [design-findings-dark](reference/design-findings-dark.png) | [design-findings-light](reference/design-findings-light.png) |
+| Design Compare, Looks different (D3) | [design-compare-dark](reference/design-compare-dark.png) | [design-compare-light](reference/design-compare-light.png) |
 | Design Coverage with findings (D3) | [design-coverage-dark](reference/design-coverage-dark.png) | [design-coverage-light](reference/design-coverage-light.png) |
 | Review of an implementation (D3) | [sides-review-dark](reference/sides-review-dark.png) | [sides-review-light](reference/sides-review-light.png) |
 | Review, a state not implemented (D3) | [sides-not-implemented-dark](reference/sides-not-implemented-dark.png) | [sides-not-implemented-light](reference/sides-not-implemented-light.png) |
