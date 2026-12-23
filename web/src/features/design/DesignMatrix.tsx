@@ -1,0 +1,178 @@
+/* Matrix, the design's entry: a section per screen with its state rows, skins × viewports across,
+   for one content profile. */
+import { useCallback, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { Icon } from '../../components/Icon.js';
+import { Segment } from '../../components/Segment.js';
+import { useTheme } from '../../components/Theme.js';
+import { DesignDock } from './DesignDock.js';
+import { DesignTop } from './DesignTop.js';
+import { MatrixCell, cellWidth } from './MatrixCell.js';
+import { MatrixFilters, chosen, type Choices } from './MatrixFilters.js';
+import { stateName, type Design, type ScreenDef } from './model.js';
+import { carried, lookOf, screenPath, useQueryChange } from './view.js';
+import type { ReadyWorkspace } from './workspace.js';
+
+interface Columns {
+  skins: Design['file']['skins'];
+  viewports: Design['file']['viewports'];
+}
+
+interface SectionProps {
+  workspace: ReadyWorkspace;
+  screen: ScreenDef;
+  columns: Columns;
+  profile: string;
+  params: URLSearchParams;
+  root: Element | null;
+  onLive: (by: number) => void;
+}
+
+function Section({ workspace, screen, columns, profile, params, root, onLive }: SectionProps) {
+  const path = screenPath(workspace.project, screen.id);
+  const count = `${screen.states.length} ${screen.states.length === 1 ? 'state' : 'states'}`;
+  return (
+    <section className="dz-mxscreen" aria-label={screen.title}>
+      <h2>
+        <Link className="dz-mxtitle" to={path + carried(params)}>
+          {screen.title} <span>{count}</span>
+          <Icon name="next" />
+        </Link>
+      </h2>
+      {screen.states.map((state) => (
+        <div key={state.id}>
+          <h3 className="dz-mxlabel">{stateName(state.id)}</h3>
+          <div className="dz-mxcells">
+            {columns.skins.flatMap((skin) =>
+              columns.viewports.map((viewport) => (
+                <MatrixCell
+                  key={`${skin.id}/${viewport.id}`}
+                  design={workspace.design}
+                  look={{ screen, state, profile, skin: skin.id }}
+                  viewport={viewport}
+                  to={path + carried(params, { state: state.id, skin: skin.id, vp: viewport.id })}
+                  label={`${screen.title} · ${stateName(state.id)}, ${skin.label}, ${viewport.label}`}
+                  root={root}
+                  onLive={onLive}
+                />
+              )),
+            )}
+          </div>
+        </div>
+      ))}
+    </section>
+  );
+}
+
+function Head({ columns }: { columns: Columns }) {
+  return (
+    <div className="dz-mxhead" aria-hidden="true">
+      {columns.skins.map((skin) => (
+        <div key={skin.id}>
+          <b>{skin.label}</b>
+          <div className="dz-mxvps">
+            {columns.viewports.map((v) => (
+              <span key={v.id} style={{ width: cellWidth(v) }}>
+                {v.label} {v.width}
+              </span>
+            ))}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function Counts(props: { screens: ScreenDef[]; columns: Columns; profile: string; live: number }) {
+  const { screens, columns, profile, live } = props;
+  const states = screens.reduce((n, s) => n + s.states.length, 0);
+  const claimed = screens.filter((s) => s.profiles.includes(profile)).reduce((n, s) => n + s.states.length, 0);
+  return (
+    <p className="dz-counts">
+      <span className="dz-badge">Live cells</span>
+      <span>
+        <b>{screens.length}</b> screens · <b>{states}</b> states
+      </span>
+      <span>
+        <b>{columns.skins.length}</b> skins × <b>{columns.viewports.length}</b> viewports
+      </span>
+      <span>
+        profile <b>{profile}</b>
+      </span>
+      <span>
+        <b>{live}</b> of {claimed * columns.skins.length * columns.viewports.length} cells rendered
+      </span>
+    </p>
+  );
+}
+
+function useMatrixView(workspace: ReadyWorkspace) {
+  const [params, change] = useQueryChange();
+  const theme = useTheme();
+  const { design } = workspace;
+  const choices: Choices = {
+    screens: chosen(params, 'screens', design.screens),
+    skins: chosen(params, 'skins', design.file.skins),
+    vps: chosen(params, 'vps', design.file.viewports),
+  };
+  const columns: Columns = {
+    skins: design.file.skins.filter((s) => choices.skins.includes(s.id)),
+    viewports: design.file.viewports.filter((v) => choices.vps.includes(v.id)),
+  };
+  const screens = design.screens.filter((s) => choices.screens.includes(s.id));
+  return { params, change, choices, columns, screens, profile: lookOf(design, params, theme).profile.id };
+}
+
+export function DesignMatrix({ workspace }: { workspace: ReadyWorkspace }) {
+  const view = useMatrixView(workspace);
+  const [root, setRoot] = useState<Element | null>(null);
+  const [live, setLive] = useState(0);
+  const [sheet, setSheet] = useState(false);
+  const onLive = useCallback((by: number) => setLive((n) => n + by), []);
+  const { params, columns, screens, profile } = view;
+  return (
+    <>
+      <DesignTop workspace={workspace} view="matrix" />
+      <main id="design-main" className="rv-main dz-mx" ref={setRoot}>
+        <h1 className="sr-only">{`${workspace.answer.project.name}: Matrix`}</h1>
+        <Counts screens={screens} columns={columns} profile={profile} live={live} />
+        <Head columns={columns} />
+        {screens.map((screen) => (
+          <Section
+            key={screen.id}
+            workspace={workspace}
+            screen={screen}
+            columns={columns}
+            profile={profile}
+            params={params}
+            root={root}
+            onLive={onLive}
+          />
+        ))}
+      </main>
+      <MatrixFilters
+        design={workspace.design}
+        choices={view.choices}
+        onChange={(key, ids) => view.change({ [key]: ids.join(',') })}
+        open={sheet}
+        onClose={() => setSheet(false)}
+      />
+      <DesignDock>
+        <Segment
+          label="Content profile"
+          tray
+          choices={workspace.design.file.profiles.map((p) => ({
+            key: p.id,
+            label: p.label,
+            title: `${p.label} content`,
+            pressed: p.id === profile,
+            onPick: () => view.change({ profile: p.id }),
+          }))}
+        />
+        <button type="button" className="dock-btn dz-narrow" onClick={() => setSheet(!sheet)}>
+          Filters
+        </button>
+      </DesignDock>
+    </>
+  );
+}

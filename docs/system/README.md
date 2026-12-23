@@ -10,7 +10,7 @@ that code.
 
 | Service | Does |
 | --- | --- |
-| `backend` | Fastify on 4571, internal network only. Before listening it creates `data/{backend,blobs,staging}`, migrates the database and installs the sample; healthy when `/api/v1/health` answers |
+| `backend` | Fastify on 4571, internal network only. Before listening it creates `data/{backend,blobs,staging}`, migrates the database and installs the sample and the sample design; healthy when `/api/v1/health` answers |
 | `web` | Nginx on 8080, published at `127.0.0.1:4570`: the app, `/docs/`, and `/api/` to the backend |
 
 Every service is read-only, drops all capabilities, has no new privileges, a 16 MiB `/tmp`
@@ -27,6 +27,7 @@ owned by `node` (1000).
 | [review.md](review.md) | `review.json`, write rules, the Review screen's comments and decisions |
 | [comparison.md](comparison.md) | Revision list, comparison index, changed regions, compare screens |
 | [comment-export.md](comment-export.md) | The Markdown report and its dialog |
+| [designs.md](designs.md) | Design projects: workspace files, checks, internal versions, the sample design |
 | [web.md](web.md) | Home, Installation, Review, Matrix, Coverage, Findings, Nginx, docs site |
 | [security.md](security.md) | Sessions, OIDC, accounts, Viewers, supply chain |
 | [services.md](services.md) | SQLite or PostgreSQL, blobs on the volume or S3, Redis, backup and restore |

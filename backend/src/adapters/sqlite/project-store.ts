@@ -2,13 +2,14 @@ import type { DatabaseSync } from 'node:sqlite';
 import type { ProjectStore, RevisionDetail } from '../../ports/project-store.js';
 import { sqliteProjectMove } from './project-move.js';
 import type { ImageRecord } from '../../domain/upload.js';
-import type { ProjectListing, RevisionInfo } from '../../domain/project.js';
+import type { ProjectKind, ProjectListing, RevisionInfo } from '../../domain/project.js';
 import type { RevisionSummary } from '../../domain/bundle.js';
 import type { RevisionRef } from '../../domain/review-legacy.js';
 
 interface Row {
   id: string;
   name: string;
+  kind: ProjectKind;
   createdAt: string;
   revisionId: string | null;
   label: string | null;
@@ -17,14 +18,14 @@ interface Row {
   manifest: string | null;
 }
 
-// Projects ordered by their most recent activity: the latest revision, else creation.
+// Projects ordered by their most recent activity: the latest revision or design version, else creation.
 const query = `
-  SELECT p.id, p.name, p.created_at AS createdAt,
+  SELECT p.id, p.name, p.kind, p.created_at AS createdAt,
          r.id AS revisionId, r.label, r.created_at AS revisionAt, r.summary, r.manifest_sha256 AS manifest
   FROM projects p
   LEFT JOIN revisions r ON r.id = (
     SELECT id FROM revisions WHERE project_id = p.id ORDER BY created_at DESC, id DESC LIMIT 1)
-  ORDER BY COALESCE(r.created_at, p.created_at) DESC, p.id`;
+  ORDER BY COALESCE(r.created_at, (SELECT max(created_at) FROM design_versions WHERE project_id = p.id), p.created_at) DESC, p.id`;
 
 interface RevisionRow {
   projectId: string;
@@ -160,6 +161,7 @@ export function sqliteProjectStore(db: DatabaseSync): ProjectStore {
       (list.all() as unknown as Row[]).map((row): ProjectListing => ({
         id: row.id,
         name: row.name,
+        kind: row.kind,
         createdAt: row.createdAt,
         latest:
           row.revisionId === null

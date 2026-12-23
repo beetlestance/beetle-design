@@ -1,0 +1,16 @@
+{
+  "screens": {
+    "inbox": {
+      "profiles": ["ideal", "empty", "extreme"],
+      "states": [{ "id": "default" }, { "id": "menu-open", "start": { "open": "mn" } }]
+    },
+    "task-detail": {
+      "profiles": ["ideal"],
+      "states": [{ "id": "default" }, { "id": "comment-open", "start": { "open": "cm1" } }]
+    },
+    "settings": {
+      "profiles": ["ideal"],
+      "states": [{ "id": "default" }]
+    }
+  }
+}

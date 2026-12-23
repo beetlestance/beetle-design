@@ -9,10 +9,14 @@ export interface RevisionInfo {
   summary: RevisionSummary;
 }
 
+/** Screenshots: pushed bundles become revisions. Design: HTML and CSS files with internal versions (D2). */
+export type ProjectKind = 'screenshots' | 'design';
+
 /** A project is one product under review; each pushed bundle becomes one of its revisions. */
 export interface ProjectListing {
   id: string;
   name: string;
+  kind: ProjectKind;
   createdAt: string;
   /** The newest revision and the manifest it was published with. */
   latest: (RevisionInfo & { manifestSha256: string }) | null;
@@ -22,6 +26,7 @@ export interface ProjectListing {
 export interface ProjectSummary {
   id: string;
   name: string;
+  kind: ProjectKind;
   createdAt: string;
   latest: (RevisionInfo & { review: ReviewProgress }) | null;
 }

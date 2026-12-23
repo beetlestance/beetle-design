@@ -26,9 +26,12 @@ import { commentExportRoutes } from './comment-export-routes.js';
 import { installationRoutes } from './installation-routes.js';
 import { allowListRoutes } from './allow-list-routes.js';
 import { requireDeclaredAccess } from './route-access.js';
+import { designRoutes } from './design-routes.js';
+import type { DesignStore } from '../../ports/design-store.js';
 
 export interface ServerOptions {
   store: ProjectStore;
+  designs: DesignStore;
   version: string;
   schema: number;
   /** Exact `Host` values accepted: the public origin's host and the internal listen address. */
@@ -146,6 +149,7 @@ export function buildServer(options: ServerOptions): FastifyInstance {
     compareRoutes(scope, compareDeps);
     activityRoutes(scope, options.uploads);
     commentExportRoutes(scope, exportDeps);
+    designRoutes(scope, { designs: options.designs, blobs: options.uploads.blobs, runtime: options.uploads.runtime });
     accessRoutes(scope, options, session.actorOf);
   });
   uploadRoutes(app, options.uploads, options.tokens, session.guard);

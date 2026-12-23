@@ -7,3 +7,5 @@ site/.astro/
 site/csp/
 # Written by tools/sample/build.ts.
 backend/sample/
+# The shipped sample design: stored and served as written, so its bytes stay as authored.
+backend/sample-design/

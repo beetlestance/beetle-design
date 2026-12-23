@@ -1,0 +1,170 @@
+/* One version of a design, parsed from its files. design.json, tokens.json and states.json are
+   checked against their contracts; an invalid file is named, never drawn around. */
+import {
+  checkDesignFile,
+  checkDesignStates,
+  checkDesignTokens,
+  type Check,
+  type DesignFile,
+  type DesignFilesResponse,
+  type DesignTokens,
+} from '@beetle-design/contracts';
+import type { LoadPayload } from '../../../frame/protocol.js';
+
+export interface StateDef {
+  id: string;
+  /** The data-id its start condition opens; null for none. */
+  open: string | null;
+}
+
+export interface ScreenDef {
+  id: string;
+  title: string;
+  profiles: string[];
+  states: StateDef[];
+}
+
+export interface Design {
+  versionId: string;
+  file: DesignFile;
+  screens: ScreenDef[];
+  tokens: LoadPayload['tokens'];
+  css: string;
+  schema: Record<string, unknown>;
+  components: Record<string, string>;
+  html: Record<string, string>;
+  fixtures: Record<string, Record<string, unknown>>;
+}
+
+export interface FileProblem {
+  file: string;
+  message: string;
+}
+
+export type ParsedDesign = { ok: true; design: Design } | { ok: false; problems: FileProblem[] };
+
+const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
+
+const asObject: Check<Record<string, unknown>> = (value) =>
+  isRecord(value) ? { ok: true, value } : { ok: false, errors: ['/ must be an object'] };
+
+type Files = Map<string, string>;
+
+/** A JSON file's checked value; a problem is recorded and undefined answered. */
+function read<T>(files: Files, path: string, check: Check<T>, problems: FileProblem[]): T | undefined {
+  const text = files.get(path);
+  if (text === undefined) {
+    problems.push({ file: path, message: 'The file does not exist.' });
+    return undefined;
+  }
+  let value: unknown;
+  try {
+    value = JSON.parse(text);
+  } catch (error) {
+    problems.push({ file: path, message: `Not valid JSON: ${(error as Error).message}` });
+    return undefined;
+  }
+  const checked = check(value);
+  if (checked.ok) return checked.value;
+  problems.push({ file: path, message: checked.errors.slice(0, 3).join('; ') });
+  return undefined;
+}
+
+/** `folder/<name>.<ext>` files as name → text, in path order. */
+function folder(files: Files, prefix: string, extension: string): Record<string, string> {
+  const paths = [...files.keys()].filter((p) => p.startsWith(prefix) && p.endsWith(extension)).sort();
+  return Object.fromEntries(paths.map((p) => [p.slice(prefix.length, -extension.length), files.get(p) as string]));
+}
+
+export function titleOf(id: string): string {
+  const words = id.replaceAll('-', ' ');
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
+export const stateName = (id: string) => id.replaceAll('-', ' ');
+
+function screensOf(states: NonNullable<ReturnType<typeof readStates>>): ScreenDef[] {
+  return Object.entries(states.screens).map(([id, screen]) => ({
+    id,
+    title: titleOf(id),
+    profiles: [...screen.profiles],
+    states: screen.states.map((s) => ({ id: s.id, open: s.start?.open ?? null })),
+  }));
+}
+
+const readStates = (files: Files, problems: FileProblem[]) => read(files, 'states.json', checkDesignStates, problems);
+
+const tokensOf = (tokens: DesignTokens): LoadPayload['tokens'] => ({
+  all: tokens.all as Record<string, string>,
+  skins: tokens.skins as Record<string, Record<string, string>>,
+});
+
+function fixturesOf(files: Files, problems: FileProblem[]): Design['fixtures'] {
+  const names = Object.keys(folder(files, 'fixtures/', '.json'));
+  return Object.fromEntries(
+    names.flatMap((name) => {
+      const value = read(files, `fixtures/${name}.json`, asObject, problems);
+      return value ? [[name, value]] : [];
+    }),
+  );
+}
+
+export function parseDesign(answer: DesignFilesResponse): ParsedDesign {
+  const files: Files = new Map(answer.files.map((f) => [f.path, f.text]));
+  const problems: FileProblem[] = [];
+  const file = read(files, 'design.json', checkDesignFile, problems);
+  const tokens = read(files, 'tokens.json', checkDesignTokens, problems);
+  const states = readStates(files, problems);
+  const schema = read(files, 'content.schema.json', asObject, problems);
+  const fixtures = fixturesOf(files, problems);
+  const screens = states ? screensOf(states) : [];
+  if (states && screens.length === 0) problems.push({ file: 'states.json', message: 'It lists no screen.' });
+  if (!file || !tokens || !schema || problems.length > 0) return { ok: false, problems };
+  const design: Design = {
+    versionId: answer.version.id,
+    file,
+    screens,
+    tokens: tokensOf(tokens),
+    css: Object.values(folder(files, 'styles/', '.css')).join('\n'),
+    schema,
+    components: folder(files, 'components/', '.html'),
+    html: folder(files, 'screens/', '.html'),
+    fixtures,
+  };
+  return { ok: true, design };
+}
+
+export interface Look {
+  screen: ScreenDef;
+  state: StateDef;
+  profile: string;
+  skin: string;
+  run?: boolean;
+}
+
+/** What a frame is asked to draw, or why this combination cannot be drawn. */
+export type Drawing = { ok: true; payload: Omit<LoadPayload, 'key'> } | { ok: false; reason: string };
+
+export function drawingOf(design: Design, look: Look): Drawing {
+  const { screen, state, profile, skin, run = false } = look;
+  const html = design.html[screen.id];
+  if (html === undefined) return { ok: false, reason: `screens/${screen.id}.html does not exist` };
+  const fixture = design.fixtures[profile];
+  if (!fixture) return { ok: false, reason: `fixtures/${profile}.json does not exist` };
+  return {
+    ok: true,
+    payload: {
+      skin,
+      tokens: design.tokens,
+      css: design.css,
+      schema: design.schema,
+      components: design.components,
+      screen: html,
+      screenPath: `screens/${screen.id}.html`,
+      fixture,
+      open: state.open,
+      run,
+      opens: [...new Set(screen.states.flatMap((s) => (s.open === null ? [] : [s.open])))],
+    },
+  };
+}

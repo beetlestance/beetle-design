@@ -14,3 +14,11 @@ export interface SampleBundle {
   moved(): Promise<boolean>;
   recordMoved(): Promise<void>;
 }
+
+/** The sample design shipped in the image (D2), and whether it was installed here once. */
+export interface SampleDesign {
+  /** Every file of the sample design as text, sorted by path. */
+  files(): Promise<{ path: string; text: string }[]>;
+  installed(): Promise<boolean>;
+  recordInstalled(): Promise<void>;
+}

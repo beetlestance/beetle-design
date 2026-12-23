@@ -1,0 +1,24 @@
+/* What every view of a design is given: the project, its versions, the version on screen. */
+import type { DesignResponse } from '@beetle-design/contracts';
+import type { Design, FileProblem } from './model.js';
+import type { Coverage } from './useCoverage.js';
+import type { Version } from './versions.js';
+
+export interface Workspace {
+  project: string;
+  answer: DesignResponse;
+  version: Version;
+  /** The version the link names is not the head: it is read only and does not move. */
+  older: boolean;
+  /** The head has just moved. */
+  updated: boolean;
+  /** Undefined while the files are on their way, or when one is invalid. */
+  design: Design | undefined;
+  problems: FileProblem[] | undefined;
+  /** The version's files could not be asked for. */
+  failed: boolean;
+  coverage: Coverage;
+}
+
+/** A view that draws: its design has arrived and every file is valid. */
+export type ReadyWorkspace = Workspace & { design: Design };

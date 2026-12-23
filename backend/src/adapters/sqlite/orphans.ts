@@ -9,7 +9,8 @@ export const namedBy = (sha: string) => `
   SELECT 1 FROM revision_files WHERE sha256 = ${sha}
   UNION ALL SELECT 1 FROM revisions WHERE manifest_sha256 = ${sha}
   UNION ALL SELECT 1 FROM upload_files WHERE sha256 = ${sha}
-  UNION ALL SELECT 1 FROM images WHERE thumbnail_sha256 = ${sha}`;
+  UNION ALL SELECT 1 FROM images WHERE thumbnail_sha256 = ${sha}
+  UNION ALL SELECT 1 FROM design_version_files WHERE sha256 = ${sha}`;
 
 const namedQuery = `${namedBy('?1')} LIMIT 1`;
 
