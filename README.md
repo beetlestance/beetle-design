@@ -2,14 +2,15 @@
 
 **Review every screen and state of a product before anyone builds its API.**
 
-[v0.14.0](https://github.com/beetlestance/beetle-design/releases/tag/v0.14.0) says who made
+[v0.15.0](https://github.com/beetlestance/beetle-design/releases/tag/v0.15.0) says who made
 every comment and decision, lets the owner allow read-only Viewers by email or domain,
 exports open review comments as one Markdown report for a pull request or issue, and compares
 revisions: Before and After, Swipe, Diff and changed regions in Review, Changed since in
 Matrix. Install with Docker Compose, import screenshot
 bundles over HTTP (one `curl` with a .zip) or a ZIP upload in the browser, and review them in Review, Matrix, Coverage and
 Findings. Agents follow up through `review.json`. Designs live in Beetle Design as plain HTML
-and CSS, drawn live in the browser, and agents edit them through small API operations. See the [system docs](docs/system/README.md)
+and CSS, drawn live in the browser, and agents edit them through small API operations;
+reviewers pin comments to elements, approve named versions and compare versions. See the [system docs](docs/system/README.md)
 and [plans](docs/plans/README.md).
 
 Beetle Design is a self-hosted workbench for reviewing user interfaces. AI agents can
