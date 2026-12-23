@@ -1,7 +1,7 @@
 /* The hidden check frame: `/frame/check.html` in the live frame's sandbox. It draws and checks one
    job after another and records what each found. One that does not answer is recorded as not
    checked, and the frame starts again. */
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type RefObject } from 'react';
 import { parseFromFrame, type FromFrame, type ToFrame } from '../../../frame/protocol.js';
 import { record, resultOf, useResults, type CheckJob } from './checkStore.js';
 import { drawingOf, type Design } from './model.js';
@@ -9,6 +9,11 @@ import { drawingOf, type Design } from './model.js';
 const CHECK_URL = '/frame/check.html';
 const START_MS = 15_000;
 const JOB_MS = 30_000;
+
+const onVisible = (changed: () => void) => {
+  document.addEventListener('visibilitychange', changed);
+  return () => document.removeEventListener('visibilitychange', changed);
+};
 
 /** Hears this frame only, and only well-formed messages. */
 function useHeard(frame: RefObject<HTMLIFrameElement | null>, on: (message: FromFrame) => void) {
@@ -38,39 +43,44 @@ function CheckFrame({ design, jobs, onLost }: FrameProps) {
   const frame = useRef<HTMLIFrameElement>(null);
   const [ready, setReady] = useState(false);
   const results = useResults(design.versionId);
-  const job = jobs.find((j) => !resultOf(results, j));
+  // A tab in the background lays out late and slowly: it waits until it is looked at.
+  const visible = useSyncExternalStore(onVisible, () => document.visibilityState === 'visible');
+  const waiting = visible ? jobs.filter((j) => !resultOf(results, j)) : [];
+  const job = waiting[0];
   const drawing = useMemo(() => job && drawingOf(design, job), [design, job]);
-  const key = useRef(0);
+  /** What was asked of the frame last: only its answer counts, and for this job. */
+  const asked = useRef<{ key: number; job: CheckJob | undefined }>({ key: 0, job: undefined });
   const loads = useRef(0);
 
   const post = (message: ToFrame) => frame.current?.contentWindow?.postMessage(message, '*');
-  const failed = (reason: string, which = job ? [job] : []) =>
-    record(design.versionId, which, { loads: true, reason, findings: [] });
-  const refused = (at: CheckJob, reason: string) =>
-    record(design.versionId, [at], { loads: false, reason, findings: [] });
+  const failed = (which: CheckJob[], reason: string, loads = true) =>
+    record(design.versionId, which, { loads, reason, findings: [], dropped: 0 });
 
   useHeard(frame, (message) => {
-    if (message.type === 'ready') setReady(true);
-    else if (!job || message.key !== key.current) return;
-    else if (message.type === 'checked')
-      record(design.versionId, [job], { loads: true, reason: message.reason, findings: message.findings });
-    else if (message.type !== 'result') return;
-    else if (message.ok)
-      post({ bd: 1, type: 'check', key: key.current, width: job.viewport.width, colourOnly: job.colourOnly });
-    else refused(job, message.reason ?? 'no reason given');
+    if (message.type === 'ready') return setReady(true);
+    const { key, job: at } = asked.current;
+    if (!at || message.key !== key) return;
+    if (message.type === 'checked') {
+      const { reason, findings, dropped } = message;
+      record(design.versionId, [at], { loads: true, reason, findings, dropped });
+    } else if (message.type === 'result') {
+      if (message.ok) post({ bd: 1, type: 'check', key, width: at.viewport.width, colourOnly: at.colourOnly });
+      else failed([at], message.reason ?? 'no reason given', false);
+    }
   });
 
   useEffect(() => {
     if (!job || !drawing) return undefined;
-    if (!drawing.ok) return refused(job, drawing.reason);
+    if (!drawing.ok) return failed([job], drawing.reason, false);
     if (ready) {
-      key.current += 1;
-      post({ bd: 1, type: 'load', payload: { ...drawing.payload, key: key.current } });
+      asked.current = { key: asked.current.key + 1, job };
+      post({ bd: 1, type: 'load', payload: { ...drawing.payload, key: asked.current.key } });
     }
     // A page that never starts (blocked or missing) fails every job at once, not one by one.
     const timer = setTimeout(
       () => {
-        failed(ready ? 'The checks did not finish.' : 'The check page did not start.', ready ? [job] : jobs);
+        if (ready) failed([job], 'The checks did not finish.');
+        else failed(waiting, 'The check page did not start.');
         onLost();
       },
       ready ? JOB_MS : START_MS,
@@ -93,7 +103,7 @@ function CheckFrame({ design, jobs, onLost }: FrameProps) {
       onLoad={() => {
         loads.current += 1;
         if (loads.current === 1) return;
-        failed('The page left the check frame.');
+        if (job) failed([job], 'The page left the check frame.');
         onLost();
       }}
     />

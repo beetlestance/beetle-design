@@ -35,9 +35,19 @@ function Row({ workspace, finding: f }: { workspace: ReadyWorkspace; finding: Fi
 function leadOf(plan: CheckedPlan, label: string): string {
   if (!plan.settled) return `Opening every state of ${label}…`;
   if (!plan.finished) return `Checking ${plan.done} of ${plan.jobs.length} combinations of ${label}…`;
-  if (plan.findings.length === 0) return `Nothing found in ${label}. Checked in this browser.`;
+  if (plan.findings.length === 0)
+    return plan.jobs.length > plan.unchecked
+      ? `Nothing found in ${plan.unchecked > 0 ? 'what could be checked of ' : ''}${label}. Checked in this browser.`
+      : `Nothing in ${label} could be checked.`;
   return `${plural(plan.findings.length, 'finding')} in ${label}, worst first. Checked in this browser.`;
 }
+
+/** For a screen reader, the start and the end, not every step between. */
+export const Announced = ({ plan }: { plan: CheckedPlan }) => (
+  <p className="sr-only" role="status">
+    {plan.finished ? `Checked. ${plural(plan.findings.length, 'finding')}.` : 'Checking this version.'}
+  </p>
+);
 
 /** Combinations that could not be checked are said, never counted as clean. */
 export function Unchecked({ workspace, plan }: { workspace: ReadyWorkspace; plan: CheckedPlan }) {
@@ -62,9 +72,10 @@ export function DesignFindings({ workspace }: { workspace: ReadyWorkspace }) {
       <DesignTop workspace={workspace} view="findings" />
       <main id="design-main" className="rv-main dz-page dz-checked">
         <h1>Findings</h1>
-        <p className="ls-lead" role="status">
+        <Announced plan={plan} />
+        <p className="ls-lead">
           {leadOf(plan, label)}
-          {plan.settled &&
+          {plan.finished &&
             fails > 0 &&
             ` ${plural(fails, 'combination')} not checked: ${fails === 1 ? 'it does' : 'they do'} not load (Coverage).`}
         </p>

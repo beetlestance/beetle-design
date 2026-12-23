@@ -14,6 +14,19 @@ interface Tokens {
 
 const CLEAR = 'rgba(0, 0, 0, 0)';
 
+/** A token that names another, `var(--color-accent)`, with that one's value. */
+function resolved(tokens: Record<string, string>): [string, string][] {
+  const byVariable = new Map(Object.entries(tokens).map(([name, v]) => [`--${name.replaceAll('.', '-')}`, v]));
+  const follow = (value: string, depth: number): string =>
+    depth === 0
+      ? value
+      : value.replace(/var\(\s*(--[\w-]+)\s*\)/g, (all, name: string) => {
+          const named = byVariable.get(name);
+          return named === undefined ? all : follow(named, depth - 1);
+        });
+  return Object.entries(tokens).map(([name, value]) => [name, follow(value, 8)]);
+}
+
 /** Every token of the skin as a colour or a length, through an element that takes it as a style. */
 function computedTokens({ tokens, skin }: LoadPayload): Tokens {
   const out: Tokens = {
@@ -23,7 +36,8 @@ function computedTokens({ tokens, skin }: LoadPayload): Tokens {
   };
   const probe = document.createElement('span');
   document.body.append(probe);
-  for (const [name, value] of Object.entries({ ...tokens.all, ...tokens.skins[skin] })) {
+  for (const [name, value] of resolved({ ...tokens.all, ...tokens.skins[skin] })) {
+    if (value.includes('var(')) continue;
     probe.style.cssText = '';
     if (CSS.supports('color', value)) {
       probe.style.color = value;
@@ -44,6 +58,21 @@ const hex = (colour: string) => {
   return parts ? `#${parts.map((n) => Number(n).toString(16).padStart(2, '0')).join('')}` : colour;
 };
 
+const SIDES = ['Top', 'Right', 'Bottom', 'Left'] as const;
+
+/** Every colour a style paints with, as computed. */
+function painted(s: CSSStyleDeclaration): string {
+  const borders = SIDES.filter((side) => s[`border${side}Width`] !== '0px').map((side) => s[`border${side}Color`]);
+  const outline = s.outlineStyle === 'none' ? '' : s.outlineColor;
+  return [s.color, s.backgroundColor, s.backgroundImage, s.boxShadow, s.fill, s.stroke, outline, ...borders].join(' ');
+}
+
+/** The tone may be on the element itself, or on a dot or an icon in it. */
+const paintedIn = (element: Element) =>
+  [element, ...element.querySelectorAll('*')]
+    .flatMap((el) => [undefined, '::before', '::after'].map((part) => painted(getComputedStyle(el, part))))
+    .join(' ');
+
 export function statusTones(payload: LoadPayload): Problem[] {
   const { colours, named } = computedTokens(payload);
   return shownElements().flatMap((element): Problem[] => {
@@ -56,7 +85,7 @@ export function statusTones(payload: LoadPayload): Problem[] {
     if (own.length === 0)
       return problem('tone-unknown', `Marked “${tone}”, but there is no token color.${tone}.`, `data-tone="${tone}"`);
     const s = getComputedStyle(element);
-    const used = [s.color, s.backgroundColor, ...(s.borderTopWidth === '0px' ? [] : [s.borderTopColor])];
+    const used = paintedIn(element);
     if (own.some(([, colour]) => used.includes(colour))) return [];
     const instead = colours.get(s.color) ?? hex(s.color);
     return problem(

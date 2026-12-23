@@ -31,16 +31,22 @@ export function useCheckPlan({ design, coverage }: ReadyWorkspace) {
   const settled = combos.every((c) => loaded.has(c.key));
   // Once settled, a version's coverage does not change.
   const jobs = useMemo<CheckJob[]>(() => (settled ? planOf(design, coverage) : []), [settled, design]);
+  const byCombo = useMemo(() => {
+    const out = new Map<string, CheckJob[]>();
+    for (const job of jobs) out.set(job.combo, [...(out.get(job.combo) ?? []), job]);
+    return out;
+  }, [jobs]);
   const results = useResults(design.versionId);
   const answers = jobs.map((job) => resultOf(results, job));
   return {
     jobs,
+    byCombo,
     results,
     findings: useMemo(() => findingsOf(jobs, results), [jobs, results]),
     done: answers.filter(Boolean).length,
     /** Every combination has loaded or not, and every job has an answer. */
     finished: settled && answers.every(Boolean),
-    unchecked: answers.filter((a) => a && a.reason !== null).length,
+    unchecked: answers.filter((a) => a?.loads && a.reason !== null).length,
     settled,
     runner: <CheckRunner design={design} jobs={jobs} />,
   };

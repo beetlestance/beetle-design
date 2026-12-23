@@ -87,8 +87,8 @@ export type FromFrame =
   | { bd: 1; type: 'picked'; key: number; hit: Hit | null }
   /** The page scrolled or was resized: rects asked before are stale. */
   | { bd: 1; type: 'moved'; key: number }
-  /** `reason` says why the checks did not finish. */
-  | { bd: 1; type: 'checked'; key: number; reason: string | null; findings: FrameFinding[] };
+  /** `reason` says why the checks did not finish; `dropped`, how many findings were over the limit. */
+  | { bd: 1; type: 'checked'; key: number; reason: string | null; findings: FrameFinding[]; dropped: number };
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const isStrings = (v: unknown): v is string[] => Array.isArray(v) && v.every((s) => typeof s === 'string');
@@ -169,7 +169,7 @@ const ANSWERS: Record<FromFrame['type'], Shape> = {
   elements: { key: Number.isInteger, anchors: isAnchors },
   picked: { key: Number.isInteger, hit: isHit },
   moved: { key: Number.isInteger },
-  checked: { key: Number.isInteger, reason: isStringOrNull, findings: isFindings },
+  checked: { key: Number.isInteger, reason: isStringOrNull, findings: isFindings, dropped: Number.isInteger },
 };
 
 export function parseFromFrame(data: unknown): FromFrame | undefined {

@@ -3,12 +3,14 @@
 import { useSyncExternalStore } from 'react';
 import type { FrameFinding } from '../../../frame/protocol.js';
 import type { Design, ScreenDef, StateDef } from './model.js';
-import type { Coverage } from './useCoverage.js';
+import { comboKey, type Coverage } from './useCoverage.js';
 
 export type Viewport = Design['file']['viewports'][number];
 
 export interface CheckJob {
   key: string;
+  /** Its screen, state and profile, as Coverage names them. */
+  combo: string;
   screen: ScreenDef;
   state: StateDef;
   profile: string;
@@ -24,13 +26,16 @@ export interface CheckResult {
   /** Why it could not be checked; null when it was. */
   reason: string | null;
   findings: FrameFinding[];
+  /** Findings over the limit of one page, the least severe. */
+  dropped: number;
 }
 
 export type Results = ReadonlyMap<string, CheckResult>;
 
-export function jobOf(at: Omit<CheckJob, 'key' | 'colourOnly'>, colourOnly = false): CheckJob {
-  const place = [at.screen.id, at.state.id, at.profile, at.skin, at.viewport.id].join('|');
-  return { ...at, colourOnly, key: colourOnly ? `${place}|colour` : place };
+export function jobOf(at: Omit<CheckJob, 'key' | 'combo' | 'colourOnly'>, colourOnly = false): CheckJob {
+  const combo = comboKey(at.screen.id, at.state.id, at.profile);
+  const place = [combo, at.skin, at.viewport.id].join('|');
+  return { ...at, combo, colourOnly, key: colourOnly ? `${place}|colour` : place };
 }
 
 /** A full check answers for a colour check of the same combination. */

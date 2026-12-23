@@ -62,11 +62,15 @@ function load(payload: LoadPayload) {
   say({ bd: 1, type: 'result', key: payload.key, ok: reason === null, reason, ms });
 }
 
-export type CheckPage = (payload: LoadPayload, colourOnly: boolean) => Promise<FrameFinding[]>;
+export type CheckPage = (
+  payload: LoadPayload,
+  colourOnly: boolean,
+) => Promise<{ findings: FrameFinding[]; dropped: number }>;
 
 /** The viewer resizes the frame and asks at once; the new size arrives here a moment later. */
 async function sized(width: number) {
-  for (let i = 0; window.innerWidth !== width; i += 1) {
+  // Browser zoom may round it a pixel off.
+  for (let i = 0; Math.abs(window.innerWidth - width) > 1; i += 1) {
     if (i === 40) throw new Error(`the check frame is ${window.innerWidth} px wide, not ${width} px`);
     await new Promise((done) => setTimeout(done, 25));
   }
@@ -84,9 +88,9 @@ async function checked(check: CheckPage, message: Extract<ToFrame, { type: 'chec
     if (!shown) throw new Error('nothing is drawn');
     await sized(width);
     settle();
-    say({ bd: 1, type: 'checked', key, reason: null, findings: await check(shown, colourOnly) });
+    say({ bd: 1, type: 'checked', key, reason: null, ...(await check(shown, colourOnly)) });
   } catch (error) {
-    say({ bd: 1, type: 'checked', key, reason: `The checks failed: ${String(error)}`, findings: [] });
+    say({ bd: 1, type: 'checked', key, reason: `The checks failed: ${String(error)}`, findings: [], dropped: 0 });
   }
 }
 

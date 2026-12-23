@@ -71,7 +71,8 @@ export function whereOf({ file }: Design, f: Finding): string {
           'every skin',
         )
       : '',
-    file.viewports.length > 1
+    // Another skin is checked at one viewport, which then says nothing about the others.
+    file.viewports.length > 1 && !f.seen.every((j) => j.colourOnly)
       ? some(
           file.viewports,
           seen((j) => j.viewport.id),

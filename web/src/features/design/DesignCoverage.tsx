@@ -2,8 +2,8 @@
    why a claimed one does not load. A profile a screen does not claim is not claimed, never a
    failure. */
 import { Link, useSearchParams } from 'react-router-dom';
-import { resultOf } from './checkStore.js';
-import { Unchecked } from './DesignFindings.js';
+import { resultOf, type CheckJob } from './checkStore.js';
+import { Announced, Unchecked } from './DesignFindings.js';
 import { DesignTop } from './DesignTop.js';
 import { findingsOf, plural } from './findings.js';
 import { stateName, type ScreenDef, type StateDef } from './model.js';
@@ -21,16 +21,23 @@ type Outcome =
   | { kind: 'fails'; reason: string }
   | { kind: 'checked'; errors: number; others: number };
 
-function outcomeOf({ coverage }: ReadyWorkspace, plan: CheckedPlan, combo: Combination): Outcome {
-  const loaded = coverage.results.get(combo.key);
-  if (loaded && !loaded.ok) return { kind: 'fails', reason: loaded.reason ?? 'no reason given' };
-  const jobs = plan.jobs.filter((j) => comboKey(j.screen.id, j.state.id, j.profile) === combo.key);
-  const results = jobs.map((j) => resultOf(plan.results, j));
-  if (jobs.length === 0 || !results.every(Boolean)) return { kind: 'checking' };
-  if (results.some((r) => r && r.reason !== null)) return { kind: 'unchecked' };
+const fails = (reason: string | null): Outcome => ({ kind: 'fails', reason: reason ?? 'no reason given' });
+
+function checkedOf(plan: CheckedPlan, jobs: CheckJob[]): Outcome {
+  const answers = jobs.map((job) => resultOf(plan.results, job));
+  if (jobs.length === 0 || !answers.every((a) => a !== undefined)) return { kind: 'checking' };
+  const missed = answers.find((a) => a.reason !== null);
+  if (missed?.loads === false) return fails(missed.reason);
   const found = findingsOf(jobs, plan.results);
   const errors = found.filter((f) => f.severity === 'error').length;
+  // Errors found elsewhere in the combination are said even when a part was not checked.
+  if (missed && errors === 0) return { kind: 'unchecked' };
   return { kind: 'checked', errors, others: found.length - errors };
+}
+
+function outcomeOf({ coverage }: ReadyWorkspace, plan: CheckedPlan, combo: Combination): Outcome {
+  const loaded = coverage.results.get(combo.key);
+  return loaded && !loaded.ok ? fails(loaded.reason) : checkedOf(plan, plan.byCombo.get(combo.key) ?? []);
 }
 
 function badgeOf(outcome: Outcome): [tone: string, text: string] {
@@ -154,9 +161,8 @@ export function DesignCoverage({ workspace }: { workspace: ReadyWorkspace }) {
       <DesignTop workspace={workspace} view="coverage" />
       <main id="design-main" className="rv-main dz-page dz-checked">
         <h1>Coverage</h1>
-        <p className="ls-lead" role="status">
-          {leadOf(plan, label, loaded)}
-        </p>
+        <Announced plan={plan} />
+        <p className="ls-lead">{leadOf(plan, label, loaded)}</p>
         <Counts rows={rows} />
         <Unchecked workspace={workspace} plan={plan} />
         <div className="dz-cvscroll">

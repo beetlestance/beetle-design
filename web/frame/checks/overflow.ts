@@ -17,6 +17,8 @@ function pageScrolls(elements: Element[]): Problem[] {
   const root = document.documentElement;
   const width = root.clientWidth;
   if (root.scrollWidth <= width) return [];
+  // What is cut off sideways cannot be scrolled to.
+  if ([root, document.body].some((el) => /^(hidden|clip)$/.test(getComputedStyle(el).overflowX))) return [];
   const wide = elements.filter((el) => el.getBoundingClientRect().right + window.scrollX > width + 1 && !held(el));
   // The outermost ones: where the page breaks out, not everything stretched inside it.
   const outer = wide.filter((el) => !el.parentElement || !wide.includes(el.parentElement));

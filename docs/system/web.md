@@ -212,7 +212,7 @@ a decision.
 | --- | --- |
 | Accessibility | axe-core's WCAG 2.2 A and AA rules, contrast included |
 | Formatting | Text or a field with `NaN`, `undefined`, `null`, `[object …]`, `Infinity`, `Invalid Date` or `{{…}}`, except in `code`, `pre`, `kbd` and `samp` |
-| Status tones | An element with `data-tone="x"` that uses none of the tokens `color.x`, `color.x-*`, or a tone without tokens |
+| Status tones | An element with `data-tone="x"` that paints with none of the tokens `color.x`, `color.x-*`, itself or in its parts, or a tone without tokens |
 | Token drift | A colour, font size, radius or spacing that no token of the skin gives, judged where it is set |
 | Overflow | The page scrolls sideways, or an element scrolls both down and sideways |
 
@@ -221,7 +221,7 @@ a decision.
   colour tokens) in each other skin at the widest viewport.
 - One line per rule and element of a screen; a value no token gives is one line for all its
   elements. An element without a `data-id` counts for the nearest one around it.
-- A check that does not answer in 30 s is "not checked" with **Check again**, never clean.
+- A tab in the background waits. A check that does not answer in 30 s is "not checked" with **Check again**, never clean.
 
 ## Nginx
 

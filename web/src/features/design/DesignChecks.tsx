@@ -69,7 +69,8 @@ function Item({ finding: f, reviewing }: { finding: Finding; reviewing: Reviewin
   );
 }
 
-function Found({ findings, reviewing }: { findings: Finding[]; reviewing: Reviewing }) {
+function Found(props: { findings: Finding[]; dropped: number; reviewing: Reviewing }) {
+  const { findings, dropped, reviewing } = props;
   const groups = CHECKS.map((check) => ({ check, list: findings.filter((f) => f.check === check) }));
   const clean = groups.filter((g) => g.list.length === 0).map((g) => g.check.toLowerCase());
   return (
@@ -88,6 +89,7 @@ function Found({ findings, reviewing }: { findings: Finding[]; reviewing: Review
             </ul>
           </section>
         ))}
+      {dropped > 0 && <p className="empty-note">{dropped} more, the least severe, are not listed.</p>}
       {clean.length > 0 && (
         <p className="dz-clean">
           <span className="dz-sev is-ok" aria-hidden="true" />
@@ -134,7 +136,7 @@ export function DesignChecks(props: { version: string; checked: CheckedHere; rev
           )}
         </>
       )}
-      {result?.reason === null && <Found findings={findings} reviewing={reviewing} />}
+      {result?.reason === null && <Found findings={findings} dropped={result.dropped} reviewing={reviewing} />}
     </section>
   );
 }

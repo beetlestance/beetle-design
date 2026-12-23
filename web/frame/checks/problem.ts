@@ -1,5 +1,5 @@
 /* A problem as a check meets it, and how problems become the findings the viewer is told. */
-import { FINDINGS_MAX, TEXT_MAX, type CheckName, type FrameFinding, type Severity } from '../protocol.js';
+import { FINDINGS_MAX, SEVERITIES, TEXT_MAX, type CheckName, type FrameFinding, type Severity } from '../protocol.js';
 import { FILE } from '../render.js';
 
 export interface Problem {
@@ -27,16 +27,19 @@ function anchorOf(el: Element, screenPath: string): FrameFinding['anchor'] {
   return named && id ? { file: named.getAttribute(FILE) ?? screenPath, id } : null;
 }
 
-/** Equal problems on one element, or on the copies of a list's row, are one finding. */
-export function gather(problems: Problem[], screenPath: string): FrameFinding[] {
+const rank = (p: Problem) => SEVERITIES.indexOf(p.severity);
+
+/** Equal problems on one element, or on the copies of a list's row, are one finding. Over the
+    limit, the least severe are dropped and counted. */
+export function gather(problems: Problem[], screenPath: string): { findings: FrameFinding[]; dropped: number } {
   const out = new Map<string, FrameFinding>();
-  for (const { element, message, found, ...rest } of problems) {
+  for (const { element, message, found, ...rest } of [...problems].sort((a, b) => rank(a) - rank(b))) {
     const anchor = anchorOf(element, screenPath);
     const key = JSON.stringify([rest.rule, anchor, message]);
     const seen = out.get(key);
     if (seen) seen.count += 1;
-    else if (out.size < FINDINGS_MAX)
-      out.set(key, { ...rest, anchor, message: cut(message), found: cut(found), count: 1 });
+    else out.set(key, { ...rest, anchor, message: cut(message), found: cut(found), count: 1 });
   }
-  return [...out.values()];
+  const all = [...out.values()];
+  return { findings: all.slice(0, FINDINGS_MAX), dropped: Math.max(0, all.length - FINDINGS_MAX) };
 }
