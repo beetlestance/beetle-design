@@ -5,7 +5,7 @@
 
 | Plan | Status |
 | --- | --- |
-| [Agents: MCP server, MCP sign-in and the agent skill](active/agents.md) | Active |
+| None active; D3 and D4 need plans | |
 
 A plan in `proposed/` moves to `active/` when approved. A shipped plan is deleted; its
 behaviour goes into [docs/system](../system/README.md) and the
