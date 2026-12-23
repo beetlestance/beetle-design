@@ -1,0 +1,60 @@
+/* One side of Compare: a version's page, live, with the selected element outlined. */
+import { useState } from 'react';
+import type { Anchor, Rect } from '../../../frame/protocol.js';
+import { FrameMarks } from './FrameMarks.js';
+import { LiveFrame, type FrameResult } from './LiveFrame.js';
+import { drawingOf, type Design, type Look } from './model.js';
+
+export function CompareFigure(props: {
+  label: string;
+  note: string | undefined;
+  design: Design;
+  look: Look | undefined;
+  viewport: Design['file']['viewports'][number];
+  scale: number;
+  anchor: Anchor | undefined;
+}) {
+  const { label, note, design, look, viewport, scale, anchor } = props;
+  const [result, setResult] = useState<FrameResult>();
+  const [rects, setRects] = useState<Record<string, Rect[]>>({});
+  const drawing = look ? drawingOf(design, look) : { ok: false as const, reason: 'This screen is not in this version' };
+  const failed = !drawing.ok ? drawing.reason : result && !result.ok ? result.reason : undefined;
+  const size = { width: viewport.width * scale, height: viewport.height * scale };
+  const boxes = anchor ? [anchor] : [];
+  return (
+    <figure className="dz-fig" style={{ width: size.width }}>
+      <figcaption>
+        <span className="dz-cap">{label}</span>
+        <span className="dz-live">{note}</span>
+      </figcaption>
+      <div className="dz-fw" style={size}>
+        {drawing.ok && (
+          <LiveFrame
+            payload={drawing.payload}
+            width={viewport.width}
+            height={viewport.height}
+            scale={scale}
+            title={`${label}, live design`}
+            onResult={setResult}
+            anchors={boxes}
+            onRects={setRects}
+          />
+        )}
+        {drawing.ok && (
+          <FrameMarks
+            marks={{ pins: [], draft: undefined, boxes }}
+            rects={rects}
+            scale={scale}
+            width={viewport.width}
+            height={viewport.height}
+          />
+        )}
+        {failed !== undefined && (
+          <p className="dz-failnote" role="alert">
+            {failed}
+          </p>
+        )}
+      </div>
+    </figure>
+  );
+}

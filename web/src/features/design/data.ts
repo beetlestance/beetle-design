@@ -5,7 +5,7 @@ import { checkDesignFilesResponse, checkDesignResponse } from '@beetle-design/co
 import { getJson } from '../../app/api.js';
 import { parseDesign } from './model.js';
 
-const pathOf = (project: string) => `/projects/${encodeURIComponent(project)}/design`;
+export const pathOf = (project: string) => `/projects/${encodeURIComponent(project)}/design`;
 
 /** `live` polls for a new head; a Home row asks once. */
 export function useDesign(project: string, live = true) {

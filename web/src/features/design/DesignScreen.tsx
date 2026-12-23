@@ -47,8 +47,10 @@ function useShown(project: string) {
   const named = params.get('version');
   // A version the link names that is not listed is still asked for by its id.
   const files = useDesignFiles(project, named ?? head?.id);
-  const listed = design.data?.versions.find((v) => v.id === named);
-  return { design, files, head, named, version: files.data?.version ?? listed ?? head };
+  // Naming a checkpoint keeps its id, so the list says the name; the files kept by id may not.
+  const drawn = files.data?.version;
+  const listed = design.data?.versions.find((v) => v.id === (drawn?.id ?? named));
+  return { design, files, head, named, version: listed ?? drawn ?? head };
 }
 
 type Shown = ReturnType<typeof useShown>;

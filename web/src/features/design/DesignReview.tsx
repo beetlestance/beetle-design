@@ -1,20 +1,26 @@
-/* Review of one screen: its states at the left, the live page, prev and next through its states,
-   and the dock's skin, viewport, profile and Run. In Run the page is live and the chosen state
-   follows what it opens. */
+/* Review of one screen: its states at the left, the live page with its comment pins, comments and
+   decisions, and the dock's skin, viewport, profile and Run. In Run the page is live and the chosen
+   state follows what it opens. */
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
+import type { Anchor } from '../../../frame/protocol.js';
 import { tip } from '../../components/HoverLabel.js';
 import { Icon, viewportIcon } from '../../components/Icon.js';
 import { Segment, Sep } from '../../components/Segment.js';
 import { ShortLabel } from '../../components/ShortLabel.js';
 import { useTheme } from '../../components/Theme.js';
 import { useReviewKeys } from '../review/useReviewKeys.js';
+import { DesignComments } from './DesignComments.js';
+import { DesignCompare } from './DesignCompare.js';
+import { ChangesChoice, DesignComposer } from './DesignComposer.js';
 import { DesignDock } from './DesignDock.js';
 import { DesignTop } from './DesignTop.js';
+import { ReviewActions } from './ReviewActions.js';
 import { ReviewStage } from './ReviewStage.js';
 import { StatesRail } from './StatesRail.js';
 import type { ScreenDef, StateDef } from './model.js';
 import { carried, designPath, lookOf, useQueryChange } from './view.js';
+import { useReviewing, type Reviewing } from './useReviewing.js';
 import type { ReadyWorkspace } from './workspace.js';
 
 const defaultState = (screen: ScreenDef) =>
@@ -49,34 +55,6 @@ function useReviewView(workspace: ReadyWorkspace, screen: ScreenDef) {
 }
 
 type ReviewView = ReturnType<typeof useReviewView>;
-
-function Loop({ view, total }: { view: ReviewView; total: number }) {
-  return (
-    <nav className="rv-loop" aria-label="States">
-      <button
-        type="button"
-        className="icon-btn"
-        aria-label="Previous state"
-        {...tip('Previous state (k or ←)')}
-        onClick={() => view.step(-1)}
-      >
-        <Icon name="prev" />
-      </button>
-      <span className="pos dz-pos">
-        {view.index + 1} / {total}
-      </span>
-      <button
-        type="button"
-        className="icon-btn"
-        aria-label="Next state"
-        {...tip('Next state (j or →)')}
-        onClick={() => view.step(1)}
-      >
-        <Icon name="next" />
-      </button>
-    </nav>
-  );
-}
 
 /** Agents editing now (decision 006), read only: on this screen, or on another named. */
 function AgentActivity({ workspace, screen }: { workspace: ReadyWorkspace; screen: string }) {
@@ -169,34 +147,79 @@ function Controls(props: {
   );
 }
 
+type Drawn = Parameters<typeof ReviewStage>[0]['look'];
+
+function Stage(props: {
+  workspace: ReadyWorkspace;
+  view: ReviewView;
+  drawn: Drawn;
+  reviewing: Reviewing;
+  onScale: (percent: number) => void;
+  onElements: (anchors: Anchor[]) => void;
+}) {
+  const { workspace, view, drawn, reviewing, onScale, onElements } = props;
+  const { run } = view;
+  const select = (id: string) => {
+    const comment = reviewing.mine.find((c) => c.id === id);
+    if (comment) reviewing.select(comment);
+    reviewing.setPanel(true);
+  };
+  return (
+    // eslint-disable-next-line jsx-a11y-x/click-events-have-key-events, jsx-a11y-x/no-noninteractive-element-interactions -- a press beside the running page closes it, as Escape does
+    <main
+      id="design-main"
+      className={reviewing.panel ? 'rv-main dz-stage is-talk' : 'rv-main dz-stage'}
+      onClick={(event) => run && !(event.target as Element).closest('.dz-fig') && view.reset()}
+    >
+      <h1 className="sr-only">{`${workspace.answer.project.name}: ${drawn.screen.title}`}</h1>
+      <ReviewStage
+        // A new screen starts a new frame, without the last one's result.
+        key={drawn.screen.id}
+        workspace={workspace}
+        look={drawn}
+        viewport={view.look.viewport}
+        onScale={onScale}
+        onOpened={view.opened}
+        marks={reviewing.marks}
+        onPick={reviewing.writing.pick}
+        onSelect={select}
+        onElements={reviewing.writing.draft ? onElements : undefined}
+      />
+    </main>
+  );
+}
+
+function useCommentKeys(reviewing: Reviewing) {
+  useReviewKeys({
+    t: () => reviewing.setPanel(!reviewing.panel),
+    c: reviewing.newComment,
+    a: reviewing.approve,
+    r: reviewing.requestChanges,
+  });
+}
+
 function Screen({ workspace, screen }: { workspace: ReadyWorkspace; screen: ScreenDef }) {
   const view = useReviewView(workspace, screen);
   const [percent, setPercent] = useState(100);
   const [sheet, setSheet] = useState(false);
+  const [elements, setElements] = useState<Anchor[]>([]);
   const { look, state, run } = view;
-  const drawn = { screen, state, profile: look.profile.id, skin: look.skin.id, run };
+  const reviewing = useReviewing(workspace, { screen, state, run, look });
+  useCommentKeys(reviewing);
+  const drawn = { screen, state, profile: look.profile.id, skin: look.skin.id, run, pin: reviewing.pin };
   return (
     <>
       <DesignTop workspace={workspace} view="review" screen={screen.id}>
-        <Loop view={view} total={screen.states.length} />
+        <ReviewActions reviewing={reviewing} index={view.index} total={screen.states.length} onStep={view.step} />
       </DesignTop>
-      {/* eslint-disable-next-line jsx-a11y-x/click-events-have-key-events, jsx-a11y-x/no-noninteractive-element-interactions -- a press beside the running page closes it, as Escape does */}
-      <main
-        id="design-main"
-        className="rv-main dz-stage"
-        onClick={(event) => run && !(event.target as Element).closest('.dz-fig') && view.reset()}
-      >
-        <h1 className="sr-only">{`${workspace.answer.project.name}: ${screen.title}`}</h1>
-        <ReviewStage
-          // A new screen starts a new frame, without the last one's result.
-          key={screen.id}
-          workspace={workspace}
-          look={drawn}
-          viewport={look.viewport}
-          onScale={setPercent}
-          onOpened={view.opened}
-        />
-      </main>
+      <Stage
+        workspace={workspace}
+        view={view}
+        drawn={drawn}
+        reviewing={reviewing}
+        onScale={setPercent}
+        onElements={setElements}
+      />
       <StatesRail
         project={workspace.project}
         screen={screen}
@@ -209,6 +232,11 @@ function Screen({ workspace, screen }: { workspace: ReadyWorkspace; screen: Scre
           setSheet(false);
         }}
       />
+      {reviewing.panel && <DesignComments workspace={workspace} reviewing={reviewing} />}
+      {reviewing.choosing && <ChangesChoice reviewing={reviewing} />}
+      {reviewing.writing.draft && (
+        <DesignComposer design={workspace.design} reviewing={reviewing} elements={elements} />
+      )}
       <Controls
         workspace={workspace}
         view={view}
@@ -224,6 +252,8 @@ export function DesignReview({ workspace }: { workspace: ReadyWorkspace }) {
   const { screen: id } = useParams();
   const [params] = useQueryChange();
   const screen = workspace.design.screens.find((s) => s.id === id);
+  const against = params.get('against');
+  if (screen && against) return <DesignCompare workspace={workspace} screen={screen} against={against} />;
   if (screen) return <Screen workspace={workspace} screen={screen} />;
   return (
     <>

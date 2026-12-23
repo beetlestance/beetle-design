@@ -1,0 +1,61 @@
+/* Elements for comments and changes: where each is shown, which can be named, and which one a
+   press landed on. An expanded component's element is named with its component file. */
+import { anchorKey, type Anchor, type Hit, type Rect } from './protocol.js';
+import { FILE } from './render.js';
+
+const fileOf = (el: Element, screenPath: string) => el.getAttribute(FILE) ?? screenPath;
+
+/** Every element with an id, by `anchorKey`; a list's copies (`id.0`, `id.1`) count as their source. */
+function shown(screenPath: string): Map<string, Element[]> {
+  const out = new Map<string, Element[]>();
+  for (const el of document.body.querySelectorAll('[data-id]')) {
+    const id = (el.getAttribute('data-id') ?? '').split('.')[0] ?? '';
+    const key = anchorKey({ file: fileOf(el, screenPath), id });
+    out.set(key, [...(out.get(key) ?? []), el]);
+  }
+  return out;
+}
+
+const visible = (r: DOMRect) => r.width > 0 && r.height > 0;
+
+export function rectsOf(screenPath: string, anchors: Anchor[]): Record<string, Rect[]> {
+  const all = shown(screenPath);
+  return Object.fromEntries(
+    anchors.map((anchor) => {
+      const key = anchorKey(anchor);
+      const rects = (all.get(key) ?? []).map((el) => el.getBoundingClientRect()).filter(visible);
+      return [key, rects.map((r) => ({ x: r.left, y: r.top, w: r.width, h: r.height }))];
+    }),
+  );
+}
+
+/** The element's name when it names that element alone: not a list's copy, nor a component placed twice. */
+function nameOf(all: Map<string, Element[]>, el: Element, screenPath: string): Anchor | undefined {
+  const id = el.getAttribute('data-id');
+  if (id === null || !/^[A-Za-z0-9_-]{1,32}$/.test(id)) return undefined;
+  const anchor = { file: fileOf(el, screenPath), id };
+  return all.get(anchorKey(anchor))?.length === 1 ? anchor : undefined;
+}
+
+export function elementsShown(screenPath: string): Anchor[] {
+  const all = shown(screenPath);
+  return [...document.body.querySelectorAll('[data-id]')]
+    .filter((el) => visible(el.getBoundingClientRect()))
+    .flatMap((el) => nameOf(all, el, screenPath) ?? [])
+    .slice(0, 1000);
+}
+
+const within = (n: number) => Math.min(1, Math.max(0, n));
+
+/** The nearest element that can be named at or above the one pressed, and where in it. */
+export function hitAt(screenPath: string, target: Element, x: number, y: number): Hit | null {
+  const all = shown(screenPath);
+  for (let el: Element | null = target; el && el !== document.body; el = el.parentElement) {
+    const anchor = nameOf(all, el, screenPath);
+    if (!anchor) continue;
+    const r = el.getBoundingClientRect();
+    if (!visible(r)) continue;
+    return { ...anchor, fx: within((x - r.left) / r.width), fy: within((y - r.top) / r.height) };
+  }
+  return null;
+}

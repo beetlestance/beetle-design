@@ -20,6 +20,22 @@ export interface LoadPayload {
   run: boolean;
   /** The data-ids this screen's states open: the only ones a trigger may open. */
   opens: string[];
+  /** A press reports the element under it, for a comment's pin. */
+  pin?: boolean;
+}
+
+/** One element of a design: the file that holds it and its `data-id`. */
+export interface Anchor {
+  file: string;
+  id: string;
+}
+
+export const anchorKey = (a: Anchor) => `${a.file}#${a.id}`;
+
+/** The element pressed and the 0..1 offset of the press inside it. */
+export interface Hit extends Anchor {
+  fx: number;
+  fy: number;
 }
 
 export interface Rect {
@@ -30,13 +46,21 @@ export interface Rect {
 }
 
 export type ToFrame =
-  { bd: 1; type: 'load'; payload: LoadPayload } | { bd: 1; type: 'rects'; key: number; ids: string[] };
+  | { bd: 1; type: 'load'; payload: LoadPayload }
+  | { bd: 1; type: 'rects'; key: number; anchors: Anchor[] }
+  | { bd: 1; type: 'elements'; key: number };
 
 export type FromFrame =
   | { bd: 1; type: 'ready' }
   | { bd: 1; type: 'result'; key: number; ok: boolean; reason: string | null; ms: number }
   | { bd: 1; type: 'opened'; key: number; id: string | null }
-  | { bd: 1; type: 'rects'; key: number; rects: Record<string, Rect> };
+  /** Every place each asked element is shown, by `anchorKey`; none for a hidden one. */
+  | { bd: 1; type: 'rects'; key: number; rects: Record<string, Rect[]> }
+  /** The elements on screen a comment can name. */
+  | { bd: 1; type: 'elements'; key: number; anchors: Anchor[] }
+  | { bd: 1; type: 'picked'; key: number; hit: Hit | null }
+  /** The page scrolled or was resized: rects asked before are stale. */
+  | { bd: 1; type: 'moved'; key: number };
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const isStrings = (v: unknown): v is string[] => Array.isArray(v) && v.every((s) => typeof s === 'string');
@@ -52,6 +76,11 @@ const isText = (v: unknown) => typeof v === 'string';
 const isTokens = (v: unknown) =>
   isRecord(v) && isStringMap(v.all) && isRecord(v.skins) && Object.values(v.skins).every(isStringMap);
 
+const isAnchor = (v: unknown) => isRecord(v) && typeof v.file === 'string' && typeof v.id === 'string';
+const isAnchors = (v: unknown) => Array.isArray(v) && v.every(isAnchor);
+const isHit = (v: unknown) =>
+  v === null || (isRecord(v) && isAnchor(v) && Number.isFinite(v.fx) && Number.isFinite(v.fy));
+
 const PAYLOAD: Shape = {
   key: Number.isInteger,
   skin: isText,
@@ -65,13 +94,19 @@ const PAYLOAD: Shape = {
   open: isStringOrNull,
   run: (v) => typeof v === 'boolean',
   opens: isStrings,
+  pin: (v) => v === undefined || typeof v === 'boolean',
+};
+
+const COMMANDS: Record<ToFrame['type'], Shape> = {
+  load: { payload: (v) => isRecord(v) && matches(v, PAYLOAD) },
+  rects: { key: Number.isInteger, anchors: isAnchors },
+  elements: { key: Number.isInteger },
 };
 
 export function parseToFrame(data: unknown): ToFrame | undefined {
-  if (!isRecord(data) || data.bd !== 1) return undefined;
-  const load = data.type === 'load' && isRecord(data.payload) && matches(data.payload, PAYLOAD);
-  const rects = data.type === 'rects' && Number.isInteger(data.key) && isStrings(data.ids);
-  return load || rects ? (data as ToFrame) : undefined;
+  if (!isRecord(data) || data.bd !== 1 || typeof data.type !== 'string') return undefined;
+  if (!Object.hasOwn(COMMANDS, data.type)) return undefined;
+  return matches(data, COMMANDS[data.type as ToFrame['type']]) ? (data as ToFrame) : undefined;
 }
 
 const ANSWERS: Record<FromFrame['type'], Shape> = {
@@ -83,7 +118,13 @@ const ANSWERS: Record<FromFrame['type'], Shape> = {
     ms: Number.isFinite,
   },
   opened: { key: Number.isInteger, id: isStringOrNull },
-  rects: { key: Number.isInteger, rects: (v) => isRecord(v) && Object.values(v).every(isRect) },
+  rects: {
+    key: Number.isInteger,
+    rects: (v) => isRecord(v) && Object.values(v).every((list) => Array.isArray(list) && list.every(isRect)),
+  },
+  elements: { key: Number.isInteger, anchors: isAnchors },
+  picked: { key: Number.isInteger, hit: isHit },
+  moved: { key: Number.isInteger },
 };
 
 export function parseFromFrame(data: unknown): FromFrame | undefined {

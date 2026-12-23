@@ -3,6 +3,27 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
+## 0.15.0
+
+Designs, phase D2 step 4: comments, decisions and comparison. Database migration: SQLite schema
+12, PostgreSQL schema 3 (two new tables, applied at startup).
+
+- Comments pin to an element of the live page (`data-id` and the file it comes from, a
+  component's included) and an offset inside it, so a pin follows its element across skins,
+  viewports and content profiles. Press the page in Place pins mode, or pick an element in the
+  composer. The Comments panel lists the screen's comments; an agent marks one fixed with a note
+  and the version that fixed it (push token); the reviewer resolves or reopens it.
+- Decisions per screen on named versions only: Approve, or Request changes with a comment. On a
+  draft both are off and say why.
+- Compare: two versions side by side, with what changed (elements and files) in a rail;
+  selecting a change outlines it in both pages.
+- API: `GET …/design/review`, `POST …/design/comments`, `…/comments/{id}/fix|resolve|reopen`,
+  `PUT`/`DELETE …/design/decisions/{screen}` (decision 014 now names `review.json` the format
+  for screenshot projects only).
+- The sample design gives every element an id, so an agent's first edit no longer shows
+  elements as added in Compare. A release whose sample differs adds it as the next named version
+  while the installation's own version is the newest.
+
 ## 0.14.0
 
 Designs, phase D2 step 3: agents edit a design through the API. No database migration (schema 11).

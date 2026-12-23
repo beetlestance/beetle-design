@@ -24,6 +24,18 @@ export function versionLabel(versions: readonly Version[], version: Version): st
   return version.name ?? `${draftOf(versions, version).name} draft`;
 }
 
+/** A version by id as the path names it; a checkpoint too old to be listed has no name. */
+export function labelOfId(versions: readonly Version[], id: string): string {
+  const version = versions.find((v) => v.id === id);
+  return version ? versionLabel(versions, version) : 'an earlier checkpoint';
+}
+
+/** Why no decision can be made on this version; undefined for a named one. */
+export function undecidable(versions: readonly Version[], version: Version): string | undefined {
+  if (version.name) return undefined;
+  return `${draftOf(versions, version).name} is a draft. Decisions are for named versions.`;
+}
+
 /** The status line's label: "v11", or "v12 checkpoint 2". */
 export function statusLabel(versions: readonly Version[], version: Version): string {
   if (version.name) return version.name;
@@ -37,6 +49,8 @@ export interface VersionRow {
   draft: boolean;
   /** How many checkpoints went into it, when the list reaches back far enough to say. */
   checkpoints: number | undefined;
+  /** The named version before a named one: what Compare sets it against. */
+  previous: Version | undefined;
 }
 
 /** The head (when it is a checkpoint) and every named version, newest first. */
@@ -50,6 +64,7 @@ export function pickerRows({ versions, head, total }: DesignResponse): VersionRo
       label: version.name ?? draftOf(versions, version).name,
       draft: version.name === null,
       checkpoints: before || complete ? version.seq - (before?.seq ?? 0) : undefined,
+      previous: version.name === null ? undefined : before,
     };
   });
 }

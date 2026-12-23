@@ -1,4 +1,5 @@
-/* Deleting a project with its revisions, review, uploads and design versions, in one transaction holding the write
+/* Deleting a project with its revisions, review, uploads, design versions, comments and
+   decisions, in one transaction holding the write
    lock, and the blob and image records that nothing names afterwards (./orphans.ts). The check
    that no upload for the project is open runs inside the same transaction. */
 import type pg from 'pg';
@@ -26,6 +27,8 @@ const q = {
   dropDesignFiles:
     'DELETE FROM design_version_files WHERE version_id IN (SELECT id FROM design_versions WHERE project_id = $1)',
   dropDesignVersions: 'DELETE FROM design_versions WHERE project_id = $1',
+  dropDesignComments: 'DELETE FROM design_comments WHERE project_id = $1',
+  dropDesignDecisions: 'DELETE FROM design_decisions WHERE project_id = $1',
   dropProject: 'DELETE FROM projects WHERE id = $1',
 };
 
@@ -54,7 +57,8 @@ async function remove(sql: Sql, projectId: string, belongs: Belongs): Promise<Pr
   for (const id of refused) hashes.push(...(await dropUpload(sql, id, q.dropRefused)));
   await sql.query(q.dropReview, [projectId]);
   hashes.push(...(await column(sql, q.designHashes, projectId, 'sha256')));
-  for (const step of [q.dropDesignFiles, q.dropDesignVersions, q.dropProject]) await sql.query(step, [projectId]);
+  const designSteps = [q.dropDesignFiles, q.dropDesignVersions, q.dropDesignComments, q.dropDesignDecisions];
+  for (const step of [...designSteps, q.dropProject]) await sql.query(step, [projectId]);
   return { kind: 'removed', refused, orphans: await blobOrphans(sql, hashes) };
 }
 

@@ -17,6 +17,8 @@ export function sqliteProjectMove(db: DatabaseSync): (from: string, to: string) 
     revisions: db.prepare('UPDATE revisions SET project_id = ? WHERE project_id = ?'),
     review: db.prepare('UPDATE reviews SET project_id = ? WHERE project_id = ?'),
     design: db.prepare('UPDATE design_versions SET project_id = ? WHERE project_id = ?'),
+    comments: db.prepare('UPDATE design_comments SET project_id = ? WHERE project_id = ?'),
+    decisions: db.prepare('UPDATE design_decisions SET project_id = ? WHERE project_id = ?'),
     drop: db.prepare('DELETE FROM projects WHERE id = ?'),
   };
   return async (from, to) =>
@@ -29,6 +31,8 @@ export function sqliteProjectMove(db: DatabaseSync): (from: string, to: string) 
       q.revisions.run(to, from);
       q.review.run(to, from);
       q.design.run(to, from);
+      q.comments.run(to, from);
+      q.decisions.run(to, from);
       q.drop.run(from);
       return 'moved';
     });
