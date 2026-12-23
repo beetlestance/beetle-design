@@ -93,12 +93,16 @@ export const routeAccess: Readonly<Record<string, Declaration>> = {
   [`PUT ${project}/members/:id`]: manage,
   [`DELETE ${project}/members/:id`]: manage,
   [`DELETE ${project}`]: manage,
+  // Correcting what an upload pairs with in the design.
+  [`PUT ${project}/pairs/:kind/:implementation`]: manage,
+  [`DELETE ${project}/pairs/:kind/:implementation`]: manage,
   // Lists and images across projects: each shows only what the caller sees.
   'GET /api/v1/projects': declare('read', 'route', 'read'),
   'GET /api/v1/blobs/:sha256': declare('read', 'route', 'read'),
   'GET /api/v1/activity': upload,
   'DELETE /api/v1/activity/uploads/:upload': declare('write', 'route'),
   // Reading a project.
+  [`GET ${project}/sides`]: read,
   [`GET ${project}/revisions`]: read,
   [`GET ${project}/revisions/:revision`]: read,
   [`GET ${project}/compare`]: read,
@@ -122,6 +126,8 @@ export const routeAccess: Readonly<Record<string, Declaration>> = {
   [`PUT ${design}/decisions/:screen`]: judge,
   [`DELETE ${design}/decisions/:screen`]: judge,
   [`POST ${design}/comments/:id/fix`]: fix,
+  // Creating a design in a project that has none; a new project needs the Owner or an Admin.
+  [`POST ${design}`]: declare('write', 'route', 'edit_designs'),
   // Editing a design.
   [`POST ${design}/operations`]: edit,
   [`POST ${design}/versions`]: edit,

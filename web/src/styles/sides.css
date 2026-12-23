@@ -1,0 +1,380 @@
+/* A project with both sides (features/sides): the toggle, states one side lacks, and Compare with
+   design. Neutral (decision 012); the marks keep their status colours. */
+.rv.has-sides {
+  --row2: calc(var(--edge) + 60px);
+}
+.sd-toggle.is-narrow {
+  display: none;
+}
+.rv-tabs .sd-toggle .seg {
+  height: 36px;
+  padding: 3px;
+  border-radius: var(--pill);
+}
+.rv-tabs .sd-toggle .seg button {
+  height: 30px;
+}
+@media (max-width: 1440px) {
+  .rv-top:has(.sd-toggle) .tab,
+  .rv-tabs .sd-toggle .seg button {
+    padding: 0 10px;
+  }
+}
+@media (max-width: 1340px) {
+  .rv-top:has(.sd-toggle) .tab,
+  .rv-tabs .sd-toggle .seg button {
+    padding: 0 7px;
+  }
+  .rv-top:has(.sd-toggle) .pos {
+    padding: 0 4px;
+  }
+  .rv-top:has(.sd-toggle) .cmp-picker:has(button:disabled) {
+    display: none;
+  }
+}
+.rv-top:has(.sd-toggle) .pos {
+  white-space: nowrap;
+}
+.rv-top:has(.sd-toggle) .crumb-project {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Case details open beside the states, not under them. */
+@media (min-width: 761px) {
+  .has-sides .rv-case {
+    left: calc(2 * var(--edge) + 240px);
+  }
+}
+
+/* What one side does not have. */
+.sd-absent {
+  margin-left: auto;
+  padding-left: 12px;
+  color: var(--mute);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.dz-pop.is-screens button[aria-checked='true']:has(.sd-absent)::after {
+  margin-left: 10px;
+}
+.dz-mark.is-none {
+  box-shadow: inset 0 0 0 1px var(--mute);
+  opacity: 0.6;
+}
+.sd-details {
+  align-self: flex-start;
+  margin-top: auto;
+}
+button.dz-back {
+  border: 0;
+  background: none;
+  font: 400 13px var(--sans);
+  cursor: pointer;
+}
+.sd-nothing {
+  --cap: var(--cap-dark);
+  --cap-strong: var(--cap-dark-strong);
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  height: 100%;
+}
+.sd-nothing-cap {
+  flex: none;
+  margin: 0;
+  height: 24px;
+  color: var(--cap-strong);
+  font: 600 12px/24px var(--sans);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sd-frame {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 200px;
+  padding: 16px;
+  border-radius: 4px;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--cap) 40%, transparent);
+  color: var(--cap);
+  font-size: 13px;
+  line-height: 1.5;
+  text-align: center;
+}
+.sd-frame h2 {
+  margin: 0;
+  color: var(--cap-strong);
+  font-size: 16px;
+  font-weight: 600;
+}
+.sd-frame p {
+  margin: 0 0 8px;
+}
+.sd-frame .btn {
+  display: inline-flex;
+  align-items: center;
+  background: var(--float);
+  text-decoration: none;
+}
+.sd-frame .btn:hover {
+  background: var(--hover);
+}
+.sd-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+.surround-mid .sd-nothing {
+  --cap: var(--cap-mid);
+  --cap-strong: var(--cap-mid-strong);
+}
+.surround-light .sd-nothing {
+  --cap: var(--cap-light);
+  --cap-strong: var(--cap-light-strong);
+}
+
+/* Coverage against the design. */
+.sd-coverage {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-width: 1240px;
+  margin-bottom: 32px;
+}
+.sd-coverage .dz-cvscroll {
+  border-radius: var(--r);
+}
+.sd-coverage th[scope='row'] {
+  font-weight: 500;
+}
+.sd-coverage small {
+  display: block;
+  color: var(--mute);
+  font-size: 12px;
+  font-weight: 400;
+}
+.sd-coverage .dz-badge {
+  text-decoration: none;
+}
+.sd-coverage .dz-badge:hover {
+  background: var(--hover);
+  color: var(--ink);
+}
+
+/* The implementation's Review: the screenshot stands beside the states. */
+.has-sides .rv-stage {
+  padding-left: 280px;
+}
+.has-sides.is-focus .rv-stage {
+  padding-left: 24px;
+}
+@media (min-width: 1101px) {
+  .has-sides:has(.rv-comments) .rv-stage {
+    padding-right: 392px;
+  }
+}
+.has-sides.is-focus .dz-rail {
+  display: none;
+}
+.rv-dock .sd-compare {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  height: 34px;
+  white-space: nowrap;
+}
+.sd-compare .ico {
+  width: 16px;
+  height: 16px;
+}
+.sd-compare[aria-disabled='true'] {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* Compare with design. */
+.dz-stage.is-against {
+  padding: 116px 24px 84px;
+  overflow: auto;
+}
+.sd-pairs {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+}
+.sd-cap {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  color: var(--cap-dark);
+  font-weight: 500;
+}
+.sd-cap > b {
+  color: var(--cap-dark-strong);
+  font-weight: 600;
+}
+.sd-cap .dz-pickwrap {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+.sd-cap .dz-pick {
+  height: 24px;
+  background: var(--float);
+}
+.sd-right {
+  margin-left: auto;
+}
+.sd-pair.is-fixed {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sd-menu-note {
+  margin: 6px 10px 8px;
+  color: var(--mute);
+  font-size: 12px;
+  line-height: 1.45;
+  white-space: normal;
+}
+.sd-menu-next {
+  margin-top: 12px;
+}
+.sd-none {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  margin: 0;
+  color: var(--cap-dark);
+  font-size: 13px;
+}
+.sd-shot {
+  display: block;
+  width: 100%;
+}
+.sd-over,
+.sd-catch {
+  position: absolute;
+  inset: 0;
+}
+.sd-over {
+  pointer-events: none;
+}
+.sd-catch {
+  cursor: ew-resize;
+  touch-action: none;
+}
+/* White with a dark edge, so the line shows on any page. */
+.sd-split {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  margin-left: -1px;
+  background: #ffffff;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35);
+  pointer-events: none;
+}
+.sd-split:focus-visible {
+  outline: none;
+}
+.sd-knob {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 28px;
+  transform: translate(-50%, -50%);
+  border-radius: var(--pill);
+  background: #ffffff;
+  color: #171717;
+  box-shadow:
+    0 0 0 1px rgba(0, 0, 0, 0.25),
+    0 2px 8px rgba(0, 0, 0, 0.3);
+}
+.sd-split:focus-visible .sd-knob {
+  box-shadow:
+    0 0 0 2px #ffffff,
+    0 0 0 4px var(--focus);
+}
+.sd-knob .ico {
+  width: 14px;
+  height: 14px;
+}
+.sd-range {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  padding: 0 8px;
+  color: var(--body);
+  font-size: 12px;
+}
+.sd-range input {
+  width: 140px;
+  accent-color: var(--ink);
+}
+.sd-wait {
+  color: var(--cap-dark);
+  font-size: 13px;
+}
+
+@media (min-width: 761px) {
+  .sd-screens,
+  .sd-narrow {
+    display: none;
+  }
+}
+@media (max-width: 760px) {
+  .sd-screens {
+    margin-top: 16px;
+  }
+  .sd-toggle.is-narrow {
+    display: block;
+    flex: none;
+    margin-left: auto;
+  }
+  .sd-toggle.is-narrow .seg {
+    padding: 2px;
+    border-radius: var(--pill);
+  }
+  .sd-toggle.is-narrow .seg button {
+    height: 30px;
+    padding: 0 9px;
+    font-size: 12px;
+  }
+  /* The toggle takes the path's room; the revision is in the "⋯" menu, the screens in States. */
+  .rv-path:has(.sd-toggle) {
+    justify-self: stretch;
+  }
+  .rv-path:has(.sd-toggle) > .crumb-rev,
+  .rv-path:has(.sd-toggle) .dz-pickwrap,
+  .rv-path:has(.sd-toggle) .crumb-sep ~ .crumb-sep {
+    display: none;
+  }
+  .has-sides .rv-stage,
+  .has-sides.is-focus .rv-stage {
+    padding-left: 16px;
+  }
+  .dz-stage.is-against {
+    padding: 136px 16px 84px;
+  }
+  .sd-pairs {
+    flex-direction: column;
+  }
+  .sd-pair {
+    display: none;
+  }
+}

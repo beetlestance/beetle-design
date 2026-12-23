@@ -1,0 +1,52 @@
+// Generated from contracts/schemas/design-create-request.schema.json by contracts/scripts/generate.ts. Do not edit.
+import type { FromSchema } from 'json-schema-to-ts';
+import { checker, type Check } from '../check.js';
+import { designCreateRequest } from './validators.js';
+
+export const designCreateRequestSchema = {
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/beetlestance/beetle-design/main/contracts/schemas/design-create-request.schema.json",
+  "title": "DesignCreateRequest",
+  "description": "Every file of a new design, as UTF-8 text. They are checked as a whole and stored as its first version, v1.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "files"
+  ],
+  "properties": {
+    "files": {
+      "type": "array",
+      "minItems": 4,
+      "maxItems": 300,
+      "description": "Needs design.json, tokens.json, states.json, content.schema.json, a fixture for each profile and a file for each screen; 256 KiB a file, 4 MiB together.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "path",
+          "text"
+        ],
+        "properties": {
+          "path": {
+            "type": "string",
+            "pattern": "^(design\\.json|tokens\\.json|states\\.json|content\\.schema\\.json|fixtures/[a-z0-9][a-z0-9-]{0,39}\\.json|styles/[a-z0-9][a-z0-9-]{0,39}\\.css|components/[a-z0-9][a-z0-9-]{0,39}\\.html|screens/[a-z0-9][a-z0-9-]{0,39}\\.html)$"
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 262144
+          }
+        }
+      }
+    },
+    "message": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 500,
+      "description": "What this first version is."
+    }
+  }
+} as const;
+
+export type DesignCreateRequest = FromSchema<typeof designCreateRequestSchema>;
+
+export const checkDesignCreateRequest: Check<DesignCreateRequest> = checker(designCreateRequest);

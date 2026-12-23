@@ -1,6 +1,7 @@
 # Review state
 
-One review per project (decisions 014, 016), stored in `reviews` (project, version, JSON,
+One review per project of screenshots (decisions 014, 016; a design's is
+[its own](designs.md#comments-and-decisions)), stored in `reviews` (project, version, JSON,
 updated at) and exchanged as `review.json` version 2
 (`contracts/schemas/review-file.schema.json`). Code: `domain/review.ts`, `review-merge.ts`,
 `review-decision.ts`, `review-anchors.ts`, `review-legacy.ts`, `application/review.ts`,

@@ -6,8 +6,8 @@ sidebar:
 ---
 
 Two list screens sit beside Review and Matrix. Open them with the tabs at the top, or
-press `3` for **Coverage** and `4` for **Findings**. The links end in `?view=coverage`
-and `?view=findings`, so a reload or a pasted link opens the same screen.
+press `3` for **Findings** and `4` for **Coverage**. The links end in `?view=findings`
+and `?view=coverage`, so a reload or a pasted link opens the same screen.
 
 Both screens show groups in two columns, or one on a laptop. Each group has a heading
 with its count, then a table of lines.
@@ -74,7 +74,7 @@ linked finding is not in this revision".
 | `Home` / `End` | First / last line |
 | `Page Up` / `Page Down` | Up / down a list's height |
 | `Enter` | Open the line in Review |
-| `1` to `4` | Review, Matrix, Coverage, Findings |
+| `1` to `4` | Review, Matrix, Findings, Coverage |
 | `?` | The guide, from the screens step; also the help button beside the screens |
 
 Long lists draw only the lines in view, so a revision with 20,000 shots stays quick.

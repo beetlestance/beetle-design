@@ -24,6 +24,8 @@ interface DockProps {
   onWake?: (() => void) | undefined;
   /** While comparing: the tray compares with Before. */
   tray?: Tray | undefined;
+  /** Controls at the end of the dock. */
+  extra?: ReactNode;
   /** A free zoom (pinch, ⌘ + scroll, + and −): its percentage stands in for the pressed size. */
   zoom?: number | undefined;
 }
@@ -304,6 +306,7 @@ function DockControls(props: Omit<DockProps, 'model' | 'awake'> & { model: Revie
           <ShortLabel text="Focus" />
         </button>
         <PinButton pinned={prefs.dock === 'pinned'} onPrefs={onPrefs} />
+        {props.extra}
       </div>
     </div>
   );

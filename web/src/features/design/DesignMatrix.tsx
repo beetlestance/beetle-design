@@ -7,6 +7,7 @@ import { Segment } from '../../components/Segment.js';
 import { useTheme } from '../../components/Theme.js';
 import { DesignDock } from './DesignDock.js';
 import { DesignTop } from './DesignTop.js';
+import { AbsentRows, AbsentScreens } from './NotInDesign.js';
 import { MatrixCell, cellWidth } from './MatrixCell.js';
 import { MatrixFilters, chosen, type Choices } from './MatrixFilters.js';
 import { stateName, type Design, type ScreenDef } from './model.js';
@@ -60,6 +61,7 @@ function Section({ workspace, screen, columns, profile, params, root, onLive }: 
           </div>
         </div>
       ))}
+      <AbsentRows project={workspace.project} screen={screen.id} columns={columns} params={params} />
     </section>
   );
 }
@@ -149,6 +151,9 @@ export function DesignMatrix({ workspace }: { workspace: ReadyWorkspace }) {
             onLive={onLive}
           />
         ))}
+        {screens.length === workspace.design.screens.length && (
+          <AbsentScreens project={workspace.project} columns={columns} params={params} />
+        )}
       </main>
       <MatrixFilters
         design={workspace.design}

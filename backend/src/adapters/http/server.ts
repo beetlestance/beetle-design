@@ -33,6 +33,7 @@ import { requireDeclaredAccess } from './route-access.js';
 import { designRoutes } from './design-routes.js';
 import { designEditRoutes } from './design-edit-routes.js';
 import { designReviewRoutes } from './design-review-routes.js';
+import { pairRoutes } from './pair-routes.js';
 import { designLocks } from '../../application/design-locks.js';
 import { mcpRoutes } from './agents/mcp-routes.js';
 import { consentRoutes } from './oauth/consent-routes.js';
@@ -40,12 +41,14 @@ import { oauthRoutes } from './oauth/routes.js';
 import type { OAuthStore } from '../../ports/oauth.js';
 import { agentSkillRoutes } from './agents/skill-routes.js';
 import type { DesignReviewStore } from '../../ports/design-review-store.js';
+import type { PairStore } from '../../ports/pair-store.js';
 import type { DesignStore } from '../../ports/design-store.js';
 
 export interface ServerOptions {
   store: ProjectStore;
   designs: DesignStore;
   designReviews: DesignReviewStore;
+  pairs: PairStore;
   version: string;
   oauth: OAuthStore;
   schema: number;
@@ -207,6 +210,8 @@ export function buildServer(options: ServerOptions): FastifyInstance {
   const app = Fastify({
     logger: false,
     bodyLimit: 1024 * 1024,
+    // Ids of 200 characters, each at most three once encoded.
+    routerOptions: { maxParamLength: 600 },
     requestTimeout: serverLimits.requestTimeout,
     connectionTimeout: serverLimits.connectionTimeout,
     keepAliveTimeout: serverLimits.keepAliveTimeout,
@@ -267,9 +272,10 @@ export function buildServer(options: ServerOptions): FastifyInstance {
   const imports = { ...options.uploads, importer: options.importer, importing: { busy: false }, staged };
   importRoutes(app, imports, credentials);
   reviewRoutes(app, reviewDeps, session);
-  designEditRoutes(app, designDeps, session);
+  designEditRoutes(app, designDeps, credentials);
   const designReviewDeps = { ...designDeps, designReviews: options.designReviews, directory: reviewDeps.directory };
   designReviewRoutes(app, designReviewDeps, session);
+  pairRoutes(app, { ...designDeps, pairs: options.pairs }, session);
   const { origin, mcpOrigin, now, newId, transient } = options.session;
   oauthRoutes(app, { origin, mcpOrigin, oauth: options.oauth, access: people, transient, now, newId });
   const mcp = { version: options.version, origin: origin.origin, mcpOrigin: mcpOrigin.origin, session };

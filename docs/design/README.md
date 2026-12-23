@@ -81,6 +81,16 @@ grouping, states), not the content.
 | Design Review, Checks as a bottom sheet (390 px) (D3) | [design-checks-390-dark](reference/design-checks-390-dark.png) | [design-checks-390-light](reference/design-checks-390-light.png) |
 | Design Findings (D3) | [design-findings-dark](reference/design-findings-dark.png) | [design-findings-light](reference/design-findings-light.png) |
 | Design Coverage with findings (D3) | [design-coverage-dark](reference/design-coverage-dark.png) | [design-coverage-light](reference/design-coverage-light.png) |
+| Review of an implementation (D3) | [sides-review-dark](reference/sides-review-dark.png) | [sides-review-light](reference/sides-review-light.png) |
+| Review, a state not implemented (D3) | [sides-not-implemented-dark](reference/sides-not-implemented-dark.png) | [sides-not-implemented-light](reference/sides-not-implemented-light.png) |
+| Design Review, a case not in the design (D3) | [sides-not-in-design-dark](reference/sides-not-in-design-dark.png) | [sides-not-in-design-light](reference/sides-not-in-design-light.png) |
+| Matrix of an implementation (D3) | [sides-matrix-dark](reference/sides-matrix-dark.png) | [sides-matrix-light](reference/sides-matrix-light.png) |
+| Coverage of an implementation (D3) | [sides-coverage-dark](reference/sides-coverage-dark.png) | [sides-coverage-light](reference/sides-coverage-light.png) |
+| Review, Findings of a screenshot (D3) | [sides-findings-dark](reference/sides-findings-dark.png) | [sides-findings-light](reference/sides-findings-light.png) |
+| Compare with design, Beside (D3) | [sides-compare-beside-dark](reference/sides-compare-beside-dark.png) | [sides-compare-beside-light](reference/sides-compare-beside-light.png) |
+| Compare with design, Swipe (D3) | [sides-compare-swipe-dark](reference/sides-compare-swipe-dark.png) | [sides-compare-swipe-light](reference/sides-compare-swipe-light.png) |
+| Compare with design, Opacity (D3) | [sides-compare-opacity-dark](reference/sides-compare-opacity-dark.png) | [sides-compare-opacity-light](reference/sides-compare-opacity-light.png) |
+| Compare with design, correcting a pair (D3) | [sides-pair-dark](reference/sides-pair-dark.png) | [sides-pair-light](reference/sides-pair-light.png) |
 
 ## Rules
 

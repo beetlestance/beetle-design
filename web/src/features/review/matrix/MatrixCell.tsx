@@ -20,6 +20,9 @@ export interface CellProps {
   changes?: ChangesView | undefined;
 }
 
+/** Narrower than this the words do not fit; the row's name says them. */
+const NOTE_WIDTH = 104;
+
 const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
 
 /** The flag a ringed cell carries. */
@@ -70,10 +73,18 @@ function describeEmpty(model: ReviewModel, missing: Missing | undefined, where: 
 }
 
 /** What the cell says to a screen reader, and what its marks show. */
-function describe({ model, layout, row, col, changes }: CellProps): Described {
+function describe({ model, layout, row, col, width, changes }: CellProps): Described {
   const where = [row.item.title, row.variant, col.skin.label, col.viewport.label].filter(Boolean).join(', ');
   if (row.removed) return describeRemoved(layout.removedAt(row, col), where, changes);
   const shot = layout.shotAt(row, col);
+  if (!shot && model.absent?.has(row.item.id))
+    return {
+      label: `${where}: not implemented`,
+      className: 'is-empty',
+      note: width < NOTE_WIDTH ? undefined : 'not implemented',
+      findings: 0,
+      scanned: true,
+    };
   if (!shot) return describeEmpty(model, layout.missingAt(row, col), where);
   return describeShot(model, shot, where, changes);
 }

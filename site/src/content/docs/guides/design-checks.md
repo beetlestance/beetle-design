@@ -7,7 +7,8 @@ sidebar:
 
 A design is HTML and CSS that Beetle Design draws live. While you look at it, your browser checks the
 page as it is drawn. **Sample: Mossy design** on Home has a few findings to try this on. (For
-screenshots, see [coverage and findings](/guides/coverage-findings/).)
+screenshots, see [coverage and findings](/guides/coverage-findings/); to hold screenshots against the
+design, [compare a design with what was built](/guides/design-implementation/).)
 
 ## In Review
 

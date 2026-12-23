@@ -19,13 +19,13 @@ export const STEPS: Step[] = [
   {
     part: 'path',
     title: 'Where you are',
-    text: 'Home, the project and its revision, then the case. The case opens its note and every problem.',
+    text: 'Home, the project and its revision, then the case, or its screen when the project has a design. Case details hold its note and every problem.',
     keys: [['i', 'case details']],
   },
   {
     part: 'tabs',
     title: 'What you are looking at',
-    text: 'Review shows one case at a time. Matrix, Coverage and Findings show the whole project. Help, the ? button, also has the keyboard shortcuts and Show labels.',
+    text: 'Review shows one case at a time. Matrix, Findings and Coverage show the whole project. Help, the ? button, also has the keyboard shortcuts and Show labels.',
     keys: [
       ['1–4', 'switch screens'],
       ['?', 'this guide'],
@@ -82,7 +82,7 @@ const narrowNow = () => typeof window.matchMedia === 'function' && window.matchM
 const NARROW_TEXT: Partial<Record<GuidePart, { title: string; text: string }>> = {
   tabs: {
     title: 'Screens are in this menu',
-    text: 'The ⋯ button holds the screens: Review shows one case at a time; Matrix, Coverage and Findings show the whole project. It also has the Guide, Keyboard shortcuts and Show labels.',
+    text: 'The ⋯ button holds the screens: Review shows one case at a time; Matrix, Findings and Coverage show the whole project. It also has the Guide, Keyboard shortcuts and Show labels.',
   },
 };
 

@@ -24,13 +24,15 @@ where "Token" is written and on every other read of a project, and on `GET /acti
 | `GET /api/v1/audit` | Session | `?actor&kind&project&days&cursor` (`days` 1, 7, 180 or the retention): 100 rows a page; others than Admins get their own sign-ins and token rows |
 | `GET`, `POST /api/v1/tokens`, `DELETE /api/v1/tokens/{id}` | Session | Own [tokens](#tokens); `?all=1` (Admin) everyone's; each lists `revocable`; the Owner's tokens are the Owner's to revoke (403 `owner_token`) |
 | `GET`, `POST /api/v1/service-accounts`, `PATCH`, `DELETE …/{id}`, `GET …/seen` | Admin, session | [Service accounts](#service-accounts) |
-| `GET /api/v1/projects` | Session | The projects the caller sees, most recent activity first, each with its `kind` (`screenshots` or `design`) and `latest` revision counts and review progress (`null` for a design) |
+| `GET /api/v1/projects` | Session | The projects the caller sees, most recent activity first, each with its `kind` (`screenshots` or `design`) and `latest` revision counts and review progress (`null` without screenshots) |
 | `DELETE /api/v1/projects/{p}` | Project Admin | Removes the project ([uploads](uploads.md#removal)); 409 `project_busy` while an upload for it is open |
 | `GET /api/v1/projects/{p}/revisions/{r}` | Session | `r` an id or `latest`: manifest, path → SHA-256, image sizes and thumbnails |
 | `GET /api/v1/projects/{p}/revisions`, `/compare`, `/compare/regions` | Session | [Comparison](comparison.md) |
 | `GET`, `PUT /api/v1/projects/{p}/revisions/{r}/review.json` | Token or session (`PUT` Reviewer) | [Review](review.md) |
 | `GET`, `POST /api/v1/projects/{p}/comment-export` | Session | [Comment export](comment-export.md) |
 | `GET /api/v1/projects/{p}/design`, `/design/versions/{v}/files` | Session | A design's versions and who is editing; one version's files as text ([designs](designs.md)) |
+| `POST /api/v1/projects/{p}/design` | Token or session + CSRF: Admin, or the project's Admin for an existing project | Creates a design from its files ([designs](designs.md#api)) |
+| `GET /api/v1/projects/{p}/sides`; `PUT`, `DELETE /pairs/{kind}/{implementation}` | Token or session; writes project Admin session + CSRF | Which sides a project has, and corrected pairs ([designs](designs.md#design-and-implementation)) |
 | `GET /api/v1/projects/{p}/design/outline`, `/elements`, `/search`, `/versions/{v}/changes` | Token or session | A design read small ([designs](designs.md#editing-api-agents)) |
 | `POST /api/v1/projects/{p}/design/operations`, `/versions`; `PUT`, `DELETE /design/locks/{screen}` | Token or project Admin session + CSRF | Edit by operations, name the head, screen locks |
 | `GET /api/v1/projects/{p}/design/review` | Token or session | A design's comments, decisions and people ([designs](designs.md#comments-and-decisions)) |
@@ -141,7 +143,7 @@ provider's choice; `TOKEN_ENDPOINT` is its discovery document's `token_endpoint`
   paths: `invalid_request` 400, `body_too_large` 413, `unsupported_media_type` 415,
   `request_timeout` 408, `internal_error` 500 (logged).
 - Limits (`serverLimits` in `server.ts`, `body-deadline.ts`): JSON bodies 1 MiB (9 MiB to start
-  an upload), a request within 5 min (imports 30 min), headers 10 s, idle 30 s, keep-alive
+  an upload, 6 MiB to create a design), a request within 5 min (imports 30 min), headers 10 s, idle 30 s, keep-alive
   5 s, 64 connections.
 - Project ids: read, review, compare, export and removal take
   `^_?[A-Za-z0-9][A-Za-z0-9._:-]{0,199}$` (`http/params.ts`); pushes and imports the same

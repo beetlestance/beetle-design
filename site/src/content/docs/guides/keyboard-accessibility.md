@@ -93,7 +93,7 @@ The default keys in Review:
 | `e` | Export comments |
 | `?` | The guide |
 | `2` | Matrix: every case at once |
-| `3` / `4` | Coverage / Findings |
+| `3` / `4` | Findings / Coverage |
 | `Escape` | Close panels and the comment box, and leave focus mode |
 
 In the [Matrix](/guides/matrix/), `-` and `=` change the thumbnail size, `/` opens the filters

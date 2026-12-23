@@ -61,6 +61,8 @@ export interface ReviewModel {
   /** Every case in section order, then manifest order. */
   bySection: Case[];
   queue: QueueEntry[];
+  /** Matrix only, in a project with a design: stand-ins for its states that no case implements. */
+  absent?: ReadonlySet<string>;
   caseById: (id: string) => Case | undefined;
   shotsOf: (caseId: string) => Shot[];
   shotById: (shotId: string) => Shot | undefined;

@@ -3,6 +3,27 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
+## 0.22.0
+
+A design and what was built from it, in one project (D3, step 3). Database migration: SQLite schema
+17, PostgreSQL schema 8 (applied at startup).
+
+- A project can hold a live design and uploaded screenshots of its implementation. A
+  **Design | Implementation** toggle in Review, Matrix, Findings and Coverage keeps the place: the same
+  screen, state, skin and viewport. Each view names what one side lacks: not implemented, not
+  captured, not in the design. Projects with one side look as before.
+- **Compare with design** in the implementation's Review: the live page and the screenshot beside each
+  other, with a swipe line or with opacity, against the version approved for the screen or the newest
+  named one. There is no automatic verdict.
+- Cases pair with the design's states by id (`screen.state`), skins and viewports by theirs. An Admin
+  of the project can correct a pair, kept for later uploads (`GET /projects/{p}/sides`,
+  `PUT` and `DELETE /projects/{p}/pairs/{kind}/{id}`).
+- Agents and scripts can create a design: `POST /projects/{p}/design` and the MCP tool `create_design`,
+  in a new project or beside a project's screenshots. MCP request bodies may be 1 MiB.
+- Screenshot Review has a **Findings** panel (`h`) that lists the shot's findings.
+- **Changed**: the view keys of screenshot projects are now those of designs: `3` is Findings and `4`
+  is Coverage.
+
 ## 0.21.0
 
 Checks on live designs (D3, step 2). No database migration (schema 16).

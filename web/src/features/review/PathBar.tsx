@@ -97,10 +97,12 @@ export function PathBar(props: {
   decision?: Decision | undefined;
   detailsOpen: boolean;
   onDetails: () => void;
+  /** In a project with a design too: its screens (then no `item`) and the narrow side toggle. */
+  screens?: ReactNode;
   /** The narrow layout's More menu, at the end of the path. */
   more?: ReactNode;
 }) {
-  const { project, model, item, decision, detailsOpen, onDetails, more } = props;
+  const { project, model, item, decision, detailsOpen, onDetails, screens, more } = props;
   return (
     <nav className="rv-path" aria-label="Path" data-part="path">
       <Link to="/" className="crumb-home" aria-label="All projects" {...tip('All projects')}>
@@ -122,6 +124,7 @@ export function PathBar(props: {
       ) : (
         <span className="crumb-project">{project}</span>
       )}
+      {screens}
       {item && (
         <>
           <span className="crumb-sep crumb-sep-case" aria-hidden="true">

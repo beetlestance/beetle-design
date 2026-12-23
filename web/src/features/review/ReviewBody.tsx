@@ -1,0 +1,117 @@
+/* What stands on Review's stage: the screenshot, its comparison with an earlier revision, or a note
+   in their place. */
+import type { ReactNode } from 'react';
+import { useDelayed } from '../../components/useDelayed.js';
+import { CaseMissing, type CaseSide } from './CaseSide.js';
+import { CompareBody } from './compare/CompareBody.js';
+import type { useComparing } from './compare/useComparing.js';
+import type { GuideState } from './Guide.js';
+import type { ReviewModel } from './model.js';
+import { ShotPins } from './ReviewOverlays.js';
+import { Stage, StageNote } from './Stage.js';
+import { AllReviewed, UnknownCase, type Finished } from './StageCards.js';
+import type { Commenting } from './useCommenting.js';
+import type { CommentLinks } from './useCommentLinks.js';
+import type { useLayers } from './useLayers.js';
+import type { Selection } from './useSelection.js';
+import type { StageZoom } from './useStageZoom.js';
+import type { ViewPrefs } from './useViewPrefs.js';
+
+/** Everything Review's parts share. */
+export interface ScreenState {
+  model: ReviewModel;
+  sel: Selection;
+  work: Commenting;
+  links: CommentLinks;
+  layers: ReturnType<typeof useLayers>;
+  prefs: ViewPrefs;
+  setPrefs: (change: Partial<ViewPrefs>) => void;
+  guide: GuideState;
+  wake: () => void;
+  compare: ReturnType<typeof useComparing>;
+  zoom: StageZoom;
+  /** The place in the design too, in a project that has both sides. */
+  side: CaseSide | undefined;
+  /** Every case reviewed, right after the last decision. */
+  finished: Finished | undefined;
+  /** Opens All cases on the first case. */
+  openAll: (() => void) | undefined;
+}
+
+function Opening() {
+  const slow = useDelayed(true);
+  return slow ? <p role="status">Opening the review</p> : null;
+}
+
+/** The stage: the case and its comparison, or why there is none. */
+export function Body({ state }: { state: ScreenState }) {
+  const { model, sel, prefs, work, compare, finished } = state;
+  const pins = (place: boolean) => (
+    <ShotPins work={work} shot={sel.shot} place={place} linked={state.links.target} onShow={state.links.show} />
+  );
+  if (finished)
+    return (
+      <StageNote surround={prefs.surround}>
+        <AllReviewed
+          finished={finished}
+          onFirst={() => {
+            finished.dismiss();
+            const first = model.queue[0]?.item.id;
+            if (first) sel.open(first);
+          }}
+        />
+      </StageNote>
+    );
+  if (state.side && (sel.absent || sel.uncaptured))
+    return (
+      <div className={`rv-stage surround-${prefs.surround}`}>
+        <CaseMissing side={state.side} sel={sel} model={model} />
+      </div>
+    );
+  const plain = <Plain model={model} sel={sel} prefs={prefs} pins={pins} openAll={state.openAll} />;
+  const cmp = compare.active;
+  if (!cmp) return plain;
+  return (
+    <CompareBody
+      model={model}
+      project={model.project.id}
+      compare={compare}
+      cmp={cmp}
+      item={sel.item}
+      shot={sel.shot}
+      prefs={prefs}
+      highlight={sel.finding}
+      pins={pins}
+      onShot={sel.pickShotId}
+      onLeaveRemoved={sel.leaveRemoved}
+      plain={plain}
+    />
+  );
+}
+
+function Plain(props: {
+  model: ReviewModel;
+  sel: Selection;
+  prefs: ViewPrefs;
+  pins: (place: boolean) => ReactNode;
+  openAll: (() => void) | undefined;
+}) {
+  const { model, sel, prefs, pins } = props;
+  if (sel.item)
+    return <Stage model={model} item={sel.item} shot={sel.shot} prefs={prefs} highlight={sel.finding} pins={pins} />;
+  if (sel.looking || (!sel.asked && !sel.settled))
+    return (
+      <StageNote surround={prefs.surround}>
+        <Opening />
+      </StageNote>
+    );
+  return (
+    <StageNote surround={prefs.surround}>
+      {sel.asked ? (
+        <UnknownCase model={model} id={sel.asked} onAll={props.openAll} />
+      ) : (
+        <p className="stage-title">This revision has no cases</p>
+      )}
+    </StageNote>
+  );
+}

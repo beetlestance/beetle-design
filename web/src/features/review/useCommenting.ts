@@ -126,13 +126,20 @@ function useSaid(latest: unknown): [string | undefined, (text: string) => void] 
 type Actions = ReturnType<typeof useReviewActions>;
 
 /** The reviewer's actions, as `useReviewActions`; for a Viewer (decision 022) each one that would
-    write says instead that the session is read only, so `c`, `a` and `r` never fail silently. */
-export function useCommenting(model: ReviewModel, project: string, item: Case | undefined, shot: Shot | undefined) {
+    write says instead that the session is read only, and with `locked` why nothing here can be
+    judged, so `c`, `a` and `r` never fail silently. */
+export function useCommenting(
+  model: ReviewModel,
+  project: string,
+  { item, shot, locked }: { item: Case | undefined; shot: Shot | undefined; locked: string | undefined },
+) {
   const actions = useReviewActions(model, project, item, shot);
   const readOnly = useReadOnly();
   const [said, say] = useSaid(actions.saver.note);
   const placing = usePinPlacing(readOnly ? undefined : actions.composer, shot, actions.setPin);
   const refuse = () => say(READ_ONLY_SAID);
+  const why = () => say(`${locked}.`);
+  const off = locked !== undefined && { compose: why, approve: why, requestChanges: why };
   const blocked: Pick<Actions, 'compose' | 'send' | 'approve' | 'requestChanges' | 'move'> = {
     compose: refuse,
     send: () => Promise.resolve(false),
@@ -140,7 +147,7 @@ export function useCommenting(model: ReviewModel, project: string, item: Case | 
     requestChanges: refuse,
     move: refuse,
   };
-  return { ...actions, ...(readOnly && blocked), readOnly, said, say, placing };
+  return { ...actions, ...off, ...(readOnly && blocked), readOnly, said, say, placing };
 }
 
 export type Commenting = ReturnType<typeof useCommenting>;

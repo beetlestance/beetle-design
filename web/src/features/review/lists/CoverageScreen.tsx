@@ -4,6 +4,7 @@ import type { ReviewModel } from '../model.js';
 import { reviewSearch } from '../ScreenTabs.js';
 import { coverageOf, type CoverageEntry, type CoverageGroup } from './coverage.js';
 import { Chip, ListBlock, ListScreen } from './ListScreen.js';
+import { SideCoverage, useSideLead } from './SideCoverage.js';
 import { needsTall, type ListRow } from './WindowedList.js';
 
 const LEAD =
@@ -49,11 +50,19 @@ function Block({ group, params }: { group: CoverageGroup; params: URLSearchParam
     Each line opens its case, or its first unscanned shot, in Review. */
 export function CoverageScreen({ model, project }: { model: ReviewModel; project: string }) {
   const [params] = useSearchParams();
+  const side = useSideLead(model);
   const groups = useMemo(() => coverageOf(model), [model]);
   const column = (right: boolean) =>
     groups.filter((g) => (g.id === 'unscanned') === right).map((g) => <Block key={g.id} group={g} params={params} />);
   return (
-    <ListScreen model={model} project={project} screen="coverage" title="Coverage" lead={LEAD}>
+    <ListScreen
+      model={model}
+      project={project}
+      screen="coverage"
+      title="Coverage"
+      lead={side ?? LEAD}
+      before={<SideCoverage />}
+    >
       <div className="ls-col">{column(false)}</div>
       <div className="ls-col">{column(true)}</div>
     </ListScreen>

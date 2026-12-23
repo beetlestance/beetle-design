@@ -289,6 +289,15 @@
       "auth": "token or session; ?against=<id> (default the version before)"
     },
     {
+      "name": "createDesign",
+      "method": "POST",
+      "path": "/projects/{project}/design",
+      "request": "design-create-request",
+      "response": "design-create-response",
+      "status": 201,
+      "auth": "token, or session (Admin of the project; the Owner or an Admin for a project that does not exist yet) + csrf; 409 design_exists, 422 design_invalid"
+    },
+    {
       "name": "editDesign",
       "method": "POST",
       "path": "/projects/{project}/design/operations",
@@ -470,6 +479,31 @@
       "response": "application/zip holding beetle-design/SKILL.md",
       "status": 200,
       "auth": "token or session"
+    },
+    {
+      "name": "readSides",
+      "method": "GET",
+      "path": "/projects/{project}/sides",
+      "response": "sides-response",
+      "status": 200,
+      "auth": "token or session"
+    },
+    {
+      "name": "setPair",
+      "method": "PUT",
+      "path": "/projects/{project}/pairs/{kind}/{implementation}",
+      "request": "pair-request",
+      "response": "sides-response",
+      "status": 200,
+      "auth": "session + csrf (Admin of the project)"
+    },
+    {
+      "name": "clearPair",
+      "method": "DELETE",
+      "path": "/projects/{project}/pairs/{kind}/{implementation}",
+      "response": "sides-response",
+      "status": 200,
+      "auth": "session + csrf (Admin of the project)"
     },
     {
       "name": "readDesignReview",
