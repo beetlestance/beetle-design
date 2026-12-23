@@ -308,7 +308,9 @@ function Opening() {
 
 function Body({ state }: { state: ScreenState }) {
   const { model, sel, prefs, work, compare, finished } = state;
-  const pins = (place: boolean) => <ShotPins work={work} shot={sel.shot} place={place} linked={state.links.target} />;
+  const pins = (place: boolean) => (
+    <ShotPins work={work} shot={sel.shot} place={place} linked={state.links.target} onShow={state.links.show} />
+  );
   if (finished)
     return (
       <StageNote surround={prefs.surround}>

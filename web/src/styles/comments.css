@@ -244,9 +244,18 @@
   border-radius: var(--pill);
   background: var(--pin);
   color: var(--brand-ink);
+  padding: 0;
+  border: 0;
   font: 600 11px/1 var(--sans);
-  pointer-events: none;
+  cursor: pointer;
   box-shadow: 0 0 0 2px var(--float);
+}
+.pin:not(.is-draft):hover {
+  box-shadow: 0 0 0 3px var(--float);
+}
+.pin:focus-visible {
+  outline: 2px solid var(--cap-strong, var(--focus));
+  outline-offset: 2px;
 }
 .pin.st-fixed {
   --pin: var(--warn);
@@ -291,6 +300,7 @@
   }
 }
 .pin.is-draft {
+  pointer-events: none;
   background: var(--ink);
   color: var(--bg);
 }
