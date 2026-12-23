@@ -59,6 +59,24 @@ grouping, states), not the content.
 | Review, Export comments (390 px) | [export-narrow-390-dark](reference/export-narrow-390-dark.png) | [export-narrow-390-light](reference/export-narrow-390-light.png) |
 | Matrix, narrow (390 px) | [narrow-matrix-390-dark](reference/narrow-matrix-390-dark.png) | [narrow-matrix-390-light](reference/narrow-matrix-390-light.png) |
 | Home, narrow (320 px) | [narrow-home-320-dark](reference/narrow-home-320-dark.png) | [narrow-home-320-light](reference/narrow-home-320-light.png) |
+| Installation, Members (Access) | [access-members-dark](reference/access-members-dark.png) | [access-members-light](reference/access-members-light.png) |
+| Members, invite by email (Access) | [access-members-invite-dark](reference/access-members-invite-dark.png) | [access-members-invite-light](reference/access-members-invite-light.png) |
+| Members, role picker (Access) | [access-members-role-dark](reference/access-members-role-dark.png) | [access-members-role-light](reference/access-members-role-light.png) |
+| Members, a person's projects (Access) | [access-members-projects-dark](reference/access-members-projects-dark.png) | [access-members-projects-light](reference/access-members-projects-light.png) |
+| Members, remove (Access) | [access-members-remove-dark](reference/access-members-remove-dark.png) | [access-members-remove-light](reference/access-members-remove-light.png) |
+| Members as an Admin (Admins locked) (Access) | [access-members-as-admin-dark](reference/access-members-as-admin-dark.png) | [access-members-as-admin-light](reference/access-members-as-admin-light.png) |
+| Tokens, yours (Access) | [access-tokens-dark](reference/access-tokens-dark.png) | [access-tokens-light](reference/access-tokens-light.png) |
+| Tokens, everyone's (Access) | [access-tokens-all-dark](reference/access-tokens-all-dark.png) | [access-tokens-all-light](reference/access-tokens-all-light.png) |
+| Tokens, create (Access) | [access-tokens-create-dark](reference/access-tokens-create-dark.png) | [access-tokens-create-light](reference/access-tokens-create-light.png) |
+| Tokens, created (shown once) (Access) | [access-tokens-created-dark](reference/access-tokens-created-dark.png) | [access-tokens-created-light](reference/access-tokens-created-light.png) |
+| Service accounts (Access) | [access-services-dark](reference/access-services-dark.png) | [access-services-light](reference/access-services-light.png) |
+| Service accounts, register (Access) | [access-services-register-dark](reference/access-services-register-dark.png) | [access-services-register-light](reference/access-services-register-light.png) |
+| Audit (Access) | [access-audit-dark](reference/access-audit-dark.png) | [access-audit-light](reference/access-audit-light.png) |
+| Audit, filtered (Access) | [access-audit-filtered-dark](reference/access-audit-filtered-dark.png) | [access-audit-filtered-light](reference/access-audit-filtered-light.png) |
+| MCP sign-in consent (Access) | [access-consent-dark](reference/access-consent-dark.png) | [access-consent-light](reference/access-consent-light.png) |
+| MCP sign-in consent as a Viewer (Access) | [access-consent-viewer-dark](reference/access-consent-viewer-dark.png) | [access-consent-viewer-light](reference/access-consent-viewer-light.png) |
+| A Reviewer's Review (Access) | [access-review-reviewer-dark](reference/access-review-reviewer-dark.png) | [access-review-reviewer-light](reference/access-review-reviewer-light.png) |
+| A Viewer's Review (Access) | [access-review-viewer-dark](reference/access-review-viewer-dark.png) | [access-review-viewer-light](reference/access-review-viewer-light.png) |
 
 ## Rules
 

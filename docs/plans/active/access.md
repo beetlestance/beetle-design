@@ -1,8 +1,8 @@
 # Access: many people and many agents
 
-Status: proposed, phase Access ([roadmap](../roadmap.md)); D2 step 3 shipped first on the push token. Open questions
-answered 23 Dec 2026 (see the end). Next: approve the
-prototype (`access.html`, `access-review.html`; decision 001) before any API or backend work.
+Status: active (approved 23 Dec 2026), phase Access ([roadmap](../roadmap.md)); answers below. D2 step 3
+shipped first on the push token; Access starts after D2 step 4. Interface reference: the approved
+prototype's shots, `access-*` in the [design reference](../../design/README.md) (decision 023).
 Builds on decisions 015, 019, 022 and 024.
 
 ## Outcome
@@ -150,7 +150,7 @@ Existing routes accept any token or service account whose permissions cover them
 
 ## Delivery, each step a release
 
-1. Prototype approved.
+1. Prototype approved (23 Dec 2026).
 2. Members, roles, access rules, project access, per-route permissions, Review by role;
    audit of sign-ins and access changes.
 3. Personal access tokens, the push token migration, token audit; docs and `curl` examples.
