@@ -101,7 +101,8 @@ provider must still advertise the public issuer. `http://` there is for a truste
   project. No token reaches members, rules, tokens, sessions, the installation, audit, removal
   or `/session`.
 - **Managing** (`/api/v1/tokens`) needs a session: everyone their own; the Owner and Admins list
-  everyone's (`?all=1`) and revoke any, and never see a secret.
+  everyone's (`?all=1`) and revoke any but the Owner's, which only the Owner revokes (403
+  `owner_token`), and never see a secret.
 - **Ending**: removing a person, or a rule that was what admitted them, revokes their tokens in
   the same transaction; letting them back in does not restore them. A loopback installation has
   no members, so only the Owner's tokens work there.

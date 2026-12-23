@@ -29,7 +29,10 @@ export const ownerKey = (editor: Pick<Editor, 'actor' | 'standing'>): string | n
 /** A token as listed: never its hash. */
 function view(token: Token, person: string, mine: string | null) {
   const { id, name, how, hint, permissions, createdAt, expiresAt, lastUsedAt, owner } = token;
-  return { id, name, how, hint, permissions, createdAt, expiresAt, lastUsedAt, person, yours: owner === mine };
+  const yours = owner === mine;
+  // The Owner's tokens (held with no owner) are the Owner's alone to revoke.
+  const revocable = yours || owner !== null;
+  return { id, name, how, hint, permissions, createdAt, expiresAt, lastUsedAt, person, yours, revocable };
 }
 
 export interface TokenListRequest {
@@ -141,7 +144,7 @@ export async function createToken(
   return { ok: true as const, value: { secret, token: view(token, person, token.owner) } };
 }
 
-/** Revokes a token of one's own, or any token for the installation's Admins. */
+/** Revokes a token of one's own, or, for the installation's Admins, anyone's but the Owner's. */
 export function revokeToken(deps: TokenDeps, editor: Editor, id: string) {
   const at = deps.now().toISOString();
   return deps.access.change<Outcome<null>>(at, (state) => {
@@ -149,6 +152,8 @@ export function revokeToken(deps: TokenDeps, editor: Editor, id: string) {
     const mine = token?.owner === ownerKey(editor);
     if (!token || (!mine && !runsInstallation(editor.standing)))
       return refused(fail(404, 'token_not_found', 'No such token; it may be revoked already.'));
+    if (!mine && token.owner === null)
+      return refused(fail(403, 'owner_token', "Only the Owner revokes the Owner's tokens."));
     const owner = state.users.find((user) =>
       token.owner === null ? user.role === 'owner' : user.actor === token.owner,
     );
