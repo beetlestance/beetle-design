@@ -4,7 +4,8 @@ The browser app, served by Nginx in the `web` image ([web](../docs/system/web.md
 React Router 7, TanStack Query 5, Geist from `@fontsource-variable/geist`. No Node APIs.
 
 - Two pages (`vite.config.ts`): the app, and `frame/`, the design runtime in its sandbox
-  (`runtime.ts`, `render.ts`, `protocol.ts`, the only module the app shares with it).
+  (`runtime.ts`, `render.ts`, `protocol.ts`, the only module the app shares with it). The build
+  inlines the runtime into `frame/index.html` and writes its CSP to `dist/frame-headers.conf`.
 - Layout: `src/app` (router, query client, API client, `people.ts`, `account.ts`),
   `src/features/<name>`, `src/components` (shared chrome), `src/styles` (tokens, then app
   styles), `container/` (Nginx config and headers; `/docs/` serves the built `site/`).

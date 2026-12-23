@@ -70,6 +70,7 @@ USER 101
 COPY web/container/nginx.conf /etc/nginx/conf.d/default.conf
 COPY web/container/security-headers.conf web/container/common-headers.conf web/container/docs-headers.conf /etc/nginx/snippets/
 COPY --from=docs /site/csp/docs-csp.conf /etc/nginx/snippets/docs-csp.conf
+COPY --from=build /src/dist/frame-headers.conf /etc/nginx/snippets/frame-headers.conf
 COPY --from=build /src/dist/web /usr/share/nginx/html
 COPY --from=docs /site/dist /usr/share/nginx/html/docs
 EXPOSE 8080
