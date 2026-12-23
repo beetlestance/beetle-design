@@ -11,7 +11,7 @@ const users = `SELECT actor, issuer, subject, name, email, role, own, blocked, c
   signed_in_at AS signedInAt FROM users`;
 const rules = 'SELECT id, kind, value, role, created_at AS createdAt, created_by AS createdBy FROM access_rules';
 const events = `SELECT id, at, kind, action, actor, target, project, address, outcome, detail,
-  repeat_key AS repeatKey, count FROM audit_events`;
+  repeat_key AS repeatKey, count, owner FROM audit_events`;
 
 type UserRow = Omit<User, 'own' | 'blocked'> & { own: number; blocked: number };
 
@@ -54,8 +54,9 @@ function statements(db: DatabaseSync) {
       'UPDATE audit_events SET count = count + 1, at = ?, address = ? WHERE repeat_key = ? AND at >= ?',
     ),
     addEvent: db.prepare(
-      `INSERT INTO audit_events (id, at, kind, action, actor, target, project, address, outcome, detail, repeat_key, count)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO audit_events
+       (id, at, kind, action, actor, target, project, address, outcome, detail, repeat_key, count, owner)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     ),
     projects: db.prepare('SELECT id, name FROM projects ORDER BY id'),
     tokens: db.prepare('SELECT id, owner, name FROM tokens WHERE revoked_at IS NULL AND expires_at > ?'),
@@ -108,6 +109,7 @@ function addEvent(q: Statements, e: AuditEvent): void {
     e.detail,
     e.repeatKey,
     e.count,
+    e.owner ?? null,
   );
 }
 
@@ -171,8 +173,8 @@ function filterOf(query: AuditQuery): { sql: string; values: SQLInputValue[] } {
     }
   if (query.own !== undefined) {
     parts.push(`((actor = ? AND kind IN ('sign-in', 'token'))
-      OR (kind = 'token' AND actor IN (SELECT 'token:' || id FROM tokens WHERE owner = ?)))`);
-    values.push(query.own, query.own);
+      OR (kind = 'token' AND (owner = ? OR actor IN (SELECT 'token:' || id FROM tokens WHERE owner = ?))))`);
+    values.push(query.own, query.own, query.own);
   }
   if (query.before) {
     parts.push('(at < ? OR (at = ? AND id < ?))');

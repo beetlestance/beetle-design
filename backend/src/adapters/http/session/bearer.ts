@@ -10,6 +10,9 @@ import { client, type Caller } from './accounts.js';
 
 export const failuresPerMinute = 60;
 
+/** Whether `Authorization` uses the Bearer scheme, the only one that selects the token path. */
+export const isBearer = (header: string | undefined): boolean => /^Bearer(\s|$)/i.test(header ?? '');
+
 const refusal = (status: number, error: string, message: string): AccessRefusal => ({ status, error, message });
 const send = (reply: FastifyReply, { status, error, message }: AccessRefusal) =>
   reply.code(status).send({ error, message });
@@ -49,10 +52,12 @@ const projectOf = (request: FastifyRequest, answer: AccessRefusal) => {
 };
 
 export function bearer({ deps, failures, known }: Parts) {
-  /** Records a refused use; past the limit for the address, nothing is recorded. */
+  /** Records a refused use. A known token is counted by itself and anything else by address, so
+      junk from an address neither hides a token's refusals nor turns its neighbours' into 429.
+      Past the limit nothing is recorded. */
   const refused = async (request: FastifyRequest, { token, answer, reason }: Refused): Promise<AccessRefusal> => {
     const address = client(request);
-    if (!(await failures.allow(address))) return tooMany;
+    if (!(await failures.allow(token ? `token:${token.id}` : address))) return tooMany;
     const route = `${request.method} ${request.routeOptions.url ?? ''}`;
     const project = projectOf(request, answer);
     // The route's pattern, never the address asked for.
@@ -76,7 +81,7 @@ export function bearer({ deps, failures, known }: Parts) {
 
   const guard = async (request: FastifyRequest, reply: FastifyReply) => {
     const header = request.headers.authorization ?? '';
-    const secret = /^Bearer /i.test(header) ? header.slice(7).trim() : '';
+    const secret = header.slice('Bearer'.length).trim();
     if (!secret) return send(reply, required);
     const found = await authenticate(deps, secret);
     if (!found.ok)

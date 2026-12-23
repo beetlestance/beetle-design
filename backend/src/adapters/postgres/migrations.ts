@@ -239,7 +239,8 @@ export const migrations: readonly string[] = [
      FROM push_tokens;
    DROP TABLE push_tokens;
    CREATE INDEX tokens_by_owner ON tokens(owner, created_at);
-   CREATE INDEX tokens_by_created ON tokens(created_at, id);`,
+   CREATE INDEX tokens_by_created ON tokens(created_at, id);
+   ALTER TABLE audit_events ADD COLUMN owner ${t};`,
 ];
 
 export const schemaVersion = migrations.length;

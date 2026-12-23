@@ -12,7 +12,7 @@ const users = `SELECT actor, issuer, subject, name, email, role, own, blocked, c
   signed_in_at AS "signedInAt" FROM users`;
 const rules = 'SELECT id, kind, value, role, created_at AS "createdAt", created_by AS "createdBy" FROM access_rules';
 const events = `SELECT id, at, kind, action, actor, target, project, address, outcome, detail,
-  repeat_key AS "repeatKey", count FROM audit_events`;
+  repeat_key AS "repeatKey", count, owner FROM audit_events`;
 
 type UserRow = Omit<User, 'own' | 'blocked'> & { own: number; blocked: number };
 
@@ -63,9 +63,13 @@ export async function insertAuditEvent(sql: Sql, e: AuditEvent): Promise<void> {
   const repeat = 'UPDATE audit_events SET count = count + 1, at = $1, address = $2 WHERE repeat_key = $3 AND at >= $4';
   if (e.repeatKey && (await changed(sql, repeat, [e.at, e.address, e.repeatKey, since])) > 0) return;
   await sql.query(
-    `INSERT INTO audit_events (id, at, kind, action, actor, target, project, address, outcome, detail, repeat_key, count)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`,
-    [e.id, e.at, e.kind, e.action, e.actor, e.target, e.project, e.address, e.outcome, e.detail, e.repeatKey, e.count],
+    `INSERT INTO audit_events
+     (id, at, kind, action, actor, target, project, address, outcome, detail, repeat_key, count, owner)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)`,
+    [
+      ...[e.id, e.at, e.kind, e.action, e.actor, e.target, e.project, e.address, e.outcome, e.detail],
+      ...[e.repeatKey, e.count, e.owner ?? null],
+    ],
   );
 }
 
@@ -157,7 +161,7 @@ function filterOf(query: AuditQuery): { sql: string; values: unknown[] } {
   if (query.own !== undefined) {
     const own = next(query.own);
     parts.push(`((actor = ${own} AND kind IN ('sign-in', 'token'))
-      OR (kind = 'token' AND actor IN (SELECT 'token:' || id FROM tokens WHERE owner = ${own})))`);
+      OR (kind = 'token' AND (owner = ${own} OR actor IN (SELECT 'token:' || id FROM tokens WHERE owner = ${own}))))`);
   }
   if (query.before) {
     const at = next(query.before.at);

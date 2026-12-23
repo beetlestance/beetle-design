@@ -34,7 +34,7 @@ Installation (`/installation`, `features/installation`, Owner and Admins), tabs 
   person, **Invite by email** (copies the sign-in address), and the domain rules. An Admin sees
   the Owner and every Admin fixed. "Network only" locally.
 - **Tokens** (`features/tokens`): **Yours** or **Everyone's**, each token's permissions, expiry
-  (marked when under 30 days off), last use and **Revoke** with a confirmation. **Create token**
+  (marked when 14 days or less off), last use and **Revoke** with a confirmation. **Create token**
   asks for a name, 30 days, 90 days or 1 year, and the permissions the role allows; the secret
   shows once in a second dialog that Escape does not close. Others than the Owner and Admins
   have the same list of their own at `/tokens`; **Your tokens** in the account menu opens it.

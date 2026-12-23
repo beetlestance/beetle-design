@@ -44,7 +44,7 @@ curl -fsS -H @auth.header -H 'Content-Type: application/zip' --data-binary @my-b
 
 - **Revoke** stops a token at once. The Owner and Admins can see and revoke everyone's
   (**Everyone's**), and never see a secret.
-- A token stops on its expiry date. The list marks one that has under 30 days left.
+- A token stops on its expiry date. The list marks one that has 14 days or less left.
 - Removing a person revokes their tokens. Changing their role changes what their tokens can do
   from the next request: a Reviewer's token cannot upload or edit designs.
 - A token cannot manage members, tokens, sessions or settings, remove a project or read the

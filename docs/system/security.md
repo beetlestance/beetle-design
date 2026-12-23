@@ -8,8 +8,9 @@ Sessions, sign-in, roles and the supply chain. Code: `backend/src/adapters/http/
 ## Sessions (decision 015)
 
 - **Credentials**: a browser session or a [personal access token](#personal-access-tokens). A
-  request with `Authorization` is checked as a token only, never its cookie; a second
-  `Authorization` header is 400. Every route but health and the OIDC routes needs one of the two,
+  request with `Authorization: Bearer` is checked as a token only, never its cookie. Another
+  scheme, such as the Basic credentials of a proxy in front, is ignored: the session decides,
+  with CSRF as always. A second `Authorization` header is 400. Every route but health and the OIDC routes needs one of the two,
   and some need a session.
 - **Local exchange**: `POST /api/v1/session` with `X-Beetle-Design: session`, the exact origin
   as `Origin` and `Sec-Fetch-Site: same-origin` mints a 256-bit token in `bd_session`
@@ -106,7 +107,8 @@ provider must still advertise the public issuer. `http://` there is for a truste
   no members, so only the Owner's tokens work there.
 - **Refusals**: 401 `token_required` or `token_invalid`, 403 `token_not_allowed`,
   `token_permission` or `forbidden_role`, 404 `project_not_found`; past 60 refusals a minute
-  from one address, 429 `too_many_attempts`. A valid request is never slowed by that count.
+  from one address with no token the installation knows, or of one known token, 429
+  `too_many_attempts`; the two are counted apart. A valid request is never slowed by either.
 - **The former push token** was migrated into a token named **Push token**, the Owner's, with
   all four permissions and the same secret, expiring 365 days after the upgrade.
 
@@ -138,7 +140,8 @@ expiry (looked for daily), the first use of a UTC day from each address, and ref
 the route pattern and reason; repeats within 24 hours are one counted row, and no secret or
 request value is kept. Rows are kept `BEETLE_DESIGN_AUDIT_DAYS` (default 180, 30 to 730) and
 purged daily. `GET /api/v1/audit` shows the Owner and Admins every row and anyone else their own
-sign-ins, sign-outs and token rows, including their tokens' use. Sessions ended by another
+sign-ins, sign-outs and token rows, including their tokens' use and another person's
+revocation of their tokens (by name, without that person's address). Sessions ended by another
 person's change are recorded as access rows, so they are not in anyone's own list.
 
 ## Supply chain

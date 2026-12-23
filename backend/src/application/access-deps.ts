@@ -77,12 +77,16 @@ interface Revocation {
   label: string;
 }
 
-/** Revokes these people's tokens, with one audit row when there were any. */
+/** Revokes these people's tokens, with one audit row for each person who had any: each sees
+    their own. */
 export function revocation(deps: Pick<AccessDeps, 'now' | 'newId'>, { state, editor, owners, label }: Revocation) {
-  const whose = new Set(owners);
-  const ids = state.tokens.filter((token) => token.owner !== null && whose.has(token.owner)).map((token) => token.id);
-  if (ids.length === 0) return [];
-  const detail = `${label}: ${ids.length} ${ids.length === 1 ? 'token' : 'tokens'} revoked`;
-  const audit = auditOf(deps, editor, { kind: 'token', action: 'token_revoked', target: label, detail });
-  return [{ revokeTokens: { ids, at: deps.now().toISOString() } }, { audit }] satisfies Write[];
+  return owners.flatMap((owner) => {
+    const ids = state.tokens.filter((token) => token.owner === owner).map((token) => token.id);
+    if (ids.length === 0) return [];
+    const name = state.users.find((user) => user.actor === owner)?.name;
+    const whose = name === undefined || name === label ? '' : `${name}, `;
+    const detail = `${label}: ${whose}${ids.length} ${ids.length === 1 ? 'token' : 'tokens'} revoked`;
+    const audit = auditOf(deps, editor, { kind: 'token', action: 'token_revoked', target: label, detail });
+    return [{ revokeTokens: { ids, at: deps.now().toISOString() } }, { audit: { ...audit, owner } }] satisfies Write[];
+  });
 }

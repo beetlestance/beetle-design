@@ -38,6 +38,8 @@ export interface AuditEvent {
   /** Rows with the same key within a day are one row, counted. */
   repeatKey: string | null;
   count: number;
+  /** A revocation's token owner, so they see it among their own rows; null for the Owner's. */
+  owner?: string | null;
 }
 
 export interface AuditQuery {
@@ -47,7 +49,7 @@ export interface AuditQuery {
   kind?: AuditKind;
   project?: string;
   /** A person who does not run the installation: their own sign-ins, the tokens they made or
-      revoked, and what their tokens did. */
+      revoked, what their tokens did, and others' revocations of their tokens. */
   own?: string;
   /** The last row of the previous page. */
   before?: { at: string; id: string };

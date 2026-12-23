@@ -67,7 +67,8 @@ and `sample` is an ordinary project id. The project list includes `_sample` like
 ## Rules for every request
 
 - A script or agent sends an [access token](/guides/push-token/), `Authorization: Bearer <token>`,
-  which is checked as a token only: cookies are ignored. It is admitted on reads of projects and
+  which is checked as a token only: cookies are ignored. Another
+  `Authorization` scheme, such as a proxy's Basic, is left alone and the session decides. It is admitted on reads of projects and
   on the upload, import, review, comment and design editing routes, as its permissions and its
   person's role allow. Everything else needs a browser session.
 - Browser routes need a session (below). Browser writes also need `X-CSRF-Token` and the

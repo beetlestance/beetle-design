@@ -30,9 +30,15 @@ Admin revokes it under **Installation → Tokens**.
 ## Give the installation a new owner
 
 Do this when the owner's provider account is gone (deleted, or recreated with a new subject),
-or for an issuer change (below). It takes the Owner role away and ends the owner's browser sessions,
-so the next qualifying sign-in claims the installation again. Projects, revisions, reviews,
-members, their roles, sessions and tokens are kept.
+or for an issuer change (below). It takes the Owner role away, ends the owner's browser sessions
+and revokes the owner's [access tokens](/guides/push-token/), so the next qualifying sign-in
+claims the installation again. Projects, revisions, reviews, and members' roles, sessions and
+tokens are kept.
+
+An owner's tokens belong to whoever is the owner, so without that step the new owner would get
+the old owner's. The token named **Push token**, made from the former push token, is kept so CI
+keeps pushing: if it may have leaked, revoke it too, under **Installation → Tokens** once the new
+owner has signed in.
 
 1. Set `BEETLE_DESIGN_OIDC_OWNER_EMAIL` in `.env` to the new owner's email, exactly as the
    provider will send it, and stop Design: `docker compose stop web backend`.
@@ -59,7 +65,7 @@ db.exec("VACUUM INTO '/data/backend/design.sqlite.before-owner-reset'");
 EOF
 ```
 
-Remove the owner and the owner's sessions in one transaction:
+Remove the owner, the owner's sessions and the owner's tokens in one transaction:
 
 ```sh
 docker compose run --rm --no-deps -T backend node - <<'EOF'
@@ -67,6 +73,8 @@ const db = new (require('node:sqlite').DatabaseSync)('/data/backend/design.sqlit
 db.exec(`BEGIN IMMEDIATE;
   DELETE FROM sessions WHERE account IN (SELECT actor FROM users WHERE role = 'owner');
   UPDATE users SET role = NULL WHERE role = 'owner';
+  UPDATE tokens SET revoked_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+    WHERE owner IS NULL AND revoked_at IS NULL AND how <> 'migrated';
   COMMIT;`);
 EOF
 ```
@@ -82,6 +90,9 @@ SELECT issuer, subject, name, email FROM design_main.users WHERE role = 'owner';
 DELETE FROM design_main.sessions
   WHERE account IN (SELECT actor FROM design_main.users WHERE role = 'owner');
 UPDATE design_main.users SET role = NULL WHERE role = 'owner';
+UPDATE design_main.tokens
+  SET revoked_at = to_char(now() AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')
+  WHERE owner IS NULL AND revoked_at IS NULL AND how <> 'migrated';
 COMMIT;
 ```
 
@@ -90,7 +101,8 @@ After the reset:
 - Comments, resolutions and decisions the previous owner account made stay, but show as
   **Former account**: an author is named by an id made from issuer and subject, and only the
   current owner's id shows the owner's name. Work from before identities shows the owner.
-- Members keep their roles and sessions.
+- Members keep their roles, sessions and tokens.
+- CI or an agent that used one of the old owner's tokens stops: create it a new one.
 
 ## Change the issuer or the client ID
 

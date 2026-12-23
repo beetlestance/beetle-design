@@ -159,7 +159,7 @@ export function revokeToken(deps: TokenDeps, editor: Editor, id: string) {
       detail: mine ? token.name : `${token.name} · ${owner?.name ?? 'Owner'}`,
     });
     return {
-      writes: [{ revokeTokens: { ids: [id], at } }, { audit: event }],
+      writes: [{ revokeTokens: { ids: [id], at } }, { audit: { ...event, owner: token.owner } }],
       result: { ok: true, value: null },
     };
   });

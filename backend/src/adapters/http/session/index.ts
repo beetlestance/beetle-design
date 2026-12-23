@@ -11,7 +11,7 @@ import { localActor } from '../../../domain/people.js';
 import type { Write } from '../../../ports/access.js';
 import { declarationOf, refusalOf } from '../route-access.js';
 import { accounts, client, newSession, type Caller, type Guarded, type Live, type SessionOptions } from './accounts.js';
-import { bearer, failuresPerMinute } from './bearer.js';
+import { bearer, failuresPerMinute, isBearer } from './bearer.js';
 import { clearCookie, sessionHours, sessionToken } from './cookies.js';
 import { oidcRoutes, type Verified } from './oidc-routes.js';
 import { csrfFor, digest, isSessionToken, sameSecret } from './secrets.js';
@@ -182,9 +182,10 @@ export function sessions(options: SessionOptions) {
   const view = sessionView(options, who);
 
   const bySession = guardOf({ live, who, crossSite, missing, known });
-  // A request with `Authorization` is its token's alone; its cookie is never read.
+  // A bearer request is its token's alone; its cookie is never read. Another scheme (a proxy's
+  // Basic credentials) says nothing here: the session decides, CSRF and all.
   const guard = (request: FastifyRequest, reply: FastifyReply) =>
-    request.headers.authorization === undefined ? bySession(request, reply) : tokens.guard(request, reply);
+    isBearer(request.headers.authorization) ? tokens.guard(request, reply) : bySession(request, reply);
 
   /** The session the guard let through. Only for routes behind the guard. */
   const sessionOf = (request: FastifyRequest): Guarded => {

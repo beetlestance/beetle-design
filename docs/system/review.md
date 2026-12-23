@@ -9,7 +9,7 @@ updated at) and exchanged as `review.json` version 2
 ## Operations
 
 `GET` and `PUT /api/v1/projects/{p}/revisions/{r}/review.json` (`r` an id or `latest`; the
-same review through any revision). With `Authorization` the token acts as its person
+same review through any revision). With `Authorization: Bearer` the token acts as its person
 (`token:<id>`, needing **comment and decide** to `PUT`, and also able to mark fixed where the
 person may upload); otherwise a session acts as its account (`user:<id>` or `local`; stored
 `admin` is the owner), and its `PUT` needs CSRF. Version 0 (never written) reads as
