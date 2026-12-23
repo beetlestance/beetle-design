@@ -31,6 +31,20 @@ Findings inform; they never block naming or approving.
   combination, a memory limit on the container, one version at a time in the backend's queue.
   About 1 GB of memory and one CPU while working; idle it holds the browser only.
 
+## Load does not follow viewers
+
+The renderer works per version, never per viewer. A thousand open tabs cost it nothing:
+
+- Drawing starts only when a version is named or a draft is asked for; requests for the same
+  design and files join the job already queued or running, and "Run checks" is accepted at most
+  once a minute per design whoever presses it.
+- Tabs read stored results: images by hash (immutable, cached by the browser and Nginx), findings
+  with an ETag. The live frame stays in each reader's browser, as today.
+- The check status rides on the head poll each tab already makes (every 2 s while visible), so
+  no new polling is added; a hidden tab polls nothing.
+- The queue is bounded (one version drawing, 20 waiting per installation; past that 503
+  `renderer_busy` with `Retry-After`), so a burst of agents cannot pile up work either.
+
 ## What is drawn
 
 - A combination is screen × state × content profile × skin × viewport, as `states.json` and
