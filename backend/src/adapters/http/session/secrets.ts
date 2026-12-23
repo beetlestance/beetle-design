@@ -19,3 +19,6 @@ export function sameSecret(a: string, b: string): boolean {
   const right = Buffer.from(b, 'utf8');
   return left.length === right.length && timingSafeEqual(left, right);
 }
+
+/** A personal access token's secret: `bd_` and 43 URL-safe random characters, shown once. */
+export const newAccessToken = (): string => `bd_${randomBytes(32).toString('base64url')}`;

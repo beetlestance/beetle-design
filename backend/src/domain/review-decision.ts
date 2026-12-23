@@ -1,5 +1,4 @@
-/* A case's decision in a written review.json: only the reviewer decides, and the installation
-   records when, by whom, and on which revision with which shots (decision 016). */
+/* A case's decision in a written review.json: the installation records when, by whom, and on which revision with which shots (decision 016). */
 import { decidedOn, sameShots, type Anchors, type DecidedOn } from './review-anchors.js';
 import type { Actor, ReviewCase } from './review.js';
 
@@ -66,10 +65,6 @@ export function mergeDecision(
     const stamped = sameStamp(sent.decidedAt, stored.decidedAt) && sameStamp(sent.decidedBy, stored.decidedBy);
     if (!stamped || !sameOn(stored.decidedOn, sent.decidedOn))
       ctx.problems.push(`Case ${caseId} changes decidedAt, decidedBy or decidedOn; the installation sets them.`);
-    return decisionOf(stored);
-  }
-  if (ctx.actor.role !== 'reviewer') {
-    ctx.problems.push(`Case ${caseId} changes its decision; only a reviewer decides.`);
     return decisionOf(stored);
   }
   if (!sent.decision) return {};

@@ -1,9 +1,10 @@
-/* People, access rules, grants and the audit list in SQLite (schema 13). */
+/* People, access rules, grants and the audit list in SQLite (schema 13; tokens 14). */
 import type { DatabaseSync, SQLInputValue } from 'node:sqlite';
 import type { AccessState, Grant, Rule, User } from '../../domain/access.js';
 import { normaliseEmail } from '../../domain/access-entries.js';
 import { repeatWindowMs, type AuditEvent, type AuditQuery } from '../../domain/audit.js';
 import type { AccessStore, Write } from '../../ports/access.js';
+import { insertToken } from './tokens.js';
 import { transaction } from './transaction.js';
 
 const users = `SELECT actor, issuer, subject, name, email, role, own, blocked, created_at AS createdAt,
@@ -57,6 +58,8 @@ function statements(db: DatabaseSync) {
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     ),
     projects: db.prepare('SELECT id, name FROM projects ORDER BY id'),
+    tokens: db.prepare('SELECT id, owner, name FROM tokens WHERE revoked_at IS NULL AND expires_at > ?'),
+    revokeToken: db.prepare('UPDATE tokens SET revoked_at = ? WHERE id = ? AND revoked_at IS NULL'),
     purge: db.prepare('DELETE FROM audit_events WHERE at < ?'),
   };
 }
@@ -71,18 +74,19 @@ function stateOf(q: Statements, now: string): AccessState {
     grants: q.grants.all() as unknown as Grant[],
     sessions: Object.fromEntries(live.map((row) => [row.account, Number(row.n)])),
     projects: q.projects.all() as unknown as AccessState['projects'],
+    tokens: q.tokens.all(now) as unknown as AccessState['tokens'],
   };
 }
 
 function stateFor(q: Statements, actor: string): AccessState {
   const found = q.user.get(actor);
-  if (!found) return { users: [], rules: [], grants: [], sessions: {}, projects: [] };
+  if (!found) return { users: [], rules: [], grants: [], sessions: {}, projects: [], tokens: [] };
   const user = userOf(found);
   const email = user.email ? normaliseEmail(user.email) : undefined;
   const matching = email ? (q.matching.all(email, email.slice(email.lastIndexOf('@') + 1)) as unknown as Rule[]) : [];
   const holders = [actor, ...matching.map((rule) => rule.id)];
   const grants = holders.flatMap((holder) => q.grantsOf.all(holder) as unknown as Grant[]);
-  return { users: [user], rules: matching, grants, sessions: {}, projects: [] };
+  return { users: [user], rules: matching, grants, sessions: {}, projects: [], tokens: [] };
 }
 
 /** One audit row, also written by the project removal inside its transaction. */
@@ -137,7 +141,7 @@ function applyPeople(q: Statements, write: Write): void {
   }
 }
 
-function apply(q: Statements, write: Write): void {
+function apply(db: DatabaseSync, q: Statements, write: Write): void {
   if ('endSessions' in write)
     for (const account of write.endSessions) void (account === null ? q.endUnnamed.run() : q.endAccount.run(account));
   else if ('endSession' in write) q.endSession.run(write.endSession);
@@ -145,6 +149,9 @@ function apply(q: Statements, write: Write): void {
     const s = write.addSession;
     q.addSession.run(s.id, s.tokenHash, s.createdAt, s.expiresAt, s.account, s.browser, s.address);
   } else if ('audit' in write) addEvent(q, write.audit);
+  else if ('addToken' in write) insertToken(db, write.addToken);
+  else if ('revokeTokens' in write)
+    for (const id of write.revokeTokens.ids) q.revokeToken.run(write.revokeTokens.at, id);
   else applyPeople(q, write);
 }
 
@@ -156,14 +163,17 @@ function filterOf(query: AuditQuery): { sql: string; values: SQLInputValue[] } {
     ['actor', query.actor],
     ['kind', query.kind],
     ['project', query.project],
-    ['actor', query.own],
-    ['kind', query.own === undefined ? undefined : 'sign-in'],
   ];
   for (const [column, value] of equals)
     if (value !== undefined) {
       parts.push(`${column} = ?`);
       values.push(value);
     }
+  if (query.own !== undefined) {
+    parts.push(`((actor = ? AND kind IN ('sign-in', 'token'))
+      OR (kind = 'token' AND actor IN (SELECT 'token:' || id FROM tokens WHERE owner = ?)))`);
+    values.push(query.own, query.own);
+  }
   if (query.before) {
     parts.push('(at < ? OR (at = ? AND id < ?))');
     values.push(query.before.at, query.before.at, query.before.id);
@@ -184,7 +194,7 @@ export function sqliteAccessStore(db: DatabaseSync): AccessStore {
     change: async (now, plan) =>
       transaction(db, () => {
         const { writes, result } = plan(stateOf(q, now));
-        for (const write of writes) apply(q, write);
+        for (const write of writes) apply(db, q, write);
         return result;
       }),
     audit: async (query) => {

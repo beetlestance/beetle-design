@@ -55,6 +55,39 @@ export const designResponseSchema = {
     },
     "editing": {
       "$ref": "#/$defs/editing"
+    },
+    "people": {
+      "description": "The accounts and tokens that made the listed versions, as display names.",
+      "type": "object",
+      "maxProperties": 10000,
+      "propertyNames": {
+        "type": "string",
+        "pattern": "^(local|user:[0-9a-f]{16}|token:[a-z0-9-]{1,40})$"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "kind"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "kind": {
+            "enum": [
+              "owner",
+              "member",
+              "local",
+              "agent",
+              "former"
+            ]
+          }
+        }
+      }
     }
   },
   "$defs": {
@@ -111,7 +144,7 @@ export const designResponseSchema = {
           "type": "string",
           "minLength": 1,
           "maxLength": 200,
-          "description": "Who made it: installation, local, user:<id> or agent:<name>."
+          "description": "Who made it: installation, local, user:<id>, token:<id> or agent:<name>."
         }
       }
     },
@@ -140,7 +173,7 @@ export const designResponseSchema = {
           "type": "string",
           "minLength": 1,
           "maxLength": 200,
-          "description": "The credential that holds it: token:push, local or user:<id>."
+          "description": "The credential that holds it: token:<id>, local or user:<id>."
         },
         "since": {
           "type": "string",

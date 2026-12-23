@@ -5,6 +5,7 @@ import type { AccessState, Grant, Rule, User } from '../../domain/access.js';
 import { normaliseEmail } from '../../domain/access-entries.js';
 import { repeatWindowMs, type AuditEvent, type AuditQuery } from '../../domain/audit.js';
 import type { AccessStore, Write } from '../../ports/access.js';
+import { insertToken } from './tokens.js';
 import { changed, one, rows, transaction, type Sql } from './sql.js';
 
 const users = `SELECT actor, issuer, subject, name, email, role, own, blocked, created_at AS "createdAt",
@@ -32,12 +33,17 @@ async function stateOf(sql: Sql, now: string): Promise<AccessState> {
   );
   const sessions = Object.fromEntries(live.map((row) => [row.account, Number(row.n)]));
   const projects = await rows<{ id: string; name: string }>(sql, 'SELECT id, name FROM projects ORDER BY id');
-  return { users: found, rules: allRules, grants, sessions, projects };
+  const tokens = await rows<AccessState['tokens'][number]>(
+    sql,
+    'SELECT id, owner, name FROM tokens WHERE revoked_at IS NULL AND expires_at > $1',
+    [now],
+  );
+  return { users: found, rules: allRules, grants, sessions, projects, tokens };
 }
 
 async function stateFor(sql: Sql, actor: string): Promise<AccessState> {
   const found = await one<UserRow>(sql, `${users} WHERE actor = $1`, [actor]);
-  if (!found) return { users: [], rules: [], grants: [], sessions: {}, projects: [] };
+  if (!found) return { users: [], rules: [], grants: [], sessions: {}, projects: [], tokens: [] };
   const user = userOf(found);
   const email = user.email ? normaliseEmail(user.email) : undefined;
   const matching = email
@@ -48,7 +54,7 @@ async function stateFor(sql: Sql, actor: string): Promise<AccessState> {
     : [];
   const holders = [actor, ...matching.map((rule) => rule.id)];
   const grants = await rows<Grant>(sql, 'SELECT holder, project, role FROM grants WHERE holder = ANY($1)', [holders]);
-  return { users: [user], rules: matching, grants, sessions: {}, projects: [] };
+  return { users: [user], rules: matching, grants, sessions: {}, projects: [], tokens: [] };
 }
 
 /** One audit row, also written by the project removal inside its transaction. */
@@ -128,6 +134,12 @@ async function apply(sql: Sql, write: Write): Promise<void> {
       [s.id, s.tokenHash, s.createdAt, s.expiresAt, s.account, s.browser, s.address],
     );
   } else if ('audit' in write) await insertAuditEvent(sql, write.audit);
+  else if ('addToken' in write) await insertToken(sql, write.addToken);
+  else if ('revokeTokens' in write)
+    await sql.query('UPDATE tokens SET revoked_at = $1 WHERE id = ANY($2) AND revoked_at IS NULL', [
+      write.revokeTokens.at,
+      write.revokeTokens.ids,
+    ]);
   else await applyPeople(sql, write);
 }
 
@@ -140,10 +152,13 @@ function filterOf(query: AuditQuery): { sql: string; values: unknown[] } {
     ['actor', query.actor],
     ['kind', query.kind],
     ['project', query.project],
-    ['actor', query.own],
-    ['kind', query.own === undefined ? undefined : 'sign-in'],
   ];
   for (const [column, value] of equals) if (value !== undefined) parts.push(`${column} = ${next(value)}`);
+  if (query.own !== undefined) {
+    const own = next(query.own);
+    parts.push(`((actor = ${own} AND kind IN ('sign-in', 'token'))
+      OR (kind = 'token' AND actor IN (SELECT 'token:' || id FROM tokens WHERE owner = ${own})))`);
+  }
   if (query.before) {
     const at = next(query.before.at);
     parts.push(`(at < ${at} OR (at = ${at} AND id < ${next(query.before.id)}))`);

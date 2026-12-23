@@ -1,8 +1,7 @@
 /* The Installation page's facts (decision 022): how people reach the installation, the sign-in
-   provider and its owner, and the push token. Behind the session guard, for the Owner and Admins.
-   Never the client secret, a token or a hash. */
+   provider and its owner. Behind the session guard, for the Owner and Admins. Never the client
+   secret. */
 import type { FastifyInstance } from 'fastify';
-import type { ManagedPushTokens } from '../../ports/push-tokens.js';
 import { sessionHours } from './session/index.js';
 
 export interface InstallationFacts {
@@ -11,7 +10,6 @@ export interface InstallationFacts {
   /** The OpenID Connect issuer and client of a network installation. */
   provider?: { issuer: URL; clientId: string } | undefined;
   owner: () => Promise<{ name: string | null; email: string | null } | undefined>;
-  tokens: Pick<ManagedPushTokens, 'version' | 'createdAt'>;
 }
 
 export function installationRoutes(app: FastifyInstance, facts: InstallationFacts): void {
@@ -23,10 +21,6 @@ export function installationRoutes(app: FastifyInstance, facts: InstallationFact
       origin: facts.origin.origin,
       provider: network ? { host: network.issuer.host, issuer: network.issuer.href, clientId: network.clientId } : null,
       owner: network ? { name: owner?.name ?? null, email: owner?.email ?? null } : null,
-      pushToken: {
-        configured: (await facts.tokens.version()) !== 'none',
-        createdAt: (await facts.tokens.createdAt()) ?? null,
-      },
       sessionHours,
     });
   });

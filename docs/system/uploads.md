@@ -5,9 +5,10 @@ bundle through the same steps. Code: `backend/src/application/` (`create-upload.
 `receive-chunk.ts`, `receive-batch.ts`, `seal-upload.ts`), `domain/limits.ts`,
 `domain/batch.ts`, `adapters/http/upload-routes.ts`; clients share `contracts/src/batch.ts`.
 
-Credentials: the push token (`Authorization: Bearer`, only its SHA-256 stored; a request with
-`Authorization` never falls back to a cookie) or, with a cookie and no `Authorization`, an
-owner session with CSRF (decision 017).
+Credentials: a [token](security.md#personal-access-tokens) with **upload** (`Authorization:
+Bearer`; a request with `Authorization` never falls back to a cookie) or, with a cookie and no
+`Authorization`, a session with CSRF (decision 017). Either way the person must be an Admin of
+the project.
 
 ## Steps
 

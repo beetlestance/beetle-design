@@ -1,6 +1,6 @@
 ---
 title: Manage the installation
-description: See who made each comment and decision, and manage the installation, its push token and the browsers signed in.
+description: See who made each comment and decision, and manage the installation, its access tokens and the browsers signed in.
 sidebar:
   order: 9
 ---
@@ -14,8 +14,8 @@ machine, named **Owner**.
 Review names who made each comment, fix, resolution and decision:
 
 - A comment shows its author's avatar and name.
-- A fix says "Fixed in 1.2.0 by Agent (push token): the note". Agents and CI that use the
-  [push token](/guides/push-token/) appear as **Agent (push token)**.
+- A fix says "Fixed in 1.2.0 by CI upload · Ada Owner: the note". Agents and CI appear as their
+  [token's](/guides/push-token/) name and its person.
 - A resolved comment adds "Resolved by Ada Owner" with the date; a decision says "Approved by
   Ada Owner" or "Changes requested by Ada Owner".
 
@@ -49,14 +49,12 @@ things there only. A project you have no role on does not show for you.
 
 ## The Installation page
 
-**Installation** (`/installation`), for the Owner and Admins, has three tabs. **General** shows:
+**Installation** (`/installation`), for the Owner and Admins, has four tabs. **General** shows:
 
 - **Access:** network or local, and the installation's address.
 - **Sign-in provider:** the provider's host, issuer and client ID (never the secret).
 - **Owner:** the name and email from the last sign-in. Ownership is tied to the provider
   account, so changing the email setting later does not move it.
-- **Push token:** whether one is set and when it was created. **Manage push token** creates
-  or replaces it.
 - **Sessions:** each browser signed in, with its browser and system, address, and when it
   signed in and ends. **Sign out** ends one; **Sign out everywhere** ends all of them,
   including this browser, which then shows the sign-in page. On a loopback installation it
@@ -68,7 +66,10 @@ seen. **Invite by email** takes an email or `@domain` (that domain only, not
 it copies. **Remove** asks first and signs the person out at once; someone a domain still admits
 stays blocked until **Allow again**. A loopback installation says **Network only**.
 
-**Audit** lists sign-ins, refused sign-ins (without the email) and access changes, newest
-first. They are kept for 180 days (`BEETLE_DESIGN_AUDIT_DAYS`).
+**Tokens** lists your [access tokens](/guides/push-token/) and, under **Everyone's**, everyone's,
+with **Revoke**.
 
-The database is at schema 13 (PostgreSQL: 4). Before an upgrade, [back up](/guides/backup-restore/) the installation.
+**Audit** lists sign-ins, refused sign-ins (without the email), access changes and token events,
+newest first. They are kept for 180 days (`BEETLE_DESIGN_AUDIT_DAYS`).
+
+The database is at schema 14 (PostgreSQL: 5). Before an upgrade, [back up](/guides/backup-restore/) the installation.

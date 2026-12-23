@@ -5,6 +5,8 @@
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { accessIndex, ownerStanding, standingOf, type Standing, type User } from '../../../domain/access.js';
 import { browserSummary } from '../../../domain/browser-summary.js';
+import type { Token } from '../../../domain/tokens.js';
+import type { TokenStore } from '../../../ports/tokens.js';
 import { localActor } from '../../../domain/people.js';
 import type { AccessStore } from '../../../ports/access.js';
 import type { NewSession, SessionStore } from '../../../ports/sessions.js';
@@ -21,6 +23,8 @@ export interface SessionOptions {
   newId: () => string;
   /** People, access rules, grants and the audit list. */
   people: AccessStore;
+  /** Personal access tokens. */
+  tokens: TokenStore;
   /** Every project's id and name, for the audit rows of access changes. */
   projects: () => Promise<{ id: string; name: string }[]>;
   /** Pending sign-ins and the session-start rate limit: process memory or Redis. */
@@ -44,11 +48,13 @@ export interface Live {
 
 /** Who is asking, and what they hold now. */
 export interface Caller {
-  /** The actor the session writes as. */
+  /** The actor the session or token writes as. */
   actor: string;
   name: string;
   standing: Standing;
   address: string | null;
+  /** The token of a request that carries one; a session's caller has none. */
+  token?: Token;
 }
 
 export interface Guarded extends Live {

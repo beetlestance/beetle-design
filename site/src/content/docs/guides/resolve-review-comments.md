@@ -49,7 +49,7 @@ curl -fsS -X PUT -H "Authorization: Bearer $BEETLE_DESIGN_TOKEN" \
   --data-binary @review.json "$review"
 ```
 
-The installation records `token:push` and the time on every resolution. The Review screen
+The installation records the token and the time on every resolution. The Review screen
 compares each fixed comment's screenshot with the same shot in the revision you named, and
 says when it is still the one the reviewer commented on. The reviewer then resolves each
 fixed comment or reopens it.

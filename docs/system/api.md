@@ -7,20 +7,22 @@ answers 403 `forbidden_role`; a project the caller has no role on answers 404
 `project_not_found`. Below, "Admin" means the Owner or an Admin of the installation, "project
 Admin" also the Admin of that project, and "Reviewer" any role that may judge
 ([roles](security.md#roles-decision-022-stage-3)). Browser writes need CSRF and the exact
-`Origin` ([security](security.md)).
+`Origin` ([security](security.md)). "Session" means a browser session only; a token is admitted
+where "Token" is written and on every other read of a project, and on `GET /activity` with
+**upload** ([permissions](security.md#personal-access-tokens)).
 
 | Operation | Access | Answer |
 | --- | --- | --- |
 | `GET /api/v1/health` | Public | `{ status, version, schema }` |
 | `POST`, `GET`, `DELETE /api/v1/session` | Exchange / session | `{ csrf, expiresAt, access, role, every, projects, account }`; `GET` repeats it, never mints; `DELETE` signs out this browser |
 | `GET /api/v1/auth/oidc`, `/start`, `/callback` | Public | Network sign-in ([security](security.md)) |
-| `GET /api/v1/installation` | Admin | Access, origin, provider, owner, push token status |
+| `GET /api/v1/installation` | Admin | Access, origin, provider, owner |
 | `GET`, `DELETE /api/v1/sessions[/{id}]` | Session | This account's sessions (at most 200 with total); end one or all |
 | `GET /api/v1/members`, `PATCH`, `DELETE /api/v1/members/{id}` | Admin | People and invited emails; change a role or chosen projects, or allow a blocked person again (`blocked` alone, else 400); remove. 400 for a project named twice; 409 `installation_admin` (projects for an installation Admin), `no_access_left` (remove instead) |
 | `GET`, `POST /api/v1/access-rules`, `DELETE /api/v1/access-rules/{id}` | Admin | [Access rules](security.md#members-and-access-rules-decision-024); `DELETE` answers `{ sessionsEnded }` |
 | `GET /api/v1/projects/{p}/members`, `PUT`, `DELETE /members/{id}` | Project Admin | Who has a role on the project; set or take it (204). A project Admin's changes apply to that project only: taking a role writes `none` (listed as such), and never withdraws an invite, blocks or removes anyone, which the installation's Admins do through `/members` and `/access-rules` |
-| `GET /api/v1/audit` | Session | `?actor&kind&project&days&cursor` (`days` 1, 7, 180 or the retention): 100 rows a page; others than Admins get their own sign-ins |
-| `GET`, `PUT /api/v1/push-token` | Admin | Status and `ETag`; `PUT` needs `If-Match` and reveals the new token once |
+| `GET /api/v1/audit` | Session | `?actor&kind&project&days&cursor` (`days` 1, 7, 180 or the retention): 100 rows a page; others than Admins get their own sign-ins and token rows |
+| `GET`, `POST /api/v1/tokens`, `DELETE /api/v1/tokens/{id}` | Session | Own [tokens](#tokens); `?all=1` (Admin) everyone's |
 | `GET /api/v1/projects` | Session | The projects the caller sees, most recent activity first, each with its `kind` (`screenshots` or `design`) and `latest` revision counts and review progress (`null` for a design) |
 | `DELETE /api/v1/projects/{p}` | Project Admin | Removes the project ([uploads](uploads.md#removal)); 409 `project_busy` while an upload for it is open |
 | `GET /api/v1/projects/{p}/revisions/{r}` | Session | `r` an id or `latest`: manifest, path → SHA-256, image sizes and thumbnails |
@@ -28,14 +30,40 @@ Admin" also the Admin of that project, and "Reviewer" any role that may judge
 | `GET`, `PUT /api/v1/projects/{p}/revisions/{r}/review.json` | Token or session (`PUT` Reviewer) | [Review](review.md) |
 | `GET`, `POST /api/v1/projects/{p}/comment-export` | Session | [Comment export](comment-export.md) |
 | `GET /api/v1/projects/{p}/design`, `/design/versions/{v}/files` | Session | A design's versions and who is editing; one version's files as text ([designs](designs.md)) |
-| `GET /api/v1/projects/{p}/design/outline`, `/elements`, `/search`, `/versions/{v}/changes` | Push token or session | A design read small ([designs](designs.md#editing-api-agents)) |
-| `POST /api/v1/projects/{p}/design/operations`, `/versions`; `PUT`, `DELETE /design/locks/{screen}` | Push token or project Admin session + CSRF | Edit by operations, name the head, screen locks |
-| `GET /api/v1/projects/{p}/design/review` | Push token or session | A design's comments, decisions and people ([designs](designs.md#comments-and-decisions)) |
-| `POST /api/v1/projects/{p}/design/comments[/{id}/fix\|resolve\|reopen]`; `PUT`, `DELETE /design/decisions/{screen}` | Push token or session + CSRF (`fix` project Admin, the rest Reviewer) | [Comments and decisions](designs.md#comments-and-decisions) |
+| `GET /api/v1/projects/{p}/design/outline`, `/elements`, `/search`, `/versions/{v}/changes` | Token or session | A design read small ([designs](designs.md#editing-api-agents)) |
+| `POST /api/v1/projects/{p}/design/operations`, `/versions`; `PUT`, `DELETE /design/locks/{screen}` | Token or project Admin session + CSRF | Edit by operations, name the head, screen locks |
+| `GET /api/v1/projects/{p}/design/review` | Token or session | A design's comments, decisions and people ([designs](designs.md#comments-and-decisions)) |
+| `POST /api/v1/projects/{p}/design/comments[/{id}/fix\|resolve\|reopen]`; `PUT`, `DELETE /design/decisions/{screen}` | Token or session + CSRF (`fix` project Admin, the rest Reviewer) | [Comments and decisions](designs.md#comments-and-decisions) |
 | `GET /api/v1/activity`, `DELETE /api/v1/activity/uploads/{id}` | Session | Of the newest 50 open, checking or refused uploads, those of projects the caller administers; remove a refused one (409 `upload_open`, `upload_checking`, `upload_closed`) |
 | `GET /api/v1/blobs/{sha256}` | Session | A shot, board or thumbnail a published revision names; `immutable`, `nosniff`, `sandbox` CSP; anything else 404 |
 | `/api/v1/uploads…` | Token or project Admin session | [Uploads](uploads.md) |
 | `POST /api/v1/imports/{format}`, `/imports/staged/{id}` | Token or project Admin session | [Imports](imports.md) |
+
+## Tokens
+
+`POST /api/v1/tokens` takes `{ name, permissions?, days? }` (`token-request`) and answers 201
+with `secret`, shown only here, and the token (`token-created-response`). `GET` lists live
+tokens, newest first, 100 a page (`?cursor` from `next`). `DELETE` revokes (204). 403
+`forbidden_role` for a permission the role does not give, 404 `token_not_found`, 409
+`token_limit`, 429 `too_many_attempts`.
+
+Send a token as `Authorization: Bearer <token>`; cookies and CSRF then play no part:
+
+```sh
+export BEETLE_DESIGN_TOKEN=bd_...   # from Installation or Your tokens
+auth="Authorization: Bearer $BEETLE_DESIGN_TOKEN"
+base=http://127.0.0.1:4570/api/v1
+
+curl -fsS -H "$auth" "$base/projects"                                   # read
+curl -fsS -H "$auth" "$base/projects/_design/design/outline"            # read
+curl --fail-with-body -H "$auth" -H 'Content-Type: application/zip' \
+  --data-binary @bundle.zip "$base/imports/bundle?dryRun=true"          # upload
+curl --fail-with-body -H "$auth" -H 'Content-Type: application/json' \
+  -d @operations.json "$base/projects/{p}/design/operations"            # edit designs
+curl --fail-with-body -X PUT -H "$auth" -H 'If-Match: "v3"' \
+  -H 'Content-Type: application/json' -d @review.json \
+  "$base/projects/{p}/revisions/latest/review.json"                     # comment and decide
+```
 
 ## Rules for every request
 

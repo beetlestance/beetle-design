@@ -304,7 +304,7 @@ export const designOutlineResponseSchema = {
             "type": "string",
             "minLength": 1,
             "maxLength": 200,
-            "description": "The credential that holds it: token:push, local or user:<id>."
+            "description": "The credential that holds it: token:<id>, local or user:<id>."
           },
           "since": {
             "type": "string",

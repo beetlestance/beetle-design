@@ -7,7 +7,7 @@ export const installationResponseSchema = {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://raw.githubusercontent.com/beetlestance/beetle-design/main/contracts/schemas/installation-response.schema.json",
   "title": "InstallationResponse",
-  "description": "The Installation page, for the Owner and Admins: how people reach the installation, the sign-in provider and owner on a network installation, and the push token's status. Never a secret, a token or a hash.",
+  "description": "The Installation page, for the Owner and Admins: how people reach the installation, and the sign-in provider and owner on a network installation. Never a secret.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -15,7 +15,6 @@ export const installationResponseSchema = {
     "origin",
     "provider",
     "owner",
-    "pushToken",
     "sessionHours"
   ],
   "properties": {
@@ -106,30 +105,6 @@ export const installationResponseSchema = {
           }
         }
       ]
-    },
-    "pushToken": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "configured",
-        "createdAt"
-      ],
-      "properties": {
-        "configured": {
-          "type": "boolean"
-        },
-        "createdAt": {
-          "oneOf": [
-            {
-              "type": "null"
-            },
-            {
-              "type": "string",
-              "format": "date-time"
-            }
-          ]
-        }
-      }
     },
     "sessionHours": {
       "type": "integer",

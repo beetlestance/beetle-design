@@ -126,7 +126,7 @@ async function exportSource(deps: ExportDeps, projectId: string, revisionId: str
     excluded,
     people: peopleOf(
       ordered.map((item) => item.by),
-      await deps.directory(),
+      await deps.directory(ordered.map((item) => item.by)),
     ),
   };
   return { ok: true, value: { list, ordered } };

@@ -1,7 +1,8 @@
-/* The audit list (decision 022, stage 3): sign-ins and access changes. A row never holds a secret,
-   and a refused sign-in never holds its email: only a keyed hash in `repeatKey`, to count repeats. */
+/* The audit list (decision 022, stage 3): sign-ins, tokens and access changes. A row never holds a
+   secret, and a refused sign-in never holds its email: only a keyed hash in `repeatKey`, to count
+   repeats. */
 
-export type AuditKind = 'sign-in' | 'access';
+export type AuditKind = 'sign-in' | 'access' | 'token';
 
 export type AuditAction =
   | 'signed_in'
@@ -15,7 +16,12 @@ export type AuditAction =
   | 'member_removed'
   | 'member_blocked'
   | 'member_allowed'
-  | 'project_removed';
+  | 'project_removed'
+  | 'token_created'
+  | 'token_revoked'
+  | 'token_expired'
+  | 'token_first_use'
+  | 'token_refused';
 
 export interface AuditEvent {
   id: string;
@@ -40,7 +46,8 @@ export interface AuditQuery {
   actor?: string;
   kind?: AuditKind;
   project?: string;
-  /** Own sign-ins only, for a person who does not run the installation. */
+  /** A person who does not run the installation: their own sign-ins, the tokens they made or
+      revoked, and what their tokens did. */
   own?: string;
   /** The last row of the previous page. */
   before?: { at: string; id: string };

@@ -21,18 +21,23 @@ it. Review state, comparison and export screens are in [review](review.md),
 ## Chrome and Installation
 
 Top right: **Docs** (`/docs/`), the theme button and, on Home, the account menu (email, role,
-provider, **Installation** for the Owner and Admins, **Sign out** over the network). The theme
+provider, **Installation** for the Owner and Admins, **Your tokens**, **Sign out** over the network). The theme
 follows the system until chosen; `localStorage`, applied before first paint by
 `public/theme.js` (`data-theme`).
 
 Installation (`/installation`, `features/installation`, Owner and Admins), tabs by `?tab=`:
 
-- **General:** Access, Sign-in provider, Owner, Push token (**Manage push token**), Sessions
+- **General:** Access, Sign-in provider, Owner, Sessions
   with **Sign out** and **Sign out everywhere**.
 - **Members:** people and invited emails with role, projects and last seen; the role picker,
   a person's projects dialog, **Remove** with a confirmation, **Allow again** for a blocked
   person, **Invite by email** (copies the sign-in address), and the domain rules. An Admin sees
   the Owner and every Admin fixed. "Network only" locally.
+- **Tokens** (`features/tokens`): **Yours** or **Everyone's**, each token's permissions, expiry
+  (marked when under 30 days off), last use and **Revoke** with a confirmation. **Create token**
+  asks for a name, 30 days, 90 days or 1 year, and the permissions the role allows; the secret
+  shows once in a second dialog that Escape does not close. Others than the Owner and Admins
+  have the same list of their own at `/tokens`; **Your tokens** in the account menu opens it.
 - **Audit:** filters by kind, actor, project and window; **Load more**.
 
 Roles (`app/account.ts`): Home shows Add project and uploads to the Owner and Admins, and

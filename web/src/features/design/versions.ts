@@ -69,11 +69,12 @@ export function pickerRows({ versions, head, total }: DesignResponse): VersionRo
   });
 }
 
-/** Who made a version, from `installation`, `local`, `user:<id>`, `token:push` or `agent:<name>`. */
-export function authorName(by: string): string {
+/** Who made a version, from `installation`, `local`, `user:<id>`, `token:<id>` or `agent:<name>`;
+    `people` names the accounts and tokens. */
+export function authorName(by: string, people?: DesignResponse['people']): string {
   if (by === 'installation') return 'Beetle Design';
   if (by === 'local') return 'This computer';
-  if (by === 'token:push') return 'Agent (push token)';
   if (by.startsWith('agent:')) return `Agent ${by.slice('agent:'.length)}`;
-  return by.startsWith('user:') ? 'A team member' : by;
+  const known = people && Object.hasOwn(people, by) ? people[by]?.name : undefined;
+  return known ?? (by.startsWith('user:') ? 'A team member' : 'Agent');
 }

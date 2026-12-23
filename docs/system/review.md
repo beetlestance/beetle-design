@@ -9,8 +9,9 @@ updated at) and exchanged as `review.json` version 2
 ## Operations
 
 `GET` and `PUT /api/v1/projects/{p}/revisions/{r}/review.json` (`r` an id or `latest`; the
-same review through any revision). With `Authorization` the push token acts as the agent
-(`token:push`); otherwise a session acts as its account (`user:<id>` or `local`; stored
+same review through any revision). With `Authorization` the token acts as its person
+(`token:<id>`, needing **comment and decide** to `PUT`, and also able to mark fixed where the
+person may upload); otherwise a session acts as its account (`user:<id>` or `local`; stored
 `admin` is the owner), and its `PUT` needs CSRF. Version 0 (never written) reads as
 `{ version: 2, product, cases: {} }`; stored version 1 is upgraded on read. Every answer adds
 `people` (`{ name, kind }` per actor, never an email; not stored).
@@ -61,5 +62,5 @@ same review through any revision). With `Authorization` the push token acts as t
   (not with reduced motion). An unknown comment says it may have been removed. Moving to
   another case or shot drops `comment=`.
 
-Agents read with the push token, keep the `ETag` and `PUT` the changed file with `If-Match`;
+Agents read with a token, keep the `ETag` and `PUT` the changed file with `If-Match`;
 the user guide shows it with `curl`.

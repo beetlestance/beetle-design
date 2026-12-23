@@ -23,15 +23,16 @@ each sign-in. From then on the owner is matched by issuer and subject only:
   is refused.
 - Nothing in the app moves ownership, and nothing removes it.
 
-The push token does not depend on the owner or on sessions, so CI and agents keep pushing
-through everything on this page.
+Tokens do not depend on sessions, so CI and agents keep working through everything on this
+page. A token acts as its person: one whose person can no longer sign in keeps working until an
+Admin revokes it under **Installation → Tokens**.
 
 ## Give the installation a new owner
 
 Do this when the owner's provider account is gone (deleted, or recreated with a new subject),
 or for an issuer change (below). It takes the Owner role away and ends the owner's browser sessions,
 so the next qualifying sign-in claims the installation again. Projects, revisions, reviews,
-members, their roles and sessions, and the push token are kept.
+members, their roles, sessions and tokens are kept.
 
 1. Set `BEETLE_DESIGN_OIDC_OWNER_EMAIL` in `.env` to the new owner's email, exactly as the
    provider will send it, and stop Design: `docker compose stop web backend`.
@@ -131,7 +132,7 @@ sign-ins live in process memory unless [Redis](/guides/redis/) is set).
 The redirect URI is always `BEETLE_DESIGN_ORIGIN` followed by `/api/v1/auth/oidc/callback`.
 Register the new one at the provider before changing the origin, then set
 `BEETLE_DESIGN_ORIGIN` and run `docker compose up -d`. Browsers sign in again at the new
-address, because their session cookie belongs to the old one. The owner and the push token do
+address, because their session cookie belongs to the old one. The owner and the access tokens do
 not change; update the address integrations push to.
 
 ## Check an upgrade
@@ -151,7 +152,7 @@ After `docker compose up -d`:
 - [ ] Your account menu shows your name and email; **Installation** shows the same provider,
       issuer and client ID, and you as owner.
 - [ ] Home lists the same projects; the noted case still has its comment, author and decision.
-- [ ] **Installation** still says a push token is set. Your CI's next push or a dry-run import
+- [ ] **Installation → Tokens** still lists your CI's token. Its next push or a dry-run import
       (`?dryRun=true`, see the [API](/reference/api/#import-a-zip)) with the existing token
       succeeds; nothing is stored by the dry run.
 - [ ] A Viewer, if you have any, can sign in and open the same link read-only.

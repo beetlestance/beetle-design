@@ -1,7 +1,8 @@
 /* Browser sessions (decision 015): a same-origin exchange mints one session per client; every
    browser route needs it, and writes also need the CSRF header and an exact Origin. Each session
    belongs to an account (accounts.ts, decision 022); what the account may do is read on every
-   request and checked against the route's declaration (route-access.ts). */
+   request and checked against the route's declaration (route-access.ts). The same guard takes a
+   request with `Authorization` as a personal access token (bearer.ts). */
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { checkSessionRequest } from '@beetle-design/contracts';
 import { auditOf } from '../../../application/access-deps.js';
@@ -10,6 +11,7 @@ import { localActor } from '../../../domain/people.js';
 import type { Write } from '../../../ports/access.js';
 import { declarationOf, refusalOf } from '../route-access.js';
 import { accounts, client, newSession, type Caller, type Guarded, type Live, type SessionOptions } from './accounts.js';
+import { bearer, failuresPerMinute } from './bearer.js';
 import { clearCookie, sessionHours, sessionToken } from './cookies.js';
 import { oidcRoutes, type Verified } from './oidc-routes.js';
 import { csrfFor, digest, isSessionToken, sameSecret } from './secrets.js';
@@ -141,6 +143,17 @@ const signOutOf =
     return options.people.change(options.now().toISOString(), () => ({ writes, result: undefined }));
   };
 
+/** The token path of the guard, with its limit on refused attempts per address. */
+function tokenPath(options: SessionOptions, known: WeakMap<FastifyRequest, { caller: Caller }>) {
+  const { now, newId, tokens, people: access, projects } = options;
+  const local = options.access === 'local';
+  return bearer({
+    deps: { tokens, access, projects, local, now, newId },
+    failures: options.transient.limiter('bearer-failure', failuresPerMinute, 60_000),
+    known,
+  });
+}
+
 export function sessions(options: SessionOptions) {
   const secure = options.origin.protocol === 'https:';
   // One limiter for local exchanges and sign-in starts (`session-start`), per client address.
@@ -152,6 +165,8 @@ export function sessions(options: SessionOptions) {
   const tokenHash = (token: string) => digest(JSON.stringify([options.oidc?.sessionKey ?? 'local', token]));
   const who = accounts(options);
   const known = new WeakMap<FastifyRequest, Guarded>();
+  const tokenCallers = new WeakMap<FastifyRequest, { caller: Caller }>();
+  const tokens = tokenPath(options, tokenCallers);
 
   const live = async (request: FastifyRequest): Promise<Live | undefined> => {
     const token = sessionToken(request.headers.cookie);
@@ -166,7 +181,10 @@ export function sessions(options: SessionOptions) {
 
   const view = sessionView(options, who);
 
-  const guard = guardOf({ live, who, crossSite, missing, known });
+  const bySession = guardOf({ live, who, crossSite, missing, known });
+  // A request with `Authorization` is its token's alone; its cookie is never read.
+  const guard = (request: FastifyRequest, reply: FastifyReply) =>
+    request.headers.authorization === undefined ? bySession(request, reply) : tokens.guard(request, reply);
 
   /** The session the guard let through. Only for routes behind the guard. */
   const sessionOf = (request: FastifyRequest): Guarded => {
@@ -208,6 +226,6 @@ export function sessions(options: SessionOptions) {
     sessionListRoutes(app, { guard, sessionOf, signOut, store: options.store, now: options.now, secure, ...who });
   };
 
-  const callerOf = (request: FastifyRequest) => sessionOf(request).caller;
-  return { guard, routes, callerOf, actorOf: (request: FastifyRequest) => callerOf(request).actor };
+  const callerOf = (request: FastifyRequest) => tokenCallers.get(request)?.caller ?? sessionOf(request).caller;
+  return { guard, routes, callerOf, refused: tokens.refusedByRoute };
 }
