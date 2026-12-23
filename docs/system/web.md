@@ -28,7 +28,8 @@ follows the system until chosen; `localStorage`, applied before first paint by
 Installation (`/installation`, `features/installation`, Owner and Admins), tabs by `?tab=`:
 
 - **General:** Access, Sign-in provider, Owner, Connect an agent (the `/mcp` address with Copy,
-  the `claude mcp add` line, a link to the Tokens tab and the skill download), Sessions
+  the `claude mcp add` line with the address alone, the token alternative with a link to the
+  Tokens tab, and the skill download), Sessions
   with **Sign out** and **Sign out everywhere**.
 - **Members:** people and invited emails with role, projects and last seen; the role picker,
   a person's projects dialog, **Remove** with a confirmation, **Allow again** for a blocked
@@ -45,6 +46,13 @@ Installation (`/installation`, `features/installation`, Owner and Admins), tabs 
   have the same list of their own at `/tokens`; **Your tokens** in the account menu opens it, with
   the **Connect an agent** row (`components/ConnectAgent.tsx`) below the list.
 - **Audit:** filters by kind, actor, project and window; **Load more**.
+
+Consent (`/consent?request=`, `features/consent`): where an MCP client's sign-in asks. Signed
+out, the sign-in card comes first and returns here. It shows the client's name (unverified), who
+is signed in, the permissions as checkboxes within the role (read fixed, upload unticked), where
+it returns to, the projects and the 30 days, with **Deny** and **Approve** (**Approve read only**
+for a Viewer); an answered or expired request says the sign-in is over. No Docs link or account
+menu.
 
 Roles (`app/account.ts`): Home shows Add project and uploads to the Owner and Admins, and
 **Remove** on a project only to its Admin. A Reviewer's review shows the decisions and a
@@ -191,7 +199,9 @@ runtime's hash) `; style-src 'unsafe-inline'; img-src data:; font-src data:; bas
 form-action 'none'; frame-ancestors 'self'`. A deployment with its own Nginx config includes that
 snippet in its `location = /frame/index.html`. Schema checks are
 precompiled Ajv code. Gzip for HTML, CSS, JavaScript and the comparison index only (no image,
-no other API answer). `/api/v1/imports/` is passed unbuffered (4 GiB, 30 min).
+no other API answer). `/api/v1/imports/` is passed unbuffered (4 GiB, 30 min). `/api/`, `/mcp`,
+`/oauth/` and `/.well-known/oauth-*` go to the backend (in development, Vite's proxy does the
+same); any other path, `/consent` included, is the app's.
 
 ## Docs site
 

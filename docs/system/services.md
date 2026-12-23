@@ -26,17 +26,20 @@ Code: `adapters/sqlite/`, `adapters/postgres/`, `bootstrap/database.ts`, `stores
 is asynchronous and has one adapter for each.
 
 - **SQLite**: `node:sqlite`, WAL, `synchronous = FULL`, schema version `PRAGMA user_version`,
-  now 15 (`migrations.ts`). Runs on the backend's main thread.
+  now 16 (`migrations.ts`). Runs on the backend's main thread.
 - **PostgreSQL**: `postgres://` or `postgresql://` URL, at most one query parameter `sslmode`.
   Any `sslmode` other than `disable` uses TLS and checks certificate and host name (private CA
   via `NODE_EXTRA_CA_CERTS`). `BEETLE_DESIGN_POSTGRES_SCHEMA` (default `public`) gives one
   schema per installation; the backend creates a missing one. Schema version in
-  `beetle_design_migrations`, now 6 (= SQLite 15). Text columns use `"C"` collation; times are
+  `beetle_design_migrations`, now 7 (= SQLite 16). Text columns use `"C"` collation; times are
   ISO 8601 text. Pool of 10, idle 30 s, 5 s wait; an unreachable database answers 500.
 - **Migrations**: all missing steps in one transaction (SQLite `BEGIN IMMEDIATE`, PostgreSQL
   under a session advisory lock). A failure leaves the previous release's schema; a newer
   schema stops startup (`schema_newer`). A step must be transactional: no `VACUUM`,
   `PRAGMA journal_mode`/`foreign_keys` or `CREATE INDEX CONCURRENTLY`.
+- **MCP sign-in**: `oauth_clients` and `oauth_authorizations` are in both databases, their
+  import and backups; the daily pass that purges the audit list also drops expired
+  authorizations and unused clients ([security](security.md#mcp-sign-in-oauth-21)).
 - **Atomic writes**: a check that guards a write runs inside the store method's one
   transaction (PostgreSQL takes the schema's transaction advisory lock first). A review
   update is `UPDATE … WHERE version = $n` (`review_changed` on conflict).

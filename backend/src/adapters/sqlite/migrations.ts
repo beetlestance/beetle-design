@@ -281,6 +281,32 @@ export const migrations: readonly string[] = [
      last_seen_at TEXT NOT NULL,
      PRIMARY KEY (issuer, subject)
    ) STRICT;`,
+  // 16: MCP sign-in. Registered clients, and authorizations waiting for a person, holding a
+  // one-time code (its hash only) or naming the token the code made.
+  `CREATE TABLE oauth_clients (
+     id TEXT PRIMARY KEY,
+     name TEXT NOT NULL CHECK (length(name) BETWEEN 1 AND 80),
+     redirect_uris TEXT NOT NULL,
+     created_at TEXT NOT NULL,
+     used_until TEXT
+   ) STRICT;
+   CREATE TABLE oauth_authorizations (
+     id TEXT PRIMARY KEY,
+     client_id TEXT NOT NULL REFERENCES oauth_clients(id) ON DELETE CASCADE,
+     redirect_uri TEXT NOT NULL,
+     state TEXT,
+     code_challenge TEXT NOT NULL,
+     resource TEXT NOT NULL,
+     created_at TEXT NOT NULL,
+     expires_at TEXT NOT NULL,
+     code_hash TEXT UNIQUE,
+     actor TEXT,
+     owner TEXT,
+     permissions TEXT,
+     token_id TEXT
+   ) STRICT;
+   CREATE INDEX oauth_authorizations_by_client ON oauth_authorizations(client_id);
+   CREATE INDEX oauth_authorizations_by_expiry ON oauth_authorizations(expires_at);`,
 ];
 
 export const schemaVersion = migrations.length;

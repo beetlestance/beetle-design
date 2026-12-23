@@ -1,11 +1,12 @@
 /* People, access rules, grants and the audit list in SQLite (schema 13; tokens 14; service
-   accounts 15). */
+   accounts 15; MCP sign-in's writes 16). */
 import type { DatabaseSync, SQLInputValue } from 'node:sqlite';
 import type { AccessState, Grant, Rule, User } from '../../domain/access.js';
 import { normaliseEmail } from '../../domain/access-entries.js';
 import { repeatWindowMs, type AuditEvent, type AuditQuery } from '../../domain/audit.js';
 import type { AccessStore, Write } from '../../ports/access.js';
 import { forgetSeen, liveAccounts, putAccount } from './machines.js';
+import { applySignIn, readAuthorization } from './oauth.js';
 import { insertToken } from './tokens.js';
 import { transaction } from './transaction.js';
 
@@ -160,7 +161,7 @@ function apply(db: DatabaseSync, q: Statements, write: Write): void {
     for (const id of write.revokeTokens.ids) q.revokeToken.run(write.revokeTokens.at, id);
   else if ('putMachine' in write) putAccount(db, write.putMachine);
   else if ('forgetSeen' in write) forgetSeen(db, write.forgetSeen.issuer, write.forgetSeen.subject);
-  else applyPeople(q, write);
+  else if (!applySignIn(db, write)) applyPeople(q, write);
 }
 
 /** The WHERE of an audit page, with its values. */
@@ -202,6 +203,12 @@ export function sqliteAccessStore(db: DatabaseSync): AccessStore {
     change: async (now, plan) =>
       transaction(db, () => {
         const { writes, result } = plan(stateOf(db, q, now));
+        for (const write of writes) apply(db, q, write);
+        return result;
+      }),
+    authorization: async (now, named, plan) =>
+      transaction(db, () => {
+        const { writes, result } = plan(stateOf(db, q, now), readAuthorization(db, named));
         for (const write of writes) apply(db, q, write);
         return result;
       }),

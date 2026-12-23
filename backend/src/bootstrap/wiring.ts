@@ -97,6 +97,7 @@ export function wire(options: Wiring) {
       newId: () => runtime.newId(),
     },
     store: stores.projects,
+    oauth: stores.oauth,
     designs: stores.designs,
     designReviews: stores.designReviews,
     version: options.version,

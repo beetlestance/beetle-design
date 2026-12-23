@@ -42,6 +42,10 @@ const actions: Record<Event['action'], string> = {
   service_account_disabled: 'Disabled a machine',
   service_account_deleted: 'Deleted a machine',
   machine_refused: 'Refused',
+  client_registered: 'Registered an app',
+  consent_given: 'Approved an app',
+  consent_refused: 'Denied an app',
+  token_issued: 'Signed in an app',
 };
 
 const kindNames: Record<Event['kind'], string> = { 'sign-in': 'Sign-in', token: 'Token', access: 'Access' };

@@ -38,6 +38,9 @@ where "Token" is written and on every other read of a project, and on `GET /acti
 | `GET /api/v1/activity`, `DELETE /api/v1/activity/uploads/{id}` | Session | Of the newest 50 open, checking or refused uploads, those of projects the caller administers; remove a refused one (409 `upload_open`, `upload_checking`, `upload_closed`) |
 | `GET /api/v1/agent-skill` | Token (**read**) or session | A .zip with `beetle-design/SKILL.md` for [agents](designs.md#agents-mcp-and-the-skill) |
 | `POST /mcp` | Token (not a session) | MCP, one JSON-RPC message ([MCP](#mcp)); `GET`, `DELETE` 405 |
+| `GET /.well-known/oauth-protected-resource[/mcp]`, `/oauth-authorization-server` | Public | [MCP sign-in](#mcp-sign-in) discovery |
+| `POST /oauth/register`, `GET /oauth/authorize`, `POST /oauth/token` | Public | [MCP sign-in](#mcp-sign-in) |
+| `GET`, `POST /api/v1/oauth/requests/{id}` | Session | The consent screen's pending request, and its answer (`consent-request`) |
 | `GET /api/v1/blobs/{sha256}` | Session | A shot, board or thumbnail a published revision names; `immutable`, `nosniff`, `sandbox` CSP; anything else 404 |
 | `/api/v1/uploads…` | Token or project Admin session | [Uploads](uploads.md) |
 | `POST /api/v1/imports/{format}`, `/imports/staged/{id}` | Token or project Admin session | [Imports](imports.md) |
@@ -79,6 +82,24 @@ It serves `initialize`, `ping`, `tools/list` and `tools/call`
 JSON text and `structuredContent`; a refusal is the same with `isError` and the API's
 `{ error, message, problems? }`. 400 with a JSON-RPC error for a batch (-32600) or a body that
 is not JSON (-32700).
+
+## MCP sign-in
+
+OAuth 2.1 for MCP clients, outside `/api/v1` ([rules](security.md#mcp-sign-in-oauth-21)).
+Refusals are `{ error, error_description }` with the RFC 6749 and RFC 7591 codes; 429 and 503
+answer `temporarily_unavailable`. Every response is `no-store`; no CORS headers.
+
+- `POST /oauth/register`: JSON client metadata (`oauth-register-request`; unknown fields are
+  ignored). 201 `{ client_id, client_id_issued_at, client_name, redirect_uris,
+  token_endpoint_auth_method: "none", grant_types, response_types }`.
+- `GET /oauth/authorize?response_type=code&client_id&redirect_uri&code_challenge&code_challenge_method=S256[&state][&resource]`:
+  303 to `/consent?request=<id>`, or with `error` to a loopback redirect URI, else 400.
+- `POST /oauth/token`: form-encoded `grant_type=authorization_code`, `code`, `redirect_uri`,
+  `client_id`, `code_verifier`, optionally `resource` (`oauth-token-request`). 200
+  `{ access_token, token_type: "Bearer", expires_in }`.
+- `GET /api/v1/oauth/requests/{id}` (`consent-response`) and `POST` with `{ decision:
+  "approve" | "deny", permissions? }` answer the browser `{ redirect }`
+  (`consent-redirect-response`); 404 `request_not_found` once answered or expired.
 
 ## Service accounts
 

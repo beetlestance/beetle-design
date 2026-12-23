@@ -1,0 +1,73 @@
+/* The MCP sign-in consent screen (docs/design/reference/access-consent-*): the sign-in card with
+   the choices and facts set left. Tokens only. */
+.sign-in.consent h1 {
+  max-width: 16em;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+.sign-in.consent .lead {
+  overflow-wrap: anywhere;
+}
+.consent-choices,
+.consent-facts {
+  align-self: stretch;
+  min-width: 0;
+  text-align: left;
+}
+.consent-choices {
+  display: grid;
+  gap: 10px;
+  margin: 8px 0 0;
+  padding: 16px;
+  border: 0;
+  border-radius: var(--r);
+  background: var(--track);
+  font-size: 13px;
+}
+.consent-choices .ac-check > span {
+  font-weight: 500;
+}
+.consent-choices input {
+  accent-color: var(--ink);
+}
+.consent-choices .dim {
+  color: var(--body);
+  font-size: 12px;
+  font-weight: 400;
+}
+.consent-facts {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 4px 16px;
+  margin: 4px 0;
+  font-size: 12px;
+}
+.consent-facts dt {
+  color: var(--body);
+}
+.consent-facts dd {
+  margin: 0;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.consent-facts code {
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--track);
+  font:
+    500 12px ui-monospace,
+    'SF Mono',
+    Menlo,
+    monospace;
+}
+.consent-answer {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-self: stretch;
+  gap: 8px;
+  margin-top: 8px;
+}
+.consent-answer .btn {
+  height: 40px;
+  font-size: 14px;
+}

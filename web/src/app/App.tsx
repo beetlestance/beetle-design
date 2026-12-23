@@ -1,5 +1,6 @@
 import { QueryCache, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createBrowserRouter, RouterProvider, type RouteObject } from 'react-router-dom';
+import { ConsentPage } from '../features/consent/ConsentPage.js';
 import { DesignScreen } from '../features/design/DesignScreen.js';
 import { Home } from '../features/home/Home.js';
 import { Installation } from '../features/installation/Installation.js';
@@ -20,6 +21,7 @@ export const routes: RouteObject[] = [
   { path: '/sign-in/unavailable', element: <SignInUnavailable /> },
   { path: '/installation', element: <Installation /> },
   { path: '/tokens', element: <TokensPage /> },
+  { path: '/consent', element: <ConsentPage /> },
   { path: '*', element: <NotFound /> },
 ];
 
