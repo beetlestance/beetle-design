@@ -27,6 +27,9 @@ export interface Looked {
   look: { skin: { id: string }; viewport: { id: string }; profile: { id: string } };
 }
 
+/** The side panel, in the link: comments and checks share its place. */
+export type Panel = 'comments' | 'checks' | 'none';
+
 export const isOpen = (c: DesignComment) => c.status === 'open' || c.status === 'reopened';
 
 /** This screen's comments, numbered in the order made, and those of other screens. */
@@ -47,8 +50,8 @@ function useSelected(project: string, at: Looked) {
   const [params, change] = useQueryChange();
   const [search] = useSearchParams();
   const navigate = useNavigate();
-  const select = (comment: DesignComment) => {
-    const next: Change = { comment: comment.id, state: comment.state };
+  const select = (comment: DesignComment, panel: Panel = 'comments') => {
+    const next: Change = { comment: comment.id, state: comment.state, panel };
     if (comment.screen === at.screen.id) return change(next);
     void navigate(screenPath(project, comment.screen) + carried(search, next));
   };
@@ -117,6 +120,22 @@ function useDecisions(workspace: ReadyWorkspace, screen: string, shown: ReturnTy
   return { readOnly, writes, draftReason, decide, isDecided, press };
 }
 
+const narrow = () => window.matchMedia('(max-width: 760px)').matches;
+
+/** The panel and the finding chosen in it, both in the link. */
+function usePanel() {
+  const [params, change] = useQueryChange();
+  const asked = params.get('panel');
+  const panel: Panel =
+    asked === 'comments' || asked === 'checks' || asked === 'none' ? asked : narrow() ? 'none' : 'comments';
+  return {
+    panel,
+    setPanel: (next: Panel) => change({ panel: next }),
+    finding: params.get('finding') ?? undefined,
+    selectFinding: (finding: string | undefined) => change({ finding, panel: 'checks' }),
+  };
+}
+
 export function useReviewing(workspace: ReadyWorkspace, at: Looked) {
   const { project, design } = workspace;
   const screen = at.screen.id;
@@ -125,7 +144,7 @@ export function useReviewing(workspace: ReadyWorkspace, at: Looked) {
   const writing = useDraft(screen, at.run);
   const { press, decide, ...decisions } = useDecisions(workspace, screen, comments);
   const { readOnly, writes } = decisions;
-  const [panel, setPanel] = useState(() => !window.matchMedia('(max-width: 760px)').matches);
+  const shown = usePanel();
   const [choosing, setChoosing] = useState(false);
 
   const close = () => {
@@ -165,7 +184,7 @@ export function useReviewing(workspace: ReadyWorkspace, at: Looked) {
         text,
       });
       writing.close();
-      select(comment);
+      select(comment, shown.panel === 'none' ? 'none' : 'comments');
       if (changes) await decide('changes', comment.id);
     } catch {
       // The mutation keeps the error, which the panel or the comment box shows.
@@ -183,8 +202,7 @@ export function useReviewing(workspace: ReadyWorkspace, at: Looked) {
     selected,
     select,
     writing,
-    panel,
-    setPanel,
+    ...shown,
     choosing,
     close,
     approve,

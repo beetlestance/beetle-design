@@ -1,0 +1,122 @@
+/* The hidden check frame: `/frame/check.html` in the live frame's sandbox. It draws and checks one
+   job after another and records what each found. One that does not answer is recorded as not
+   checked, and the frame starts again. */
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type RefObject } from 'react';
+import { parseFromFrame, type FromFrame, type ToFrame } from '../../../frame/protocol.js';
+import { record, resultOf, useResults, type CheckJob } from './checkStore.js';
+import { drawingOf, type Design } from './model.js';
+
+const CHECK_URL = '/frame/check.html';
+const START_MS = 15_000;
+const JOB_MS = 30_000;
+
+const onVisible = (changed: () => void) => {
+  document.addEventListener('visibilitychange', changed);
+  return () => document.removeEventListener('visibilitychange', changed);
+};
+
+/** Hears this frame only, and only well-formed messages. */
+function useHeard(frame: RefObject<HTMLIFrameElement | null>, on: (message: FromFrame) => void) {
+  const latest = useRef(on);
+  useLayoutEffect(() => {
+    latest.current = on;
+  });
+  useLayoutEffect(() => {
+    const onMessage = (event: MessageEvent) => {
+      if (!frame.current || event.source !== frame.current.contentWindow) return;
+      const message = parseFromFrame(event.data);
+      if (message) latest.current(message);
+    };
+    window.addEventListener('message', onMessage);
+    return () => window.removeEventListener('message', onMessage);
+  }, [frame]);
+}
+
+interface FrameProps {
+  design: Design;
+  jobs: CheckJob[];
+  /** The frame stopped answering, or left its page. */
+  onLost: () => void;
+}
+
+function CheckFrame({ design, jobs, onLost }: FrameProps) {
+  const frame = useRef<HTMLIFrameElement>(null);
+  const [ready, setReady] = useState(false);
+  const results = useResults(design.versionId);
+  // A tab in the background lays out late and slowly: it waits until it is looked at.
+  const visible = useSyncExternalStore(onVisible, () => document.visibilityState === 'visible');
+  const waiting = visible ? jobs.filter((j) => !resultOf(results, j)) : [];
+  const job = waiting[0];
+  const drawing = useMemo(() => job && drawingOf(design, job), [design, job]);
+  /** What was asked of the frame last: only its answer counts, and for this job. */
+  const asked = useRef<{ key: number; job: CheckJob | undefined }>({ key: 0, job: undefined });
+  const loads = useRef(0);
+
+  const post = (message: ToFrame) => frame.current?.contentWindow?.postMessage(message, '*');
+  const failed = (which: CheckJob[], reason: string, loads = true) =>
+    record(design.versionId, which, { loads, reason, findings: [], dropped: 0 });
+
+  useHeard(frame, (message) => {
+    if (message.type === 'ready') return setReady(true);
+    const { key, job: at } = asked.current;
+    if (!at || message.key !== key) return;
+    if (message.type === 'checked') {
+      const { reason, findings, dropped } = message;
+      record(design.versionId, [at], { loads: true, reason, findings, dropped });
+    } else if (message.type === 'result') {
+      if (message.ok) post({ bd: 1, type: 'check', key, width: at.viewport.width, colourOnly: at.colourOnly });
+      else failed([at], message.reason ?? 'no reason given', false);
+    }
+  });
+
+  useEffect(() => {
+    if (!job || !drawing) return undefined;
+    if (!drawing.ok) return failed([job], drawing.reason, false);
+    if (ready) {
+      asked.current = { key: asked.current.key + 1, job };
+      post({ bd: 1, type: 'load', payload: { ...drawing.payload, key: asked.current.key } });
+    }
+    // A page that never starts (blocked or missing) fails every job at once, not one by one.
+    const timer = setTimeout(
+      () => {
+        if (ready) failed([job], 'The checks did not finish.');
+        else failed(waiting, 'The check page did not start.');
+        onLost();
+      },
+      ready ? JOB_MS : START_MS,
+    );
+    return () => clearTimeout(timer);
+    // A job starts once, when the frame is ready for it.
+  }, [job?.key, drawing, ready]);
+
+  const viewport = (job ?? jobs[0])?.viewport ?? design.file.viewports[0];
+  return (
+    <iframe
+      ref={frame}
+      className="dz-iframe is-inert"
+      sandbox="allow-scripts"
+      src={CHECK_URL}
+      title="Checks"
+      style={{ width: viewport?.width, height: viewport?.height }}
+      tabIndex={-1}
+      // A second load is the page having left the runtime.
+      onLoad={() => {
+        loads.current += 1;
+        if (loads.current === 1) return;
+        if (job) failed([job], 'The page left the check frame.');
+        onLost();
+      }}
+    />
+  );
+}
+
+/** Checks `jobs` in order. Put it on the page while its results are looked at. */
+export function CheckRunner({ design, jobs }: { design: Design; jobs: CheckJob[] }) {
+  const [life, setLife] = useState(0);
+  if (jobs.length === 0) return null;
+  return (
+    <div className="dz-hidden" aria-hidden="true">
+      <CheckFrame key={life} design={design} jobs={jobs} onLost={() => setLife((n) => n + 1)} />
+    </div>
+  );
+}

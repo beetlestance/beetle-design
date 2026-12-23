@@ -18,6 +18,7 @@ import './styles/help.css';
 import './styles/pin-place.css';
 import './styles/narrow.css';
 import './styles/design.css';
+import './styles/design-checks.css';
 import './styles/consent.css';
 import { App } from './app/App.js';
 

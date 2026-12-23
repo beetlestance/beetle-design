@@ -1,4 +1,4 @@
-/* Coverage: every screen × state × claimed profile of a version, each drawn once in a hidden
+/* Which combinations load: every screen × state × claimed profile of a version, each drawn once in a hidden
    frame, one at a time. A version never changes, so its results are kept for the page's life. */
 import { useCallback, useEffect, useMemo, useSyncExternalStore } from 'react';
 import { LiveFrame, type FrameResult } from './LiveFrame.js';
@@ -21,14 +21,10 @@ export function combinationsOf(design: Design): Combination[] {
   );
 }
 
-interface Checked {
-  results: ReadonlyMap<string, FrameResult>;
-  /** When the last combination was checked. */
-  at: number | undefined;
-}
+type Loaded = ReadonlyMap<string, FrameResult>;
 
-const none: Checked = { results: new Map(), at: undefined };
-const store = new Map<string, Checked>();
+const none: Loaded = new Map();
+const store = new Map<string, Loaded>();
 const listeners = new Set<() => void>();
 
 const subscribe = (changed: () => void) => {
@@ -36,16 +32,15 @@ const subscribe = (changed: () => void) => {
   return () => listeners.delete(changed);
 };
 
-function record(version: string, key: string, result: FrameResult, total: number) {
+function record(version: string, key: string, result: FrameResult) {
   const before = store.get(version) ?? none;
-  if (before.results.has(key)) return;
-  const results = new Map(before.results).set(key, result);
-  store.set(version, { results, at: results.size >= total ? Date.now() : undefined });
+  if (before.has(key)) return;
+  store.set(version, new Map(before).set(key, result));
   for (const changed of listeners) changed();
 }
 
 /** The hidden frame drawing one combination; it is told to the store when the runtime answers. */
-function Probe({ design, combo, total }: { design: Design; combo: Combination; total: number }) {
+function Probe({ design, combo }: { design: Design; combo: Combination }) {
   const viewport = design.file.viewports.at(-1) as Design['file']['viewports'][number];
   const drawing = useMemo(
     () =>
@@ -58,8 +53,8 @@ function Probe({ design, combo, total }: { design: Design; combo: Combination; t
     [design, combo],
   );
   const done = useCallback(
-    (result: FrameResult) => record(design.versionId, combo.key, result, total),
-    [design.versionId, combo.key, total],
+    (result: FrameResult) => record(design.versionId, combo.key, result),
+    [design.versionId, combo.key],
   );
   if (!drawing.ok) return <Refused reason={drawing.reason} onResult={done} />;
   return (
@@ -84,16 +79,16 @@ function Refused({ reason, onResult }: { reason: string; onResult: (result: Fram
 /** The results so far and the hidden frame that fills them in; put `runner` on the page. */
 export function useCoverage(design: Design | undefined) {
   const version = design?.versionId ?? '';
-  const checked = useSyncExternalStore(subscribe, () => store.get(version) ?? none);
+  const results = useSyncExternalStore(subscribe, () => store.get(version) ?? none);
   const combos = useMemo(() => (design ? combinationsOf(design) : []), [design]);
-  const next = combos.find((c) => !checked.results.has(c.key));
+  const next = combos.find((c) => !results.has(c.key));
   const runner =
     design && next ? (
       <div className="dz-hidden" aria-hidden="true">
-        <Probe key={`${version}|${next.key}`} design={design} combo={next} total={combos.length} />
+        <Probe key={`${version}|${next.key}`} design={design} combo={next} />
       </div>
     ) : null;
-  return { ...checked, combos, runner };
+  return { results, combos, runner };
 }
 
 export type Coverage = ReturnType<typeof useCoverage>;

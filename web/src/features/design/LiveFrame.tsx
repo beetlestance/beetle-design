@@ -4,6 +4,7 @@
    the latest load, are heard. */
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import {
+  anchorKey,
   parseFromFrame,
   type Anchor,
   type FromFrame,
@@ -35,6 +36,8 @@ export interface LiveFrameProps {
   onOpened?: ((id: string | null) => void) | undefined;
   /** Elements to report the places of, again after each draw, scroll and resize. */
   anchors?: Anchor[] | undefined;
+  /** Scrolled to once drawn, and when it changes. */
+  reveal?: Anchor | undefined;
   onRects?: ((rects: Record<string, Rect[]>) => void) | undefined;
   onElements?: ((anchors: Anchor[]) => void) | undefined;
   onPick?: ((hit: Hit | null) => void) | undefined;
@@ -58,9 +61,11 @@ interface Links {
   to: { readonly current: LiveFrameProps };
   timer: { readonly current: ReturnType<typeof setTimeout> | undefined };
   ask: () => void;
+  reveal: () => void;
 }
 
-type Answer = Exclude<FromFrame, { type: 'ready' }>;
+/** `checked` is the check page's answer (CheckRunner). */
+type Answer = Exclude<FromFrame, { type: 'ready' | 'checked' }>;
 type Pass = Extract<Answer, { type: 'rects' | 'elements' | 'picked' | 'moved' }>;
 
 /** Answers about places: passed on, or asked again after the page moved. */
@@ -74,10 +79,11 @@ function placed(message: Pass, { to, ask }: Links) {
 
 /** What an answer to the latest load does. */
 function answered(message: Answer, links: Links) {
-  const { state, to, timer, ask } = links;
+  const { state, to, timer, ask, reveal } = links;
   if (message.type === 'result') {
     clearTimeout(timer.current);
     to.current.onResult?.(message);
+    reveal();
   } else if (message.type === 'opened') {
     state.open = message.id;
     to.current.onOpened?.(message.id);
@@ -108,6 +114,12 @@ function useFrameLink(props: LiveFrameProps) {
     if (onElements) post.current({ bd: 1, type: 'elements', key });
   });
 
+  const reveal = useRef(() => {
+    const { ready, key } = link.current;
+    const anchor = latest.current.reveal;
+    if (ready && key > 0 && anchor) post.current({ bd: 1, type: 'reveal', key, anchor });
+  });
+
   const send = useRef(() => {
     const { payload } = latest.current;
     const state = link.current;
@@ -122,12 +134,12 @@ function useFrameLink(props: LiveFrameProps) {
 
   useLayoutEffect(() => {
     const state = link.current;
-    const links: Links = { state, to: latest, timer, ask: ask.current };
+    const links: Links = { state, to: latest, timer, ask: ask.current, reveal: reveal.current };
     const heard = (message: FromFrame) => {
       if (message.type === 'ready') {
         Object.assign(state, { ready: true, look: '' });
         send.current();
-      } else if (message.key === state.key) answered(message, links);
+      } else if (message.type !== 'checked' && message.key === state.key) answered(message, links);
     };
     const onMessage = (event: MessageEvent) => {
       if (!frame.current || event.source !== frame.current.contentWindow) return;
@@ -146,6 +158,8 @@ function useFrameLink(props: LiveFrameProps) {
   useEffect(() => send.current(), [props.payload]);
   const asked = JSON.stringify([props.anchors, props.onElements !== undefined]);
   useEffect(() => ask.current(), [asked]);
+  const shown = props.reveal && anchorKey(props.reveal);
+  useEffect(() => reveal.current(), [shown]);
   return { frame, link };
 }
 

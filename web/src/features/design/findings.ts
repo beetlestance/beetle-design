@@ -1,0 +1,94 @@
+/* Findings as they are read: one line per rule and element of a screen, with the combinations it
+   was seen in; a value no token gives is one line for every element that has it. */
+import { anchorKey, SEVERITIES, type Anchor, type FrameFinding } from '../../../frame/protocol.js';
+import { resultOf, type CheckJob, type Results } from './checkStore.js';
+import type { Design, ScreenDef } from './model.js';
+
+export interface Finding extends FrameFinding {
+  /** Names it on its screen, in the link too. */
+  key: string;
+  screen: ScreenDef;
+  /** Every element that has it, the first one first. */
+  anchors: Anchor[];
+  seen: CheckJob[];
+}
+
+function keyOf(f: FrameFinding): string {
+  if (f.check === 'Token drift') return `${f.rule}:${f.found}`;
+  const at = `${f.rule}@${f.anchor ? anchorKey(f.anchor) : 'page'}`;
+  return f.check === 'Formatting' ? `${at}:${f.message}` : at;
+}
+
+function add(into: Map<string, Finding>, job: CheckJob, f: FrameFinding) {
+  const key = keyOf(f);
+  const id = `${job.screen.id}|${key}`;
+  const seen = into.get(id);
+  if (!seen) {
+    into.set(id, { ...f, key, screen: job.screen, anchors: f.anchor ? [f.anchor] : [], seen: [job] });
+    return;
+  }
+  const at = f.anchor;
+  if (at && !seen.anchors.some((a) => anchorKey(a) === anchorKey(at))) seen.anchors.push(at);
+  // How often it repeats is said for the first combination, the one a finding opens.
+  if (seen.seen[0] === job) seen.count += f.count;
+  if (seen.seen.at(-1) !== job) seen.seen.push(job);
+}
+
+/** What the jobs checked so far found, the worst first. */
+export function findingsOf(jobs: CheckJob[], results: Results): Finding[] {
+  const merged = new Map<string, Finding>();
+  for (const job of jobs) for (const f of resultOf(results, job)?.findings ?? []) add(merged, job, f);
+  return [...merged.values()].sort((a, b) => SEVERITIES.indexOf(a.severity) - SEVERITIES.indexOf(b.severity));
+}
+
+const list = new Intl.ListFormat('en', { type: 'conjunction' });
+
+/** "every viewport", or the ones it was seen in. */
+function some(all: readonly { id: string; label: string }[], seen: Set<string>, every: string): string {
+  return all.every((x) => seen.has(x.id)) ? every : list.format(all.filter((x) => seen.has(x.id)).map((x) => x.label));
+}
+
+const byColour = (f: Finding) =>
+  f.rule === 'color-contrast' || f.check === 'Status tones' || /colour|background/.test(f.rule);
+
+/** Where it was seen, leaving out what a design has only one of. */
+export function whereOf({ file }: Design, f: Finding): string {
+  const seen = (of: (job: CheckJob) => string) => new Set(f.seen.map(of));
+  const profiles = file.profiles.filter((p) => f.screen.profiles.includes(p.id));
+  return [
+    profiles.length > 1
+      ? some(
+          profiles,
+          seen((j) => j.profile),
+          'every profile',
+        )
+      : '',
+    // The layout is checked in one skin, so only a colour's skin says something.
+    file.skins.length > 1 && byColour(f)
+      ? some(
+          file.skins,
+          seen((j) => j.skin),
+          'every skin',
+        )
+      : '',
+    // Another skin is checked at one viewport, which then says nothing about the others.
+    file.viewports.length > 1 && !f.seen.every((j) => j.colourOnly)
+      ? some(
+          file.viewports,
+          seen((j) => j.viewport.id),
+          'every viewport',
+        )
+      : '',
+  ]
+    .filter(Boolean)
+    .join(' · ');
+}
+
+/** "el:d4", with how many more elements have it. */
+export function elementOf(f: Finding): string {
+  const [first, ...more] = f.anchors;
+  if (!first) return 'the page';
+  return more.length > 0 ? `el:${first.id} +${more.length}` : `el:${first.id}`;
+}
+
+export const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;

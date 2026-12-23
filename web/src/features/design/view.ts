@@ -26,6 +26,7 @@ export function carried(params: URLSearchParams, change: Change = {}): string {
 
 export const designPath = (project: string) => `/projects/${encodeURIComponent(project)}/design`;
 export const coveragePath = (project: string) => `${designPath(project)}/coverage`;
+export const findingsPath = (project: string) => `${designPath(project)}/findings`;
 export const screenPath = (project: string, screen: string) =>
   `${designPath(project)}/screens/${encodeURIComponent(screen)}`;
 
@@ -50,7 +51,9 @@ export function lookOf(design: Design, params: URLSearchParams, theme: string) {
 export function useQueryChange() {
   const [params, setParams] = useSearchParams();
   const change = useCallback(
-    (next: Change, replace = true) => setParams((now) => withQuery(now, next), { replace }),
+    // From the address itself: the router's own copy is a render behind during quick presses.
+    (next: Change, replace = true) =>
+      setParams(withQuery(new URLSearchParams(window.location.search), next), { replace }),
     [setParams],
   );
   return [params, change] as const;

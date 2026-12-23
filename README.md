@@ -2,7 +2,7 @@
 
 **Review every screen and state of a product before anyone builds its API.**
 
-[v0.20.1](https://github.com/beetlestance/beetle-design/releases/tag/v0.20.1) says who made
+[v0.21.0](https://github.com/beetlestance/beetle-design/releases/tag/v0.21.0) checks live designs in the browser, says who made
 every comment and decision, gives people roles (Admin, Reviewer, Viewer) on the installation or
 on chosen projects by email or domain, gives people and agents personal access tokens and machines service accounts, serves an MCP server with browser sign-in and an agent skill, keeps an
 audit of sign-ins, tokens and access changes,

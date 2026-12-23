@@ -1,8 +1,8 @@
 # D4: break the design with content
 
-Status: proposed (24 Dec 2026), phase D4 ([roadmap](../roadmap.md)). Needs approval, then an
-approved prototype of the screens (decision 001). Builds on the checks and the hidden check
-frame of [D3](../active/d3-live-checks.md).
+Status: approved (24 Dec 2026), phase D4 ([roadmap](../roadmap.md)). Next, after D3: an approved
+prototype of the screens (decision 001). Builds on the checks and the hidden check
+frame of [D3](d3-live-checks.md).
 
 ## Outcome
 

@@ -23,6 +23,9 @@ by small operations. Code:
 
 Names are lower case, digits and hyphens, up to 40 characters.
 
+An element that shows a status is marked `data-tone="<name>"` and uses that tone's tokens
+(`color.<name>`, `color.<name>-*`); the viewer's [checks](web.md#checks) compare the two.
+
 ## Checks
 
 A version's files are checked as a whole before any is stored (`designProblems`); a refusal

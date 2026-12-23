@@ -17,6 +17,7 @@
   --thumb: #3a3a3a;
   --fail: #e5807a;
   --warn: #d6b46a;
+  --info: #84a9d8;
   --ok: #82c294;
   --focus: #ededed;
   --brand: #f2a541;
@@ -52,6 +53,7 @@
     --thumb: #ffffff;
     --fail: #c0392f;
     --warn: #8a6311;
+    --info: #2f63a3;
     --ok: #2e7d4a;
     --focus: #171717;
     --shadow-float: 0 1px 2px rgba(0, 0, 0, 0.05), 0 12px 32px -8px rgba(0, 0, 0, 0.14);
@@ -76,6 +78,7 @@
   --thumb: #ffffff;
   --fail: #c0392f;
   --warn: #8a6311;
+  --info: #2f63a3;
   --ok: #2e7d4a;
   --focus: #171717;
   --shadow-float: 0 1px 2px rgba(0, 0, 0, 0.05), 0 12px 32px -8px rgba(0, 0, 0, 0.14);

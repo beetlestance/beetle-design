@@ -29,6 +29,12 @@ export function rectsOf(screenPath: string, anchors: Anchor[]): Record<string, R
   );
 }
 
+export function reveal(screenPath: string, anchor: Anchor) {
+  const copies = shown(screenPath).get(anchorKey(anchor)) ?? [];
+  const el = copies.find((e) => visible(e.getBoundingClientRect()));
+  el?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+}
+
 /** The element's name when it names that element alone: not a list's copy, nor a component placed twice. */
 function nameOf(all: Map<string, Element[]>, el: Element, screenPath: string): Anchor | undefined {
   const id = el.getAttribute('data-id');

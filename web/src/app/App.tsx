@@ -15,6 +15,7 @@ export const routes: RouteObject[] = [
   { path: '/', element: <Home /> },
   { path: '/projects/:project/review', element: <Review /> },
   { path: '/projects/:project/design', element: <DesignScreen view="matrix" /> },
+  { path: '/projects/:project/design/findings', element: <DesignScreen view="findings" /> },
   { path: '/projects/:project/design/coverage', element: <DesignScreen view="coverage" /> },
   { path: '/projects/:project/design/screens/:screen', element: <DesignScreen view="review" /> },
   { path: '/uploads/:upload', element: <RefusedUpload /> },
