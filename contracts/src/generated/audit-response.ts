@@ -81,7 +81,11 @@ export const auditResponseSchema = {
               "service_account_changed",
               "service_account_disabled",
               "service_account_deleted",
-              "machine_refused"
+              "machine_refused",
+              "client_registered",
+              "consent_given",
+              "consent_refused",
+              "token_issued"
             ]
           },
           "actor": {

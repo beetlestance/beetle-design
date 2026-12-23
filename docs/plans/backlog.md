@@ -14,6 +14,11 @@ Open work, one line each. Shipped behaviour is in [system](../system/README.md).
 - Access: a project Admin who is not an installation Admin manages that project's people through
   the API only (no screen); removing a project leaves a rule that covered only it empty; a
   service account cannot create a project (a CI's first upload needs it to exist).
+- MCP sign-in: Client ID Metadata Documents (a client named by a URL the server fetches), which
+  the MCP specification prefers to open registration.
+- Behind a TLS proxy every visitor shares one address, so per-address limits (sign-in exchanges,
+  MCP sign-in registration and pending requests) apply to the whole installation; trust the
+  proxy's forwarded address (nginx `set_real_ip_from`) as an option.
 - Contracts generator: `uniqueItems` on items without a `type` emits a broken import.
 - Retention of old screenshot revisions (keep the last N, and any a comment or decision
   names) so storage does not grow without end.

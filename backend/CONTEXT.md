@@ -5,7 +5,8 @@ Node, Fastify or database code; `ports` name what the core needs (asynchronous);
 `adapters` implement them; `bootstrap` reads settings and wires everything.
 
 - Inputs: HTTP under `/api/v1`, and MCP at `/mcp` (`adapters/http/agents/`, each tool one
-  API request in process; [api](../docs/system/api.md)); environment
+  API request in process; [api](../docs/system/api.md)), its sign-in under `/oauth/` and
+  `/.well-known/` (`adapters/http/oauth/`); environment
   (`BEETLE_DESIGN_DATA`, `_ORIGIN`, `_ACCESS`, `_LISTEN_HOST`, `_LISTEN_PORT`, `_SAMPLE`,
   `_SAMPLE_DIR`, `_SAMPLE_DESIGN_DIR`, `_BLOB_RETENTION_DAYS`, `_AUDIT_DAYS`, `_OIDC_*`, `_POSTGRES_*`, `_S3_*`, `_REDIS_*`); the sample bundle in `sample/`
   (written by `tools/sample/build.ts`) and the sample design in `sample-design/` (stored as written).
@@ -29,6 +30,9 @@ Node, Fastify or database code; `ports` name what the core needs (asynchronous);
   verifies the provider's JWT (only the configured issuer is asked for keys) and
   `session/machine-bearer.ts` is its path of the guard
   ([security](../docs/system/security.md#service-accounts)).
+- MCP sign-in: `domain/oauth.ts`, `application/oauth-clients.ts`, `oauth-consent.ts` and
+  `oauth-exchange.ts`; `ports/oauth.ts`, and `AccessStore.authorization` for the steps that write
+  a token or audit row ([security](../docs/system/security.md#mcp-sign-in-oauth-21)).
 - Rules: a check that guards a write runs inside the store method's transaction. Removal
   deletes only blobs nothing else names (`sqlite/orphans.ts`, under the blob lock); the daily
   unused-files sweep uses the same rule after the retention ([services](../docs/system/services.md#blob-storage)). Every

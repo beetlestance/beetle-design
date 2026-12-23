@@ -80,6 +80,8 @@ export default defineConfig({
     proxy: {
       '/api': { target: 'http://127.0.0.1:4571', changeOrigin: true },
       '^/mcp$': { target: 'http://127.0.0.1:4571', changeOrigin: true },
+      '/oauth/': { target: 'http://127.0.0.1:4571', changeOrigin: true },
+      '/.well-known/oauth-': { target: 'http://127.0.0.1:4571', changeOrigin: true },
     },
   },
   build: {

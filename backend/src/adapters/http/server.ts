@@ -35,6 +35,9 @@ import { designEditRoutes } from './design-edit-routes.js';
 import { designReviewRoutes } from './design-review-routes.js';
 import { designLocks } from '../../application/design-locks.js';
 import { mcpRoutes } from './agents/mcp-routes.js';
+import { consentRoutes } from './oauth/consent-routes.js';
+import { oauthRoutes } from './oauth/routes.js';
+import type { OAuthStore } from '../../ports/oauth.js';
 import { agentSkillRoutes } from './agents/skill-routes.js';
 import type { DesignReviewStore } from '../../ports/design-review-store.js';
 import type { DesignStore } from '../../ports/design-store.js';
@@ -44,6 +47,7 @@ export interface ServerOptions {
   designs: DesignStore;
   designReviews: DesignReviewStore;
   version: string;
+  oauth: OAuthStore;
   schema: number;
   /** Days the audit list is kept. */
   auditDays: number;
@@ -109,6 +113,16 @@ function accessRoutes(scope: FastifyInstance, options: ServerOptions, session: S
     tokens,
     now,
     newId,
+    editorOf: editorOf(session),
+    allowCreate: async (actor) => creates.allow(actor),
+  });
+  consentRoutes(scope, {
+    oauth: options.oauth,
+    access: people,
+    projects,
+    now,
+    newId,
+    issuer: origin.origin,
     editorOf: editorOf(session),
     allowCreate: async (actor) => creates.allow(actor),
   });
@@ -187,7 +201,8 @@ function browserRoutes(
   accessRoutes(scope, options, session);
 }
 
-/** The HTTP API under /api/v1, and MCP at /mcp. Every response is `no-store`. */
+/** The HTTP API under /api/v1, MCP at /mcp and its sign-in under /oauth and /.well-known. Every
+    response is `no-store`. */
 export function buildServer(options: ServerOptions): FastifyInstance {
   const app = Fastify({
     logger: false,
@@ -255,6 +270,8 @@ export function buildServer(options: ServerOptions): FastifyInstance {
   designEditRoutes(app, designDeps, session);
   const designReviewDeps = { ...designDeps, designReviews: options.designReviews, directory: reviewDeps.directory };
   designReviewRoutes(app, designReviewDeps, session);
+  const { origin, now, newId, transient } = options.session;
+  oauthRoutes(app, { origin, oauth: options.oauth, access: people, transient, now, newId });
   mcpRoutes(app, { version: options.version, origin: options.session.origin.origin, session });
 
   app.setNotFoundHandler(async (_request, reply) => reply.code(404).send(error('not_found', 'No such API operation.')));

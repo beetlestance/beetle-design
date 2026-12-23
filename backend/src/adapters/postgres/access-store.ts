@@ -6,6 +6,7 @@ import { normaliseEmail } from '../../domain/access-entries.js';
 import { repeatWindowMs, type AuditEvent, type AuditQuery } from '../../domain/audit.js';
 import type { AccessStore, Write } from '../../ports/access.js';
 import { forgetSeen, liveAccounts, putAccount } from './machines.js';
+import { applySignIn, readAuthorization } from './oauth.js';
 import { insertToken } from './tokens.js';
 import { changed, one, rows, transaction, type Sql } from './sql.js';
 
@@ -148,7 +149,7 @@ async function apply(sql: Sql, write: Write): Promise<void> {
     ]);
   else if ('putMachine' in write) await putAccount(sql, write.putMachine);
   else if ('forgetSeen' in write) await forgetSeen(sql, write.forgetSeen.issuer, write.forgetSeen.subject);
-  else await applyPeople(sql, write);
+  else if (!(await applySignIn(sql, write))) await applyPeople(sql, write);
 }
 
 /** The WHERE of an audit page, with its values. */
@@ -186,6 +187,12 @@ export function postgresAccessStore(pool: pg.Pool): AccessStore {
     change: async (now, plan) =>
       transaction(pool, async (sql) => {
         const { writes, result } = plan(await stateOf(sql, now));
+        for (const write of writes) await apply(sql, write);
+        return result;
+      }),
+    authorization: async (now, named, plan) =>
+      transaction(pool, async (sql) => {
+        const { writes, result } = plan(await stateOf(sql, now), await readAuthorization(sql, named));
         for (const write of writes) await apply(sql, write);
         return result;
       }),

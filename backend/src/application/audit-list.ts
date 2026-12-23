@@ -64,6 +64,7 @@ export async function listAudit(deps: AuditDeps, request: AuditRequest, own: str
   const nameOf = (actor: string) => personOf(actor, directory).name;
   const whoOf = ({ actor, kind, action }: AuditEvent) => {
     if (actor !== null) return nameOf(actor);
+    if (action === 'client_registered') return 'An app';
     if (action === 'machine_refused') return 'Unknown machine';
     return kind === 'token' ? 'Unknown token' : 'Unknown person';
   };

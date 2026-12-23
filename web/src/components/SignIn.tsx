@@ -135,6 +135,8 @@ function problemCard(problem: Problem, info: SignInResponse | undefined): Card {
   }
 }
 
+type Link = boolean | 'app';
+
 /** Opening a shared link while signed out: sign-in comes back to it. */
 function linkCard(info: SignInResponse, host: string): Card {
   return {
@@ -145,7 +147,17 @@ function linkCard(info: SignInResponse, host: string): Card {
   };
 }
 
-function card(info: SignInResponse | undefined, problem: Problem | undefined, link: boolean): Card {
+/** An MCP client asked to sign in: sign-in comes back to the consent screen. */
+function appCard(info: SignInResponse, host: string): Card {
+  return {
+    title: 'Sign in to connect an app',
+    lead: `An app asks to use ${host} as you. Sign in with ${info.provider}; you then choose what it may do.`,
+    action: `Sign in with ${info.provider}`,
+    foot: 'Nothing is shared until you approve it.',
+  };
+}
+
+function card(info: SignInResponse | undefined, problem: Problem | undefined, link: Link): Card {
   const host = window.location.host;
   if (problem) return problemCard(problem, info);
   if (!info)
@@ -161,6 +173,7 @@ function card(info: SignInResponse | undefined, problem: Problem | undefined, li
       action: `Sign in with ${info.provider}`,
       foot: `${info.provider} must report the email as verified. The first sign-in makes that account the owner.`,
     };
+  if (link === 'app') return appCard(info, host);
   if (link) return linkCard(info, host);
   return {
     title: 'Sign in to Beetle Design',
@@ -172,8 +185,9 @@ function card(info: SignInResponse | undefined, problem: Problem | undefined, li
 
 /** The sign-in card of a network installation: who may sign in, with which provider, and for how long;
     or, after a sign-in that did not finish or a session that ended, why, and what to do next. `ended`
-    when the installation said this browser's session ended; `link` on a shared link. */
-export function SignIn({ ended = false, link = false }: { ended?: boolean; link?: boolean }) {
+    when the installation said this browser's session ended; `link` on a shared link, or `'app'` on
+    the way to the consent screen. */
+export function SignIn({ ended = false, link = false }: { ended?: boolean; link?: Link }) {
   const problem = useProblem() ?? (ended ? 'session_ended' : undefined);
   const shown = card(useSignIn().data, problem, link);
   const href = useStart(shown.again);

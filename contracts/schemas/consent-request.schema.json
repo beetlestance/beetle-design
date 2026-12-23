@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/beetlestance/beetle-design/main/contracts/schemas/consent-request.schema.json",
+  "title": "ConsentRequest",
+  "description": "A person's answer to a pending MCP sign-in.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["decision"],
+  "properties": {
+    "decision": { "enum": ["approve", "deny"] },
+    "permissions": {
+      "type": "array",
+      "maxItems": 4,
+      "items": { "type": "string", "enum": ["read", "comment", "upload", "edit_designs"] }
+    }
+  }
+}

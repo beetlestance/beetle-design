@@ -1,6 +1,7 @@
 # Security
 
-Sessions, sign-in, roles and the supply chain. Code: `backend/src/adapters/http/session/`,
+Sessions, sign-in, roles, MCP sign-in and the supply chain. Code: `backend/src/adapters/http/session/`,
+`adapters/http/oauth/`, `domain/oauth.ts`, `application/oauth-{clients,consent,exchange}.ts`,
 `route-access.ts`, `member-routes.ts`, `token-routes.ts`, `session/bearer.ts`, `domain/access.ts`,
 `domain/access-entries.ts`, `domain/tokens.ts`, `application/sign-in.ts`, `application/token-auth.ts`,
 `session/machine-keys.ts`, `session/machine-bearer.ts`, `application/service-accounts.ts`,
@@ -13,7 +14,8 @@ Sessions, sign-in, roles and the supply chain. Code: `backend/src/adapters/http/
   [service account](#service-accounts)'s provider token. A request with `Authorization: Bearer`
   is checked as a token only, never its cookie. Another
   scheme, such as the Basic credentials of a proxy in front, is ignored: the session decides,
-  with CSRF as always. A second `Authorization` header is 400. Every route but health and the OIDC routes needs one of the two,
+  with CSRF as always. A second `Authorization` header is 400. Every route but health, the OIDC
+  routes and [MCP sign-in](#mcp-sign-in-oauth-21)'s public endpoints needs one of the two,
   and some need a session.
 - **Local exchange**: `POST /api/v1/session` with `X-Beetle-Design: session`, the exact origin
   as `Origin` and `Sec-Fetch-Site: same-origin` mints a 256-bit token in `bd_session`
@@ -168,7 +170,8 @@ Machines whose identity belongs to the sign-in provider. Beetle Design stores no
 
 - **Credential**: `Authorization: Bearer` only, a [personal access token](#personal-access-tokens)
   or a [service account](#service-accounts). A cookie is never read. Without a good token: 401
-  with `WWW-Authenticate: Bearer`.
+  with `WWW-Authenticate: Bearer resource_metadata="<origin>/.well-known/oauth-protected-resource/mcp"`,
+  where [sign-in](#mcp-sign-in-oauth-21) starts.
 - **Origin**: when sent, it must be exactly the installation's (403 `origin_not_allowed`), and
   `Host` is checked as everywhere, so a web page cannot reach it, DNS rebinding included.
 - **Every tool call** is one API request made in process with the caller's header and address:
@@ -180,6 +183,58 @@ Machines whose identity belongs to the sign-in provider. Beetle Design stores no
   and `DELETE` answer 405). Refusals are limited per token, account and address as above; valid
   requests are not.
 - What a result holds was written by people and agents; the client treats it as data.
+
+## MCP sign-in (OAuth 2.1)
+
+An MCP client given only the `/mcp` address gets a token after a person approves it in the
+browser. Beetle Design is the resource and its own authorization server; the OpenID Connect
+provider still signs the person in, and a local installation's Owner approves on the same screen.
+
+- **Discovery** (public): protected resource metadata (RFC 9728) and authorization server
+  metadata (RFC 8414). Every URL comes from `BEETLE_DESIGN_ORIGIN`, never from `Host` or a
+  forwarded header. No scopes are offered and `scope` is ignored: the person chooses the
+  permissions on the consent screen.
+- **Registration** (`POST /oauth/register`, RFC 7591) is open and grants nothing. Public clients
+  only, no secret. 1 to 5 redirect URIs, each `https`, or `http` on `127.0.0.1`, `[::1]` or
+  `localhost` with any port: printable ASCII of at most 512 characters, no fragment or
+  credentials. The name is at most 80 characters, checked whole: no control, format, separator
+  or blank-looking character, and no space but U+0020. 20 an hour per address. One address holds
+  at most 20 clients that never received a token, losing its own oldest first. At 1,000 clients
+  the oldest that never received a token and has no sign-in under way goes first; when there is
+  none, 503. A client that received a token is never dropped for another. A client is removed 30 days after it registered, or after its last token
+  expired, so a client signing in again when its token runs out is still known.
+- **Authorization** (`GET /oauth/authorize`): nothing is redirected to unless the client is
+  known and `redirect_uri` is one it registered: an `https` URI exactly; a loopback one
+  (`127.0.0.1`, `[::1]`, `localhost`) on any port, with the same scheme, host, path and query
+  (RFC 8252 §7.3). A `client_id` not of the shape registration issues is never looked up. `code`
+  only, PKCE `S256` only; `resource`, when sent, must be `<origin>/mcp`; `state` (printable
+  ASCII, at most 1,024) goes back as sent, with `iss` (RFC 9207). Any other error is sent back only to a loopback URI, and shown
+  for an `https` one: anyone may register one, so this is not an open redirect. The checked
+  request is held server-side for 10 minutes under a random id (30 a minute per address; at
+  most 20 pending per address and per client, their oldest dropped first and an address's own
+  before others', and 1,000 in all), and the browser goes to `/consent?request=<id>`.
+- **Consent** needs a browser session, and signing in returns to the same request. The answer
+  (`POST /api/v1/oauth/requests/{id}`) needs CSRF and the exact `Origin`, carries only the
+  decision and permissions, and works once. A person approves only what their role gives
+  (403 `forbidden_role`): a Viewer only read, a Reviewer never upload or edit designs.
+  Approving counts to the 20 new tokens a minute and the 50 live tokens.
+- **Code and token**: the code is 256 random bits, stored as its SHA-256, good for 60 seconds
+  and one use, bound to the client, redirect URI, challenge and resource. No token exists until
+  `POST /oauth/token` (30 a minute per address) exchanges it with the right verifier. The token
+  is an ordinary [personal access token](#personal-access-tokens) named "client name · MCP", for
+  30 days, with the approved permissions still within the person's role; there is no refresh
+  token. A wrong detail ends the code. Using a code again fails and revokes the token it made
+  (remembered for 24 hours).
+- **Threats**: the client's name is its own claim, so the screen marks it unverified and shows
+  where it returns to. When that is not this computer, it also warns that a token goes to that
+  host and ticks only **read**. A proxy that hides client addresses makes everyone share the
+  per-address limits. Anyone can send a person a link for a client they registered; approving
+  it gives them a token, so the screen says to approve only a sign-in one started oneself, the
+  page cannot be framed, and every token is listed and revocable. A stolen code is useless
+  without the verifier. No CORS header is sent, so a web page cannot register or read a token.
+- **Audit**: client registered (repeats from one address with one name counted), consent given,
+  consent refused (counted), token issued, and the revocation of a replayed code's token. No
+  code, verifier or secret is logged or recorded.
 
 ## Members and access rules (decision 024)
 

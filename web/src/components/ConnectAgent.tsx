@@ -1,6 +1,6 @@
 /* The "Connect an agent" row, on Installation's General and on one's own Tokens page: the MCP
-   address to copy, the command for Claude Code, where a token comes from, and the skill download
-   for agents without MCP. */
+   address to copy, the command for Claude Code, a token for where no browser can be used, and the
+   skill download for agents without MCP. */
 import { useState, type ReactNode } from 'react';
 import { SetRow } from './SetRow.js';
 
@@ -40,15 +40,14 @@ export function ConnectAgent({ origin, createToken }: { origin: string; createTo
         {copied === true && 'Copied.'}
         {copied === false && 'The browser did not allow copying; select the address and copy it.'}
       </p>
-      <p className="dim">
-        {createToken}, then put it in place of <code>&lt;token&gt;</code>:
-      </p>
+      <p className="dim">Add the address alone; the agent then asks you to approve it in the browser:</p>
       <pre className="connect-cmd">
-        <code>{`claude mcp add --transport http beetle-design ${url} --header "Authorization: Bearer <token>"`}</code>
+        <code>{`claude mcp add --transport http beetle-design ${url}`}</code>
       </pre>
       <p className="dim">
-        This command saves the token in the agent’s configuration, so use a token with only the permissions the work
-        needs and a short expiry.
+        Where no browser can be used, use a token instead. {createToken} and add{' '}
+        <code>--header &quot;Authorization: Bearer &lt;token&gt;&quot;</code>. That saves the token in the agent’s
+        configuration, so give it only the permissions the work needs and a short expiry.
       </p>
       <p className="dim">
         An agent without MCP uses the skill: it describes the same operations over the HTTP API, with a token.
