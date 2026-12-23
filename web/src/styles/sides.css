@@ -331,7 +331,16 @@ button.dz-back {
   font-size: 13px;
 }
 
+@media (min-width: 761px) {
+  .sd-screens,
+  .sd-narrow {
+    display: none;
+  }
+}
 @media (max-width: 760px) {
+  .sd-screens {
+    margin-top: 16px;
+  }
   .sd-toggle.is-narrow {
     display: block;
     flex: none;
@@ -346,7 +355,7 @@ button.dz-back {
     padding: 0 9px;
     font-size: 12px;
   }
-  /* The toggle takes the path's room; the screen and revision are in the "⋯" menu and States. */
+  /* The toggle takes the path's room; the revision is in the "⋯" menu, the screens in States. */
   .rv-path:has(.sd-toggle) {
     justify-self: stretch;
   }

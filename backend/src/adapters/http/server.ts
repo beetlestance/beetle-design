@@ -210,6 +210,8 @@ export function buildServer(options: ServerOptions): FastifyInstance {
   const app = Fastify({
     logger: false,
     bodyLimit: 1024 * 1024,
+    // Ids of 200 characters, each at most three once encoded.
+    routerOptions: { maxParamLength: 600 },
     requestTimeout: serverLimits.requestTimeout,
     connectionTimeout: serverLimits.connectionTimeout,
     keepAliveTimeout: serverLimits.keepAliveTimeout,

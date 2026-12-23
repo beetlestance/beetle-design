@@ -24,6 +24,7 @@ import { MovedSample } from './MovedSample.js';
 import { formerSampleId } from '../home/projectGroups.js';
 import { SidesProvider, useSides } from '../sides/context.js';
 import { WITH_PARAM } from '../sides/links.js';
+import { SidesUnknown } from '../sides/SidesUnknown.js';
 import { AgainstScreen } from './against/AgainstScreen.js';
 
 const codeOf = (error: unknown) => (error instanceof ApiError ? error.code : 'unreachable');
@@ -134,7 +135,10 @@ function Loaded({ project, params }: { project: string; params: URLSearchParams 
   return (
     <>
       {query.data && !waiting ? (
-        <Screen model={query.data} project={project} />
+        <>
+          <Screen model={query.data} project={project} />
+          <SidesUnknown />
+        </>
       ) : (
         <Waiting project={project} latest={revision === 'latest'} review={screen === 'review'} query={query} />
       )}

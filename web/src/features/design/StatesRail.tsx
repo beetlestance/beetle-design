@@ -4,6 +4,7 @@
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Icon } from '../../components/Icon.js';
 import { useSides } from '../sides/context.js';
+import { RailScreens } from '../sides/RailScreens.js';
 import { StateRow } from '../sides/StateRow.js';
 import { stateName, titleOf, type ScreenDef, type StateDef } from './model.js';
 import { comboKey, type Coverage } from './useCoverage.js';
@@ -74,6 +75,15 @@ export function StatesRail(props: {
           />
         ))}
       </ul>
+      <RailScreens
+        current={id}
+        onPick={(to) => {
+          onClose();
+          const [first] = to.units;
+          const change = !to.designed && first ? { case: first.key } : {};
+          void navigate(screenPath(project, to.id) + carried(params, change));
+        }}
+      />
     </aside>
   );
 }

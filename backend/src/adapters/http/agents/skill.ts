@@ -52,6 +52,25 @@ function row(tool: AgentTool): string {
   return `| \`${tool.name}\` | ${calls} | ${takes.filter(Boolean).join('; ')} | ${needs} | ${tool.description} |`;
 }
 
+const creating = `## Creating a design
+
+\`create_design\` takes the files as \`[{ "path", "text" }]\` and makes version v1. The smallest set:
+
+- \`design.json\`: name, entry screen, skins, viewports and content profiles.
+- \`tokens.json\`: values per skin and for all skins; \`color.bg\` is \`var(--color-bg)\` in styles.
+- \`states.json\`: for each screen, the profiles it claims and its states.
+- \`content.schema.json\` and \`fixtures/<profile>.json\` for each profile: the text, bound with \`data-k\`.
+- \`styles/<name>.css\`, using tokens only, and \`screens/<id>.html\`, without scripts, forms or links.
+
+Read the installation's sample, project \`_design\`, for a complete example when it is there
+(\`GET /api/v1/projects/_design/design/versions/head/files\`). A refusal names each file and line in
+\`problems\`. Over MCP a request is at most 1 MiB (6 MiB over HTTP): start small and add screens with \`edit_design\`.
+
+A project can hold a design and screenshots of its implementation. Name the screenshots' cases
+\`<screen>.<state>\` and use the design's skin and viewport ids, so each pairs with its state; upload
+them with \`?project=PROJECT\`. Comments and decisions stay with their side.
+`;
+
 export function agentSkill(origin: string, mcpOrigin: string): string {
   return `---
 name: beetle-design
@@ -95,24 +114,7 @@ A refusal answers \`{ "error", "message", "problems"? }\` and changes nothing.
 | --- | --- | --- | --- | --- |
 ${agentTools.map(row).join('\n')}
 
-## Creating a design
-
-\`create_design\` takes the files as \`[{ "path", "text" }]\` and makes version v1. The smallest set:
-
-- \`design.json\`: name, entry screen, skins, viewports and content profiles.
-- \`tokens.json\`: values per skin and for all skins; \`color.bg\` is \`var(--color-bg)\` in styles.
-- \`states.json\`: for each screen, the profiles it claims and its states.
-- \`content.schema.json\` and \`fixtures/<profile>.json\` for each profile: the text, bound with \`data-k\`.
-- \`styles/<name>.css\`, using tokens only, and \`screens/<id>.html\`, without scripts, forms or links.
-
-Read the installation's sample, project \`_design\`, for a complete example when it is there
-(\`GET /api/v1/projects/_design/design/versions/head/files\`). A refusal names each file and line in
-\`problems\`. Over MCP a request is at most 1 MiB (6 MiB over HTTP): start small and add screens with \`edit_design\`.
-
-A project can hold a design and screenshots of its implementation. Name the screenshots' cases
-\`<screen>.<state>\` and use the design's skin and viewport ids, so each pairs with its state; upload
-them with \`?project=PROJECT\`. Comments and decisions stay with their side.
-
+${creating}
 ## Editing a design
 
 1. \`read_outline\`: its \`version\` is the head; send it as \`base\`.

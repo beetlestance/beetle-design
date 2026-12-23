@@ -1,6 +1,6 @@
 /* The two sides of the project on screen: both the live design and the implementation, whichever
    one the page shows, and how they pair. A project with one side has only that one. */
-import { createContext, useContext, useMemo, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useMemo, type ReactNode } from 'react';
 import type { DesignResponse } from '@beetle-design/contracts';
 import { useDesign, useDrawnVersion } from '../design/data.js';
 import type { Design } from '../design/model.js';
@@ -29,6 +29,8 @@ export interface Sides {
   failed: boolean;
   /** Still finding out what pairs. */
   pending: boolean;
+  /** Set when it is not known which sides there are: asks again. */
+  retry?: (() => void) | undefined;
 }
 
 const ONE: Sides = { project: '', side: 'implementation', both: false, corrections: [], failed: false, pending: false };
@@ -52,13 +54,19 @@ function useDesignSide(project: string, side: Side, both: boolean, named: string
 
 /** Whether the project has both sides, what an Admin corrected, and whether that is known yet. */
 function useBoth(project: string) {
-  const { data, isPending } = useSidesAnswer(project);
-  return { both: Boolean(data?.design && data.implementation), corrections: data?.pairs ?? ONE.corrections, isPending };
+  const { data, isPending, isError, refetch } = useSidesAnswer(project);
+  const retry = useCallback(() => void refetch(), [refetch]);
+  return {
+    both: Boolean(data?.design && data.implementation),
+    corrections: data?.pairs ?? ONE.corrections,
+    isPending,
+    retry: isError && !data ? retry : undefined,
+  };
 }
 
 export function SidesProvider(props: { project: string; side: Side; params: URLSearchParams; children: ReactNode }) {
   const { project, side, params, children } = props;
-  const { both, corrections, isPending } = useBoth(project);
+  const { both, corrections, isPending, retry } = useBoth(project);
   const { answer, version, design, unread } = useDesignSide(project, side, both, params.get('version'));
   const revision = useRevision(project, params.get('revision') ?? 'latest', both);
   const model = revision.data;
@@ -69,8 +77,8 @@ export function SidesProvider(props: { project: string; side: Side; params: URLS
   );
   const pending = isPending || (both && !failed && !pairing);
   const value = useMemo((): Sides => {
-    if (!both) return { ...ONE, project, side, pending };
+    if (!both) return { ...ONE, project, side, pending, retry };
     return { project, side, both, corrections, answer, version, design, model, pairing, failed, pending };
-  }, [project, side, both, corrections, answer, version, design, model, pairing, failed, pending]);
+  }, [project, side, both, corrections, answer, version, design, model, pairing, failed, pending, retry]);
   return <Context value={value}>{children}</Context>;
 }

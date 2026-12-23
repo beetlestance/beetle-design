@@ -25,6 +25,11 @@ export const pairRequestSchema = {
         }
       ],
       "description": "The design's side: screen/state for a case, else a skin or viewport id; null when it is not in the design."
+    },
+    "version": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{32}$",
+      "description": "The design's version that has it; the head when left out."
     }
   }
 } as const;

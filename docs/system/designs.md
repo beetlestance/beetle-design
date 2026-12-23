@@ -90,9 +90,10 @@ Code: `application/pairs.ts`, `ports/pair-store.ts`, `adapters/http/pair-routes.
 
 - `GET /api/v1/projects/{p}/sides`: `{ design, implementation, pairs }`, which sides the project
   has and what its Admins corrected.
-- `PUT /api/v1/projects/{p}/pairs/{kind}/{implementation}` `{ design }`: `kind` is `case`, `skin`
+- `PUT /api/v1/projects/{p}/pairs/{kind}/{implementation}` `{ design, version? }`: `kind` is `case`, `skin`
   or `viewport`, `implementation` its id in the bundle, `design` the `screen/state`, skin or
-  viewport it belongs to, or null for none. Project Admins. The head must have it (422
+  viewport it belongs to, or null for none. Project Admins. That
+  version, else the head, must have it (422
   `pair_refused`); at most 5,000 a project. `DELETE` goes back to pairing by id.
 
 Pairs without a correction are found by id in the viewer and never stored: a case

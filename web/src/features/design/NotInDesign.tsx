@@ -1,5 +1,6 @@
 /* What the implementation has and the design does not: the frame Review shows for such a case, and
    its rows in Matrix. */
+import { useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { useTheme } from '../../components/Theme.js';
 import { useSides } from '../sides/context.js';
@@ -18,6 +19,7 @@ export function NotInDesign({ workspace, unit }: { workspace: ReadyWorkspace; un
   const sides = useSides();
   const { screen: id = '' } = useParams();
   const [params] = useSearchParams();
+  const [sheet, setSheet] = useState(false);
   const { design, answer, version, project } = workspace;
   const look = lookOf(design, params, useTheme());
   const place = { key: unit.key, skin: look.skin.id, viewport: look.viewport.id };
@@ -37,6 +39,9 @@ export function NotInDesign({ workspace, unit }: { workspace: ReadyWorkspace; un
             <Link className="btn ghost" to={toImplementation(sides, 'review', params, place)}>
               See the implementation
             </Link>
+            <button type="button" className="btn ghost sd-narrow" onClick={() => setSheet(true)}>
+              States
+            </button>
           </span>
         </Nothing>
       </main>
@@ -47,8 +52,8 @@ export function NotInDesign({ workspace, unit }: { workspace: ReadyWorkspace; un
         screen={design.screens.find((s) => s.id === group?.id)}
         current={unit.key}
         coverage={workspace.coverage}
-        open={false}
-        onClose={() => undefined}
+        open={sheet}
+        onClose={() => setSheet(false)}
       />
     </>
   );

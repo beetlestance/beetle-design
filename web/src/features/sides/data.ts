@@ -20,16 +20,24 @@ export interface PairChange {
   design: string | null | undefined;
 }
 
+/** The change, and the design's version it was chosen in. */
+type VersionedChange = PairChange & { version: string };
+
 export function usePairChange(project: string) {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: async ({ kind, implementation, design }: PairChange) => {
+    mutationFn: async ({ kind, implementation, design, version }: VersionedChange) => {
       const path = `${pathOf(project)}/pairs/${kind}/${encodeURIComponent(implementation)}`;
       const csrf = await csrfToken();
       const init: RequestInit & { csrf: string } =
         design === undefined
           ? { method: 'DELETE', csrf }
-          : { method: 'PUT', csrf, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ design }) };
+          : {
+              method: 'PUT',
+              csrf,
+              headers: { 'content-type': 'application/json' },
+              body: JSON.stringify({ design, version }),
+            };
       return write(path, init, checkSidesResponse);
     },
     onSuccess: (answer) => client.setQueryData(['sides', project], answer),

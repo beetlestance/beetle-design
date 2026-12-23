@@ -14,6 +14,7 @@ import type { ReviewModel, Shot } from '../model.js';
 import { PathBar } from '../PathBar.js';
 import { screenKeys, ScreenTabs, useScreen, withChange } from '../ScreenTabs.js';
 import { cycleShot, labelOf, shotAt } from '../selection.js';
+import { UnknownCase } from '../StageCards.js';
 import { useReviewKeys } from '../useReviewKeys.js';
 import { useSelection, type Selection } from '../useSelection.js';
 import { AgainstStage, type AgainstMode } from './AgainstStage.js';
@@ -150,7 +151,10 @@ function Page(props: {
         <span className="sd-cap">
           <b>Design</b>
           <VersionPick against={against} side={side} />
-          <PairPick {...{ design, pairing, model, item, shot }} onPair={(change) => pair.mutate(change)} />
+          <PairPick
+            {...{ design, pairing, model, item, shot }}
+            onPair={(change) => pair.mutate({ ...change, version: side.version.id })}
+          />
         </span>
       }
       implementationCaption={
@@ -162,6 +166,16 @@ function Page(props: {
   );
 }
 
+/** Why there is no comparison yet, or none to come. */
+function NoPage({ model, sel, failed }: { model: ReviewModel; sel: Selection; failed: boolean }) {
+  if (sel.asked && !sel.item && !sel.looking) return <UnknownCase model={model} id={sel.asked} onAll={undefined} />;
+  return (
+    <p className="sd-wait" role="status">
+      {failed ? 'The design could not be read, so there is nothing to compare with.' : 'Opening the design'}
+    </p>
+  );
+}
+
 function Stage(
   props: { model: ReviewModel; side: CaseSide; sel: Selection; mode: AgainstMode; opacity: number } & {
     stage: StageState;
@@ -170,16 +184,11 @@ function Stage(
 ) {
   const { model, side, sel, mode, opacity, stage, fit } = props;
   const { page, against, pair } = stage;
-  if (sel.absent || sel.uncaptured || (sel.item && !sel.shot))
-    return <CaseMissing side={side} sel={sel} model={model} />;
+  if (sel.absent || (sel.item && !sel.shot)) return <CaseMissing side={side} sel={sel} model={model} />;
   return (
     <div className="dz-fit" ref={fit.ref}>
       {page && <Page {...{ model, page, stage, mode, opacity }} scale={fit.scale} />}
-      {!page && (
-        <p className="sd-wait" role="status">
-          {against.failed ? 'The design could not be read, so there is nothing to compare with.' : 'Opening the design'}
-        </p>
-      )}
+      {!page && <NoPage model={model} sel={sel} failed={against.failed} />}
       {pair.isError && (
         <p className="dz-failnote" role="alert">
           The pair was not saved. {pair.error.message}

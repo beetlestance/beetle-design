@@ -153,6 +153,7 @@ side, nothing here is drawn. The design is `/projects/{p}/design…`, the implem
 - `SidesProvider` reads `GET /sides`, then the design's version and the revision, and pairs them in
   the browser (`pairing.ts`); a project with one side asks only `/sides`. The implementation is held
   against the newest named version, else the head; the design's head is not polled there.
+- On a phone the path gives its room to the toggle: the other screens are listed in **States**.
 - **Compare with design** (`?with=beside|swipe|opacity`, `review/against`; `b` changes it, Escape
   stops) shows the live page and the screenshot at one scale. The design's version is the one
   approved for the screen, else the newest named, else the head (`version=`), drawn with the `ideal`

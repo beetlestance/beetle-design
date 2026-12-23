@@ -85,6 +85,8 @@ works on the side chosen, and the choice is in the link:
 - Cases, skins and viewports pair with the design's screens, states, skins and viewports by id;
   an Admin can correct a pair. The screenshot revision is held against a named version of the
   design, by default the newest approved one.
+  (As built: approval is per screen, so Compare uses the version approved for the screen, and views
+  of the whole project the newest named one.)
 - Comments, decisions and history stay with their side: design comments pin to elements and
   versions, implementation comments to screenshots and revisions. Approving one never approves
   the other.

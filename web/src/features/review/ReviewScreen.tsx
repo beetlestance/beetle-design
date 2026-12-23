@@ -140,6 +140,12 @@ function shownCase(sel: Selection, compare: ReturnType<typeof useComparing>) {
   return { removed: Boolean(removed), current: removed ? compare.active?.removed?.case : sel.item?.id };
 }
 
+/** Why what is on view cannot be commented on or decided. */
+function lockedBy(model: ReviewModel, sel: Selection, removed: boolean): string | undefined {
+  if (removed) return `Not in ${model.revision.label}: comments and decisions belong to the revision under review`;
+  return sel.item && sel.uncaptured ? 'Not captured: open one of its screenshots first' : undefined;
+}
+
 /** Everything Review's screen holds: the view, the queue and case, the layers, the guide, the
     comparison, the commenting and the zoom. */
 function useReviewScreen(model: ReviewModel, project: string) {
@@ -153,17 +159,12 @@ function useReviewScreen(model: ReviewModel, project: string) {
   const setPrefs = sizeEndsZoom(zoom, setStored);
   const compare = useComparing(model, project, sel.shot, () => setPrefs({ size: 'actual' }));
   const shown = shownCase(sel, compare);
+  const locked = lockedBy(model, sel, shown.removed);
   // A removed capture belongs to Before: nothing on it can be commented on or decided.
-  const work = useCommenting(
-    model,
-    project,
-    shown.removed ? undefined : sel.item,
-    shown.removed ? undefined : sel.shot,
-  );
+  const target = shown.removed ? undefined : sel;
+  const work = useCommenting(model, project, { item: target?.item, shot: target?.shot, locked });
   useLinkOpensComments(work.readOnly, sel.asked, layers);
-  const links = useCommentLinks(model, work, shown.removed ? undefined : sel.item, sel.comment, () =>
-    layers.setComments(true),
-  );
+  const links = useCommentLinks(model, work, target?.item, sel.comment, () => layers.setComments(true));
   const [awake, wake] = useDockWake();
   const { finished, openAll } = useStageCards(model, order, sel, layers);
   const state = {
@@ -171,17 +172,14 @@ function useReviewScreen(model: ReviewModel, project: string) {
     ...{ finished, openAll },
   };
   const closeAll = useScreenKeys(state);
-  return { state, order, shown, awake, closeAll };
+  return { state, order, shown, locked, awake, closeAll };
 }
 
 /** The review loop at the top right; dimmed while no case is on view. */
 function Loop({ screen }: { screen: ReturnType<typeof useReviewScreen> }) {
-  const { state, order, shown } = screen;
+  const { state, order, shown, locked } = screen;
   const { model, sel, work, layers, prefs, setPrefs } = state;
   if (shown.current === undefined) return <IdleLoop total={order.queue.length} />;
-  const locked = shown.removed
-    ? `Not in ${model.revision.label}: comments and decisions belong to the revision under review`
-    : undefined;
   return (
     <ReviewLoop
       queue={order.queue}
@@ -203,7 +201,7 @@ function Loop({ screen }: { screen: ReturnType<typeof useReviewScreen> }) {
           <CommentsButton
             work={work}
             open={layers.commentsOpen}
-            locked={locked}
+            locked={shown.removed ? locked : undefined}
             onToggle={() => layers.setComments()}
           />
           <FindingsButton

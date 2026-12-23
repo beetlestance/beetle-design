@@ -21,6 +21,7 @@ import type { View } from './views.js';
 import { designPath } from './view.js';
 import type { Workspace } from './workspace.js';
 import { SidesProvider, useSides } from '../sides/context.js';
+import { SidesUnknown } from '../sides/SidesUnknown.js';
 
 const NEW_MS = 6000;
 
@@ -106,7 +107,13 @@ const VIEW = { matrix: DesignMatrix, review: DesignReview, findings: DesignFindi
 
 function Loaded({ workspace, view }: { workspace: Workspace; view: View }) {
   const View = VIEW[view];
-  if (workspace.design) return <View workspace={{ ...workspace, design: workspace.design }} />;
+  if (workspace.design)
+    return (
+      <>
+        <View workspace={{ ...workspace, design: workspace.design }} />
+        <SidesUnknown />
+      </>
+    );
   return (
     <>
       <DesignTop workspace={workspace} view={view} />

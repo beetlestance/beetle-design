@@ -34,13 +34,13 @@ function has(files: ReadonlyMap<string, string>, kind: Pair['kind'], ref: string
 export async function setPair(
   deps: PairDeps,
   project: string,
-  pair: Pair,
+  { version = 'head', ...pair }: Pair & { version?: string | undefined },
   actor: Actor,
 ): Promise<Outcome<SidesResponse>> {
   if (pair.design !== null) {
-    const head = await readDesignFiles(deps, project, 'head');
-    if (!head.ok) return head;
-    if (!has(new Map(head.value.files.map((f) => [f.path, f.text])), pair.kind, pair.design)) {
+    const read = await readDesignFiles(deps, project, version);
+    if (!read.ok) return read;
+    if (!has(new Map(read.value.files.map((f) => [f.path, f.text])), pair.kind, pair.design)) {
       const what = pair.kind === 'case' ? 'state' : pair.kind;
       return fail(422, 'pair_refused', `The design has no ${what} ${pair.design}.`);
     }

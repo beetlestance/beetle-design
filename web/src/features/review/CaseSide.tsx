@@ -28,6 +28,8 @@ const lookOf = ({ pairing }: Sides, shot: Shot | undefined, wanted: string | und
   };
 };
 
+const firstOf = (group: Group) => group.units.find((u) => u.item) ?? group.units[0];
+
 /** The place on view; undefined while the project has one side or its pairs are on their way. */
 export function useCaseSide(sel: Selection) {
   const sides = useSides();
@@ -41,15 +43,17 @@ export function useCaseSide(sel: Selection) {
     setSheet(false);
     sel.show(implementationQuery(sides, { key: unit.key, ...lookOf(sides, sel.shot, sel.uncaptured) }));
   };
-  return { sides, at, key, group, groups: pairing?.groups, open, sheet, setSheet };
+  const openScreen = (to: Group | undefined) => {
+    const unit = to && firstOf(to);
+    if (unit) open(unit);
+  };
+  return { sides, at, key, group, groups: pairing?.groups, open, openScreen, sheet, setSheet };
 }
 
 export type CaseSide = NonNullable<ReturnType<typeof useCaseSide>>;
 
-const firstOf = (group: Group) => group.units.find((u) => u.item) ?? group.units[0];
-
 function CaseScreens({ side, onMatrix }: { side: CaseSide; onMatrix: () => void }) {
-  const { groups, group, open } = side;
+  const { groups, group, openScreen } = side;
   if (!groups) return null;
   return (
     <ScreenMenu
@@ -60,10 +64,7 @@ function CaseScreens({ side, onMatrix }: { side: CaseSide; onMatrix: () => void 
       }))}
       current={group?.id}
       label="Screens"
-      onPick={(id) => {
-        const unit = firstOf(groups.find((g) => g.id === id) as Group);
-        if (unit) open(unit);
-      }}
+      onPick={(id) => openScreen(groups.find((g) => g.id === id))}
       onAll={onMatrix}
     />
   );
@@ -96,6 +97,7 @@ export function CaseStates(props: {
       group={side.group}
       current={side.key}
       onPick={side.open}
+      onScreen={side.openScreen}
       onDetails={hasCase ? onDetails : undefined}
       open={side.sheet}
       onClose={() => side.setSheet(false)}

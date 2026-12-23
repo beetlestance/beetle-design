@@ -119,7 +119,8 @@ function splitViewports(model: ReviewModel, opts: LayoutOptions) {
   const present = presentViewports(model, opts.cases).filter(
     (p) => opts.viewports.length === 0 || opts.viewports.includes(p.viewport.id),
   );
-  const isRare = (p: Present) => p.cases < opts.cases.length * FOLD_SHARE;
+  const real = opts.cases.filter((c) => !model.absent?.has(c.id)).length;
+  const isRare = (p: Present) => p.cases < real * FOLD_SHARE;
   const rare = present.filter(isRare);
   if (rare.length === present.length) return { main: present, rare: [] };
   return { main: present.filter((p) => !isRare(p)), rare };

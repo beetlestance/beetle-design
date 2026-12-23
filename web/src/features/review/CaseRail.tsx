@@ -3,6 +3,7 @@
 import { Icon } from '../../components/Icon.js';
 import { useSheet } from '../design/useSheet.js';
 import type { Group, Unit } from '../sides/pairing.js';
+import { RailScreens } from '../sides/RailScreens.js';
 import { StateRow } from '../sides/StateRow.js';
 import type { Decision } from './reviewState.js';
 
@@ -13,6 +14,7 @@ export function CaseRail(props: {
   current: string | undefined;
   decisionOf: (caseId: string) => Decision | undefined;
   onPick: (unit: Unit) => void;
+  onScreen: (group: Group) => void;
   onMatrix: () => void;
   /** Undefined for a state that is not implemented: there is no case to describe. */
   onDetails: (() => void) | undefined;
@@ -21,7 +23,7 @@ export function CaseRail(props: {
   open: boolean;
   onClose: () => void;
 }) {
-  const { group, current, decisionOf, onPick, onMatrix, onDetails, detailsOpen, open, onClose } = props;
+  const { group, current, decisionOf, onPick, onScreen, onMatrix, onDetails, detailsOpen, open, onClose } = props;
   const sheet = useSheet(open, onClose);
   return (
     <aside ref={sheet} className={open ? 'dz-rail dz-states is-open' : 'dz-rail dz-states'} aria-label="States">
@@ -51,6 +53,7 @@ export function CaseRail(props: {
           );
         })}
       </ul>
+      <RailScreens current={group.id} onPick={onScreen} />
       {onDetails && (
         <button
           type="button"
