@@ -2,8 +2,9 @@
 
 **Review every screen and state of a product before anyone builds its API.**
 
-[v0.15.0](https://github.com/beetlestance/beetle-design/releases/tag/v0.15.0) says who made
-every comment and decision, lets the owner allow read-only Viewers by email or domain,
+[v0.16.0](https://github.com/beetlestance/beetle-design/releases/tag/v0.16.0) says who made
+every comment and decision, gives people roles (Admin, Reviewer, Viewer) on the installation or
+on chosen projects by email or domain, keeps an audit of sign-ins and access changes,
 exports open review comments as one Markdown report for a pull request or issue, and compares
 revisions: Before and After, Swipe, Diff and changed regions in Review, Changed since in
 Matrix. Install with Docker Compose, import screenshot
