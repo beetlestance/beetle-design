@@ -72,7 +72,8 @@ export function bearer({ deps, failures, known, machines }: Parts) {
       return send(reply, await refused(request, { token: found.token, answer: invalid, reason: why[found.failure] }));
     const { token, standing } = found;
     const address = client(request);
-    const caller: Caller = { actor: tokenActor(token.id), name: token.name, standing, address, token };
+    const { name, permissions } = token;
+    const caller: Caller = { actor: tokenActor(token.id), name, standing, address, token, permissions };
     const no = routeRefusal(request, { permissions: token.permissions, standing, outside: outOfRole });
     if (no) return send(reply, await refused(request, { token, ...no }));
     await recordUse(deps, token, address);

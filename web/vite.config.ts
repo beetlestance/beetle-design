@@ -74,7 +74,14 @@ const inlineFrame: Plugin = {
 export default defineConfig({
   root: here,
   plugins: [frameCors, react(), inlineFrame],
-  server: { port: 4570, strictPort: true, proxy: { '/api': { target: 'http://127.0.0.1:4571', changeOrigin: true } } },
+  server: {
+    port: 4570,
+    strictPort: true,
+    proxy: {
+      '/api': { target: 'http://127.0.0.1:4571', changeOrigin: true },
+      '^/mcp$': { target: 'http://127.0.0.1:4571', changeOrigin: true },
+    },
+  },
   build: {
     outDir,
     emptyOutDir: true,

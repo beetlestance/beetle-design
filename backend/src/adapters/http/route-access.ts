@@ -42,6 +42,13 @@ const uploads = '/api/v1/uploads/:upload';
 
 /** `METHOD path`, with the path as Fastify registers it. A HEAD route is its GET's. */
 export const routeAccess: Readonly<Record<string, Declaration>> = {
+  // MCP: POST takes a token or a service account only, and every tool call is checked again as the
+  // API request it makes; GET and DELETE only answer 405.
+  'POST /mcp': declare('signed-in', 'none', 'read'),
+  'GET /mcp': open,
+  'DELETE /mcp': open,
+  // The agent skill: instructions for agents, no project data.
+  'GET /api/v1/agent-skill': declare('signed-in', 'none', 'read'),
   'GET /api/v1/health': open,
   'GET /api/v1/auth/oidc': open,
   'GET /api/v1/auth/oidc/start': open,

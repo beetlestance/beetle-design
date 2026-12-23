@@ -120,6 +120,29 @@ Operations, each an object with one member (`design-operations-request`):
   them read only in Review's dock ([web](web.md#designs)).
 - A checkpoint's `by` is `token:<id>` for a token, else the session's account.
 
+## Agents: MCP and the skill
+
+Code: `adapters/http/agents/`. Agents connect to `/mcp` ([api](api.md#mcp),
+[security](security.md#mcp)); each tool is one operation above or below, its input the path and
+query parameters plus the request schema from `contracts/`.
+
+| Token permission | Tools |
+| --- | --- |
+| read | `list_projects`, `read_design`, `read_outline`, `read_element`, `search_design`, `read_changes`, `read_review`, `read_comments_report` |
+| edit designs | `edit_design`, `name_version`, `lock_screen`, `unlock_screen` |
+| comment and decide | `add_comment`, `mark_fixed`, `resolve_comment`, `reopen_comment`, `decide`, `clear_decision` |
+
+- A tool is listed when the token has the permission and the person's role (or the service
+  account) allows it on some project; the call is checked on the project it names.
+- `read_comments_report` is [comment export](comment-export.md), for screenshot projects:
+  without `comments` it lists them, with their ids it answers the Markdown report.
+- Uploads and imports are HTTP only.
+
+`GET /api/v1/agent-skill` answers `beetle-design/SKILL.md` for agents without MCP: the
+connection, every tool's HTTP operation and an example of each editing operation, written from
+the tool list, `operations.json` and the schemas built into the backend, with the installation's
+origin.
+
 ## Comments and decisions
 
 Per item, stored one row each (`design_comments`, `design_decisions`), not as a `review.json`

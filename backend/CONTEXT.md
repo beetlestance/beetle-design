@@ -4,7 +4,8 @@ The HTTP API and the installation's state. Hexagonal: `domain` and `application`
 Node, Fastify or database code; `ports` name what the core needs (asynchronous);
 `adapters` implement them; `bootstrap` reads settings and wires everything.
 
-- Inputs: HTTP under `/api/v1` ([api](../docs/system/api.md)); environment
+- Inputs: HTTP under `/api/v1`, and MCP at `/mcp` (`adapters/http/agents/`, each tool one
+  API request in process; [api](../docs/system/api.md)); environment
   (`BEETLE_DESIGN_DATA`, `_ORIGIN`, `_ACCESS`, `_LISTEN_HOST`, `_LISTEN_PORT`, `_SAMPLE`,
   `_SAMPLE_DIR`, `_SAMPLE_DESIGN_DIR`, `_BLOB_RETENTION_DAYS`, `_AUDIT_DAYS`, `_OIDC_*`, `_POSTGRES_*`, `_S3_*`, `_REDIS_*`); the sample bundle in `sample/`
   (written by `tools/sample/build.ts`) and the sample design in `sample-design/` (stored as written).

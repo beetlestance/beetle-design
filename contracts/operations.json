@@ -464,6 +464,14 @@
       "auth": "token or session"
     },
     {
+      "name": "readAgentSkill",
+      "method": "GET",
+      "path": "/agent-skill",
+      "response": "application/zip holding beetle-design/SKILL.md",
+      "status": 200,
+      "auth": "token or session"
+    },
+    {
       "name": "readDesignReview",
       "method": "GET",
       "path": "/projects/{project}/design/review?screen={screen}",

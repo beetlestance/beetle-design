@@ -27,7 +27,8 @@ follows the system until chosen; `localStorage`, applied before first paint by
 
 Installation (`/installation`, `features/installation`, Owner and Admins), tabs by `?tab=`:
 
-- **General:** Access, Sign-in provider, Owner, Sessions
+- **General:** Access, Sign-in provider, Owner, Connect an agent (the `/mcp` address with Copy,
+  the `claude mcp add` line, a link to the Tokens tab and the skill download), Sessions
   with **Sign out** and **Sign out everywhere**.
 - **Members:** people and invited emails with role, projects and last seen; the role picker,
   a person's projects dialog, **Remove** with a confirmation, **Allow again** for a blocked
@@ -41,7 +42,8 @@ Installation (`/installation`, `features/installation`, Owner and Admins), tabs 
   (marked when 14 days or less off), last use and **Revoke** with a confirmation. **Create token**
   asks for a name, 30 days, 90 days or 1 year, and the permissions the role allows; the secret
   shows once in a second dialog that Escape does not close. Others than the Owner and Admins
-  have the same list of their own at `/tokens`; **Your tokens** in the account menu opens it.
+  have the same list of their own at `/tokens`; **Your tokens** in the account menu opens it, with
+  the **Connect an agent** row (`components/ConnectAgent.tsx`) below the list.
 - **Audit:** filters by kind, actor, project and window; **Load more**.
 
 Roles (`app/account.ts`): Home shows Add project and uploads to the Owner and Admins, and
