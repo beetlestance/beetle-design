@@ -129,7 +129,10 @@ are read only; the link carries `version`, `profile`, `skin`, `vp` and each view
 ### The frame (`web/frame`)
 
 Every page is `<iframe sandbox="allow-scripts">` (opaque origin, no cookies) on
-`/frame/index.html`, a second Vite entry whose runtime is its only script. The viewer posts files,
+`/frame/index.html`, whose runtime is its only script, inline: the build (`vite.config.ts`) bundles
+`frame/runtime.ts` into the page, so the frame requests nothing (an opaque origin sends no cookie,
+so a sign-in proxy in front would refuse any request it made). In development the dev server
+serves it as modules instead. The viewer posts files,
 skin, state and profile (`protocol.ts`, checked on both sides, only from the frame's own window);
 the runtime writes token custom properties, expands `<bd-use>`, binds content keys, opens the
 state's element and answers `ready`, `result`, `opened` and `rects`. It removes `script`, `iframe`,
@@ -139,10 +142,11 @@ state's element and answers `ready`, `result`, `opened` and `rects`. It removes 
 
 Strict CSP (`default-src 'self'`, no inline script, no eval), `nosniff`,
 `frame-ancestors 'none'`; hashed assets immutable, `index.html` `no-cache`. `/frame/index.html` has its
-own policy (`default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src data:;
-font-src data:; base-uri 'none'; form-action 'none'; frame-ancestors 'self'`), and `/assets/`
-sends `Access-Control-Allow-Origin: *`, without which the opaque-origin frame cannot fetch its
-module scripts. Schema checks are
+own policy, written by the build to `dist/frame-headers.conf` (the image's
+`/etc/nginx/snippets/frame-headers.conf`): `default-src 'none'; script-src 'sha256-…'` (the inline
+runtime's hash) `; style-src 'unsafe-inline'; img-src data:; font-src data:; base-uri 'none';
+form-action 'none'; frame-ancestors 'self'`. A deployment with its own Nginx config includes that
+snippet in its `location = /frame/index.html`. Schema checks are
 precompiled Ajv code. Gzip for HTML, CSS, JavaScript and the comparison index only (no image,
 no other API answer). `/api/v1/imports/` is passed unbuffered (4 GiB, 30 min).
 

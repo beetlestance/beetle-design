@@ -3,6 +3,18 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
+## 0.13.1
+
+Designs draw behind a sign-in proxy. No database migration (schema 11).
+
+- Designs: the frame a design is drawn in now holds its runtime inline and requests nothing.
+  Before, its script was a separate file; the frame's opaque origin sends no cookie, so an
+  installation behind a sign-in proxy got the request refused and every frame stayed empty
+  ("The runtime did not answer"). The frame's policy admits only that script, by its hash, from
+  the new Nginx snippet `frame-headers.conf`, written by the web build; a deployment with its own
+  Nginx config includes it in `location = /frame/index.html`. `/assets/` no longer sends
+  `Access-Control-Allow-Origin`.
+
 ## 0.13.0
 
 Designs, phase D2 step 2: a design lives in Beetle Design as plain HTML and CSS and is reviewed
