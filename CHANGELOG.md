@@ -19,6 +19,8 @@ Access step 3: personal access tokens. Database migration: SQLite schema 14, Pos
 - The push token is migrated to a token named "Push token", owned by the Owner, with the same
   secret, all four permissions, and an expiry 365 days after the upgrade. `GET` and
   `PUT /api/v1/push-token` are removed; create a token with `POST /api/v1/tokens` instead.
+  Comment and decide is new for this secret: an agent holding it may now resolve comments and
+  approve screens. Revoke it and create a narrower token if that is not wanted.
 - Audit adds token created, revoked, expired, first use of a day from an address, and refused use.
 
 ## 0.16.0
