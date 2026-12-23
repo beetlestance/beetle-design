@@ -83,7 +83,9 @@ The API is shaped so an agent reads and sends only what a change needs.
 - **Locks** (decision 006): while an agent edits a screen it holds a lock with a heartbeat, so
   two agents never edit the same screen at once. People do not edit in D2, so there is no
   take-over; reviewers see the agent's activity read only ("Agent is editing Settings").
-- A short agent guide (and later an MCP server) documents the operations with examples.
+- The agent skill and the MCP server (roadmap: Agents) document and expose the operations,
+  with examples. Each agent edits under its own token or service account, so locks and
+  activity name the agent.
 
 ## Live view
 
@@ -120,11 +122,12 @@ The API is shaped so an agent reads and sends only what a change needs.
 1. Prototype the four screens and approve them.
 2. Workspace files, internal versions, the runtime and the live frame; the Mossy sample as
    a design.
-3. The editing API: outline, reads, operations, batches, validation, locks; the agent guide.
+3. The editing API: outline, reads, operations, batches, validation, locks; the agent skill
+   and the MCP server. Needs the Access phase first (per-agent identity and permissions).
 4. Comments and decisions on named versions with element pins; version comparison.
 
 ## Later
 
 Server-side pinned renderer and pixel comparison (D3, with the checks); content mutation
-(D4); MCP server and explorations (D5); contract export (D6); direct editing by people (D7);
+(D4); explorations (D5); contract export (D6); direct editing by people (D7);
 imports from Penpot or code-native canvases; recorded flows.
