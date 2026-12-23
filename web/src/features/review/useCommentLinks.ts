@@ -17,6 +17,8 @@ export interface CommentLinks {
   field: string | undefined;
   clearField: () => void;
   copy: (comment: ReviewComment) => void;
+  /** Opens the comments panel on one comment, as its pin does when clicked. */
+  show: (id: string) => void;
 }
 
 /** Writes the link to the clipboard; resolves false where the clipboard is missing or refuses. */
@@ -40,6 +42,7 @@ export function useCommentLinks(
 ): CommentLinks {
   const [field, setField] = useState<string>();
   const [focusId, setFocusId] = useState<string>();
+  const [picked, setPicked] = useState<string>();
   const opened = useRef<string>(undefined);
   const known = asked !== undefined && work.ready;
   const found = known && work.entry.comments.some((c) => c.id === asked);
@@ -62,13 +65,21 @@ export function useCommentLinks(
     setField(undefined);
     void toClipboard(link).then((copied) => (copied ? say(LINK_COPIED) : setField(link)));
   };
+  const show = (id: string) => {
+    openComments();
+    setPicked(id);
+    setFocusId(id);
+  };
+  const pickedHere = picked !== undefined && work.entry.comments.some((c) => c.id === picked);
+  const target = pickedHere ? picked : found ? asked : undefined;
   return {
-    target: found ? asked : undefined,
-    focusId: found ? focusId : undefined,
+    target,
+    focusId: target !== undefined ? focusId : undefined,
     onFocused: () => setFocusId(undefined),
     unknown: known && !found,
     field,
     clearField: () => setField(undefined),
     copy,
+    show,
   };
 }

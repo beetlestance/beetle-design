@@ -3,6 +3,14 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
+## 0.12.2
+
+Comment pins can be clicked. No database migration (schema 10).
+
+- Review: clicking a comment's pin on the screenshot opens the comments panel on that comment and
+  the pin pulses once; before, pins could not be clicked and the only way to read a comment was to
+  open the panel and find it. Pins are buttons ("Show comment N") and take keyboard focus.
+
 ## 0.12.1
 
 Export comments fits short windows, Show labels in the narrow menu, the Guide on narrow screens,
