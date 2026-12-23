@@ -47,7 +47,7 @@
       "path": "/push-token",
       "response": "push-token-status",
       "status": 200,
-      "auth": "session"
+      "auth": "session; Owner or Admin"
     },
     {
       "name": "replacePushToken",
@@ -55,7 +55,7 @@
       "path": "/push-token",
       "response": "push-token-response",
       "status": 200,
-      "auth": "session + csrf; If-Match required"
+      "auth": "session; Owner or Admin + csrf; If-Match required"
     },
     {
       "name": "readInstallation",
@@ -63,7 +63,7 @@
       "path": "/installation",
       "response": "installation-response",
       "status": 200,
-      "auth": "session; owner only (403 forbidden_role)"
+      "auth": "session; Owner or Admin (403 forbidden_role)"
     },
     {
       "name": "listSessions",
@@ -71,46 +71,102 @@
       "path": "/sessions",
       "response": "sessions-response",
       "status": 200,
-      "auth": "session; owner only; this account's sessions, newest first, at most 200"
+      "auth": "session; this account's sessions, newest first, at most 200"
     },
     {
       "name": "endSessionById",
       "method": "DELETE",
       "path": "/sessions/{session}",
       "status": 204,
-      "auth": "session + csrf; owner only; 404 session_not_found for another account's or an ended session"
+      "auth": "session + csrf; 404 session_not_found for another account's or an ended session"
     },
     {
       "name": "endAllSessions",
       "method": "DELETE",
       "path": "/sessions",
       "status": 204,
-      "auth": "session + csrf; owner only; ends every session of this account, this browser's too"
+      "auth": "session + csrf; ends every session of this account, this browser's too"
     },
     {
-      "name": "listViewers",
+      "name": "listMembers",
       "method": "GET",
-      "path": "/viewers",
-      "response": "viewers-response",
+      "path": "/members",
+      "response": "members-response",
       "status": 200,
-      "auth": "session; owner only (403 forbidden_role)"
+      "auth": "session; Owner or Admin (403 forbidden_role)"
     },
     {
-      "name": "addViewerEntry",
-      "method": "POST",
-      "path": "/viewers",
-      "request": "viewer-entry-request",
-      "response": "viewer-entry",
-      "status": 201,
-      "auth": "session + csrf; owner only; 400 invalid_viewer_entry with reason format, wildcard or owner; 409 viewer_entry_exists, viewer_entries_full, viewers_need_network"
+      "name": "changeMember",
+      "method": "PATCH",
+      "path": "/members/{member}",
+      "request": "member-request",
+      "response": "member",
+      "status": 200,
+      "auth": "session + csrf; Owner or Admin; only the Owner gives or takes Admin (403 owner_only); 404 member_not_found, 409 not_signed_in"
     },
     {
-      "name": "removeViewerEntry",
+      "name": "removeMember",
       "method": "DELETE",
-      "path": "/viewers/{entry}",
-      "response": "viewer-removal-response",
+      "path": "/members/{member}",
+      "response": "member-removal-response",
       "status": 200,
-      "auth": "session + csrf; owner only; ends the Viewer sessions no other entry admits; 404 viewer_entry_not_found"
+      "auth": "session + csrf; Owner or Admin; 403 owner_only, 404 member_not_found; ends their sessions"
+    },
+    {
+      "name": "listAccessRules",
+      "method": "GET",
+      "path": "/access-rules",
+      "response": "access-rules-response",
+      "status": 200,
+      "auth": "session; Owner or Admin (403 forbidden_role)"
+    },
+    {
+      "name": "addAccessRule",
+      "method": "POST",
+      "path": "/access-rules",
+      "request": "access-rule-request",
+      "response": "access-rule",
+      "status": 201,
+      "auth": "session + csrf; Owner or Admin; 400 invalid_access_rule with reason format, wildcard or owner; 409 access_rule_exists, access_rules_full, already_member, access_rules_need_network"
+    },
+    {
+      "name": "removeAccessRule",
+      "method": "DELETE",
+      "path": "/access-rules/{rule}",
+      "response": "access-rule-removal-response",
+      "status": 200,
+      "auth": "session + csrf; Owner or Admin; ends the sessions of those nothing else admits; 404 access_rule_not_found"
+    },
+    {
+      "name": "listProjectMembers",
+      "method": "GET",
+      "path": "/projects/{project}/members",
+      "response": "project-members-response",
+      "status": 200,
+      "auth": "session; the project's Admin"
+    },
+    {
+      "name": "setProjectMember",
+      "method": "PUT",
+      "path": "/projects/{project}/members/{member}",
+      "request": "project-member-request",
+      "status": 204,
+      "auth": "session + csrf; the project's Admin; 403 owner_only, 404 member_not_found, 409 installation_admin, not_signed_in"
+    },
+    {
+      "name": "removeProjectMember",
+      "method": "DELETE",
+      "path": "/projects/{project}/members/{member}",
+      "status": 204,
+      "auth": "session + csrf; the project's Admin; 404 member_not_found"
+    },
+    {
+      "name": "readAudit",
+      "method": "GET",
+      "path": "/audit",
+      "response": "audit-response",
+      "status": 200,
+      "auth": "session; Owner and Admins see all, others their own sign-ins; ?actor=&kind=&project=&days=1|7|180&cursor="
     },
     {
       "name": "listProjects",
@@ -190,7 +246,7 @@
       "request": "design-operations-request",
       "response": "design-operations-response",
       "status": 201,
-      "auth": "push token, or session (owner) + csrf; a design project only; 409 head_moved, 423 screen_locked, 422 operation_refused or design_invalid"
+      "auth": "push token, or session (the role the route needs) + csrf; a design project only; 409 head_moved, 423 screen_locked, 422 operation_refused or design_invalid"
     },
     {
       "name": "nameDesignVersion",
@@ -199,7 +255,7 @@
       "request": "design-name-request",
       "response": "design-operations-response",
       "status": 201,
-      "auth": "push token, or session (owner) + csrf; a design project only; 409 head_moved or already_named"
+      "auth": "push token, or session (the role the route needs) + csrf; a design project only; 409 head_moved or already_named"
     },
     {
       "name": "lockDesignScreen",
@@ -208,14 +264,14 @@
       "request": "design-lock-request",
       "response": "design-lock-response",
       "status": 200,
-      "auth": "push token, or session (owner) + csrf; a design project only; 423 screen_locked"
+      "auth": "push token, or session (the role the route needs) + csrf; a design project only; 423 screen_locked"
     },
     {
       "name": "unlockDesignScreen",
       "method": "DELETE",
       "path": "/projects/{project}/design/locks/{screen}",
       "status": 204,
-      "auth": "push token, or session (owner) + csrf; a design project only"
+      "auth": "push token, or session (the role the route needs) + csrf; a design project only"
     },
     {
       "name": "compareRevisions",

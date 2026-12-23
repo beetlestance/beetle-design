@@ -12,20 +12,20 @@ const accountValues = (accounts: readonly (string | null)[]) => [
   accounts.includes(null),
 ];
 
-const columns = 'id, created_at AS "createdAt", expires_at AS "expiresAt", account, role, browser, address';
+const columns = 'id, created_at AS "createdAt", expires_at AS "expiresAt", account, browser, address';
 
 export function postgresSessionStore(pool: pg.Pool): SessionStore {
   return {
     create: async (s) =>
       void (await pool.query(
-        `INSERT INTO sessions (id, token_hash, created_at, expires_at, account, role, browser, address)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
-        [s.id, s.tokenHash, s.createdAt, s.expiresAt, s.account, s.role, s.browser, s.address],
+        `INSERT INTO sessions (id, token_hash, created_at, expires_at, account, browser, address)
+         VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+        [s.id, s.tokenHash, s.createdAt, s.expiresAt, s.account, s.browser, s.address],
       )),
     find: (tokenHash, now) =>
       one<SessionRecord>(
         pool,
-        'SELECT id, expires_at AS "expiresAt", account, role FROM sessions WHERE token_hash = $1 AND expires_at > $2',
+        'SELECT id, expires_at AS "expiresAt", account FROM sessions WHERE token_hash = $1 AND expires_at > $2',
         [tokenHash, now],
       ),
     list: async (accounts, now, limit) => {
@@ -45,9 +45,6 @@ export function postgresSessionStore(pool: pg.Pool): SessionStore {
         now,
         id,
       ])) !== undefined,
-    revoke: async (id) => void (await pool.query('DELETE FROM sessions WHERE id = $1', [id])),
-    revokeAll: async (accounts) =>
-      void (await pool.query(`DELETE FROM sessions WHERE ${ofAccounts}`, accountValues(accounts))),
     purge: async (now) => void (await pool.query('DELETE FROM sessions WHERE expires_at <= $1', [now])),
   };
 }

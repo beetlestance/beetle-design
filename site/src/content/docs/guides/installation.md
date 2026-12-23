@@ -29,28 +29,32 @@ screens. [Comment export](/guides/review-cases/#export-comments) names each auth
 
 Home shows your account at the top right. Select it to see your email, the provider you signed
 in with, **Installation**, and **Sign out**, which ends this browser's session. A loopback
-installation shows **Owner** and has no sign-out. A Viewer's menu says **Viewer** and has
-only **Sign out**.
+installation shows **Owner** and has no sign-out. The menu names your role; only the Owner
+and Admins have **Installation**.
 
-## Viewers
+## Roles
 
-On a network installation, Viewers are people the owner lets read. They open every project,
-shared link and case, and export comments. They cannot comment, resolve, approve, request
-changes, upload or remove: those controls are hidden, a **Read only** note says why, and the
-server refuses the writes too. A Viewer sees only their own name and email.
+On a network installation everyone besides the owner has a role, on every project or on chosen
+ones. The highest that applies counts.
+
+| Role     | May                                                                            |
+| -------- | ------------------------------------------------------------------------------ |
+| Owner    | Everything, and alone gives, changes or removes the Admin role                 |
+| Admin    | Upload, import, edit designs, remove projects, manage Reviewers and Viewers    |
+| Reviewer | Comment, resolve, reopen and decide                                            |
+| Viewer   | Open the projects, shared links and cases, and export comments                 |
+
+An Admin of the installation also sees **Installation**; an Admin of one project does these
+things there only. A project you have no role on does not show for you.
 
 ## The Installation page
 
-**Installation** (`/installation`) shows, for the owner only:
+**Installation** (`/installation`), for the Owner and Admins, has three tabs. **General** shows:
 
 - **Access:** network or local, and the installation's address.
 - **Sign-in provider:** the provider's host, issuer and client ID (never the secret).
 - **Owner:** the name and email from the last sign-in. Ownership is tied to the provider
   account, so changing the email setting later does not move it.
-- **Viewers:** who may sign in to read. Add an exact email (`ada@example.com`) or a domain
-  (`@example.com`: that domain only, not `team.example.com`). Each entry lists who signed in
-  through it. **Remove** asks first and says how many sessions end; those Viewers are signed
-  out at once. A loopback installation says **Network only**.
 - **Push token:** whether one is set and when it was created. **Manage push token** creates
   or replaces it.
 - **Sessions:** each browser signed in, with its browser and system, address, and when it
@@ -58,4 +62,13 @@ server refuses the writes too. A Viewer sees only their own name and email.
   including this browser, which then shows the sign-in page. On a loopback installation it
   closes the sessions and this browser starts a new one.
 
-The database is at schema 10. Before an upgrade, [back up](/guides/backup-restore/) the installation.
+**Members** lists people and invited emails with their role, projects and when they were last
+seen. **Invite by email** takes an email or `@domain` (that domain only, not
+`team.example.com`), a role and the projects; no mail is sent, so send them the sign-in address
+it copies. **Remove** asks first and signs the person out at once; someone a domain still admits
+stays blocked until **Allow again**. A loopback installation says **Network only**.
+
+**Audit** lists sign-ins, refused sign-ins (without the email) and access changes, newest
+first. They are kept for 180 days (`BEETLE_DESIGN_AUDIT_DAYS`).
+
+The database is at schema 13 (PostgreSQL: 4). Before an upgrade, [back up](/guides/backup-restore/) the installation.

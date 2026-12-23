@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { Icon } from '../../components/Icon.js';
 import { DesignMeta, DesignStatus, DesignThumbs } from '../design/DesignRow.js';
 import type { Project } from './projectGroups.js';
+import { roleOn, useAccount } from '../../app/account.js';
 import { RemoveProject, type Removing } from './RemoveProject.js';
 import { Thumbs } from './Thumbs.js';
 import { when } from './when.js';
@@ -100,15 +101,8 @@ function Row({ project, onRemove }: { project: Project; onRemove?: (opener: HTML
 
 /** Project rows, most recent activity first, and the Remove dialog. `heading` takes focus when a
     removal leaves no row to return to. */
-export function ProjectRows({
-  projects,
-  readOnly,
-  heading,
-}: {
-  projects: readonly Project[];
-  readOnly: boolean;
-  heading: string;
-}) {
+export function ProjectRows({ projects, heading }: { projects: readonly Project[]; heading: string }) {
+  const session = useAccount().data;
   const [removing, setRemoving] = useState<Removing>();
   return (
     <>
@@ -117,7 +111,9 @@ export function ProjectRows({
           <Row
             key={project.id}
             project={project}
-            {...(!readOnly && { onRemove: (opener: HTMLElement) => setRemoving({ project, opener, heading }) })}
+            {...(roleOn(session, project.id) === 'admin' && {
+              onRemove: (opener: HTMLElement) => setRemoving({ project, opener, heading }),
+            })}
           />
         ))}
       </ul>
@@ -127,9 +123,9 @@ export function ProjectRows({
 }
 
 /** Projects, most recent activity first, each with a strip of thumbnails from its latest revision,
-    its review progress, and Remove, which asks first; a Viewer (`readOnly`) has no Remove. The count
+    its review progress, and Remove, which asks first, for an Admin of the project. The count
     is of these projects only: Examples are counted in their own section. */
-export function ProjectList({ projects, readOnly = false }: { projects: readonly Project[]; readOnly?: boolean }) {
+export function ProjectList({ projects }: { projects: readonly Project[] }) {
   return (
     <section className="home-section" aria-labelledby="projects-title">
       <div className="home-head">
@@ -138,7 +134,7 @@ export function ProjectList({ projects, readOnly = false }: { projects: readonly
         </h2>
         <span className="quiet">{projects.length} on this installation</span>
       </div>
-      <ProjectRows projects={projects} readOnly={readOnly} heading="projects-title" />
+      <ProjectRows projects={projects} heading="projects-title" />
     </section>
   );
 }

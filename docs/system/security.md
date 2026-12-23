@@ -1,8 +1,8 @@
 # Security
 
 Sessions, sign-in, roles and the supply chain. Code: `backend/src/adapters/http/session/`,
-`route-access.ts`, `allow-list-routes.ts`, `domain/people.ts`, `domain/viewer-entries.ts`,
-`bootstrap/config.ts`. Archive and upload limits are in [imports](imports.md) and
+`route-access.ts`, `member-routes.ts`, `domain/access.ts`, `domain/access-entries.ts`,
+`application/sign-in.ts`, `bootstrap/config.ts`. Archive and upload limits are in [imports](imports.md) and
 [uploads](uploads.md).
 
 ## Sessions (decision 015)
@@ -26,9 +26,9 @@ Sessions, sign-in, roles and the supply chain. Code: `backend/src/adapters/http/
 
 Authorization code with PKCE S256, state and nonce; the login transaction lasts 5 minutes,
 works once and is tied to a secure cookie. The ID token is verified; the first sign-in whose
-verified email equals `BEETLE_DESIGN_OIDC_OWNER_EMAIL` claims `oidc_owner` (issuer, subject,
-name, email); after that only issuer and subject match. No route changes the owner: recovery
-is deleting that row and the owner sessions with the backend stopped
+verified email equals `BEETLE_DESIGN_OIDC_OWNER_EMAIL` becomes the Owner (the one `users` row
+with that role); after that only issuer and subject match. No route changes the owner: recovery
+is clearing that role and the owner's sessions with the backend stopped
 ([operator guide](../../site/src/content/docs/guides/oidc-operations.md)). Session hashes
 include issuer and client id, so changing either ends every session.
 
@@ -45,29 +45,63 @@ provider must still advertise the public issuer. `http://` there is for a truste
 
 ## Accounts (decision 022)
 
-- Each session records its account (`user:<16 hex of SHA-256 of issuer\nsubject>` or `local`)
-  and role (`owner` or `viewer`); the push token writes as `token:push`.
-- The owner's display name (`name`, else given and family name, else `preferred_username`,
+- A person is `user:<16 hex of SHA-256 of issuer\nsubject>` (`users`), or `local`. A session
+  records only the person; roles are read from the database on every request, so a change or a
+  removal applies to the next one. The push token writes as `token:push`.
+- A person's display name (`name`, else given and family name, else `preferred_username`,
   else the email's local part; cleaned, at most 120) and email are refreshed at each sign-in,
   from UserInfo when the ID token lacks them.
-- Answers name actors through `people`, never emails: the owner's name, `Owner`,
-  `Agent (push token)` or `Former account`.
+- Answers on review screens name actors through `people`, never emails: the person's name,
+  `Owner`, `Agent (push token)` or `Former account`. Emails appear only in the Owner's and
+  Admins' member lists, a project Admin's member list and the audit list.
 - Session records keep times, a browser summary ("Firefox on macOS") and the client address
   (`X-Real-IP`, else the socket), listed by opaque id; another account's id is 404.
 
-## Viewers (decision 024)
+## Roles (decision 022, stage 3)
 
-- **Allow-list** (`/api/v1/viewers`, network only, else `viewers_need_network`): exact emails
-  or `@domain`, at most 1,000, trimmed, ASCII lower case, domains as IDNA A-labels. Wildcards,
-  a second `@` and the owner's email are refused. `@example.com` never matches a subdomain.
-- **Admission** (`session/admission.ts`): the owner first by issuer and subject; before an
-  owner exists nobody else. Then `email_verified` must be true (`email_unverified`) and an
-  entry must admit the email (`not_allowed`), checked at every sign-in and again in the
-  transaction that stores the session. Refusal cards name no email.
-- **Roles**: a Viewer on an owner route gets 403 `forbidden_role` before the CSRF check.
-- **Removal** ends, in the same transaction, the Viewer sessions no entry still admits; their
-  next request answers 401 `session_ended`.
-- A Viewer's session answer carries only their own name and email.
+| Role | Given on | May |
+| --- | --- | --- |
+| Owner | the installation | Everything; the only one who gives, changes or removes Admin |
+| Admin | the installation or a project | Upload, import and edit designs; remove the project; manage its Reviewers and Viewers. On the installation also settings, push token, members and audit |
+| Reviewer | every project or chosen ones | Comment, resolve, reopen and decide |
+| Viewer | every project or chosen ones | Read and export comments |
+
+- The highest role that applies wins. A role given to a person replaces what a domain rule
+  gives them; an exact-email rule replaces a domain rule.
+- Creating a project (a first upload or import) needs the Owner or an Admin of the
+  installation. An Admin never changes the Owner or another Admin of any project.
+- A project the caller has no role on answers 404 `project_not_found` and is missing from
+  `GET /projects`; `/blobs/{sha256}` needs a visible project that names the blob; `/activity`
+  lists only uploads the caller could make.
+- Each route declares one permission and where it applies (`route-access.ts`); an undeclared
+  route fails at startup. A refused role is 403 `forbidden_role`, before the CSRF check.
+  Bearer tokens are not affected by roles: the push token works as before.
+
+## Members and access rules (decision 024)
+
+- **Access rules** (`/api/v1/access-rules`, network only): an exact email or `@domain`, as
+  Reviewer or Viewer, on every project or chosen ones; at most 1,000; trimmed, ASCII lower
+  case, domains as IDNA A-labels. Wildcards, a second `@` and the owner's email are refused.
+  `@example.com` never matches a subdomain. No mail is sent. Projects created later are not
+  added to chosen ones.
+- **Admission** (`application/sign-in.ts`): the owner first by issuer and subject; before an
+  owner exists nobody else. Then `email_verified` must be true (`email_unverified`), the
+  person must not be blocked, and a rule or their own role must admit them (`not_allowed`),
+  checked in the transaction that stores the session. Refusal cards name no email.
+- **Removing** a member or a rule ends, in the same transaction, the sessions of those nothing
+  admits any more; their next request answers 401 `session_ended`. A removed person whom a
+  domain rule still matches stays blocked until allowed again.
+- Upgrading turns each former Viewers entry into a Viewer rule on every project, so nobody's
+  access changes.
+
+## Audit
+
+Sign-ins, refusals, sign-outs, access changes and project removals go to `audit_events`, which
+nothing edits. An access change and its row commit in one transaction. A refused sign-in is
+stored without the email: only an HMAC of it, keyed with the OIDC client secret, to count
+repeats within 24 hours in one row. Rows are kept `BEETLE_DESIGN_AUDIT_DAYS` (default 180,
+30 to 730) and purged daily. `GET /api/v1/audit` shows the Owner and Admins every row and
+anyone else their own sign-ins. Token use is not audited yet.
 
 ## Supply chain
 

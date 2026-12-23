@@ -1,17 +1,16 @@
-/* Who a browser session is (decision 022), and how one starts. Each session belongs to an account:
-   `local` on a local installation, a provider account's `user:<id>` on a network one; a session
-   from before accounts were recorded belongs to the installation's owner. Each session also has a
-   role, `owner` or `viewer`, set at sign-in. Access checks name the role, never the account. */
+/* Who a browser session is (decision 022). Each session belongs to an account: `local` on a local
+   installation, a provider account's `user:<id>` on a network one; a session from before accounts
+   were recorded belongs to the installation's owner. A session stores no role: what the account may
+   do is read from the database on every request. */
 import type { FastifyReply, FastifyRequest } from 'fastify';
+import { ownerStanding, standingOf, type Standing, type User } from '../../../domain/access.js';
 import { browserSummary } from '../../../domain/browser-summary.js';
-import { localActor, type Role } from '../../../domain/people.js';
-import type { SessionStore } from '../../../ports/sessions.js';
+import { localActor } from '../../../domain/people.js';
+import type { AccessStore } from '../../../ports/access.js';
+import type { NewSession, SessionStore } from '../../../ports/sessions.js';
 import type { TransientState } from '../../../ports/transient-state.js';
-import type { ViewerStore } from '../../../ports/viewers.js';
-import { accountActor, type OwnerProfile, type ProfileUpdate } from '../../sqlite/oidc-owner.js';
 import { sessionHours, setCookie } from './cookies.js';
-import type { Grant } from './admission.js';
-import type { OidcRoutesOptions } from './oidc-routes.js';
+import type { OidcClient } from './oidc-client.js';
 import { newSessionToken } from './secrets.js';
 
 export interface SessionOptions {
@@ -20,122 +19,109 @@ export interface SessionOptions {
   access: 'local' | 'network';
   now: () => Date;
   newId: () => string;
-  /** The provider account that owns the installation, if one does. */
-  owner: () => Promise<OwnerProfile | undefined>;
-  /** The allow-list and Viewers' identities. */
-  viewers: ViewerStore;
+  /** People, access rules, grants and the audit list. */
+  people: AccessStore;
+  /** Every project's id and name, for the audit rows of access changes. */
+  projects: () => Promise<{ id: string; name: string }[]>;
   /** Pending sign-ins and the session-start rate limit: process memory or Redis. */
   transient: TransientState;
-  oidc?: Pick<OidcRoutesOptions, 'client' | 'ownerEmail' | 'owns' | 'owned' | 'provider'> & {
+  oidc?: {
+    client: OidcClient;
+    ownerEmail: string;
+    /** The issuer's host. */
+    provider: string;
     sessionKey: string;
-    /** Keeps the owner's name and email as the provider says them at this sign-in. */
-    rememberOwner(issuer: string, subject: string, profile: ProfileUpdate): Promise<void>;
+    emailHash(email: string): string;
   };
 }
-
-export type { Role };
 
 export interface Live {
   id: string;
   token: string;
   expiresAt: string;
   account: string | null;
-  role: Role;
 }
 
-/** A session the guard let through, with the actor it writes as. */
-export interface Guarded extends Live {
+/** Who is asking, and what they hold now. */
+export interface Caller {
+  /** The actor the session writes as. */
   actor: string;
+  name: string;
+  standing: Standing;
+  address: string | null;
 }
 
-/** The client's address: nginx sets X-Real-IP; the backend is reachable only through it. */
-export const client = (request: FastifyRequest) => {
-  const real = request.headers['x-real-ip'];
-  return typeof real === 'string' && real.length <= 64 ? real : request.ip.slice(0, 64);
-};
-
-export interface Mint {
-  options: SessionOptions;
-  tokenHash: (token: string) => string;
-  reply: FastifyReply;
-  request: FastifyRequest;
-  account: string;
-  grant: Grant;
+export interface Guarded extends Live {
+  caller: Caller;
 }
 
-/** A new session for the account: a fresh token in the cookie, its hash, browser and address stored.
-    A Viewer's session is stored only if an entry still admits their email, checked in the same
-    transaction as the insert; undefined, with no cookie, when none does. */
-export async function mintSession(mint: Mint): Promise<Live | undefined> {
-  const { options, tokenHash, reply, request, account, grant } = mint;
+/** The client's address: the web container's `X-Real-IP`, else the socket's. */
+export function client(request: FastifyRequest): string {
+  const forwarded = request.headers['x-real-ip'];
+  return typeof forwarded === 'string' && forwarded.length <= 64 ? forwarded : request.ip;
+}
+
+/** A new session's record and its cookie, which is set only once the record is stored. */
+export function newSession(options: SessionOptions, tokenHash: (token: string) => string, account: string) {
   const now = options.now();
   const token = newSessionToken();
   const createdAt = now.toISOString();
   const expiresAt = new Date(now.getTime() + sessionHours * 3_600_000).toISOString();
   const id = options.newId();
-  const browser = browserSummary(request.headers['user-agent']);
-  const { role } = grant;
-  const session = {
-    id,
-    tokenHash: tokenHash(token),
-    createdAt,
-    expiresAt,
-    account,
-    role,
-    browser,
-    address: client(request),
-  };
-  await options.store.purge(createdAt);
-  if (grant.role === 'owner') await options.store.create(session);
-  else if (!(await options.viewers.startSession(session, grant.email))) return undefined;
-  reply.header('Set-Cookie', setCookie(token, sessionHours * 3600, options.origin.protocol === 'https:'));
-  return { id, token, expiresAt, account, role };
-}
-
-/** Keeps what this sign-in says about the account: the owner's profile, or a Viewer's identity. */
-export function rememberer(options: SessionOptions) {
-  return async (issuer: string, subject: string, profile: ProfileUpdate, role: Role) => {
-    if (role === 'owner') return options.oidc?.rememberOwner(issuer, subject, profile);
-    return options.viewers.remember({
-      actor: accountActor(issuer, subject),
-      issuer,
-      subject,
-      name: profile.name ?? null,
-      email: profile.email ?? null,
-      signedInAt: options.now().toISOString(),
-    });
+  return (request: FastifyRequest) => {
+    const session: NewSession = {
+      id,
+      tokenHash: tokenHash(token),
+      createdAt,
+      expiresAt,
+      account,
+      browser: browserSummary(request.headers['user-agent']),
+      address: client(request),
+    };
+    const live: Live = { id, token, expiresAt, account };
+    const setOn = (reply: FastifyReply) =>
+      reply.header('Set-Cookie', setCookie(token, sessionHours * 3600, options.origin.protocol === 'https:'));
+    return { session, live, setOn };
   };
 }
 
 /** Who a session is, what it may do, and how its account is shown to itself. */
 export function accounts(options: SessionOptions) {
-  const ownerActor = async () => (options.access === 'network' ? (await options.owner())?.actor : localActor);
-  /** The actor the session writes as, and its role now. A Viewer session counts only on a network
-      installation; an owner session only for the owner. */
-  const resolve = async (session: Live): Promise<{ actor: string; role: Role | undefined }> => {
-    const owner = await ownerActor();
-    const actor = session.account ?? owner ?? localActor;
-    if (session.role === 'viewer')
-      return { actor, role: options.access === 'network' && session.account !== null ? 'viewer' : undefined };
-    return { actor, role: session.account === null || session.account === owner ? 'owner' : undefined };
+  const local = options.access === 'local';
+
+  const personFor = async (actor: string) => {
+    const state = await options.people.stateFor(actor);
+    const user = state.users[0];
+    return { user, standing: user && standingOf(state, user) };
   };
-  const provider = options.oidc?.provider ?? null;
-  /** Only this session's own identity: a Viewer never sees anyone else's email. */
-  const viewerView = async (account: string | null) => {
-    const self = account === null ? undefined : await options.viewers.identity(account);
-    return { kind: 'viewer' as const, name: self?.name ?? 'Viewer', email: self?.email ?? null, provider };
+
+  /** The caller of a live session, or undefined when nothing admits its account any more. */
+  const resolve = async (session: Live, address: string | null): Promise<Caller | undefined> => {
+    if (local)
+      return session.account === null || session.account === localActor
+        ? { actor: localActor, name: 'Owner', standing: ownerStanding, address }
+        : undefined;
+    const account = session.account ?? (await options.people.owner())?.actor;
+    if (!account) return undefined;
+    const { user, standing } = await personFor(account);
+    if (!user || !standing) return undefined;
+    return { actor: account, name: user.name ?? nameFor(user), standing, address };
   };
-  const ownerView = async () => {
-    const owner = await options.owner();
-    return { kind: 'owner' as const, name: owner?.name ?? 'Owner', email: owner?.email ?? null, provider };
+
+  const nameFor = (user: User) => (user.role === 'owner' ? 'Owner' : 'Member');
+
+  /** Only this session's own identity. */
+  const accountView = async (caller: Caller) => {
+    if (local) return { kind: 'local' as const, name: 'Owner', email: null, provider: null };
+    const { user } = await personFor(caller.actor);
+    const kind = caller.standing.installation === 'owner' ? ('owner' as const) : ('member' as const);
+    return { kind, name: caller.name, email: user?.email ?? null, provider: options.oidc?.provider ?? null };
   };
-  const accountView = async (session: Live) => {
-    if (options.access === 'local' || session.account === localActor)
-      return { kind: 'local' as const, name: 'Owner', email: null, provider: null };
-    return session.role === 'viewer' ? viewerView(session.account) : ownerView();
-  };
+
   /** The accounts whose sessions a session sees and signs out: its own, and for the owner the
       sessions from before accounts. */
-  const sameAccount = (session: Guarded) => (session.role === 'viewer' ? [session.actor] : [session.actor, null]);
+  const sameAccount = ({ caller }: Guarded) =>
+    caller.standing.installation === 'owner' ? [caller.actor, null] : [caller.actor];
+
   return { resolve, accountView, sameAccount };
 }

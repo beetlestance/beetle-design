@@ -57,6 +57,7 @@ services:
       <<: [*access, *storage, *transient, *database]
       BEETLE_DESIGN_SAMPLE: ${BEETLE_DESIGN_SAMPLE:-on}
       BEETLE_DESIGN_BLOB_RETENTION_DAYS: ${BEETLE_DESIGN_BLOB_RETENTION_DAYS:-}
+      BEETLE_DESIGN_AUDIT_DAYS: ${BEETLE_DESIGN_AUDIT_DAYS:-}
     networks: [control]
     volumes: [data:/data]
     cpus: 1

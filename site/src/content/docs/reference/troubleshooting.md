@@ -67,13 +67,17 @@ again at the next start, and the sample is not installed meanwhile; the line giv
 | `host_not_allowed`       | 403    | The `Host` is not the configured origin. Set `BEETLE_DESIGN_ORIGIN`.     |
 | `session_required`       | 401    | No browser session. The page starts one by itself; reload it.            |
 | `oidc_required`          | 401    | Sign in through the installation’s OIDC provider.                       |
-| `forbidden_role`         | 403    | A Viewer asked for something only the owner can do. Viewers read only.   |
-| `session_ended`          | 401    | This browser's session ended: signed out, expired or its Viewer access removed. Sign in again. |
-| `invalid_viewer_entry`   | 400    | Not an email or `@domain`, a wildcard, or the owner's own email (`reason`). |
-| `viewer_entry_exists`    | 409    | That email or domain is already on the list.                            |
-| `viewer_entries_full`    | 409    | The list holds 1,000 entries. Remove one first.                         |
-| `viewers_need_network`   | 409    | Viewers need a network installation.                                    |
-| `viewer_entry_not_found` | 404    | That entry was removed already. Reload Installation.                    |
+| `forbidden_role`           | 403    | Your role does not reach. Ask an Admin for the role the action needs.    |
+| `project_not_found`        | 404    | No such project, or you have no role on it.                              |
+| `session_ended`            | 401    | This browser's session ended: signed out, expired or access removed.     |
+| `owner_only`               | 403    | Only the Owner changes an Admin, and nobody changes the Owner's role.    |
+| `invalid_access_rule`      | 400    | Not an email or `@domain`, a wildcard, or the owner's own (`reason`).    |
+| `access_rule_exists`       | 409    | That email or domain is already allowed.                                 |
+| `access_rules_full`        | 409    | The installation holds 1,000 rules. Remove one first.                    |
+| `access_rules_need_network`| 409    | Invitations need a network installation.                                 |
+| `already_member`           | 409    | They are a member already. Change their role in **Members**.             |
+| `not_signed_in`            | 409    | Admin is given only to a person who has signed in.                       |
+| `member_not_found`         | 404    | That member was removed already. Reload Installation.                    |
 | `exchange_refused`       | 403    | A session was asked for from outside the installation's own page.        |
 | `csrf_invalid`           | 403    | A browser write lacked the CSRF token or the exact `Origin`. Reload.     |
 | `cross_site`             | 403    | The request came from another site.                                      |

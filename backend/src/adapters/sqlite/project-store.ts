@@ -74,9 +74,11 @@ function statements(db: DatabaseSync) {
        WHERE r.project_id = ? AND f.sha256 = ? AND f.path <> 'manifest.json' LIMIT 1`,
     ),
     // Images only: the manifest is served inside the revision answer, never as a blob.
-    servable: db.prepare(
-      `SELECT 1 FROM images WHERE thumbnail_sha256 = ?1
-       UNION ALL SELECT 1 FROM revision_files WHERE sha256 = ?1 AND path <> 'manifest.json' LIMIT 1`,
+    blobProjects: db.prepare(
+      `SELECT r.project_id AS project FROM revision_files f JOIN revisions r ON r.id = f.revision_id
+       WHERE f.sha256 = ?1 AND f.path <> 'manifest.json'
+       UNION SELECT r.project_id FROM images i JOIN revision_files f ON f.sha256 = i.sha256
+       JOIN revisions r ON r.id = f.revision_id WHERE i.thumbnail_sha256 = ?1 AND f.path <> 'manifest.json'`,
     ),
   };
 }
@@ -155,7 +157,7 @@ export function sqliteProjectStore(db: DatabaseSync): ProjectStore {
     projectImage: async (projectId, sha) => q.projectImage.get(projectId, sha) !== undefined,
     revisionRefs: async (projectId) => q.refs.all(projectId) as unknown as RevisionRef[],
     images: async (hashes) => images(q, hashes),
-    servable: async (sha) => q.servable.get(sha) !== undefined,
+    blobProjects: async (sha) => (q.blobProjects.all(sha) as unknown as { project: string }[]).map((r) => r.project),
     move: sqliteProjectMove(db),
     list: async () =>
       (list.all() as unknown as Row[]).map((row): ProjectListing => ({

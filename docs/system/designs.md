@@ -66,13 +66,14 @@ Projects carry `kind` (`screenshots` or `design`); a design has no revisions.
   as text, sorted by path. 404 `version_not_found`. A version never changes; texts are kept in
   memory by hash (16 MiB).
 
-Both admit the owner and Viewers. The first also answers `editing`, the screen locks held now.
+Both admit anyone with a role on the project. The first also answers `editing`, the screen locks held now.
 
 ## Editing API (agents)
 
 Under `/api/v1/projects/{p}/design`. One URL takes either credential, as `review.json` does
 (decision 016): the push token (`Authorization: Bearer`, writes as `token:push`) or a browser
-session (reads for the owner and Viewers; writes for the owner, with CSRF). Every read takes
+session (reads for any role on the project; comments and decisions for Reviewers and above,
+edits and `fix` for its Admins; writes with CSRF). Every read takes
 `?version=<id>` (default `head`).
 
 | Route | Answer |

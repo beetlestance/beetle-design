@@ -81,6 +81,7 @@ export const commentExportResponseSchema = {
           "kind": {
             "enum": [
               "owner",
+              "member",
               "local",
               "agent",
               "former"

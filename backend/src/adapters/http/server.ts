@@ -24,7 +24,10 @@ import { regionService } from '../../application/changed-regions.js';
 import type { Rasters } from '../../ports/images.js';
 import { commentExportRoutes } from './comment-export-routes.js';
 import { installationRoutes } from './installation-routes.js';
-import { allowListRoutes } from './allow-list-routes.js';
+import { memberRoutes } from './member-routes.js';
+import { auditRoutes } from './audit-routes.js';
+import { directoryOf } from '../../domain/people.js';
+import type { Editor } from '../../application/access-deps.js';
 import { requireDeclaredAccess } from './route-access.js';
 import { designRoutes } from './design-routes.js';
 import { designEditRoutes } from './design-edit-routes.js';
@@ -39,6 +42,8 @@ export interface ServerOptions {
   designReviews: DesignReviewStore;
   version: string;
   schema: number;
+  /** Days the audit list is kept. */
+  auditDays: number;
   /** Exact `Host` values accepted: the public origin's host and the internal listen address. */
   allowedHosts: readonly string[];
   uploads: UploadDeps;
@@ -82,11 +87,31 @@ export const serverLimits = {
   maxHeaderSize: maxHeaderBytes,
 } as const;
 
-/** The Installation page and the allow-list of Viewers: who reaches the installation, and how. */
-function accessRoutes(scope: FastifyInstance, options: ServerOptions, actorOf: (request: FastifyRequest) => string) {
-  const { access, origin, owner, viewers, oidc, now, newId } = options.session;
+type Sessions = ReturnType<typeof sessions>;
+
+/** Who a change is by, for its audit row. */
+const editorOf =
+  (session: Sessions) =>
+  (request: FastifyRequest): Editor => {
+    const { actor, standing, address } = session.callerOf(request);
+    return { actor, standing, address };
+  };
+
+/** The Installation page: who reaches the installation and how, members and the audit list. */
+function accessRoutes(scope: FastifyInstance, options: ServerOptions, session: Sessions) {
+  const { access, origin, people, oidc, now, newId, projects } = options.session;
+  const owner = () => people.owner();
   installationRoutes(scope, { access, origin, provider: options.provider, owner, tokens: options.tokens });
-  allowListRoutes(scope, { access, viewers, owner, ownerEmail: oidc?.ownerEmail, actorOf, now, newId });
+  memberRoutes(scope, {
+    access: people,
+    projects,
+    now,
+    newId,
+    mode: access,
+    ownerEmail: oidc?.ownerEmail,
+    editorOf: editorOf(session),
+  });
+  auditRoutes(scope, { access: people, now, auditDays: options.auditDays }, session.callerOf);
 }
 
 function compareDepsOf(options: ServerOptions) {
@@ -108,6 +133,38 @@ const designDepsOf = (options: ServerOptions) => ({
   locks: designLocks(),
 });
 
+interface BrowserDeps {
+  compareDeps: ReturnType<typeof compareDepsOf>;
+  exportDeps: Parameters<typeof commentExportRoutes>[1];
+  designDeps: Parameters<typeof designRoutes>[1];
+}
+
+/** Browser routes: every one needs a session (decision 015). */
+function browserRoutes(
+  scope: FastifyInstance,
+  options: ServerOptions,
+  session: ReturnType<typeof sessions>,
+  { compareDeps, exportDeps, designDeps }: BrowserDeps,
+): void {
+  scope.addHook('onRequest', session.guard);
+  pushTokenRoutes(scope, options.tokens, () => options.uploads.runtime.now());
+  const list = { projects: options.store, reviews: options.reviews, blobs: options.uploads.blobs };
+  const standingOf = (request: FastifyRequest) => session.callerOf(request).standing;
+  projectRoutes(scope, {
+    list,
+    removal: { ...options.uploads, removal: options.removal },
+    projects: options.session.projects,
+    callerOf: session.callerOf,
+    editorOf: editorOf(session),
+  });
+  viewerRoutes(scope, options.store, options.uploads.blobs, standingOf);
+  compareRoutes(scope, compareDeps);
+  activityRoutes(scope, options.uploads, standingOf);
+  commentExportRoutes(scope, exportDeps);
+  designRoutes(scope, designDeps);
+  accessRoutes(scope, options, session);
+}
+
 /** The HTTP API under /api/v1. Every response is JSON and `no-store`. */
 export function buildServer(options: ServerOptions): FastifyInstance {
   const app = Fastify({
@@ -122,7 +179,7 @@ export function buildServer(options: ServerOptions): FastifyInstance {
     frameworkErrors: sendRefusal,
   });
   app.server.maxConnections = serverLimits.maxConnections;
-  // Every route declares the roles it admits (route-access.ts); an undeclared one fails here.
+  // Every route declares what it needs (route-access.ts); an undeclared one fails here.
   requireDeclaredAccess(app);
   const hosts = new Set(options.allowedHosts);
 
@@ -147,36 +204,26 @@ export function buildServer(options: ServerOptions): FastifyInstance {
   app.get('/api/v1/health', async () => ({ status: 'ok' as const, version: options.version, schema: options.schema }));
   const session = sessions(options.session);
   const compareDeps = compareDepsOf(options);
+  const { people } = options.session;
   const reviewDeps = {
     projects: options.store,
     reviews: options.reviews,
     blobs: options.uploads.blobs,
     now: () => options.uploads.runtime.now(),
-    owner: options.session.owner,
+    directory: async () => directoryOf(await people.users()),
   };
   const designDeps = { ...designDepsOf(options), random: Math.random };
   const exportDeps = { ...reviewDeps, reference: exportReference, origin: options.session.origin.origin };
   app.register(async (scope) => session.routes(scope));
-  // Browser routes: every one needs a session (decision 015).
-  app.register(async (scope) => {
-    scope.addHook('onRequest', session.guard);
-    pushTokenRoutes(scope, options.tokens, () => options.uploads.runtime.now());
-    const list = { projects: options.store, reviews: options.reviews, blobs: options.uploads.blobs };
-    projectRoutes(scope, list, { ...options.uploads, removal: options.removal });
-    viewerRoutes(scope, options.store, options.uploads.blobs);
-    compareRoutes(scope, compareDeps);
-    activityRoutes(scope, options.uploads);
-    commentExportRoutes(scope, exportDeps);
-    designRoutes(scope, designDeps);
-    accessRoutes(scope, options, session.actorOf);
-  });
-  uploadRoutes(app, options.uploads, options.tokens, session.guard);
+  app.register(async (scope) => browserRoutes(scope, options, session, { compareDeps, exportDeps, designDeps }));
+  const credentials = { guard: session.guard, callerOf: session.callerOf, projects: options.session.projects };
+  uploadRoutes(app, options.uploads, options.tokens, credentials);
   const staged = stagedImports((context, error) => options.uploads.runtime.report(context, error));
   const imports = { ...options.uploads, importer: options.importer, importing: { busy: false }, staged };
-  importRoutes(app, imports, options.tokens, session.guard);
+  importRoutes(app, imports, options.tokens, credentials);
   reviewRoutes(app, reviewDeps, options.tokens, session);
   designEditRoutes(app, designDeps, options.tokens, session);
-  const designReviewDeps = { ...designDeps, designReviews: options.designReviews, owner: options.session.owner };
+  const designReviewDeps = { ...designDeps, designReviews: options.designReviews, directory: reviewDeps.directory };
   designReviewRoutes(app, designReviewDeps, options.tokens, session);
 
   app.setNotFoundHandler(async (_request, reply) => reply.code(404).send(error('not_found', 'No such API operation.')));

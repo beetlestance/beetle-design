@@ -1,10 +1,10 @@
 /* Builds the server from a migrated database (SQLite, or the stores bootstrap/database.ts chose)
    and the data folder; shared by main and tests. */
+import { createHmac } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import { buildServer } from '../adapters/http/server.js';
 import { fsBlobStore } from '../adapters/blobs/fs-blob-store.js';
 import { sharpImages } from '../adapters/images/sharp-images.js';
-import type { OidcOwnerStore } from '../adapters/sqlite/oidc-owner.js';
 import { oidcClient, type OidcSettings, type OidcClient } from '../adapters/http/session/oidc-client.js';
 import { fsImporter } from '../adapters/imports/fs-importer.js';
 import { memoryState } from '../adapters/transient/memory-state.js';
@@ -31,6 +31,8 @@ interface WiringOptions {
   access?: 'local' | 'network';
   oidc?: OidcSettings;
   loginClient?: OidcClient;
+  /** `BEETLE_DESIGN_AUDIT_DAYS`; 180 by default. */
+  auditDays?: number;
   /** The most bytes one imported archive may have; tests lower it. */
   archiveBytes?: number;
 }
@@ -39,17 +41,19 @@ interface WiringOptions {
 export type Wiring = WiringOptions & ({ db: DatabaseSync } | { stores: DataStores });
 
 /** Network sign-in, when the installation is on the network and has an issuer. */
-const oidcLogin = (options: Wiring, owner: OidcOwnerStore) =>
+const oidcLogin = (options: Wiring) =>
   options.access === 'network' &&
   options.oidc && {
     client: options.loginClient ?? oidcClient(options.oidc),
     ownerEmail: options.oidc.ownerEmail,
     provider: options.oidc.issuer.host,
     sessionKey: JSON.stringify([options.oidc.issuer.href, options.oidc.clientId]),
-    owns: owner.owns,
-    owned: owner.owned,
-    rememberOwner: owner.remember,
+    emailHash: emailHashOf(options.oidc.clientSecret),
   };
+
+/** Keyed with the client secret, so a refused email cannot be guessed from the database alone. */
+const emailHashOf = (secret: string) => (email: string) =>
+  createHmac('sha256', secret).update(`refused-email\n${email}`, 'utf8').digest('hex').slice(0, 32);
 
 /** The blob store the entry point chose, else the data volume. */
 const blobsOf = (options: Wiring) => options.blobs ?? fsBlobStore(options.dataDir);
@@ -61,19 +65,20 @@ const transientOf = (options: Wiring, runtime: Runtime) =>
 /** The stores the entry point opened, else the SQLite database's. */
 const storesOf = (options: Wiring) => ('stores' in options ? options.stores : sqliteStores(options.db));
 
+const auditDaysOf = (options: Wiring) => options.auditDays ?? 180;
+
 export function wire(options: Wiring) {
   const runtime = options.runtime ?? systemRuntime;
   const sharp = sharpImages();
   const stores = storesOf(options);
-  const owner = stores.owner;
-  const oidc = oidcLogin(options, owner);
+  const oidc = oidcLogin(options);
   return buildServer({
     session: {
       store: stores.sessions,
       origin: options.origin ?? new URL(`http://${options.allowedHosts[0] ?? '127.0.0.1'}`),
       access: options.access ?? 'local',
-      owner: owner.owner,
-      viewers: stores.viewers,
+      people: stores.access,
+      projects: async () => (await stores.projects.list()).map(({ id, name }) => ({ id, name })),
       transient: transientOf(options, runtime),
       ...(oidc && { oidc }),
       now: () => runtime.now(),
@@ -83,6 +88,7 @@ export function wire(options: Wiring) {
     designs: stores.designs,
     designReviews: stores.designReviews,
     version: options.version,
+    auditDays: auditDaysOf(options),
     schema: stores.schema,
     allowedHosts: options.allowedHosts,
     tokens: stores.tokens,

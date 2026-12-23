@@ -1,5 +1,5 @@
-/* Viewers (decision 022, stage 2; option A of the approved prototype, d1-viewers.css): the quiet
-   Read only note, and the Installation page's Viewers row. Tokens only; no hue but status. */
+/* Roles (decision 022): the quiet Read only and Reviewer notes, and the text field of the
+   Installation page's dialogs. Tokens only; no hue but status. */
 .read-only {
   display: inline-flex;
   align-items: center;
@@ -46,54 +46,6 @@
   margin-top: 6px;
 }
 
-.vw-list {
-  display: grid;
-  gap: 4px;
-  max-width: 640px;
-  margin: 12px 0 0;
-  padding: 0;
-  list-style: none;
-}
-.vw-entry {
-  display: grid;
-  grid-template-columns: auto 1fr auto;
-  align-items: center;
-  gap: 12px;
-  padding: 10px 12px;
-  border-radius: var(--r-sm);
-  background: var(--track);
-  font-size: 13px;
-}
-.vw-entry .dim {
-  margin-top: 2px;
-  font-size: 12px;
-}
-.vw-entry.is-confirm {
-  grid-template-columns: 1fr auto;
-  box-shadow: inset 0 0 0 1px var(--ring-strong);
-}
-.vw-acts {
-  display: flex;
-  gap: 6px;
-}
-.vw-kind {
-  display: inline-grid;
-  place-items: center;
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  background: var(--press);
-  color: var(--ink);
-  font-size: 12px;
-  font-weight: 600;
-  box-shadow: inset 0 0 0 1px var(--ring-strong);
-}
-.vw-add {
-  display: flex;
-  gap: 8px;
-  max-width: 640px;
-  margin-top: 12px;
-}
 .vw-input {
   flex: 1;
   height: 34px;
@@ -118,12 +70,4 @@
 .vw-input[aria-invalid='true'],
 .vw-input[aria-invalid='true']:hover {
   box-shadow: inset 0 0 0 1px var(--fail);
-}
-.vw-add .btn {
-  height: 34px;
-}
-.set-body .vw-error {
-  display: flex;
-  align-items: center;
-  color: var(--ink);
 }
