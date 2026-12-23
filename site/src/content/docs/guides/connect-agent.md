@@ -34,7 +34,8 @@ the installation: sign in if asked, check the request and select **Approve**.
 On a local installation there is no sign-in: you approve as the Owner.
 
 The agent sees only the tools its token and your role can use, and everything it does is
-checked, shown and recorded as that token. Uploads and imports are not tools; use
+checked, shown and recorded as that token. With **Edit designs** it can also create a design, in a
+new project or beside a project's screenshots. Uploads and imports are not tools; use
 [Import a screenshot bundle](/guides/import-bundle/).
 
 The server speaks the Streamable HTTP transport without sessions or streams.

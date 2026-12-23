@@ -21,14 +21,14 @@ interface Row {
   manifest: string | null;
 }
 
-// Projects ordered by their most recent activity: the latest revision or design version, else creation.
+// Projects ordered by their most recent activity: the later of the latest revision and design version, else creation.
 const listQuery = `
   SELECT p.id, p.name, p.kind, p.created_at AS "createdAt",
          r.id AS "revisionId", r.label, r.created_at AS "revisionAt", r.summary, r.manifest_sha256 AS manifest
   FROM projects p
   LEFT JOIN revisions r ON r.id = (
     SELECT id FROM revisions WHERE project_id = p.id ORDER BY created_at DESC, id DESC LIMIT 1)
-  ORDER BY COALESCE(r.created_at, (SELECT max(created_at) FROM design_versions WHERE project_id = p.id), p.created_at) DESC, p.id`;
+  ORDER BY GREATEST(p.created_at, r.created_at, (SELECT max(created_at) FROM design_versions WHERE project_id = p.id)) DESC, p.id`;
 
 interface RevisionRow extends PageRow {
   projectId: string;

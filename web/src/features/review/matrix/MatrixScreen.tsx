@@ -15,14 +15,17 @@ import { removedSection } from './changes.js';
 import { ChangedSince } from './ChangedSince.js';
 import { useMatrixCompare, type MatrixCompare } from './useMatrixCompare.js';
 import type { Cell } from './gridKeys.js';
-import { buildLayout, NARROW_METRICS, WIDE_METRICS, type MatrixLayout } from './layout.js';
-import { MatrixGrid } from './MatrixGrid.js';
+import { buildLayout, NARROW_METRICS, WIDE_METRICS, type CaseRow, type Column, type MatrixLayout } from './layout.js';
+import { MatrixGrid, type GridProps } from './MatrixGrid.js';
 import { MatrixTools } from './MatrixTools.js';
 import { NoMatch } from './NoMatch.js';
 import { fitTile, stepFrom, tileOf } from './scale.js';
 import { useMatrixPinch } from './useMatrixPinch.js';
 import { useLoupe } from './useLoupe.js';
 import { useFilters, useFold } from './useMatrixLink.js';
+import { useSides } from '../../sides/context.js';
+import { WANTED_PARAM } from '../../sides/links.js';
+import { absentCases, absentShown, withAbsent } from './absent.js';
 
 /** At this width and under, the filter panel is an overlay that opens on demand. */
 const NARROW = 760;
@@ -133,18 +136,26 @@ function useMatrixView(model: ReviewModel, project: string) {
         : undefined,
     [cmp.on, cmp.index, model, cmp.beforeModel, filters.q],
   );
+  const { pairing } = useSides();
+  const absent = useMemo(() => absentCases(pairing), [pairing]);
+  const all = useMemo(() => withAbsent(model, absent), [model, absent]);
   const layout = useMemo(
     () =>
-      buildLayout(model, {
-        cases: result.cases,
+      buildLayout(all, {
+        cases: [...result.cases, ...absentShown(absent, shown)],
         skins: filters.skins,
         viewports: filters.viewports,
         unfolded,
         removed,
       }),
-    [model, result, filters.skins, filters.viewports, unfolded, removed],
+    [all, absent, shown, result, filters.skins, filters.viewports, unfolded, removed],
   );
-  return { filters, setFilters, toggleFold, review, result, layout, cmp };
+  // An absent state opens in the skin and viewport of its cell, in the design's ids.
+  const wantedOf = (row: CaseRow, col: Column) =>
+    all.absent?.has(row.item.id)
+      ? `${pairing?.skins.toDesign(col.skin.id) ?? ''},${pairing?.viewports.toDesign(col.viewport.id) ?? ''}`
+      : undefined;
+  return { filters, setFilters, toggleFold, review, result, layout, cmp, all, wantedOf };
 }
 
 function EmptyTitle({ cmp, changes }: { cmp: MatrixCompare; changes: boolean }) {
@@ -193,7 +204,8 @@ export function MatrixScreen({ model, project }: { model: ReviewModel; project: 
   const [params] = useSearchParams();
   const [, go] = useScreen();
   const [prefs, setPrefs] = useViewPrefs();
-  const { filters, setFilters, toggleFold, review, result, layout, cmp } = useMatrixView(model, project);
+  const view = useMatrixView(model, project);
+  const { filters, setFilters, toggleFold, review, result, layout, cmp } = view;
   const win = useWindowSize();
   const panel = useFilterPanel(win.width <= NARROW);
   const link = useGridLink();
@@ -203,6 +215,9 @@ export function MatrixScreen({ model, project }: { model: ReviewModel; project: 
   const tile = tileOf(prefs.scale, fitTile(layout, win.width - (docked ? PANEL_SPACE : 0), win.height, metrics));
   const { guide, open, pinchRef } = useMatrixKeys(go, tile, prefs, setPrefs, panel);
   const guiding = guide.step !== undefined;
+  const start = startCell(model, layout, params.get('case'), params.get('shot'));
+  const openCell: GridProps['onOpen'] = (row, col, shot, removed) =>
+    go('review', { case: row.item.id, shot, [REMOVED_PARAM]: removed, [WANTED_PARAM]: view.wantedOf(row, col) });
   return (
     <div ref={pinchRef} className={screenClass(docked, Boolean(cmp.view))} data-guide={guide.part}>
       <ScreenTop project={project} model={model} guiding={guiding} onGuide={open} />
@@ -222,10 +237,8 @@ export function MatrixScreen({ model, project }: { model: ReviewModel; project: 
         />
         <div className="mx-main">
           <MatrixTools
-            model={model}
-            prefs={prefs}
+            {...{ model, prefs, tile }}
             onPrefs={setPrefs}
-            tile={tile}
             panelOpen={panel.open}
             onPanel={panel.toggle}
             panelButton={panel.button}
@@ -239,14 +252,14 @@ export function MatrixScreen({ model, project }: { model: ReviewModel; project: 
           {layout.caseRows.length > 0 ? (
             <MatrixGrid
               key={model.revision.id}
-              model={model}
+              model={view.all}
               layout={layout}
               tile={tile}
               metrics={metrics}
               frame={prefs.frame}
               surround={prefs.surround}
-              start={startCell(model, layout, params.get('case'), params.get('shot'))}
-              onOpen={(row, shot, removed) => go('review', { case: row.item.id, shot, [REMOVED_PARAM]: removed })}
+              start={start}
+              onOpen={openCell}
               marksOf={(id) => reviewMarks(caseReview(model, review, id))}
               loupe={loupe}
               onGrid={link.onGrid}
@@ -255,10 +268,8 @@ export function MatrixScreen({ model, project }: { model: ReviewModel; project: 
             />
           ) : (
             <EmptyMatrix
-              model={model}
+              {...{ model, filters, cmp }}
               surround={prefs.surround}
-              filters={filters}
-              cmp={cmp}
               onClear={() => setFilters(NO_FILTERS)}
             />
           )}

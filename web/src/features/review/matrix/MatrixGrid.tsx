@@ -3,7 +3,7 @@ import type { Marks } from '../CaseQueue.js';
 import type { Problems, ReviewModel } from '../model.js';
 import type { Frame } from '../useViewPrefs.js';
 import type { Cell } from './gridKeys.js';
-import { type CaseRow, type MatrixLayout, type Metrics, type Row } from './layout.js';
+import { type CaseRow, type Column, type MatrixLayout, type Metrics, type Row } from './layout.js';
 import { Magnifier } from './Magnifier.js';
 import type { LoupeState, PointerAt } from './useLoupe.js';
 import { MatrixCell } from './MatrixCell.js';
@@ -13,7 +13,7 @@ import { changeMarks, type ChangesView } from './changes.js';
 /** Room below the last row. */
 const TAIL = 24;
 
-interface GridProps {
+export interface GridProps {
   model: ReviewModel;
   layout: MatrixLayout;
   /** Thumbnail height in pixels. */
@@ -24,7 +24,7 @@ interface GridProps {
   surround: string;
   start: Cell;
   /** Opens Review on a cell's shot, or on a removed capture (its Before shot id). */
-  onOpen: (row: CaseRow, shotId: string | undefined, removed?: string) => void;
+  onOpen: (row: CaseRow, col: Column, shotId: string | undefined, removed?: string) => void;
   /** Each case's review status (decision, fixed and open comments). */
   marksOf: Marks;
   loupe: { open: LoupeState | null; pointer: PointerAt | null };
@@ -43,6 +43,7 @@ const casesShown = (layout: MatrixLayout) => layout.rows.reduce((n, r) => n + (r
 function Corner({ model, layout, metrics }: { model: ReviewModel; layout: MatrixLayout; metrics: Metrics }) {
   const shown = casesShown(layout);
   const total = model.cases.length;
+  const absent = model.absent?.size ?? 0;
   const cases =
     shown === total
       ? `${total.toLocaleString()} cases`
@@ -50,6 +51,7 @@ function Corner({ model, layout, metrics }: { model: ReviewModel; layout: Matrix
   return (
     <div role="columnheader" aria-colindex={1} className="mx-corner" style={{ width: metrics.headWidth || undefined }}>
       {cases}
+      {absent > 0 && ` · ${absent.toLocaleString()} not implemented`}
       {metrics.caseLine > 0 && ` · ${layout.columns.length} columns, side by side`}
     </div>
   );
@@ -106,6 +108,7 @@ function RowHead(props: {
   const { model, row, marksOf, width, changes } = props;
   if (row.removed) return <RemovedHead row={row} width={width} changes={changes} />;
   const marks: [string, string][] = [
+    ...(model.absent?.has(row.item.id) ? [['dim', 'not implemented'] as [string, string]] : []),
     ...(changes ? changeMarks(changes, row.item.id, false) : []),
     ...problemMarks(model.problemsOf(row.item.id)),
     ...marksOf(row.item.id),
@@ -206,7 +209,7 @@ function GridRow(props: {
             changes={changes}
             onOpen={() => {
               grid.pick(at);
-              onOpen(row, layout.shotAt(row, col)?.id, layout.removedAt(row, col)?.before?.shot);
+              onOpen(row, col, layout.shotAt(row, col)?.id, layout.removedAt(row, col)?.before?.shot);
             }}
           />
         );

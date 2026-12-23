@@ -22,6 +22,10 @@ import { useRevision } from './useRevision.js';
 import { useViewPrefs } from './useViewPrefs.js';
 import { MovedSample } from './MovedSample.js';
 import { formerSampleId } from '../home/projectGroups.js';
+import { SidesProvider, useSides } from '../sides/context.js';
+import { WITH_PARAM } from '../sides/links.js';
+import { SidesUnknown } from '../sides/SidesUnknown.js';
+import { AgainstScreen } from './against/AgainstScreen.js';
 
 const codeOf = (error: unknown) => (error instanceof ApiError ? error.code : 'unreachable');
 
@@ -88,15 +92,35 @@ const SAID_ON_STAGE = new Set(['revision_not_found']);
 
 const SCREENS = { review: ReviewScreen, matrix: MatrixScreen, coverage: CoverageScreen, findings: FindingsScreen };
 
-/** Review, Matrix, Coverage or Findings, by the link's `view`. */
+/** Review, Matrix, Findings or Coverage, by the link's `view`. */
 export function Review() {
   const { project = '' } = useParams();
   const [params] = useSearchParams();
+  return (
+    <SidesProvider project={project} side="implementation" params={params}>
+      <Loaded project={project} params={params} />
+    </SidesProvider>
+  );
+}
+
+/** The link's screen; Compare with design once both sides are known. */
+function useOpen(params: URLSearchParams) {
+  const [screen] = useScreen();
+  const sides = useSides();
+  const comparing = screen === 'review' && params.has(WITH_PARAM);
+  return {
+    screen,
+    Screen: comparing && sides.both ? AgainstScreen : SCREENS[screen],
+    // Until then, neither the case nor the comparison: one would jump to the other.
+    waiting: comparing && !sides.both && sides.pending,
+  };
+}
+
+function Loaded({ project, params }: { project: string; params: URLSearchParams }) {
   const revision = params.get('revision') ?? 'latest';
   const query = useRevision(project, revision);
-  const [screen] = useScreen();
+  const { screen, Screen, waiting } = useOpen(params);
   const code = query.isError ? codeOf(query.error) : undefined;
-  const Screen = SCREENS[screen];
   const banner = code !== undefined && !SAID_ON_STAGE.has(code);
   // Signed out on a link, such as one from an exported comment report: sign-in comes back to it.
   const signIn = signInCode(query.error);
@@ -110,8 +134,11 @@ export function Review() {
     );
   return (
     <>
-      {query.data ? (
-        <Screen model={query.data} project={project} />
+      {query.data && !waiting ? (
+        <>
+          <Screen model={query.data} project={project} />
+          <SidesUnknown />
+        </>
       ) : (
         <Waiting project={project} latest={revision === 'latest'} review={screen === 'review'} query={query} />
       )}

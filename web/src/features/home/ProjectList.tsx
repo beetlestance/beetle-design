@@ -77,7 +77,7 @@ function Row({ project, onRemove }: { project: Project; onRemove?: (opener: HTML
           {project.name}
         </Link>
         {design && <span className="dz-badge is-ok dz-kind">Design · live</span>}
-        {design ? <DesignMeta project={project.id} /> : <Meta project={project} />}
+        {design ? <DesignMeta project={project.id} revision={project.latest?.label} /> : <Meta project={project} />}
       </div>
       <Summary project={project} />
       <div className="hp-end">

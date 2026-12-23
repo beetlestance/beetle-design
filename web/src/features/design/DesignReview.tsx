@@ -2,7 +2,7 @@
    decisions, and the dock's skin, viewport, profile and Run. In Run the page is live and the chosen
    state follows what it opens. */
 import { useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, Navigate, useParams } from 'react-router-dom';
 import type { Anchor } from '../../../frame/protocol.js';
 import { tip } from '../../components/HoverLabel.js';
 import { Icon, viewportIcon } from '../../components/Icon.js';
@@ -20,8 +20,10 @@ import { ReviewActions } from './ReviewActions.js';
 import { ReviewStage } from './ReviewStage.js';
 import { useCheckHere, type CheckedHere } from './useChecks.js';
 import { StatesRail } from './StatesRail.js';
+import { NotInDesign } from './NotInDesign.js';
+import { useSides } from '../sides/context.js';
 import type { ScreenDef, StateDef } from './model.js';
-import { carried, designPath, lookOf, useQueryChange } from './view.js';
+import { carried, designPath, lookOf, screenPath, useQueryChange } from './view.js';
 import { useReviewing, type Reviewing } from './useReviewing.js';
 import type { ReadyWorkspace } from './workspace.js';
 
@@ -225,7 +227,12 @@ function Screen({ workspace, screen }: { workspace: ReadyWorkspace; screen: Scre
   const drawn = { screen, state, profile: look.profile.id, skin: look.skin.id, run, pin: reviewing.pin };
   return (
     <>
-      <DesignTop workspace={workspace} view="review" screen={screen.id}>
+      <DesignTop
+        workspace={workspace}
+        view="review"
+        screen={screen.id}
+        at={{ key: `${screen.id}/${state.id}`, skin: look.skin.id, viewport: look.viewport.id }}
+      >
         <ReviewActions
           reviewing={reviewing}
           checked={checked}
@@ -245,6 +252,7 @@ function Screen({ workspace, screen }: { workspace: ReadyWorkspace; screen: Scre
       />
       <StatesRail
         project={workspace.project}
+        title={screen.title}
         screen={screen}
         current={state.id}
         coverage={workspace.coverage}
@@ -275,11 +283,23 @@ function Screen({ workspace, screen }: { workspace: ReadyWorkspace; screen: Scre
   );
 }
 
+/** Follows a case to the state it pairs with. */
+function ToState({ workspace, place }: { workspace: ReadyWorkspace; place: string }) {
+  const [params] = useQueryChange();
+  const [screen = '', state = ''] = place.split('/');
+  return <Navigate replace to={screenPath(workspace.project, screen) + carried(params, { state })} />;
+}
+
 export function DesignReview({ workspace }: { workspace: ReadyWorkspace }) {
   const { screen: id } = useParams();
   const [params] = useQueryChange();
   const screen = workspace.design.screens.find((s) => s.id === id);
   const against = params.get('against');
+  const { pairing } = useSides();
+  // A case the design does not have; one that pairs after all shows its state.
+  const unit = pairing?.unitOf(params.get('case') ?? '');
+  if (unit?.ref) return <ToState workspace={workspace} place={unit.ref} />;
+  if (unit) return <NotInDesign workspace={workspace} unit={unit} />;
   if (screen && against) return <DesignCompare workspace={workspace} screen={screen} against={against} />;
   if (screen) return <Screen workspace={workspace} screen={screen} />;
   return (

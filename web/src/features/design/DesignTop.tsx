@@ -11,6 +11,10 @@ import { ShortLabel } from '../../components/ShortLabel.js';
 import { ThemeButton } from '../../components/Theme.js';
 import { usePopup } from '../../components/usePopup.js';
 import { useReviewKeys } from '../review/useReviewKeys.js';
+import { useSides } from '../sides/context.js';
+import type { DesignPlace } from '../sides/links.js';
+import { ScreenMenu } from '../sides/ScreenMenu.js';
+import { SideToggle } from '../sides/SideToggle.js';
 import { DesignMore } from './DesignMore.js';
 import { VersionList } from './VersionList.js';
 import { VIEWS, type View } from './views.js';
@@ -107,72 +111,35 @@ function VersionPick({ workspace, onCompare, text }: VersionPickProps) {
   );
 }
 
-function ScreenPick({ workspace, screen }: { workspace: Workspace; screen: string }) {
-  const popup = usePopup();
+/** The design's screens, then those only the implementation has. */
+function Screens({ workspace, screen, go }: { workspace: Workspace; screen: string; go: (view: View) => void }) {
+  const sides = useSides();
   const [params] = useSearchParams();
   const navigate = useNavigate();
-  const go = useGo(workspace, screen);
-  const screens = workspace.design?.screens ?? [];
-  const current = screens.find((s) => s.id === screen);
+  const own = workspace.design?.screens ?? [];
+  const others = sides.pairing?.groups.filter((g) => !g.designed) ?? [];
   const open = (id: string) => {
-    popup.close();
-    if (id !== screen) void navigate(screenPath(workspace.project, id) + carried(params));
+    const first = others.find((g) => g.id === id)?.units[0];
+    void navigate(screenPath(workspace.project, id) + carried(params, first ? { case: first.key } : {}));
   };
   return (
-    <>
-      <span className="crumb-sep" aria-hidden="true">
-        /
-      </span>
-      <span className="dz-pickwrap">
-        <button
-          ref={popup.button}
-          type="button"
-          className="dz-pick is-screen"
-          aria-haspopup="menu"
-          aria-expanded={popup.open}
-          aria-label={`Screen ${current?.title ?? screen}`}
-          onClick={() => popup.setOpen(!popup.open)}
-        >
-          <span>{current?.title ?? screen}</span>
-          <Icon name="down" />
-        </button>
-        {popup.open && (
-          <div
-            ref={popup.menu}
-            className="dz-pop is-screens"
-            role="menu"
-            tabIndex={-1}
-            aria-label="Screens"
-            onKeyDown={popup.onKeyDown}
-          >
-            <p className="dz-menu-head" aria-hidden="true">
-              Screens
-            </p>
-            {screens.map((s) => (
-              <button
-                key={s.id}
-                type="button"
-                role="menuitemradio"
-                aria-checked={s.id === screen}
-                onClick={() => open(s.id)}
-              >
-                {s.title}
-              </button>
-            ))}
-            <span className="more-sep" role="separator" />
-            <button type="button" role="menuitem" onClick={() => go('matrix')}>
-              All screens (Matrix)
-            </button>
-          </div>
-        )}
-      </span>
-    </>
+    <ScreenMenu
+      screens={[
+        ...own.map((s) => ({ id: s.id, title: s.title })),
+        ...others.map((g) => ({ id: g.id, title: g.title, absent: 'not in the design' })),
+      ]}
+      current={screen}
+      label={screen}
+      onPick={open}
+      onAll={() => go('matrix')}
+    />
   );
 }
 
-function Tabs({ view, go }: { view: View; go: (view: View) => void }) {
+function Tabs({ view, go, at }: { view: View; go: (view: View) => void; at: DesignPlace | undefined }) {
   return (
     <div className="rv-tabs">
+      <SideToggle place={{ side: 'design', view, at }} />
       <div className="tab-list" role="tablist" aria-label="Views">
         {VIEWS.map(([id, name, title]) => (
           <button
@@ -200,12 +167,15 @@ export function DesignTop(props: {
   view: View;
   /** The screen under review. */
   screen?: string;
+  /** The state, or the case the design does not have, on view: where the other side opens. */
+  at?: DesignPlace;
   /** The view's controls at the top right. */
   children?: ReactNode;
   /** The version's label while comparing. */
   versionText?: string;
 }) {
-  const { workspace, view, screen, children } = props;
+  const { workspace, view, screen, at, children } = props;
+  const { both } = useSides();
   const go = useGo(workspace, screen);
   const pick = useVersionPick(workspace);
   const compare = useCompare(workspace, screen);
@@ -222,17 +192,18 @@ export function DesignTop(props: {
           /
         </span>
         <span className="crumb-project">{workspace.answer.project.name}</span>
-        <span className="dz-badge is-ok dz-kind">Design · live</span>
+        {!both && <span className="dz-badge is-ok dz-kind">Design · live</span>}
         <span className="crumb-sep dz-wide" aria-hidden="true">
           /
         </span>
         <span className="dz-wide">
           <VersionPick workspace={workspace} onCompare={compare} text={props.versionText} />
         </span>
-        {screen !== undefined && <ScreenPick workspace={workspace} screen={screen} />}
+        {screen !== undefined && <Screens workspace={workspace} screen={screen} go={go} />}
+        <SideToggle narrow place={{ side: 'design', view, at }} />
         <DesignMore workspace={workspace} view={view} onView={go} onVersion={pick} onCompare={compare} />
       </nav>
-      <Tabs view={view} go={go} />
+      <Tabs view={view} go={go} at={at} />
       {children ?? (readOnly ? <ReadOnlyPill /> : null)}
     </header>
   );

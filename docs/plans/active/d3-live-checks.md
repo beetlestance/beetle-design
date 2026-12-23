@@ -1,7 +1,8 @@
 # D3: checks on the live page
 
 Status: approved (24 Dec 2026), phase D3 ([roadmap](../roadmap.md)). Step 1, the prototype, is
-approved (decision 001); step 2 shipped in 0.21.0 ([web](../../system/web.md#checks)).
+approved (decision 001); step 2 shipped in 0.21.0 ([web](../../system/web.md#checks)), step 3 in
+0.22.0 ([web](../../system/web.md#design-and-implementation)).
 
 ## Outcome
 
@@ -84,6 +85,8 @@ works on the side chosen, and the choice is in the link:
 - Cases, skins and viewports pair with the design's screens, states, skins and viewports by id;
   an Admin can correct a pair. The screenshot revision is held against a named version of the
   design, by default the newest approved one.
+  (As built: approval is per screen, so Compare uses the version approved for the screen, and views
+  of the whole project the newest named one.)
 - Comments, decisions and history stay with their side: design comments pin to elements and
   versions, implementation comments to screenshots and revisions. Approving one never approves
   the other.
@@ -119,7 +122,7 @@ works on the side chosen, and the choice is in the link:
 1. Prototype the four screens and approve them (no release). **Done.**
 2. Accessibility, formatting, status tones, token drift and overflow, in Review, Findings and
    Coverage. **Shipped in 0.21.0.**
-3. Both sides in one project: the toggle, pairing and Compare with design. **In progress.**
+3. Both sides in one project: the toggle, pairing and Compare with design. **Shipped in 0.22.0.**
 4. Rendered differences in Compare; clipping and overlap, once false alarms are measured on the
    sample. **Next.**
 5. Optional, decided separately: a runner for agents with nobody watching. A pinned Chromium

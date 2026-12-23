@@ -8,7 +8,7 @@ const columns = 'id, seq, name, message, created_at AS "createdAt", created_by A
 
 const q = {
   design: "SELECT id, name FROM projects WHERE id = $1 AND kind = 'design'",
-  exists: 'SELECT 1 FROM projects WHERE id = $1',
+  kind: 'SELECT kind FROM projects WHERE id = $1',
   page: `SELECT ${columns} WHERE project_id = $1 ORDER BY seq DESC LIMIT $2`,
   count: 'SELECT count(*) AS n FROM design_versions WHERE project_id = $1',
   head: `SELECT ${columns} WHERE project_id = $1 ORDER BY seq DESC LIMIT 1`,
@@ -16,6 +16,7 @@ const q = {
   files: 'SELECT path, sha256 FROM design_version_files WHERE version_id = $1 ORDER BY path',
   named: 'SELECT count(*) AS n FROM design_versions WHERE project_id = $1 AND name IS NOT NULL',
   project: "INSERT INTO projects (id, name, kind, created_at) VALUES ($1, $2, 'design', $3)",
+  both: "UPDATE projects SET kind = 'design' WHERE id = $1",
   blob: 'INSERT INTO blobs (sha256, size, created_at) VALUES ($1, $2, $3) ON CONFLICT (sha256) DO NOTHING',
   version:
     'INSERT INTO design_versions (id, project_id, seq, name, message, created_at, created_by) VALUES ($1, $2, $3, $4, $5, $6, $7)',
@@ -54,8 +55,10 @@ export function postgresDesignStore(pool: pg.Pool): DesignStore {
     },
     create: (project, next) =>
       transaction(pool, async (sql) => {
-        if ((await one(sql, q.exists, [project.id])) !== undefined) return 'taken';
-        await sql.query(q.project, [project.id, project.name, next.at]);
+        const existing = await one<{ kind: string }>(sql, q.kind, [project.id]);
+        if (existing?.kind === 'design') return 'taken';
+        if (existing) await sql.query(q.both, [project.id]);
+        else await sql.query(q.project, [project.id, project.name, next.at]);
         await insert(sql, project.id, 1, next);
         return 'created';
       }),

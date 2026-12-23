@@ -1,19 +1,20 @@
 /* A design's answers. The head is polled every 2 s while the tab is visible; a version's files
    never change, so they are kept by version id and asked for once. */
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { checkDesignFilesResponse, checkDesignResponse } from '@beetle-design/contracts';
+import { checkDesignFilesResponse, checkDesignResponse, type DesignResponse } from '@beetle-design/contracts';
 import { getJson } from '../../app/api.js';
 import { parseDesign } from './model.js';
 
 export const pathOf = (project: string) => `/projects/${encodeURIComponent(project)}/design`;
 
-/** `live` polls for a new head; a Home row asks once. */
-export function useDesign(project: string, live = true) {
+/** `live` polls for a new head; a Home row asks once, and `off` not at all. */
+export function useDesign(project: string, live: boolean | 'off' = true) {
   return useQuery({
     queryKey: ['design', project],
     queryFn: () => getJson(pathOf(project), checkDesignResponse),
-    refetchInterval: live ? 2000 : false,
-    staleTime: live ? 0 : 5000,
+    enabled: live !== 'off',
+    refetchInterval: live === true ? 2000 : false,
+    staleTime: live === true ? 0 : 5000,
   });
 }
 
@@ -30,4 +31,16 @@ export function useDesignFiles(project: string, version: string | undefined) {
     // The version on screen stays until the next one has arrived.
     placeholderData: keepPreviousData,
   });
+}
+
+/** A version's design as it was read; `failed` when it could not be. */
+export function useDrawnVersion(project: string, answer: DesignResponse | undefined, id: string | undefined) {
+  const { data, isError } = useDesignFiles(project, id);
+  if (!data) return { version: undefined, design: undefined, failed: isError };
+  const { version, parsed } = data;
+  return {
+    version: answer?.versions.find((v) => v.id === version.id) ?? version,
+    design: parsed.ok ? parsed.design : undefined,
+    failed: isError || !parsed.ok,
+  };
 }

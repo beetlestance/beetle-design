@@ -3,14 +3,16 @@ import { ThemeButton } from '../../components/Theme.js';
 import { useSearchParams } from 'react-router-dom';
 import type { KeyMap } from './useReviewKeys.js';
 import { HelpMenu } from './help/HelpMenu.js';
+import { SideToggle } from '../sides/SideToggle.js';
+import { LEFT_BEHIND, type CasePlace } from '../sides/links.js';
 
 export type Screen = 'review' | 'matrix' | 'coverage' | 'findings';
 
 export const SCREENS: [Screen, string, string][] = [
   ['review', 'Review', 'Review: one case at a time (1)'],
   ['matrix', 'Matrix', 'Matrix: every case at once (2)'],
-  ['coverage', 'Coverage', 'Coverage: what is missing (3)'],
-  ['findings', 'Findings', 'Findings: what the checks found (4)'],
+  ['findings', 'Findings', 'Findings: what the checks found (3)'],
+  ['coverage', 'Coverage', 'Coverage: what is missing (4)'],
 ];
 
 const screenOf = (view: string | null): Screen =>
@@ -32,6 +34,7 @@ export function reviewSearch(
   at: { case: string; shot?: string | undefined; finding?: string | undefined },
 ): string {
   const search = withChange(params, {
+    ...LEFT_BEHIND,
     view: undefined,
     case: at.case,
     shot: at.shot,
@@ -47,7 +50,7 @@ export function useScreen(): [Screen, (screen: Screen, change?: Record<string, s
   const screen = screenOf(params.get('view'));
   const go = (next: Screen, change: Record<string, string | undefined> = {}) =>
     // A push, not a replace: Back returns to the screen before.
-    setParams(withChange(params, { ...change, view: next === 'review' ? undefined : next }));
+    setParams(withChange(params, { ...LEFT_BEHIND, ...change, view: next === 'review' ? undefined : next }));
   return [screen, go];
 }
 
@@ -57,11 +60,12 @@ export function screenKeys(current: Screen, go: (screen: Screen) => void): KeyMa
 }
 
 /** The middle pill: the four screens, the theme, then Help (the guide, `?`), on every screen so the
-    pill keeps its width. Without `onGuide` (while the revision loads) Help is there but disabled. */
-export function ScreenTabs({ onGuide }: { onGuide?: (() => void) | undefined }) {
+    pill keeps its width. A project with a design too has the side first, which opens `at` there. Without `onGuide` (while the revision loads) Help is there but disabled. */
+export function ScreenTabs({ onGuide, at }: { onGuide?: (() => void) | undefined; at?: CasePlace | undefined }) {
   const [screen, go] = useScreen();
   return (
     <div className="rv-tabs" data-part="tabs">
+      <SideToggle place={{ side: 'implementation', view: screen, at }} />
       <div className="tab-list" role="tablist" aria-label="Screens">
         <Tabs screen={screen} go={go} />
       </div>

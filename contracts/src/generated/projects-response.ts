@@ -41,7 +41,7 @@ export const projectsResponseSchema = {
               "screenshots",
               "design"
             ],
-            "description": "A screenshot project holds pushed revisions (latest is its newest); a design holds HTML and CSS files and has no revisions (latest is null)."
+            "description": "A screenshot project holds pushed revisions (latest is its newest); a design holds HTML and CSS files, and the revisions of its implementation when some were uploaded into it (latest is null until then)."
           },
           "createdAt": {
             "type": "string",

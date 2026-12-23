@@ -78,7 +78,7 @@ function leadOf(model: ReviewModel, groups: RuleGroup[]): string {
   const scanned = `${model.scannedCount.toLocaleString()} of ${plural(model.shotCount, 'shot')} were scanned in this bundle`;
   const boxed = model.findings.filter((f) => f.box).length;
   const found = `${plural(model.findings.length, 'finding')} under ${plural(groups.length, 'rule')}, worst first`;
-  return `${scanned}: ${found}; ${boxed.toLocaleString()} outlined on the screenshot, ${(model.findings.length - boxed).toLocaleString()} not measured.`;
+  return `${scanned}: ${found}; ${boxed.toLocaleString()} outlined on the screenshot, ${(model.findings.length - boxed).toLocaleString()} not measured. Uploaded with the screenshots.`;
 }
 
 /** No findings, said so that it is never read as clean: how many shots were scanned, how many

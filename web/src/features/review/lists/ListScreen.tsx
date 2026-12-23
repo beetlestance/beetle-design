@@ -13,9 +13,11 @@ export function ListScreen(props: {
   screen: Screen;
   title: string;
   lead?: ReactNode;
+  /** Between the lead and the columns. */
+  before?: ReactNode;
   children: ReactNode;
 }) {
-  const { model, project, screen, title, lead, children } = props;
+  const { model, project, screen, title, lead, before, children } = props;
   const [, go] = useScreen();
   const { guide, open } = useScreenGuide(screenKeys(screen, go));
   const guiding = guide.step !== undefined;
@@ -27,6 +29,7 @@ export function ListScreen(props: {
           <span className="sr-only">{`${model.project.name}:`}</span> {title}
         </h1>
         {lead && <p className="ls-lead">{lead}</p>}
+        {before}
         <div className="ls-cols">{children}</div>
       </main>
       <Guide guide={guide} screen={screen} />

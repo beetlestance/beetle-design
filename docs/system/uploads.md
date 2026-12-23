@@ -37,7 +37,8 @@ the project.
    error or more than 16,384² pixels refuses the bundle. Each image gets one WebP thumbnail
    within 480 × 4,096 px, recorded in `images`, so a shared image is never decoded again. A
    restart mid-check leaves the upload `open`; sealing again decodes only the rest.
-6. **Publish** in one transaction: the project (id from the product name unless given) and
+6. **Publish** in one transaction: the project (id from the product name unless given; a
+   [design's project](designs.md#design-and-implementation) gains an implementation) and
    the revision with its counts (cases, shots, skins, viewports, boards, scanned shots,
    findings, expected shots missing). The same manifest again returns the latest revision.
 

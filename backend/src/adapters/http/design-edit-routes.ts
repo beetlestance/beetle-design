@@ -2,9 +2,15 @@
    either credential: a personal access token or a browser session (writes with CSRF), each within
    its person's role. A screen lock belongs to one credential. Refusals name each problem so an
    agent can correct its operations. */
-import type { FastifyInstance, FastifyRequest } from 'fastify';
-import { checkDesignLockRequest, checkDesignNameRequest, checkDesignOperationsRequest } from '@beetle-design/contracts';
+import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import {
+  checkDesignCreateRequest,
+  checkDesignLockRequest,
+  checkDesignNameRequest,
+  checkDesignOperationsRequest,
+} from '@beetle-design/contracts';
+import {
+  addDesign,
   editDesign,
   lockScreen,
   nameVersion,
@@ -17,17 +23,9 @@ import {
 import type { Holder } from '../../application/design-locks.js';
 import { idPattern } from '../../domain/design-html.js';
 import { designPathPattern } from '../../domain/design.js';
-import {
-  answer,
-  bad,
-  design,
-  designScope,
-  invalid,
-  projectOf,
-  screenPattern,
-  versionPattern,
-  type DesignSession,
-} from './design-http.js';
+import { answer, bad, design, designScope, invalid, projectOf, screenPattern, versionPattern } from './design-http.js';
+import { projectIdPattern } from './params.js';
+import { allowUpload, type UploadSession } from './upload-access.js';
 
 type Query = Record<string, string | undefined>;
 
@@ -105,7 +103,26 @@ function writeRoutes(scope: FastifyInstance, deps: EditDeps, holder: HolderOf): 
   });
 }
 
-export function designEditRoutes(app: FastifyInstance, deps: EditDeps, session: DesignSession): void {
+/** Files of 4 MiB as JSON strings: their quotes and line ends are escaped. */
+const createBytes = 6 * 1024 * 1024;
+
+/** Creating a design, allowed as an upload into the project is, and checked before the body is read. */
+function createRoute(scope: FastifyInstance, deps: EditDeps, session: UploadSession): void {
+  const onRequest = async (request: FastifyRequest, reply: FastifyReply) => {
+    const project = projectOf(request);
+    if (!projectIdPattern.test(project)) return bad(reply, 'Need a project id, which starts with a letter or digit.');
+    return allowUpload(session, request, reply, { project, close: true });
+  };
+  scope.post(design, { bodyLimit: createBytes, onRequest }, async (request, reply) => {
+    const body = checkDesignCreateRequest(request.body);
+    if (!body.ok) return invalid(reply, body.errors);
+    const { files, message = null } = body.value;
+    const by = session.callerOf(request).actor;
+    return answer(reply, await addDesign(deps, projectOf(request), { files, message, by }), 201);
+  });
+}
+
+export function designEditRoutes(app: FastifyInstance, deps: EditDeps, session: UploadSession): void {
   const holder: HolderOf = (request, agent) => {
     const { actor, name } = session.callerOf(request);
     return { by: actor, agent: agent ?? lockName(name) };
@@ -113,5 +130,6 @@ export function designEditRoutes(app: FastifyInstance, deps: EditDeps, session: 
   designScope(app, session, (scope) => {
     readRoutes(scope, deps);
     writeRoutes(scope, deps, holder);
+    createRoute(scope, deps, session);
   });
 }

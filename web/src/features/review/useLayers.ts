@@ -14,18 +14,18 @@ function useFocusBack(layer: string | undefined, back: { current: HTMLElement | 
   }, [layer, back]);
 }
 
-/** Floating layers. The queue and the comments panel drop below the loop one at a time; the case
+/** Floating layers. The queue, the comments and the findings drop below the loop one at a time; the case
     details open from the path. Closing one gives focus back to what opened it; Export comments is
     a dialog over them, which does the same. */
 export function useLayers() {
-  const [drop, setDrop] = useState<'list' | 'comments'>();
+  const [drop, setDrop] = useState<'list' | 'comments' | 'findings'>();
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [focus, setFocus] = useState(false);
   const [exportOpen, setExport] = useState(false);
   const opener = useRef<HTMLElement | null>(null);
   const back = useRef<HTMLElement | null>(null);
   useFocusBack(drop ?? (detailsOpen ? 'details' : undefined), back);
-  const toggle = (which: 'list' | 'comments') => (open?: boolean) => {
+  const toggle = (which: 'list' | 'comments' | 'findings') => (open?: boolean) => {
     if (open ?? drop !== which) back.current = focused();
     setDrop((now) => ((open ?? now !== which) ? which : now === which ? undefined : now));
   };
@@ -44,6 +44,8 @@ export function useLayers() {
     setList: toggle('list'),
     commentsOpen: drop === 'comments',
     setComments: toggle('comments'),
+    findingsOpen: drop === 'findings',
+    setFindings: toggle('findings'),
     detailsOpen,
     setDetails,
     focus,

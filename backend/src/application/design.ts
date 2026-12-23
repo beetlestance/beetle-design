@@ -129,7 +129,7 @@ export interface NewDesign {
   id: string;
   name: string;
   files: readonly DesignText[];
-  message: string;
+  message: string | null;
   by: string;
 }
 

@@ -141,6 +141,7 @@ export function DesignCompare(props: { workspace: ReadyWorkspace; screen: Screen
         workspace={workspace}
         view="review"
         screen={screen.id}
+        at={{ key: `${screen.id}/${stateOf(changes.selected, workspace.design, screen).id}` }}
         versionText={`${labelOfId(versions, against)} → ${labelOfId(versions, workspace.design.versionId)}`}
       >
         <div className="rv-loop">

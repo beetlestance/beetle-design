@@ -309,6 +309,16 @@ export const migrations: readonly string[] = [
    ) STRICT;
    CREATE INDEX oauth_authorizations_by_client ON oauth_authorizations(client_id);
    CREATE INDEX oauth_authorizations_by_expiry ON oauth_authorizations(expires_at);`,
+  // 17: the pairs an Admin corrected between a design and its implementation (null: not in the design).
+  `CREATE TABLE pairs (
+     project_id TEXT NOT NULL REFERENCES projects(id),
+     kind TEXT NOT NULL CHECK (kind IN ('case', 'skin', 'viewport')),
+     implementation TEXT NOT NULL,
+     design TEXT,
+     paired_by TEXT NOT NULL,
+     paired_at TEXT NOT NULL,
+     PRIMARY KEY (project_id, kind, implementation)
+   ) STRICT;`,
 ];
 
 export const schemaVersion = migrations.length;
