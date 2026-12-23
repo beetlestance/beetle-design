@@ -13,6 +13,7 @@ import { useInstallation, useSessions, useSignOuts, type Installation as Facts }
 import { LocalSessions, NetworkSessions } from './Sessions.js';
 import { Audit } from './Audit.js';
 import { Members } from './Members.js';
+import { ServiceAccounts } from './ServiceAccounts.js';
 
 function Row({ label, children, action }: { label: string; children: ReactNode; action?: ReactNode }) {
   const id = useId();
@@ -140,6 +141,7 @@ function General({ facts }: { facts: Facts }) {
 const tabs = [
   ['general', 'General'],
   ['members', 'Members'],
+  ['services', 'Service accounts'],
   ['tokens', 'Tokens'],
   ['audit', 'Audit'],
 ] as const;
@@ -171,6 +173,22 @@ function MembersTab({ facts }: { facts: Facts }) {
   return <Members owner={owner} provider={facts.provider?.host ?? 'the provider'} />;
 }
 
+function ServicesTab({ facts }: { facts: Facts }) {
+  if (facts.access !== 'network')
+    return (
+      <div className="hp-list settings">
+        <Row label="Service accounts">
+          <b>Network only</b>
+          <p className="dim">
+            A service account is a machine identity from the OpenID Connect provider that network access uses. On this
+            machine, give scripts and agents a token.
+          </p>
+        </Row>
+      </div>
+    );
+  return <ServiceAccounts />;
+}
+
 function Tabs({ facts }: { facts: Facts }) {
   const { tab, open } = useTab();
   return (
@@ -190,6 +208,7 @@ function Tabs({ facts }: { facts: Facts }) {
       </div>
       {tab === 'general' && <General facts={facts} />}
       {tab === 'members' && <MembersTab facts={facts} />}
+      {tab === 'services' && <ServicesTab facts={facts} />}
       {tab === 'tokens' && <Tokens />}
       {tab === 'audit' && <Audit />}
     </>
@@ -201,7 +220,7 @@ const failureOf = (error: unknown) =>
   error instanceof ApiError && error.status === 403 ? error.message : 'Beetle Design is not answering';
 
 /** The Installation page (decision 022), for the Owner and Admins: how people reach it and browser
-    sessions; who has which role; the access tokens; and the audit list. */
+    sessions; who has which role; the service accounts and access tokens; and the audit list. */
 export function Installation() {
   const query = useInstallation();
   const facts = query.data;

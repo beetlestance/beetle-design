@@ -47,6 +47,9 @@ Each browser signs in again. A session lasts eight hours.
 To give the installation a new owner, change the issuer, client or secret, or check an
 upgrade, see [Recover the owner or change the provider](/guides/oidc-operations/).
 
+To let scripts and CI call the API with their own provider identity, see
+[service accounts](/guides/oidc-operations/#let-a-machine-in-with-the-provider-service-accounts).
+
 ## Connect to the provider over a private network
 
 When Design and its provider share a private network, set

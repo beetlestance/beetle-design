@@ -1,6 +1,6 @@
 ---
 title: Recover the owner or change the provider
-description: What ties a network installation to its owner, how to give it a new owner, and what changing the issuer, client or secret does.
+description: What ties a network installation to its owner, how to give it a new owner, what changing the issuer, client or secret does, and how to let a machine in.
 sidebar:
   order: 5
 ---
@@ -146,6 +146,47 @@ Register the new one at the provider before changing the origin, then set
 `BEETLE_DESIGN_ORIGIN` and run `docker compose up -d`. Browsers sign in again at the new
 address, because their session cookie belongs to the old one. The owner and the access tokens do
 not change; update the address integrations push to.
+
+## Let a machine in with the provider (service accounts)
+
+A script or CI job can call the API with its own provider identity instead of a personal
+[access token](/guides/push-token/): the OAuth 2.0 client-credentials grant. Design stores no
+secret for it, and it can read, upload and edit designs, never comment or decide. This needs
+network access.
+
+1. **Choose an audience** for Design's API, such as `beetle-design-api`. It must differ from
+   the web client ID. At the provider, this is often called an API, a resource server or an
+   audience.
+2. **Create a confidential client** for the machine, one for each machine. Enable the
+   client-credentials grant (sometimes "service account" or "machine-to-machine") and leave
+   browser sign-in flows off.
+3. **Make its access tokens carry the audience** in `aud`: depending on the provider, grant
+   the client access to the API, add an audience mapper to the client, or send `audience` or
+   `resource` with the token request. The access token must be a signed JWT (RS, PS, ES or
+   EdDSA, not HS), with `typ` `JWT` or `at+jwt` in its header, `iss` equal to
+   `BEETLE_DESIGN_OIDC_ISSUER`, and `exp` and `sub` claims. A provider that issues opaque
+   access tokens, or JWTs without that `typ`, cannot be used.
+4. **Turn service accounts on.** Set `BEETLE_DESIGN_OIDC_API_AUDIENCE=beetle-design-api` in
+   `.env` and run `docker compose up -d`.
+5. **Call once**, which is refused but shows Design the machine:
+
+   ```sh
+   jwt=$(curl -fsS "$TOKEN_ENDPOINT" -u "$CLIENT_ID:$CLIENT_SECRET" \
+     -d grant_type=client_credentials -d audience=beetle-design-api | jq -r .access_token)
+   curl -sS -H "Authorization: Bearer $jwt" https://design.example.com/api/v1/projects
+   ```
+
+   `TOKEN_ENDPOINT` is `token_endpoint` in the issuer's
+   `/.well-known/openid-configuration`. The answer is 403 `machine_not_registered`.
+6. **Register it.** Open **Installation → Service accounts**, select **Register** beside the
+   machine under **Seen, not registered**, name it and tick its permissions. (**Register
+   machine** takes the `sub` by hand.) The same call now answers 200.
+
+The permissions apply on every project that exists. A machine creates no project: create it
+first, then name it, as in `/api/v1/imports/bundle?project=shop-app`. **Disable** or **Delete**
+stops the machine on its next request; also remove or rotate the client at the provider. If
+the answer stays 401 `token_invalid`, decode the access token and check `typ`, `iss`, `aud`
+and `exp`. Changing the issuer leaves registered accounts unmatched: register them again.
 
 ## Check an upgrade
 

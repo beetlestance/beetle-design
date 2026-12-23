@@ -6,6 +6,7 @@ import { buildServer } from '../adapters/http/server.js';
 import { fsBlobStore } from '../adapters/blobs/fs-blob-store.js';
 import { sharpImages } from '../adapters/images/sharp-images.js';
 import { oidcClient, type OidcSettings, type OidcClient } from '../adapters/http/session/oidc-client.js';
+import { machineVerifier } from '../adapters/http/session/machine-keys.js';
 import { fsImporter } from '../adapters/imports/fs-importer.js';
 import { memoryState } from '../adapters/transient/memory-state.js';
 import type { BlobStore } from '../ports/blob-store.js';
@@ -55,6 +56,15 @@ const oidcLogin = (options: Wiring) =>
 const emailHashOf = (secret: string) => (email: string) =>
   createHmac('sha256', secret).update(`refused-email\n${email}`, 'utf8').digest('hex').slice(0, 32);
 
+/** Service accounts are on only on a network installation with an API audience of its own. */
+function machinesOf(options: Wiring, stores: DataStores, runtime: Runtime) {
+  const { machines } = stores;
+  const settings = options.access === 'network' ? options.oidc : undefined;
+  const audience = settings?.apiAudience;
+  if (!settings || !audience || audience === settings.clientId) return { machines };
+  return { machines, machineTokens: machineVerifier(settings, audience, () => runtime.now()) };
+}
+
 /** The blob store the entry point chose, else the data volume. */
 const blobsOf = (options: Wiring) => options.blobs ?? fsBlobStore(options.dataDir);
 
@@ -79,6 +89,7 @@ export function wire(options: Wiring) {
       access: options.access ?? 'local',
       people: stores.access,
       tokens: stores.tokens,
+      ...machinesOf(options, stores, runtime),
       projects: async () => (await stores.projects.list()).map(({ id, name }) => ({ id, name })),
       transient: transientOf(options, runtime),
       ...(oidc && { oidc }),

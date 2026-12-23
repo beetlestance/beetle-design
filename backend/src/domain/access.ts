@@ -4,6 +4,7 @@
    replaces what a rule gives them; until then an exact email rule replaces a domain rule, and a
    role set on one project for them replaces what the rule gives on that project alone. */
 import { normaliseEmail, type EntryKind } from './access-entries.js';
+import type { ServiceAccount } from './machines.js';
 
 export type ProjectRole = 'admin' | 'reviewer' | 'viewer';
 export type Role = 'owner' | ProjectRole;
@@ -64,6 +65,8 @@ export interface AccessState {
   projects: { id: string; name: string }[];
   /** Every live token (not revoked or expired); `owner` null is the Owner's. */
   tokens: { id: string; owner: string | null; name: string }[];
+  /** Every live service account. */
+  machines: ServiceAccount[];
 }
 
 /** What a signed-in person holds now. */

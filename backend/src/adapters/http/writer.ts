@@ -4,5 +4,8 @@ import { allows, roleOn } from '../../domain/access.js';
 import { reviewer, type Actor } from '../../domain/review.js';
 import type { Caller } from './session/index.js';
 
-export const writerOf = ({ actor, token, standing }: Caller, project: string): Actor =>
-  token ? { name: actor, fixes: allows(roleOn(standing, project), 'write') } : reviewer(actor);
+export const writerOf = ({ actor, token, machine, standing }: Caller, project: string): Actor => {
+  // A service account reaches no comment or decision route; it never fixes either.
+  if (machine !== undefined) return { name: actor, fixes: false };
+  return token ? { name: actor, fixes: allows(roleOn(standing, project), 'write') } : reviewer(actor);
+};

@@ -23,6 +23,7 @@ where "Token" is written and on every other read of a project, and on `GET /acti
 | `GET /api/v1/projects/{p}/members`, `PUT`, `DELETE /members/{id}` | Project Admin | Who has a role on the project; set or take it (204). A project Admin's changes apply to that project only: taking a role writes `none` (listed as such), and never withdraws an invite, blocks or removes anyone, which the installation's Admins do through `/members` and `/access-rules` |
 | `GET /api/v1/audit` | Session | `?actor&kind&project&days&cursor` (`days` 1, 7, 180 or the retention): 100 rows a page; others than Admins get their own sign-ins and token rows |
 | `GET`, `POST /api/v1/tokens`, `DELETE /api/v1/tokens/{id}` | Session | Own [tokens](#tokens); `?all=1` (Admin) everyone's; each lists `revocable`; the Owner's tokens are the Owner's to revoke (403 `owner_token`) |
+| `GET`, `POST /api/v1/service-accounts`, `PATCH`, `DELETE …/{id}`, `GET …/seen` | Admin, session | [Service accounts](#service-accounts) |
 | `GET /api/v1/projects` | Session | The projects the caller sees, most recent activity first, each with its `kind` (`screenshots` or `design`) and `latest` revision counts and review progress (`null` for a design) |
 | `DELETE /api/v1/projects/{p}` | Project Admin | Removes the project ([uploads](uploads.md#removal)); 409 `project_busy` while an upload for it is open |
 | `GET /api/v1/projects/{p}/revisions/{r}` | Session | `r` an id or `latest`: manifest, path → SHA-256, image sizes and thumbnails |
@@ -64,6 +65,32 @@ curl --fail-with-body -X PUT -H "$auth" -H 'If-Match: "v3"' \
   -H 'Content-Type: application/json' -d @review.json \
   "$base/projects/{p}/revisions/latest/review.json"                     # comment and decide
 ```
+
+## Service accounts
+
+`GET` answers `{ enabled, provider, accounts }` (`service-accounts-response`); `GET /seen` the
+unregistered machines (`seen-machines-response`). `POST` takes `{ subject, name, permissions?,
+clientId?, issuer? }` (`service-account-request`; `issuer`, when given, must be the configured
+one) and answers 201; `PATCH` changes `name`, `permissions`, `clientId` (null stops requiring
+one) or `disabled` (`service-account-patch-request`); `DELETE` 204. 400 for a subject that is a
+person's, 404 `service_account_not_found`, 409 `service_accounts_off`,
+`service_account_exists` or `service_account_limit`.
+
+A registered machine sends its provider access token where a `bd_` token goes, with the same
+routes and no `comment and decide` ([security](security.md#service-accounts)):
+
+```sh
+jwt=$(curl -fsS "$TOKEN_ENDPOINT" -u "$CLIENT_ID:$CLIENT_SECRET" \
+  -d grant_type=client_credentials -d audience=beetle-design-api | jq -r .access_token)
+base=https://design.example.com/api/v1
+
+curl -fsS -H "Authorization: Bearer $jwt" "$base/projects"
+curl --fail-with-body -H "Authorization: Bearer $jwt" -H 'Content-Type: application/zip' \
+  --data-binary @bundle.zip "$base/imports/bundle?project=shop-app"
+```
+
+How the audience is requested (`audience`, `resource`, a scope or a client setting) is the
+provider's choice; `TOKEN_ENDPOINT` is its discovery document's `token_endpoint`.
 
 ## Rules for every request
 

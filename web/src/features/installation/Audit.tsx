@@ -1,4 +1,4 @@
-/* The Audit tab (decision 022, stage 3): sign-ins, token use and access changes, newest first,
+/* The Audit tab (decision 022, stage 3): sign-ins, token and service account use and access changes, newest first,
    filtered. */
 import { useState } from 'react';
 import { keepPreviousData, useInfiniteQuery } from '@tanstack/react-query';
@@ -37,6 +37,11 @@ const actions: Record<Event['action'], string> = {
   token_expired: 'Token expired',
   token_first_use: 'First use of the day',
   token_refused: 'Refused',
+  service_account_created: 'Registered a machine',
+  service_account_changed: 'Changed a machine',
+  service_account_disabled: 'Disabled a machine',
+  service_account_deleted: 'Deleted a machine',
+  machine_refused: 'Refused',
 };
 
 const kindNames: Record<Event['kind'], string> = { 'sign-in': 'Sign-in', token: 'Token', access: 'Access' };

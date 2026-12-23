@@ -66,6 +66,13 @@ again at the next start, and the sample is not installed meanwhile; the line giv
 | `token_invalid`          | 401    | The token is wrong, revoked or expired. Create a new one.                |
 | `token_permission`       | 403    | The token lacks the permission. Create one that has it.                  |
 | `token_not_allowed`      | 403    | No token can do this; use the browser.                                   |
+| `machine_not_registered` | 403    | No service account is registered for this machine. Register it.          |
+| `machine_disabled`       | 403    | The service account is disabled. An Admin enables it.                    |
+| `machine_client_mismatch` | 403   | The token's `azp` or `client_id` is not the account's client ID.         |
+| `provider_unavailable`   | 503    | The sign-in provider's keys cannot be read. Check the provider; retry.   |
+| `service_accounts_off`   | 409    | Set `BEETLE_DESIGN_OIDC_API_AUDIENCE` on a network installation.         |
+| `service_account_exists` | 409    | That subject is registered already.                                      |
+| `service_account_limit`  | 409    | There are 100 service accounts. Delete one first.                        |
 | `token_not_found`        | 404    | No such token, or it is not yours to revoke.                             |
 | `token_limit`            | 409    | You hold 50 live tokens. Revoke one first.                               |
 | `too_many_attempts`      | 429    | Too many refused or too many new tokens; wait a minute.                  |

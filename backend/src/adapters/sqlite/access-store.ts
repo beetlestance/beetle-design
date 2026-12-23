@@ -1,9 +1,11 @@
-/* People, access rules, grants and the audit list in SQLite (schema 13; tokens 14). */
+/* People, access rules, grants and the audit list in SQLite (schema 13; tokens 14; service
+   accounts 15). */
 import type { DatabaseSync, SQLInputValue } from 'node:sqlite';
 import type { AccessState, Grant, Rule, User } from '../../domain/access.js';
 import { normaliseEmail } from '../../domain/access-entries.js';
 import { repeatWindowMs, type AuditEvent, type AuditQuery } from '../../domain/audit.js';
 import type { AccessStore, Write } from '../../ports/access.js';
+import { forgetSeen, liveAccounts, putAccount } from './machines.js';
 import { insertToken } from './tokens.js';
 import { transaction } from './transaction.js';
 
@@ -67,7 +69,7 @@ function statements(db: DatabaseSync) {
 
 type Statements = ReturnType<typeof statements>;
 
-function stateOf(q: Statements, now: string): AccessState {
+function stateOf(db: DatabaseSync, q: Statements, now: string): AccessState {
   const live = q.sessions.all(now) as unknown as { account: string; n: number }[];
   return {
     users: q.users.all().map(userOf),
@@ -76,18 +78,19 @@ function stateOf(q: Statements, now: string): AccessState {
     sessions: Object.fromEntries(live.map((row) => [row.account, Number(row.n)])),
     projects: q.projects.all() as unknown as AccessState['projects'],
     tokens: q.tokens.all(now) as unknown as AccessState['tokens'],
+    machines: liveAccounts(db),
   };
 }
 
 function stateFor(q: Statements, actor: string): AccessState {
   const found = q.user.get(actor);
-  if (!found) return { users: [], rules: [], grants: [], sessions: {}, projects: [], tokens: [] };
+  if (!found) return { users: [], rules: [], grants: [], sessions: {}, projects: [], tokens: [], machines: [] };
   const user = userOf(found);
   const email = user.email ? normaliseEmail(user.email) : undefined;
   const matching = email ? (q.matching.all(email, email.slice(email.lastIndexOf('@') + 1)) as unknown as Rule[]) : [];
   const holders = [actor, ...matching.map((rule) => rule.id)];
   const grants = holders.flatMap((holder) => q.grantsOf.all(holder) as unknown as Grant[]);
-  return { users: [user], rules: matching, grants, sessions: {}, projects: [], tokens: [] };
+  return { users: [user], rules: matching, grants, sessions: {}, projects: [], tokens: [], machines: [] };
 }
 
 /** One audit row, also written by the project removal inside its transaction. */
@@ -143,6 +146,7 @@ function applyPeople(q: Statements, write: Write): void {
   }
 }
 
+// eslint-disable-next-line complexity -- one branch per kind of write
 function apply(db: DatabaseSync, q: Statements, write: Write): void {
   if ('endSessions' in write)
     for (const account of write.endSessions) void (account === null ? q.endUnnamed.run() : q.endAccount.run(account));
@@ -154,6 +158,8 @@ function apply(db: DatabaseSync, q: Statements, write: Write): void {
   else if ('addToken' in write) insertToken(db, write.addToken);
   else if ('revokeTokens' in write)
     for (const id of write.revokeTokens.ids) q.revokeToken.run(write.revokeTokens.at, id);
+  else if ('putMachine' in write) putAccount(db, write.putMachine);
+  else if ('forgetSeen' in write) forgetSeen(db, write.forgetSeen.issuer, write.forgetSeen.subject);
   else applyPeople(q, write);
 }
 
@@ -186,7 +192,7 @@ function filterOf(query: AuditQuery): { sql: string; values: SQLInputValue[] } {
 export function sqliteAccessStore(db: DatabaseSync): AccessStore {
   const q = statements(db);
   return {
-    state: async (now) => stateOf(q, now),
+    state: async (now) => stateOf(db, q, now),
     stateFor: async (actor) => stateFor(q, actor),
     users: async () => q.users.all().map(userOf),
     owner: async () => {
@@ -195,7 +201,7 @@ export function sqliteAccessStore(db: DatabaseSync): AccessStore {
     },
     change: async (now, plan) =>
       transaction(db, () => {
-        const { writes, result } = plan(stateOf(q, now));
+        const { writes, result } = plan(stateOf(db, q, now));
         for (const write of writes) apply(db, q, write);
         return result;
       }),
