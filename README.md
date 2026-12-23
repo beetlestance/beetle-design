@@ -2,7 +2,7 @@
 
 **Review every screen and state of a product before anyone builds its API.**
 
-[v0.13.0](https://github.com/beetlestance/beetle-design/releases/tag/v0.13.0) says who made
+[v0.13.1](https://github.com/beetlestance/beetle-design/releases/tag/v0.13.1) says who made
 every comment and decision, lets the owner allow read-only Viewers by email or domain,
 exports open review comments as one Markdown report for a pull request or issue, and compares
 revisions: Before and After, Swipe, Diff and changed regions in Review, Changed since in
