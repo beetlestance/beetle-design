@@ -74,6 +74,9 @@ function SeenList({ machines, onRegister }: { machines: Seen[]; onRegister: (mac
       <h2 className="ac-h2">
         Seen, not registered <span className="dim">· a valid provider token, refused</span>
       </h2>
+      <p className="ac-help">
+        Register only a client you know to be one of your machines: a person’s token can appear here too.
+      </p>
       <ul className="hp-list" aria-label="Seen, not registered">
         {machines.map((machine) => (
           <li key={machine.subject} className="ac-row ac-seen">

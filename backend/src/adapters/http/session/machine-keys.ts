@@ -82,18 +82,22 @@ function keyCache(settings: OidcSettings, now: () => number) {
       console.error(`Reading the sign-in provider's keys failed: ${(error as Error).name}`);
     }
   };
-  /** Reads again unless one was tried within the spacing; answers whether newer keys arrived. */
+  /** Reads again unless one was tried within the spacing, or waits for the read under way. */
   const refresh = async () => {
-    const before = kept?.readAt;
     if (!reading && now() - attempted >= betweenReadsMs) reading = read().finally(() => (reading = undefined));
     await reading;
-    return kept?.readAt !== before;
   };
   const current = async () => {
     if (!kept || now() - kept.readAt >= freshMs) await refresh();
     return kept && now() - kept.readAt < staleMs ? kept : undefined;
   };
-  return { current, refresh: async () => ((await refresh()) ? kept : undefined) };
+  /** Keys read after `used`, for a key it lacks: those another request has read since, else a
+      new read where the spacing allows one. */
+  const newer = async (used: Keys) => {
+    if (kept?.readAt === used.readAt) await refresh();
+    return kept && kept.readAt !== used.readAt ? kept : undefined;
+  };
+  return { current, newer };
 }
 
 /** The claims of an access token that is this audience's, or undefined for anything else. */
@@ -108,13 +112,19 @@ function claimsOf(payload: JWTPayload): MachineVerdict {
   return { ok: true, claims: { subject, clients } };
 }
 
+/** Some providers send no `typ`; one that is sent must be an access token's (RFC 9068). */
+function accessTokenType(typ: unknown): boolean {
+  if (typ === undefined) return true;
+  const kind = typeof typ === 'string' ? typ.toLowerCase().replace(/^application\//, '') : '';
+  return kind === 'jwt' || kind === 'at+jwt';
+}
+
 /** Whether the unverified token is worth fetching keys for: an access token, an asymmetric
     signature and the configured issuer. Reads no network. */
 function plausible(jwt: string, issuer: URL): boolean {
   try {
     const { alg, typ } = decodeProtectedHeader(jwt);
-    const kind = typeof typ === 'string' ? typ.toLowerCase().replace(/^application\//, '') : '';
-    if (!alg || !algorithms.includes(alg) || (kind !== 'jwt' && kind !== 'at+jwt')) return false;
+    if (!alg || !algorithms.includes(alg) || !accessTokenType(typ)) return false;
     const { iss } = decodeJwt(jwt);
     return typeof iss === 'string' && sameIssuer(iss, issuer.href);
   } catch {
@@ -145,7 +155,7 @@ export function machineVerifier(settings: OidcSettings, audience: string, now: (
       return await check(jwt, set);
     } catch (error) {
       if (!(error instanceof errors.JWKSNoMatchingKey)) return { ok: false, reason: 'invalid' };
-      const newer = await keys.refresh();
+      const newer = await keys.newer(set);
       if (!newer) return { ok: false, reason: 'invalid' };
       return check(jwt, newer).catch(() => ({ ok: false as const, reason: 'invalid' as const }));
     }

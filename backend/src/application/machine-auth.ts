@@ -10,7 +10,7 @@ import type { TokenStore } from '../ports/tokens.js';
 export interface MachineAuthDeps {
   machines: MachineStore;
   /** Where audit rows go. */
-  events: Pick<TokenStore, 'record'>;
+  events: Pick<TokenStore, 'record' | 'recorded'>;
   now: () => Date;
   newId: () => string;
 }
@@ -20,7 +20,9 @@ export type MachineFailure = 'invalid' | 'person' | 'unregistered' | 'disabled' 
 export type MachineAuthenticated =
   { ok: true; account: ServiceAccount } | { ok: false; failure: MachineFailure; account?: ServiceAccount };
 
-/** A person's token is never a machine's: a subject that has signed in is refused. */
+/** Refuses a subject that has signed in as a person. That catches a person's token only where the
+    provider gives them the same `sub` for every client; with pairwise or sector subjects it looks
+    like an unregistered machine, so an Admin registers only clients they know. */
 export async function authenticateMachine(
   deps: Pick<MachineAuthDeps, 'machines'>,
   issuer: string,
@@ -36,13 +38,31 @@ export async function authenticateMachine(
   return { ok: true, account };
 }
 
-/** Keeps the last use to the minute. */
-export async function recordMachineUse(deps: Pick<MachineAuthDeps, 'machines' | 'now'>, account: ServiceAccount) {
-  const minute = `${deps.now().toISOString().slice(0, 16)}:00.000Z`;
-  if (account.lastUsedAt === null || account.lastUsedAt < minute) await deps.machines.used(account.id, minute);
-}
-
 const shortHash = (value: string) => createHash('sha256').update(value, 'utf8').digest('hex').slice(0, 32);
+
+/** Keeps the last use to the minute, and one row for an account's first use of a (UTC) day from an
+    address, as for a token. */
+export async function recordMachineUse(deps: MachineAuthDeps, account: ServiceAccount, address: string) {
+  const now = deps.now().toISOString();
+  const minute = `${now.slice(0, 16)}:00.000Z`;
+  if (account.lastUsedAt === null || account.lastUsedAt < minute) await deps.machines.used(account.id, minute);
+  const id = shortHash(`use\n${serviceActor(account.id)}\n${address}\n${now.slice(0, 10)}`);
+  if (await deps.events.recorded(id)) return;
+  await deps.events.record({
+    id,
+    at: now,
+    kind: 'token',
+    action: 'token_first_use',
+    actor: serviceActor(account.id),
+    target: account.name,
+    project: null,
+    address,
+    outcome: 'ok',
+    detail: null,
+    repeatKey: null,
+    count: 1,
+  });
+}
 
 export interface RefusedMachine {
   account: ServiceAccount | undefined;

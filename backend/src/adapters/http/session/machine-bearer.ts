@@ -104,7 +104,7 @@ export function machineBearer({ deps, verifier, failures, known }: MachineParts)
     const standing = machineStanding(account.permissions, await deps.machines.projectIds());
     const no = routeRefusal(request, { permissions: account.permissions, standing, outside });
     if (no) return send(reply, await refused(request, { ...no, account }));
-    await recordMachineUse(deps, account);
+    await recordMachineUse(deps, account, client(request));
     const caller: Caller = {
       actor: serviceActor(account.id),
       name: account.name,

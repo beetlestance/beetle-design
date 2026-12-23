@@ -163,9 +163,9 @@ network access.
 3. **Make its access tokens carry the audience** in `aud`: depending on the provider, grant
    the client access to the API, add an audience mapper to the client, or send `audience` or
    `resource` with the token request. The access token must be a signed JWT (RS, PS, ES or
-   EdDSA, not HS), with `typ` `JWT` or `at+jwt` in its header, `iss` equal to
-   `BEETLE_DESIGN_OIDC_ISSUER`, and `exp` and `sub` claims. A provider that issues opaque
-   access tokens, or JWTs without that `typ`, cannot be used.
+   EdDSA, not HS), with `iss` equal to `BEETLE_DESIGN_OIDC_ISSUER`, and `exp` and `sub` claims.
+   A `typ` header is optional; if present it must be `JWT` or `at+jwt`. A provider that issues
+   opaque access tokens cannot be used.
 4. **Turn service accounts on.** Set `BEETLE_DESIGN_OIDC_API_AUDIENCE=beetle-design-api` in
    `.env` and run `docker compose up -d`.
 5. **Call once**, which is refused but shows Design the machine:
@@ -182,11 +182,19 @@ network access.
    machine under **Seen, not registered**, name it and tick its permissions. (**Register
    machine** takes the `sub` by hand.) The same call now answers 200.
 
+**Register only subjects you recognise as your machine clients.** Design refuses a subject that
+has signed in as a person, but that only works when your provider gives a person the same `sub`
+for every client. With pairwise or sector subject identifiers, a person's access token for this
+audience has a `sub` sign-in never saw, so it appears under **Seen, not registered** like a
+machine, and registering it would let that token in. The same holds for someone who never signed
+in. Before registering, check that the client ID shown (the token's `azp` or `client_id`) is one
+you created for a machine, and keep it on the account so no other client's token matches.
+
 The permissions apply on every project that exists. A machine creates no project: create it
 first, then name it, as in `/api/v1/imports/bundle?project=shop-app`. **Disable** or **Delete**
 stops the machine on its next request; also remove or rotate the client at the provider. If
-the answer stays 401 `token_invalid`, decode the access token and check `typ`, `iss`, `aud`
-and `exp`. Changing the issuer leaves registered accounts unmatched: register them again.
+the answer stays 401 `token_invalid`, decode the access token and check `typ` (if any),
+`iss`, `aud` and `exp`. Changing the issuer leaves registered accounts unmatched: register them again.
 
 ## Check an upgrade
 

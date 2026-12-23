@@ -125,7 +125,8 @@ Machines whose identity belongs to the sign-in provider. Beetle Design stores no
   differs from `BEETLE_DESIGN_OIDC_CLIENT_ID`; otherwise a provider token is an unknown token.
 - **Which path**: a Bearer that does not start `bd_` (or `bdp_`) and has the shape of a JWT
   of at most 8 KiB.
-- **Verification**: header `typ` `JWT` or `at+jwt`; an asymmetric `alg` (RS, PS, ES, EdDSA;
+- **Verification**: header `typ`, when present, `JWT`, `at+jwt` or `application/at+jwt` (any
+  case; some providers send none, any other value is refused); an asymmetric `alg` (RS, PS, ES, EdDSA;
   never `none` or HS); `iss` the configured issuer; `aud` containing the API audience; `exp`
   required, `nbf` honoured, both with 30 seconds of skew; a `sub`; no `nonce` or `at_hash` (an
   ID token is refused).
@@ -137,10 +138,14 @@ Machines whose identity belongs to the sign-in provider. Beetle Design stores no
   `provider_unavailable`.
 - **Registration** (`/api/v1/service-accounts`, installation Admin, session only): the subject
   at the configured issuer, a name, permissions, and optionally a client ID that the token's
-  `azp` or `client_id` must equal. At most 100 live accounts, one per subject. A subject that
-  has signed in as a person is refused, at registration and on every request: a person's
-  provider token is not a bearer. A provider token for someone who never signed in cannot be
-  told from a machine's: it is refused as unregistered unless an Admin registers it.
+  `azp` or `client_id` must equal. At most 100 live accounts, one per subject.
+- **A person's token**: a subject that has signed in as a person is refused, at registration and
+  on every request. That check works only when the provider gives a person the same `sub` for
+  every client. With pairwise or sector subjects, a person's access token for the API carries a
+  `sub` sign-in never saw: it is refused as unregistered and listed as seen, and an Admin could
+  register it. The same holds for a person who never signed in. No claim tells them apart, so
+  **register only subjects you recognise as your machine clients**: check the client ID
+  (`azp` or `client_id`) the seen list shows, and set it on the account.
 - **Powers**: **read** (always), **upload** and **edit designs**, on every project that exists,
   with no role. It never comments, decides, resolves or fixes, creates no project (an upload or
   import must name an existing one) and reaches no members, rules, tokens, service accounts,
@@ -184,7 +189,8 @@ secret, to count repeats within 24 hours in one row. Token rows record creation,
 expiry (looked for daily), the first use of a UTC day from each address, and refused uses, with
 the route pattern and reason; repeats within 24 hours are one counted row, and no secret or
 request value is kept. Service accounts add access rows for being registered, changed,
-disabled and deleted, and token rows for refused uses; an unregistered machine's row names no
+disabled and deleted, and token rows for the first use of a UTC day from each address and for
+refused uses; an unregistered machine's row names no
 subject (its count is keyed by a hash). Rows are kept `BEETLE_DESIGN_AUDIT_DAYS` (default 180, 30 to 730) and
 purged daily. `GET /api/v1/audit` shows the Owner and Admins every row and anyone else their own
 sign-ins, sign-outs and token rows, including their tokens' use and another person's
