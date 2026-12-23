@@ -13,6 +13,8 @@ export interface Config {
   listenHost: string;
   listenPort: number;
   origin: URL;
+  /** Where agents and other programs call (decision 028); the origin unless set. */
+  mcpOrigin: URL;
   /** Network access requires an HTTPS origin and an OIDC provider. */
   access: 'local' | 'network';
   oidc?: OidcSettings;
@@ -56,6 +58,19 @@ function readBackchannelOrigin(value: string | undefined): URL | undefined {
   if (!/^https?:\/\/[^\s\\/@?#]+\/?$/i.test(value) || !URL.canParse(value))
     throw new Error('BEETLE_DESIGN_OIDC_BACKCHANNEL_ORIGIN must be an HTTP or HTTPS origin');
   return new URL(value);
+}
+
+/** The address programs use; the origin people open unless another is set. */
+function readMcpOrigin(value: string | undefined, origin: URL, access: Config['access']): URL {
+  if (!value) return origin;
+  const name = 'BEETLE_DESIGN_MCP_ORIGIN';
+  if (!/^https?:\/\/[^\s\\/@?#]+\/?$/i.test(value) || !URL.canParse(value))
+    throw new Error(`${name} must be an HTTP or HTTPS origin: scheme, host and port only`);
+  const found = new URL(value);
+  if (found.origin === origin.origin) throw new Error(`${name} must differ from BEETLE_DESIGN_ORIGIN, or be unset`);
+  if (access === 'local' && !loopback.has(found.hostname))
+    throw new Error(`${name} must be a loopback address on a local installation`);
+  return found;
 }
 
 function readApiAudience(value: string | undefined): string | undefined {
@@ -139,6 +154,7 @@ export function readConfig(env: NodeJS.ProcessEnv): Config {
     listenHost: env.BEETLE_DESIGN_LISTEN_HOST ?? '0.0.0.0',
     listenPort: port(env.BEETLE_DESIGN_LISTEN_PORT ?? '4571', 'BEETLE_DESIGN_LISTEN_PORT'),
     origin,
+    mcpOrigin: readMcpOrigin(env.BEETLE_DESIGN_MCP_ORIGIN, origin, access),
     access,
     ...(access === 'network' && { oidc: readOidc(env) }),
     ...samples(env),

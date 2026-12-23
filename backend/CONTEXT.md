@@ -7,7 +7,7 @@ Node, Fastify or database code; `ports` name what the core needs (asynchronous);
 - Inputs: HTTP under `/api/v1`, and MCP at `/mcp` (`adapters/http/agents/`, each tool one
   API request in process; [api](../docs/system/api.md)), its sign-in under `/oauth/` and
   `/.well-known/` (`adapters/http/oauth/`); environment
-  (`BEETLE_DESIGN_DATA`, `_ORIGIN`, `_ACCESS`, `_LISTEN_HOST`, `_LISTEN_PORT`, `_SAMPLE`,
+  (`BEETLE_DESIGN_DATA`, `_ORIGIN`, `_MCP_ORIGIN`, `_ACCESS`, `_LISTEN_HOST`, `_LISTEN_PORT`, `_SAMPLE`,
   `_SAMPLE_DIR`, `_SAMPLE_DESIGN_DIR`, `_BLOB_RETENTION_DAYS`, `_AUDIT_DAYS`, `_OIDC_*`, `_POSTGRES_*`, `_S3_*`, `_REDIS_*`); the sample bundle in `sample/`
   (written by `tools/sample/build.ts`) and the sample design in `sample-design/` (stored as written).
 - Outputs: JSON shaped by `@beetle-design/contracts`; every response `no-store`.

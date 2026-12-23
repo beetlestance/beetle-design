@@ -2,6 +2,7 @@
    address to copy, the command for Claude Code, a token for where no browser can be used, and the
    skill download for agents without MCP. */
 import { useState, type ReactNode } from 'react';
+import { useProgramOrigin } from '../app/account.js';
 import { SetRow } from './SetRow.js';
 
 const copy = async (text: string): Promise<boolean> => {
@@ -15,7 +16,7 @@ const copy = async (text: string): Promise<boolean> => {
 
 /** `createToken` says where a token is made on the page showing this. */
 export function ConnectAgent({ origin, createToken }: { origin: string; createToken: ReactNode }) {
-  const url = `${origin}/mcp`;
+  const url = `${useProgramOrigin(origin)}/mcp`;
   const [copied, setCopied] = useState<boolean>();
   const skill = (
     <a className="btn plain" href="/api/v1/agent-skill" download>

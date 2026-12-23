@@ -1,6 +1,7 @@
 /* MCP sign-in's public endpoints: the discovery documents (RFC 9728, RFC 8414), registration,
-   authorization and the code exchange. Every address in them comes from the configured origin,
-   never from a request. No session, cookie or CSRF is read here, and no CORS header is sent: an
+   authorization and the code exchange. Programs are answered on the MCP origin, the browser
+   authorizes on the web origin (decision 028); both come from configuration, never from a
+   request. No session, cookie or CSRF is read here, and no CORS header is sent: an
    MCP client is not a web page. */
 import type { FastifyInstance } from 'fastify';
 import type { AccessStore } from '../../../ports/access.js';
@@ -13,7 +14,10 @@ import { registration, registrationsPerHour } from './register.js';
 import { exchangesPerMinute, tokenEndpoint } from './token.js';
 
 export interface OAuthRouteDeps {
+  /** The web origin: where the person's browser authorizes and consents. */
   origin: URL;
+  /** Where programs call: the issuer and the resource's address. */
+  mcpOrigin: URL;
   oauth: OAuthStore;
   access: AccessStore;
   transient: TransientState;
@@ -23,9 +27,9 @@ export interface OAuthRouteDeps {
 
 export const resourceMetadataPath = '/.well-known/oauth-protected-resource';
 
-const serverMetadata = (issuer: string) => ({
+const serverMetadata = (issuer: string, web: string) => ({
   issuer,
-  authorization_endpoint: `${issuer}/oauth/authorize`,
+  authorization_endpoint: `${web}/oauth/authorize`,
   token_endpoint: `${issuer}/oauth/token`,
   registration_endpoint: `${issuer}/oauth/register`,
   response_types_supported: ['code'],
@@ -36,7 +40,7 @@ const serverMetadata = (issuer: string) => ({
   authorization_response_iss_parameter_supported: true,
 });
 
-function discovery(app: FastifyInstance, issuer: string): void {
+function discovery(app: FastifyInstance, issuer: string, web: string): void {
   const resource = {
     resource: `${issuer}${mcpPath}`,
     authorization_servers: [issuer],
@@ -45,19 +49,22 @@ function discovery(app: FastifyInstance, issuer: string): void {
   };
   app.get(resourceMetadataPath, async () => resource);
   app.get(`${resourceMetadataPath}${mcpPath}`, async () => resource);
-  app.get('/.well-known/oauth-authorization-server', async () => serverMetadata(issuer));
+  app.get('/.well-known/oauth-authorization-server', async () => serverMetadata(issuer, web));
 }
 
 export function oauthRoutes(app: FastifyInstance, deps: OAuthRouteDeps): void {
   const { oauth, access, transient, now, newId } = deps;
-  const issuer = deps.origin.origin;
+  const web = deps.origin.origin;
+  const issuer = deps.mcpOrigin.origin;
+  // The web origin's /mcp stays accepted for clients that were given it.
+  const resources = [`${issuer}${mcpPath}`, `${web}${mcpPath}`];
   const limiter = (name: string, limit: number, windowMs: number) => transient.limiter(name, limit, windowMs);
   app.register(async (scope) => {
     scope.setErrorHandler(async (thrown, request, reply) => oauthFailure(thrown, request, reply));
     scope.addContentTypeParser('application/x-www-form-urlencoded', { parseAs: 'string' }, (_request, body, done) =>
       done(null, body),
     );
-    discovery(scope, issuer);
+    discovery(scope, issuer, web);
     const clients = { oauth, now, newId };
     scope.post(
       '/oauth/register',
@@ -70,7 +77,8 @@ export function oauthRoutes(app: FastifyInstance, deps: OAuthRouteDeps): void {
       authorization({
         ...clients,
         issuer,
-        resource: `${issuer}${mcpPath}`,
+        web,
+        resources,
         limiter: limiter('oauth-authorize', authorizationsPerMinute, 60_000),
       }),
     );

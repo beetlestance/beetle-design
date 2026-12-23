@@ -106,7 +106,7 @@ const editorOf =
 /** The Installation page: who reaches the installation and how, members, service accounts,
     tokens and the audit list. */
 function accessRoutes(scope: FastifyInstance, options: ServerOptions, session: Sessions) {
-  const { access, origin, people, oidc, now, newId, projects, tokens, transient } = options.session;
+  const { access, origin, mcpOrigin, people, oidc, now, newId, projects, tokens, transient } = options.session;
   const creates = transient.limiter('token-create', tokenCreatesPerMinute, 60_000);
   tokenRoutes(scope, {
     access: people,
@@ -122,7 +122,7 @@ function accessRoutes(scope: FastifyInstance, options: ServerOptions, session: S
     projects,
     now,
     newId,
-    issuer: origin.origin,
+    issuer: mcpOrigin.origin,
     editorOf: editorOf(session),
     allowCreate: async (actor) => creates.allow(actor),
   });
@@ -197,7 +197,7 @@ function browserRoutes(
   activityRoutes(scope, options.uploads, standingOf);
   commentExportRoutes(scope, exportDeps);
   designRoutes(scope, designDeps, directory);
-  agentSkillRoutes(scope, options.session.origin.origin);
+  agentSkillRoutes(scope, options.session.origin.origin, options.session.mcpOrigin.origin);
   accessRoutes(scope, options, session);
 }
 
@@ -270,9 +270,10 @@ export function buildServer(options: ServerOptions): FastifyInstance {
   designEditRoutes(app, designDeps, session);
   const designReviewDeps = { ...designDeps, designReviews: options.designReviews, directory: reviewDeps.directory };
   designReviewRoutes(app, designReviewDeps, session);
-  const { origin, now, newId, transient } = options.session;
-  oauthRoutes(app, { origin, oauth: options.oauth, access: people, transient, now, newId });
-  mcpRoutes(app, { version: options.version, origin: options.session.origin.origin, session });
+  const { origin, mcpOrigin, now, newId, transient } = options.session;
+  oauthRoutes(app, { origin, mcpOrigin, oauth: options.oauth, access: people, transient, now, newId });
+  const mcp = { version: options.version, origin: origin.origin, mcpOrigin: mcpOrigin.origin, session };
+  mcpRoutes(app, mcp);
 
   app.setNotFoundHandler(async (_request, reply) => reply.code(404).send(error('not_found', 'No such API operation.')));
   // Fixed codes and sentences only: no exception text, path or stack reaches a client.
