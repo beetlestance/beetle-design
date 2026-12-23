@@ -22,6 +22,8 @@ export interface Element {
   openEnd: number;
   /** The start of the end tag; equal to `end` for a void element. */
   closeStart: number;
+  /** Whether the source has its end tag. */
+  closed: boolean;
   line: number;
   attrSpans: Map<string, [number, number]>;
 }
@@ -53,41 +55,93 @@ function toElement(node: ParsedElement, parent: Element | undefined): Element | 
     end: at.endOffset,
     openEnd: at.startTag.endOffset,
     closeStart: at.endTag?.startOffset ?? at.endOffset,
+    closed: at.endTag !== undefined,
     line: at.startLine,
     attrSpans: spans,
   };
 }
 
-/** Every element of a file in document order. */
+export class MarkupError extends Error {}
+
+const maxDepth = 200;
+const kidsOf = (node: Node) => [
+  ...('childNodes' in node ? node.childNodes : []),
+  ...(node.nodeName === 'template' ? (node as DefaultTreeAdapterMap['template']).content.childNodes : []),
+];
+
+/** Every element of a file in document order. Iterative, so deep nesting cannot overflow the
+    stack; deeper than 200 is refused. */
 export function elementsOf(text: string): Element[] {
   const root = parseFragment(text, { sourceCodeLocationInfo: true });
   const out: Element[] = [];
-  const visit = (node: Node, parent: Element | undefined) => {
-    const kids = [
-      ...('childNodes' in node ? node.childNodes : []),
-      ...(node.nodeName === 'template' ? (node as DefaultTreeAdapterMap['template']).content.childNodes : []),
-    ];
-    for (const child of kids) {
-      let next = parent;
-      if ('tagName' in child) {
-        const el = toElement(child, parent);
-        if (el) {
-          out.push(el);
-          parent?.children.push(el);
-          next = el;
-        }
+  const stack: [Node, Element | undefined, number][] = kidsOf(root)
+    .reverse()
+    .map((n) => [n as Node, undefined, 0]);
+  for (let item = stack.pop(); item; item = stack.pop()) {
+    const [node, parent, depth] = item;
+    if (depth > maxDepth) throw new MarkupError(`nests elements more than ${maxDepth} deep`);
+    let next = parent;
+    if ('tagName' in node) {
+      const el = toElement(node, parent);
+      if (el) {
+        out.push(el);
+        parent?.children.push(el);
+        next = el;
       }
-      visit(child as Node, next);
     }
-  };
-  visit(root, undefined);
+    for (const kid of kidsOf(node).reverse()) stack.push([kid as Node, next, depth + 1]);
+  }
   return out;
 }
 
-export class MarkupError extends Error {}
+const voids = new Set([
+  'area',
+  'base',
+  'br',
+  'col',
+  'embed',
+  'hr',
+  'img',
+  'input',
+  'link',
+  'meta',
+  'source',
+  'track',
+  'wbr',
+]);
+
+/** Why the parser's tree does not match the source one to one (an end tag left out, elements
+    misnested, an element the parser copied or moved); edits splice by position, so such
+    markup is refused. */
+function placeProblem(el: Element): string | undefined {
+  if (!el.closed && !voids.has(el.tag)) return 'has no end tag';
+  const p = el.parent;
+  if (p && (el.start < p.openEnd || el.end > p.closeStart)) return `is misnested in <${p.tag}>`;
+  const prev = p?.children[p.children.indexOf(el) - 1];
+  if (prev && prev.end > el.start) return `overlaps <${prev.tag}>`;
+  return undefined;
+}
+
+export function shapeProblem(elements: readonly Element[]): string | undefined {
+  const starts = new Set<number>();
+  for (const el of elements) {
+    const problem = starts.has(el.start) ? 'is misnested' : placeProblem(el);
+    if (problem) return `line ${el.line}: <${el.tag}> ${problem}`;
+    starts.add(el.start);
+  }
+  return undefined;
+}
+
+/** The elements of well-shaped markup; refuses any other. */
+export function wellShaped(text: string): Element[] {
+  const elements = elementsOf(text);
+  const problem = shapeProblem(elements);
+  if (problem) throw new MarkupError(problem);
+  return elements;
+}
 
 function find(text: string, id: string): Element {
-  const el = elementsOf(text).find((e) => e.id === id);
+  const el = wellShaped(text).find((e) => e.id === id);
   if (!el) throw new MarkupError(`has no element ${id}`);
   return el;
 }
@@ -97,7 +151,9 @@ const escapeAttr = (value: string) => value.replace(/&/g, '&amp;').replace(/"/g,
 /** Where a new attribute goes: before the start tag's closing `>` or `/>`. */
 function attrInsertAt(text: string, el: Element): number {
   let at = el.openEnd - 1;
-  if (text[at - 1] === '/') at -= 1;
+  // A `/` ending an unquoted attribute value (`href=/x/`) belongs to the value.
+  const lastAttrEnd = Math.max(el.start, ...[...el.attrSpans.values()].map(([, end]) => end));
+  if (text[at - 1] === '/' && lastAttrEnd < at) at -= 1;
   while (at > el.start && /\s/.test(text[at - 1] ?? '')) at -= 1;
   return at;
 }
@@ -130,7 +186,7 @@ function offsetFor(el: Element, at: Where): number {
 
 /** Inserts markup next to or inside an element. */
 export function insert(text: string, target: string, at: Where, html: string): string {
-  if (!elementsOf(html).length) throw new MarkupError('the markup to insert has no element');
+  if (!wellShaped(html).length) throw new MarkupError('the markup to insert has no element');
   const offset = offsetFor(find(text, target), at);
   return text.slice(0, offset) + html + text.slice(offset);
 }
@@ -167,7 +223,7 @@ export function markupOf(text: string, id: string): { line: number; markup: stri
 /** Gives every element without a `data-id` a short one, unique in the file; answers the text
     and the ids it gave, in document order. */
 export function ensureIds(text: string, random: () => number): { text: string; given: string[] } {
-  const elements = elementsOf(text);
+  const elements = wellShaped(text);
   const taken = new Set(elements.flatMap((e) => (e.id ? [e.id] : [])));
   // A component's <template> is a wrapper, not an element of the design.
   const missing = elements.filter((e) => e.tag !== 'template' && (!e.id || !idPattern.test(e.id)));
@@ -185,10 +241,10 @@ export function ensureIds(text: string, random: () => number): { text: string; g
       }
   };
   const given = missing.map(() => fresh());
+  // Splice from the end of the text, so earlier offsets stay true.
+  const order = missing.map((el, i) => ({ el, id: given[i] as string })).sort((a, b) => b.el.start - a.el.start);
   let out = text;
-  for (let i = missing.length - 1; i >= 0; i--) {
-    const el = missing[i] as Element;
-    const id = given[i] as string;
+  for (const { el, id } of order) {
     const span = el.attrSpans.get('data-id');
     if (span) out = `${out.slice(0, span[0])}data-id="${id}"${out.slice(span[1])}`;
     else {
@@ -199,12 +255,54 @@ export function ensureIds(text: string, random: () => number): { text: string; g
   return { text: out, given };
 }
 
-/** Ids that appear on more than one element of the file. */
-export function repeatedIds(text: string): string[] {
+const unsafeTags = new Set([
+  'script',
+  'iframe',
+  'frame',
+  'frameset',
+  'object',
+  'embed',
+  'link',
+  'meta',
+  'base',
+  'form',
+]);
+/** A URL that runs script, after the parser decoded entities; browsers ignore whitespace and
+    control characters in the scheme. */
+const scriptUrl = (value: string) =>
+  /^(javascript|vbscript|data):/i.test([...value].filter((c) => c > ' ').join('')) &&
+  !/^data:image\//i.test(value.trim());
+
+function elementProblem(el: Element): string | undefined {
+  if (unsafeTags.has(el.tag)) return `<${el.tag}>`;
+  for (const [name, value] of el.attrs) {
+    if (name.startsWith('on')) return `the ${name} handler on <${el.tag}>`;
+    if (scriptUrl(value)) return `a script URL in ${name} on <${el.tag}>`;
+  }
+  return undefined;
+}
+
+/** Every rule a markup file breaks, from its parsed elements: shape, repeated ids, scripts,
+    handlers, frames and script URLs (designs carry no scripts). */
+export function markupProblems(text: string): { line?: number; message: string }[] {
+  let elements: Element[];
+  try {
+    elements = elementsOf(text);
+  } catch (e) {
+    if (e instanceof MarkupError) return [{ message: e.message }];
+    throw e;
+  }
+  const out: { line?: number; message: string }[] = [];
+  const shape = shapeProblem(elements);
+  if (shape) out.push({ message: shape });
   const seen = new Set<string>();
-  const twice = new Set<string>();
-  for (const e of elementsOf(text)) if (e.id) (seen.has(e.id) ? twice : seen).add(e.id);
-  return [...twice];
+  for (const el of elements) {
+    if (el.id && seen.has(el.id)) out.push({ line: el.line, message: `repeats element id ${el.id}` });
+    if (el.id) seen.add(el.id);
+    const unsafe = elementProblem(el);
+    if (unsafe) out.push({ line: el.line, message: `has ${unsafe}; designs carry no scripts` });
+  }
+  return out.slice(0, 20);
 }
 
 /** An element's own shape, for comparing versions: tag, attributes, own text and its children's ids. */

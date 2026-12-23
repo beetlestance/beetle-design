@@ -130,7 +130,10 @@ export function designEditRoutes(app: FastifyInstance, deps: EditDeps, tokens: P
     );
     scope.addHook('preValidation', async (request, reply) => {
       if (!projectPathPattern.test(project(request))) return bad(reply, 'Need a project id.');
-      const { version } = (request.query ?? {}) as Query;
+      const query = (request.query ?? {}) as Record<string, unknown>;
+      // A parameter given twice arrives as a list: refused, so every one below is a string.
+      if (Object.values(query).some((v) => typeof v !== 'string')) return bad(reply, 'Give each parameter once.');
+      const { version } = query as Query;
       if (version !== undefined && !versionPattern.test(version)) return bad(reply, 'Need a version id or head.');
       return undefined;
     });

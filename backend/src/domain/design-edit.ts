@@ -45,17 +45,21 @@ const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'obj
 
 type Container = Record<string, unknown> | unknown[];
 
-/** The key as an index into a list; `-` is the end. */
-function indexIn(list: unknown[], key: string, path: string): number {
-  const index = key === '-' ? list.length : Number(key);
-  if (!Number.isInteger(index) || index < 0 || index > list.length) throw new Refusal(path, `has no list item ${key}`);
+/** The key as an index into a list: digits without a leading zero; `-` (the end) only to add. */
+function indexIn(list: unknown[], key: string, path: string, adding: boolean): number {
+  const index = key === '-' ? list.length : /^(0|[1-9][0-9]{0,8})$/.test(key) ? Number(key) : -1;
+  if (index < 0 || index > list.length || (index === list.length && !adding))
+    throw new Refusal(path, `has no list item ${key}`);
   return index;
 }
 
+/** Keys that would reach an object's prototype. */
+const reserved = new Set(['__proto__', 'constructor', 'prototype']);
+
 /** The container under `key`, made an object when it is not a container yet. */
 function child(node: Container, key: string, path: string): Container {
-  const at = Array.isArray(node) ? indexIn(node, key, path) : key;
-  const current = (node as Record<string | number, unknown>)[at];
+  const at = Array.isArray(node) ? indexIn(node, key, path, true) : key;
+  const current = Object.hasOwn(node, at) ? (node as Record<string | number, unknown>)[at] : undefined;
   if (isRecord(current)) return current as Container;
   const made = {};
   (node as Record<string | number, unknown>)[at] = made;
@@ -65,13 +69,13 @@ function child(node: Container, key: string, path: string): Container {
 /** Sets or removes `key` of the container. */
 function setLast(node: Container, key: string, value: unknown, path: string): void {
   if (Array.isArray(node)) {
-    const index = indexIn(node, key, path);
+    const index = indexIn(node, key, path, value !== undefined);
     if (value === undefined) node.splice(index, 1);
     else node[index] = value;
     return;
   }
   if (value !== undefined) node[key] = value;
-  else if (key in node) delete node[key];
+  else if (Object.hasOwn(node, key)) delete node[key];
   else throw new Refusal(path, `has no ${key}`);
 }
 
@@ -83,10 +87,25 @@ function setIn(root: unknown, keys: readonly string[], value: unknown, path: str
     return value;
   }
   if (!isRecord(root)) throw new Refusal(path, 'is not a JSON object');
+  const bad = keys.find((k) => reserved.has(k));
+  if (bad) throw new Refusal(path, `cannot use the key ${bad}`);
+  if (depthOf(value) > 32) throw new Refusal(path, 'the value nests more than 32 deep');
   let node = root as Container;
   for (const key of keys.slice(0, -1)) node = child(node, key, path);
   setLast(node, last, value, path);
   return root;
+}
+
+/** How deep a JSON value nests, counted without recursion; stops past 33. */
+function depthOf(value: unknown): number {
+  let deepest = 0;
+  const stack: [unknown, number][] = [[value, 0]];
+  for (let item = stack.pop(); item && deepest <= 32; item = stack.pop()) {
+    const [v, d] = item;
+    deepest = Math.max(deepest, d);
+    if (isRecord(v)) for (const inner of Object.values(v)) stack.push([inner, d + 1]);
+  }
+  return deepest;
 }
 
 const pointerKeys = (pointer: string) =>
@@ -198,6 +217,28 @@ function applyOne(
   return { path, ids: [...idsAfterEnsuring(files, path, random)].filter((id) => !known.has(id)) };
 }
 
+/** The problem an operation's refusal names; anything else is not the caller's fault. */
+function problemOf(e: unknown, operation: number, op: DesignOperation): DesignProblem {
+  if (e instanceof Refusal) return { operation, path: e.path, message: e.message };
+  if (e instanceof MarkupError) {
+    const arg = Object.values(op)[0] as { file?: string } | undefined;
+    return { operation, path: arg?.file ?? '/', message: e.message };
+  }
+  throw e;
+}
+
+/** Gives ids in a markup file; markup an operation left misshapen keeps its text, and the
+    design's checks then refuse it. */
+function giveIds(files: Map<string, string>, path: string, random: () => number): void {
+  const text = files.get(path);
+  if (text === undefined || !path.endsWith('.html')) return;
+  try {
+    files.set(path, ensureIds(text, random).text);
+  } catch (e) {
+    if (!(e instanceof MarkupError)) throw e;
+  }
+}
+
 /** Applies every operation in order; then gives each element without an id one. Refuses at the
     first operation that cannot apply, naming it. */
 export function applyOperations(
@@ -214,15 +255,10 @@ export function applyOperations(
       touched.add(path);
       for (const id of ids) inserted.push({ operation: index, file: path, id });
     } catch (e) {
-      if (e instanceof Refusal)
-        return { ok: false, problems: [{ operation: index, path: e.path, message: e.message }] };
-      throw e;
+      return { ok: false, problems: [problemOf(e, index, op)] };
     }
   }
-  for (const path of touched) {
-    const text = files.get(path);
-    if (text !== undefined && path.endsWith('.html')) files.set(path, ensureIds(text, random).text);
-  }
+  for (const path of touched) giveIds(files, path, random);
   return { ok: true, edited: { files, touched, inserted } };
 }
 

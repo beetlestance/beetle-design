@@ -8,7 +8,7 @@ import {
   type DesignStates,
   type DesignTokens,
 } from '@beetle-design/contracts';
-import { repeatedIds } from './design-html.js';
+import { markupProblems as parsedMarkupProblems } from './design-html.js';
 
 /** The paths a design may hold, as `design-files-response` names them. */
 export const designPathPattern =
@@ -90,7 +90,7 @@ function sizeProblems(files: readonly DesignText[], problems: DesignProblem[]): 
 
 function markupProblems(file: DesignText, problems: DesignProblem[]): void {
   lineProblems(file, unsafeMarkup, 'has a script, handler, frame or link; designs carry no scripts', problems);
-  for (const id of repeatedIds(file.text)) problems.push({ path: file.path, message: `repeats element id ${id}` });
+  for (const p of parsedMarkupProblems(file.text)) problems.push({ path: file.path, ...p });
 }
 
 function contentProblems(files: readonly DesignText[], problems: DesignProblem[]): void {

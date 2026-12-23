@@ -19,6 +19,9 @@ Designs, phase D2 step 3: agents edit a design through the API. No database migr
   lock and is refused while another agent holds it. Review's dock shows who is editing.
 - The push token, or an owner session with CSRF, may edit; Viewers read. `error-response` gains
   `problems`.
+- Design checks are stricter for every version: markup must be well shaped (end tags, no
+  misnesting, at most 200 deep), and handlers, frames and script URLs are also found on the
+  parsed elements, so a handler split across lines or an entity-encoded `javascript:` is refused.
 
 ## 0.13.1
 

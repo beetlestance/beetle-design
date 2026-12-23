@@ -23,6 +23,8 @@ export interface DesignLocks {
     now: Date,
   ): { ok: true; lock: Lock } | { ok: false; lock: Lock };
   release(project: string, screen: string, holder: Holder, now: Date): void;
+  /** The live lock on a screen, if any. */
+  holder(project: string, screen: string, now: Date): Lock | undefined;
   held(project: string, now: Date): Lock[];
 }
 
@@ -57,6 +59,9 @@ export function designLocks(): DesignLocks {
       const screens = live(project, now);
       const current = screens?.get(screen);
       if (current && same(current, holder)) screens?.delete(screen);
+    },
+    holder(project, screen, now) {
+      return live(project, now)?.get(screen);
     },
     held(project, now) {
       return [...(live(project, now)?.values() ?? [])].sort((a, b) => (a.screen < b.screen ? -1 : 1));

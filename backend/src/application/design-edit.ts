@@ -101,14 +101,15 @@ export interface Edit {
 const lockedBy = (lock: Lock) =>
   fail(423, 'screen_locked', `${lock.agent} is editing screen ${lock.screen} until ${lock.expiresAt}.`);
 
-/** Takes (or renews) the lock on every screen the edit touched; the refusal when another holds one. */
-function takeLocks(deps: EditDeps, edit: Edit, touched: ReadonlySet<string>) {
+const screensOf = (touched: ReadonlySet<string>) => [...new Set([...touched].flatMap((p) => screenOf(p) ?? []))];
+
+/** The refusal when another holder has a lock on a screen the edit touched. */
+function lockedOut(deps: EditDeps, edit: Edit, touched: ReadonlySet<string>) {
   const now = deps.runtime.now();
-  for (const screen of new Set([...touched].flatMap((p) => screenOf(p) ?? []))) {
-    const taken = deps.locks.take(edit.project, screen, edit.holder, now);
-    if (!taken.ok) return lockedBy(taken.lock);
-  }
-  return undefined;
+  const other = screensOf(touched)
+    .map((screen) => deps.locks.holder(edit.project, screen, now))
+    .find((lock) => lock && (lock.by !== edit.holder.by || lock.agent !== edit.holder.agent));
+  return other ? lockedBy(other) : undefined;
 }
 
 async function notStored(deps: EditDeps, project: string, why: 'stale' | 'missing') {
@@ -130,12 +131,15 @@ export async function editDesign(deps: EditDeps, edit: Edit): Promise<Outcome<De
       applied.problems,
     );
   const { files, touched, inserted } = applied.edited;
-  const locked = takeLocks(deps, edit, touched);
-  if (locked) return locked;
   const texts = [...files].map(([path, text]) => ({ path, text }));
   const problems = designProblems(texts);
   if (problems.length)
     return refused(422, 'design_invalid', `Nothing was changed: ${problems.map(describeProblem).join('; ')}`, problems);
+  // Checked and taken with no await between, so no other holder can slip in.
+  const locked = lockedOut(deps, edit, touched);
+  if (locked) return locked;
+  const now = deps.runtime.now();
+  for (const screen of screensOf(touched)) deps.locks.take(edit.project, screen, edit.holder, now);
   const stored = await storeChecked(deps, edit.project, edit.base, {
     files: texts,
     named: false,
@@ -151,7 +155,7 @@ export async function editDesign(deps: EditDeps, edit: Edit): Promise<Outcome<De
 export async function nameVersion(deps: EditDeps, project: string, base: string, message: string) {
   const result = await deps.designs.name(project, base, message);
   if (result === 'missing') return fail(404, 'project_not_found', 'No such design.');
-  const head = await deps.designs.version(project, 'head');
+  const head = await deps.designs.version(project, result === 'done' ? base : 'head');
   if (result === 'stale') return headMoved(head?.id ?? 'unknown');
   if (result === 'named') return fail(409, 'already_named', `The head is named ${head?.name ?? ''} already.`);
   if (!head) return fail(404, 'project_not_found', 'No such design.');

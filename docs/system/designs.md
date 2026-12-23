@@ -36,8 +36,13 @@ names each file, and the line when one is to blame (up to 50):
   are unique per screen.
 - Styles name no raw colour (`#hex`, `rgb()`, `hsl()`, `oklch()`, …) and define no custom
   property: values live in `tokens.json`.
-- Markup has no `script`, `iframe`, `object`, `embed`, `link`, `meta`, `base` or `form`
-  element, no `on…=` handler and no `javascript:`. The only script is the viewer's runtime.
+- Markup has no `script`, `iframe`, `frame`, `object`, `embed`, `link`, `meta`, `base` or
+  `form` element, no `on…` handler attribute and no `javascript:`, `vbscript:` or non-image
+  `data:` URL, checked on each line and on the parsed elements (entities decoded). The only
+  script is the viewer's runtime.
+- Markup is well shaped, so edits can splice it by position: every element but a void one
+  (`input`, `img`, `br`, …) has its end tag, nothing is misnested or nested more than 200
+  deep, and no `data-id` appears twice in a file.
 
 ## Versions
 
@@ -98,13 +103,15 @@ Operations, each an object with one member (`design-operations-request`):
   formatting; a JSON file an operation changes is written back with two-space indentation.
 - Every element of a markup file a batch touches gets a `data-id` (three or more hex digits,
   unique in the file) when it has none; `inserted` names the ids given to inserted elements.
-- The result is checked as a whole ([Checks](#checks), and no element id twice in a file)
-  before anything is stored. Refusals change nothing and name each problem in `problems`
+- The result is checked as a whole ([Checks](#checks)) before anything is stored. JSON keys
+  `__proto__`, `constructor` and `prototype` are refused, values nest at most 32 deep, and a
+  list index is digits (`-` appends). Refusals change nothing and name each problem in `problems`
   (`operation`, `path`, `line`, `message`): 409 `head_moved` (the base is not the head; the
   message names the head), 422 `operation_refused` (an operation cannot apply: unknown element,
   text matched twice, missing file) or `design_invalid`, 423 `screen_locked`.
-- **Locks** (decision 006): a batch that changes `screens/<id>.html` takes that screen's lock for
-  its holder (the credential and the `agent` name), and is refused while another holder has it.
+- **Locks** (decision 006): a batch that changes `screens/<id>.html` is refused while another
+  holder (the credential and the `agent` name) has that screen's lock; once it is stored, its
+  holder takes the lock.
   A lock lasts 45 seconds; `PUT /locks/{screen}` renews it while an agent thinks. Locks are kept
   in the backend's memory (one instance per installation); a restart ends them. Reviewers see
   them read only in Review's dock ([web](web.md#designs)).
