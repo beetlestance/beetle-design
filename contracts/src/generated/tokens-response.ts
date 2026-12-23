@@ -31,7 +31,8 @@ export const tokensResponseSchema = {
           "expiresAt",
           "lastUsedAt",
           "person",
-          "yours"
+          "yours",
+          "revocable"
         ],
         "properties": {
           "id": {
@@ -103,6 +104,9 @@ export const tokensResponseSchema = {
             "maxLength": 120
           },
           "yours": {
+            "type": "boolean"
+          },
+          "revocable": {
             "type": "boolean"
           }
         }

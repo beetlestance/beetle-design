@@ -24,7 +24,7 @@ and the operations in
 | `DELETE /api/v1/sessions`                          | Session and CSRF, owner | 204; signs out every browser, this one too   |
 | `GET /api/v1/tokens`                               | Session          | 200 `{ tokens, next }`: your own, or everyone's with `all=1` (Admins) |
 | `POST /api/v1/tokens`                              | Session and CSRF | 201 `{ secret, token }`                              |
-| `DELETE /api/v1/tokens/{id}`                       | Session and CSRF | 204; revokes it                                      |
+| `DELETE /api/v1/tokens/{id}`                       | Session and CSRF | 204; revokes it; 403 `owner_token` for an Admin on the Owner's token |
 | `GET /api/v1/projects`                             | Session          | 200 `{ projects: [{ id, name, createdAt, latest }] }` |
 | `DELETE /api/v1/projects/{p}`                     | Session and CSRF | 204; removes the project and everything stored for it |
 | `GET /api/v1/activity`                             | Session          | 200 `{ uploads, total }`: uploads not published yet   |

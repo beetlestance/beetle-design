@@ -24,7 +24,8 @@
         "expiresAt",
         "lastUsedAt",
         "person",
-        "yours"
+        "yours",
+        "revocable"
       ],
       "properties": {
         "id": {
@@ -87,6 +88,9 @@
           "maxLength": 120
         },
         "yours": {
+          "type": "boolean"
+        },
+        "revocable": {
           "type": "boolean"
         }
       }

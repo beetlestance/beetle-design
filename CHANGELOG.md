@@ -3,6 +3,14 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
+## 0.17.1
+
+No database migration (schema 14).
+
+- Only the Owner revokes the Owner's tokens, including the migrated Push token. Admins still see
+  them in Installation, Tokens, marked "Owner only"; the API answers 403 `owner_token`. Each token
+  in `GET /api/v1/tokens` lists `revocable`.
+
 ## 0.17.0
 
 Access step 3: personal access tokens. Database migration: SQLite schema 14, PostgreSQL schema 5
