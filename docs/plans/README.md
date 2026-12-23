@@ -5,7 +5,7 @@
 
 | Plan | Status |
 | --- | --- |
-| None active; D3 and D4 need plans | |
+| [D3: pinned renderer and checks](proposed/d3-renderer-checks.md) | Proposed |
 
 A plan in `proposed/` moves to `active/` when approved. A shipped plan is deleted; its
 behaviour goes into [docs/system](../system/README.md) and the
