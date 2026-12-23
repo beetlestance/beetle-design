@@ -116,12 +116,12 @@ works on the side chosen, and the choice is in the link:
 
 ## Delivery, each step a release
 
-1. Prototype the four screens and approve them (no release).
+1. Prototype the four screens and approve them (no release). **Done.**
 2. Accessibility, formatting, status tones, token drift and overflow, in Review, Findings and
-   Coverage.
-3. Both sides in one project: the toggle, pairing and Compare with design.
+   Coverage. **Shipped in 0.21.0.**
+3. Both sides in one project: the toggle, pairing and Compare with design. **In progress.**
 4. Rendered differences in Compare; clipping and overlap, once false alarms are measured on the
-   sample.
+   sample. **Next.**
 5. Optional, decided separately: a runner for agents with nobody watching. A pinned Chromium
    container (about 1 GB of memory, off unless configured, no egress) opens the same check page
    and returns findings as JSON, never images; `run_checks` and `read_checks` in the API and MCP.

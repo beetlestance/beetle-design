@@ -22,8 +22,8 @@ Open work, one line each. Shipped behaviour is in [system](../system/README.md).
 - Contracts generator: `uniqueItems` on items without a `type` emits a broken import.
 - Retention of old screenshot revisions (keep the last N, and any a comment or decision
   names) so storage does not grow without end.
-- Imports from Penpot and code-native canvases into a design package (after D2).
-- Recorded multi-step flows as design states (after D2).
+- Imports from Penpot and code-native canvases into a design package.
+- Recorded multi-step flows as design states.
 - Combined decisions and direct publishing of comment reports: see the [roadmap](roadmap.md).
 
 ## Known defects
