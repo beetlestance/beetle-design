@@ -14,8 +14,9 @@ export function ShotPins(props: {
   shot: Shot | undefined;
   place?: boolean;
   linked?: string | undefined;
+  onShow?: ((id: string) => void) | undefined;
 }) {
-  const { work, shot, place = true, linked } = props;
+  const { work, shot, place = true, linked, onShow } = props;
   if (!shot || !work.ready) return null;
   const pins = work.entry.comments
     .map((comment, i) => ({ n: i + 1, comment }))
@@ -26,6 +27,7 @@ export function ShotPins(props: {
       pins={pins}
       draft={work.composer?.pin}
       linked={linked}
+      onShow={onShow}
       place={place && !work.readOnly}
       placing={work.placing}
       onPoint={(pin: Pin | undefined) => {

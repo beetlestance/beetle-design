@@ -46,6 +46,8 @@ export function PinLayer(props: {
   linked?: string | undefined;
   /** Placing the draft's pin from the keyboard; only a layer that takes pins shows the point. */
   placing?: PinPlacing | undefined;
+  /** A click on a comment's pin opens that comment in the comments panel. */
+  onShow?: ((id: string) => void) | undefined;
 }) {
   const { shot, pins, draft, onPoint, placing } = props;
   const takes = props.place ?? true;
@@ -62,14 +64,16 @@ export function PinLayer(props: {
         />
       )}
       {pins.map(({ n, comment }) => (
-        <span
+        <button
+          type="button"
           key={comment.id}
           className={`pin st-${comment.status}${comment.id === props.linked ? ' is-linked' : ''}`}
           style={place(comment.pin as Pin, shot)}
-          aria-hidden="true"
+          aria-label={`Show comment ${n}`}
+          onClick={() => props.onShow?.(comment.id)}
         >
           {n}
-        </span>
+        </button>
       ))}
       {draft && !point && (
         <span className="pin is-draft" style={place(draft, shot)} aria-hidden="true">
