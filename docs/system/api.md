@@ -22,7 +22,7 @@ where "Token" is written and on every other read of a project, and on `GET /acti
 | `GET`, `POST /api/v1/access-rules`, `DELETE /api/v1/access-rules/{id}` | Admin | [Access rules](security.md#members-and-access-rules-decision-024); `DELETE` answers `{ sessionsEnded }` |
 | `GET /api/v1/projects/{p}/members`, `PUT`, `DELETE /members/{id}` | Project Admin | Who has a role on the project; set or take it (204). A project Admin's changes apply to that project only: taking a role writes `none` (listed as such), and never withdraws an invite, blocks or removes anyone, which the installation's Admins do through `/members` and `/access-rules` |
 | `GET /api/v1/audit` | Session | `?actor&kind&project&days&cursor` (`days` 1, 7, 180 or the retention): 100 rows a page; others than Admins get their own sign-ins and token rows |
-| `GET`, `POST /api/v1/tokens`, `DELETE /api/v1/tokens/{id}` | Session | Own [tokens](#tokens); `?all=1` (Admin) everyone's |
+| `GET`, `POST /api/v1/tokens`, `DELETE /api/v1/tokens/{id}` | Session | Own [tokens](#tokens); `?all=1` (Admin) everyone's; each lists `revocable`; the Owner's tokens are the Owner's to revoke (403 `owner_token`) |
 | `GET /api/v1/projects` | Session | The projects the caller sees, most recent activity first, each with its `kind` (`screenshots` or `design`) and `latest` revision counts and review progress (`null` for a design) |
 | `DELETE /api/v1/projects/{p}` | Project Admin | Removes the project ([uploads](uploads.md#removal)); 409 `project_busy` while an upload for it is open |
 | `GET /api/v1/projects/{p}/revisions/{r}` | Session | `r` an id or `latest`: manifest, path → SHA-256, image sizes and thumbnails |

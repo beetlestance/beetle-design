@@ -2,7 +2,7 @@
 
 **Review every screen and state of a product before anyone builds its API.**
 
-[v0.17.0](https://github.com/beetlestance/beetle-design/releases/tag/v0.17.0) says who made
+[v0.17.1](https://github.com/beetlestance/beetle-design/releases/tag/v0.17.1) says who made
 every comment and decision, gives people roles (Admin, Reviewer, Viewer) on the installation or
 on chosen projects by email or domain, gives people and agents personal access tokens, keeps an
 audit of sign-ins, tokens and access changes,

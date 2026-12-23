@@ -66,8 +66,8 @@ is filtered by project.
 - A personal token acts as its person: with **comment and decide** an agent may comment,
   resolve, reopen and decide, shown as the token's name and its person, within that
   person's role (a Reviewer's token cannot upload or edit).
-- Last used (to the minute) and revocation are listed; Admins can revoke any token and never
-  see one. At most 50 per person; 60 failed bearer attempts a minute per address.
+- Last used (to the minute) and revocation are listed; Admins can revoke any token but the
+  Owner's (Owner only) and never see one. At most 50 per person; 60 failed bearer attempts a minute per address.
 - `Authorization` selects the token path and cookies are then ignored (as today).
 
 ## Service accounts

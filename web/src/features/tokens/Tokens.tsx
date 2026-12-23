@@ -44,9 +44,13 @@ function Row({ token, everyone, onRevoke }: { token: Token; everyone: boolean; o
         <span className="ac-narrow">Last used: </span>
         {when(token.lastUsedAt)}
       </span>
-      <button type="button" className="btn plain" aria-label={`Revoke ${token.name}`} onClick={onRevoke}>
-        Revoke
-      </button>
+      {token.revocable ? (
+        <button type="button" className="btn plain" aria-label={`Revoke ${token.name}`} onClick={onRevoke}>
+          Revoke
+        </button>
+      ) : (
+        <span className="dim">Owner only</span>
+      )}
     </li>
   );
 }
