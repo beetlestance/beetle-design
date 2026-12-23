@@ -78,8 +78,32 @@ function Loop({ view, total }: { view: ReviewView; total: number }) {
   );
 }
 
-function Controls(props: { workspace: ReadyWorkspace; view: ReviewView; percent: number; onStates: () => void }) {
-  const { workspace, view, percent, onStates } = props;
+/** Agents editing now (decision 006), read only: on this screen, or on another named. */
+function AgentActivity({ workspace, screen }: { workspace: ReadyWorkspace; screen: string }) {
+  const locks = workspace.answer.editing;
+  const lock = locks.find((l) => l.screen === screen) ?? locks[0];
+  if (!lock) return null;
+  const other = workspace.design.screens.find((s) => s.id === lock.screen);
+  return (
+    <>
+      <Sep />
+      <span className="agent-seg" role="status">
+        <span className="live-dot pulse" aria-hidden="true" />
+        {lock.agent} editing
+        {lock.screen !== screen ? <b>{other?.title ?? lock.screen}</b> : null}
+      </span>
+    </>
+  );
+}
+
+function Controls(props: {
+  workspace: ReadyWorkspace;
+  view: ReviewView;
+  screen: string;
+  percent: number;
+  onStates: () => void;
+}) {
+  const { workspace, view, screen, percent, onStates } = props;
   const { file } = workspace.design;
   const { skin, viewport, profile } = view.look;
   return (
@@ -140,6 +164,7 @@ function Controls(props: { workspace: ReadyWorkspace; view: ReviewView; percent:
         <Icon name="play" />
         <ShortLabel text="Run" />
       </button>
+      <AgentActivity workspace={workspace} screen={screen} />
     </DesignDock>
   );
 }
@@ -184,7 +209,13 @@ function Screen({ workspace, screen }: { workspace: ReadyWorkspace; screen: Scre
           setSheet(false);
         }}
       />
-      <Controls workspace={workspace} view={view} percent={percent} onStates={() => setSheet(!sheet)} />
+      <Controls
+        workspace={workspace}
+        view={view}
+        screen={screen.id}
+        percent={percent}
+        onStates={() => setSheet(!sheet)}
+      />
     </>
   );
 }

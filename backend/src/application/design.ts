@@ -7,11 +7,14 @@ import type { DesignFileRef, DesignStore, DesignVersion } from '../ports/design-
 import type { Runtime } from '../ports/runtime.js';
 import { blobLock } from './blob-lock.js';
 import { boundedCache } from './bounded-cache.js';
+import type { DesignLocks, Lock } from './design-locks.js';
 
 export interface DesignDeps {
   designs: DesignStore;
   blobs: Pick<BlobStore, 'read' | 'put'>;
   runtime: Runtime;
+  /** Who is editing which screen; absent where nobody edits (the sample's install). */
+  locks?: Pick<DesignLocks, 'held'>;
 }
 
 const versionPattern = /^([0-9a-f]{32}|head)$/;
@@ -23,6 +26,7 @@ export interface DesignOverview {
   head: DesignVersion;
   versions: DesignVersion[];
   total: number;
+  editing: Lock[];
 }
 
 /** The design's head and its newest versions. */
@@ -32,7 +36,8 @@ export async function readDesign(deps: DesignDeps, projectId: string): Promise<O
   const { versions, total } = await deps.designs.versions(projectId, listed);
   const head = versions[0];
   if (!head) return missing();
-  return { ok: true, value: { project, head, versions, total } };
+  const editing = deps.locks?.held(projectId, deps.runtime.now()) ?? [];
+  return { ok: true, value: { project, head, versions, total, editing } };
 }
 
 /* File texts by hash: versions share most files, and a blob never changes. */
@@ -63,6 +68,16 @@ export async function readDesignFiles(
   return { ok: true, value: { version, files: out } };
 }
 
+/** A version's row without its file list. */
+export const withoutFiles = ({ id, seq, name, message, createdAt, by }: DesignVersion): DesignVersion => ({
+  id,
+  seq,
+  name,
+  message,
+  createdAt,
+  by,
+});
+
 type Stored = DesignFileRef & { size: number; bytes: Uint8Array };
 
 /** Stores each file's bytes in the blob store (content addressed); answers the refs with sizes. */
@@ -83,6 +98,31 @@ async function ensureStored(deps: DesignDeps, files: readonly Stored[]): Promise
   for (const file of files)
     // put writes only when the stored bytes are missing.
     await blobLock(file.sha256, () => deps.blobs.put(file.bytes));
+}
+
+/** Stores checked files as the version after `base`; answers the new version. */
+export async function storeChecked(
+  deps: DesignDeps,
+  projectId: string,
+  base: string,
+  next: { files: readonly DesignText[]; named: boolean; message: string | null; by: string },
+): Promise<DesignVersion | 'stale' | 'missing'> {
+  const files = await storeFiles(deps, next.files);
+  const id = deps.runtime.newId();
+  const at = deps.runtime.now().toISOString();
+  const result = await deps.designs.append(projectId, base, {
+    id,
+    named: next.named,
+    message: next.message,
+    by: next.by,
+    at,
+    files: refs(files),
+  });
+  if (result !== 'appended') return result;
+  await ensureStored(deps, files);
+  const stored = await deps.designs.version(projectId, id);
+  if (!stored) return 'missing';
+  return withoutFiles(stored);
 }
 
 export interface NewDesign {

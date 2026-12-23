@@ -14,7 +14,8 @@ export const designResponseSchema = {
     "project",
     "head",
     "versions",
-    "total"
+    "total",
+    "editing"
   ],
   "properties": {
     "project": {
@@ -51,6 +52,9 @@ export const designResponseSchema = {
       "type": "integer",
       "minimum": 1,
       "description": "Every version of the design."
+    },
+    "editing": {
+      "$ref": "#/$defs/editing"
     }
   },
   "$defs": {
@@ -110,6 +114,51 @@ export const designResponseSchema = {
           "description": "Who made it: installation, local, user:<id> or agent:<name>."
         }
       }
+    },
+    "lock": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "screen",
+        "agent",
+        "by",
+        "since",
+        "expiresAt"
+      ],
+      "properties": {
+        "screen": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"
+        },
+        "agent": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "description": "The agent's own name, or the credential's when it gave none."
+        },
+        "by": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "The credential that holds it: token:push, local or user:<id>."
+        },
+        "since": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "expiresAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    },
+    "editing": {
+      "type": "array",
+      "maxItems": 300,
+      "items": {
+        "$ref": "#/$defs/lock"
+      },
+      "description": "The screens agents are editing now."
     }
   }
 } as const;

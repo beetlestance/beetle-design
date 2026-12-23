@@ -761,3 +761,41 @@
     padding-top: 128px;
   }
 }
+
+/* An agent editing the design (decision 006): a status mark in the dock, read only. */
+.agent-seg {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 10px 0 4px;
+  font-size: 12px;
+  color: var(--body);
+  white-space: nowrap;
+}
+.agent-seg b {
+  color: var(--ink);
+  font-weight: 600;
+}
+.live-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--ok);
+  flex: none;
+}
+.live-dot.pulse {
+  animation: live-pulse 1.8s ease-out infinite;
+}
+@keyframes live-pulse {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--ok) 55%, transparent);
+  }
+  100% {
+    box-shadow: 0 0 0 8px transparent;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .live-dot.pulse {
+    animation: none;
+  }
+}

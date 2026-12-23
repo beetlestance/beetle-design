@@ -1,11 +1,12 @@
 # Designs
 
 A design project holds a product's screens as plain HTML and CSS (decision 005), reviewed live
-in the reader's browser ([web](web.md#designs)). Phase D2 step 2: designs are read only; the
-editing API comes next ([plan](../plans/active/d2-live-workspace.md)). Code:
+in the reader's browser ([web](web.md#designs)). Phase D2 step 3: agents edit a design through the API
+by small operations ([plan](../plans/active/d2-live-workspace.md)). Code:
 `backend/src/domain/design.ts`, `application/design.ts`, `application/install-sample-design.ts`,
 `ports/design-store.ts`, `adapters/{sqlite,postgres}/design-store.ts`,
-`adapters/http/design-routes.ts`; shapes in `contracts/schemas/design-*.schema.json`.
+`adapters/http/design-routes.ts`; editing in `domain/design-{html,edit,read}.ts`,
+`application/design-{edit,locks}.ts`, `adapters/http/design-edit-routes.ts`; shapes in `contracts/schemas/design-*.schema.json`.
 
 ## Workspace files
 
@@ -35,8 +36,13 @@ names each file, and the line when one is to blame (up to 50):
   are unique per screen.
 - Styles name no raw colour (`#hex`, `rgb()`, `hsl()`, `oklch()`, …) and define no custom
   property: values live in `tokens.json`.
-- Markup has no `script`, `iframe`, `object`, `embed`, `link`, `meta`, `base` or `form`
-  element, no `on…=` handler and no `javascript:`. The only script is the viewer's runtime.
+- Markup has no `script`, `iframe`, `frame`, `object`, `embed`, `link`, `meta`, `base` or
+  `form` element, no `on…` handler attribute and no `javascript:`, `vbscript:` or non-image
+  `data:` URL, checked on each line and on the parsed elements (entities decoded). The only
+  script is the viewer's runtime.
+- Markup is well shaped, so edits can splice it by position: every element but a void one
+  (`input`, `img`, `br`, …) has its end tag, nothing is misnested or nested more than 200
+  deep, and no `data-id` appears twice in a file.
 
 ## Versions
 
@@ -60,7 +66,56 @@ Projects carry `kind` (`screenshots` or `design`); a design has no revisions.
   as text, sorted by path. 404 `version_not_found`. A version never changes; texts are kept in
   memory by hash (16 MiB).
 
-Both admit the owner and Viewers.
+Both admit the owner and Viewers. The first also answers `editing`, the screen locks held now.
+
+## Editing API (agents)
+
+Under `/api/v1/projects/{p}/design`. One URL takes either credential, as `review.json` does
+(decision 016): the push token (`Authorization: Bearer`, writes as `token:push`) or a browser
+session (reads for the owner and Viewers; writes for the owner, with CSRF). Every read takes
+`?version=<id>` (default `head`).
+
+| Route | Answer |
+| --- | --- |
+| `GET /outline` | Screens (states, claimed profiles, elements), components, the classes each stylesheet defines, tokens, content keys, `editing`. An element is `{ id, tag, parent, class, k, each, use, opens, text }`, empty fields left out. `version` is the head to send as `base` |
+| `GET /elements?file=&id=` | One element's markup with its children and its line |
+| `GET /search?q=` | Lines that contain `q` (case ignored, up to 100), with the element id on the line |
+| `GET /versions/{v}/changes?against=` | Files added, removed and changed, and elements by id (`added`, `removed`, `changed`: tag, attributes, own text or children's order), against the version before unless named |
+| `POST /operations` | `{ base, agent?, message?, operations }`: applied in order, all or none, as one checkpoint (201 `{ version, inserted }`) |
+| `POST /versions` | `{ base, message }`: names the head checkpoint the next `vN` (201) |
+| `PUT /locks/{screen}`, `DELETE /locks/{screen}?agent=` | Takes or renews, or gives up, a screen's lock |
+
+Operations, each an object with one member (`design-operations-request`):
+
+| Operation | Example |
+| --- | --- |
+| `setToken` | `{ "skin": "dark", "name": "color.accent", "value": "#4f8cff" }`; `skin` `all` for every skin, `value` null removes |
+| `setAttribute` | `{ "file": "screens/inbox.html", "id": "h2", "name": "class", "value": "row gap-2" }`; null removes; `data-id` never changes |
+| `insert` | `{ "file", "target": "nb", "at": "after", "html": "<button class=\"btn\" data-k=\"inbox.new\"></button>" }`; `at` is `before`, `after`, `start` or `end` |
+| `move` | `{ "file", "id": "d4", "target": "d2", "at": "before" }` |
+| `remove` | `{ "file", "id": "t7" }` |
+| `replace` | `{ "file", "old", "new" }`: `old` must occur exactly once |
+| `setJson` | `{ "file": "design.json", "pointer": "/name", "value": "Mossy" }`; no `value` removes |
+| `setFixture` | `{ "profile": "empty", "key": "inbox.title", "value": "Nothing yet" }`; digits index lists |
+| `writeFile`, `deleteFile` | Creates a file that does not exist yet; deletes one |
+
+- Edits splice the source at the parser's positions, so the rest of a file keeps its
+  formatting; a JSON file an operation changes is written back with two-space indentation.
+- Every element of a markup file a batch touches gets a `data-id` (three or more hex digits,
+  unique in the file) when it has none; `inserted` names the ids given to inserted elements.
+- The result is checked as a whole ([Checks](#checks)) before anything is stored. JSON keys
+  `__proto__`, `constructor` and `prototype` are refused, values nest at most 32 deep, and a
+  list index is digits (`-` appends). Refusals change nothing and name each problem in `problems`
+  (`operation`, `path`, `line`, `message`): 409 `head_moved` (the base is not the head; the
+  message names the head), 422 `operation_refused` (an operation cannot apply: unknown element,
+  text matched twice, missing file) or `design_invalid`, 423 `screen_locked`.
+- **Locks** (decision 006): a batch that changes `screens/<id>.html` is refused while another
+  holder (the credential and the `agent` name) has that screen's lock; once it is stored, its
+  holder takes the lock.
+  A lock lasts 45 seconds; `PUT /locks/{screen}` renews it while an agent thinks. Locks are kept
+  in the backend's memory (one instance per installation); a restart ends them. Reviewers see
+  them read only in Review's dock ([web](web.md#designs)).
+- A checkpoint's `by` is `token:push` for the push token, else the session's account.
 
 ## Sample design
 

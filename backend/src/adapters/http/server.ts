@@ -27,6 +27,8 @@ import { installationRoutes } from './installation-routes.js';
 import { allowListRoutes } from './allow-list-routes.js';
 import { requireDeclaredAccess } from './route-access.js';
 import { designRoutes } from './design-routes.js';
+import { designEditRoutes } from './design-edit-routes.js';
+import { designLocks } from '../../application/design-locks.js';
 import type { DesignStore } from '../../ports/design-store.js';
 
 export interface ServerOptions {
@@ -84,6 +86,25 @@ function accessRoutes(scope: FastifyInstance, options: ServerOptions, actorOf: (
   allowListRoutes(scope, { access, viewers, owner, ownerEmail: oidc?.ownerEmail, actorOf, now, newId });
 }
 
+function compareDepsOf(options: ServerOptions) {
+  return {
+    store: options.store,
+    compare: { projects: options.store, blobs: options.uploads.blobs, comparisons: comparisons() },
+    regions: {
+      projects: options.store,
+      regions: regionService({ blobs: options.uploads.blobs, rasters: options.rasters }),
+    },
+  };
+}
+
+/** Designs' reads and edits share one set of screen locks (in memory: one instance). */
+const designDepsOf = (options: ServerOptions) => ({
+  designs: options.designs,
+  blobs: options.uploads.blobs,
+  runtime: options.uploads.runtime,
+  locks: designLocks(),
+});
+
 /** The HTTP API under /api/v1. Every response is JSON and `no-store`. */
 export function buildServer(options: ServerOptions): FastifyInstance {
   const app = Fastify({
@@ -122,14 +143,7 @@ export function buildServer(options: ServerOptions): FastifyInstance {
 
   app.get('/api/v1/health', async () => ({ status: 'ok' as const, version: options.version, schema: options.schema }));
   const session = sessions(options.session);
-  const compareDeps = {
-    store: options.store,
-    compare: { projects: options.store, blobs: options.uploads.blobs, comparisons: comparisons() },
-    regions: {
-      projects: options.store,
-      regions: regionService({ blobs: options.uploads.blobs, rasters: options.rasters }),
-    },
-  };
+  const compareDeps = compareDepsOf(options);
   const reviewDeps = {
     projects: options.store,
     reviews: options.reviews,
@@ -137,6 +151,7 @@ export function buildServer(options: ServerOptions): FastifyInstance {
     now: () => options.uploads.runtime.now(),
     owner: options.session.owner,
   };
+  const designDeps = { ...designDepsOf(options), random: Math.random };
   const exportDeps = { ...reviewDeps, reference: exportReference, origin: options.session.origin.origin };
   app.register(async (scope) => session.routes(scope));
   // Browser routes: every one needs a session (decision 015).
@@ -149,7 +164,7 @@ export function buildServer(options: ServerOptions): FastifyInstance {
     compareRoutes(scope, compareDeps);
     activityRoutes(scope, options.uploads);
     commentExportRoutes(scope, exportDeps);
-    designRoutes(scope, { designs: options.designs, blobs: options.uploads.blobs, runtime: options.uploads.runtime });
+    designRoutes(scope, designDeps);
     accessRoutes(scope, options, session.actorOf);
   });
   uploadRoutes(app, options.uploads, options.tokens, session.guard);
@@ -157,6 +172,7 @@ export function buildServer(options: ServerOptions): FastifyInstance {
   const imports = { ...options.uploads, importer: options.importer, importing: { busy: false }, staged };
   importRoutes(app, imports, options.tokens, session.guard);
   reviewRoutes(app, reviewDeps, options.tokens, session);
+  designEditRoutes(app, designDeps, options.tokens, session);
 
   app.setNotFoundHandler(async (_request, reply) => reply.code(404).send(error('not_found', 'No such API operation.')));
   // Fixed codes and sentences only: no exception text, path or stack reaches a client.

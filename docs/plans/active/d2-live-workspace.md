@@ -122,8 +122,9 @@ The API is shaped so an agent reads and sends only what a change needs.
 1. Prototype the four screens and approve them.
 2. Workspace files, internal versions, the runtime and the live frame; the Mossy sample as
    a design.
-3. The editing API: outline, reads, operations, batches, validation, locks; the agent skill
-   and the MCP server. Needs the Access phase first (per-agent identity and permissions).
+3. The editing API: outline, reads, operations, batches, validation, locks (shipped in 0.14.0
+   on the push token; the agent skill and the MCP server come with the Agents phase, and each
+   agent's own identity with Access).
 4. Comments and decisions on named versions with element pins; version comparison.
 
 ## Later
