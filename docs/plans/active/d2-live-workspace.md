@@ -22,7 +22,7 @@ fixtures/<profile>.json  values for the keys: ideal, empty, error, extreme
 styles/*.css         shared classes; token variables only
 components/<name>.html   reusable pieces, each one <template>
 screens/<id>.html    a screen: markup, content keys, components
-states.json          every screen × state, with its fixture and start condition
+states.json          per screen: its states and the content profiles it claims
 ```
 
 - **Tokens** become CSS custom properties, one set per skin; a raw colour or size is refused.
@@ -30,8 +30,12 @@ states.json          every screen × state, with its fixture and start condition
   `<bd-use name="card">` and expanded by the runtime. One change to a token, class or
   component reaches every screen, so the agent edits once.
 - **Content** comes from keys (`data-k="run.name"`, lists with `data-each`), never literal copy.
-- **States** are a fixture plus a start condition (an element open, a field's value, a scroll
-  position). Recorded flows are later.
+- **Content profiles** (ideal, empty, extreme, error) are fixtures that apply to every screen;
+  the reviewer switches them for the whole design.
+- **States** belong to one screen and describe only how its UI stands: a start condition such
+  as an element open, a field's value or a scroll position (`default` has none). Each screen
+  also claims the content profiles it handles. What a design covers is screen × state ×
+  claimed profile. Recorded flows are later.
 - **Stable element ids**: every element carries a short `data-id`, assigned by the server when
   missing and kept across edits, so edits, comments and diffs can name one element.
 - **No scripts** except the viewer-provided runtime (content, components, states).
@@ -76,8 +80,9 @@ The API is shaped so an agent reads and sends only what a change needs.
   under it, so a comment tells the agent exactly what to change without reading the screen.
 - **What changed**: the agent can ask for the elements a version changed, to check its work
   without rereading files.
-- **Locks** (decision 006): while the agent edits a screen it holds a lock with a heartbeat;
-  a person can take over and the agent's unfinished checkpoints are kept.
+- **Locks** (decision 006): while an agent edits a screen it holds a lock with a heartbeat, so
+  two agents never edit the same screen at once. People do not edit in D2, so there is no
+  take-over; reviewers see the agent's activity read only ("Agent is editing Settings").
 - A short agent guide (and later an MCP server) documents the operations with examples.
 
 ## Live view
@@ -86,19 +91,21 @@ The API is shaped so an agent reads and sends only what a change needs.
   (opaque origin, no cookies) with `Content-Security-Policy: default-src 'none'` plus the
   design's files and the runtime. It updates within a second of each accepted edit.
 - Skin, viewport (frame width) and content profile switch without reloading.
-- Matrix shows skins × viewports live, rendering only the cells on screen.
-- Coverage lists states claimed against states that load; the reviewer's browser loads each
-  state in the background when a version opens and lists the ones that fail.
+- Matrix shows skins × viewports live, one row per screen and state, for the content profile
+  chosen, rendering only the cells on screen.
+- Coverage is a grid of screen × state × claimed profile; the reviewer's browser loads each
+  combination in the background when a version opens and marks the ones that fail, with the
+  reason. Combinations a screen does not claim are shown as not claimed, not as failures.
 - Comments pin to an element and an offset within it, so pins follow the element when text
   or fonts differ between browsers.
 
 ## Screens to prototype first
 
-1. Review of a design: live frame, skin, viewport and profile switches, the agent's activity
-   ("editing Settings"), the take-over control, named versions.
+1. Review of a design: live frame, states grouped by screen, skin, viewport and profile
+   switches, the agent's activity ("editing Settings"), named versions.
 2. Comparing two versions: changed elements listed and both pages live side by side.
 3. Matrix of a design, live.
-4. Coverage of a design, with failing states.
+4. Coverage of a design: screen × state × profile, with failing combinations.
 
 ## Delivery, each step a release
 
