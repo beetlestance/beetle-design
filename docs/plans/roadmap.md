@@ -6,23 +6,25 @@ self-hosted and standalone (decision 003), and built for teams in stages (decisi
 
 ## Phases
 
-Each phase ends with a release. D2 to D4 may be reordered by which review pain is largest.
+Each phase ends with a release. D3 and D4 may be reordered by which review pain is largest.
 
 | Phase | Outcome |
 | --- | --- |
 | D0, shipped | Screenshot viewer (Review, Matrix, Coverage, Findings) and review state in `review.json` |
 | D1, shipped | Revision comparison, comment export, identity; then read-only Viewers |
 | D2 | [Live design workspace](active/d2-live-workspace.md): designs as HTML and CSS inside Beetle Design, edited by agents through precise API operations, watched live in a sandboxed frame with skins, viewports and content profiles switched live; internal versions |
+| Access, before D2 step 3 | Many people and many agents. Roles Owner, Admin, Reviewer and Viewer, per installation and per project (decision 022 stage 3, team review). Personal access tokens with an expiry and permissions (read, review, edit designs, upload) replace the single push token. Service accounts: machine identities registered from the OpenID Connect provider's client credentials. An audit list of sign-ins, token use and access changes; every route declares its permissions |
+| Agents, with D2 step 3 | An MCP server at `/mcp`, a client of the public API with the caller's token, never a second path to the data; browser sign-in for MCP clients (OAuth 2.1 with PKCE and dynamic client registration). An agent skill the installation serves for download, describing the editing operations with examples |
 | D3 | A pinned server-side browser renderer and pixel comparison; built-in checks on every version: accessibility, layout (clipping, overlap, overflow), formatting (`NaN`, `undefined`), status tones, token drift; run against the rendered page, never the source |
 | D4 | Content mutation per field type, shrunk failures, triage into bug, expected or can't happen |
-| D5 | MCP server for agents; explorations (parallel directions) in plain words |
+| D5 | Explorations (parallel directions) in plain words |
 | D6 | An approved version exports tokens, data schema, states, fixtures and screenshots for implementation |
 | D7 | Light direct editing of layout primitive properties, written back to the files |
 
 ## After the core phases
 
-- Team review: reviewers who comment and decide, roles beyond Viewer, combined decisions,
-  per-project access and an access audit. Comes before D5.
+- Combined decisions: a version approved only when the required reviewers agree (after
+  Access).
 - Direct publishing of the comment report to a pull request or issue through a GitHub App
   (decision 021).
 
