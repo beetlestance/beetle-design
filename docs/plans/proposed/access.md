@@ -1,6 +1,7 @@
 # Access: many people and many agents
 
-Status: proposed, phase Access ([roadmap](../roadmap.md)); D2 step 3 shipped first on the push token. Next: approve the
+Status: proposed, phase Access ([roadmap](../roadmap.md)); D2 step 3 shipped first on the push token. Open questions
+answered 23 Dec 2026 (see the end). Next: approve the
 prototype (`access.html`, `access-review.html`; decision 001) before any API or backend work.
 Builds on decisions 015, 019, 022 and 024.
 
@@ -15,21 +16,23 @@ Owner or Admin can see who signed in, which tokens were used and what access cha
 | Role | Held | May |
 | --- | --- | --- |
 | Owner | Installation, exactly one (claimed as today) | Everything |
-| Admin | Installation or a project | Manage members there; installation Admin also settings, service accounts, any token, audit |
-| Reviewer | Every project or a project | Comment, decide, upload, edit designs (through their own tokens) |
+| Admin | Installation or a project | Upload, import and edit designs there; manage its Reviewers and Viewers; installation Admin also settings, service accounts, any token, audit |
+| Reviewer | Every project or a project | Judge: comment, resolve, reopen, decide |
 | Viewer | Every project or a project | Read and export comments |
 
 A person's role on a project is the highest of their installation, every-project and project
-roles. An installation Admin cannot change the Owner. A project the caller has no role on
+roles. Only the Owner gives, changes or removes the Admin role; an Admin manages Reviewers
+and Viewers and never the Owner or another Admin. A project the caller has no role on
 answers 404, never 403, and is missing from every list.
 
 | Route family | Viewer | Reviewer | Project Admin | Admin, Owner |
 | --- | --- | --- | --- | --- |
 | Read projects, revisions, designs, blobs, review, export | Yes | Yes | Yes | All projects |
 | Comment, resolve, reopen, decide | No | Yes | Yes | Yes |
-| Upload and import into a project, edit a design | No | Yes | Yes | Yes |
-| Create a project (first upload) | No | Every-project Reviewer | No | Yes |
-| Remove a project, manage its members | No | No | Yes | Yes |
+| Upload and import into a project, edit a design | No | No | Yes | Yes |
+| Create a project (first upload) | No | No | No | Yes |
+| Remove a project, manage its Reviewers and Viewers | No | No | Yes | Yes |
+| Give or take the Admin role | No | No | No | Owner only |
 | Own tokens and sessions | Yes | Yes | Yes | Yes |
 | Installation, members, rules, service accounts, all tokens, audit | No | No | No | Yes |
 
@@ -55,13 +58,14 @@ is filtered by project.
 ## Personal access tokens
 
 - `bd_` and 43 URL-safe random characters; only the SHA-256 is stored; shown once.
-- A name, an expiry (90 days by default, 365 at most) and permissions: **read** (always on),
-  **review**, **upload**, **edit designs**.
+- One kind of token: a name, an expiry (90 days by default, 365 at most), every project (no
+  per-project limit for now) and permissions: **read** (always on), **comment and decide**,
+  **upload**, **edit designs**. The push token, scripts and MCP clients all hold the same kind.
 - Power is the permissions AND the owner's current role on the project, so it falls with the
   role and ends with the person. A token never reaches members, tokens, settings or removal.
-- **Review** by a token is the agent's side only: mark a comment fixed, with a note.
-  Comments, decisions, resolve and reopen need a person in a browser, so no agent can
-  approve its own work.
+- A personal token acts as its person: with **comment and decide** an agent may comment,
+  resolve, reopen and decide, shown as the token's name and its person, within that
+  person's role (a Reviewer's token cannot upload or edit).
 - Last used (to the minute) and revocation are listed; Admins can revoke any token and never
   see one. At most 50 per person; 60 failed bearer attempts a minute per address.
 - `Authorization` selects the token path and cookies are then ignored (as today).
@@ -75,23 +79,24 @@ Machine identities belong to the provider; Beetle Design stores no secret for th
   an unknown key; the backchannel origin applies): asymmetric signature, `iss`, audience,
   `exp` and `nbf` with 30 s skew, access tokens only (`typ` `JWT` or `at+jwt`, no `nonce` or
   `at_hash`).
-- An Admin registers it by issuer and `sub`, with a name, roles (Reviewer or Viewer only) and
-  permissions. A client id, when given, must also match `azp` or `client_id`.
+- An Admin registers it by issuer and `sub`, with a name and permissions: **read**,
+  **upload**, **edit designs**. A service account never comments or decides. A client id, when given, must also match `azp` or `client_id`.
 - A verified but unregistered machine gets 403 and is listed as "seen", ready to register.
   A person's provider token is not accepted as a bearer in this phase.
 
 ## The push token
 
-The migration turns it into a token named "Push token", owned by the Owner, with the same
-hash and today's powers (read, upload, review), on every project, with no expiry. Scripts
-keep working. The token list marks it "No expiry" and suggests replacing it; only a migrated
-token may lack an expiry. `GET`/`PUT /api/v1/push-token` are removed in that release.
+Not a kind of its own. The migration turns it into an ordinary token named "Push token",
+owned by the Owner, with the same hash and today's powers as permissions (read, upload,
+comment and decide), expiring 365 days after the migration like any token at the maximum.
+Scripts keep working until then; it is listed, renewed and revoked like the others.
+`GET`/`PUT /api/v1/push-token` are removed in that release.
 
 ## Audit
 
 | Kind | Recorded |
 | --- | --- |
-| Sign-ins | Success, refusal with reason, sign-out, session ended by an Admin |
+| Sign-ins | Success, refusal with reason (the refused email is never shown to Admins; only a hash to count repeats), sign-out, session ended by an Admin |
 | Tokens | Created, revoked, expired, first use of a day from an address, refused use |
 | Access | Members, rules, roles, service accounts, consent given or withdrawn, project removed |
 
@@ -105,7 +110,7 @@ use. An access change and its row commit in one transaction.
 | Credential | Stored actor | Shown |
 | --- | --- | --- |
 | Session | `user:<16 hex>` or `local` (unchanged) | Maya R. |
-| Personal or MCP token | `token:<id>` | CI upload · Maya R. |
+| Token (personal, MCP or the migrated push token) | `token:<id>` | CI upload · Maya R. |
 | Service account | `service:<id>` | Release bot (service account) |
 | Old push token | `token:push` (history only) | Agent (push token) |
 
@@ -122,7 +127,7 @@ SQLite and PostgreSQL get the same migration step; the SQLite to PostgreSQL impo
 | `users` | actor id, issuer, subject, name, email, installation role (owner, admin), blocked, times; takes over `oidc_owner` and `identities` |
 | `access_rules` | email or domain, role; replaces `viewer_entries` |
 | `grants` | holder (user, rule or service account), project or every project, role |
-| `tokens` | owner, kind (personal, mcp, migrated), name, hash, permissions, expires, last used, revoked; replaces `push_tokens` |
+| `tokens` | owner (person or, for none, the Owner), name, how it was made (created, MCP sign-in, migrated), hash, permissions, expires, last used, revoked; replaces `push_tokens` |
 | `service_accounts`, `seen_machines` | issuer, subject, client id, name, permissions, disabled, last used |
 | `audit_events` | the rows above, indexed by time, actor and kind |
 
@@ -150,14 +155,14 @@ Existing routes accept any token or service account whose permissions cover them
 4. Service accounts.
 
 Then Agents: `/mcp` and OAuth 2.1 (PKCE, dynamic client registration). Its consent screen is
-in the prototype: it issues an `mcp` token with the permissions approved, within the person's
-role, listed and revoked with the other tokens.
+in the prototype: it issues an ordinary token with the permissions approved, within the
+person's role, listed and revoked with the other tokens.
 
-## Open questions
+## Answers (23 Dec 2026)
 
-1. May Reviewers upload and edit designs, or only judge (leaving writes to project Admins)?
-2. Should any token or service account ever record a comment or decision?
-3. May tokens be limited to chosen projects as well as permissions?
-4. Is the migrated push token left without an expiry, or given one (for example 180 days)?
-5. Should the audit list show the email of a refused sign-in to Admins?
-6. Do Admins manage other Admins, or only the Owner?
+1. Reviewers only judge; uploads, imports and design edits are Admin and Owner work.
+2. Service accounts never comment or decide; a personal token's agent may, as its person.
+3. Tokens reach every project for now.
+4. No special token: the push token becomes an ordinary token with permissions.
+5. Admins never see the email of a refused sign-in.
+6. Only the Owner manages Admins.
