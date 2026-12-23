@@ -21,8 +21,8 @@ export interface Editor {
 
 export type Names = ReadonlyMap<string, string>;
 
-export const projectNames = async (deps: Pick<AccessDeps, 'projects'>): Promise<Names> =>
-  new Map((await deps.projects()).map((project) => [project.id, project.name]));
+export const namesOf = (projects: readonly { id: string; name: string }[]): Names =>
+  new Map(projects.map((project) => [project.id, project.name]));
 
 interface EventFields {
   action: AuditAction;
@@ -54,7 +54,8 @@ const roleWord: Record<ProjectRole, string> = { admin: 'Admin', reviewer: 'Revie
 
 /** "Viewer on every project · Billing portal: Reviewer", or "No project". */
 export function describeGrants(grants: readonly Omit<Grant, 'holder'>[], names: Names): string {
-  const parts = [...grants]
+  const parts = grants
+    .flatMap(({ project, role }) => (role === 'none' ? [] : [{ project, role }]))
     .sort((a, b) => a.project.localeCompare(b.project))
     .map(({ project, role }) =>
       project === everyProject

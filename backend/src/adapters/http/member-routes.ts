@@ -5,7 +5,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { checkAccessRuleRequest, checkMemberRequest, checkProjectMemberRequest } from '@beetle-design/contracts';
 import type { AccessDeps, Editor } from '../../application/access-deps.js';
 import { changeMember, changeProjectMember, removeMember } from '../../application/member-changes.js';
-import { members, projectMembers, ruleView } from '../../application/member-views.js';
+import { members, projectMembers, ruleViews } from '../../application/member-views.js';
 import { addRule, removeRule } from '../../application/rule-changes.js';
 import { maxAccessRules } from '../../domain/access-entries.js';
 import type { Outcome } from '../../domain/upload.js';
@@ -77,7 +77,7 @@ function ruleRoutes(app: FastifyInstance, deps: MemberRoutesDeps): void {
     return {
       access: deps.mode,
       limit: maxAccessRules,
-      rules: current.rules.map((rule) => ruleView(current, rule)),
+      rules: ruleViews(current),
     };
   });
 
@@ -90,7 +90,7 @@ function ruleRoutes(app: FastifyInstance, deps: MemberRoutesDeps): void {
     if (!body.ok) return invalidBody(reply, body.errors);
     const outcome = await addRule(deps, deps.editorOf(request), body.value, deps.ownerEmail);
     if (!outcome.ok) return answer(reply, outcome);
-    return reply.code(201).send(ruleView(await state(deps), outcome.value));
+    return reply.code(201).send(ruleViews(await state(deps), [outcome.value])[0]);
   });
 
   app.delete<ById>('/api/v1/access-rules/:id', async (request, reply) => {

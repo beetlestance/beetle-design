@@ -126,7 +126,9 @@ anyone's own. Writes need the CSRF header and the exact `Origin`.
   ([`member-request.schema.json`](https://github.com/beetlestance/beetle-design/blob/main/contracts/schemas/member-request.schema.json)): `role` (`admin`,
   `reviewer`, `viewer`, or `chosen` for chosen projects only), `projects`, or
   `{ "blocked": false }`. 403 `owner_only` where only the Owner may; 409 `not_signed_in` for
-  Admin to someone who has not signed in. `DELETE` removes the member:
+  Admin to someone who has not signed in; 409 `installation_admin` for `projects` on an
+  installation Admin and `no_access_left` when nothing would be left; 400 for a project named
+  twice or `blocked` sent with another field. `DELETE` removes the member:
   `{ "sessionsEnded": 1, "blocked": false }`.
 - `GET`, `POST /api/v1/access-rules`
   ([`access-rule-request.schema.json`](https://github.com/beetlestance/beetle-design/blob/main/contracts/schemas/access-rule-request.schema.json)):
@@ -136,11 +138,12 @@ anyone's own. Writes need the CSRF header and the exact `Origin`.
   `access_rules_need_network`. `DELETE /api/v1/access-rules/{id}` answers
   `{ "sessionsEnded": 1 }`.
 - `GET /api/v1/projects/{project}/members`, `PUT` (`{ "role": "viewer" }`) and
-  `DELETE …/members/{id}`: a project's roles, for its Admin. An installation Admin's cannot be
+  `DELETE …/members/{id}`: a project's roles, for its Admin. A change affects that project only; taking a person's last
+  role removes them. An installation Admin's cannot be
   set per project (409 `installation_admin`).
 - `GET /api/v1/audit?actor=&kind=&project=&days=&cursor=`
-  ([`audit-response.schema.json`](https://github.com/beetlestance/beetle-design/blob/main/contracts/schemas/audit-response.schema.json)): `days` is 1, 7 (default)
-  or 180; `next` is the cursor of the next page. Others than the Owner and Admins see their own
+  ([`audit-response.schema.json`](https://github.com/beetlestance/beetle-design/blob/main/contracts/schemas/audit-response.schema.json)): `days` is 1, 7 (default),
+  180 or the retention set; `next` is the cursor of the next page. Others than the Owner and Admins see their own
   sign-ins.
 
 On a network installation, sign in through `GET /api/v1/auth/oidc/start`. Before that,

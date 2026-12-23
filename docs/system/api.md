@@ -16,10 +16,10 @@ Admin" also the Admin of that project, and "Reviewer" any role that may judge
 | `GET /api/v1/auth/oidc`, `/start`, `/callback` | Public | Network sign-in ([security](security.md)) |
 | `GET /api/v1/installation` | Admin | Access, origin, provider, owner, push token status |
 | `GET`, `DELETE /api/v1/sessions[/{id}]` | Session | This account's sessions (at most 200 with total); end one or all |
-| `GET /api/v1/members`, `PATCH`, `DELETE /api/v1/members/{id}` | Admin | People and invited emails; change a role or chosen projects, allow a blocked person again; remove |
+| `GET /api/v1/members`, `PATCH`, `DELETE /api/v1/members/{id}` | Admin | People and invited emails; change a role or chosen projects, or allow a blocked person again (`blocked` alone, else 400); remove. 400 for a project named twice; 409 `installation_admin` (projects for an installation Admin), `no_access_left` (remove instead) |
 | `GET`, `POST /api/v1/access-rules`, `DELETE /api/v1/access-rules/{id}` | Admin | [Access rules](security.md#members-and-access-rules-decision-024); `DELETE` answers `{ sessionsEnded }` |
-| `GET /api/v1/projects/{p}/members`, `PUT`, `DELETE /members/{id}` | Project Admin | Who has a role on the project; set or take it (204) |
-| `GET /api/v1/audit` | Session | `?actor&kind&project&days&cursor`: 100 rows a page; others than Admins get their own sign-ins |
+| `GET /api/v1/projects/{p}/members`, `PUT`, `DELETE /members/{id}` | Project Admin | Who has a role on the project; set or take it on this project alone (204); taking a person's last role removes them |
+| `GET /api/v1/audit` | Session | `?actor&kind&project&days&cursor` (`days` 1, 7, 180 or the retention): 100 rows a page; others than Admins get their own sign-ins |
 | `GET`, `PUT /api/v1/push-token` | Admin | Status and `ETag`; `PUT` needs `If-Match` and reveals the new token once |
 | `GET /api/v1/projects` | Session | The projects the caller sees, most recent activity first, each with its `kind` (`screenshots` or `design`) and `latest` revision counts and review progress (`null` for a design) |
 | `DELETE /api/v1/projects/{p}` | Project Admin | Removes the project ([uploads](uploads.md#removal)); 409 `project_busy` while an upload for it is open |

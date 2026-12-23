@@ -175,6 +175,8 @@ export const migrations: readonly string[] = [
    INSERT INTO users (actor, issuer, subject, name, email, created_at, signed_in_at)
      SELECT actor, issuer, subject, name, email, signed_in_at, signed_in_at FROM identities
      ON CONFLICT DO NOTHING;
+   UPDATE users SET signed_in_at = (SELECT signed_in_at FROM identities WHERE identities.actor = users.actor)
+     WHERE role = 'owner';
    CREATE TABLE access_rules (
      id ${t} PRIMARY KEY,
      kind ${t} NOT NULL CHECK (kind IN ('email', 'domain')),
@@ -189,7 +191,7 @@ export const migrations: readonly string[] = [
    CREATE TABLE grants (
      holder ${t} NOT NULL,
      project ${t} NOT NULL,
-     role ${t} NOT NULL CHECK (role IN ('admin', 'reviewer', 'viewer')),
+     role ${t} NOT NULL CHECK (role IN ('admin', 'reviewer', 'viewer', 'none')),
      PRIMARY KEY (holder, project)
    );
    INSERT INTO grants (holder, project, role) SELECT id, '', 'viewer' FROM viewer_entries;

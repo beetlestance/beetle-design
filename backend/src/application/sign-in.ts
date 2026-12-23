@@ -3,7 +3,7 @@
    verified email a rule admits, or who holds a role of their own, and is not blocked. The person,
    their session and the audit row are written in the transaction that checks, so access removed
    while a sign-in finishes leaves no session. A refusal stores only its audit row. */
-import { standingOf, type AccessState, type User } from '../domain/access.js';
+import { accessIndex, standingOf, type AccessState, type User } from '../domain/access.js';
 import { normaliseEmail, sameEmail } from '../domain/access-entries.js';
 import type { AuditEvent } from '../domain/audit.js';
 import type { Change } from '../ports/access.js';
@@ -118,7 +118,9 @@ function plan(deps: AccessDeps, rules: SignInRules, state: AccessState, attempt:
   // Said before the rules are read, so a refusal tells nobody what they hold.
   if (!attempt.verified || !attempt.email) return refusal(deps, rules, attempt, 'email_unverified');
   if (user.blocked) return refusal(deps, rules, attempt, 'blocked');
-  return standingOf(state, user) ? admit(deps, attempt, user) : refusal(deps, rules, attempt, 'not_allowed');
+  return standingOf(accessIndex(state), user)
+    ? admit(deps, attempt, user)
+    : refusal(deps, rules, attempt, 'not_allowed');
 }
 
 export const signIn = (deps: AccessDeps, rules: SignInRules, attempt: SignInAttempt): Promise<SignInOutcome> =>

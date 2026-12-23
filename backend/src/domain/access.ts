@@ -1,8 +1,9 @@
 /* Who may do what (decision 022, stage 3). The installation has one Owner and any number of
    Admins; a person, or an access rule, may also hold a role on every project or on chosen ones.
    A person's role on a project is the highest of those that apply. A person's own role, once set,
-   replaces what a rule gives them; until then an exact email rule replaces a domain rule. */
-import { entryMatches, type EntryKind } from './access-entries.js';
+   replaces what a rule gives them; until then an exact email rule replaces a domain rule, and a
+   role set on one project for them replaces what the rule gives on that project alone. */
+import { normaliseEmail, type EntryKind } from './access-entries.js';
 
 export type ProjectRole = 'admin' | 'reviewer' | 'viewer';
 export type Role = 'owner' | ProjectRole;
@@ -36,9 +37,17 @@ export interface Rule {
   createdBy: string;
 }
 
-/** A role held by a person or a rule, on one project or (`project` empty) on every one. */
+/** A role held by a person or a rule, on one project or (`project` empty) on every one. A person
+    who holds no role of their own (`own`) may still hold one per project, in place of the rule's
+    for that project; `none` there takes the rule's role on the project away. */
 export interface Grant {
   holder: string;
+  project: string;
+  role: ProjectRole | 'none';
+}
+
+/** A grant that gives a role. */
+export interface Held {
   project: string;
   role: ProjectRole;
 }
@@ -51,6 +60,8 @@ export interface AccessState {
   grants: Grant[];
   /** Live browser sessions by account. */
   sessions: Record<string, number>;
+  /** The projects that exist, read with the rest so a change checks them in its transaction. */
+  projects: { id: string; name: string }[];
 }
 
 /** What a signed-in person holds now. */
@@ -78,21 +89,63 @@ export const roleOn = (standing: Standing, project: string): Role | null =>
 
 export const runsInstallation = (standing: Standing): boolean => standing.installation !== null;
 
-/** The rules that speak for an email: the exact email's when there is one, else the domains'. */
-export function rulesFor(rules: readonly Rule[], email: string | null): Rule[] {
-  if (!email) return [];
-  const matching = rules.filter((rule) => entryMatches(rule, email));
-  const exact = matching.filter((rule) => rule.kind === 'email');
-  return exact.length > 0 ? exact : matching;
+/** Grants by holder and rules by what they match, so each email is normalised once. */
+export interface AccessIndex {
+  grantsOf(holder: string): readonly Grant[];
+  /** The email normalised, or undefined when it is none. */
+  emailOf(email: string | null): string | undefined;
+  exactRule(email: string | null): Rule | undefined;
+  domainRule(email: string | null): Rule | undefined;
+  /** The rule that speaks for an email: the exact email's when there is one, else the domain's. */
+  ruleFor(email: string | null): Rule | undefined;
 }
 
-/** Who holds the grants that count for this person: themself, or the rules that admit their email. */
-export const holdersOf = (rules: readonly Rule[], user: User): string[] =>
-  user.own ? [user.actor] : rulesFor(rules, user.email).map((rule) => rule.id);
+export function accessIndex({ rules, grants }: Pick<AccessState, 'rules' | 'grants'>): AccessIndex {
+  const byHolder = new Map<string, Grant[]>();
+  for (const grant of grants) {
+    const held = byHolder.get(grant.holder);
+    if (held) held.push(grant);
+    else byHolder.set(grant.holder, [grant]);
+  }
+  const exact = new Map(rules.filter((rule) => rule.kind === 'email').map((rule) => [rule.value, rule]));
+  const domains = new Map(rules.filter((rule) => rule.kind === 'domain').map((rule) => [rule.value, rule]));
+  const normal = new Map<string, string | undefined>();
+  const emailOf = (email: string | null) => {
+    if (!email) return undefined;
+    if (!normal.has(email)) normal.set(email, normaliseEmail(email));
+    return normal.get(email);
+  };
+  const exactRule = (email: string | null) => exact.get(emailOf(email) ?? '');
+  const domainRule = (email: string | null) => {
+    const found = emailOf(email);
+    return found === undefined ? undefined : domains.get(found.slice(found.lastIndexOf('@') + 1));
+  };
+  return {
+    grantsOf: (holder) => byHolder.get(holder) ?? [],
+    emailOf,
+    exactRule,
+    domainRule,
+    ruleFor: (email) => exactRule(email) ?? domainRule(email),
+  };
+}
 
-/** The every-project and per-project roles these holders give. */
-export function grantedTo(grants: readonly Grant[], holders: readonly string[]): Omit<Standing, 'installation'> {
-  const held = grants.filter((grant) => holders.includes(grant.holder));
+export const realGrants = (grants: readonly Grant[]): Held[] =>
+  grants.flatMap(({ project, role }) => (role === 'none' ? [] : [{ project, role }]));
+
+/** The grants that count for a person under this rule: their own alone when their role is theirs,
+    else the rule's with the person's per-project ones in their place. */
+export function heldUnder(index: AccessIndex, user: User, rule: Rule | undefined): Held[] {
+  const mine = index.grantsOf(user.actor);
+  if (user.own) return realGrants(mine);
+  const replaced = new Set(mine.map((grant) => grant.project));
+  const ruled = rule ? index.grantsOf(rule.id).filter((grant) => !replaced.has(grant.project)) : [];
+  return realGrants([...ruled, ...mine]);
+}
+
+export const heldBy = (index: AccessIndex, user: User): Held[] => heldUnder(index, user, index.ruleFor(user.email));
+
+/** The every-project and per-project roles these grants give. */
+export function grantedTo(held: readonly Held[]): Omit<Standing, 'installation'> {
   const projects = new Map<string, ProjectRole>();
   for (const { project, role } of held)
     if (project !== everyProject) projects.set(project, highest([projects.get(project), role]) ?? role);
@@ -102,16 +155,16 @@ export function grantedTo(grants: readonly Grant[], holders: readonly string[]):
 
 /** The standing of one person, or undefined when nothing admits them now: unknown, blocked, or no
     role of their own and no rule for their email. */
-export function standingOf(state: Pick<AccessState, 'rules' | 'grants'>, user: User): Standing | undefined {
+export function standingOf(index: AccessIndex, user: User): Standing | undefined {
   const none = { every: null, projects: new Map<string, ProjectRole>() };
   if (user.role === 'owner') return { installation: 'owner', ...none };
   if (user.blocked) return undefined;
   if (user.role === 'admin') return { installation: 'admin', ...none };
-  const holders = holdersOf(state.rules, user);
-  if (!user.own && holders.length === 0) return undefined;
-  return { installation: null, ...grantedTo(state.grants, holders) };
+  const held = heldBy(index, user);
+  if (held.length === 0 && (user.own || !index.ruleFor(user.email))) return undefined;
+  return { installation: null, ...grantedTo(held) };
 }
 
 /** Whether the person is an Admin anywhere; only the Owner changes such a person. */
-export const holdsAdmin = (state: Pick<AccessState, 'rules' | 'grants'>, user: User): boolean =>
-  user.role !== null || [...grantedTo(state.grants, holdersOf(state.rules, user)).projects.values()].includes('admin');
+export const holdsAdmin = (index: AccessIndex, user: User): boolean =>
+  user.role !== null || heldBy(index, user).some((grant) => grant.project !== everyProject && grant.role === 'admin');

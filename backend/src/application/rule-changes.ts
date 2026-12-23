@@ -2,9 +2,11 @@
    role; a domain admits every verified email at it. Removing a rule ends, in the same
    transaction, the sessions of those nothing admits any more. No mail is sent. */
 import {
+  accessIndex,
   everyProject,
-  rulesFor,
+  heldUnder,
   standingOf,
+  type AccessIndex,
   type AccessState,
   type Rule,
   type RuleRole,
@@ -13,15 +15,7 @@ import {
 import { entryLabel, maxAccessRules, parseEntry, sameEmail } from '../domain/access-entries.js';
 import { fail, type Outcome } from '../domain/upload.js';
 import type { Change, Write } from '../ports/access.js';
-import {
-  auditOf,
-  browsers,
-  describeGrants,
-  projectNames,
-  type AccessDeps,
-  type Editor,
-  type Names,
-} from './access-deps.js';
+import { auditOf, browsers, describeGrants, namesOf, type AccessDeps, type Editor } from './access-deps.js';
 
 export interface NewRule {
   entry: string;
@@ -47,25 +41,34 @@ interface AddInput {
   editor: Editor;
   rule: Rule;
   projects: string[] | undefined;
-  names: Names;
   ownerEmails: (string | null | undefined)[];
 }
 
 /** People who had the email and were removed or blocked: inviting them again clears that. */
 function returning(state: AccessState, rule: Rule): User[] | 'member' {
   if (rule.kind !== 'email') return [];
-  const same = state.users.filter((user) => sameEmail(user.email, rule.value));
-  return same.some((user) => standingOf(state, user)) ? 'member' : same;
+  const index = accessIndex(state);
+  const same = state.users.filter((user) => index.emailOf(user.email) === rule.value);
+  return same.some((user) => standingOf(index, user)) ? 'member' : same;
+}
+
+/** Why this rule cannot be added to the installation as it is. */
+function addRefusal(state: AccessState, { rule, projects, ownerEmails }: AddInput) {
+  const names = namesOf(state.projects);
+  if (projects?.some((project) => !names.has(project))) return fail(404, 'project_not_found', 'No such project.');
+  if (rule.kind === 'email' && ownerEmails.some((email) => sameEmail(email, rule.value))) return invalid('owner');
+  if (state.rules.some((other) => other.kind === rule.kind && other.value === rule.value))
+    return fail(409, 'access_rule_exists', 'That is already allowed.');
+  return state.rules.length >= maxAccessRules
+    ? fail(409, 'access_rules_full', `An installation keeps at most ${maxAccessRules} rules.`)
+    : undefined;
 }
 
 function addPlan(deps: AccessDeps, state: AccessState, input: AddInput): Change<Outcome<Rule>> {
-  const { editor, rule, projects, names } = input;
-  if (rule.kind === 'email' && input.ownerEmails.some((email) => sameEmail(email, rule.value)))
-    return refused(invalid('owner'));
-  if (state.rules.some((other) => other.kind === rule.kind && other.value === rule.value))
-    return refused(fail(409, 'access_rule_exists', 'That is already allowed.'));
-  if (state.rules.length >= maxAccessRules)
-    return refused(fail(409, 'access_rules_full', `An installation keeps at most ${maxAccessRules} rules.`));
+  const { editor, rule, projects } = input;
+  const no = addRefusal(state, input);
+  if (no) return refused(no);
+  const names = namesOf(state.projects);
   const again = returning(state, rule);
   if (again === 'member')
     return refused(fail(409, 'already_member', 'They are a member already; change their role in Members.'));
@@ -82,7 +85,10 @@ function addPlan(deps: AccessDeps, state: AccessState, input: AddInput): Change<
   const writes: Write[] = [
     { addRule: rule },
     { setGrants: { holder: rule.id, grants } },
-    ...again.map((user): Write => ({ putUser: { ...user, blocked: false, own: false } })),
+    ...again.flatMap((user): Write[] => [
+      { putUser: { ...user, blocked: false, own: false } },
+      { setGrants: { holder: user.actor, grants: [] } },
+    ]),
     { audit: event },
   ];
   return { writes, result: { ok: true, value: rule } };
@@ -96,9 +102,7 @@ export async function addRule(
 ): Promise<Outcome<Rule>> {
   const parsed = parseEntry(request.entry);
   if (!parsed.ok) return invalid(parsed.reason);
-  const names = await projectNames(deps);
   const projects = request.projects && [...new Set(request.projects)];
-  if (projects?.some((project) => !names.has(project))) return fail(404, 'project_not_found', 'No such project.');
   const createdAt = deps.now().toISOString();
   const rule: Rule = {
     id: deps.newId(),
@@ -109,23 +113,47 @@ export async function addRule(
     createdBy: editor.actor,
   };
   const owner = await deps.access.owner();
-  const input = { editor, rule, projects, names, ownerEmails: [owner?.email, ownerEmail] };
+  const input = { editor, rule, projects, ownerEmails: [owner?.email, ownerEmail] };
   return deps.access.change(createdAt, (state) => addPlan(deps, state, input));
 }
 
-/** The people the rule admits who nothing else admits. */
-export function losing(state: AccessState, rule: Rule): User[] {
-  const without = { ...state, rules: state.rules.filter((other) => other.id !== rule.id) };
-  return state.users.filter(
-    (user) => !user.own && rulesFor([rule], user.email).length > 0 && !standingOf(without, user),
-  );
+export interface RuleReach {
+  /** The people the rule admits now. */
+  admitted: number;
+  /** Those of them nothing else would admit. */
+  losing: User[];
+}
+
+/** Whether the person would still be admitted without the rule that speaks for them: by their own
+    per-project roles, or by the domain rule an exact one replaced. */
+function keptWithout(index: AccessIndex, user: User, rule: Rule): boolean {
+  const next = rule.kind === 'email' ? index.domainRule(user.email) : undefined;
+  return next !== undefined || heldUnder(index, user, undefined).length > 0;
+}
+
+/** What each rule reaches, in one pass over the people. */
+export function reachOfRules(state: AccessState, index: AccessIndex): (rule: Rule) => RuleReach {
+  const found = new Map<string, RuleReach>();
+  const reach = (rule: Rule) => {
+    const known = found.get(rule.id) ?? { admitted: 0, losing: [] };
+    found.set(rule.id, known);
+    return known;
+  };
+  for (const user of state.users) {
+    if (user.own || user.role) continue;
+    const rule = index.ruleFor(user.email);
+    if (!rule) continue;
+    if (!user.blocked) reach(rule).admitted += 1;
+    if (!keptWithout(index, user, rule)) reach(rule).losing.push(user);
+  }
+  return reach;
 }
 
 export function removeRule(deps: AccessDeps, editor: Editor, id: string) {
   return deps.access.change<Outcome<{ sessionsEnded: number }>>(deps.now().toISOString(), (state) => {
     const rule = state.rules.find((found) => found.id === id);
     if (!rule) return refused(fail(404, 'access_rule_not_found', 'No such rule; it may be removed already.'));
-    const lost = losing(state, rule);
+    const lost = reachOfRules(state, accessIndex(state))(rule).losing;
     const ended = lost.reduce((sum, user) => sum + (state.sessions[user.actor] ?? 0), 0);
     const label = entryLabel(rule);
     const writes: Write[] = [
@@ -136,7 +164,6 @@ export function removeRule(deps: AccessDeps, editor: Editor, id: string) {
     if (ended > 0)
       writes.push({
         audit: auditOf(deps, editor, {
-          kind: 'sign-in',
           action: 'session_ended',
           target: label,
           detail: `${label} removed: ${browsers(ended)} signed out`,

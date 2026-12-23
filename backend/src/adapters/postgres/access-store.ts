@@ -31,12 +31,13 @@ async function stateOf(sql: Sql, now: string): Promise<AccessState> {
     [now],
   );
   const sessions = Object.fromEntries(live.map((row) => [row.account, Number(row.n)]));
-  return { users: found, rules: allRules, grants, sessions };
+  const projects = await rows<{ id: string; name: string }>(sql, 'SELECT id, name FROM projects ORDER BY id');
+  return { users: found, rules: allRules, grants, sessions, projects };
 }
 
 async function stateFor(sql: Sql, actor: string): Promise<AccessState> {
   const found = await one<UserRow>(sql, `${users} WHERE actor = $1`, [actor]);
-  if (!found) return { users: [], rules: [], grants: [], sessions: {} };
+  if (!found) return { users: [], rules: [], grants: [], sessions: {}, projects: [] };
   const user = userOf(found);
   const email = user.email ? normaliseEmail(user.email) : undefined;
   const matching = email
@@ -47,7 +48,7 @@ async function stateFor(sql: Sql, actor: string): Promise<AccessState> {
     : [];
   const holders = [actor, ...matching.map((rule) => rule.id)];
   const grants = await rows<Grant>(sql, 'SELECT holder, project, role FROM grants WHERE holder = ANY($1)', [holders]);
-  return { users: [user], rules: matching, grants, sessions: {} };
+  return { users: [user], rules: matching, grants, sessions: {}, projects: [] };
 }
 
 /** One audit row, also written by the project removal inside its transaction. */

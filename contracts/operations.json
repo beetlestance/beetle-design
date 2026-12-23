@@ -166,7 +166,7 @@
       "path": "/audit",
       "response": "audit-response",
       "status": 200,
-      "auth": "session; Owner and Admins see all, others their own sign-ins; ?actor=&kind=&project=&days=1|7|180&cursor="
+      "auth": "session; Owner and Admins see all, others their own sign-ins; ?actor=&kind=&project=&days=1|7|180|retention&cursor="
     },
     {
       "name": "listProjects",

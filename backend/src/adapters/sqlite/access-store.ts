@@ -56,6 +56,7 @@ function statements(db: DatabaseSync) {
       `INSERT INTO audit_events (id, at, kind, action, actor, target, project, address, outcome, detail, repeat_key, count)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     ),
+    projects: db.prepare('SELECT id, name FROM projects ORDER BY id'),
     purge: db.prepare('DELETE FROM audit_events WHERE at < ?'),
   };
 }
@@ -69,18 +70,19 @@ function stateOf(q: Statements, now: string): AccessState {
     rules: q.rules.all() as unknown as Rule[],
     grants: q.grants.all() as unknown as Grant[],
     sessions: Object.fromEntries(live.map((row) => [row.account, Number(row.n)])),
+    projects: q.projects.all() as unknown as AccessState['projects'],
   };
 }
 
 function stateFor(q: Statements, actor: string): AccessState {
   const found = q.user.get(actor);
-  if (!found) return { users: [], rules: [], grants: [], sessions: {} };
+  if (!found) return { users: [], rules: [], grants: [], sessions: {}, projects: [] };
   const user = userOf(found);
   const email = user.email ? normaliseEmail(user.email) : undefined;
   const matching = email ? (q.matching.all(email, email.slice(email.lastIndexOf('@') + 1)) as unknown as Rule[]) : [];
   const holders = [actor, ...matching.map((rule) => rule.id)];
   const grants = holders.flatMap((holder) => q.grantsOf.all(holder) as unknown as Grant[]);
-  return { users: [user], rules: matching, grants, sessions: {} };
+  return { users: [user], rules: matching, grants, sessions: {}, projects: [] };
 }
 
 /** One audit row, also written by the project removal inside its transaction. */

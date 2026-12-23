@@ -68,6 +68,11 @@ provider must still advertise the public issuer. `http://` there is for a truste
 
 - The highest role that applies wins. A role given to a person replaces what a domain rule
   gives them; an exact-email rule replaces a domain rule.
+- A change through `/projects/{p}/members` writes that project alone: it never touches the
+  person's other roles or the rules. Setting a role stands in for what the person's rule gives
+  on that project (`grants` holds it under the person, `none` when the role is taken away), and
+  stays when the rule is removed. A person left with no role anywhere is removed as below, with
+  their exact-email rule; an invite left with no role is withdrawn.
 - Creating a project (a first upload or import) needs the Owner or an Admin of the
   installation. An Admin never changes the Owner or another Admin of any project.
 - A project the caller has no role on answers 404 `project_not_found` and is missing from
@@ -90,7 +95,8 @@ provider must still advertise the public issuer. `http://` there is for a truste
   checked in the transaction that stores the session. Refusal cards name no email.
 - **Removing** a member or a rule ends, in the same transaction, the sessions of those nothing
   admits any more; their next request answers 401 `session_ended`. A removed person whom a
-  domain rule still matches stays blocked until allowed again.
+  domain rule still matches stays blocked until allowed again. A role set for them on one
+  project keeps them signed in when a rule is removed, on that project.
 - Upgrading turns each former Viewers entry into a Viewer rule on every project, so nobody's
   access changes.
 
@@ -101,7 +107,8 @@ nothing edits. An access change and its row commit in one transaction. A refused
 stored without the email: only an HMAC of it, keyed with the OIDC client secret, to count
 repeats within 24 hours in one row. Rows are kept `BEETLE_DESIGN_AUDIT_DAYS` (default 180,
 30 to 730) and purged daily. `GET /api/v1/audit` shows the Owner and Admins every row and
-anyone else their own sign-ins. Token use is not audited yet.
+anyone else their own sign-ins and sign-outs. Sessions ended by another person's change are
+recorded as access rows, so they are not in anyone's own list. Token use is not audited yet.
 
 ## Supply chain
 

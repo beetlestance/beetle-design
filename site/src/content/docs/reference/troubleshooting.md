@@ -77,6 +77,8 @@ again at the next start, and the sample is not installed meanwhile; the line giv
 | `access_rules_need_network`| 409    | Invitations need a network installation.                                 |
 | `already_member`           | 409    | They are a member already. Change their role in **Members**.             |
 | `not_signed_in`            | 409    | Admin is given only to a person who has signed in.                       |
+| `no_access_left`           | 409    | That change leaves the person no access. Remove them instead. |
+| `installation_admin`       | 409    | An installation Admin already holds every project. |
 | `member_not_found`         | 404    | That member was removed already. Reload Installation.                    |
 | `exchange_refused`       | 403    | A session was asked for from outside the installation's own page.        |
 | `csrf_invalid`           | 403    | A browser write lacked the CSRF token or the exact `Origin`. Reload.     |

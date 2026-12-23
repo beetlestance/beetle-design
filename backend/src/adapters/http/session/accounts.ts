@@ -3,7 +3,7 @@
    were recorded belongs to the installation's owner. A session stores no role: what the account may
    do is read from the database on every request. */
 import type { FastifyReply, FastifyRequest } from 'fastify';
-import { ownerStanding, standingOf, type Standing, type User } from '../../../domain/access.js';
+import { accessIndex, ownerStanding, standingOf, type Standing, type User } from '../../../domain/access.js';
 import { browserSummary } from '../../../domain/browser-summary.js';
 import { localActor } from '../../../domain/people.js';
 import type { AccessStore } from '../../../ports/access.js';
@@ -92,7 +92,7 @@ export function accounts(options: SessionOptions) {
   const personFor = async (actor: string) => {
     const state = await options.people.stateFor(actor);
     const user = state.users[0];
-    return { user, standing: user && standingOf(state, user) };
+    return { user, standing: user && standingOf(accessIndex(state), user) };
   };
 
   /** The caller of a live session, or undefined when nothing admits its account any more. */

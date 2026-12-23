@@ -1,6 +1,6 @@
 /* The Audit tab (decision 022, stage 3): sign-ins and access changes, newest first, filtered. */
 import { useState } from 'react';
-import { useInfiniteQuery } from '@tanstack/react-query';
+import { keepPreviousData, useInfiniteQuery } from '@tanstack/react-query';
 import { checkAuditResponse, type AuditResponse } from '@beetle-design/contracts';
 import { getJson } from '../../app/api.js';
 import { useProjects } from '../home/useProjects.js';
@@ -12,7 +12,8 @@ interface Filters {
   kind: '' | Event['kind'];
   actor: string;
   project: string;
-  days: '1' | '7' | '180';
+  /** '1', '7' or the retention. */
+  days: string;
 }
 
 const everything: Filters = { kind: '', actor: '', project: '', days: '7' };
@@ -41,6 +42,8 @@ function useAudit(filters: Filters) {
       return getJson(`/audit?${query.toString()}`, checkAuditResponse);
     },
     initialPageParam: '',
+    // The retention, and so the last option, stays known while a filter loads.
+    placeholderData: keepPreviousData,
     getNextPageParam: (page) => page.next ?? undefined,
   });
 }
@@ -107,9 +110,9 @@ function FilterBar({ filters, page, onChange }: FiltersProps) {
         options={[
           ['1', 'Last 24 hours'],
           ['7', 'Last 7 days'],
-          ['180', `Last ${page?.days ?? 180} days`],
+          [String(page?.days ?? 180), `Last ${page?.days ?? 180} days`],
         ]}
-        onChange={(days) => onChange({ days: days as Filters['days'] })}
+        onChange={(days) => onChange({ days })}
       />
     </div>
   );
