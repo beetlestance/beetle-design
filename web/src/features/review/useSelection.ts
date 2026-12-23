@@ -18,8 +18,8 @@ function namedCase(sides: Sides, named: string | null) {
 /** The case's shot in the link; or the one in the skin and viewport that the design's side asked
     for, and which of them was not captured. */
 function namedShot(sides: Sides, model: ReviewModel, item: Case | undefined, params: URLSearchParams) {
-  if (!item) return {};
   const wanted = params.get(WANTED_PARAM);
+  if (!item) return { uncaptured: wanted ?? undefined };
   const found = wanted ? shotFor(sides, item.id, wanted) : undefined;
   if (wanted && sides.pairing && !found) return { uncaptured: wanted };
   return { shot: found ?? currentShot(model, item.id, params.get('shot')) };

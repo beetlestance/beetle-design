@@ -21,7 +21,7 @@ export interface CellProps {
 }
 
 /** Narrower than this the words do not fit; the row's name says them. */
-const NOTE_WIDTH = 68;
+const NOTE_WIDTH = 104;
 
 const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
 

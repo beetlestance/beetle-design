@@ -56,7 +56,8 @@ export function DesignThumbs({ project }: { project: string }) {
   );
 }
 
-export function DesignMeta({ project }: { project: string }) {
+/** The design's version, and the newest revision of the implementation when the project has one. */
+export function DesignMeta({ project, revision }: { project: string; revision?: string | undefined }) {
   const { answer } = useHead(project);
   if (!answer) return <div className="hp-meta">Design</div>;
   const { head, versions } = answer;
@@ -64,6 +65,7 @@ export function DesignMeta({ project }: { project: string }) {
     <div className="hp-meta">
       Version {versionLabel(versions, head)} · updated{' '}
       <time dateTime={head.createdAt}>{when.format(new Date(head.createdAt))}</time>
+      {revision !== undefined && ` · implementation ${revision}`}
     </div>
   );
 }

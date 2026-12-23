@@ -115,7 +115,7 @@ export function CaseMissing({ side, sel, model }: { side: CaseSide; sel: Selecti
   const [params] = useSearchParams();
   const { sides, at } = side;
   const unit = at && sides.pairing?.unitOf(at.key);
-  const name = `${unit?.name ?? 'this case'}${askedFor(sides, sel.uncaptured)}`;
+  const name = `${unit?.name ?? 'this case'}${sel.absent ? '' : askedFor(sides, sel.uncaptured)}`;
   const first = sel.item && orderedShots(model, sel.item.id)[0];
   return (
     <Nothing

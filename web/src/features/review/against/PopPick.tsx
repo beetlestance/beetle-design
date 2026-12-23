@@ -6,7 +6,8 @@ import { usePopup } from '../../../components/usePopup.js';
 const GAP = 6;
 const EDGE = 16;
 
-function under(button: HTMLElement | null, width: number) {
+function under(button: HTMLElement | null, wanted: number) {
+  const width = Math.min(wanted, window.innerWidth - 2 * EDGE);
   const at = button?.getBoundingClientRect();
   const left = Math.max(EDGE, Math.min(at?.left ?? EDGE, window.innerWidth - width - EDGE));
   const top = (at?.bottom ?? 0) + GAP;
