@@ -5,6 +5,7 @@ import {
   grantedTo,
   realGrants,
   roleOn,
+  rowsUnder,
   standingOf,
   type AccessIndex,
   type AccessState,
@@ -24,17 +25,28 @@ export interface Member {
   email: string | null;
   /** Null: no role on every project, only on chosen ones. */
   role: Role | null;
-  projects: { id: string; role: ProjectRole }[];
+  /** `none`: the role on that project was taken away, and nothing else gives one. */
+  projects: { id: string; role: ProjectRole | 'none' }[];
   you: boolean;
   lastSeenAt: string | null;
   invitedAt: string | null;
   sessions: number;
 }
 
+/** The projects the target's rows say `none` for. */
+function takenFrom(index: AccessIndex, target: Target): string[] {
+  const rows =
+    'user' in target ? rowsUnder(index, target.user, index.ruleFor(target.user.email)) : index.grantsOf(target.rule.id);
+  return rows.filter((grant) => grant.role === 'none').map((grant) => grant.project);
+}
+
 function rolesOf(index: AccessIndex, target: Target): Pick<Member, 'role' | 'projects'> {
   if ('user' in target && target.user.role) return { role: target.user.role, projects: [] };
   const { every, projects } = grantedTo(targetHolds(index, target));
-  return { role: every, projects: [...projects].map(([id, role]) => ({ id, role })) };
+  const held = [...projects].map(([id, role]) => ({ id, role }));
+  // With a role on every project, taking one project's away changes nothing to show.
+  const taken = every ? [] : takenFrom(index, target).map((id) => ({ id, role: 'none' as const }));
+  return { role: every, projects: [...held, ...taken] };
 }
 
 const person = (state: AccessState, index: AccessIndex, user: User, you: string): Member => ({
@@ -103,7 +115,7 @@ export interface ProjectMember {
   status: Member['status'];
   name: string | null;
   email: string | null;
-  role: Role;
+  role: Role | 'none';
 }
 
 /** Everyone with a role on the project, and the role that applies. */
@@ -116,7 +128,8 @@ export function projectMembers(state: AccessState, project: string, you: string)
     const user = users.get(member.id);
     const rule = rules.get(member.id);
     const standing = user ? standingOf(index, user) : rule && standingOfInvite(index, rule);
-    const role = standing && roleOn(standing, project);
+    const taken = member.projects.some((held) => held.id === project && held.role === 'none');
+    const role = (standing && roleOn(standing, project)) ?? (taken ? 'none' : null);
     const { id, status, name, email } = member;
     if (role) found.push({ id, status, name, email, role });
   }

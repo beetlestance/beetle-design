@@ -68,11 +68,14 @@ provider must still advertise the public issuer. `http://` there is for a truste
 
 - The highest role that applies wins. A role given to a person replaces what a domain rule
   gives them; an exact-email rule replaces a domain rule.
-- A change through `/projects/{p}/members` writes that project alone: it never touches the
-  person's other roles or the rules. Setting a role stands in for what the person's rule gives
-  on that project (`grants` holds it under the person, `none` when the role is taken away), and
-  stays when the rule is removed. A person left with no role anywhere is removed as below, with
-  their exact-email rule; an invite left with no role is withdrawn.
+- A project Admin's changes apply to that project only. `/projects/{p}/members` writes one
+  `grants` row, the person's on that project (a role, or `none` when it is taken away; for a
+  pending invite, the invite's row), and never drops or edits a rule, makes a role the person's
+  own or blocks anyone. A person left with no role anywhere is signed out; while a rule or a role
+  of their own admits them they may sign in again and see nothing. Members and the project's
+  list show `none`; setting a role on the project, or an installation-level change, clears it.
+  A role set this way stays when the rule that admitted the person is removed.
+- Withdrawing invites, blocking and removing people are installation Admin actions.
 - Creating a project (a first upload or import) needs the Owner or an Admin of the
   installation. An Admin never changes the Owner or another Admin of any project.
 - A project the caller has no role on answers 404 `project_not_found` and is missing from

@@ -16,7 +16,7 @@ import { ApiError, csrfToken, getJson, write } from '../../app/api.js';
 export type Member = MembersResponse['members'][number];
 export type Rule = AccessRulesResponse['rules'][number];
 export type Project = ProjectsResponse['projects'][number];
-export type ProjectRole = Member['projects'][number]['role'];
+export type ProjectRole = Exclude<NonNullable<Member['role']>, 'owner'>;
 /** What the role picker offers: a role on every project, or only chosen projects. */
 export type Choice = ProjectRole | 'chosen';
 
@@ -63,7 +63,9 @@ export const nameOfProject = (projects: readonly Project[], id: string) =>
 
 /** The Projects cell: "All projects", with any higher role on a project, or each chosen project. */
 export function projectsText(member: Member, projects: readonly Project[]): string {
-  const own = member.projects.map((p) => `${nameOfProject(projects, p.id)}: ${roleNames[p.role]}`);
+  const own = member.projects.map(
+    (p) => `${nameOfProject(projects, p.id)}: ${p.role === 'none' ? 'no access' : roleNames[p.role]}`,
+  );
   if (member.role === 'owner' || member.role === 'admin') return 'All projects';
   if (member.role) return ['All projects', ...own].join(' · ');
   return own.length > 0 ? own.join(' · ') : 'No projects';

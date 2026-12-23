@@ -64,7 +64,8 @@
             "maxLength": 200
           },
           "role": {
-            "enum": ["admin", "reviewer", "viewer"]
+            "enum": ["admin", "reviewer", "viewer", "none"],
+            "description": "`none`: the role on the project was taken away and nothing else gives one."
           }
         }
       }

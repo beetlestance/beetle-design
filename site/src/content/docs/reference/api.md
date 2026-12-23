@@ -138,8 +138,9 @@ anyone's own. Writes need the CSRF header and the exact `Origin`.
   `access_rules_need_network`. `DELETE /api/v1/access-rules/{id}` answers
   `{ "sessionsEnded": 1 }`.
 - `GET /api/v1/projects/{project}/members`, `PUT` (`{ "role": "viewer" }`) and
-  `DELETE …/members/{id}`: a project's roles, for its Admin. A change affects that project only; taking a person's last
-  role removes them. An installation Admin's cannot be
+  `DELETE …/members/{id}`: a project's roles, for its Admin. A project Admin's changes apply to that project only: taking a role leaves
+  `none` there, and a person with no role anywhere is signed out. Withdrawing invites, blocking
+  and removing people are installation Admin actions. An installation Admin's cannot be
   set per project (409 `installation_admin`).
 - `GET /api/v1/audit?actor=&kind=&project=&days=&cursor=`
   ([`audit-response.schema.json`](https://github.com/beetlestance/beetle-design/blob/main/contracts/schemas/audit-response.schema.json)): `days` is 1, 7 (default),

@@ -95,8 +95,10 @@ export const memberSchema = {
             "enum": [
               "admin",
               "reviewer",
-              "viewer"
-            ]
+              "viewer",
+              "none"
+            ],
+            "description": "`none`: the role on the project was taken away and nothing else gives one."
           }
         }
       }

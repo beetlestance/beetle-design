@@ -6,7 +6,6 @@ import {
   accessIndex,
   everyProject,
   heldBy,
-  heldUnder,
   holdsAdmin,
   realGrants,
   standingOf,
@@ -203,17 +202,25 @@ interface Removal {
   user: User;
 }
 
+/** Ends the person's sessions, with the audit row when there were any. */
+function signOutWrites(deps: AccessDeps, { state, editor, user }: Omit<Removal, 'index'>): Write[] {
+  const ended = state.sessions[user.actor] ?? 0;
+  const writes: Write[] = [{ endSessions: [user.actor] }];
+  if (ended === 0) return writes;
+  const target = labelOf({ user });
+  const detail = `${target}: ${browsers(ended)} signed out`;
+  return [...writes, { audit: auditOf(deps, editor, { action: 'session_ended', target, detail }) }];
+}
+
 /** Takes everything a person holds and ends their sessions. While a domain rule matches their
     email they are blocked, so that the rule does not let them back. */
 function removeUser(deps: AccessDeps, { state, index, editor, user }: Removal): Change<Outcome<Removed>> {
   const blocked = index.domainRule(user.email) !== undefined;
-  const ended = state.sessions[user.actor] ?? 0;
   const target = labelOf({ user });
   const writes: Write[] = [
     { putUser: { ...user, role: null, own: false, blocked } },
     { setGrants: { holder: user.actor, grants: [] } },
     ...inviteOf(index, user),
-    { endSessions: [user.actor] },
     {
       audit: auditOf(deps, editor, {
         action: blocked ? 'member_blocked' : 'member_removed',
@@ -221,16 +228,9 @@ function removeUser(deps: AccessDeps, { state, index, editor, user }: Removal): 
         detail: blocked ? `${target}: a domain still admits them, so they are blocked` : target,
       }),
     },
+    ...signOutWrites(deps, { state, editor, user }),
   ];
-  if (ended > 0)
-    writes.push({
-      audit: auditOf(deps, editor, {
-        action: 'session_ended',
-        target,
-        detail: `${target}: ${browsers(ended)} signed out`,
-      }),
-    });
-  return done({ sessionsEnded: ended, blocked }, writes);
+  return done({ sessionsEnded: state.sessions[user.actor] ?? 0, blocked }, writes);
 }
 
 export function removeMember(deps: AccessDeps, editor: Editor, id: string) {
@@ -278,40 +278,20 @@ function projectRefusal({ index, editor, target, change }: ProjectInput) {
   return fail(404, 'member_not_found', 'They have no role of their own on this project.');
 }
 
-/** The person's own rows with this project's replaced, or with none left for it. */
-function projectRows({ index, target, change }: ProjectInput & { target: { user: User } }): Grants {
-  const { user } = target;
-  const others = index.grantsOf(user.actor).filter((grant) => grant.project !== change.project);
-  if (change.role) return [...others, { project: change.project, role: change.role }];
-  const rule = user.own ? undefined : index.ruleFor(user.email);
-  const ruled = rule && index.grantsOf(rule.id).some((grant) => grant.project === change.project);
-  // A role the rule gives on this project is taken away from this person alone.
-  return ruled ? [...others, { project: change.project, role: 'none' }] : others;
-}
-
-/** Writes this project's role alone: the person's other roles, and the rules, stay as they are.
-    A person left with nothing is removed, so nobody signs in to no access. */
-function userProjectWrites(deps: AccessDeps, input: ProjectInput & { target: { user: User } }): Write[] {
-  const { index, target } = input;
-  const { user } = target;
-  const grants = projectRows(input);
-  const after = accessIndex({
-    rules: input.state.rules,
-    grants: [
-      ...input.state.grants.filter((grant) => grant.holder !== user.actor),
-      ...grants.map((grant) => ({ holder: user.actor, ...grant })),
-    ],
-  });
-  if (heldUnder(after, user, index.ruleFor(user.email)).length > 0)
-    return [{ setGrants: { holder: user.actor, grants } }];
-  return removeUser(deps, { ...input, user }).writes;
-}
-
-/** An invite's role on this project; an invite left with no role is withdrawn. */
-function inviteProjectWrites({ index, change }: ProjectInput, rule: Rule): Write[] {
-  const others = index.grantsOf(rule.id).filter((grant) => grant.project !== change.project);
-  const grants = change.role ? [...others, { project: change.project, role: change.role }] : others;
-  return grants.length > 0 ? [{ setGrants: { holder: rule.id, grants } }] : [{ dropRule: rule.id }];
+/** Writes one row: this person's on this project, a role or `none`. An invite's rows are its
+    rule's; the rule itself, the person's other roles and whether they may sign in are left to the
+    installation's Admins. A person left with no role anywhere is signed out. */
+function projectWrites(deps: AccessDeps, input: ProjectInput): Write[] {
+  const { state, index, target, change } = input;
+  const holder = 'rule' in target ? target.rule.id : target.user.actor;
+  const others = index.grantsOf(holder).filter((grant) => grant.project !== change.project);
+  const grants: Grants = [...others, { project: change.project, role: change.role ?? 'none' }];
+  const writes: Write[] = [{ setGrants: { holder, grants } }];
+  if ('rule' in target || change.role) return writes;
+  const rows = state.grants.filter((grant) => grant.holder !== holder);
+  const after = accessIndex({ rules: state.rules, grants: [...rows, ...grants.map((g) => ({ ...g, holder }))] });
+  if (heldBy(after, target.user).length > 0) return writes;
+  return [...writes, ...signOutWrites(deps, { ...input, user: target.user })];
 }
 
 function projectPlan(
@@ -336,9 +316,7 @@ function projectPlan(
     project: change.project,
     detail: `${labelOf(target)}: ${role ?? `no role of their own on ${name}`}`,
   });
-  const writes =
-    'rule' in target ? inviteProjectWrites(full, target.rule) : userProjectWrites(deps, { ...full, target });
-  return done(null, [...writes, { audit: event }]);
+  return done(null, [...projectWrites(deps, full), { audit: event }]);
 }
 
 export const changeProjectMember = (deps: AccessDeps, editor: Editor, change: ProjectChange) =>

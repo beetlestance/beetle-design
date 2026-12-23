@@ -47,7 +47,8 @@
             ]
           },
           "role": {
-            "enum": ["owner", "admin", "reviewer", "viewer"]
+            "enum": ["owner", "admin", "reviewer", "viewer", "none"],
+            "description": "`none`: the role on the project was taken away and nothing else gives one."
           }
         }
       }

@@ -48,7 +48,8 @@ interface Props {
 export function ProjectsDialog({ picking, projects, owner, onClose, onDone }: Props) {
   const first = useRef<HTMLSelectElement>(null);
   const [picks, setPicks] = useState<Picks>(() =>
-    Object.fromEntries(picking.member.projects.map((p) => [p.id, p.role])),
+    // A project taken away reads as no access; saving clears that record.
+    Object.fromEntries(picking.member.projects.map((p) => [p.id, p.role === 'none' ? '' : p.role])),
   );
   const change = useAccessChange(save);
   const submit = async () => {

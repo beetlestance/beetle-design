@@ -132,15 +132,18 @@ export function accessIndex({ rules, grants }: Pick<AccessState, 'rules' | 'gran
 export const realGrants = (grants: readonly Grant[]): Held[] =>
   grants.flatMap(({ project, role }) => (role === 'none' ? [] : [{ project, role }]));
 
-/** The grants that count for a person under this rule: their own alone when their role is theirs,
+/** The rows that speak for a person under this rule: their own alone when their role is theirs,
     else the rule's with the person's per-project ones in their place. */
-export function heldUnder(index: AccessIndex, user: User, rule: Rule | undefined): Held[] {
+export function rowsUnder(index: AccessIndex, user: User, rule: Rule | undefined): readonly Grant[] {
   const mine = index.grantsOf(user.actor);
-  if (user.own) return realGrants(mine);
+  if (user.own) return mine;
   const replaced = new Set(mine.map((grant) => grant.project));
   const ruled = rule ? index.grantsOf(rule.id).filter((grant) => !replaced.has(grant.project)) : [];
-  return realGrants([...ruled, ...mine]);
+  return [...ruled, ...mine];
 }
+
+export const heldUnder = (index: AccessIndex, user: User, rule: Rule | undefined): Held[] =>
+  realGrants(rowsUnder(index, user, rule));
 
 export const heldBy = (index: AccessIndex, user: User): Held[] => heldUnder(index, user, index.ruleFor(user.email));
 
@@ -154,14 +157,15 @@ export function grantedTo(held: readonly Held[]): Omit<Standing, 'installation'>
 }
 
 /** The standing of one person, or undefined when nothing admits them now: unknown, blocked, or no
-    role of their own and no rule for their email. */
+    role of their own and no rule for their email. A person whose role is their own stays admitted
+    with no project left, and sees nothing. */
 export function standingOf(index: AccessIndex, user: User): Standing | undefined {
   const none = { every: null, projects: new Map<string, ProjectRole>() };
   if (user.role === 'owner') return { installation: 'owner', ...none };
   if (user.blocked) return undefined;
   if (user.role === 'admin') return { installation: 'admin', ...none };
   const held = heldBy(index, user);
-  if (held.length === 0 && (user.own || !index.ruleFor(user.email))) return undefined;
+  if (!user.own && held.length === 0 && !index.ruleFor(user.email)) return undefined;
   return { installation: null, ...grantedTo(held) };
 }
 
