@@ -170,9 +170,9 @@ Machines whose identity belongs to the sign-in provider. Beetle Design stores no
 
 - **Credential**: `Authorization: Bearer` only, a [personal access token](#personal-access-tokens)
   or a [service account](#service-accounts). A cookie is never read. Without a good token: 401
-  with `WWW-Authenticate: Bearer resource_metadata="<origin>/.well-known/oauth-protected-resource/mcp"`,
+  with `WWW-Authenticate: Bearer resource_metadata="<mcp-origin>/.well-known/oauth-protected-resource/mcp"`,
   where [sign-in](#mcp-sign-in-oauth-21) starts.
-- **Origin**: when sent, it must be exactly the installation's (403 `origin_not_allowed`), and
+- **Origin**: when sent, it must be exactly one of the [two addresses](#two-addresses-decision-028) (403 `origin_not_allowed`), and
   `Host` is checked as everywhere, so a web page cannot reach it, DNS rebinding included.
 - **Every tool call** is one API request made in process with the caller's header and address:
   the route's permission, validation, refusals, audit rows and refusal limits are the API's.
@@ -184,6 +184,24 @@ Machines whose identity belongs to the sign-in provider. Beetle Design stores no
   requests are not.
 - What a result holds was written by people and agents; the client treats it as data.
 
+## Two addresses (decision 028)
+
+Everything a program calls is on `BEETLE_DESIGN_MCP_ORIGIN` (metadata, issuer, registration,
+token, `/mcp`, the resource); sign-in, authorize and consent are on `BEETLE_DESIGN_ORIGIN`. Both
+come from configuration, never from the request's `Host`. Unset, the first is the second. It is
+for an installation whose web address has a sign-in proxy in front that programs cannot pass,
+while the backend is also reachable at a private network name without it.
+
+- **The setting**: `http` or `https`, scheme, host and port only, different from the web origin;
+  loopback on a local installation. Its host is added to the accepted `Host` values.
+- **What it does not change**: the same backend answers on both, with the same checks. The proxy
+  in front of the web address is not there on the other one, so keep it on a network only
+  agents' machines reach. Browser sign-in and browser writes need the web origin, and fail there.
+- **Plain HTTP** sends tokens in clear; use it only where the network itself protects them, and
+  some MCP clients refuse it.
+- **A proxy that rewrites `Host`**: the backend cannot tell which address was used. Every address
+  it answers with is still the configured one, and the `Host` it receives must be an accepted one.
+
 ## MCP sign-in (OAuth 2.1)
 
 An MCP client given only the `/mcp` address gets a token after a person approves it in the
@@ -191,8 +209,9 @@ browser. Beetle Design is the resource and its own authorization server; the Ope
 provider still signs the person in, and a local installation's Owner approves on the same screen.
 
 - **Discovery** (public): protected resource metadata (RFC 9728) and authorization server
-  metadata (RFC 8414). Every URL comes from `BEETLE_DESIGN_ORIGIN`, never from `Host` or a
-  forwarded header. No scopes are offered and `scope` is ignored: the person chooses the
+  metadata (RFC 8414). Every URL is one of the [two addresses](#two-addresses-decision-028), never
+  from `Host` or a forwarded header: the issuer, resource, registration and token endpoint are on
+  the MCP origin, the authorization endpoint and consent page on the web origin. No scopes are offered and `scope` is ignored: the person chooses the
   permissions on the consent screen.
 - **Registration** (`POST /oauth/register`, RFC 7591) is open and grants nothing. Public clients
   only, no secret. 1 to 5 redirect URIs, each `https`, or `http` on `127.0.0.1`, `[::1]` or
@@ -207,7 +226,7 @@ provider still signs the person in, and a local installation's Owner approves on
   known and `redirect_uri` is one it registered: an `https` URI exactly; a loopback one
   (`127.0.0.1`, `[::1]`, `localhost`) on any port, with the same scheme, host, path and query
   (RFC 8252 §7.3). A `client_id` not of the shape registration issues is never looked up. `code`
-  only, PKCE `S256` only; `resource`, when sent, must be `<origin>/mcp`; `state` (printable
+  only, PKCE `S256` only; `resource`, when sent, must be `/mcp` on either address; `state` (printable
   ASCII, at most 1,024) goes back as sent, with `iss` (RFC 9207). Any other error is sent back only to a loopback URI, and shown
   for an `https` one: anyone may register one, so this is not an open redirect. The checked
   request is held server-side for 10 minutes under a random id (30 a minute per address; at

@@ -16,6 +16,12 @@ export function useAccount() {
   });
 }
 
+/** Where agents and other programs connect: the installation's own address for them when it has
+    one, else the address given. */
+export function useProgramOrigin(origin: string): string {
+  return useAccount().data?.mcpOrigin ?? origin;
+}
+
 export type ProjectRole = SessionResponse['projects'][number]['role'];
 
 const rank: Record<ProjectRole, number> = { viewer: 1, reviewer: 2, admin: 3 };

@@ -34,6 +34,12 @@ export const sessionResponseSchema = {
         "network"
       ]
     },
+    "mcpOrigin": {
+      "description": "BEETLE_DESIGN_MCP_ORIGIN, where agents and other programs connect; absent when it is the web origin.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 2048
+    },
     "role": {
       "description": "owner or admin of the installation; else reviewer or viewer on every project; member: roles on chosen projects only.",
       "enum": [

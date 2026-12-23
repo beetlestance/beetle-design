@@ -14,7 +14,7 @@ where "Token" is written and on every other read of a project, and on `GET /acti
 | Operation | Access | Answer |
 | --- | --- | --- |
 | `GET /api/v1/health` | Public | `{ status, version, schema }` |
-| `POST`, `GET`, `DELETE /api/v1/session` | Exchange / session | `{ csrf, expiresAt, access, role, every, projects, account }`; `GET` repeats it, never mints; `DELETE` signs out this browser |
+| `POST`, `GET`, `DELETE /api/v1/session` | Exchange / session | `{ csrf, expiresAt, access, role, every, projects, account, mcpOrigin? }` (`mcpOrigin` only when [set](security.md#two-addresses-decision-028)); `GET` repeats it, never mints; `DELETE` signs out this browser |
 | `GET /api/v1/auth/oidc`, `/start`, `/callback` | Public | Network sign-in ([security](security.md)) |
 | `GET /api/v1/installation` | Admin | Access, origin, provider, owner |
 | `GET`, `DELETE /api/v1/sessions[/{id}]` | Session | This account's sessions (at most 200 with total); end one or all |
@@ -86,6 +86,8 @@ is not JSON (-32700).
 ## MCP sign-in
 
 OAuth 2.1 for MCP clients, outside `/api/v1` ([rules](security.md#mcp-sign-in-oauth-21)).
+Metadata, registration and token are on the MCP origin and authorize on the web origin
+([two addresses](security.md#two-addresses-decision-028)).
 Refusals are `{ error, error_description }` with the RFC 6749 and RFC 7591 codes; 429 and 503
 answer `temporarily_unavailable`. Every response is `no-store`; no CORS headers.
 
@@ -132,7 +134,8 @@ provider's choice; `TOKEN_ENDPOINT` is its discovery document's `token_endpoint`
 
 - Every response is `no-store`. Unknown routes answer 404 `{ error: "not_found", message }`.
 - `Host` must be the configured origin's host (`BEETLE_DESIGN_ORIGIN`, default
-  `http://127.0.0.1:4570`) or the internal listen address, else 403 `host_not_allowed`. A
+  `http://127.0.0.1:4570`), the host of `BEETLE_DESIGN_MCP_ORIGIN` when set, or the internal listen
+  address, else 403 `host_not_allowed`. A
   repeated `Host` or `Origin` answers 400 `duplicate_header`; headers over 16 KiB 431.
 - Errors carry fixed codes and sentences only (`http-errors.ts`), never exception text or
   paths: `invalid_request` 400, `body_too_large` 413, `unsupported_media_type` 415,

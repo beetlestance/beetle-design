@@ -14,7 +14,8 @@ OpenID Connect (OIDC) provider and put a TLS reverse proxy in front of Design.
 2. Configure the TLS proxy to preserve the browser's `Host` header. The backend needs
    access to the issuer's discovery, token and signing-key endpoints. It uses their HTTPS
    URLs by default. If the proxy also signs people in, it must let agents'
-   [paths](/guides/connect-agent/#behind-a-proxy) through.
+   [paths](/guides/connect-agent/#behind-a-proxy) through, or give agents a
+   [second address](/guides/connect-agent/#when-the-proxy-cannot-let-agents-through).
 3. Set these values in `.env` and run `docker compose up -d`.
 
    ```sh

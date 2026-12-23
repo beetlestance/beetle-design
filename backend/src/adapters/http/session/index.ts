@@ -78,6 +78,7 @@ const sessionView =
     const { installation, every, projects } = caller.standing;
     return {
       csrf: csrfFor(session.token),
+      ...(options.mcpOrigin.origin !== options.origin.origin && { mcpOrigin: options.mcpOrigin.origin }),
       expiresAt: session.expiresAt,
       access: options.access,
       role: installation ?? every ?? ('member' as const),
