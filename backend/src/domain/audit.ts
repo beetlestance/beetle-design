@@ -21,7 +21,12 @@ export type AuditAction =
   | 'token_revoked'
   | 'token_expired'
   | 'token_first_use'
-  | 'token_refused';
+  | 'token_refused'
+  | 'service_account_created'
+  | 'service_account_changed'
+  | 'service_account_disabled'
+  | 'service_account_deleted'
+  | 'machine_refused';
 
 export interface AuditEvent {
   id: string;

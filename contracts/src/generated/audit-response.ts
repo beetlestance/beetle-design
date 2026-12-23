@@ -7,7 +7,7 @@ export const auditResponseSchema = {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://raw.githubusercontent.com/beetlestance/beetle-design/main/contracts/schemas/audit-response.schema.json",
   "title": "AuditResponse",
-  "description": "Sign-ins, token use and access changes, newest first, at most 100 a page. Never a secret, and never the email of a refused sign-in.",
+  "description": "Sign-ins, token and service account use and access changes, newest first, at most 100 a page. Never a secret, and never the email of a refused sign-in.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -76,7 +76,12 @@ export const auditResponseSchema = {
               "token_revoked",
               "token_expired",
               "token_first_use",
-              "token_refused"
+              "token_refused",
+              "service_account_created",
+              "service_account_changed",
+              "service_account_disabled",
+              "service_account_deleted",
+              "machine_refused"
             ]
           },
           "actor": {

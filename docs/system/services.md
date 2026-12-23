@@ -26,12 +26,12 @@ Code: `adapters/sqlite/`, `adapters/postgres/`, `bootstrap/database.ts`, `stores
 is asynchronous and has one adapter for each.
 
 - **SQLite**: `node:sqlite`, WAL, `synchronous = FULL`, schema version `PRAGMA user_version`,
-  now 11 (`migrations.ts`). Runs on the backend's main thread.
+  now 15 (`migrations.ts`). Runs on the backend's main thread.
 - **PostgreSQL**: `postgres://` or `postgresql://` URL, at most one query parameter `sslmode`.
   Any `sslmode` other than `disable` uses TLS and checks certificate and host name (private CA
   via `NODE_EXTRA_CA_CERTS`). `BEETLE_DESIGN_POSTGRES_SCHEMA` (default `public`) gives one
   schema per installation; the backend creates a missing one. Schema version in
-  `beetle_design_migrations`, now 2 (= SQLite 11). Text columns use `"C"` collation; times are
+  `beetle_design_migrations`, now 6 (= SQLite 15). Text columns use `"C"` collation; times are
   ISO 8601 text. Pool of 10, idle 30 s, 5 s wait; an unreachable database answers 500.
 - **Migrations**: all missing steps in one transaction (SQLite `BEGIN IMMEDIATE`, PostgreSQL
   under a session advisory lock). A failure leaves the previous release's schema; a newer
@@ -76,11 +76,20 @@ chain (`AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_SESSION_TOKEN`, roles)
   JSON line `unused_files_sweep` with `count` and `bytes` for `unnamed`, `unrecorded` and
   `staging`, `expired`, `errors` and the first error's name.
 
+## Sign-in provider
+
+`BEETLE_DESIGN_OIDC_API_AUDIENCE` (optional, network access) turns on
+[service accounts](security.md#service-accounts): the audience of machines' client-credentials
+access tokens, at most 512 characters and different from `BEETLE_DESIGN_OIDC_CLIENT_ID` (equal
+leaves them off, and startup says so). The backend then reads the issuer's keys when a machine
+calls, through `BEETLE_DESIGN_OIDC_BACKCHANNEL_ORIGIN` when set; nothing is read at startup.
+
 ## Transient state
 
 Code: `ports/transient-state.ts`, `adapters/transient/`, `bootstrap/transient-state.ts`,
 `redis-config.ts`. A pending sign-in (5 minutes, at most 1,024 in memory) and the
-`session-start` counter per address (1 minute). In Redis: `<prefix>:login:<SHA-256 of the
+`session-start` counter per address (1 minute). Refused bearer requests are counted the same way
+(`bearer-failure`, per token, service account, unregistered machine or address). In Redis: `<prefix>:login:<SHA-256 of the
 login cookie>` and `<prefix>:rate:session-start:<address>`, each operation one Lua script
 (the callback takes a login once, only when the state's hash matches). Default prefix
 `beetle-design:<12 hex of SHA-256 of BEETLE_DESIGN_ORIGIN>`. `redis://` or `rediss://`, database
@@ -102,7 +111,7 @@ never change the volume's SQLite file or blobs, so removing the setting goes bac
 installation as it was; data written after the move is lost on the way back.
 
 - `import-sqlite.js` (`bootstrap/import-sqlite.ts`, `adapters/postgres/import-sqlite.ts`):
-  needs the file at schema 10 and an empty PostgreSQL schema; copies every table in one
+  needs the file at this release's schema and an empty PostgreSQL schema; copies every table in one
   transaction, checks row counts, review versions and upload links, then commits. Exit 0
   imported, 1 nothing written, 2 setting missing or wrong schema.
 - `copy-blobs.js` (`bootstrap/copy-blobs.ts`): reads the database the settings select, copies

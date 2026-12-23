@@ -4,8 +4,10 @@
    routes need no session (health and sign-in); `signed-in` ones any session. A permission is
    checked on the installation, on the route's `:project`, or by the route itself (`route`: lists
    that show only what the caller sees, and uploads and imports, whose project is in the request).
-   A token is checked against its person's role like a session, and never reaches members, rules,
-   tokens, settings, sessions, removal or the audit list. */
+   A token is checked against its person's role like a session, and a service account against the
+   same token permissions (it has read, upload and edit designs at most, and no role); neither
+   reaches members, rules, tokens, service accounts, settings, sessions, removal or the audit
+   list. */
 import type { FastifyInstance } from 'fastify';
 import { allows, roleOn, runsInstallation, type Need, type Standing } from '../../domain/access.js';
 import type { TokenPermission } from '../../domain/tokens.js';
@@ -65,6 +67,11 @@ export const routeAccess: Readonly<Record<string, Declaration>> = {
   'GET /api/v1/tokens': signedIn,
   'POST /api/v1/tokens': signedIn,
   'DELETE /api/v1/tokens/:id': signedIn,
+  'GET /api/v1/service-accounts': admin,
+  'POST /api/v1/service-accounts': admin,
+  'GET /api/v1/service-accounts/seen': admin,
+  'PATCH /api/v1/service-accounts/:id': admin,
+  'DELETE /api/v1/service-accounts/:id': admin,
   [`GET ${project}/members`]: manage,
   [`PUT ${project}/members/:id`]: manage,
   [`DELETE ${project}/members/:id`]: manage,

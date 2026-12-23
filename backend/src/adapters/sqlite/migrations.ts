@@ -257,6 +257,30 @@ export const migrations: readonly string[] = [
    CREATE INDEX tokens_by_owner ON tokens(owner, created_at);
    CREATE INDEX tokens_by_created ON tokens(created_at, id);
    ALTER TABLE audit_events ADD COLUMN owner TEXT;`,
+  // 15: service accounts, and the verified but unregistered machines seen. A deleted account
+  // stays to name what it did; only a live one holds its issuer and subject.
+  `CREATE TABLE service_accounts (
+     id TEXT PRIMARY KEY,
+     issuer TEXT NOT NULL,
+     subject TEXT NOT NULL CHECK (length(subject) BETWEEN 1 AND 255),
+     client_id TEXT CHECK (length(client_id) BETWEEN 1 AND 200),
+     name TEXT NOT NULL CHECK (length(name) BETWEEN 1 AND 60),
+     permissions TEXT NOT NULL,
+     disabled INTEGER NOT NULL DEFAULT 0 CHECK (disabled IN (0, 1)),
+     created_at TEXT NOT NULL,
+     last_used_at TEXT,
+     deleted_at TEXT
+   ) STRICT;
+   CREATE UNIQUE INDEX service_accounts_live ON service_accounts(issuer, subject) WHERE deleted_at IS NULL;
+   CREATE TABLE seen_machines (
+     issuer TEXT NOT NULL,
+     subject TEXT NOT NULL,
+     client_id TEXT,
+     refused INTEGER NOT NULL CHECK (refused > 0),
+     first_seen_at TEXT NOT NULL,
+     last_seen_at TEXT NOT NULL,
+     PRIMARY KEY (issuer, subject)
+   ) STRICT;`,
 ];
 
 export const schemaVersion = migrations.length;

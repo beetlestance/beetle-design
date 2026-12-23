@@ -3,6 +3,7 @@
    commit together and no change is planned on state another one has replaced. */
 import type { AccessState, Grant, Rule, User } from '../domain/access.js';
 import type { AuditEvent, AuditQuery } from '../domain/audit.js';
+import type { ServiceAccount } from '../domain/machines.js';
 import type { NewToken } from '../domain/tokens.js';
 import type { NewSession } from './sessions.js';
 
@@ -18,6 +19,10 @@ export type Write =
   | { addSession: NewSession }
   | { addToken: NewToken }
   | { revokeTokens: { ids: string[]; at: string } }
+  /** Adds or changes a service account; deleting one sets `deletedAt`. */
+  | { putMachine: ServiceAccount }
+  /** Drops the seen entry of a machine now registered. */
+  | { forgetSeen: { issuer: string; subject: string } }
   | { audit: AuditEvent };
 
 export interface Change<T> {

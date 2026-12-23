@@ -241,6 +241,29 @@ export const migrations: readonly string[] = [
    CREATE INDEX tokens_by_owner ON tokens(owner, created_at);
    CREATE INDEX tokens_by_created ON tokens(created_at, id);
    ALTER TABLE audit_events ADD COLUMN owner ${t};`,
+  // 6: service accounts and seen machines, as SQLite's step 15.
+  `CREATE TABLE service_accounts (
+     id ${t} PRIMARY KEY,
+     issuer ${t} NOT NULL,
+     subject ${t} NOT NULL CHECK (char_length(subject) BETWEEN 1 AND 255),
+     client_id ${t} CHECK (char_length(client_id) BETWEEN 1 AND 200),
+     name ${t} NOT NULL CHECK (char_length(name) BETWEEN 1 AND 60),
+     permissions ${t} NOT NULL,
+     disabled integer NOT NULL DEFAULT 0 CHECK (disabled IN (0, 1)),
+     created_at ${t} NOT NULL,
+     last_used_at ${t},
+     deleted_at ${t}
+   );
+   CREATE UNIQUE INDEX service_accounts_live ON service_accounts(issuer, subject) WHERE deleted_at IS NULL;
+   CREATE TABLE seen_machines (
+     issuer ${t} NOT NULL,
+     subject ${t} NOT NULL,
+     client_id ${t},
+     refused integer NOT NULL CHECK (refused > 0),
+     first_seen_at ${t} NOT NULL,
+     last_seen_at ${t} NOT NULL,
+     PRIMARY KEY (issuer, subject)
+   );`,
 ];
 
 export const schemaVersion = migrations.length;
@@ -266,4 +289,6 @@ export const tables = [
   'design_version_files',
   'design_comments',
   'design_decisions',
+  'service_accounts',
+  'seen_machines',
 ] as const;

@@ -21,6 +21,7 @@ x-access: &access
   BEETLE_DESIGN_OIDC_CLIENT_ID: ${BEETLE_DESIGN_OIDC_CLIENT_ID:-}
   BEETLE_DESIGN_OIDC_CLIENT_SECRET: ${BEETLE_DESIGN_OIDC_CLIENT_SECRET:-}
   BEETLE_DESIGN_OIDC_OWNER_EMAIL: ${BEETLE_DESIGN_OIDC_OWNER_EMAIL:-}
+  BEETLE_DESIGN_OIDC_API_AUDIENCE: ${BEETLE_DESIGN_OIDC_API_AUDIENCE:-}
 
 # Optional S3-compatible storage for committed blobs (docs/system/services.md). Empty is unset; the
 # AWS SDK's credential chain also finds workload identity and instance roles.

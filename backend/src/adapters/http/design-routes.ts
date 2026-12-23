@@ -8,9 +8,11 @@ import { projectPathPattern } from './params.js';
 const error = (code: string, message: string) => ({ error: code, message });
 const design = '/api/v1/projects/:project/design';
 
-/** The accounts and tokens that made these versions, as `people` names them. */
+/** The accounts, tokens and service accounts that made these versions, as `people` names them. */
 const authors = (versions: readonly { by: string }[]) =>
-  versions.map((v) => v.by).filter((by) => /^(user:[0-9a-f]{16}|token:[a-z0-9-]{1,40})$/.test(by));
+  versions
+    .map((v) => v.by)
+    .filter((by) => /^(user:[0-9a-f]{16}|token:[a-z0-9-]{1,40}|service:[a-z0-9-]{1,40})$/.test(by));
 
 export function designRoutes(
   app: FastifyInstance,

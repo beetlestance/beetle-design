@@ -2,13 +2,16 @@
 
 Sessions, sign-in, roles and the supply chain. Code: `backend/src/adapters/http/session/`,
 `route-access.ts`, `member-routes.ts`, `token-routes.ts`, `session/bearer.ts`, `domain/access.ts`,
-`domain/access-entries.ts`, `domain/tokens.ts`, `application/sign-in.ts`, `application/token-auth.ts`, `bootstrap/config.ts`. Archive and upload limits are in [imports](imports.md) and
+`domain/access-entries.ts`, `domain/tokens.ts`, `application/sign-in.ts`, `application/token-auth.ts`,
+`session/machine-keys.ts`, `session/machine-bearer.ts`, `application/service-accounts.ts`,
+`bootstrap/config.ts`. Archive and upload limits are in [imports](imports.md) and
 [uploads](uploads.md).
 
 ## Sessions (decision 015)
 
-- **Credentials**: a browser session or a [personal access token](#personal-access-tokens). A
-  request with `Authorization: Bearer` is checked as a token only, never its cookie. Another
+- **Credentials**: a browser session, a [personal access token](#personal-access-tokens) or a
+  [service account](#service-accounts)'s provider token. A request with `Authorization: Bearer`
+  is checked as a token only, never its cookie. Another
   scheme, such as the Basic credentials of a proxy in front, is ignored: the session decides,
   with CSRF as always. A second `Authorization` header is 400. Every route but health and the OIDC routes needs one of the two,
   and some need a session.
@@ -46,6 +49,7 @@ provider must still advertise the public issuer. `http://` there is for a truste
 
 ## Accounts (decision 022)
 
+- A service account writes as `service:<id>`, shown as "name (service account)".
 - A person is `user:<16 hex of SHA-256 of issuer\nsubject>` (`users`), or `local`. A session
   records only the person; roles are read from the database on every request, so a change or a
   removal applies to the next one. A token writes as `token:<id>`; `token:push` is history from
@@ -113,6 +117,51 @@ provider must still advertise the public issuer. `http://` there is for a truste
 - **The former push token** was migrated into a token named **Push token**, the Owner's, with
   all four permissions and the same secret, expiring 365 days after the upgrade.
 
+## Service accounts
+
+Machines whose identity belongs to the sign-in provider. Beetle Design stores no secret for them.
+
+- **On** only on a network installation whose `BEETLE_DESIGN_OIDC_API_AUDIENCE` is set and
+  differs from `BEETLE_DESIGN_OIDC_CLIENT_ID`; otherwise a provider token is an unknown token.
+- **Which path**: a Bearer that does not start `bd_` (or `bdp_`) and has the shape of a JWT
+  of at most 8 KiB.
+- **Verification**: header `typ`, when present, `JWT`, `at+jwt` or `application/at+jwt` (any
+  case; some providers send none, any other value is refused); an asymmetric `alg` (RS, PS, ES, EdDSA;
+  never `none` or HS); `iss` the configured issuer; `aud` containing the API audience; `exp`
+  required, `nbf` honoured, both with 30 seconds of skew; a `sub`; no `nonce` or `at_hash` (an
+  ID token is refused).
+- **Keys**: read from the configured issuer's discovery document and its `jwks_uri` (https
+  only), through the backchannel origin when set, at most 256 KiB each. A token naming any
+  other issuer is refused before any request. Keys are kept 10 minutes; an unknown key reads
+  them again, never twice within 30 seconds, failures included. While the provider does not
+  answer, keys already read serve for up to an hour, then machines get 503
+  `provider_unavailable`.
+- **Registration** (`/api/v1/service-accounts`, installation Admin, session only): the subject
+  at the configured issuer, a name, permissions, and optionally a client ID that the token's
+  `azp` or `client_id` must equal. At most 100 live accounts, one per subject.
+- **A person's token**: a subject that has signed in as a person is refused, at registration and
+  on every request. That check works only when the provider gives a person the same `sub` for
+  every client. With pairwise or sector subjects, a person's access token for the API carries a
+  `sub` sign-in never saw: it is refused as unregistered and listed as seen, and an Admin could
+  register it. The same holds for a person who never signed in. No claim tells them apart, so
+  **register only subjects you recognise as your machine clients**: check the client ID
+  (`azp` or `client_id`) the seen list shows, and set it on the account.
+- **Powers**: **read** (always), **upload** and **edit designs**, on every project that exists,
+  with no role. It never comments, decides, resolves or fixes, creates no project (an upload or
+  import must name an existing one) and reaches no members, rules, tokens, service accounts,
+  settings, sessions, removal or audit.
+- **Changes** apply to the next request: disabled (403 `machine_disabled`), edited, or deleted.
+  A deleted account keeps its name on what it did (the newest 1,000 deleted are kept). Last use
+  is kept to the minute.
+- **Seen**: a verified machine with no account gets 403 `machine_not_registered` and is listed
+  with its subject, client ID and count, ready to register: at most 100, the oldest dropped
+  first, none older than 30 days.
+- **Refusals**: 401 `token_invalid`, 403 `machine_not_registered`, `machine_disabled`,
+  `machine_client_mismatch`, `token_not_allowed`, `token_permission` or `forbidden_role`,
+  404 `project_not_found`, 429 `too_many_attempts` past 60 a minute, counted apart for each
+  account, each unregistered machine and each address sending unverifiable tokens. A valid
+  request is never slowed. The raw token is never logged or stored.
+
 ## Members and access rules (decision 024)
 
 - **Access rules** (`/api/v1/access-rules`, network only): an exact email or `@domain`, as
@@ -139,7 +188,10 @@ refused sign-in is stored without the email: only an HMAC of it, keyed with the 
 secret, to count repeats within 24 hours in one row. Token rows record creation, revocation,
 expiry (looked for daily), the first use of a UTC day from each address, and refused uses, with
 the route pattern and reason; repeats within 24 hours are one counted row, and no secret or
-request value is kept. Rows are kept `BEETLE_DESIGN_AUDIT_DAYS` (default 180, 30 to 730) and
+request value is kept. Service accounts add access rows for being registered, changed,
+disabled and deleted, and token rows for the first use of a UTC day from each address and for
+refused uses; an unregistered machine's row names no
+subject (its count is keyed by a hash). Rows are kept `BEETLE_DESIGN_AUDIT_DAYS` (default 180, 30 to 730) and
 purged daily. `GET /api/v1/audit` shows the Owner and Admins every row and anyone else their own
 sign-ins, sign-outs and token rows, including their tokens' use and another person's
 revocation of their tokens (by name, without that person's address). Sessions ended by another

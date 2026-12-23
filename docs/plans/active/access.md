@@ -77,8 +77,8 @@ Machine identities belong to the provider; Beetle Design stores no secret for th
 - On only when `BEETLE_DESIGN_OIDC_API_AUDIENCE` is set and differs from the web client id.
 - A client-credentials JWT is verified against the issuer's keys (cached, refetched once on
   an unknown key; the backchannel origin applies): asymmetric signature, `iss`, audience,
-  `exp` and `nbf` with 30 s skew, access tokens only (`typ` `JWT` or `at+jwt`, no `nonce` or
-  `at_hash`).
+  `exp` and `nbf` with 30 s skew, access tokens only (a `typ`, when sent, of `JWT` or `at+jwt`; no
+  `nonce` or `at_hash`).
 - An Admin registers it by issuer and `sub`, with a name and permissions: **read**,
   **upload**, **edit designs**. A service account never comments or decides. It holds no role: its
   permissions alone grant those powers, on every project (as tokens, for now), and the route

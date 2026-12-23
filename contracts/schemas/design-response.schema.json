@@ -48,7 +48,7 @@
       "maxProperties": 10000,
       "propertyNames": {
         "type": "string",
-        "pattern": "^(local|user:[0-9a-f]{16}|token:[a-z0-9-]{1,40})$"
+        "pattern": "^(local|user:[0-9a-f]{16}|token:[a-z0-9-]{1,40}|service:[a-z0-9-]{1,40})$"
       },
       "additionalProperties": {
         "type": "object",
@@ -114,7 +114,7 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 200,
-          "description": "Who made it: installation, local, user:<id>, token:<id> or agent:<name>."
+          "description": "Who made it: installation, local, user:<id>, token:<id>, service:<id> or agent:<name>."
         }
       }
     },
@@ -137,7 +137,7 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 200,
-          "description": "The credential that holds it: token:<id>, local or user:<id>."
+          "description": "The credential that holds it: token:<id>, service:<id>, local or user:<id>."
         },
         "since": {
           "type": "string",

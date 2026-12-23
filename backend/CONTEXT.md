@@ -23,6 +23,11 @@ Node, Fastify or database code; `ports` name what the core needs (asynchronous);
   use rows) and `application/tokens.ts`; `adapters/http/session/bearer.ts` is the token path of
   the guard. A token is checked against its person's role on every request and its secret is
   stored only as a hash ([security](../docs/system/security.md#personal-access-tokens)).
+- Service accounts: `domain/machines.ts`, `application/machine-auth.ts` (which account a
+  verified token is) and `application/service-accounts.ts`; `session/machine-keys.ts`
+  verifies the provider's JWT (only the configured issuer is asked for keys) and
+  `session/machine-bearer.ts` is its path of the guard
+  ([security](../docs/system/security.md#service-accounts)).
 - Rules: a check that guards a write runs inside the store method's transaction. Removal
   deletes only blobs nothing else names (`sqlite/orphans.ts`, under the blob lock); the daily
   unused-files sweep uses the same rule after the retention ([services](../docs/system/services.md#blob-storage)). Every

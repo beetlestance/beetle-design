@@ -1,6 +1,6 @@
 {
   "name": "@beetle-design/backend",
-  "version": "0.17.1",
+  "version": "0.18.0",
   "private": true,
   "type": "module",
   "license": "MIT",
@@ -9,6 +9,7 @@
     "@beetle-design/contracts": "*",
     "@redis/client": "6.4.0",
     "fastify": "5.12.9",
+    "jose": "6.3.1",
     "openid-client": "6.9.1",
     "parse5": "8.1.1",
     "pg": "8.23.1",

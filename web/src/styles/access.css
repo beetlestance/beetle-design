@@ -1,8 +1,13 @@
-/* Installation's Members, Tokens and Audit tabs (decision 022, stage 3; docs/design/reference/access-*).
+/* Installation's Members, Service accounts, Tokens and Audit tabs (decision 022, stage 3; docs/design/reference/access-*).
    Tokens only; no hue but status. */
+/* Five tabs are wider than a narrow window: the row scrolls, not the page. */
 .ac-tabs {
   display: flex;
+  overflow-x: auto;
   margin-bottom: 16px;
+}
+.ac-tabs > * {
+  flex: none;
 }
 .ac-bar,
 .ac-sub {
@@ -68,6 +73,21 @@
 }
 .ac-tokens {
   grid-template-columns: minmax(0, 1.6fr) minmax(0, 1.4fr) 140px 120px 80px;
+}
+/* minmax(0, …) keeps the list's columns in line; the actions hold three words. */
+.ac-machines {
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 0.8fr) minmax(0, 1.4fr) 110px 190px;
+}
+.ac-seen {
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) minmax(0, 1fr) 90px;
+}
+.ac-acts {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+}
+.ac-off {
+  margin-left: 8px;
 }
 .ac-sub-line {
   display: block;
@@ -269,7 +289,9 @@
   .ac-members,
   .ac-rules,
   .ac-audit,
-  .ac-tokens {
+  .ac-tokens,
+  .ac-machines,
+  .ac-seen {
     grid-template-columns: minmax(0, 1fr);
     gap: 6px;
   }
@@ -281,5 +303,8 @@
   }
   .ac-grid {
     grid-template-columns: 1fr;
+  }
+  .ac-acts {
+    justify-content: flex-start;
   }
 }

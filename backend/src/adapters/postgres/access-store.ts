@@ -5,6 +5,7 @@ import type { AccessState, Grant, Rule, User } from '../../domain/access.js';
 import { normaliseEmail } from '../../domain/access-entries.js';
 import { repeatWindowMs, type AuditEvent, type AuditQuery } from '../../domain/audit.js';
 import type { AccessStore, Write } from '../../ports/access.js';
+import { forgetSeen, liveAccounts, putAccount } from './machines.js';
 import { insertToken } from './tokens.js';
 import { changed, one, rows, transaction, type Sql } from './sql.js';
 
@@ -38,12 +39,13 @@ async function stateOf(sql: Sql, now: string): Promise<AccessState> {
     'SELECT id, owner, name FROM tokens WHERE revoked_at IS NULL AND expires_at > $1',
     [now],
   );
-  return { users: found, rules: allRules, grants, sessions, projects, tokens };
+  const machines = await liveAccounts(sql);
+  return { users: found, rules: allRules, grants, sessions, projects, tokens, machines };
 }
 
 async function stateFor(sql: Sql, actor: string): Promise<AccessState> {
   const found = await one<UserRow>(sql, `${users} WHERE actor = $1`, [actor]);
-  if (!found) return { users: [], rules: [], grants: [], sessions: {}, projects: [], tokens: [] };
+  if (!found) return { users: [], rules: [], grants: [], sessions: {}, projects: [], tokens: [], machines: [] };
   const user = userOf(found);
   const email = user.email ? normaliseEmail(user.email) : undefined;
   const matching = email
@@ -54,7 +56,7 @@ async function stateFor(sql: Sql, actor: string): Promise<AccessState> {
     : [];
   const holders = [actor, ...matching.map((rule) => rule.id)];
   const grants = await rows<Grant>(sql, 'SELECT holder, project, role FROM grants WHERE holder = ANY($1)', [holders]);
-  return { users: [user], rules: matching, grants, sessions: {}, projects: [], tokens: [] };
+  return { users: [user], rules: matching, grants, sessions: {}, projects: [], tokens: [], machines: [] };
 }
 
 /** One audit row, also written by the project removal inside its transaction. */
@@ -144,6 +146,8 @@ async function apply(sql: Sql, write: Write): Promise<void> {
       write.revokeTokens.at,
       write.revokeTokens.ids,
     ]);
+  else if ('putMachine' in write) await putAccount(sql, write.putMachine);
+  else if ('forgetSeen' in write) await forgetSeen(sql, write.forgetSeen.issuer, write.forgetSeen.subject);
   else await applyPeople(sql, write);
 }
 

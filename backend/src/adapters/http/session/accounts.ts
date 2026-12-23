@@ -6,6 +6,8 @@ import type { FastifyReply, FastifyRequest } from 'fastify';
 import { accessIndex, ownerStanding, standingOf, type Standing, type User } from '../../../domain/access.js';
 import { browserSummary } from '../../../domain/browser-summary.js';
 import type { Token } from '../../../domain/tokens.js';
+import type { MachineStore } from '../../../ports/machines.js';
+import type { MachineVerifier } from '../../../ports/machine-tokens.js';
 import type { TokenStore } from '../../../ports/tokens.js';
 import { localActor } from '../../../domain/people.js';
 import type { AccessStore } from '../../../ports/access.js';
@@ -27,6 +29,10 @@ export interface SessionOptions {
   tokens: TokenStore;
   /** Every project's id and name, for the audit rows of access changes. */
   projects: () => Promise<{ id: string; name: string }[]>;
+  /** Service accounts and the machines seen. */
+  machines: MachineStore;
+  /** Set when service accounts are on: a network installation with an API audience. */
+  machineTokens?: MachineVerifier;
   /** Pending sign-ins and the session-start rate limit: process memory or Redis. */
   transient: TransientState;
   oidc?: {
@@ -55,6 +61,8 @@ export interface Caller {
   address: string | null;
   /** The token of a request that carries one; a session's caller has none. */
   token?: Token;
+  /** The service account of a request that carries its provider token. */
+  machine?: string;
 }
 
 export interface Guarded extends Live {
