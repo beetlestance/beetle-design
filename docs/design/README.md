@@ -92,6 +92,8 @@ grouping, states), not the content.
 | Design Review, Hand off (D6) | [design-handoff-dark](reference/design-handoff-dark.png) | [design-handoff-light](reference/design-handoff-light.png) |
 | Hand off, nothing approved (D6) | [design-handoff-none-dark](reference/design-handoff-none-dark.png) | [design-handoff-none-light](reference/design-handoff-none-light.png) |
 | Hand off (390 px) (D6) | [design-handoff-390-dark](reference/design-handoff-390-dark.png) | [design-handoff-390-light](reference/design-handoff-390-light.png) |
+| A handoff's `preview.html` (D6) | [handoff-preview-dark](reference/handoff-preview-dark.png) | [handoff-preview-light](reference/handoff-preview-light.png) |
+| A handoff's `preview.html` (390 px) (D6) | [handoff-preview-390-dark](reference/handoff-preview-390-dark.png) | [handoff-preview-390-light](reference/handoff-preview-390-light.png) |
 | Compare with design, the version built from (D6) | [sides-compare-built-dark](reference/sides-compare-built-dark.png) | [sides-compare-built-light](reference/sides-compare-built-light.png) |
 | Review of an implementation (D3) | [sides-review-dark](reference/sides-review-dark.png) | [sides-review-light](reference/sides-review-light.png) |
 | Review, a state not implemented (D3) | [sides-not-implemented-dark](reference/sides-not-implemented-dark.png) | [sides-not-implemented-light](reference/sides-not-implemented-light.png) |

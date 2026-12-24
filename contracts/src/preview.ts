@@ -1,0 +1,38 @@
+/* What a handoff's preview.html draws from: the web build makes the page with a place for this, and the
+   backend writes it in for one version. */
+import type { TokenSets } from './tokens-css.js';
+
+interface Named {
+  id: string;
+  label: string;
+}
+
+export interface PreviewScreen {
+  id: string;
+  title: string;
+  status: 'approved' | 'changed' | 'later' | 'changes' | 'undecided';
+  /** Why it is not approved here; empty when it is. */
+  note: string;
+  profiles: string[];
+  /** `open` is the data-id the state opens; null for none. */
+  states: { id: string; open: string | null }[];
+}
+
+export interface PreviewData {
+  name: string;
+  version: string;
+  skins: Named[];
+  viewports: (Named & { width: number; height: number })[];
+  profiles: Named[];
+  screens: PreviewScreen[];
+  /** The version's own files, by name. */
+  html: Record<string, string>;
+  components: Record<string, string>;
+  fixtures: Record<string, Record<string, unknown>>;
+  tokens: TokenSets;
+  css: string;
+  schema: Record<string, unknown>;
+}
+
+/** Where the page holds its title and its data. */
+export const previewSlots = { title: '<!--bd:title-->', data: '<!--bd:data-->' } as const;

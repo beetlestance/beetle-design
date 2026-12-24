@@ -61,42 +61,58 @@ function screensPart({ screens, leftOut, version }: HandoffData): string {
     .join('\n');
 }
 
-const seePart = ({ view, viewports }: HandoffData) => `## See it
+const seePart = ({ preview, view, viewports }: HandoffData) => `## See it
 
-Every screen is live in the viewer, for anyone who can sign in there. Fill in the ids from \`handoff.json\`:
+Open \`preview.html\` in any browser. It holds every screen, state, skin, viewport and content here, live, and needs no
+network. For a program, one address shows the page alone; fill in the ids from \`handoff.json\`:
+
+\`\`\`
+${preview}
+\`\`\`
+
+There are no screenshots here: whoever needs one takes it from that page. Make the window the viewport's size
+(${viewports.map((v) => `${code(v.id)} ${v.width} × ${v.height}`).join(', ')}), and wait until \`data-ready\` on \`<html>\`
+equals the address after \`#\`. \`data-problem\` there says why a page could not be drawn.
+
+Whoever can sign in to the viewer sees the same there:
 
 \`\`\`
 ${view}
 \`\`\`
-
-There are no screenshots here: whoever needs one takes it from that page.
-Viewports: ${viewports.map((v) => `${code(v.id)} ${v.width} × ${v.height}`).join(', ')}.
 `;
 
 const filesPart = ({ skins, profiles }: HandoffData) => `## What is here
 
 | Path | Use it for |
 | --- | --- |
+| \`preview.html\` | See what to build. It is large: open it in a browser instead of reading it |
 | \`tokens.css\` | Colours, spacing, radii and type as custom properties. Set \`data-skin\` to ${skins.map((s) => code(s.id)).join(' or ')} on the root |
 | \`design/tokens.json\` | The same, as data |
 | \`design/content.schema.json\` | Every text and list the screens show, with its type and longest length. A good start for your API |
 | \`design/fixtures/\` | Content to build and test with: ${codes(profiles.map((p) => p.id))} |
 | \`design/states.json\` | Each screen's states and the content it is designed for |
-| \`design/screens/\`, \`design/components/\`, \`design/styles/\` | The markup and its styles |
+| \`design/screens/\`, \`design/components/\` | The markup |
+| \`design/styles/\` | The styles, with the widths where the layout changes. You may reuse them |
+| \`design/design.json\` | The design's name, skins, viewports and content profiles |
 `;
 
 const markup = `## Read the markup
 
 | Written | Means |
 | --- | --- |
-| \`<bd-use name="nav" active="inbox">\` | Place \`components/nav.html\` here; its other attributes arrive as \`data-prop-…\` |
+| \`<bd-use name="nav" active="inbox">\` | Place \`components/nav.html\` here; its other attributes arrive as \`data-prop-…\`, which the styles select on |
 | \`data-k="inbox.title"\` | Show this field of the content; without a value, its \`default\` in the schema |
 | \`data-each="tasks"\` | Repeat what is inside for each row; \`data-k\` inside names the row's own field |
 | \`data-when="empty:tasks"\` | Show only while that list is empty |
-| \`data-v\`, \`data-bind-on\` | Fill an input's value; set \`data-on\` to true or false |
-| \`data-opens="mn"\` | Pressing it opens the element with \`data-id="mn"\`, which then has \`data-open\` |
+| \`data-v="profile.name"\` | Fill an input with this field |
+| \`data-bind-done="done"\` | Set \`data-done\` to true or false from this field; any name can follow \`data-bind-\` |
+| \`data-opens="mn"\` | Pressing it opens the element with \`data-id="mn"\`, which then has \`data-open\`. Pressing it again, pressing outside or Escape closes it |
 | \`data-tone="warn"\` | The element shows this status, in that tone's tokens |
 | \`data-id\` | A name for one element, used by states and comments |
+
+The markup says how things look and what opens. It does not say what a button, link or menu item does, or which values
+your product works out itself, such as a count. Ask when it is not plain. If the \`extreme\` content breaks a layout here
+and no known limit names it, say so instead of building the break.
 `;
 
 const answers = { never: 'Cannot happen', expected: 'Expected', bug: 'Bug, still open' } as const;
@@ -134,24 +150,28 @@ function sendPart(data: HandoffData): string {
   if (upload === undefined)
     return '## Send back what you built\n\nThis is the sample that comes with Beetle Design; it takes no uploads.\n';
   const cases = screens.flatMap((s) => s.states.filter((x) => x.doesNotLoad === undefined).map((x) => x.case));
+  const status = `${new URL(upload).origin}/api/v1/uploads/<id>`;
   const content = profiles.find((p) => p.id === 'ideal') ?? profiles[0];
   return `## Send back what you built
 
-Take a screenshot of each state in each skin and viewport, with the ${code(content?.id ?? '')} content, and name them by these ids. They
-then pair with the design by themselves:
+Take a screenshot of each state in each skin and viewport, with the ${code(content?.id ?? '')} content, in a window of the
+viewport's size at 1 pixel per CSS pixel. Give them these ids in the bundle's \`manifest.json\`, and they pair with the design by
+themselves; file names, titles and the product's name and revision are yours to choose:
 
 - Cases: ${codes(cases)}
 - Skins: ${codes(skins.map((s) => s.id))}
 - Viewports: ${codes(viewports.map((v) => v.id))}
 
-Put them in a [bundle](https://www.beetlestance.com/design/docs/guides/import-bundle/), then:
+Make a [bundle](https://www.beetlestance.com/design/docs/guides/import-bundle/) of them (every field is in the
+[manifest reference](https://www.beetlestance.com/design/docs/reference/manifest/)), then:
 
 \`\`\`sh
 curl --fail-with-body -H "Authorization: Bearer $BEETLE_DESIGN_TOKEN" -H 'Content-Type: application/zip' \\
   --data-binary @bundle.zip '${upload}'
 \`\`\`
 
-\`design=${version.name}\` says which version you built, so reviewers compare against this one and not a later one.
+\`design=${version.name}\` says which version you built, so reviewers compare against this one and not a later one. The answer has the
+upload's \`id\` and \`checking\`; ask \`${status}\` with the same token until it says \`sealed\`, or why it was refused.
 
 Browsers and systems draw text differently, fonts most of all. If you compare pictures yourself, take the
 design's and yours with the same browser on the same system.

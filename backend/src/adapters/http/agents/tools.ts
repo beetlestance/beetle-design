@@ -108,7 +108,7 @@ const reads: AgentTool[] = [
     name: 'read_handoff',
     operation: 'readDesignHandoff',
     description:
-      'A named version for whoever builds it. Without path, handoff.json: the screens with their approval, states and upload ids, known limits, comments not resolved, and the files. With path, that file’s text: start with README.md. Only approved screens, unless screens is all.',
+      'A named version for whoever builds it. Without path, handoff.json: the screens with their approval, states and upload ids, known limits, comments not resolved, and the files. With path, that file’s text: start with README.md. preview.html is every screen live, for a browser, and large: save it to a file instead of reading it. Only approved screens, unless screens is all.',
     path: { version: path('A named version, such as v3, or its id.', namedVersionPattern) },
     query: {
       screens: { schema: text('approved (the default), or all: those not approved too, marked.'), optional: true },

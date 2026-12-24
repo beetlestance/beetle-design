@@ -23,6 +23,8 @@ interface WiringOptions {
   /** Pending sign-ins and rate limits; process memory by default (`bootstrap/transient-state.ts` chooses). */
   transient?: TransientState;
   version: string;
+  /** A handoff's preview.html as the web build made it (`bootstrap/preview-page.ts`). */
+  previewPage: string;
   allowedHosts: readonly string[];
   runtime?: Runtime;
   images?: Images;
@@ -110,6 +112,7 @@ export function wire(options: Wiring) {
     designReviews: stores.designReviews,
     pairs: stores.pairs,
     version: options.version,
+    previewPage: options.previewPage,
     auditDays: auditDaysOf(options),
     schema: stores.schema,
     allowedHosts: options.allowedHosts,

@@ -140,8 +140,8 @@ function Body({ choice, version, onChange }: { choice: Choice; version: string; 
       <section>
         <h3>In the .zip</h3>
         <p className="ho-p">
-          A README, the screens and what is known about them as data, and the tokens, content schema, states, fixtures
-          and markup. No screenshots.
+          A README, every screen live in one page that opens without a sign-in, the screens and what is known about them
+          as data, and the tokens, content schema, states, fixtures and markup. No screenshots.
         </p>
       </section>
       <Agent prompt={chosen.length > 0 ? promptOf(handoff, all) : undefined} />

@@ -27,6 +27,8 @@ Open work, one line each. Shipped behaviour is in [system](../system/README.md).
 - Imports from Penpot and code-native canvases into a design package.
 - Recorded multi-step flows as design states.
 - Combined decisions and direct publishing of comment reports: see the [roadmap](roadmap.md).
+- A handoff's tokens in other formats, such as the Design Tokens Community Group's, once someone needs one: tokens here
+  have no types, so each value's would have to be guessed.
 
 ## Known defects
 
