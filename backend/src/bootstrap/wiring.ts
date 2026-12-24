@@ -120,6 +120,7 @@ export function wire(options: Wiring) {
     ...(oidc && options.oidc && { provider: { issuer: options.oidc.issuer, clientId: options.oidc.clientId } }),
     uploads: {
       uploads: stores.uploads,
+      designs: stores.designs,
       blobs: blobsOf(options),
       images: options.images ?? sharp,
       runtime,

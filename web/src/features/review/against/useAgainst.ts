@@ -13,11 +13,24 @@ import { labelOf } from '../selection.js';
 
 type DesignViewport = Design['file']['viewports'][number];
 
-/** The version approved for this screen, else the newest named one, else the head. */
-function defaultVersion(answer: DesignResponse, review: DesignReviewResponse | undefined, screen: string) {
-  const approved = review?.decisions.find((d) => d.screen === screen && d.decision === 'approved')?.version;
-  return answer.versions.find((v) => v.id === approved) ?? versionFor(answer, 'implementation');
+type Built = NonNullable<ReviewModel['revision']['design']>;
+
+/** The version this screen is approved at, while it is among those listed. */
+function approvedFor(answer: DesignResponse, review: DesignReviewResponse | undefined, screen: string) {
+  const id = review?.decisions.find((d) => d.screen === screen && d.decision === 'approved')?.version;
+  return answer.versions.find((v) => v.id === id);
 }
+
+/** The version the screenshots say they were built from, else the one approved for this screen, else the
+    newest named one, else the head. */
+const defaultVersion = (answer: DesignResponse, built: Built | undefined, approved: Version | undefined) =>
+  built ?? approved ?? versionFor(answer, 'implementation');
+
+const numberOf = (name: string) => Number(name.slice(1));
+
+/** The screen's approval on a version after the one it was built from. */
+const newerThan = (built: Built | undefined, approved: Version | undefined) =>
+  built && approved?.name && numberOf(approved.name) > numberOf(built.name) ? approved.name : undefined;
 
 export interface DesignSide {
   version: Version;
@@ -62,11 +75,13 @@ function lookIn(design: Design, pairing: Pairing, { model, item, shot }: Shown, 
 }
 
 /** The version the link names, else the usual one for the screen, as it was read. */
-function useChosen({ project, answer }: Sides, screen: string) {
+function useChosen({ project, answer }: Sides, screen: string, built: Built | undefined) {
   const [params] = useSearchParams();
   const review = useDesignReview(project).data;
-  const usual = answer && defaultVersion(answer, review, screen);
-  return { review, usual, ...useDrawnVersion(project, answer, params.get('version') ?? usual?.id) };
+  const approved = answer && approvedFor(answer, review, screen);
+  const usual = answer && defaultVersion(answer, built, approved);
+  const newer = newerThan(built, approved);
+  return { review, usual, built, newer, ...useDrawnVersion(project, answer, params.get('version') ?? usual?.id) };
 }
 
 /** The design's side once everything it needs has arrived. */
@@ -83,7 +98,7 @@ function sideOf(
 export function useAgainst(sides: Sides, model: ReviewModel, item: Case | undefined, shot: Shot | undefined) {
   const [params] = useSearchParams();
   const screen = item && sides.pairing?.refOf(item.id)?.split('/')[0];
-  const { failed, ...chosen } = useChosen(sides, screen ?? '');
+  const { failed, ...chosen } = useChosen(sides, screen ?? '', model.revision.design);
   const shown = item && shot && { model, item, shot };
   const side = sideOf(sides, chosen, shown, params.get('profile'));
   return { ...chosen, answer: sides.answer, side, failed: sides.failed || failed, screen };

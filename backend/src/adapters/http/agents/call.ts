@@ -3,7 +3,7 @@
    unchanged. Nothing here reads a store. */
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { client } from '../session/accounts.js';
-import { pathNames, pathParameters, routeOf, type AgentTool, type Parameter, type Route } from './tools.js';
+import { pathNames, pathParameter, routeOf, type AgentTool, type Parameter, type Route } from './tools.js';
 
 export type Arguments = Readonly<Record<string, unknown>>;
 
@@ -12,6 +12,8 @@ export interface Answer {
   /** The response body, or the API's problem: `{ error, message, problems? }`. */
   body: Record<string, unknown>;
 }
+
+type Alternative = NonNullable<AgentTool['alternative']>;
 
 interface Planned {
   method: Route['method'];
@@ -34,9 +36,9 @@ function valueOf(args: Arguments, name: string, parameter: Parameter): string | 
 class Refused extends Error {}
 
 /** The path with its parameters; only values that match their pattern are put in it. */
-function pathOf(route: Route, args: Arguments): string {
+function pathOf(tool: AgentTool, route: Route, args: Arguments): string {
   return pathNames(route).reduce((url, name) => {
-    const value = valueOf(args, name, pathParameters[name] as Parameter) as string;
+    const value = valueOf(args, name, pathParameter(tool, name)) as string;
     return url.replace(`{${name}}`, encodeURIComponent(value));
   }, route.path);
 }
@@ -46,12 +48,17 @@ function restOf(args: Arguments, named: readonly string[]): Record<string, unkno
   return Object.fromEntries(Object.entries(args).filter(([name]) => !named.includes(name)));
 }
 
-/** The alternative operation's request: its body is every argument not in the path. */
-function alternativePlan(tool: AgentTool, args: Arguments, operation: string): Planned {
-  const route = routeOf(operation);
+/** The alternative operation's request. A POST's body is every argument not in the path; a GET takes the
+    argument beside the tool's own query. */
+function alternativePlan(tool: AgentTool, args: Arguments, alternative: Alternative): Planned {
+  const route = routeOf(alternative.operation);
+  if ('parameter' in alternative) {
+    const query = { ...tool.query, [alternative.argument]: alternative.parameter };
+    return queryPlan({ ...tool, query }, args, route);
+  }
   const defaults = Object.entries(tool.query ?? {}).map(([name, p]) => [name, valueOf(args, name, p)]);
   const body = { ...Object.fromEntries(defaults), ...restOf(args, pathNames(route)) };
-  return { method: route.method, url: pathOf(route, args), payload: JSON.stringify(body) };
+  return { method: route.method, url: pathOf(tool, route, args), payload: JSON.stringify(body) };
 }
 
 function queryOf(tool: AgentTool, args: Arguments): string {
@@ -64,9 +71,12 @@ function queryOf(tool: AgentTool, args: Arguments): string {
 
 function plan(tool: AgentTool, args: Arguments): Planned {
   if (tool.alternative && Object.hasOwn(args, tool.alternative.argument))
-    return alternativePlan(tool, args, tool.alternative.operation);
-  const route = routeOf(tool.operation);
-  const url = `${pathOf(route, args)}${queryOf(tool, args)}`;
+    return alternativePlan(tool, args, tool.alternative);
+  return queryPlan(tool, args, routeOf(tool.operation));
+}
+
+function queryPlan(tool: AgentTool, args: Arguments, route: Route): Planned {
+  const url = `${pathOf(tool, route, args)}${queryOf(tool, args)}`;
   const rest = restOf(args, [...pathNames(route), ...Object.keys(tool.query ?? {})]);
   const [unknown] = Object.keys(rest);
   if (!tool.body && unknown !== undefined) throw new Refused(`${tool.name} takes no ${unknown.slice(0, 40)}.`);

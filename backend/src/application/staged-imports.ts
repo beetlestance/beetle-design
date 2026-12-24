@@ -2,6 +2,7 @@
    POST /api/v1/imports/staged/{id} can publish it without the archive being sent again. One use,
    15 minutes. Held in memory: staging is swept at start, so a restart forgets every id (404). */
 import { fail, type Outcome } from '../domain/upload.js';
+import type { Destination } from './install-bundle.js';
 import type { ConvertedBundle, ImportWorkspace } from '../ports/importer.js';
 
 /** How long a check stays importable. */
@@ -12,12 +13,13 @@ export const stagedLimit = 3;
 /** Ids remembered after use or expiry, so they answer 410 rather than 404. */
 const rememberedLimit = 200;
 
-/** What a kept check holds: its folder, the bundle it became, and the request's project. */
+/** What a kept check holds: its folder, the bundle it became, and the request's destination. */
 export interface Staged {
   workspace: ImportWorkspace;
   converted: ConvertedBundle;
   archive: { size: number; sha256: string };
-  project?: string;
+  /** Where it goes, as the request said. */
+  to: Destination;
 }
 
 interface Entry {

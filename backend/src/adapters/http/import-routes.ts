@@ -5,6 +5,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { importArchive, publishStaged, type ImportDeps, type ImportRequest } from '../../application/import-archive.js';
 import { importFormats, type ImportFormat } from '../../ports/importer.js';
 import { tooLarge } from '../imports/fs-importer.js';
+import { namedVersionPattern } from './handoff-routes.js';
 import { projectIdPattern } from './params.js';
 import { uploadCredentials } from './upload-routes.js';
 import { allowUpload, type UploadSession } from './upload-access.js';
@@ -26,6 +27,10 @@ const options = {
   project: {
     valid: (v: string) => projectIdPattern.test(v),
     problem: 'project must be 1 to 200 letters, digits, dots, colons, dashes or underscores.',
+  },
+  design: {
+    valid: (v: string) => namedVersionPattern.test(v),
+    problem: 'design must be a named version: its name, such as v3, or its id.',
   },
   revision: {
     valid: (v: string) => v.length <= 120 && !control.test(v),
@@ -100,7 +105,7 @@ async function destination(deps: ImportDeps, request: FastifyRequest): Promise<s
     return typeof project === 'string' ? project : null;
   }
   const found = /^[0-9a-f]{32}$/.test(id) ? await deps.staged.find(id, deps.runtime.now()) : undefined;
-  return (found?.ok && found.value.project) || null;
+  return (found?.ok && found.value.to.project) || null;
 }
 
 export function importRoutes(app: FastifyInstance, deps: ImportDeps, session: UploadSession): void {

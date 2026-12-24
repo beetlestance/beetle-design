@@ -37,9 +37,14 @@ function sampleDeps(options: SampleSetup): SampleDeps & MoveDeps {
   const stores =
     'stores' in options
       ? options.stores
-      : { uploads: sqliteUploadStore(options.db), projects: sqliteProjectStore(options.db) };
+      : {
+          uploads: sqliteUploadStore(options.db),
+          projects: sqliteProjectStore(options.db),
+          designs: sqliteDesignStore(options.db),
+        };
   return {
     uploads: stores.uploads,
+    designs: stores.designs,
     blobs: options.blobs ?? fsBlobStore(options.dataDir),
     images: options.images ?? sharpImages(),
     runtime: options.runtime ?? systemRuntime,

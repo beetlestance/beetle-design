@@ -130,6 +130,10 @@
   .rv-top {
     grid-template-columns: minmax(0, 1fr) auto;
   }
+  /* An open menu of the bar covers the comments, which are a sheet over the page here. */
+  .rv-top:has([aria-expanded='true']) {
+    z-index: 13;
+  }
   .rv-path {
     justify-self: stretch;
     padding-right: 6px;

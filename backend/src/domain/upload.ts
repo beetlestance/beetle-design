@@ -8,6 +8,8 @@ export interface Upload {
   id: string;
   state: UploadState;
   project: string | null;
+  /** The design's named version it was built from, by id. */
+  designVersion: string | null;
   files: FileEntry[];
   createdAt: string;
 }

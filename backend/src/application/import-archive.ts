@@ -4,7 +4,8 @@
 import { fail, type Outcome, type UploadStatus } from '../domain/upload.js';
 import type { ConvertedBundle, Importer, ImportFormat, ImportWorkspace } from '../ports/importer.js';
 import type { UploadDeps } from './deps.js';
-import { startBundle } from './install-bundle.js';
+import { builtFrom } from './built-from.js';
+import { startBundle, type Destination } from './install-bundle.js';
 import type { StagedImports } from './staged-imports.js';
 
 export interface ImportDeps extends UploadDeps {
@@ -18,6 +19,8 @@ export interface ImportDeps extends UploadDeps {
 export interface ImportRequest {
   format: ImportFormat;
   project?: string;
+  /** The design's named version it was built from, by name or id; needs `project`. */
+  design?: string;
   revision?: string;
   dryRun: boolean;
   /** With dryRun: keep the unpacked archive so it can be published by id, once, within 15 minutes. */
@@ -60,6 +63,11 @@ export function requestProblem(request: ImportRequest): string | undefined {
 
 type Archive = ImportResult['archive'];
 
+const toOf = ({ project, design }: ImportRequest): Destination => ({
+  ...(project !== undefined && { project }),
+  ...(design !== undefined && { design }),
+});
+
 function report(converted: ConvertedBundle, archive: Archive, upload?: UploadStatus): ImportResult {
   const { product, counts, files, notes } = converted;
   const bytes = files.reduce((sum, f) => sum + f.size, 0);
@@ -74,8 +82,8 @@ function report(converted: ConvertedBundle, archive: Archive, upload?: UploadSta
 
 /** Sends the converted bundle through the upload path. A refusal after the upload started leaves
     it refused with the reason, under Uploads on Home, never open. */
-async function publish(deps: ImportDeps, converted: ConvertedBundle, project: string | undefined) {
-  const { uploadId, outcome } = await startBundle(deps, converted.files, project);
+async function publish(deps: ImportDeps, converted: ConvertedBundle, to: Destination) {
+  const { uploadId, outcome } = await startBundle(deps, converted.files, to);
   if (!outcome.ok && uploadId && (await deps.uploads.get(uploadId))?.state === 'open')
     await deps.uploads.refuse(uploadId, outcome.failure.message);
   return outcome;
@@ -87,11 +95,11 @@ async function keep(
   workspace: ImportWorkspace,
   converted: ConvertedBundle,
   archive: Archive,
-  project?: string,
+  to: Destination,
 ): Promise<ImportResult> {
   const staged = await deps.staged.keep(
     deps.runtime.newId(),
-    { workspace, converted, archive, ...(project ? { project } : {}) },
+    { workspace, converted, archive, to },
     deps.runtime.now(),
   );
   return { ...report(converted, archive), staged };
@@ -116,10 +124,10 @@ async function run(
     if (!converted.ok) return converted;
     if (request.dryRun && request.keep) {
       kept = true;
-      return { ok: true, value: await keep(deps, workspace, converted.value, archive.value, request.project) };
+      return { ok: true, value: await keep(deps, workspace, converted.value, archive.value, toOf(request)) };
     }
     if (request.dryRun) return { ok: true, value: report(converted.value, archive.value) };
-    const sealed = await publish(deps, converted.value, request.project);
+    const sealed = await publish(deps, converted.value, toOf(request));
     if (!sealed.ok) return sealed;
     return { ok: true, value: report(converted.value, archive.value, sealed.value) };
   } finally {
@@ -138,6 +146,9 @@ export async function importArchive(
 ): Promise<Outcome<ImportResult>> {
   const problem = requestProblem(request);
   if (problem) return fail(400, 'invalid_request', problem);
+  // Before the archive is received, which may take minutes.
+  const design = await builtFrom(deps.designs, request);
+  if (!design.ok) return design;
   if (deps.importing.busy) return busy();
   deps.importing.busy = true;
   try {
@@ -155,9 +166,9 @@ export async function publishStaged(deps: ImportDeps, id: string): Promise<Outco
   if (deps.importing.busy) return busy();
   deps.importing.busy = true;
   deps.staged.take(id);
-  const { workspace, converted, archive, project } = found.value;
+  const { workspace, converted, archive, to } = found.value;
   try {
-    const sealed = await publish(deps, converted, project);
+    const sealed = await publish(deps, converted, to);
     if (!sealed.ok) return sealed;
     return { ok: true, value: report(converted, archive, sealed.value) };
   } finally {

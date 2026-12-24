@@ -1,7 +1,7 @@
 /* The top row of a design's views: home / design / version / screen at the left, the four views
    and the theme in the middle, and at the right the view's own controls. At 760 px and under the
    middle pill and the version move into the "⋯" menu. */
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useReadOnly } from '../../app/account.js';
 import { tip } from '../../components/HoverLabel.js';
@@ -15,11 +15,12 @@ import { useSides } from '../sides/context.js';
 import type { DesignPlace } from '../sides/links.js';
 import { ScreenMenu } from '../sides/ScreenMenu.js';
 import { SideToggle } from '../sides/SideToggle.js';
+import { HandoffDialog } from './handoff/HandoffDialog.js';
 import { DesignMore } from './DesignMore.js';
 import { VersionList } from './VersionList.js';
 import { VIEWS, type View } from './views.js';
 import { carried, coveragePath, designPath, findingsPath, screenPath, useQueryChange } from './view.js';
-import { versionLabel, type Version } from './versions.js';
+import { versionLabel, type NamedVersion, type Version } from './versions.js';
 import type { Workspace } from './workspace.js';
 
 const PATHS = { matrix: designPath, findings: findingsPath, coverage: coveragePath };
@@ -57,14 +58,30 @@ function useCompare(workspace: Workspace, screen: string | undefined) {
   };
 }
 
+/** The Hand off dialog of a version; closing it goes back to the menu button it came from. */
+function useHandOff({ answer }: Workspace) {
+  const [asked, setAsked] = useState<{ version: NamedVersion; from: Element | null }>();
+  const open = (version: NamedVersion) => setAsked({ version, from: document.activeElement });
+  const dialog = asked && (
+    <HandoffDialog
+      project={answer.project}
+      version={asked.version}
+      onClose={() => setAsked(undefined)}
+      returnFocus={() => (asked.from instanceof HTMLElement ? asked.from : null)}
+    />
+  );
+  return { open, dialog };
+}
+
 interface VersionPickProps {
   workspace: Workspace;
   onCompare: (version: Version, against: Version) => void;
+  onHandOff: (version: NamedVersion) => void;
   /** Said instead of the version on screen: "v10 → v11". */
   text?: string | undefined;
 }
 
-function VersionPick({ workspace, onCompare, text }: VersionPickProps) {
+function VersionPick({ workspace, onCompare, onHandOff, text }: VersionPickProps) {
   const popup = usePopup();
   const pick = useVersionPick(workspace);
   const { answer, version, older } = workspace;
@@ -103,6 +120,10 @@ function VersionPick({ workspace, onCompare, text }: VersionPickProps) {
             onCompare={(v, against) => {
               popup.close();
               onCompare(v, against);
+            }}
+            onHandOff={(v) => {
+              popup.close();
+              onHandOff(v);
             }}
           />
         </div>
@@ -180,6 +201,7 @@ export function DesignTop(props: {
   const pick = useVersionPick(workspace);
   const compare = useCompare(workspace, screen);
   const readOnly = useReadOnly();
+  const handoff = useHandOff(workspace);
   useReviewKeys(Object.fromEntries(VIEWS.map(([id], i) => [String(i + 1), () => (view === id ? undefined : go(id))])));
   return (
     <header className="rv-top">
@@ -197,14 +219,22 @@ export function DesignTop(props: {
           /
         </span>
         <span className="dz-wide">
-          <VersionPick workspace={workspace} onCompare={compare} text={props.versionText} />
+          <VersionPick workspace={workspace} onCompare={compare} onHandOff={handoff.open} text={props.versionText} />
         </span>
         {screen !== undefined && <Screens workspace={workspace} screen={screen} go={go} />}
         <SideToggle narrow place={{ side: 'design', view, at }} />
-        <DesignMore workspace={workspace} view={view} onView={go} onVersion={pick} onCompare={compare} />
+        <DesignMore
+          workspace={workspace}
+          view={view}
+          onView={go}
+          onVersion={pick}
+          onCompare={compare}
+          onHandOff={handoff.open}
+        />
       </nav>
       <Tabs view={view} go={go} at={at} />
       {children ?? (readOnly ? <ReadOnlyPill /> : null)}
+      {handoff.dialog}
     </header>
   );
 }

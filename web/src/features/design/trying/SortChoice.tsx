@@ -9,7 +9,8 @@ import { useDesignReview, useReviewWrites } from '../reviewData.js';
 import type { Design, ScreenDef } from '../model.js';
 import type { Stage } from './breaks.js';
 import { profileOf } from './engine.js';
-import { ANSWERS, commentOf, fingerprint, limitFor, saysOf, type Answer } from './sorting.js';
+import { fingerprint } from '@beetle-design/contracts';
+import { ANSWERS, commentOf, limitFor, saysOf, type Answer } from './sorting.js';
 
 interface Asked {
   project: string;

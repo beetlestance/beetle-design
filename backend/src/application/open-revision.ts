@@ -1,13 +1,12 @@
 import type { ImageRecord } from '../domain/upload.js';
 import { fail, type Outcome } from '../domain/upload.js';
-import type { RevisionInfo } from '../domain/project.js';
 import { manifestPath } from '../domain/limits.js';
 import type { BlobStore } from '../ports/blob-store.js';
-import type { ProjectStore } from '../ports/project-store.js';
+import type { ProjectStore, RevisionDetail } from '../ports/project-store.js';
 
 export interface RevisionView {
   project: { id: string; name: string };
-  revision: RevisionInfo;
+  revision: RevisionDetail['revision'];
   /** The bundle's manifest as it was checked at seal. */
   manifest: unknown;
   /** Bundle path → SHA-256, so the viewer can ask for each file by hash. */

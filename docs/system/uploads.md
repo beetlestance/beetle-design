@@ -14,7 +14,8 @@ the project.
 
 1. **Start** `POST /api/v1/uploads`: every file's path, size and SHA-256. The list includes
    `manifest.json` (at most 16 MiB), no image over 40 MiB, relative paths inside the bundle.
-   Answers the upload id, hashes not yet stored, `chunkSize` (8 MiB) and `batch`
+   `design`, with `project`, names the version of that project's design it was built from (`v3` or an id;
+   422 `design_version_unknown`). Answers the upload id, hashes not yet stored, `chunkSize` (8 MiB) and `batch`
    `{ bytes, files }`. Open uploads older than 24 hours are refused and their staging deleted
    when the next upload starts or the
    [unused-files sweep](services.md#blob-storage) runs; it also deletes old staging of uploads
@@ -40,7 +41,8 @@ the project.
 6. **Publish** in one transaction: the project (id from the product name unless given; a
    [design's project](designs.md#design-and-implementation) gains an implementation) and
    the revision with its counts (cases, shots, skins, viewports, boards, scanned shots,
-   findings, expected shots missing). The same manifest again returns the latest revision.
+   findings, expected shots missing). The same manifest again returns the latest
+   revision, and a `design` sent with it replaces the one kept.
 
 Clients poll `GET /uploads/{id}`: `open`, `checking` with images checked, `sealed` with the
 revision, or `refused` with the reason.

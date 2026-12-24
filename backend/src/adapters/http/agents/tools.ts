@@ -16,6 +16,7 @@ import {
 import { allows, type Need, type Standing } from '../../../domain/access.js';
 import { bestRole, type TokenPermission } from '../../../domain/tokens.js';
 import { screenPattern, versionPattern } from '../design-http.js';
+import { namedVersionPattern } from '../handoff-routes.js';
 import { projectPathPattern, revisionIdPattern } from '../params.js';
 import { declarationOf } from '../route-access.js';
 
@@ -40,8 +41,11 @@ export interface AgentTool {
   operation: string;
   body?: RequestSchema;
   query?: Readonly<Record<string, Parameter>>;
-  /** Another operation, called instead when this argument is given. */
-  alternative?: { argument: string; operation: string; body: RequestSchema };
+  /** Path parameters that differ from `pathParameters` for this tool. */
+  path?: Readonly<Record<string, Parameter>>;
+  /** Another operation, called instead when this argument is given: in the body of a POST, or in the
+      query of a GET beside the tool's own. */
+  alternative?: { argument: string; operation: string } & ({ body: RequestSchema } | { parameter: Parameter });
 }
 
 const text = (description: string, more: Partial<Parameter['schema']> = {}) => ({
@@ -56,12 +60,16 @@ const path = (description: string, pattern: RegExp, fallback?: string): Paramete
   ...(fallback === undefined ? {} : { default: fallback }),
 });
 
-export const pathParameters: Readonly<Record<string, Parameter>> = {
+const pathParameters: Readonly<Record<string, Parameter>> = {
   project: path('A project id, as list_projects gives it.', projectPathPattern),
   screen: path('A screen id.', screenPattern),
   id: path('A comment id, as read_review gives it.', /^c[0-9a-f]{12}$/),
   version: path('A version id, or head.', versionPattern, 'head'),
 };
+
+/** A tool's path parameter: its own, else the usual one. */
+export const pathParameter = (tool: AgentTool, name: string): Parameter =>
+  (tool.path?.[name] ?? pathParameters[name]) as Parameter;
 
 const version: Parameter = { schema: text('A version id, or head (the default).'), optional: true };
 
@@ -95,6 +103,21 @@ const reads: AgentTool[] = [
     operation: 'readDesignChanges',
     description: 'What a version changed, by file and element.',
     query: { against: { schema: text('The version to compare with (default the one before).'), optional: true } },
+  },
+  {
+    name: 'read_handoff',
+    operation: 'readDesignHandoff',
+    description:
+      'A named version for whoever builds it. Without path, handoff.json: the screens with their approval, states and upload ids, known limits, comments not resolved, and the files. With path, that file’s text: start with README.md. Only approved screens, unless screens is all.',
+    path: { version: path('A named version, such as v3, or its id.', namedVersionPattern) },
+    query: {
+      screens: { schema: text('approved (the default), or all: those not approved too, marked.'), optional: true },
+    },
+    alternative: {
+      argument: 'path',
+      operation: 'readDesignHandoffFile',
+      parameter: { schema: text('One of the files handoff.json lists, such as README.md.', { maxLength: 100 }) },
+    },
   },
   {
     name: 'read_review',
@@ -215,7 +238,7 @@ export function inputSchema(tool: AgentTool) {
   const properties: Record<string, object> = {};
   const required: string[] = [];
   const parameters = [
-    ...pathNames(routeOf(tool.operation)).map((name) => [name, pathParameters[name] as Parameter] as const),
+    ...pathNames(routeOf(tool.operation)).map((name) => [name, pathParameter(tool, name)] as const),
     ...Object.entries(tool.query ?? {}),
   ];
   for (const [name, parameter] of parameters) {
@@ -227,8 +250,11 @@ export function inputSchema(tool: AgentTool) {
     required.push(...(tool.body.required ?? []));
   }
   if (tool.alternative) {
-    const { argument, body } = tool.alternative;
-    properties[argument] = body.properties[argument] as object;
+    const { argument } = tool.alternative;
+    properties[argument] =
+      'body' in tool.alternative
+        ? (tool.alternative.body.properties[argument] as object)
+        : tool.alternative.parameter.schema;
   }
   return { type: 'object' as const, properties, required, additionalProperties: false };
 }

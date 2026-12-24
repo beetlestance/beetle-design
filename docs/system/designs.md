@@ -49,7 +49,7 @@ names each file, and the line when one is to blame (up to 50):
 
 ## Versions
 
-Internal only, never exported as a repository (decision 008). Each file's bytes are a blob
+The history is internal, never exported as a repository (decision 008); one named version is [handed off](#handoff). Each file's bytes are a blob
 (the blob store of [services](services.md#blob-storage)); a version is the full list of path →
 SHA-256 in `design_version_files`, with its row in `design_versions`: `seq` from 1 within the
 design, a `name` (`v1`, `v2`, … in order) for a named version or none for a checkpoint, a
@@ -162,7 +162,7 @@ query parameters plus the request schema from `contracts/`.
 
 | Token permission | Tools |
 | --- | --- |
-| read | `list_projects`, `read_design`, `read_outline`, `read_element`, `search_design`, `read_changes`, `read_review`, `read_comments_report` |
+| read | `list_projects`, `read_design`, `read_outline`, `read_element`, `search_design`, `read_changes`, `read_handoff`, `read_review`, `read_comments_report` |
 | edit designs | `create_design`, `edit_design`, `name_version`, `lock_screen`, `unlock_screen` |
 | comment and decide | `add_comment`, `mark_fixed`, `resolve_comment`, `reopen_comment`, `decide`, `clear_decision` |
 
@@ -170,12 +170,46 @@ query parameters plus the request schema from `contracts/`.
   account) allows it on some project; the call is checked on the project it names.
 - `read_comments_report` is [comment export](comment-export.md), for screenshot projects:
   without `comments` it lists them, with their ids it answers the Markdown report.
-- Uploads and imports are HTTP only.
+- `read_handoff` answers `handoff.json`, or with `path` one of its files.
+- Uploads, imports and the handoff's .zip are HTTP only.
 
 `GET /api/v1/agent-skill` answers `beetle-design/SKILL.md` for agents without MCP: the
 connection, every tool's HTTP operation and an example of each editing operation, written from
 the tool list, `operations.json` and the schemas built into the backend, with the installation's
 origin.
+
+## Handoff
+
+One named version for whoever builds it: its approved screens and the files behind them. Made when asked for,
+never stored. Code: `domain/handoff.ts` (what `handoff.json` says), `handoff-parts.ts` (the files a screen
+needs, states that do not load), `handoff-readme.ts`; `application/handoff.ts`; `adapters/http/handoff-routes.ts`, `zip.ts`.
+
+| Route under `/api/v1/projects/{p}/design/versions/{v}` | Answer |
+| --- | --- |
+| `GET /handoff` | `handoff.json` (`design-handoff-response`) |
+| `GET /handoff/files?path=` | One of its `files`: `{ path, text }` |
+| `GET /handoff.zip` | All of them, as `<project>-<version>-handoff.zip` |
+
+`v` is a version's name (`v3`) or id. `?screens=all` includes what is not approved. Any role on the project, or a token
+with **read**. Refusals: 404 `version_not_found`, `file_not_found`; 409 `not_named` for a checkpoint,
+`nothing_approved` for a file or the .zip with no approved screen (`handoff.json` still answers).
+
+- A screen's `status` at this version: `approved` (here, or earlier with nothing below changed since), `changed`
+  (approved earlier; `changed` names the files), `later` (approved at a later version, which replaced any earlier
+  approval), `changes` or `undecided`. `at` is the version decided on. Only `approved` ones are included unless asked;
+  the others are in `leftOut`.
+- Changed means the screen's file, a component it places (also through another), its entry in `states.json`, or
+  any change to `design.json`, the styles, tokens, content schema or fixtures.
+- Files: `README.md`, `handoff.json`, `tokens.css` (written by `contracts/src/tokens-css.ts`, which the frame uses
+  too) and the version's own under `design/`, only the included screens and the components they place.
+- `view` is one address pattern for every combination; each state has the `case` to upload its screenshots under, and
+  `doesNotLoad` when the element it opens is not in the screen.
+- `knownLimits` are the [sorted breaks](#sorted-breaks) that still hold; `comments` those not resolved on
+  included screens, at most 500 (`moreComments` counts the rest). No name or email is in the file.
+- The same version, decisions, comments and sorted breaks give the same bytes.
+
+Uploads name the version they were built from (`design=v3`, [uploads](uploads.md)); it is kept with the revision, and
+[Compare with design](web.md#design-and-implementation) uses it.
 
 ## Comments and decisions
 

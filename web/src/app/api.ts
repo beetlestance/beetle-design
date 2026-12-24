@@ -94,6 +94,19 @@ export async function getJson<T>(path: string, check: Check<T>): Promise<T> {
   return checked((await getWithSession(path)).body, check);
 }
 
+/** GETs one /api/v1 path that answers a file, with the name the installation gives it. */
+export async function getFile(path: string): Promise<{ file: Blob; name: string }> {
+  let response: Response;
+  try {
+    response = await fetch(`/api/v1${path}`, { credentials: 'same-origin' });
+  } catch {
+    throw unreachable();
+  }
+  if (!response.ok) throw failure(response, await response.json().catch(() => undefined));
+  const name = /filename="([^"]+)"/.exec(response.headers.get('content-disposition') ?? '')?.[1];
+  return { file: await response.blob(), name: name ?? 'download' };
+}
+
 /** A body with the version it was read at, for a later write with `If-Match`. */
 export interface Tagged<T> {
   value: T;

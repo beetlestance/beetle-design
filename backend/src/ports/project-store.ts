@@ -6,7 +6,8 @@ import type { ImageRecord } from '../domain/upload.js';
 /** One published revision with what the viewer needs to open it. */
 export interface RevisionDetail {
   project: { id: string; name: string };
-  revision: RevisionInfo;
+  /** With the design's named version its upload says it was built from. */
+  revision: RevisionInfo & { design?: { id: string; name: string } };
   manifestSha256: string;
   files: Pick<FileEntry, 'path' | 'sha256'>[];
 }

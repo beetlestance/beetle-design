@@ -3,6 +3,7 @@
 import type { DesignResponse } from '@beetle-design/contracts';
 
 export type Version = DesignResponse['head'];
+export type NamedVersion = Version & { name: string };
 
 /** The newest named version before `version`, among those listed. */
 const namedBefore = (versions: readonly Version[], version: Version) =>

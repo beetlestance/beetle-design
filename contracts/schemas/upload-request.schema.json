@@ -10,6 +10,11 @@
       "type": "string",
       "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,199}$"
     },
+    "design": {
+      "type": "string",
+      "pattern": "^(v[1-9][0-9]{0,5}|[0-9a-f]{32})$",
+      "description": "The named version of the project's design that the screenshots were built from, by name or id; it needs project."
+    },
     "files": {
       "type": "array",
       "minItems": 1,

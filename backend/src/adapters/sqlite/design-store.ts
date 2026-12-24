@@ -16,6 +16,9 @@ function statements(db: DatabaseSync) {
     head: db.prepare(`SELECT ${columns} WHERE project_id = ? ORDER BY seq DESC LIMIT 1`),
     byId: db.prepare(`SELECT ${columns} WHERE project_id = ? AND id = ?`),
     files: db.prepare('SELECT path, sha256 FROM design_version_files WHERE version_id = ? ORDER BY path'),
+    names: db.prepare(
+      'SELECT id, seq, name FROM design_versions WHERE project_id = ? AND name IS NOT NULL ORDER BY seq',
+    ),
     named: db.prepare('SELECT count(*) AS n FROM design_versions WHERE project_id = ? AND name IS NOT NULL'),
     project: db.prepare("INSERT INTO projects (id, name, kind, created_at) VALUES (?, ?, 'design', ?)"),
     both: db.prepare("UPDATE projects SET kind = 'design' WHERE id = ?"),
@@ -58,6 +61,11 @@ export function sqliteDesignStore(db: DatabaseSync): DesignStore {
       const version = row(found);
       return { ...version, files: q.files.all(version.id) as unknown as { path: string; sha256: string }[] };
     },
+    named: async (projectId) =>
+      (q.names.all(projectId) as { id: string; seq: number; name: string }[]).map(({ id, seq, name }) => ({
+        ...{ id, name },
+        seq: Number(seq),
+      })),
     create: async (project, version) =>
       transaction(db, () => {
         const existing = q.kind.get(project.id) as { kind: string } | undefined;
