@@ -9,9 +9,8 @@ import type { Design, Look } from '../../design/model.js';
 import { useDesignReview } from '../../design/reviewData.js';
 import { versionLabel, type Version } from '../../design/versions.js';
 import { versionFor, type Sides } from '../../sides/context.js';
-import type { Pairing } from '../../sides/pairing.js';
+import { unmatched, type Pairing } from '../../sides/pairing.js';
 import type { ReviewModel } from '../model.js';
-import { labelOf } from '../selection.js';
 import type { Selection } from '../useSelection.js';
 
 type DesignViewport = Design['file']['viewports'][number];
@@ -61,8 +60,9 @@ interface Shown {
   ref: string | undefined;
   skin: string | undefined;
   viewport: string | undefined;
-  /** What the skin and viewport are called, to say the design has none. */
-  names: { skin: string; viewport: string };
+  /** The case on view, and the skin and viewport as their side names them. */
+  id: string;
+  ids: { skin: string; viewport: string };
   /** The screenshot's size, when there is one. */
   size: { width: number; height: number };
 }
@@ -87,31 +87,33 @@ function lookFor({ file }: Design, { width, theme }: Reader) {
 
 /** A screenshot's skin and viewport; without one, those the link asks for (in the design's ids),
     else the reader's. */
-function lookAsked(design: Design, pairing: Pairing, { model, sel, reader }: On) {
+function lookAsked(design: Design, pairing: Pairing, { sel, reader }: On) {
   const { shot, uncaptured } = sel;
   if (shot)
     return {
       skin: pairing.skins.toDesign(shot.skin),
       viewport: pairing.viewports.toDesign(shot.viewport),
-      names: { skin: labelOf(model.skins, shot.skin), viewport: labelOf(model.viewports, shot.viewport) },
+      ids: { skin: shot.skin, viewport: shot.viewport },
       size: shot,
     };
   const own = lookFor(design, reader);
   const [skin = own.skin, viewport = own.viewport] = uncaptured?.split(',') ?? [];
-  return { skin, viewport, names: { skin, viewport }, size: UNSIZED };
+  return { skin, viewport, ids: { skin, viewport }, size: UNSIZED };
 }
 
 /** What to draw of a version for the state on view, or why it cannot be. */
 function lookIn(design: Design, shown: Shown, profile: string | null) {
-  const { ref, names } = shown;
+  const { ref, ids } = shown;
   const skin = design.file.skins.find((s) => s.id === shown.skin);
   const viewport = design.file.viewports.find((v) => v.id === shown.viewport);
   const own = viewport ?? { id: '', label: '', width: shown.size.width, height: shown.size.height };
   const no = (reason: string) => ({ viewport: own, look: undefined, reason });
   const at = stateIn(design, ref);
-  if (!at) return no(ref === undefined ? 'This case is not in the design' : 'This version does not have this state');
-  if (!skin) return no(`The design has no skin for ${names.skin}`);
-  if (!viewport) return no(`The design has no viewport for ${names.viewport}`);
+  if (!at) return no(ref === undefined ? unmatched(shown.id) : 'This version does not have this state');
+  const none = (axis: 'skin' | 'viewport') =>
+    `No ${axis} of the design has the id “${ids[axis]}”. Use the design’s ${axis} ids and upload again.`;
+  if (!skin) return no(none('skin'));
+  if (!viewport) return no(none('viewport'));
   return { viewport, look: { ...at, profile: profileOf(at.screen.profiles, profile), skin: skin.id } };
 }
 
@@ -144,7 +146,7 @@ function sideOf(
 ): DesignSide | undefined {
   const { sel } = on;
   if (!answer || !version || !design || !pairing || !(sel.item || sel.absent)) return undefined;
-  const shown = { ref: refOn(pairing, sel), ...lookAsked(design, pairing, on) };
+  const shown = { id: sel.item?.id ?? '', ref: refOn(pairing, sel), ...lookAsked(design, pairing, on) };
   return { version, label: versionLabel(answer.versions, version), ...lookIn(design, shown, profile) };
 }
 

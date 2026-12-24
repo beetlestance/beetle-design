@@ -4,14 +4,7 @@ import jsxA11y from 'eslint-plugin-jsx-a11y-x';
 
 export default tseslint.config(
   {
-    ignores: [
-      '**/node_modules/**',
-      '**/dist/**',
-      '**/generated/**',
-      '.agent-work/**',
-      'prototypes/**',
-      'site/.astro/**',
-    ],
+    ignores: ['**/node_modules/**', '**/dist/**', '**/generated/**', '.agent-work/**', 'site/.astro/**'],
   },
   eslint.configs.recommended,
   ...tseslint.configs.recommended,

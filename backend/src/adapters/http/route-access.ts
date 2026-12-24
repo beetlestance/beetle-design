@@ -95,9 +95,6 @@ export const routeAccess: Readonly<Record<string, Declaration>> = {
   [`PUT ${project}/members/:id`]: manage,
   [`DELETE ${project}/members/:id`]: manage,
   [`DELETE ${project}`]: manage,
-  // Correcting what an upload pairs with in the design.
-  [`PUT ${project}/pairs/:kind/:implementation`]: manage,
-  [`DELETE ${project}/pairs/:kind/:implementation`]: manage,
   // Lists and images across projects: each shows only what the caller sees.
   'GET /api/v1/projects': declare('read', 'route', 'read'),
   'GET /api/v1/blobs/:sha256': declare('read', 'route', 'read'),

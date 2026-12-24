@@ -36,7 +36,11 @@ const outcomeOf = (sides: Sides, unit: Unit, column: Column): Outcome =>
   !unit.item ? 'missing' : shotFor(sides, unit.item.id, column.look) ? 'captured' : 'not captured';
 
 const noteOf = (unit: Unit) =>
-  !unit.item ? 'Not implemented yet' : unit.ref === undefined ? 'Not in the design' : undefined;
+  !unit.item
+    ? 'Not implemented yet'
+    : unit.ref === undefined
+      ? `Not in the design: no state is named “${unit.item.id}”`
+      : undefined;
 
 function useRows() {
   const sides = useSides();

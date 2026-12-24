@@ -207,40 +207,6 @@ button.dz-back {
   padding: 116px 24px 84px;
   overflow: auto;
 }
-.sd-reset {
-  height: 24px;
-  background: var(--float);
-}
-.sd-reset[aria-disabled='true'] {
-  opacity: 0.45;
-}
-.sd-held {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-}
-.sd-frame .sd-held p {
-  margin: 0;
-}
-.sd-aside {
-  margin-right: auto;
-}
-.sd-choice {
-  display: grid;
-  gap: 6px;
-}
-.sd-choice select {
-  width: 100%;
-  max-width: 100%;
-  border-radius: var(--r-sm);
-}
-.sd-choice-note {
-  margin: 0;
-  color: var(--mute);
-  font-size: 12px;
-}
 .sd-pairs {
   display: flex;
   align-items: flex-start;
@@ -271,24 +237,15 @@ button.dz-back {
   white-space: nowrap;
 }
 /* The implementation's caption keeps to one line. Its words wrap out of sight, last first, rather
-   than being cut; the control after them stays. */
-.sd-impl {
-  flex: 0 1 auto;
-}
+   than being cut. */
 .sd-words {
-  display: flex;
   flex: 0 1 auto;
   flex-wrap: wrap;
   align-content: flex-start;
-  column-gap: 8px;
-  min-width: 0;
+  row-gap: 0;
   height: 24px;
   overflow: hidden;
   line-height: 24px;
-}
-.sd-words > b {
-  color: var(--cap-dark-strong);
-  font-weight: 600;
 }
 .sd-look {
   display: flex;
@@ -306,28 +263,6 @@ button.dz-back {
   content: '';
   width: 0;
   height: 24px;
-}
-.sd-fix {
-  flex: none;
-  white-space: nowrap;
-}
-button.sd-fix {
-  height: 24px;
-  padding: 0 2px;
-  border: 0;
-  background: none;
-  color: var(--cap-dark);
-  font: inherit;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  cursor: pointer;
-}
-/* Inside the caption, which clips. */
-button.sd-fix:focus-visible {
-  outline-offset: -2px;
-}
-button.sd-fix:hover {
-  color: var(--cap-dark-strong);
 }
 /* Swipe and Opacity have one caption for both: it may be wider than the page under it. */
 @media (min-width: 761px) {
@@ -366,6 +301,8 @@ button.sd-fix:hover {
   place-items: center;
   height: 100%;
   margin: 0;
+  padding: 0 16px;
+  text-align: center;
   color: var(--cap-dark);
   font-size: 13px;
 }
@@ -506,10 +443,6 @@ button.sd-fix:hover {
   .has-sides .rv-stage,
   .has-sides.is-focus .rv-stage {
     padding-left: 16px;
-  }
-  /* "⋯" has the item, so the caption only says when something was paired by hand. */
-  button.sd-fix.is-auto {
-    display: none;
   }
   /* Swipe and Opacity: the two captions do not fit side by side, so each has a line. */
   .dz-fig figcaption:has(.sd-right) {

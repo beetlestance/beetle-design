@@ -12,7 +12,6 @@ site/.astro/
 site/csp/
 .agent-work/
 .agent-output/
-prototypes/viewer/sample/
 
 # git-sentinel config: runtime-only, never committed
 sentinel.yml

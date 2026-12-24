@@ -168,13 +168,9 @@ side, nothing here is drawn. The design is `/projects/{p}/design…`, the implem
   Previous, position and next (`j`/`k`, arrows) in the top right step through the states that have
   both, in the design's order; from any other state they go to the nearest before or after. From
   761 to 1200 px they take the path's row and the screens the one below.
-- Pairs are automatic. An Admin corrects one from **Wrong screenshot?** in the implementation's
-  caption (on a phone, "⋯"): a dialog with the state the screenshot shows, or **Not in the design**,
-  and its skin and viewport when their names found none. It saves on **Save**, for later uploads too.
-- While something on view was paired by hand the caption says so instead (**Paired by hand**, or
-  which of state, skin and viewport), in plain text for a non-Admin, and the dialog has **Reset**. A
-  state left without its screenshot because that was paired elsewhere says where under "Not
-  implemented yet", with **Reset** there.
+- Pairs are by id only; nothing in the app sets or changes one. A case that matches no state says so
+  with its id: in Compare in the design's place, on the Compare button, in Coverage and in the
+  design Review's frame.
 - The caption keeps to one line: what does not fit is left out whole, the skin and viewport first,
   then built-from, then the revision. On a phone, Swipe and Opacity give each side's caption a line.
 - A link to an unbuilt state that names no skin or viewport draws the design's skin named like the

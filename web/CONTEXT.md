@@ -27,7 +27,7 @@ React Router 7, TanStack Query 5, Geist from `@fontsource-variable/geist`. No No
   `components/Icon.tsx`.
 - Design or Implementation (`features/sides`): `context.tsx` (both sides of the route's project and
   how they pair), `pairing.ts` (pure), `links.ts` (the same place on the other side), `data.ts` (the
-  answer and corrections), `SideToggle.tsx`, `ScreenMenu.tsx`, `StateRow.tsx`, `Nothing.tsx`. Its
+  answer), `SideToggle.tsx`, `ScreenMenu.tsx`, `StateRow.tsx`, `Nothing.tsx`. Its
   parts in Review: `CaseSide.tsx`, `CaseRail.tsx`, `against/` (Compare with design),
   `matrix/absent.ts`, `lists/SideCoverage.tsx`; in designs, `NotInDesign.tsx`.
 - Designs (`features/design`): `model.ts` parses one version's files; `data.ts` polls the head and

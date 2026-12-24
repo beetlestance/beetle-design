@@ -46,7 +46,7 @@ export const commands: readonly Command[] = [
   { words: 'sign-in', operation: 'readSignIn', about: 'How people sign in to a network installation' },
   { words: 'skill', operation: 'readAgentSkill', about: 'The agent skill, a .zip', file: 'beetle-design-skill.zip' },
   { words: 'projects', operation: 'listProjects', about: 'The projects you can see' },
-  { words: 'sides', operation: 'readSides', about: 'What pairs between a design and its implementation' },
+  { words: 'sides', operation: 'readSides', about: 'Whether a project has a design, an implementation, or both' },
   { words: 'image', operation: 'readBlob', args: ['sha256'], about: 'A screenshot’s bytes', file: 'image.png' },
 
   { words: 'revisions', operation: 'listRevisions', query: ['cursor', 'limit'], about: 'A project’s revisions' },
@@ -286,11 +286,5 @@ export const inBrowser: readonly { words: string; page: string; about: string; o
     page: '/',
     about: 'Removing a project or a refused upload',
     operations: ['removeProject', 'removeUpload'],
-  },
-  {
-    words: 'pairs',
-    page: '/',
-    about: 'Correcting what a screenshot pairs with (Compare with design)',
-    operations: ['setPair', 'clearPair'],
   },
 ];

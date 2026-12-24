@@ -52,7 +52,6 @@ export * from './member-request.js';
 export * from './members-response.js';
 export * from './oauth-register-request.js';
 export * from './oauth-token-request.js';
-export * from './pair-request.js';
 export * from './project-member-request.js';
 export * from './project-members-response.js';
 export * from './projects-response.js';

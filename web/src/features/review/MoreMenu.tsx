@@ -125,20 +125,12 @@ interface ItemsProps {
   model: ReviewModel | undefined;
   onGuide: (() => void) | undefined;
   onShortcuts: () => void;
-  /** One more item of the screen's own, under the project. */
-  extra?: { label: string; onPick: () => void } | undefined;
 }
 
 /** With a revision loaded: the project and revision, and Compare with, which swaps the menu's
     items for the earlier revisions. */
-function ModelItems(props: {
-  popup: Popup;
-  model: ReviewModel;
-  project: string;
-  extra: ItemsProps['extra'];
-  children: ReactNode;
-}) {
-  const { popup, model, project, extra, children } = props;
+function ModelItems(props: { popup: Popup; model: ReviewModel; project: string; children: ReactNode }) {
+  const { popup, model, project, children } = props;
   const { link, earlier } = useBeforeLabel(project, model);
   const [comparing, setComparing] = useState(false);
   const off = link.before ? '' : offReason(earlier);
@@ -159,18 +151,6 @@ function ModelItems(props: {
       <p className="more-proj">
         <b>{model.project.name}</b> <span>· revision {model.revision.label}</span>
       </p>
-      {extra && (
-        <button
-          type="button"
-          role="menuitem"
-          onClick={() => {
-            popup.close();
-            extra.onPick();
-          }}
-        >
-          {extra.label}
-        </button>
-      )}
       <button
         type="button"
         role="menuitem"
@@ -215,11 +195,11 @@ function Rest({ popup, onGuide, onShortcuts }: Pick<ItemsProps, 'popup' | 'onGui
   );
 }
 
-function Items({ popup, project, model, onGuide, onShortcuts, extra }: ItemsProps) {
+function Items({ popup, project, model, onGuide, onShortcuts }: ItemsProps) {
   const rest = <Rest popup={popup} onGuide={onGuide} onShortcuts={onShortcuts} />;
   if (model)
     return (
-      <ModelItems popup={popup} model={model} project={project} extra={extra}>
+      <ModelItems popup={popup} model={model} project={project}>
         {rest}
       </ModelItems>
     );
@@ -238,7 +218,6 @@ export function MoreMenu(props: {
   project: string;
   model?: ReviewModel | undefined;
   onGuide?: (() => void) | undefined;
-  extra?: ItemsProps['extra'];
 }) {
   const popup = usePopup();
   const menuId = useId();
@@ -278,7 +257,6 @@ export function MoreMenu(props: {
             project={props.project}
             model={props.model}
             onGuide={props.onGuide}
-            extra={props.extra}
             onShortcuts={() => {
               popup.close();
               setShortcuts(true);

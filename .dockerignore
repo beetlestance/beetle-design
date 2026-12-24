@@ -8,5 +8,4 @@ site/csp
 .env
 .env.*
 docs
-prototypes
 .taste-skill

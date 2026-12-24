@@ -521,23 +521,6 @@
       "auth": "token or session"
     },
     {
-      "name": "setPair",
-      "method": "PUT",
-      "path": "/projects/{project}/pairs/{kind}/{implementation}",
-      "request": "pair-request",
-      "response": "sides-response",
-      "status": 200,
-      "auth": "session + csrf (Admin of the project)"
-    },
-    {
-      "name": "clearPair",
-      "method": "DELETE",
-      "path": "/projects/{project}/pairs/{kind}/{implementation}",
-      "response": "sides-response",
-      "status": 200,
-      "auth": "session + csrf (Admin of the project)"
-    },
-    {
       "name": "readDesignReview",
       "method": "GET",
       "path": "/projects/{project}/design/review?screen={screen}",

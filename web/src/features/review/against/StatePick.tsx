@@ -1,5 +1,4 @@
-/* The design's state in Compare with design, as a menu that goes to another one, on both sides.
-   It only navigates: what a screenshot is paired with is corrected from "⋯" (`PairDialog`). */
+/* The design's state in Compare with design, as a menu that goes to another one, on both sides. */
 import type { Design } from '../../design/model.js';
 import { statesOf, type Pairing, type Unit } from '../../sides/pairing.js';
 import { PopPick } from './PopPick.js';

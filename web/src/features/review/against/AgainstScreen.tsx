@@ -1,13 +1,11 @@
 /* Compare with design (`with=beside`, `swipe` or `opacity` in the link): a case's screenshot against
-   the live page it implements, state by state; a state without one shows the page alone and says so.
-   The one thing written here is an Admin's correction of a pair, from the caption ("⋯" on a phone) or a Reset. */
+   the live page it implements, state by state; a state without one shows the page alone and says so. */
 import { useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { viewportIcon } from '../../../components/Icon.js';
 import { Segment, Sep } from '../../../components/Segment.js';
 import { DesignDock } from '../../design/DesignDock.js';
 import { useFit } from '../../design/useFit.js';
-import type { PairChange } from '../../sides/data.js';
 import { WITH_PARAM } from '../../sides/links.js';
 import { CaseGap, CasePath, useCaseSide, type CaseSide } from '../CaseSide.js';
 import { MoreMenu } from '../MoreMenu.js';
@@ -19,12 +17,9 @@ import { UnknownCase } from '../StageCards.js';
 import { useReviewKeys } from '../useReviewKeys.js';
 import { useSelection, type Selection } from '../useSelection.js';
 import { AgainstStage, type AgainstMode } from './AgainstStage.js';
-import { byHand, HeldElsewhere, PairControl } from './ByHand.js';
-import { PairDialog } from './PairDialog.js';
 import { StatePick } from './StatePick.js';
 import { StateSteps, stepsOf } from './StateSteps.js';
 import { useAgainst } from './useAgainst.js';
-import { useCorrections } from './useCorrections.js';
 import { VersionPick } from './VersionPick.js';
 
 const GAP = 16;
@@ -147,22 +142,18 @@ function lookOn(model: ReviewModel, { design, side, shot }: NonNullable<StageSta
   return `${named} ${side.viewport.width}`;
 }
 
-function ImplementationCaption(props: { model: ReviewModel; against: StageState['against']; control: ReactNode }) {
-  const { model, against, control } = props;
+function ImplementationCaption({ model, against }: { model: ReviewModel; against: StageState['against'] }) {
   return (
-    <span className="sd-cap sd-impl">
-      {/* In order of importance: what does not fit in one line is left out whole, from the end. */}
-      <span className="sd-words">
-        <b>Implementation</b>
-        <span>{model.revision.label}</span>
-        {against.built && (
-          <span className="sd-built">
-            built from {against.built.name}
-            {against.newer && `, ${against.newer} approved since`}
-          </span>
-        )}
-      </span>
-      {control}
+    // In order of importance: what does not fit in one line is left out whole, from the end.
+    <span className="sd-cap sd-words">
+      <b>Implementation</b>
+      <span>{model.revision.label}</span>
+      {against.built && (
+        <span className="sd-built">
+          built from {against.built.name}
+          {against.newer && `, ${against.newer} approved since`}
+        </span>
+      )}
     </span>
   );
 }
@@ -176,9 +167,8 @@ function Page(props: {
   scale: number;
   onOpen: CaseSide['open'];
   missing: ReactNode;
-  control: ReactNode;
 }) {
-  const { model, page, stage, mode, opacity, scale, onOpen, missing, control } = props;
+  const { model, page, stage, mode, opacity, scale, onOpen, missing } = props;
   const { design, side, pairing, item, shot, current } = page;
   const { viewport, against } = stage;
   const picture = shot && model.picture(shot);
@@ -197,7 +187,7 @@ function Page(props: {
           <StatePick {...{ design, pairing, current, onOpen }} />
         </span>
       }
-      implementationCaption={<ImplementationCaption model={model} against={against} control={control} />}
+      implementationCaption={<ImplementationCaption model={model} against={against} />}
     />
   );
 }
@@ -212,23 +202,14 @@ function NoPage({ model, sel, failed }: { model: ReviewModel; sel: Selection; fa
   );
 }
 
-type Corrections = ReturnType<typeof useCorrections>;
-
 function Stage(
   props: { model: ReviewModel; side: CaseSide; sel: Selection; mode: AgainstMode; opacity: number } & {
     stage: StageState;
     fit: ReturnType<typeof useFit>;
-    fix: Corrections;
   },
 ) {
-  const { model, side, sel, mode, opacity, stage, fit, fix } = props;
+  const { model, side, sel, mode, opacity, stage, fit } = props;
   const { page, against } = stage;
-  // The button pressed goes with what it resets, so the focus moves to the state menu.
-  const reset = async (changes: PairChange[]) => {
-    if (page && (await fix.save(changes, page.side.version.id)))
-      setTimeout(() => document.querySelector<HTMLElement>('.sd-pair button')?.focus(), 0);
-  };
-  const resets = { admin: fix.admin, busy: fix.busy, onReset: (changes: PairChange[]) => void reset(changes) };
   return (
     <div className="dz-fit" ref={fit.ref}>
       {page && (
@@ -236,65 +217,20 @@ function Stage(
           {...{ model, page, stage, mode, opacity }}
           scale={fit.scale}
           onOpen={side.open}
-          control={
-            page.item && (
-              <PairControl pairing={page.pairing} item={page.item} shot={page.shot} admin={fix.admin} onAsk={fix.ask} />
-            )
-          }
-          missing={
-            <CaseGap side={side} sel={sel} model={model}>
-              {sel.absent?.ref && (
-                <HeldElsewhere {...resets} design={page.design} pairing={page.pairing} refOn={sel.absent.ref} />
-              )}
-            </CaseGap>
-          }
+          missing={<CaseGap side={side} sel={sel} model={model} />}
         />
       )}
       {!page && <NoPage model={model} sel={sel} failed={against.failed} />}
-      <p role="status" className="sr-only">
-        {fix.done}
-      </p>
-      {fix.problem && !fix.opener && (
-        <p className="dz-failnote" role="alert">
-          The change was not saved. {fix.problem}
-        </p>
-      )}
     </div>
-  );
-}
-
-/** The opener, or the first of the others on screen: a Reset can take the caption's control away,
-    with the screenshot (its state has none now) or, on a phone, with the words it showed. */
-function shownFirst(opener: HTMLElement, ...others: string[]): HTMLElement | null {
-  const all = [opener, ...others.map((other) => document.querySelector<HTMLElement>(other))];
-  return all.find((element) => element?.getClientRects().length) ?? null;
-}
-
-/** The dialog an Admin opens from the caption, or from "⋯" on a phone. */
-function Correct({ model, page, fix }: { model: ReviewModel; page: StageState['page']; fix: Corrections }) {
-  const { opener } = fix;
-  if (!opener || !page?.item) return null;
-  const { design, pairing, item, shot, side } = page;
-  return (
-    <PairDialog
-      {...{ design, pairing, model, item, shot }}
-      busy={fix.busy}
-      problem={fix.problem}
-      onSave={(changes) => void fix.save(changes, side.version.id).then((saved) => saved && fix.close())}
-      onClose={fix.close}
-      returnFocus={() => shownFirst(opener, '.sd-fix', '.more-btn', '.sd-pair button')}
-    />
   );
 }
 
 interface Keyed {
   mode: Mode;
   side: CaseSide;
-  paused: boolean;
 }
 
-/** `paused` while the dialog is open: its keys are its own. */
-function useAgainstKeys(model: ReviewModel, sel: Selection, { mode, side, paused }: Keyed) {
+function useAgainstKeys(model: ReviewModel, sel: Selection, { mode, side }: Keyed) {
   const [, go] = useScreen();
   const steps = stepsOf(model, side);
   const cycle = (axis: 'skin' | 'viewport') => () => {
@@ -310,24 +246,14 @@ function useAgainstKeys(model: ReviewModel, sel: Selection, { mode, side, paused
     b: () => mode.pick(mode.next),
     Escape: () => mode.pick(undefined),
   };
-  useReviewKeys(paused ? {} : keys);
+  useReviewKeys(keys);
   return { go, steps };
-}
-
-/** The phone's "⋯" item: an Admin's, while a screenshot's case is on view. It says when something
-    was paired by hand, as the caption may have no room to. */
-function moreItem(fix: Corrections, page: StageState['page']) {
-  if (!fix.admin || !page?.item) return undefined;
-  const hand = byHand(page.pairing, page.item, page.shot).length > 0;
-  const label = hand ? 'Paired by hand: wrong screenshot?' : 'Wrong screenshot for this design?';
-  return { label, onPick: () => fix.ask() };
 }
 
 function Compare({ model, project, side, sel }: Props & { side: CaseSide; sel: Selection }) {
   const mode = useMode();
   const [opacity, setOpacity] = useState(0.5);
-  const fix = useCorrections(project);
-  const { go, steps } = useAgainstKeys(model, sel, { mode, side, paused: fix.opener !== null });
+  const { go, steps } = useAgainstKeys(model, sel, { mode, side });
   const stage = useStage(model, side, sel);
   const { viewport } = stage;
   // Two pages share the width, as does the note where there is no screenshot; a narrow window stacks them.
@@ -342,16 +268,15 @@ function Compare({ model, project, side, sel }: Props & { side: CaseSide; sel: S
           detailsOpen={false}
           onDetails={() => undefined}
           screens={<CasePath side={side} onMatrix={() => go('matrix')} />}
-          more={<MoreMenu project={project} model={model} extra={moreItem(fix, stage.page)} />}
+          more={<MoreMenu project={project} model={model} />}
         />
         <ScreenTabs at={side.at} />
         <StateSteps steps={steps} side={side} onStop={() => mode.pick(undefined)} />
       </header>
       <main id="review-main" className="rv-main dz-stage is-against" aria-label="Compare with design">
         <h1 className="sr-only">{`${model.project.name}: ${sel.item?.title ?? sel.absent?.name ?? ''}, compared with the design`}</h1>
-        <Stage {...{ model, side, sel, opacity, stage, fit, fix }} mode={mode.mode} />
+        <Stage {...{ model, side, sel, opacity, stage, fit }} mode={mode.mode} />
       </main>
-      <Correct model={model} page={stage.page} fix={fix} />
       <Controls
         model={model}
         shot={sel.shot}

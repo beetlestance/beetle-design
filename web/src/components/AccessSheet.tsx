@@ -13,8 +13,6 @@ interface Props {
   returnFocus: () => HTMLElement | null;
   onSubmit: () => void;
   onClose: () => void;
-  /** Another action, at the other end of the row from Cancel and confirm. */
-  aside?: ReactNode;
   children: ReactNode;
 }
 
@@ -55,7 +53,6 @@ export function AccessSheet(props: Props) {
           </p>
         )}
         <div className="dialog-foot">
-          {props.aside}
           <button type="button" className="btn ghost" onClick={() => !props.busy && props.onClose()}>
             Cancel
           </button>
