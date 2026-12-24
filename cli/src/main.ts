@@ -1,5 +1,5 @@
 /* The entry: finds the command its words name, runs it, prints the answer. */
-import { rename, writeFile } from 'node:fs/promises';
+import { writeFile } from 'node:fs/promises';
 import { parseArgs } from 'node:util';
 import pkg from '../package.json' with { type: 'json' };
 import { dataOf, flagOf, requestOf, type Options } from './call.js';
@@ -11,6 +11,7 @@ import { send, sendJson } from './http.js';
 import { login, logout } from './login.js';
 import { push } from './push.js';
 import { originOf, projectFile, settings, type Settings } from './settings.js';
+import { update, versionNote } from './update.js';
 
 const flags = ['help', 'token', 'no-browser', 'dry-run', 'keep', 'no-wait'];
 const values = [
@@ -103,7 +104,8 @@ async function status(at: Settings) {
         (error: unknown) => (error instanceof Failure && error.exit === 3 ? false : Promise.reject(error as Error)),
       )
     : false;
-  if (health.version !== pkg.version) console.error('The versions differ: beetle-design update');
+  const note = versionNote(health.version);
+  if (note) console.error(note);
   const { server, project = null } = at;
   return { server, project, signedIn, installation: health.version, command: pkg.version };
 }
@@ -115,15 +117,6 @@ async function init(at: Settings) {
     throw wrong(error.code === 'EEXIST' ? `${projectFile} is already here.` : `${projectFile}: ${error.code}`);
   });
   console.error(`Wrote ${projectFile}. It holds no secret, so it can be committed.`);
-}
-
-async function update(at: Settings) {
-  const file = process.argv[1] as string;
-  const text = await (await send({ ...at, token: undefined }, { method: 'GET', path: '/api/v1/cli' })).text();
-  if (!text.startsWith('#!/usr/bin/env node\n')) throw new Failure(`${at.server} did not answer with the command.`);
-  await writeFile(`${file}.next`, text, { mode: 0o755 });
-  await rename(`${file}.next`, file);
-  console.error(`Updated ${file}.`);
 }
 
 async function api(at: Settings, [method, path]: readonly string[], data: string | undefined) {

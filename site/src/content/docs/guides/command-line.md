@@ -10,7 +10,17 @@ download handoffs. It sends files straight from disk, which suits CI and AI agen
 
 ## Install
 
-Download it from your own installation, so its version always matches:
+With [Homebrew](https://brew.sh), which also brings Node:
+
+```sh
+brew install beetlestance/tap/beetle-design
+beetle-design login http://127.0.0.1:4570
+```
+
+Give the address of your installation the first time; the command remembers it. `brew upgrade beetle-design` updates it.
+
+Without Homebrew, such as in CI, download it from your own installation. Its version then always matches, and it already
+knows the address:
 
 ```sh
 mkdir -p ~/.local/bin
@@ -20,7 +30,7 @@ beetle-design status
 ```
 
 If the shell does not find it, add `~/.local/bin` to your `PATH`. After an upgrade of the installation, run
-`beetle-design update`.
+`beetle-design update`. `beetle-design status` says when the two versions differ.
 
 ## Sign in
 

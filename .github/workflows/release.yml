@@ -253,9 +253,14 @@ jobs:
         run: |
           tools/release/notes.sh "$VERSION" > "$RUNNER_TEMP/notes.md"
           cp docker-compose.yml "$RUNNER_TEMP/release/docker-compose.yml"
+          # The command as the released backend image holds it, for the Homebrew formula.
+          image=$(sed -n 's/^BEETLE_DESIGN_BACKEND_IMAGE=//p' "$RUNNER_TEMP/release/beetle-design.env")
+          docker run --rm --entrypoint cat "$image" /app/cli.mjs > "$RUNNER_TEMP/release/beetle-design.mjs"
+          test "$(head -1 "$RUNNER_TEMP/release/beetle-design.mjs")" = '#!/usr/bin/env node'
           gh release create "v$VERSION" --draft --target "$REVISION" --title "Beetle Design $VERSION" \
             --notes-file "$RUNNER_TEMP/notes.md" \
             "$RUNNER_TEMP/release/beetle-design.env" "$RUNNER_TEMP/release/docker-compose.yml" \
+            "$RUNNER_TEMP/release/beetle-design.mjs" \
             "$RUNNER_TEMP"/sbom/*.cdx.json
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

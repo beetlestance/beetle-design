@@ -25,8 +25,15 @@ Publish never rebuilds; it pushes the exact candidate images.
 
 Images `ghcr.io/beetlestance/beetle-design-backend` and `-web` (multi-arch, `X.Y.Z`, `latest`),
 and release `vX.Y.Z` with the changelog section as notes, `beetle-design.env` (both images by
-digest as `BEETLE_DESIGN_BACKEND_IMAGE` and `BEETLE_DESIGN_WEB_IMAGE`), `docker-compose.yml`
-and four SBOMs. Install: save `beetle-design.env` as `.env` and run `docker compose up -d`.
+digest as `BEETLE_DESIGN_BACKEND_IMAGE` and `BEETLE_DESIGN_WEB_IMAGE`), `docker-compose.yml`,
+the command as `beetle-design.mjs` ([cli](cli.md)) and four SBOMs. Install: save `beetle-design.env` as `.env` and run `docker compose up -d`.
+
+## Homebrew
+
+`Formula/beetle-design.rb` in the public `beetlestance/homebrew-tap` names the release's
+`beetle-design.mjs` and its SHA-256. A workflow there looks for a new release every few hours, or when
+started by hand, and opens a pull request that updates both. No secret is shared between the two
+repositories.
 
 Maintainer setup: the `beetle-design-release` environment with required reviewers and a
 single `main` branch rule; both GHCR packages made public after the first publish.

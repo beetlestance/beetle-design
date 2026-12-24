@@ -1,6 +1,6 @@
-/* Which combinations load: every screen × state × claimed profile of a version, each drawn once in a hidden
-   frame, one at a time. A version never changes, so its results are kept for the page's life. */
-import { useCallback, useEffect, useMemo, useSyncExternalStore } from 'react';
+/* Which combinations load: every screen × state × claimed profile of a version, each drawn once, one after
+   another in one hidden frame. A version never changes, so its results are kept for the page's life. */
+import { useCallback, useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
 import { LiveFrame, type FrameResult } from './LiveFrame.js';
 import { drawingOf, type Design, type ScreenDef, type StateDef } from './model.js';
 
@@ -39,7 +39,7 @@ function record(version: string, key: string, result: FrameResult) {
   for (const changed of listeners) changed();
 }
 
-/** The hidden frame drawing one combination; it is told to the store when the runtime answers. */
+/** Draws one combination after another; each is told to the store when the runtime answers. */
 function Probe({ design, combo }: { design: Design; combo: Combination }) {
   const viewport = design.file.viewports.at(-1) as Design['file']['viewports'][number];
   const drawing = useMemo(
@@ -52,10 +52,19 @@ function Probe({ design, combo }: { design: Design; combo: Combination }) {
       }),
     [design, combo],
   );
+  const look = useMemo(() => (drawing.ok ? JSON.stringify(drawing.payload) : ''), [drawing]);
+  const last = useRef<{ look: string; result: FrameResult }>(undefined);
   const done = useCallback(
-    (result: FrameResult) => record(design.versionId, combo.key, result),
-    [design.versionId, combo.key],
+    (result: FrameResult) => {
+      last.current = { look, result };
+      record(design.versionId, combo.key, result);
+    },
+    [design.versionId, combo.key, look],
   );
+  // The frame does not draw what it already shows again, so the same page has the same answer.
+  useEffect(() => {
+    if (look && last.current?.look === look) done(last.current.result);
+  }, [look, done]);
   if (!drawing.ok) return <Refused reason={drawing.reason} onResult={done} />;
   return (
     <LiveFrame
@@ -82,10 +91,12 @@ export function useCoverage(design: Design | undefined) {
   const results = useSyncExternalStore(subscribe, () => store.get(version) ?? none);
   const combos = useMemo(() => (design ? combinationsOf(design) : []), [design]);
   const next = combos.find((c) => !results.has(c.key));
+  // One frame for them all: loading it takes longer than drawing. A failure may have broken it, so then a new one.
+  const failures = useMemo(() => [...results.values()].filter(({ ok }) => !ok).length, [results]);
   const runner =
     design && next ? (
       <div className="dz-hidden" aria-hidden="true">
-        <Probe key={`${version}|${next.key}`} design={design} combo={next} />
+        <Probe key={`${version}|${failures}`} design={design} combo={next} />
       </div>
     ) : null;
   return { results, combos, runner };
