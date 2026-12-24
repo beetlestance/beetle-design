@@ -113,6 +113,8 @@ curl -fsS ${mcpOrigin}/api/v1/cli -o beetle-design && chmod +x beetle-design
 ./beetle-design --help
 \`\`\`
 
+With Homebrew: \`brew install beetlestance/tap/beetle-design\`, then \`beetle-design login ${mcpOrigin}\`.
+
 Over the HTTP API, or where no browser can be used, you need a token: the person creates one at
 ${origin}/tokens with the permissions the work needs. Keep it in \`BEETLE_DESIGN_TOKEN\`; never
 print it, and never write it into a file yourself. Adding the MCP server with
