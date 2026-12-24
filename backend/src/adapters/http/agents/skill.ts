@@ -126,7 +126,8 @@ ${creating}
 
 The person sees checks on the rendered page: WCAG 2.2 AA (contrast included), text such as \`NaN\` or
 \`undefined\`, a page that scrolls sideways, text cut off or lying over something else, and colours,
-sizes and spacing no token gives. Mark an
+sizes and spacing no token gives. They can also try the longest, emptiest and most content each field's
+schema allows, so set \`maxLength\` and \`maxItems\` to what is real and lay out for it. Mark an
 element that shows a status with \`data-tone="<name>"\` and use that tone's tokens (\`color.<name>\`,
 \`color.<name>-…\`), so its colours are checked too.
 

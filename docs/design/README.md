@@ -82,6 +82,9 @@ grouping, states), not the content.
 | Design Findings (D3) | [design-findings-dark](reference/design-findings-dark.png) | [design-findings-light](reference/design-findings-light.png) |
 | Design Compare, Looks different (D3) | [design-compare-dark](reference/design-compare-dark.png) | [design-compare-light](reference/design-compare-light.png) |
 | Design Coverage with findings (D3) | [design-coverage-dark](reference/design-coverage-dark.png) | [design-coverage-light](reference/design-coverage-light.png) |
+| Design Findings, Content (D4) | [design-content-findings-dark](reference/design-content-findings-dark.png) | [design-content-findings-light](reference/design-content-findings-light.png) |
+| Design Review, a value that breaks the page (D4) | [design-content-review-dark](reference/design-content-review-dark.png) | [design-content-review-light](reference/design-content-review-light.png) |
+| Design Review, a value that breaks the page (390 px) (D4) | [design-content-390-dark](reference/design-content-390-dark.png) | [design-content-390-light](reference/design-content-390-light.png) |
 | Review of an implementation (D3) | [sides-review-dark](reference/sides-review-dark.png) | [sides-review-light](reference/sides-review-light.png) |
 | Review, a state not implemented (D3) | [sides-not-implemented-dark](reference/sides-not-implemented-dark.png) | [sides-not-implemented-light](reference/sides-not-implemented-light.png) |
 | Design Review, a case not in the design (D3) | [sides-not-in-design-dark](reference/sides-not-in-design-dark.png) | [sides-not-in-design-light](reference/sides-not-in-design-light.png) |

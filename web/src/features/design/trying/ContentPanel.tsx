@@ -48,7 +48,7 @@ function Details({ tried, stage, fits }: { tried: Tried; stage: Stage; fits: boo
   const { broken, changed, touches, message, found } = stage;
   const rows: [string, string][] = [
     ['Value', textOf(tried.field, tried.fixture)],
-    [fits ? 'After it' : 'Problem', `${message} ${found}`],
+    [fits ? 'After it' : 'Problem', `${message.replace(/\.$/, ':')} ${found}`],
     ['Breaks at', widthsOf(stage)],
     ['Changed', elementNames(changed ? [changed] : [])],
     ['Broken', elementNames(broken)],
