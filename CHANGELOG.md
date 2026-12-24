@@ -3,6 +3,17 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
+## 0.26.0
+
+The browser is named beside what it found. No database migration.
+
+- A live design is drawn by the reader's own browser, and another browser or system can lay it out
+  differently, fonts most of all. Checks, Findings, Coverage and Try content now say which one was used,
+  such as "Checked in Chrome 142 on macOS".
+- A comment on a design and a sorted break keep the browser and system they were seen in, so two people can
+  tell why their results differ. Review and the Sorted list show it; `GET …/design/review` and the MCP
+  tool `read_review` answer it (`look.browser`, `browser`). Earlier ones have none.
+
 ## 0.25.0
 
 Sort what breaks (D4, step 3). Database migration: SQLite schema 18, PostgreSQL schema 9 (applied at

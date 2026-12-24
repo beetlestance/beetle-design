@@ -5,6 +5,7 @@ import { tip } from '../../../components/HoverLabel.js';
 import { Icon } from '../../../components/Icon.js';
 import { Segment, type Choice } from '../../../components/Segment.js';
 import { useReadOnly } from '../../../app/account.js';
+import { thisBrowser } from '../../../app/browser.js';
 import type { Design, ScreenDef } from '../model.js';
 import type { Change } from '../view.js';
 import { elementNames, limitText, whenOf, worstOf, type Break, type Stage } from './breaks.js';
@@ -236,7 +237,7 @@ export function ContentPanel(props: At & { tried: Tried; drawn: Shown; onHide: (
     <section className="rv-comments dz-comments dz-checks" aria-label="Content">
       <div className="thread-head">
         <h2>{run ? `Content · ${breaks.length}` : 'Content'}</h2>
-        <span className="dz-dim">Tried in this browser</span>
+        <span className="dz-dim">Tried in {thisBrowser}</span>
         <button
           type="button"
           className="icon-btn panel-x"

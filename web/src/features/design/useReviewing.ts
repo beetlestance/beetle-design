@@ -5,6 +5,7 @@ import type { DesignComment } from '@beetle-design/contracts';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import type { Anchor, Hit } from '../../../frame/protocol.js';
 import { useReadOnly } from '../../app/account.js';
+import { thisBrowser } from '../../app/browser.js';
 import type { Marks } from './FrameMarks.js';
 import type { ScreenDef, StateDef } from './model.js';
 import { useDesignReview, useReviewWrites } from './reviewData.js';
@@ -120,6 +121,14 @@ function useDecisions(workspace: ReadyWorkspace, screen: string, shown: ReturnTy
   return { readOnly, writes, draftReason, decide, isDecided, press };
 }
 
+/** How the screen on view was drawn, kept with a comment on it. */
+const seenAt = ({ look }: Looked) => ({
+  skin: look.skin.id,
+  viewport: look.viewport.id,
+  profile: look.profile.id,
+  browser: thisBrowser,
+});
+
 const narrow = () => window.matchMedia('(max-width: 760px)').matches;
 
 /** The panel and the finding chosen in it, both in the link. */
@@ -180,7 +189,7 @@ export function useReviewing(workspace: ReadyWorkspace, at: Looked) {
         state: at.state.id,
         version: design.versionId,
         element: { file: hit.file, id: hit.id, fx: hit.fx, fy: hit.fy },
-        look: { skin: at.look.skin.id, viewport: at.look.viewport.id, profile: at.look.profile.id },
+        look: seenAt(at),
         text,
       });
       writing.close();

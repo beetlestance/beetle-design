@@ -45,6 +45,12 @@ function Where({ workspace, comment: c }: ItemProps) {
       <dd>
         {titleOf(c.screen)} · {file}
       </dd>
+      {c.look.browser && (
+        <>
+          <dt>Seen in</dt>
+          <dd>{c.look.browser}</dd>
+        </>
+      )}
     </dl>
   );
 }

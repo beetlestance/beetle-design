@@ -188,9 +188,9 @@ file (decision 014). Code: `domain/design-review.ts`, `application/design-review
 fixed, a browser session is the reviewer.
 
 A comment is `{ id, screen, state, version, element: { file, id, fx, fy }, look: { skin,
-viewport, profile }, text, status, at, by, resolution?, resolvedAt?, resolvedBy? }`; `version`
+viewport, profile, browser? }, text, status, at, by, resolution?, resolvedAt?, resolvedBy? }`; `version`
 is the version it was made on (a checkpoint is allowed), `fx` and `fy` the 0..1 offset inside
-the element. A decision is `{ screen, decision, version, comment?, decidedAt, decidedBy }`.
+the element, `browser` what drew it ("Chrome 142 on macOS"; none on comments made before 0.26.0). A decision is `{ screen, decision, version, comment?, decidedAt, decidedBy }`.
 
 Routes under `/api/v1/projects/{p}/design`:
 
@@ -223,8 +223,8 @@ Rules:
 
 [Trying content](web.md#trying-content) finds the values that break a screen in the reader's browser; what a
 person says of one is kept here, one row each (`design_sorted`), beside the comments and through the same
-code. `{ id, screen, field, problem, value, size?, choice, comment?, limit?, schema, says, version, at, by }`:
-`problem` is the rule that broke (`rule:value` for a value without a size), `size` the smallest that breaks it, `says` the problem in words.
+code. `{ id, screen, field, problem, value, size?, choice, comment?, limit?, schema, says, version, browser?, at, by }`:
+`problem` is the rule that broke (`rule:value` for a value without a size), `size` the smallest that breaks it, `says` the problem in words, `browser` where it was seen.
 
 | Route | Who | Answer |
 | --- | --- | --- |

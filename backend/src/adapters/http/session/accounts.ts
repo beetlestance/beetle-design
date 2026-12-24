@@ -3,8 +3,8 @@
    were recorded belongs to the installation's owner. A session stores no role: what the account may
    do is read from the database on every request. */
 import type { FastifyReply, FastifyRequest } from 'fastify';
+import { browserSummary } from '@beetle-design/contracts';
 import { accessIndex, ownerStanding, standingOf, type Standing, type User } from '../../../domain/access.js';
-import { browserSummary } from '../../../domain/browser-summary.js';
 import type { Token, TokenPermission } from '../../../domain/tokens.js';
 import type { MachineStore } from '../../../ports/machines.js';
 import type { MachineVerifier } from '../../../ports/machine-tokens.js';
