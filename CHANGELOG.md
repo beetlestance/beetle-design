@@ -3,6 +3,27 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
+## 0.30.0
+
+Directions: two, three or four alternatives to a design, kept apart from it until one is chosen. This release holds them
+and lets agents make them; the screens to compare, comment on and choose them come in the next one. One database
+migration: back up first. Going back to an older release afterwards needs that backup, because an older release refuses
+the newer database, and whatever was done after the upgrade is not in it.
+
+- Ask an agent to "show me three directions for Home". It starts each as a direction with a name and a sentence saying what
+  is different, and edits it. The design does not change. At most 4 are open at once.
+- A direction keeps only the files it changes over the version it started from, and can be read, searched and edited like
+  the design: over the API and MCP with `direction`, and in the command with `--direction`.
+- New MCP tools `list_directions`, `read_direction`, `start_direction` and `close_direction`, new commands `directions` and
+  `direction show|start|close`, and the agent skill says how to use them. Download the skill again if you use it.
+- A project Admin can make a direction the design's next version, or remove a closed one. Both need a signed-in browser,
+  not a token, and there is no screen for them yet. Choosing keeps the design's later changes when they are in other
+  files; if the same file changed on both sides it is refused and names the files.
+- Comments can be made on a direction through the API and MCP. They never appear among the design's comments, and a
+  direction has no approvals or handoff.
+- Removing a direction is recorded in the audit list.
+- The `pairs` table, unused since 0.29.3, is removed by the migration.
+
 ## 0.29.4
 
 Dependency updates only. No database migration.

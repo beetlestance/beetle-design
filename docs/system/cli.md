@@ -24,6 +24,9 @@ installation have different versions.
 | Browser only | Members, access rules, tokens, service accounts, sessions, audit, installation and removal take no token ([permissions](security.md#personal-access-tokens)). Their commands name the page and exit 3 |
 | Anything else | `api <METHOD> <path>` |
 
+- **Directions**: `directions`, `direction show|start|close`, and `--direction <id>` on the design
+  commands that read or edit files, lock screens or comment ([directions](designs.md#directions)).
+  Using and removing one are browser only.
 - **`push`** sends a .zip through [imports](imports.md), read from disk as it is sent, or a bundle
   folder through the [upload steps](uploads.md#steps) (only files not yet stored, batches, four in
   flight, three attempts on a lost connection), then polls until it is published or refused.

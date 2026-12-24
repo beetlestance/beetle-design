@@ -70,7 +70,7 @@ provider must still advertise the public issuer. `http://` there is for a truste
 | Role | Given on | May |
 | --- | --- | --- |
 | Owner | the installation | Everything; the only one who gives, changes or removes Admin |
-| Admin | the installation or a project | Upload, import and edit designs; remove the project; manage its Reviewers and Viewers. On the installation also settings, any token, members and audit |
+| Admin | the installation or a project | Upload, import and edit designs; use and remove directions; remove the project; manage its Reviewers and Viewers. On the installation also settings, any token, members and audit |
 | Reviewer | every project or chosen ones | Comment, resolve, reopen and decide |
 | Viewer | every project or chosen ones | Read and export comments |
 
@@ -100,12 +100,12 @@ provider must still advertise the public issuer. `http://` there is for a truste
   to the minute and revocation. A person has at most 50 live tokens and makes at most 20 a minute.
 - **Permissions**: **read** (always), **comment and decide** (comment, resolve, reopen, decide),
   **upload** (uploads, imports, the upload list) and **edit designs** (operations, versions,
-  screen locks). Creating one asks only for what the person's role gives somewhere.
+  screen locks, starting and closing [directions](designs.md#directions)). Creating one asks only for what the person's role gives somewhere.
 - **Reach**: on every request a token is its permissions within its person's current role on the
   project, so a role change narrows it at once: a Reviewer's token cannot upload or edit.
   Marking a comment fixed needs **comment and decide** and a person who may upload on that
-  project. No token reaches members, rules, tokens, sessions, the installation, audit, removal
-  or `/session`.
+  project. No token reaches members, rules, tokens, sessions, the installation, audit, removal,
+  choosing a direction or `/session`.
 - **Managing** (`/api/v1/tokens`) needs a session: everyone their own; the Owner and Admins list
   everyone's (`?all=1`) and revoke any but the Owner's, which only the Owner revokes (403
   `owner_token`), and never see a secret.
@@ -275,7 +275,7 @@ provider still signs the person in, and a local installation's Owner approves on
 
 ## Audit
 
-Sign-ins, refusals, sign-outs, access changes, project removals and token events go to
+Sign-ins, refusals, sign-outs, access changes, project and direction removals and token events go to
 `audit_events`, which nothing edits. An access change and its row commit in one transaction. A
 refused sign-in is stored without the email: only an HMAC of it, keyed with the OIDC client
 secret, to count repeats within 24 hours in one row. Token rows record creation, revocation,
