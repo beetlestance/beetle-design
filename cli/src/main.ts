@@ -218,4 +218,10 @@ async function main() {
   await run(positionals, options as Options);
 }
 
+// A reader that has what it wanted, such as `head`, closes the pipe: that is not a failure.
+process.stdout.on('error', (error: NodeJS.ErrnoException) => {
+  if (error.code === 'EPIPE') process.exit(0);
+  throw error;
+});
+
 await main().catch(report);
