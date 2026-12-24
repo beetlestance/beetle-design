@@ -2,7 +2,7 @@
 # Build stages for the app and the docs, two runtime images: `backend` (migrates on start) and
 # `web` (Nginx, serving the app and the docs at /docs).
 
-FROM node:24-alpine@sha256:0b019592717d952c939500c73f855a8441f7b6d0b9ad4b4cdcaf086c7de477c4 AS build
+FROM node:24-alpine@sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809f3b938eba6f AS build
 WORKDIR /src
 COPY package.json package-lock.json ./
 COPY contracts/package.json contracts/
@@ -28,7 +28,7 @@ COPY site ./
 RUN npm run build
 
 # The backend's only runtime package: sharp with the libvips build for this image's platform.
-FROM node:24-alpine@sha256:0b019592717d952c939500c73f855a8441f7b6d0b9ad4b4cdcaf086c7de477c4 AS backend-deps
+FROM node:24-alpine@sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809f3b938eba6f AS backend-deps
 WORKDIR /deps
 COPY package.json package-lock.json ./
 COPY contracts/package.json contracts/
@@ -39,7 +39,7 @@ RUN npm ci --omit=dev --workspace=@beetle-design/backend --ignore-scripts --no-a
  && rm -rf node_modules/@beetle-design \
  && test -d node_modules/@img/sharp-libvips-linuxmusl-$(node -p "process.arch")
 
-FROM node:24-alpine@sha256:0b019592717d952c939500c73f855a8441f7b6d0b9ad4b4cdcaf086c7de477c4 AS backend
+FROM node:24-alpine@sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809f3b938eba6f AS backend
 ARG VCS_REF=local
 LABEL org.opencontainers.image.licenses="MIT" \
       org.opencontainers.image.revision="${VCS_REF}"
