@@ -1,4 +1,4 @@
-/* A design's checks (docs/plans/active/d3-live-checks.md): the panel in Review, the outlines over
+/* A design's checks (docs/system/web.md, Checks): the panel in Review, the outlines over
    the live page, and the Findings and Coverage pages. Colour marks severity only. */
 .dz-sev {
   flex: none;
