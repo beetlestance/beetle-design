@@ -26,6 +26,9 @@ const shortLabel = ({ value, size, rule }: Stage) =>
 function Sizes({ at, found, shown }: { at: At; found: Break; shown: Shown }) {
   const { screen, change } = at;
   const fine = found.stages.find((s) => s.fits !== undefined);
+  // One kind of text may break at a size where the other still fits.
+  const allFit =
+    fine?.fits !== undefined && !found.stages.some((s) => s.size !== undefined && s.size <= (fine.fits ?? 0));
   const choices: Choice[] = found.stages.map((stage) => ({
     key: stage.key,
     label: shortLabel(stage),
@@ -33,7 +36,7 @@ function Sizes({ at, found, shown }: { at: At; found: Break; shown: Shown }) {
     pressed: !shown.fits && stage === shown.stage,
     onPick: () => change(linkTo(screen, stage)),
   }));
-  if (fine)
+  if (fine && allFit)
     choices.unshift({
       key: 'fits',
       label: `${fine.fits} fits`,
@@ -80,7 +83,11 @@ function Item(props: { at: At; found: Break; shown: Shown | undefined; tried: Tr
   const first = found.stages[0] as Stage;
   return (
     <li ref={ref} className={selected ? 'dz-find is-sel' : 'dz-find'}>
-      <button type="button" aria-expanded={selected} onClick={() => at.change(linkTo(at.screen, first))}>
+      <button
+        type="button"
+        aria-expanded={selected}
+        onClick={() => at.change(selected ? { try: undefined } : linkTo(at.screen, first))}
+      >
         <span className={`dz-sev is-${worst}`} aria-hidden="true" />
         <span className="dz-findmsg">
           <span className="sr-only">{worst}: </span>

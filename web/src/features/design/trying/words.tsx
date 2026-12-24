@@ -6,6 +6,7 @@ import type { Stage } from './breaks.js';
 import type { Run } from './engine.js';
 import type { Shown } from './link.js';
 import { stopTrying, tryContent } from './store.js';
+import type { Value } from './values.js';
 
 export const isGoing = (run: Run | undefined) => run?.state === 'waiting' || run?.state === 'running';
 
@@ -40,15 +41,28 @@ export function TryButton({ design, screen, run }: { design: Design; screen: Scr
   );
 }
 
-/** Limits a tried value may not respect. */
+/** What a run cannot vouch for: limits its values may not respect, and fields it never saw. */
 export function Unknown({ run }: { run: Run | undefined }) {
-  if (!run || run.unknown.length === 0) return null;
-  return <p className="dz-tryunknown">Not understood in the schema, so not respected: {run.unknown.join(', ')}.</p>;
+  if (!run || run.unknown.length + run.unseen.length === 0) return null;
+  return (
+    <div className="dz-tryunknown">
+      {run.unseen.length > 0 && <p>Not tried, because the screen does not show them: {run.unseen.join(', ')}.</p>}
+      {run.unknown.length > 0 && <p>Not understood in the schema, so not respected: {run.unknown.join(', ')}.</p>}
+    </div>
+  );
 }
 
+/** Said where a viewport breaks with the other kind of text than the line is about. */
+const kindOf = (value: Value) => (value.id === 'word' ? ' in one word' : ` with ${value.label}`);
+
 /** "Phone from 7, Desktop from 45". */
-export const widthsOf = ({ from }: Stage) =>
-  from.map(({ viewport, size }) => (size === undefined ? viewport.label : `${viewport.label} from ${size}`)).join(', ');
+export const widthsOf = ({ from, value: shown }: Stage) =>
+  from
+    .map(({ viewport, size, value }) => {
+      const other = value.id === shown.id ? '' : kindOf(value);
+      return size === undefined ? `${viewport.label}${other}` : `${viewport.label} from ${size}${other}`;
+    })
+    .join(', ');
 
 const named = (id: string, what: string) => `el:${id} ${what}`;
 

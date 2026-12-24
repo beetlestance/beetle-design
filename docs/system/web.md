@@ -273,7 +273,7 @@ the design is left. Results stay in the page's memory; the server stores nothing
   `maxLength`), accented, right-to-left, Chinese, emoji. Rows: none, one, the most allowed (100 without
   `maxItems`), then each field of one row. Also each `enum` value, shortest and longest `email`, a
   `date`, the numbers the limits allow, the other boolean. A limit in the schema that is not
-  understood is named under the results.
+  understood is named under the results, and so is a field the screen never showed.
 - A field shown only in a menu or dialog is tried in the first state that opens it.
 - The frame answers `try` with `tried`: the element showing the field, and what Overflow, Clipping,
   Overlap and Formatting find, plus one check used only here, "leaves no space": the changed element,

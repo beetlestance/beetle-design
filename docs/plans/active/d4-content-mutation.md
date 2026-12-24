@@ -35,8 +35,8 @@ formatting) finds something that the unchanged page does not have, or the change
 no longer has space to a neighbour it had space to (a warning, "touches"). Accessibility, tones and
 token drift do not depend on content length and are not repeated.
 
-Each failure is shrunk: the shortest text or fewest rows that still fails, found by halving and
-confirmed by a last run. Results are grouped by field, with one line for each way it breaks, the
+Each failure is shrunk: the shortest text or fewest rows that still fails, found by
+halving. Results are grouped by field, with one line for each way it breaks, the
 smallest size first: "6 fits, 7 touches, 11 breaks". A failure names the element that shows the value
 (changed), what broke, and what it touches, because these are often three different elements.
 

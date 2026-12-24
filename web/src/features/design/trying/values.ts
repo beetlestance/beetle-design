@@ -49,13 +49,20 @@ function typeOf(schema: Schema): unknown {
   return Array.isArray(type) ? type.find((t) => t !== 'null') : type;
 }
 
-function emails(max: number, unlimited: boolean): Value[] {
+function emails(min: number, max: number, unlimited: boolean): Value[] {
   const make = (n: number) => `${cut(WORD.toLowerCase(), Math.max(1, n - 13))}@mail.example`;
   const longest = unlimited ? 100 : max;
   return [
-    fixed('short', 'the shortest address', 'a@b.co'),
-    ...(longest > 14
-      ? [{ id: 'long', label: 'a long address', size: { min: 14, max: longest, unit: 'character' as const }, make }]
+    ...(min <= 6 ? [fixed('short', 'the shortest address', 'a@b.co')] : []),
+    ...(longest > Math.max(14, min)
+      ? [
+          {
+            id: 'long',
+            label: 'a long address',
+            size: { min: Math.max(14, min), max: longest, unit: 'character' as const },
+            make,
+          },
+        ]
       : []),
   ];
 }
@@ -65,7 +72,7 @@ function texts(schema: Schema): Value[] {
   const max = Math.min(limit ?? LONG, MOST.characters);
   const min = Math.max(0, number(schema, 'minLength') ?? 0);
   const format = own(schema, 'format');
-  if (format === 'email') return emails(max, limit === undefined);
+  if (format === 'email') return emails(min, max, limit === undefined);
   if (format === 'date') return [fixed('date', 'the last day of a year', '2026-12-31')];
   const size = { min: Math.max(1, min), max, unit: 'character' as const };
   return [
@@ -77,7 +84,7 @@ function texts(schema: Schema): Value[] {
           { id: 'word', label: 'one long word', size, make: (n: number) => cut(WORD, n) },
         ]
       : []),
-    ...SCRIPTS.map(([id, label, text]) => fixed(id, label, [...text].slice(0, max).join(''))),
+    ...SCRIPTS.map(([id, label, text]) => fixed(id, label, cut(text, Math.min(max, Math.max(min, [...text].length))))),
   ];
 }
 
@@ -108,7 +115,10 @@ function lists(schema: Schema): Value[] {
 export function valuesOf({ schema }: Field): Value[] {
   const choices = own(schema, 'enum');
   if (Array.isArray(choices))
-    return choices.slice(0, 50).map((v: unknown, i) => fixed(`choice-${i}`, `“${String(v)}”`, v));
+    return choices
+      .filter((v) => v !== null)
+      .slice(0, 50)
+      .map((v: unknown, i) => fixed(`choice-${i}`, `“${String(v)}”`, v));
   const type = typeOf(schema);
   if (type === 'boolean') return [{ id: 'other', label: 'the other value', make: (_, was) => !was }];
   if (type === 'array') return lists(schema);

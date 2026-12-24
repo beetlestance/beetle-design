@@ -31,7 +31,7 @@ export interface Stage extends Problem {
   fits: number | undefined;
   viewport: Viewport;
   /** Each viewport it breaks in, with the size it breaks from there. */
-  from: { viewport: Viewport; size: number | undefined }[];
+  from: { viewport: Viewport; size: number | undefined; value: Value }[];
 }
 
 /** One line per field: what goes wrong first comes first. */
@@ -106,10 +106,10 @@ const keyFor = (rule: string, value: Value) => (/^(empty|one|none)$/.test(value.
 type NewStage = Omit<Stage, 'key' | 'from'>;
 
 function merged(old: Stage | undefined, stage: NewStage): Stage {
-  const { viewport, size } = stage;
+  const { viewport, size, value } = stage;
   const other = old?.from.find((f) => f.viewport.id === viewport.id);
-  const least = other && !less(size, other.size) ? other.size : size;
-  const from = [...(old?.from ?? []).filter((f) => f !== other), { viewport, size: least }];
+  const least = other && !less(size, other.size) ? other : { viewport, size, value };
+  const from = [...(old?.from ?? []).filter((f) => f !== other), least];
   from.sort((a, b) => a.viewport.width - b.viewport.width);
   const kept = old && !less(size, old.size) ? old : { ...stage, key: keyFor(stage.rule, stage.value) };
   return { ...kept, from };

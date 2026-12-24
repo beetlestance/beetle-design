@@ -55,6 +55,9 @@ function ScreenRow({ workspace, screen }: { workspace: ReadyWorkspace; screen: S
       <div className="dz-tryhead">
         <h3>{screen.title}</h3>
         <span className="dz-fmsg">{runText(run, fields)}</span>
+        <span className="sr-only" role="status">
+          {run && `${screen.title}: ${isGoing(run) ? 'trying content' : runText(run, fields)}`}
+        </span>
         {run && isGoing(run) ? (
           <Progress run={run} />
         ) : (

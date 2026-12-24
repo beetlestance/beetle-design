@@ -18,6 +18,8 @@ export interface Run {
   breaks: Break[];
   /** Limits in the schema that are not understood: "user.name: pattern". */
   unknown: string[];
+  /** Fields the screen did not show with any value, so nothing is known of them. */
+  unseen: string[];
   reason: string | null;
 }
 
@@ -42,6 +44,8 @@ interface Bench {
   screen: ScreenDef;
   frame: TryFrame;
   control: Control;
+  /** Fields that were on the page at least once. */
+  seen: Set<Field>;
 }
 
 function look(
@@ -64,6 +68,7 @@ type Before = ReadonlySet<string>;
 async function wrong(bench: Bench, before: Before, field: Field, value: Value, size?: number): Promise<Problem[]> {
   const looked = await look(bench, field, value, size);
   if (!looked) return [];
+  if (!looked.loads || looked.subject) bench.seen.add(field);
   if (!looked.loads) return [doesNotLoad(looked.reason)];
   return problemsOf(looked.subject, looked.findings, before);
 }
@@ -105,9 +110,10 @@ async function tryValue(bench: Bench, before: Before, field: Field, value: Value
   const [worst, ...others] = await at(max);
   if (!worst) return [];
   const [least] = await at(min);
-  if (least) return [{ problem: least, size: min, fits: undefined }];
   const any = async (size: number) => (await at(size))[0];
-  const first = await shrink({ fine: min, breaks: max, problem: worst }, any, stopped);
+  const first = least
+    ? { problem: least, size: min, fits: undefined }
+    : await shrink({ fine: min, breaks: max, problem: worst }, any, stopped);
   if (!first) return [];
   const error = [worst, ...others].find(isError);
   if (!error || isError(first.problem)) return [first];
@@ -123,8 +129,10 @@ export async function tryScreen(design: Design, screen: ScreenDef, control: Cont
   const total = plan.reduce((n, p) => n + p.values.length, 0);
   const unknown = fields.flatMap((f) => unknownIn(f).map((key) => `${f.name}: ${key}`));
   control.update({ state: 'running', fields: fields.length, total, unknown });
-  const benches = endsOf(design.file.viewports).map((v) => ({ design, screen, control, frame: new TryFrame(v) }));
+  const seen = new Set<Field>();
+  const benches = endsOf(design.file.viewports).map((v) => ({ design, screen, control, seen, frame: new TryFrame(v) }));
   let breaks: Break[] = [];
+  const unseen: string[] = [];
   let done = 0;
   try {
     for (const { field, values } of plan) {
@@ -141,6 +149,8 @@ export async function tryScreen(design: Design, screen: ScreenDef, control: Cont
         done += 1;
         control.update({ done, breaks });
       }
+      if (values.length > 0 && !seen.has(field)) unseen.push(field.name);
+      control.update({ unseen: [...unseen] });
     }
   } finally {
     for (const { frame } of benches) frame.close();

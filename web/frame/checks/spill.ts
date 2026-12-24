@@ -1,7 +1,7 @@
 /* Text past the box a reader sees around it (a background, or a border): the box did not grow with
    it. Where something cuts or scrolls the text instead, Clipping's other rule speaks. */
 import { shownElements, type Problem } from './problem.js';
-import { linesOf, sizeOf, type Box } from './visible.js';
+import { lifted, linesOf, sizeOf, type Box } from './visible.js';
 
 /** Less than this is a rounding, or the edge of a letter. */
 const SLACK = 2;
@@ -10,20 +10,26 @@ const SIDES = ['Top', 'Right', 'Bottom', 'Left'] as const;
 
 /** Painted or bordered. A line on one side alone is a separator, not a box. */
 export function isDrawn(style: CSSStyleDeclaration): boolean {
-  if (style.display === 'inline') return false;
+  if (/^(inline|contents)$/.test(style.display)) return false;
   const edges = SIDES.filter(
     (side) => parseFloat(style[`border${side}Width`]) > 0 && !CLEAR.test(style[`border${side}Color`]),
   );
   return edges.length > 1 || !CLEAR.test(style.backgroundColor);
 }
 
+/** What paints the page itself, as tall as the window: text further down is not out of it. */
+function isPage(el: Element): boolean {
+  const { width, height } = el.getBoundingClientRect();
+  return width >= document.documentElement.clientWidth - 1 && height >= window.innerHeight - 1;
+}
+
 /** The nearest box drawn around the text; none when it is lifted out of it, cut or scrolled first. */
 function boxAround(el: Element): Element | undefined {
   for (let at: Element | null = el; at && at !== document.body; at = at.parentElement) {
     const style = getComputedStyle(at);
-    if (/^(absolute|fixed)$/.test(style.position) || style.transform !== 'none') return undefined;
     if (style.overflowX !== 'visible' || style.overflowY !== 'visible') return undefined;
-    if (isDrawn(style)) return at;
+    if (isDrawn(style)) return isPage(at) ? undefined : at;
+    if (lifted(at)) return undefined;
   }
   return undefined;
 }

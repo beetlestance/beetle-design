@@ -89,3 +89,15 @@ export function seen(box: Box, edges: Edge[]): Box | undefined {
   }
   return out.right > out.left && out.bottom > out.top ? out : undefined;
 }
+
+const SIDES = ['marginTop', 'marginRight', 'marginBottom', 'marginLeft'] as const;
+
+/** Taken out of the flow, or moved from its place in it: over something else on purpose. */
+export function lifted(el: Element): boolean {
+  const style = getComputedStyle(el);
+  if (/^(absolute|fixed|sticky)$/.test(style.position)) return true;
+  if (style.position === 'relative' && [style.top, style.left, style.right, style.bottom].some((v) => parseFloat(v)))
+    return true;
+  if (SIDES.some((side) => parseFloat(style[side]) < 0)) return true;
+  return style.transform !== 'none' || style.translate !== 'none' || style.float !== 'none';
+}
