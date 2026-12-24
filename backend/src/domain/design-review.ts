@@ -5,11 +5,13 @@ import {
   type DesignComment,
   type DesignCommentRequest,
   type DesignDecision,
+  type DesignSorted,
+  type DesignSortRequest,
 } from '@beetle-design/contracts';
 import { elementsOf } from './design-html.js';
 import type { DesignProblem } from './design.js';
 
-export const designReviewLimits = { comments: 50_000 } as const;
+export const designReviewLimits = { comments: 50_000, sorted: 5000 } as const;
 
 /** The screen's state ids in a version's files; undefined for a screen it does not have. */
 export function statesOf(files: ReadonlyMap<string, string>, screen: string): string[] | undefined {
@@ -64,9 +66,35 @@ export function stepComment(
   return { ...comment, status: 'reopened' };
 }
 
-/** Every actor the comments and decisions name. */
-export function reviewActors(comments: readonly DesignComment[], decisions: readonly DesignDecision[]): Set<string> {
-  const actors = new Set(decisions.map((d) => d.decidedBy));
+const own = (o: unknown, key: string): unknown =>
+  typeof o === 'object' && o !== null && Object.hasOwn(o, key) ? (o as Record<string, unknown>)[key] : undefined;
+
+/** Whether content.schema.json has the field: a dotted key, through a list's rows. */
+function hasField(schema: unknown, field: string): boolean {
+  const found = field.split('.').reduce<unknown>((at, part) => {
+    const inside = own(at, 'items') ?? at;
+    return own(own(inside, 'properties'), part);
+  }, schema);
+  return typeof found === 'object' && found !== null;
+}
+
+/** Why a break cannot be sorted as asked, in the files of its version. */
+export function sortProblems(files: ReadonlyMap<string, string>, request: DesignSortRequest): DesignProblem[] {
+  const { screen, field, choice, comment } = request;
+  if (!statesOf(files, screen)) return [{ path: 'states.json', message: `has no screen ${screen}` }];
+  if (!hasField(JSON.parse(files.get('content.schema.json') ?? 'null'), field))
+    return [{ path: 'content.schema.json', message: `has no field ${field}` }];
+  if (choice === 'bug') return comment === undefined ? [{ path: '/', message: 'a bug needs its comment' }] : [];
+  return comment === undefined ? [] : [{ path: '/', message: 'only a bug has a comment' }];
+}
+
+/** Every actor the comments, decisions and sorted breaks name. */
+export function reviewActors(
+  comments: readonly DesignComment[],
+  decisions: readonly DesignDecision[],
+  sorted: readonly DesignSorted[],
+): Set<string> {
+  const actors = new Set([...decisions.map((d) => d.decidedBy), ...sorted.map((s) => s.by)]);
   for (const comment of comments)
     for (const actor of [comment.by, comment.resolution?.by, comment.resolvedBy]) if (actor) actors.add(actor);
   return actors;

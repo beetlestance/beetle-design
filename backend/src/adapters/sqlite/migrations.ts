@@ -319,6 +319,17 @@ export const migrations: readonly string[] = [
      paired_at TEXT NOT NULL,
      PRIMARY KEY (project_id, kind, implementation)
    ) STRICT;`,
+  // 18: content values that break a screen, sorted once into bug, expected or never.
+  `CREATE TABLE design_sorted (
+     project_id TEXT NOT NULL REFERENCES projects(id),
+     id TEXT NOT NULL,
+     screen TEXT NOT NULL,
+     field TEXT NOT NULL,
+     problem TEXT NOT NULL,
+     body TEXT NOT NULL,
+     PRIMARY KEY (project_id, id),
+     UNIQUE (project_id, screen, field, problem)
+   ) STRICT;`,
 ];
 
 export const schemaVersion = migrations.length;

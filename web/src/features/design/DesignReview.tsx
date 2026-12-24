@@ -1,7 +1,7 @@
 /* Review of one screen: its states at the left, the live page with its comment pins and findings, comments and
    decisions, and the dock's skin, viewport, profile and Run. In Run the page is live and the chosen
    state follows what it opens. */
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link, Navigate, useParams } from 'react-router-dom';
 import type { Anchor } from '../../../frame/protocol.js';
 import { tip } from '../../components/HoverLabel.js';
@@ -43,7 +43,7 @@ function useReviewView(workspace: ReadyWorkspace, screen: ScreenDef) {
   const run = params.get('run') === '1';
   const pick = (next: StateDef) => change({ state: next.id, try: undefined });
   const tried = useTried(workspace.design, screen, params.get('try'));
-  const shown = shownOf(useRun(workspace.design.versionId, screen.id), tried);
+  const shown = shownOf(useRun(workspace.design.versionId, screen.id)?.breaks, tried);
   const step = (by: number) =>
     pick(screen.states[(index + by + screen.states.length) % screen.states.length] as StateDef);
   const reset = () => state.id !== defaultState(screen).id && pick(defaultState(screen));
@@ -249,12 +249,22 @@ function ChecksPanel(props: {
   const { workspace, view, screen, checked, reviewing } = props;
   const { design } = workspace;
   const { tried, shown, change } = view;
-  const at = { design, screen, change };
-  if (tried) return <ContentPanel {...at} tried={tried} shown={shown} onHide={() => reviewing.setPanel('none')} />;
+  const [said, say] = useState('');
+  const moving = useRef(false);
+  const at = { project: workspace.project, design, screen, skin: view.look.skin.id, change, say, moving };
   return (
-    <DesignChecks version={design.versionId} checked={checked} reviewing={reviewing}>
-      <ContentSection {...at} />
-    </DesignChecks>
+    <>
+      <p className="sr-only" role="status">
+        {said}
+      </p>
+      {tried ? (
+        <ContentPanel {...at} tried={tried} drawn={shown} onHide={() => reviewing.setPanel('none')} />
+      ) : (
+        <DesignChecks version={design.versionId} checked={checked} reviewing={reviewing}>
+          <ContentSection {...at} />
+        </DesignChecks>
+      )}
+    </>
   );
 }
 

@@ -31,6 +31,7 @@ const q = {
   dropDesignVersions: 'DELETE FROM design_versions WHERE project_id = $1',
   dropDesignComments: 'DELETE FROM design_comments WHERE project_id = $1',
   dropDesignDecisions: 'DELETE FROM design_decisions WHERE project_id = $1',
+  dropDesignSorted: 'DELETE FROM design_sorted WHERE project_id = $1',
   dropPairs: 'DELETE FROM pairs WHERE project_id = $1',
   dropGrants: 'DELETE FROM grants WHERE project = $1',
   dropProject: 'DELETE FROM projects WHERE id = $1',
@@ -66,7 +67,13 @@ async function remove(
   for (const id of refused) hashes.push(...(await dropUpload(sql, id, q.dropRefused)));
   await sql.query(q.dropReview, [projectId]);
   hashes.push(...(await column(sql, q.designHashes, projectId, 'sha256')));
-  const designSteps = [q.dropDesignFiles, q.dropDesignVersions, q.dropDesignComments, q.dropDesignDecisions];
+  const designSteps = [
+    q.dropDesignFiles,
+    q.dropDesignVersions,
+    q.dropDesignComments,
+    q.dropDesignDecisions,
+    q.dropDesignSorted,
+  ];
   for (const step of [...designSteps, q.dropPairs, q.dropGrants, q.dropProject]) await sql.query(step, [projectId]);
   await insertAuditEvent(sql, record);
   return { kind: 'removed', refused, orphans: await blobOrphans(sql, hashes) };

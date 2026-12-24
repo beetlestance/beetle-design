@@ -100,8 +100,13 @@ export const doesNotLoad = (reason: string): Problem => ({
 
 const less = (a: number | undefined, b: number | undefined) => a !== undefined && (b === undefined || a < b);
 
-/** Too little content and too much break a page in their own ways, by the same rule too. */
-const keyFor = (rule: string, value: Value) => (/^(empty|one|none)$/.test(value.id) ? `${rule}-little` : rule);
+/** Values with a size share a line for each rule, told by the smallest. Each other one has its own. */
+const keyFor = (rule: string, { id, size }: Value) => (size ? rule : `${rule}:${id}`);
+
+/** Whether a text breaks only because it is as long as one that is listed. */
+const isLength = (stages: Stage[], { rule, value: { length }, viewport }: NewStage) =>
+  length !== undefined &&
+  stages.some((s) => s.key === rule && s.from.some((f) => f.viewport.id === viewport.id && !less(length, f.size)));
 
 type NewStage = Omit<Stage, 'key' | 'from'>;
 
@@ -120,6 +125,7 @@ export function withStage(breaks: Break[], stage: NewStage): Break[] {
   const { field, rule, value } = stage;
   const known = breaks.find((b) => b.field.name === field.name);
   const all = known?.stages ?? [];
+  if (isLength(all, stage)) return breaks;
   const old = all.find((s) => s.key === keyFor(rule, value));
   const stages = [...all.filter((s) => s !== old), merged(old, stage)];
   stages.sort((a, b) => (a.size ?? 0) - (b.size ?? 0));

@@ -301,6 +301,17 @@ export const migrations: readonly string[] = [
      paired_at ${t} NOT NULL,
      PRIMARY KEY (project_id, kind, implementation)
    );`,
+  // 9: sorted content breaks (SQLite's 18).
+  `CREATE TABLE design_sorted (
+     project_id ${t} NOT NULL REFERENCES projects(id),
+     id ${t} NOT NULL,
+     screen ${t} NOT NULL,
+     field ${t} NOT NULL,
+     problem ${t} NOT NULL,
+     body ${t} NOT NULL,
+     PRIMARY KEY (project_id, id),
+     UNIQUE (project_id, screen, field, problem)
+   );`,
 ];
 
 export const schemaVersion = migrations.length;
@@ -331,4 +342,5 @@ export const tables = [
   'oauth_clients',
   'oauth_authorizations',
   'pairs',
+  'design_sorted',
 ] as const;

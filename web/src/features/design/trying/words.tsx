@@ -2,7 +2,7 @@
 import { plural } from '../findings.js';
 import type { Design, ScreenDef } from '../model.js';
 import type { TriedMark } from './TriedMarks.js';
-import type { Stage } from './breaks.js';
+import type { Break, Stage } from './breaks.js';
 import type { Run } from './engine.js';
 import type { Shown } from './link.js';
 import { stopTrying, tryContent } from './store.js';
@@ -10,14 +10,27 @@ import type { Value } from './values.js';
 
 export const isGoing = (run: Run | undefined) => run?.state === 'waiting' || run?.state === 'running';
 
+/** What a run found and is left to sort. */
+function leftText(fields: number, sorted: number): string {
+  const also = sorted > 0 ? `, ${sorted} sorted` : '';
+  if (fields === 0) return `Nothing ${sorted > 0 ? 'else ' : ''}breaks${also}`;
+  return `${plural(fields, 'field')} ${fields === 1 ? 'breaks' : 'break'} the page${also}`;
+}
+
+export interface Left {
+  run: Run | undefined;
+  breaks: Break[];
+  /** How many breaks a person answered for. */
+  sorted: number;
+}
+
 /** What a run says of a screen; `fields` are those it would try. */
-export function runText(run: Run | undefined, fields: number): string {
+export function runText({ run, breaks, sorted }: Left, fields: number): string {
   if (!run) return `${plural(fields, 'field')}, not tried yet`;
   if (run.state === 'waiting') return 'Waiting for the screen before it';
   if (run.state === 'running') return `Trying ${run.now}`;
   if (run.state === 'failed') return `Not tried. ${run.reason ?? ''}`;
-  const n = run.breaks.length;
-  const found = n > 0 ? `${plural(n, 'field')} ${n === 1 ? 'breaks' : 'break'} the page` : 'Nothing breaks';
+  const found = leftText(breaks.length, sorted);
   return run.state === 'stopped' ? `Stopped. ${found} so far` : found;
 }
 

@@ -1,4 +1,4 @@
-/* Comments and decisions on a design (D2 step 4): small operations per item. The installation
+/* Comments, decisions (D2 step 4) and sorted content breaks (D4) on a design: small operations per item. The installation
    stamps ids, times and authors, and checks each anchor against the version it names. */
 import type {
   DesignComment,
@@ -6,12 +6,15 @@ import type {
   DesignDecision,
   DesignDecisionRequest,
   DesignReviewResponse,
+  DesignSorted,
+  DesignSortRequest,
 } from '@beetle-design/contracts';
 import {
   anchorProblems,
   commentSteps,
   designReviewLimits,
   reviewActors,
+  sortProblems,
   statesOf,
   stepComment,
   type CommentStep,
@@ -30,7 +33,7 @@ export interface DesignReviewDeps extends DesignDeps {
 
 const missing = () => fail(404, 'project_not_found', 'No such design.');
 
-const refused = (error: 'comment_refused' | 'decision_refused', problems: DesignProblem[]) => {
+const refused = (error: 'comment_refused' | 'decision_refused' | 'sort_refused', problems: DesignProblem[]) => {
   const failure = fail(422, error, `Nothing was changed: ${problems.map(describeProblem).join('; ')}`);
   failure.failure.problems = problems;
   return failure;
@@ -41,17 +44,17 @@ const unknownVersion = (version: string) => ({
   message: `version ${version} is not a version of this design`,
 });
 
-/** The design's comments and decisions, optionally one screen's, with the people they name. */
+/** The design's comments, decisions and sorted breaks, optionally one screen's, with the people they name. */
 export async function readDesignReview(
   deps: DesignReviewDeps,
   project: string,
   screen: string | undefined,
 ): Promise<Outcome<DesignReviewResponse>> {
   if (!(await deps.designs.design(project))) return missing();
-  const { comments, decisions } = await deps.designReviews.read(project, screen);
-  const actors = reviewActors(comments, decisions);
+  const { comments, decisions, sorted } = await deps.designReviews.read(project, screen);
+  const actors = reviewActors(comments, decisions, sorted);
   const people = peopleOf(actors, await deps.directory(actors));
-  return { ok: true, value: { comments, decisions, people } };
+  return { ok: true, value: { comments, decisions, sorted, people } };
 }
 
 /** The files of a version of this design; undefined when the design has no such version. */
@@ -109,19 +112,16 @@ export async function changeDesignComment(
   return { ok: true, value: result.comment };
 }
 
-/** Why a screen's decision cannot name that comment. */
-async function commentProblem(
+/** Why what is said of a screen cannot name that comment. */
+async function notOnScreen(
   deps: DesignReviewDeps,
   project: string,
   screen: string,
-  request: DesignDecisionRequest,
+  id: string | undefined,
 ): Promise<DesignProblem | undefined> {
-  if (request.comment === undefined)
-    return request.decision === 'changes' ? { path: '/', message: 'changes needs a comment' } : undefined;
-  const comment = await deps.designReviews.comment(project, request.comment);
-  return comment?.screen === screen
-    ? undefined
-    : { path: '/', message: `screen ${screen} has no comment ${request.comment}` };
+  if (id === undefined) return undefined;
+  const comment = await deps.designReviews.comment(project, id);
+  return comment?.screen === screen ? undefined : { path: '/', message: `screen ${screen} has no comment ${id}` };
 }
 
 export async function decideDesignScreen(
@@ -138,7 +138,10 @@ export async function decideDesignScreen(
   if (version.name === null) return fail(409, 'not_named', 'Decisions are for named versions.');
   if (!statesOf(files, screen))
     return refused('decision_refused', [{ path: 'states.json', message: `has no screen ${screen}` }]);
-  const problem = await commentProblem(deps, project, screen, request);
+  const problem =
+    request.decision === 'changes' && request.comment === undefined
+      ? { path: '/', message: 'changes needs a comment' }
+      : await notOnScreen(deps, project, screen, request.comment);
   if (problem) return refused('decision_refused', [problem]);
   const decision: DesignDecision = {
     screen,
@@ -157,5 +160,45 @@ export async function clearDesignDecision(
 ): Promise<Outcome<undefined>> {
   if (!(await deps.designs.design(project))) return missing();
   await deps.designReviews.clear(project, screen);
+  return { ok: true, value: undefined };
+}
+
+/** Sorts a content value that breaks a screen, replacing what was said of the same field and problem. */
+export async function sortDesignBreak(
+  deps: DesignReviewDeps,
+  project: string,
+  actor: Actor,
+  request: DesignSortRequest,
+): Promise<Outcome<DesignSorted>> {
+  if (!(await deps.designs.design(project))) return missing();
+  const files = await versionFiles(deps, project, request.version);
+  if (!files) return refused('sort_refused', [unknownVersion(request.version)]);
+  const problems = sortProblems(files, request);
+  if (problems.length) return refused('sort_refused', problems);
+  const problem = await notOnScreen(deps, project, request.screen, request.comment);
+  if (problem) return refused('sort_refused', [problem]);
+  const sorted: DesignSorted = {
+    id: `s${deps.runtime.newId().slice(0, 12)}`,
+    ...request,
+    at: deps.runtime.now().toISOString(),
+    by: actor.name,
+  };
+  const done = await deps.designReviews.sort(project, sorted, designReviewLimits.sorted);
+  if (done === 'missing') return missing();
+  if (done === 'full')
+    return refused('sort_refused', [
+      { path: '/', message: `the design has ${designReviewLimits.sorted} sorted breaks already` },
+    ]);
+  return { ok: true, value: sorted };
+}
+
+/** The break is listed again. The comment of a bug stays. */
+export async function unsortDesignBreak(
+  deps: DesignReviewDeps,
+  project: string,
+  id: string,
+): Promise<Outcome<undefined>> {
+  if (!(await deps.designs.design(project))) return missing();
+  await deps.designReviews.unsort(project, id);
   return { ok: true, value: undefined };
 }

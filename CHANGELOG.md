@@ -3,6 +3,21 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
+## 0.25.0
+
+Sort what breaks (D4, step 3). Database migration: SQLite schema 18, PostgreSQL schema 9 (applied at
+startup).
+
+- A content value that breaks a live design is sorted once, under it in Review: **Bug** adds a comment
+  pinned to what broke, written for you to change; **Expected** and **Can't happen** leave it out, and
+  Can't happen names the schema limit that would rule it out. Then the next one is shown.
+- Findings lists what was **Sorted**, by whom and when, with **Undo**. A break is listed again when a
+  smaller value breaks the page, when its field's schema changes, or when a bug's comment is resolved and
+  it still breaks.
+- Reviewers, Admins and the Owner sort; Viewers read. `POST /projects/{p}/design/sorted`,
+  `DELETE /projects/{p}/design/sorted/{id}`; `GET …/design/review` and the MCP tool `read_review` answer
+  `sorted` too.
+
 ## 0.24.0
 
 Break a design with content (D4, step 2). No database migration.
