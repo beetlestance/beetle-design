@@ -31,10 +31,12 @@ function useOnScreen(root: Element | null) {
 }
 
 /** Whether the cell is drawn: while on or near the screen, and after that until others take its place.
-    Kept for one `look` only: a cell away from the screen is not drawn again when that changes. */
+    Kept for one `look` only: a cell away from the screen is not drawn again when that changes, and
+    not at once for all of them when the earlier look returns. */
 function useLive(seen: boolean, kept: Kept, look: string) {
   const [cell] = useState(() => ({}));
   const [drawn, setDrawn] = useState<string>();
+  if (!seen && drawn !== undefined && drawn !== look) setDrawn(undefined);
   useEffect(() => {
     if (!seen) return undefined;
     kept.back(cell);
@@ -64,8 +66,8 @@ function Cell(props: CellProps) {
   const { design, screen, state, profile, skin, viewport, to, label, root, kept, onLive } = props;
   const { ref, seen } = useOnScreen(root);
   const claimed = screen.profiles.includes(profile);
-  const near = useLive(seen, kept, `${design.versionId} ${profile}`);
-  const live = near && claimed;
+  // A cell the profile does not claim has no frame, and takes none of the places kept.
+  const live = useLive(seen && claimed, kept, `${design.versionId} ${profile}`) && claimed;
   useEffect(() => {
     if (!live) return undefined;
     onLive(1);

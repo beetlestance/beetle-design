@@ -1,10 +1,10 @@
 /* The hidden check frame: `/frame/check.html` in the live frame's sandbox. It draws and checks one
    job after another and records what each found. One that does not answer is recorded as not
    checked, and the frame starts again. */
-import { FRAMES } from './frames.js';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type RefObject } from 'react';
 import { parseFromFrame, type FromFrame, type ToFrame } from '../../../frame/protocol.js';
 import { record, resultOf, useResults, type CheckJob } from './checkStore.js';
+import { FRAMES } from './frames.js';
 import { drawingOf, type Design } from './model.js';
 
 const START_MS = 15_000;

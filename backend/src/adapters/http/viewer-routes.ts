@@ -40,7 +40,9 @@ async function typed(bytes: AsyncIterable<Uint8Array>) {
     yield start;
     yield* { [Symbol.asyncIterator]: () => rest };
   }
-  return { type, body: Readable.from(whole()) };
+  // Closed with the answer, even one given up before the file was read to its end.
+  const body = Readable.from(whole()).once('close', () => void rest.return?.());
+  return { type, body };
 }
 
 export function viewerRoutes(
@@ -69,14 +71,14 @@ export function viewerRoutes(
     const visible = (await store.blobProjects(sha256)).some((project) => roleOn(standing, project) !== null);
     if (!visible) return reply.code(404).send(error('not_found', 'No such image.'));
     const tag = `"${sha256}"`;
-    if (request.headers['if-none-match'] === tag) return reply.header('ETag', tag).code(304).send();
+    // Content-addressed, so the bytes behind a hash never change; private because it needs a session.
+    // Said on a 304 too, or the answer's `no-store` would replace what the browser kept.
+    const kept = () => reply.header('Cache-Control', 'private, max-age=31536000, immutable').header('ETag', tag);
+    if (request.headers['if-none-match'] === tag) return kept().code(304).send();
     const { size, bytes } = await blobs.open(sha256);
     const picture = await typed(bytes);
     if (!picture) return reply.code(404).send(error('not_found', 'No such image.'));
-    // Content-addressed, so the bytes behind a hash never change; private because it needs a session.
-    reply
-      .header('Cache-Control', 'private, max-age=31536000, immutable')
-      .header('ETag', tag)
+    kept()
       .header('Content-Type', picture.type)
       .header('Content-Length', String(size))
       .header('X-Content-Type-Options', 'nosniff')

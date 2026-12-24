@@ -79,7 +79,7 @@ export function s3BlobStore(options: S3BlobStoreOptions): BlobStore {
   const get = async (sha: string, Range?: string) => {
     const answer = await client.send(new GetObjectCommand({ Bucket, Key: key(sha), ...(Range && { Range }) }));
     if (!answer.Body) throw new Error('GetObject answered without a body');
-    return { size: answer.ContentLength ?? 0, body: answer.Body as unknown as Body };
+    return { length: answer.ContentLength, body: answer.Body as unknown as Body };
   };
   /** Content-addressed: an object already at the key with the same size is this blob. */
   const stored = async (sha: string, bytes: number) => (await size(sha)) === bytes;
@@ -117,8 +117,9 @@ export function s3BlobStore(options: S3BlobStoreOptions): BlobStore {
     },
     read: async (sha) => (await get(sha)).body.transformToByteArray(),
     open: async (sha) => {
-      const { size, body } = await get(sha);
-      return { size, bytes: body };
+      const { length, body } = await get(sha);
+      if (length === undefined) throw new Error('GetObject answered without a length');
+      return { size: length, bytes: body };
     },
     size,
     remove: async (sha) => {

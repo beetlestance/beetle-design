@@ -125,7 +125,8 @@ At 760 px and under (`styles/narrow.css`; wide windows are unchanged, see the
 ## Matrix, Coverage, Findings
 
 - **Matrix** (`?view=matrix`, `review/matrix`): cases by section, a row per variant, skin ×
-  viewport across; lazy thumbnails at Fit or a step, cropped or whole, marked for findings,
+  viewport across; thumbnails at Fit or a step (rows just beyond the screen are loaded ahead,
+  and the last 600 shown are held, `pictures.ts`), cropped or whole, marked for findings,
   unscanned and missing. An ARIA grid windowed to the screen and the focused cell (20,000
   shots stay fast). The filter panel (always open on wide windows, an overlay at 760 px and
   under; `/` focuses search) holds search, Show (all, problems only and a chip per problem
@@ -171,8 +172,11 @@ a design (agents do, through the [API](designs.md#editing-api-agents)); they com
 Review. The link carries `version`, `profile`, `skin`, `vp` and each view's choices.
 
 - **Matrix** (entry): a section per screen with its state rows, skins × viewports across for one
-  content profile. A cell is live only while on screen; a profile the screen does not claim is
-  "Not claimed". Screen, skin and viewport chips filter; a cell or screen name opens Review.
+  content profile. A cell is drawn when it is on screen or within 240 px above or below, and stays
+  drawn after it leaves: up to 90 cells away from the screen, those gone longest let go first
+  (`kept.ts`; each is a page in memory). Another profile or version draws a cell again only when it
+  is next on screen. A profile the screen does not claim is "Not claimed". Screen, skin and
+  viewport chips filter; a cell or screen name opens Review.
 - **Review** (`/design/screens/{screen}?state=&run=1`): one screen's states at the left, previous
   and next through them, and the dock's skin, viewport, profile and **Run**. Running, a
   `data-opens` trigger moves between the states by their start condition; Escape or a press outside
@@ -227,10 +231,13 @@ Review. The link carries `version`, `profile`, `skin`, `vp` and each view's choi
 ### The frame (`web/frame`)
 
 Every page is `<iframe sandbox="allow-scripts">` (opaque origin, no cookies) on
-`/frame/index.html` (or `/frame/check.html`, [below](#checks)), whose runtime is its only script, inline: the build (`vite.config.ts`) bundles
+`/frame/index.<hash>.html` (or `/frame/check.<hash>.html`, [below](#checks)), whose runtime is its only script, inline: the build (`vite.config.ts`) bundles
 `frame/runtime.ts` into the page, so the frame requests nothing (an opaque origin sends no cookie,
-so a sign-in proxy in front would refuse any request it made). In development the dev server
-serves it as modules instead. The viewer posts files,
+so a sign-in proxy in front would refuse any request it made). `<hash>` is 12 hex characters of
+the page's own SHA-256, compiled into the app (`features/design/frames.ts`), so the browser keeps
+the page and a new cell asks the server nothing. A tab left open across an upgrade names a page the
+server no longer has, and draws again after a reload. In development the dev server serves
+`/frame/index.html` and `/frame/check.html` as modules instead. The viewer posts files,
 skin, state and profile (`protocol.ts`, checked on both sides, only from the frame's own window);
 the runtime writes token custom properties, expands `<bd-use>` (marking each element with its
 component file), binds content keys, opens the state's element and answers `ready`, `result`,
@@ -251,7 +258,7 @@ alone. Its colours are tokens of its own (`page.css`), as it cannot load the app
 
 ### Checks
 
-`/frame/check.html` is the same runtime with the checks (`frame/check.ts`, `frame/checks/`) and
+The check page is the same runtime with the checks (`frame/check.ts`, `frame/checks/`) and
 axe-core (its licence notice kept in the page), so the 680 KB load only where checks run. One hidden
 frame (`CheckRunner.tsx`) draws a combination, waits for its width, ends its animations and answers
 `checked`: rule, severity, element (`data-id` and file), message, measurement. Results stay in the
@@ -322,12 +329,14 @@ which no longer hold, links a bug's comment, and has **Undo**. A link to a sorte
 ## Nginx
 
 Strict CSP (`default-src 'self'`, no inline script, no eval), `nosniff`,
-`frame-ancestors 'none'`; hashed assets immutable, `index.html` `no-cache`. `/frame/index.html` and `/frame/check.html` have
+`frame-ancestors 'none'`; hashed assets immutable, `index.html` `no-cache`. The two frame pages
+(`~ "^/frame/(index|check)\.[0-9a-f]{12}\.html$"`) are `private, immutable`; any other `/frame/`
+name is a 404 marked `no-store`, and a 404 for a frame name carries no `Cache-Control`. They have
 their own policy, written by the build to `dist/frame-headers.conf` (the image's
 `/etc/nginx/snippets/frame-headers.conf`): `default-src 'none'; script-src 'sha256-…'` (both inline
 scripts' hashes) `; style-src 'unsafe-inline'; img-src data:; font-src data:; base-uri 'none';
 form-action 'none'; frame-ancestors 'self'`. A deployment with its own Nginx config includes that
-snippet in a location for both (`~ ^/frame/(index|check)\.html$`). Schema checks are
+snippet in a location with that expression (quoted, for its braces). Schema checks are
 precompiled Ajv code. Gzip for HTML, CSS, JavaScript and the comparison index only (no image,
 no other API answer). `/api/v1/imports/` is passed unbuffered (4 GiB, 30 min). `/api/`, `/mcp`,
 `/oauth/` and `/.well-known/oauth-*` go to the backend (in development, Vite's proxy does the
