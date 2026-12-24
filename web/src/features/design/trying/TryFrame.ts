@@ -1,6 +1,7 @@
 /* One hidden page at one width, for trying content: the check page in the live frame's sandbox
    (opaque origin, no cookies), asked one value at a time. It is not React's: a run goes on while
    the reader moves between Findings and Review. */
+import { FRAMES } from '../frames.js';
 import {
   parseFromFrame,
   type Anchor,
@@ -48,7 +49,7 @@ export class TryFrame {
     this.frame.style.width = `${viewport.width}px`;
     this.frame.style.height = `${viewport.height}px`;
     // Set once, before it is on the page: a frame loaded twice may be left without a size.
-    this.frame.src = '/frame/check.html';
+    this.frame.src = FRAMES.check;
     let loads = 0;
     this.frame.addEventListener('load', () => {
       loads += 1;

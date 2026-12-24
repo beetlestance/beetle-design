@@ -1,12 +1,12 @@
 /* The hidden check frame: `/frame/check.html` in the live frame's sandbox. It draws and checks one
    job after another and records what each found. One that does not answer is recorded as not
    checked, and the frame starts again. */
+import { FRAMES } from './frames.js';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type RefObject } from 'react';
 import { parseFromFrame, type FromFrame, type ToFrame } from '../../../frame/protocol.js';
 import { record, resultOf, useResults, type CheckJob } from './checkStore.js';
 import { drawingOf, type Design } from './model.js';
 
-const CHECK_URL = '/frame/check.html';
 const START_MS = 15_000;
 const JOB_MS = 30_000;
 
@@ -95,7 +95,7 @@ function CheckFrame({ design, jobs, onLost }: FrameProps) {
       ref={frame}
       className="dz-iframe is-inert"
       sandbox="allow-scripts"
-      src={CHECK_URL}
+      src={FRAMES.check}
       title="Checks"
       style={{ width: viewport?.width, height: viewport?.height }}
       tabIndex={-1}

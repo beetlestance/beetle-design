@@ -76,10 +76,10 @@ export function s3BlobStore(options: S3BlobStoreOptions): BlobStore {
       throw error;
     }
   };
-  const body = async (sha: string, Range?: string): Promise<Body> => {
+  const get = async (sha: string, Range?: string) => {
     const answer = await client.send(new GetObjectCommand({ Bucket, Key: key(sha), ...(Range && { Range }) }));
     if (!answer.Body) throw new Error('GetObject answered without a body');
-    return answer.Body as unknown as Body;
+    return { size: answer.ContentLength ?? 0, body: answer.Body as unknown as Body };
   };
   /** Content-addressed: an object already at the key with the same size is this blob. */
   const stored = async (sha: string, bytes: number) => (await size(sha)) === bytes;
@@ -108,16 +108,17 @@ export function s3BlobStore(options: S3BlobStoreOptions): BlobStore {
     head: async (sha, bytes) => {
       if (bytes <= 0) return new Uint8Array(0);
       try {
-        return await (await body(sha, `bytes=0-${bytes - 1}`)).transformToByteArray();
+        return await (await get(sha, `bytes=0-${bytes - 1}`)).body.transformToByteArray();
       } catch (error) {
         // An empty object has no byte 0 to start a range at.
         if ((error as { name?: unknown }).name === 'InvalidRange') return new Uint8Array(0);
         throw error;
       }
     },
-    read: async (sha) => (await body(sha)).transformToByteArray(),
-    stream: async function* (sha) {
-      yield* await body(sha);
+    read: async (sha) => (await get(sha)).body.transformToByteArray(),
+    open: async (sha) => {
+      const { size, body } = await get(sha);
+      return { size, bytes: body };
     },
     size,
     remove: async (sha) => {

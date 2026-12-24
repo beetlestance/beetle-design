@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
@@ -45,24 +46,45 @@ const page = (title: string, code: string) =>
    axe-core), each one page with its script inline, and the Nginx headers for both. Their origin is
    opaque, so a request they made would carry no cookie, and a sign-in proxy in front of the
    installation would refuse it; with nothing to fetch, they work behind any proxy. The policy
-   admits exactly these scripts by their hashes (dist/frame-headers.conf, an Nginx snippet). */
+   admits exactly these scripts by their hashes (dist/frame-headers.conf, an Nginx snippet). A file's
+   name holds its hash, so the browser asks for it once and not for every cell of a Matrix. */
+async function frames() {
+  const [live, check] = await Promise.all([
+    inlineScript('frame/runtime.ts'),
+    inlineScript('frame/check.ts', await axeNotice()),
+  ]);
+  const file = (name: string, html: string) => {
+    const hash = createHash('sha256').update(html).digest('hex').slice(0, 12);
+    return { path: `/frame/${name}.${hash}.html`, html };
+  };
+  return {
+    scripts: [live, check],
+    live: file('index', page('Design frame', live.code)),
+    check: file('check', page('Design check frame', check.code)),
+  };
+}
+
+let built: ReturnType<typeof frames> | undefined;
+const builtFrames = () => (built ??= frames());
+
 const inlineFrame: Plugin = {
   name: 'design-frame-inline',
   apply: 'build',
+  async config() {
+    const { live, check } = await builtFrames();
+    return { define: { __FRAMES__: JSON.stringify({ live: live.path, check: check.path }) } };
+  },
   async closeBundle() {
-    const [live, check] = await Promise.all([
-      inlineScript('frame/runtime.ts'),
-      inlineScript('frame/check.ts', await axeNotice()),
-    ]);
+    const { scripts, live, check } = await builtFrames();
     await mkdir(resolve(outDir, 'frame'), { recursive: true });
-    await writeFile(resolve(outDir, 'frame/index.html'), page('Design frame', live.code));
-    await writeFile(resolve(outDir, 'frame/check.html'), page('Design check frame', check.code));
+    for (const { path, html } of [live, check]) await writeFile(resolve(outDir, `.${path}`), html);
     await writeFile(
       resolve(outDir, '../frame-headers.conf'),
       '# Written by the web build (web/vite.config.ts): the design frames admit only their inline scripts.\n' +
-        `add_header Content-Security-Policy "${closedPolicy([live, check])}; frame-ancestors 'self'" always;\n` +
+        `add_header Content-Security-Policy "${closedPolicy(scripts)}; frame-ancestors 'self'" always;\n` +
         'include /etc/nginx/snippets/common-headers.conf;\n' +
-        'add_header Cache-Control "no-cache" always;\n',
+        // Named by what they hold. Not "always", which would keep a 404 as well.
+        'add_header Cache-Control "private, max-age=31536000, immutable";\n',
     );
   },
 };
