@@ -183,7 +183,9 @@ side, nothing here is drawn. The design is `/projects/{p}/design…`, the implem
 ## Designs (`features/design`)
 
 A design project shows on Home with a **Design · live** badge, three screens drawn live, its
-version (and the implementation's revision) and how many claimed combinations load. It opens `/projects/{p}/design`. People do not edit
+version (and the implementation's revision) and how many claimed combinations load. Its files are
+read once its row is on or within 240 px of the screen, and its screens drawn while it is, or while
+it is among the last rows that were (a ninth of the Matrix's cell limit, per list). It opens `/projects/{p}/design`. People do not edit
 a design (agents do, through the [API](designs.md#editing-api-agents)); they comment and decide in
 Review. The link carries `version`, `profile`, `skin`, `vp` and each view's choices.
 

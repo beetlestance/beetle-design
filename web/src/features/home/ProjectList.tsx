@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Icon } from '../../components/Icon.js';
-import { DesignMeta, DesignStatus, DesignThumbs } from '../design/DesignRow.js';
+import { DesignMeta, DesignStatus, DesignThumbs, useDesignRow } from '../design/DesignRow.js';
+import { keptAway, useKept, type Kept } from '../design/kept.js';
 import type { Project } from './projectGroups.js';
 import { roleOn, useAccount } from '../../app/account.js';
 import { RemoveProject, type Removing } from './RemoveProject.js';
@@ -58,16 +59,28 @@ function Meta({ project }: { project: Project }) {
   );
 }
 
-function Summary({ project }: { project: Project }) {
-  if (project.kind === 'design') return <DesignStatus project={project.id} />;
+function Summary({ project, wanted }: { project: Project; wanted: boolean }) {
+  // A row not yet near the screen has read nothing, and says nothing rather than "0 claimed".
+  if (project.kind === 'design') return wanted ? <DesignStatus project={project.id} /> : <div className="hp-status" />;
   return project.latest ? <Progress latest={project.latest} /> : <div className="hp-status quiet">No revision yet</div>;
 }
 
-function Row({ project, onRemove }: { project: Project; onRemove?: (opener: HTMLElement) => void }) {
+interface RowProps {
+  project: Project;
+  kept: Kept;
+  onRemove?: (opener: HTMLElement) => void;
+}
+
+function Row({ project, kept, onRemove }: RowProps) {
   const design = project.kind === 'design';
+  const { ref, wanted, live } = useDesignRow(project.id, kept, design);
   return (
-    <li className="hp-row">
-      {design ? <DesignThumbs project={project.id} /> : <Thumbs project={project.id} revision={project.latest?.id} />}
+    <li className="hp-row" ref={ref}>
+      {design ? (
+        <DesignThumbs project={project.id} wanted={wanted} live={live} />
+      ) : (
+        <Thumbs project={project.id} revision={project.latest?.id} />
+      )}
       <div className="hp-body">
         {/* The name's link covers the row, as the reference's whole row opens the project. */}
         <Link
@@ -79,7 +92,7 @@ function Row({ project, onRemove }: { project: Project; onRemove?: (opener: HTML
         {design && <span className="dz-badge is-ok dz-kind">Design · live</span>}
         {design ? <DesignMeta project={project.id} revision={project.latest?.label} /> : <Meta project={project} />}
       </div>
-      <Summary project={project} />
+      <Summary project={project} wanted={wanted} />
       <div className="hp-end">
         {onRemove && (
           <button
@@ -104,6 +117,8 @@ function Row({ project, onRemove }: { project: Project; onRemove?: (opener: HTML
 export function ProjectRows({ projects, heading }: { projects: readonly Project[]; heading: string }) {
   const session = useAccount().data;
   const [removing, setRemoving] = useState<Removing>();
+  // A design row is three frames: far fewer rows are kept than the Matrix keeps cells.
+  const kept = useKept(Math.ceil(keptAway() / 9));
   return (
     <>
       <ul className="hp-list">
@@ -111,6 +126,7 @@ export function ProjectRows({ projects, heading }: { projects: readonly Project[
           <Row
             key={project.id}
             project={project}
+            kept={kept}
             {...(roleOn(session, project.id) === 'admin' && {
               onRemove: (opener: HTMLElement) => setRemoving({ project, opener, heading }),
             })}
