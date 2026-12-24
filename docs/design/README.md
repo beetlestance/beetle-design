@@ -104,6 +104,9 @@ grouping, states), not the content.
 | Compare with design, Beside (D3) | [sides-compare-beside-dark](reference/sides-compare-beside-dark.png) | [sides-compare-beside-light](reference/sides-compare-beside-light.png) |
 | Compare with design, Swipe (D3) | [sides-compare-swipe-dark](reference/sides-compare-swipe-dark.png) | [sides-compare-swipe-light](reference/sides-compare-swipe-light.png) |
 | Compare with design, Opacity (D3) | [sides-compare-opacity-dark](reference/sides-compare-opacity-dark.png) | [sides-compare-opacity-light](reference/sides-compare-opacity-light.png) |
+| Directions, side by side | [directions-dark](reference/directions-dark.png) | [directions-light](reference/directions-light.png) |
+| Directions, one at a time (390 px) | [directions-390-dark](reference/directions-390-dark.png) | [directions-390-light](reference/directions-390-light.png) |
+| A direction in Review | [directions-review-dark](reference/directions-review-dark.png) | [directions-review-light](reference/directions-review-light.png) |
 
 ## Rules
 
