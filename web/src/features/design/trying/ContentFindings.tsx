@@ -9,7 +9,7 @@ import type { ReadyWorkspace } from '../workspace.js';
 import { limitText, whenOf, type Break, type Stage } from './breaks.js';
 import { fieldsOf } from './fields.js';
 import { linkTo } from './link.js';
-import { useRun } from './store.js';
+import { useLeft } from './sorting.js';
 import { isGoing, Progress, runText, TryButton, Unknown, widthsOf } from './words.js';
 
 function StageLine({ workspace, screen, stage }: { workspace: ReadyWorkspace; screen: ScreenDef; stage: Stage }) {
@@ -48,15 +48,16 @@ function FieldRow({ workspace, screen, found }: { workspace: ReadyWorkspace; scr
 
 function ScreenRow({ workspace, screen }: { workspace: ReadyWorkspace; screen: ScreenDef }) {
   const { design } = workspace;
-  const run = useRun(design.versionId, screen.id);
+  const left = useLeft(workspace.project, design, screen);
+  const { run, breaks } = left;
   const fields = useMemo(() => fieldsOf(design, screen).length, [design, screen]);
   return (
     <li className="dz-tryscreen">
       <div className="dz-tryhead">
         <h3>{screen.title}</h3>
-        <span className="dz-fmsg">{runText(run, fields)}</span>
+        <span className="dz-fmsg">{runText(left, fields)}</span>
         <span className="sr-only" role="status">
-          {run && `${screen.title}: ${isGoing(run) ? 'trying content' : runText(run, fields)}`}
+          {run && `${screen.title}: ${isGoing(run) ? 'trying content' : runText(left, fields)}`}
         </span>
         {run && isGoing(run) ? (
           <Progress run={run} />
@@ -65,9 +66,9 @@ function ScreenRow({ workspace, screen }: { workspace: ReadyWorkspace; screen: S
         )}
         {fields > 0 && <TryButton design={design} screen={screen} run={run} />}
       </div>
-      {run && run.breaks.length > 0 && (
+      {breaks.length > 0 && (
         <ul>
-          {run.breaks.map((found) => (
+          {breaks.map((found) => (
             <FieldRow key={found.field.name} workspace={workspace} screen={screen} found={found} />
           ))}
         </ul>

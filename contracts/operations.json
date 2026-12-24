@@ -562,6 +562,22 @@
       "path": "/projects/{project}/design/decisions/{screen}",
       "status": 204,
       "auth": "token, or session + csrf (Reviewer)"
+    },
+    {
+      "name": "sortDesignBreak",
+      "method": "POST",
+      "path": "/projects/{project}/design/sorted",
+      "request": "design-sort-request",
+      "response": "design-sorted",
+      "status": 201,
+      "auth": "token, or session + csrf (Reviewer)"
+    },
+    {
+      "name": "unsortDesignBreak",
+      "method": "DELETE",
+      "path": "/projects/{project}/design/sorted/{id}",
+      "status": 204,
+      "auth": "token, or session + csrf (Reviewer)"
     }
   ]
 }

@@ -19,6 +19,7 @@ export function sqliteProjectMove(db: DatabaseSync): (from: string, to: string) 
     design: db.prepare('UPDATE design_versions SET project_id = ? WHERE project_id = ?'),
     comments: db.prepare('UPDATE design_comments SET project_id = ? WHERE project_id = ?'),
     decisions: db.prepare('UPDATE design_decisions SET project_id = ? WHERE project_id = ?'),
+    sorted: db.prepare('UPDATE design_sorted SET project_id = ? WHERE project_id = ?'),
     pairs: db.prepare('UPDATE pairs SET project_id = ? WHERE project_id = ?'),
     grants: db.prepare('UPDATE grants SET project = ? WHERE project = ?'),
     drop: db.prepare('DELETE FROM projects WHERE id = ?'),
@@ -35,6 +36,7 @@ export function sqliteProjectMove(db: DatabaseSync): (from: string, to: string) 
       q.design.run(to, from);
       q.comments.run(to, from);
       q.decisions.run(to, from);
+      q.sorted.run(to, from);
       q.pairs.run(to, from);
       q.grants.run(to, from);
       q.drop.run(from);

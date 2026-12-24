@@ -38,6 +38,8 @@ export declare const designOutlineResponse: Validate;
 export declare const designResponse: Validate;
 export declare const designReviewResponse: Validate;
 export declare const designSearchResponse: Validate;
+export declare const designSortRequest: Validate;
+export declare const designSorted: Validate;
 export declare const designStates: Validate;
 export declare const designTokens: Validate;
 export declare const errorResponse: Validate;

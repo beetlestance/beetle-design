@@ -4,7 +4,7 @@ import { useMemo } from 'react';
 import type { Design, ScreenDef } from '../model.js';
 import type { Change } from '../view.js';
 import { sized, type Break, type Stage } from './breaks.js';
-import { profileOf, type Run } from './engine.js';
+import { profileOf } from './engine.js';
 import { fieldsOf, type Field } from './fields.js';
 import { valuesOf, withValue, type Fixture, type Value } from './values.js';
 
@@ -54,8 +54,8 @@ export const useTried = (design: Design, screen: ScreenDef, text: string | null)
   useMemo(() => (text === null ? undefined : parse(design, screen, text)), [design, screen, text]);
 
 /** The break on view and which of its sizes; none while the screen was not tried here. */
-export function shownOf(run: Run | undefined, tried: Tried | undefined) {
-  const found: Break | undefined = tried && run?.breaks.find((b) => b.field.name === tried.field.name);
+export function shownOf(breaks: Break[] | undefined, tried: Tried | undefined) {
+  const found = tried && breaks?.find((b) => b.field.name === tried.field.name);
   const stage = found?.stages.find((s) => s.value.id === tried?.value.id && s.size === tried.size);
   const fine = found?.stages.find((s) => s.value.id === tried?.value.id && s.fits === tried.size);
   return { found, stage: stage ?? fine, fits: !stage && fine !== undefined };
