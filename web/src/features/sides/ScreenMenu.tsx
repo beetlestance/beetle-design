@@ -22,7 +22,7 @@ export function ScreenMenu(props: {
   /** What the path says when `current` is not among them. */
   label: string;
   onPick: (id: string) => void;
-  onAll: () => void;
+  onAll?: (() => void) | undefined;
 }) {
   const { screens, current, onPick, onAll } = props;
   const popup = usePopup();
@@ -78,10 +78,14 @@ export function ScreenMenu(props: {
                 {s.absent && <span className="sd-absent">{s.absent}</span>}
               </button>
             ))}
-            <span className="more-sep" role="separator" />
-            <button type="button" role="menuitem" onClick={choose(onAll)}>
-              All screens (Matrix)
-            </button>
+            {onAll && (
+              <>
+                <span className="more-sep" role="separator" />
+                <button type="button" role="menuitem" onClick={choose(onAll)}>
+                  All screens (Matrix)
+                </button>
+              </>
+            )}
           </div>
         )}
       </span>

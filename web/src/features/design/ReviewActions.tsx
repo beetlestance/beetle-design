@@ -1,5 +1,6 @@
 /* The review loop at the top right: comments, checks, the screen's states, then Request changes and
-   Approve, which only a named version takes. */
+   Approve, which only a named version takes. A direction has its own actions in their place. */
+import type { ReactNode } from 'react';
 import { tip } from '../../components/HoverLabel.js';
 import { Icon } from '../../components/Icon.js';
 import type { CheckedHere } from './useChecks.js';
@@ -83,8 +84,10 @@ export function ReviewActions(props: {
   index: number;
   total: number;
   onStep: (by: number) => void;
+  /** In place of the decisions. */
+  actions?: ReactNode;
 }) {
-  const { reviewing, checked, index, total, onStep } = props;
+  const { reviewing, checked, index, total, onStep, actions } = props;
   return (
     <nav className="rv-loop" aria-label="Review">
       <Talk reviewing={reviewing} />
@@ -111,11 +114,16 @@ export function ReviewActions(props: {
       >
         <Icon name="next" />
       </button>
-      <span className="vsep" aria-hidden="true" />
-      {reviewing.readOnly ? (
-        <ReadOnly />
+      {actions !== undefined ? (
+        actions
+      ) : reviewing.readOnly ? (
+        <>
+          <span className="vsep" aria-hidden="true" />
+          <ReadOnly />
+        </>
       ) : (
         <>
+          <span className="vsep" aria-hidden="true" />
           <Decide reviewing={reviewing} decision="changes" onClick={reviewing.requestChanges} />
           <Decide reviewing={reviewing} decision="approved" onClick={reviewing.approve} />
           <ReviewerChip />

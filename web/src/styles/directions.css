@@ -1,0 +1,447 @@
+/* The Directions screen (features/directions) and what a direction adds to Review. Neutral, on the
+   app's tokens (decision 012). */
+
+/* A direction's path. */
+.crumb-direction,
+.rv-path > .crumb-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+}
+.dr-use,
+.dr-close,
+.dr-admins {
+  flex: none;
+  white-space: nowrap;
+}
+.dr-admins {
+  padding: 0 8px;
+  color: var(--mute);
+  font-size: 12px;
+}
+.rv-loop .dr-use {
+  height: 36px;
+  padding: 0 14px;
+}
+.rv-loop .dr-close {
+  height: 36px;
+}
+.rv-loop > .dr-admins:last-child,
+.rv-loop > .dr-use:last-child {
+  margin-right: 0;
+}
+
+/* The screen: the columns scroll under the bar and the dock. */
+.dr-main {
+  display: flex;
+  flex-direction: column;
+  justify-content: safe center;
+  overflow: auto;
+  padding: calc(var(--edge) + 64px) var(--edge) 84px;
+  background: var(--bg);
+}
+.dr-main.has-side {
+  padding-right: calc(360px + 2 * var(--edge));
+}
+.dr-cols {
+  --head: 76px;
+  --col: max(240px, calc(((100dvh - 164px) / var(--rows) - var(--head)) * var(--ratio)));
+  display: grid;
+  grid-template-columns: repeat(var(--n), minmax(0, var(--col)));
+  justify-content: center;
+  gap: 8px 16px;
+}
+/* A row of tall pages keeps its actions under the sentence. */
+.dr-cols.is-tall {
+  --head: 140px;
+}
+.dr-col {
+  display: grid;
+  grid-row: span 2;
+  grid-template-rows: subgrid;
+  gap: 8px;
+  min-width: 0;
+}
+/* The head's own width decides where its actions go. The column itself must not be a container:
+   the comments drawer inside it is fixed to the window. */
+.dr-top {
+  display: flex;
+  flex-direction: column;
+  container-type: inline-size;
+}
+.dr-head {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.dr-head h2 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.dr-head h2 span {
+  color: var(--mute);
+  font-size: 13px;
+  font-weight: 400;
+}
+.dr-head p {
+  margin: 0;
+  color: var(--body);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.dr-acts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: auto;
+  padding-top: 4px;
+}
+.dr-acts .btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.dr-acts .dr-talk .ico {
+  width: 14px;
+  height: 14px;
+}
+@container (min-width: 440px) {
+  .dr-head {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-content: start;
+    align-items: center;
+    column-gap: 12px;
+  }
+  .dr-head h2 {
+    grid-area: 1 / 1;
+  }
+  .dr-acts {
+    grid-area: 1 / 2;
+    justify-content: flex-end;
+    margin: 0;
+    padding: 0;
+  }
+  .dr-head p {
+    grid-column: 1 / -1;
+  }
+}
+.dr-page {
+  position: relative;
+  align-self: start;
+  overflow: hidden;
+  border-radius: 4px;
+  box-shadow: 0 0 0 1px var(--ring-strong);
+}
+.dr-col.is-talking .dr-page {
+  box-shadow: 0 0 0 2px var(--ink);
+}
+.dr-page .dz-iframe {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+.dr-note {
+  margin: 0;
+  padding: 24px 12px;
+  color: var(--mute);
+  font-size: 13px;
+  text-align: center;
+}
+
+/* A tablet's two and a phone's one are chosen here. */
+.dr-switch {
+  display: flex;
+  flex: none;
+  gap: 4px;
+  max-width: 100%;
+  margin: 0 auto;
+  padding: 2px 2px 14px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.dr-switch button {
+  flex: none;
+  max-width: 200px;
+  height: 36px;
+  padding: 0 12px;
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--pill);
+  background: none;
+  box-shadow: inset 0 0 0 1px var(--ring-strong);
+  color: var(--body);
+  font: 500 13px var(--sans);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.dr-switch button[aria-pressed='true'] {
+  background: var(--ink);
+  box-shadow: none;
+  color: var(--bg);
+}
+
+/* None yet. */
+.dr-ask {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  text-align: center;
+}
+.dr-ask p {
+  margin: 0;
+  color: var(--body);
+  font-size: 13px;
+}
+.dr-ask-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  max-width: 100%;
+  padding: 8px 8px 8px 16px;
+  border-radius: var(--r);
+  background: var(--panel);
+  box-shadow: inset 0 0 0 1px var(--ring-strong);
+  text-align: left;
+}
+.dr-ask-line code {
+  min-width: 0;
+  color: var(--ink);
+  font: 400 13px/1.5 var(--mono);
+  overflow-wrap: anywhere;
+  padding: 0;
+  background: none;
+  box-shadow: none;
+  text-align: left;
+}
+.dr-ask-line .btn {
+  flex: none;
+}
+
+/* The dock's state. */
+.dr-state {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  padding: 0 6px;
+  color: var(--mute);
+  font-size: 13px;
+  white-space: nowrap;
+}
+.dr-state b {
+  color: var(--ink);
+  font-weight: 500;
+}
+.dr-state select {
+  max-width: 190px;
+  height: 32px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: var(--track);
+  color: var(--ink);
+  font: 500 13px var(--sans);
+  text-overflow: ellipsis;
+}
+
+/* Closed directions, on the comments' panel. */
+.dr-closed {
+  bottom: 84px;
+}
+.dr-closed ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.dr-closed li {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 4px;
+  box-shadow: inset 0 1px 0 var(--ring);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.dr-closed li > div {
+  display: flex;
+  gap: 4px;
+  margin-top: 4px;
+}
+.dr-closed .dr-plain {
+  box-shadow: none;
+}
+.dr-kept {
+  margin-top: auto !important;
+  padding: 0 4px;
+}
+
+/* The use dialog. */
+.dr-dialog {
+  max-height: calc(100dvh - 32px);
+  overflow: auto;
+}
+.dr-files,
+.dr-others {
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.dr-files li,
+.dr-others li {
+  margin-bottom: 4px;
+}
+.dr-others li {
+  font-weight: 600;
+  font-size: 14px;
+}
+.dr-dialog .dr-ask-line {
+  margin-top: 4px;
+}
+.dr-step .pos {
+  white-space: nowrap;
+}
+
+@media (max-width: 1000px) {
+  .dr-main {
+    justify-content: flex-start;
+  }
+  /* With none yet there is one sentence: it stays in the middle. */
+  .dr-main:has(> .dr-ask) {
+    justify-content: safe center;
+  }
+  .dr-cols {
+    --col: minmax(0, 1fr);
+    grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+  }
+  .dr-cols.is-tall {
+    --col: calc((100dvh - 164px - 190px) * var(--ratio));
+    grid-template-columns: repeat(var(--n), minmax(0, max(240px, var(--col))));
+  }
+}
+@media (max-width: 760px) {
+  .dr-main,
+  .dr-main.has-side {
+    padding: 72px 16px 84px;
+  }
+  .dr-closed {
+    bottom: 0;
+    z-index: 12;
+  }
+}
+@media (max-width: 560px) {
+  .dr-main,
+  .dr-main.has-side {
+    padding-top: 80px;
+  }
+  .dr-cols,
+  .dr-cols.is-tall {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .dr-switch {
+    justify-content: flex-start;
+    margin: 0 -16px;
+    padding: 2px 16px 12px;
+  }
+  .dr-step,
+  .rv-loop .dr-close,
+  .rv-loop .dr-admins {
+    display: none;
+  }
+  .rv-loop .dr-use {
+    padding: 0 10px;
+  }
+  .dr-acts .btn,
+  .dr-closed .btn,
+  .dr-ask .btn {
+    height: 36px;
+  }
+  .dr-ask-line {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 12px;
+  }
+  .dr-ask-line .btn {
+    align-self: center;
+  }
+  .dr-state select {
+    max-width: 92px;
+  }
+}
+/* A direction's path keeps its name: the project's gives way where the two do not fit. */
+@media (max-width: 1000px) {
+  .is-direction .crumb-project,
+  .is-direction .crumb-project + .crumb-sep {
+    display: none;
+  }
+}
+/* A tablet window: a column's comments and the closed list are a sheet at the bottom. */
+@media (min-width: 761px) and (max-width: 1000px) {
+  :root .rv.dz .dr-main.has-side {
+    padding-right: var(--edge);
+  }
+  :root .rv.dz .dr-main .rv-comments,
+  :root .rv.dz .dr-closed {
+    top: auto;
+    left: var(--edge);
+    width: auto;
+    height: 42%;
+  }
+}
+
+/* A design has five views: below a small desktop their tabs stand closer, and on a tablet they take
+   the row below the path, with everything under them moved down by the same. */
+@media (min-width: 1201px) and (max-width: 1500px) {
+  .rv.dz .rv-tabs .tab {
+    padding: 0 9px;
+  }
+}
+/* The stage says "Live" too: the path's tag gives its room to the project's name. */
+@media (min-width: 1201px) and (max-width: 1340px) {
+  .rv.dz .rv-path .dz-badge.is-ok {
+    display: none;
+  }
+}
+@media (min-width: 761px) and (max-width: 1200px) {
+  :root .rv.dz {
+    --row2: calc(var(--edge) + 116px);
+  }
+  :root .rv.dz .rv-top {
+    grid-template-columns: minmax(0, 1fr) auto;
+    row-gap: 8px;
+  }
+  :root .rv.dz .rv-top > .rv-path {
+    grid-area: 1 / 1;
+  }
+  :root .rv.dz .rv-top > .rv-loop,
+  :root .rv.dz .rv-top > .read-only-pill {
+    grid-area: 1 / 2;
+  }
+  :root .rv.dz .rv-top > .rv-tabs {
+    grid-area: 2 / 1 / auto / -1;
+  }
+  :root .rv.dz .dz-stage {
+    padding-top: 172px;
+  }
+  :root .rv.dz .dz-page {
+    padding-top: 148px;
+  }
+  :root .rv.dz .dr-main {
+    padding-top: calc(var(--edge) + 120px);
+  }
+  :root .rv.dz .rv-comments {
+    top: var(--row2);
+  }
+}

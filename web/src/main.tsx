@@ -18,6 +18,7 @@ import './styles/help.css';
 import './styles/pin-place.css';
 import './styles/narrow.css';
 import './styles/design.css';
+import './styles/directions.css';
 import './styles/design-checks.css';
 import './styles/design-content.css';
 import './styles/handoff.css';

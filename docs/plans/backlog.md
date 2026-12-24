@@ -33,6 +33,9 @@ Open work, one line each. Shipped behaviour is in [system](../system/README.md).
 - A handoff's tokens in other formats, such as the Design Tokens Community Group's, once someone needs one: tokens here
   have no types, so each value's would have to be guessed.
 
+- Directions: mixing parts of two is left to the agent; screenshots of an implementation have none; a
+  direction's Review does not run Try content.
+
 ## Known defects
 
 - A future swipe handle needs keyboard and single-tap alternatives to dragging.
