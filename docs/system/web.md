@@ -277,7 +277,7 @@ alone. Its colours are tokens of its own (`page.css`), as it cannot load the app
 
 The check page is the same runtime with the checks (`frame/check.ts`, `frame/checks/`) and
 axe-core (its licence notice kept in the page), so the 680 KB load only where checks run. One hidden
-frame (`CheckRunner.tsx`) draws a combination, waits for its width, ends its animations and answers
+frame, closed 10 s after nothing is left to check (`CheckRunner.tsx`) draws a combination, waits for its width, ends its animations and answers
 `checked`: rule, severity, element (`data-id` and file), message, measurement. Results stay in the
 page's memory for the last four versions; nothing is sent to the server. Findings never hold back
 a decision. The browser and system are named beside the results (`app/browser.ts`, from the User-Agent; the parser

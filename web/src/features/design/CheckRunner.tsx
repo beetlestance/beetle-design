@@ -110,10 +110,31 @@ function CheckFrame({ design, jobs, onLost }: FrameProps) {
   );
 }
 
+/** The check page is large: it is closed once nothing is left to check, after long enough that the
+    next combination someone steps to finds it still open. */
+const IDLE_MS = 10_000;
+
+/** True while `on`, and for `ms` after. */
+function useLinger(on: boolean, ms: number) {
+  const [held, setHeld] = useState(on);
+  if (on && !held) setHeld(true);
+  useEffect(() => {
+    if (on || !held) return undefined;
+    const timer = setTimeout(() => setHeld(false), ms);
+    return () => clearTimeout(timer);
+  }, [on, held, ms]);
+  return on || held;
+}
+
 /** Checks `jobs` in order. Put it on the page while its results are looked at. */
 export function CheckRunner({ design, jobs }: { design: Design; jobs: CheckJob[] }) {
   const [life, setLife] = useState(0);
-  if (jobs.length === 0) return null;
+  const results = useResults(design.versionId);
+  const open = useLinger(
+    jobs.some((job) => !resultOf(results, job)),
+    IDLE_MS,
+  );
+  if (!open || jobs.length === 0) return null;
   return (
     <div className="dz-hidden" aria-hidden="true">
       <CheckFrame key={life} design={design} jobs={jobs} onLost={() => setLife((n) => n + 1)} />
