@@ -167,15 +167,18 @@ side, nothing here is drawn. The design is `/projects/{p}/design…`, the implem
   screenshot's place says which it is, in every mode beside it (stacked on a phone).
   Previous, position and next (`j`/`k`, arrows) in the top right step through the states that have
   both, in the design's order; from any other state they go to the nearest before or after. From
-  761 to 1280 px they take the path's row and the screens the one below.
-- Pairs are automatic. An Admin of the project corrects one from "⋯" (in the top right pill, on a
-  narrow window the path's), **Wrong screenshot for this design?**: a dialog with the state the
-  screenshot shows, or **Not in the design**, and its skin and viewport when their names found none.
-  It saves on **Save**, for later uploads too.
-- While something on view was paired by hand a line above the captions says so (**Paired by hand**,
-  or which of state, skin and viewport), with **Reset** for an Admin. A state left without its
-  screenshot because that was paired elsewhere says where under "Not implemented yet", with the same
-  **Reset**.
+  761 to 1200 px they take the path's row and the screens the one below.
+- Pairs are automatic. An Admin corrects one from **Wrong screenshot?** in the implementation's
+  caption (on a phone, "⋯"): a dialog with the state the screenshot shows, or **Not in the design**,
+  and its skin and viewport when their names found none. It saves on **Save**, for later uploads too.
+- While something on view was paired by hand the caption says so instead (**Paired by hand**, or
+  which of state, skin and viewport), in plain text for a non-Admin, and the dialog has **Reset**. A
+  state left without its screenshot because that was paired elsewhere says where under "Not
+  implemented yet", with **Reset** there.
+- The caption keeps to one line (on a phone, plus the built-from line): what does not fit is left
+  out whole, the skin and viewport first, then built-from, then the revision.
+- A link to an unbuilt state that names no skin or viewport draws the design's skin named like the
+  app's theme and its viewport nearest the window's width when Compare opened.
 
 ## Designs (`features/design`)
 

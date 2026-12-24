@@ -28,9 +28,10 @@ export function useCorrections(project: string) {
     busy: pair.isPending,
     problem: pair.error?.message,
     opener,
-    ask: () => {
+    /** Opens the dialog; without `from`, the focused button opened it (a menu item hands it back). */
+    ask: (from = document.activeElement as HTMLElement | null) => {
       pair.reset();
-      setOpener(document.activeElement as HTMLElement | null);
+      setOpener(from);
     },
     close: () => setOpener(null),
   };

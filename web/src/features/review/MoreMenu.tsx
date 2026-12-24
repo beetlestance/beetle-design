@@ -16,7 +16,7 @@ import { SCREENS, useScreen, type Screen } from './ScreenTabs.js';
 
 type Popup = ReturnType<typeof usePopup>;
 
-export const MoreIcon = () => (
+const MoreIcon = () => (
   <svg viewBox="0 0 24 24" className="ico" aria-hidden="true">
     <circle cx="5" cy="12" r="1.4" fill="currentColor" stroke="none" />
     <circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none" />

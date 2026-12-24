@@ -1,6 +1,6 @@
 /* "Wrong screenshot for this design?": an Admin says which design state the screenshot on view
    shows, and which of the design's skins and viewports when its own found none. Nothing is saved
-   until Save; what is saved is kept for later uploads. */
+   until Save or Reset (back to automatic pairing); what is saved is kept for later uploads. */
 import { useRef, useState, type RefObject } from 'react';
 import { AccessSheet } from '../../../components/AccessSheet.js';
 import type { Design } from '../../design/model.js';
@@ -8,6 +8,7 @@ import type { PairChange } from '../../sides/data.js';
 import { statesOf, type Axis, type PairKind, type Pairing } from '../../sides/pairing.js';
 import type { Case, ReviewModel, Shot } from '../model.js';
 import { labelOf } from '../selection.js';
+import { byHand, sentenceFor } from './ByHand.js';
 
 /** "Not in the design", as a select's value. */
 const NONE = '';
@@ -89,6 +90,7 @@ export function PairDialog(
   const fields = fieldsOf(props);
   const [chosen, setChosen] = useState<Partial<Record<PairKind, string>>>({});
   const first = useRef<HTMLSelectElement>(null);
+  const hand = byHand(props.pairing, item, props.shot);
   const changes = fields.flatMap(({ kind, implementation, now }): PairChange[] => {
     const value = chosen[kind] ?? now;
     return value === now ? [] : [{ kind, implementation, design: value === NONE ? null : value }];
@@ -104,11 +106,25 @@ export function PairDialog(
       returnFocus={returnFocus}
       onSubmit={() => onSave(changes)}
       onClose={onClose}
+      aside={
+        hand.length > 0 && (
+          <button
+            type="button"
+            className="btn ghost sd-aside"
+            aria-disabled={busy}
+            aria-label={hand.length > 1 ? 'Reset all to automatic pairing' : 'Reset to automatic pairing'}
+            onClick={() => !busy && onSave(hand.map((h) => h.change))}
+          >
+            {hand.length > 1 ? 'Reset all' : 'Reset'}
+          </button>
+        )
+      }
     >
       <p>
         The screenshot “{item.title}” ({item.id}) is compared with the design state below. If it shows something else,
         choose what it shows.
       </p>
+      {hand.length > 0 && <p>{sentenceFor(hand.map((h) => h.what))}</p>}
       {fields.map((field, i) => (
         <Choice
           key={field.kind}

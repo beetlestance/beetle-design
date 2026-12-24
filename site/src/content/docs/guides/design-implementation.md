@@ -91,11 +91,11 @@ not approve the design.
 ## Correct a wrong screenshot
 
 Beetle Design pairs screenshots with design states by itself, from their names. When one is wrong, or
-a case found none, an Admin of the project can correct it in **Compare with design**: open **⋯** at
-the top right, choose **Wrong screenshot for this design?**, pick the state the screenshot shows (or
+a case found none, an Admin of the project can correct it in **Compare with design**: choose **Wrong
+screenshot?** above the screenshot (on a phone, in **⋯**), pick the state the screenshot shows (or
 **Not in the design**) and **Save**. A skin or viewport whose name the design does not have can be
 set there too. The choice is kept for later uploads.
 
-Compare then says **Paired by hand** above the captions, and **Reset** goes back to automatic
-pairing. A state whose screenshot was moved elsewhere says so under **Not implemented yet**, with the
-same **Reset**.
+The same place then says **Paired by hand**, and its dialog has **Reset**, which goes back to
+automatic pairing. A state whose screenshot was moved elsewhere says so under **Not implemented
+yet**, with **Reset** beside it.

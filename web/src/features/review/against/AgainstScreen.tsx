@@ -1,7 +1,7 @@
 /* Compare with design (`with=beside`, `swipe` or `opacity` in the link): a case's screenshot against
    the live page it implements, state by state; a state without one shows the page alone and says so.
-   The one thing written here is an Admin's correction of a pair, from "⋯" or a Reset. */
-import { useRef, useState, type ReactNode } from 'react';
+   The one thing written here is an Admin's correction of a pair, from the caption ("⋯" on a phone) or a Reset. */
+import { useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { viewportIcon } from '../../../components/Icon.js';
 import { Segment, Sep } from '../../../components/Segment.js';
@@ -19,9 +19,8 @@ import { UnknownCase } from '../StageCards.js';
 import { useReviewKeys } from '../useReviewKeys.js';
 import { useSelection, type Selection } from '../useSelection.js';
 import { AgainstStage, type AgainstMode } from './AgainstStage.js';
-import { HandNote, HeldElsewhere } from './ByHand.js';
+import { byHand, HeldElsewhere, PairControl } from './ByHand.js';
 import { PairDialog } from './PairDialog.js';
-import { PairMore, type MoreItem } from './PairMore.js';
 import { StatePick } from './StatePick.js';
 import { StateSteps, stepsOf } from './StateSteps.js';
 import { useAgainst } from './useAgainst.js';
@@ -148,16 +147,22 @@ function lookOn(model: ReviewModel, { design, side, shot }: NonNullable<StageSta
   return `${named} ${side.viewport.width}`;
 }
 
-function ImplementationCaption({ model, against }: { model: ReviewModel; against: StageState['against'] }) {
+function ImplementationCaption(props: { model: ReviewModel; against: StageState['against']; control: ReactNode }) {
+  const { model, against, control } = props;
   return (
-    <span className="sd-cap">
-      <b>Implementation</b> {model.revision.label}
-      {against.built && (
-        <span className="sd-built">
-          built from {against.built.name}
-          {against.newer && `, ${against.newer} approved since`}
-        </span>
-      )}
+    <span className="sd-cap sd-impl">
+      {/* In order of importance: what does not fit in one line is left out whole, from the end. */}
+      <span className="sd-words">
+        <b>Implementation</b>
+        <span>{model.revision.label}</span>
+        {against.built && (
+          <span className="sd-built">
+            built from {against.built.name}
+            {against.newer && `, ${against.newer} approved since`}
+          </span>
+        )}
+      </span>
+      {control}
     </span>
   );
 }
@@ -171,8 +176,9 @@ function Page(props: {
   scale: number;
   onOpen: CaseSide['open'];
   missing: ReactNode;
+  control: ReactNode;
 }) {
-  const { model, page, stage, mode, opacity, scale, onOpen, missing } = props;
+  const { model, page, stage, mode, opacity, scale, onOpen, missing, control } = props;
   const { design, side, pairing, item, shot, current } = page;
   const { viewport, against } = stage;
   const picture = shot && model.picture(shot);
@@ -191,7 +197,7 @@ function Page(props: {
           <StatePick {...{ design, pairing, current, onOpen }} />
         </span>
       }
-      implementationCaption={<ImplementationCaption model={model} against={against} />}
+      implementationCaption={<ImplementationCaption model={model} against={against} control={control} />}
     />
   );
 }
@@ -217,33 +223,34 @@ function Stage(
 ) {
   const { model, side, sel, mode, opacity, stage, fit, fix } = props;
   const { page, against } = stage;
-  const box = useRef<HTMLDivElement>(null);
   // The button pressed goes with what it resets, so the focus moves to the state menu.
   const reset = async (changes: PairChange[]) => {
     if (page && (await fix.save(changes, page.side.version.id)))
-      setTimeout(() => box.current?.querySelector<HTMLElement>('.sd-pair button')?.focus(), 0);
+      setTimeout(() => document.querySelector<HTMLElement>('.sd-pair button')?.focus(), 0);
   };
   const resets = { admin: fix.admin, busy: fix.busy, onReset: (changes: PairChange[]) => void reset(changes) };
   return (
-    <div className="sd-stage" ref={box}>
-      {page?.item && <HandNote {...resets} pairing={page.pairing} item={page.item} shot={page.shot} />}
-      <div className="dz-fit" ref={fit.ref}>
-        {page && (
-          <Page
-            {...{ model, page, stage, mode, opacity }}
-            scale={fit.scale}
-            onOpen={side.open}
-            missing={
-              <CaseGap side={side} sel={sel} model={model}>
-                {sel.absent?.ref && (
-                  <HeldElsewhere {...resets} design={page.design} pairing={page.pairing} refOn={sel.absent.ref} />
-                )}
-              </CaseGap>
-            }
-          />
-        )}
-        {!page && <NoPage model={model} sel={sel} failed={against.failed} />}
-      </div>
+    <div className="dz-fit" ref={fit.ref}>
+      {page && (
+        <Page
+          {...{ model, page, stage, mode, opacity }}
+          scale={fit.scale}
+          onOpen={side.open}
+          control={
+            page.item && (
+              <PairControl pairing={page.pairing} item={page.item} shot={page.shot} admin={fix.admin} onAsk={fix.ask} />
+            )
+          }
+          missing={
+            <CaseGap side={side} sel={sel} model={model}>
+              {sel.absent?.ref && (
+                <HeldElsewhere {...resets} design={page.design} pairing={page.pairing} refOn={sel.absent.ref} />
+              )}
+            </CaseGap>
+          }
+        />
+      )}
+      {!page && <NoPage model={model} sel={sel} failed={against.failed} />}
       <p role="status" className="sr-only">
         {fix.done}
       </p>
@@ -256,7 +263,14 @@ function Stage(
   );
 }
 
-/** The dialog an Admin opens from "⋯". */
+/** The opener, or the first of the others on screen: a Reset can take the caption's control away,
+    with the screenshot (its state has none now) or, on a phone, with the words it showed. */
+function shownFirst(opener: HTMLElement, ...others: string[]): HTMLElement | null {
+  const all = [opener, ...others.map((other) => document.querySelector<HTMLElement>(other))];
+  return all.find((element) => element?.getClientRects().length) ?? null;
+}
+
+/** The dialog an Admin opens from the caption, or from "⋯" on a phone. */
 function Correct({ model, page, fix }: { model: ReviewModel; page: StageState['page']; fix: Corrections }) {
   const { opener } = fix;
   if (!opener || !page?.item) return null;
@@ -268,7 +282,7 @@ function Correct({ model, page, fix }: { model: ReviewModel; page: StageState['p
       problem={fix.problem}
       onSave={(changes) => void fix.save(changes, side.version.id).then((saved) => saved && fix.close())}
       onClose={fix.close}
-      returnFocus={() => opener}
+      returnFocus={() => shownFirst(opener, '.sd-fix', '.more-btn', '.sd-pair button')}
     />
   );
 }
@@ -300,9 +314,14 @@ function useAgainstKeys(model: ReviewModel, sel: Selection, { mode, side, paused
   return { go, steps };
 }
 
-/** The "⋯" item: an Admin's, while a screenshot's case is on view. */
-const wrongItem = (fix: Corrections, page: StageState['page']): MoreItem | undefined =>
-  fix.admin && page?.item ? { label: 'Wrong screenshot for this design?', onPick: fix.ask } : undefined;
+/** The phone's "⋯" item: an Admin's, while a screenshot's case is on view. It says when something
+    was paired by hand, as the caption may have no room to. */
+function moreItem(fix: Corrections, page: StageState['page']) {
+  if (!fix.admin || !page?.item) return undefined;
+  const hand = byHand(page.pairing, page.item, page.shot).length > 0;
+  const label = hand ? 'Paired by hand: wrong screenshot?' : 'Wrong screenshot for this design?';
+  return { label, onPick: () => fix.ask() };
+}
 
 function Compare({ model, project, side, sel }: Props & { side: CaseSide; sel: Selection }) {
   const mode = useMode();
@@ -314,7 +333,6 @@ function Compare({ model, project, side, sel }: Props & { side: CaseSide; sel: S
   // Two pages share the width, as does the note where there is no screenshot; a narrow window stacks them.
   const beside = (mode.mode === 'beside' || !sel.shot) && !window.matchMedia(NARROW).matches;
   const fit = useFit(beside ? viewport.width * 2 + GAP * 2 : viewport.width, viewport.height);
-  const wrong = wrongItem(fix, stage.page);
   return (
     <div className="rv dz has-sides">
       <header className="rv-top">
@@ -324,15 +342,10 @@ function Compare({ model, project, side, sel }: Props & { side: CaseSide; sel: S
           detailsOpen={false}
           onDetails={() => undefined}
           screens={<CasePath side={side} onMatrix={() => go('matrix')} />}
-          more={<MoreMenu project={project} model={model} extra={wrong} />}
+          more={<MoreMenu project={project} model={model} extra={moreItem(fix, stage.page)} />}
         />
         <ScreenTabs at={side.at} />
-        <StateSteps
-          steps={steps}
-          side={side}
-          onStop={() => mode.pick(undefined)}
-          more={wrong && <PairMore item={wrong} />}
-        />
+        <StateSteps steps={steps} side={side} onStop={() => mode.pick(undefined)} />
       </header>
       <main id="review-main" className="rv-main dz-stage is-against" aria-label="Compare with design">
         <h1 className="sr-only">{`${model.project.name}: ${sel.item?.title ?? sel.absent?.name ?? ''}, compared with the design`}</h1>

@@ -151,7 +151,10 @@ export function AgainstStage(props: {
         <figure className="dz-fig" style={{ width: size.width }}>
           <figcaption>
             {implementationCaption}
-            <span className="dz-live">{look}</span>
+            {/* All or nothing: cut short, the combination would say less than the dock does. */}
+            <span className="sd-look">
+              <span className="dz-live">{look}</span>
+            </span>
           </figcaption>
           <div className={drawn.picture ? 'dz-fw' : 'dz-fw sd-gap'} style={size}>
             {drawn.picture ? <Shot drawn={drawn} /> : missing}
@@ -160,7 +163,7 @@ export function AgainstStage(props: {
       </div>
     );
   return (
-    <figure className="dz-fig" style={{ width: size.width }}>
+    <figure className="dz-fig sd-one" style={{ width: size.width }}>
       <figcaption>
         {designCaption}
         <span className="sd-right">{implementationCaption}</span>

@@ -207,26 +207,6 @@ button.dz-back {
   padding: 116px 24px 84px;
   overflow: auto;
 }
-.sd-stage {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  min-height: 0;
-}
-/* What was paired by hand: a quiet line above the captions. */
-.sd-hand {
-  display: flex;
-  flex: none;
-  flex-wrap: wrap;
-  align-items: center;
-  align-self: center;
-  justify-content: center;
-  gap: 8px;
-  margin: 0 0 8px;
-  color: var(--cap-dark);
-  font-size: 12px;
-}
 .sd-reset {
   height: 24px;
   background: var(--float);
@@ -244,9 +224,8 @@ button.dz-back {
 .sd-frame .sd-held p {
   margin: 0;
 }
-.sd-more {
-  display: inline-flex;
-  flex: none;
+.sd-aside {
+  margin-right: auto;
 }
 .sd-choice {
   display: grid;
@@ -288,10 +267,76 @@ button.dz-back {
   background: var(--float);
 }
 .sd-built {
-  overflow: hidden;
   font-weight: 400;
-  text-overflow: ellipsis;
   white-space: nowrap;
+}
+/* The implementation's caption keeps to one line. Its words wrap out of sight, last first, rather
+   than being cut; the control after them stays. */
+.sd-impl {
+  flex: 0 1 auto;
+}
+.sd-words {
+  display: flex;
+  flex: 0 1 auto;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  column-gap: 8px;
+  min-width: 0;
+  height: 24px;
+  overflow: hidden;
+  line-height: 24px;
+}
+.sd-words > b {
+  color: var(--cap-dark-strong);
+  font-weight: 600;
+}
+.sd-look {
+  display: flex;
+  flex: 1 1 0;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  justify-content: flex-end;
+  min-width: 0;
+  height: 24px;
+  overflow: hidden;
+  line-height: 24px;
+}
+/* An item alone on its line cannot wrap: this empty one stands before it. */
+.sd-look::before {
+  content: '';
+  width: 0;
+  height: 24px;
+}
+.sd-fix {
+  flex: none;
+  white-space: nowrap;
+}
+button.sd-fix {
+  height: 24px;
+  padding: 0 2px;
+  border: 0;
+  background: none;
+  color: var(--cap-dark);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+/* Inside the caption, which clips. */
+button.sd-fix:focus-visible {
+  outline-offset: -2px;
+}
+button.sd-fix:hover {
+  color: var(--cap-dark-strong);
+}
+/* Swipe and Opacity have one caption for both: it may be wider than the page under it. */
+@media (min-width: 761px) {
+  .dz-fig.sd-one figcaption {
+    align-self: center;
+    width: max-content;
+    min-width: 100%;
+    max-width: calc(100vw - 48px);
+  }
 }
 .sd-right {
   margin-left: auto;
@@ -407,7 +452,7 @@ button.dz-back {
 
 /* Compare's Previous, Next and Stop comparing need more room than the bar has beside the screens:
    up to a small desktop they stand at the path's end, and the screens take the row below. */
-@media (min-width: 761px) and (max-width: 1280px) {
+@media (min-width: 761px) and (max-width: 1200px) {
   :root .rv .rv-top:has(.sd-steps) {
     grid-template-columns: minmax(0, 1fr) auto;
     row-gap: 8px;
@@ -479,12 +524,40 @@ button.dz-back {
     order: 1;
     width: 100%;
   }
+  /* "⋯" has the item, so the caption only says when something was paired by hand. */
+  button.sd-fix.is-auto,
+  .sd-right .sd-fix {
+    display: none;
+  }
+  /* With what the screenshots were built from, that has a second line, and the words share it. */
+  .sd-impl .sd-words {
+    display: contents;
+  }
+  .sd-impl:has(.sd-built)::after {
+    content: '';
+    order: 1;
+    width: 100%;
+  }
+  .sd-pairs .sd-impl .sd-built {
+    order: 2;
+    width: auto;
+  }
+  .sd-impl:has(.sd-built) .sd-fix {
+    order: 3;
+  }
+  /* Stacked, the caption is as tall as its words: the control is left out before it adds a line. */
+  .sd-pairs .sd-impl {
+    flex-wrap: wrap;
+    row-gap: 0;
+    height: 24px;
+    overflow: hidden;
+    line-height: 24px;
+  }
+  .sd-pairs .sd-impl:has(.sd-built) {
+    height: 48px;
+  }
   .dz-stage.is-against {
     padding: 136px 16px 84px;
-  }
-  /* The path's "⋯" has the item here. */
-  .sd-more {
-    display: none;
   }
   .sd-pairs {
     flex-direction: column;

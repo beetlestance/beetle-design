@@ -1,6 +1,5 @@
 /* Previous and next in Compare with design, through the states that have both a design and a
-   screenshot, in the design's order; then an Admin's "⋯" and Stop comparing. */
-import type { ReactNode } from 'react';
+   screenshot, in the design's order; then Stop comparing. */
 import { tip } from '../../../components/HoverLabel.js';
 import { Icon } from '../../../components/Icon.js';
 import { ShortLabel } from '../../../components/ShortLabel.js';
@@ -30,8 +29,7 @@ function sentence({ index, total, current }: Steps): string {
   return `${current.name}: ${current.item ? 'not in the design' : 'not implemented'}`;
 }
 
-export function StateSteps(props: { steps: Steps; side: CaseSide; onStop: () => void; more: ReactNode }) {
-  const { steps, side, onStop, more } = props;
+export function StateSteps({ steps, side, onStop }: { steps: Steps; side: CaseSide; onStop: () => void }) {
   const { previous, next, index, total } = steps;
   const news = useCaseNews(side.key ?? '', sentence(steps));
   const at = index < 0 ? '–' : index + 1;
@@ -64,7 +62,6 @@ export function StateSteps(props: { steps: Steps; side: CaseSide; onStop: () => 
         <ShortLabel text="Next" />
       </button>
       <span className="vsep" aria-hidden="true" />
-      {more}
       <button type="button" className="btn ghost" onClick={onStop}>
         Stop comparing
       </button>
