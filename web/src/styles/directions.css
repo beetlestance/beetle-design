@@ -318,6 +318,10 @@
   .dr-main {
     justify-content: flex-start;
   }
+  /* With none yet there is one sentence: it stays in the middle. */
+  .dr-main:has(> .dr-ask) {
+    justify-content: safe center;
+  }
   .dr-cols {
     --col: minmax(0, 1fr);
     grid-template-columns: repeat(var(--n), minmax(0, 1fr));
@@ -370,7 +374,7 @@
     padding: 12px;
   }
   .dr-ask-line .btn {
-    align-self: end;
+    align-self: center;
   }
   .dr-state select {
     max-width: 92px;
