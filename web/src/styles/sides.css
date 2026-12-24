@@ -241,9 +241,49 @@ button.dz-back {
 .sd-right {
   margin-left: auto;
 }
-.sd-pair.is-fixed {
-  overflow: hidden;
-  text-overflow: ellipsis;
+.sd-level {
+  display: contents;
+}
+.dz-pop.is-screens button.sd-back {
+  gap: 6px;
+  font-weight: 500;
+}
+.sd-back .ico {
+  width: 16px;
+  height: 16px;
+}
+.sd-level .more-sep {
+  flex: none;
+}
+/* The Admin's actions stay in sight under a long list of states. */
+.sd-menu-end {
+  position: sticky;
+  bottom: -8px;
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  margin-bottom: -8px;
+  padding-bottom: 8px;
+  background: var(--float);
+}
+.dz-pop.is-screens .sd-level button {
+  scroll-margin-bottom: 96px;
+}
+.dz-pop.is-screens .sd-menu-end button {
+  scroll-margin-bottom: 0;
+}
+.sd-steps span.pos {
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+  cursor: default;
+}
+.sd-steps span.pos:hover {
+  background: none;
+}
+.sd-steps .btn {
+  flex: none;
+  white-space: nowrap;
 }
 .sd-menu-note {
   margin: 6px 10px 8px;
@@ -337,6 +377,26 @@ button.dz-back {
   font-size: 13px;
 }
 
+/* Compare's Previous, Next and Stop comparing need more room than the bar has beside the screens:
+   up to a small desktop they stand at the path's end, and the screens take the row below. */
+@media (min-width: 761px) and (max-width: 1200px) {
+  :root .rv .rv-top:has(.sd-steps) {
+    grid-template-columns: minmax(0, 1fr) auto;
+    row-gap: 8px;
+  }
+  :root .rv .rv-top:has(.sd-steps) > .rv-path {
+    grid-area: 1 / 1;
+  }
+  :root .rv .rv-top:has(.sd-steps) > .rv-loop {
+    grid-area: 1 / 2;
+  }
+  :root .rv .rv-top:has(.sd-steps) > .rv-tabs {
+    grid-area: 2 / 1 / auto / -1;
+  }
+  :root .rv .rv-top:has(.sd-steps) ~ .dz-stage.is-against {
+    padding-top: 176px;
+  }
+}
 @media (min-width: 761px) {
   .sd-screens,
   .sd-narrow {
@@ -397,7 +457,12 @@ button.dz-back {
   .sd-pairs {
     flex-direction: column;
   }
-  .sd-pair {
-    display: none;
+  .dz-fig figcaption:has(.sd-pair) {
+    height: auto;
+    min-height: 24px;
+  }
+  .sd-cap:has(.sd-pair) {
+    flex-wrap: wrap;
+    row-gap: 4px;
   }
 }

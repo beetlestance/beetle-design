@@ -1,5 +1,6 @@
 /* Compare with design (`with=beside`, `swipe` or `opacity` in the link): a case's screenshot against
-   the live page it implements. Nothing is written here; Stop comparing goes back to the case. */
+   the live page it implements, state by state. The one thing written here is an Admin's correction of
+   a pair; Stop comparing goes back to the case. */
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { viewportIcon } from '../../../components/Icon.js';
@@ -19,6 +20,7 @@ import { useReviewKeys } from '../useReviewKeys.js';
 import { useSelection, type Selection } from '../useSelection.js';
 import { AgainstStage, type AgainstMode } from './AgainstStage.js';
 import { PairPick } from './PairPick.js';
+import { StateSteps, stepsOf } from './StateSteps.js';
 import { useAgainst } from './useAgainst.js';
 import { VersionPick } from './VersionPick.js';
 
@@ -133,8 +135,9 @@ function Page(props: {
   mode: AgainstMode;
   opacity: number;
   scale: number;
+  onOpen: CaseSide['open'];
 }) {
-  const { model, page, stage, mode, opacity, scale } = props;
+  const { model, page, stage, mode, opacity, scale, onOpen } = props;
   const { design, side, pairing, item, shot } = page;
   const { viewport, against, pair } = stage;
   const picture = model.picture(shot);
@@ -152,7 +155,7 @@ function Page(props: {
           <b>Design</b>
           <VersionPick against={against} side={side} />
           <PairPick
-            {...{ design, pairing, model, item, shot }}
+            {...{ design, pairing, model, item, shot, onOpen }}
             onPair={(change) => pair.mutate({ ...change, version: side.version.id })}
           />
         </span>
@@ -193,7 +196,7 @@ function Stage(
   if (sel.absent || (sel.item && !sel.shot)) return <CaseMissing side={side} sel={sel} model={model} />;
   return (
     <div className="dz-fit" ref={fit.ref}>
-      {page && <Page {...{ model, page, stage, mode, opacity }} scale={fit.scale} />}
+      {page && <Page {...{ model, page, stage, mode, opacity }} scale={fit.scale} onOpen={side.open} />}
       {!page && <NoPage model={model} sel={sel} failed={against.failed} />}
       {pair.isError && (
         <p className="dz-failnote" role="alert">
@@ -204,26 +207,29 @@ function Stage(
   );
 }
 
-function useAgainstKeys(model: ReviewModel, sel: Selection, mode: Mode) {
+function useAgainstKeys(model: ReviewModel, sel: Selection, mode: Mode, side: CaseSide) {
   const [, go] = useScreen();
+  const steps = stepsOf(model, side);
   const cycle = (axis: 'skin' | 'viewport') => () => {
     const next = sel.shot && cycleShot(model, sel.shot, axis);
     if (next) sel.pickShot(next);
   };
   useReviewKeys({
     ...screenKeys('review', go),
+    j: () => steps.next && side.open(steps.next),
+    k: () => steps.previous && side.open(steps.previous),
     s: cycle('skin'),
     v: cycle('viewport'),
     b: () => mode.pick(mode.next),
     Escape: () => mode.pick(undefined),
   });
-  return go;
+  return { go, steps };
 }
 
 function Compare({ model, project, side, sel }: Props & { side: CaseSide; sel: Selection }) {
   const mode = useMode();
   const [opacity, setOpacity] = useState(0.5);
-  const go = useAgainstKeys(model, sel, mode);
+  const { go, steps } = useAgainstKeys(model, sel, mode, side);
   const stage = useStage(model, side, sel);
   const { viewport } = stage;
   // Two pages share the width; a narrow window stacks them.
@@ -241,14 +247,10 @@ function Compare({ model, project, side, sel }: Props & { side: CaseSide; sel: S
           more={<MoreMenu project={project} model={model} />}
         />
         <ScreenTabs at={side.at} />
-        <div className="rv-loop">
-          <button type="button" className="btn ghost" onClick={() => mode.pick(undefined)}>
-            Stop comparing
-          </button>
-        </div>
+        <StateSteps steps={steps} side={side} onStop={() => mode.pick(undefined)} />
       </header>
       <main id="review-main" className="rv-main dz-stage is-against" aria-label="Compare with design">
-        <h1 className="sr-only">{`${model.project.name}: ${sel.item?.title ?? ''}, compared with the design`}</h1>
+        <h1 className="sr-only">{`${model.project.name}: ${sel.item?.title ?? sel.absent?.name ?? ''}, compared with the design`}</h1>
         <Stage {...{ model, side, sel, opacity, stage, fit }} mode={mode.mode} />
       </main>
       <Controls

@@ -161,8 +161,15 @@ side, nothing here is drawn. The design is `/projects/{p}/design…`, the implem
   head (`version=`), drawn with the `ideal` profile. The caption names the version built from, and a newer one
   approved since. The swipe divider drags, jumps to a press and moves with the arrow keys. There is no
   pixel verdict.
-- There, an Admin of the project chooses another state for the case, or **Not in the design**, and
-  a skin or viewport when its id found no pair; **Pair by id again** undoes it.
+- The state menu in the design's caption goes to another state on both sides, at the same skin and
+  viewport, and writes nothing; one with no screenshot says "not implemented" and opens that card.
+  Previous, position and next (`j`/`k`, arrows) in the top right step through the states that have
+  both, in the design's order; from any other state they go to the nearest before or after. From
+  761 to 1200 px they take the path's row and the screens the one below.
+- An Admin of the project corrects a pair from the menu's end, **Change what this screenshot is
+  paired with…**: another state or **Not in the design**, and a skin or viewport when its id found
+  no pair. **Pair by id again** undoes it, and is at the menu's end while the pair on view is a
+  correction.
 
 ## Designs (`features/design`)
 
