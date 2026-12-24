@@ -3,23 +3,44 @@ import type { DesignComment, DesignDecision, DesignSorted } from '@beetle-design
 export type CommentChange =
   { kind: 'missing' } | { kind: 'refused'; comment: DesignComment } | { kind: 'changed'; comment: DesignComment };
 
+/** Comments by status; `open` counts the reopened ones too. */
+export interface CommentCounts {
+  open: number;
+  fixed: number;
+  resolved: number;
+}
+
 /** A design's comments, decisions and sorted content breaks, one row each (decision 014). Implemented by the SQLite and
-    PostgreSQL adapters. */
+    PostgreSQL adapters.
+
+    A comment is the design's (`direction` left out) or one direction's, and never both: each read,
+    change and limit is of one of them. */
 export interface DesignReviewStore {
-  /** Comments oldest first, decisions by screen and breaks by screen and field; only one screen's when named. */
+  /** Comments oldest first, decisions by screen and breaks by screen and field; only one screen's when
+      named. A direction has no decisions or sorted breaks. */
   read(
     projectId: string,
     screen?: string,
+    direction?: string,
   ): Promise<{ comments: DesignComment[]; decisions: DesignDecision[]; sorted: DesignSorted[] }>;
-  comment(projectId: string, id: string): Promise<DesignComment | undefined>;
-  /** Adds a comment unless the design is gone or has `limit` comments already. */
-  add(projectId: string, comment: DesignComment, limit: number): Promise<'added' | 'full' | 'missing'>;
+  comment(projectId: string, id: string, direction?: string): Promise<DesignComment | undefined>;
+  /** How many comments each direction has in each status. */
+  directionCounts(projectId: string): Promise<Map<string, CommentCounts>>;
+  /** Adds a comment unless the design is gone, the direction is not open, or `limit` comments are
+      there already. */
+  add(
+    projectId: string,
+    comment: DesignComment,
+    limit: number,
+    direction?: string,
+  ): Promise<'added' | 'full' | 'missing' | 'closed'>;
   /** Reads, changes and writes one comment in one transaction; `change` answers undefined to refuse. */
   change(
     projectId: string,
     id: string,
     change: (comment: DesignComment) => DesignComment | undefined,
-  ): Promise<CommentChange>;
+    direction?: string,
+  ): Promise<CommentChange | { kind: 'closed' }>;
   /** Sets a screen's decision, replacing any; `missing` when the design is gone. */
   decide(projectId: string, decision: DesignDecision): Promise<'done' | 'missing'>;
   clear(projectId: string, screen: string): Promise<void>;

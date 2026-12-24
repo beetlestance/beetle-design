@@ -111,6 +111,7 @@ export function wire(options: Wiring) {
     store: stores.projects,
     oauth: stores.oauth,
     designs: stores.designs,
+    directions: stores.directions,
     designReviews: stores.designReviews,
     sides: stores.sides,
     version: options.version,

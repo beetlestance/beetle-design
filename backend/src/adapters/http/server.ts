@@ -32,6 +32,7 @@ import { serviceIdsIn } from '../../domain/machines.js';
 import type { Editor } from '../../application/access-deps.js';
 import { requireDeclaredAccess } from './route-access.js';
 import { designRoutes } from './design-routes.js';
+import { designDirectionRoutes } from './design-direction-routes.js';
 import { designEditRoutes } from './design-edit-routes.js';
 import { designReviewRoutes } from './design-review-routes.js';
 import { handoffRoutes } from './handoff-routes.js';
@@ -45,10 +46,12 @@ import { agentSkillRoutes } from './agents/skill-routes.js';
 import type { DesignReviewStore } from '../../ports/design-review-store.js';
 import type { SidesStore } from '../../ports/sides-store.js';
 import type { DesignStore } from '../../ports/design-store.js';
+import type { DirectionStore } from '../../ports/direction-store.js';
 
 export interface ServerOptions {
   store: ProjectStore;
   designs: DesignStore;
+  directions: DirectionStore;
   designReviews: DesignReviewStore;
   sides: SidesStore;
   version: string;
@@ -172,6 +175,7 @@ function compareDepsOf(options: ServerOptions) {
 /** Designs' reads and edits share one set of screen locks (in memory: one instance). */
 const designDepsOf = (options: ServerOptions) => ({
   designs: options.designs,
+  directions: options.directions,
   blobs: options.uploads.blobs,
   runtime: options.uploads.runtime,
   locks: designLocks(),
@@ -208,6 +212,16 @@ function browserRoutes(
   designRoutes(scope, designDeps, directory);
   agentSkillRoutes(scope, options.session.origin.origin, options.session.mcpOrigin.origin);
   accessRoutes(scope, options, session);
+}
+
+/** A design's comments and decisions, and its directions. */
+function judgingRoutes(
+  app: FastifyInstance,
+  deps: Parameters<typeof designDirectionRoutes>[1] & Parameters<typeof designReviewRoutes>[1],
+  session: Sessions,
+) {
+  designReviewRoutes(app, deps, session);
+  designDirectionRoutes(app, deps, session);
 }
 
 /** What a handoff names: where people and programs reach this installation, and its preview's page. */
@@ -293,7 +307,7 @@ export function buildServer(options: ServerOptions): FastifyInstance {
   reviewRoutes(app, reviewDeps, session);
   designEditRoutes(app, designDeps, credentials);
   const designReviewDeps = { ...designDeps, designReviews: options.designReviews, directory: reviewDeps.directory };
-  designReviewRoutes(app, designReviewDeps, session);
+  judgingRoutes(app, designReviewDeps, session);
   sidesRoutes(app, { sides: options.sides }, session);
   const { origin, mcpOrigin, now, newId, transient } = options.session;
   handoffRoutes(app, { ...designReviewDeps, ...handoffSettings(options) }, session);

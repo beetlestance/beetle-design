@@ -4,17 +4,23 @@
 import type pg from 'pg';
 import type { DesignComment, DesignDecision, DesignSorted } from '@beetle-design/contracts';
 import type { DesignReviewStore } from '../../ports/design-review-store.js';
+import { countsByDirection } from '../direction-rows.js';
 import { one, rows, transaction, type Sql } from './sql.js';
 
 const q = {
   design: "SELECT 1 FROM projects WHERE id = $1 AND kind = 'design'",
   comments: `SELECT body FROM design_comments WHERE project_id = $1 AND ($2::text IS NULL OR screen = $2)
-             ORDER BY created_at, id`,
+             AND direction IS NOT DISTINCT FROM $3::text ORDER BY created_at, id`,
   decisions: `SELECT body FROM design_decisions WHERE project_id = $1 AND ($2::text IS NULL OR screen = $2)
               ORDER BY screen`,
-  byId: 'SELECT body FROM design_comments WHERE project_id = $1 AND id = $2',
-  count: 'SELECT count(*) AS n FROM design_comments WHERE project_id = $1',
-  add: 'INSERT INTO design_comments (project_id, id, screen, created_at, body) VALUES ($1, $2, $3, $4, $5)',
+  byId: `SELECT body FROM design_comments WHERE project_id = $1 AND id = $2
+         AND direction IS NOT DISTINCT FROM $3::text`,
+  directed: 'SELECT direction, body FROM design_comments WHERE project_id = $1 AND direction IS NOT NULL',
+  state: 'SELECT state FROM directions WHERE project_id = $1 AND id = $2',
+  count: `SELECT count(*) AS n FROM design_comments WHERE project_id = $1
+          AND direction IS NOT DISTINCT FROM $2::text`,
+  add: `INSERT INTO design_comments (project_id, id, screen, created_at, body, direction)
+        VALUES ($1, $2, $3, $4, $5, $6)`,
   update: 'UPDATE design_comments SET body = $1 WHERE project_id = $2 AND id = $3',
   decide: `INSERT INTO design_decisions (project_id, screen, body) VALUES ($1, $2, $3)
            ON CONFLICT (project_id, screen) DO UPDATE SET body = excluded.body`,
@@ -31,33 +37,58 @@ const q = {
 const items = async <T>(sql: Sql, text: string, values: unknown[]) =>
   (await rows<{ body: string }>(sql, text, values)).map((row) => JSON.parse(row.body) as T);
 
-const byId = async (sql: Sql, projectId: string, id: string) =>
-  (await items<DesignComment>(sql, q.byId, [projectId, id]))[0];
+const byId = async (sql: Sql, projectId: string, id: string, direction: string | undefined) =>
+  (await items<DesignComment>(sql, q.byId, [projectId, id, direction ?? null]))[0];
 
-export function postgresDesignReviewStore(pool: pg.Pool): DesignReviewStore {
+/** Why a direction's comments cannot be written; undefined for the design's and an open direction's. */
+async function shut(sql: Sql, projectId: string, direction: string | undefined) {
+  if (direction === undefined) return undefined;
+  const found = await one<{ state: string }>(sql, q.state, [projectId, direction]);
+  if (!found) return 'missing';
+  return found.state === 'open' ? undefined : 'closed';
+}
+
+type Comments = Pick<DesignReviewStore, 'comment' | 'directionCounts' | 'add' | 'change'>;
+
+function comments(pool: pg.Pool): Comments {
   return {
-    read: async (projectId, screen) => ({
-      comments: await items<DesignComment>(pool, q.comments, [projectId, screen ?? null]),
-      decisions: await items<DesignDecision>(pool, q.decisions, [projectId, screen ?? null]),
-      sorted: await items<DesignSorted>(pool, q.sorted, [projectId, screen ?? null]),
-    }),
-    comment: (projectId, id) => byId(pool, projectId, id),
-    add: (projectId, comment, limit) =>
+    comment: (projectId, id, direction) => byId(pool, projectId, id, direction),
+    directionCounts: async (projectId) =>
+      countsByDirection(await rows<{ direction: string; body: string }>(pool, q.directed, [projectId])),
+    add: (projectId, comment, limit, direction) =>
       transaction(pool, async (sql) => {
         if ((await one(sql, q.design, [projectId])) === undefined) return 'missing';
-        if (Number((await one<{ n: string | number }>(sql, q.count, [projectId]))?.n ?? 0) >= limit) return 'full';
-        await sql.query(q.add, [projectId, comment.id, comment.screen, comment.at, JSON.stringify(comment)]);
+        const refused = await shut(sql, projectId, direction);
+        if (refused) return refused;
+        const count = await one<{ n: string | number }>(sql, q.count, [projectId, direction ?? null]);
+        if (Number(count?.n ?? 0) >= limit) return 'full';
+        const { id, screen, at } = comment;
+        await sql.query(q.add, [projectId, id, screen, at, JSON.stringify(comment), direction ?? null]);
         return 'added';
       }),
-    change: (projectId, id, change) =>
+    change: (projectId, id, change, direction) =>
       transaction(pool, async (sql) => {
-        const found = await byId(sql, projectId, id);
+        const found = await byId(sql, projectId, id, direction);
         if (!found) return { kind: 'missing' };
+        if (await shut(sql, projectId, direction)) return { kind: 'closed' };
         const next = change(found);
         if (!next) return { kind: 'refused', comment: found };
         await sql.query(q.update, [JSON.stringify(next), projectId, id]);
         return { kind: 'changed', comment: next };
       }),
+  };
+}
+
+export function postgresDesignReviewStore(pool: pg.Pool): DesignReviewStore {
+  const only = <T>(direction: string | undefined, text: string, values: unknown[]) =>
+    direction === undefined ? items<T>(pool, text, values) : Promise.resolve<T[]>([]);
+  return {
+    ...comments(pool),
+    read: async (projectId, screen, direction) => ({
+      comments: await items<DesignComment>(pool, q.comments, [projectId, screen ?? null, direction ?? null]),
+      decisions: await only<DesignDecision>(direction, q.decisions, [projectId, screen ?? null]),
+      sorted: await only<DesignSorted>(direction, q.sorted, [projectId, screen ?? null]),
+    }),
     decide: (projectId, decision) =>
       transaction(pool, async (sql) => {
         if ((await one(sql, q.design, [projectId])) === undefined) return 'missing';

@@ -7,6 +7,7 @@ import { postgresBlobList } from '../adapters/postgres/blob-list.js';
 import { postgresDesignReviewStore } from '../adapters/postgres/design-review-store.js';
 import { postgresSidesStore } from '../adapters/postgres/sides-store.js';
 import { postgresDesignStore } from '../adapters/postgres/design-store.js';
+import { postgresDirectionStore } from '../adapters/postgres/direction-store.js';
 import { schemaVersion as postgresSchema } from '../adapters/postgres/migrations.js';
 import { postgresOAuth } from '../adapters/postgres/oauth.js';
 import { postgresMachines } from '../adapters/postgres/machines.js';
@@ -22,6 +23,7 @@ import { sqliteBlobList, type BlobList } from '../adapters/sqlite/blob-list.js';
 import { sqliteDesignReviewStore } from '../adapters/sqlite/design-review-store.js';
 import { sqliteSidesStore } from '../adapters/sqlite/sides-store.js';
 import { sqliteDesignStore } from '../adapters/sqlite/design-store.js';
+import { sqliteDirectionStore } from '../adapters/sqlite/direction-store.js';
 import { schemaVersion as sqliteSchema } from '../adapters/sqlite/migrations.js';
 import { sqliteOAuth } from '../adapters/sqlite/oauth.js';
 import { sqliteMachines } from '../adapters/sqlite/machines.js';
@@ -36,6 +38,7 @@ import type { AccessStore } from '../ports/access.js';
 import type { DesignReviewStore } from '../ports/design-review-store.js';
 import type { SidesStore } from '../ports/sides-store.js';
 import type { DesignStore } from '../ports/design-store.js';
+import type { DirectionStore } from '../ports/direction-store.js';
 import type { MachineStore } from '../ports/machines.js';
 import type { OAuthStore } from '../ports/oauth.js';
 import type { ProjectRemoval } from '../ports/project-removal.js';
@@ -52,6 +55,7 @@ export interface DataStores {
   schema: number;
   projects: ProjectStore;
   designs: DesignStore;
+  directions: DirectionStore;
   designReviews: DesignReviewStore;
   sides: SidesStore;
   uploads: UploadStore;
@@ -73,6 +77,7 @@ export function sqliteStores(db: DatabaseSync): DataStores {
     schema: sqliteSchema,
     projects: sqliteProjectStore(db),
     designs: sqliteDesignStore(db),
+    directions: sqliteDirectionStore(db),
     designReviews: sqliteDesignReviewStore(db),
     sides: sqliteSidesStore(db),
     uploads: sqliteUploadStore(db),
@@ -95,6 +100,7 @@ export function postgresStores(pool: pg.Pool): DataStores {
     schema: postgresSchema,
     projects: postgresProjectStore(pool),
     designs: postgresDesignStore(pool),
+    directions: postgresDirectionStore(pool),
     designReviews: postgresDesignReviewStore(pool),
     sides: postgresSidesStore(pool),
     uploads: postgresUploadStore(pool),

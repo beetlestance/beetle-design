@@ -117,6 +117,8 @@ export const routeAccess: Readonly<Record<string, Declaration>> = {
   [`GET ${design}/versions/:version/handoff/files`]: read,
   [`GET ${design}/versions/:version/handoff.zip`]: read,
   [`GET ${design}/review`]: read,
+  [`GET ${design}/directions`]: read,
+  [`GET ${design}/directions/:direction`]: read,
   // Comment export writes nothing: its POST only renders the report.
   [`GET ${project}/comment-export`]: read,
   [`POST ${project}/comment-export`]: read,
@@ -138,6 +140,12 @@ export const routeAccess: Readonly<Record<string, Declaration>> = {
   [`POST ${design}/versions`]: edit,
   [`PUT ${design}/locks/:screen`]: edit,
   [`DELETE ${design}/locks/:screen`]: edit,
+  // Directions: started and closed like an edit. Choosing one changes the design and removing one is
+  // for good, so both are the project Admin's in a browser: no token, as for other removals.
+  [`POST ${design}/directions`]: edit,
+  [`POST ${design}/directions/:direction/close`]: edit,
+  [`POST ${design}/directions/:direction/use`]: manage,
+  [`DELETE ${design}/directions/:direction`]: manage,
   // Uploads and imports into a project; a new project needs the Owner or an Admin.
   'POST /api/v1/uploads': upload,
   [`GET ${uploads}`]: upload,

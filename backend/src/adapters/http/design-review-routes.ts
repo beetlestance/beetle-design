@@ -19,7 +19,7 @@ import {
 } from '../../application/design-review.js';
 import type { CommentStep } from '../../domain/design-review.js';
 import type { Actor } from '../../domain/review.js';
-import { answer, bad, design, designScope, invalid, projectOf, screenPattern } from './design-http.js';
+import { answer, bad, design, designScope, invalid, placeOf, projectOf, screenPattern } from './design-http.js';
 import { writerOf } from './writer.js';
 import type { DesignSession } from './design-http.js';
 
@@ -37,19 +37,19 @@ function commentRoutes(scope: FastifyInstance, deps: DesignReviewDeps, actor: Ac
   scope.get(`${design}/review`, async (request, reply) => {
     const { screen } = request.query as Record<string, string | undefined>;
     if (screen !== undefined && !screenPattern.test(screen)) return bad(reply, 'Need a screen id.');
-    return answer(reply, await readDesignReview(deps, projectOf(request), screen));
+    return answer(reply, await readDesignReview(deps, placeOf(request), screen));
   });
 
   scope.post(`${design}/comments`, async (request, reply) => {
     const body = checkDesignCommentRequest(request.body);
     if (!body.ok) return invalid(reply, body.errors);
-    return answer(reply, await addDesignComment(deps, projectOf(request), actor(request), body.value), 201);
+    return answer(reply, await addDesignComment(deps, placeOf(request), actor(request), body.value), 201);
   });
 
   const change = async (request: FastifyRequest<Item>, reply: FastifyReply, step: CommentStep) => {
-    const { project, id } = request.params;
+    const { id } = request.params;
     if (!commentPattern.test(id)) return bad(reply, 'Need a comment id.');
-    return answer(reply, await changeDesignComment(deps, project, id, actor(request), step));
+    return answer(reply, await changeDesignComment(deps, placeOf(request), { id, step }, actor(request)));
   };
 
   scope.post<Item>(`${design}/comments/:id/fix`, async (request, reply) => {

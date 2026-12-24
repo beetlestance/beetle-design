@@ -25,13 +25,16 @@ export const ownHelp: Readonly<Record<string, { use: string; about: string; more
     use: 'design create <folder> [--message <text>]',
     about: 'Create a design from the files in a folder',
   },
-  'design pull': { use: 'design pull <folder> [--version head]', about: 'Write a design’s files to an empty folder' },
+  'design pull': {
+    use: 'design pull <folder> [--version head] [--direction <id>]',
+    about: 'Write a design’s files to an empty folder',
+  },
   'design cat': {
-    use: 'design cat <path> [--lines 12-40] [--version head]',
+    use: 'design cat <path> [--lines 12-40] [--version head] [--direction <id>]',
     about: 'Print one file of a design, or some lines of it',
   },
   'design put': {
-    use: 'design put <path> <local file> [--message <text>] [--agent <name>]',
+    use: 'design put <path> <local file> [--message <text>] [--agent <name>] [--direction <id>]',
     about: 'Put one file from disk into a design, new or in place of the one there',
   },
   api: {

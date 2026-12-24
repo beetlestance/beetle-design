@@ -16,8 +16,7 @@ const q = {
   comments: 'UPDATE design_comments SET project_id = $1 WHERE project_id = $2',
   decisions: 'UPDATE design_decisions SET project_id = $1 WHERE project_id = $2',
   sorted: 'UPDATE design_sorted SET project_id = $1 WHERE project_id = $2',
-  // Unused, but its rows still name the project (a foreign key).
-  pairs: 'UPDATE pairs SET project_id = $1 WHERE project_id = $2',
+  directions: 'UPDATE directions SET project_id = $1 WHERE project_id = $2',
   grants: 'UPDATE grants SET project = $1 WHERE project = $2',
   drop: 'DELETE FROM projects WHERE id = $1',
 };
@@ -26,8 +25,8 @@ async function move(sql: Sql, from: string, to: string): Promise<ProjectMove> {
   if ((await one(sql, q.exists, [from])) === undefined) return 'missing';
   if ((await one(sql, q.exists, [to])) !== undefined) return 'taken';
   // Uploads first: they are found by the revisions that still name the old id.
-  const design = [q.design, q.comments, q.decisions, q.sorted];
-  const steps = [q.copy, q.uploads, q.revisions, q.review, ...design, q.pairs, q.grants];
+  const design = [q.design, q.comments, q.decisions, q.sorted, q.directions];
+  const steps = [q.copy, q.uploads, q.revisions, q.review, ...design, q.grants];
   for (const step of steps) await sql.query(step, [to, from]);
   await sql.query(q.drop, [from]);
   return 'moved';

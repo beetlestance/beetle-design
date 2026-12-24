@@ -11,7 +11,7 @@ import {
   type DesignStates,
 } from '@beetle-design/contracts';
 import { fieldSchema } from './design-review.js';
-import { partsOf, whyNotLoading, type Files, type Parts } from './handoff-parts.js';
+import { changedFor, partsOf, whyNotLoading, type Files, type Parts } from './handoff-parts.js';
 import { isOwnProjectId } from './project.js';
 
 export type HandoffData = DesignHandoffResponse;
@@ -49,22 +49,6 @@ export const parsed = <T>(files: Files, path: string) => JSON.parse(files.get(pa
 function titleOf(id: string): string {
   const words = id.replaceAll('-', ' ');
   return words.charAt(0).toUpperCase() + words.slice(1);
-}
-
-/** What every screen is drawn with: any change to one of these may change any screen. */
-const isShared = (path: string) =>
-  ['design.json', 'tokens.json', 'content.schema.json'].includes(path) || /^(styles|fixtures)\//.test(path);
-
-const stateEntry = (files: Files, screen: string) =>
-  JSON.stringify(parsed<DesignStates>(files, 'states.json').screens[screen]);
-
-/** The files that differ for this screen between the version approved and this one. */
-function changedFor(screen: string, before: Files, now: Files, { components }: Parts): string[] {
-  const uses = (path: string) => isShared(path) || path === `screens/${screen}.html` || components.has(path);
-  const paths = [...new Set([...before.keys(), ...now.keys()])].filter(uses);
-  const changed = paths.filter((path) => before.get(path) !== now.get(path));
-  if (stateEntry(before, screen) !== stateEntry(now, screen)) changed.push('states.json');
-  return changed.sort();
 }
 
 type Status = Pick<HandoffScreen, 'status' | 'at' | 'changed'>;

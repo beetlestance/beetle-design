@@ -33,8 +33,12 @@ const projectOf = (at: Settings) => {
   return `/projects/${encodeURIComponent(at.project)}/design`;
 };
 
-const versionFiles = (at: Settings, version: string) =>
-  sendJson<Files>(at, 'GET', `${projectOf(at)}/versions/${encodeURIComponent(version)}/files`);
+/** The query that names a direction, when the files are its and not the design's. */
+const inDirection = (direction: string | undefined) =>
+  direction === undefined ? '' : `?direction=${encodeURIComponent(direction)}`;
+
+const versionFiles = (at: Settings, version: string, direction: string | undefined) =>
+  sendJson<Files>(at, 'GET', `${projectOf(at)}/versions/${encodeURIComponent(version)}/files${inDirection(direction)}`);
 
 export async function createDesign(at: Settings, folder: string | undefined, message: string | undefined) {
   if (!folder) throw wrong('design create needs the folder that holds design.json.');
@@ -51,9 +55,13 @@ export async function createDesign(at: Settings, folder: string | undefined, mes
   return sendJson(at, 'POST', path, { files, ...(message && { message }) });
 }
 
-export async function pullDesign(at: Settings, folder: string | undefined, version: string) {
+export async function pullDesign(
+  at: Settings,
+  folder: string | undefined,
+  { version, direction }: { version: string; direction?: string | undefined },
+) {
   if (!folder) throw wrong('design pull needs a folder to write to.');
-  const found = await versionFiles(at, version);
+  const found = await versionFiles(at, version, direction);
   const there = await readdir(folder).catch(() => []);
   if (there.length) throw wrong(`${folder} is not empty.`);
   for (const { path, text } of found.files) {
@@ -69,11 +77,11 @@ export async function pullDesign(at: Settings, folder: string | undefined, versi
 export async function printFile(
   at: Settings,
   path: string | undefined,
-  options: { version: string; lines?: string | undefined },
+  options: { version: string; direction?: string | undefined; lines?: string | undefined },
 ) {
   if (!path) throw wrong('design cat needs a path, such as screens/inbox.html.');
-  const found = (await versionFiles(at, options.version)).files.find((file) => file.path === path);
-  if (!found) throw new Failure(`The design has no ${path}.`);
+  const found = (await versionFiles(at, options.version, options.direction)).files.find((file) => file.path === path);
+  if (!found) throw new Failure(`There is no ${path}.`);
   if (options.lines === undefined) return found.text;
   const range = /^([1-9]\d*)(?:-([1-9]\d*))?$/.exec(options.lines);
   if (!range) throw wrong('--lines is a line or a range, such as 12-40.');
@@ -88,18 +96,18 @@ export async function printFile(
 export async function putFile(
   at: Settings,
   given: readonly string[],
-  options: { message?: string | undefined; agent?: string | undefined },
+  options: { message?: string | undefined; agent?: string | undefined; direction?: string | undefined },
 ) {
   const [path, local] = given;
   if (!path || !local)
     throw wrong('design put needs a design path and a local file: design put styles/app.css app.css');
   const text = textOf(await bytesOf(local), local);
-  const { version, files } = await versionFiles(at, 'head');
+  const { version, files } = await versionFiles(at, 'head', options.direction);
   const there = files.find((file) => file.path === path);
   if (there?.text === text) return { version, unchanged: true };
   const operations = [...(there ? [{ deleteFile: { file: path } }] : []), { writeFile: { file: path, text } }];
   const { message = `${there ? 'Replace' : 'Add'} ${path}`, agent } = options;
-  return sendJson(at, 'POST', `${projectOf(at)}/operations`, {
+  return sendJson(at, 'POST', `${projectOf(at)}/operations${inDirection(options.direction)}`, {
     base: version.id,
     operations,
     message,

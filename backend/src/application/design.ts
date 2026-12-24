@@ -17,7 +17,7 @@ export interface DesignDeps {
   locks?: Pick<DesignLocks, 'held'>;
 }
 
-const versionPattern = /^([0-9a-f]{32}|head)$/;
+export const versionPattern = /^([0-9a-f]{32}|head)$/;
 const listed = 200;
 const missing = () => fail(404, 'project_not_found', 'No such design.');
 
@@ -44,7 +44,7 @@ export async function readDesign(deps: DesignDeps, projectId: string): Promise<O
 const texts = boundedCache<string, string>(16 * 1024 * 1024, (text) => text.length * 2);
 const decoder = new TextDecoder('utf-8', { fatal: true });
 
-async function textOf(deps: DesignDeps, sha256: string): Promise<string> {
+export async function textOf(deps: DesignDeps, sha256: string): Promise<string> {
   const cached = texts.get(sha256);
   if (cached !== undefined) return cached;
   const text = decoder.decode(await deps.blobs.read(sha256));
@@ -81,7 +81,7 @@ export const withoutFiles = ({ id, seq, name, message, createdAt, by }: DesignVe
 type Stored = DesignFileRef & { size: number; bytes: Uint8Array };
 
 /** Stores each file's bytes in the blob store (content addressed); answers the refs with sizes. */
-async function storeFiles(deps: DesignDeps, files: readonly DesignText[]): Promise<Stored[]> {
+export async function storeFiles(deps: DesignDeps, files: readonly DesignText[]): Promise<Stored[]> {
   const stored: Stored[] = [];
   for (const file of files) {
     const bytes = new TextEncoder().encode(file.text);
@@ -94,7 +94,7 @@ const refs = (files: readonly Stored[]) => files.map(({ path, sha256, size }) =>
 
 /** Once the version names its blobs the unused-files sweep leaves them; one it deleted between
     the store and the commit is written again, under its hash's lock. */
-async function ensureStored(deps: DesignDeps, files: readonly Stored[]): Promise<void> {
+export async function ensureStored(deps: DesignDeps, files: readonly Stored[]): Promise<void> {
   for (const file of files)
     // put writes only when the stored bytes are missing.
     await blobLock(file.sha256, () => deps.blobs.put(file.bytes));

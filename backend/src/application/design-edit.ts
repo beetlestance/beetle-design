@@ -8,18 +8,28 @@ import { changes, outline, search } from '../domain/design-read.js';
 import { describeProblem, designProblems, type DesignProblem, type DesignText } from '../domain/design.js';
 import { fail, type Outcome } from '../domain/upload.js';
 import type { DesignVersion } from '../ports/design-store.js';
-import { createDesign, readDesignFiles, storeChecked, withoutFiles, type DesignDeps } from './design.js';
-import type { DesignLocks, Holder, Lock } from './design-locks.js';
+import { createDesign, storeChecked, withoutFiles } from './design.js';
+import { lockKey, type DesignLocks, type Holder, type Lock } from './design-locks.js';
+import {
+  directionClosed,
+  findDirection,
+  noDirection,
+  openDirection,
+  readFiles,
+  storeInDirection,
+  type Place,
+  type WorkspaceDeps,
+} from './direction-files.js';
 
-export interface EditDeps extends DesignDeps {
+export interface EditDeps extends WorkspaceDeps {
   locks: DesignLocks;
   random: () => number;
 }
 
 type Files = { version: DesignVersion; files: Map<string, string> };
 
-async function filesOf(deps: DesignDeps, project: string, version: string): Promise<Outcome<Files>> {
-  const read = await readDesignFiles(deps, project, version);
+async function filesOf(deps: WorkspaceDeps, at: Place, version: string): Promise<Outcome<Files>> {
+  const read = await readFiles(deps, at, version);
   if (!read.ok) return read;
   return {
     ok: true,
@@ -33,15 +43,20 @@ const refused = (status: number, error: string, message: string, problems: Desig
   return failure;
 };
 
-export async function readOutline(deps: EditDeps, project: string, version: string) {
-  const read = await filesOf(deps, project, version);
+export async function readOutline(deps: EditDeps, at: Place, version: string) {
+  const read = await filesOf(deps, at, version);
   if (!read.ok) return read;
-  const editing = deps.locks.held(project, deps.runtime.now());
+  const editing = deps.locks.held(lockKey(at.project, at.direction), deps.runtime.now());
   return { ok: true as const, value: outline(read.value.version.id, read.value.files, editing) };
 }
 
-export async function readElement(deps: EditDeps, project: string, version: string, file: string, id: string) {
-  const read = await filesOf(deps, project, version);
+export async function readElement(
+  deps: EditDeps,
+  at: Place,
+  version: string,
+  { file, id }: { file: string; id: string },
+) {
+  const read = await filesOf(deps, at, version);
   if (!read.ok) return read;
   const text = read.value.files.get(file);
   if (text === undefined || !file.endsWith('.html')) return fail(404, 'element_not_found', `No markup file ${file}.`);
@@ -53,29 +68,44 @@ export async function readElement(deps: EditDeps, project: string, version: stri
   }
 }
 
-export async function searchDesign(deps: EditDeps, project: string, version: string, query: string) {
-  const read = await filesOf(deps, project, version);
+export async function searchDesign(deps: EditDeps, at: Place, version: string, query: string) {
+  const read = await filesOf(deps, at, version);
   if (!read.ok) return read;
   return { ok: true as const, value: { version: read.value.version.id, ...search(read.value.files, query) } };
 }
 
-/** What `version` changed against `against`, by default the checkpoint before it. */
-export async function readChanges(deps: EditDeps, project: string, version: string, against: string | undefined) {
-  const to = await filesOf(deps, project, version);
-  if (!to.ok) return to;
-  let fromId = against;
-  if (fromId === undefined) {
-    const { versions } = await deps.designs.versions(project, 200);
-    const seq = to.value.version.seq;
-    const previous = versions.find((v) => v.seq === seq - 1);
-    if (!previous && seq > 1)
-      return fail(404, 'version_not_found', 'The version before is too old; name it with against.');
-    fromId = previous?.id;
+/** The checkpoint before `version`: a direction's first one is compared with where it started. */
+async function previousOf(deps: EditDeps, at: Place, { seq }: DesignVersion): Promise<Outcome<string | undefined>> {
+  if (at.direction !== undefined) {
+    if (seq > 1) return { ok: true, value: await deps.directions.checkpoint(at.project, at.direction, seq - 1) };
+    const found = await findDirection(deps, at.project, at.direction);
+    return found.ok ? { ok: true, value: found.value.from.id } : found;
   }
+  const { versions } = await deps.designs.versions(at.project, 200);
+  const previous = versions.find((v) => v.seq === seq - 1);
+  if (!previous && seq > 1)
+    return fail(404, 'version_not_found', 'The version before is too old; name it with against.');
+  return { ok: true, value: previous?.id };
+}
+
+/** A version to compare with: one of the place's own, or for a direction one of the design's. */
+async function comparedWith(deps: EditDeps, at: Place, version: string) {
+  const own = await filesOf(deps, at, version);
+  if (own.ok || at.direction === undefined || own.failure.error !== 'version_not_found') return own;
+  return filesOf(deps, { project: at.project }, version);
+}
+
+/** What `version` changed against `against`, by default the checkpoint before it. */
+export async function readChanges(deps: EditDeps, at: Place, version: string, against: string | undefined) {
+  const to = await filesOf(deps, at, version);
+  if (!to.ok) return to;
+  const previous =
+    against === undefined ? await previousOf(deps, at, to.value.version) : { ok: true as const, value: against };
+  if (!previous.ok) return previous;
   const from =
-    fromId === undefined
+    previous.value === undefined
       ? { ok: true as const, value: { version: to.value.version, files: new Map<string, string>() } }
-      : await filesOf(deps, project, fromId);
+      : await comparedWith(deps, at, previous.value);
   if (!from.ok) return from;
   return {
     ok: true as const,
@@ -83,15 +113,14 @@ export async function readChanges(deps: EditDeps, project: string, version: stri
   };
 }
 
-const headMoved = (head: string) =>
+const headMoved = (at: Place, head: string) =>
   fail(
     409,
     'head_moved',
-    `The design's head is ${head}; read what changed since your base and send the operations again.`,
+    `The ${at.direction === undefined ? 'design' : 'direction'}'s head is ${head}; read what changed since your base and send the operations again.`,
   );
 
-export interface Edit {
-  project: string;
+export interface Edit extends Place {
   base: string;
   operations: readonly DesignOperation[];
   message: string | undefined;
@@ -132,22 +161,43 @@ const screensOf = (touched: ReadonlySet<string>) => [...new Set([...touched].fla
 /** The refusal when another holder has a lock on a screen the edit touched. */
 function lockedOut(deps: EditDeps, edit: Edit, touched: ReadonlySet<string>) {
   const now = deps.runtime.now();
+  const key = lockKey(edit.project, edit.direction);
   const other = screensOf(touched)
-    .map((screen) => deps.locks.holder(edit.project, screen, now))
+    .map((screen) => deps.locks.holder(key, screen, now))
     .find((lock) => lock && (lock.by !== edit.holder.by || lock.agent !== edit.holder.agent));
   return other ? lockedBy(other) : undefined;
 }
 
-async function notStored(deps: EditDeps, project: string, why: 'stale' | 'missing') {
-  if (why === 'missing') return fail(404, 'project_not_found', 'No such design.');
-  return headMoved((await deps.designs.version(project, 'head'))?.id ?? 'unknown');
+async function notStored(deps: EditDeps, at: Place, why: 'stale' | 'missing' | 'closed') {
+  if (why === 'closed') return directionClosed();
+  if (why === 'missing') return at.direction === undefined ? noDesign() : noDirection();
+  const head =
+    at.direction === undefined
+      ? await deps.designs.version(at.project, 'head')
+      : await deps.directions.version(at.project, at.direction, 'head');
+  return headMoved(at, head?.id ?? 'unknown');
+}
+
+const noDesign = () => fail(404, 'project_not_found', 'No such design.');
+
+/** Stores the edited files after the base, in the design or in the direction. */
+async function storeEdit(deps: EditDeps, edit: Edit, files: DesignText[]) {
+  const next = { files, message: edit.message ?? null, by: edit.holder.by };
+  if (edit.direction === undefined) return storeChecked(deps, edit.project, edit.base, { ...next, named: false });
+  const found = await openDirection(deps, edit.project, edit.direction);
+  if (!found.ok) return found.failure.error === 'direction_closed' ? 'closed' : 'missing';
+  return storeInDirection(deps, edit.project, { direction: found.value, base: edit.base }, next);
 }
 
 /** Applies the operations as one checkpoint, or refuses them all. */
 export async function editDesign(deps: EditDeps, edit: Edit): Promise<Outcome<DesignOperationsResponse>> {
-  const head = await filesOf(deps, edit.project, 'head');
+  if (edit.direction !== undefined) {
+    const open = await openDirection(deps, edit.project, edit.direction);
+    if (!open.ok) return open;
+  }
+  const head = await filesOf(deps, edit, 'head');
   if (!head.ok) return head;
-  if (head.value.version.id !== edit.base) return headMoved(head.value.version.id);
+  if (head.value.version.id !== edit.base) return headMoved(edit, head.value.version.id);
   const applied = applyOperations(head.value.files, edit.operations, deps.random);
   if (!applied.ok)
     return refused(
@@ -165,15 +215,11 @@ export async function editDesign(deps: EditDeps, edit: Edit): Promise<Outcome<De
   const locked = lockedOut(deps, edit, touched);
   if (locked) return locked;
   const now = deps.runtime.now();
-  for (const screen of screensOf(touched)) deps.locks.take(edit.project, screen, edit.holder, now);
-  const stored = await storeChecked(deps, edit.project, edit.base, {
-    files: texts,
-    named: false,
-    message: edit.message ?? null,
-    by: edit.holder.by,
-  });
+  for (const screen of screensOf(touched))
+    deps.locks.take(lockKey(edit.project, edit.direction), screen, edit.holder, now);
+  const stored = await storeEdit(deps, edit, texts);
   return typeof stored === 'string'
-    ? notStored(deps, edit.project, stored)
+    ? notStored(deps, edit, stored)
     : { ok: true, value: { version: stored, inserted } };
 }
 
@@ -182,16 +228,18 @@ export async function nameVersion(deps: EditDeps, project: string, base: string,
   const result = await deps.designs.name(project, base, message);
   if (result === 'missing') return fail(404, 'project_not_found', 'No such design.');
   const head = await deps.designs.version(project, result === 'done' ? base : 'head');
-  if (result === 'stale') return headMoved(head?.id ?? 'unknown');
+  if (result === 'stale') return headMoved({ project }, head?.id ?? 'unknown');
   if (result === 'named') return fail(409, 'already_named', `The head is named ${head?.name ?? ''} already.`);
   if (!head) return fail(404, 'project_not_found', 'No such design.');
   return { ok: true as const, value: { version: withoutFiles(head), inserted: [] } };
 }
 
-export async function lockScreen(deps: EditDeps, project: string, screen: string, holder: Holder) {
-  const design = await deps.designs.design(project);
-  if (!design) return fail(404, 'project_not_found', 'No such design.');
-  const taken = deps.locks.take(project, screen, holder, deps.runtime.now());
+export async function lockScreen(deps: EditDeps, at: Place, screen: string, holder: Holder) {
+  if (at.direction !== undefined) {
+    const open = await openDirection(deps, at.project, at.direction);
+    if (!open.ok) return open;
+  } else if (!(await deps.designs.design(at.project))) return noDesign();
+  const taken = deps.locks.take(lockKey(at.project, at.direction), screen, holder, deps.runtime.now());
   if (!taken.ok) return lockedBy(taken.lock);
   return { ok: true as const, value: taken.lock };
 }

@@ -1,5 +1,5 @@
 /* Deleting a project with its revisions, review, uploads, design versions, comments and
-   decisions, in one transaction, and the blob
+   decisions and directions, in one transaction, and the blob
    and image records that nothing names afterwards (./orphans.ts). The check that no upload for
    the project is open runs inside the same transaction. */
 import type { DatabaseSync } from 'node:sqlite';
@@ -32,6 +32,18 @@ function statements(db: DatabaseSync) {
     designHashes: db.prepare(
       `SELECT DISTINCT sha256 FROM design_version_files WHERE version_id IN (SELECT id FROM design_versions WHERE project_id = ?1)`,
     ),
+    directionHashes: db.prepare(
+      `SELECT DISTINCT f.sha256 AS sha256 FROM direction_files f JOIN direction_versions v ON v.id = f.version_id
+       JOIN directions d ON d.id = v.direction_id WHERE d.project_id = ? AND f.sha256 IS NOT NULL`,
+    ),
+    dropDirectionFiles: db.prepare(
+      `DELETE FROM direction_files WHERE version_id IN (SELECT v.id FROM direction_versions v
+       JOIN directions d ON d.id = v.direction_id WHERE d.project_id = ?)`,
+    ),
+    dropDirectionVersions: db.prepare(
+      'DELETE FROM direction_versions WHERE direction_id IN (SELECT id FROM directions WHERE project_id = ?)',
+    ),
+    dropDirections: db.prepare('DELETE FROM directions WHERE project_id = ?'),
     dropDesignFiles: db.prepare(
       'DELETE FROM design_version_files WHERE version_id IN (SELECT id FROM design_versions WHERE project_id = ?1)',
     ),
@@ -39,8 +51,6 @@ function statements(db: DatabaseSync) {
     dropDesignComments: db.prepare('DELETE FROM design_comments WHERE project_id = ?'),
     dropDesignDecisions: db.prepare('DELETE FROM design_decisions WHERE project_id = ?'),
     dropDesignSorted: db.prepare('DELETE FROM design_sorted WHERE project_id = ?'),
-    // Unused since hand pairing was removed, but its rows still name the project (a foreign key).
-    dropPairs: db.prepare('DELETE FROM pairs WHERE project_id = ?'),
     dropGrants: db.prepare('DELETE FROM grants WHERE project = ?'),
     dropProject: db.prepare('DELETE FROM projects WHERE id = ?'),
     orphans: blobOrphans(db),
@@ -82,12 +92,16 @@ function remove(
     for (const id of refused) hashes.push(...dropUpload(q, id, q.dropRefused));
     q.dropReview.run(projectId);
     hashes.push(...column(q.designHashes.all(projectId), 'sha256'));
+    // Directions first: each names the design version it started from.
+    hashes.push(...column(q.directionHashes.all(projectId), 'sha256'));
+    q.dropDirectionFiles.run(projectId);
+    q.dropDirectionVersions.run(projectId);
+    q.dropDirections.run(projectId);
     q.dropDesignFiles.run(projectId);
     q.dropDesignVersions.run(projectId);
     q.dropDesignComments.run(projectId);
     q.dropDesignDecisions.run(projectId);
     q.dropDesignSorted.run(projectId);
-    q.dropPairs.run(projectId);
     q.dropGrants.run(projectId);
     q.dropProject.run(projectId);
     insertAuditEvent(db, record);

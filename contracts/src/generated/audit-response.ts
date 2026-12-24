@@ -72,6 +72,7 @@ export const auditResponseSchema = {
               "member_blocked",
               "member_allowed",
               "project_removed",
+              "direction_removed",
               "token_created",
               "token_revoked",
               "token_expired",
