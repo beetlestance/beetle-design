@@ -2,7 +2,7 @@
    staging/<upload>/<hash>.part on the same filesystem, so a reader never sees half a file. */
 import { createHash, randomBytes } from 'node:crypto';
 import { createReadStream } from 'node:fs';
-import { lstat, mkdir, open, readdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
+import { lstat, mkdir, open, readdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import type { BlobStore, StoredBlob } from '../../ports/blob-store.js';
 import { checkedHash, fileHash, fileSize, staging } from './staging.js';
@@ -61,7 +61,10 @@ export function fsBlobStore(dataDir: string): BlobStore {
       }
     },
     read: (sha) => readFile(blobPath(sha)),
-    stream: (sha) => createReadStream(blobPath(sha), { highWaterMark: 256 * 1024 }),
+    open: async (sha) => {
+      const { size } = await stat(blobPath(sha));
+      return { size, bytes: createReadStream(blobPath(sha), { highWaterMark: 256 * 1024 }) };
+    },
     size: (sha) => fileSize(blobPath(sha)),
     remove: (sha) => rm(blobPath(sha), { force: true }),
     put: async (bytes) => {

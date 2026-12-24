@@ -1,5 +1,6 @@
 /* Compare with design: the design's page, live, and the implementation's screenshot at the same
-   width; beside each other, under a slider, or one fading over the other. */
+   width; beside each other, under a slider, or one fading over the other. Without a screenshot the
+   design stays, and what is missing is said beside it. */
 import { useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
 import { Icon } from '../../../components/Icon.js';
 import { LiveFrame, type FrameResult } from '../../design/LiveFrame.js';
@@ -12,7 +13,8 @@ export type AgainstMode = 'beside' | 'swipe' | 'opacity';
 export interface Drawn {
   design: Design;
   side: DesignSide;
-  picture: Picture;
+  /** Undefined when there is no screenshot of this state. */
+  picture: Picture | undefined;
   /** What the screenshot shows, for its text alternative. */
   alt: string;
   scale: number;
@@ -52,7 +54,7 @@ function Page({ drawn, inert = false }: { drawn: Drawn; inert?: boolean }) {
 }
 
 const Shot = ({ drawn }: { drawn: Drawn }) => (
-  <img className="sd-shot" src={drawn.picture.src} alt={drawn.alt} draggable={false} />
+  <img className="sd-shot" src={drawn.picture?.src} alt={drawn.alt} draggable={false} />
 );
 
 const KEYS: Record<string, (at: number) => number> = {
@@ -129,11 +131,15 @@ export function AgainstStage(props: {
   implementationCaption: ReactNode;
   /** The combination on view, at the end of a pair's captions. */
   look: string;
+  /** In the screenshot's place when there is none. */
+  missing: ReactNode;
 }) {
-  const { drawn, mode, opacity, designCaption, implementationCaption, look } = props;
+  const { drawn, mode, opacity, designCaption, implementationCaption, look, missing } = props;
   const size = sizeOf(drawn);
   const key = `${drawn.side.version.id} ${drawn.side.look?.screen.id ?? ''}`;
-  if (mode === 'beside')
+  // Nothing to swipe or fade without a screenshot: every mode then shows the design and, beside it,
+  // what is missing, so that neither hides the other.
+  if (mode === 'beside' || !drawn.picture)
     return (
       <div className="sd-pairs">
         <figure className="dz-fig" style={{ width: size.width }}>
@@ -147,8 +153,8 @@ export function AgainstStage(props: {
             {implementationCaption}
             <span className="dz-live">{look}</span>
           </figcaption>
-          <div className="dz-fw" style={size}>
-            <Shot drawn={drawn} />
+          <div className={drawn.picture ? 'dz-fw' : 'dz-fw sd-gap'} style={size}>
+            {drawn.picture ? <Shot drawn={drawn} /> : missing}
           </div>
         </figure>
       </div>

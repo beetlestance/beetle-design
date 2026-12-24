@@ -3,6 +3,25 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
+## 0.29.2
+
+A faster Matrix, and Compare with design that follows the state you choose. No database migration.
+
+- The design Matrix draws sooner: the browser keeps the frame page, so a new cell asks the server nothing for it. Cells stay
+  drawn after you scroll away (up to 90, or 30 on a narrow or touch-only device) and are drawn just before they come
+  into view.
+- The screenshot Matrix loads rows further ahead and keeps the thumbnails it has shown. The server reads an image from storage in
+  one request.
+- Fixed: in Compare with design, choosing a state in the design's menu opens it on both sides. Before, it saved that
+  state as the screenshot's pair without saying so. An Admin corrects a pair with "Change what this screenshot is paired
+  with…" at the end of the menu, and undoes it with "Pair by id again".
+- Compare with design has Previous and Next (`k` and `j`, or the arrow keys). A state with no
+  screenshot keeps its design on view, with "Not implemented yet" or "Not captured" where the screenshot would be.
+- Try content no longer says "No space is left beside it" about something in another layer: a fixed bar the page scrolls under,
+  the page behind an open dialog, or what a drawer covers.
+- **Upgrading:** frame pages are now `/frame/index.<hash>.html` and `/frame/check.<hash>.html`. An installation with its
+  own Nginx configuration must update that location (see `web/container/nginx.conf`). Reload tabs that were open.
+
 ## 0.29.1
 
 The command from Homebrew, and a faster Home. No database migration.
