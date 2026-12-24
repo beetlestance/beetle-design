@@ -45,6 +45,8 @@ export interface Pairing {
   /** `screen/state` for a case, undefined when it is not in the design. */
   refOf: (caseId: string) => string | undefined;
   howOf: (caseId: string) => How | undefined;
+  /** The cases an Admin paired elsewhere that would otherwise pair with this `screen/state`. */
+  heldFrom: (ref: string) => Case[];
   /** The unit a link names, by case id or `screen/state`. */
   unitOf: (key: string) => Unit | undefined;
   groupOf: (key: string) => Group | undefined;
@@ -98,6 +100,23 @@ function matchCases(cases: readonly Case[], refs: Ref[], corrections: Map<string
   }
   return paired;
 }
+
+/** The cases a correction keeps from `ref`: without it, their ids would pair them there. */
+function heldOf(cases: readonly Case[], refs: Ref[], corrections: Map<string, string | null>) {
+  return (ref: string) =>
+    cases.filter((item) => {
+      if (!corrections.has(item.id) || corrections.get(item.id) === ref) return false;
+      const without = new Map(corrections);
+      without.delete(item.id);
+      return matchCases(cases, refs, without).get(item.id)?.ref === ref;
+    });
+}
+
+/** The design's states by `screen/state`, with their names: "Inbox · default". */
+export const statesOf = (design: Design) =>
+  design.screens.flatMap((s) =>
+    s.states.map((state) => ({ id: `${s.id}/${state.id}`, label: `${s.title} · ${stateName(state.id)}` })),
+  );
 
 function axisOf(
   implementation: readonly { id: string }[],
@@ -172,7 +191,9 @@ function indexOf(groups: readonly Group[]) {
 export function pairSides(design: Design, model: ReviewModel, corrections: readonly Correction[]): Pairing {
   const chosen = (kind: PairKind) =>
     new Map(corrections.filter((c) => c.kind === kind).map((c) => [c.implementation, c.design]));
-  const paired = matchCases(model.cases, refsOf(design.screens), chosen('case'));
+  const refs = refsOf(design.screens);
+  const cases = chosen('case');
+  const paired = matchCases(model.cases, refs, cases);
   const refOf = (caseId: string) => paired.get(caseId)?.ref;
   const groups = groupsOf(design.screens, model.cases, refOf);
   const units = indexOf(groups);
@@ -180,6 +201,7 @@ export function pairSides(design: Design, model: ReviewModel, corrections: reado
     groups,
     refOf,
     howOf: (caseId) => paired.get(caseId)?.how,
+    heldFrom: heldOf(model.cases, refs, cases),
     unitOf: (key) => units.get(key)?.unit,
     groupOf: (key) => units.get(key)?.group,
     skins: axisOf(model.skins, design.file.skins, chosen('skin')),

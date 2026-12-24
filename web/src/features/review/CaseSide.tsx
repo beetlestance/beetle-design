@@ -1,6 +1,6 @@
 /* What Review adds in a project that also has a design: the screen picker and its states, a frame
    for what is not implemented or not captured, and the way into Compare with design. */
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useProjectRole } from '../../app/account.js';
 import { tip } from '../../components/HoverLabel.js';
@@ -154,10 +154,11 @@ export function CaseMissing(props: Missing) {
 }
 
 /** The same where the screenshot would be in Compare with design, beside the design itself. */
-export function CaseGap(props: Missing) {
+export function CaseGap(props: Missing & { children?: ReactNode }) {
   const { title, text, see } = missingOf(props);
   return (
     <Nothing title={title} text={text}>
+      {props.children}
       {see && <span className="sd-actions">{see}</span>}
     </Nothing>
   );

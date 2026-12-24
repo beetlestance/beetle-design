@@ -88,10 +88,14 @@ You judge the difference: real data and fonts never match a design exactly, so B
 automatic verdict. Comments and decisions stay with their side, and approving the implementation does
 not approve the design.
 
-## Correct a pair
+## Correct a wrong screenshot
 
-When a case shows the wrong state, or none, an Admin of the project can correct it in **Compare with
-design**: open the menu above the design, choose **Change what this screenshot is paired with…**,
-then the right state, or **Not in the design**. A skin or viewport whose id the design does not have
-can be paired there too. The choice is kept for later uploads. **Pair by id again**, at the end of
-the menu while a corrected pair is on view, undoes it.
+Beetle Design pairs screenshots with design states by itself, from their names. When one is wrong, or
+a case found none, an Admin of the project can correct it in **Compare with design**: open **⋯** at
+the top right, choose **Wrong screenshot for this design?**, pick the state the screenshot shows (or
+**Not in the design**) and **Save**. A skin or viewport whose name the design does not have can be
+set there too. The choice is kept for later uploads.
+
+Compare then says **Paired by hand** above the captions, and **Reset** goes back to automatic
+pairing. A state whose screenshot was moved elsewhere says so under **Not implemented yet**, with the
+same **Reset**.

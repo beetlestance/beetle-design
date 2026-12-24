@@ -168,10 +168,14 @@ side, nothing here is drawn. The design is `/projects/{p}/design…`, the implem
   Previous, position and next (`j`/`k`, arrows) in the top right step through the states that have
   both, in the design's order; from any other state they go to the nearest before or after. From
   761 to 1200 px they take the path's row and the screens the one below.
-- An Admin of the project corrects a pair from the menu's end, **Change what this screenshot is
-  paired with…**: another state or **Not in the design**, and a skin or viewport when its id found
-  no pair. **Pair by id again** undoes it, and is at the menu's end while the pair on view is a
-  correction.
+- Pairs are automatic. An Admin of the project corrects one from "⋯" (in the top right pill, on a
+  narrow window the path's), **Wrong screenshot for this design?**: a dialog with the state the
+  screenshot shows, or **Not in the design**, and its skin and viewport when their names found none.
+  It saves on **Save**, for later uploads too.
+- While something on view was paired by hand a line above the captions says so (**Paired by hand**,
+  or which of state, skin and viewport), with **Reset** for an Admin. A state left without its
+  screenshot because that was paired elsewhere says where under "Not implemented yet", with the same
+  **Reset**.
 
 ## Designs (`features/design`)
 
