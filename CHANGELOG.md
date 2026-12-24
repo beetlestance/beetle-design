@@ -3,6 +3,13 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
+## 0.29.4
+
+Dependency updates only. No database migration.
+
+- A newer build of the Node 24 base image, and minor or patch updates of ten npm packages, among them Fastify, the S3 client,
+  React Router and Vite.
+
 ## 0.29.3
 
 A lighter browser tab, and screenshots that pair with their design by id only. No database migration.
