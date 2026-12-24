@@ -175,8 +175,8 @@ side, nothing here is drawn. The design is `/projects/{p}/design…`, the implem
   which of state, skin and viewport), in plain text for a non-Admin, and the dialog has **Reset**. A
   state left without its screenshot because that was paired elsewhere says where under "Not
   implemented yet", with **Reset** there.
-- The caption keeps to one line (on a phone, plus the built-from line): what does not fit is left
-  out whole, the skin and viewport first, then built-from, then the revision.
+- The caption keeps to one line: what does not fit is left out whole, the skin and viewport first,
+  then built-from, then the revision. On a phone, Swipe and Opacity give each side's caption a line.
 - A link to an unbuilt state that names no skin or viewport draws the design's skin named like the
   app's theme and its viewport nearest the window's width when Compare opened.
 

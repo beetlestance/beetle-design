@@ -507,54 +507,20 @@ button.sd-fix:hover {
   .has-sides.is-focus .rv-stage {
     padding-left: 16px;
   }
-  /* What the screenshots were built from takes its own line: cut short, it would lose the news. */
-  .dz-fig figcaption:has(.sd-built) {
-    height: auto;
-    min-height: 24px;
-  }
-  .sd-cap:has(.sd-built) {
-    flex-wrap: wrap;
-    row-gap: 2px;
-  }
-  .sd-right .sd-cap:has(.sd-built) {
-    width: min-content;
-  }
-  .sd-built {
-    flex: none;
-    order: 1;
-    width: 100%;
-  }
   /* "⋯" has the item, so the caption only says when something was paired by hand. */
-  button.sd-fix.is-auto,
-  .sd-right .sd-fix {
+  button.sd-fix.is-auto {
     display: none;
   }
-  /* With what the screenshots were built from, that has a second line, and the words share it. */
-  .sd-impl .sd-words {
-    display: contents;
-  }
-  .sd-impl:has(.sd-built)::after {
-    content: '';
-    order: 1;
-    width: 100%;
-  }
-  .sd-pairs .sd-impl .sd-built {
-    order: 2;
-    width: auto;
-  }
-  .sd-impl:has(.sd-built) .sd-fix {
-    order: 3;
-  }
-  /* Stacked, the caption is as tall as its words: the control is left out before it adds a line. */
-  .sd-pairs .sd-impl {
+  /* Swipe and Opacity: the two captions do not fit side by side, so each has a line. */
+  .dz-fig figcaption:has(.sd-right) {
     flex-wrap: wrap;
-    row-gap: 0;
-    height: 24px;
-    overflow: hidden;
-    line-height: 24px;
+    row-gap: 4px;
+    height: auto;
   }
-  .sd-pairs .sd-impl:has(.sd-built) {
-    height: 48px;
+  .sd-right {
+    display: flex;
+    width: 100%;
+    min-width: 0;
   }
   .dz-stage.is-against {
     padding: 136px 16px 84px;
