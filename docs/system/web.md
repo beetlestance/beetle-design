@@ -167,7 +167,7 @@ side, nothing here is drawn. The design is `/projects/{p}/design…`, the implem
   screenshot's place says which it is, in every mode beside it (stacked on a phone).
   Previous, position and next (`j`/`k`, arrows) in the top right step through the states that have
   both, in the design's order; from any other state they go to the nearest before or after. From
-  761 to 1200 px they take the path's row and the screens the one below.
+  761 to 1280 px they take the path's row and the screens the one below.
 - Pairs are automatic. An Admin of the project corrects one from "⋯" (in the top right pill, on a
   narrow window the path's), **Wrong screenshot for this design?**: a dialog with the state the
   screenshot shows, or **Not in the design**, and its skin and viewport when their names found none.

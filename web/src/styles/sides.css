@@ -255,6 +255,7 @@ button.dz-back {
 .sd-choice select {
   width: 100%;
   max-width: 100%;
+  border-radius: var(--r-sm);
 }
 .sd-choice-note {
   margin: 0;
@@ -406,7 +407,7 @@ button.dz-back {
 
 /* Compare's Previous, Next and Stop comparing need more room than the bar has beside the screens:
    up to a small desktop they stand at the path's end, and the screens take the row below. */
-@media (min-width: 761px) and (max-width: 1200px) {
+@media (min-width: 761px) and (max-width: 1280px) {
   :root .rv .rv-top:has(.sd-steps) {
     grid-template-columns: minmax(0, 1fr) auto;
     row-gap: 8px;
@@ -487,6 +488,8 @@ button.dz-back {
   }
   .sd-pairs {
     flex-direction: column;
+    /* Room to scroll the lower page clear of the dock. */
+    padding-bottom: 84px;
   }
   .dz-fig figcaption:has(.sd-pair) {
     height: auto;
