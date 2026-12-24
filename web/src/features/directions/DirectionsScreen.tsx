@@ -194,7 +194,7 @@ function choicesOf(view: DirectionsView, open: Direction[]) {
 function NoneYet({ screen, closed, onClosed }: { screen: string; closed: number; onClosed: () => void }) {
   return (
     <div className="dr-ask">
-      <p>No directions yet. Ask your agent:</p>
+      <p>{closed > 0 ? 'No open directions' : 'No directions yet'}. Ask your agent:</p>
       <CopyLine words={`Show me three directions for ${screen}.`} />
       {closed > 0 && (
         <button type="button" className="btn ghost" onClick={onClosed}>
