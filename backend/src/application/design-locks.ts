@@ -14,6 +14,10 @@ export interface Holder {
 
 export const lockSeconds = 45;
 
+/** What locks are held on: a design, or one direction of it (a space is in no project id). */
+export const lockKey = (project: string, direction: string | undefined) =>
+  direction === undefined ? project : `${project} ${direction}`;
+
 export interface DesignLocks {
   /** Takes or renews the lock; answers the other holder's lock when someone else holds it. */
   take(

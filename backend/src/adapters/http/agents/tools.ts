@@ -7,6 +7,7 @@ import {
   designCommentRequestSchema,
   designCreateRequestSchema,
   designDecisionRequestSchema,
+  designDirectionRequestSchema,
   designFixRequestSchema,
   designLockRequestSchema,
   designNameRequestSchema,
@@ -17,7 +18,7 @@ import { allows, type Need, type Standing } from '../../../domain/access.js';
 import { bestRole, type TokenPermission } from '../../../domain/tokens.js';
 import { screenPattern, versionPattern } from '../design-http.js';
 import { namedVersionPattern } from '../handoff-routes.js';
-import { projectPathPattern, revisionIdPattern } from '../params.js';
+import { directionPattern, projectPathPattern, revisionIdPattern } from '../params.js';
 import { declarationOf } from '../route-access.js';
 
 export interface Parameter {
@@ -65,6 +66,7 @@ const pathParameters: Readonly<Record<string, Parameter>> = {
   screen: path('A screen id.', screenPattern),
   id: path('A comment id, as read_review gives it.', /^c[0-9a-f]{12}$/),
   version: path('A version id, or head.', versionPattern, 'head'),
+  direction: path('A direction id, as list_directions gives it.', directionPattern),
 };
 
 /** A tool's path parameter: its own, else the usual one. */
@@ -73,6 +75,15 @@ export const pathParameter = (tool: AgentTool, name: string): Parameter =>
 
 const version: Parameter = { schema: text('A version id, or head (the default).'), optional: true };
 
+/** On the tools that work on a direction as well as on the design. */
+const direction: Parameter = {
+  schema: text('A direction id: work on that direction, not on the design. Leave out for the design.', {
+    pattern: directionPattern.source,
+  }),
+  pattern: directionPattern,
+  optional: true,
+};
+
 const reads: AgentTool[] = [
   { name: 'list_projects', operation: 'listProjects', description: 'The projects you can see, each with its kind.' },
   { name: 'read_design', operation: 'readDesign', description: 'A design’s versions and who is editing it.' },
@@ -80,7 +91,7 @@ const reads: AgentTool[] = [
     name: 'read_outline',
     operation: 'readDesignOutline',
     description: 'A design read small: screens, elements by id, components, classes, tokens and content keys.',
-    query: { version },
+    query: { version, direction },
   },
   {
     name: 'read_element',
@@ -90,19 +101,24 @@ const reads: AgentTool[] = [
       file: { schema: text('A markup path, such as screens/inbox.html.') },
       id: { schema: text('The element’s data-id.') },
       version,
+      direction,
     },
   },
   {
     name: 'search_design',
     operation: 'searchDesign',
     description: 'The lines of a design that contain a text.',
-    query: { q: { schema: text('The text, case ignored.', { maxLength: 200 }) }, version },
+    query: { q: { schema: text('The text, case ignored.', { maxLength: 200 }) }, version, direction },
   },
   {
     name: 'read_changes',
     operation: 'readDesignChanges',
-    description: 'What a version changed, by file and element.',
-    query: { against: { schema: text('The version to compare with (default the one before).'), optional: true } },
+    description:
+      'What a version changed, by file and element. For a direction, against its from.id answers everything it changes.',
+    query: {
+      against: { schema: text('The version to compare with (default the one before).'), optional: true },
+      direction,
+    },
   },
   {
     name: 'read_handoff',
@@ -124,7 +140,7 @@ const reads: AgentTool[] = [
     operation: 'readDesignReview',
     description:
       'A design’s comments and decisions, and under sorted what people said of content that broke a screen: a bug (see its comment’s status), expected, or never (the product cannot send it; a limit, when there is one, would rule it out). browser is where a person saw it.',
-    query: { screen: { schema: text('Only this screen’s.'), optional: true } },
+    query: { screen: { schema: text('Only this screen’s.'), optional: true }, direction },
   },
   {
     name: 'read_comments_report',
@@ -141,6 +157,32 @@ const reads: AgentTool[] = [
   },
 ];
 
+const directionReads: AgentTool[] = [
+  {
+    name: 'list_directions',
+    operation: 'listDirections',
+    description:
+      'A design’s directions, open and closed: named alternatives to it, each with its sentence, state, head, the screens it changes and its comment counts.',
+  },
+  { name: 'read_direction', operation: 'readDirection', description: 'One direction of a design.' },
+];
+
+const directionEdits: AgentTool[] = [
+  {
+    name: 'start_direction',
+    operation: 'startDirection',
+    description:
+      'Starts a direction from the design as it is now: an alternative to show beside it, such as one of three ideas for a screen. Name it and say in one sentence what is different and why. Then read_outline and edit_design with its id; the design itself stays as it is. At most 4 are open.',
+    body: designDirectionRequestSchema,
+  },
+  {
+    name: 'close_direction',
+    operation: 'closeDirection',
+    description:
+      'Closes a direction: it can still be read, never edited or reopened. Only when the user asks, or to discard one you started by mistake.',
+  },
+];
+
 const edits: AgentTool[] = [
   {
     name: 'create_design',
@@ -153,8 +195,9 @@ const edits: AgentTool[] = [
     name: 'edit_design',
     operation: 'editDesign',
     description:
-      'Edits a design by operations, all or none, as one checkpoint after base (the head from read_outline). Refusals name each problem.',
+      'Edits a design, or with direction one of its directions, by operations, all or none, as one checkpoint after base (the head from read_outline of the same one). Refusals name each problem.',
     body: designOperationsRequestSchema,
+    query: { direction },
   },
   {
     name: 'name_version',
@@ -167,12 +210,13 @@ const edits: AgentTool[] = [
     operation: 'lockDesignScreen',
     description: 'Takes or renews a screen’s lock while you edit it; it lasts 45 seconds.',
     body: designLockRequestSchema,
+    query: { direction },
   },
   {
     name: 'unlock_screen',
     operation: 'unlockDesignScreen',
     description: 'Gives up a screen’s lock.',
-    query: { agent: { schema: text('The agent name the lock was taken with.'), optional: true } },
+    query: { agent: { schema: text('The agent name the lock was taken with.'), optional: true }, direction },
   },
 ];
 
@@ -182,15 +226,27 @@ const judging: AgentTool[] = [
     operation: 'addDesignComment',
     description: 'Comments on an element of a screen state.',
     body: designCommentRequestSchema,
+    query: { direction },
   },
   {
     name: 'mark_fixed',
     operation: 'fixDesignComment',
     description: 'Marks an open or reopened comment fixed: what changed and the version that has the fix.',
     body: designFixRequestSchema,
+    query: { direction },
   },
-  { name: 'resolve_comment', operation: 'resolveDesignComment', description: 'Resolves a fixed comment.' },
-  { name: 'reopen_comment', operation: 'reopenDesignComment', description: 'Reopens a fixed comment.' },
+  {
+    name: 'resolve_comment',
+    operation: 'resolveDesignComment',
+    description: 'Resolves a fixed comment.',
+    query: { direction },
+  },
+  {
+    name: 'reopen_comment',
+    operation: 'reopenDesignComment',
+    description: 'Reopens a fixed comment.',
+    query: { direction },
+  },
   {
     name: 'decide',
     operation: 'decideDesignScreen',
@@ -200,7 +256,7 @@ const judging: AgentTool[] = [
   { name: 'clear_decision', operation: 'clearDesignDecision', description: 'Clears a screen’s decision.' },
 ];
 
-export const agentTools: readonly AgentTool[] = [...reads, ...edits, ...judging];
+export const agentTools: readonly AgentTool[] = [...reads, ...directionReads, ...edits, ...directionEdits, ...judging];
 
 export interface Route {
   method: 'GET' | 'POST' | 'PUT' | 'DELETE';

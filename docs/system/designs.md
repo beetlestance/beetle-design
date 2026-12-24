@@ -5,7 +5,7 @@ in the reader's browser ([web](web.md#designs)). Phase D2 step 3: agents edit a 
 by small operations. Code:
 `backend/src/domain/design.ts`, `application/design.ts`, `application/install-sample-design.ts`,
 `ports/design-store.ts`, `adapters/{sqlite,postgres}/design-store.ts`,
-`adapters/http/design-routes.ts`; editing in `domain/design-{html,edit,read}.ts`,
+`adapters/http/design-routes.ts`; [directions](#directions) in `domain/direction.ts`; editing in `domain/design-{html,edit,read}.ts`,
 `application/design-{edit,locks}.ts`, `adapters/http/design-edit-routes.ts`; shapes in `contracts/schemas/design-*.schema.json`.
 
 ## Workspace files
@@ -95,8 +95,7 @@ and nobody sets or corrects one. A case `screen.state`, `screen:state` or `scree
 state's; then the same words joined otherwise, and a screen's id alone for its default state,
 unless another case has the state. Skins and viewports pair by equal ids, case ignored. A case that
 matches no state is **Not in the design**, and the viewer names its id: fix the name and upload
-again. The `pairs` table of 0.29.2 and earlier is no longer read; its rows only move and go with
-their project.
+again.
 
 ## Editing API (agents)
 
@@ -106,7 +105,8 @@ as `token:<id>`; edits need **edit designs**, comments and decisions **comment a
 within its person's role) or a browser
 session (reads for any role on the project; comments and decisions for Reviewers and above,
 edits and `fix` for its Admins; writes with CSRF). Every read takes
-`?version=<id>` (default `head`).
+`?version=<id>` (default `head`). `?direction=<id>` makes a route work on a
+[direction](#directions).
 
 | Route | Answer |
 | --- | --- |
@@ -150,6 +150,59 @@ Operations, each an object with one member (`design-operations-request`):
   them read only in Review's dock ([web](web.md#designs)).
 - A checkpoint's `by` is `token:<id>` for a token, else the session's account.
 
+## Directions
+
+A direction is a named alternative to the design (D5, [plan](../plans/active/d5-directions.md);
+its web screens are still to come). Code: `domain/direction.ts`, `application/directions.ts` and
+`direction-files.ts` (reading and storing for either), `ports/direction-store.ts`,
+`adapters/{sqlite,postgres}/direction-store.ts`, `adapters/direction-rows.ts`,
+`adapters/http/design-direction-routes.ts`; shapes `design-direction*`.
+
+**Stored** in `directions` (name, sentence, `state` `open`, `used` or `closed`, the design version
+it started from, how it closed, the screens it changes), `direction_versions` (its checkpoints,
+`seq` from 1; starting makes one that changes nothing) and `direction_files`: per checkpoint every
+file that then differed from the start version, with a null hash for a deleted one. Its files are
+the start version's with those over them, so a later change to the design does not reach it. A file
+put back as it was leaves the list. The design's `versions`, head, approvals, handoff, comparison
+and project list never read these tables.
+
+**The same routes** as the design's, with `?direction=<id>`: `versions/{v}/files`, `outline`,
+`elements`, `search`, `versions/{v}/changes`, `operations`, `locks`, `review` and `comments`. `v`,
+`base` and a comment's `version` are then checkpoints of the direction, with the same `head_moved`
+rule, and locks are its own. `changes` compares a first checkpoint with the start version, and
+`against` also takes a version of the design. Every other design route refuses `direction` with 400
+`direction_not_supported`, never ignores it: there is no naming, decision, sorted break or handoff
+on a direction.
+
+| Route under `/api/v1/projects/{p}/design/directions` | Who | Answer |
+| --- | --- | --- |
+| `GET /` | Any role, or **read** | `{ directions, people }`: open ones oldest first, then the newest 200 others |
+| `GET /{d}` | The same | `{ direction, people }` |
+| `POST /` `{ name, sentence }` | Project Admin or **edit designs** | 201 from the design's head; 409 `too_many_directions` (4 are open), `direction_name_taken` (among open ones, case ignored) |
+| `POST /{d}/close` | The same | The direction, `closed` |
+| `POST /{d}/use` `{ head }` | Project Admin's session only | 201 `{ direction, version }` |
+| `DELETE /{d}` | Project Admin's session only | 204; 409 `direction_open` |
+
+A direction answers `{ id, name, sentence, state, from: { id, seq, name, after }, head, createdAt,
+by, differs, comments: { open, fixed, resolved }, editing, closed: { at, by, for } | null, version }`.
+`from.after` is the newest named version at or before the start; `differs` lists the screens it
+changed against the start, by the [handoff](#handoff)'s rule for a changed screen; `closed.for`
+names the direction used instead; `version` is the design version a used one became. Unknown:
+404 `direction_not_found`. A used or closed direction is read, never written or reopened (409
+`direction_closed` for edits, locks and every comment write).
+
+**Using** one merges by whole file against its start version: a file changed on one side is taken
+from that side; one changed on both is refused with 409 `merge_conflict` and listed in `problems`,
+unless both are byte-identical (or both deleted it). Nothing is merged inside a file. The result
+passes the [checks](#checks), and may not place a component that one side removed (422
+`design_invalid`). It is stored as the design's next named version, the direction is marked `used`
+and the other open ones are closed, in one transaction. `head` is the direction checkpoint the
+person saw; 409 `head_moved` when it, or the design's head during the merge, has changed. Screen
+locks do not stop it.
+
+**Removing** a used or closed direction deletes its rows and comments and is recorded in the audit
+list (`direction_removed`); the [unused-files sweep](services.md) frees what only it held.
+
 ## Agents: MCP and the skill
 
 Code: `adapters/http/agents/`. Agents connect to `/mcp` ([api](api.md#mcp),
@@ -159,10 +212,13 @@ query parameters plus the request schema from `contracts/`.
 
 | Token permission | Tools |
 | --- | --- |
-| read | `list_projects`, `read_design`, `read_outline`, `read_element`, `search_design`, `read_changes`, `read_handoff`, `read_review`, `read_comments_report` |
-| edit designs | `create_design`, `edit_design`, `name_version`, `lock_screen`, `unlock_screen` |
+| read | `list_projects`, `list_directions`, `read_direction`, `read_design`, `read_outline`, `read_element`, `search_design`, `read_changes`, `read_handoff`, `read_review`, `read_comments_report` |
+| edit designs | `create_design`, `edit_design`, `name_version`, `lock_screen`, `unlock_screen`, `start_direction`, `close_direction` |
 | comment and decide | `add_comment`, `mark_fixed`, `resolve_comment`, `reopen_comment`, `decide`, `clear_decision` |
 
+- `read_outline`, `read_element`, `search_design`, `read_changes`, `read_review`, `edit_design`, the lock
+  tools and the comment tools take an optional `direction`. There is no tool to use or remove one, and
+  the skill tells agents not to choose.
 - A tool is listed when the token has the permission and the person's role (or the service
   account) allows it on some project; the call is checked on the project it names.
 - `read_comments_report` is [comment export](comment-export.md), for screenshot projects:
@@ -217,6 +273,10 @@ Uploads name the version they were built from (`design=v3`, [uploads](uploads.md
 
 ## Comments and decisions
 
+A comment may belong to a [direction](#directions) (`design_comments.direction`); what follows is
+then about that direction's comments, which no list, count or handoff of the design's includes,
+and there are no decisions or sorted breaks.
+
 Per item, stored one row each (`design_comments`, `design_decisions`), not as a `review.json`
 file (decision 014). Code: `domain/design-review.ts`, `application/design-review.ts`,
 `ports/design-review-store.ts`, `adapters/{sqlite,postgres}/design-review-store.ts`,
@@ -244,7 +304,8 @@ Routes under `/api/v1/projects/{p}/design`:
 Rules:
 
 - The installation makes the id and stamps `at`, `by` and the resolution stamps. Comments are
-  never edited, moved or deleted (removing the project removes them). At most 50,000 per design;
+  never edited, moved or deleted (removing the project, or a comment's direction, removes them). At
+  most 50,000 on the design and on each direction;
   `text` and `note` up to 4,000 characters.
 - A comment is refused (422 `comment_refused`, with `problems`) when its version is not this
   design's, `states.json` in that version lacks the screen or state, `element.file` is another

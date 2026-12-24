@@ -36,6 +36,9 @@ and the operations in
 | `PUT /api/v1/projects/{p}/revisions/{r}/review.json` | Token, or session and CSRF; `If-Match` | 200 the stored `review.json`, with its new `ETag` |
 | `GET /api/v1/projects/{p}/comment-export?revision=r` | Session | 200 `{ project, revision, current, earlier, excluded, people }`: the comments that may be exported |
 | `POST /api/v1/projects/{p}/comment-export`         | Session and CSRF | 200 `{ markdown, comments, cases, warnings }`: the report of the chosen comments |
+| `GET /api/v1/projects/{p}/design/directions`, `…/{d}` | Token or session | 200 the design's directions, named alternatives to it; one of them |
+| `POST /api/v1/projects/{p}/design/directions`, `…/{d}/close` | Token, or session and CSRF (project Admins) | 201 a new direction from the design; 200 closed. At most 4 open |
+| `POST …/directions/{d}/use`, `DELETE …/directions/{d}` | Session and CSRF (project Admins) | 201 it is the design's next version; 204 removed. No token |
 | `GET /api/v1/projects/{p}/design/versions/{v}/handoff` | Token or session | 200 a named version for whoever builds it, as data; `?screens=all` includes screens not approved |
 | `GET …/handoff/files?path=`, `GET …/handoff.zip`   | Token or session | 200 one of its files; all of them; 409 `nothing_approved` |
 | `POST /api/v1/uploads`                             | Token, or session and CSRF | 201 `{ id, missing, chunkSize, batch }`               |
@@ -45,6 +48,9 @@ and the operations in
 | `GET /api/v1/uploads/{id}`                         | Token or session | 200 upload status                                     |
 | `POST /api/v1/imports/{format}`                    | Token, or session and CSRF | 202 `{ upload, archive, bundle, notes }`; 200 on a dry run, with `staged` when kept |
 | `POST /api/v1/imports/staged/{id}`                 | Token, or session and CSRF | 202 `{ upload, archive, bundle, notes }`; 404, 410, 409 |
+
+A design's file reads and edits, locks and comments also take `?direction=<id>`, and then work on
+that direction without changing the design. Screens for directions are coming.
 
 In the project list, `latest` is the newest revision with its counts, or `null`.
 Projects with the most recent activity come first.

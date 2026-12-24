@@ -6,3 +6,6 @@ export const projectIdPattern = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,199}$/;
     installation's own, which start with `_` (the shipped sample, `_sample`) so no push can name them. */
 export const projectPathPattern = /^_?[A-Za-z0-9][A-Za-z0-9._:-]{0,199}$/;
 export const revisionIdPattern = /^(latest|[0-9a-f]{32})$/;
+
+/** A direction of a design. */
+export const directionPattern = /^[0-9a-f]{32}$/;

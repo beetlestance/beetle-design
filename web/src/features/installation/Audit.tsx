@@ -32,6 +32,7 @@ const actions: Record<Event['action'], string> = {
   member_blocked: 'Blocked a member',
   member_allowed: 'Allowed again',
   project_removed: 'Removed a project',
+  direction_removed: 'Removed a direction',
   token_created: 'Created a token',
   token_revoked: 'Revoked tokens',
   token_expired: 'Token expired',

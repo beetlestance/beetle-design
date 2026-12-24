@@ -12,6 +12,8 @@ JSON Schema 2020-12 is the source of every wire and file shape.
   `src/fingerprint.ts` is a content field's schema without its prose.
 - `design-review-response` repeats the shapes of `design-comment`, `design-decision` and `design-sorted`: a field
   added to one is added there too, or the page refuses the whole answer.
+- `design-direction` is repeated inside `design-direction-response`, `design-directions-response` and
+  `design-direction-use-response`: change all four together.
 - Effects: `npm run generate:contracts` rewrites `src/generated/`; nothing else writes.
 - `review-file` is `review.json` version 2; revisions are installation ids (32 hex), except
   that a resolution's may be written as a label (the installation stores the id). Fields

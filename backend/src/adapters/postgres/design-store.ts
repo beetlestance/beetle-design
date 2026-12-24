@@ -30,7 +30,13 @@ const count = async (sql: Sql, text: string, projectId: string) =>
 
 const version = (r: DesignVersion): DesignVersion => ({ ...r, seq: Number(r.seq) });
 
-async function insert(sql: Sql, projectId: string, seq: number, next: NewDesignVersion): Promise<void> {
+/** Adds a version and its files, inside the caller's transaction. */
+export async function insertDesignVersion(
+  sql: Sql,
+  projectId: string,
+  seq: number,
+  next: NewDesignVersion,
+): Promise<void> {
   const name = next.named ? `v${(await count(sql, q.named, projectId)) + 1}` : null;
   await sql.query(q.version, [next.id, projectId, seq, name, next.message, next.at, next.by]);
   for (const file of next.files) {
@@ -65,7 +71,7 @@ export function postgresDesignStore(pool: pg.Pool): DesignStore {
         if (existing?.kind === 'design') return 'taken';
         if (existing) await sql.query(q.both, [project.id]);
         else await sql.query(q.project, [project.id, project.name, next.at]);
-        await insert(sql, project.id, 1, next);
+        await insertDesignVersion(sql, project.id, 1, next);
         return 'created';
       }),
     append: (projectId, base, next) =>
@@ -73,7 +79,7 @@ export function postgresDesignStore(pool: pg.Pool): DesignStore {
         if ((await one(sql, q.design, [projectId])) === undefined) return 'missing';
         const head = await one<DesignVersion>(sql, q.head, [projectId]);
         if (!head || head.id !== base) return 'stale';
-        await insert(sql, projectId, Number(head.seq) + 1, next);
+        await insertDesignVersion(sql, projectId, Number(head.seq) + 1, next);
         return 'appended';
       }),
     name: (projectId, base, message) =>

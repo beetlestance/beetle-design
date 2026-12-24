@@ -3,21 +3,26 @@
 import type { DatabaseSync } from 'node:sqlite';
 import type { DesignComment, DesignDecision, DesignSorted } from '@beetle-design/contracts';
 import type { DesignReviewStore } from '../../ports/design-review-store.js';
+import { countsByDirection } from '../direction-rows.js';
 import { transaction } from './transaction.js';
 
 function statements(db: DatabaseSync) {
   return {
     design: db.prepare("SELECT 1 FROM projects WHERE id = ? AND kind = 'design'"),
     comments: db.prepare(
-      `SELECT body FROM design_comments WHERE project_id = ?1 AND (?2 IS NULL OR screen = ?2)
+      `SELECT body FROM design_comments WHERE project_id = ?1 AND (?2 IS NULL OR screen = ?2) AND direction IS ?3
        ORDER BY created_at, id`,
     ),
     decisions: db.prepare(
       'SELECT body FROM design_decisions WHERE project_id = ?1 AND (?2 IS NULL OR screen = ?2) ORDER BY screen',
     ),
-    byId: db.prepare('SELECT body FROM design_comments WHERE project_id = ? AND id = ?'),
-    count: db.prepare('SELECT count(*) AS n FROM design_comments WHERE project_id = ?'),
-    add: db.prepare('INSERT INTO design_comments (project_id, id, screen, created_at, body) VALUES (?, ?, ?, ?, ?)'),
+    byId: db.prepare('SELECT body FROM design_comments WHERE project_id = ? AND id = ? AND direction IS ?'),
+    directed: db.prepare('SELECT direction, body FROM design_comments WHERE project_id = ? AND direction IS NOT NULL'),
+    state: db.prepare('SELECT state FROM directions WHERE project_id = ? AND id = ?'),
+    count: db.prepare('SELECT count(*) AS n FROM design_comments WHERE project_id = ? AND direction IS ?'),
+    add: db.prepare(
+      'INSERT INTO design_comments (project_id, id, screen, created_at, body, direction) VALUES (?, ?, ?, ?, ?, ?)',
+    ),
     update: db.prepare('UPDATE design_comments SET body = ? WHERE project_id = ? AND id = ?'),
     decide: db.prepare(
       `INSERT INTO design_decisions (project_id, screen, body) VALUES (?, ?, ?)
@@ -42,35 +47,62 @@ function statements(db: DatabaseSync) {
 
 const item = <T>(row: unknown): T => JSON.parse((row as { body: string }).body) as T;
 
-export function sqliteDesignReviewStore(db: DatabaseSync): DesignReviewStore {
-  const q = statements(db);
-  const byId = (projectId: string, id: string) => {
-    const row = q.byId.get(projectId, id);
-    return row === undefined ? undefined : item<DesignComment>(row);
-  };
+type Statements = ReturnType<typeof statements>;
+
+/** Why a direction's comments cannot be written; undefined for the design's and an open direction's. */
+function shut(q: Statements, projectId: string, direction: string | undefined): 'missing' | 'closed' | undefined {
+  if (direction === undefined) return undefined;
+  const found = q.state.get(projectId, direction) as { state: string } | undefined;
+  if (!found) return 'missing';
+  return found.state === 'open' ? undefined : 'closed';
+}
+
+const byId = (q: Statements, projectId: string, id: string, direction: string | undefined) => {
+  const row = q.byId.get(projectId, id, direction ?? null);
+  return row === undefined ? undefined : item<DesignComment>(row);
+};
+
+type Comments = Pick<DesignReviewStore, 'comment' | 'directionCounts' | 'add' | 'change'>;
+
+function comments(db: DatabaseSync, q: Statements): Comments {
   return {
-    read: async (projectId, screen) => ({
-      comments: q.comments.all(projectId, screen ?? null).map((row) => item<DesignComment>(row)),
-      decisions: q.decisions.all(projectId, screen ?? null).map((row) => item<DesignDecision>(row)),
-      sorted: q.sorted.all(projectId, screen ?? null).map((row) => item<DesignSorted>(row)),
-    }),
-    comment: async (projectId, id) => byId(projectId, id),
-    add: async (projectId, comment, limit) =>
+    comment: async (projectId, id, direction) => byId(q, projectId, id, direction),
+    directionCounts: async (projectId) =>
+      countsByDirection(q.directed.all(projectId) as unknown as { direction: string; body: string }[]),
+    add: async (projectId, comment, limit, direction) =>
       transaction(db, () => {
         if (q.design.get(projectId) === undefined) return 'missing';
-        if (Number((q.count.get(projectId) as { n: number }).n) >= limit) return 'full';
-        q.add.run(projectId, comment.id, comment.screen, comment.at, JSON.stringify(comment));
+        const refused = shut(q, projectId, direction);
+        if (refused) return refused;
+        if (Number((q.count.get(projectId, direction ?? null) as { n: number }).n) >= limit) return 'full';
+        const { id, screen, at } = comment;
+        q.add.run(projectId, id, screen, at, JSON.stringify(comment), direction ?? null);
         return 'added';
       }),
-    change: async (projectId, id, change) =>
+    change: async (projectId, id, change, direction) =>
       transaction(db, () => {
-        const found = byId(projectId, id);
+        const found = byId(q, projectId, id, direction);
         if (!found) return { kind: 'missing' };
+        if (shut(q, projectId, direction)) return { kind: 'closed' };
         const next = change(found);
         if (!next) return { kind: 'refused', comment: found };
         q.update.run(JSON.stringify(next), projectId, id);
         return { kind: 'changed', comment: next };
       }),
+  };
+}
+
+export function sqliteDesignReviewStore(db: DatabaseSync): DesignReviewStore {
+  const q = statements(db);
+  const rows = <T>(query: Statements['decisions'], projectId: string, screen: string | undefined) =>
+    query.all(projectId, screen ?? null).map((row) => item<T>(row));
+  return {
+    ...comments(db, q),
+    read: async (projectId, screen, direction) => ({
+      comments: q.comments.all(projectId, screen ?? null, direction ?? null).map((row) => item<DesignComment>(row)),
+      decisions: direction === undefined ? rows<DesignDecision>(q.decisions, projectId, screen) : [],
+      sorted: direction === undefined ? rows<DesignSorted>(q.sorted, projectId, screen) : [],
+    }),
     decide: async (projectId, decision) =>
       transaction(db, () => {
         if (q.design.get(projectId) === undefined) return 'missing';

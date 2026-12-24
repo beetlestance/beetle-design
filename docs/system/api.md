@@ -36,6 +36,9 @@ where "Token" is written and on every other read of a project, and on `GET /acti
 | `GET /api/v1/projects/{p}/design/outline`, `/elements`, `/search`, `/versions/{v}/changes` | Token or session | A design read small ([designs](designs.md#editing-api-agents)) |
 | `POST /api/v1/projects/{p}/design/operations`, `/versions`; `PUT`, `DELETE /design/locks/{screen}` | Token or project Admin session + CSRF | Edit by operations, name the head, screen locks |
 | `GET /api/v1/projects/{p}/design/versions/{v}/handoff`, `/handoff/files`, `/handoff.zip` | Token or session | One named version for whoever builds it ([handoff](designs.md#handoff)) |
+| `GET /api/v1/projects/{p}/design/directions[/{d}]` | Token or session | A design's [directions](designs.md#directions) |
+| `POST /api/v1/projects/{p}/design/directions`, `/{d}/close` | Token or project Admin session + CSRF | Start or close a direction |
+| `POST /api/v1/projects/{p}/design/directions/{d}/use`, `DELETE …/{d}` | Project Admin session + CSRF, no token | Make it the design's next version; remove a used or closed one |
 | `GET /api/v1/projects/{p}/design/review` | Token or session | A design's comments, decisions, sorted content breaks and people ([designs](designs.md#comments-and-decisions)) |
 | `POST /api/v1/projects/{p}/design/comments[/{id}/fix\|resolve\|reopen]`; `PUT`, `DELETE /design/decisions/{screen}` | Token or session + CSRF (`fix` project Admin, the rest Reviewer) | [Comments and decisions](designs.md#comments-and-decisions) |
 | `POST /api/v1/projects/{p}/design/sorted`, `DELETE /design/sorted/{id}` | Token or session + CSRF (Reviewer) | [Sorted breaks](designs.md#sorted-breaks) |
@@ -49,6 +52,9 @@ where "Token" is written and on every other read of a project, and on `GET /acti
 | `GET /api/v1/blobs/{sha256}` | Session | A shot, board or thumbnail a published revision names; `immutable`, `nosniff`, `sandbox` CSP; anything else 404 |
 | `/api/v1/uploads…` | Token or project Admin session | [Uploads](uploads.md) |
 | `POST /api/v1/imports/{format}`, `/imports/staged/{id}` | Token or project Admin session | [Imports](imports.md) |
+
+A design's file reads and edits, its locks, review and comments also take `?direction=<id>`
+([directions](designs.md#directions)).
 
 ## Tokens
 
