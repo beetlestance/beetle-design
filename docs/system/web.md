@@ -173,8 +173,9 @@ Review. The link carries `version`, `profile`, `skin`, `vp` and each view's choi
 
 - **Matrix** (entry): a section per screen with its state rows, skins × viewports across for one
   content profile. A cell is drawn when it is on screen or within 240 px above or below, and stays
-  drawn after it leaves: up to 90 cells away from the screen, those gone longest let go first
-  (`kept.ts`; each is a page in memory). Another profile or version draws a cell again only when it
+  drawn after it leaves: up to 90 cells away from the screen, or 30 at 760 px and under or on a
+  touch-only device (`pointer: coarse`), chosen when the Matrix opens; those gone longest are let go
+  first (`kept.ts`; each is a page in memory). Another profile or version draws a cell again only when it
   is next on screen. A profile the screen does not claim is "Not claimed". Screen, skin and
   viewport chips filter; a cell or screen name opens Review.
 - **Review** (`/design/screens/{screen}?state=&run=1`): one screen's states at the left, previous

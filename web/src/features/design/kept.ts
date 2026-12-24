@@ -1,10 +1,10 @@
 /* Cells that scrolled away stay drawn, so scrolling back shows them at once; the ones away longest
    are let go first. */
 
-/** Each is a page in memory. */
-const KEPT_AWAY = 90;
+/** Each is a page in memory, so a narrow or touch-only device, which has less of it, keeps fewer. */
+const keptAway = () => (window.matchMedia('(max-width: 760px), (pointer: coarse)').matches ? 30 : 90);
 
-export function createKept(limit = KEPT_AWAY) {
+export function createKept(limit = keptAway()) {
   const away = new Map<object, () => void>();
   return {
     /** The cell is on screen again. */
