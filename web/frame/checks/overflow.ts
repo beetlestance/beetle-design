@@ -16,31 +16,41 @@ const px = (n: number) => `${Math.round(n)} px`;
 /** Which of the elements past the edge are named: where the page breaks out, or what is pushed out. */
 export type Which = 'outermost' | 'innermost';
 
+const rightOf = (el: Element) => el.getBoundingClientRect().right + window.scrollX;
+
+/** How far its content reaches, which can be past its own box: one long word does that. */
+const reachOf = (el: Element) => el.getBoundingClientRect().left + window.scrollX + el.scrollWidth;
+
+const innermost = (all: Element[]) => all.filter((el) => !all.some((other) => other !== el && el.contains(other)));
+const outermost = (all: Element[]) => all.filter((el) => !el.parentElement || !all.includes(el.parentElement));
+
+/** The elements past the right edge, or else those whose text is. */
+function pastEdge(elements: Element[], width: number, which: Which): { el: Element; by: number }[] {
+  const past = (of: (el: Element) => number) => elements.filter((el) => of(el) > width + 0.5 && !held(el));
+  const boxes = past(rightOf);
+  if (boxes.length > 0)
+    return (which === 'outermost' ? outermost : innermost)(boxes).map((el) => ({ el, by: rightOf(el) - width }));
+  const cuts = (el: Element) => HOLDS.test(getComputedStyle(el).overflowX);
+  return innermost(past(reachOf).filter((el) => !cuts(el))).map((el) => ({ el, by: reachOf(el) - width }));
+}
+
 function pageScrolls(elements: Element[], which: Which): Problem[] {
   const root = document.documentElement;
   const width = root.clientWidth;
   if (root.scrollWidth <= width) return [];
   // What is cut off sideways cannot be scrolled to.
   if ([root, document.body].some((el) => /^(hidden|clip)$/.test(getComputedStyle(el).overflowX))) return [];
-  const wide = elements.filter((el) => el.getBoundingClientRect().right + window.scrollX > width + 1 && !held(el));
-  const named =
-    which === 'outermost'
-      ? wide.filter((el) => !el.parentElement || !wide.includes(el.parentElement))
-      : wide.filter((el) => !wide.some((other) => other !== el && el.contains(other)));
-  const found = `page ${px(root.scrollWidth)} wide in a ${px(width)} window`;
   const at = (element: Element, message: string): Problem => ({
     check: 'Overflow',
     rule: 'page-scrolls-sideways',
     severity: 'error',
     element,
     message,
-    found,
+    found: `page ${px(root.scrollWidth)} wide in a ${px(width)} window`,
   });
+  const named = pastEdge(elements, width, which);
   if (named.length === 0) return [at(document.body, 'The page scrolls sideways.')];
-  return named.map((el) => {
-    const past = px(el.getBoundingClientRect().right + window.scrollX - width);
-    return at(el, `Reaches ${past} past the right edge, so the page scrolls sideways.`);
-  });
+  return named.map(({ el, by }) => at(el, `Reaches ${px(by)} past the right edge, so the page scrolls sideways.`));
 }
 
 function listScrollsBothWays(el: Element): Problem[] {

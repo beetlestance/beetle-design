@@ -30,19 +30,23 @@ export const linkTo = (screen: ScreenDef, stage: Stage, size = stage.size): Chan
   finding: undefined,
 });
 
+/** The size as the link says it; undefined for one the value does not come in. */
+function sizeIn(value: Value, text: string | undefined): { size: number | undefined } | undefined {
+  if (!value.size) return { size: undefined };
+  const size = Number(text);
+  return Number.isInteger(size) && size >= 0 && size <= value.size.max ? { size } : undefined;
+}
+
 function parse(design: Design, screen: ScreenDef, text: string): Tried | undefined {
-  const [name, id, size] = text.split('~');
+  const [name, id, written] = text.split('~');
   const field = fieldsOf(design, screen).find((f) => f.name === name);
   const value = field && valuesOf(field).find((v) => v.id === id);
-  const fixture = design.fixtures[profileOf(screen)];
-  if (!field || !value || !fixture) return undefined;
-  const n = Number(size);
-  if (value.size && !(Number.isInteger(n) && n >= 0 && n <= value.size.max)) return undefined;
-  const changed = withValue(design.schema, fixture, field, value, n);
-  const at = value.size ? n : undefined;
-  return (
-    changed && { field, value, size: at, label: at === undefined ? value.label : sized(value, at), fixture: changed }
-  );
+  const at = value && sizeIn(value, written);
+  const content = design.fixtures[profileOf(screen)];
+  if (!field || !at || !content) return undefined;
+  const { size } = at;
+  const fixture = withValue(design.schema, content, field, value, size);
+  return fixture && { field, value, size, fixture, label: size === undefined ? value.label : sized(value, size) };
 }
 
 /** The value the link names; undefined for none, or for one this version does not have. */

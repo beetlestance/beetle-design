@@ -14,7 +14,7 @@ export interface Problem {
   severity: Severity;
   message: string;
   found: string;
-  /** The element that shows the value, when it is not itself broken. */
+  /** The element that shows the value, when it is not itself named as broken. */
   changed: Anchor | null;
   broken: Anchor[];
   /** What it also touches, on an error. */
@@ -51,7 +51,7 @@ const anchorsOf = (findings: FrameFinding[]) => {
 };
 
 function messageOf({ rule, message }: FrameFinding, broken: Anchor[], own: boolean): string {
-  if (rule === TOUCHES) return `Touches ${elementNames(broken)}: no space is left between them.`;
+  if (rule === TOUCHES) return `Leaves no space beside ${elementNames(broken)}.`;
   if (own) return rule === SIDEWAYS ? 'The page scrolls sideways.' : message;
   return rule === SIDEWAYS
     ? `Pushes ${elementNames(broken)} off the page, which now scrolls sideways.`
@@ -71,7 +71,7 @@ function problemOf(rule: string, all: FrameFinding[], subject: Anchor | null, to
     severity: said.severity,
     message: messageOf(said, broken, own),
     found: said.found,
-    changed: own ? null : subject,
+    changed: own && broken.length > 0 ? null : subject,
     broken,
     touches: rule === TOUCHES ? [] : touched.filter((a) => !isIn(broken, a)),
   };

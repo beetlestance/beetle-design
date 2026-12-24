@@ -147,19 +147,30 @@ function write(o: Fixture, key: string, value: unknown): Fixture {
   return { ...o, [part]: write(next, rest.join('.'), value) };
 }
 
+/** A list made of the rows it has. */
+const repeats = ({ schema }: Field, value: Value) => typeOf(schema) === 'array' && value.id !== 'none';
+
+const isRow = (v: unknown): v is Fixture => typeof v === 'object' && v !== null && !Array.isArray(v);
+
+function withRow(fixture: Fixture, list: string, rows: unknown, change: (row: Fixture) => Fixture) {
+  const [first, ...others] = Array.isArray(rows) ? (rows as unknown[]) : [];
+  return isRow(first) ? write(fixture, list, [change(first), ...others]) : undefined;
+}
+
 /** The content with one field's value changed; a list's field changes in its first row. Undefined
     when the list has no row to change or to repeat. */
 export function withValue(schema: Schema, fixture: Fixture, field: Field, value: Value, size = 0): Fixture | undefined {
   const { list, key } = field;
   const path = list ?? key;
   const was = read(fixture, path) ?? defaultOf(schema, path);
-  if (list === null) {
-    const repeats = typeOf(field.schema) === 'array' && value.id !== 'none';
-    if (repeats && !(Array.isArray(was) && was.length > 0)) return undefined;
-    return write(fixture, key, value.make(size, was));
-  }
-  const [first, ...others] = Array.isArray(was) ? (was as unknown[]) : [];
-  if (typeof first !== 'object' || first === null) return undefined;
-  const row = write(first as Fixture, key, value.make(size, read(first, key)));
-  return write(fixture, list, [row, ...others]);
+  if (list !== null) return withRow(fixture, list, was, (row) => write(row, key, value.make(size, read(row, key))));
+  if (repeats(field, value) && !(Array.isArray(was) && was.length > 0)) return undefined;
+  return write(fixture, key, value.make(size, was));
+}
+
+/** The changed value as text: what a reader finds on the page. */
+export function textOf({ list, key }: Field, fixture: Fixture): string {
+  const rows = list === null ? undefined : read(fixture, list);
+  const value = read(Array.isArray(rows) ? rows[0] : fixture, key);
+  return Array.isArray(value) ? `${value.length} rows` : value === '' ? 'nothing' : `“${String(value)}”`;
 }

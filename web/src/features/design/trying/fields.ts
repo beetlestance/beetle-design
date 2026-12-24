@@ -23,8 +23,8 @@ const partOf = (schema: unknown, key: string): Schema | undefined => {
 };
 
 const parse = (html: string): ParentNode => {
-  const { body } = new DOMParser().parseFromString(html, 'text/html');
-  return body.querySelector('template')?.content ?? body;
+  const page = new DOMParser().parseFromString(html, 'text/html');
+  return page.querySelector('template')?.content ?? page.body;
 };
 
 const keysOf = (el: Element) =>

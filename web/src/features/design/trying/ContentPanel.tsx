@@ -1,6 +1,6 @@
 /* Trying content in Review's Checks panel: a section under the checks, and, with a value on the
    page, the field's sizes to go between, what goes wrong and where. */
-import { useEffect, useMemo, useRef } from 'react';
+import { Fragment, useEffect, useMemo, useRef } from 'react';
 import { tip } from '../../../components/HoverLabel.js';
 import { Icon } from '../../../components/Icon.js';
 import { Segment, type Choice } from '../../../components/Segment.js';
@@ -10,6 +10,7 @@ import { elementNames, limitText, whenOf, worstOf, type Break, type Stage } from
 import { fieldsOf } from './fields.js';
 import { linkTo, type Shown, type Tried } from './link.js';
 import { useRun } from './store.js';
+import { textOf } from './values.js';
 import { isGoing, Progress, runText, TryButton, Unknown, widthsOf } from './words.js';
 
 interface At {
@@ -45,51 +46,28 @@ function Sizes({ at, found, shown }: { at: At; found: Break; shown: Shown }) {
 
 function Details({ tried, stage, fits }: { tried: Tried; stage: Stage; fits: boolean }) {
   const { broken, changed, touches, message, found } = stage;
-  const { list, key, schema } = tried.field;
-  const rows = schema.type === 'array';
-  const at = list === null ? tried.fixture : undefined;
-  const value = rows ? tried.label : textAt(at ?? firstRow(tried.fixture, list as string), key);
+  const rows: [string, string][] = [
+    ['Value', textOf(tried.field, tried.fixture)],
+    [fits ? 'After it' : 'Problem', `${message} ${found}`],
+    ['Breaks at', widthsOf(stage)],
+    ['Changed', elementNames(changed ? [changed] : [])],
+    ['Broken', elementNames(broken)],
+    ['Touches', elementNames(touches)],
+    ['Limit', limitText(tried.field) ?? ''],
+  ];
   return (
     <dl className="dz-where">
-      <dt>Value</dt>
-      <dd>{value === '' ? 'nothing' : rows ? value : `“${value}”`}</dd>
-      <dt>{fits ? 'After it' : 'Problem'}</dt>
-      <dd>
-        {message} {found}
-      </dd>
-      <dt>Breaks at</dt>
-      <dd>{widthsOf(stage)}</dd>
-      {changed && (
-        <>
-          <dt>Changed</dt>
-          <dd>{elementNames([changed])}</dd>
-        </>
-      )}
-      {broken.length > 0 && (
-        <>
-          <dt>Broken</dt>
-          <dd>{elementNames(broken)}</dd>
-        </>
-      )}
-      {touches.length > 0 && (
-        <>
-          <dt>Touches</dt>
-          <dd>{elementNames(touches)}</dd>
-        </>
-      )}
-      <dt>Limit</dt>
-      <dd>{limitText(tried.field) ?? 'It has no size.'}</dd>
+      {rows
+        .filter(([, what]) => what !== '')
+        .map(([name, what]) => (
+          <Fragment key={name}>
+            <dt>{name}</dt>
+            <dd>{what}</dd>
+          </Fragment>
+        ))}
     </dl>
   );
 }
-
-const inside = (o: unknown, key: string) =>
-  key.split('.').reduce<unknown>((at, k) => (at && typeof at === 'object' ? Reflect.get(at, k) : undefined), o);
-const firstRow = (fixture: unknown, list: string) => {
-  const rows = inside(fixture, list);
-  return Array.isArray(rows) ? (rows[0] as unknown) : undefined;
-};
-const textAt = (o: unknown, key: string) => String(inside(o, key) ?? '');
 
 function Item(props: { at: At; found: Break; shown: Shown | undefined; tried: Tried | undefined }) {
   const { at, found, shown, tried } = props;

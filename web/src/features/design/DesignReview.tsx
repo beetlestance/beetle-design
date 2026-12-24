@@ -186,7 +186,11 @@ const found = ({ findings }: CheckedHere, { finding }: Reviewing) =>
   findings.map((f) => ({ anchors: f.anchors, severity: f.severity, selected: f.key === finding }));
 
 /** Comments, with what the checks found, or what the value on the page broke. */
-function marksFor(reviewing: Reviewing, checked: CheckedHere, { tried, shown }: { tried?: Tried; shown: Shown }) {
+function marksFor(
+  reviewing: Reviewing,
+  checked: CheckedHere,
+  { tried, shown }: { tried: Tried | undefined; shown: Shown },
+) {
   const { marks, panel } = reviewing;
   if (!marks || panel === 'comments') return marks;
   if (tried) return { ...marks, pins: [], tried: marksOf(shown) };

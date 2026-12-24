@@ -33,7 +33,7 @@ export function TryButton({ design, screen, run }: { design: Design; screen: Scr
   const going = isGoing(run);
   const press = () => (going ? stopTrying(design.versionId, screen.id) : tryContent(design, screen));
   return (
-    <button type="button" className="btn" onClick={press}>
+    <button type="button" className="btn ghost" onClick={press}>
       {going ? 'Stop' : run ? 'Try again' : 'Try content'}
       <span className="sr-only">: {screen.title}</span>
     </button>
