@@ -5,7 +5,7 @@
 
 | Plan | Status |
 | --- | --- |
-| [D3: checks on the live page](active/d3-live-checks.md) | Active: steps 1 to 4 shipped (0.21.0 to 0.23.0); step 5, checks run by agents, is an open question |
+| [D6: hand off an approved version](proposed/d6-handoff.md) | Proposed; needs approval before its prototype is built |
 
 A plan in `proposed/` moves to `active/` when approved. A shipped plan is deleted; its
 behaviour goes into [docs/system](../system/README.md) and the
