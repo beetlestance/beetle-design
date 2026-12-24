@@ -191,6 +191,7 @@ export function handoffOf(source: HandoffSource): HandoffParts {
         ...(at !== undefined && { at }),
         ...(changed && { changed }),
       })),
+      preview: `preview.html#screen={screen}&${look}&bare=1`,
       view: `${pageOf(source)}/{screen}?version=${version.id}&${look}`,
       // The installation's own sample takes no uploads.
       ...(!isOwnProjectId(project.id) && {

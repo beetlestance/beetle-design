@@ -18,7 +18,7 @@ Each phase ends with a release. Status on 24 Dec 2026.
 | D3 | Shipped, 0.21.0 to 0.23.0 | Built-in checks on the live page, in the sandboxed frame: accessibility, layout (clipping, overlap, overflow), formatting (`NaN`, `undefined`), status tones, token drift; never the source. One project holds the live design and its implementation's uploaded screenshots, with a toggle in every view and a comparison of the two. Rendered differences between versions. A browser on the server that runs them for agents was left out ([backlog](backlog.md)) |
 | D4 | Shipped, 0.24.0 to 0.25.0 | Content mutation per field type, shrunk failures, triage into bug, expected or can't happen |
 | D5 | No plan yet | Explorations (parallel directions) in plain words |
-| [D6](active/d6-handoff.md) | In progress: the browser named beside results in 0.26.0, the handoff in 0.27.0; next `preview.html` and the guide | An approved version exports its live pages, tokens, content schema, states and fixtures for implementation, and what is built pairs with it |
+| D6 | Shipped, 0.26.0 to 0.28.0 | An approved version is handed off as one .zip, or file by file over MCP: its screens with their approval, live in one page that needs no sign-in, with the tokens, content schema, states and fixtures behind them. What is built names that version and pairs with it by id. Results name the browser they were seen in |
 | D7 | No plan yet | Light direct editing of layout primitive properties, written back to the files |
 
 ## After the core phases

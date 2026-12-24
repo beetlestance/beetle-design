@@ -37,7 +37,7 @@ assigned plan. Current behaviour lives in `docs/system/`; future work in `docs/p
 
 ## Develop
 
-Node 24.12 or later. `npm ci`, then `npm run dev:backend` (with `BEETLE_DESIGN_DATA` set,
+Node 24.12 or later. `npm ci`, `npm run build:web` once (it makes the page a handoff's preview uses), then `npm run dev:backend` (with `BEETLE_DESIGN_DATA` set,
 for example `.agent-work/data`, and `BEETLE_DESIGN_LISTEN_HOST=127.0.0.1`) and
 `npm run dev:web` (http://127.0.0.1:4570, `/api` proxied to 4571). `npm run build` builds
 `dist/web` and `dist/backend`. The docs site in `site/` is its own package (`npm ci`,

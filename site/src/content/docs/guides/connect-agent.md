@@ -36,7 +36,7 @@ On a local installation there is no sign-in: you approve as the Owner.
 The agent sees only the tools its token and your role can use, and everything it does is
 checked, shown and recorded as that token. With **Edit designs** it can also create a design, in a
 new project or beside a project's screenshots. With **Read** it can build one: `read_handoff` gives it an approved
-version ([hand a version over](/guides/design-implementation/#hand-a-version-to-whoever-builds-it)). Uploads and imports are not tools; use
+version ([build from a handoff](/guides/build-from-handoff/)). Uploads and imports are not tools; use
 [Import a screenshot bundle](/guides/import-bundle/).
 
 The server speaks the Streamable HTTP transport without sessions or streams.

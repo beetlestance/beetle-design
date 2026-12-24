@@ -24,6 +24,8 @@ export interface Config {
   sampleDir: string;
   /** Where the image keeps the sample design; `BEETLE_DESIGN_SAMPLE_DESIGN_DIR`, default /app/sample-design. */
   sampleDesignDir: string;
+  /** A handoff's preview.html as the web build made it; `BEETLE_DESIGN_PREVIEW_FILE`, default beside the program. */
+  previewFile: string;
   /** Days an unused stored file is kept before the sweep deletes it; `BEETLE_DESIGN_BLOB_RETENTION_DAYS`, default 7. */
   blobRetentionDays: number;
   /** Days the audit list is kept; `BEETLE_DESIGN_AUDIT_DAYS`, 30 to 730, default 180. */
@@ -158,6 +160,7 @@ export function readConfig(env: NodeJS.ProcessEnv): Config {
     access,
     ...(access === 'network' && { oidc: readOidc(env) }),
     ...samples(env),
+    previewFile: env.BEETLE_DESIGN_PREVIEW_FILE ?? join(import.meta.dirname, 'preview.html'),
     blobRetentionDays: retentionDays(env),
     auditDays: auditDays(env),
     ...storage,

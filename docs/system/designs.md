@@ -170,7 +170,7 @@ query parameters plus the request schema from `contracts/`.
   account) allows it on some project; the call is checked on the project it names.
 - `read_comments_report` is [comment export](comment-export.md), for screenshot projects:
   without `comments` it lists them, with their ids it answers the Markdown report.
-- `read_handoff` answers `handoff.json`, or with `path` one of its files.
+- `read_handoff` answers `handoff.json`, or with `path` one of its files. The skill says how to build from one.
 - Uploads, imports and the handoff's .zip are HTTP only.
 
 `GET /api/v1/agent-skill` answers `beetle-design/SKILL.md` for agents without MCP: the
@@ -182,7 +182,7 @@ origin.
 
 One named version for whoever builds it: its approved screens and the files behind them. Made when asked for,
 never stored. Code: `domain/handoff.ts` (what `handoff.json` says), `handoff-parts.ts` (the files a screen
-needs, states that do not load), `handoff-readme.ts`; `application/handoff.ts`; `adapters/http/handoff-routes.ts`, `zip.ts`.
+needs, states that do not load), `handoff-readme.ts`, `handoff-preview.ts`; `application/handoff.ts`; `adapters/http/handoff-routes.ts`, `zip.ts`.
 
 | Route under `/api/v1/projects/{p}/design/versions/{v}` | Answer |
 | --- | --- |
@@ -202,11 +202,18 @@ with **read**. Refusals: 404 `version_not_found`, `file_not_found`; 409 `not_nam
   any change to `design.json`, the styles, tokens, content schema or fixtures.
 - Files: `README.md`, `handoff.json`, `tokens.css` (written by `contracts/src/tokens-css.ts`, which the frame uses
   too) and the version's own under `design/`, only the included screens and the components they place.
+- `preview.html` is every included screen live in one file: each state, skin, viewport and content, with why a screen is
+  not approved. It asks for nothing, needs no sign-in and opens from disk. `preview` in `handoff.json` is its address
+  pattern: `#screen=&state=&skin=&vp=&profile=`, and `bare=1` for the page alone, where `data-ready` on `<html>` holds the address
+  drawn and `data-problem` why it could not be. Changing the address draws again. An id the handoff lacks is named, never guessed.
+- The page is made by the web build ([preview](web.md#the-preview-webpreview)) and read once at startup from beside the program
+  (`BEETLE_DESIGN_PREVIEW_FILE`); the backend does not start without it. A version's data is written in as JSON
+  with every `<` escaped.
 - `view` is one address pattern for every combination; each state has the `case` to upload its screenshots under, and
   `doesNotLoad` when the element it opens is not in the screen.
 - `knownLimits` are the [sorted breaks](#sorted-breaks) that still hold; `comments` those not resolved on
   included screens, at most 500 (`moreComments` counts the rest). No name or email is in the file.
-- The same version, decisions, comments and sorted breaks give the same bytes.
+- The same version, decisions, comments and sorted breaks give the same bytes, on one release: a later one may draw the preview anew.
 
 Uploads name the version they were built from (`design=v3`, [uploads](uploads.md)); it is kept with the revision, and
 [Compare with design](web.md#design-and-implementation) uses it.

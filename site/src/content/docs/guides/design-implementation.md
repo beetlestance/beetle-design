@@ -35,9 +35,9 @@ which screens are approved:
 - **Approved later** or **Not approved**: left out, unless you tick **Include the screens not approved**. They are then
   marked everywhere in the handoff.
 
-**Download .zip** gives a `README.md` to start from, the screens as data in `handoff.json`, the tokens as CSS, and the
+**Download .zip** gives a `README.md` to start from, every screen live in `preview.html`, the screens as data in `handoff.json`, the tokens as CSS, and the
 version's own markup, styles, content schema and fixtures. Open comments go with it, without names. It is a
-specification to build from, not code to ship, and holds no screenshots: the README says how to open every state live.
+specification to build from, not code to ship. [Build from a handoff](/guides/build-from-handoff/) is for whoever receives it.
 
 An agent does not need the .zip. Copy the sentence under **Or tell an agent**; it reads the same over
 [MCP](/guides/connect-agent/) with the tool `read_handoff`. Over HTTP it is
