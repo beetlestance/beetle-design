@@ -152,12 +152,13 @@ side, nothing here is drawn. The design is `/projects/{p}/design…`, the implem
   counts them. Review's frame says it and links to the other side.
 - `SidesProvider` reads `GET /sides`, then the design's version and the revision, and pairs them in
   the browser (`pairing.ts`); a project with one side asks only `/sides`. The implementation is held
-  against the newest named version, else the head; the design's head is not polled there.
+  against the version it was built from, else the newest named one, else the head; the design's head is not polled there.
 - On a phone the path gives its room to the toggle: the other screens are listed in **States**.
 - **Compare with design** (`?with=beside|swipe|opacity`, `review/against`; `b` changes it, Escape
   stops) shows the live page and the screenshot at one scale. The design's version is the one
-  approved for the screen, else the newest named, else the head (`version=`), drawn with the `ideal`
-  profile. The swipe divider drags, jumps to a press and moves with the arrow keys. There is no
+  its upload says it was built from, else the one approved for the screen, else the newest named, else the
+  head (`version=`), drawn with the `ideal` profile. The caption names the version built from, and a newer one
+  approved since. The swipe divider drags, jumps to a press and moves with the arrow keys. There is no
   pixel verdict.
 - There, an Admin of the project chooses another state for the case, or **Not in the design**, and
   a skin or viewport when its id found no pair; **Pair by id again** undoes it.
@@ -187,7 +188,11 @@ Review. The link carries `version`, `profile`, `skin`, `vp` and each view's choi
   Resolve and Reopen. The review is read again every 5 s while the tab is visible.
 - **Decisions**: Request changes (`r`) and Approve (`a`) decide the screen at the version on screen;
   pressing the current one again removes it. On a draft they are disabled and say why. Request
-  changes takes one of the screen's open comments or a new one. A Viewer has no write controls.
+  changes takes one of the screen's open comments or a new one. A Viewer has no write controls. When the
+  screen was approved at an earlier version and has changed since, the panel names the files.
+- **Hand off vN** (`handoff/`), under a named version in the picker, in "⋯" on a phone: a dialog with each screen's
+  [status](designs.md#handoff), what is still open, states that do not load, the words for an agent, and
+  **Download .zip**. **Include the N screens not approved** asks for `screens=all`. Every role has it.
 - **Compare** (`?against=<version>`): from "Compare with vN" under a named version in the picker,
   the two versions live side by side with a rail. **Changed in the files** lists elements (from
   [`changes`](designs.md#editing-api-agents)), token values and files. **Looks different** lists what

@@ -8,6 +8,8 @@ JSON Schema 2020-12 is the source of every wire and file shape.
   time (the page's CSP forbids eval). `src/index.ts` re-exports them with `operations` and
   `src/batch.ts` (the batch body encoder and send planner) and `src/expected.ts` (the skins a
   case expects, shared by the installation's counts and the page).
+- `src/tokens-css.ts` (subpath `tokens-css`) writes a design's tokens as CSS, for the frame and the handoff alike;
+  `src/fingerprint.ts` is a content field's schema without its prose.
 - `design-review-response` repeats the shapes of `design-comment`, `design-decision` and `design-sorted`: a field
   added to one is added there too, or the page refuses the whole answer.
 - Effects: `npm run generate:contracts` rewrites `src/generated/`; nothing else writes.

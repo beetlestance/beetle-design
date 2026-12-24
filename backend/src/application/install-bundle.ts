@@ -24,6 +24,12 @@ export interface Installed {
   outcome: Outcome<UploadStatus>;
 }
 
+/** Where a pushed or imported bundle goes, and the design's version it was built from. */
+export interface Destination {
+  project?: string;
+  design?: string;
+}
+
 /** The project of a bundle the installation installs itself (the sample): one of its own ids, which
     start with `_`, outside the pattern a push or an import may name. */
 export interface OwnProject {
@@ -37,9 +43,10 @@ export interface OwnProject {
 export async function startBundle(
   deps: UploadDeps,
   files: readonly SourceFile[],
-  project: string | OwnProject | undefined,
+  to: Destination | OwnProject,
 ): Promise<Installed> {
-  const pushed = typeof project === 'string' ? { project } : {};
+  const own = 'own' in to ? to.own : undefined;
+  const pushed = 'own' in to ? {} : to;
   const request = checkUploadRequest({
     ...pushed,
     files: files.map(({ path, size, sha256 }) => ({ path, size, sha256 })),
@@ -49,10 +56,9 @@ export async function startBundle(
       uploadId: undefined,
       outcome: fail(422, 'bundle_refused', `The bundle's file list is invalid: ${request.errors.join('; ')}`),
     };
-  if (typeof project === 'object' && !isOwnProjectId(project.own))
-    return { uploadId: undefined, outcome: fail(422, 'bundle_refused', `${project.own} is not an installation id.`) };
-  const own = typeof project === 'object' ? { project: project.own } : {};
-  const created = await createUpload(deps, { ...request.value, ...own });
+  if (own !== undefined && !isOwnProjectId(own))
+    return { uploadId: undefined, outcome: fail(422, 'bundle_refused', `${own} is not an installation id.`) };
+  const created = await createUpload(deps, { ...request.value, ...(own !== undefined && { project: own }) });
   if (!created.ok) return { uploadId: undefined, outcome: created };
   const { id, missing, chunkSize } = created.value;
   const byHash = new Map(files.map((f) => [f.sha256, f]));

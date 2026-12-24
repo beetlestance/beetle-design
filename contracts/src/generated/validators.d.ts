@@ -29,6 +29,8 @@ export declare const designElementResponse: Validate;
 export declare const designFile: Validate;
 export declare const designFilesResponse: Validate;
 export declare const designFixRequest: Validate;
+export declare const designHandoffFileResponse: Validate;
+export declare const designHandoffResponse: Validate;
 export declare const designLockRequest: Validate;
 export declare const designLockResponse: Validate;
 export declare const designNameRequest: Validate;

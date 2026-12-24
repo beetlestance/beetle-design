@@ -2,6 +2,7 @@ import type { UploadRequest } from '@beetle-design/contracts';
 import { fileListProblem } from '../domain/bundle.js';
 import { limits } from '../domain/limits.js';
 import { fail, type Outcome } from '../domain/upload.js';
+import { builtFrom } from './built-from.js';
 import type { UploadDeps } from './deps.js';
 
 export interface CreatedUpload {
@@ -16,6 +17,8 @@ export interface CreatedUpload {
 export async function createUpload(deps: UploadDeps, request: UploadRequest): Promise<Outcome<CreatedUpload>> {
   const problem = fileListProblem(request.files);
   if (problem) return fail(422, 'bundle_refused', problem);
+  const design = await builtFrom(deps.designs, request);
+  if (!design.ok) return design;
   const now = deps.runtime.now();
   const cutoff = new Date(now.getTime() - limits.uploadHours * 3_600_000).toISOString();
   // A seal marks its upload in the database before checking, and expiry reads the mark in the
@@ -29,6 +32,7 @@ export async function createUpload(deps: UploadDeps, request: UploadRequest): Pr
     id,
     state: 'open',
     project: request.project ?? null,
+    designVersion: design.value,
     files,
     createdAt: now.toISOString(),
   });

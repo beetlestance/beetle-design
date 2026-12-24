@@ -3,7 +3,7 @@
 import { Fragment } from 'react';
 import type { DesignResponse } from '@beetle-design/contracts';
 import { when } from '../home/when.js';
-import { authorName, pickerRows, type Version, type VersionRow } from './versions.js';
+import { authorName, pickerRows, type NamedVersion, type Version, type VersionRow } from './versions.js';
 
 const metaOf = ({ version, checkpoints }: VersionRow, people: DesignResponse['people']) =>
   [
@@ -14,13 +14,44 @@ const metaOf = ({ version, checkpoints }: VersionRow, people: DesignResponse['pe
     .filter(Boolean)
     .join(' · ');
 
+/** What can be done with a named version besides showing it. */
+function Links(props: {
+  row: VersionRow;
+  onCompare: (version: Version, against: Version) => void;
+  onHandOff: (version: NamedVersion) => void;
+}) {
+  const { row, onCompare, onHandOff } = props;
+  const { version, previous } = row;
+  const { name } = version;
+  if (name === null) return null;
+  return (
+    <div className="ho-links" role="none">
+      {previous && (
+        <button
+          type="button"
+          role="menuitem"
+          className="dz-vcompare"
+          aria-label={`Compare ${name} with ${previous.name}`}
+          onClick={() => onCompare(version, previous)}
+        >
+          Compare with {previous.name}
+        </button>
+      )}
+      <button type="button" role="menuitem" className="dz-vcompare" onClick={() => onHandOff({ ...version, name })}>
+        Hand off {name}
+      </button>
+    </div>
+  );
+}
+
 export function VersionList(props: {
   answer: DesignResponse;
   shown: Version;
   onPick: (version: Version) => void;
   onCompare: (version: Version, against: Version) => void;
+  onHandOff: (version: NamedVersion) => void;
 }) {
-  const { answer, shown, onPick, onCompare } = props;
+  const { answer, shown, onPick, onCompare, onHandOff } = props;
   return (
     <>
       <p className="dz-menu-head" aria-hidden="true">
@@ -42,17 +73,7 @@ export function VersionList(props: {
             {row.version.message && <span className="dz-vmsg">{row.version.message}</span>}
             <span className="dz-vmeta">{metaOf(row, answer.people)}</span>
           </button>
-          {row.previous && (
-            <button
-              type="button"
-              role="menuitem"
-              className="dz-vcompare"
-              aria-label={`Compare ${row.label} with ${row.previous.name}`}
-              onClick={() => row.previous && onCompare(row.version, row.previous)}
-            >
-              Compare with {row.previous.name}
-            </button>
-          )}
+          <Links row={row} onCompare={onCompare} onHandOff={onHandOff} />
         </Fragment>
       ))}
     </>

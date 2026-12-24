@@ -1,6 +1,7 @@
 /* Draws one screen into the frame's document: token variables per skin, <bd-use> expanded, content
    keys bound from the fixture, the state's start condition applied. Plain DOM. A problem in the
    design is a `DesignError`, whose message is the reason the viewer shows. */
+import { tokensCss } from '@beetle-design/contracts/tokens-css';
 import type { LoadPayload } from './protocol.js';
 
 export class DesignError extends Error {}
@@ -23,15 +24,6 @@ function valueOf(p: LoadPayload, key: string, scope: unknown): unknown {
   if (own !== undefined) return own;
   const set = get(p.fixture, key);
   return set ?? get(p.schema, `properties.${key.replaceAll('.', '.properties.')}.default`);
-}
-
-function tokensCss(tokens: LoadPayload['tokens']): string {
-  const vars = (set: Record<string, string>) =>
-    Object.entries(set)
-      .map(([name, v]) => `--${name.replaceAll('.', '-')}:${v};`)
-      .join('');
-  const skins = Object.entries(tokens.skins).map(([skin, set]) => `[data-skin="${skin}"]{${vars(set)}}`);
-  return `:root{${vars(tokens.all)}}${skins.join('')}`;
 }
 
 /** The attribute that says which component file an expanded element came from. */

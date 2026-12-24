@@ -34,6 +34,8 @@ interface RevisionRow extends PageRow {
   projectId: string;
   projectName: string;
   manifest: string;
+  designId: string | null;
+  designName: string | null;
 }
 
 interface PageRow {
@@ -44,7 +46,8 @@ interface PageRow {
 }
 
 const revisionColumns = `p.id AS "projectId", p.name AS "projectName", r.id, r.label, r.created_at AS "createdAt",
-  r.summary, r.manifest_sha256 AS manifest FROM revisions r JOIN projects p ON p.id = r.project_id`;
+  r.summary, r.manifest_sha256 AS manifest, v.id AS "designId", v.name AS "designName"
+  FROM revisions r JOIN projects p ON p.id = r.project_id LEFT JOIN design_versions v ON v.id = r.design_version`;
 const pageColumns = 'id, label, created_at AS "createdAt", summary FROM revisions';
 
 const q = {
@@ -118,6 +121,10 @@ const revisionRow = (pool: pg.Pool, projectId: string, revisionId: string) =>
     ? one<RevisionRow>(pool, q.latest, [projectId])
     : one<RevisionRow>(pool, q.byId, [projectId, revisionId]);
 
+/** The design's version the upload named, while the design has it. */
+const builtFrom = ({ designId, designName }: RevisionRow) =>
+  designId !== null && designName !== null ? { design: { id: designId, name: designName } } : {};
+
 const listing = (row: Row): ProjectListing => ({
   id: row.id,
   name: row.name,
@@ -142,7 +149,7 @@ export function postgresProjectStore(pool: pg.Pool): ProjectStore {
       if (!row) return undefined;
       return {
         project: { id: row.projectId, name: row.projectName },
-        revision: info(row),
+        revision: { ...info(row), ...builtFrom(row) },
         manifestSha256: row.manifest,
         files: await rows<{ path: string; sha256: string }>(pool, q.files, [row.id]),
       };

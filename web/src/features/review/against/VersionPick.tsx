@@ -16,6 +16,13 @@ function badgeOf(row: VersionRow, decision: Decision | undefined): readonly [ton
   return row.draft ? ['is-warn', 'draft'] : ['', 'named'];
 }
 
+/** Why this version is shown unless another is picked. */
+function noteOf({ built, newer }: Against): string {
+  if (!built) return 'The newest approved version is used unless you pick another.';
+  const since = newer ? ` ${newer} has been approved since.` : '';
+  return `These screenshots were built from ${built.name}, as their upload says.${since}`;
+}
+
 export function VersionPick({ against, side }: { against: Against; side: DesignSide }) {
   const { answer, review, usual, screen } = against;
   const [, change] = useQueryChange();
@@ -66,7 +73,7 @@ export function VersionPick({ against, side }: { against: Against; side: DesignS
               </button>
             );
           })}
-          <p className="sd-menu-note">The newest approved version is used unless you pick another.</p>
+          <p className="sd-menu-note">{noteOf(against)}</p>
         </>
       )}
     </PopPick>

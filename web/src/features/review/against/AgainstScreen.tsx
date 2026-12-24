@@ -160,6 +160,12 @@ function Page(props: {
       implementationCaption={
         <span className="sd-cap">
           <b>Implementation</b> {model.revision.label}
+          {against.built && (
+            <span className="sd-built">
+              built from {against.built.name}
+              {against.newer && `, ${against.newer} approved since`}
+            </span>
+          )}
         </span>
       }
     />

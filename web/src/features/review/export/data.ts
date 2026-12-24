@@ -60,24 +60,3 @@ export function reportFileName(project: string, revision: { id: string; label: s
     .slice(0, 80);
   return `${project}-${label || revision.id.slice(0, 8)}-comments.md`;
 }
-
-/** Saves the report as a file through a temporary object URL. */
-export function downloadReport(markdown: string, fileName: string): void {
-  const url = URL.createObjectURL(new Blob([markdown], { type: 'text/markdown' }));
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = fileName;
-  link.click();
-  URL.revokeObjectURL(url);
-}
-
-/** Puts the report on the clipboard; false when the browser does not allow it. */
-export async function copyReport(markdown: string): Promise<boolean> {
-  try {
-    if (!navigator.clipboard) return false;
-    await navigator.clipboard.writeText(markdown);
-    return true;
-  } catch {
-    return false;
-  }
-}

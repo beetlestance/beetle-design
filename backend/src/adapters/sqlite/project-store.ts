@@ -35,10 +35,13 @@ interface RevisionRow {
   createdAt: string;
   summary: string;
   manifest: string;
+  designId: string | null;
+  designName: string | null;
 }
 
 const revisionColumns = `p.id AS projectId, p.name AS projectName, r.id, r.label, r.created_at AS createdAt,
-  r.summary, r.manifest_sha256 AS manifest FROM revisions r JOIN projects p ON p.id = r.project_id`;
+  r.summary, r.manifest_sha256 AS manifest, v.id AS designId, v.name AS designName
+  FROM revisions r JOIN projects p ON p.id = r.project_id LEFT JOIN design_versions v ON v.id = r.design_version`;
 
 function statements(db: DatabaseSync) {
   return {
@@ -127,6 +130,10 @@ function revisionRow(q: ReturnType<typeof statements>, projectId: string, revisi
     RevisionRow | undefined;
 }
 
+/** The design's version the upload named, while the design has it. */
+const builtFrom = ({ designId, designName }: RevisionRow) =>
+  designId !== null && designName !== null ? { design: { id: designId, name: designName } } : {};
+
 /** Reads run synchronously on `node:sqlite`; each method answers an already settled promise. */
 export function sqliteProjectStore(db: DatabaseSync): ProjectStore {
   const q = statements(db);
@@ -137,12 +144,7 @@ export function sqliteProjectStore(db: DatabaseSync): ProjectStore {
       if (!row) return undefined;
       return {
         project: { id: row.projectId, name: row.projectName },
-        revision: {
-          id: row.id,
-          label: row.label,
-          createdAt: row.createdAt,
-          summary: JSON.parse(row.summary) as RevisionSummary,
-        },
+        revision: { ...info(row), ...builtFrom(row) },
         manifestSha256: row.manifest,
         files: q.files.all(row.id) as unknown as { path: string; sha256: string }[],
       };

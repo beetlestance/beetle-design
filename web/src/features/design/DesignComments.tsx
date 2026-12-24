@@ -8,6 +8,8 @@ import { tip } from '../../components/HoverLabel.js';
 import { when } from '../home/when.js';
 import { decisionLine } from './decision.js';
 import { percent, tagOf } from './elements.js';
+import { useChangedSince } from './handoff/data.js';
+import { someOf } from './handoff/words.js';
 import { titleOf } from './model.js';
 import { isOpen, type Reviewing } from './useReviewing.js';
 import { labelOfId } from './versions.js';
@@ -125,7 +127,8 @@ function Item(props: ItemProps & { n: number }) {
 }
 
 function Decision({ workspace, reviewing }: { workspace: ReadyWorkspace; reviewing: Reviewing }) {
-  const { decision, people } = reviewing;
+  const { decision, people, readOnly } = reviewing;
+  const changed = useChangedSince(workspace.project, workspace.version, decision);
   if (!decision)
     return (
       <p className="cm-decision is-none">
@@ -136,7 +139,14 @@ function Decision({ workspace, reviewing }: { workspace: ReadyWorkspace; reviewi
   return (
     <p className={`cm-decision is-${decision.decision}`}>
       <span className="cm-dot" aria-hidden="true" />
-      <span>{decisionLine(decision, workspace.answer.versions, people)}</span>
+      <span>
+        {decisionLine(decision, workspace.answer.versions, people)}
+        {changed && (
+          <span className="ho-since">
+            Changed since: {someOf(changed)}.{!readOnly && ' Approve again to hand it off.'}
+          </span>
+        )}
+      </span>
     </p>
   );
 }

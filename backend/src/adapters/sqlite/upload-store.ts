@@ -16,14 +16,19 @@ interface UploadRow {
   id: string;
   state: UploadState;
   project: string | null;
+  designVersion: string | null;
   createdAt: string;
 }
 
 function statements(db: DatabaseSync) {
   return {
-    insertUpload: db.prepare('INSERT INTO uploads (id, state, project, created_at) VALUES (?, ?, ?, ?)'),
+    insertUpload: db.prepare(
+      'INSERT INTO uploads (id, state, project, design_version, created_at) VALUES (?, ?, ?, ?, ?)',
+    ),
     insertFile: db.prepare('INSERT INTO upload_files (upload_id, path, size, sha256) VALUES (?, ?, ?, ?)'),
-    upload: db.prepare('SELECT id, state, project, created_at AS createdAt FROM uploads WHERE id = ?'),
+    upload: db.prepare(
+      'SELECT id, state, project, design_version AS designVersion, created_at AS createdAt FROM uploads WHERE id = ?',
+    ),
     files: db.prepare('SELECT path, size, sha256 FROM upload_files WHERE upload_id = ? ORDER BY path'),
     fileOf: db.prepare('SELECT path, size, sha256 FROM upload_files WHERE upload_id = ? AND sha256 = ? LIMIT 1'),
     blob: db.prepare('SELECT 1 FROM blobs WHERE sha256 = ?'),
@@ -57,9 +62,10 @@ function statements(db: DatabaseSync) {
     ),
     project: db.prepare('INSERT OR IGNORE INTO projects (id, name, created_at) VALUES (?, ?, ?)'),
     revision: db.prepare(
-      `INSERT INTO revisions (id, project_id, upload_id, label, manifest_sha256, summary, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO revisions (id, project_id, upload_id, label, design_version, manifest_sha256, summary, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
     ),
+    rebuilt: db.prepare('UPDATE revisions SET design_version = ? WHERE id = ?'),
     revisionFile: db.prepare('INSERT INTO revision_files (revision_id, path, sha256) VALUES (?, ?, ?)'),
     latest: db.prepare(
       `SELECT id, label, created_at AS createdAt, summary, manifest_sha256 AS manifest FROM revisions
@@ -82,6 +88,22 @@ function uploadReads(q: ReturnType<typeof statements>): Pick<UploadStore, 'get' 
   };
 }
 
+/** A new revision with its files, in its project, which is made when new. */
+function insertRevision(q: ReturnType<typeof statements>, r: NewRevision): void {
+  q.project.run(r.projectId, r.projectName, r.createdAt);
+  q.revision.run(
+    r.revisionId,
+    r.projectId,
+    r.uploadId,
+    r.label,
+    r.designVersion,
+    r.manifestSha256,
+    JSON.stringify(r.summary),
+    r.createdAt,
+  );
+  for (const file of r.files) q.revisionFile.run(r.revisionId, file.path, file.sha256);
+}
+
 export function sqliteUploadStore(db: DatabaseSync): UploadStore {
   const q = statements(db);
   const knownBlobs = (hashes: readonly string[]) => new Set(hashes.filter((h) => q.blob.get(h) !== undefined));
@@ -90,19 +112,8 @@ export function sqliteUploadStore(db: DatabaseSync): UploadStore {
       // Pushing the same manifest again is a no-op: the latest revision is returned unchanged.
       const latest = q.latest.get(r.projectId) as (RevisionRow & { manifest: string }) | undefined;
       const same = latest?.manifest === r.manifestSha256 ? latest : undefined;
-      if (!same) {
-        q.project.run(r.projectId, r.projectName, r.createdAt);
-        q.revision.run(
-          r.revisionId,
-          r.projectId,
-          r.uploadId,
-          r.label,
-          r.manifestSha256,
-          JSON.stringify(r.summary),
-          r.createdAt,
-        );
-        for (const file of r.files) q.revisionFile.run(r.revisionId, file.path, file.sha256);
-      }
+      if (!same) insertRevision(q, r);
+      if (same && r.designVersion !== null) q.rebuilt.run(r.designVersion, same.id);
       const id = same?.id ?? r.revisionId;
       if (Number(q.seal.run(id, r.uploadId).changes) !== 1) throw new Error(`upload ${r.uploadId} is not open`);
       return same
@@ -120,7 +131,7 @@ export function sqliteUploadStore(db: DatabaseSync): UploadStore {
       transaction(db, () => {
         // Read in the same transaction: once the upload names its blobs, no removal deletes them.
         const known = knownBlobs(u.files.map((f) => f.sha256));
-        q.insertUpload.run(u.id, u.state, u.project, u.createdAt);
+        q.insertUpload.run(u.id, u.state, u.project, u.designVersion, u.createdAt);
         for (const f of u.files) q.insertFile.run(u.id, f.path, f.size, f.sha256);
         return known;
       }),

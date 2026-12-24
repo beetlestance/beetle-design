@@ -114,6 +114,9 @@ export const routeAccess: Readonly<Record<string, Declaration>> = {
   [`GET ${design}/elements`]: read,
   [`GET ${design}/search`]: read,
   [`GET ${design}/versions/:version/changes`]: read,
+  [`GET ${design}/versions/:version/handoff`]: read,
+  [`GET ${design}/versions/:version/handoff/files`]: read,
+  [`GET ${design}/versions/:version/handoff.zip`]: read,
   [`GET ${design}/review`]: read,
   // Comment export writes nothing: its POST only renders the report.
   [`GET ${project}/comment-export`]: read,

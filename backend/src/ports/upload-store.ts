@@ -9,6 +9,8 @@ export interface NewRevision {
   projectName: string;
   revisionId: string;
   label: string;
+  /** The design's named version it was built from, by id. */
+  designVersion: string | null;
   manifestSha256: string;
   summary: RevisionSummary;
   files: readonly FileEntry[];
@@ -71,6 +73,7 @@ export interface UploadStore {
   /** Deletes a refused upload, its file list, and the blob and image records nothing else names. */
   remove(id: string): Promise<Removal>;
   /** Creates the project if new, adds the revision and its files, and seals the upload; throws,
-      changing nothing, when the upload is no longer open. */
+      changing nothing, when the upload is no longer open. The newest manifest sent again adds no
+      revision; the design's version it names then replaces the one that revision had. */
   publish(revision: NewRevision): Promise<RevisionInfo>;
 }

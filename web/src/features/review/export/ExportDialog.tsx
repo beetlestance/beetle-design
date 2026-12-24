@@ -2,17 +2,10 @@
    report the installation makes of them, then copy it or download it. Nothing is posted anywhere
    and nothing in the review changes. */
 import { useId, useRef, useState } from 'react';
+import { copyText, saveFile } from '../../../app/files.js';
 import { Dialog } from '../../../components/Dialog.js';
 import { tip } from '../../../components/HoverLabel.js';
-import {
-  copyReport,
-  downloadReport,
-  reportFileName,
-  useExportList,
-  useExportReport,
-  type ExportItem,
-  type ExportList,
-} from './data.js';
+import { reportFileName, useExportList, useExportReport, type ExportItem, type ExportList } from './data.js';
 import { ExportPick, type Picking } from './ExportPick.js';
 import { ExportPreview, type View } from './ExportPreview.js';
 
@@ -126,11 +119,11 @@ function useExport(project: string, revision: string) {
     fileName,
     download: () => {
       if (!report) return;
-      downloadReport(report.markdown, fileName);
+      saveFile(new Blob([report.markdown], { type: 'text/markdown' }), fileName);
       setNote('downloaded');
     },
     copy: async () => {
-      if (report) setNote((await copyReport(report.markdown)) ? 'copied' : 'copy-failed');
+      if (report) setNote((await copyText(report.markdown)) ? 'copied' : 'copy-failed');
     },
   };
 }

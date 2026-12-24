@@ -289,6 +289,30 @@
       "auth": "token or session; ?against=<id> (default the version before)"
     },
     {
+      "name": "readDesignHandoff",
+      "method": "GET",
+      "path": "/projects/{project}/design/versions/{version}/handoff",
+      "response": "design-handoff-response",
+      "status": 200,
+      "auth": "token or session; version is a named version, as v3 or by its id (409 not_named); ?screens=all adds those not approved"
+    },
+    {
+      "name": "readDesignHandoffFile",
+      "method": "GET",
+      "path": "/projects/{project}/design/versions/{version}/handoff/files",
+      "response": "design-handoff-file-response",
+      "status": 200,
+      "auth": "token or session; version is a named version, as v3 or by its id (409 not_named); ?screens=all adds those not approved; ?path=<file>; 409 nothing_approved"
+    },
+    {
+      "name": "downloadDesignHandoff",
+      "method": "GET",
+      "path": "/projects/{project}/design/versions/{version}/handoff.zip",
+      "response": "application/zip",
+      "status": 200,
+      "auth": "token or session; version is a named version, as v3 or by its id (409 not_named); ?screens=all adds those not approved; 409 nothing_approved"
+    },
+    {
       "name": "createDesign",
       "method": "POST",
       "path": "/projects/{project}/design",
@@ -450,8 +474,8 @@
     {
       "name": "importArchive",
       "method": "POST",
-      "path": "/imports/{format}?project={project}&revision={revision}&dryRun={dryRun}&keep={keep}",
-      "request": "application/zip, at most 4 GiB; format is bundle or playwright; every query option is optional; keep=true needs dryRun=true and answers staged",
+      "path": "/imports/{format}?project={project}&revision={revision}&design={design}&dryRun={dryRun}&keep={keep}",
+      "request": "application/zip, at most 4 GiB; format is bundle or playwright; every query option is optional; design is the named version it was built from and needs project (422 design_version_unknown); keep=true needs dryRun=true and answers staged",
       "response": "import-response",
       "status": 202,
       "auth": "token, or session + csrf; one import at a time (409 import_busy)"

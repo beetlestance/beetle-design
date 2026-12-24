@@ -21,11 +21,13 @@ interface UploadRow {
   id: string;
   state: UploadState;
   project: string | null;
+  designVersion: string | null;
   createdAt: string;
 }
 
 const q = {
-  upload: 'SELECT id, state, project, created_at AS "createdAt" FROM uploads WHERE id = $1',
+  upload: `SELECT id, state, project, design_version AS "designVersion", created_at AS "createdAt"
+           FROM uploads WHERE id = $1`,
   files: 'SELECT path, size, sha256 FROM upload_files WHERE upload_id = $1 ORDER BY path',
   fileOf: 'SELECT path, size, sha256 FROM upload_files WHERE upload_id = $1 AND sha256 = $2 LIMIT 1',
   known: 'SELECT sha256 FROM blobs WHERE sha256 = ANY($1::text[])',
@@ -44,8 +46,9 @@ const q = {
             FROM uploads u LEFT JOIN revisions r ON r.id = u.revision_id LEFT JOIN projects p ON p.id = r.project_id
             WHERE u.id = $1`,
   project: 'INSERT INTO projects (id, name, created_at) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING',
-  revision: `INSERT INTO revisions (id, project_id, upload_id, label, manifest_sha256, summary, created_at)
-             VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+  revision: `INSERT INTO revisions (id, project_id, upload_id, label, design_version, manifest_sha256, summary, created_at)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+  rebuilt: 'UPDATE revisions SET design_version = $1 WHERE id = $2',
   revisionFiles: `INSERT INTO revision_files (revision_id, path, sha256)
                   SELECT $1, * FROM unnest($2::text[], $3::text[])`,
   latest: `SELECT id, label, created_at AS "createdAt", summary, manifest_sha256 AS manifest FROM revisions
@@ -61,10 +64,11 @@ async function create(sql: Sql, u: Upload): Promise<Set<string>> {
     sql,
     u.files.map((f) => f.sha256),
   );
-  await sql.query('INSERT INTO uploads (id, state, project, created_at) VALUES ($1, $2, $3, $4)', [
+  await sql.query('INSERT INTO uploads (id, state, project, design_version, created_at) VALUES ($1, $2, $3, $4, $5)', [
     u.id,
     u.state,
     u.project,
+    u.designVersion,
     u.createdAt,
   ]);
   const { files } = u;
@@ -89,12 +93,14 @@ async function publish(sql: Sql, r: NewRevision): Promise<RevisionInfo> {
       r.projectId,
       r.uploadId,
       r.label,
+      r.designVersion,
       r.manifestSha256,
       summary,
       r.createdAt,
     ]);
     await sql.query(q.revisionFiles, [r.revisionId, r.files.map((f) => f.path), r.files.map((f) => f.sha256)]);
   }
+  if (same && r.designVersion !== null) await sql.query(q.rebuilt, [r.designVersion, same.id]);
   if ((await changed(sql, q.seal, [same?.id ?? r.revisionId, r.uploadId])) !== 1)
     throw new Error(`upload ${r.uploadId} is not open`);
   return same

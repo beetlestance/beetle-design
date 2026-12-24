@@ -1,4 +1,5 @@
 import type { BlobStore } from '../ports/blob-store.js';
+import type { DesignStore } from '../ports/design-store.js';
 import type { Images } from '../ports/images.js';
 import type { Runtime } from '../ports/runtime.js';
 import type { UploadStore } from '../ports/upload-store.js';
@@ -14,6 +15,8 @@ export interface SealJob {
 }
 
 export interface UploadDeps {
+  /** For the design's version an upload says it was built from. */
+  designs: Pick<DesignStore, 'named'>;
   uploads: UploadStore;
   blobs: BlobStore;
   images: Images;
