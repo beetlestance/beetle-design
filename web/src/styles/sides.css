@@ -303,6 +303,13 @@ button.dz-back {
   color: var(--cap-dark);
   font-size: 13px;
 }
+/* Where a screenshot would be: its frame draws its own edge. */
+.dz-fw.sd-gap {
+  box-shadow: none;
+}
+.sd-gap .sd-frame {
+  min-height: 0;
+}
 .sd-shot {
   display: block;
   width: 100%;

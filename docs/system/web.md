@@ -162,7 +162,9 @@ side, nothing here is drawn. The design is `/projects/{p}/design…`, the implem
   approved since. The swipe divider drags, jumps to a press and moves with the arrow keys. There is no
   pixel verdict.
 - The state menu in the design's caption goes to another state on both sides, at the same skin and
-  viewport, and writes nothing; one with no screenshot says "not implemented" and opens that card.
+  viewport, and writes nothing; one with no screenshot says "not implemented". There, and for a
+  skin and viewport that were not captured, the design stays drawn with its menu, and the
+  screenshot's place says which it is, in every mode beside it (stacked on a phone).
   Previous, position and next (`j`/`k`, arrows) in the top right step through the states that have
   both, in the design's order; from any other state they go to the nearest before or after. From
   761 to 1200 px they take the path's row and the screens the one below.

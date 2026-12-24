@@ -15,8 +15,11 @@ interface PairProps {
   design: Design;
   pairing: Pairing;
   model: ReviewModel;
-  item: Case;
-  shot: Shot;
+  /** The case on view and its screenshot; a state no case implements has neither. */
+  item: Case | undefined;
+  shot: Shot | undefined;
+  /** The key of the state on view. */
+  current: string;
   onPair: (change: PairChange) => void;
   onOpen: (unit: Unit) => void;
 }
@@ -58,7 +61,9 @@ function Choices(props: {
   );
 }
 
-function AxisChoices(props: PairProps & { kind: 'skin' | 'viewport'; axis: Axis }) {
+type CaseProps = PairProps & { item: Case };
+
+function AxisChoices(props: CaseProps & { kind: 'skin' | 'viewport'; axis: Axis; shot: Shot }) {
   const { kind, axis, design, model, shot, onPair } = props;
   const id = shot[kind];
   const current = axis.toDesign(id);
@@ -82,15 +87,15 @@ function AxisChoices(props: PairProps & { kind: 'skin' | 'viewport'; axis: Axis 
 }
 
 /** What on view an Admin paired, each with the change that pairs it by id again. */
-function correctionsOn({ pairing, item, shot }: PairProps) {
+function correctionsOn({ pairing, item, shot }: CaseProps) {
   const undo = (label: string, kind: PairKind, implementation: string) => ({
     label,
     change: { kind, implementation, design: undefined },
   });
   return [
     ...(pairing.howOf(item.id) === 'corrected' ? [undo('Pair by id again', 'case', item.id)] : []),
-    ...(pairing.skins.corrected(shot.skin) ? [undo('Pair this skin by id again', 'skin', shot.skin)] : []),
-    ...(pairing.viewports.corrected(shot.viewport)
+    ...(shot && pairing.skins.corrected(shot.skin) ? [undo('Pair this skin by id again', 'skin', shot.skin)] : []),
+    ...(shot && pairing.viewports.corrected(shot.viewport)
       ? [undo('Pair this viewport by id again', 'viewport', shot.viewport)]
       : []),
   ];
@@ -98,7 +103,7 @@ function correctionsOn({ pairing, item, shot }: PairProps) {
 
 /** The design's states, to go to; an Admin's corrections after them. */
 function States(props: PairProps & { admin: boolean; onChange: () => void }) {
-  const { pairing, item, onOpen, onPair, admin, onChange } = props;
+  const { pairing, item, current, onOpen, onPair, admin, onChange } = props;
   const units = pairing.groups.flatMap((g) => g.units).filter((u) => u.ref !== undefined);
   return (
     <>
@@ -107,17 +112,17 @@ function States(props: PairProps & { admin: boolean; onChange: () => void }) {
           key={unit.key}
           type="button"
           role="menuitemradio"
-          aria-checked={unit.item?.id === item.id}
+          aria-checked={unit.key === current}
           onClick={() => onOpen(unit)}
         >
           {unit.name}
           {!unit.item && <span className="sd-absent">not implemented</span>}
         </button>
       ))}
-      {admin && (
+      {admin && item && (
         <div className="sd-menu-end" role="none">
           <span className="more-sep" role="separator" />
-          {correctionsOn(props).map(({ label, change }) => (
+          {correctionsOn({ ...props, item }).map(({ label, change }) => (
             <button key={change.kind} type="button" role="menuitem" onClick={() => onPair(change)}>
               {label}
             </button>
@@ -132,8 +137,8 @@ function States(props: PairProps & { admin: boolean; onChange: () => void }) {
 }
 
 /** An Admin's choice of what the screenshot on view is paired with. */
-function Correct(props: PairProps & { onBack: () => void }) {
-  const { design, pairing, item, onPair, onBack } = props;
+function Correct(props: CaseProps & { onBack: () => void }) {
+  const { design, pairing, item, shot, onPair, onBack } = props;
   return (
     <>
       <button type="button" role="menuitem" className="sd-back" onClick={onBack}>
@@ -148,8 +153,12 @@ function Correct(props: PairProps & { onBack: () => void }) {
         corrected={pairing.howOf(item.id) === 'corrected'}
         onPair={onPair}
       />
-      <AxisChoices {...props} kind="skin" axis={pairing.skins} />
-      <AxisChoices {...props} kind="viewport" axis={pairing.viewports} />
+      {shot && (
+        <>
+          <AxisChoices {...props} shot={shot} kind="skin" axis={pairing.skins} />
+          <AxisChoices {...props} shot={shot} kind="viewport" axis={pairing.viewports} />
+        </>
+      )}
       <p className="sd-menu-note">Kept for later uploads. Admins can change it.</p>
     </>
   );
@@ -177,17 +186,17 @@ function Levels({ level, children }: { level: Level; children: ReactNode }) {
 }
 
 export function PairPick(props: PairProps) {
-  const { design, pairing, item, onPair, onOpen } = props;
+  const { design, pairing, item, current, onPair, onOpen } = props;
   const admin = useProjectRole() === 'admin';
   const [level, setLevel] = useState<Level>('states');
-  const ref = pairing.refOf(item.id);
+  const ref = pairing.unitOf(current)?.ref;
   const label = ref === undefined ? 'Not in the design' : (statesOf(design).find((s) => s.id === ref)?.label ?? ref);
   return (
     <PopPick
       className="sd-pair"
       plain
       name={`Design state: ${label}`}
-      menu={level === 'states' ? 'Go to a state' : `What the screenshot “${item.title}” is paired with`}
+      menu={level === 'pair' && item ? `What the screenshot “${item.title}” is paired with` : 'Go to a state'}
       width={320}
       label={<span>{label}</span>}
       onOpen={() => setLevel('states')}
@@ -202,10 +211,10 @@ export function PairPick(props: PairProps) {
         const shared = { ...props, onPair: then(onPair), onOpen: then(onOpen) };
         return (
           <Levels level={level}>
-            {level === 'states' ? (
-              <States {...shared} admin={admin} onChange={() => setLevel('pair')} />
+            {level === 'pair' && item ? (
+              <Correct {...shared} item={item} onBack={() => setLevel('states')} />
             ) : (
-              <Correct {...shared} onBack={() => setLevel('states')} />
+              <States {...shared} admin={admin} onChange={() => setLevel('pair')} />
             )}
           </Levels>
         );

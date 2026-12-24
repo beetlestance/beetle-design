@@ -73,7 +73,9 @@ show at the same size:
 - **Opacity**: fade the screenshot over the design.
 
 To compare another state, choose it in the menu above the design. Both sides go to it, at the same
-skin and viewport. A state with no screenshot is marked **not implemented**. Previous and next, at
+skin and viewport. A state with no screenshot is marked **not implemented**: the design still shows,
+with **Not implemented yet** beside it where the screenshot would be, also in Swipe and Opacity. A
+skin or viewport with no screenshot says **Not captured** the same way. Previous and next, at
 the top right, step through the states that have both a design and a screenshot; so do `k` and `j`,
 and the left and right arrow keys (on the swipe line, the arrows move the line).
 
