@@ -179,7 +179,7 @@ Review. The link carries `version`, `profile`, `skin`, `vp` and each view's choi
   pulsing mark and "{agent} editing", naming the screen when it is another one (read only).
 - **Comments** ([stored per item](designs.md#comments-and-decisions)): Review's panel (`t`; its
   button counts the open ones) lists the screen's comments, numbered as their pins are, and "N on
-  other screens". The selected one (`?comment=`) shows its element and tag, offset and screen file.
+  other screens". The selected one (`?comment=`) shows its element and tag, offset, screen file and the browser it was seen in.
   A press on the live page pins the element under it (New comment, `c`, offers the elements on
   screen as a list, the keyboard way); pins follow the element through skins, viewports and content
   and are hidden in Run. A list's row or a component placed twice pins to the nearest element whose
@@ -242,7 +242,9 @@ axe-core (its licence notice kept in the page), so the 680 KB load only where ch
 frame (`CheckRunner.tsx`) draws a combination, waits for its width, ends its animations and answers
 `checked`: rule, severity, element (`data-id` and file), message, measurement. Results stay in the
 page's memory for the last four versions; nothing is sent to the server. Findings never hold back
-a decision.
+a decision. The browser and system are named beside the results (`app/browser.ts`, from the User-Agent; the parser
+is `contracts/src/browser.ts`, shared with sessions), because fonts and engines lay a page out differently; a comment and a
+sorted break keep the name.
 
 | Check | Finds |
 | --- | --- |

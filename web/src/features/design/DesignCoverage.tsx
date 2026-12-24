@@ -2,6 +2,7 @@
    why a claimed one does not load. A profile a screen does not claim is not claimed, never a
    failure. */
 import { Link, useSearchParams } from 'react-router-dom';
+import { thisBrowser } from '../../app/browser.js';
 import { resultOf, type CheckJob } from './checkStore.js';
 import { Announced, Unchecked } from './DesignFindings.js';
 import { DesignTop } from './DesignTop.js';
@@ -146,7 +147,7 @@ function Counts({ rows }: { rows: Row[] }) {
 function leadOf(plan: CheckedPlan, label: string, loaded: string): string {
   if (!plan.settled) return `Opening every state of ${label}: ${loaded}…`;
   if (!plan.finished) return `Checking ${plan.done} of ${plan.jobs.length} combinations of ${label}…`;
-  return `Every state and content profile ${label} claims, checked in this browser: layout at each width, colour in each skin.`;
+  return `Every state and content profile ${label} claims, checked in ${thisBrowser}: layout at each width, colour in each skin.`;
 }
 
 export function DesignCoverage({ workspace }: { workspace: ReadyWorkspace }) {

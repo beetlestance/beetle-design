@@ -1,6 +1,7 @@
 /* Findings of a design: what the checks found in every combination a version claims, by check, the
    worst first. A row opens Review where it was first seen, with the element outlined. */
 import { Link, useSearchParams } from 'react-router-dom';
+import { thisBrowser } from '../../app/browser.js';
 import { CHECKS } from '../../../frame/protocol.js';
 import { retry } from './checkStore.js';
 import { DesignTop } from './DesignTop.js';
@@ -32,14 +33,16 @@ function Row({ workspace, finding: f }: { workspace: ReadyWorkspace; finding: Fi
   );
 }
 
+const CHECKED = `Checked in ${thisBrowser}; another browser or system may lay it out differently.`;
+
 function leadOf(plan: CheckedPlan, label: string): string {
   if (!plan.settled) return `Opening every state of ${label}…`;
   if (!plan.finished) return `Checking ${plan.done} of ${plan.jobs.length} combinations of ${label}…`;
   if (plan.findings.length === 0)
     return plan.jobs.length > plan.unchecked
-      ? `Nothing found in ${plan.unchecked > 0 ? 'what could be checked of ' : ''}${label}. Checked in this browser.`
+      ? `Nothing found in ${plan.unchecked > 0 ? 'what could be checked of ' : ''}${label}. ${CHECKED}`
       : `Nothing in ${label} could be checked.`;
-  return `${plural(plan.findings.length, 'finding')} in ${label}, worst first. Checked in this browser.`;
+  return `${plural(plan.findings.length, 'finding')} in ${label}, worst first. ${CHECKED}`;
 }
 
 /** For a screen reader, the start and the end, not every step between. */

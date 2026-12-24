@@ -2,6 +2,7 @@
    to what broke, read by people and agents like any other. */
 import { useEffect, useRef, useState } from 'react';
 import type { DesignSorted, DesignSortRequest } from '@beetle-design/contracts';
+import { thisBrowser } from '../../../app/browser.js';
 import { personOf } from '../../../app/people.js';
 import { Segment } from '../../../components/Segment.js';
 import { useDesignReview, useReviewWrites } from '../reviewData.js';
@@ -44,7 +45,7 @@ function useSorts(
       state: stage.field.state.id,
       version: design.versionId,
       element: { file: pin.file, id: pin.id, fx: 0.5, fy: 0.5 },
-      look: { skin, viewport: stage.viewport.id, profile: profileOf(screen) },
+      look: { skin, viewport: stage.viewport.id, profile: profileOf(screen), browser: thisBrowser },
       text,
     });
     added.set(key, id);
@@ -63,6 +64,7 @@ function useSorts(
       schema: fingerprint(stage.field.schema),
       says: saysOf(stage),
       version: design.versionId,
+      browser: thisBrowser,
       ...(stage.size === undefined ? {} : { size: stage.size }),
       ...(limit ? { limit } : {}),
     };
@@ -209,6 +211,7 @@ export function SortedAs(props: { project: string; entry: DesignSorted; readOnly
     <div className="empty-note dz-sortedas">
       <p>
         Sorted by {personOf(people, entry.by).name}: <b>{ANSWERS[entry.choice]}</b>. {entry.says}
+        {entry.browser && ` Seen in ${entry.browser}.`}
       </p>
       {!readOnly && (
         <button

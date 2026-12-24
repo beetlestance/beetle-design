@@ -107,5 +107,7 @@ Press `j` and `k` to go through both lists; the element is outlined in both page
 ## Where it runs
 
 The checks, and trying content, run in your browser and nothing is sent to the server, so the result is yours alone:
-another browser or missing font can lay a page out differently. When a page could not be checked,
+another browser, or a system with other fonts, can lay a page out differently. The page names your browser and
+system beside the result, and a comment or a sorted break keeps the ones it was seen in, so you can tell why
+someone else sees something different. When a page could not be checked,
 the screen says so and offers **Check again**.
