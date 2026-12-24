@@ -6,6 +6,7 @@ import { retry } from './checkStore.js';
 import { DesignTop } from './DesignTop.js';
 import { elementOf, plural, SEVERITY_TONE, whereOf, type Finding } from './findings.js';
 import { ContentFindings } from './trying/ContentFindings.js';
+import { SortedList } from './trying/SortedList.js';
 import { useCheckPlan, type CheckedPlan } from './useChecks.js';
 import { carried, screenPath } from './view.js';
 import { versionLabel } from './versions.js';
@@ -94,6 +95,7 @@ export function DesignFindings({ workspace }: { workspace: ReadyWorkspace }) {
             </section>
           ))}
         <ContentFindings workspace={workspace} />
+        <SortedList workspace={workspace} />
       </main>
       {plan.runner}
     </>

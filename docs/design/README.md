@@ -85,6 +85,9 @@ grouping, states), not the content.
 | Design Findings, Content (D4) | [design-content-findings-dark](reference/design-content-findings-dark.png) | [design-content-findings-light](reference/design-content-findings-light.png) |
 | Design Review, a value that breaks the page (D4) | [design-content-review-dark](reference/design-content-review-dark.png) | [design-content-review-light](reference/design-content-review-light.png) |
 | Design Review, a value that breaks the page (390 px) (D4) | [design-content-390-dark](reference/design-content-390-dark.png) | [design-content-390-light](reference/design-content-390-light.png) |
+| Design Review, sorting a break (D4) | [design-sort-review-dark](reference/design-sort-review-dark.png) | [design-sort-review-light](reference/design-sort-review-light.png) |
+| Design Findings, Sorted (D4) | [design-sort-findings-dark](reference/design-sort-findings-dark.png) | [design-sort-findings-light](reference/design-sort-findings-light.png) |
+| Design Review, sorting a break (390 px) (D4) | [design-sort-390-dark](reference/design-sort-390-dark.png) | [design-sort-390-light](reference/design-sort-390-light.png) |
 | Review of an implementation (D3) | [sides-review-dark](reference/sides-review-dark.png) | [sides-review-light](reference/sides-review-light.png) |
 | Review, a state not implemented (D3) | [sides-not-implemented-dark](reference/sides-not-implemented-dark.png) | [sides-not-implemented-light](reference/sides-not-implemented-light.png) |
 | Design Review, a case not in the design (D3) | [sides-not-in-design-dark](reference/sides-not-in-design-dark.png) | [sides-not-in-design-light](reference/sides-not-in-design-light.png) |

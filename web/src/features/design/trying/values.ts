@@ -38,7 +38,7 @@ const number = (schema: Schema, key: string) => {
 
 const fixed = (id: string, label: string, value: unknown): Value => ({ id, label, make: () => value });
 
-const limitKey = (schema: Schema) => (typeOf(schema) === 'array' ? 'maxItems' : 'maxLength');
+const limitKey = (schema: Schema): 'maxLength' | 'maxItems' => (typeOf(schema) === 'array' ? 'maxItems' : 'maxLength');
 
 /** The schema's own limit of a field's size, and its name there. */
 export const limitOf = ({ schema }: Field) => ({ name: limitKey(schema), value: number(schema, limitKey(schema)) });

@@ -36,6 +36,8 @@ export * from './design-outline-response.js';
 export * from './design-response.js';
 export * from './design-review-response.js';
 export * from './design-search-response.js';
+export * from './design-sort-request.js';
+export * from './design-sorted.js';
 export * from './design-states.js';
 export * from './design-tokens.js';
 export * from './error-response.js';

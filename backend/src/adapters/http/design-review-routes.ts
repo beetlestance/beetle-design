@@ -1,13 +1,20 @@
-/* A design's comments and decisions (D2 step 4). Credentials as for editing: a personal access
+/* A design's comments, decisions (D2 step 4) and sorted content breaks (D4). Credentials as for editing: a personal access
    token writes as `token:<id>`, a browser session as its account. */
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
-import { checkDesignCommentRequest, checkDesignDecisionRequest, checkDesignFixRequest } from '@beetle-design/contracts';
+import {
+  checkDesignCommentRequest,
+  checkDesignDecisionRequest,
+  checkDesignFixRequest,
+  checkDesignSortRequest,
+} from '@beetle-design/contracts';
 import {
   addDesignComment,
   changeDesignComment,
   clearDesignDecision,
   decideDesignScreen,
   readDesignReview,
+  sortDesignBreak,
+  unsortDesignBreak,
   type DesignReviewDeps,
 } from '../../application/design-review.js';
 import type { CommentStep } from '../../domain/design-review.js';
@@ -17,6 +24,7 @@ import { writerOf } from './writer.js';
 import type { DesignSession } from './design-http.js';
 
 const commentPattern = /^c[0-9a-f]{12}$/;
+const sortedPattern = /^s[0-9a-f]{12}$/;
 type ActorOf = (request: FastifyRequest) => Actor;
 interface Item {
   Params: { project: string; id: string };
@@ -69,10 +77,25 @@ function decisionRoutes(scope: FastifyInstance, deps: DesignReviewDeps, actor: A
   });
 }
 
+function sortedRoutes(scope: FastifyInstance, deps: DesignReviewDeps, actor: ActorOf): void {
+  scope.post(`${design}/sorted`, async (request, reply) => {
+    const body = checkDesignSortRequest(request.body);
+    if (!body.ok) return invalid(reply, body.errors);
+    return answer(reply, await sortDesignBreak(deps, projectOf(request), actor(request), body.value), 201);
+  });
+
+  scope.delete<Item>(`${design}/sorted/:id`, async (request, reply) => {
+    const { project, id } = request.params;
+    if (!sortedPattern.test(id)) return bad(reply, 'Need the id of a sorted break.');
+    return answer(reply, await unsortDesignBreak(deps, project, id), 204);
+  });
+}
+
 export function designReviewRoutes(app: FastifyInstance, deps: DesignReviewDeps, session: DesignSession): void {
   const actor: ActorOf = (request) => writerOf(session.callerOf(request), projectOf(request));
   designScope(app, session, (scope) => {
     commentRoutes(scope, deps, actor);
     decisionRoutes(scope, deps, actor);
+    sortedRoutes(scope, deps, actor);
   });
 }

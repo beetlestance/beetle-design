@@ -69,6 +69,23 @@ changed is often not what breaks:
 Use the switch, such as **6 fits**, **7 touches**, **11 breaks**, to step between sizes. The link keeps the
 value, so a colleague sees the same page.
 
+### Sort what breaks
+
+Under each break, say what it is:
+
+- **Bug**: the design should hold this value. A comment is written for you, pinned to what broke, with the
+  field, the size and the viewport; change it if you like, then add it. People and agents work on it like any
+  other comment.
+- **Expected**: the page may look like this.
+- **Can't happen**: the product never sends this value. The answer names the limit that would say so, such as
+  `maxLength 12`; the schema is not changed for you, but an agent can do it.
+
+The break leaves the list for everyone and the next one is shown. **Findings** keeps them under **Sorted**, with
+who answered and **Undo**. One comes back by itself when a smaller value breaks the page, when the field's schema
+changes, or when a bug's comment is resolved and the page still breaks. Viewers can read the answers but not sort.
+
+### Limits
+
 When the schema sets no limit, text is tried up to 200 characters and lists up to 100 rows. If real
 content is never that long, add `maxLength` or `maxItems` to the schema, and longer values are no longer
 tried.

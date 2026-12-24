@@ -1,0 +1,107 @@
+// Generated from contracts/schemas/design-sort-request.schema.json by contracts/scripts/generate.ts. Do not edit.
+import type { FromSchema } from 'json-schema-to-ts';
+import { checker, type Check } from '../check.js';
+import { designSortRequest } from './validators.js';
+
+export const designSortRequestSchema = {
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/beetlestance/beetle-design/main/contracts/schemas/design-sort-request.schema.json",
+  "title": "DesignSortRequest",
+  "description": "What a reviewer says of a content value that breaks a screen.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "screen",
+    "field",
+    "problem",
+    "value",
+    "choice",
+    "schema",
+    "says",
+    "version"
+  ],
+  "properties": {
+    "screen": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"
+    },
+    "field": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200,
+      "description": "The content field: a key, or list.key for a field of a list's rows."
+    },
+    "problem": {
+      "type": "string",
+      "pattern": "^[a-z][a-z-]{0,59}$",
+      "description": "The check's rule that the value breaks."
+    },
+    "value": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 60,
+      "description": "The kind of value tried, such as words, word, rows or empty."
+    },
+    "size": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100000,
+      "description": "The smallest size that broke, in characters or rows."
+    },
+    "choice": {
+      "enum": [
+        "bug",
+        "expected",
+        "never"
+      ],
+      "description": "bug: the design should hold it (a comment says so). expected: it may look like this. never: the product cannot send it."
+    },
+    "comment": {
+      "type": "string",
+      "pattern": "^c[0-9a-f]{12}$",
+      "description": "The comment of a bug, on the same screen."
+    },
+    "limit": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "value"
+      ],
+      "description": "The schema limit that would rule the value out; the schema is not changed.",
+      "properties": {
+        "name": {
+          "enum": [
+            "maxLength",
+            "maxItems"
+          ]
+        },
+        "value": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100000
+        }
+      }
+    },
+    "schema": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{8,32}$",
+      "description": "A fingerprint of the field's schema: the answer holds while it is the same."
+    },
+    "says": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 400,
+      "description": "The problem in words."
+    },
+    "version": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{32}$",
+      "description": "The design's version it was seen in."
+    }
+  }
+} as const;
+
+export type DesignSortRequest = FromSchema<typeof designSortRequestSchema>;
+
+export const checkDesignSortRequest: Check<DesignSortRequest> = checker(designSortRequest);

@@ -1,7 +1,7 @@
-/* A design's comments and decisions in SQLite, one row each holding the item as JSON. A write
+/* A design's comments, decisions and sorted breaks in SQLite, one row each holding the item as JSON. A write
    that checks stored state does so inside its transaction. */
 import type { DatabaseSync } from 'node:sqlite';
-import type { DesignComment, DesignDecision } from '@beetle-design/contracts';
+import type { DesignComment, DesignDecision, DesignSorted } from '@beetle-design/contracts';
 import type { DesignReviewStore } from '../../ports/design-review-store.js';
 import { transaction } from './transaction.js';
 
@@ -24,6 +24,19 @@ function statements(db: DatabaseSync) {
        ON CONFLICT (project_id, screen) DO UPDATE SET body = excluded.body`,
     ),
     clear: db.prepare('DELETE FROM design_decisions WHERE project_id = ? AND screen = ?'),
+    sorted: db.prepare(
+      `SELECT body FROM design_sorted WHERE project_id = ?1 AND (?2 IS NULL OR screen = ?2)
+       ORDER BY screen, field, problem`,
+    ),
+    otherSorted: db.prepare(
+      `SELECT count(*) AS n FROM design_sorted
+       WHERE project_id = ? AND NOT (screen = ? AND field = ? AND problem = ?)`,
+    ),
+    sort: db.prepare(
+      `INSERT INTO design_sorted (project_id, id, screen, field, problem, body) VALUES (?, ?, ?, ?, ?, ?)
+       ON CONFLICT (project_id, screen, field, problem) DO UPDATE SET id = excluded.id, body = excluded.body`,
+    ),
+    unsort: db.prepare('DELETE FROM design_sorted WHERE project_id = ? AND id = ?'),
   };
 }
 
@@ -39,6 +52,7 @@ export function sqliteDesignReviewStore(db: DatabaseSync): DesignReviewStore {
     read: async (projectId, screen) => ({
       comments: q.comments.all(projectId, screen ?? null).map((row) => item<DesignComment>(row)),
       decisions: q.decisions.all(projectId, screen ?? null).map((row) => item<DesignDecision>(row)),
+      sorted: q.sorted.all(projectId, screen ?? null).map((row) => item<DesignSorted>(row)),
     }),
     comment: async (projectId, id) => byId(projectId, id),
     add: async (projectId, comment, limit) =>
@@ -65,6 +79,17 @@ export function sqliteDesignReviewStore(db: DatabaseSync): DesignReviewStore {
       }),
     clear: async (projectId, screen) => {
       q.clear.run(projectId, screen);
+    },
+    sort: async (projectId, sorted, limit) =>
+      transaction(db, () => {
+        const { id, screen, field, problem } = sorted;
+        if (q.design.get(projectId) === undefined) return 'missing';
+        if (Number((q.otherSorted.get(projectId, screen, field, problem) as { n: number }).n) >= limit) return 'full';
+        q.sort.run(projectId, id, screen, field, problem, JSON.stringify(sorted));
+        return 'done';
+      }),
+    unsort: async (projectId, id) => {
+      q.unsort.run(projectId, id);
     },
   };
 }

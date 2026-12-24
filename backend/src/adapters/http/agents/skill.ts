@@ -137,7 +137,8 @@ ${operationLines().join('\n')}
 
 ## Review
 
-\`read_review\` lists comments and decisions. After fixing an open comment, \`mark_fixed\` it with a
+\`read_review\` lists comments, decisions and \`sorted\`: content values that break a screen. A \`bug\` there has
+its comment to fix; a \`never\` names the schema limit that would rule it out, to set when the user asks. After fixing an open comment, \`mark_fixed\` it with a
 note and the version that has the fix; a person resolves or reopens it. Resolve, reopen and decide
 only when the user asks you to.
 `;

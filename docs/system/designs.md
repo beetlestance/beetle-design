@@ -196,7 +196,7 @@ Routes under `/api/v1/projects/{p}/design`:
 
 | Route | Who | Answer |
 | --- | --- | --- |
-| `GET /review?screen=` | Agent, owner, Viewer | `{ comments, decisions, people }`, comments oldest first, optionally one screen's |
+| `GET /review?screen=` | Agent, owner, Viewer | `{ comments, decisions, sorted, people }`, comments oldest first, optionally one screen's |
 | `POST /comments` `{ screen, state, version, element, look, text }` | Reviewer | 201 the comment, `open` |
 | `POST /comments/{id}/fix` `{ note, version }` | Agent | `open` or `reopened` → `fixed` with `resolution` |
 | `POST /comments/{id}/resolve`, `/reopen` | Reviewer | `fixed` → `resolved` (stamps `resolvedAt`, `resolvedBy`) or `reopened` |
@@ -218,6 +218,25 @@ Rules:
   (422 `decision_refused`).
 - The wrong credential for a write is 403 `agent_only` or `reviewer_only`; a Viewer's write is
   403 `forbidden_role`.
+
+## Sorted breaks
+
+[Trying content](web.md#trying-content) finds the values that break a screen in the reader's browser; what a
+person says of one is kept here, one row each (`design_sorted`), beside the comments and through the same
+code. `{ id, screen, field, problem, value, size?, choice, comment?, limit?, schema, says, version, at, by }`:
+`problem` is the rule that broke, `size` the smallest that breaks it, `says` the problem in words.
+
+| Route | Who | Answer |
+| --- | --- | --- |
+| `POST /sorted` | Reviewer | 201 the sorted break, replacing what was said of the same screen, field and problem |
+| `DELETE /sorted/{id}` | Reviewer | 204, also when there was none; a bug's comment stays |
+
+- `choice` is `bug` (needs `comment`, one of the screen's), `expected`, or `never`: the product cannot send
+  it, and `limit` is the `maxLength` or `maxItems` that would say so. The schema is not changed.
+- Refused (422 `sort_refused`, with `problems`): a version that is not this design's, a screen or a field
+  that version lacks, a comment that is missing or not the screen's; or more than 5,000 a design.
+- `schema` is the viewer's fingerprint of the field's schema without its prose, stored as sent. The viewer
+  decides what still holds ([web](web.md#sorting-what-breaks)).
 
 ## Sample design
 

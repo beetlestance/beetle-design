@@ -6,8 +6,11 @@ import {
   checkDesignComment,
   checkDesignDecision,
   checkDesignReviewResponse,
+  checkDesignSorted,
   type DesignCommentRequest,
   type DesignDecisionRequest,
+  type DesignReviewResponse,
+  type DesignSortRequest,
 } from '@beetle-design/contracts';
 import { csrfToken, deletePath, getJson, write } from '../../app/api.js';
 import { pathOf } from './data.js';
@@ -65,7 +68,25 @@ export function useReviewWrites(project: string) {
     },
     onSettled,
   });
-  const error = add.error ?? move.error ?? decide.error;
-  const reset = () => [add, move, decide].forEach((m) => m.reset());
-  return { add, move, decide, error, reset, saving: add.isPending || move.isPending || decide.isPending };
+  // Shown at once, so what is left to sort is right before the review is read again.
+  const change = (next: (sorted: DesignReviewResponse['sorted']) => DesignReviewResponse['sorted']) =>
+    client.setQueryData<DesignReviewResponse>(
+      ['design-review', project],
+      (was) => was && { ...was, sorted: next(was.sorted) },
+    );
+  const sort = useMutation({
+    mutationFn: async (request: DesignSortRequest) =>
+      write(`${pathOf(project)}/sorted`, await json('POST', request), checkDesignSorted),
+    onSuccess: (entry) => change((sorted) => [...sorted, entry]),
+    onSettled,
+  });
+  const unsort = useMutation({
+    mutationFn: (id: string) => deletePath(`${pathOf(project)}/sorted/${id}`),
+    onSuccess: (_, id) => change((sorted) => sorted.filter((s) => s.id !== id)),
+    onSettled,
+  });
+  const all = [add, move, decide, sort, unsort];
+  const error = all.find((m) => m.error)?.error ?? null;
+  const reset = () => all.forEach((m) => m.reset());
+  return { add, move, decide, sort, unsort, error, reset, saving: all.some((m) => m.isPending) };
 }

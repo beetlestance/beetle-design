@@ -43,7 +43,7 @@ function useReviewView(workspace: ReadyWorkspace, screen: ScreenDef) {
   const run = params.get('run') === '1';
   const pick = (next: StateDef) => change({ state: next.id, try: undefined });
   const tried = useTried(workspace.design, screen, params.get('try'));
-  const shown = shownOf(useRun(workspace.design.versionId, screen.id), tried);
+  const shown = shownOf(useRun(workspace.design.versionId, screen.id)?.breaks, tried);
   const step = (by: number) =>
     pick(screen.states[(index + by + screen.states.length) % screen.states.length] as StateDef);
   const reset = () => state.id !== defaultState(screen).id && pick(defaultState(screen));
@@ -249,8 +249,8 @@ function ChecksPanel(props: {
   const { workspace, view, screen, checked, reviewing } = props;
   const { design } = workspace;
   const { tried, shown, change } = view;
-  const at = { design, screen, change };
-  if (tried) return <ContentPanel {...at} tried={tried} shown={shown} onHide={() => reviewing.setPanel('none')} />;
+  const at = { project: workspace.project, design, screen, skin: view.look.skin.id, change };
+  if (tried) return <ContentPanel {...at} tried={tried} drawn={shown} onHide={() => reviewing.setPanel('none')} />;
   return (
     <DesignChecks version={design.versionId} checked={checked} reviewing={reviewing}>
       <ContentSection {...at} />
