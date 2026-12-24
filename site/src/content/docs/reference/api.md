@@ -36,6 +36,8 @@ and the operations in
 | `PUT /api/v1/projects/{p}/revisions/{r}/review.json` | Token, or session and CSRF; `If-Match` | 200 the stored `review.json`, with its new `ETag` |
 | `GET /api/v1/projects/{p}/comment-export?revision=r` | Session | 200 `{ project, revision, current, earlier, excluded, people }`: the comments that may be exported |
 | `POST /api/v1/projects/{p}/comment-export`         | Session and CSRF | 200 `{ markdown, comments, cases, warnings }`: the report of the chosen comments |
+| `GET /api/v1/projects/{p}/design/versions/{v}/handoff` | Token or session | 200 a named version for whoever builds it, as data; `?screens=all` includes screens not approved |
+| `GET …/handoff/files?path=`, `GET …/handoff.zip`   | Token or session | 200 one of its files; all of them; 409 `nothing_approved` |
 | `POST /api/v1/uploads`                             | Token, or session and CSRF | 201 `{ id, missing, chunkSize, batch }`               |
 | `PUT /api/v1/uploads/{id}/blobs/{sha256}?offset=n` | Token, or session and CSRF | 200 `{ sha256, offset, size, complete }`              |
 | `POST /api/v1/uploads/{id}/batch`                  | Token, or session and CSRF | 200 `{ files, bytes }`                                |
@@ -277,6 +279,7 @@ curl --fail-with-body -H "Authorization: Bearer $BEETLE_DESIGN_TOKEN" \
 | Query      | Means |
 | ---------- | ----- |
 | `project`  | Optional. The project id; else one is made from the product name. |
+| `design`   | Optional, with `project`: the version of that project's design it was built from, such as `v3`. An unknown one answers 422 `design_version_unknown`. |
 | `revision` | `playwright`: the revision label, 1 to 120 characters. Default `import-` and the UTC time, for example `import-20261216T044305Z`. A bundle's label is in its `manifest.json`, so a `bundle` import refuses it. |
 | `dryRun`   | `true` runs every check and conversion, answers 200 with the counts and stores nothing. |
 | `keep`     | `true`, with `dryRun=true` only: keeps the checked archive and answers `staged: { id, expiresAt }` (below). |
@@ -324,7 +327,7 @@ that wants to send only the files the installation lacks can too. For one reques
 }
 ```
 
-`project` is optional. The list must include `manifest.json`. The body may be at most 9 MiB.
+`project` is optional; with it, `design` names the design version it was built from, such as `v3`. The list must include `manifest.json`. The body may be at most 9 MiB.
 The answer gives the upload `id`, the hashes the installation does not have yet in
 `missing`, the `chunkSize` in bytes (8 MiB), and `batch`: `{ bytes, files }`, the most bytes
 in one batch body (8 MiB) and the most files in one batch (1,000). Send only the files in

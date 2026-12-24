@@ -1,7 +1,7 @@
 # D6: hand off an approved version
 
-Status: approved (24 Dec 2026), phase D6 ([roadmap](../roadmap.md)). Step 1 shipped in 0.26.0. The prototype
-(step 2) needs approval before the rest is built.
+Status: approved, prototype too (24 Dec 2026), phase D6 ([roadmap](../roadmap.md)). Steps 1 to 3 shipped in 0.26.0
+and 0.27.0; what they do is in [designs](../../system/designs.md#handoff). Next is step 4, the preview.
 
 ## Outcome
 
@@ -39,7 +39,7 @@ says for each screen:
 | Path | Holds |
 | --- | --- |
 | `README.md` | What this is, the screens and their approval, how to read the markup, build and send back; for people and agents |
-| `handoff.json` | The same as data: project, version id and name, screens with status, every combination with its upload ids and link, known limits, comments |
+| `handoff.json` | The same as data: project, version id and name, screens with status, each state's upload id, one address pattern for every combination, known limits, comments |
 | `tokens.css` | The tokens as custom properties, per skin, written by the code the frame uses |
 | `design/` | The version's own files for these screens: tokens, states, content schema, fixtures, styles, components and markup |
 | `preview.html` | From step 4: every screen, state, skin, viewport and profile, live, in one file |
@@ -49,6 +49,7 @@ says for each screen:
   the browser and system they were seen in.
 - **Comments** on these screens that are open, reopened, or fixed and not yet resolved: the text, the element
   (file and id), state, look and a link. No names or emails are in the file.
+- **A state that does not load** is named, with the reason, in the dialog, `README.md`, `handoff.json` and the preview.
 - The .zip is made when asked for, never stored. The same version, decisions, comments and sorted breaks give
   the same bytes.
 
@@ -93,6 +94,8 @@ implementation's pictures with the same browser on the same system.
 
 ## Prototype first
 
+Approved on 24 Dec 2026.
+
 1. The dialog: everything approved; some screens changed since; nothing approved; 390 px. Review's status line.
 2. `README.md` as written for the sample design.
 3. `preview.html`: its controls, a state open, both skins, 390 px; opened from disk in Chrome, Firefox and Safari.
@@ -103,7 +106,7 @@ implementation's pictures with the same browser on the same system.
 1. The browser and system named beside results, and kept with comments and sorted breaks. **0.26.0.**
 2. The prototype, approved (no release).
 3. `handoff.json`, the .zip, `read_handoff`, the dialog, the status in Review, and uploads that name their version.
-   Decision 008 then says: the history is never exported; a handoff is one named version's files. 0.27.0.
+   Decision 008 then says: the history is never exported; a handoff is one named version's files. **0.27.0.**
 4. `preview.html`, the agent skill and a guide. Proven by building one sample screen from the .zip alone and
    uploading its screenshots: each must pair without a correction. 0.28.0.
 

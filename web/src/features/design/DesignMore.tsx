@@ -4,7 +4,7 @@ import { chooseTheme, useTheme, type Theme } from '../../components/Theme.js';
 import { usePopup } from '../../components/usePopup.js';
 import { VersionList } from './VersionList.js';
 import { VIEWS, type View } from './views.js';
-import { versionLabel, type Version } from './versions.js';
+import { versionLabel, type NamedVersion, type Version } from './versions.js';
 import type { Workspace } from './workspace.js';
 
 const THEMES: [Theme, string][] = [
@@ -40,8 +40,9 @@ export function DesignMore(props: {
   onView: (view: View) => void;
   onVersion: (version: Version) => void;
   onCompare: (version: Version, against: Version) => void;
+  onHandOff: (version: NamedVersion) => void;
 }) {
-  const { workspace, view, onView, onVersion, onCompare } = props;
+  const { workspace, view, onView, onVersion, onCompare, onHandOff } = props;
   const popup = usePopup();
   const { answer, version } = workspace;
   return (
@@ -93,6 +94,10 @@ export function DesignMore(props: {
             onCompare={(v, against) => {
               popup.close();
               onCompare(v, against);
+            }}
+            onHandOff={(v) => {
+              popup.close();
+              onHandOff(v);
             }}
           />
           <div className="more-sep" role="separator" />

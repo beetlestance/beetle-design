@@ -1,11 +1,11 @@
 /* Breaks a person sorted into bug, expected or can't happen, kept by the installation. One is left
    out while it holds: until a smaller value breaks the field, the field's schema changes, or the
    comment of a bug is resolved. */
-import type { DesignComment, DesignSorted, DesignSortRequest } from '@beetle-design/contracts';
+import { fingerprint, type DesignComment, type DesignSorted, type DesignSortRequest } from '@beetle-design/contracts';
 import { useDesignReview } from '../reviewData.js';
 import type { Design, ScreenDef } from '../model.js';
 import { limitText, sized, whenOf, type Break, type Stage } from './breaks.js';
-import { fieldsOf, type Field, type Schema } from './fields.js';
+import { fieldsOf, type Field } from './fields.js';
 import { useRun } from './store.js';
 import type { Tried } from './link.js';
 import { limitOf } from './values.js';
@@ -13,30 +13,6 @@ import { limitOf } from './values.js';
 export type Answer = DesignSorted['choice'];
 
 export const ANSWERS: Record<Answer, string> = { bug: 'Bug', expected: 'Expected', never: 'Can’t happen' };
-
-/** What says nothing of the values a field takes. */
-const PROSE = new Set(['title', 'description', '$comment', 'examples', 'default']);
-
-/** A schema as text: its keys in order, without its prose. A field may itself be named "title". */
-function plainText(v: unknown, names = false): string {
-  if (Array.isArray(v)) return `[${v.map((x) => plainText(x)).join()}]`;
-  if (typeof v !== 'object' || v === null) return JSON.stringify(v);
-  const entries = Object.entries(v)
-    .filter(([key]) => names || !PROSE.has(key))
-    .sort(([a], [b]) => (a < b ? -1 : 1));
-  return `{${entries.map(([k, x]) => `${JSON.stringify(k)}:${plainText(x, !names && k === 'properties')}`).join()}}`;
-}
-
-/** Tells one schema of a field from another (FNV-1a, twice): not a secret, so no crypto. */
-export function fingerprint(schema: Schema): string {
-  const text = plainText(schema);
-  const hash = (seed: number) => {
-    let h = seed;
-    for (let i = 0; i < text.length; i += 1) h = Math.imul(h ^ text.charCodeAt(i), 0x01000193) >>> 0;
-    return h.toString(16).padStart(8, '0');
-  };
-  return hash(0x811c9dc5) + hash(0x1b873593);
-}
 
 /** Why it no longer holds, whatever is tried; undefined while it does. */
 export function endedBy(entry: DesignSorted, field: Field | undefined, comments: DesignComment[]): string | undefined {

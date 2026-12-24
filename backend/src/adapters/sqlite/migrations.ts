@@ -330,6 +330,9 @@ export const migrations: readonly string[] = [
      PRIMARY KEY (project_id, id),
      UNIQUE (project_id, screen, field, problem)
    ) STRICT;`,
+  // 19: the design's named version that screenshots were built from, as their upload says.
+  `ALTER TABLE uploads ADD COLUMN design_version TEXT;
+   ALTER TABLE revisions ADD COLUMN design_version TEXT;`,
 ];
 
 export const schemaVersion = migrations.length;

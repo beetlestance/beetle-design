@@ -8,3 +8,5 @@ export const operations = operationsFile;
 export * from './batch.js';
 export * from './browser.js';
 export * from './expected.js';
+export * from './fingerprint.js';
+export * from './tokens-css.js';

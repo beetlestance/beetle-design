@@ -41,7 +41,8 @@ Node, Fastify or database code; `ports` name what the core needs (asynchronous);
   text by element id (`domain/design-html.ts`, parse5), apply all or none
   (`domain/design-edit.ts`) and pass `designProblems` before one checkpoint is stored; screen
   locks are in memory (`application/design-locks.ts`). A project's corrected pairs between its design
-  and its screenshots are `application/pairs.ts`; pairing by id is the viewer's. A design's comments, decisions and sorted breaks are per-item
+  and its screenshots are `application/pairs.ts`; pairing by id is the viewer's. A handoff is made from one named version when asked
+  for (`domain/handoff.ts`, `application/handoff.ts`), never stored. A design's comments, decisions and sorted breaks are per-item
   operations with a row each (`domain/design-review.ts`), not a `review.json`.
 - Limits: `domain/limits.ts`, `serverLimits` in `server.ts`, `body-deadline.ts`; one import at
   a time; 8 MiB chunks and batches.

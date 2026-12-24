@@ -20,6 +20,7 @@ import './styles/narrow.css';
 import './styles/design.css';
 import './styles/design-checks.css';
 import './styles/design-content.css';
+import './styles/handoff.css';
 import './styles/sides.css';
 import './styles/consent.css';
 import { App } from './app/App.js';

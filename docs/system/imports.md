@@ -13,6 +13,7 @@ Code: `adapters/http/import-routes.ts`, `application/import-archive.ts`,
 | Credentials | As uploads: a token with **upload**, or a session with CSRF |
 | Body | `application/zip`, at most 4 GiB; a larger `Content-Length` is 413 before reading, a longer stream is cut off the same way |
 | `project` | Optional project id |
+| `design` | Optional, with `project`: the design version it was built from, as in [uploads](uploads.md#steps); kept through a staged publish |
 | `revision` | Label for `playwright` (1–120 characters), default `import-<UTC time>` such as `import-20261216T044305Z`; refused for `bundle`, which names its own |
 | `dryRun=true` | Every check and the conversion; nothing stored. Answers 200 |
 | `keep=true` | With `dryRun=true` only: keep the result for a staged publish |

@@ -1,0 +1,211 @@
+/* Hand off a named version (D6): which screens are approved there, what is still open, and the .zip or
+   the words for an agent. Nothing is stored or sent; closing it leaves the review as it was. */
+import { useId, useRef, useState } from 'react';
+import { copyText } from '../../../app/files.js';
+import { Dialog } from '../../../components/Dialog.js';
+import { tip } from '../../../components/HoverLabel.js';
+import { useDownload, useHandoff, type Handoff, type HandoffScreen } from './data.js';
+import { openOn, plural, promptOf, STATUS } from './words.js';
+
+export interface HandoffDialogProps {
+  project: { id: string; name: string };
+  version: { id: string; name: string };
+  onClose: () => void;
+  returnFocus: () => HTMLElement | null;
+}
+
+/** The answer, whether the rest is included, and which screens that makes. */
+function useChoice(project: string, version: string) {
+  const query = useHandoff(project, version);
+  const [included, setIncluded] = useState(false);
+  const screens = query.data?.screens ?? [];
+  const approved = screens.filter((s) => s.status === 'approved');
+  const rest = screens.length - approved.length;
+  // With everything approved there is nothing more to include.
+  const all = included && rest > 0;
+  return { query, screens, chosen: all ? screens : approved, rest, all, setIncluded };
+}
+
+type Choice = ReturnType<typeof useChoice>;
+
+function Screen({ screen, version, out }: { screen: HandoffScreen; version: string; out: boolean }) {
+  const { tone, badge, why } = STATUS[screen.status];
+  return (
+    <li className={out ? 'is-out' : undefined}>
+      <b>{screen.title}</b>
+      <span className={`dz-badge ${tone}`}>{badge}</span>
+      <small>{why(screen, version)}</small>
+    </li>
+  );
+}
+
+function Screens({ choice, version, onChange }: { choice: Choice; version: string; onChange: () => void }) {
+  const { screens, chosen, rest, all, setIncluded } = choice;
+  return (
+    <section>
+      <h3>Screens</h3>
+      <ul className="ho-list">
+        {screens.map((s) => (
+          <Screen key={s.id} screen={s} version={version} out={!chosen.includes(s)} />
+        ))}
+      </ul>
+      {rest > 0 && (
+        <label className="ho-check">
+          <input
+            type="checkbox"
+            checked={all}
+            onChange={(event) => {
+              setIncluded(event.target.checked);
+              onChange();
+            }}
+          />
+          <span>
+            Include the {rest === 1 ? 'screen' : `${rest} screens`} not approved at {version}
+            <small>Marked as not approved everywhere in the handoff.</small>
+          </span>
+        </label>
+      )}
+    </section>
+  );
+}
+
+function StillOpen({ handoff, screens }: { handoff: Handoff; screens: readonly HandoffScreen[] }) {
+  const lines = openOn(handoff, screens);
+  if (lines.length === 0) return null;
+  return (
+    <section>
+      <h3>Still open</h3>
+      <ul className="ho-lines">
+        {lines.map(({ tone, text }) => (
+          <li key={text} className={tone || undefined}>
+            {text}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function Agent({ prompt }: { prompt: string | undefined }) {
+  const [copied, setCopied] = useState<{ prompt: string; ok: boolean }>();
+  const now = copied?.prompt === prompt ? copied : undefined;
+  return (
+    <section>
+      <h3>Or tell an agent</h3>
+      {prompt === undefined ? (
+        <p className="ho-p">Nothing to hand off yet.</p>
+      ) : (
+        <div className="ho-agent">
+          <p>{prompt}</p>
+          <button
+            type="button"
+            className="btn ghost"
+            onClick={() => void copyText(prompt).then((ok) => setCopied({ prompt, ok }))}
+          >
+            {now?.ok ? 'Copied' : 'Copy'}
+          </button>
+        </div>
+      )}
+      <p role="status" className={now?.ok === false ? 'ho-p' : 'sr-only'}>
+        {now && (now.ok ? 'Copied.' : 'The browser did not allow copying. Select the text and copy it.')}
+      </p>
+    </section>
+  );
+}
+
+function Body({ choice, version, onChange }: { choice: Choice; version: string; onChange: () => void }) {
+  const { query, chosen, all } = choice;
+  const handoff = query.data;
+  if (query.isError)
+    return (
+      <div role="alert" className="ho-body">
+        <p className="ho-p">The handoff could not be read. {query.error.message}</p>
+        <button type="button" className="btn ghost" onClick={() => void query.refetch()}>
+          Try again
+        </button>
+      </div>
+    );
+  if (!handoff)
+    return (
+      <div className="ho-body">
+        <p className="ho-p" role="status">
+          Reading the approvals
+        </p>
+      </div>
+    );
+  return (
+    <div className="ho-body">
+      <Screens choice={choice} version={version} onChange={onChange} />
+      <StillOpen handoff={handoff} screens={chosen} />
+      <section>
+        <h3>In the .zip</h3>
+        <p className="ho-p">
+          A README, the screens and what is known about them as data, and the tokens, content schema, states, fixtures
+          and markup. No screenshots.
+        </p>
+      </section>
+      <Agent prompt={chosen.length > 0 ? promptOf(handoff, all) : undefined} />
+    </div>
+  );
+}
+
+function footLine(choice: Choice, download: ReturnType<typeof useDownload>, version: string): string {
+  const { query, screens, chosen } = choice;
+  if (!query.data) return '';
+  if (download.isError) return `Not downloaded. ${download.error.message}`;
+  if (download.isPending) return 'Making the .zip';
+  if (download.isSuccess) return `Downloaded ${download.data}.`;
+  if (chosen.length === 0) return `No screen is approved at ${version}. Approve one, or include them.`;
+  return `${chosen.length} of ${plural(screens.length, 'screen')}`;
+}
+
+export function HandoffDialog({ project, version, onClose, returnFocus }: HandoffDialogProps) {
+  const titleId = useId();
+  const footId = useId();
+  const close = useRef<HTMLButtonElement>(null);
+  const choice = useChoice(project.id, version.id);
+  const download = useDownload(project.id, version.id);
+  const blocked = choice.chosen.length === 0 || download.isPending;
+  return (
+    <Dialog
+      labelledBy={titleId}
+      className="ho"
+      canClose
+      onClose={onClose}
+      initialFocus={close}
+      returnFocus={returnFocus}
+    >
+      <div className="ex-top">
+        <div className="ho-title">
+          <h2 id={titleId}>Hand off {version.name}</h2>
+          <p className="ex-sub">{project.name} · for whoever builds it</p>
+        </div>
+        <button
+          ref={close}
+          type="button"
+          className="icon-btn panel-x"
+          aria-label="Close"
+          onClick={onClose}
+          {...tip('Close (Escape)')}
+        >
+          <span aria-hidden="true">×</span>
+        </button>
+      </div>
+      <Body choice={choice} version={version.name} onChange={() => download.reset()} />
+      <div className="ex-foot">
+        <span className="ex-dim" role="status" id={footId}>
+          {footLine(choice, download, version.name)}
+        </span>
+        <button
+          type="button"
+          className="btn is-main"
+          aria-disabled={blocked}
+          aria-describedby={footId}
+          onClick={() => !blocked && download.mutate(choice.all)}
+        >
+          Download .zip
+        </button>
+      </div>
+    </Dialog>
+  );
+}

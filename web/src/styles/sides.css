@@ -232,6 +232,12 @@ button.dz-back {
   height: 24px;
   background: var(--float);
 }
+.sd-built {
+  overflow: hidden;
+  font-weight: 400;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .sd-right {
   margin-left: auto;
 }
@@ -367,6 +373,23 @@ button.dz-back {
   .has-sides .rv-stage,
   .has-sides.is-focus .rv-stage {
     padding-left: 16px;
+  }
+  /* What the screenshots were built from takes its own line: cut short, it would lose the news. */
+  .dz-fig figcaption:has(.sd-built) {
+    height: auto;
+    min-height: 24px;
+  }
+  .sd-cap:has(.sd-built) {
+    flex-wrap: wrap;
+    row-gap: 2px;
+  }
+  .sd-right .sd-cap:has(.sd-built) {
+    width: min-content;
+  }
+  .sd-built {
+    flex: none;
+    order: 1;
+    width: 100%;
   }
   .dz-stage.is-against {
     padding: 136px 16px 84px;

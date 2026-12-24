@@ -88,6 +88,11 @@ grouping, states), not the content.
 | Design Review, sorting a break (D4) | [design-sort-review-dark](reference/design-sort-review-dark.png) | [design-sort-review-light](reference/design-sort-review-light.png) |
 | Design Findings, Sorted (D4) | [design-sort-findings-dark](reference/design-sort-findings-dark.png) | [design-sort-findings-light](reference/design-sort-findings-light.png) |
 | Design Review, sorting a break (390 px) (D4) | [design-sort-390-dark](reference/design-sort-390-dark.png) | [design-sort-390-light](reference/design-sort-390-light.png) |
+| Design Review, the version menu with Hand off (D6) | [design-handoff-menu-dark](reference/design-handoff-menu-dark.png) | [design-handoff-menu-light](reference/design-handoff-menu-light.png) |
+| Design Review, Hand off (D6) | [design-handoff-dark](reference/design-handoff-dark.png) | [design-handoff-light](reference/design-handoff-light.png) |
+| Hand off, nothing approved (D6) | [design-handoff-none-dark](reference/design-handoff-none-dark.png) | [design-handoff-none-light](reference/design-handoff-none-light.png) |
+| Hand off (390 px) (D6) | [design-handoff-390-dark](reference/design-handoff-390-dark.png) | [design-handoff-390-light](reference/design-handoff-390-light.png) |
+| Compare with design, the version built from (D6) | [sides-compare-built-dark](reference/sides-compare-built-dark.png) | [sides-compare-built-light](reference/sides-compare-built-light.png) |
 | Review of an implementation (D3) | [sides-review-dark](reference/sides-review-dark.png) | [sides-review-light](reference/sides-review-light.png) |
 | Review, a state not implemented (D3) | [sides-not-implemented-dark](reference/sides-not-implemented-dark.png) | [sides-not-implemented-light](reference/sides-not-implemented-light.png) |
 | Design Review, a case not in the design (D3) | [sides-not-in-design-dark](reference/sides-not-in-design-dark.png) | [sides-not-in-design-light](reference/sides-not-in-design-light.png) |

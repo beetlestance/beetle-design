@@ -3,6 +3,22 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
+## 0.27.0
+
+Hand off an approved version (D6, step 3). Database migration: SQLite schema 19, PostgreSQL schema 10 (applied at
+startup).
+
+- **Hand off** under a named version of a design shows which screens are approved, changed since they were
+  approved, or not approved, and downloads a .zip to build from: a README, `handoff.json`, the tokens as CSS, and the
+  version's markup, styles, states, content schema and fixtures. Open comments and known limits go with it, without
+  names. Screens that are not approved are left out unless asked for, and then marked.
+- An agent reads the same with the MCP tool `read_handoff`. Over HTTP: `GET …/design/versions/{v}/handoff`,
+  `…/handoff/files?path=` and `…/handoff.zip`.
+- Review says when a screen has changed since it was approved, and in which files.
+- An upload or import into a design's project can name the version it was built from (`design=v3`). **Compare with
+  design** then uses that version and says when a newer one was approved since.
+- On a phone, the "⋯" menu is no longer covered by the open Comments sheet.
+
 ## 0.26.0
 
 The browser is named beside what it found. No database migration.

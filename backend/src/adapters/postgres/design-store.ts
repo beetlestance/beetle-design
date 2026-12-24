@@ -14,6 +14,7 @@ const q = {
   head: `SELECT ${columns} WHERE project_id = $1 ORDER BY seq DESC LIMIT 1`,
   byId: `SELECT ${columns} WHERE project_id = $1 AND id = $2`,
   files: 'SELECT path, sha256 FROM design_version_files WHERE version_id = $1 ORDER BY path',
+  names: 'SELECT id, seq, name FROM design_versions WHERE project_id = $1 AND name IS NOT NULL ORDER BY seq',
   named: 'SELECT count(*) AS n FROM design_versions WHERE project_id = $1 AND name IS NOT NULL',
   project: "INSERT INTO projects (id, name, kind, created_at) VALUES ($1, $2, 'design', $3)",
   both: "UPDATE projects SET kind = 'design' WHERE id = $1",
@@ -53,6 +54,11 @@ export function postgresDesignStore(pool: pg.Pool): DesignStore {
       if (!found) return undefined;
       return { ...version(found), files: await rows<{ path: string; sha256: string }>(pool, q.files, [found.id]) };
     },
+    named: async (projectId) =>
+      (await rows<{ id: string; seq: number | string; name: string }>(pool, q.names, [projectId])).map((v) => ({
+        ...v,
+        seq: Number(v.seq),
+      })),
     create: (project, next) =>
       transaction(pool, async (sql) => {
         const existing = await one<{ kind: string }>(sql, q.kind, [project.id]);

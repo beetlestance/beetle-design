@@ -69,20 +69,20 @@ export function stepComment(
 const own = (o: unknown, key: string): unknown =>
   typeof o === 'object' && o !== null && Object.hasOwn(o, key) ? (o as Record<string, unknown>)[key] : undefined;
 
-/** Whether content.schema.json has the field: a dotted key, through a list's rows. */
-function hasField(schema: unknown, field: string): boolean {
+/** A field's own schema in content.schema.json: a dotted key, through a list's rows. */
+export function fieldSchema(schema: unknown, field: string): Record<string, unknown> | undefined {
   const found = field.split('.').reduce<unknown>((at, part) => {
     const inside = own(at, 'items') ?? at;
     return own(own(inside, 'properties'), part);
   }, schema);
-  return typeof found === 'object' && found !== null;
+  return typeof found === 'object' && found !== null ? (found as Record<string, unknown>) : undefined;
 }
 
 /** Why a break cannot be sorted as asked, in the files of its version. */
 export function sortProblems(files: ReadonlyMap<string, string>, request: DesignSortRequest): DesignProblem[] {
   const { screen, field, choice, comment } = request;
   if (!statesOf(files, screen)) return [{ path: 'states.json', message: `has no screen ${screen}` }];
-  if (!hasField(JSON.parse(files.get('content.schema.json') ?? 'null'), field))
+  if (!fieldSchema(JSON.parse(files.get('content.schema.json') ?? 'null'), field))
     return [{ path: 'content.schema.json', message: `has no field ${field}` }];
   if (choice === 'bug') return comment === undefined ? [{ path: '/', message: 'a bug needs its comment' }] : [];
   return comment === undefined ? [] : [{ path: '/', message: 'only a bug has a comment' }];

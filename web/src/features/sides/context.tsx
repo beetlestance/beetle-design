@@ -45,10 +45,20 @@ export function versionFor(answer: DesignResponse | undefined, side: Side): Vers
   return (side === 'implementation' ? answer.versions.find((v) => v.name !== null) : undefined) ?? answer.head;
 }
 
-/** The design's version in the link, else `versionFor`. */
-function useDesignSide(project: string, side: Side, both: boolean, named: string | null) {
+type Revision = ReturnType<typeof useRevision>;
+
+/** The design's version in the link; else, for the implementation, the one its upload says it was built
+    from, once that is known; else `versionFor`. */
+function versionIdFor(answer: DesignResponse | undefined, side: Side, named: string | null, revision: Revision) {
+  if (named !== null) return named;
+  if (side === 'design') return versionFor(answer, side)?.id;
+  return revision.isPending ? undefined : (revision.data?.revision.design ?? versionFor(answer, side))?.id;
+}
+
+function useDesignSide(side: Side, both: boolean, named: string | null, at: { project: string; revision: Revision }) {
+  const { project, revision } = at;
   const { data: answer, isError } = useDesign(project, both ? false : 'off');
-  const read = useDrawnVersion(project, answer, both ? (named ?? versionFor(answer, side)?.id) : undefined);
+  const read = useDrawnVersion(project, answer, both ? versionIdFor(answer, side, named, revision) : undefined);
   return { ...read, answer, unread: isError || read.failed };
 }
 
@@ -67,8 +77,8 @@ function useBoth(project: string) {
 export function SidesProvider(props: { project: string; side: Side; params: URLSearchParams; children: ReactNode }) {
   const { project, side, params, children } = props;
   const { both, corrections, isPending, retry } = useBoth(project);
-  const { answer, version, design, unread } = useDesignSide(project, side, both, params.get('version'));
   const revision = useRevision(project, params.get('revision') ?? 'latest', both);
+  const { answer, version, design, unread } = useDesignSide(side, both, params.get('version'), { project, revision });
   const model = revision.data;
   const failed = unread || revision.isError;
   const pairing = useMemo(

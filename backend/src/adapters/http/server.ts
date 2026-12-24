@@ -33,6 +33,7 @@ import { requireDeclaredAccess } from './route-access.js';
 import { designRoutes } from './design-routes.js';
 import { designEditRoutes } from './design-edit-routes.js';
 import { designReviewRoutes } from './design-review-routes.js';
+import { handoffRoutes } from './handoff-routes.js';
 import { pairRoutes } from './pair-routes.js';
 import { designLocks } from '../../application/design-locks.js';
 import { mcpRoutes } from './agents/mcp-routes.js';
@@ -277,9 +278,9 @@ export function buildServer(options: ServerOptions): FastifyInstance {
   designReviewRoutes(app, designReviewDeps, session);
   pairRoutes(app, { ...designDeps, pairs: options.pairs }, session);
   const { origin, mcpOrigin, now, newId, transient } = options.session;
+  handoffRoutes(app, { ...designReviewDeps, viewer: origin.origin, programs: mcpOrigin.origin }, session);
   oauthRoutes(app, { origin, mcpOrigin, oauth: options.oauth, access: people, transient, now, newId });
-  const mcp = { version: options.version, origin: origin.origin, mcpOrigin: mcpOrigin.origin, session };
-  mcpRoutes(app, mcp);
+  mcpRoutes(app, { version: options.version, origin: origin.origin, mcpOrigin: mcpOrigin.origin, session });
 
   app.setNotFoundHandler(async (_request, reply) => reply.code(404).send(error('not_found', 'No such API operation.')));
   // Fixed codes and sentences only: no exception text, path or stack reaches a client.

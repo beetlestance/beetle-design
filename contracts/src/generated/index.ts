@@ -27,6 +27,8 @@ export * from './design-element-response.js';
 export * from './design-file.js';
 export * from './design-files-response.js';
 export * from './design-fix-request.js';
+export * from './design-handoff-file-response.js';
+export * from './design-handoff-response.js';
 export * from './design-lock-request.js';
 export * from './design-lock-response.js';
 export * from './design-name-request.js';

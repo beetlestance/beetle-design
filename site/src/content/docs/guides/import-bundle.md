@@ -87,4 +87,5 @@ The folder may hold other files. Only `manifest.json` and the files it names are
 
 The project id comes from the product name: lower case, words joined by hyphens.
 `Shop app` becomes `shop-app`. Choose another with `?project=<id>`; naming a design's project adds
-the screenshots as its [implementation](/guides/design-implementation/).
+the screenshots as its [implementation](/guides/design-implementation/), and `&design=v3` says which version of the
+design was built.

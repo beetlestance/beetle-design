@@ -41,6 +41,7 @@ React Router 7, TanStack Query 5, Geist from `@fontsource-variable/geist`. No No
   `engine.ts` run it, `breaks.ts` groups it, `store.ts`, `link.ts`, `ContentFindings.tsx`,
   `ContentPanel.tsx`, `TriedMarks.tsx`; `frame/tried.ts` answers; `sorting.ts`, `SortChoice.tsx`,
   `SortedList.tsx` sort what breaks);
+  Hand off: `handoff/` (`data.ts`, `words.ts`, `HandoffDialog.tsx`);
   Compare: `DesignCompare.tsx`, `changes.ts` (from the files), `useLooks.ts` and `differences.ts` (as
   drawn); `DesignRow.tsx` is Home's row. `components/Segment.tsx` is the
   dock control shared with screenshot Review.

@@ -36,6 +36,8 @@ export interface DesignStore {
   versions(projectId: string, limit: number): Promise<{ versions: DesignVersion[]; total: number }>;
   /** A version by id, or the newest with `head`, with its files sorted by path. */
   version(projectId: string, versionId: string): Promise<(DesignVersion & { files: DesignFileRef[] }) | undefined>;
+  /** Every named version, oldest first. */
+  named(projectId: string): Promise<{ id: string; seq: number; name: string }[]>;
   /** Creates a design with its first version: as a new project, or inside an existing one that
       holds only screenshots, which keeps its name. `taken` when the project has a design already. */
   create(project: { id: string; name: string }, version: NewDesignVersion): Promise<'created' | 'taken'>;

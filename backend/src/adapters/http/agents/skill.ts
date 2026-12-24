@@ -33,7 +33,7 @@ const operationLines = () =>
 
 /** A request body's fields, optional ones marked `?`. */
 function fields({ body, alternative }: AgentTool): string {
-  const schema = body ?? alternative?.body;
+  const schema = body ?? (alternative && 'body' in alternative ? alternative.body : undefined);
   if (!schema) return '';
   const required = new Set(schema.required ?? []);
   return Object.keys(schema.properties)
@@ -44,9 +44,11 @@ function fields({ body, alternative }: AgentTool): string {
 function row(tool: AgentTool): string {
   const names = [tool.operation, ...(tool.alternative ? [tool.alternative.operation] : [])];
   const calls = names.map((name) => `\`${routeOf(name).method} ${routeOf(name).path}\``).join(' or ');
-  const query = Object.entries(tool.query ?? {}).map(([name, parameter]) =>
+  const other = tool.alternative && 'parameter' in tool.alternative ? [`${tool.alternative.argument}?`] : [];
+  const own = Object.entries(tool.query ?? {}).map(([name, parameter]) =>
     parameter.optional || parameter.default !== undefined ? `${name}?` : name,
   );
+  const query = [...own, ...other];
   const takes = [query.length ? `query ${query.join(', ')}` : '', fields(tool) ? `body ${fields(tool)}` : ''];
   const needs = permissionWords[accessOf(tool.operation).token];
   return `| \`${tool.name}\` | ${calls} | ${takes.filter(Boolean).join('; ')} | ${needs} | ${tool.description} |`;
@@ -68,7 +70,7 @@ Read the installation's sample, project \`_design\`, for a complete example when
 
 A project can hold a design and screenshots of its implementation. Name the screenshots' cases
 \`<screen>.<state>\` and use the design's skin and viewport ids, so each pairs with its state; upload
-them with \`?project=PROJECT\`. Comments and decisions stay with their side.
+them with \`?project=PROJECT\`, and \`&design=v3\` for the named version they were built from. Comments and decisions stay with their side.
 `;
 
 export function agentSkill(origin: string, mcpOrigin: string): string {
