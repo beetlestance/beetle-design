@@ -139,7 +139,8 @@ ${operationLines().join('\n')}
 
 \`read_review\` lists comments, decisions and \`sorted\`: what people said of content values that broke a screen,
 which a later version may hold. Fix a \`bug\` by its comment, while that is open or reopened. A \`never\` may
-name a schema \`limit\` that would rule the value out: set it only when the user asks. After fixing an open comment, \`mark_fixed\` it with a
+name a schema \`limit\` that would rule the value out: set it only when the user asks. \`browser\` (in a comment, \`look.browser\`) is where the
+person saw it: another browser or system can lay the same page out differently. After fixing an open comment, \`mark_fixed\` it with a
 note and the version that has the fix; a person resolves or reopens it. Resolve, reopen and decide
 only when the user asks you to.
 `;

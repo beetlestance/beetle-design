@@ -59,6 +59,7 @@ function Row(props: {
       </span>
       <span className="dz-fwhere">
         {by} · {when.format(new Date(entry.at))}
+        {entry.browser && <small>{entry.browser}</small>}
       </span>
       <span className="dz-badge">{ANSWERS[entry.choice]}</span>
       {undo && (

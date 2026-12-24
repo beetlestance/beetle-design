@@ -5,7 +5,7 @@
 
 | Plan | Status |
 | --- | --- |
-| [D6: hand off an approved version](proposed/d6-handoff.md) | Proposed; needs approval before its prototype is built |
+| [D6: hand off an approved version](active/d6-handoff.md) | Active: step 1, the browser named, in 0.26.0; next the prototype |
 
 A plan in `proposed/` moves to `active/` when approved. A shipped plan is deleted; its
 behaviour goes into [docs/system](../system/README.md) and the

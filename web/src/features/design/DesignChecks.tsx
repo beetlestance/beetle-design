@@ -2,6 +2,7 @@
    by check, each outlined on the live page. Findings inform; they never hold back a decision. */
 import { useEffect, useRef, type ReactNode } from 'react';
 import { CHECKS } from '../../../frame/protocol.js';
+import { thisBrowser } from '../../app/browser.js';
 import { tip } from '../../components/HoverLabel.js';
 import { retry } from './checkStore.js';
 import { elementOf, type Finding } from './findings.js';
@@ -114,7 +115,7 @@ export function DesignChecks(props: {
     <section className="rv-comments dz-comments dz-checks" aria-label="Checks">
       <div className="thread-head">
         <h2>{result?.reason === null ? `Checks · ${n}` : 'Checks'}</h2>
-        <span className="dz-dim">Checked in this browser</span>
+        <span className="dz-dim">Checked in {thisBrowser}</span>
         <button
           type="button"
           className="icon-btn panel-x"

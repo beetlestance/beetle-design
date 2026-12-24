@@ -98,6 +98,11 @@ export const designSortRequestSchema = {
       "type": "string",
       "pattern": "^[0-9a-f]{32}$",
       "description": "The design's version it was seen in."
+    },
+    "browser": {
+      "type": "string",
+      "pattern": "^[A-Za-z][A-Za-z0-9 ._-]{0,59}$",
+      "description": "The browser and system it was seen in, such as Chrome 142 on macOS: another may lay the page out differently."
     }
   }
 } as const;

@@ -11,9 +11,6 @@ Open work, one line each. Shipped behaviour is in [system](../system/README.md).
 - Designs: a pin on a list row or on a component used twice on a screen (each needs its own
   element id); Compare's changes rail covers the second page at phone width; `GET …/design/review`
   is not paginated.
-- Checks and trying content run in the reader's browser, and browsers and systems render differently
-  (fonts most of all): name the browser and system beside the results, and keep them with a sorted
-  break and a bug's comment, so two people can tell why their results differ.
 - A pinned browser on the server (about 1 GB of memory) that runs the same checks for agents with nobody
   watching, and gives everyone one reference result. Left out of D3 until it is needed.
 - Access: a project Admin who is not an installation Admin manages that project's people through
