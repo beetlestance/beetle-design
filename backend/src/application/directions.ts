@@ -1,6 +1,6 @@
 /* Directions (D5): named alternatives to a design. Starting, reading and closing them, making one the
    design's next version by whole file, and removing one that is no longer open. */
-import { brokenByMerge, directionLimits, mergeConflicts, withChanges } from '../domain/direction.js';
+import { brokenByMerge, differingScreens, directionLimits, mergeConflicts, withChanges } from '../domain/direction.js';
 import { describeProblem, designProblems, type DesignProblem } from '../domain/design.js';
 import { peopleOf, type Directory } from '../domain/people.js';
 import type { AuditEvent } from '../domain/audit.js';
@@ -28,12 +28,43 @@ export interface DirectionDeps extends WorkspaceDeps {
 
 export type DirectionView = Direction & { comments: CommentCounts; editing: Lock[] };
 
+/** The screens each direction changes, as this release judges it, by its head: a checkpoint never
+    changes. What was stored with a head may come from an earlier rule. */
+const judged = new Map<string, readonly string[]>();
+const keptJudged = 500;
+
+async function differsOf(deps: DirectionDeps, project: string, direction: Direction): Promise<string[]> {
+  const key = `${project}/${direction.head.id}`;
+  let found = judged.get(key);
+  if (!found) {
+    const start = await readFiles(deps, { project }, direction.from.id);
+    const now = await readFiles(deps, { project, direction: direction.id }, direction.head.id);
+    if (!start.ok || !now.ok) return direction.differs;
+    found = differingScreens(texts(start.value), texts(now.value));
+    judged.set(key, found);
+    const [oldest] = judged.keys();
+    if (judged.size > keptJudged && oldest !== undefined) judged.delete(oldest);
+  }
+  return [...found];
+}
+
 /** Each direction with its comment counts and who is editing it, and the people they name. */
-async function viewsOf(deps: DirectionDeps, project: string, directions: readonly Direction[]) {
+async function viewsOf(
+  deps: DirectionDeps,
+  project: string,
+  directions: readonly Direction[],
+  /** Whose screens are judged again: the open ones of a list, or the one asked for. */
+  judge: (direction: Direction) => boolean,
+) {
   const counts = await deps.designReviews.directionCounts(project);
   const now = deps.runtime.now();
-  const views: DirectionView[] = directions.map((direction) => ({
+  const differs: string[][] = [];
+  // One at a time: each reads two sets of files.
+  for (const direction of directions)
+    differs.push(judge(direction) ? await differsOf(deps, project, direction) : direction.differs);
+  const views: DirectionView[] = directions.map((direction, i) => ({
     ...direction,
+    differs: differs[i] ?? direction.differs,
     comments: counts.get(direction.id) ?? { open: 0, fixed: 0, resolved: 0 },
     editing: deps.locks.held(lockKey(project, direction.id), now),
   }));
@@ -43,18 +74,15 @@ async function viewsOf(deps: DirectionDeps, project: string, directions: readonl
 
 export async function listDirections(deps: DirectionDeps, project: string) {
   if (!(await deps.designs.design(project))) return fail(404, 'project_not_found', 'No such design.');
-  const { views, people } = await viewsOf(
-    deps,
-    project,
-    await deps.directions.list(project, directionLimits.listedClosed),
-  );
+  const listed = await deps.directions.list(project, directionLimits.listedClosed);
+  const { views, people } = await viewsOf(deps, project, listed, (d) => d.state === 'open');
   return { ok: true as const, value: { directions: views, people } };
 }
 
 export async function readDirection(deps: DirectionDeps, project: string, id: string) {
   const found = await findDirection(deps, project, id);
   if (!found.ok) return found;
-  const { views, people } = await viewsOf(deps, project, [found.value]);
+  const { views, people } = await viewsOf(deps, project, [found.value], () => true);
   return { ok: true as const, value: { direction: views[0] as DirectionView, people } };
 }
 
