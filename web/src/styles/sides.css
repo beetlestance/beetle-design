@@ -233,44 +233,48 @@ button.dz-back {
   background: var(--float);
 }
 .sd-built {
-  overflow: hidden;
   font-weight: 400;
-  text-overflow: ellipsis;
   white-space: nowrap;
+}
+/* The implementation's caption keeps to one line. Its words wrap out of sight, last first, rather
+   than being cut. */
+.sd-words {
+  flex: 0 1 auto;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  row-gap: 0;
+  height: 24px;
+  overflow: hidden;
+  line-height: 24px;
+}
+.sd-look {
+  display: flex;
+  flex: 1 1 0;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  justify-content: flex-end;
+  min-width: 0;
+  height: 24px;
+  overflow: hidden;
+  line-height: 24px;
+}
+/* An item alone on its line cannot wrap: this empty one stands before it. */
+.sd-look::before {
+  content: '';
+  width: 0;
+  height: 24px;
+}
+/* Swipe and Opacity have one caption for both: it may be wider than the page under it. */
+@media (min-width: 761px) {
+  .dz-fig.sd-one figcaption {
+    align-self: center;
+    width: max-content;
+    min-width: 100%;
+    max-width: calc(100vw - 48px);
+  }
 }
 .sd-right {
   margin-left: auto;
-}
-.sd-level {
-  display: contents;
-}
-.dz-pop.is-screens button.sd-back {
-  gap: 6px;
-  font-weight: 500;
-}
-.sd-back .ico {
-  width: 16px;
-  height: 16px;
-}
-.sd-level .more-sep {
-  flex: none;
-}
-/* The Admin's actions stay in sight under a long list of states. */
-.sd-menu-end {
-  position: sticky;
-  bottom: -8px;
-  display: flex;
-  flex: none;
-  flex-direction: column;
-  margin-bottom: -8px;
-  padding-bottom: 8px;
-  background: var(--float);
-}
-.dz-pop.is-screens .sd-level button {
-  scroll-margin-bottom: 96px;
-}
-.dz-pop.is-screens .sd-menu-end button {
-  scroll-margin-bottom: 0;
 }
 .sd-steps span.pos {
   display: inline-flex;
@@ -292,14 +296,13 @@ button.dz-back {
   line-height: 1.45;
   white-space: normal;
 }
-.sd-menu-next {
-  margin-top: 12px;
-}
 .sd-none {
   display: grid;
   place-items: center;
   height: 100%;
   margin: 0;
+  padding: 0 16px;
+  text-align: center;
   color: var(--cap-dark);
   font-size: 13px;
 }
@@ -441,28 +444,24 @@ button.dz-back {
   .has-sides.is-focus .rv-stage {
     padding-left: 16px;
   }
-  /* What the screenshots were built from takes its own line: cut short, it would lose the news. */
-  .dz-fig figcaption:has(.sd-built) {
-    height: auto;
-    min-height: 24px;
-  }
-  .sd-cap:has(.sd-built) {
+  /* Swipe and Opacity: the two captions do not fit side by side, so each has a line. */
+  .dz-fig figcaption:has(.sd-right) {
     flex-wrap: wrap;
-    row-gap: 2px;
+    row-gap: 4px;
+    height: auto;
   }
-  .sd-right .sd-cap:has(.sd-built) {
-    width: min-content;
-  }
-  .sd-built {
-    flex: none;
-    order: 1;
+  .sd-right {
+    display: flex;
     width: 100%;
+    min-width: 0;
   }
   .dz-stage.is-against {
     padding: 136px 16px 84px;
   }
   .sd-pairs {
     flex-direction: column;
+    /* Room to scroll the lower page clear of the dock. */
+    padding-bottom: 84px;
   }
   .dz-fig figcaption:has(.sd-pair) {
     height: auto;

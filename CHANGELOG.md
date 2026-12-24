@@ -3,6 +3,24 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
+## 0.29.3
+
+A lighter browser tab, and screenshots that pair with their design by id only. No database migration.
+
+- A tab left hidden for 5 minutes frees the Matrix cells that are off screen. They are drawn again when you scroll to them.
+- Home draws only the design projects on or near the screen, and the hidden page that runs the checks closes when there is
+  nothing left to check.
+- Matrix and Home thumbnails no longer animate, which saves power. Review and Compare still do.
+- Screenshots pair with design states by id only: the same id always means the same comparison. Pairing by hand is
+  removed, with `PUT` and `DELETE /api/v1/projects/{p}/pairs/{kind}/{implementation}` and `pairs` in the answer of
+  `GET …/sides`. Corrections saved earlier no longer apply.
+- A screenshot that matches no state is "Not in the design" and says its id: name it `screen.state`, with the design's
+  skin and viewport ids, and upload again.
+- In Compare with design, the state menu only moves between states.
+- Fixed: a direct link to a state with no screenshot draws the design at the size nearest your window and in your theme.
+- Fixed: on a phone, the captions in Compare keep to one line each and the lower page can be scrolled clear of the
+  toolbar.
+
 ## 0.29.2
 
 A faster Matrix, and Compare with design that follows the state you choose. No database migration.

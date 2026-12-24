@@ -7,7 +7,7 @@ import { Segment } from '../../components/Segment.js';
 import { useTheme } from '../../components/Theme.js';
 import { DesignDock } from './DesignDock.js';
 import { DesignTop } from './DesignTop.js';
-import { createKept, type Kept } from './kept.js';
+import { useKept, type Kept } from './kept.js';
 import { AbsentRows, AbsentScreens } from './NotInDesign.js';
 import { MatrixCell, cellWidth } from './MatrixCell.js';
 import { MatrixFilters, chosen, type Choices } from './MatrixFilters.js';
@@ -132,7 +132,7 @@ function useMatrixView(workspace: ReadyWorkspace) {
 export function DesignMatrix({ workspace }: { workspace: ReadyWorkspace }) {
   const view = useMatrixView(workspace);
   const [root, setRoot] = useState<Element | null>(null);
-  const [kept] = useState(() => createKept());
+  const kept = useKept();
   const [live, setLive] = useState(0);
   const [sheet, setSheet] = useState(false);
   const onLive = useCallback((by: number) => setLive((n) => n + by), []);

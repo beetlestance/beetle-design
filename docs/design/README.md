@@ -104,7 +104,6 @@ grouping, states), not the content.
 | Compare with design, Beside (D3) | [sides-compare-beside-dark](reference/sides-compare-beside-dark.png) | [sides-compare-beside-light](reference/sides-compare-beside-light.png) |
 | Compare with design, Swipe (D3) | [sides-compare-swipe-dark](reference/sides-compare-swipe-dark.png) | [sides-compare-swipe-light](reference/sides-compare-swipe-light.png) |
 | Compare with design, Opacity (D3) | [sides-compare-opacity-dark](reference/sides-compare-opacity-dark.png) | [sides-compare-opacity-light](reference/sides-compare-opacity-light.png) |
-| Compare with design, correcting a pair (D3) | [sides-pair-dark](reference/sides-pair-dark.png) | [sides-pair-light](reference/sides-pair-light.png) |
 
 ## Rules
 

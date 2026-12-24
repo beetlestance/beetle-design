@@ -25,9 +25,8 @@ export function PopPick(props: {
   width: number;
   label: ReactNode;
   children: (close: () => void) => ReactNode;
-  onOpen?: () => void;
 }) {
-  const { className = '', plain = false, name, menu, width, label, children, onOpen } = props;
+  const { className = '', plain = false, name, menu, width, label, children } = props;
   const popup = usePopup();
   const [place, setPlace] = useState(() => under(null, width));
   return (
@@ -41,7 +40,6 @@ export function PopPick(props: {
         aria-label={name}
         onClick={() => {
           setPlace(under(popup.button.current, width));
-          onOpen?.();
           popup.setOpen(!popup.open);
         }}
       >

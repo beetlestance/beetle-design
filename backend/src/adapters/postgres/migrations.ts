@@ -319,7 +319,7 @@ export const migrations: readonly string[] = [
 
 export const schemaVersion = migrations.length;
 
-/** Every table, parents before children: the import's copy order. */
+/** Every table still used, parents before children: the import's copy order. `pairs` is not read. */
 export const tables = [
   'projects',
   'tokens',
@@ -344,6 +344,5 @@ export const tables = [
   'seen_machines',
   'oauth_clients',
   'oauth_authorizations',
-  'pairs',
   'design_sorted',
 ] as const;

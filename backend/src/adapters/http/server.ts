@@ -35,7 +35,7 @@ import { designRoutes } from './design-routes.js';
 import { designEditRoutes } from './design-edit-routes.js';
 import { designReviewRoutes } from './design-review-routes.js';
 import { handoffRoutes } from './handoff-routes.js';
-import { pairRoutes } from './pair-routes.js';
+import { sidesRoutes } from './sides-routes.js';
 import { designLocks } from '../../application/design-locks.js';
 import { mcpRoutes } from './agents/mcp-routes.js';
 import { consentRoutes } from './oauth/consent-routes.js';
@@ -43,14 +43,14 @@ import { oauthRoutes } from './oauth/routes.js';
 import type { OAuthStore } from '../../ports/oauth.js';
 import { agentSkillRoutes } from './agents/skill-routes.js';
 import type { DesignReviewStore } from '../../ports/design-review-store.js';
-import type { PairStore } from '../../ports/pair-store.js';
+import type { SidesStore } from '../../ports/sides-store.js';
 import type { DesignStore } from '../../ports/design-store.js';
 
 export interface ServerOptions {
   store: ProjectStore;
   designs: DesignStore;
   designReviews: DesignReviewStore;
-  pairs: PairStore;
+  sides: SidesStore;
   version: string;
   oauth: OAuthStore;
   schema: number;
@@ -294,7 +294,7 @@ export function buildServer(options: ServerOptions): FastifyInstance {
   designEditRoutes(app, designDeps, credentials);
   const designReviewDeps = { ...designDeps, designReviews: options.designReviews, directory: reviewDeps.directory };
   designReviewRoutes(app, designReviewDeps, session);
-  pairRoutes(app, { ...designDeps, pairs: options.pairs }, session);
+  sidesRoutes(app, { sides: options.sides }, session);
   const { origin, mcpOrigin, now, newId, transient } = options.session;
   handoffRoutes(app, { ...designReviewDeps, ...handoffSettings(options) }, session);
   oauthRoutes(app, { origin, mcpOrigin, oauth: options.oauth, access: people, transient, now, newId });

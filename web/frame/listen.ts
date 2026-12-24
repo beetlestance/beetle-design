@@ -15,6 +15,7 @@ import {
   type TriedKey,
 } from './protocol.js';
 import { byId, render } from './render.js';
+import { settle, still } from './still.js';
 
 let shown: LoadPayload | undefined;
 /** The page on screen was drawn whole. */
@@ -66,7 +67,9 @@ function load(payload: LoadPayload) {
   const began = performance.now();
   const scroll = shown?.screenPath === payload.screenPath ? window.scrollY : 0;
   shown = payload;
+  const motion = still(payload.still === true);
   const reason = render(payload);
+  motion.held();
   whole = reason === null;
   window.scrollTo(0, scroll);
   document.documentElement.style.cursor = payload.pin ? 'crosshair' : '';
@@ -87,12 +90,6 @@ async function sized(width: number) {
     if (i === 40) throw new Error(`the check frame is ${window.innerWidth} px wide, not ${width} px`);
     await new Promise((done) => setTimeout(done, 25));
   }
-}
-
-/** A reader sees a page once its entrances have played; an off-screen frame may never play them. */
-function settle() {
-  for (const animation of document.getAnimations())
-    if (animation.effect?.getComputedTiming().endTime !== Infinity) animation.finish();
 }
 
 async function checked({ check }: CheckPage, message: Extract<ToFrame, { type: 'check' }>) {

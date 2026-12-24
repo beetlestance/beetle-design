@@ -2,7 +2,6 @@
    for what is not implemented or not captured, and the way into Compare with design. */
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { useProjectRole } from '../../app/account.js';
 import { tip } from '../../components/HoverLabel.js';
 import { Icon } from '../../components/Icon.js';
 import { Sep } from '../../components/Segment.js';
@@ -163,20 +162,21 @@ export function CaseGap(props: Missing) {
   );
 }
 
-/** Why there is nothing to compare here; an Admin may still open it to choose the pair. */
-function whyNot(side: CaseSide, sel: Selection, admin: boolean): string | undefined {
+/** Why there is nothing to compare here. */
+function whyNot(side: CaseSide, sel: Selection): string | undefined {
   const { sides } = side;
   if (sel.absent) return 'this state is not implemented yet';
   if (!sel.item || !sel.shot) return 'there is no screenshot here';
   if (!sides.pairing) return sides.failed ? 'the design could not be read' : 'the design is on its way';
-  return admin || sides.pairing.refOf(sel.item.id) !== undefined ? undefined : 'this case is not in the design';
+  return sides.pairing.refOf(sel.item.id) !== undefined
+    ? undefined
+    : `no state of the design is named “${sel.item.id}”`;
 }
 
 /** The end of the dock: the narrow layout's States, and Compare with design. */
 export function CaseDockEnd({ side, sel }: { side: CaseSide; sel: Selection }) {
-  const admin = useProjectRole() === 'admin';
   const [params, setParams] = useSearchParams();
-  const reason = whyNot(side, sel, admin);
+  const reason = whyNot(side, sel);
   const compare = () =>
     reason === undefined &&
     setParams(withChange(params, { case: sel.item?.id, shot: sel.shot?.id, [WITH_PARAM]: 'beside' }));

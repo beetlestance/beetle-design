@@ -88,10 +88,8 @@ You judge the difference: real data and fonts never match a design exactly, so B
 automatic verdict. Comments and decisions stay with their side, and approving the implementation does
 not approve the design.
 
-## Correct a pair
+## When a screenshot does not pair
 
-When a case shows the wrong state, or none, an Admin of the project can correct it in **Compare with
-design**: open the menu above the design, choose **Change what this screenshot is paired with…**,
-then the right state, or **Not in the design**. A skin or viewport whose id the design does not have
-can be paired there too. The choice is kept for later uploads. **Pair by id again**, at the end of
-the menu while a corrected pair is on view, undoes it.
+The same id always means the same comparison; nothing is paired or corrected by hand. Name each
+screenshot's case `screen.state` and use the design's skin and viewport ids. One that is not named
+so shows as **Not in the design**, with its id: fix the name and upload again.

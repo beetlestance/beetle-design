@@ -168,15 +168,20 @@ side, nothing here is drawn. The design is `/projects/{p}/design…`, the implem
   Previous, position and next (`j`/`k`, arrows) in the top right step through the states that have
   both, in the design's order; from any other state they go to the nearest before or after. From
   761 to 1200 px they take the path's row and the screens the one below.
-- An Admin of the project corrects a pair from the menu's end, **Change what this screenshot is
-  paired with…**: another state or **Not in the design**, and a skin or viewport when its id found
-  no pair. **Pair by id again** undoes it, and is at the menu's end while the pair on view is a
-  correction.
+- Pairs are by id only; nothing in the app sets or changes one. A case that matches no state says so
+  with its id: in Compare in the design's place, on the Compare button, in Coverage and in the
+  design Review's frame.
+- The caption keeps to one line: what does not fit is left out whole, the skin and viewport first,
+  then built-from, then the revision. On a phone, Swipe and Opacity give each side's caption a line.
+- A link to an unbuilt state that names no skin or viewport draws the design's skin named like the
+  app's theme and its viewport nearest the window's width when Compare opened.
 
 ## Designs (`features/design`)
 
 A design project shows on Home with a **Design · live** badge, three screens drawn live, its
-version (and the implementation's revision) and how many claimed combinations load. It opens `/projects/{p}/design`. People do not edit
+version (and the implementation's revision) and how many claimed combinations load. Its files are
+read once its row is on or within 240 px of the screen, and its screens drawn while it is, or while
+it is among the last rows that were (a ninth of the Matrix's cell limit, per list). It opens `/projects/{p}/design`. People do not edit
 a design (agents do, through the [API](designs.md#editing-api-agents)); they comment and decide in
 Review. The link carries `version`, `profile`, `skin`, `vp` and each view's choices.
 
@@ -184,7 +189,8 @@ Review. The link carries `version`, `profile`, `skin`, `vp` and each view's choi
   content profile. A cell is drawn when it is on screen or within 240 px above or below, and stays
   drawn after it leaves: up to 90 cells away from the screen, or 30 at 760 px and under or on a
   touch-only device (`pointer: coarse`), chosen when the Matrix opens; those gone longest are let go
-  first (`kept.ts`; each is a page in memory). Another profile or version draws a cell again only when it
+  first (`kept.ts`; each is a page in memory). A tab hidden for 5 minutes lets go of all of them (on
+  return, if its timer did not run); cells on or near the screen stay. Another profile or version draws a cell again only when it
   is next on screen. A profile the screen does not claim is "Not claimed". Screen, skin and
   viewport chips filter; a cell or screen name opens Review.
 - **Review** (`/design/screens/{screen}?state=&run=1`): one screen's states at the left, previous
@@ -247,7 +253,9 @@ so a sign-in proxy in front would refuse any request it made). `<hash>` is 12 he
 the page's own SHA-256, compiled into the app (`features/design/frames.ts`), so the browser keeps
 the page and a new cell asks the server nothing. A tab left open across an upgrade names a page the
 server no longer has, and draws again after a reload. In development the dev server serves
-`/frame/index.html` and `/frame/check.html` as modules instead. The viewer posts files,
+`/frame/index.html` and `/frame/check.html` as modules instead. A thumbnail (a Matrix cell, a
+Home row) is drawn `still`: finite animations are shown ended, endless ones held where they begin,
+and there are no transitions (`still.ts`). Review, Compare and Compare with design move. The viewer posts files,
 skin, state and profile (`protocol.ts`, checked on both sides, only from the frame's own window);
 the runtime writes token custom properties, expands `<bd-use>` (marking each element with its
 component file), binds content keys, opens the state's element and answers `ready`, `result`,
@@ -270,7 +278,7 @@ alone. Its colours are tokens of its own (`page.css`), as it cannot load the app
 
 The check page is the same runtime with the checks (`frame/check.ts`, `frame/checks/`) and
 axe-core (its licence notice kept in the page), so the 680 KB load only where checks run. One hidden
-frame (`CheckRunner.tsx`) draws a combination, waits for its width, ends its animations and answers
+frame, closed 10 s after nothing is left to check (`CheckRunner.tsx`) draws a combination, waits for its width, ends its animations and answers
 `checked`: rule, severity, element (`data-id` and file), message, measurement. Results stay in the
 page's memory for the last four versions; nothing is sent to the server. Findings never hold back
 a decision. The browser and system are named beside the results (`app/browser.ts`, from the User-Agent; the parser

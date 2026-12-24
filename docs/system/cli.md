@@ -21,7 +21,7 @@ installation have different versions.
 | --- | --- |
 | One request each | An entry in `commands.ts` for every operation a token may use. The method and path come from `contracts/operations.json`; path parameters are arguments, query options and the body's top fields are options, and `--data` takes a whole body (JSON, `@file`, `-`). `cli/src/coverage.ts` fails the build when an operation has no command |
 | Several requests | `push`, `design create`, `design pull`, `design cat`, `design put`, `status` |
-| Browser only | Members, access rules, tokens, service accounts, sessions, audit, installation, removal and pairs take no token ([permissions](security.md#personal-access-tokens)). Their commands name the page and exit 3 |
+| Browser only | Members, access rules, tokens, service accounts, sessions, audit, installation and removal take no token ([permissions](security.md#personal-access-tokens)). Their commands name the page and exit 3 |
 | Anything else | `api <METHOD> <path>` |
 
 - **`push`** sends a .zip through [imports](imports.md), read from disk as it is sent, or a bundle

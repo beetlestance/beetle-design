@@ -20,6 +20,7 @@ export function sqliteProjectMove(db: DatabaseSync): (from: string, to: string) 
     comments: db.prepare('UPDATE design_comments SET project_id = ? WHERE project_id = ?'),
     decisions: db.prepare('UPDATE design_decisions SET project_id = ? WHERE project_id = ?'),
     sorted: db.prepare('UPDATE design_sorted SET project_id = ? WHERE project_id = ?'),
+    // Unused, but its rows still name the project (a foreign key).
     pairs: db.prepare('UPDATE pairs SET project_id = ? WHERE project_id = ?'),
     grants: db.prepare('UPDATE grants SET project = ? WHERE project = ?'),
     drop: db.prepare('DELETE FROM projects WHERE id = ?'),
