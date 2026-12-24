@@ -62,6 +62,7 @@ function Cell(props: CellProps) {
           scale={CELL_HEIGHT / viewport.height}
           title={label}
           inert
+          still
         />
       )}
       {drawing && !drawing.ok && <span className="dz-ph">{drawing.reason}</span>}

@@ -51,6 +51,7 @@ function Thumb({ design, screen }: { design: Design; screen: ScreenDef }) {
         scale={WIDTH / viewport.width}
         title={`${screen.title}, live`}
         inert
+        still
       />
     </span>
   );

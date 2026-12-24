@@ -257,7 +257,9 @@ so a sign-in proxy in front would refuse any request it made). `<hash>` is 12 he
 the page's own SHA-256, compiled into the app (`features/design/frames.ts`), so the browser keeps
 the page and a new cell asks the server nothing. A tab left open across an upgrade names a page the
 server no longer has, and draws again after a reload. In development the dev server serves
-`/frame/index.html` and `/frame/check.html` as modules instead. The viewer posts files,
+`/frame/index.html` and `/frame/check.html` as modules instead. A thumbnail (a Matrix cell, a
+Home row) is drawn `still`: finite animations are shown ended, endless ones held where they begin,
+and there are no transitions (`still.ts`). Review, Compare and Compare with design move. The viewer posts files,
 skin, state and profile (`protocol.ts`, checked on both sides, only from the frame's own window);
 the runtime writes token custom properties, expands `<bd-use>` (marking each element with its
 component file), binds content keys, opens the state's element and answers `ready`, `result`,
