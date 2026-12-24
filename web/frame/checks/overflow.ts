@@ -13,15 +13,20 @@ function held(el: Element): boolean {
 
 const px = (n: number) => `${Math.round(n)} px`;
 
-function pageScrolls(elements: Element[]): Problem[] {
+/** Which of the elements past the edge are named: where the page breaks out, or what is pushed out. */
+export type Which = 'outermost' | 'innermost';
+
+function pageScrolls(elements: Element[], which: Which): Problem[] {
   const root = document.documentElement;
   const width = root.clientWidth;
   if (root.scrollWidth <= width) return [];
   // What is cut off sideways cannot be scrolled to.
   if ([root, document.body].some((el) => /^(hidden|clip)$/.test(getComputedStyle(el).overflowX))) return [];
   const wide = elements.filter((el) => el.getBoundingClientRect().right + window.scrollX > width + 1 && !held(el));
-  // The outermost ones: where the page breaks out, not everything stretched inside it.
-  const outer = wide.filter((el) => !el.parentElement || !wide.includes(el.parentElement));
+  const named =
+    which === 'outermost'
+      ? wide.filter((el) => !el.parentElement || !wide.includes(el.parentElement))
+      : wide.filter((el) => !wide.some((other) => other !== el && el.contains(other)));
   const found = `page ${px(root.scrollWidth)} wide in a ${px(width)} window`;
   const at = (element: Element, message: string): Problem => ({
     check: 'Overflow',
@@ -31,8 +36,8 @@ function pageScrolls(elements: Element[]): Problem[] {
     message,
     found,
   });
-  if (outer.length === 0) return [at(document.body, 'The page scrolls sideways.')];
-  return outer.map((el) => {
+  if (named.length === 0) return [at(document.body, 'The page scrolls sideways.')];
+  return named.map((el) => {
     const past = px(el.getBoundingClientRect().right + window.scrollX - width);
     return at(el, `Reaches ${past} past the right edge, so the page scrolls sideways.`);
   });
@@ -54,7 +59,7 @@ function listScrollsBothWays(el: Element): Problem[] {
   ];
 }
 
-export function overflow(): Problem[] {
+export function overflow(which: Which = 'outermost'): Problem[] {
   const elements = shownElements();
-  return [...pageScrolls(elements), ...elements.flatMap(listScrollsBothWays)];
+  return [...pageScrolls(elements, which), ...elements.flatMap(listScrollsBothWays)];
 }

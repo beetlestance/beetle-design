@@ -21,7 +21,7 @@ export const shownElements = () => [...document.body.querySelectorAll('*:not(svg
 
 const cut = (text: string) => (text.length > TEXT_MAX ? `${text.slice(0, TEXT_MAX - 1)}…` : text);
 
-function anchorOf(el: Element, screenPath: string): FrameFinding['anchor'] {
+export function anchorOf(el: Element, screenPath: string): FrameFinding['anchor'] {
   const named = el.closest('[data-id]');
   const id = named?.getAttribute('data-id')?.split('.')[0];
   return named && id ? { file: named.getAttribute(FILE) ?? screenPath, id } : null;

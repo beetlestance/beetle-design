@@ -5,7 +5,15 @@
    click outside closes it, and the viewer is told so it can follow the state. */
 import { elementsShown, hitAt, rectsOf, reveal } from './marks.js';
 import { measure } from './measure.js';
-import { parseToFrame, type FrameFinding, type FromFrame, type LoadPayload, type ToFrame } from './protocol.js';
+import {
+  parseToFrame,
+  type Anchor,
+  type FrameFinding,
+  type FromFrame,
+  type LoadPayload,
+  type ToFrame,
+  type TriedKey,
+} from './protocol.js';
 import { byId, render } from './render.js';
 
 let shown: LoadPayload | undefined;
@@ -66,10 +74,11 @@ function load(payload: LoadPayload) {
   say({ bd: 1, type: 'result', key: payload.key, ok: reason === null, reason, ms });
 }
 
-export type CheckPage = (
-  payload: LoadPayload,
-  colourOnly: boolean,
-) => Promise<{ findings: FrameFinding[]; dropped: number }>;
+/** What the check page adds to the runtime. */
+export interface CheckPage {
+  check: (payload: LoadPayload, colourOnly: boolean) => Promise<{ findings: FrameFinding[]; dropped: number }>;
+  tried: (screenPath: string, field: TriedKey) => { subject: Anchor | null; findings: FrameFinding[] };
+}
 
 /** The viewer resizes the frame and asks at once; the new size arrives here a moment later. */
 async function sized(width: number) {
@@ -86,7 +95,7 @@ function settle() {
     if (animation.effect?.getComputedTiming().endTime !== Infinity) animation.finish();
 }
 
-async function checked(check: CheckPage, message: Extract<ToFrame, { type: 'check' }>) {
+async function checked({ check }: CheckPage, message: Extract<ToFrame, { type: 'check' }>) {
   const { key, width, colourOnly } = message;
   try {
     if (!shown) throw new Error('nothing is drawn');
@@ -95,6 +104,19 @@ async function checked(check: CheckPage, message: Extract<ToFrame, { type: 'chec
     say({ bd: 1, type: 'checked', key, reason: null, ...(await check(shown, colourOnly)) });
   } catch (error) {
     say({ bd: 1, type: 'checked', key, reason: `The checks failed: ${String(error)}`, findings: [], dropped: 0 });
+  }
+}
+
+async function tryOut({ tried }: CheckPage, message: Extract<ToFrame, { type: 'try' }>) {
+  const { key, width, field } = message;
+  try {
+    if (!shown) throw new Error('nothing is drawn');
+    await sized(width);
+    settle();
+    const { subject, findings } = tried(shown.screenPath, field);
+    say({ bd: 1, type: 'tried', key, reason: null, subject, findings });
+  } catch (error) {
+    say({ bd: 1, type: 'tried', key, reason: `The checks failed: ${String(error)}`, subject: null, findings: [] });
   }
 }
 
@@ -110,15 +132,21 @@ async function measured({ key, width, look }: Extract<ToFrame, { type: 'measure'
 /** The checks running now: what arrives meanwhile waits, so the page does not change under them. */
 let checking: Promise<void> | undefined;
 
-function heard(message: ToFrame, check: CheckPage | undefined): void {
-  if (checking) return void checking.then(() => heard(message, check));
+function heard(message: ToFrame, page: CheckPage | undefined): void {
+  if (checking) return void checking.then(() => heard(message, page));
   if (message.type === 'load') return load(message.payload);
-  if (message.type === 'check') {
-    if (!check) return;
-    checking = checked(check, message).finally(() => (checking = undefined));
+  if (message.type === 'check' || message.type === 'try') {
+    if (!page) return;
+    const answer = message.type === 'check' ? checked(page, message) : tryOut(page, message);
+    checking = answer.finally(() => (checking = undefined));
     return;
   }
   if (message.type === 'measure') return void measured(message).catch(() => undefined);
+  asked(message);
+}
+
+/** Questions about where elements are. */
+function asked(message: Extract<ToFrame, { type: 'reveal' | 'rects' | 'elements' }>) {
   const path = shown?.screenPath ?? '';
   if (message.type === 'reveal') reveal(path, message.anchor);
   else if (message.type === 'rects')
@@ -137,12 +165,12 @@ function moved() {
   });
 }
 
-/** Starts the runtime; `check` is what the check page adds to it. */
-export function listen(check?: CheckPage) {
+/** Starts the runtime; `page` is what the check page adds to it. */
+export function listen(page?: CheckPage) {
   window.addEventListener('message', (event) => {
     if (event.source !== window.parent || event.origin !== window.location.origin) return;
     const message = parseToFrame(event.data);
-    if (message) heard(message, check);
+    if (message) heard(message, page);
   });
   window.addEventListener('resize', moved);
   document.addEventListener('scroll', moved, true);

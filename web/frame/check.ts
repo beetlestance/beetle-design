@@ -6,12 +6,17 @@ import { formatting } from './checks/formatting.js';
 import { overflow } from './checks/overflow.js';
 import { overlap } from './checks/overlap.js';
 import { gather, type Problem } from './checks/problem.js';
+import { spill } from './checks/spill.js';
 import { statusTones, tokenDrift } from './checks/tokens.js';
 import { listen } from './listen.js';
+import type { LoadPayload } from './protocol.js';
+import { tried } from './tried.js';
 
-listen(async (payload, colourOnly) => {
+async function check(payload: LoadPayload, colourOnly: boolean) {
   const problems: Problem[] = await accessibility(colourOnly);
   problems.push(...statusTones(payload), ...tokenDrift(colourOnly, payload));
-  if (!colourOnly) problems.push(...formatting(), ...overflow(), ...clipping(), ...overlap());
+  if (!colourOnly) problems.push(...formatting(), ...overflow(), ...clipping(), ...spill(), ...overlap());
   return gather(problems, payload.screenPath);
-});
+}
+
+listen({ check, tried });
