@@ -26,6 +26,8 @@ export interface Config {
   sampleDesignDir: string;
   /** A handoff's preview.html as the web build made it; `BEETLE_DESIGN_PREVIEW_FILE`, default beside the program. */
   previewFile: string;
+  /** The beetle-design command it serves; `BEETLE_DESIGN_CLI_FILE`, default beside the program. */
+  cliFile: string;
   /** Days an unused stored file is kept before the sweep deletes it; `BEETLE_DESIGN_BLOB_RETENTION_DAYS`, default 7. */
   blobRetentionDays: number;
   /** Days the audit list is kept; `BEETLE_DESIGN_AUDIT_DAYS`, 30 to 730, default 180. */
@@ -140,6 +142,12 @@ function port(value: string, name: string): number {
   return n;
 }
 
+/** What the build puts beside the program. */
+const madeFiles = (env: NodeJS.ProcessEnv) => ({
+  cliFile: env.BEETLE_DESIGN_CLI_FILE ?? join(import.meta.dirname, 'cli.mjs'),
+  previewFile: env.BEETLE_DESIGN_PREVIEW_FILE ?? join(import.meta.dirname, 'preview.html'),
+});
+
 /** Reads the environment once at start; any invalid value stops the process with its name. */
 export function readConfig(env: NodeJS.ProcessEnv): Config {
   const dataDir = env.BEETLE_DESIGN_DATA ?? '/data';
@@ -160,7 +168,7 @@ export function readConfig(env: NodeJS.ProcessEnv): Config {
     access,
     ...(access === 'network' && { oidc: readOidc(env) }),
     ...samples(env),
-    previewFile: env.BEETLE_DESIGN_PREVIEW_FILE ?? join(import.meta.dirname, 'preview.html'),
+    ...madeFiles(env),
     blobRetentionDays: retentionDays(env),
     auditDays: auditDays(env),
     ...storage,

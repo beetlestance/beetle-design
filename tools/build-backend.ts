@@ -30,5 +30,7 @@ await build({
   },
 });
 
-// A handoff's preview.html, made by the web build, which runs first; the backend reads it at startup.
+// Read by the backend at startup and made by the builds that run first: a handoff's preview.html (web)
+// and the beetle-design command (tools/build-cli.ts).
 await copyFile('dist/preview.html', 'dist/backend/preview.html');
+await copyFile('dist/cli.mjs', 'dist/backend/cli.mjs');

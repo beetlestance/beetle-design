@@ -25,6 +25,8 @@ interface WiringOptions {
   version: string;
   /** A handoff's preview.html as the web build made it (`bootstrap/preview-page.ts`). */
   previewPage: string;
+  /** The beetle-design command with this installation's address (`bootstrap/cli-file.ts`). */
+  cli: string;
   allowedHosts: readonly string[];
   runtime?: Runtime;
   images?: Images;
@@ -113,6 +115,7 @@ export function wire(options: Wiring) {
     pairs: stores.pairs,
     version: options.version,
     previewPage: options.previewPage,
+    cli: options.cli,
     auditDays: auditDaysOf(options),
     schema: stores.schema,
     allowedHosts: options.allowedHosts,

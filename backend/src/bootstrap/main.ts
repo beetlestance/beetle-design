@@ -5,6 +5,7 @@ import { wire } from './wiring.js';
 import { describeBlobs, openBlobStore } from './blob-store.js';
 import { openTransientState } from './transient-state.js';
 import { sweepImports } from '../adapters/imports/fs-importer.js';
+import { readCli } from './cli-file.js';
 import { readPreviewPage } from './preview-page.js';
 import { systemRuntime } from './runtime.js';
 import { startUnusedSweep } from './unused-sweep.js';
@@ -14,8 +15,11 @@ import { purgeSignIns } from '../application/oauth-clients.js';
 import pkg from '../../package.json' with { type: 'json' };
 
 const config = loadConfig(process.env);
-const previewPage = await readPreviewPage(config.previewFile).catch((error: unknown) => {
-  // An incomplete build: stop with the file, as every handoff would lack its preview.
+const [previewPage, cli] = await Promise.all([
+  readPreviewPage(config.previewFile),
+  readCli(config.cliFile, config.mcpOrigin.origin),
+]).catch((error: unknown) => {
+  // An incomplete build: stop with the file it lacks.
   console.error(error instanceof Error ? error.message : String(error));
   process.exit(1);
 });
@@ -47,6 +51,7 @@ const app = wire({
   transient,
   version: pkg.version,
   previewPage,
+  cli,
   allowedHosts: [config.origin.host, config.mcpOrigin.host, `127.0.0.1:${config.listenPort}`],
   origin: config.origin,
   mcpOrigin: config.mcpOrigin,

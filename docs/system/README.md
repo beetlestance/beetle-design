@@ -22,6 +22,7 @@ owned by `node` (1000).
 | Doc | Covers |
 | --- | --- |
 | [api.md](api.md) | Every route, its access and the rules for every request |
+| [cli.md](cli.md) | The `beetle-design` command: its commands, sign-in and where the token is kept |
 | [uploads.md](uploads.md) | Upload steps, image checks, publishing, the sample, removal |
 | [imports.md](imports.md) | `.zip` imports, the bundle and Playwright adapters, staged imports |
 | [review.md](review.md) | `review.json`, write rules, the Review screen's comments and decisions |
