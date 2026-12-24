@@ -18,6 +18,9 @@ export class ApiError extends Error {
   ) {
     super(message);
   }
+
+  /** What was wrong, file by file, when the installation listed it. */
+  problems?: readonly { path?: string | undefined; message: string }[];
 }
 
 const unreachable = (status?: number) => new ApiError('unreachable', 'Beetle Design is not answering.', status);
@@ -45,15 +48,11 @@ function retryAfterOf(response: Response): number | undefined {
 
 function failure(response: Response, body: unknown): ApiError {
   const parsed = isError(body);
-  return parsed.ok
-    ? new ApiError(
-        parsed.value.error,
-        parsed.value.message,
-        response.status,
-        retryAfterOf(response),
-        parsed.value.reason,
-      )
-    : unreachable(response.status);
+  if (!parsed.ok) return unreachable(response.status);
+  const { error, message, reason, problems } = parsed.value;
+  const failed = new ApiError(error, message, response.status, retryAfterOf(response), reason);
+  if (problems) failed.problems = problems;
+  return failed;
 }
 
 function checked<T>(body: unknown, check: Check<T>): T {

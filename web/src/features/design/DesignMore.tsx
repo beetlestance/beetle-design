@@ -3,7 +3,7 @@ import { tip } from '../../components/HoverLabel.js';
 import { chooseTheme, useTheme, type Theme } from '../../components/Theme.js';
 import { usePopup } from '../../components/usePopup.js';
 import { VersionList } from './VersionList.js';
-import { VIEWS, type View } from './views.js';
+import { viewsOf, type View } from './views.js';
 import { versionLabel, type NamedVersion, type Version } from './versions.js';
 import type { Workspace } from './workspace.js';
 
@@ -34,6 +34,53 @@ function ThemeRow() {
   );
 }
 
+export interface MoreItem {
+  label: string;
+  onClick: () => void;
+}
+
+function Items({ items, onDone }: { items: MoreItem[]; onDone: () => void }) {
+  return items.map((item) => (
+    <button
+      key={item.label}
+      type="button"
+      role="menuitem"
+      onClick={() => {
+        onDone();
+        item.onClick();
+      }}
+    >
+      {item.label}
+    </button>
+  ));
+}
+
+function MoreVersions(props: Parameters<typeof DesignMore>[0] & { onDone: () => void }) {
+  const { workspace, onVersion, onCompare, onHandOff, onDone } = props;
+  const { answer, version } = workspace;
+  return (
+    <>
+      <div className="more-sep" role="separator" />
+      <VersionList
+        answer={answer}
+        shown={version}
+        onPick={(v) => {
+          onVersion(v);
+          onDone();
+        }}
+        onCompare={(v, against) => {
+          onDone();
+          onCompare(v, against);
+        }}
+        onHandOff={(v) => {
+          onDone();
+          onHandOff(v);
+        }}
+      />
+    </>
+  );
+}
+
 export function DesignMore(props: {
   workspace: Workspace;
   view: View;
@@ -41,8 +88,12 @@ export function DesignMore(props: {
   onVersion: (version: Version) => void;
   onCompare: (version: Version, against: Version) => void;
   onHandOff: (version: NamedVersion) => void;
+  items?: MoreItem[] | undefined;
 }) {
-  const { workspace, view, onView, onVersion, onCompare, onHandOff } = props;
+  const { workspace, view, onView, items = [] } = props;
+  const { direction } = workspace;
+  // A direction, and the screen of them, have no versions to choose from.
+  const versioned = direction === undefined && view !== 'directions';
   const popup = usePopup();
   const { answer, version } = workspace;
   return (
@@ -53,7 +104,7 @@ export function DesignMore(props: {
         className="icon-btn more-btn"
         aria-haspopup="menu"
         aria-expanded={popup.open}
-        aria-label="More: versions, views and theme"
+        aria-label={versioned ? 'More: versions, views and theme' : 'More: views and theme'}
         {...tip('More')}
         onClick={() => popup.setOpen(!popup.open)}
       >
@@ -73,33 +124,18 @@ export function DesignMore(props: {
           onKeyDown={popup.onKeyDown}
         >
           <p className="more-proj">
-            <b>{answer.project.name}</b> <span>· {versionLabel(answer.versions, version)}</span>
+            <b>{answer.project.name}</b> <span>· {direction?.name ?? versionLabel(answer.versions, version)}</span>
           </p>
           <p className="more-head" aria-hidden="true">
             Views
           </p>
-          {VIEWS.map(([id, name]) => (
+          {viewsOf(direction !== undefined).map(([id, name]) => (
             <button key={id} type="button" role="menuitemradio" aria-checked={view === id} onClick={() => onView(id)}>
               {name}
             </button>
           ))}
-          <div className="more-sep" role="separator" />
-          <VersionList
-            answer={answer}
-            shown={version}
-            onPick={(v) => {
-              onVersion(v);
-              popup.close();
-            }}
-            onCompare={(v, against) => {
-              popup.close();
-              onCompare(v, against);
-            }}
-            onHandOff={(v) => {
-              popup.close();
-              onHandOff(v);
-            }}
-          />
+          <Items items={items} onDone={popup.close} />
+          {versioned && <MoreVersions {...props} onDone={popup.close} />}
           <div className="more-sep" role="separator" />
           <ThemeRow />
         </div>

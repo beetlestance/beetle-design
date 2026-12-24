@@ -20,11 +20,12 @@ const STATUS = { open: 'Open', fixed: 'Fixed', resolved: 'Resolved', reopened: '
 function Resolution({ workspace, comment: c, reviewing }: ItemProps) {
   if (!c.resolution) return null;
   const { versions } = workspace.answer;
+  // A direction's checkpoints have no names to say.
+  const fixedIn = workspace.direction ? '' : ` in ${labelOfId(versions, c.resolution.version)}`;
   const resolver = c.status === 'resolved' && c.resolvedBy && personOf(reviewing.people, c.resolvedBy).name;
   return (
     <p className="cm-res">
-      Fixed in {labelOfId(versions, c.resolution.version)} by <b>{personOf(reviewing.people, c.resolution.by).name}</b>:{' '}
-      {c.resolution.note}
+      Fixed{fixedIn} by <b>{personOf(reviewing.people, c.resolution.by).name}</b>: {c.resolution.note}
       {resolver && ` Resolved by ${resolver}.`}
     </p>
   );
@@ -117,7 +118,8 @@ function Item(props: ItemProps & { n: number }) {
       </p>
       <p className="cm-where">
         <Who person={personOf(reviewing.people, c.by)} />
-        {` · ${when.format(new Date(c.at))} · ${labelOfId(workspace.answer.versions, c.version)}`}
+        {` · ${when.format(new Date(c.at))}`}
+        {!workspace.direction && ` · ${labelOfId(workspace.answer.versions, c.version)}`}
       </p>
       <Resolution {...props} />
       {selected && <Where {...props} />}
@@ -163,7 +165,21 @@ function Others({ reviewing }: { reviewing: Reviewing }) {
   );
 }
 
-export function DesignComments({ workspace, reviewing }: { workspace: ReadyWorkspace; reviewing: Reviewing }) {
+/** Under the head: whose comments these are, else the screen's decision; a direction takes none. */
+function Standing(props: { workspace: ReadyWorkspace; reviewing: Reviewing; on: string | undefined }) {
+  const { workspace, reviewing, on } = props;
+  if (on !== undefined) return <p className="quiet">{on}</p>;
+  if (workspace.direction) return null;
+  return <Decision workspace={workspace} reviewing={reviewing} />;
+}
+
+export function DesignComments(props: {
+  workspace: ReadyWorkspace;
+  reviewing: Reviewing;
+  /** Said under the head in place of the screen's decision: whose comments these are. */
+  on?: string | undefined;
+}) {
+  const { workspace, reviewing, on } = props;
   const { mine, readOnly, writes, writing } = reviewing;
   const n = mine.length;
   return (
@@ -185,7 +201,7 @@ export function DesignComments({ workspace, reviewing }: { workspace: ReadyWorks
           <span aria-hidden="true">×</span>
         </button>
       </div>
-      <Decision workspace={workspace} reviewing={reviewing} />
+      <Standing workspace={workspace} reviewing={reviewing} on={on} />
       {writes.error && !writing.draft && (
         <p className="cm-check" role="alert">
           {writes.error.message}

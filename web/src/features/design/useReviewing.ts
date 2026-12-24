@@ -33,9 +33,17 @@ export type Panel = 'comments' | 'checks' | 'none';
 
 export const isOpen = (c: DesignComment) => c.status === 'open' || c.status === 'reopened';
 
+/** Where the comments are shown when it is not Review: which panel is open, and how to get to a
+    comment of another screen. */
+export interface Host {
+  panel: Panel;
+  setPanel: (next: Panel) => void;
+  goTo: (screen: string, change: Change) => void;
+}
+
 /** This screen's comments, numbered in the order made, and those of other screens. */
-function useComments(project: string, screen: string) {
-  const review = useDesignReview(project);
+function useComments(workspace: ReadyWorkspace, screen: string, enabled: boolean) {
+  const review = useDesignReview(workspace.project, workspace.direction?.id, enabled);
   const all = review.data?.comments ?? [];
   return {
     people: review.data?.people,
@@ -47,13 +55,14 @@ function useComments(project: string, screen: string) {
 }
 
 /** The selected comment lives in the link; choosing one shows its state, on its screen. */
-function useSelected(project: string, at: Looked) {
+function useSelected(project: string, at: Looked, host: Host | undefined) {
   const [params, change] = useQueryChange();
   const [search] = useSearchParams();
   const navigate = useNavigate();
   const select = (comment: DesignComment, panel: Panel = 'comments') => {
     const next: Change = { comment: comment.id, state: comment.state, panel };
     if (comment.screen === at.screen.id) return change(next);
+    if (host) return host.goTo(comment.screen, next);
     void navigate(screenPath(project, comment.screen) + carried(search, next));
   };
   return { selected: params.get('comment') ?? undefined, select };
@@ -97,8 +106,11 @@ type Verdict = 'approved' | 'changes';
 /** The screen's decision at the version on screen: only a named version takes one. */
 function useDecisions(workspace: ReadyWorkspace, screen: string, shown: ReturnType<typeof useComments>) {
   const { answer, version, design, project } = workspace;
-  const readOnly = useReadOnly();
-  const writes = useReviewWrites(project);
+  const viewer = useReadOnly();
+  const { direction } = workspace;
+  // A used or closed direction is read, never written.
+  const readOnly = viewer || (direction !== undefined && direction.state !== 'open');
+  const writes = useReviewWrites(project, direction?.id);
   const draftReason = undecidable(answer.versions, version);
 
   const decide = (decision: Verdict, comment?: string) =>
@@ -112,7 +124,8 @@ function useDecisions(workspace: ReadyWorkspace, screen: string, shown: ReturnTy
 
   /** False when nothing may be decided; a decision already made at this version is removed. */
   const press = (decision: Verdict) => {
-    if (readOnly || draftReason || writes.saving) return false;
+    // A direction takes no decision: it is used or it is not.
+    if (direction || readOnly || draftReason || writes.saving) return false;
     if (!isDecided(decision)) return true;
     writes.decide.mutate({ screen, request: null });
     return false;
@@ -145,15 +158,16 @@ function usePanel() {
   };
 }
 
-export function useReviewing(workspace: ReadyWorkspace, at: Looked) {
+export function useReviewing(workspace: ReadyWorkspace, at: Looked, host?: Host, enabled = true) {
   const { project, design } = workspace;
   const screen = at.screen.id;
-  const comments = useComments(project, screen);
-  const { selected, select } = useSelected(project, at);
+  const comments = useComments(workspace, screen, enabled);
+  const { selected, select } = useSelected(project, at, host);
   const writing = useDraft(screen, at.run);
   const { press, decide, ...decisions } = useDecisions(workspace, screen, comments);
   const { readOnly, writes } = decisions;
-  const shown = usePanel();
+  const own = usePanel();
+  const shown = host ? { ...own, panel: host.panel, setPanel: host.setPanel } : own;
   const [choosing, setChoosing] = useState(false);
 
   const close = () => {

@@ -17,6 +17,22 @@ function useExtra(screen: string) {
   return group?.units.filter((u) => u.ref === undefined) ?? [];
 }
 
+/** The way back to Matrix or, in a direction, to Directions at the same screen and state. */
+function Back(props: { project: string; screen: string; state: string; directions: string | undefined }) {
+  const { project, screen, state, directions } = props;
+  const [params] = useSearchParams();
+  const to =
+    directions === undefined
+      ? designPath(project) + carried(params)
+      : directions + carried(params, { direction: undefined, screen, state });
+  return (
+    <Link className="dz-back" to={to}>
+      <Icon name="prev" />
+      {directions === undefined ? 'Matrix' : 'Directions'}
+    </Link>
+  );
+}
+
 export function StatesRail(props: {
   project: string;
   title: string;
@@ -26,13 +42,17 @@ export function StatesRail(props: {
   /** The state on view, or a case the design does not have. */
   current: string;
   coverage: Coverage;
+  /** The states a direction added or changed. */
+  changed?: Set<string> | undefined;
+  /** In a direction: the way back to Directions, in place of Matrix. */
+  directions?: string | undefined;
   /** Without it a state opens by its link. */
   onPick?: (state: StateDef) => void;
   /** The narrow layout's sheet has a close button. */
   onClose: () => void;
   open: boolean;
 }) {
-  const { project, title, group, screen, current, coverage, onPick, onClose, open } = props;
+  const { project, title, group, screen, current, coverage, onPick, onClose, open, changed, directions } = props;
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const sheet = useSheet(open, onClose);
@@ -44,10 +64,7 @@ export function StatesRail(props: {
   return (
     <aside ref={sheet} className={open ? 'dz-rail dz-states is-open' : 'dz-rail dz-states'} aria-label="States">
       <div className="dz-rail-head">
-        <Link className="dz-back" to={designPath(project) + carried(params)}>
-          <Icon name="prev" />
-          Matrix
-        </Link>
+        <Back project={project} screen={id} state={current} directions={directions} />
         <button type="button" className="btn ghost dz-close" onClick={onClose}>
           Close
         </button>
@@ -60,7 +77,7 @@ export function StatesRail(props: {
             title={stateName(state.id)}
             current={state.id === current}
             mark={fails(screen, state) ? 'dz-mark is-fail' : 'dz-mark'}
-            note={fails(screen, state) ? 'fails' : undefined}
+            note={fails(screen, state) ? 'fails' : changed?.has(state.id) ? 'changed' : undefined}
             onPick={() => (onPick ? onPick(state) : go({ state: state.id }))}
           />
         ))}
