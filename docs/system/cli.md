@@ -8,6 +8,13 @@ later with nothing to install; served by `adapters/http/cli-routes.ts`.
 reach the installation at, written in at startup (`bootstrap/cli-file.ts`), so its version always
 matches. A missing file stops startup. `beetle-design update` replaces itself with it.
 
+Each release also carries the file as `beetle-design.mjs`, copied out of the released backend image with
+no address in it, so the first `login` must name one. The formula in
+[beetlestance/homebrew-tap](https://github.com/beetlestance/homebrew-tap) installs that file and runs it
+with Homebrew's Node ([release](release.md#homebrew)). A command that Homebrew installed (its real path is
+in `Cellar`) never replaces itself: `update` names `brew upgrade`. `status` says when the command and the
+installation have different versions.
+
 ## Commands
 
 | Kind | Commands |

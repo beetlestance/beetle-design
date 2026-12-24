@@ -213,7 +213,7 @@ Review. The link carries `version`, `profile`, `skin`, `vp` and each view's choi
   profiles, skins and viewports it was seen in. A row opens Review where it was first seen. Last, **Content**:
   each screen with **Try content**, its progress and what broke.
 - **Coverage** (`/design/coverage`): screen × state × profile. Each claimed combination is loaded
-  once per version in a hidden frame, in this browser, then checked; a cell counts its errors and
+  once per version, one after another in one hidden frame (a new one after a failure), in this browser, then checked; a cell counts its errors and
   other findings, or says "does not load" (the runtime's reason is listed below), "not checked" or
   "nothing found".
 - **Versions**: the picker lists named versions and the head checkpoint ("v12 draft"; the status

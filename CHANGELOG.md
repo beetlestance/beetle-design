@@ -3,6 +3,19 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
+## 0.29.1
+
+The command from Homebrew, and a faster Home. No database migration.
+
+- `brew install beetlestance/tap/beetle-design` installs the `beetle-design` command with the Node it needs. Name your
+  installation once: `beetle-design login https://design.example.com`. Each release carries the file as
+  `beetle-design.mjs`.
+- `beetle-design update` leaves a command that Homebrew installed to `brew upgrade`, and follows a link to the file it
+  replaces.
+- The command no longer fails when what reads its output, such as `head`, stops early.
+- Home and Coverage find out much sooner which of a design's combinations load: they are drawn in one hidden frame instead of
+  a new one each.
+
 ## 0.29.0
 
 The `beetle-design` command. No database migration.
