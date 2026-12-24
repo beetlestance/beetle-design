@@ -240,6 +240,15 @@ component file), binds content keys, opens the state's element and answers `read
 2000 drawn elements with their boxes and styles, which Compare matches by file, `data-id` and copy
 (`differences.ts`); an endless animation is measured where it begins.
 
+### The preview (`web/preview`)
+
+A handoff's `preview.html` ([designs](designs.md#handoff)) is not a page of the app: the build writes `dist/preview.html` (`build/preview.ts`)
+with places for a title and data, and the backend fills them. It draws with the frame's own `render`, but not its
+messages: a page opened from disk has no origin to name, so page and frame know each other by window. The design is in an
+`<iframe sandbox="allow-scripts" srcdoc>`; with `bare=1` it is the page itself. The policy is in a `<meta>` and holds for the frame too:
+only its two scripts, by hash, and no request. `address.ts` reads and writes what is shown, `controls.ts` draws the lists, `bare.ts` the page
+alone. Its colours are tokens of its own (`page.css`), as it cannot load the app's.
+
 ### Checks
 
 `/frame/check.html` is the same runtime with the checks (`frame/check.ts`, `frame/checks/`) and

@@ -1,9 +1,10 @@
-import { createHash } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
-import { build, defineConfig, type Plugin, type Rollup } from 'vite';
+import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
+import { closedPolicy, inlineScript } from './build/inline.js';
+import { previewPage } from './build/preview.js';
 
 const here = import.meta.dirname;
 const outDir = resolve(here, '../dist/web');
@@ -27,34 +28,12 @@ const frameCors: Plugin = {
   },
 };
 
-const policy = (hashes: string[]) =>
-  `default-src 'none'; script-src ${hashes.map((h) => `'sha256-${h}'`).join(' ')}; style-src 'unsafe-inline'; ` +
-  `img-src data:; font-src data:; base-uri 'none'; form-action 'none'; frame-ancestors 'self'`;
-
 /** axe-core's licence notice, which its licence (MPL-2.0) keeps with every copy; minifying drops it. */
 async function axeNotice() {
   const source = await readFile(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8');
   const notice = /^\/\*![^]*?\*\/\n/.exec(source)?.[0];
   if (!notice?.includes('Mozilla Public')) throw new Error('axe-core has no licence notice to keep');
   return notice;
-}
-
-/** One frame page's script as a single inline block after `notice`, and its hash. */
-async function bundled(entry: string, notice = '') {
-  const built = (await build({
-    configFile: false,
-    root: here,
-    logLevel: 'warn',
-    build: {
-      write: false,
-      minify: true,
-      lib: { entry: resolve(here, entry), formats: ['iife'], name: 'beetleDesignFrame' },
-    },
-  })) as Rollup.RollupOutput | Rollup.RollupOutput[];
-  const chunk = (Array.isArray(built) ? built[0] : built)?.output[0];
-  if (!chunk || chunk.type !== 'chunk') throw new Error(`${entry} did not build`);
-  const code = `${notice}${chunk.code.trim()}`.replace(/<\/(script)/gi, '<\\/$1').replace(/<!--/g, '<\\!--');
-  return { code, hash: createHash('sha256').update(code).digest('base64') };
 }
 
 const page = (title: string, code: string) =>
@@ -72,8 +51,8 @@ const inlineFrame: Plugin = {
   apply: 'build',
   async closeBundle() {
     const [live, check] = await Promise.all([
-      bundled('frame/runtime.ts'),
-      bundled('frame/check.ts', await axeNotice()),
+      inlineScript('frame/runtime.ts'),
+      inlineScript('frame/check.ts', await axeNotice()),
     ]);
     await mkdir(resolve(outDir, 'frame'), { recursive: true });
     await writeFile(resolve(outDir, 'frame/index.html'), page('Design frame', live.code));
@@ -81,10 +60,19 @@ const inlineFrame: Plugin = {
     await writeFile(
       resolve(outDir, '../frame-headers.conf'),
       '# Written by the web build (web/vite.config.ts): the design frames admit only their inline scripts.\n' +
-        `add_header Content-Security-Policy "${policy([live.hash, check.hash])}" always;\n` +
+        `add_header Content-Security-Policy "${closedPolicy([live, check])}; frame-ancestors 'self'" always;\n` +
         'include /etc/nginx/snippets/common-headers.conf;\n' +
         'add_header Cache-Control "no-cache" always;\n',
     );
+  },
+};
+
+/** `dist/preview.html`, which the backend's build takes along (tools/build-backend.ts). */
+const preview: Plugin = {
+  name: 'design-preview',
+  apply: 'build',
+  async closeBundle() {
+    await writeFile(resolve(outDir, '../preview.html'), await previewPage());
   },
 };
 
@@ -92,7 +80,7 @@ const inlineFrame: Plugin = {
 // which the backend's exact Host check accepts; in the image Nginx forwards the public Host.
 export default defineConfig({
   root: here,
-  plugins: [frameCors, react(), inlineFrame],
+  plugins: [frameCors, react(), inlineFrame, preview],
   server: {
     port: 4570,
     strictPort: true,

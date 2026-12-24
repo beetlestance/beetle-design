@@ -1,0 +1,36 @@
+/* Inside the preview's sandboxed frame: draws what the page around it asks for, and says which element a
+   press opened. A page opened from disk has no origin to name, so each side knows the other by its window. */
+import type { LoadPayload } from '../frame/protocol.js';
+import { render } from '../frame/render.js';
+import type { FromPreviewFrame } from './messages.js';
+
+let shown: LoadPayload | undefined;
+const say = (message: FromPreviewFrame) => window.parent.postMessage(message, '*');
+
+window.addEventListener('message', (event) => {
+  if (event.source !== window.parent) return;
+  shown = event.data as LoadPayload;
+  const problem = render(shown);
+  window.scrollTo(0, 0);
+  say({ type: 'drawn', key: shown.key, problem });
+});
+
+/** A trigger opens its element; a press outside what is open closes it. */
+function pressed(target: Element, { open, opens }: LoadPayload) {
+  const trigger = target.closest('[data-opens]')?.getAttribute('data-opens');
+  if (trigger && opens.includes(trigger)) say({ type: 'open', id: trigger === open ? null : trigger });
+  else if (open !== null && !target.closest(`[data-id="${CSS.escape(open)}"]`)) say({ type: 'open', id: null });
+}
+
+document.addEventListener('click', (event) => {
+  if (!(event.target instanceof Element)) return;
+  // A design's links never leave the frame.
+  if (event.target.closest('a, area')) event.preventDefault();
+  if (shown) pressed(event.target, shown);
+});
+document.addEventListener('auxclick', (event) => event.preventDefault());
+document.addEventListener('submit', (event) => event.preventDefault());
+document.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape' && shown?.open) say({ type: 'open', id: null });
+});
+say({ type: 'ready' });

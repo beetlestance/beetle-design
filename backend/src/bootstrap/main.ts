@@ -5,6 +5,7 @@ import { wire } from './wiring.js';
 import { describeBlobs, openBlobStore } from './blob-store.js';
 import { openTransientState } from './transient-state.js';
 import { sweepImports } from '../adapters/imports/fs-importer.js';
+import { readPreviewPage } from './preview-page.js';
 import { systemRuntime } from './runtime.js';
 import { startUnusedSweep } from './unused-sweep.js';
 import { auditCutoff } from '../application/audit-list.js';
@@ -13,6 +14,11 @@ import { purgeSignIns } from '../application/oauth-clients.js';
 import pkg from '../../package.json' with { type: 'json' };
 
 const config = loadConfig(process.env);
+const previewPage = await readPreviewPage(config.previewFile).catch((error: unknown) => {
+  // An incomplete build: stop with the file, as every handoff would lack its preview.
+  console.error(error instanceof Error ? error.message : String(error));
+  process.exit(1);
+});
 const blobs = await openBlobStore(config).catch((error: unknown) => {
   // Configured storage that does not answer: stop with the bucket and the error code.
   console.error(error instanceof Error ? error.message : String(error));
@@ -40,6 +46,7 @@ const app = wire({
   blobs,
   transient,
   version: pkg.version,
+  previewPage,
   allowedHosts: [config.origin.host, config.mcpOrigin.host, `127.0.0.1:${config.listenPort}`],
   origin: config.origin,
   mcpOrigin: config.mcpOrigin,

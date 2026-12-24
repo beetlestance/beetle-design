@@ -21,6 +21,7 @@ export const designHandoffResponseSchema = {
     "screens",
     "leftOut",
     "files",
+    "preview",
     "view",
     "knownLimits",
     "comments",
@@ -317,6 +318,11 @@ export const designHandoffResponseSchema = {
         "maxLength": 100
       },
       "description": "Every file of the handoff, by path."
+    },
+    "preview": {
+      "type": "string",
+      "maxLength": 200,
+      "description": "A screen's address in the handoff's own preview.html, the page alone: fill in {screen}, {state}, {skin}, {viewport} and {profile}. It needs no sign-in and no network."
     },
     "view": {
       "type": "string",

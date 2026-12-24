@@ -73,10 +73,28 @@ A project can hold a design and screenshots of its implementation. Name the scre
 them with \`?project=PROJECT\`, and \`&design=v3\` for the named version they were built from. Comments and decisions stay with their side.
 `;
 
+const building = (mcpOrigin: string) => `## Building what a design shows
+
+A handoff is one named version for whoever builds it: only its approved screens, with the tokens, content schema,
+states, fixtures and markup behind them. It is a specification: build it in the project's own stack, not by copying its HTML.
+
+1. Get it. Over HTTP, unzip it outside the project's source:
+   \`curl -fsS -H "Authorization: Bearer $BEETLE_DESIGN_TOKEN" -o handoff.zip ${mcpOrigin}/api/v1/projects/PROJECT/design/versions/v3/handoff.zip\`.
+   Over MCP, \`read_handoff\` lists the files and answers one at a time.
+2. Read \`README.md\` first. It says which screens are approved, what cannot happen, what is still open and how to read the
+   markup. Do not build a screen it leaves out or marks as not approved unless the person says so.
+3. See it: \`preview.html\` shows every screen, state, skin, viewport and content in a browser, without a sign-in or
+   network. The \`preview\` address in \`handoff.json\` shows one page alone, for a screenshot.
+4. Build with the design's tokens and the content of its fixtures. Hold fields to the schema's longest lengths, and
+   compare with the preview in the same browser at the same window size.
+5. Send screenshots back only when the person asks: name them by the ids in the README and upload them with its
+   \`design=\`, so each is compared with the version you built. It needs a token that can upload, which MCP does not give.
+`;
+
 export function agentSkill(origin: string, mcpOrigin: string): string {
   return `---
 name: beetle-design
-description: Read and edit product designs, and read and answer their review comments, in the Beetle Design installation at ${origin}. Use when the user asks about its projects, screens, designs, comments or decisions.
+description: Read, edit and build product designs, and read and answer their review comments, in the Beetle Design installation at ${origin}. Use when the user asks about its projects, screens, designs, comments or decisions, or to build a design it hands off.
 ---
 
 # Beetle Design
@@ -117,6 +135,7 @@ A refusal answers \`{ "error", "message", "problems"? }\` and changes nothing.
 ${agentTools.map(row).join('\n')}
 
 ${creating}
+${building(mcpOrigin)}
 ## Editing a design
 
 1. \`read_outline\`: its \`version\` is the head; send it as \`base\`.

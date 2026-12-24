@@ -1,3 +1,4 @@
+import { copyFile } from 'node:fs/promises';
 import { build } from 'tsup';
 
 // One bundle per entry with everything inlined except sharp, whose native libvips build the image
@@ -28,3 +29,6 @@ await build({
     js: "import { createRequire as createNodeRequire } from 'node:module'; const require = createNodeRequire(import.meta.url);",
   },
 });
+
+// A handoff's preview.html, made by the web build, which runs first; the backend reads it at startup.
+await copyFile('dist/preview.html', 'dist/backend/preview.html');

@@ -3,6 +3,18 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
+## 0.28.0
+
+See and build a handoff without a sign-in (D6, step 4). No database migration.
+
+- The .zip of a handed off version now holds `preview.html`: every included screen live in one file, in each state, skin, viewport
+  and content. It opens from disk in any browser, asks for nothing over the network, and says why a screen is not
+  approved or does not load.
+- One address in it shows a page alone for a screenshot, so an agent can compare what it builds with the design.
+  `handoff.json` has the pattern (`preview`).
+- The agent skill says how to build from a handoff, and there is a [guide](https://www.beetlestance.com/design/docs/guides/build-from-handoff/). Download the
+  skill again to get it.
+
 ## 0.27.0
 
 Hand off an approved version (D6, step 3). Database migration: SQLite schema 19, PostgreSQL schema 10 (applied at

@@ -9,3 +9,5 @@ site/csp/
 backend/sample/
 # The shipped sample design: stored and served as written, so its bytes stay as authored.
 backend/sample-design/
+# A page with places the build fills in, inside elements whose content is not HTML.
+web/preview/page.html

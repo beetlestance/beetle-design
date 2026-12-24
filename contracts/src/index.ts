@@ -9,4 +9,5 @@ export * from './batch.js';
 export * from './browser.js';
 export * from './expected.js';
 export * from './fingerprint.js';
+export * from './preview.js';
 export * from './tokens-css.js';

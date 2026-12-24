@@ -64,6 +64,8 @@ export interface ServerOptions {
   importer: Importer;
   /** Pixel reads for changed regions. */
   rasters: Rasters;
+  /** A handoff's preview.html as the web build made it. */
+  previewPage: string;
   /** The OpenID Connect issuer and client of a network installation, for the Installation page. */
   provider?: { issuer: URL; clientId: string } | undefined;
 }
@@ -205,6 +207,13 @@ function browserRoutes(
   accessRoutes(scope, options, session);
 }
 
+/** What a handoff names: where people and programs reach this installation, and its preview's page. */
+const handoffSettings = ({ session: { origin, mcpOrigin }, previewPage }: ServerOptions) => ({
+  viewer: origin.origin,
+  programs: mcpOrigin.origin,
+  previewPage,
+});
+
 /** The HTTP API under /api/v1, MCP at /mcp and its sign-in under /oauth and /.well-known. Every
     response is `no-store`. */
 export function buildServer(options: ServerOptions): FastifyInstance {
@@ -278,7 +287,7 @@ export function buildServer(options: ServerOptions): FastifyInstance {
   designReviewRoutes(app, designReviewDeps, session);
   pairRoutes(app, { ...designDeps, pairs: options.pairs }, session);
   const { origin, mcpOrigin, now, newId, transient } = options.session;
-  handoffRoutes(app, { ...designReviewDeps, viewer: origin.origin, programs: mcpOrigin.origin }, session);
+  handoffRoutes(app, { ...designReviewDeps, ...handoffSettings(options) }, session);
   oauthRoutes(app, { origin, mcpOrigin, oauth: options.oauth, access: people, transient, now, newId });
   mcpRoutes(app, { version: options.version, origin: origin.origin, mcpOrigin: mcpOrigin.origin, session });
 
