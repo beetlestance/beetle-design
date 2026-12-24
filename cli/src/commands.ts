@@ -1,0 +1,296 @@
+/* Every API operation as a command. The method and path come from contracts/operations.json; an entry
+   adds the words, the arguments in the path, the query options and the body's schema, whose fields
+   become options. An operation only a signed-in browser may use names the page that does it. */
+import {
+  commentExportRequestSchema,
+  designCommentRequestSchema,
+  designDecisionRequestSchema,
+  designFixRequestSchema,
+  designLockRequestSchema,
+  designNameRequestSchema,
+  designOperationsRequestSchema,
+  designSortRequestSchema,
+  reviewFileSchema,
+  uploadRequestSchema,
+} from '@beetle-design/contracts';
+
+export interface BodySchema {
+  properties?: Readonly<Record<string, unknown>>;
+  required?: readonly string[];
+}
+
+export interface Command {
+  words: string;
+  operation: string;
+  about: string;
+  /** Path parameters given in order after the words; `{project}` is always the project option. */
+  args?: readonly string[];
+  /** Path parameters used when not given. */
+  defaults?: Readonly<Record<string, string>>;
+  /** Query options, by their name in the API. */
+  query?: readonly string[];
+  body?: BodySchema;
+  /** The body is a file's bytes, given with --file. */
+  bytes?: true;
+  /** Sent with --if-match. */
+  ifMatch?: true;
+  /** The answer is a file: written with --out. */
+  file?: string;
+}
+
+const version = { version: 'head' };
+const latest = { revision: 'latest' };
+
+export const commands: readonly Command[] = [
+  { words: 'health', operation: 'health', about: 'Whether the installation answers, and its version' },
+  { words: 'sign-in', operation: 'readSignIn', about: 'How people sign in to a network installation' },
+  { words: 'skill', operation: 'readAgentSkill', about: 'The agent skill, a .zip', file: 'beetle-design-skill.zip' },
+  { words: 'projects', operation: 'listProjects', about: 'The projects you can see' },
+  { words: 'sides', operation: 'readSides', about: 'What pairs between a design and its implementation' },
+  { words: 'image', operation: 'readBlob', args: ['sha256'], about: 'A screenshot’s bytes', file: 'image.png' },
+
+  { words: 'revisions', operation: 'listRevisions', query: ['cursor', 'limit'], about: 'A project’s revisions' },
+  {
+    words: 'revision',
+    operation: 'openRevision',
+    args: ['revision'],
+    defaults: latest,
+    about: 'One revision: its cases, screenshots and findings',
+  },
+  {
+    words: 'compare',
+    operation: 'compareRevisions',
+    query: ['before', 'after', 'unchanged'],
+    about: 'What changed between two revisions',
+  },
+  {
+    words: 'compare regions',
+    operation: 'changedRegions',
+    query: ['before', 'after'],
+    about: 'Where two images (by SHA-256) differ',
+  },
+  {
+    words: 'review',
+    operation: 'readReview',
+    args: ['revision'],
+    defaults: latest,
+    about: 'The review of screenshots: review.json',
+  },
+  {
+    words: 'review write',
+    operation: 'writeReview',
+    args: ['revision'],
+    defaults: latest,
+    body: reviewFileSchema,
+    ifMatch: true,
+    about: 'Replaces review.json',
+  },
+  { words: 'comments', operation: 'listCommentExport', query: ['revision'], about: 'Open comments on screenshots' },
+  {
+    words: 'comments report',
+    operation: 'previewCommentExport',
+    body: commentExportRequestSchema,
+    about: 'A Markdown report of chosen comments',
+  },
+
+  { words: 'design', operation: 'readDesign', about: 'A design’s versions, and who is editing it' },
+  {
+    words: 'design files',
+    operation: 'readDesignFiles',
+    args: ['version'],
+    defaults: version,
+    about: 'Every file of a version, as text',
+  },
+  { words: 'design outline', operation: 'readDesignOutline', query: ['version'], about: 'A design read small' },
+  {
+    words: 'design element',
+    operation: 'readDesignElement',
+    query: ['file', 'id', 'version'],
+    about: 'One element’s markup',
+  },
+  { words: 'design search', operation: 'searchDesign', query: ['q', 'version'], about: 'The lines that hold a text' },
+  {
+    words: 'design changes',
+    operation: 'readDesignChanges',
+    args: ['version'],
+    defaults: version,
+    query: ['against'],
+    about: 'What a version changed',
+  },
+  {
+    words: 'design edit',
+    operation: 'editDesign',
+    body: designOperationsRequestSchema,
+    about: 'Edits by operations, all or none',
+  },
+  {
+    words: 'design name',
+    operation: 'nameDesignVersion',
+    body: designNameRequestSchema,
+    about: 'Names the head as the next version to review',
+  },
+  {
+    words: 'design lock',
+    operation: 'lockDesignScreen',
+    args: ['screen'],
+    body: designLockRequestSchema,
+    about: 'Takes or renews a screen’s lock',
+  },
+  {
+    words: 'design unlock',
+    operation: 'unlockDesignScreen',
+    args: ['screen'],
+    query: ['agent'],
+    about: 'Gives up a screen’s lock',
+  },
+  { words: 'design review', operation: 'readDesignReview', query: ['screen'], about: 'Comments and decisions' },
+  {
+    words: 'design comment',
+    operation: 'addDesignComment',
+    body: designCommentRequestSchema,
+    about: 'Comments on an element',
+  },
+  {
+    words: 'design fixed',
+    operation: 'fixDesignComment',
+    args: ['id'],
+    body: designFixRequestSchema,
+    about: 'Marks a comment fixed',
+  },
+  { words: 'design resolve', operation: 'resolveDesignComment', args: ['id'], about: 'Resolves a comment' },
+  { words: 'design reopen', operation: 'reopenDesignComment', args: ['id'], about: 'Reopens a comment' },
+  {
+    words: 'design decide',
+    operation: 'decideDesignScreen',
+    args: ['screen'],
+    body: designDecisionRequestSchema,
+    about: 'Approves a screen, or asks for changes',
+  },
+  { words: 'design undecide', operation: 'clearDesignDecision', args: ['screen'], about: 'Withdraws a decision' },
+  {
+    words: 'design sort',
+    operation: 'sortDesignBreak',
+    body: designSortRequestSchema,
+    about: 'Says what a content break is: bug, expected or never',
+  },
+  { words: 'design unsort', operation: 'unsortDesignBreak', args: ['id'], about: 'Takes that back' },
+
+  {
+    words: 'handoff',
+    operation: 'readDesignHandoff',
+    args: ['version'],
+    query: ['screens'],
+    about: 'A named version for whoever builds it',
+  },
+  {
+    words: 'handoff file',
+    operation: 'readDesignHandoffFile',
+    args: ['version'],
+    query: ['path', 'screens'],
+    about: 'One of its files',
+  },
+  {
+    words: 'handoff download',
+    operation: 'downloadDesignHandoff',
+    args: ['version'],
+    query: ['screens'],
+    about: 'All of it, a .zip',
+    file: 'handoff.zip',
+  },
+
+  { words: 'uploads', operation: 'listActivity', about: 'Uploads not yet published' },
+  { words: 'upload status', operation: 'uploadStatus', args: ['upload'], about: 'How far an upload is' },
+  {
+    words: 'upload start',
+    operation: 'createUpload',
+    body: uploadRequestSchema,
+    about: 'Starts an upload (push does every step)',
+  },
+  {
+    words: 'upload chunk',
+    operation: 'sendChunk',
+    args: ['upload', 'sha256'],
+    query: ['offset'],
+    bytes: true,
+    about: 'Sends part of a file',
+  },
+  {
+    words: 'upload batch',
+    operation: 'sendBatch',
+    args: ['upload'],
+    bytes: true,
+    about: 'Sends several small files, encoded as the API describes',
+  },
+  { words: 'upload seal', operation: 'sealUpload', args: ['upload'], about: 'Checks and publishes an upload' },
+  { words: 'publish', operation: 'publishStagedImport', args: ['id'], about: 'Publishes a dry run kept with --keep' },
+];
+
+/** Operations with a command of their own, in place of an entry above. */
+export const ownCommands: Readonly<Record<string, string>> = {
+  createDesign: 'design create',
+  importArchive: 'push',
+  readCli: 'update',
+};
+
+/** Operations the server gives to a signed-in browser only, never to a token: the page that does each. */
+export const inBrowser: readonly { words: string; page: string; about: string; operations: readonly string[] }[] = [
+  {
+    words: 'installation',
+    page: '/installation',
+    about: 'Settings and the Owner',
+    operations: ['readInstallation'],
+  },
+  {
+    words: 'members',
+    page: '/installation?tab=members',
+    about: 'People, their roles and who may sign in',
+    operations: [
+      'listMembers',
+      'changeMember',
+      'removeMember',
+      'listAccessRules',
+      'addAccessRule',
+      'removeAccessRule',
+      'listProjectMembers',
+      'setProjectMember',
+      'removeProjectMember',
+    ],
+  },
+  {
+    words: 'tokens',
+    page: '/tokens',
+    about: 'Creating and revoking tokens',
+    operations: ['listTokens', 'createToken', 'revokeToken'],
+  },
+  {
+    words: 'service-accounts',
+    page: '/installation/service-accounts',
+    about: 'Machines that sign in',
+    operations: [
+      'listServiceAccounts',
+      'createServiceAccount',
+      'listSeenMachines',
+      'changeServiceAccount',
+      'deleteServiceAccount',
+    ],
+  },
+  { words: 'audit', page: '/installation?tab=audit', about: 'The audit list', operations: ['readAudit'] },
+  {
+    words: 'sessions',
+    page: '/installation',
+    about: 'Your browsers’ sessions',
+    operations: ['startSession', 'readSession', 'endSession', 'listSessions', 'endSessionById', 'endAllSessions'],
+  },
+  {
+    words: 'remove',
+    page: '/',
+    about: 'Removing a project or a refused upload',
+    operations: ['removeProject', 'removeUpload'],
+  },
+  {
+    words: 'pairs',
+    page: '/',
+    about: 'Correcting what a screenshot pairs with (Compare with design)',
+    operations: ['setPair', 'clearPair'],
+  },
+];

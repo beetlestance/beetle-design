@@ -8,7 +8,7 @@ Node, Fastify or database code; `ports` name what the core needs (asynchronous);
   API request in process; [api](../docs/system/api.md)), its sign-in under `/oauth/` and
   `/.well-known/` (`adapters/http/oauth/`); environment
   (`BEETLE_DESIGN_DATA`, `_ORIGIN`, `_MCP_ORIGIN`, `_ACCESS`, `_LISTEN_HOST`, `_LISTEN_PORT`, `_SAMPLE`,
-  `_SAMPLE_DIR`, `_SAMPLE_DESIGN_DIR`, `_PREVIEW_FILE`, `_BLOB_RETENTION_DAYS`, `_AUDIT_DAYS`, `_OIDC_*`, `_POSTGRES_*`, `_S3_*`, `_REDIS_*`); the sample bundle in `sample/`
+  `_SAMPLE_DIR`, `_SAMPLE_DESIGN_DIR`, `_PREVIEW_FILE`, `_CLI_FILE`, `_BLOB_RETENTION_DAYS`, `_AUDIT_DAYS`, `_OIDC_*`, `_POSTGRES_*`, `_S3_*`, `_REDIS_*`); the sample bundle in `sample/`
   (written by `tools/sample/build.ts`) and the sample design in `sample-design/` (stored as written).
 - Outputs: JSON shaped by `@beetle-design/contracts`; every response `no-store`.
 - Effects: `bootstrap/prepare.ts` creates `data/{backend,blobs,staging}`, migrates SQLite or

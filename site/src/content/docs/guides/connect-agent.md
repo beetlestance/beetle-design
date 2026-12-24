@@ -43,6 +43,9 @@ The server speaks the Streamable HTTP transport without sessions or streams.
 
 ### With a token instead
 
+An agent that can run programs may also use the [command](/guides/command-line/), which sends
+screenshots and design files from disk instead of through the conversation.
+
 Where no browser can be used, create a
 [personal access token](/guides/push-token/) with the permissions the work needs and add it as a
 header:

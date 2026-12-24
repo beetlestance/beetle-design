@@ -2,10 +2,10 @@
 
 **Review every screen and state of a product before anyone builds its API.**
 
-[v0.28.0](https://github.com/beetlestance/beetle-design/releases/tag/v0.28.0) holds a live design and screenshots of its
+[v0.29.0](https://github.com/beetlestance/beetle-design/releases/tag/v0.29.0) holds a live design and screenshots of its
 implementation in one project and compares them, checks live designs in the browser and tries content that could break them, hands off an approved version to whoever builds it, says who made
 every comment and decision, gives people roles (Admin, Reviewer, Viewer) on the installation or
-on chosen projects by email or domain, gives people and agents personal access tokens and machines service accounts, serves an MCP server with browser sign-in and an agent skill, keeps an
+on chosen projects by email or domain, gives people and agents personal access tokens and machines service accounts, serves an MCP server with browser sign-in, an agent skill and a command for the terminal, keeps an
 audit of sign-ins, tokens and access changes,
 exports open review comments as one Markdown report for a pull request or issue, and compares
 revisions: Before and After, Swipe, Diff and changed regions in Review, Changed since in
