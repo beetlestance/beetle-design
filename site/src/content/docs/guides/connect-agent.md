@@ -61,6 +61,13 @@ no longer needs it. A machine identity from your sign-in provider
 ([service accounts](/guides/oidc-operations/#let-a-machine-in-with-the-provider-service-accounts))
 works the same way, without comments and decisions.
 
+## Ask for directions
+
+Say, for example, "Show me three directions for Home". The agent starts each one as a named
+alternative to the design, with a sentence saying what is different, and edits it; the design stays
+as it is. At most four are open at a time. Screens to compare them, comment on them and choose one
+are coming; until then an agent can list and read them, and choosing takes a signed-in Admin.
+
 ## Without MCP
 
 Select **Download skill** under **Connect an agent** (or `GET /api/v1/agent-skill` with a token). The .zip

@@ -1,6 +1,7 @@
 /* What one screen of a design is made of: the components it places, also through others, and which
    of its states cannot be drawn. It follows the live frame (web/frame/render.ts) without content: a
    component that is missing, or a state that opens an element the page does not have. */
+import type { DesignStates } from '@beetle-design/contracts';
 import { elementsOf, type Element } from './design-html.js';
 
 export type Files = ReadonlyMap<string, string>;
@@ -68,4 +69,26 @@ export function partsOf(files: Files, screen: string): Parts {
 export function whyNotLoading(parts: Parts, opens: string | undefined): string | undefined {
   if (parts.problem !== undefined) return parts.problem;
   return opens === undefined || parts.ids.has(opens) ? undefined : `no element with data-id "${opens}"`;
+}
+
+const stateEntry = (files: Files, screen: string) =>
+  JSON.stringify((JSON.parse(files.get('states.json') ?? 'null') as DesignStates | null)?.screens[screen]);
+
+/** What every screen is drawn with: any change to one of these may change any screen. */
+const isShared = (path: string) =>
+  ['design.json', 'tokens.json', 'content.schema.json'].includes(path) || /^(styles|fixtures)\//.test(path);
+
+/** The files that differ for a screen between two versions of a design: its own, the components
+    `parts` names, what every screen shares, and `states.json` when its own entry does. */
+export function changedFor(
+  screen: string,
+  before: Files,
+  now: Files,
+  { components }: Pick<Parts, 'components'>,
+): string[] {
+  const uses = (path: string) => isShared(path) || path === `screens/${screen}.html` || components.has(path);
+  const paths = [...new Set([...before.keys(), ...now.keys()])].filter(uses);
+  const changed = paths.filter((path) => before.get(path) !== now.get(path));
+  if (stateEntry(before, screen) !== stateEntry(now, screen)) changed.push('states.json');
+  return changed.sort();
 }

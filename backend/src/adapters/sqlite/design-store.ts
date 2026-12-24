@@ -47,6 +47,12 @@ function insert(q: Statements, projectId: string, seq: number, version: NewDesig
   }
 }
 
+/** Adds a version and its files, inside the caller's transaction. */
+export function designInsert(db: DatabaseSync) {
+  const q = statements(db);
+  return (projectId: string, seq: number, version: NewDesignVersion) => insert(q, projectId, seq, version);
+}
+
 export function sqliteDesignStore(db: DatabaseSync): DesignStore {
   const q = statements(db);
   return {

@@ -1,5 +1,5 @@
 /* Deleting a project with its revisions, review, uploads, design versions, comments and
-   decisions, in one transaction holding the write
+   decisions and directions, in one transaction holding the write
    lock, and the blob and image records that nothing names afterwards (./orphans.ts). The check
    that no upload for the project is open runs inside the same transaction. */
 import type pg from 'pg';
@@ -26,14 +26,20 @@ const q = {
   dropReview: 'DELETE FROM reviews WHERE project_id = $1',
   designHashes:
     'SELECT DISTINCT sha256 FROM design_version_files WHERE version_id IN (SELECT id FROM design_versions WHERE project_id = $1)',
+  directionHashes: `SELECT DISTINCT f.sha256 AS sha256 FROM direction_files f
+                    JOIN direction_versions v ON v.id = f.version_id JOIN directions d ON d.id = v.direction_id
+                    WHERE d.project_id = $1 AND f.sha256 IS NOT NULL`,
+  dropDirectionFiles: `DELETE FROM direction_files WHERE version_id IN (SELECT v.id FROM direction_versions v
+                       JOIN directions d ON d.id = v.direction_id WHERE d.project_id = $1)`,
+  dropDirectionVersions:
+    'DELETE FROM direction_versions WHERE direction_id IN (SELECT id FROM directions WHERE project_id = $1)',
+  dropDirections: 'DELETE FROM directions WHERE project_id = $1',
   dropDesignFiles:
     'DELETE FROM design_version_files WHERE version_id IN (SELECT id FROM design_versions WHERE project_id = $1)',
   dropDesignVersions: 'DELETE FROM design_versions WHERE project_id = $1',
   dropDesignComments: 'DELETE FROM design_comments WHERE project_id = $1',
   dropDesignDecisions: 'DELETE FROM design_decisions WHERE project_id = $1',
   dropDesignSorted: 'DELETE FROM design_sorted WHERE project_id = $1',
-  // Unused since hand pairing was removed, but its rows still name the project (a foreign key).
-  dropPairs: 'DELETE FROM pairs WHERE project_id = $1',
   dropGrants: 'DELETE FROM grants WHERE project = $1',
   dropProject: 'DELETE FROM projects WHERE id = $1',
 };
@@ -68,14 +74,19 @@ async function remove(
   for (const id of refused) hashes.push(...(await dropUpload(sql, id, q.dropRefused)));
   await sql.query(q.dropReview, [projectId]);
   hashes.push(...(await column(sql, q.designHashes, projectId, 'sha256')));
+  // Directions first: each names the design version it started from.
+  hashes.push(...(await column(sql, q.directionHashes, projectId, 'sha256')));
   const designSteps = [
+    q.dropDirectionFiles,
+    q.dropDirectionVersions,
+    q.dropDirections,
     q.dropDesignFiles,
     q.dropDesignVersions,
     q.dropDesignComments,
     q.dropDesignDecisions,
     q.dropDesignSorted,
   ];
-  for (const step of [...designSteps, q.dropPairs, q.dropGrants, q.dropProject]) await sql.query(step, [projectId]);
+  for (const step of [...designSteps, q.dropGrants, q.dropProject]) await sql.query(step, [projectId]);
   await insertAuditEvent(sql, record);
   return { kind: 'removed', refused, orphans: await blobOrphans(sql, hashes) };
 }

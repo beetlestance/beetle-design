@@ -80,6 +80,11 @@ beetle-design design pull ./copy                  # into an empty folder
 `put` adds the file, or replaces the one there, as one checkpoint. For smaller changes, `design edit` changes one token,
 attribute or element.
 
+A direction is a named alternative to the design. `beetle-design direction start --name Quieter
+--sentence "Fewer borders, so tasks stand out."` answers its id; `--direction <id>` then makes
+`design outline`, `edit`, `pull`, `cat` and `put` work on it and leave the design as it is.
+`beetle-design directions` lists them.
+
 ## Everything else
 
 `beetle-design --help` lists every command, and `beetle-design <command> --help` says what one takes. Members, tokens,

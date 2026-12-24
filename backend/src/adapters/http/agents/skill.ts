@@ -175,6 +175,27 @@ Each operation is an object with one member:
 
 ${operationLines().join('\n')}
 
+## Directions
+
+A direction is a named alternative to the design, shown beside it so the person can pick. Use one whenever they ask to
+see directions, options or alternatives, such as "Show me three directions for Home". The design itself must stay as it
+is: every edit for a direction carries its id.
+
+1. \`list_directions\`: at most 4 are open. If there is no room, say which are open and ask; do not close any unasked.
+2. For each idea, \`start_direction\` with a short \`name\` (at most 40 characters, such as Quieter or Dense table) and one
+   \`sentence\` (at most 160) that says what is different and why. Make the ideas really differ: layout, density, what
+   comes first, not only a colour.
+3. \`read_outline\` with \`direction\`, then \`edit_design\` with the same \`direction\` and that outline's \`version\` as
+   \`base\`. A direction has its own head. \`read_element\`, \`search_design\`, \`read_changes\` and the screen locks take
+   \`direction\` too; in the command it is \`--direction\`, over HTTP \`?direction=\`.
+4. Change the files the idea needs and no others. A direction keeps what it changed over the version it started from;
+   if the design later changes the same file, the direction cannot be used.
+5. Do not \`name_version\`, approve or decide: a direction has none of those. Tell the person the directions are ready.
+
+Choosing one (which makes it the design's next version) and removing one are the project Admin's, signed in to the
+browser. Do not choose one yourself or tell the person which you have chosen. Comments on a direction are read and
+fixed with \`direction\`, apart from the design's.
+
 ## Review
 
 \`read_review\` lists comments, decisions and \`sorted\`: what people said of content values that broke a screen,

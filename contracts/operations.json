@@ -254,7 +254,7 @@
       "path": "/projects/{project}/design/versions/{version}/files",
       "response": "design-files-response",
       "status": 200,
-      "auth": "session; version is a version id or head"
+      "auth": "session; version is a version id or head; ?direction=<id> for a direction"
     },
     {
       "name": "readDesignOutline",
@@ -262,7 +262,7 @@
       "path": "/projects/{project}/design/outline",
       "response": "design-outline-response",
       "status": 200,
-      "auth": "token or session; ?version=<id> (default head)"
+      "auth": "token or session; ?version=<id> (default head); ?direction=<id> for a direction"
     },
     {
       "name": "readDesignElement",
@@ -270,7 +270,7 @@
       "path": "/projects/{project}/design/elements",
       "response": "design-element-response",
       "status": 200,
-      "auth": "token or session; ?file=&id=&version="
+      "auth": "token or session; ?file=&id=&version=; ?direction=<id> for a direction"
     },
     {
       "name": "searchDesign",
@@ -278,7 +278,7 @@
       "path": "/projects/{project}/design/search",
       "response": "design-search-response",
       "status": 200,
-      "auth": "token or session; ?q=&version="
+      "auth": "token or session; ?q=&version=; ?direction=<id> for a direction"
     },
     {
       "name": "readDesignChanges",
@@ -286,7 +286,7 @@
       "path": "/projects/{project}/design/versions/{version}/changes",
       "response": "design-changes-response",
       "status": 200,
-      "auth": "token or session; ?against=<id> (default the version before)"
+      "auth": "token or session; ?against=<id> (default the version before); ?direction=<id> for a direction"
     },
     {
       "name": "readDesignHandoff",
@@ -328,7 +328,7 @@
       "request": "design-operations-request",
       "response": "design-operations-response",
       "status": 201,
-      "auth": "token, or session (the role the route needs) + csrf; a design project only; 409 head_moved, 423 screen_locked, 422 operation_refused or design_invalid"
+      "auth": "token, or session (the role the route needs) + csrf; a design project only; 409 head_moved, 423 screen_locked, 422 operation_refused or design_invalid; ?direction=<id> for a direction"
     },
     {
       "name": "nameDesignVersion",
@@ -346,14 +346,14 @@
       "request": "design-lock-request",
       "response": "design-lock-response",
       "status": 200,
-      "auth": "token, or session (the role the route needs) + csrf; a design project only; 423 screen_locked"
+      "auth": "token, or session (the role the route needs) + csrf; a design project only; 423 screen_locked; ?direction=<id> for a direction"
     },
     {
       "name": "unlockDesignScreen",
       "method": "DELETE",
       "path": "/projects/{project}/design/locks/{screen}",
       "status": 204,
-      "auth": "token, or session (the role the route needs) + csrf; a design project only"
+      "auth": "token, or session (the role the route needs) + csrf; a design project only; ?direction=<id> for a direction"
     },
     {
       "name": "compareRevisions",
@@ -521,12 +521,61 @@
       "auth": "token or session"
     },
     {
+      "name": "listDirections",
+      "method": "GET",
+      "path": "/projects/{project}/design/directions",
+      "response": "design-directions-response",
+      "status": 200,
+      "auth": "token or session; a design project only"
+    },
+    {
+      "name": "readDirection",
+      "method": "GET",
+      "path": "/projects/{project}/design/directions/{direction}",
+      "response": "design-direction-response",
+      "status": 200,
+      "auth": "token or session; 404 direction_not_found"
+    },
+    {
+      "name": "startDirection",
+      "method": "POST",
+      "path": "/projects/{project}/design/directions",
+      "request": "design-direction-request",
+      "response": "design-direction-response",
+      "status": 201,
+      "auth": "token, or session (the project's Admin) + csrf; 409 too_many_directions or direction_name_taken"
+    },
+    {
+      "name": "closeDirection",
+      "method": "POST",
+      "path": "/projects/{project}/design/directions/{direction}/close",
+      "response": "design-direction-response",
+      "status": 200,
+      "auth": "token, or session (the project's Admin) + csrf; 409 direction_closed"
+    },
+    {
+      "name": "useDirection",
+      "method": "POST",
+      "path": "/projects/{project}/design/directions/{direction}/use",
+      "request": "design-direction-use-request",
+      "response": "design-direction-use-response",
+      "status": 201,
+      "auth": "session (the project's Admin) + csrf, no token; 409 direction_closed, head_moved or merge_conflict, 422 design_invalid"
+    },
+    {
+      "name": "removeDirection",
+      "method": "DELETE",
+      "path": "/projects/{project}/design/directions/{direction}",
+      "status": 204,
+      "auth": "session (the project's Admin) + csrf, no token; 409 direction_open"
+    },
+    {
       "name": "readDesignReview",
       "method": "GET",
       "path": "/projects/{project}/design/review?screen={screen}",
       "response": "design-review-response",
       "status": 200,
-      "auth": "token or session"
+      "auth": "token or session; ?direction=<id> for a direction"
     },
     {
       "name": "addDesignComment",
@@ -535,7 +584,7 @@
       "request": "design-comment-request",
       "response": "design-comment",
       "status": 201,
-      "auth": "token, or session + csrf (Reviewer)"
+      "auth": "token, or session + csrf (Reviewer); ?direction=<id> for a direction"
     },
     {
       "name": "fixDesignComment",
@@ -544,7 +593,7 @@
       "request": "design-fix-request",
       "response": "design-comment",
       "status": 200,
-      "auth": "token"
+      "auth": "token; ?direction=<id> for a direction"
     },
     {
       "name": "resolveDesignComment",
@@ -552,7 +601,7 @@
       "path": "/projects/{project}/design/comments/{id}/resolve",
       "response": "design-comment",
       "status": 200,
-      "auth": "token, or session + csrf (Reviewer)"
+      "auth": "token, or session + csrf (Reviewer); ?direction=<id> for a direction"
     },
     {
       "name": "reopenDesignComment",
@@ -560,7 +609,7 @@
       "path": "/projects/{project}/design/comments/{id}/reopen",
       "response": "design-comment",
       "status": 200,
-      "auth": "token, or session + csrf (Reviewer)"
+      "auth": "token, or session + csrf (Reviewer); ?direction=<id> for a direction"
     },
     {
       "name": "decideDesignScreen",

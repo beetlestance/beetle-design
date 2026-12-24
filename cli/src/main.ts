@@ -45,9 +45,9 @@ const ownOptions: Readonly<Record<string, readonly string[]>> = {
   login: ['token', 'no-browser'],
   push: ['design', 'revision', 'format', 'dry-run', 'keep', 'no-wait'],
   'design create': ['message'],
-  'design pull': ['version'],
-  'design cat': ['version', 'lines'],
-  'design put': ['message', 'agent'],
+  'design pull': ['version', 'direction'],
+  'design cat': ['version', 'lines', 'direction'],
+  'design put': ['message', 'agent', 'direction'],
   api: ['data'],
 };
 
@@ -142,11 +142,20 @@ const own: Readonly<Record<string, Own>> = {
       noWait: options['no-wait'] === true,
     }),
   'design create': (at, [folder], options) => createDesign(at, folder, textOf(options, 'message')),
-  'design pull': (at, [folder], options) => pullDesign(at, folder, textOf(options, 'version') ?? 'head'),
+  'design pull': (at, [folder], options) =>
+    pullDesign(at, folder, { version: textOf(options, 'version') ?? 'head', direction: textOf(options, 'direction') }),
   'design cat': (at, [path], options) =>
-    printFile(at, path, { version: textOf(options, 'version') ?? 'head', lines: textOf(options, 'lines') }),
+    printFile(at, path, {
+      version: textOf(options, 'version') ?? 'head',
+      direction: textOf(options, 'direction'),
+      lines: textOf(options, 'lines'),
+    }),
   'design put': (at, given, options) =>
-    putFile(at, given, { message: textOf(options, 'message'), agent: textOf(options, 'agent') }),
+    putFile(at, given, {
+      message: textOf(options, 'message'),
+      agent: textOf(options, 'agent'),
+      direction: textOf(options, 'direction'),
+    }),
   api: (at, given, options) => api(at, given, textOf(options, 'data')),
 };
 

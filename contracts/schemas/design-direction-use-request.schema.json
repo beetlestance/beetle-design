@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/beetlestance/beetle-design/main/contracts/schemas/design-direction-use-request.schema.json",
+  "title": "DesignDirectionUseRequest",
+  "description": "Makes a direction the design’s next version.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["head"],
+  "properties": {
+    "head": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{32}$",
+      "description": "The direction’s head the person saw; a newer one is refused with head_moved."
+    }
+  }
+}

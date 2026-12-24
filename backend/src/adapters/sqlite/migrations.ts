@@ -333,6 +333,43 @@ export const migrations: readonly string[] = [
   // 19: the design's named version that screenshots were built from, as their upload says.
   `ALTER TABLE uploads ADD COLUMN design_version TEXT;
    ALTER TABLE revisions ADD COLUMN design_version TEXT;`,
+  // 20: directions (D5): a named alternative to a design, as the files each checkpoint of it had
+  // changed since the design version it started from (a null hash: deleted), and its own comments.
+  // The unused pairs table goes.
+  `CREATE TABLE directions (
+     project_id TEXT NOT NULL REFERENCES projects(id),
+     id TEXT PRIMARY KEY,
+     name TEXT NOT NULL CHECK (length(name) BETWEEN 1 AND 40),
+     sentence TEXT NOT NULL CHECK (length(sentence) BETWEEN 1 AND 160),
+     state TEXT NOT NULL CHECK (state IN ('open', 'used', 'closed')),
+     base_version TEXT NOT NULL REFERENCES design_versions(id),
+     used_version TEXT REFERENCES design_versions(id),
+     created_at TEXT NOT NULL,
+     created_by TEXT NOT NULL,
+     closed_at TEXT,
+     closed_by TEXT,
+     closed_for TEXT,
+     differs TEXT NOT NULL
+   ) STRICT;
+   CREATE INDEX directions_by_project ON directions(project_id, state);
+   CREATE TABLE direction_versions (
+     id TEXT PRIMARY KEY,
+     direction_id TEXT NOT NULL REFERENCES directions(id),
+     seq INTEGER NOT NULL CHECK (seq > 0),
+     message TEXT,
+     created_at TEXT NOT NULL,
+     created_by TEXT NOT NULL,
+     UNIQUE (direction_id, seq)
+   ) STRICT;
+   CREATE TABLE direction_files (
+     version_id TEXT NOT NULL REFERENCES direction_versions(id),
+     path TEXT NOT NULL,
+     sha256 TEXT REFERENCES blobs(sha256),
+     PRIMARY KEY (version_id, path)
+   ) STRICT;
+   CREATE INDEX direction_files_by_sha256 ON direction_files(sha256);
+   ALTER TABLE design_comments ADD COLUMN direction TEXT;
+   DROP TABLE pairs;`,
 ];
 
 export const schemaVersion = migrations.length;

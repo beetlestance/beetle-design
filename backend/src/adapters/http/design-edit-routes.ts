@@ -20,10 +20,20 @@ import {
   searchDesign,
   type EditDeps,
 } from '../../application/design-edit.js';
-import type { Holder } from '../../application/design-locks.js';
+import { lockKey, type Holder } from '../../application/design-locks.js';
 import { idPattern } from '../../domain/design-html.js';
 import { designPathPattern } from '../../domain/design.js';
-import { answer, bad, design, designScope, invalid, projectOf, screenPattern, versionPattern } from './design-http.js';
+import {
+  answer,
+  bad,
+  design,
+  designScope,
+  invalid,
+  placeOf,
+  projectOf,
+  screenPattern,
+  versionPattern,
+} from './design-http.js';
 import { projectIdPattern } from './params.js';
 import { allowUpload, type UploadSession } from './upload-access.js';
 
@@ -37,20 +47,20 @@ type HolderOf = (request: FastifyRequest, agent: string | undefined) => Holder;
 
 function readRoutes(scope: FastifyInstance, deps: EditDeps): void {
   scope.get(`${design}/outline`, async (request, reply) =>
-    answer(reply, await readOutline(deps, projectOf(request), versionOf(request))),
+    answer(reply, await readOutline(deps, placeOf(request), versionOf(request))),
   );
 
   scope.get(`${design}/elements`, async (request, reply) => {
     const { file, id } = request.query as Query;
     if (!file || !designPathPattern.test(file) || !id || !idPattern.test(id))
       return bad(reply, 'Need file (a markup path) and id (an element id).');
-    return answer(reply, await readElement(deps, projectOf(request), versionOf(request), file, id));
+    return answer(reply, await readElement(deps, placeOf(request), versionOf(request), { file, id }));
   });
 
   scope.get(`${design}/search`, async (request, reply) => {
     const { q } = request.query as Query;
     if (!q || q.length > 200) return bad(reply, 'Need q, up to 200 characters.');
-    return answer(reply, await searchDesign(deps, projectOf(request), versionOf(request), q));
+    return answer(reply, await searchDesign(deps, placeOf(request), versionOf(request), q));
   });
 
   scope.get<{ Params: { project: string; version: string } }>(
@@ -59,7 +69,7 @@ function readRoutes(scope: FastifyInstance, deps: EditDeps): void {
       const { against } = request.query as Query;
       if (!versionPattern.test(request.params.version) || (against !== undefined && !versionPattern.test(against)))
         return bad(reply, 'Need version ids or head.');
-      return answer(reply, await readChanges(deps, projectOf(request), request.params.version, against));
+      return answer(reply, await readChanges(deps, placeOf(request), request.params.version, against));
     },
   );
 }
@@ -70,7 +80,7 @@ function writeRoutes(scope: FastifyInstance, deps: EditDeps, holder: HolderOf): 
     if (!body.ok) return invalid(reply, body.errors);
     const { base, operations, message, agent } = body.value;
     const outcome = await editDesign(deps, {
-      project: projectOf(request),
+      ...placeOf(request),
       base,
       operations,
       message,
@@ -91,14 +101,15 @@ function writeRoutes(scope: FastifyInstance, deps: EditDeps, holder: HolderOf): 
     if (!body.ok) return invalid(reply, body.errors);
     return answer(
       reply,
-      await lockScreen(deps, projectOf(request), request.params.screen, holder(request, body.value.agent)),
+      await lockScreen(deps, placeOf(request), request.params.screen, holder(request, body.value.agent)),
     );
   });
 
   scope.delete<{ Params: { project: string; screen: string } }>(`${design}/locks/:screen`, async (request, reply) => {
     if (!screenPattern.test(request.params.screen)) return bad(reply, 'Need a screen id.');
     const { agent } = request.query as Query;
-    deps.locks.release(projectOf(request), request.params.screen, holder(request, agent), deps.runtime.now());
+    const { project, direction } = placeOf(request);
+    deps.locks.release(lockKey(project, direction), request.params.screen, holder(request, agent), deps.runtime.now());
     return reply.code(204).send();
   });
 }

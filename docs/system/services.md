@@ -26,12 +26,12 @@ Code: `adapters/sqlite/`, `adapters/postgres/`, `bootstrap/database.ts`, `stores
 is asynchronous and has one adapter for each.
 
 - **SQLite**: `node:sqlite`, WAL, `synchronous = FULL`, schema version `PRAGMA user_version`,
-  now 19 (`migrations.ts`). Runs on the backend's main thread.
+  now 20 (`migrations.ts`). Runs on the backend's main thread.
 - **PostgreSQL**: `postgres://` or `postgresql://` URL, at most one query parameter `sslmode`.
   Any `sslmode` other than `disable` uses TLS and checks certificate and host name (private CA
   via `NODE_EXTRA_CA_CERTS`). `BEETLE_DESIGN_POSTGRES_SCHEMA` (default `public`) gives one
   schema per installation; the backend creates a missing one. Schema version in
-  `beetle_design_migrations`, now 10 (= SQLite 19). Text columns use `"C"` collation; times are
+  `beetle_design_migrations`, now 11 (= SQLite 20). Text columns use `"C"` collation; times are
   ISO 8601 text. Pool of 10, idle 30 s, 5 s wait; an unreachable database answers 500.
 - **Migrations**: all missing steps in one transaction (SQLite `BEGIN IMMEDIATE`, PostgreSQL
   under a session advisory lock). A failure leaves the previous release's schema; a newer
@@ -76,7 +76,8 @@ chain (`AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_SESSION_TOKEN`, roles)
   sealed, expired or unknown) whose newest file is older than the retention. It first expires
   open uploads past 24 hours, as an upload start does. Each blob is checked again and deleted
   under its hash's publish lock (thumbnails are recorded under it too); a missing file is not
-  an error. Revisions are never deleted, and nothing outside `blobs/` (the store in use) and
+  an error. A direction's files are named until it (or its project) is removed; the version it started from
+  is an ordinary design version. Revisions are never deleted, and nothing outside `blobs/` (the store in use) and
   upload folders in `staging/` is touched; other names there are skipped. Each run logs one
   JSON line `unused_files_sweep` with `count` and `bytes` for `unnamed`, `unrecorded` and
   `staging`, `expired`, `errors` and the first error's name.

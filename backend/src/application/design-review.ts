@@ -24,9 +24,16 @@ import { peopleOf, type Directory } from '../domain/people.js';
 import type { Actor } from '../domain/review.js';
 import { fail, type Outcome } from '../domain/upload.js';
 import type { DesignReviewStore } from '../ports/design-review-store.js';
-import { readDesignFiles, type DesignDeps } from './design.js';
+import {
+  directionClosed,
+  findDirection,
+  noDirection,
+  readFiles,
+  type Place,
+  type WorkspaceDeps,
+} from './direction-files.js';
 
-export interface DesignReviewDeps extends DesignDeps {
+export interface DesignReviewDeps extends WorkspaceDeps {
   designReviews: DesignReviewStore;
   directory: (actors: Iterable<string>) => Promise<Directory>;
 }
@@ -39,39 +46,49 @@ const refused = (error: 'comment_refused' | 'decision_refused' | 'sort_refused',
   return failure;
 };
 
-const unknownVersion = (version: string) => ({
+const unknownVersion = (version: string, { direction }: Place) => ({
   path: '/',
-  message: `version ${version} is not a version of this design`,
+  message: `version ${version} is not a version of this ${direction === undefined ? 'design' : 'direction'}`,
 });
 
-/** The design's comments, decisions and sorted breaks, optionally one screen's, with the people they name. */
+/** Why the place is not there: not a design, or no such direction of it. */
+async function absent(deps: DesignReviewDeps, { project, direction }: Place) {
+  if (direction === undefined) return (await deps.designs.design(project)) ? undefined : missing();
+  const found = await findDirection(deps, project, direction);
+  return found.ok ? undefined : found;
+}
+
+/** The comments, decisions and sorted breaks of the design, or a direction's comments, optionally one
+    screen's, with the people they name. */
 export async function readDesignReview(
   deps: DesignReviewDeps,
-  project: string,
+  at: Place,
   screen: string | undefined,
 ): Promise<Outcome<DesignReviewResponse>> {
-  if (!(await deps.designs.design(project))) return missing();
-  const { comments, decisions, sorted } = await deps.designReviews.read(project, screen);
+  const gone = await absent(deps, at);
+  if (gone) return gone;
+  const { comments, decisions, sorted } = await deps.designReviews.read(at.project, screen, at.direction);
   const actors = reviewActors(comments, decisions, sorted);
   const people = peopleOf(actors, await deps.directory(actors));
   return { ok: true, value: { comments, decisions, sorted, people } };
 }
 
-/** The files of a version of this design; undefined when the design has no such version. */
-async function versionFiles(deps: DesignReviewDeps, project: string, version: string) {
-  const read = await readDesignFiles(deps, project, version);
+/** The files of a version of the place; undefined when it has no such version. */
+async function versionFiles(deps: DesignReviewDeps, at: Place, version: string) {
+  const read = await readFiles(deps, at, version);
   return read.ok ? new Map(read.value.files.map((f) => [f.path, f.text])) : undefined;
 }
 
 export async function addDesignComment(
   deps: DesignReviewDeps,
-  project: string,
+  at: Place,
   actor: Actor,
   request: DesignCommentRequest,
 ): Promise<Outcome<DesignComment>> {
-  if (!(await deps.designs.design(project))) return missing();
-  const files = await versionFiles(deps, project, request.version);
-  if (!files) return refused('comment_refused', [unknownVersion(request.version)]);
+  const gone = await absent(deps, at);
+  if (gone) return gone;
+  const files = await versionFiles(deps, at, request.version);
+  if (!files) return refused('comment_refused', [unknownVersion(request.version, at)]);
   const problems = anchorProblems(files, request);
   if (problems.length) return refused('comment_refused', problems);
   const comment: DesignComment = {
@@ -81,11 +98,12 @@ export async function addDesignComment(
     at: deps.runtime.now().toISOString(),
     by: actor.name,
   };
-  const added = await deps.designReviews.add(project, comment, designReviewLimits.comments);
-  if (added === 'missing') return missing();
+  const added = await deps.designReviews.add(at.project, comment, designReviewLimits.comments, at.direction);
+  if (added === 'missing') return at.direction === undefined ? missing() : noDirection();
+  if (added === 'closed') return directionClosed();
   if (added === 'full')
     return refused('comment_refused', [
-      { path: '/', message: `the design has ${designReviewLimits.comments} comments already` },
+      { path: '/', message: `there are ${designReviewLimits.comments} comments here already` },
     ]);
   return { ok: true, value: comment };
 }
@@ -93,18 +111,24 @@ export async function addDesignComment(
 /** Marks a comment fixed, resolved or reopened. */
 export async function changeDesignComment(
   deps: DesignReviewDeps,
-  project: string,
-  id: string,
+  at: Place,
+  { id, step }: { id: string; step: CommentStep },
   actor: Actor,
-  step: CommentStep,
 ): Promise<Outcome<DesignComment>> {
   if (step.kind === 'fix' && !actor.fixes) return fail(403, 'agent_only', 'Only an agent does that, with its token.');
-  if (!(await deps.designs.design(project))) return missing();
-  if (step.kind === 'fix' && !(await deps.designs.version(project, step.version)))
-    return refused('comment_refused', [unknownVersion(step.version)]);
-  const at = deps.runtime.now().toISOString();
-  const result = await deps.designReviews.change(project, id, (c) => stepComment(c, step, actor.name, at));
-  if (result.kind === 'missing') return fail(404, 'comment_not_found', 'No such comment on this design.');
+  const gone = await absent(deps, at);
+  if (gone) return gone;
+  if (step.kind === 'fix' && !(await versionFiles(deps, at, step.version)))
+    return refused('comment_refused', [unknownVersion(step.version, at)]);
+  const when = deps.runtime.now().toISOString();
+  const result = await deps.designReviews.change(
+    at.project,
+    id,
+    (c) => stepComment(c, step, actor.name, when),
+    at.direction,
+  );
+  if (result.kind === 'missing') return fail(404, 'comment_not_found', 'No such comment here.');
+  if (result.kind === 'closed') return directionClosed();
   if (result.kind === 'refused')
     return refused('comment_refused', [
       { path: '/', message: `comment ${id} is ${result.comment.status}; it cannot be ${commentSteps[step.kind].to}` },
@@ -133,8 +157,8 @@ export async function decideDesignScreen(
 ): Promise<Outcome<DesignDecision>> {
   if (!(await deps.designs.design(project))) return missing();
   const version = await deps.designs.version(project, request.version);
-  const files = version && (await versionFiles(deps, project, request.version));
-  if (!files) return refused('decision_refused', [unknownVersion(request.version)]);
+  const files = version && (await versionFiles(deps, { project }, request.version));
+  if (!files) return refused('decision_refused', [unknownVersion(request.version, { project })]);
   if (version.name === null) return fail(409, 'not_named', 'Decisions are for named versions.');
   if (!statesOf(files, screen))
     return refused('decision_refused', [{ path: 'states.json', message: `has no screen ${screen}` }]);
@@ -171,8 +195,8 @@ export async function sortDesignBreak(
   request: DesignSortRequest,
 ): Promise<Outcome<DesignSorted>> {
   if (!(await deps.designs.design(project))) return missing();
-  const files = await versionFiles(deps, project, request.version);
-  if (!files) return refused('sort_refused', [unknownVersion(request.version)]);
+  const files = await versionFiles(deps, { project }, request.version);
+  if (!files) return refused('sort_refused', [unknownVersion(request.version, { project })]);
   const problems = sortProblems(files, request);
   if (problems.length) return refused('sort_refused', problems);
   const problem = await notOnScreen(deps, project, request.screen, request.comment);

@@ -315,11 +315,46 @@ export const migrations: readonly string[] = [
   // 10: the design's named version that screenshots were built from, as their upload says.
   `ALTER TABLE uploads ADD COLUMN design_version ${t};
    ALTER TABLE revisions ADD COLUMN design_version ${t};`,
+  // 11: directions, their comments, and the unused pairs table dropped (SQLite's 20).
+  `CREATE TABLE directions (
+     project_id ${t} NOT NULL REFERENCES projects(id),
+     id ${t} PRIMARY KEY,
+     name ${t} NOT NULL CHECK (char_length(name) BETWEEN 1 AND 40),
+     sentence ${t} NOT NULL CHECK (char_length(sentence) BETWEEN 1 AND 160),
+     state ${t} NOT NULL CHECK (state IN ('open', 'used', 'closed')),
+     base_version ${t} NOT NULL REFERENCES design_versions(id),
+     used_version ${t} REFERENCES design_versions(id),
+     created_at ${t} NOT NULL,
+     created_by ${t} NOT NULL,
+     closed_at ${t},
+     closed_by ${t},
+     closed_for ${t},
+     differs ${t} NOT NULL
+   );
+   CREATE INDEX directions_by_project ON directions(project_id, state);
+   CREATE TABLE direction_versions (
+     id ${t} PRIMARY KEY,
+     direction_id ${t} NOT NULL REFERENCES directions(id),
+     seq bigint NOT NULL CHECK (seq > 0),
+     message ${t},
+     created_at ${t} NOT NULL,
+     created_by ${t} NOT NULL,
+     UNIQUE (direction_id, seq)
+   );
+   CREATE TABLE direction_files (
+     version_id ${t} NOT NULL REFERENCES direction_versions(id),
+     path ${t} NOT NULL,
+     sha256 ${t} REFERENCES blobs(sha256),
+     PRIMARY KEY (version_id, path)
+   );
+   CREATE INDEX direction_files_by_sha256 ON direction_files(sha256);
+   ALTER TABLE design_comments ADD COLUMN direction ${t};
+   DROP TABLE pairs;`,
 ];
 
 export const schemaVersion = migrations.length;
 
-/** Every table still used, parents before children: the import's copy order. `pairs` is not read. */
+/** Every table still used, parents before children: the import's copy order. */
 export const tables = [
   'projects',
   'tokens',
@@ -338,6 +373,9 @@ export const tables = [
   'audit_events',
   'design_versions',
   'design_version_files',
+  'directions',
+  'direction_versions',
+  'direction_files',
   'design_comments',
   'design_decisions',
   'service_accounts',

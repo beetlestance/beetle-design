@@ -1,8 +1,10 @@
 /* Reading a design (D2): its versions, and every file of one version. Session or token required (the
    caller registers these inside the browser scope); Viewers read too. */
 import type { FastifyInstance } from 'fastify';
-import { readDesign, readDesignFiles, type DesignDeps } from '../../application/design.js';
+import { readDesign } from '../../application/design.js';
+import { readFiles, type WorkspaceDeps } from '../../application/direction-files.js';
 import { peopleOf, type Directory } from '../../domain/people.js';
+import { directionRefusal, placeOf } from './design-http.js';
 import { projectPathPattern } from './params.js';
 
 const error = (code: string, message: string) => ({ error: code, message });
@@ -16,12 +18,14 @@ const authors = (versions: readonly { by: string }[]) =>
 
 export function designRoutes(
   app: FastifyInstance,
-  deps: DesignDeps,
+  deps: WorkspaceDeps,
   directory: (actors: Iterable<string>) => Promise<Directory>,
 ): void {
   app.get<{ Params: { project: string } }>(design, async (request, reply) => {
     if (!projectPathPattern.test(request.params.project))
       return reply.code(400).send(error('invalid_request', 'Need a project id.'));
+    const refused = directionRefusal(request);
+    if (refused) return reply.code(400).send(refused);
     const read = await readDesign(deps, request.params.project);
     if (!read.ok) return reply.code(read.failure.status).send(error(read.failure.error, read.failure.message));
     const actors = authors([read.value.head, ...read.value.versions]);
@@ -33,7 +37,9 @@ export function designRoutes(
     async (request, reply) => {
       if (!projectPathPattern.test(request.params.project))
         return reply.code(400).send(error('invalid_request', 'Need a project id.'));
-      const read = await readDesignFiles(deps, request.params.project, request.params.version);
+      const refused = directionRefusal(request);
+      if (refused) return reply.code(400).send(refused);
+      const read = await readFiles(deps, placeOf(request), request.params.version);
       if (!read.ok) return reply.code(read.failure.status).send(error(read.failure.error, read.failure.message));
       return read.value;
     },
