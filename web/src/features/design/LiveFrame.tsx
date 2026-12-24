@@ -70,8 +70,8 @@ interface Links {
   measure: () => void;
 }
 
-/** `checked` is the check page's answer (CheckRunner). */
-type Answer = Exclude<FromFrame, { type: 'ready' | 'checked' }>;
+/** `checked` and `tried` are the check page's answers. */
+type Answer = Exclude<FromFrame, { type: 'ready' | 'checked' | 'tried' }>;
 type Pass = Extract<Answer, { type: 'rects' | 'elements' | 'picked' | 'measured' | 'moved' }>;
 
 /** Answers about places: passed on, or asked again after the page moved. */
@@ -154,7 +154,8 @@ function useFrameLink(props: LiveFrameProps) {
       if (message.type === 'ready') {
         Object.assign(state, { ready: true, look: '' });
         send.current();
-      } else if (message.type !== 'checked' && message.key === state.key) answered(message, links);
+      } else if (message.type !== 'checked' && message.type !== 'tried' && message.key === state.key)
+        answered(message, links);
     };
     const onMessage = (event: MessageEvent) => {
       if (!frame.current || event.source !== frame.current.contentWindow) return;

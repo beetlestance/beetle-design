@@ -4,13 +4,12 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { CHECKS } from '../../../frame/protocol.js';
 import { retry } from './checkStore.js';
 import { DesignTop } from './DesignTop.js';
-import { elementOf, plural, whereOf, type Finding } from './findings.js';
+import { elementOf, plural, SEVERITY_TONE, whereOf, type Finding } from './findings.js';
+import { ContentFindings } from './trying/ContentFindings.js';
 import { useCheckPlan, type CheckedPlan } from './useChecks.js';
 import { carried, screenPath } from './view.js';
 import { versionLabel } from './versions.js';
 import type { ReadyWorkspace } from './workspace.js';
-
-const TONE = { error: 'is-fail', warning: 'is-warn', notice: 'is-info' } as const;
 
 function Row({ workspace, finding: f }: { workspace: ReadyWorkspace; finding: Finding }) {
   const [params] = useSearchParams();
@@ -26,7 +25,7 @@ function Row({ workspace, finding: f }: { workspace: ReadyWorkspace; finding: Fi
         </span>
         <span className="dz-fmsg">{f.message}</span>
         <span className="dz-fwhere">{whereOf(workspace.design, f)}</span>
-        <span className={`dz-badge ${TONE[f.severity]}`}>{f.severity}</span>
+        <span className={`dz-badge ${SEVERITY_TONE[f.severity]}`}>{f.severity}</span>
       </Link>
     </li>
   );
@@ -94,6 +93,7 @@ export function DesignFindings({ workspace }: { workspace: ReadyWorkspace }) {
               </ul>
             </section>
           ))}
+        <ContentFindings workspace={workspace} />
       </main>
       {plan.runner}
     </>

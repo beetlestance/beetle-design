@@ -1,6 +1,7 @@
 /* What is drawn over a live frame, from the rects the frame reports: outlines of elements and
    comment pins, which follow their element through skins, viewports and content. */
 import { anchorKey, type Anchor, type Hit, type Rect, type Severity } from '../../../frame/protocol.js';
+import { TriedMarks, type TriedMark } from './trying/TriedMarks.js';
 
 export interface Pin extends Hit {
   comment: string;
@@ -22,19 +23,21 @@ export interface Marks {
   boxes: Anchor[];
   /** What the checks found, the worst first. */
   found?: Found[];
+  /** What a tried value changed and broke. */
+  tried?: TriedMark[];
 }
 
-const allOf = ({ pins, draft, boxes, found = [] }: Marks): Anchor[] =>
-  [...pins, ...(draft ? [draft] : []), ...boxes, ...found.flatMap((f) => f.anchors)].map(({ file, id }) => ({
-    file,
-    id,
-  }));
+const allOf = ({ pins, draft, boxes, found = [], tried = [] }: Marks): Anchor[] =>
+  [...pins, ...(draft ? [draft] : []), ...boxes, ...found.flatMap((f) => f.anchors), ...tried.map((t) => t.anchor)].map(
+    ({ file, id }) => ({ file, id }),
+  );
 
 /** The elements to ask the frame for. */
 export const anchorsOf = (marks: Marks | undefined) => marks && allOf(marks);
 
-/** The chosen finding's element, to scroll to. */
-export const revealOf = (marks: Marks | undefined) => marks?.found?.find((f) => f.selected)?.anchors[0];
+/** The chosen finding's element, or the one a tried value changed, to scroll to. */
+export const revealOf = (marks: Marks | undefined) =>
+  marks?.tried?.[0]?.anchor ?? marks?.found?.find((f) => f.selected)?.anchors[0];
 
 interface Frame {
   rects: Record<string, Rect[]>;
@@ -94,6 +97,7 @@ export function FrameMarks(props: Frame & { marks: Marks; onSelect?: (comment: s
     <div className="dz-overlay">
       <Boxes frame={frame} anchors={[...marks.boxes, ...selected, ...(marks.draft ? [marks.draft] : [])]} />
       <FoundBoxes frame={frame} found={marks.found ?? []} />
+      {marks.tried && <TriedMarks marks={marks.tried} rects={frame.rects} scale={frame.scale} width={frame.width} />}
       {marks.pins.map((pin) => {
         const at = pointOf(frame, pin);
         return (

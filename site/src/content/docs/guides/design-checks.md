@@ -28,7 +28,7 @@ Changing the state, skin, viewport or content checks again.
 | Status tones | An element marked `data-tone="warning"` that does not use the colours `color.warning` |
 | Token drift | A colour, font size, radius or spacing that is not one of the design's tokens |
 | Overflow | A page that scrolls sideways, or a list that scrolls both ways |
-| Clipping | Text that is cut off, without an ellipsis to say that there is more |
+| Clipping | Text that is cut off, without an ellipsis to say that there is more, or that spills out of its button, card or field |
 | Overlap | Text or a button that lies over another by accident, not because it is positioned there |
 
 No finding stops you from approving, and no findings does not mean the page is accessible: a
@@ -44,6 +44,37 @@ program finds only some problems.
 Both check every combination while they are open: the layout at each viewport, and the colours in
 each skin.
 
+## Break it with content
+
+A design is drawn with content that fits. **Try content**, in Findings under **Content** or in Review's
+Checks panel, shows what happens when it does not. For one screen, it gives one field at a time what
+`content.schema.json` allows: nothing, one letter, the longest text, one long word, accented letters,
+right-to-left text, Chinese, emoji, no rows, many rows. It does this at the narrowest and the widest
+viewport and finds the smallest value that breaks the page.
+
+What breaks is listed by field:
+
+**inbox.count**, whose schema allows 16 characters:
+
+- From 7 characters: leaves no space beside the next button.
+- From 11 characters in one word: pushes a button off the page, which now scrolls sideways.
+
+Choose a line to see that value on the live page. Three marks say what happened, because the field you
+changed is often not what breaks:
+
+- **changed** (dashed): the element that shows the value
+- **breaks** (red or yellow): what went wrong because of it
+- **touches** (yellow): what has no space left beside it
+
+Use the switch, such as **6 fits**, **7 touches**, **11 breaks**, to step between sizes. The link keeps the
+value, so a colleague sees the same page.
+
+When the schema sets no limit, text is tried up to 200 characters and lists up to 100 rows. If real
+content is never that long, add `maxLength` or `maxItems` to the schema, and longer values are no longer
+tried.
+
+It starts only when you press it, takes a few seconds a screen, and can be stopped.
+
 ## What changed between two versions
 
 Open the version picker in Review and choose **Compare with** under an earlier version. Both are
@@ -58,6 +89,6 @@ Press `j` and `k` to go through both lists; the element is outlined in both page
 
 ## Where it runs
 
-The checks run in your browser and nothing is sent to the server, so the result is yours alone:
+The checks, and trying content, run in your browser and nothing is sent to the server, so the result is yours alone:
 another browser or missing font can lay a page out differently. When a page could not be checked,
 the screen says so and offers **Check again**.

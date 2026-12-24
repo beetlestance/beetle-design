@@ -200,9 +200,13 @@ Review. The link carries `version`, `profile`, `skin`, `vp` and each view's choi
   the combination on view ([below](#checks)), by check, each finding outlined on the live page in
   its severity's colour. The selected one (`?finding=`) is scrolled to, outlined strongly and shows
   its severity, measurement, rule and file. The panel shares its place with Comments; `?panel=`
-  is `comments`, `checks` or `none`.
+  is `comments`, `checks` or `none`. Below the checks: **Content** ([below](#trying-content)).
+- **A tried value** (`?try=field~value~size`, for example `inbox.count~word~11`): the page is drawn
+  with that value in that field; the caption and the dock say so, and the dock's × or going to another
+  state clears it. The link needs no run: the value is made again from its name and size.
 - **Findings** (`/design/findings`): every finding of the version, by check, worst first, with the
-  profiles, skins and viewports it was seen in. A row opens Review where it was first seen.
+  profiles, skins and viewports it was seen in. A row opens Review where it was first seen. Last, **Content**:
+  each screen with **Try content**, its progress and what broke.
 - **Coverage** (`/design/coverage`): screen × state × profile. Each claimed combination is loaded
   once per version in a hidden frame, in this browser, then checked; a cell counts its errors and
   other findings, or says "does not load" (the runtime's reason is listed below), "not checked" or
@@ -246,8 +250,8 @@ a decision.
 | Formatting | Text or a field with `NaN`, `undefined`, `null`, `[object …]`, `Infinity`, `Invalid Date` or `{{…}}`, except in `code`, `pre`, `kbd` and `samp` |
 | Status tones | An element with `data-tone="x"` that paints with none of the tokens `color.x`, `color.x-*`, itself or in its parts, or a tone without tokens |
 | Token drift | A colour, font size, radius or spacing that no token of the skin gives, judged where it is set |
-| Overflow | The page scrolls sideways, or an element scrolls both down and sideways |
-| Clipping | Text partly hidden by a box around it, with no ellipsis or line limit. Text hidden whole, or reached by scrolling, is not reported |
+| Overflow | The page scrolls sideways (names what reaches past the edge, or whose text does), or an element scrolls both down and sideways |
+| Clipping | Text partly hidden by a box around it, with no ellipsis or line limit (text hidden whole, or reached by scrolling, is not reported); text that spills out of its box or the one around it, when that is drawn (a background, or borders on two sides) |
 | Overlap | Text or a control over another, when neither is positioned, moved, pulled by a negative margin or in the other's grid cell |
 
 - Review checks the combination on view. Findings and Coverage, while open, check every
@@ -256,6 +260,28 @@ a decision.
 - One line per rule and element of a screen; a value no token gives is one line for all its
   elements. An element without a `data-id` counts for the nearest one around it.
 - A tab in the background waits. A check that does not answer in 30 s is "not checked" with **Check again**, never clean.
+
+### Trying content
+
+`features/design/trying`. **Try content** gives each content field a screen binds a fixed list of values
+from its type and limits in `content.schema.json` (`values.ts`), one field at a time over the `ideal`
+profile (else the screen's first), in the first skin. It runs in the browser that asked, one screen at a
+time, in two hidden check frames (`TryFrame.ts`: the narrowest and the widest viewport), and ends when
+the design is left. Results stay in the page's memory; the server stores nothing.
+
+- Text: empty, one letter, the longest allowed as words and as one word (200 characters without
+  `maxLength`), accented, right-to-left, Chinese, emoji. Rows: none, one, the most allowed (100 without
+  `maxItems`), then each field of one row. Also each `enum` value, shortest and longest `email`, a
+  `date`, the numbers the limits allow, the other boolean. A limit in the schema that is not
+  understood is named under the results, and so is a field the screen never showed.
+- A field shown only in a menu or dialog is tried in the first state that opens it.
+- The frame answers `try` with `tried`: the element showing the field, and what Overflow, Clipping,
+  Overlap and Formatting find, plus one check used only here, "leaves no space": the changed element,
+  or what holds it, now touches a neighbour. What the page as designed has too is left out.
+- A size that breaks is halved to the smallest that does (`engine.ts`): where the first problem starts
+  and where it becomes an error. "Fits" is the largest size with nothing new wrong.
+- `breaks.ts` groups by field, one stage for each rule. Review marks the **changed** element dashed, what
+  **breaks** in its severity's colour, and what it **touches** in yellow; often not the same element.
 
 ## Nginx
 

@@ -37,6 +37,9 @@ React Router 7, TanStack Query 5, Geist from `@fontsource-variable/geist`. No No
   `FrameMarks.tsx` for pins and outlines over a frame (`frame/marks.ts` finds the elements);
   Checks: `checkStore.ts` (jobs and results), `CheckRunner.tsx` (the hidden frame), `useChecks.tsx`,
   `findings.ts` (merging), `DesignChecks.tsx` (the panel), `DesignFindings.tsx`, `DesignCoverage.tsx`;
+  Trying content: `trying/` (`fields.ts` and `values.ts` say what is tried, `TryFrame.ts` and
+  `engine.ts` run it, `breaks.ts` groups it, `store.ts`, `link.ts`, `ContentFindings.tsx`,
+  `ContentPanel.tsx`, `TriedMarks.tsx`; `frame/tried.ts` answers);
   Compare: `DesignCompare.tsx`, `changes.ts` (from the files), `useLooks.ts` and `differences.ts` (as
   drawn); `DesignRow.tsx` is Home's row. `components/Segment.tsx` is the
   dock control shared with screenshot Review.

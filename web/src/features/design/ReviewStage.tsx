@@ -6,12 +6,14 @@ import { anchorsOf, FrameMarks, revealOf, type Marks } from './FrameMarks.js';
 import { LiveFrame, type FrameResult } from './LiveFrame.js';
 import { drawingOf, stateName, type Design, type Look } from './model.js';
 import { useFit } from './useFit.js';
+import type { Tried } from './trying/link.js';
 import { statusLabel } from './versions.js';
 import type { ReadyWorkspace } from './workspace.js';
 
 type Viewport = Design['file']['viewports'][number];
 
-function captionOf(design: Design, look: Look, viewport: Viewport): string {
+function captionOf(design: Design, look: Look, viewport: Viewport, tried: Tried | undefined): string {
+  if (tried) return `${look.screen.title} · ${stateName(look.state.id)} · ${tried.field.name} · ${tried.label}`;
   const skin = design.file.skins.find((s) => s.id === look.skin)?.label ?? look.skin;
   const running = look.run ? ' · Running' : '';
   return `${look.screen.title} · ${stateName(look.state.id)} · ${skin} · ${viewport.label} ${viewport.width}${running}`;
@@ -33,6 +35,8 @@ export function ReviewStage(props: {
   workspace: ReadyWorkspace;
   look: Look;
   viewport: Viewport;
+  /** The content value on the page instead of the profile's. */
+  tried: Tried | undefined;
   onScale: (scale: number) => void;
   onOpened: (id: string | null) => void;
   /** Pins and outlines over the page; undefined while it runs. */
@@ -42,7 +46,7 @@ export function ReviewStage(props: {
   /** Asks for the elements a comment can name, while one is being written. */
   onElements: ((anchors: Anchor[]) => void) | undefined;
 }) {
-  const { workspace, look, viewport, onScale, onOpened, marks, onPick, onSelect, onElements } = props;
+  const { workspace, look, viewport, tried, onScale, onOpened, marks, onPick, onSelect, onElements } = props;
   const { ref, scale } = useFit(viewport.width, viewport.height);
   const [result, setResult] = useState<FrameResult>();
   const [rects, setRects] = useState<Record<string, Rect[]>>({});
@@ -54,7 +58,7 @@ export function ReviewStage(props: {
     <div className="dz-fit" ref={ref}>
       <figure className="dz-fig" style={{ width: viewport.width * scale }}>
         <figcaption>
-          <span className="dz-cap">{captionOf(workspace.design, look, viewport)}</span>
+          <span className="dz-cap">{captionOf(workspace.design, look, viewport, tried)}</span>
           {failed !== undefined && <span className="dz-badge is-fail">This state does not load</span>}
           <Status workspace={workspace} />
         </figcaption>

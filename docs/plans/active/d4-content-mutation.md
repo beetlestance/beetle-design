@@ -1,7 +1,7 @@
 # D4: break the design with content
 
-Status: approved (24 Dec 2026), phase D4 ([roadmap](../roadmap.md)). Next, after D3: an approved
-prototype of the screens (decision 001). Builds on the checks and the hidden check
+Status: in progress, phase D4 ([roadmap](../roadmap.md)). Plan and prototype approved (24 Dec 2026).
+Step 2 shipped in 0.24.0; next is step 3, sorting. Builds on the checks and the hidden check
 frame of [D3](d3-live-checks.md).
 
 ## Outcome
@@ -31,16 +31,20 @@ failure says "no limit set". A schema keyword the list does not know is ignored 
 ## What counts as a failure
 
 The page does not load, or a D3 layout or formatting check (overflow, clipping, overlap,
-formatting) finds something that the unchanged page does not have. Accessibility, tones and
+formatting) finds something that the unchanged page does not have, or the changed element, or what holds it,
+no longer has space to a neighbour it had space to (a warning, "touches"). Accessibility, tones and
 token drift do not depend on content length and are not repeated.
 
-Each failure is shrunk: the shortest text or fewest rows that still fails, found by halving and
-confirmed by a last run. Failures of one field on one element are one row.
+Each failure is shrunk: the shortest text or fewest rows that still fails, found by
+halving. Results are grouped by field, with one line for each way it breaks, the
+smallest size first: "6 fits, 7 touches, 11 breaks". A failure names the element that shows the value
+(changed), what broke, and what it touches, because these are often three different elements.
 
 ## Where it runs, and the load
 
 In the reader's browser, in D3's hidden check frame, only when someone presses **Try content**
-on a screen: one page at a time, at the narrowest and widest viewport, in one skin. Progress is
+on a screen: one screen at a time, in one hidden page for the narrowest viewport and one for the
+widest, in one skin. A field that only a menu or dialog shows is tried in the state that opens it. Progress is
 shown and it can be stopped. The server does nothing and stores no results.
 
 ## Sorting a failure
@@ -55,7 +59,7 @@ Reviewers, Admins and the Owner sort; Viewers read. A choice is stored in the pr
 state by screen, state, field, kind of value and element, with who and when. The failure
 returns if a smaller value now breaks it, or the field's schema changed.
 
-## Screens to prototype first
+## Screens (prototype approved)
 
 1. Findings, Design side: a **Content** group with **Try content** per screen, progress, and
    failures with their smallest value.
@@ -67,8 +71,8 @@ The value is in the link, so a colleague sees the same broken page.
 
 ## Delivery, each step a release
 
-1. Prototype the three screens and approve them (no release).
-2. Trying content, shrinking and the results in Findings and Review.
+1. Prototype the three screens and approve them (no release). Done.
+2. Trying content, shrinking and the results in Findings and Review. Shipped in 0.24.0.
 3. Sorting: storage, API, MCP reads, and Bug as a comment.
 
 ## Left out

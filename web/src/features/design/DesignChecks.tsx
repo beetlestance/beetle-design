@@ -1,6 +1,6 @@
 /* The checks panel of a design's Review (`h`): what this browser found on the combination on view,
    by check, each outlined on the live page. Findings inform; they never hold back a decision. */
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { CHECKS } from '../../../frame/protocol.js';
 import { tip } from '../../components/HoverLabel.js';
 import { retry } from './checkStore.js';
@@ -100,8 +100,14 @@ function Found(props: { findings: Finding[]; dropped: number; reviewing: Reviewi
   );
 }
 
-export function DesignChecks(props: { version: string; checked: CheckedHere; reviewing: Reviewing }) {
-  const { version, checked, reviewing } = props;
+export function DesignChecks(props: {
+  version: string;
+  checked: CheckedHere;
+  reviewing: Reviewing;
+  /** Under the checks. */
+  children: ReactNode;
+}) {
+  const { version, checked, reviewing, children } = props;
   const { result, findings } = checked;
   const n = findings.length;
   return (
@@ -137,6 +143,7 @@ export function DesignChecks(props: { version: string; checked: CheckedHere; rev
         </>
       )}
       {result?.reason === null && <Found findings={findings} dropped={result.dropped} reviewing={reviewing} />}
+      {children}
     </section>
   );
 }

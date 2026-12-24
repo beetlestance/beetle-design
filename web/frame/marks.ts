@@ -33,7 +33,12 @@ export function rectsOf(screenPath: string, anchors: Anchor[]): Record<string, R
 export function reveal(screenPath: string, anchor: Anchor) {
   const copies = shown(screenPath).get(anchorKey(anchor)) ?? [];
   const el = copies.find((e) => visible(e.getBoundingClientRect()));
-  el?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  if (!el) return;
+  const { scrollX: across, innerWidth } = window;
+  const { left } = el.getBoundingClientRect();
+  el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  // One that starts on screen and runs past its edge is seen doing so.
+  if (left >= 0 && left < innerWidth) window.scrollTo(across, window.scrollY);
 }
 
 /** The element's name when it names that element alone: not a list's copy, nor a component placed twice. */

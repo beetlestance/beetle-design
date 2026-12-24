@@ -20,6 +20,7 @@ import type { ParsedDesign } from './model.js';
 import type { View } from './views.js';
 import { designPath } from './view.js';
 import type { Workspace } from './workspace.js';
+import { useTryingEnds } from './trying/store.js';
 import { SidesProvider, useSides } from '../sides/context.js';
 import { SidesUnknown } from '../sides/SidesUnknown.js';
 
@@ -170,6 +171,7 @@ function Waiting({ project, code, pending }: { project: string; code: string | u
 function Design({ project, view }: { project: string; view: View }) {
   const { workspace, design, files } = useWorkspace(project);
   const { both } = useSides();
+  useTryingEnds();
   const error = design.error ?? files.error;
   const signIn = signInCode(error);
   if (signIn)

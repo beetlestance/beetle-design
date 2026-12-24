@@ -1,7 +1,7 @@
 /* Text and controls that lie over each other when nothing asked them to: neither is positioned,
    transformed, pulled by a negative margin or placed in the other's grid cell. */
 import { shownElements, type Problem } from './problem.js';
-import { across, down, edgesOf, linesOf, seen, textNodes, type Box } from './visible.js';
+import { across, down, edgesOf, lifted, linesOf, seen, textNodes, type Box } from './visible.js';
 
 /** Letters of tight type touch; two things over each other share more. */
 const SLACK = 3;
@@ -28,18 +28,6 @@ function things(): Thing[] {
       return box2 ? [{ element, box: box2 }] : [];
     });
   });
-}
-
-const SIDES = ['marginTop', 'marginRight', 'marginBottom', 'marginLeft'] as const;
-
-/** Taken out of the flow, or moved from its place in it: over something else on purpose. */
-function lifted(el: Element): boolean {
-  const style = getComputedStyle(el);
-  if (/^(absolute|fixed|sticky)$/.test(style.position)) return true;
-  if (style.position === 'relative' && [style.top, style.left, style.right, style.bottom].some((v) => parseFloat(v)))
-    return true;
-  if (SIDES.some((side) => parseFloat(style[side]) < 0)) return true;
-  return style.transform !== 'none' || style.translate !== 'none' || style.float !== 'none';
 }
 
 /** The ancestors of `el` below `top`, itself first. */
