@@ -15,8 +15,8 @@ A faster Matrix, and Compare with design that follows the state you choose. No d
 - Fixed: in Compare with design, choosing a state in the design's menu opens it on both sides. Before, it saved that
   state as the screenshot's pair without saying so. An Admin corrects a pair with "Change what this screenshot is paired
   with…" at the end of the menu, and undoes it with "Pair by id again".
-- Compare with design has Previous and Next (`k` and `j`, or the arrow keys). A state that is not implemented yet
-  keeps its design on view.
+- Compare with design has Previous and Next (`k` and `j`, or the arrow keys). A state with no
+  screenshot keeps its design on view, with "Not implemented yet" or "Not captured" where the screenshot would be.
 - Try content no longer says "No space is left beside it" about something in another layer: a fixed bar the page scrolls under,
   the page behind an open dialog, or what a drawer covers.
 - **Upgrading:** frame pages are now `/frame/index.<hash>.html` and `/frame/check.<hash>.html`. An installation with its
