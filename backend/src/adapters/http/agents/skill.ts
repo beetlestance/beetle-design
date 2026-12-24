@@ -70,10 +70,12 @@ Read the installation's sample, project \`_design\`, for a complete example when
 \`beetle-design design put styles/fonts.css FILE\` puts one in place later. Over MCP a request is at most 1 MiB (6 MiB over
 HTTP): start small and add screens with \`edit_design\`.
 
-A project can hold a design and screenshots of its implementation. Name the screenshots' cases
-\`<screen>.<state>\` and use the design's skin and viewport ids, so each pairs with its state; upload
-them with \`beetle-design push FOLDER_OR_ZIP --project PROJECT --design v3\`, where v3 is the named version they were
-built from. Comments and decisions stay with their side.
+A project can hold a design and screenshots of its implementation. They pair by id only, and nobody can pair or correct
+one by hand: name each screenshot's case \`<screen>.<state>\` and use the design's skin and viewport ids. State
+\`menu-open\` of screen \`inbox\`, in skin \`dark\` and viewport \`phone\`, is case \`inbox.menu-open\` with skin \`dark\` and
+viewport \`phone\` in \`manifest.json\`. A case named otherwise shows as not in the design: fix its name and upload
+again. Upload them with \`beetle-design push FOLDER_OR_ZIP --project PROJECT --design v3\`, where v3 is the named version
+they were built from. Comments and decisions stay with their side.
 `;
 
 const building = (mcpOrigin: string) => `## Building what a design shows

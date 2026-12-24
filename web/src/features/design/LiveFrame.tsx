@@ -32,6 +32,8 @@ export interface LiveFrameProps {
   title: string;
   /** Out of the tab order and deaf to the pointer: a thumbnail. */
   inert?: boolean;
+  /** Drawn with nothing moving, for one too small to be read. */
+  still?: boolean;
   onResult?: ((result: FrameResult) => void) | undefined;
   /** Run mode opened this data-id, or closed everything. */
   onOpened?: ((id: string | null) => void) | undefined;
@@ -135,13 +137,13 @@ function useFrameLink(props: LiveFrameProps) {
   });
 
   const send = useRef(() => {
-    const { payload } = latest.current;
+    const { payload, still = false } = latest.current;
     const state = link.current;
     const look = lookOf(payload);
     // A state Run mode reached by itself is already on screen: redrawing would lose what was typed.
     if (!state.ready || (look === state.look && payload.open === state.open)) return;
     Object.assign(state, { look, open: payload.open, key: state.key + 1 });
-    post.current({ bd: 1, type: 'load', payload: { ...payload, key: state.key } });
+    post.current({ bd: 1, type: 'load', payload: { ...payload, still, key: state.key } });
     clearTimeout(timer.current);
     timer.current = setTimeout(() => latest.current.onResult?.(silent), ANSWER_MS);
   });

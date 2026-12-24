@@ -1,15 +1,16 @@
 /* What Compare with design sets side by side: the design's state on view, in the version chosen,
    and the case's screenshot when there is one. */
+import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import type { DesignReviewResponse, DesignResponse } from '@beetle-design/contracts';
+import { useTheme, type Theme } from '../../../components/Theme.js';
 import { useDrawnVersion } from '../../design/data.js';
 import type { Design, Look } from '../../design/model.js';
 import { useDesignReview } from '../../design/reviewData.js';
 import { versionLabel, type Version } from '../../design/versions.js';
 import { versionFor, type Sides } from '../../sides/context.js';
-import type { Pairing } from '../../sides/pairing.js';
+import { unmatched, type Pairing } from '../../sides/pairing.js';
 import type { ReviewModel } from '../model.js';
-import { labelOf } from '../selection.js';
 import type { Selection } from '../useSelection.js';
 
 type DesignViewport = Design['file']['viewports'][number];
@@ -59,40 +60,60 @@ interface Shown {
   ref: string | undefined;
   skin: string | undefined;
   viewport: string | undefined;
-  /** What the skin and viewport are called, to say the design has none. */
-  names: { skin: string; viewport: string };
+  /** The case on view, and the skin and viewport as their side names them. */
+  id: string;
+  ids: { skin: string; viewport: string };
   /** The screenshot's size, when there is one. */
   size: { width: number; height: number };
 }
 
 const UNSIZED = { width: 1280, height: 800 };
 
+/** What a link that names no skin or viewport is drawn for: this reader. */
+interface Reader {
+  /** The window's width when Compare opened: resizing it later does not move the page. */
+  width: number;
+  theme: Theme;
+}
+
+/** The design's skin named like the app's theme, else its first; the viewport nearest the window. */
+function lookFor({ file }: Design, { width, theme }: Reader) {
+  const off = (viewport: DesignViewport) => Math.abs(viewport.width - width);
+  return {
+    skin: (file.skins.find((s) => s.id === theme) ?? file.skins[0])?.id ?? '',
+    viewport: [...file.viewports].sort((a, b) => off(a) - off(b))[0]?.id ?? '',
+  };
+}
+
 /** A screenshot's skin and viewport; without one, those the link asks for (in the design's ids),
-    else the design's first. */
-function lookAsked(design: Design, pairing: Pairing, model: ReviewModel, { shot, uncaptured }: Selection) {
+    else the reader's. */
+function lookAsked(design: Design, pairing: Pairing, { sel, reader }: On) {
+  const { shot, uncaptured } = sel;
   if (shot)
     return {
       skin: pairing.skins.toDesign(shot.skin),
       viewport: pairing.viewports.toDesign(shot.viewport),
-      names: { skin: labelOf(model.skins, shot.skin), viewport: labelOf(model.viewports, shot.viewport) },
+      ids: { skin: shot.skin, viewport: shot.viewport },
       size: shot,
     };
-  const { skins, viewports } = design.file;
-  const [skin = skins[0]?.id ?? '', viewport = viewports[0]?.id ?? ''] = uncaptured?.split(',') ?? [];
-  return { skin, viewport, names: { skin, viewport }, size: UNSIZED };
+  const own = lookFor(design, reader);
+  const [skin = own.skin, viewport = own.viewport] = uncaptured?.split(',') ?? [];
+  return { skin, viewport, ids: { skin, viewport }, size: UNSIZED };
 }
 
 /** What to draw of a version for the state on view, or why it cannot be. */
 function lookIn(design: Design, shown: Shown, profile: string | null) {
-  const { ref, names } = shown;
+  const { ref, ids } = shown;
   const skin = design.file.skins.find((s) => s.id === shown.skin);
   const viewport = design.file.viewports.find((v) => v.id === shown.viewport);
   const own = viewport ?? { id: '', label: '', width: shown.size.width, height: shown.size.height };
   const no = (reason: string) => ({ viewport: own, look: undefined, reason });
   const at = stateIn(design, ref);
-  if (!at) return no(ref === undefined ? 'This case is not in the design' : 'This version does not have this state');
-  if (!skin) return no(`The design has no skin for ${names.skin}`);
-  if (!viewport) return no(`The design has no viewport for ${names.viewport}`);
+  if (!at) return no(ref === undefined ? unmatched(shown.id) : 'This version does not have this state');
+  const none = (axis: 'skin' | 'viewport') =>
+    `No ${axis} of the design has the id “${ids[axis]}”. Use the design’s ${axis} ids and upload again.`;
+  if (!skin) return no(none('skin'));
+  if (!viewport) return no(none('viewport'));
   return { viewport, look: { ...at, profile: profileOf(at.screen.profiles, profile), skin: skin.id } };
 }
 
@@ -110,24 +131,32 @@ function useChosen({ project, answer }: Sides, screen: string, built: Built | un
   return { review, usual, built, newer, ...useDrawnVersion(project, answer, params.get('version') ?? usual?.id) };
 }
 
+interface On {
+  model: ReviewModel;
+  sel: Selection;
+  reader: Reader;
+}
+
 /** The design's side once everything it needs has arrived. */
 function sideOf(
   { answer, pairing }: Sides,
   { version, design }: { version: Version | undefined; design: Design | undefined },
-  on: { model: ReviewModel; sel: Selection },
+  on: On,
   profile: string | null,
 ): DesignSide | undefined {
-  const { model, sel } = on;
+  const { sel } = on;
   if (!answer || !version || !design || !pairing || !(sel.item || sel.absent)) return undefined;
-  const shown = { ref: refOn(pairing, sel), ...lookAsked(design, pairing, model, sel) };
+  const shown = { id: sel.item?.id ?? '', ref: refOn(pairing, sel), ...lookAsked(design, pairing, on) };
   return { version, label: versionLabel(answer.versions, version), ...lookIn(design, shown, profile) };
 }
 
 export function useAgainst(sides: Sides, model: ReviewModel, sel: Selection) {
   const [params] = useSearchParams();
+  const [width] = useState(() => window.innerWidth);
+  const reader = { width, theme: useTheme() };
   const screen = refOn(sides.pairing, sel)?.split('/')[0];
   const { failed, ...chosen } = useChosen(sides, screen ?? '', model.revision.design);
-  const side = sideOf(sides, chosen, { model, sel }, params.get('profile'));
+  const side = sideOf(sides, chosen, { model, sel, reader }, params.get('profile'));
   return { ...chosen, answer: sides.answer, side, failed: sides.failed || failed, screen };
 }
 

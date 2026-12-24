@@ -54,7 +54,6 @@ export declare const memberRequest: Validate;
 export declare const membersResponse: Validate;
 export declare const oauthRegisterRequest: Validate;
 export declare const oauthTokenRequest: Validate;
-export declare const pairRequest: Validate;
 export declare const projectMemberRequest: Validate;
 export declare const projectMembersResponse: Validate;
 export declare const projectsResponse: Validate;

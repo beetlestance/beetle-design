@@ -32,6 +32,7 @@ const q = {
   dropDesignComments: 'DELETE FROM design_comments WHERE project_id = $1',
   dropDesignDecisions: 'DELETE FROM design_decisions WHERE project_id = $1',
   dropDesignSorted: 'DELETE FROM design_sorted WHERE project_id = $1',
+  // Unused since hand pairing was removed, but its rows still name the project (a foreign key).
   dropPairs: 'DELETE FROM pairs WHERE project_id = $1',
   dropGrants: 'DELETE FROM grants WHERE project = $1',
   dropProject: 'DELETE FROM projects WHERE id = $1',

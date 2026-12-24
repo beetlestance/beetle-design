@@ -22,6 +22,8 @@ export interface LoadPayload {
   opens: string[];
   /** A press reports the element under it, for a comment's pin. */
   pin?: boolean;
+  /** A thumbnail: nothing on it moves. */
+  still?: boolean;
 }
 
 /** One element of a design: the file that holds it and its `data-id`. */
@@ -184,6 +186,7 @@ const PAYLOAD: Shape = {
   run: (v) => typeof v === 'boolean',
   opens: isStrings,
   pin: (v) => v === undefined || typeof v === 'boolean',
+  still: (v) => v === undefined || typeof v === 'boolean',
 };
 
 const COMMANDS: Record<ToFrame['type'], Shape> = {

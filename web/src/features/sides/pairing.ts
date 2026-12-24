@@ -1,11 +1,7 @@
 /* How a project's two sides pair: a case of the implementation with a screen and state of the
-   design, and their skins and viewports. An id says its pair; what an Admin corrected wins. */
-import type { SidesResponse } from '@beetle-design/contracts';
+   design, and their skins and viewports. An id says its pair, and nothing else does. */
 import { stateName, titleOf, type Design, type ScreenDef } from '../design/model.js';
 import type { Case, ReviewModel } from '../review/model.js';
-
-export type Correction = SidesResponse['pairs'][number];
-export type PairKind = Correction['kind'];
 
 /** A design state, a case, or both when they pair. */
 export interface Unit {
@@ -29,14 +25,10 @@ export interface Group {
   units: Unit[];
 }
 
-/** How a case found its pair: its own id, or an Admin. */
-export type How = 'id' | 'corrected';
-
 /** Skins or viewports: the other side's id for one, undefined when it has none. */
 export interface Axis {
   toDesign: (implementation: string) => string | undefined;
   toImplementation: (design: string) => string | undefined;
-  corrected: (implementation: string) => boolean;
 }
 
 export interface Pairing {
@@ -44,7 +36,6 @@ export interface Pairing {
   groups: Group[];
   /** `screen/state` for a case, undefined when it is not in the design. */
   refOf: (caseId: string) => string | undefined;
-  howOf: (caseId: string) => How | undefined;
   /** The unit a link names, by case id or `screen/state`. */
   unitOf: (key: string) => Unit | undefined;
   groupOf: (key: string) => Group | undefined;
@@ -78,43 +69,40 @@ function loosely(refs: Ref[]): Map<string, string> {
 }
 
 /** Every case's design state. A loose match gives way to a case that already has the state. */
-function matchCases(cases: readonly Case[], refs: Ref[], corrections: Map<string, string | null>) {
-  const known = new Set(refs.map((r) => r.ref));
+function matchCases(cases: readonly Case[], refs: Ref[]) {
   const exact = exactly(refs);
   const loose = loosely(refs);
-  const paired = new Map<string, { ref: string | undefined; how: How }>();
+  const paired = new Map<string, string>();
   for (const { id } of cases) {
-    const chosen = corrections.get(id);
-    if (chosen !== undefined)
-      paired.set(id, { ref: chosen !== null && known.has(chosen) ? chosen : undefined, how: 'corrected' });
-    else if (exact.has(id)) paired.set(id, { ref: exact.get(id), how: 'id' });
+    const ref = exact.get(id);
+    if (ref !== undefined) paired.set(id, ref);
   }
-  const taken = new Set([...paired.values()].map((p) => p.ref));
+  const taken = new Set(paired.values());
   for (const { id } of cases) {
     const ref = paired.has(id) ? undefined : loose.get(plain(id));
     if (ref === undefined || taken.has(ref)) continue;
-    paired.set(id, { ref, how: 'id' });
+    paired.set(id, ref);
     taken.add(ref);
   }
   return paired;
 }
 
-function axisOf(
-  implementation: readonly { id: string }[],
-  design: readonly { id: string }[],
-  corrections: Map<string, string | null>,
-): Axis {
-  const known = new Map(design.map((d) => [d.id.toLowerCase(), d.id]));
-  const pairs = new Map(
-    implementation.map(({ id }): [string, string | undefined] => {
-      const chosen = corrections.get(id);
-      return [id, known.get((chosen === undefined ? id : (chosen ?? '')).toLowerCase())];
-    }),
+/** Why a screenshot's case has no state, and how to give it one. */
+export const unmatched = (caseId: string) =>
+  `No state of the design is named “${caseId}”. Name the screenshot screen.state with the design’s ids and upload again.`;
+
+/** The design's states by `screen/state`, with their names: "Inbox · default". */
+export const statesOf = (design: Design) =>
+  design.screens.flatMap((s) =>
+    s.states.map((state) => ({ id: `${s.id}/${state.id}`, label: `${s.title} · ${stateName(state.id)}` })),
   );
+
+function axisOf(implementation: readonly { id: string }[], design: readonly { id: string }[]): Axis {
+  const known = new Map(design.map((d) => [d.id.toLowerCase(), d.id]));
+  const pairs = new Map(implementation.map(({ id }) => [id, known.get(id.toLowerCase())]));
   return {
     toDesign: (id) => pairs.get(id),
     toImplementation: (id) => implementation.find((i) => pairs.get(i.id) === id)?.id,
-    corrected: (id) => corrections.has(id),
   };
 }
 
@@ -169,20 +157,17 @@ function indexOf(groups: readonly Group[]) {
   return units;
 }
 
-export function pairSides(design: Design, model: ReviewModel, corrections: readonly Correction[]): Pairing {
-  const chosen = (kind: PairKind) =>
-    new Map(corrections.filter((c) => c.kind === kind).map((c) => [c.implementation, c.design]));
-  const paired = matchCases(model.cases, refsOf(design.screens), chosen('case'));
-  const refOf = (caseId: string) => paired.get(caseId)?.ref;
+export function pairSides(design: Design, model: ReviewModel): Pairing {
+  const paired = matchCases(model.cases, refsOf(design.screens));
+  const refOf = (caseId: string) => paired.get(caseId);
   const groups = groupsOf(design.screens, model.cases, refOf);
   const units = indexOf(groups);
   return {
     groups,
     refOf,
-    howOf: (caseId) => paired.get(caseId)?.how,
     unitOf: (key) => units.get(key)?.unit,
     groupOf: (key) => units.get(key)?.group,
-    skins: axisOf(model.skins, design.file.skins, chosen('skin')),
-    viewports: axisOf(model.viewports, design.file.viewports, chosen('viewport')),
+    skins: axisOf(model.skins, design.file.skins),
+    viewports: axisOf(model.viewports, design.file.viewports),
   };
 }

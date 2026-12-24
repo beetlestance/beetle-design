@@ -39,6 +39,7 @@ function statements(db: DatabaseSync) {
     dropDesignComments: db.prepare('DELETE FROM design_comments WHERE project_id = ?'),
     dropDesignDecisions: db.prepare('DELETE FROM design_decisions WHERE project_id = ?'),
     dropDesignSorted: db.prepare('DELETE FROM design_sorted WHERE project_id = ?'),
+    // Unused since hand pairing was removed, but its rows still name the project (a foreign key).
     dropPairs: db.prepare('DELETE FROM pairs WHERE project_id = ?'),
     dropGrants: db.prepare('DELETE FROM grants WHERE project = ?'),
     dropProject: db.prepare('DELETE FROM projects WHERE id = ?'),

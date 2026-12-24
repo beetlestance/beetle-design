@@ -1,8 +1,9 @@
 /* One Matrix cell: a state in one skin and viewport. It is drawn when it comes near the screen and
    kept for a while after (`kept.ts`), so a large design costs little more than what can be seen. */
-import { memo, useEffect, useMemo, useState } from 'react';
+import { memo, useEffect, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import type { Kept } from './kept.js';
+import { useLive, useOnScreen } from './onScreen.js';
 import { LiveFrame } from './LiveFrame.js';
 import { drawingOf, type Design, type ScreenDef, type StateDef } from './model.js';
 
@@ -11,41 +12,6 @@ export const CELL_HEIGHT = 150;
 type Viewport = Design['file']['viewports'][number];
 
 export const cellWidth = (v: Viewport) => (v.width * CELL_HEIGHT) / v.height;
-
-/** Cells this near above or below the screen are drawn before they are scrolled to. */
-const NEAR = '240px 0px';
-
-function useOnScreen(root: Element | null) {
-  const [element, setElement] = useState<Element | null>(null);
-  const [seen, setSeen] = useState(false);
-  useEffect(() => {
-    if (!element || !root) return undefined;
-    const observer = new IntersectionObserver(([entry]) => setSeen(Boolean(entry?.isIntersecting)), {
-      root,
-      rootMargin: NEAR,
-    });
-    observer.observe(element);
-    return () => observer.disconnect();
-  }, [element, root]);
-  return { ref: setElement, seen };
-}
-
-/** Whether the cell is drawn: while on or near the screen, and after that until others take its place.
-    Kept for one `look` only: a cell away from the screen is not drawn again when that changes, and
-    not at once for all of them when the earlier look returns. */
-function useLive(seen: boolean, kept: Kept, look: string) {
-  const [cell] = useState(() => ({}));
-  const [drawn, setDrawn] = useState<string>();
-  if (!seen && drawn !== undefined && drawn !== look) setDrawn(undefined);
-  useEffect(() => {
-    if (!seen) return undefined;
-    kept.back(cell);
-    setDrawn(look);
-    return () => kept.leave(cell, () => setDrawn(undefined));
-  }, [seen, kept, cell, look]);
-  useEffect(() => () => kept.back(cell), [kept, cell]);
-  return seen || drawn === look;
-}
 
 export interface CellProps {
   design: Design;
@@ -96,6 +62,7 @@ function Cell(props: CellProps) {
           scale={CELL_HEIGHT / viewport.height}
           title={label}
           inert
+          still
         />
       )}
       {drawing && !drawing.ok && <span className="dz-ph">{drawing.reason}</span>}

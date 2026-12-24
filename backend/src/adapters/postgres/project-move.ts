@@ -16,6 +16,7 @@ const q = {
   comments: 'UPDATE design_comments SET project_id = $1 WHERE project_id = $2',
   decisions: 'UPDATE design_decisions SET project_id = $1 WHERE project_id = $2',
   sorted: 'UPDATE design_sorted SET project_id = $1 WHERE project_id = $2',
+  // Unused, but its rows still name the project (a foreign key).
   pairs: 'UPDATE pairs SET project_id = $1 WHERE project_id = $2',
   grants: 'UPDATE grants SET project = $1 WHERE project = $2',
   drop: 'DELETE FROM projects WHERE id = $1',

@@ -85,21 +85,18 @@ The reads admit anyone with a role on the project. The first also answers `editi
 One project may hold a design and the screenshots of what was built from it. A bundle joins a
 design by naming its project (`?project=`, [uploads](uploads.md)); a design joins screenshots by
 the `POST` above. Nothing else is shared: comments, decisions and history stay with their side.
-Code: `application/pairs.ts`, `ports/pair-store.ts`, `adapters/http/pair-routes.ts`; pairing in
+Code: `application/sides.ts`, `ports/sides-store.ts`, `adapters/http/sides-routes.ts`; pairing in
 `web/src/features/sides/pairing.ts` ([web](web.md#design-and-implementation)).
 
-- `GET /api/v1/projects/{p}/sides`: `{ design, implementation, pairs }`, which sides the project
-  has and what its Admins corrected.
-- `PUT /api/v1/projects/{p}/pairs/{kind}/{implementation}` `{ design, version? }`: `kind` is `case`, `skin`
-  or `viewport`, `implementation` its id in the bundle, `design` the `screen/state`, skin or
-  viewport it belongs to, or null for none. Project Admins. That
-  version, else the head, must have it (422
-  `pair_refused`); at most 5,000 a project. `DELETE` goes back to pairing by id.
+- `GET /api/v1/projects/{p}/sides`: `{ design, implementation }`, which sides the project has.
 
-Pairs without a correction are found by id in the viewer and never stored: a case
-`screen.state`, `screen:state` or `screen--state` is that state's; then the same words joined
-otherwise, and a screen's id alone for its default state, unless another case has the state.
-Skins and viewports pair by equal ids, case ignored.
+The same id always means the same comparison: pairs are found by id in the viewer, never stored,
+and nobody sets or corrects one. A case `screen.state`, `screen:state` or `screen--state` is that
+state's; then the same words joined otherwise, and a screen's id alone for its default state,
+unless another case has the state. Skins and viewports pair by equal ids, case ignored. A case that
+matches no state is **Not in the design**, and the viewer names its id: fix the name and upload
+again. The `pairs` table of 0.29.2 and earlier is no longer read; its rows only move and go with
+their project.
 
 ## Editing API (agents)
 
