@@ -1,6 +1,6 @@
 /* Trying content in Review's Checks panel: a section under the checks, and, with a value on the
    page, the field's sizes to go between, what goes wrong and where. */
-import { Fragment, useEffect, useMemo, useRef } from 'react';
+import { Fragment, useEffect, useMemo, useRef, type RefObject } from 'react';
 import { tip } from '../../../components/HoverLabel.js';
 import { Icon } from '../../../components/Icon.js';
 import { Segment, type Choice } from '../../../components/Segment.js';
@@ -11,7 +11,7 @@ import { elementNames, limitText, whenOf, worstOf, type Break, type Stage } from
 import { fieldsOf } from './fields.js';
 import { linkTo, shownOf, type Shown, type Tried } from './link.js';
 import { Sort, SortedAs } from './SortChoice.js';
-import { nextAfter, sortedAs, useLeft, type Sorting } from './sorting.js';
+import { ANSWERS, nextAfter, saidOf, sortedAs, useLeft, type Sorting } from './sorting.js';
 import { textOf } from './values.js';
 import { isGoing, Progress, runText, TryButton, Unknown, widthsOf } from './words.js';
 
@@ -21,6 +21,10 @@ interface At {
   screen: ScreenDef;
   skin: string;
   change: (next: Change) => void;
+  /** Says what was done, for a screen reader. */
+  say: (text: string) => void;
+  /** Set when an answer opens the next break: what opens takes the focus the answer had. */
+  moving: RefObject<boolean>;
 }
 
 const shortLabel = ({ value, size, rule }: Stage) =>
@@ -79,7 +83,11 @@ function Details({ tried, stage, fits }: { tried: Tried; stage: Stage; fits: boo
 /** The question under a break, for those who may answer it; then the next break is shown. */
 function Ask({ at, stage, tried }: { at: At; stage: Stage; tried: Tried }) {
   const { breaks, sorting } = useLeft(at.project, at.design, at.screen);
-  const go = (entry: Sorting['entries'][number]) => {
+  const go = (entry: Sorting['entries'][number], stayed: boolean) => {
+    at.say(`${entry.field}, ${whenOf(stage).toLowerCase()}: ${ANSWERS[entry.choice]}.`);
+    // Whoever has gone on to something else meanwhile stays there.
+    if (!stayed) return;
+    at.moving.current = true;
     const next = nextAfter(stage, breaks, at.screen.id, { ...sorting, entries: [...sorting.entries, entry] });
     at.change(next ? linkTo(at.screen, next) : { try: undefined });
   };
@@ -95,14 +103,33 @@ function Ask({ at, stage, tried }: { at: At; stage: Stage; tried: Tried }) {
   );
 }
 
+/** The sizes of the field on the page; a link may name one that is sorted, between those that are not. */
+function Body({ at, found, shown, tried }: { at: At; found: Break; shown: Shown; tried: Tried }) {
+  const readOnly = useReadOnly();
+  const { stage, fits } = shown;
+  return (
+    <div className="dz-trybody">
+      <Sizes at={at} found={found} shown={shown} />
+      {stage && <Details tried={tried} stage={stage} fits={fits} />}
+      {stage && !fits && !readOnly && <Ask at={at} stage={stage} tried={tried} />}
+    </div>
+  );
+}
+
 function Item(props: { at: At; found: Break; shown: Shown | undefined; tried: Tried | undefined }) {
   const { at, found, shown, tried } = props;
-  const readOnly = useReadOnly();
   const selected = shown?.found === found;
   const ref = useRef<HTMLLIElement>(null);
   useEffect(() => {
     if (selected) ref.current?.scrollIntoView?.({ block: 'nearest' });
   }, [selected]);
+  const open = selected ? shown.stage?.key : undefined;
+  const { moving } = at;
+  useEffect(() => {
+    if (open === undefined || !moving.current) return;
+    moving.current = false;
+    ref.current?.querySelector('button')?.focus();
+  }, [open, moving]);
   const worst = worstOf(found);
   const first = found.stages[0] as Stage;
   return (
@@ -125,13 +152,7 @@ function Item(props: { at: At; found: Break; shown: Shown | undefined; tried: Tr
           ))}
         </span>
       </button>
-      {selected && shown.stage && tried && (
-        <div className="dz-trybody">
-          <Sizes at={at} found={found} shown={shown} />
-          <Details tried={tried} stage={shown.stage} fits={shown.fits} />
-          {!shown.fits && !readOnly && <Ask at={at} stage={shown.stage} tried={tried} />}
-        </div>
-      )}
+      {selected && tried && <Body at={at} found={found} shown={shown} tried={tried} />}
     </li>
   );
 }
@@ -166,9 +187,18 @@ function Running({ project, design, screen }: At) {
 /** Under the checks: starts a run, and lists what broke. */
 export function ContentSection(at: At) {
   const { run, breaks } = useLeft(at.project, at.design, at.screen);
+  const title = useRef<HTMLHeadingElement>(null);
+  const { moving } = at;
+  useEffect(() => {
+    if (!moving.current) return;
+    moving.current = false;
+    title.current?.focus();
+  }, [moving]);
   return (
     <section className="dz-findgroup dz-trygroup" aria-label="Content">
-      <h3>Content {run && !isGoing(run) && <span>{breaks.length}</span>}</h3>
+      <h3 ref={title} tabIndex={-1}>
+        Content {run && !isGoing(run) && <span>{breaks.length}</span>}
+      </h3>
       <Running {...at} />
       <Breaks at={at} />
       <Unknown run={run} />
@@ -176,12 +206,32 @@ export function ContentSection(at: At) {
   );
 }
 
+/** How the value on the page was sorted, or that nothing is known of it. */
+function Note({ at, tried, drawn, onUndone }: { at: At; tried: Tried; drawn: Shown; onUndone: () => void }) {
+  const { run, sorting } = useLeft(at.project, at.design, at.screen);
+  const readOnly = useReadOnly();
+  const { stage, fits, found } = drawn;
+  const entry = stage && !fits ? sortedAs(stage, at.screen.id, sorting) : undefined;
+  const said = entry ?? (found ? undefined : saidOf(tried, at.screen.id, sorting));
+  if (said) return <SortedAs project={at.project} entry={said} readOnly={readOnly} onUndone={onUndone} />;
+  if (found) return null;
+  return (
+    <p className="empty-note">
+      The page shows {tried.field.name} with {tried.label}.{' '}
+      {run ? 'This value was not found to break it.' : 'Try the content to see what it breaks.'}
+    </p>
+  );
+}
+
 /** In place of the checks while a value is on the page. */
 export function ContentPanel(props: At & { tried: Tried; drawn: Shown; onHide: () => void }) {
   const { tried, drawn, onHide, ...at } = props;
-  const { run, breaks, sorting } = useLeft(at.project, at.design, at.screen);
-  const readOnly = useReadOnly();
-  const entry = drawn.stage && !drawn.fits ? sortedAs(drawn.stage, at.screen.id, sorting) : undefined;
+  const { run, breaks } = useLeft(at.project, at.design, at.screen);
+  const back = useRef<HTMLButtonElement>(null);
+  const undone = () => {
+    at.say(`${tried.field.name} is listed again.`);
+    back.current?.focus();
+  };
   return (
     <section className="rv-comments dz-comments dz-checks" aria-label="Content">
       <div className="thread-head">
@@ -197,17 +247,11 @@ export function ContentPanel(props: At & { tried: Tried; drawn: Shown; onHide: (
           <span aria-hidden="true">×</span>
         </button>
       </div>
-      <button type="button" className="btn ghost dz-tryback" onClick={() => at.change({ try: undefined })}>
+      <button ref={back} type="button" className="btn ghost dz-tryback" onClick={() => at.change({ try: undefined })}>
         <Icon name="prev" />
         All checks
       </button>
-      {entry && <SortedAs project={at.project} entry={entry} readOnly={readOnly} />}
-      {!drawn.found && (
-        <p className="empty-note">
-          The page shows {tried.field.name} with {tried.label}.{' '}
-          {run ? 'This value was not found to break it.' : 'Try the content to see what it breaks.'}
-        </p>
-      )}
+      <Note at={at} tried={tried} drawn={drawn} onUndone={undone} />
       {(!run || isGoing(run)) && <Running {...at} />}
       <div className="dz-findgroup">
         <Breaks at={at} tried={tried} />

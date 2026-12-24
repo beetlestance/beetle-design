@@ -7,6 +7,7 @@ import type { Design, ScreenDef } from '../model.js';
 import { limitText, sized, whenOf, type Break, type Stage } from './breaks.js';
 import { fieldsOf, type Field, type Schema } from './fields.js';
 import { useRun } from './store.js';
+import type { Tried } from './link.js';
 import { limitOf } from './values.js';
 
 export type Answer = DesignSorted['choice'];
@@ -59,14 +60,16 @@ export interface Sorting {
   comments: DesignComment[];
 }
 
-export const sortedAs = (stage: Stage, screen: string, { entries, comments }: Sorting): DesignSorted | undefined =>
-  entries.find(
-    (e) =>
-      e.screen === screen &&
-      e.field === stage.field.name &&
-      covers(e, stage) &&
-      endedBy(e, stage.field, comments) === undefined,
-  );
+/** What was said of a field on a screen, as far as it still holds. */
+const holding = (field: Field, screen: string, { entries, comments }: Sorting) =>
+  entries.filter((e) => e.screen === screen && e.field === field.name && endedBy(e, field, comments) === undefined);
+
+export const sortedAs = (stage: Stage, screen: string, sorting: Sorting): DesignSorted | undefined =>
+  holding(stage.field, screen, sorting).find((e) => covers(e, stage));
+
+/** What was said of the very value a link names; it needs no run. */
+export const saidOf = ({ field, value, size }: Tried, screen: string, sorting: Sorting): DesignSorted | undefined =>
+  holding(field, screen, sorting).find((e) => e.value === value.id && e.size === size);
 
 /** What is left to sort, by field. */
 export const unsorted = (breaks: Break[], screen: string, sorting: Sorting): Break[] =>
@@ -95,10 +98,10 @@ export function nextAfter(stage: Stage, breaks: Break[], screen: string, sorting
   return unsorted(inOrder, screen, sorting)[0]?.stages[0];
 }
 
-/** The limit that would rule a break out: one less than what breaks. */
-export function limitFor({ size, field }: Stage): DesignSortRequest['limit'] {
+/** The limit that would rule a break out: one less than what breaks, when the schema allows that little. */
+export function limitFor({ size, field, value }: Stage): DesignSortRequest['limit'] {
   const { name } = limitOf(field);
-  return size !== undefined && size > 1 ? { name, value: size - 1 } : undefined;
+  return size !== undefined && size > (value.size?.min ?? 1) ? { name, value: size - 1 } : undefined;
 }
 
 export const saysOf = (stage: Stage) => `${whenOf(stage)}: ${stage.message}`.slice(0, 400);

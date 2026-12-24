@@ -224,7 +224,7 @@ Rules:
 [Trying content](web.md#trying-content) finds the values that break a screen in the reader's browser; what a
 person says of one is kept here, one row each (`design_sorted`), beside the comments and through the same
 code. `{ id, screen, field, problem, value, size?, choice, comment?, limit?, schema, says, version, at, by }`:
-`problem` is the rule that broke, `size` the smallest that breaks it, `says` the problem in words.
+`problem` is the rule that broke (`rule:value` for a value without a size), `size` the smallest that breaks it, `says` the problem in words.
 
 | Route | Who | Answer |
 | --- | --- | --- |
@@ -235,7 +235,7 @@ code. `{ id, screen, field, problem, value, size?, choice, comment?, limit?, sch
   it, and `limit` is the `maxLength` or `maxItems` that would say so. The schema is not changed.
 - Refused (422 `sort_refused`, with `problems`): a version that is not this design's, a screen or a field
   that version lacks, a comment that is missing or not the screen's; or more than 5,000 a design.
-- `schema` is the viewer's fingerprint of the field's schema without its prose, stored as sent. The viewer
+- An entry is an answer from its time: it stays when a later version holds the value. `schema` is the viewer's fingerprint of the field's schema without its prose, stored as sent. The viewer
   decides what still holds ([web](web.md#sorting-what-breaks)).
 
 ## Sample design

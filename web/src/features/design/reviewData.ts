@@ -77,7 +77,11 @@ export function useReviewWrites(project: string) {
   const sort = useMutation({
     mutationFn: async (request: DesignSortRequest) =>
       write(`${pathOf(project)}/sorted`, await json('POST', request), checkDesignSorted),
-    onSuccess: (entry) => change((sorted) => [...sorted, entry]),
+    onSuccess: (entry) => {
+      const isSame = (s: typeof entry) =>
+        s.screen === entry.screen && s.field === entry.field && s.problem === entry.problem;
+      change((sorted) => [...sorted.filter((s) => !isSame(s)), entry]);
+    },
     onSettled,
   });
   const unsort = useMutation({
@@ -85,8 +89,13 @@ export function useReviewWrites(project: string) {
     onSuccess: (_, id) => change((sorted) => sorted.filter((s) => s.id !== id)),
     onSettled,
   });
+  /** Calls back also when the entry's own row is gone by then, which mutate's callbacks do not. A
+      failure stays in unsort.error. */
+  const undo = (id: string, onUndone: () => void) => {
+    unsort.mutateAsync(id).then(onUndone, () => undefined);
+  };
   const all = [add, move, decide, sort, unsort];
   const error = all.find((m) => m.error)?.error ?? null;
   const reset = () => all.forEach((m) => m.reset());
-  return { add, move, decide, sort, unsort, error, reset, saving: all.some((m) => m.isPending) };
+  return { add, move, decide, sort, unsort, undo, error, reset, saving: all.some((m) => m.isPending) };
 }

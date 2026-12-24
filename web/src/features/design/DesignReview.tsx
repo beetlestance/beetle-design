@@ -1,7 +1,7 @@
 /* Review of one screen: its states at the left, the live page with its comment pins and findings, comments and
    decisions, and the dock's skin, viewport, profile and Run. In Run the page is live and the chosen
    state follows what it opens. */
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link, Navigate, useParams } from 'react-router-dom';
 import type { Anchor } from '../../../frame/protocol.js';
 import { tip } from '../../components/HoverLabel.js';
@@ -249,12 +249,22 @@ function ChecksPanel(props: {
   const { workspace, view, screen, checked, reviewing } = props;
   const { design } = workspace;
   const { tried, shown, change } = view;
-  const at = { project: workspace.project, design, screen, skin: view.look.skin.id, change };
-  if (tried) return <ContentPanel {...at} tried={tried} drawn={shown} onHide={() => reviewing.setPanel('none')} />;
+  const [said, say] = useState('');
+  const moving = useRef(false);
+  const at = { project: workspace.project, design, screen, skin: view.look.skin.id, change, say, moving };
   return (
-    <DesignChecks version={design.versionId} checked={checked} reviewing={reviewing}>
-      <ContentSection {...at} />
-    </DesignChecks>
+    <>
+      <p className="sr-only" role="status">
+        {said}
+      </p>
+      {tried ? (
+        <ContentPanel {...at} tried={tried} drawn={shown} onHide={() => reviewing.setPanel('none')} />
+      ) : (
+        <DesignChecks version={design.versionId} checked={checked} reviewing={reviewing}>
+          <ContentSection {...at} />
+        </DesignChecks>
+      )}
+    </>
   );
 }
 

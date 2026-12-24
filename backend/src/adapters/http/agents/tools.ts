@@ -100,7 +100,7 @@ const reads: AgentTool[] = [
     name: 'read_review',
     operation: 'readDesignReview',
     description:
-      'A design’s comments, decisions, and content that breaks a screen, sorted: a bug (with its comment), expected, or never (with the schema limit that would rule it out).',
+      'A design’s comments and decisions, and under sorted what people said of content that broke a screen: a bug (see its comment’s status), expected, or never (the product cannot send it; a limit, when there is one, would rule it out).',
     query: { screen: { schema: text('Only this screen’s.'), optional: true } },
   },
   {

@@ -23,8 +23,8 @@
     },
     "problem": {
       "type": "string",
-      "pattern": "^[a-z][a-z-]{0,59}$",
-      "description": "The check's rule that the value breaks."
+      "pattern": "^[a-z][a-z-]{0,59}(:[A-Za-z0-9.+-]{1,40})?$",
+      "description": "The check's rule that the value breaks, with the kind of value after a colon when it has no size: text-spills-out, or text-spills-out:emoji."
     },
     "value": {
       "type": "string",

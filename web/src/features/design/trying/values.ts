@@ -10,6 +10,8 @@ export interface Value {
   label: string;
   /** For a value with a size: from the smallest worth trying to the most the field allows. */
   size?: { min: number; max: number; unit: 'character' | 'row' };
+  /** How long a text without a size to cut down is. */
+  length?: number;
   /** The field's new value, from its old one. */
   make: (size: number, was: unknown) => unknown;
 }
@@ -84,7 +86,10 @@ function texts(schema: Schema): Value[] {
           { id: 'word', label: 'one long word', size, make: (n: number) => cut(WORD, n) },
         ]
       : []),
-    ...SCRIPTS.map(([id, label, text]) => fixed(id, label, cut(text, Math.min(max, Math.max(min, [...text].length))))),
+    ...SCRIPTS.map(([id, label, text]) => {
+      const length = Math.min(max, Math.max(min, [...text].length));
+      return { ...fixed(id, label, cut(text, length)), length };
+    }),
   ];
 }
 

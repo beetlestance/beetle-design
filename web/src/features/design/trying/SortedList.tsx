@@ -1,5 +1,6 @@
 /* Findings' Sorted list: every break a person answered for, by whom, and Undo. */
 import type { DesignComment, DesignSorted } from '@beetle-design/contracts';
+import { useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useReadOnly } from '../../../app/account.js';
 import { personOf } from '../../../app/people.js';
@@ -72,49 +73,65 @@ function Row(props: {
   );
 }
 
-export function SortedList({ workspace }: { workspace: ReadyWorkspace }) {
-  const { project } = workspace;
-  const [params, change] = useQueryChange();
-  const { data, error } = useDesignReview(project);
-  const { unsort } = useReviewWrites(project);
+function List({ workspace, onUndone }: { workspace: ReadyWorkspace; onUndone: (field: string) => void }) {
+  const { data } = useDesignReview(workspace.project);
+  const { unsort, undo } = useReviewWrites(workspace.project);
   const readOnly = useReadOnly();
-  if (error && !data) return <p role="alert">What was sorted could not be read. {error.message}</p>;
-  if (!data || data.sorted.length === 0) return null;
-  const open = params.get('sorted') === '1';
   return (
-    <section aria-label="Sorted">
-      <h2>
-        <button
-          type="button"
-          className="dz-fold"
-          aria-expanded={open}
-          onClick={() => change({ sorted: open ? undefined : '1' })}
-        >
-          <Icon name={open ? 'down' : 'next'} />
-          Sorted <span>{data.sorted.length}</span>
-        </button>
-      </h2>
+    <>
+      <p className="dz-trylead">
+        Left out of what breaks. One is listed again when a smaller value breaks the page, when its field’s schema
+        changes, or when a bug’s comment is resolved and it still breaks.
+      </p>
       {unsort.error && <p role="alert">{unsort.error.message}</p>}
-      {open && (
-        <>
-          <p className="dz-trylead">
-            Left out of what breaks. One is listed again when a smaller value breaks the page, when its field’s schema
-            changes, or when a bug’s comment is resolved and it still breaks.
-          </p>
-          <ul className="dz-sortedlist">
-            {data.sorted.map((entry) => (
-              <Row
-                key={entry.id}
-                workspace={workspace}
-                entry={entry}
-                comments={data.comments}
-                by={personOf(data.people, entry.by).name}
-                undo={readOnly ? undefined : () => unsort.mutate(entry.id)}
-              />
-            ))}
-          </ul>
-        </>
+      <ul className="dz-sortedlist">
+        {data?.sorted.map((entry) => (
+          <Row
+            key={entry.id}
+            workspace={workspace}
+            entry={entry}
+            comments={data.comments}
+            by={personOf(data.people, entry.by).name}
+            undo={readOnly ? undefined : () => undo(entry.id, () => onUndone(entry.field))}
+          />
+        ))}
+      </ul>
+    </>
+  );
+}
+
+export function SortedList({ workspace }: { workspace: ReadyWorkspace }) {
+  const [params, change] = useQueryChange();
+  const { data, error } = useDesignReview(workspace.project);
+  const [said, setSaid] = useState('');
+  const box = useRef<HTMLElement>(null);
+  if (error && !data) return <p role="alert">What was sorted could not be read. {error.message}</p>;
+  const count = data?.sorted.length ?? 0;
+  const open = params.get('sorted') === '1';
+  // The pressed Undo is gone with its row, and with the last one the list: the focus stays here.
+  const undone = (field: string) => {
+    setSaid(`${field} is listed again.`);
+    box.current?.focus();
+  };
+  return (
+    <section ref={box} aria-label="Sorted" tabIndex={-1}>
+      <p className="sr-only" role="status">
+        {said}
+      </p>
+      {count > 0 && (
+        <h2>
+          <button
+            type="button"
+            className="dz-fold"
+            aria-expanded={open}
+            onClick={() => change({ sorted: open ? undefined : '1' })}
+          >
+            <Icon name={open ? 'down' : 'next'} />
+            Sorted <span>{count}</span>
+          </button>
+        </h2>
       )}
+      {count > 0 && open && <List workspace={workspace} onUndone={undone} />}
     </section>
   );
 }

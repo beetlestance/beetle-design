@@ -18,15 +18,23 @@ interface Asked {
   stage: Stage;
 }
 
-const HINT: Record<Exclude<Answer, 'bug'>, string> = {
-  expected: 'The page may look like this. It is left out until a smaller value breaks it.',
-  never: 'The product never sends this. It is left out, and so is everything larger.',
-};
+function hintOf(choice: Exclude<Answer, 'bug'>, { size }: Stage): string {
+  if (choice === 'never')
+    return `The product never sends this. It is left out${size === undefined ? '.' : ', and so is everything larger.'}`;
+  return `The page may look like this. It is left out${size === undefined ? '.' : ' until a smaller value breaks it.'}`;
+}
 
-function useSorts({ project, design, screen, skin, stage }: Asked, onSorted: (entry: DesignSorted) => void) {
+/** Comments whose break could not be sorted yet, by break: trying again adds no second one, also
+    after looking at something else. */
+const added = new Map<string, string>();
+
+function useSorts(
+  { project, design, screen, skin, stage }: Asked,
+  onSorted: (entry: DesignSorted, stayed: boolean) => void,
+) {
   const writes = useReviewWrites(project);
-  // Kept when only the second write failed, so trying again adds no second comment.
-  const [comment, setComment] = useState<string>();
+  const key = [project, design.versionId, screen.id, stage.field.name, stage.key].join('|');
+  const [comment, setComment] = useState(() => added.get(key));
   const pin = stage.broken[0] ?? stage.changed;
 
   const addComment = async (text: string) => {
@@ -39,6 +47,7 @@ function useSorts({ project, design, screen, skin, stage }: Asked, onSorted: (en
       look: { skin, viewport: stage.viewport.id, profile: profileOf(screen) },
       text,
     });
+    added.set(key, id);
     setComment(id);
     return id;
   };
@@ -57,15 +66,18 @@ function useSorts({ project, design, screen, skin, stage }: Asked, onSorted: (en
       ...(stage.size === undefined ? {} : { size: stage.size }),
       ...(limit ? { limit } : {}),
     };
+    const shown = window.location.search;
     try {
       const id = choice === 'bug' ? await addComment(text) : undefined;
-      onSorted(await writes.sort.mutateAsync({ ...request, ...(id ? { comment: id } : {}) }));
+      const entry = await writes.sort.mutateAsync({ ...request, ...(id ? { comment: id } : {}) });
+      added.delete(key);
+      onSorted(entry, window.location.search === shown);
     } catch {
       // The mutation keeps the error, shown below the choice.
     }
   };
 
-  return { sort, pin, error: writes.error, saving: writes.saving };
+  return { sort, pin, isAdded: comment !== undefined, error: writes.error, saving: writes.saving };
 }
 
 function Confirm({
@@ -83,7 +95,7 @@ function Confirm({
   return (
     <>
       <p className="dz-sortnote">
-        {HINT[choice]}
+        {hintOf(choice, stage)}
         {limit && (
           <>
             {' '}
@@ -101,7 +113,13 @@ function Confirm({
   );
 }
 
-function BugText(props: { pin: string; start: string; saving: boolean; onSort: (text: string) => void }) {
+function BugText(props: {
+  pin: string;
+  start: string;
+  isAdded: boolean;
+  saving: boolean;
+  onSort: (text: string) => void;
+}) {
   const [text, setText] = useState(props.start);
   const trimmed = text.trim();
   return (
@@ -114,20 +132,30 @@ function BugText(props: { pin: string; start: string; saving: boolean; onSort: (
     >
       <label>
         <span className="sr-only">Comment</span>
-        <textarea rows={7} maxLength={4000} value={text} onChange={(event) => setText(event.target.value)} />
+        <textarea
+          readOnly={props.isAdded}
+          rows={7}
+          maxLength={4000}
+          value={text}
+          onChange={(event) => setText(event.target.value)}
+        />
       </label>
-      <p className="dz-sortnote">A comment on el:{props.pin}, for people and agents.</p>
+      <p className="dz-sortnote">
+        {props.isAdded
+          ? 'The comment is added. The break is not sorted yet.'
+          : `A comment on el:${props.pin}, for people and agents.`}
+      </p>
       <button type="submit" className="btn" disabled={!trimmed || props.saving}>
-        Add comment
+        {props.isAdded ? 'Sort as bug' : 'Add comment'}
       </button>
     </form>
   );
 }
 
 /** The question under a break, and what each answer does before it is given. */
-export function Sort(props: Asked & { value: string; onSorted: (entry: DesignSorted) => void }) {
+export function Sort(props: Asked & { value: string; onSorted: (entry: DesignSorted, stayed: boolean) => void }) {
   const { stage, value, onSorted } = props;
-  const { sort, pin, error, saving } = useSorts(props, onSorted);
+  const { sort, pin, isAdded, error, saving } = useSorts(props, onSorted);
   const [choice, setChoice] = useState<Answer>();
   const box = useRef<HTMLDivElement>(null);
   // What the answer does may be below the edge of a bottom sheet.
@@ -153,6 +181,7 @@ export function Sort(props: Asked & { value: string; onSorted: (entry: DesignSor
           <BugText
             pin={pin.id}
             start={commentOf(stage, value)}
+            isAdded={isAdded}
             saving={saving}
             onSort={(text) => void sort('bug', text)}
           />
@@ -172,16 +201,22 @@ export function Sort(props: Asked & { value: string; onSorted: (entry: DesignSor
 }
 
 /** For a value that is sorted already, such as one a link opens. */
-export function SortedAs({ project, entry, readOnly }: { project: string; entry: DesignSorted; readOnly: boolean }) {
+export function SortedAs(props: { project: string; entry: DesignSorted; readOnly: boolean; onUndone: () => void }) {
+  const { project, entry, readOnly, onUndone } = props;
   const { people } = useDesignReview(project).data ?? {};
-  const { unsort } = useReviewWrites(project);
+  const { unsort, undo } = useReviewWrites(project);
   return (
     <div className="empty-note dz-sortedas">
       <p>
         Sorted by {personOf(people, entry.by).name}: <b>{ANSWERS[entry.choice]}</b>. {entry.says}
       </p>
       {!readOnly && (
-        <button type="button" className="btn ghost" disabled={unsort.isPending} onClick={() => unsort.mutate(entry.id)}>
+        <button
+          type="button"
+          className="btn ghost"
+          disabled={unsort.isPending}
+          onClick={() => undo(entry.id, onUndone)}
+        >
           Undo
         </button>
       )}

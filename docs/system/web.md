@@ -280,7 +280,8 @@ the design is left. Results stay in the page's memory; the server stores nothing
   or what holds it, now touches a neighbour. What the page as designed has too is left out.
 - A size that breaks is halved to the smallest that does (`engine.ts`): where the first problem starts
   and where it becomes an error. "Fits" is the largest size with nothing new wrong.
-- `breaks.ts` groups by field, one stage for each rule. Review marks the **changed** element dashed, what
+- `breaks.ts` groups by field, one stage for each rule, told by its smallest size; a value without a size (a script, an
+  `enum` value, a number) has its own, unless a text of its length is listed. Review marks the **changed** element dashed, what
   **breaks** in its severity's colour, and what it **touches** in yellow; often not the same element.
 
 ### Sorting what breaks
@@ -288,13 +289,15 @@ the design is left. Results stay in the page's memory; the server stores nothing
 Under a break, **What is this?** takes one of three answers (`SortChoice.tsx`), stored by the installation
 ([designs](designs.md#sorted-breaks)); then the next break is shown. Each says what it does before it is
 given. **Bug** adds a comment pinned to the first broken element (else the changed one) with the field, size,
-problem, width and limit filled in; if only the second write fails, trying again adds no second comment.
+problem, width and limit filled in; if only the second write fails, trying again adds no second comment. The focus goes to what opens, and the
+answer is announced.
 Viewers see no question and no Undo.
 
 A sorted break is left out of the counts and lists (`sorting.ts`) while it holds: the same rule at the same
 or a larger size; for **Can't happen**, any rule at that size or larger. It is listed again when a smaller
 size breaks, when the field's schema differs (`fingerprint`, without titles, descriptions, examples and
-defaults), or when a bug's comment is resolved. Findings' **Sorted** (`?sorted=1`) lists every answer, says
+defaults), or when a bug's comment is resolved. A value without a size is
+sorted alone. Findings' **Sorted** (`?sorted=1`) lists every answer, says
 which no longer hold, links a bug's comment, and has **Undo**. A link to a sorted value says how it was sorted.
 
 ## Nginx
