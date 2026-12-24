@@ -5,7 +5,7 @@ import { useWindow } from './useWindow.js';
 import { indicesOf, offsetsOf, rangeOf, scrollToShow } from './windowing.js';
 
 /** Extra rows and columns rendered beyond the edges, so a short scroll shows no blank band. */
-const OVERSCAN_ROWS = 3;
+const OVERSCAN_ROWS = 6;
 const OVERSCAN_COLS = 2;
 
 export const cellId = (at: Cell) => `${at.row}:${at.col}`;

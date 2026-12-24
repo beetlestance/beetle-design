@@ -23,8 +23,8 @@ export interface BlobStore {
   publish(upload: string, sha256: string): Promise<boolean>;
   head(sha256: string, bytes: number): Promise<Uint8Array>;
   read(sha256: string): Promise<Uint8Array>;
-  /** The stored blob's bytes in order, for streaming; and its size. */
-  stream(sha256: string): AsyncIterable<Uint8Array>;
+  /** The stored blob's size and its bytes in order, in one request to where it is kept. */
+  open(sha256: string): Promise<{ size: number; bytes: AsyncIterable<Uint8Array> }>;
   size(sha256: string): Promise<number>;
   discard(upload: string): Promise<void>;
   /** Deletes a stored blob; a blob already gone is not an error. */

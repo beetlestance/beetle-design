@@ -60,8 +60,10 @@ chain (`AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_SESSION_TOKEN`, roles)
   (`PutObject` with `x-amz-checksum-sha256` up to 16 MiB, else multipart of 8 MiB parts),
   check the stored size, then record the blob. An object already there at that size is not
   written again. A failure answers 500, records nothing and keeps the staged file.
-- **Reads**: `HeadObject`, ranged and streamed `GetObject`. **Removal** deletes objects
-  nothing names; a missing object is not an error.
+- **Reads**: `HeadObject`, ranged and streamed `GetObject`. An image is served with one
+  `GetObject`, which gives its length and bytes; the type is read from its first bytes, and a 304
+  reads nothing from the store. **Removal** deletes objects nothing names; a missing object is not
+  an error.
 - **Unused-files sweep** (`application/sweep-unused.ts`, `bootstrap/unused-sweep.ts`): 30 s
   after start, then every 24 h, one run at a time, without delaying requests. A file is unused
   when nothing names it (the removal rule, `sqlite/orphans.ts`) and it is older than

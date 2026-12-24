@@ -7,6 +7,7 @@ import { Segment } from '../../components/Segment.js';
 import { useTheme } from '../../components/Theme.js';
 import { DesignDock } from './DesignDock.js';
 import { DesignTop } from './DesignTop.js';
+import { createKept, type Kept } from './kept.js';
 import { AbsentRows, AbsentScreens } from './NotInDesign.js';
 import { MatrixCell, cellWidth } from './MatrixCell.js';
 import { MatrixFilters, chosen, type Choices } from './MatrixFilters.js';
@@ -26,10 +27,11 @@ interface SectionProps {
   profile: string;
   params: URLSearchParams;
   root: Element | null;
+  kept: Kept;
   onLive: (by: number) => void;
 }
 
-function Section({ workspace, screen, columns, profile, params, root, onLive }: SectionProps) {
+function Section({ workspace, screen, columns, profile, params, root, kept, onLive }: SectionProps) {
   const path = screenPath(workspace.project, screen.id);
   const count = `${screen.states.length} ${screen.states.length === 1 ? 'state' : 'states'}`;
   return (
@@ -49,11 +51,13 @@ function Section({ workspace, screen, columns, profile, params, root, onLive }: 
                 <MatrixCell
                   key={`${skin.id}/${viewport.id}`}
                   design={workspace.design}
-                  look={{ screen, state, profile, skin: skin.id }}
+                  {...{ screen, state, profile }}
+                  skin={skin.id}
                   viewport={viewport}
                   to={path + carried(params, { state: state.id, skin: skin.id, vp: viewport.id })}
                   label={`${screen.title} · ${stateName(state.id)}, ${skin.label}, ${viewport.label}`}
                   root={root}
+                  kept={kept}
                   onLive={onLive}
                 />
               )),
@@ -128,6 +132,7 @@ function useMatrixView(workspace: ReadyWorkspace) {
 export function DesignMatrix({ workspace }: { workspace: ReadyWorkspace }) {
   const view = useMatrixView(workspace);
   const [root, setRoot] = useState<Element | null>(null);
+  const [kept] = useState(() => createKept());
   const [live, setLive] = useState(0);
   const [sheet, setSheet] = useState(false);
   const onLive = useCallback((by: number) => setLive((n) => n + by), []);
@@ -148,6 +153,7 @@ export function DesignMatrix({ workspace }: { workspace: ReadyWorkspace }) {
             profile={profile}
             params={params}
             root={root}
+            kept={kept}
             onLive={onLive}
           />
         ))}

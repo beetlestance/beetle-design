@@ -3,6 +3,7 @@ import type { Missing, ReviewModel, Shot } from '../model.js';
 import { labelOf } from '../selection.js';
 import type { ChangesView } from './changes.js';
 import type { CaseRow, Column, MatrixLayout } from './layout.js';
+import { holdPicture } from './pictures.js';
 
 export interface CellProps {
   model: ReviewModel;
@@ -146,7 +147,16 @@ function Content({ thumbnail, note, findings, scanned, kind, run }: Described) {
   const flag = kind ? FLAG[kind] : run;
   return (
     <>
-      {thumbnail && <img src={thumbnail} alt="" loading="lazy" decoding="async" draggable={false} />}
+      {thumbnail && (
+        // The grid holds only the rows near the screen, so the image neither waits nor is put off.
+        <img
+          src={thumbnail}
+          alt=""
+          decoding="sync"
+          draggable={false}
+          onLoad={(event) => holdPicture(event.currentTarget)}
+        />
+      )}
       {note && <span className="mx-note">{note}</span>}
       {flag && (
         // The flag's word is drawn by CSS from data-flag, so the tile's text stays the findings

@@ -12,12 +12,37 @@ import { projectPathPattern, revisionIdPattern } from './params.js';
 const error = (code: string, message: string) => ({ error: code, message });
 const hex = /^[0-9a-f]{64}$/;
 
+/** Enough of a file to know its type. */
+const HEAD_BYTES = 12;
+
 /** The media type from the first bytes; only PNG screenshots and WebP thumbnails are served. */
 function mediaType(head: Uint8Array): string | undefined {
   const ascii = (from: number, to: number) => String.fromCharCode(...head.subarray(from, to));
   if (head[0] === 0x89 && ascii(1, 4) === 'PNG') return 'image/png';
   if (ascii(0, 4) === 'RIFF' && ascii(8, 12) === 'WEBP') return 'image/webp';
   return undefined;
+}
+
+/** The picture's type and all its bytes; undefined, and nothing left open, when it is no picture. */
+async function typed(bytes: AsyncIterable<Uint8Array>) {
+  const rest = bytes[Symbol.asyncIterator]();
+  let start = Buffer.alloc(0);
+  for (let next = await rest.next(); !next.done; next = await rest.next()) {
+    start = Buffer.concat([start, next.value]);
+    if (start.length >= HEAD_BYTES) break;
+  }
+  const type = mediaType(start);
+  if (!type) {
+    await rest.return?.();
+    return undefined;
+  }
+  async function* whole() {
+    yield start;
+    yield* { [Symbol.asyncIterator]: () => rest };
+  }
+  // Closed with the answer, even one given up before the file was read to its end.
+  const body = Readable.from(whole()).once('close', () => void rest.return?.());
+  return { type, body };
 }
 
 export function viewerRoutes(
@@ -44,18 +69,21 @@ export function viewerRoutes(
     if (!hex.test(sha256)) return reply.code(400).send(error('invalid_request', 'Need a SHA-256.'));
     const standing = standingOf(request);
     const visible = (await store.blobProjects(sha256)).some((project) => roleOn(standing, project) !== null);
-    const type = visible ? mediaType(await blobs.head(sha256, 12)) : undefined;
-    if (!type) return reply.code(404).send(error('not_found', 'No such image.'));
+    if (!visible) return reply.code(404).send(error('not_found', 'No such image.'));
+    const tag = `"${sha256}"`;
     // Content-addressed, so the bytes behind a hash never change; private because it needs a session.
-    reply
-      .header('Cache-Control', 'private, max-age=31536000, immutable')
-      .header('ETag', `"${sha256}"`)
-      .header('Content-Type', type)
-      .header('Content-Length', String(await blobs.size(sha256)))
+    // Said on a 304 too, or the answer's `no-store` would replace what the browser kept.
+    const kept = () => reply.header('Cache-Control', 'private, max-age=31536000, immutable').header('ETag', tag);
+    if (request.headers['if-none-match'] === tag) return kept().code(304).send();
+    const { size, bytes } = await blobs.open(sha256);
+    const picture = await typed(bytes);
+    if (!picture) return reply.code(404).send(error('not_found', 'No such image.'));
+    kept()
+      .header('Content-Type', picture.type)
+      .header('Content-Length', String(size))
       .header('X-Content-Type-Options', 'nosniff')
       .header('Content-Security-Policy', "default-src 'none'; sandbox")
       .header('Content-Disposition', 'inline');
-    if (request.headers['if-none-match'] === `"${sha256}"`) return reply.code(304).send();
-    return reply.send(Readable.from(blobs.stream(sha256)));
+    return reply.send(picture.body);
   });
 }

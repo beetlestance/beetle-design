@@ -22,7 +22,7 @@ export function caseNews(position: number, total: number, title: string): string
 
 /** A polite announcement each time another case opens (not for the one the page opened on), so a
     screen reader hears where Next, Previous, a key or a decision went. */
-function useCaseNews(current: string, sentence: string): string {
+export function useCaseNews(current: string, sentence: string): string {
   const [news, setNews] = useState('');
   const shown = useRef(current);
   useEffect(() => {

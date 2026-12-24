@@ -14,8 +14,8 @@ import {
   type Rect,
   type ToFrame,
 } from '../../../frame/protocol.js';
+import { FRAMES } from './frames.js';
 
-export const FRAME_URL = '/frame/index.html';
 const ANSWER_MS = 5000;
 
 export interface FrameResult {
@@ -191,7 +191,7 @@ function Frame(props: LiveFrameProps & { onLeft: () => void }) {
       ref={frame}
       className={inert ? 'dz-iframe is-inert' : 'dz-iframe'}
       sandbox="allow-scripts"
-      src={FRAME_URL}
+      src={FRAMES.live}
       title={title}
       style={style}
       tabIndex={inert ? -1 : 0}

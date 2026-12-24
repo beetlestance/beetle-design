@@ -112,29 +112,53 @@ function askedFor({ design }: Sides, wanted: string | undefined): string {
   return ` · ${labelOf(design.file.skins, skin)} · ${labelOf(design.file.viewports, viewport)}`;
 }
 
-/** The frame for a state no case implements, or a case with no screenshot in the skin and viewport asked for. */
-export function CaseMissing({ side, sel, model }: { side: CaseSide; sel: Selection; model: ReviewModel }) {
-  const [params] = useSearchParams();
+interface Missing {
+  side: CaseSide;
+  sel: Selection;
+  model: ReviewModel;
+}
+
+/** What has no screenshot, in words, and the way to one the case does have. */
+function missingOf({ side, sel, model }: Missing) {
   const { sides, at } = side;
   const unit = at && sides.pairing?.unitOf(at.key);
   const name = `${unit?.name ?? 'this case'}${sel.absent ? '' : askedFor(sides, sel.uncaptured)}`;
   const first = sel.item && orderedShots(model, sel.item.id)[0];
+  return {
+    name,
+    title: sel.absent ? 'Not implemented yet' : 'Not captured',
+    text: `${model.revision.label} has no screenshot of ${name}.`,
+    see: first && (
+      <button type="button" className="btn ghost" onClick={() => sel.pickShot(first)}>
+        See {labelOf(model.skins, first.skin)} · {labelOf(model.viewports, first.viewport)}
+      </button>
+    ),
+  };
+}
+
+/** The frame for a state no case implements, or a case with no screenshot in the skin and viewport asked for. */
+export function CaseMissing(props: Missing) {
+  const [params] = useSearchParams();
+  const { sides, at } = props.side;
+  const { name, title, text, see } = missingOf(props);
   return (
-    <Nothing
-      caption={name}
-      title={sel.absent ? 'Not implemented yet' : 'Not captured'}
-      text={`${model.revision.label} has no screenshot of ${name}.`}
-    >
+    <Nothing caption={name} title={title} text={text}>
       <span className="sd-actions">
-        {first && (
-          <button type="button" className="btn ghost" onClick={() => sel.pickShot(first)}>
-            See {labelOf(model.skins, first.skin)} · {labelOf(model.viewports, first.viewport)}
-          </button>
-        )}
+        {see}
         <Link className="btn ghost" to={toDesign(sides, 'review', params, at)}>
           See the design
         </Link>
       </span>
+    </Nothing>
+  );
+}
+
+/** The same where the screenshot would be in Compare with design, beside the design itself. */
+export function CaseGap(props: Missing) {
+  const { title, text, see } = missingOf(props);
+  return (
+    <Nothing title={title} text={text}>
+      {see && <span className="sd-actions">{see}</span>}
     </Nothing>
   );
 }

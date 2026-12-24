@@ -1,6 +1,7 @@
 /* Compare with design (`with=beside`, `swipe` or `opacity` in the link): a case's screenshot against
-   the live page it implements. Nothing is written here; Stop comparing goes back to the case. */
-import { useState } from 'react';
+   the live page it implements, state by state; a state without one shows the page alone and says so.
+   The one thing written here is an Admin's correction of a pair; Stop comparing goes back. */
+import { useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { viewportIcon } from '../../../components/Icon.js';
 import { Segment, Sep } from '../../../components/Segment.js';
@@ -8,9 +9,9 @@ import { DesignDock } from '../../design/DesignDock.js';
 import { useFit } from '../../design/useFit.js';
 import { usePairChange } from '../../sides/data.js';
 import { WITH_PARAM } from '../../sides/links.js';
-import { CaseMissing, CasePath, useCaseSide, type CaseSide } from '../CaseSide.js';
+import { CaseGap, CasePath, useCaseSide, type CaseSide } from '../CaseSide.js';
 import { MoreMenu } from '../MoreMenu.js';
-import type { ReviewModel, Shot } from '../model.js';
+import type { Picture, ReviewModel, Shot } from '../model.js';
 import { PathBar } from '../PathBar.js';
 import { screenKeys, ScreenTabs, useScreen, withChange } from '../ScreenTabs.js';
 import { cycleShot, labelOf, shotAt } from '../selection.js';
@@ -19,6 +20,7 @@ import { useReviewKeys } from '../useReviewKeys.js';
 import { useSelection, type Selection } from '../useSelection.js';
 import { AgainstStage, type AgainstMode } from './AgainstStage.js';
 import { PairPick } from './PairPick.js';
+import { StateSteps, stepsOf } from './StateSteps.js';
 import { useAgainst } from './useAgainst.js';
 import { VersionPick } from './VersionPick.js';
 
@@ -94,7 +96,7 @@ function Controls(props: {
           onPick: () => mode.pick(key),
         }))}
       />
-      {mode.mode === 'opacity' && (
+      {mode.mode === 'opacity' && shot && (
         <label className="sd-range">
           Design
           <input
@@ -114,17 +116,48 @@ function Controls(props: {
   );
 }
 
-/** Both sides, and how to change what pairs; `page` once the design and the screenshot are known. */
-function useStage(model: ReviewModel, { sides }: CaseSide, { item, shot }: Selection) {
-  const against = useAgainst(sides, model, item, shot);
+/** Both sides, and how to change what pairs; `page` once the design's side is known. */
+function useStage(model: ReviewModel, { sides, key }: CaseSide, sel: Selection) {
+  const against = useAgainst(sides, model, sel);
   const pair = usePairChange(sides.project);
   const { design, side } = against;
   const { pairing } = sides;
-  const page = design && side && pairing && item && shot ? { design, side, pairing, item, shot } : undefined;
+  const { item, shot } = sel;
+  const page =
+    design && side && pairing && key !== undefined ? { design, side, pairing, item, shot, current: key } : undefined;
   return { against, viewport: side?.viewport ?? shot ?? UNKNOWN, pair, page };
 }
 
 type StageState = ReturnType<typeof useStage>;
+
+/** The design's size; a page taller than the viewport is drawn as tall as its screenshot. */
+function sizeOn(viewport: { width: number; height: number }, picture: Picture | undefined) {
+  const tall = picture ? Math.round((picture.height / picture.width) * viewport.width) : 0;
+  return { width: viewport.width, height: Math.max(viewport.height, tall) };
+}
+
+/** "Dark · Desktop 1440", in the screenshot's words, else the design's. */
+function lookOn(model: ReviewModel, { design, side, shot }: NonNullable<StageState['page']>): string {
+  const [skins, viewports, skin, viewport] = shot
+    ? [model.skins, model.viewports, shot.skin, shot.viewport]
+    : [design.file.skins, design.file.viewports, side.look?.skin ?? '', side.viewport.id];
+  const named = [labelOf(skins, skin), labelOf(viewports, viewport)].filter(Boolean).join(' · ');
+  return `${named} ${side.viewport.width}`;
+}
+
+function ImplementationCaption({ model, against }: { model: ReviewModel; against: StageState['against'] }) {
+  return (
+    <span className="sd-cap">
+      <b>Implementation</b> {model.revision.label}
+      {against.built && (
+        <span className="sd-built">
+          built from {against.built.name}
+          {against.newer && `, ${against.newer} approved since`}
+        </span>
+      )}
+    </span>
+  );
+}
 
 function Page(props: {
   model: ReviewModel;
@@ -133,41 +166,32 @@ function Page(props: {
   mode: AgainstMode;
   opacity: number;
   scale: number;
+  onOpen: CaseSide['open'];
+  missing: ReactNode;
 }) {
-  const { model, page, stage, mode, opacity, scale } = props;
-  const { design, side, pairing, item, shot } = page;
+  const { model, page, stage, mode, opacity, scale, onOpen, missing } = props;
+  const { design, side, pairing, item, shot, current } = page;
   const { viewport, against, pair } = stage;
-  const picture = model.picture(shot);
-  // A page taller than the viewport is drawn as tall as its screenshot.
-  const tall = Math.round((picture.height / picture.width) * viewport.width);
-  const size = { width: viewport.width, height: Math.max(viewport.height, tall) };
+  const picture = shot && model.picture(shot);
+  const alt = `Screenshot of ${item?.title ?? ''}`;
   return (
     <AgainstStage
-      drawn={{ design, side, picture, alt: `Screenshot of ${item.title}`, scale, ...size }}
+      drawn={{ design, side, picture, alt, scale, ...sizeOn(viewport, picture) }}
       mode={mode}
       opacity={opacity}
-      look={`${labelOf(model.skins, shot.skin)} · ${labelOf(model.viewports, shot.viewport)} ${viewport.width}`}
+      look={lookOn(model, page)}
+      missing={missing}
       designCaption={
         <span className="sd-cap">
           <b>Design</b>
           <VersionPick against={against} side={side} />
           <PairPick
-            {...{ design, pairing, model, item, shot }}
+            {...{ design, pairing, model, item, shot, current, onOpen }}
             onPair={(change) => pair.mutate({ ...change, version: side.version.id })}
           />
         </span>
       }
-      implementationCaption={
-        <span className="sd-cap">
-          <b>Implementation</b> {model.revision.label}
-          {against.built && (
-            <span className="sd-built">
-              built from {against.built.name}
-              {against.newer && `, ${against.newer} approved since`}
-            </span>
-          )}
-        </span>
-      }
+      implementationCaption={<ImplementationCaption model={model} against={against} />}
     />
   );
 }
@@ -190,10 +214,16 @@ function Stage(
 ) {
   const { model, side, sel, mode, opacity, stage, fit } = props;
   const { page, against, pair } = stage;
-  if (sel.absent || (sel.item && !sel.shot)) return <CaseMissing side={side} sel={sel} model={model} />;
   return (
     <div className="dz-fit" ref={fit.ref}>
-      {page && <Page {...{ model, page, stage, mode, opacity }} scale={fit.scale} />}
+      {page && (
+        <Page
+          {...{ model, page, stage, mode, opacity }}
+          scale={fit.scale}
+          onOpen={side.open}
+          missing={<CaseGap side={side} sel={sel} model={model} />}
+        />
+      )}
       {!page && <NoPage model={model} sel={sel} failed={against.failed} />}
       {pair.isError && (
         <p className="dz-failnote" role="alert">
@@ -204,30 +234,33 @@ function Stage(
   );
 }
 
-function useAgainstKeys(model: ReviewModel, sel: Selection, mode: Mode) {
+function useAgainstKeys(model: ReviewModel, sel: Selection, mode: Mode, side: CaseSide) {
   const [, go] = useScreen();
+  const steps = stepsOf(model, side);
   const cycle = (axis: 'skin' | 'viewport') => () => {
     const next = sel.shot && cycleShot(model, sel.shot, axis);
     if (next) sel.pickShot(next);
   };
   useReviewKeys({
     ...screenKeys('review', go),
+    j: () => steps.next && side.open(steps.next),
+    k: () => steps.previous && side.open(steps.previous),
     s: cycle('skin'),
     v: cycle('viewport'),
     b: () => mode.pick(mode.next),
     Escape: () => mode.pick(undefined),
   });
-  return go;
+  return { go, steps };
 }
 
 function Compare({ model, project, side, sel }: Props & { side: CaseSide; sel: Selection }) {
   const mode = useMode();
   const [opacity, setOpacity] = useState(0.5);
-  const go = useAgainstKeys(model, sel, mode);
+  const { go, steps } = useAgainstKeys(model, sel, mode, side);
   const stage = useStage(model, side, sel);
   const { viewport } = stage;
-  // Two pages share the width; a narrow window stacks them.
-  const beside = mode.mode === 'beside' && !window.matchMedia(NARROW).matches;
+  // Two pages share the width, as does the note where there is no screenshot; a narrow window stacks them.
+  const beside = (mode.mode === 'beside' || !sel.shot) && !window.matchMedia(NARROW).matches;
   const fit = useFit(beside ? viewport.width * 2 + GAP * 2 : viewport.width, viewport.height);
   return (
     <div className="rv dz has-sides">
@@ -241,14 +274,10 @@ function Compare({ model, project, side, sel }: Props & { side: CaseSide; sel: S
           more={<MoreMenu project={project} model={model} />}
         />
         <ScreenTabs at={side.at} />
-        <div className="rv-loop">
-          <button type="button" className="btn ghost" onClick={() => mode.pick(undefined)}>
-            Stop comparing
-          </button>
-        </div>
+        <StateSteps steps={steps} side={side} onStop={() => mode.pick(undefined)} />
       </header>
       <main id="review-main" className="rv-main dz-stage is-against" aria-label="Compare with design">
-        <h1 className="sr-only">{`${model.project.name}: ${sel.item?.title ?? ''}, compared with the design`}</h1>
+        <h1 className="sr-only">{`${model.project.name}: ${sel.item?.title ?? sel.absent?.name ?? ''}, compared with the design`}</h1>
         <Stage {...{ model, side, sel, opacity, stage, fit }} mode={mode.mode} />
       </main>
       <Controls

@@ -72,6 +72,13 @@ show at the same size:
 - **Swipe**: drag the line, press where it should go, or use the arrow keys.
 - **Opacity**: fade the screenshot over the design.
 
+To compare another state, choose it in the menu above the design. Both sides go to it, at the same
+skin and viewport. A state with no screenshot is marked **not implemented**: the design still shows,
+with **Not implemented yet** beside it where the screenshot would be, also in Swipe and Opacity. A
+skin or viewport with no screenshot says **Not captured** the same way. Previous and next, at
+the top right, step through the states that have both a design and a screenshot; so do `k` and `j`,
+and the left and right arrow keys (on the swipe line, the arrows move the line).
+
 `b` changes between them, `s` and `v` change the skin and viewport, and Escape goes back. The version
 of the design is the one the screenshots were built from, if their upload said so, and the caption tells you when a
 newer one was approved since. Otherwise it is the one approved for the screen, or the newest named one. Choose another
@@ -83,7 +90,8 @@ not approve the design.
 
 ## Correct a pair
 
-When a case shows the wrong state, or none, an Admin of the project can choose the right one above the
-design in **Compare with design**, or **Not in the design**. A skin or viewport whose id the design
-does not have can be paired there too. The choice is kept for later uploads. **Pair by id again**
-undoes it.
+When a case shows the wrong state, or none, an Admin of the project can correct it in **Compare with
+design**: open the menu above the design, choose **Change what this screenshot is paired with…**,
+then the right state, or **Not in the design**. A skin or viewport whose id the design does not have
+can be paired there too. The choice is kept for later uploads. **Pair by id again**, at the end of
+the menu while a corrected pair is on view, undoes it.
