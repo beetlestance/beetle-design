@@ -294,6 +294,9 @@ the design is left. Results stay in the page's memory; the server stores nothing
 - The frame answers `try` with `tried`: the element showing the field, and what Overflow, Clipping,
   Overlap and Formatting find, plus one check used only here, "leaves no space": the changed element,
   or what holds it, now touches a neighbour. What the page as designed has too is left out.
+  A neighbour is in the same layer: not what a fixed bar, dialog or drawer the other is not in holds,
+  nor what lies behind it. The changed element itself may be positioned (a count on a button). The rule
+  compares boxes, so two that are not drawn (a plain button, a table cell) can touch with space to see.
 - A size that breaks is halved to the smallest that does (`engine.ts`): where the first problem starts
   and where it becomes an error. "Fits" is the largest size with nothing new wrong.
 - `breaks.ts` groups by field, one stage for each rule, told by its smallest size; a value without a size (a script, an

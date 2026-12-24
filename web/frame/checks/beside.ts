@@ -2,7 +2,7 @@
    content, and only when the page as designed leaves some: many things touch on purpose. */
 import { shownElements, type Problem } from './problem.js';
 import { isDrawn } from './spill.js';
-import { across, down, textNodes } from './visible.js';
+import { across, branch, commonOf, down, layered, textNodes } from './visible.js';
 
 const CONTROL = 'button, a[href], input, select, textarea, [role="switch"], [role="checkbox"]';
 
@@ -15,6 +15,14 @@ function holders(el: Element): Element[] {
   return out;
 }
 
+/** One of the two is in a bar, dialog or other layer that the other is not in: their boxes can meet
+    on screen without the two being side by side. The changed element itself may be positioned (a
+    count on a button): it still has neighbours. */
+function apart(at: Element, other: Element, subject: Element): boolean {
+  const top = commonOf(at, other);
+  return branch(other, top).some(layered) || branch(at, top).some((el) => el !== subject && layered(el));
+}
+
 /** The space between two things side by side; undefined for two that are not. */
 function gapOf(a: Element, b: Element): number | undefined {
   const [mine, other] = [a.getBoundingClientRect(), b.getBoundingClientRect()];
@@ -25,15 +33,12 @@ function gapOf(a: Element, b: Element): number | undefined {
 export function beside(subject: Element): Problem[] {
   const around = holders(subject);
   const things = shownElements().filter(
-    (el) =>
-      el.hasAttribute('data-id') &&
-      !el.contains(subject) &&
-      !subject.contains(el) &&
-      !/^(absolute|fixed)$/.test(getComputedStyle(el).position) &&
-      isThing(el),
+    (el) => el.hasAttribute('data-id') && !el.contains(subject) && !subject.contains(el) && isThing(el),
   );
   return things.flatMap((element): Problem[] => {
-    const gaps = around.filter((at) => !at.contains(element)).flatMap((at) => gapOf(at, element) ?? []);
+    const gaps = around
+      .filter((at) => !at.contains(element) && !apart(at, element, subject))
+      .flatMap((at) => gapOf(at, element) ?? []);
     const gap = Math.min(...gaps);
     if (gap >= 1) return [];
     return [

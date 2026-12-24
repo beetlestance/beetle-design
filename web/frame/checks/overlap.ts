@@ -1,7 +1,7 @@
 /* Text and controls that lie over each other when nothing asked them to: neither is positioned,
    transformed, pulled by a negative margin or placed in the other's grid cell. */
 import { shownElements, type Problem } from './problem.js';
-import { across, down, edgesOf, lifted, linesOf, seen, textNodes, type Box } from './visible.js';
+import { across, branch, commonOf, down, edgesOf, lifted, linesOf, seen, textNodes, type Box } from './visible.js';
 
 /** Letters of tight type touch; two things over each other share more. */
 const SLACK = 3;
@@ -28,19 +28,6 @@ function things(): Thing[] {
       return box2 ? [{ element, box: box2 }] : [];
     });
   });
-}
-
-/** The ancestors of `el` below `top`, itself first. */
-function branch(el: Element, top: Element): Element[] {
-  const out: Element[] = [];
-  for (let at: Element | null = el; at && at !== top; at = at.parentElement) out.push(at);
-  return out;
-}
-
-function commonOf(a: Element, b: Element): Element {
-  let at: Element = a;
-  while (!at.contains(b) && at.parentElement) at = at.parentElement;
-  return at;
 }
 
 /** Both given the same place in one grid. */
