@@ -191,7 +191,8 @@ Review. The link carries `version`, `profile`, `skin`, `vp` and each view's choi
   content profile. A cell is drawn when it is on screen or within 240 px above or below, and stays
   drawn after it leaves: up to 90 cells away from the screen, or 30 at 760 px and under or on a
   touch-only device (`pointer: coarse`), chosen when the Matrix opens; those gone longest are let go
-  first (`kept.ts`; each is a page in memory). Another profile or version draws a cell again only when it
+  first (`kept.ts`; each is a page in memory). A tab hidden for 5 minutes lets go of all of them (on
+  return, if its timer did not run); cells on or near the screen stay. Another profile or version draws a cell again only when it
   is next on screen. A profile the screen does not claim is "Not claimed". Screen, skin and
   viewport chips filter; a cell or screen name opens Review.
 - **Review** (`/design/screens/{screen}?state=&run=1`): one screen's states at the left, previous
