@@ -23,6 +23,10 @@ import { StatesRail } from './StatesRail.js';
 import { NotInDesign } from './NotInDesign.js';
 import { useSides } from '../sides/context.js';
 import type { ScreenDef, StateDef } from './model.js';
+import { ContentPanel, ContentSection } from './trying/ContentPanel.js';
+import { shownOf, useTried, type Shown, type Tried } from './trying/link.js';
+import { useRun } from './trying/store.js';
+import { marksOf } from './trying/words.js';
 import { carried, designPath, lookOf, screenPath, useQueryChange } from './view.js';
 import { useReviewing, type Reviewing } from './useReviewing.js';
 import type { ReadyWorkspace } from './workspace.js';
@@ -37,7 +41,9 @@ function useReviewView(workspace: ReadyWorkspace, screen: ScreenDef) {
   const state = screen.states.find((s) => s.id === params.get('state')) ?? defaultState(screen);
   const index = screen.states.indexOf(state);
   const run = params.get('run') === '1';
-  const pick = (next: StateDef) => change({ state: next.id });
+  const pick = (next: StateDef) => change({ state: next.id, try: undefined });
+  const tried = useTried(workspace.design, screen, params.get('try'));
+  const shown = shownOf(useRun(workspace.design.versionId, screen.id), tried);
   const step = (by: number) =>
     pick(screen.states[(index + by + screen.states.length) % screen.states.length] as StateDef);
   const reset = () => state.id !== defaultState(screen).id && pick(defaultState(screen));
@@ -55,7 +61,7 @@ function useReviewView(workspace: ReadyWorkspace, screen: ScreenDef) {
     const match = id === null ? defaultState(screen) : screen.states.find((s) => s.open === id);
     if (match && match.id !== state.id) pick(match);
   };
-  return { look, state, index, run, change, pick, step, reset, opened };
+  return { look, state, index, run, change, pick, step, reset, opened, tried, shown };
 }
 
 type ReviewView = ReturnType<typeof useReviewView>;
@@ -75,6 +81,24 @@ function AgentActivity({ workspace, screen }: { workspace: ReadyWorkspace; scree
         {lock.screen !== screen ? <b>{other?.title ?? lock.screen}</b> : null}
       </span>
     </>
+  );
+}
+
+/** In place of the content profiles while one value is changed. */
+function TriedValue({ tried, onClose }: { tried: Tried; onClose: () => void }) {
+  return (
+    <span className="dz-triedvalue">
+      {tried.field.name} · {tried.label}
+      <button
+        type="button"
+        className="icon-btn"
+        aria-label="Back to the content as designed"
+        {...tip('Back to the content as designed')}
+        onClick={onClose}
+      >
+        <span aria-hidden="true">×</span>
+      </button>
+    </span>
   );
 }
 
@@ -116,17 +140,21 @@ function Controls(props: {
       />
       <span className="dz-dim">{viewport.width} px</span>
       <Sep />
-      <Segment
-        label="Content profile"
-        tray
-        choices={file.profiles.map((p) => ({
-          key: p.id,
-          label: p.label,
-          title: `${p.label} content`,
-          pressed: p.id === profile.id,
-          onPick: () => view.change({ profile: p.id }),
-        }))}
-      />
+      {view.tried ? (
+        <TriedValue tried={view.tried} onClose={() => view.change({ try: undefined })} />
+      ) : (
+        <Segment
+          label="Content profile"
+          tray
+          choices={file.profiles.map((p) => ({
+            key: p.id,
+            label: p.label,
+            title: `${p.label} content`,
+            pressed: p.id === profile.id,
+            onPick: () => view.change({ profile: p.id }),
+          }))}
+        />
+      )}
       <Sep />
       <button type="button" className="dock-btn dz-narrow" onClick={onStates}>
         States
@@ -157,6 +185,18 @@ type Drawn = Parameters<typeof ReviewStage>[0]['look'];
 const found = ({ findings }: CheckedHere, { finding }: Reviewing) =>
   findings.map((f) => ({ anchors: f.anchors, severity: f.severity, selected: f.key === finding }));
 
+/** Comments, with what the checks found, or what the value on the page broke. */
+function marksFor(
+  reviewing: Reviewing,
+  checked: CheckedHere,
+  { tried, shown }: { tried: Tried | undefined; shown: Shown },
+) {
+  const { marks, panel } = reviewing;
+  if (!marks || panel === 'comments') return marks;
+  if (tried) return { ...marks, pins: [], tried: marksOf(shown) };
+  return panel === 'checks' ? { ...marks, found: found(checked, reviewing) } : marks;
+}
+
 function Stage(props: {
   workspace: ReadyWorkspace;
   view: ReviewView;
@@ -168,10 +208,7 @@ function Stage(props: {
 }) {
   const { workspace, view, drawn, reviewing, checked, onScale, onElements } = props;
   const { run } = view;
-  const marks =
-    reviewing.panel === 'checks' && reviewing.marks
-      ? { ...reviewing.marks, found: found(checked, reviewing) }
-      : reviewing.marks;
+  const marks = marksFor(reviewing, checked, view);
   const select = (id: string) => {
     const comment = reviewing.mine.find((c) => c.id === id);
     if (comment) reviewing.select(comment);
@@ -190,6 +227,7 @@ function Stage(props: {
         workspace={workspace}
         look={drawn}
         viewport={view.look.viewport}
+        tried={view.tried}
         onScale={onScale}
         onOpened={view.opened}
         marks={marks}
@@ -198,6 +236,25 @@ function Stage(props: {
         onElements={reviewing.writing.draft ? onElements : undefined}
       />
     </main>
+  );
+}
+
+function ChecksPanel(props: {
+  workspace: ReadyWorkspace;
+  view: ReviewView;
+  screen: ScreenDef;
+  checked: CheckedHere;
+  reviewing: Reviewing;
+}) {
+  const { workspace, view, screen, checked, reviewing } = props;
+  const { design } = workspace;
+  const { tried, shown, change } = view;
+  const at = { design, screen, change };
+  if (tried) return <ContentPanel {...at} tried={tried} shown={shown} onHide={() => reviewing.setPanel('none')} />;
+  return (
+    <DesignChecks version={design.versionId} checked={checked} reviewing={reviewing}>
+      <ContentSection {...at} />
+    </DesignChecks>
   );
 }
 
@@ -224,7 +281,15 @@ function Screen({ workspace, screen }: { workspace: ReadyWorkspace; screen: Scre
     { screen, state, profile: look.profile.id, skin: look.skin.id },
     look.viewport,
   );
-  const drawn = { screen, state, profile: look.profile.id, skin: look.skin.id, run, pin: reviewing.pin };
+  const drawn = {
+    screen,
+    state,
+    profile: look.profile.id,
+    skin: look.skin.id,
+    run,
+    pin: reviewing.pin,
+    fixture: view.tried?.fixture,
+  };
   return (
     <>
       <DesignTop
@@ -265,7 +330,7 @@ function Screen({ workspace, screen }: { workspace: ReadyWorkspace; screen: Scre
       />
       {reviewing.panel === 'comments' && <DesignComments workspace={workspace} reviewing={reviewing} />}
       {reviewing.panel === 'checks' && (
-        <DesignChecks version={workspace.design.versionId} checked={checked} reviewing={reviewing} />
+        <ChecksPanel workspace={workspace} view={view} screen={screen} checked={checked} reviewing={reviewing} />
       )}
       {checked.runner}
       {reviewing.choosing && <ChangesChoice reviewing={reviewing} />}

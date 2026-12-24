@@ -3,6 +3,20 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
+## 0.24.0
+
+Break a design with content (D4, step 2). No database migration.
+
+- **Try content** on a live design's screen, in Findings and in Review's Checks panel: gives one field
+  at a time what its schema allows (nothing, one letter, the longest text, one unbroken word, other
+  scripts, no rows, many rows) and finds the smallest value that breaks the page, at the narrowest and
+  the widest viewport. It runs in the browser, only when started, and can be stopped.
+- What breaks is listed by field, what goes wrong first above. Choosing one shows that value on the
+  live page, with the element that changed, what broke and what it touches marked, and a switch between
+  the size that fits and those that do not. The value is in the link.
+- One more thing the **Clipping** check finds: text that spills out of its own button, card or field.
+- A page that scrolls sideways because of one long word names the element with that word, not the page.
+
 ## 0.23.0
 
 What looks different between two versions of a design (D3, step 4). No database migration.

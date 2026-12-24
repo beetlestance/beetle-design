@@ -91,4 +91,6 @@ export function elementOf(f: Finding): string {
   return more.length > 0 ? `el:${first.id} +${more.length}` : `el:${first.id}`;
 }
 
+export const SEVERITY_TONE = { error: 'is-fail', warning: 'is-warn', notice: 'is-info' } as const;
+
 export const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;

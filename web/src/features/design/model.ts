@@ -142,6 +142,8 @@ export interface Look {
   run?: boolean;
   /** A press reports the element under it. */
   pin?: boolean;
+  /** Content shown instead of the profile's, with one value changed. */
+  fixture?: Record<string, unknown> | undefined;
 }
 
 /** What a frame is asked to draw, or why this combination cannot be drawn. */
@@ -151,7 +153,7 @@ export function drawingOf(design: Design, look: Look): Drawing {
   const { screen, state, profile, skin, run = false, pin = false } = look;
   const html = design.html[screen.id];
   if (html === undefined) return { ok: false, reason: `screens/${screen.id}.html does not exist` };
-  const fixture = design.fixtures[profile];
+  const fixture = look.fixture ?? design.fixtures[profile];
   if (!fixture) return { ok: false, reason: `fixtures/${profile}.json does not exist` };
   return {
     ok: true,

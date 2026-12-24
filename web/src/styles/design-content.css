@@ -1,0 +1,240 @@
+/* Trying content (features/design/trying): Findings' Content group, the Checks panel's part, the
+   value in the dock and the marks over the live page. Colour marks severity only. */
+.dz-trylead {
+  max-width: 80ch;
+  margin: 0 0 12px;
+  color: var(--body);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.dz-tryscreens,
+.dz-tryscreen ul,
+.dz-tryfield ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.dz-tryscreen {
+  overflow: hidden;
+  border-radius: var(--r);
+  box-shadow: inset 0 0 0 1px var(--ring);
+}
+.dz-tryscreen + .dz-tryscreen {
+  margin-top: 12px;
+}
+.dz-tryhead {
+  display: grid;
+  grid-template-columns: 190px minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 16px;
+  min-height: 52px;
+  padding: 8px 14px;
+  font-size: 13px;
+}
+.dz-tryhead h3 {
+  margin: 0;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+}
+.dz-tryhead .btn {
+  grid-column: 4;
+}
+.dz-tryfield {
+  display: grid;
+  grid-template-columns: 190px minmax(0, 1fr);
+  gap: 0 16px;
+  box-shadow: inset 0 1px 0 var(--ring);
+  font-size: 13px;
+}
+.dz-tryfield .dz-fmain {
+  padding: 13px 0 13px 14px;
+}
+.dz-tryfield .dz-fmain small {
+  display: block;
+  margin-top: 2px;
+  color: var(--mute);
+  font-size: 12px;
+  font-weight: 400;
+}
+.dz-trystage {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 84px;
+  align-items: center;
+  gap: 16px;
+  min-height: 44px;
+  padding: 8px 14px;
+  color: var(--ink);
+  text-decoration: none;
+}
+.dz-trystage:hover {
+  background: var(--hover);
+}
+.dz-trystage:focus-visible {
+  outline-offset: -3px;
+}
+.dz-trystage b {
+  margin-right: 4px;
+  color: var(--ink);
+  font-weight: 500;
+}
+.dz-trystage .dz-badge {
+  justify-self: start;
+}
+.dz-tryrun {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--mute);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.dz-trybar {
+  width: 160px;
+  height: 4px;
+  overflow: hidden;
+  border: 0;
+  border-radius: 2px;
+  background: var(--track);
+  appearance: none;
+}
+.dz-trybar::-webkit-progress-bar {
+  background: var(--track);
+}
+.dz-trybar::-webkit-progress-value {
+  background: var(--ink);
+}
+.dz-trybar::-moz-progress-bar {
+  background: var(--ink);
+}
+.dz-tryunknown {
+  margin: 0;
+  padding: 10px 14px;
+  color: var(--body);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.dz-tryunknown p {
+  margin: 0;
+}
+
+/* The Checks panel. */
+.dz-trygroup {
+  margin-top: 10px;
+  padding-top: 8px;
+  box-shadow: inset 0 1px 0 var(--ring);
+}
+.dz-tryline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  padding: 4px;
+  color: var(--body);
+  font-size: 13px;
+}
+.dz-tryline .dz-trybar {
+  width: 80px;
+}
+.dz-tryback {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 6px;
+}
+.dz-trywhen {
+  display: block;
+  line-height: 1.5;
+}
+.dz-trybody {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 0 12px 12px 30px;
+}
+.dz-trybody .seg {
+  flex-wrap: wrap;
+}
+/* On a card the thumb is as light as its track, so it has an edge. */
+.dz-trybody .seg button[aria-pressed='true'],
+.dz-trybody .seg button[aria-pressed='true']:not(:disabled):hover {
+  background: var(--thumb);
+  color: var(--ink);
+  box-shadow:
+    inset 0 0 0 1px var(--field-line),
+    var(--shadow-thumb);
+}
+.dz-find .dz-trybody .dz-where {
+  width: 100%;
+  margin: 0;
+}
+.dz-trybody dd {
+  overflow-wrap: anywhere;
+}
+/* The value on the page, in the dock. */
+.dz-triedvalue {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  padding-left: 10px;
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+/* Over the live page. The changed element is dashed in two greys, so it shows on any design and is
+   not taken for the fault. */
+.dz-found.is-ok {
+  --c: var(--ok);
+}
+.dz-found.is-sel.is-changed {
+  background: none;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.9);
+  outline: 1.5px dashed rgba(0, 0, 0, 0.85);
+  outline-offset: 0;
+}
+.dz-triedname {
+  position: absolute;
+  padding: 3px 7px;
+  border-radius: 6px;
+  background: var(--float);
+  color: var(--ink);
+  font: 600 11px/1.3 var(--sans);
+  white-space: nowrap;
+  box-shadow: 0 0 0 1px var(--ring-strong);
+}
+
+@media (max-width: 760px) {
+  .dz-tryhead {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 4px 12px;
+  }
+  .dz-tryhead > * {
+    grid-column: 1;
+    text-align: left;
+  }
+  .dz-tryhead .btn {
+    grid-row: 1 / 3;
+    grid-column: 2;
+  }
+  .dz-tryfield {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .dz-tryfield .dz-fmain {
+    padding: 12px 14px 0;
+  }
+  .dz-trystage {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 4px 12px;
+  }
+  .dz-trystage .dz-fwhere {
+    grid-row: 2;
+    grid-column: 1;
+    text-align: left;
+  }
+}
