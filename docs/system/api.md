@@ -40,6 +40,7 @@ where "Token" is written and on every other read of a project, and on `GET /acti
 | `POST /api/v1/projects/{p}/design/comments[/{id}/fix\|resolve\|reopen]`; `PUT`, `DELETE /design/decisions/{screen}` | Token or session + CSRF (`fix` project Admin, the rest Reviewer) | [Comments and decisions](designs.md#comments-and-decisions) |
 | `POST /api/v1/projects/{p}/design/sorted`, `DELETE /design/sorted/{id}` | Token or session + CSRF (Reviewer) | [Sorted breaks](designs.md#sorted-breaks) |
 | `GET /api/v1/activity`, `DELETE /api/v1/activity/uploads/{id}` | Session | Of the newest 50 open, checking or refused uploads, those of projects the caller administers; remove a refused one (409 `upload_open`, `upload_checking`, `upload_closed`) |
+| `GET /api/v1/cli` | Public | The [`beetle-design` command](cli.md), one file for Node |
 | `GET /api/v1/agent-skill` | Token (**read**) or session | A .zip with `beetle-design/SKILL.md` for [agents](designs.md#agents-mcp-and-the-skill) |
 | `POST /mcp` | Token (not a session) | MCP, one JSON-RPC message ([MCP](#mcp)); `GET`, `DELETE` 405 |
 | `GET /.well-known/oauth-protected-resource[/mcp]`, `/oauth-authorization-server` | Public | [MCP sign-in](#mcp-sign-in) discovery |

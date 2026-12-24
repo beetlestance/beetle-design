@@ -20,6 +20,6 @@
     "forceConsistentCasingInFileNames": true,
     "noEmit": true
   },
-  "include": ["contracts", "backend", "web", "tools", "eslint.config.js"],
+  "include": ["contracts", "backend", "cli", "web", "tools", "eslint.config.js"],
   "exclude": ["**/node_modules", "**/dist"]
 }

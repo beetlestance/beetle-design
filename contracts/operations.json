@@ -497,6 +497,14 @@
       "auth": "token or session"
     },
     {
+      "name": "readCli",
+      "method": "GET",
+      "path": "/cli",
+      "response": "text/javascript, the beetle-design command as one file for Node",
+      "status": 200,
+      "auth": "none"
+    },
+    {
       "name": "readAgentSkill",
       "method": "GET",
       "path": "/agent-skill",

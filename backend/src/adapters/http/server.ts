@@ -21,6 +21,7 @@ import { compareRoutes } from './compare-routes.js';
 import { comparisons } from '../../application/compare-revisions.js';
 import { regionService } from '../../application/changed-regions.js';
 import type { Rasters } from '../../ports/images.js';
+import { cliRoutes } from './cli-routes.js';
 import { commentExportRoutes } from './comment-export-routes.js';
 import { installationRoutes } from './installation-routes.js';
 import { memberRoutes } from './member-routes.js';
@@ -66,6 +67,8 @@ export interface ServerOptions {
   rasters: Rasters;
   /** A handoff's preview.html as the web build made it. */
   previewPage: string;
+  /** The beetle-design command, with this installation's address in it. */
+  cli: string;
   /** The OpenID Connect issuer and client of a network installation, for the Installation page. */
   provider?: { issuer: URL; clientId: string } | undefined;
 }
@@ -216,6 +219,12 @@ const handoffSettings = ({ session: { origin, mcpOrigin }, previewPage }: Server
 
 /** The HTTP API under /api/v1, MCP at /mcp and its sign-in under /oauth and /.well-known. Every
     response is `no-store`. */
+/** Answered to anyone: whether it is up, and the command, which is this repository's code. */
+function openRoutes(app: FastifyInstance, { version, schema, cli }: ServerOptions): void {
+  app.get('/api/v1/health', async () => ({ status: 'ok' as const, version, schema }));
+  cliRoutes(app, cli);
+}
+
 export function buildServer(options: ServerOptions): FastifyInstance {
   const app = Fastify({
     logger: false,
@@ -253,7 +262,7 @@ export function buildServer(options: ServerOptions): FastifyInstance {
   app.addHook('onRequest', async (request, reply) => deadline.start(request, reply));
   app.addHook('onResponse', async (request) => deadline.stop(request));
 
-  app.get('/api/v1/health', async () => ({ status: 'ok' as const, version: options.version, schema: options.schema }));
+  openRoutes(app, options);
   const session = sessions(options.session);
   const compareDeps = compareDepsOf(options);
   const { people, tokens, machines } = options.session;

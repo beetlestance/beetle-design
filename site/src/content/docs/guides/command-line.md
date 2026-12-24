@@ -1,0 +1,76 @@
+---
+title: Use the command line
+description: Sign in from a terminal, push screenshots and work with a design's files using the beetle-design command.
+sidebar:
+  order: 12
+---
+
+`beetle-design` does from a terminal what the HTTP API does: push screenshots, create and edit designs, read reviews and
+download handoffs. It sends files straight from disk, which suits CI and AI agents. It needs Node 22 or later.
+
+## Install
+
+Download it from your own installation, so its version always matches:
+
+```sh
+mkdir -p ~/.local/bin
+curl -fsS http://127.0.0.1:4570/api/v1/cli -o ~/.local/bin/beetle-design
+chmod +x ~/.local/bin/beetle-design
+beetle-design status
+```
+
+If the shell does not find it, add `~/.local/bin` to your `PATH`. After an upgrade of the installation, run
+`beetle-design update`.
+
+## Sign in
+
+```sh
+beetle-design login
+```
+
+Your browser opens a page that asks what the command may do. Tick **Upload** if you want to push screenshots, then
+approve. The token is kept in your home folder, lasts 30 days and is listed under **Your tokens**, where you can revoke
+it.
+
+If a proxy with its own sign-in stands before the installation, use the address programs reach it at:
+`beetle-design login https://design.private.example.com`.
+
+In CI, set `BEETLE_DESIGN_URL` and `BEETLE_DESIGN_TOKEN` instead. [Create the token](/guides/push-token/) with only the
+permissions the job needs.
+
+## Name the project once
+
+```sh
+beetle-design init --project shop-app
+```
+
+This writes `.beetle-design` with the address and the project, so commands in this folder need no `--project`. It holds
+no secret; commit it.
+
+## Push screenshots
+
+```sh
+beetle-design push ./my-bundle                    # a bundle folder
+beetle-design push my-bundle.zip --dry-run        # check only
+beetle-design push results.zip --format playwright
+beetle-design push ./my-bundle --design v3        # built from version v3 of the project's design
+```
+
+It waits until the screenshots are published, and says why when they are refused.
+
+## Work with a design's files
+
+```sh
+beetle-design design create ./design              # a folder with design.json in it
+beetle-design design cat screens/inbox.html --lines 1-40
+beetle-design design put styles/fonts.css fonts.css
+beetle-design design pull ./copy                  # into an empty folder
+```
+
+`put` adds the file, or replaces the one there, as one checkpoint. For smaller changes, `design edit` changes one token,
+attribute or element.
+
+## Everything else
+
+`beetle-design --help` lists every command, and `beetle-design <command> --help` says what one takes. Members, tokens,
+the audit list and removing a project need a signed-in browser; their commands say which page to open.

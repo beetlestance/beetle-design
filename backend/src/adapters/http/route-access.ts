@@ -59,6 +59,8 @@ export const routeAccess: Readonly<Record<string, Declaration>> = {
   'POST /api/v1/oauth/requests/:id': signedIn,
   // The agent skill: instructions for agents, no project data.
   'GET /api/v1/agent-skill': declare('signed-in', 'none', 'read'),
+  // The command: public code, no project data, so it can be fetched before signing in.
+  'GET /api/v1/cli': open,
   'GET /api/v1/health': open,
   'GET /api/v1/auth/oidc': open,
   'GET /api/v1/auth/oidc/start': open,

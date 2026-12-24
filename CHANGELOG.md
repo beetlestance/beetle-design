@@ -3,6 +3,20 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
+## 0.29.0
+
+The `beetle-design` command. No database migration.
+
+- One file for Node 22 or later, downloaded from your own installation (`GET /api/v1/cli`), with a command for every
+  API operation a token may use. An operation only a signed-in browser may use names the page that does it.
+- `login` signs in through the browser, as MCP clients do, and keeps the token in your home folder. It is an ordinary
+  token with the permissions you tick. CI sets `BEETLE_DESIGN_TOKEN`.
+- `push` sends screenshots from a .zip or a bundle folder and waits until they are published. `design create`,
+  `design pull`, `design put` and `design cat` move a design's files to and from disk byte for byte, so an agent need
+  not write out images or fonts.
+- The agent skill uses it for files. Download the skill again to get it. There is a
+  [guide](https://www.beetlestance.com/design/docs/guides/command-line/).
+
 ## 0.28.0
 
 See and build a handoff without a sign-in (D6, step 4). No database migration.
