@@ -15,11 +15,16 @@ import {
 import { csrfToken, deletePath, getJson, write } from '../../app/api.js';
 import { pathOf } from './data.js';
 
-export function useDesignReview(project: string) {
+/** Sends a request about the design, or about the direction of it named. */
+const inDirection = (path: string, direction: string | undefined) =>
+  direction === undefined ? path : `${path}?direction=${direction}`;
+
+export function useDesignReview(project: string, direction?: string, enabled = true) {
   return useQuery({
-    queryKey: ['design-review', project],
-    queryFn: () => getJson(`${pathOf(project)}/review`, checkDesignReviewResponse),
+    queryKey: ['design-review', project, direction ?? ''],
+    queryFn: () => getJson(inDirection(`${pathOf(project)}/review`, direction), checkDesignReviewResponse),
     refetchInterval: 5000,
+    enabled,
   });
 }
 
@@ -46,18 +51,26 @@ export interface Decide {
   request: DesignDecisionRequest | null;
 }
 
-export function useReviewWrites(project: string) {
+export function useReviewWrites(project: string, direction?: string) {
   const client = useQueryClient();
-  const onSettled = () => client.invalidateQueries({ queryKey: ['design-review', project] });
+  const onSettled = () => {
+    // A direction's comment counts come with the list of directions.
+    if (direction !== undefined) void client.invalidateQueries({ queryKey: ['directions', project] });
+    return client.invalidateQueries({ queryKey: ['design-review', project] });
+  };
   const comments = `${pathOf(project)}/comments`;
   const add = useMutation({
     mutationFn: async (request: DesignCommentRequest) =>
-      write(comments, await json('POST', request), checkDesignComment),
+      write(inDirection(comments, direction), await json('POST', request), checkDesignComment),
     onSettled,
   });
   const move = useMutation({
     mutationFn: async ({ id, step }: { id: string; step: 'resolve' | 'reopen' }) =>
-      write(`${comments}/${id}/${step}`, { method: 'POST', csrf: await csrfToken() }, checkDesignComment),
+      write(
+        inDirection(`${comments}/${id}/${step}`, direction),
+        { method: 'POST', csrf: await csrfToken() },
+        checkDesignComment,
+      ),
     onSettled,
   });
   const decide = useMutation({
@@ -71,7 +84,7 @@ export function useReviewWrites(project: string) {
   // Shown at once, so what is left to sort is right before the review is read again.
   const change = (next: (sorted: DesignReviewResponse['sorted']) => DesignReviewResponse['sorted']) =>
     client.setQueryData<DesignReviewResponse>(
-      ['design-review', project],
+      ['design-review', project, ''],
       (was) => was && { ...was, sorted: next(was.sorted) },
     );
   const sort = useMutation({

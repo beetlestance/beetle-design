@@ -15,7 +15,7 @@ export function withQuery(params: URLSearchParams, change: Change): URLSearchPar
   return next;
 }
 
-const KEPT = ['version', 'revision', 'profile', 'skin', 'vp'];
+const KEPT = ['version', 'revision', 'profile', 'skin', 'vp', 'direction'];
 
 /** The query another view of the design opens with: what holds across views, then `change`. */
 export function carried(params: URLSearchParams, change: Change = {}): string {
@@ -27,6 +27,7 @@ export function carried(params: URLSearchParams, change: Change = {}): string {
 export const designPath = (project: string) => `/projects/${encodeURIComponent(project)}/design`;
 export const coveragePath = (project: string) => `${designPath(project)}/coverage`;
 export const findingsPath = (project: string) => `${designPath(project)}/findings`;
+export const directionsPath = (project: string) => `${designPath(project)}/directions`;
 export const screenPath = (project: string, screen: string) =>
   `${designPath(project)}/screens/${encodeURIComponent(screen)}`;
 

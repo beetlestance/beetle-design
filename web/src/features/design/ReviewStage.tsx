@@ -20,9 +20,16 @@ function captionOf(design: Design, look: Look, viewport: Viewport, tried: Tried 
 }
 
 function Status({ workspace }: { workspace: ReadyWorkspace }) {
-  const { answer, version, older, updated } = workspace;
+  const { answer, version, older, updated, direction } = workspace;
   const label = statusLabel(answer.versions, version);
-  const text = older ? `${label} · read only` : updated ? `Updated just now · ${label}` : `Live · ${label}`;
+  const closed = direction && direction.state !== 'open';
+  const named = older ? `${label} · read only` : updated ? `Updated just now · ${label}` : `Live · ${label}`;
+  const ofDirection = closed
+    ? `${direction.state === 'used' ? 'Used' : 'Closed'} · read only`
+    : updated
+      ? 'Updated just now'
+      : 'Live';
+  const text = direction ? ofDirection : named;
   return (
     <span className={updated ? 'dz-live is-new' : 'dz-live'} role="status">
       {!older && <span className="dz-dot" aria-hidden="true" />}

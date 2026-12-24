@@ -3,6 +3,20 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
+## 0.31.0
+
+The screens for directions. No database migration.
+
+- A design has a new **Directions** tab: today's design and each open direction side by side, live, on the same screen,
+  state, theme and size. On a tablet you see two at a time, on a phone one.
+- Comment on a direction from its column, or open it in Review, where states it changed are marked.
+- A project Admin can **Use this direction**, which makes it the design's next version and closes the others, and can
+  close or remove directions. If the same file changed in the design and the direction, nothing changes and you get a
+  sentence to give your agent.
+- Fixed: a direction listed almost every screen as different when it had changed one. A screen is now listed only when
+  something it uses changed. Directions made before the upgrade are corrected too.
+- On a tablet or small desktop window a design's tabs sit on their own row, so the project's name stays readable.
+
 ## 0.30.0
 
 Directions: two, three or four alternatives to a design, kept apart from it until one is chosen. This release holds them

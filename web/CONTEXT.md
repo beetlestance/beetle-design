@@ -46,6 +46,9 @@ React Router 7, TanStack Query 5, Geist from `@fontsource-variable/geist`. No No
   Compare: `DesignCompare.tsx`, `changes.ts` (from the files), `useLooks.ts` and `differences.ts` (as
   drawn); `DesignRow.tsx` is Home's row. `components/Segment.tsx` is the
   dock control shared with screenshot Review.
+- Directions (`features/directions`): `DirectionsScreen.tsx` with `useDirectionsView.ts` (the link),
+  `Column.tsx`, `DirectionsDock.tsx`, `UseDialog.tsx`, `ClosedPanel.tsx`; `DirectionReview.tsx` draws
+  `DesignReview` for one direction; `data.ts` (one list poll, files by head) and `model.ts`.
 - Home (`features/home`): projects, Examples (`projectGroups.ts`), upload activity, Remove
   (`components/ConfirmDialog.tsx`). `home/upload` is the .zip reader (`zip.ts`, `unpack.ts`),
   `send.ts` the push protocol (decisions 017, 018), `sniff.ts` routes Playwright output to

@@ -1,6 +1,7 @@
-/* The top row of a design's views: home / design / version / screen at the left, the four views
-   and the theme in the middle, and at the right the view's own controls. At 760 px and under the
-   middle pill and the version move into the "⋯" menu. */
+/* The top row of a design's views: home / design / version / screen at the left, the views and the
+   theme in the middle, and at the right the view's own controls. At 760 px and under the middle
+   pill and the version move into the "⋯" menu. A direction has its name in the path, and only
+   Review and Directions. */
 import { useState, type ReactNode } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useReadOnly } from '../../app/account.js';
@@ -13,28 +14,36 @@ import { usePopup } from '../../components/usePopup.js';
 import { useReviewKeys } from '../review/useReviewKeys.js';
 import { useSides } from '../sides/context.js';
 import type { DesignPlace } from '../sides/links.js';
-import { ScreenMenu } from '../sides/ScreenMenu.js';
+import { ScreenMenu, type ScreenChoice } from '../sides/ScreenMenu.js';
 import { SideToggle } from '../sides/SideToggle.js';
 import { HandoffDialog } from './handoff/HandoffDialog.js';
-import { DesignMore } from './DesignMore.js';
+import { DesignMore, type MoreItem } from './DesignMore.js';
 import { VersionList } from './VersionList.js';
-import { VIEWS, type View } from './views.js';
-import { carried, coveragePath, designPath, findingsPath, screenPath, useQueryChange } from './view.js';
+import { keyOf, viewsOf, type View } from './views.js';
+import { carried, coveragePath, designPath, directionsPath, findingsPath, screenPath, useQueryChange } from './view.js';
 import { versionLabel, type NamedVersion, type Version } from './versions.js';
 import type { Workspace } from './workspace.js';
 
 const PATHS = { matrix: designPath, findings: findingsPath, coverage: coveragePath };
 
-/** Opens a view, keeping the version, skin, viewport and profile; Review on the entry screen. */
-function useGo(workspace: Workspace, screen: string | undefined) {
+const entryOf = (design: Workspace['design']) =>
+  design?.screens.find((s) => s.id === design.file.entry)?.id ?? design?.screens[0]?.id;
+
+/** Opens a view, keeping the version, skin, viewport and profile; Review on the entry screen.
+    Directions opens at the screen and state on view, and what is said of a direction stays there. */
+function useGo(workspace: Workspace, screen: string | undefined, state: string | undefined) {
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const { project, design } = workspace;
   return (view: View) => {
-    const entry = screen ?? design?.screens.find((s) => s.id === design.file.entry)?.id ?? design?.screens[0]?.id;
-    const review = entry ? screenPath(project, entry) : designPath(project);
-    const to = view === 'review' ? review : PATHS[view](project);
-    void navigate(to + carried(params));
+    if (view === 'directions') {
+      const at = { version: undefined, direction: undefined, screen, state };
+      return void navigate(directionsPath(project) + carried(params, at));
+    }
+    if (view !== 'review') return void navigate(PATHS[view](project) + carried(params));
+    const entry = screen ?? entryOf(design);
+    const to = entry ? screenPath(project, entry) : designPath(project);
+    void navigate(to + carried(params, state === undefined ? {} : { state }));
   };
 }
 
@@ -51,7 +60,7 @@ function useCompare(workspace: Workspace, screen: string | undefined) {
   const navigate = useNavigate();
   const { project, design, answer } = workspace;
   return (version: Version, against: Version) => {
-    const to = screen ?? design?.screens.find((s) => s.id === design.file.entry)?.id ?? design?.screens[0]?.id;
+    const to = screen ?? entryOf(design);
     if (!to) return;
     const next = { version: version.id === answer.head.id ? undefined : version.id, against: against.id };
     void navigate(screenPath(project, to) + carried(params, next));
@@ -157,12 +166,14 @@ function Screens({ workspace, screen, go }: { workspace: Workspace; screen: stri
   );
 }
 
-function Tabs({ view, go, at }: { view: View; go: (view: View) => void; at: DesignPlace | undefined }) {
+function Tabs(props: { view: View; go: (view: View) => void; at: DesignPlace | undefined; direction: boolean }) {
+  const { view, go, at, direction } = props;
+  const views = viewsOf(direction);
   return (
     <div className="rv-tabs">
-      <SideToggle place={{ side: 'design', view, at }} />
+      {view !== 'directions' && !direction && <SideToggle place={{ side: 'design', view, at }} />}
       <div className="tab-list" role="tablist" aria-label="Views">
-        {VIEWS.map(([id, name, title]) => (
+        {views.map(([id, name, title]) => (
           <button
             key={id}
             type="button"
@@ -183,6 +194,77 @@ function Tabs({ view, go, at }: { view: View; go: (view: View) => void; at: Desi
   );
 }
 
+/** A direction's name, and what it is. */
+function DirectionName({ workspace }: { workspace: Workspace }) {
+  const { direction } = workspace;
+  if (!direction) return null;
+  const kind = direction.state === 'open' ? 'Direction' : `${direction.state === 'used' ? 'Used' : 'Closed'} direction`;
+  return (
+    <>
+      <span className="crumb-sep" aria-hidden="true">
+        /
+      </span>
+      <span className="crumb-direction">{direction.name}</span>
+      <span className="dz-badge dz-kind">{kind}</span>
+    </>
+  );
+}
+
+/** Screens named by the view, with what it says of each. One screen is only named. */
+export interface Choices {
+  current: string;
+  list: ScreenChoice[];
+  onPick: (id: string) => void;
+}
+
+function Chosen({ choices }: { choices: Choices }) {
+  const { current, list, onPick } = choices;
+  if (list.length > 1) return <ScreenMenu screens={list} current={current} label={current} onPick={onPick} />;
+  return (
+    <>
+      <span className="crumb-sep" aria-hidden="true">
+        /
+      </span>
+      <span className="crumb-name">{list[0]?.title}</span>
+    </>
+  );
+}
+
+/** Today's version, which the Directions screen is held to. */
+const HeadName = ({ workspace }: { workspace: Workspace }) => (
+  <span className="dz-dim">{versionLabel(workspace.answer.versions, workspace.version)}</span>
+);
+
+/** The version, or a direction's name, then the screen. */
+function Where(props: {
+  workspace: Workspace;
+  view: View;
+  screen: string | undefined;
+  screens: Choices | undefined;
+  go: (view: View) => void;
+  version: ReactNode;
+}) {
+  const { workspace, view, screen, screens, go, version } = props;
+  const { both } = useSides();
+  if (workspace.direction)
+    return (
+      <>
+        <DirectionName workspace={workspace} />
+        {screens && <Chosen choices={screens} />}
+      </>
+    );
+  return (
+    <>
+      {!both && <span className="dz-badge is-ok dz-kind">Design · live</span>}
+      <span className="crumb-sep dz-wide" aria-hidden="true">
+        /
+      </span>
+      <span className="dz-wide">{view === 'directions' ? <HeadName workspace={workspace} /> : version}</span>
+      {screens ? <Chosen choices={screens} /> : screen !== undefined && <Screens {...{ workspace, screen, go }} />}
+    </>
+  );
+}
+
 export function DesignTop(props: {
   workspace: Workspace;
   view: View;
@@ -194,15 +276,22 @@ export function DesignTop(props: {
   children?: ReactNode;
   /** The version's label while comparing. */
   versionText?: string;
+  /** Screens the view names itself, instead of the design's. */
+  screens?: Choices;
+  /** The view's own entries of the narrow "⋯" menu. */
+  more?: MoreItem[] | undefined;
 }) {
-  const { workspace, view, screen, at, children } = props;
-  const { both } = useSides();
-  const go = useGo(workspace, screen);
+  const { workspace, view, screen, at, children, screens } = props;
+  const direction = workspace.direction !== undefined;
+  const state = at?.key.split('/')[1];
+  const go = useGo(workspace, screens?.current ?? screen, state);
   const pick = useVersionPick(workspace);
   const compare = useCompare(workspace, screen);
   const readOnly = useReadOnly();
   const handoff = useHandOff(workspace);
-  useReviewKeys(Object.fromEntries(VIEWS.map(([id], i) => [String(i + 1), () => (view === id ? undefined : go(id))])));
+  useReviewKeys(
+    Object.fromEntries(viewsOf(direction).map(([id]) => [keyOf(id), () => (view === id ? undefined : go(id))])),
+  );
   return (
     <header className="rv-top">
       <nav className="rv-path" aria-label="Path">
@@ -214,15 +303,13 @@ export function DesignTop(props: {
           /
         </span>
         <span className="crumb-project">{workspace.answer.project.name}</span>
-        {!both && <span className="dz-badge is-ok dz-kind">Design · live</span>}
-        <span className="crumb-sep dz-wide" aria-hidden="true">
-          /
-        </span>
-        <span className="dz-wide">
-          <VersionPick workspace={workspace} onCompare={compare} onHandOff={handoff.open} text={props.versionText} />
-        </span>
-        {screen !== undefined && <Screens workspace={workspace} screen={screen} go={go} />}
-        <SideToggle narrow place={{ side: 'design', view, at }} />
+        <Where
+          {...{ workspace, view, screen, screens, go }}
+          version={
+            <VersionPick workspace={workspace} onCompare={compare} onHandOff={handoff.open} text={props.versionText} />
+          }
+        />
+        {view !== 'directions' && !direction && <SideToggle narrow place={{ side: 'design', view, at }} />}
         <DesignMore
           workspace={workspace}
           view={view}
@@ -230,9 +317,10 @@ export function DesignTop(props: {
           onVersion={pick}
           onCompare={compare}
           onHandOff={handoff.open}
+          items={props.more}
         />
       </nav>
-      <Tabs view={view} go={go} at={at} />
+      <Tabs view={view} go={go} at={at} direction={direction} />
       {children ?? (readOnly ? <ReadOnlyPill /> : null)}
       {handoff.dialog}
     </header>

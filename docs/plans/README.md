@@ -3,7 +3,6 @@
 - [Roadmap](roadmap.md): delivery phases and direction.
 - [Backlog](backlog.md): open work, known defects and questions.
 
-- [D5: directions](active/d5-directions.md): active; the web screens are open.
 
 D7 has no plan yet.
 

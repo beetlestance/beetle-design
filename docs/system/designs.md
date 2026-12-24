@@ -152,8 +152,8 @@ Operations, each an object with one member (`design-operations-request`):
 
 ## Directions
 
-A direction is a named alternative to the design (D5, [plan](../plans/active/d5-directions.md);
-its web screens are still to come). Code: `domain/direction.ts`, `application/directions.ts` and
+A direction is a named alternative to the design (D5); people compare, comment on and choose them
+[in the web app](web.md#directions). Code: `domain/direction.ts`, `application/directions.ts` and
 `direction-files.ts` (reading and storing for either), `ports/direction-store.ts`,
 `adapters/{sqlite,postgres}/direction-store.ts`, `adapters/direction-rows.ts`,
 `adapters/http/design-direction-routes.ts`; shapes `design-direction*`.
@@ -186,10 +186,21 @@ on a direction.
 A direction answers `{ id, name, sentence, state, from: { id, seq, name, after }, head, createdAt,
 by, differs, comments: { open, fixed, resolved }, editing, closed: { at, by, for } | null, version }`.
 `from.after` is the newest named version at or before the start; `differs` lists the screens it
-changed against the start, by the [handoff](#handoff)'s rule for a changed screen; `closed.for`
+changed against the start ([below](#which-screens-differ)); `closed.for`
 names the direction used instead; `version` is the design version a used one became. Unknown:
 404 `direction_not_found`. A used or closed direction is read, never written or reopened (409
 `direction_closed` for edits, locks and every comment write).
+
+### Which screens differ
+
+`domain/screen-differs.ts` lists a screen when something it uses changed: its HTML, its entry in
+`states.json`, a component it places (through other components too); a schema or fixture value under
+a content key they bind (inside `data-each`, the list's key); a CSS rule added, removed, changed or
+reordered whose selector can match the classes, ids, attributes and tags in that markup
+(`css-rules.ts`), with the tokens those rules read. A change to `design.json` lists every screen.
+A selector it cannot judge counts as a match, because a missed difference is worse than an extra
+one. The [handoff](#handoff) keeps its own, stricter rule. The list is worked out when an open
+direction is read and kept in memory by its head, so directions stored by 0.30.0 are right too.
 
 **Using** one merges by whole file against its start version: a file changed on one side is taken
 from that side; one changed on both is refused with 409 `merge_conflict` and listed in `problems`,

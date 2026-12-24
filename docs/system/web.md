@@ -241,8 +241,34 @@ Review. The link carries `version`, `profile`, `skin`, `vp` and each view's choi
   the tab is visible, and files only for a new version id.
 - **Invalid files**: `design.json`, `tokens.json`, `states.json`, `content.schema.json` or a
   fixture that fails its check is named on the page instead of a frame.
-- Keys: `j`/`k` or arrows (state), `s`, `v`, `t`, `h`, `c`, `a`, `r`, `1`–`4` (views), Escape (Run,
+- Keys: `j`/`k` or arrows (state), `s`, `v`, `t`, `h`, `c`, `a`, `r`, `1`–`5` (views), Escape (Run,
   the comment box, Compare).
+
+### Directions
+
+`features/directions`; the data is [designs](designs.md#directions). **Directions**
+(`/projects/{p}/design/directions?screen=&state=&skin=&vp=&profile=&show=&talk=`) draws today's
+design and then the open directions, each on the same screen, state, skin and size, live. It opens
+on the first screen that differs in any of them; the screen menu says which screens differ, and a
+screen or state one of them lacks reads "Not in this direction". A desktop window shows them all
+in a grid (one row at a phone's size), a tablet window two and a phone one, with a switcher for
+which (`show`). The size starts at the desktop's in a desktop window and the phone's below it.
+
+- Each column has its name, sentence, **Review**, its comment count and, for a project Admin,
+  **Use this direction**; others see "Admins choose". The count opens that design's comments
+  (`talk`), which work as the design's do, on the direction's own.
+- **Use this direction** confirms, sends the head the person was looking at and opens the design's
+  new version. A refusal keeps the dialog open: files changed on both sides, with a sentence for an
+  agent to copy; a result that would not be valid; or a head that moved.
+- **Closed N** lists used and closed directions, with Review and, for Admins, Remove.
+- With none open: the sentence to say to an agent, with Copy, and **Closed** if there are any.
+- **A direction in Review** (`/design/screens/{screen}?direction=`) is Review with its name in the
+  path, Review and Directions tabs only, its own comments and checks, and states marked "changed"
+  against the version it started from. An Admin has **Close** and **Use this direction** where
+  Approve and Request changes are ("⋯" holds Close on a phone). A used or closed one is read only.
+- One poll of the list; a direction's files are read again only when its head changes. Only the
+  columns on view are drawn, each in one frame.
+- On a window of 761 to 1200 px a design's tabs take the row under the path.
 
 ### The frame (`web/frame`)
 

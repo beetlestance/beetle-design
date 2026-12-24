@@ -1,8 +1,8 @@
 /* Review of one screen: its states at the left, the live page with its comment pins and findings, comments and
    decisions, and the dock's skin, viewport, profile and Run. In Run the page is live and the chosen
    state follows what it opens. */
-import { useRef, useState } from 'react';
-import { Link, Navigate, useParams } from 'react-router-dom';
+import { useState, type ReactNode } from 'react';
+import { Navigate, useParams } from 'react-router-dom';
 import type { Anchor } from '../../../frame/protocol.js';
 import { tip } from '../../components/HoverLabel.js';
 import { Icon, viewportIcon } from '../../components/Icon.js';
@@ -10,7 +10,7 @@ import { Segment, Sep } from '../../components/Segment.js';
 import { ShortLabel } from '../../components/ShortLabel.js';
 import { useTheme } from '../../components/Theme.js';
 import { useReviewKeys } from '../review/useReviewKeys.js';
-import { DesignChecks } from './DesignChecks.js';
+import { ChecksPanel } from './ChecksPanel.js';
 import { DesignComments } from './DesignComments.js';
 import { DesignCompare } from './DesignCompare.js';
 import { ChangesChoice, DesignComposer } from './DesignComposer.js';
@@ -21,13 +21,15 @@ import { ReviewStage } from './ReviewStage.js';
 import { useCheckHere, type CheckedHere } from './useChecks.js';
 import { StatesRail } from './StatesRail.js';
 import { NotInDesign } from './NotInDesign.js';
+import { NoScreen } from './NoScreen.js';
 import { useSides } from '../sides/context.js';
 import type { ScreenDef, StateDef } from './model.js';
-import { ContentPanel, ContentSection } from './trying/ContentPanel.js';
 import { shownOf, useTried, type Shown, type Tried } from './trying/link.js';
 import { useRun } from './trying/store.js';
 import { marksOf } from './trying/words.js';
-import { carried, designPath, lookOf, screenPath, useQueryChange } from './view.js';
+import { carried, directionsPath, lookOf, screenPath, useQueryChange } from './view.js';
+import type { Choices } from './DesignTop.js';
+import type { MoreItem } from './DesignMore.js';
 import { useReviewing, type Reviewing } from './useReviewing.js';
 import type { ReadyWorkspace } from './workspace.js';
 
@@ -64,7 +66,7 @@ function useReviewView(workspace: ReadyWorkspace, screen: ScreenDef) {
   return { look, state, index, run, change, pick, step, reset, opened, tried, shown };
 }
 
-type ReviewView = ReturnType<typeof useReviewView>;
+export type ReviewView = ReturnType<typeof useReviewView>;
 
 /** Agents editing now (decision 006), read only: on this screen, or on another named. */
 function AgentActivity({ workspace, screen }: { workspace: ReadyWorkspace; screen: string }) {
@@ -239,35 +241,6 @@ function Stage(props: {
   );
 }
 
-function ChecksPanel(props: {
-  workspace: ReadyWorkspace;
-  view: ReviewView;
-  screen: ScreenDef;
-  checked: CheckedHere;
-  reviewing: Reviewing;
-}) {
-  const { workspace, view, screen, checked, reviewing } = props;
-  const { design } = workspace;
-  const { tried, shown, change } = view;
-  const [said, say] = useState('');
-  const moving = useRef(false);
-  const at = { project: workspace.project, design, screen, skin: view.look.skin.id, change, say, moving };
-  return (
-    <>
-      <p className="sr-only" role="status">
-        {said}
-      </p>
-      {tried ? (
-        <ContentPanel {...at} tried={tried} drawn={shown} onHide={() => reviewing.setPanel('none')} />
-      ) : (
-        <DesignChecks version={design.versionId} checked={checked} reviewing={reviewing}>
-          <ContentSection {...at} />
-        </DesignChecks>
-      )}
-    </>
-  );
-}
-
 function useCommentKeys(reviewing: Reviewing) {
   useReviewKeys({
     t: () => reviewing.setPanel(reviewing.panel === 'comments' ? 'none' : 'comments'),
@@ -278,7 +251,44 @@ function useCommentKeys(reviewing: Reviewing) {
   });
 }
 
-function Screen({ workspace, screen }: { workspace: ReadyWorkspace; screen: ScreenDef }) {
+/** Beside and over the stage: comments or checks, the choice of a comment and the comment box. */
+function Panels(props: {
+  workspace: ReadyWorkspace;
+  view: ReviewView;
+  screen: ScreenDef;
+  checked: CheckedHere;
+  reviewing: Reviewing;
+  elements: Anchor[];
+}) {
+  const { workspace, reviewing, checked, elements } = props;
+  return (
+    <>
+      {reviewing.panel === 'comments' && <DesignComments workspace={workspace} reviewing={reviewing} />}
+      {reviewing.panel === 'checks' && <ChecksPanel {...props} />}
+      {checked.runner}
+      {reviewing.choosing && <ChangesChoice reviewing={reviewing} />}
+      {reviewing.writing.draft && (
+        <DesignComposer design={workspace.design} reviewing={reviewing} elements={elements} />
+      )}
+    </>
+  );
+}
+
+/** What a direction's Review says and does in place of the design's. */
+export interface InDirection {
+  top: { screens: Choices; more: MoreItem[] | undefined };
+  actions: ReactNode;
+  /** The states it added or changed. */
+  changed: Set<string>;
+}
+
+interface ScreenProps {
+  workspace: ReadyWorkspace;
+  screen: ScreenDef;
+  direction?: InDirection | undefined;
+}
+
+function Screen({ workspace, screen, direction }: ScreenProps) {
   const view = useReviewView(workspace, screen);
   const [percent, setPercent] = useState(100);
   const [sheet, setSheet] = useState(false);
@@ -307,6 +317,7 @@ function Screen({ workspace, screen }: { workspace: ReadyWorkspace; screen: Scre
         view="review"
         screen={screen.id}
         at={{ key: `${screen.id}/${state.id}`, skin: look.skin.id, viewport: look.viewport.id }}
+        {...direction?.top}
       >
         <ReviewActions
           reviewing={reviewing}
@@ -314,6 +325,7 @@ function Screen({ workspace, screen }: { workspace: ReadyWorkspace; screen: Scre
           index={view.index}
           total={screen.states.length}
           onStep={view.step}
+          actions={direction?.actions}
         />
       </DesignTop>
       <Stage
@@ -331,6 +343,8 @@ function Screen({ workspace, screen }: { workspace: ReadyWorkspace; screen: Scre
         screen={screen}
         current={state.id}
         coverage={workspace.coverage}
+        changed={direction?.changed}
+        directions={workspace.direction ? directionsPath(workspace.project) : undefined}
         open={sheet}
         onClose={() => setSheet(false)}
         onPick={(next) => {
@@ -338,15 +352,7 @@ function Screen({ workspace, screen }: { workspace: ReadyWorkspace; screen: Scre
           setSheet(false);
         }}
       />
-      {reviewing.panel === 'comments' && <DesignComments workspace={workspace} reviewing={reviewing} />}
-      {reviewing.panel === 'checks' && (
-        <ChecksPanel workspace={workspace} view={view} screen={screen} checked={checked} reviewing={reviewing} />
-      )}
-      {checked.runner}
-      {reviewing.choosing && <ChangesChoice reviewing={reviewing} />}
-      {reviewing.writing.draft && (
-        <DesignComposer design={workspace.design} reviewing={reviewing} elements={elements} />
-      )}
+      <Panels {...{ workspace, view, screen, checked, reviewing, elements }} />
       <Controls
         workspace={workspace}
         view={view}
@@ -365,8 +371,8 @@ function ToState({ workspace, place }: { workspace: ReadyWorkspace; place: strin
   return <Navigate replace to={screenPath(workspace.project, screen) + carried(params, { state })} />;
 }
 
-export function DesignReview({ workspace }: { workspace: ReadyWorkspace }) {
-  const { screen: id } = useParams();
+/** The design's own: a case it does not have, or one version against another. */
+function OfDesign({ workspace, id }: { workspace: ReadyWorkspace; id: string }) {
   const [params] = useQueryChange();
   const screen = workspace.design.screens.find((s) => s.id === id);
   const against = params.get('against');
@@ -377,15 +383,14 @@ export function DesignReview({ workspace }: { workspace: ReadyWorkspace }) {
   if (unit) return <NotInDesign workspace={workspace} unit={unit} />;
   if (screen && against) return <DesignCompare workspace={workspace} screen={screen} against={against} />;
   if (screen) return <Screen workspace={workspace} screen={screen} />;
-  return (
-    <>
-      <DesignTop workspace={workspace} view="review" />
-      <main id="design-main" className="rv-main dz-page">
-        <div className="dz-note">
-          <h1>No screen “{id}” in this version</h1>
-          <Link to={designPath(workspace.project) + carried(params)}>Open Matrix</Link>
-        </div>
-      </main>
-    </>
-  );
+  return <NoScreen workspace={workspace} id={id} />;
+}
+
+export function DesignReview(props: { workspace: ReadyWorkspace; direction?: InDirection }) {
+  const { workspace, direction } = props;
+  const { screen: id = '' } = useParams();
+  if (!workspace.direction) return <OfDesign workspace={workspace} id={id} />;
+  const screen = workspace.design.screens.find((s) => s.id === id);
+  if (!screen) return <NoScreen {...{ workspace, id }} top={direction?.top} />;
+  return <Screen {...{ workspace, screen, direction }} />;
 }
