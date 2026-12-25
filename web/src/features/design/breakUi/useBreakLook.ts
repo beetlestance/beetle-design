@@ -2,7 +2,7 @@
    findings that are not sorted, the one that is open and the marks over the page. */
 import { useMemo } from 'react';
 import { useDesignReview } from '../reviewData.js';
-import type { ScreenDef } from '../model.js';
+import type { ScreenDef, StateDef } from '../model.js';
 import type { ReadyWorkspace } from '../workspace.js';
 import { useQueryChange } from '../view.js';
 import { screenContent } from '../breaking/screen.js';
@@ -11,7 +11,8 @@ import { worstFirst, type Finding, type FindingPage, type ScreenResult } from '.
 import { pageOf, useBreakResults } from '../breaking/store.js';
 import { CONTENT_SETS, conditionIn, drawnAt, setIn } from './link.js';
 import { unsorted, type Sorting } from './sorting.js';
-import type { NumberedMark } from './BreakMarks.js';
+import { marksOf } from './marks.js';
+import { useBoardLook } from './useBoardLook.js';
 
 const NONE: never[] = [];
 
@@ -27,12 +28,16 @@ export function useBreakLeft(project: string, workspace: ReadyWorkspace, screen:
 
 export type BreakLeft = ReturnType<typeof useBreakLeft>;
 
-/** The content drawn instead of the profile's: a finding's own, else the chosen set's. */
-function useContent(workspace: ReadyWorkspace, screen: ScreenDef, profile: string, page: FindingPage | undefined) {
+/** The content drawn instead of the profile's: a finding's own, else the chosen set's. One that
+    Worst case shows too is left on it when it is on the board, with the others' marks. */
+function useContent(workspace: ReadyWorkspace, screen: ScreenDef, profile: string, on: On) {
   const [params] = useQueryChange();
   const { design } = workspace;
-  const set = page && 'set' in page ? page.set : setIn(params);
-  const own = page && 'fixture' in page ? page.fixture : undefined;
+  const { opened, page, place } = on;
+  const chosen = setIn(params);
+  const kept = chosen === 'worst' && opened?.worst.includes(place) === true;
+  const set = page && 'set' in page ? page.set : chosen;
+  const own = page && 'fixture' in page && !kept ? page.fixture : undefined;
   const made = useMemo(
     () => (set ? setOf(screenContent(design, screen, profile), set) : undefined),
     [design, screen, profile, set],
@@ -40,33 +45,11 @@ function useContent(workspace: ReadyWorkspace, screen: ScreenDef, profile: strin
   return { set, own, fixture: own ?? made };
 }
 
-/** Worst first, the open one before the others: the first on an element is its mark. */
-function onBoard(breaks: BreakLeft, opened: Finding | undefined, set: string | undefined, place: string) {
-  const { left, result } = breaks;
-  const looked = result.looked.includes(place);
-  // A finding's page shows its own mark, and those whose values are on that page too.
-  if (opened) {
-    const values = JSON.stringify(opened.uses);
-    const also = left.filter((f) => f !== opened && JSON.stringify(f.uses) === values && f.places.includes(place));
-    return [opened, ...also];
-  }
-  if (set !== 'worst') return [];
-  return left.filter((f) => (looked ? f.worst.includes(place) : f.worst.length > 0));
-}
-
-/** One mark for an element, numbered as the finding is in the list. */
-function marksOf(breaks: BreakLeft, opened: Finding | undefined, set: string | undefined, place: string) {
-  const { left } = breaks;
-  const shown = opened && !left.includes(opened) ? [opened] : left;
-  const marks = new Map<string, NumberedMark>();
-  for (const finding of onBoard(breaks, opened, set, place)) {
-    const [anchor] = finding.anchors;
-    // Worst case shows every row, so a mark there is not on one of them.
-    const at = opened ? finding : { ...finding, row: undefined };
-    const key = `${anchor?.file}|${anchor?.id}|${at.row}`;
-    if (!marks.has(key)) marks.set(key, { finding: at, n: shown.indexOf(finding) + 1, selected: finding === opened });
-  }
-  return [...marks.values()].sort((a, b) => a.n - b.n);
+/** The finding that is open, what its page shows, and the size or condition looked at. */
+interface On {
+  opened: Finding | undefined;
+  page: FindingPage | undefined;
+  place: string;
 }
 
 /** What the caption says of the content; undefined for the design's own. */
@@ -76,11 +59,16 @@ function saidOf({ set, own }: ReturnType<typeof useContent>, opened: Finding | u
   return [opened?.name, size].filter(Boolean).join(', ');
 }
 
-export function useBreakLook(
-  workspace: ReadyWorkspace,
-  screen: ScreenDef,
-  look: { profile: { id: string }; viewport: ReadyWorkspace['design']['file']['viewports'][number] },
-) {
+export interface Board {
+  state: StateDef;
+  profile: { id: string };
+  skin: { id: string };
+  viewport: ReadyWorkspace['design']['file']['viewports'][number];
+  /** The Findings panel is open over a page that does not run: marks are drawn. */
+  marked: boolean;
+}
+
+export function useBreakLook(workspace: ReadyWorkspace, screen: ScreenDef, board: Board) {
   const [params] = useQueryChange();
   const { design, project, direction } = workspace;
   const breaks = useBreakLeft(project, workspace, screen);
@@ -88,9 +76,18 @@ export function useBreakLook(
   const key = direction ? null : params.get('break');
   const opened = breaks.all.find((f) => f.key === key);
   const page = useMemo(() => opened && pageOf(design, screen, opened), [design, screen, opened?.key]);
-  const content = useContent(workspace, screen, look.profile.id, page);
   const condition = conditionIn(design, params);
-  const drawn = drawnAt(design, look.viewport, condition);
+  const place = condition ?? board.viewport.id;
+  const content = useContent(workspace, screen, board.profile.id, { opened, page, place });
+  const drawn = drawnAt(design, board.viewport, condition);
+  const asks = !direction && board.marked && (opened !== undefined || content.set === 'worst');
+  const view = asks
+    ? {
+        ...{ screen, state: board.state, profile: board.profile.id, skin: board.skin.id },
+        ...{ fixture: content.fixture, conditions: drawn.conditions },
+      }
+    : undefined;
+  const seen = useBoardLook(design, view, drawn.viewport);
   return {
     ...breaks,
     opened,
@@ -99,7 +96,9 @@ export function useBreakLook(
     viewport: drawn.viewport,
     conditions: drawn.conditions,
     said: saidOf(content, opened),
-    marks: direction ? [] : marksOf(breaks, opened, content.set, condition ?? look.viewport.id),
+    marks: seen ? marksOf(breaks, { opened, seen, place }) : [],
+    /** The board is still being looked at. */
+    looking: asks && !seen,
   };
 }
 

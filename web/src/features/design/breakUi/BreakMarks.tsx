@@ -2,16 +2,13 @@
    the box's top right, outside its text where the page has room. */
 import { anchorKey, type Rect } from '../../../../frame/protocol.js';
 import type { Finding } from '../breaking/findings.js';
+import type { NumberedMark, Spot } from './marks.js';
 import { LEVEL_NAMES, LEVEL_TONE } from './words.js';
 
-export interface NumberedMark {
-  finding: Finding;
-  n: number;
-  selected: boolean;
-}
-
-/** A number is this large on screen, whatever the board's scale. */
+/** A number is this large on screen, whatever the board's scale; the open one's larger, as in
+    break.css. */
 const DOT = 24;
+const OPEN_DOT = 30;
 
 interface Box {
   left: number;
@@ -27,30 +24,30 @@ interface Page {
 }
 
 /** Right of the top corner, above it, beside the box, below it; inside its end when nothing else. */
-function placeOf(box: Box, { width, height, taken }: Page) {
+function placeOf(box: Box, { width, height, taken }: Page, dot: number) {
   const right = box.left + box.width;
   const under = box.top + box.height;
   const tries = [
-    { left: right - 4, top: box.top - DOT + 4 },
-    { left: right - DOT, top: box.top - DOT },
+    { left: right - 4, top: box.top - dot + 4 },
+    { left: right - dot, top: box.top - dot },
     { left: right + 2, top: box.top },
-    { left: right - DOT, top: under },
+    { left: right - dot, top: under },
   ];
   const free = (at: { left: number; top: number }) =>
     at.left >= 0 &&
     at.top >= 0 &&
-    at.left + DOT <= width &&
-    at.top + DOT <= height &&
-    !taken.some((t) => Math.abs(t.left - at.left) < DOT && Math.abs(t.top - at.top) < DOT);
-  const inside = { left: Math.min(Math.max(0, right - DOT), width - DOT), top: Math.max(0, box.top) };
+    at.left + dot <= width &&
+    at.top + dot <= height &&
+    !taken.some((t) => Math.abs(t.left - at.left) < dot && Math.abs(t.top - at.top) < dot);
+  const inside = { left: Math.min(Math.max(0, right - dot), width - dot), top: Math.max(0, box.top) };
   return tries.find(free) ?? inside;
 }
 
-/** The finding's row, else the copy that reaches furthest: in a list the one most likely broken. */
-function rectOf(rects: Rect[] | undefined, row: number | undefined): Rect | undefined {
+/** That copy, else the one that reaches furthest: in a list the one most likely broken. */
+function rectOf(rects: Rect[] | undefined, copy: number | undefined): Rect | undefined {
   if (!rects) return undefined;
-  if (row !== undefined) return rects[row];
-  return rects.reduce<Rect | undefined>((far, r) => (!far || r.x + r.w > far.x + far.w ? r : far), undefined);
+  const known = copy === undefined ? undefined : rects[copy];
+  return known ?? rects.reduce<Rect | undefined>((far, r) => (!far || r.x + r.w > far.x + far.w ? r : far), undefined);
 }
 
 export function BreakMarks(props: {
@@ -63,39 +60,43 @@ export function BreakMarks(props: {
 }) {
   const { marks, rects, scale, width, height, onSelect } = props;
   const page: Page = { width: width * scale, height: height * scale, taken: [] };
+  const boxOf = ({ anchor, copy }: Spot): Box[] => {
+    const r = rectOf(rects[anchorKey(anchor)], copy);
+    return r ? [{ left: r.x * scale, top: r.y * scale, width: r.w * scale, height: r.h * scale }] : [];
+  };
+  // The open one comes first, so it gets the best place.
   const placed = marks.flatMap((mark) => {
-    const { anchors, row } = mark.finding;
-    const boxes = anchors.flatMap((a) => {
-      const r = rectOf(rects[anchorKey(a)], row);
-      return r ? [{ left: r.x * scale, top: r.y * scale, width: r.w * scale, height: r.h * scale }] : [];
-    });
+    const boxes = mark.spots.flatMap(boxOf);
     const [first] = boxes;
     // One that runs off the side is the worst broken: its number stays at the edge.
     if (!first || first.top >= page.height) return [];
-    const at = placeOf(first, page);
+    const at = placeOf(first, page, mark.selected ? OPEN_DOT : DOT);
     page.taken.push(at);
     return [{ ...mark, boxes, at }];
   });
-  return placed.map(({ finding, n, selected, boxes, at }) => (
-    <div key={finding.key}>
-      {boxes.map((box, i) => (
-        <span
-          key={i}
-          className={`dz-mark ${LEVEL_TONE[finding.level]}${selected ? ' is-sel' : ''}`}
-          aria-hidden="true"
-          style={box}
-        />
-      ))}
-      <button
-        type="button"
-        className={`dz-num ${LEVEL_TONE[finding.level]}${selected ? ' is-sel' : ''}`}
-        style={at}
-        aria-label={`Finding ${n}, ${LEVEL_NAMES[finding.level].toLowerCase()}: ${finding.name}`}
-        aria-pressed={selected}
-        onClick={() => onSelect?.(finding)}
-      >
-        {n}
-      </button>
-    </div>
-  ));
+  // Drawn in the list's order, which the keyboard follows; the open one is on top by its style.
+  return [...placed]
+    .sort((a, b) => a.n - b.n)
+    .map(({ finding, n, selected, boxes, at }) => (
+      <div key={finding.key}>
+        {boxes.map((box, i) => (
+          <span
+            key={i}
+            className={`dz-mark ${LEVEL_TONE[finding.level]}${selected ? ' is-sel' : ''}`}
+            aria-hidden="true"
+            style={box}
+          />
+        ))}
+        <button
+          type="button"
+          className={`dz-num ${LEVEL_TONE[finding.level]}${selected ? ' is-sel' : ''}`}
+          style={at}
+          aria-label={`Finding ${n}, ${LEVEL_NAMES[finding.level].toLowerCase()}: ${finding.name}`}
+          aria-pressed={selected}
+          onClick={() => onSelect?.(finding)}
+        >
+          {n}
+        </button>
+      </div>
+    ));
 }
