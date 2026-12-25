@@ -10,7 +10,7 @@ React Router 7, TanStack Query 5, Geist from `@fontsource-variable/geist`. No No
   `fix/` finds a cause and tries CSS; `conditions.ts` is text at 200 % and right to left); `measure.ts` says how each element is drawn, for Compare. The build inlines them into
   `frame/index.html` and `frame/check.html` and writes their CSP to `dist/frame-headers.conf`.
 - `preview/` is a handoff's `preview.html`, one file that opens from disk; `build/` inlines it and the frame's pages.
-- Layout: `src/app` (router, query client, API client, `people.ts`, `account.ts`),
+- Layout: `src/app` (router, query client, API client, `people.ts`, `account.ts`, `upgrade.ts`),
   `src/features/<name>`, `src/components` (shared chrome), `src/styles` (tokens, then app
   styles, `controls.css` and `frame.css` for what screens share), `container/` (Nginx config and headers; `/api/`, `/mcp`, `/oauth/` and `/.well-known/oauth-*` go to the backend, `/docs/` serves
   the built `site/`).

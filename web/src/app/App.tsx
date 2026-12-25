@@ -1,6 +1,7 @@
 import { QueryCache, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createBrowserRouter, Navigate, Outlet, RouterProvider, useLocation, type RouteObject } from 'react-router-dom';
 import { NoAccess } from '../components/NoAccess.js';
+import { UpgradeNotice } from '../components/UpgradeNotice.js';
 import { ConsentPage } from '../features/consent/ConsentPage.js';
 import { DesignScreen } from '../features/design/DesignScreen.js';
 import { Home } from '../features/home/Home.js';
@@ -57,6 +58,7 @@ export function App({ client = makeQueryClient() }: { client?: QueryClient }) {
   return (
     <QueryClientProvider client={client}>
       <RouterProvider router={createBrowserRouter(routes)} />
+      <UpgradeNotice />
     </QueryClientProvider>
   );
 }

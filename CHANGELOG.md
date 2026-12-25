@@ -3,6 +3,14 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
+## Unreleased
+
+- A tab left open over an upgrade notices it when it is shown again, or when an answer no longer
+  fits: with nothing typed it reloads itself, once; otherwise it says "Beetle Design was updated"
+  with a **Reload** button and keeps what you typed. This starts with the upgrade after this one.
+- **Width** and **1:1** on a design no longer change the background around the page.
+- On a phone, a design's page and a screenshot keep their size under an open sheet.
+
 ## 0.34.1
 
 - Saving a design or direction edit is much faster with blobs in a bucket: only changed files are

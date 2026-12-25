@@ -5,6 +5,15 @@ Nginx (`web/container/`). Every API body is checked against its contract before 
 it. Review state, comparison and export screens are in [review](review.md),
 [comparison](comparison.md) and [comment export](comment-export.md).
 
+A tab opened before an upgrade notices it (`app/upgrade.ts`): when it is shown again, and when an
+answer fails its contract check, the page compares the `version` of `GET /api/v1/health` with the
+version it was built as; nothing is polled. A tab holding nothing reloads itself, at most once for
+each version (kept in `sessionStorage`, so an old page served again by a cache or during the upgrade
+does not loop; without that storage it never reloads itself). A tab with a comment box or dialog
+open, or a field someone changed, stays, with the banner "Beetle Design was updated. Reload to
+continue." and **Reload** (bottom centre; at the top on a phone). A development server's page does
+neither.
+
 ## Home (`features/home`)
 
 - Projects are those of one organisation. The top bar names it (`components/OrgSwitcher.tsx`): a
@@ -177,7 +186,7 @@ At 760 px and under (`styles/narrow.css`; wide windows are unchanged, see the
   at 390 px every group up to Run shows without scrolling.
 - **Screens sheet**: 62 % of the height, with its selects and Close in one row.
 - **Comments and the comment box**: a full-width bottom sheet, at most 62 % of the height, never
-  over the review loop. At 560 px and under a first visit shows one image (Alone); a saved
+  over the review loop. A sheet covers the page or screenshot behind it, which keeps its size. At 560 px and under a first visit shows one image (Alone); a saved
   comparison choice wins. A single image stands at the top, under the bars.
 - **Matrix**: stacked (see below); the filter panel is the Filters button's overlay and the
   bundle counts are hidden.
@@ -350,7 +359,8 @@ A pinch or Ctrl/⌘ + wheel zooms only the boards, never the browser page, on ev
 them: over bars, panels and dialogs it does nothing. On Review, Compare, Compare with design, a
 direction's Review, Directions and the design's Matrix the rules are Review's over screenshots: 10 to
 800 % of the page's own size, around the pointer, not stored, with `+`/`=`/`-`, `0` (Fit) and
-Shift+`0` (1:1). A zoomed stage scrolls; over a live page a two-finger scroll moves the page first and
+Shift+`0` (1:1). Fit, Width and 1:1 scale the pages alone: the surround and the bars stay as they are.
+A zoomed stage scrolls; over a live page a two-finger scroll moves the page first and
 then the stage. The docks have Fit, Width, 1:1 and the percentage; the Matrix has Fit, − and +, its
 cells 150 px high at Fit. The screenshots' Matrix still steps through its thumbnail sizes.
 

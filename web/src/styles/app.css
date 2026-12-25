@@ -298,6 +298,17 @@ code {
   height: 28px;
   color: var(--body);
 }
+/* The update notice stands over a failed load's own banner; on a phone at the top, clear of a sheet
+   being typed in. */
+.upgrade-notice .banner {
+  z-index: 21;
+}
+@media (max-width: 760px) {
+  .upgrade-notice .banner {
+    top: var(--space-8);
+    bottom: auto;
+  }
+}
 @media (max-width: 640px) {
   .page {
     padding: 88px var(--space-16) 96px;
