@@ -105,15 +105,17 @@ function ownBreak(going: Going, found: LookFinding, state: StateDef, place: Plac
   });
 }
 
-/** Whether the elements of a field are on the page drawn. */
-async function noteShown(going: Going, state: StateDef) {
-  const chains = going.content.fields.map((f) => ({ name: f.name, at: going.content.at.get(f.name) ?? [] }));
+/** Notes which of these fields, of this state and not shown yet, have elements on the page drawn. */
+async function noteShown(going: Going, state: StateDef, names: Iterable<string>) {
+  const { content, shown } = going;
+  const wanted = [...new Set(names)].filter((name) => !shown.has(name) && content.states.get(name)?.id === state.id);
+  const chains = wanted.map((name) => ({ name, at: content.at.get(name) ?? [] }));
   const anchors = chains.flatMap((c) => c.at.flatMap((chain) => chain.slice(0, 1)));
   if (anchors.length === 0) return;
   const rects = await going.bench.rects(anchors);
   for (const { name, at } of chains) {
     const visible = at.some(([a]) => !a || (rects[`${a.file}#${a.id}`] ?? []).some((r) => r.w > 0 && r.h > 0));
-    if (visible && going.content.states.get(name)?.id === state.id) going.shown.add(name);
+    if (visible) shown.add(name);
   }
 }
 
@@ -129,7 +131,11 @@ async function baselineOf(going: Going, state: StateDef): Promise<string | null>
     if (place.conditions.length === 0) {
       widths.set(place.width, keys);
       going.before.set(atPlace(state, place), keys);
-      await noteShown(going, state);
+      await noteShown(
+        going,
+        state,
+        going.content.fields.map((f) => f.name),
+      );
       continue;
     }
     const as = widths.get(place.width) ?? new Set();
@@ -176,8 +182,15 @@ async function trace(going: Going, found: LookFinding, state: StateDef, place: P
 /** One set in one state at one place: each new problem is traced to a field and its size. */
 async function trySet(going: Going, state: StateDef, place: Place, round: Round) {
   const before = going.before.get(atPlace(state, place)) ?? new Set();
-  for (const found of await lookAt(going, state, place, round.fixture))
-    if (!before.has(lookKey(found))) await trace(going, found, state, place, round);
+  if ((await draw(going, state, place, round.fixture)) !== null) return;
+  const findings = await going.bench.look();
+  // A field the designed content leaves empty is on the page only once a set fills it.
+  await noteShown(
+    going,
+    state,
+    round.uses.map((u) => u.field),
+  );
+  for (const found of findings) if (!before.has(lookKey(found))) await trace(going, found, state, place, round);
 }
 
 /** What one answer had no time for is asked again, as long as each asking gets further. */
@@ -284,9 +297,11 @@ export async function runScreen(design: Design, screen: ScreenDef, control: Cont
     await sets(going, states);
     await worstCase(going, states);
     await explain(going, states);
-    const unseen = content.fields.filter((f) => !going.shown.has(f.name)).map((f) => f.name);
     const findings = findingsOf(design, content, [...going.seen.values()], places);
-    control.update({ done: content.fields.length, findings, unseen, held: heldOf(content, findings, unseen) });
+    // One finding may speak for several fields that break alike.
+    const broken = new Set([...findings, ...going.seen.values()].map((f) => f.field));
+    const unseen = content.fields.filter((f) => !going.shown.has(f.name) && !broken.has(f.name)).map((f) => f.name);
+    control.update({ done: content.fields.length, findings, unseen, held: heldOf(content, broken, unseen) });
   } catch (error) {
     if (!(error instanceof Stopped)) throw error;
   } finally {

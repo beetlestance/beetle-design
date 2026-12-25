@@ -15,6 +15,8 @@ export interface ScreenContent extends Content {
   /** By `anchorKey`: the classes of each element with an id that has one. Elements alike are one
       piece of the design, so what breaks on each of them is one fault. */
   alike: ReadonlyMap<string, string>;
+  /** By `anchorKey`: the elements with an id inside a `nav`. */
+  navigation: ReadonlySet<string>;
 }
 
 /** The content a screen is tried over: `ideal`, else its first profile. */
@@ -38,19 +40,23 @@ export function screenContent(design: Design, screen: ScreenDef, profile: string
     fixture,
     states,
     at,
-    alike: alikeOn(design, screen),
+    ...marksOn(design, screen),
     fields: [...all.values()].filter((f) => states.has(f.name)),
   };
 }
 
-function alikeOn(design: Design, screen: ScreenDef): Map<string, string> {
-  const out = new Map<string, string>();
+function marksOn(design: Design, screen: ScreenDef): Pick<ScreenContent, 'alike' | 'navigation'> {
+  const alike = new Map<string, string>();
+  const navigation = new Set<string>();
   const read = (file: string, html: string) => {
     const page = parseMarkup(html);
-    for (const el of (page.querySelector('template')?.content ?? page.body).querySelectorAll('[data-id][class]'))
-      out.set(anchorKey({ file, id: el.getAttribute('data-id') ?? '' }), `${el.localName}.${el.className}`);
+    for (const el of (page.querySelector('template')?.content ?? page.body).querySelectorAll('[data-id]')) {
+      const key = anchorKey({ file, id: el.getAttribute('data-id') ?? '' });
+      if (el.hasAttribute('class')) alike.set(key, `${el.localName}.${el.className}`);
+      if (el.closest('nav')) navigation.add(key);
+    }
   };
   read(`screens/${screen.id}.html`, design.html[screen.id] ?? '');
   for (const [name, html] of Object.entries(design.components)) read(`components/${name}.html`, html);
-  return out;
+  return { alike, navigation };
 }
