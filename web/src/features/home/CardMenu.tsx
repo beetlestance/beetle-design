@@ -26,6 +26,11 @@ export function CardMenu({ name, meta, onRemove }: Props) {
         aria-label={`More for ${name}`}
         {...(!open && tip('More'))}
         onClick={() => setOpen(!open)}
+        onKeyDown={(event) => {
+          if (event.key !== 'ArrowDown') return;
+          event.preventDefault();
+          setOpen(true);
+        }}
       >
         <Icon name="more" />
       </button>
