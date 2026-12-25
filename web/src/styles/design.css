@@ -485,64 +485,6 @@
   margin-bottom: var(--space-6);
   overflow-wrap: anywhere;
 }
-.dz-cvlist,
-.dz-cvscroll {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  overflow: auto;
-  border-radius: var(--r-lg);
-  box-shadow: inset 0 0 0 1px var(--ring);
-}
-.dz-cvfail {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-8);
-  padding: var(--space-14) var(--space-16);
-  box-shadow: inset 3px 0 0 var(--fail);
-}
-.dz-cvfail > div {
-  display: flex;
-  align-items: center;
-  gap: var(--space-8);
-  font-size: var(--font-size-14);
-}
-.dz-cvfail .btn {
-  display: inline-flex;
-  align-items: center;
-  margin-left: auto;
-  text-decoration: none;
-}
-.dz-cvfail p {
-  margin: 0;
-  font-size: var(--font-size-13);
-  line-height: 1.5;
-  overflow-wrap: anywhere;
-}
-.dz-cvfail .dz-cvmeta,
-.dz-nc {
-  color: var(--mute);
-  font-size: var(--font-size-12);
-}
-.dz-cvtable {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: var(--font-size-13);
-  text-align: left;
-}
-.dz-cvtable :is(th, td) {
-  padding: 11px var(--space-14);
-  text-align: left;
-  box-shadow: inset 0 -1px 0 var(--ring);
-}
-.dz-cvtable thead th {
-  color: var(--mute);
-  font-size: var(--font-size-12);
-}
-.dz-cvtable tbody tr:last-child :is(th, td) {
-  box-shadow: none;
-}
-
 /* Narrow (docs/system/web.md): the version moves into the "⋯" menu, the rails become a bottom
    sheet opened from the dock, and the stage starts below the loop. */
 @media (max-width: 760px) {

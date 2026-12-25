@@ -1,6 +1,6 @@
 /* Trying content in Review's Checks panel: a section under the checks, and, with a value on the
    page, the field's sizes to go between, what goes wrong and where. */
-import { Fragment, useEffect, useMemo, useRef, type RefObject } from 'react';
+import { Fragment, useEffect, useMemo, useRef, type RefObject, type ReactNode } from 'react';
 import { tip } from '../../../components/HoverLabel.js';
 import { Icon } from '../../../components/Icon.js';
 import { Segment, type Choice } from '../../../components/Segment.js';
@@ -225,8 +225,8 @@ function Note({ at, tried, drawn, onUndone }: { at: At; tried: Tried; drawn: Sho
 }
 
 /** In place of the checks while a value is on the page. */
-export function ContentPanel(props: At & { tried: Tried; drawn: Shown; onHide: () => void }) {
-  const { tried, drawn, onHide, ...at } = props;
+export function ContentPanel(props: At & { tried: Tried; drawn: Shown; tabs: ReactNode; onHide: () => void }) {
+  const { tried, drawn, tabs, onHide, ...at } = props;
   const { run, breaks } = useLeft(at.project, at.design, at.screen);
   const back = useRef<HTMLButtonElement>(null);
   const undone = () => {
@@ -236,21 +236,24 @@ export function ContentPanel(props: At & { tried: Tried; drawn: Shown; onHide: (
   return (
     <section className="rv-comments dz-comments dz-checks" aria-label="Content">
       <div className="thread-head">
-        <h2>{run ? `Content · ${breaks.length}` : 'Content'}</h2>
-        <span className="dz-dim">Tried in {thisBrowser}</span>
+        {tabs}
         <button
           type="button"
           className="icon-btn panel-x"
-          aria-label="Hide checks"
+          aria-label="Hide findings"
           onClick={onHide}
-          {...tip('Hide checks (h)')}
+          {...tip('Hide findings (h)')}
         >
           <span aria-hidden="true">×</span>
         </button>
       </div>
+      <div className="pn-case">
+        <h2>{run ? `Content · ${breaks.length}` : 'Content'}</h2>
+        <span className="dz-dim">Tried in {thisBrowser}</span>
+      </div>
       <button ref={back} type="button" className="btn ghost dz-tryback" onClick={() => at.change({ try: undefined })}>
         <Icon name="prev" />
-        All checks
+        All findings
       </button>
       <Note at={at} tried={tried} drawn={drawn} onUndone={undone} />
       {(!run || isGoing(run)) && <Running {...at} />}

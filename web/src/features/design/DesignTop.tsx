@@ -23,11 +23,11 @@ import { HandoffDialog } from './handoff/HandoffDialog.js';
 import { DesignMore, type MoreItem } from './DesignMore.js';
 import { VersionList } from './VersionList.js';
 import { keyOf, viewsOf, type View } from './views.js';
-import { carried, coveragePath, designPath, directionsPath, findingsPath, screenPath, useQueryChange } from './view.js';
+import { carried, checksPath, designPath, directionsPath, screenPath, useQueryChange } from './view.js';
 import { versionLabel, type NamedVersion, type Version } from './versions.js';
 import type { Workspace } from './workspace.js';
 
-const PATHS = { matrix: designPath, findings: findingsPath, coverage: coveragePath };
+const PATHS = { matrix: designPath, checks: checksPath };
 
 const entryOf = (design: Workspace['design']) =>
   design?.screens.find((s) => s.id === design.file.entry)?.id ?? design?.screens[0]?.id;

@@ -167,7 +167,6 @@ a.btn {
 .dr-switch button[aria-pressed='true'],
 .dz-st[aria-current='true'],
 .dz-ch[aria-current='true'],
-.qi[aria-current='true'],
 .cmp-pick.is-on,
 .rv-dock .icon-btn.dz-run[aria-pressed='true'] {
   background: var(--press);
@@ -341,7 +340,6 @@ input:is([type='checkbox'], [type='radio'], [type='range']) {
 
 /* A review mark: hollow while not decided, then the status colour. */
 .cm-dot,
-.qi-mark,
 .crumb-mark,
 .dz-mark {
   flex: none;
@@ -350,20 +348,17 @@ input:is([type='checkbox'], [type='radio'], [type='range']) {
   border-radius: 50%;
   box-shadow: inset 0 0 0 1.5px var(--mute);
 }
-.qi-mark.is-approved,
 .crumb-mark.is-approved,
 .is-approved > .cm-dot {
   background: var(--ok);
   box-shadow: none;
 }
-.qi-mark.is-changes,
 .crumb-mark.is-changes,
 .is-changes > .cm-dot,
 .dz-mark.is-fail {
   background: var(--fail);
   box-shadow: none;
 }
-.qi-mark.is-fixed,
 .crumb-mark.is-fixed,
 .is-fixed > .cm-dot {
   background: var(--warn);

@@ -1,6 +1,6 @@
 /* Compare with design (`with=beside`, `swipe` or `opacity` in the link): a case's screenshot against
    the live page it implements, state by state; a state without one shows the page alone and says so. */
-import { useState, type ReactNode } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { viewportIcon } from '../../../components/Icon.js';
 import { Segment } from '../../../components/Segment.js';
@@ -10,15 +10,18 @@ import { useFit } from '../../design/useFit.js';
 import { SizeGroup } from '../../design/SizeGroup.js';
 import { useBoardZoom, type BoardZoom } from '../../design/useBoardZoom.js';
 import { WITH_PARAM } from '../../sides/links.js';
-import { CaseGap, CasePath, useCaseSide, type CaseSide } from '../CaseSide.js';
+import { CaseGap, CaseScreens, useCaseSide, type CaseSide } from '../CaseSide.js';
 import { MoreMenu } from '../MoreMenu.js';
 import type { Picture, ReviewModel, Shot } from '../model.js';
 import { PathBar } from '../PathBar.js';
+import { useScreenGroups } from '../screens.js';
+import { SideToggle } from '../../sides/SideToggle.js';
 import { screenKeys, ScreenTabs, useScreen, withChange } from '../ScreenTabs.js';
 import { cycleShot, labelOf, shotAt } from '../selection.js';
 import { UnknownCase } from '../StageCards.js';
 import { useReviewKeys } from '../useReviewKeys.js';
 import { useSelection, type Selection } from '../useSelection.js';
+import { AgainstPanel } from './AgainstPanel.js';
 import { AgainstStage, type AgainstMode } from './AgainstStage.js';
 import { StatePick } from './StatePick.js';
 import { StateSteps, stepsOf } from './StateSteps.js';
@@ -208,7 +211,7 @@ function Page(props: {
 
 /** Why there is no comparison yet, or none to come. */
 function NoPage({ model, sel, failed }: { model: ReviewModel; sel: Selection; failed: boolean }) {
-  if (sel.asked && !sel.item && !sel.looking) return <UnknownCase model={model} id={sel.asked} onAll={undefined} />;
+  if (sel.asked && !sel.item && !sel.looking) return <UnknownCase model={model} id={sel.asked} />;
   return (
     <p className="sd-wait" role="status">
       {failed ? 'The design could not be read, so there is nothing to compare with.' : 'Opening the design'}
@@ -272,6 +275,7 @@ function Compare({ model, project, side, sel }: Props & { side: CaseSide; sel: S
   const [opacity, setOpacity] = useState(0.5);
   const zoom = useBoardZoom(sel.item?.id ?? '');
   const { go, steps } = useAgainstKeys(model, sel, { mode, side, zoom });
+  const groups = useScreenGroups(model);
   const stage = useStage(model, side, sel);
   const { viewport } = stage;
   // Two pages share the width, as does the note where there is no screenshot; a narrow window stacks them.
@@ -283,15 +287,19 @@ function Compare({ model, project, side, sel }: Props & { side: CaseSide; sel: S
         <PathBar
           project={project}
           model={model}
-          detailsOpen={false}
-          onDetails={() => undefined}
-          screens={<CasePath side={side} onMatrix={() => go('matrix')} />}
+          screens={
+            <>
+              <CaseScreens model={model} sel={sel} groups={groups} onMatrix={() => go('matrix')} />
+              <SideToggle narrow place={{ side: 'implementation', view: 'review', at: side.at }} />
+            </>
+          }
           more={<MoreMenu project={project} model={model} />}
         />
         <ScreenTabs at={side.at}>
           <StateSteps steps={steps} side={side} onStop={() => mode.pick(undefined)} />
         </ScreenTabs>
       </header>
+      <AgainstPanel model={model} side={side} sel={sel} />
       <main id="review-main" ref={zoom.rootRef} className={stageClass(zoom)} aria-label="Compare with design">
         <h1 className="sr-only">{`${model.project.name}: ${sel.item?.title ?? sel.absent?.name ?? ''}, compared with the design`}</h1>
         <Stage {...{ model, side, sel, opacity, stage, fit }} scale={zoom.scaleOf(fit)} mode={mode.mode} />
@@ -318,7 +326,8 @@ interface Props {
 }
 
 export function AgainstScreen({ model, project }: Props) {
-  const sel = useSelection(model, model.queue, true);
-  const side = useCaseSide(sel);
+  const cases = useMemo(() => model.queue.map((e) => e.item), [model]);
+  const sel = useSelection(model, cases, true);
+  const side = useCaseSide(model, sel);
   return side ? <Compare model={model} project={project} side={side} sel={sel} /> : null;
 }

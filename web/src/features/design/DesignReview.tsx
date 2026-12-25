@@ -27,7 +27,7 @@ import { PanelTabs } from './PanelTabs.js';
 export type { ReviewView };
 import type { Choices } from './DesignTop.js';
 import type { MoreItem } from './DesignMore.js';
-import { useReviewing, type Reviewing } from './useReviewing.js';
+import { unresolvedHere, useReviewing, type Reviewing } from './useReviewing.js';
 import { useBoardZoom, type BoardZoom } from './useBoardZoom.js';
 import type { ReadyWorkspace } from './workspace.js';
 
@@ -174,7 +174,14 @@ function Screen({ workspace, screen, direction }: ScreenProps) {
       )}
       <DesignPanels
         {...{ workspace, view, screen, checked, reviewing, elements }}
-        tabs={<PanelTabs reviewing={reviewing} findings={checked.findings.length} />}
+        tabs={
+          <PanelTabs
+            tab={reviewing.panel === 'checks' ? 'findings' : 'comments'}
+            comments={unresolvedHere(reviewing)}
+            findings={checked.result?.reason === null ? checked.findings.length : undefined}
+            onTab={(tab) => reviewing.setPanel(tab === 'findings' ? 'checks' : 'comments')}
+          />
+        }
       />
       <DesignControls {...{ workspace, view, zoom, percent, chrome }} screen={screen.id} />
     </>

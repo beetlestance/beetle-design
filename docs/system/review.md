@@ -84,11 +84,10 @@ comment made after an approval brings the approval back.
   says "The screenshot changed since you approved" and lists them.
 - The loop ends in **Approve**, which asks first when comments are open. The reader's own open
   comment has Edit, Delete and Resolve.
-- Queue (**Problems first**): fixed comments, open comments whose image changed, cases with
-  problems, open comments, the rest. **Section order** follows the case list.
-- All cases and Comments are side panels; All cases shows progress and per-case status and
-  comment counts. When every case is approved or has changes requested: "All N cases
-  reviewed".
+- The side panel lists screens and states; **Needs you** is those with changes requested or a
+  fix to check, plus comments on screens that are gone. When every case is approved or has
+  changes requested: "All N cases reviewed".
+- **Undo** beside an approval writes the case without its decision.
 - Authors show avatar and name (`app/people.ts`, `components/Avatar.tsx`; the token is `›_`).
 - **Comment links** (`commentLink.ts`, `useCommentLinks.ts`): Review's link plus
   `comment=<id>`. **Copy link** copies it for the revision on screen and says "Link copied."

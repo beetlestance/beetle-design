@@ -19,26 +19,27 @@ export const STEPS: Step[] = [
   {
     part: 'path',
     title: 'Where you are',
-    text: 'Home, the project and its revision, then the case, or its screen when the project has a design. Case details hold its note and every problem.',
-    keys: [['i', 'case details']],
+    text: 'Home, the project, its revision and the screen on view. The side panel lists every screen and its states, and sets the theme.',
+    keys: [],
   },
   {
     part: 'tabs',
     title: 'What you are looking at',
-    text: 'Review shows one case at a time. Matrix, Findings and Coverage show the whole project. Help, the ? button, also has the keyboard shortcuts and Show labels.',
+    text: 'Review shows one case at a time. Matrix and Checks show the whole project. Help, the ? button, also has the keyboard shortcuts and Show labels.',
     keys: [
-      ['1–4', 'switch screens'],
+      ['1–3', 'switch screens'],
       ['?', 'this guide'],
     ],
   },
   {
     part: 'loop',
     title: 'What to do next',
-    text: 'Comments, then previous, the position (which opens All cases) and next. A comment asks for changes; Approve asks first when comments are open.',
+    text: 'Comments and findings, then previous, the place among the states, and next. A comment requests changes; Approve asks first when comments are open.',
     keys: [
       ['j k', 'next, previous'],
-      ['l', 'all cases'],
+      ['l', 'all or needs you'],
       ['t', 'comments'],
+      ['h', 'findings'],
       ['a', 'approve'],
     ],
   },
@@ -54,9 +55,9 @@ export const STEPS: Step[] = [
   {
     part: 'dock',
     title: 'How you see it',
-    text: 'Skin, viewport, comparison, size and the surround. Pinch the screenshot, or scroll with Ctrl or ⌘ held, to zoom it. Unpin the dock to let it hide.',
+    text: 'Viewport, size, the surround and comparison. Pinch the screenshot, or scroll with Ctrl or ⌘ held, to zoom it. Unpin the dock to let it hide.',
     keys: [
-      ['s v', 'skin, viewport'],
+      ['s v', 'theme, viewport'],
       ['b', 'comparison'],
       ['+ −', 'zoom in, out'],
       ['0 ⇧0', 'fit, 1:1'],
@@ -81,7 +82,7 @@ const narrowNow = () => typeof window.matchMedia === 'function' && window.matchM
 const NARROW_TEXT: Partial<Record<GuidePart, { title: string; text: string }>> = {
   tabs: {
     title: 'Screens are in this menu',
-    text: 'The ⋯ button holds the screens: Review shows one case at a time; Matrix, Findings and Coverage show the whole project. It also has the Guide, Keyboard shortcuts and Show labels.',
+    text: 'The ⋯ button holds the screens: Review shows one case at a time; Matrix and Checks show the whole project. It also has the Guide, Keyboard shortcuts and Show labels.',
   },
 };
 
@@ -92,7 +93,7 @@ function useStep(at: number, steps: Step[]): Step | undefined {
   return step && narrow && steps === STEPS ? { ...step, ...NARROW_TEXT[step.part] } : step;
 }
 
-/** Matrix, Coverage and Findings open the guide at its second step, the screens. */
+/** Matrix and Checks open the guide at its second step, the screens. */
 const SCREENS_STEP = 1;
 
 /** Parts only Review has; elsewhere their steps say so, and nothing is ringed. */
@@ -156,7 +157,7 @@ export const guideKeys = (guide: GuideState): KeyMap => ({
   Escape: guide.close,
 });
 
-/** The guide on Matrix, Coverage and Findings: it never opens by itself; `?` or the pill's button
+/** The guide on Matrix and Checks: it never opens by itself; `?` or the pill's button
     opens it at the screens step, after `beforeOpen` (which closes what is open). */
 export function useScreenGuide(keys: KeyMap, beforeOpen?: () => void) {
   const guide = useGuide(false, SCREENS_STEP);
@@ -169,7 +170,7 @@ export function useScreenGuide(keys: KeyMap, beforeOpen?: () => void) {
 }
 
 /** The steps write keys as shown; these are their names in the shortcut settings. */
-const TOKEN: Record<string, string> = { '1–4': '1', '−': '-', '⇧0': 'Shift+0' };
+const TOKEN: Record<string, string> = { '1–3': '1', '−': '-', '⇧0': 'Shift+0' };
 
 /** A step's key as it is pressed now: changed, with Alt and Shift, or none when it is off. */
 function capsOf(token: string, settings: ShortcutSettings): string[] | undefined {
@@ -200,8 +201,7 @@ function Keys({ keys }: { keys: Step['keys'] }) {
 const DONE: Record<Screen, string> = {
   review: 'Start reviewing',
   matrix: 'Back to Matrix',
-  coverage: 'Back to Coverage',
-  findings: 'Back to Findings',
+  checks: 'Back to Checks',
 };
 
 /** One step: a card beside the part it explains. Everything else in the chrome is dimmed and

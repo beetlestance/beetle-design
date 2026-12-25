@@ -98,7 +98,6 @@
   .rv-path {
     padding-right: var(--space-6);
   }
-  .rv-path:has(.crumb-case) :is(.crumb-project, .crumb-rev, .cmp-picker, .crumb-sep-case),
   .rv-path :is(.crumb-rev, .cmp-picker) {
     display: none;
   }

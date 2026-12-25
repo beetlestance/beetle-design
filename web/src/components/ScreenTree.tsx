@@ -141,6 +141,11 @@ export function ScreenTree(props: {
   selects: ReactNode;
   /** What waits for the reader; without it there are no chips. */
   needs?: number | undefined;
+  /** Needs you, kept by the view where a key changes it too. */
+  only?: boolean;
+  onOnly?: (only: boolean) => void;
+  /** In place of the list under Needs you: what waits, one row each with why. */
+  queue?: ReactNode;
   /** Under the list. */
   foot?: ReactNode;
   /** The sheet of a narrow window is open. */
@@ -149,7 +154,10 @@ export function ScreenTree(props: {
   sheetRef?: Ref<HTMLElement>;
 }) {
   const { screens, selects, needs, foot, open, onClose, sheetRef } = props;
-  const [only, setOnly] = useState(false);
+  const [own, setOwn] = useState(false);
+  const only = props.only ?? own;
+  const setOnly = props.onOnly ?? setOwn;
+  const queue = only ? props.queue : undefined;
   const shown = only ? screens.filter((s) => s.needs) : screens;
   return (
     <aside ref={sheetRef} className={open ? 'dz-rail st-tree is-open' : 'dz-rail st-tree'} aria-label="Screens">
@@ -158,12 +166,16 @@ export function ScreenTree(props: {
       </button>
       <div className="st-selects">{selects}</div>
       {needs !== undefined && <Chips needs={needs} only={only} onOnly={setOnly} />}
-      <ul className="st-list">
-        {shown.map((s) => (
-          <Screen key={s.id} screen={s} />
-        ))}
-      </ul>
-      {only && shown.length === 0 && <p className="st-none">No screen needs you.</p>}
+      {queue ?? (
+        <>
+          <ul className="st-list">
+            {shown.map((s) => (
+              <Screen key={s.id} screen={s} />
+            ))}
+          </ul>
+          {only && shown.length === 0 && <p className="st-none">No screen needs you.</p>}
+        </>
+      )}
       {foot}
     </aside>
   );

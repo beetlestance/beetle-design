@@ -2,22 +2,22 @@
    case reviewed. */
 import { useEffect, useRef, useState } from 'react';
 import type { ReviewFile } from '@beetle-design/contracts';
-import type { QueueEntry, ReviewModel } from './model.js';
+import type { Case, ReviewModel } from './model.js';
 import { caseReview } from './reviewState.js';
 
-/** A link's case that is not in this revision: say which revision this is, and open All cases. */
-export function UnknownCase(props: { model: ReviewModel; id: string; onAll: (() => void) | undefined }) {
-  const { model, id, onAll } = props;
+/** A link's case that is not in this revision: say which revision this is, and open the first case. */
+export function UnknownCase(props: { model: ReviewModel; id: string; onFirst?: (() => void) | undefined }) {
+  const { model, id, onFirst } = props;
   return (
     <div className="done-card">
       <h2>No case “{id}” in this revision</h2>
       <p className="quiet">
         The link may come from another revision. This is {model.project.name}, revision {model.revision.label}.
       </p>
-      {onAll && (
+      {onFirst && (
         <div className="row-btns">
-          <button type="button" className="btn" onClick={onAll}>
-            Open all cases
+          <button type="button" className="btn" onClick={onFirst}>
+            Open the first case
           </button>
         </div>
       )}
@@ -34,10 +34,10 @@ export interface Finished {
   dismiss: () => void;
 }
 
-function tally(model: ReviewModel, file: ReviewFile | undefined, queue: QueueEntry[]) {
-  const reviews = queue.map((e) => caseReview(model, file, e.item.id));
+function tally(model: ReviewModel, file: ReviewFile | undefined, cases: readonly Case[]) {
+  const reviews = cases.map((item) => caseReview(model, file, item.id));
   return {
-    cases: queue.length,
+    cases: cases.length,
     // Reviewed: approved, or waiting for changes. A fixed case waits for the reviewer again.
     decided: reviews.filter((r) => r.status === 'approved' || r.status === 'changes').length,
     approved: reviews.filter((r) => r.status === 'approved').length,
@@ -51,10 +51,10 @@ function tally(model: ReviewModel, file: ReviewFile | undefined, queue: QueueEnt
 export function useFinished(
   model: ReviewModel,
   file: ReviewFile | undefined,
-  queue: QueueEntry[],
+  cases: readonly Case[],
   caseId: string | undefined,
 ): Finished | undefined {
-  const counts = tally(model, file, queue);
+  const counts = tally(model, file, cases);
   const done = file !== undefined && counts.cases > 0 && counts.decided === counts.cases;
   const was = useRef<boolean>(undefined);
   const [shownOn, setShownOn] = useState<string>();
@@ -83,7 +83,7 @@ export function AllReviewed({ finished, onFirst }: { finished: Finished; onFirst
       <p className="quiet">
         Next: an agent reads this review through the API
         {open > 0 ? ` and works through the ${open} open comment${open === 1 ? '' : 's'}` : ''}. Comments it marks fixed
-        come back first in the queue, with the new screenshot.
+        are listed under Needs you, with the new screenshot.
       </p>
       <div className="row-btns">
         <button type="button" className="btn ghost" onClick={onFirst}>

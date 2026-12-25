@@ -12,8 +12,7 @@ import { MoreMenu } from './MoreMenu.js';
 import { PathBar } from './PathBar.js';
 import { ReviewScreen } from './ReviewScreen.js';
 import { ScreenTabs, useScreen } from './ScreenTabs.js';
-import { CoverageScreen } from './lists/CoverageScreen.js';
-import { FindingsScreen } from './lists/FindingsScreen.js';
+import { ChecksScreen } from './lists/ChecksScreen.js';
 import { MatrixScreen } from './matrix/MatrixScreen.js';
 import { IdleDock } from './Dock.js';
 import { IdleLoop } from './ReviewLoop.js';
@@ -49,12 +48,7 @@ function Waiting(props: { project: string; latest: boolean; review: boolean; que
   return (
     <div className="rv">
       <header className="rv-top">
-        <PathBar
-          project={known.name}
-          detailsOpen={false}
-          onDetails={() => undefined}
-          more={<MoreMenu project={known.name} />}
-        />
+        <PathBar project={known.name} more={<MoreMenu project={known.name} />} />
         <ScreenTabs />
         {review && <IdleLoop total={known.cases} />}
       </header>
@@ -90,9 +84,9 @@ function NotFound({ project }: { project: string }) {
 /** Errors the stage explains itself; anything else is the banner with Retry. */
 const SAID_ON_STAGE = new Set(['revision_not_found']);
 
-const SCREENS = { review: ReviewScreen, matrix: MatrixScreen, coverage: CoverageScreen, findings: FindingsScreen };
+const SCREENS = { review: ReviewScreen, matrix: MatrixScreen, checks: ChecksScreen };
 
-/** Review, Matrix, Findings or Coverage, by the link's `view`. */
+/** Review, Matrix or Checks, by the link's `view`. */
 export function Review() {
   const { project = '' } = useParams();
   const [params] = useSearchParams();

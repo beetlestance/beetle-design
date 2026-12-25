@@ -29,7 +29,7 @@ owned by `node` (1000).
 | [comparison.md](comparison.md) | Revision list, comparison index, changed regions, compare screens |
 | [comment-export.md](comment-export.md) | The Markdown report and its dialog |
 | [designs.md](designs.md) | Design projects: workspace files, checks, internal versions, the sample design |
-| [web.md](web.md) | Home, Installation, Review, Matrix, Coverage, Findings, Nginx, docs site |
+| [web.md](web.md) | Home, Installation, Review, Matrix and Checks, Nginx, docs site |
 | [security.md](security.md) | Sessions, OIDC, accounts, roles, audit, supply chain |
 | [services.md](services.md) | SQLite or PostgreSQL, blobs on the volume or S3, Redis, backup and restore |
 | [release.md](release.md) | The release workflow and what a release holds |

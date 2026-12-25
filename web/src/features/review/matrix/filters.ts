@@ -9,7 +9,7 @@ import { caseReview } from '../reviewState.js';
 
 export const PROBLEMS = ['findings', 'run', 'known', 'uncaptured', 'missing', 'unlisted', 'unscanned'] as const;
 /** What "Problems only" shows when no kind is chosen: every problem the bundle names, as in
-    Review's queue. Not scanned is a kind of its own, chosen on purpose. */
+    Review's order. Not scanned is a kind of its own, chosen on purpose. */
 export const ANY_PROBLEM: readonly ProblemFilter[] = ['findings', 'run', 'known', 'uncaptured', 'missing', 'unlisted'];
 export const REVIEWS = ['undecided', 'approved', 'changes', 'fixed', 'open'] as const;
 export const SHOWS = ['all', 'problems'] as const;
@@ -29,7 +29,7 @@ export const FILTER_LABEL: Record<ProblemFilter | ReviewFilter, string> = {
   approved: 'Approved',
   changes: 'Changes requested',
   fixed: 'Fixed, check it',
-  undecided: 'Not reviewed',
+  undecided: 'Not decided',
 };
 
 /** Kinds of problem a bundle may not have at all, whose chip is left out then: a run's failed

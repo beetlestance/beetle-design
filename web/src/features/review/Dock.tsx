@@ -25,8 +25,8 @@ interface DockProps {
   onWake?: (() => void) | undefined;
   /** While comparing: the tray compares with Before. */
   tray?: Tray | undefined;
-  /** The groups the project's design side adds: the panel's button and Compare with design. */
-  panel?: ReactNode;
+  onPanel?: (() => void) | undefined;
+  /** The group the project's design side adds. */
   withDesign?: ReactNode;
   /** A free zoom (pinch, ⌘ + scroll, + and −): its percentage stands in for the pressed size. */
   zoom?: number | undefined;
@@ -42,43 +42,42 @@ const picking =
     if (next) onShot(next);
   };
 
-/** The theme of the screenshot, and its variant where the case has several. */
-function LookChoices(props: ShotProps) {
-  const { model, shot, onShot } = props;
-  const pick = picking(props);
+/** The case's variant, where it has several. The theme is in the side panel. */
+function VariantChoice({ model, shot, onShot }: ShotProps) {
   const variants = variantsOf(model, shot.case);
+  if (variants.length < 2) return null;
   return (
-    <>
-      <Segment
-        label="Skin (s)"
-        tray
-        choices={model.skins.map((s) => ({
-          key: s.id,
-          label: s.label,
-          title: `${s.label} skin (s)`,
-          pressed: s.id === shot.skin,
-          disabled: !shotAt(model, shot, s.id, shot.viewport),
-          onPick: pick(s.id, shot.viewport),
-        }))}
-      />
-      {variants.length > 1 && (
-        <select
-          className="dock-select"
-          aria-label="Variant"
-          value={shot.variant}
-          onChange={(event) => {
-            const next = shotOfVariant(model, shot, event.target.value);
-            if (next) onShot(next);
-          }}
-        >
-          {variants.map((v) => (
-            <option key={v} value={v}>
-              {v || 'Base'}
-            </option>
-          ))}
-        </select>
-      )}
-    </>
+    <select
+      className="dock-select"
+      aria-label="Variant"
+      value={shot.variant}
+      onChange={(event) => {
+        const next = shotOfVariant(model, shot, event.target.value);
+        if (next) onShot(next);
+      }}
+    >
+      {variants.map((v) => (
+        <option key={v} value={v}>
+          {v || 'Base'}
+        </option>
+      ))}
+    </select>
+  );
+}
+
+/** Shows or hides the side panel; on a narrow window it opens as a sheet. */
+function PanelButton({ onToggle }: { onToggle: () => void }) {
+  return (
+    <button
+      type="button"
+      className="icon-btn"
+      aria-label="Screens"
+      {...tip('Show or hide the screens')}
+      onClick={onToggle}
+    >
+      <Icon name="sidebar" />
+      <ShortLabel text="Screens" />
+    </button>
   );
 }
 
@@ -331,8 +330,8 @@ function DockControls(props: Omit<DockProps, 'model' | 'awake'> & { model: Revie
   return (
     <ViewDock
       groups={{
-        panel: props.panel,
-        look: on && <LookChoices {...on} />,
+        panel: props.onPanel && <PanelButton onToggle={props.onPanel} />,
+        look: on && variantsOf(on.model, on.shot.case).length > 1 && <VariantChoice {...on} />,
         size: on && <SizeChoices {...on} />,
         zoom: <SizeChoice prefs={prefs} onPrefs={onPrefs} zoom={props.zoom} />,
         surround: <Surrounds value={prefs.surround} onPick={(surround) => onPrefs({ surround })} />,

@@ -59,7 +59,7 @@ my-bundle/
 }
 ```
 
-This case expects a phone shot that is not in the bundle, so Review's **All cases**
+This case expects a phone shot that is not in the bundle, so Review's side panel
 counts one expected shot missing. Every field is described in the [manifest reference](/reference/manifest/).
 
 ## Import it

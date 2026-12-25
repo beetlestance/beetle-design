@@ -34,8 +34,8 @@ export interface ScreenState {
   side: CaseSide | undefined;
   /** Every case reviewed, right after the last decision. */
   finished: Finished | undefined;
-  /** Opens All cases on the first case. */
-  openAll: (() => void) | undefined;
+  /** Opens the first case. */
+  openFirst: (() => void) | undefined;
 }
 
 function Opening() {
@@ -52,14 +52,7 @@ export function Body({ state }: { state: ScreenState }) {
   if (finished)
     return (
       <StageNote surround={prefs.surround}>
-        <AllReviewed
-          finished={finished}
-          onFirst={() => {
-            finished.dismiss();
-            const first = model.queue[0]?.item.id;
-            if (first) sel.open(first);
-          }}
-        />
+        <AllReviewed finished={finished} onFirst={() => state.openFirst?.()} />
       </StageNote>
     );
   if (state.side && (sel.absent || sel.uncaptured))
@@ -68,7 +61,7 @@ export function Body({ state }: { state: ScreenState }) {
         <CaseMissing side={state.side} sel={sel} model={model} />
       </div>
     );
-  const plain = <Plain model={model} sel={sel} prefs={prefs} pins={pins} openAll={state.openAll} />;
+  const plain = <Plain model={model} sel={sel} prefs={prefs} pins={pins} openFirst={state.openFirst} />;
   const cmp = compare.active;
   if (!cmp) return plain;
   return (
@@ -94,7 +87,7 @@ function Plain(props: {
   sel: Selection;
   prefs: ViewPrefs;
   pins: (place: boolean) => ReactNode;
-  openAll: (() => void) | undefined;
+  openFirst: (() => void) | undefined;
 }) {
   const { model, sel, prefs, pins } = props;
   if (sel.item)
@@ -108,7 +101,7 @@ function Plain(props: {
   return (
     <StageNote surround={prefs.surround}>
       {sel.asked ? (
-        <UnknownCase model={model} id={sel.asked} onAll={props.openAll} />
+        <UnknownCase model={model} id={sel.asked} onFirst={props.openFirst} />
       ) : (
         <p className="stage-title">This revision has no cases</p>
       )}

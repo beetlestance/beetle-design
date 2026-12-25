@@ -1,13 +1,12 @@
-/* A design's five views, in the order of their tabs and keys. A direction has only Review and the
+/* A design's four views, in the order of their tabs and keys. A direction has only Review and the
    way back to Directions. */
-export type View = 'review' | 'matrix' | 'findings' | 'coverage' | 'directions';
+export type View = 'review' | 'matrix' | 'checks' | 'directions';
 
 export const VIEWS: [View, string, string][] = [
   ['review', 'Review', 'Review: one screen at a time (1)'],
   ['matrix', 'Matrix', 'Matrix: every screen and state (2)'],
-  ['findings', 'Findings', 'Findings: what the checks found (3)'],
-  ['coverage', 'Coverage', 'Coverage: what was checked, and what does not load (4)'],
-  ['directions', 'Directions', 'Directions: other ideas for the design, side by side (5)'],
+  ['checks', 'Checks', 'Checks: what was checked and what was found (3)'],
+  ['directions', 'Directions', 'Directions: other ideas for the design, side by side (4)'],
 ];
 
 export const viewsOf = (direction: boolean) =>

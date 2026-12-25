@@ -1,4 +1,4 @@
-/* Trying content (features/design/trying): Findings' Content group, the Checks panel's part, the
+/* Trying content (features/design/trying): Checks' section, the Review panel's part, the
    value in the dock and the marks over the live page. Colour marks severity only. */
 .dz-trylead {
   max-width: 80ch;
@@ -174,7 +174,7 @@
 .dz-trybody dd {
   overflow-wrap: anywhere;
 }
-/* What a break is: the question under it, and Findings' Sorted list. */
+/* What a break is: the question under it, and Checks' Sorted list. */
 .dz-sort,
 .dz-sortform {
   display: flex;
@@ -382,24 +382,84 @@
   grid-template-columns: repeat(var(--n), minmax(0, 1fr));
 }
 
-/* Checks' Try content: every screen. */
+/* Checks' Try content: every screen, in the column under the table. The lines share one card. */
 .dz-trytitle {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-16);
-  margin-top: var(--space-24);
+  min-height: 28px;
+  margin-bottom: var(--space-8);
 }
-.dz-trytitle h2 {
+.ck-extra .dz-trytitle h2 {
   margin: 0;
 }
 .dz-tryall .dz-trylead {
   margin: 0 0 var(--space-8);
-  color: var(--mute);
+  color: var(--body);
   font-size: var(--font-size-12);
 }
-.dz-tryall .dz-tryscreen + .dz-tryscreen {
-  margin-top: var(--space-4);
+.dz-tryall .dz-tryscreens {
+  overflow: hidden;
+  border-radius: var(--radius-4);
+  background: var(--float);
+}
+.dz-tryall .dz-tryscreen {
+  border-radius: 0;
+  box-shadow: inset 0 -1px 0 var(--ring);
+}
+.dz-tryall .dz-tryhead {
+  grid-template-columns: minmax(80px, 140px) minmax(0, 1fr) auto;
+  gap: var(--space-12);
+  min-height: 44px;
+  padding: var(--space-6) var(--space-12);
+  font-size: var(--font-size-12);
+}
+.dz-tryall .dz-tryhead h3 {
+  overflow-wrap: anywhere;
+}
+/* A broken field is a card of its own under its screen's line. */
+.dz-tryall .dz-tryfield {
+  display: block;
+  margin: 0 var(--space-12) var(--space-6);
+  border-radius: var(--r-sm);
+  background: var(--track);
+  box-shadow: none;
+  font-size: var(--font-size-12);
+}
+.dz-tryall .dz-tryfield .dz-fmain {
+  padding: var(--space-8) var(--space-10) 0;
+  font-family: var(--mono);
+  overflow-wrap: anywhere;
+}
+.dz-tryall .dz-tryfield .dz-fmain :is(span, small) {
+  font-family: var(--sans);
+}
+.dz-tryall .dz-trystage {
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-4) var(--space-12);
+  min-height: 0;
+  padding: var(--space-6) var(--space-10);
+}
+.dz-tryall .dz-trystage > :not(.dz-tryopen) {
+  grid-column: 1;
+  justify-self: start;
+  text-align: left;
+}
+.dz-tryall .dz-tryopen {
+  grid-row: 1 / 4;
+  grid-column: 2;
+  align-self: center;
+}
+.dz-tryall .dz-tryfold {
+  margin-top: 0;
+  border-radius: 0;
+  background: var(--float);
+  box-shadow: none;
+  font-size: var(--font-size-12);
+}
+.dz-tryall .dz-tryunknown {
+  font-size: var(--font-size-12);
 }
 .dz-trysaid {
   display: inline-flex;
@@ -461,4 +521,9 @@ button.dz-trysaid {
   font-size: var(--font-size-12);
   text-decoration: underline;
   white-space: nowrap;
+}
+.dz-fmsg {
+  color: var(--body);
+  line-height: 1.4;
+  overflow-wrap: anywhere;
 }

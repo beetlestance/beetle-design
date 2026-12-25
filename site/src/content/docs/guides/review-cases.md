@@ -13,9 +13,9 @@ The first time you open Review in a browser, a five-step guide points out each p
 the path, the screens, the review loop, the screenshot and the dock. Everything but the
 part it explains is dimmed; the screenshot itself is never dimmed or covered with a
 tint. **Next** and **Back** move through it, and **Skip**, `Escape` or **Start
-reviewing** close it (on Matrix, Coverage and Findings, the last button is **Back to**
+reviewing** close it (on Matrix and Checks, the last button is **Back to**
 that screen). Press `?`, or choose **Guide** in the help button's menu (a question mark in a
-circle, beside the screens), to see it again. Matrix, Coverage and Findings have the same button and `?`
+circle, beside the screens), to see it again. Matrix and Checks have the same button and `?`
 key; there the guide starts at the
 screens, and steps about parts only Review has say so. The sample on Home, marked **Example**,
 is a good place to try it.
@@ -24,47 +24,39 @@ is a good place to try it.
 
 - **Top left:** the house (all projects, on Home), the project, its revision label (hover it
   for when it arrived), the **Compare with** clock icon ([compare revisions](/guides/compare-revisions/)),
-  then the case: its review mark (a ring when not reviewed, filled green when approved or red
-  when changes were requested), its id, and a dot when it has problems (red for a critical or
-  serious finding, otherwise yellow). Hover the case to list its problems. Click it, or press
-  `i`, for its section, status, board, every problem and every finding with its details.
-- **Top middle:** the screens: Review, [Matrix](/guides/matrix/),
-  [Coverage and Findings](/guides/coverage-findings/) (`1` to `4`), the current one
-  filled; then the theme button (a sun switches to the light theme, a moon to the dark
-  one) and the help button: the guide, keyboard shortcuts and **Show labels**
-  ([keyboard and accessibility](/guides/keyboard-accessibility/)).
-- **Top right:** the comments button (a speech bubble, with the number still open
-  beside it), previous case, the position ("1 / 205"), next case, then **Approve**
-  (the check). Click the position, or press `l`, for
-  **All cases**, with how many cases are approved, have changes requested and have open
-  comments.
-- **Bottom:** the view dock, in groups. Pick the skin and the viewport (an icon for
-  phone, tablet, desktop or wide) and the variant, the comparison (icons for with
-  board, alone, swipe, diff and both skins; swipe and diff need a board, or a failed
-  comparison as described below), the size (fit and width icons, or 1:1), the surround,
-  and Focus (the corners icon, `f`). The pin at its end (`p`) unpins it: it then hides, leaving a small handle, and comes
-  back when you point at the bottom edge, Tab into it or press a dock key.
+  and the screen on view, which you can change there.
+- **Left:** the side panel. **Theme** picks light or dark. Under it every screen with its states:
+  the current screen is open, and clicking another opens it. A state's mark is grey while not
+  decided, green when approved, red when changes are requested and yellow when a fix waits for
+  you; the number beside it is how many comments are open. **Needs you** lists only what waits
+  for you, saying why. **Export comments** is at its foot. The first button of the dock hides
+  and shows the panel.
+- **Top right:** the screens: Review, [Matrix](/guides/matrix/) and
+  [Checks](/guides/coverage-findings/) (`1` to `3`); the comments button (with the number still
+  open), the findings button (with the number found), previous, the place ("1 / 5"), next, then
+  **Approve** (the check), the theme of the app and help.
+- **Right:** the panel with two tabs, **Comments** (`t`) and **Findings** (`h`). × closes it.
+- **Bottom:** the view dock: the viewport, the variant if there is one, the comparison (with
+  board, alone, swipe, diff and both skins; swipe and diff need a board, or a failed comparison
+  as described below), the size (fit and width icons, or 1:1), the surround, and Focus (`f`).
+  The pin at its end (`p`) unpins it: it then hides, leaving a small handle, and comes back when
+  you point at the bottom edge, Tab into it or press a dock key.
 
 Point at any control, or Tab to it, for its name and its keys. **Show labels** in the Help menu
 puts a short name under every icon instead.
 
-**All cases** comes in this order: comments an agent marked fixed, waiting for you;
-comments whose screenshot changed since; cases with problems (findings, failed
-comparisons, known issues, cases not captured, missing shots, cases not in the case list); cases with open comments; the rest. Each
-group is in section order. Each case shows a circle for its status (filled when approved,
-when changes are requested or when a fix waits, empty when not reviewed), its id and its
-comment counts. **Section order** at the top of the list shows the cases in the case
-list's own order instead, under their section names; **Problems first** goes back. Close
-the list with × or `Escape`.
+On a phone the side panel opens from the bottom with the dock's first button, and the right
+panel with the comments or findings button.
 
 Each image shows its thumbnail until the full image arrives. The path and the dock already
 say which case, skin and viewport you are looking at, so a screenshot on its own has no
 caption. Beside its board or the other skin, a caption names each panel. A shot that was
 not scanned says **not scanned** above it: that is not the same as clean.
 
-Opened from Findings, the finding's box is outlined on the screenshot, and a note above it
-names its rule. Other findings with a box on the same shot get a fainter outline. Click a
-box, or Tab to it and press `Enter`, for the finding's details beside it: its impact, rule,
+The **Findings** tab gives the case's section, status and note, and every finding on its
+screenshots; **Outlined on the screenshot** shows one there. A shot that was not scanned is said
+to be so. A linked finding is outlined on the screenshot, and a note above it names its rule.
+Other findings with a box on the same shot get a fainter outline. Click a box, or Tab to it and press `Enter`, for the finding's details beside it: its impact, rule,
 message, the element's selector with **Copy selector**, and its HTML. `Escape` or a click
 elsewhere closes them. A finding the scan could not place on the image says **Not measured
 on the screenshot** and why.
@@ -88,23 +80,34 @@ skin, both panels zoom together. The dock's size group shows the percentage; **F
 Click a point on the screenshot to write a comment pinned there, or press `c` for one
 without a pin. To pin it from the keyboard, choose **Place pin** in the comment box and move the
 point with the arrow keys ([keyboard guide](/guides/keyboard-accessibility/#place-a-pin-from-the-keyboard)). **Comment** saves it. Press `t` for the case's comments: each shows who wrote it, open, fixed, resolved
-or reopened, the revision label it was made on, the agent's note when fixed, and **Image
-changed since this comment** when the screenshot is no longer the one you commented on. Fixed comments have **Resolve** and
-**Reopen**.
+or reopened, the revision it was made on ("from v1" for an earlier one), the agent's note when
+fixed, and **Image changed since this comment** when the screenshot is no longer the one you
+commented on. Fixed comments have **Resolve** and **Reopen**.
+
+A resolved comment leaves the list and its pin leaves the screenshot. It is folded at the end of
+the list behind **N resolved**: open it to read them and to see their pins, close it to hide them.
+A link to a resolved comment opens it for you. The other comments keep their numbers. Designs and
+directions work the same way.
+
+A comment on a screenshot that the revision no longer has is folded at the end of the list, with
+a small picture of how it was. A comment on a screen or state that is gone altogether is counted
+under **Needs you**, and a line at the foot of the side panel opens it with its old name, so you
+can still resolve or reopen it.
 
 A case's status follows from what is said:
 
 - **Approved**: you approved it, and nobody has commented or reopened a comment since.
 - **Changes requested**: a person's comment is open or reopened. To ask for changes, comment.
 - **Fixed, check it**: the fixes are in; resolve each or reopen it.
-- **Not reviewed**: nothing of these.
+- **Not decided**: nothing of these.
 
 A comment an agent writes does not change the status. While your comment is open you can
 **Edit** it, **Delete** it or **Resolve** it; nobody else can edit or delete it, and a deletion is
 listed in the audit log without the words.
 
 **Approve** (`a`) asks first when the case still has open comments; they stay open. An approval
-records the revision and the case's screenshots it was made on. It stays on the case in later
+records the revision and the case's screenshots it was made on. **Undo**, beside the approval in
+the panel, takes it back. It stays on the case in later
 revisions, and when a screenshot differs the comments panel says **The screenshot changed since
 you approved** and names the shots. Approve again to approve the revision you see. Fixes,
 resolutions and approvals name who made them
@@ -127,8 +130,8 @@ saved.
 
 ## Export comments
 
-To take open feedback to a pull request or an issue, open **All cases** (`l`) and choose
-**Export comments** at its foot, or press `e`. The open and reopened comments made on the
+To take open feedback to a pull request or an issue, choose **Export comments** at the foot of
+the side panel, or press `e`. The open and reopened comments made on the
 revision you are reviewing are chosen; comments from earlier revisions are under **From
 earlier revisions**, chosen only if you tick them, since they were made on an older
 screenshot. Fixed and resolved comments are never exported.
@@ -150,7 +153,7 @@ Every action has a single-key shortcut, such as `j` for the next case and `a` fo
 full list, and how to turn them off or change them, is in
 [keyboard and accessibility](/guides/keyboard-accessibility/).
 
-Your surround, size, comparison, the dock's pin and the order of All cases are
+Your surround, size, comparison and the dock's pin are
 remembered in this browser, and so are the theme you chose, having seen the guide, Show labels
 and your keyboard shortcuts.
 Until you choose a theme, Beetle Design follows your system's light or dark setting.
@@ -161,7 +164,7 @@ Until you choose a theme, Beetle Design follows your system's light or dark sett
 - **The image could not be loaded** names the file: it did not load or is not a valid image. The
   rest of the revision still works.
 - **No case "…" in this revision**: the link names a case this revision does not have,
-  perhaps from another revision. **Open all cases** opens the first case with All cases.
+  perhaps from another revision. **Open the first case** starts again.
 - **Nothing to review**: the project or revision does not exist. Check the link.
 - **… was not saved**: a decision, Resolve or Reopen did not reach the installation. The banner
   says why and what the case still is; **Try again** sends it again. A comment that was not

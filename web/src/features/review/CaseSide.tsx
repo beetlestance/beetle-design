@@ -1,58 +1,36 @@
-/* What Review adds in a project that also has a design: the screen picker and its states, a frame
-   for what is not implemented or not captured, and the way into Compare with design. */
-import { useState } from 'react';
+/* The path's screen picker, and what Review adds in a project that also has a design: a frame for
+   what is not implemented or not captured, and the way into Compare with design. */
 import { Link, useSearchParams } from 'react-router-dom';
 import { tip } from '../../components/HoverLabel.js';
 import { Icon } from '../../components/Icon.js';
 import { useSides, type Sides } from '../sides/context.js';
-import { implementationQuery, toDesign, WITH_PARAM, type CasePlace } from '../sides/links.js';
+import { toDesign, WITH_PARAM, type CasePlace } from '../sides/links.js';
 import { Nothing } from '../sides/Nothing.js';
-import type { Group, Unit } from '../sides/pairing.js';
+import type { Group } from '../sides/pairing.js';
 import { ScreenMenu } from '../sides/ScreenMenu.js';
-import { SideToggle } from '../sides/SideToggle.js';
-import { CaseRail } from './CaseRail.js';
-import type { ReviewModel, Shot } from './model.js';
-import type { Status } from './reviewState.js';
+import type { ReviewModel } from './model.js';
+import { useOpenUnit } from './screens.js';
 import { withChange } from './ScreenTabs.js';
 import { labelOf, orderedShots } from './selection.js';
 import type { Selection } from './useSelection.js';
 
-/** The skin and viewport on view, in the design's ids. */
-const lookOf = ({ pairing }: Sides, shot: Shot | undefined, wanted: string | undefined) => {
-  const [skin, viewport] = wanted?.split(',') ?? [];
-  return {
-    skin: shot ? pairing?.skins.toDesign(shot.skin) : skin,
-    viewport: shot ? pairing?.viewports.toDesign(shot.viewport) : viewport,
-  };
-};
-
-const firstOf = (group: Group) => group.units.find((u) => u.item) ?? group.units[0];
-
 /** The place on view; undefined while the project has one side or its pairs are on their way. */
-export function useCaseSide(sel: Selection) {
+export function useCaseSide(model: ReviewModel, sel: Selection) {
   const sides = useSides();
-  const [sheet, setSheet] = useState(false);
+  const open = useOpenUnit(model, sel);
   const key = sel.absent?.key ?? sel.item?.id;
   const at: CasePlace | undefined = key === undefined ? undefined : { key, shot: sel.shot, wanted: sel.uncaptured };
-  const { pairing } = sides;
   if (!sides.both) return undefined;
-  const group = key === undefined ? undefined : pairing?.groupOf(key);
-  const open = (unit: Unit) => {
-    setSheet(false);
-    sel.show(implementationQuery(sides, { key: unit.key, ...lookOf(sides, sel.shot, sel.uncaptured) }));
-  };
-  const openScreen = (to: Group | undefined) => {
-    const unit = to && firstOf(to);
-    if (unit) open(unit);
-  };
-  return { sides, at, key, group, groups: pairing?.groups, open, openScreen, sheet, setSheet };
+  return { sides, at, key, groups: sides.pairing?.groups, open };
 }
 
 export type CaseSide = NonNullable<ReturnType<typeof useCaseSide>>;
 
-function CaseScreens({ side, onMatrix }: { side: CaseSide; onMatrix: () => void }) {
-  const { groups, group, openScreen } = side;
-  if (!groups) return null;
+/** The path's screen picker. */
+export function CaseScreens(props: { model: ReviewModel; sel: Selection; groups: Group[]; onMatrix: () => void }) {
+  const { model, sel, groups, onMatrix } = props;
+  const open = useOpenUnit(model, sel);
+  const key = sel.absent?.key ?? sel.item?.id;
   return (
     <ScreenMenu
       screens={groups.map((g) => ({
@@ -60,45 +38,14 @@ function CaseScreens({ side, onMatrix }: { side: CaseSide; onMatrix: () => void 
         title: g.title,
         absent: g.units.some((u) => u.item) ? undefined : 'not implemented',
       }))}
-      current={group?.id}
+      current={groups.find((g) => g.units.some((u) => u.key === key))?.id}
       label="Screens"
-      onPick={(id) => openScreen(groups.find((g) => g.id === id))}
+      onPick={(id) => {
+        const units = groups.find((g) => g.id === id)?.units ?? [];
+        const unit = units.find((u) => u.item) ?? units[0];
+        if (unit) open(unit);
+      }}
       onAll={onMatrix}
-    />
-  );
-}
-
-/** The path's end in Review: the screen picker, and the narrow window's side toggle. */
-export function CasePath({ side, onMatrix }: { side: CaseSide | undefined; onMatrix: () => void }) {
-  if (!side) return null;
-  return (
-    <>
-      <CaseScreens side={side} onMatrix={onMatrix} />
-      <SideToggle narrow place={{ side: 'implementation', view: 'review', at: side.at }} />
-    </>
-  );
-}
-
-export function CaseStates(props: {
-  side: CaseSide | undefined;
-  hasCase: boolean;
-  statusOf: (caseId: string) => Status | undefined;
-  detailsOpen: boolean;
-  onDetails: () => void;
-  onMatrix: () => void;
-}) {
-  const { side, hasCase, onDetails, ...rest } = props;
-  if (!side?.group) return null;
-  return (
-    <CaseRail
-      {...rest}
-      group={side.group}
-      current={side.key}
-      onPick={side.open}
-      onScreen={side.openScreen}
-      onDetails={hasCase ? onDetails : undefined}
-      open={side.sheet}
-      onClose={() => side.setSheet(false)}
     />
   );
 }
@@ -170,15 +117,6 @@ function whyNot(side: CaseSide, sel: Selection): string | undefined {
   return sides.pairing.refOf(sel.item.id) !== undefined
     ? undefined
     : `no state of the design is named “${sel.item.id}”`;
-}
-
-/** The dock's button for the states, where the rail is a sheet. */
-export function CaseSheetButton({ side }: { side: CaseSide }) {
-  return (
-    <button type="button" className="dock-btn dz-narrow" onClick={() => side.setSheet(!side.sheet)}>
-      States
-    </button>
-  );
 }
 
 /** Compare with design, or why this case cannot be. */

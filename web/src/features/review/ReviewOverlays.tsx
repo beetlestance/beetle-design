@@ -1,11 +1,15 @@
 import { ApproveDialog } from '../../components/ApproveDialog.js';
+import { useResolvedOpen } from '../../components/resolved.js';
 import { CommentsPanel } from './CommentsPanel.js';
 import { Composer, type Pin } from './Composer.js';
+import { FindingsPanel } from './FindingsPanel.js';
+import { GonePanel } from './GonePanel.js';
 import type { Case, ReviewModel, Shot } from './model.js';
 import { PinLayer } from './PinLayer.js';
 import { SaveStatus } from './ReviewWork.js';
 import type { Commenting } from './useCommenting.js';
 import type { CommentLinks } from './useCommentLinks.js';
+import type { Panel } from './useLayers.js';
 
 /** Pins of the shot's comments over the screenshot, and, with `place`, the click that pins a new
     one (never for a Viewer). Shown once the review has loaded, since nothing can be written before.
@@ -18,10 +22,12 @@ export function ShotPins(props: {
   onShow?: ((id: string) => void) | undefined;
 }) {
   const { work, shot, place = true, linked, onShow } = props;
+  const resolvedOpen = useResolvedOpen();
   if (!shot || !work.ready) return null;
   const pins = work.entry.comments
     .map((comment, i) => ({ n: i + 1, comment }))
-    .filter(({ comment }) => comment.shot === shot.id && comment.pin);
+    .filter(({ comment }) => comment.shot === shot.id && comment.pin)
+    .filter(({ comment }) => resolvedOpen || comment.status !== 'resolved');
   return (
     <PinLayer
       shot={shot}
@@ -39,41 +45,69 @@ export function ShotPins(props: {
   );
 }
 
-/** What opens on demand over the screenshot: the comments panel, the comment popover, the
-    approval check, and the save results. */
-export function ReviewOverlays(props: {
+interface PanelProps {
   model: ReviewModel;
   work: Commenting;
   links: CommentLinks;
   item: Case | undefined;
+  /** The case's name with its screen's. */
+  title: string;
   shot: Shot | undefined;
-  commentsOpen: boolean;
-  onCloseComments: () => void;
+  panel: Panel | undefined;
+  onPanel: (panel: Panel | undefined) => void;
   onShot: (shot: Shot) => void;
-}) {
-  const { model, work, links, item, shot, commentsOpen, onCloseComments, onShot } = props;
+  /** The finding the link names, and showing one on its screenshot. */
+  finding: string | undefined;
+  onFinding: (shot: Shot, key: string) => void;
+}
+
+/** The right panel: the case's comments or findings, or the comments on screens that are gone. */
+function RightPanel(props: PanelProps) {
+  const { model, work, links, item, title, shot, panel, onPanel, onShot, finding, onFinding } = props;
+  const onClose = () => onPanel(undefined);
+  if (panel === 'gone') return <GonePanel {...{ model, work, links, onClose }} />;
+  if (!panel || !item) return null;
+  if (panel === 'findings')
+    return (
+      <FindingsPanel
+        {...{ model, item, title, onClose }}
+        comments={work.entry.comments.length}
+        selected={finding}
+        onComments={() => onPanel('comments')}
+        onShow={onFinding}
+      />
+    );
+  return (
+    <CommentsPanel
+      model={model}
+      item={item}
+      entry={work.entry}
+      status={work.status}
+      you={work.you}
+      people={work.people}
+      shot={shot}
+      saving={work.saver.saving}
+      readOnly={work.readOnly}
+      onNew={() => work.compose()}
+      onUndo={work.undo}
+      onFindings={() => onPanel('findings')}
+      onClose={onClose}
+      onMove={work.move}
+      onRewrite={work.rewrite}
+      onRemove={work.remove}
+      onShowShot={onShot}
+      links={links}
+    />
+  );
+}
+
+/** What opens over and beside the screenshot: the right panel, the comment popover, the approval
+    check, and the save results. */
+export function ReviewOverlays(props: PanelProps) {
+  const { work, links } = props;
   return (
     <>
-      {commentsOpen && item && (
-        <CommentsPanel
-          model={model}
-          item={item}
-          entry={work.entry}
-          status={work.status}
-          you={work.you}
-          people={work.people}
-          shot={shot}
-          saving={work.saver.saving}
-          readOnly={work.readOnly}
-          onNew={() => work.compose()}
-          onClose={onCloseComments}
-          onMove={work.move}
-          onRewrite={work.rewrite}
-          onRemove={work.remove}
-          onShowShot={onShot}
-          links={links}
-        />
-      )}
+      <RightPanel {...props} />
       {work.composer && (
         <Composer
           key={work.composer.shot}
