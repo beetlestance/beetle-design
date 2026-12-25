@@ -149,6 +149,33 @@ interface ScreenProps {
   direction?: InDirection | undefined;
 }
 
+/** The states at the left, or in the sheet; choosing one closes it. */
+function Rail(props: ScreenProps & { view: ReviewView; reviewing: Reviewing; open: boolean; onClose: () => void }) {
+  const { workspace, screen, direction, view, reviewing, open, onClose } = props;
+  return (
+    <StatesRail
+      project={workspace.project}
+      title={screen.title}
+      screen={screen}
+      current={view.state.id}
+      coverage={workspace.coverage}
+      changed={direction?.changed}
+      gone={{
+        count: reviewing.gone.length,
+        open: reviewing.panel === 'gone',
+        onOpen: () => reviewing.setPanel(reviewing.panel === 'gone' ? 'comments' : 'gone'),
+      }}
+      directions={workspace.direction ? directionsPath(workspace.project) : undefined}
+      open={open}
+      onClose={onClose}
+      onPick={(next) => {
+        view.pick(next);
+        onClose();
+      }}
+    />
+  );
+}
+
 function Screen({ workspace, screen, direction }: ScreenProps) {
   const view = useReviewView(workspace, screen);
   const [percent, setPercent] = useState(100);
@@ -201,26 +228,7 @@ function Screen({ workspace, screen, direction }: ScreenProps) {
         onScale={setPercent}
         onElements={setElements}
       />
-      <StatesRail
-        project={workspace.project}
-        title={screen.title}
-        screen={screen}
-        current={state.id}
-        coverage={workspace.coverage}
-        changed={direction?.changed}
-        gone={{
-          count: reviewing.gone.length,
-          open: reviewing.panel === 'gone',
-          onOpen: () => reviewing.setPanel(reviewing.panel === 'gone' ? 'comments' : 'gone'),
-        }}
-        directions={workspace.direction ? directionsPath(workspace.project) : undefined}
-        open={sheet}
-        onClose={() => setSheet(false)}
-        onPick={(next) => {
-          view.pick(next);
-          setSheet(false);
-        }}
-      />
+      <Rail {...{ workspace, view, screen, reviewing, direction }} open={sheet} onClose={() => setSheet(false)} />
       <DesignPanels {...{ workspace, view, screen, checked, reviewing, elements }} />
       <DesignControls
         workspace={workspace}

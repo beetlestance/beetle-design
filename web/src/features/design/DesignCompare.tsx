@@ -187,12 +187,60 @@ function Pair(props: {
   );
 }
 
+function CompareDock(props: {
+  file: Design['file'];
+  look: ReturnType<typeof lookOf>;
+  change: ReturnType<typeof useQueryChange>[1];
+  zoom: BoardZoom;
+  scale: number;
+}) {
+  const { file, look, change, zoom, scale } = props;
+  const { viewport, skin } = look;
+  return (
+    <DesignDock
+      groups={{
+        look: (
+          <Segment
+            label="Skin"
+            tray
+            choices={file.skins.map((s) => ({
+              key: s.id,
+              label: s.label,
+              title: `${s.label} skin`,
+              pressed: s.id === skin.id,
+              onPick: () => change({ skin: s.id }),
+            }))}
+          />
+        ),
+        size: (
+          <>
+            <Segment
+              label="Viewport"
+              tray
+              choices={bySize(file.viewports).map((v) => ({
+                key: v.id,
+                label: v.label,
+                icon: viewportIcon(v.width),
+                title: `${v.label}: ${v.width} px`,
+                pressed: v.id === viewport.id,
+                onPick: () => change({ vp: v.id }),
+              }))}
+            />
+            <span className="dz-dim">{viewport.width} px</span>
+          </>
+        ),
+        zoom: <SizeGroup zoom={zoom} scale={scale} />,
+      }}
+    />
+  );
+}
+
 export function DesignCompare(props: { workspace: ReadyWorkspace; screen: ScreenDef; against: string }) {
   const { workspace, screen, against } = props;
   const [params, change] = useQueryChange();
   const theme = useTheme();
   const look = lookOf(workspace.design, params, theme);
-  const { viewport, skin } = look;
+  const { viewport } = look;
   const changes = useChanges(workspace, screen, against);
   // Two pages share the width; a narrow window stacks them.
   const narrow = window.matchMedia('(max-width: 760px)').matches;
@@ -232,41 +280,7 @@ export function DesignCompare(props: { workspace: ReadyWorkspace; screen: Screen
         zoom={zoom}
       />
       <Rail changes={changes} />
-      <DesignDock
-        groups={{
-          look: (
-            <Segment
-              label="Skin"
-              tray
-              choices={file.skins.map((s) => ({
-                key: s.id,
-                label: s.label,
-                title: `${s.label} skin`,
-                pressed: s.id === skin.id,
-                onPick: () => change({ skin: s.id }),
-              }))}
-            />
-          ),
-          size: (
-            <>
-              <Segment
-                label="Viewport"
-                tray
-                choices={bySize(file.viewports).map((v) => ({
-                  key: v.id,
-                  label: v.label,
-                  icon: viewportIcon(v.width),
-                  title: `${v.label}: ${v.width} px`,
-                  pressed: v.id === viewport.id,
-                  onPick: () => change({ vp: v.id }),
-                }))}
-              />
-              <span className="dz-dim">{viewport.width} px</span>
-            </>
-          ),
-          zoom: <SizeGroup zoom={zoom} scale={zoom.scaleOf(fit)} />,
-        }}
-      />
+      <CompareDock file={file} look={look} change={change} zoom={zoom} scale={zoom.scaleOf(fit)} />
     </>
   );
 }

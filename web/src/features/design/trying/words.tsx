@@ -49,7 +49,7 @@ export function TryButton(props: { design: Design; screen: ScreenDef; run: Run |
   const going = isGoing(run);
   const press = () => (going ? stopTrying(design.versionId, screen.id) : tryContent(design, screen));
   return (
-    <button type="button" className={quiet ? 'btn ghost dz-tryquiet' : 'btn ghost'} onClick={press}>
+    <button type="button" className={quiet ? 'btn plain' : 'btn ghost'} onClick={press}>
       {going ? 'Stop' : quiet ? 'Try' : run ? 'Try again' : 'Try content'}
       <span className="sr-only">: {screen.title}</span>
     </button>

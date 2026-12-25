@@ -386,24 +386,24 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
-  margin-top: 24px;
+  gap: var(--space-16);
+  margin-top: var(--space-24);
 }
 .dz-trytitle h2 {
   margin: 0;
 }
 .dz-tryall .dz-trylead {
-  margin: 0 0 8px;
+  margin: 0 0 var(--space-8);
   color: var(--mute);
-  font-size: 12px;
+  font-size: var(--font-size-12);
 }
 .dz-tryall .dz-tryscreen + .dz-tryscreen {
-  margin-top: 4px;
+  margin-top: var(--space-4);
 }
 .dz-trysaid {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-8);
   min-height: 28px;
   padding: 0;
   border: 0;
@@ -436,34 +436,28 @@ button.dz-trysaid {
 [aria-expanded='true'] > .dz-trychevron {
   rotate: 45deg;
 }
-.btn.ghost.dz-tryquiet {
-  box-shadow: none;
-}
-.btn.ghost.dz-tryquiet:focus-visible {
-  box-shadow: inset 0 0 0 1px var(--ring-strong);
-}
 .dz-tryfold {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--space-10);
   width: 100%;
   min-height: 44px;
-  margin-top: 4px;
-  padding: 0 14px;
+  margin-top: var(--space-4);
+  padding: 0 var(--space-14);
   border: 0;
   border-radius: var(--r);
   background: none;
   box-shadow: inset 0 0 0 1px var(--ring);
   color: var(--body);
   font: inherit;
-  font-size: 13px;
+  font-size: var(--font-size-13);
   cursor: pointer;
 }
 .dz-tryfold:hover {
   background: var(--hover);
 }
 .dz-tryopen {
-  font-size: 12px;
+  font-size: var(--font-size-12);
   text-decoration: underline;
   white-space: nowrap;
 }
