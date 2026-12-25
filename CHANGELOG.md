@@ -3,7 +3,7 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
-## Unreleased
+## 0.34.2
 
 - A tab left open over an upgrade notices it when it is shown again, or when an answer no longer
   fits: with nothing typed it reloads itself, once; otherwise it says "Beetle Design was updated"
