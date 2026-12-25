@@ -9,12 +9,12 @@ A bundle is a folder of screenshots with a `manifest.json` that lists every case
 and viewport. Each bundle you import becomes a revision of a project, and Home lists it.
 Everything goes through the HTTP API, so any CI system can import with `curl`.
 
-Before importing your own, you can open the sample from Home: under **Examples**, below your
-projects, **Sample: Mossy** is a small made-up app with each state the viewer has. It is not one
+Before importing your own, you can open the sample from Home: among your projects,
+**Sample: Mossy**, marked **Example**, is a small made-up app with each state the viewer has. It is not one
 of your projects: pushes never land in it.
 
 Have a bundle or a Playwright output folder as a .zip and a browser at hand? Skip the token:
-on Home, use **Upload screenshots** (below).
+on Home, use **Add project** and **Upload a .zip** (below).
 
 ## 1. Create a token
 
@@ -67,9 +67,9 @@ to review it case by case: see [Review cases](/guides/review-cases/). The bundle
 (shots, missing, scanned, findings) are in Review's **All cases**. While an import is under way,
 Home shows it under **Uploads** with the images checked so far.
 
-To delete a project, use **Remove** on its row. A dialog names the project and what goes:
+To delete a project, use **Remove** in its card's menu. A dialog names the project and what goes:
 its revisions, its review and its uploads, and the stored files no other project uses.
-Removing the sample (under **Examples**) is final too: the backend does not add it back.
+Removing the sample (marked **Example**) is final too: the backend does not add it back.
 
 If the installation refuses the bundle, the import answers `422` with the reason, or the
 upload ends `refused`. Home keeps a refused upload under **Uploads**, marked **Refused.**: **Details** opens
@@ -77,7 +77,7 @@ a page with the project, when the upload started and the reason, and **Remove** 
 
 ## Or upload a .zip in the browser
 
-On Home, **Upload screenshots** takes one .zip of a bundle folder or of a Playwright output
+On Home, **Add project** has **Upload a .zip**, which takes one .zip of a bundle folder or of a Playwright output
 folder: drop it on the card, or choose it with **Drop a .zip here, or choose a file**. It needs no token. For a bundle the page reads and checks
 the archive, then sends it through the same steps and checks, and shows how far it has
 got. When the revision is published it links to it. See

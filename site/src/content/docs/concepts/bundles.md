@@ -37,7 +37,7 @@ for an earlier revision is not decoded again.
 
 ## Upload a .zip
 
-**Upload screenshots** on Home reads a bundle .zip in the browser and sends its files through the
+**Upload a .zip** on Home reads a bundle .zip in the browser and sends its files through the
 same checks as an import. Before anything is sent
 the page refuses an archive that:
 

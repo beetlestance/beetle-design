@@ -295,7 +295,7 @@ curl --fail-with-body -H "Authorization: Bearer $BEETLE_DESIGN_TOKEN" \
 | `keep`     | `true`, with `dryRun=true` only: keeps the checked archive and answers `staged: { id, expiresAt }` (below). |
 
 - The body is at most 4 GiB. A larger `Content-Length` answers 413 `body_too_large` at once.
-- The archive meets the rules of **Upload screenshots**: no encryption, no ZIP64, no links, no
+- The archive meets the rules of **Upload a .zip**: no encryption, no ZIP64, no links, no
   absolute or `..` paths, no name twice in any case, at most 40,001 files of 40 MiB, 4 GiB
   unpacked, and nothing that unpacks to over 200 times its packed size above 1 MiB. A
   refusal answers 422 `archive_refused` with a sentence; a conversion problem answers 422
@@ -310,7 +310,7 @@ curl --fail-with-body -H "Authorization: Bearer $BEETLE_DESIGN_TOKEN" \
 ### Publish a checked import
 
 `POST /api/v1/imports/staged/{id}`, with no body, publishes a dry run sent with `keep=true`
-without the archive being sent again; Home's **Upload screenshots** does this for Playwright
+without the archive being sent again; Home's **Upload a .zip** does this for Playwright
 output. It answers 202 like an import, with `upload`. The id works once, for 15 minutes from the
 check, with the project and revision the check named. A used or expired id answers 410
 `staged_import_gone`, an unknown one 404 `staged_import_not_found` (a restart forgets every id),
@@ -319,7 +319,7 @@ oldest answer 410. It needs what an import needs.
 
 ## Upload protocol
 
-An upload has four steps. The browser's **Upload screenshots** follows them for a bundle, and any client
+An upload has four steps. The browser's **Upload a .zip** follows them for a bundle, and any client
 that wants to send only the files the installation lacks can too. For one request with a
 .zip, use the import route instead.
 

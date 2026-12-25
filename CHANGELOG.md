@@ -25,6 +25,12 @@ The review rules and the look of design v7. No database migration.
 - A pinch or Ctrl/⌘ + wheel now zooms only the boards on every screen that has them (Review, Compare, Compare with
   design, Directions, Matrix), from 10 to 800 %, around the pointer. The browser page stays still. The docks have Fit,
   Width and 1:1, and `+`, `-`, `0` and Shift+`0` work there as over screenshots.
+- Home is a grid of project cards with search and the chips All, Needs you, Changes requested, Approved and Examples.
+  Examples are cards marked Example. A design's card counts its screens' review.
+- **Add project** offers three ways: with your agent, the command line, and a .zip. An installation with no project
+  shows one message and that button.
+- `GET /api/v1/projects` adds `design` (a design's review counts), `latest.number` and `fixedComments`.
+- Audit's filters are one row, with **Clear filters** only when one is set. Members and Audit rows fit a phone.
 
 ## 0.31.0
 

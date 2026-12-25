@@ -65,7 +65,7 @@ Call it as `await capture(page, testInfo, 'cart.png')`. Mark a screen you cannot
 
 ## From Home
 
-On Home, **Upload screenshots** (on the first-run card or in **Add project**) takes the same .zip.
+On Home, **Upload a .zip** (in **Add project**) takes the same .zip.
 The page reads only the archive's list of files: one with `report.json`, `results.json` or a
 `*-snapshots` folder opens **Import Playwright output**; one with `manifest.json` is uploaded as a
 bundle; anything else is refused at once and nothing is sent.
@@ -81,7 +81,7 @@ bundle; anything else is refused at once and nothing is sent.
 
 A refusal keeps the dialog open with its sentence. A check can be imported once, within 15
 minutes; after that, or after a restart, **Import** says to check again. Viewers do not see
-**Upload screenshots**.
+**Upload a .zip**.
 
 ## Import with curl
 
