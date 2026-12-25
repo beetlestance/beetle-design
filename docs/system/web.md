@@ -18,6 +18,23 @@ it. Review state, comparison and export screens are in [review](review.md),
   [import dialog](imports.md#staged-imports)). **Add project** opens the same cards in a modal.
 - An unknown `/projects/sample/...` link points to `_sample` with the same query.
 
+## Shared look
+
+Pieces every screen uses, so a screen only arranges them.
+
+- `styles/tokens.css`: colours for both themes, six type sizes (`--font-size-12` to `24`), two
+  weights, spacing (`--space-2` to `48`), radii and the edges (`--edge-quiet`, `-strong`,
+  `-field`, `-menu`). A thing has a border or a fill, not both; only floating things cast a shadow.
+- `styles/controls.css`: buttons (`.btn`, filled, at most one a view; `.ghost`, `.plain`,
+  `.danger`), `.icon-btn`, `.tab`, `.seg` (`.tray`), chips, fields, menus, badges, status marks and
+  the one selected style (tint, inset outline, heavier weight).
+- `styles/frame.css`: the two top pills (`.rv-path`, `.rv-bar` with `.rv-tabs`, `.rv-loop`,
+  `.rv-end`), side panel frames, the bottom bar and the dialog.
+- `components/ViewDock.tsx`: the bottom bar of every review screen. A screen gives its controls by
+  group and the bar keeps one order: panel, look, size, zoom, surround, view, compare, play, note.
+- A dialog is at most 640 px high. Its one long list takes `.dialog-list`, or is a `DialogList`
+  (`components/DialogList.tsx`) when its rows hold nothing that takes focus.
+
 ## Chrome and Installation
 
 Top right: **Docs** (`/docs/`), the theme button and, on Home, the account menu (email, role,
@@ -71,9 +88,9 @@ revision unless named, one case at a time. Nginx serves `index.html` for any pat
 - **Stage**: the shot beside its board or other skin, at Fit, Width, 1:1 or zoomed 10–800 %
   (pinch or Ctrl/⌘ + wheel around the pointer, not stored), on the chosen surround; images
   by hash, thumbnail first. Captions name only what path and dock do not.
-- **Top**: the path (home icon, project, revision, **Compare with**, case); the middle pill
-  (screens, theme, Help); the review loop (comments with open count, previous, position,
-  next, approve).
+- **Top**: the path (home icon, project, revision, **Compare with**, case) and one pill (side
+  panel and screens; the review loop: comments with open count, previous, position, next,
+  comment, approve; theme and Help).
 - **Dock**: skins, viewports, comparison modes (Beside, Alone, Swipe, Diff, Both skins), size,
   surround, Focus and pin, each with a hover label (on rest or focus, hoverable, Escape hides).
   Unpinned it hides until pointed at or focused; on touch the first tap only shows it.

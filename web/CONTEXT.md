@@ -10,7 +10,7 @@ React Router 7, TanStack Query 5, Geist from `@fontsource-variable/geist`. No No
 - `preview/` is a handoff's `preview.html`, one file that opens from disk; `build/` inlines it and the frame's pages.
 - Layout: `src/app` (router, query client, API client, `people.ts`, `account.ts`),
   `src/features/<name>`, `src/components` (shared chrome), `src/styles` (tokens, then app
-  styles), `container/` (Nginx config and headers; `/api/`, `/mcp`, `/oauth/` and `/.well-known/oauth-*` go to the backend, `/docs/` serves
+  styles, `controls.css` and `frame.css` for what screens share), `container/` (Nginx config and headers; `/api/`, `/mcp`, `/oauth/` and `/.well-known/oauth-*` go to the backend, `/docs/` serves
   the built `site/`).
 - Inputs: `/api/v1` only, through `getJson`, which checks every body with the contract's
   precompiled check; nothing unchecked reaches a view.
@@ -44,8 +44,9 @@ React Router 7, TanStack Query 5, Geist from `@fontsource-variable/geist`. No No
   `SortedList.tsx` sort what breaks);
   Hand off: `handoff/` (`data.ts`, `words.ts`, `HandoffDialog.tsx`);
   Compare: `DesignCompare.tsx`, `changes.ts` (from the files), `useLooks.ts` and `differences.ts` (as
-  drawn); `DesignRow.tsx` is Home's row. `components/Segment.tsx` is the
-  dock control shared with screenshot Review.
+  drawn); `DesignRow.tsx` is Home's row. `DesignControls.tsx` is Review's
+  bottom bar. `components/ViewDock.tsx` (the bar) and `components/Segment.tsx` are shared with
+  screenshot Review.
 - Directions (`features/directions`): `DirectionsScreen.tsx` with `useDirectionsView.ts` (the link),
   `Column.tsx`, `DirectionsDock.tsx`, `UseDialog.tsx`, `ClosedPanel.tsx`; `DirectionReview.tsx` draws
   `DesignReview` for one direction; `data.ts` (one list poll, files by head) and `model.ts`.

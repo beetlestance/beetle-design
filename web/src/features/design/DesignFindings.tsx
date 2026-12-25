@@ -59,7 +59,7 @@ export function Unchecked({ workspace, plan }: { workspace: ReadyWorkspace; plan
     <p className="dz-unchecked" role="alert">
       <span className="dz-sev is-error" aria-hidden="true" />
       {plural(plan.unchecked, 'combination')} could not be checked.
-      <button type="button" className="btn" onClick={() => retry(workspace.design.versionId)}>
+      <button type="button" className="btn ghost" onClick={() => retry(workspace.design.versionId)}>
         Check again
       </button>
     </p>

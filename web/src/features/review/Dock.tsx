@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { tip } from '../../components/HoverLabel.js';
-import { Segment, Sep, useScrollFade, type Choice } from '../../components/Segment.js';
+import { Segment, type Choice } from '../../components/Segment.js';
+import { bySize, ViewDock } from '../../components/ViewDock.js';
 import { Icon, viewportIcon, type IconName } from '../../components/Icon.js';
 import { ShortLabel } from '../../components/ShortLabel.js';
 import type { ReviewModel, Shot } from './model.js';
@@ -24,27 +25,27 @@ interface DockProps {
   onWake?: (() => void) | undefined;
   /** While comparing: the tray compares with Before. */
   tray?: Tray | undefined;
-  /** Controls at the end of the dock. */
-  extra?: ReactNode;
+  /** The groups the project's design side adds: the panel's button and Compare with design. */
+  panel?: ReactNode;
+  withDesign?: ReactNode;
   /** A free zoom (pinch, ⌘ + scroll, + and −): its percentage stands in for the pressed size. */
   zoom?: number | undefined;
 }
 
-function ShotChoices({
-  model,
-  shot,
-  onShot,
-}: {
-  model: ReviewModel;
-  shot: Shot;
-  onShot: (s: Shot) => void;
-}): ReactNode {
-  const pick =
-    (skin: string, viewport: string): Choice['onPick'] =>
-    () => {
-      const next = shotAt(model, shot, skin, viewport);
-      if (next) onShot(next);
-    };
+type ShotProps = { model: ReviewModel; shot: Shot; onShot: (s: Shot) => void };
+
+const picking =
+  ({ model, shot, onShot }: ShotProps) =>
+  (skin: string, viewport: string): Choice['onPick'] =>
+  () => {
+    const next = shotAt(model, shot, skin, viewport);
+    if (next) onShot(next);
+  };
+
+/** The theme of the screenshot, and its variant where the case has several. */
+function LookChoices(props: ShotProps) {
+  const { model, shot, onShot } = props;
+  const pick = picking(props);
   const variants = variantsOf(model, shot.case);
   return (
     <>
@@ -58,19 +59,6 @@ function ShotChoices({
           pressed: s.id === shot.skin,
           disabled: !shotAt(model, shot, s.id, shot.viewport),
           onPick: pick(s.id, shot.viewport),
-        }))}
-      />
-      <Segment
-        label="Viewport (v)"
-        tray
-        choices={model.viewports.map((v) => ({
-          key: v.id,
-          label: v.label,
-          icon: viewportIcon(v.width),
-          title: `${v.label} (v)`,
-          pressed: v.id === shot.viewport,
-          disabled: !shotAt(model, shot, shot.skin, v.id),
-          onPick: pick(shot.skin, v.id),
         }))}
       />
       {variants.length > 1 && (
@@ -90,6 +78,30 @@ function ShotChoices({
           ))}
         </select>
       )}
+    </>
+  );
+}
+
+function SizeChoices(props: ShotProps) {
+  const { model, shot } = props;
+  const pick = picking(props);
+  const width = model.viewports.find((v) => v.id === shot.viewport)?.width;
+  return (
+    <>
+      <Segment
+        label="Viewport (v)"
+        tray
+        choices={bySize(model.viewports).map((v) => ({
+          key: v.id,
+          label: v.label,
+          icon: viewportIcon(v.width),
+          title: `${v.label} (v)`,
+          pressed: v.id === shot.viewport,
+          disabled: !shotAt(model, shot, shot.skin, v.id),
+          onPick: pick(shot.skin, v.id),
+        }))}
+      />
+      {width !== undefined && <span className="dz-dim">{width} px</span>}
     </>
   );
 }
@@ -281,33 +293,52 @@ export function IdleDock({ prefs }: { prefs: ViewPrefs }) {
   );
 }
 
-function DockControls(props: Omit<DockProps, 'model' | 'awake'> & { model: ReviewModel | undefined }) {
-  const { model, shot, prefs, onPrefs, onShot, onFocus, tray } = props;
-  const compare = tray ?? (shot && model && boardTray(model, shot, prefs, onPrefs));
-  const scroll = useScrollFade();
+function FocusAndPin({
+  pinned,
+  onFocus,
+  onPrefs,
+}: { pinned: boolean; onFocus: () => void } & Pick<DockProps, 'onPrefs'>) {
   return (
-    <div className="rv-dock" role="group" aria-label="View">
-      <div ref={scroll.ref} className="dock-scroll" data-fade={scroll.fade} onScroll={scroll.update}>
-        {shot && model && <ShotChoices model={model} shot={shot} onShot={onShot} />}
-        {shot && <Sep />}
-        {compare && <Segment label={compare.label} tray choices={choicesOf(compare)} />}
-        {compare && <Sep />}
-        <SizeChoice prefs={prefs} onPrefs={onPrefs} zoom={props.zoom} />
-        <Surrounds value={prefs.surround} onPick={(surround) => onPrefs({ surround })} />
-        <Sep />
-        <button
-          type="button"
-          className="icon-btn"
-          aria-label="Focus"
-          {...tip('Focus mode (f): the screenshot only')}
-          onClick={onFocus}
-        >
-          <Icon name="focus" />
-          <ShortLabel text="Focus" />
-        </button>
-        <PinButton pinned={prefs.dock === 'pinned'} onPrefs={onPrefs} />
-        {props.extra}
-      </div>
-    </div>
+    <>
+      <button
+        type="button"
+        className="icon-btn"
+        aria-label="Focus"
+        {...tip('Focus mode (f): the screenshot only')}
+        onClick={onFocus}
+      >
+        <Icon name="focus" />
+        <ShortLabel text="Focus" />
+      </button>
+      <PinButton pinned={pinned} onPrefs={onPrefs} />
+    </>
+  );
+}
+
+/** The comparison with the board or Before, and Compare with design. */
+const compareGroup = (tray: Tray | undefined, withDesign: ReactNode) =>
+  (tray || withDesign) && (
+    <>
+      {tray && <Segment label={tray.label} tray choices={choicesOf(tray)} />}
+      {withDesign}
+    </>
+  );
+
+function DockControls(props: Omit<DockProps, 'model' | 'awake'> & { model: ReviewModel | undefined }) {
+  const { model, shot, prefs, onPrefs, onShot, onFocus, tray, withDesign } = props;
+  const compare = tray ?? (shot && model && boardTray(model, shot, prefs, onPrefs));
+  const on = shot && model ? { model, shot, onShot } : undefined;
+  return (
+    <ViewDock
+      groups={{
+        panel: props.panel,
+        look: on && <LookChoices {...on} />,
+        size: on && <SizeChoices {...on} />,
+        zoom: <SizeChoice prefs={prefs} onPrefs={onPrefs} zoom={props.zoom} />,
+        surround: <Surrounds value={prefs.surround} onPick={(surround) => onPrefs({ surround })} />,
+        view: <FocusAndPin pinned={prefs.dock === 'pinned'} onFocus={onFocus} onPrefs={onPrefs} />,
+        compare: compareGroup(compare, withDesign),
+      }}
+    />
   );
 }

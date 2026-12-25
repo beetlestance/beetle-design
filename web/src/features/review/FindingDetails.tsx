@@ -22,7 +22,7 @@ function CopySelector({ selector }: { selector: string }) {
       () => setSaid('Could not copy'),
     );
   return (
-    <button type="button" className="btn fd-copy" onClick={copy} aria-live="polite">
+    <button type="button" className="btn ghost fd-copy" onClick={copy} aria-live="polite">
       {said ?? 'Copy selector'}
     </button>
   );

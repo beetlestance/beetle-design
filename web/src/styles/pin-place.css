@@ -54,13 +54,13 @@
   gap: 3px;
   width: max-content;
   max-width: 260px;
-  padding: 8px 12px;
+  padding: var(--space-8) var(--space-12);
   border-radius: var(--r-sm);
   background: var(--float);
   box-shadow:
     0 0 0 1px var(--ring-strong),
     var(--shadow-float);
-  font-size: 12px;
+  font-size: var(--font-size-12);
   color: var(--body);
   pointer-events: none;
   transform: translate(22px, 18px);
@@ -76,7 +76,7 @@
 }
 .pin-hint b {
   color: var(--ink);
-  font-size: 13px;
-  font-weight: 600;
+  font-size: var(--font-size-13);
+  font-weight: var(--weight-strong);
   font-variant-numeric: tabular-nums;
 }

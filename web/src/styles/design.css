@@ -1,8 +1,5 @@
 /* A design's views (features/design), on the chrome of review.css. Neutral (decision 012): hue is
    for status only; colour inside a frame belongs to the design. */
-.dz {
-  --row2: calc(var(--edge) + 60px);
-}
 .dz-iframe {
   display: block;
   border: 0;
@@ -25,7 +22,7 @@
 
 /* The path, the version and screen pickers. */
 .dz-kind {
-  margin-left: 4px;
+  margin-left: var(--space-4);
 }
 .dz-dot {
   flex: none;
@@ -34,39 +31,6 @@
   height: 7px;
   border-radius: 50%;
   background: var(--ok);
-}
-.dz-badge {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  gap: 6px;
-  height: 22px;
-  padding: 0 8px;
-  border-radius: var(--pill);
-  box-shadow: inset 0 0 0 1px var(--ring-strong);
-  color: var(--body);
-  font-size: 12px;
-  font-weight: 500;
-  white-space: nowrap;
-}
-.dz-badge::before {
-  content: '';
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--mute);
-}
-.dz-badge.is-ok::before {
-  background: var(--ok);
-}
-.dz-badge.is-warn::before {
-  background: var(--warn);
-}
-.dz-badge.is-fail::before {
-  background: var(--fail);
-}
-.dz-badge.is-info::before {
-  background: var(--info);
 }
 /* The screen stays readable; a long design name gives way first. */
 .dz-pickwrap {
@@ -81,22 +45,22 @@
 .dz-pick {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-6);
   min-width: 0;
   height: 28px;
-  padding: 0 8px 0 10px;
+  padding: 0 var(--space-8) 0 var(--space-10);
   border: 0;
   border-radius: var(--pill);
   background: none;
   box-shadow: inset 0 0 0 1px var(--ring-strong);
   color: var(--body);
-  font: 500 12px/1 var(--sans);
+  font: var(--weight-regular) var(--font-size-12)/1 var(--sans);
   white-space: nowrap;
   cursor: pointer;
 }
 .dz-pick.is-screen {
   color: var(--ink);
-  font-weight: 600;
+  font-weight: var(--weight-strong);
 }
 .dz-pick > span:not(.dz-dot) {
   overflow: hidden;
@@ -115,57 +79,24 @@
 .dz-pop {
   position: fixed;
   z-index: 30;
-  top: var(--row2);
+  top: calc(var(--edge) + 56px);
   left: var(--edge);
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--space-2);
   width: min(380px, calc(100% - 2 * var(--edge)));
-  max-height: calc(100dvh - var(--row2) - var(--edge));
+  max-height: calc(100dvh - 56px - 2 * var(--edge));
   overflow: auto;
-  padding: 8px;
-  border-radius: var(--r-lg);
-  background: var(--float);
-  box-shadow:
-    0 0 0 1px var(--ring-strong),
-    var(--shadow-float);
 }
 .dz-pop.is-screens {
   left: 340px;
   width: 260px;
 }
 .dz-menu-head {
-  margin: 4px 10px 6px;
-  font-size: 12px;
-  font-weight: 600;
+  margin: var(--space-4) var(--space-10) var(--space-6);
+  font-size: var(--font-size-12);
+  font-weight: var(--weight-strong);
   color: var(--body);
-}
-.dz-pop.is-screens button {
-  display: flex;
-  flex: none;
-  align-items: center;
-  min-height: 34px;
-  padding: 0 10px;
-  border: 0;
-  border-radius: var(--r-sm);
-  background: none;
-  color: var(--body);
-  font: 400 13px var(--sans);
-  text-align: left;
-  cursor: pointer;
-}
-.dz-pop.is-screens button:hover,
-.dz-pop button:focus-visible {
-  background: var(--hover);
-  color: var(--ink);
-}
-.dz-pop.is-screens button[aria-checked='true'] {
-  background: var(--press);
-  color: var(--ink);
-}
-.dz-pop.is-screens button[aria-checked='true']::after {
-  content: '✓';
-  margin-left: auto;
 }
 /* In the narrow menu as well, so these outrank .more-menu button. */
 :is(.dz-pop, .more-menu) button.dz-vrow {
@@ -173,14 +104,14 @@
   flex: none;
   flex-direction: column;
   align-items: flex-start;
-  gap: 4px;
+  gap: var(--space-4);
   width: 100%;
-  padding: 10px;
+  padding: var(--space-10);
   border: 0;
   border-radius: var(--r-sm);
   background: none;
   color: var(--body);
-  font: 400 13px/1.35 var(--sans);
+  font: var(--weight-regular) var(--font-size-13)/1.35 var(--sans);
   text-align: left;
   cursor: pointer;
 }
@@ -197,23 +128,18 @@
 .dz-vhead {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-8);
   color: var(--ink);
-  font-size: 14px;
+  font-size: var(--font-size-14);
 }
 .dz-vmsg {
   color: var(--ink);
 }
 .dz-vmeta {
-  font-size: 12px;
+  font-size: var(--font-size-12);
   color: var(--mute);
 }
 /* Run is a mode: pressed, it is as strong as a chosen tab. */
-.rv-dock-zone .icon-btn.dz-run[aria-pressed='true'],
-.rv-dock-zone .icon-btn.dz-run[aria-pressed='true']:hover {
-  background: var(--ink);
-  color: var(--bg);
-}
 .dz-pos {
   display: inline-flex;
   align-items: center;
@@ -227,7 +153,7 @@
 /* The stage under review. */
 .dz-stage {
   display: flex;
-  padding: 116px 24px 84px 264px;
+  padding: var(--stage-top) var(--space-24) 84px 264px;
   background: var(--stage-dark);
 }
 .dz-fit {
@@ -242,17 +168,17 @@
   flex: none;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--space-6);
   margin: 0;
 }
 .dz-fig figcaption {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--space-12);
   height: 24px;
   color: var(--cap-dark-strong);
-  font-size: 12px;
-  font-weight: 600;
+  font-size: var(--font-size-12);
+  font-weight: var(--weight-strong);
   white-space: nowrap;
 }
 .dz-cap {
@@ -267,10 +193,10 @@
   display: inline-flex;
   flex: none;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-6);
   margin-left: auto;
   color: var(--cap-dark);
-  font-weight: 500;
+  font-weight: var(--weight-regular);
 }
 .dz-live.is-new {
   color: var(--cap-dark-strong);
@@ -281,7 +207,7 @@
 .dz-fw {
   position: relative;
   overflow: hidden;
-  border-radius: 4px;
+  border-radius: var(--radius-4);
   box-shadow:
     0 0 0 1px var(--ring),
     var(--shadow-float);
@@ -293,51 +219,41 @@
   bottom: 12px;
   max-width: 640px;
   margin: 0;
-  padding: 8px 12px;
+  padding: var(--space-8) var(--space-12);
   border-radius: var(--r-sm);
   background: var(--float);
   box-shadow:
     inset 3px 0 0 var(--fail),
     0 0 0 1px var(--ring-strong);
   color: var(--ink);
-  font-size: 12px;
+  font-size: var(--font-size-12);
   line-height: 1.45;
 }
 
 /* The states and filter rails. */
 .dz-rail {
-  position: fixed;
-  z-index: 9;
-  top: var(--row2);
-  left: var(--edge);
-  bottom: 84px;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: var(--space-10);
   width: 240px;
-  padding: 12px;
+  padding: var(--space-12);
   overflow: auto;
-  border-radius: var(--r-lg);
-  background: var(--float);
-  box-shadow:
-    0 0 0 1px var(--ring-strong),
-    var(--shadow-float);
 }
 .dz-filters {
   bottom: var(--edge);
   width: 248px;
-  gap: 18px;
+  gap: var(--space-18);
 }
 .dz-rail h2 {
-  margin: 0 0 6px 2px;
-  font-size: 12px;
-  font-weight: 600;
+  margin: 0 0 var(--space-6) var(--space-2);
+  font-size: var(--font-size-12);
+  font-weight: var(--weight-strong);
   color: var(--body);
 }
 .dz-rail ul {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--space-2);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -350,12 +266,12 @@
 .dz-back {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-8);
   height: 28px;
-  padding: 0 10px 0 6px;
+  padding: 0 var(--space-10) 0 var(--space-6);
   border-radius: var(--pill);
   color: var(--body);
-  font-size: 13px;
+  font-size: var(--font-size-13);
   text-decoration: none;
 }
 .dz-back:hover {
@@ -374,26 +290,21 @@
 .dz-st {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--space-10);
   width: 100%;
   height: 36px;
-  padding: 0 10px;
+  padding: 0 var(--space-10);
   border: 0;
   border-radius: var(--r-sm);
   background: none;
   color: var(--body);
-  font: 400 13px var(--sans);
+  font: var(--weight-regular) var(--font-size-13) var(--sans);
   text-align: left;
   cursor: pointer;
 }
 .dz-st:hover {
   background: var(--hover);
   color: var(--ink);
-}
-.dz-st[aria-current='true'] {
-  background: var(--press);
-  color: var(--ink);
-  font-weight: 500;
 }
 .dz-stname {
   flex: 1;
@@ -402,52 +313,21 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.dz-mark {
-  flex: none;
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  box-shadow: inset 0 0 0 1.5px var(--mute);
-}
-.dz-mark.is-fail {
-  background: var(--fail);
-  box-shadow: none;
-}
 .dz-fails {
-  font-size: 12px;
+  font-size: var(--font-size-12);
   color: var(--mute);
 }
 .dz-dim {
   flex: none;
-  padding: 0 6px;
+  padding: 0 var(--space-6);
   color: var(--mute);
-  font-size: 12px;
+  font-size: var(--font-size-12);
   white-space: nowrap;
 }
 .dz-chips {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px;
-}
-.dz-chip {
-  height: 28px;
-  padding: 0 10px;
-  border: 0;
-  border-radius: var(--pill);
-  background: none;
-  box-shadow: inset 0 0 0 1px var(--ring-strong);
-  color: var(--body);
-  font: 500 13px var(--sans);
-  cursor: pointer;
-}
-.dz-chip:hover {
-  background: var(--hover);
-  color: var(--ink);
-}
-.dz-chip[aria-pressed='true'] {
-  background: var(--ink);
-  box-shadow: none;
-  color: var(--bg);
+  gap: var(--space-4);
 }
 
 /* Matrix. */
@@ -456,24 +336,24 @@
   top: var(--row2);
   left: 280px;
   overflow: auto;
-  padding: 0 16px 96px 0;
+  padding: 0 var(--space-16) 96px 0;
   background: var(--bg);
 }
 .dz-counts {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px 14px;
+  gap: var(--space-6) var(--space-14);
   margin: 0;
   color: var(--body);
-  font-size: 13px;
+  font-size: var(--font-size-13);
 }
 .dz-counts b {
   color: var(--ink);
-  font-weight: 600;
+  font-weight: var(--weight-strong);
 }
 .dz-mx > .dz-counts {
-  padding: 8px 12px 12px 0;
+  padding: var(--space-8) var(--space-12) var(--space-12) 0;
 }
 .dz-mxhead {
   position: sticky;
@@ -482,18 +362,18 @@
   display: flex;
   width: max-content;
   min-width: 100%;
-  padding: 8px 0 6px;
+  padding: var(--space-8) 0 var(--space-6);
   background: var(--bg);
   color: var(--body);
-  font-size: 12px;
+  font-size: var(--font-size-12);
 }
 .dz-mxhead b {
   color: var(--ink);
-  font-weight: 600;
+  font-weight: var(--weight-strong);
 }
 .dz-mxvps {
   display: flex;
-  margin-top: 2px;
+  margin-top: var(--space-2);
 }
 .dz-mxvps span {
   overflow: hidden;
@@ -503,24 +383,24 @@
   margin-top: 26px;
 }
 .dz-mxscreen h2 {
-  margin: 0 0 4px;
+  margin: 0 0 var(--space-4);
 }
 .dz-mxtitle {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-6);
   height: 30px;
-  padding: 0 8px 0 0;
+  padding: 0 var(--space-8) 0 0;
   border-radius: var(--pill);
   color: var(--ink);
-  font-size: 14px;
-  font-weight: 600;
+  font-size: var(--font-size-14);
+  font-weight: var(--weight-strong);
   text-decoration: none;
 }
 .dz-mxtitle span {
   color: var(--mute);
-  font-size: 12px;
-  font-weight: 400;
+  font-size: var(--font-size-12);
+  font-weight: var(--weight-regular);
 }
 .dz-mxtitle .ico {
   width: 14px;
@@ -528,10 +408,10 @@
   color: var(--mute);
 }
 .dz-mxlabel {
-  margin: 4px 0;
+  margin: var(--space-4) 0;
   color: var(--body);
-  font-size: 12px;
-  font-weight: 400;
+  font-size: var(--font-size-12);
+  font-weight: var(--weight-regular);
 }
 .dz-mxcells {
   display: flex;
@@ -567,9 +447,9 @@
   position: absolute;
   inset: 0;
   overflow: hidden;
-  padding: 12px 6px;
+  padding: var(--space-12) var(--space-6);
   color: var(--body);
-  font-size: 11px;
+  font-size: var(--font-size-12);
   text-align: center;
 }
 .dz-open {
@@ -587,21 +467,21 @@
 /* Coverage and the notes in place of a view. */
 .dz-page {
   overflow: auto;
-  padding: 92px 32px 96px;
+  padding: calc(var(--stage-top) + 12px) var(--space-32) 96px;
   background: var(--bg);
 }
 .dz-page h1 {
-  margin: 0 0 8px;
-  font-size: 20px;
-  font-weight: 600;
+  margin: 0 0 var(--space-8);
+  font-size: var(--font-size-20);
+  font-weight: var(--weight-strong);
   letter-spacing: -0.015em;
 }
 .dz-note code {
   color: var(--ink);
-  font-weight: 600;
+  font-weight: var(--weight-strong);
 }
 .dz-note li {
-  margin-bottom: 6px;
+  margin-bottom: var(--space-6);
   overflow-wrap: anywhere;
 }
 .dz-cvlist,
@@ -616,15 +496,15 @@
 .dz-cvfail {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 14px 16px;
+  gap: var(--space-8);
+  padding: var(--space-14) var(--space-16);
   box-shadow: inset 3px 0 0 var(--fail);
 }
 .dz-cvfail > div {
   display: flex;
   align-items: center;
-  gap: 8px;
-  font-size: 14px;
+  gap: var(--space-8);
+  font-size: var(--font-size-14);
 }
 .dz-cvfail .btn {
   display: inline-flex;
@@ -634,29 +514,29 @@
 }
 .dz-cvfail p {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--font-size-13);
   line-height: 1.5;
   overflow-wrap: anywhere;
 }
 .dz-cvfail .dz-cvmeta,
 .dz-nc {
   color: var(--mute);
-  font-size: 12px;
+  font-size: var(--font-size-12);
 }
 .dz-cvtable {
   width: 100%;
   border-collapse: collapse;
-  font-size: 13px;
+  font-size: var(--font-size-13);
   text-align: left;
 }
 .dz-cvtable :is(th, td) {
-  padding: 11px 14px;
+  padding: 11px var(--space-14);
   text-align: left;
   box-shadow: inset 0 -1px 0 var(--ring);
 }
 .dz-cvtable thead th {
   color: var(--mute);
-  font-size: 12px;
+  font-size: var(--font-size-12);
 }
 .dz-cvtable tbody tr:last-child :is(th, td) {
   box-shadow: none;
@@ -672,7 +552,7 @@
   display: inline;
 }
 .hp-body .dz-kind {
-  margin-left: 8px;
+  margin-left: var(--space-8);
   vertical-align: 1px;
 }
 
@@ -684,15 +564,15 @@
     display: none;
   }
   .dz-stage {
-    padding: 72px 16px 84px;
+    padding: var(--stage-top) var(--space-16) 84px;
   }
   .dz-pop.is-screens {
     left: var(--edge);
-    top: 72px;
+    top: calc(var(--edge) + 56px);
   }
   .dz-fig figcaption {
-    font-size: 11px;
-    gap: 8px;
+    font-size: var(--font-size-12);
+    gap: var(--space-8);
   }
   .dz-rail {
     display: none;
@@ -716,38 +596,25 @@
   }
   .dz-mx {
     left: 0;
-    padding-left: 12px;
+    padding-left: var(--space-12);
   }
   .dz-page {
-    padding: 80px 16px 96px;
+    padding: calc(var(--stage-top) + 12px) var(--space-16) 96px;
   }
 }
-@media (max-width: 560px) {
-  .dz-stage {
-    padding-top: 136px;
-  }
-  /* A Viewer's "Read only" pill takes its own row under the path. */
-  .dz:has(.read-only-pill) .dz-mx {
-    top: 128px;
-  }
-  .dz:has(.read-only-pill) .dz-page {
-    padding-top: 128px;
-  }
-}
-
 /* An agent editing the design (decision 006): a status mark in the dock, read only. */
 .agent-seg {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  padding: 0 10px 0 4px;
-  font-size: 12px;
+  gap: var(--space-8);
+  padding: 0 var(--space-10) 0 var(--space-4);
+  font-size: var(--font-size-12);
   color: var(--body);
   white-space: nowrap;
 }
 .agent-seg b {
   color: var(--ink);
-  font-weight: 600;
+  font-weight: var(--weight-strong);
 }
 .live-dot {
   width: 7px;
@@ -813,13 +680,6 @@
   opacity: 0.45;
   cursor: not-allowed;
 }
-.icon-btn.decide.is-approve[aria-pressed='true'] {
-  background: var(--ink);
-  color: var(--bg);
-  box-shadow:
-    0 0 0 2px var(--bg),
-    0 0 0 4px var(--ink);
-}
 .dz-cm-head {
   width: 100%;
   padding: 0;
@@ -832,18 +692,18 @@
 }
 .dz-elid {
   color: var(--ink);
-  font-size: 11px;
-  font-weight: 600;
+  font-size: var(--font-size-12);
+  font-weight: var(--weight-strong);
   white-space: nowrap;
 }
 .dz-where {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
-  gap: 6px 12px;
+  gap: var(--space-6) var(--space-12);
   margin: 0;
-  padding-top: 10px;
+  padding-top: var(--space-10);
   box-shadow: inset 0 1px 0 var(--ring);
-  font-size: 12px;
+  font-size: var(--font-size-12);
 }
 .dz-where dt {
   color: var(--mute);
@@ -855,7 +715,7 @@
 }
 .dz-where code {
   color: var(--ink);
-  font: 600 12px var(--sans);
+  font: var(--weight-strong) var(--font-size-12) var(--sans);
 }
 .dz-others {
   align-self: flex-start;
@@ -863,30 +723,22 @@
 .dz-el {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-8);
   color: var(--body);
 }
 .dz-el select {
   flex: 1;
   min-width: 0;
-  height: 32px;
-  padding: 0 8px;
-  border: 0;
-  border-radius: var(--r-sm);
-  background: var(--track);
-  box-shadow: inset 0 0 0 1px var(--ring-strong);
-  color: var(--ink);
-  font: inherit;
 }
 
 /* Compare. */
 :is(.dz-pop, .more-menu) button.dz-vcompare {
   width: 100%;
-  padding: 2px 10px 8px;
+  padding: var(--space-2) var(--space-10) var(--space-8);
   border: 0;
   background: none;
   color: var(--body);
-  font: 500 12px var(--sans);
+  font: var(--weight-regular) var(--font-size-12) var(--sans);
   text-align: left;
   text-decoration: underline;
   cursor: pointer;
@@ -906,21 +758,21 @@
   overflow: auto;
 }
 .dz-changes p {
-  margin: 0 2px 8px;
+  margin: 0 var(--space-2) var(--space-8);
   color: var(--mute);
-  font-size: 12px;
+  font-size: var(--font-size-12);
 }
 .dz-ch {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
-  gap: 2px 8px;
+  gap: var(--space-2) var(--space-8);
   width: 100%;
-  padding: 10px;
+  padding: var(--space-10);
   border: 0;
   border-radius: var(--r-sm);
   background: none;
   color: var(--body);
-  font: 400 12px/1.4 var(--sans);
+  font: var(--weight-regular) var(--font-size-12)/1.4 var(--sans);
   text-align: left;
   overflow-wrap: anywhere;
   cursor: pointer;
@@ -928,22 +780,17 @@
 .dz-ch:hover {
   background: var(--hover);
 }
-.dz-ch[aria-current='true'] {
-  background: var(--press);
-  box-shadow: inset 0 0 0 1px var(--ring-strong);
-  color: var(--ink);
-}
 .dz-chkind {
   align-self: center;
   color: var(--mute);
-  font-size: 11px;
-  font-weight: 600;
+  font-size: var(--font-size-12);
+  font-weight: var(--weight-strong);
   text-transform: uppercase;
 }
 .dz-chtitle {
   color: var(--ink);
-  font-size: 13px;
-  font-weight: 600;
+  font-size: var(--font-size-13);
+  font-weight: var(--weight-strong);
 }
 .dz-chtitle.is-looks,
 .dz-chdetail,
@@ -952,19 +799,19 @@
 }
 .dz-chfile {
   color: var(--mute);
-  font-size: 11px;
+  font-size: var(--font-size-12);
 }
 
 @media (max-width: 760px) {
   .dz-stage.is-talk {
-    padding-right: 16px;
+    padding-right: var(--space-16);
   }
   .dz-comments {
     bottom: 0;
     z-index: 12;
   }
   .dz-stage.is-compare {
-    padding: 136px 16px 300px;
+    padding: var(--stage-top) var(--space-16) 300px;
     overflow: auto;
   }
   .is-compare .dz-pair {

@@ -15,59 +15,6 @@ a.hp-name:hover {
   text-decoration: underline;
 }
 
-.rv {
-  position: fixed;
-  inset: 0;
-}
-.rv-top {
-  position: fixed;
-  z-index: 10;
-  top: var(--edge);
-  left: var(--edge);
-  right: var(--edge);
-  display: grid;
-  grid-template-columns: 1fr auto 1fr;
-  align-items: center;
-  gap: 12px;
-  pointer-events: none;
-}
-.rv-top > * {
-  pointer-events: auto;
-}
-.rv-path,
-.rv-tabs,
-.rv-loop,
-.rv-dock,
-.rv-queue,
-.rv-case {
-  background: var(--float);
-  box-shadow:
-    0 0 0 1px var(--ring-strong),
-    var(--shadow-float);
-}
-.rv-path,
-.rv-tabs,
-.rv-loop {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  height: 48px;
-  padding: 6px;
-  border-radius: var(--pill);
-  min-width: 0;
-}
-.rv-path {
-  justify-self: start;
-  padding-right: 8px;
-  max-width: 100%;
-}
-.rv-tabs {
-  justify-self: center;
-  gap: 2px;
-}
-.rv-loop {
-  justify-self: end;
-}
 .crumb-home {
   display: inline-grid;
   place-items: center;
@@ -77,43 +24,39 @@ a.hp-name:hover {
   flex: none;
   color: var(--body);
 }
-.crumb-home:hover {
+.crumb-home:hover,
+.crumb-case:hover {
   color: var(--ink);
 }
 .crumb-home:hover,
-.crumb-case:hover,
-.tab:not(:disabled):hover,
-.icon-btn:not(:disabled):hover,
-.pos:hover,
-.seg button:not(:disabled):hover,
-.dock-btn:hover {
+.crumb-case:hover {
   background: var(--hover);
 }
 .crumb-sep {
   color: var(--mute);
 }
 .crumb-project {
-  font-weight: 600;
+  font-weight: var(--weight-strong);
   white-space: nowrap;
 }
 /* The revision under review: quiet, and the first part of the path to give way when it is narrow. */
 .crumb-rev {
   flex: 0 100 auto;
   min-width: 44px;
-  margin: 0 2px;
+  margin: 0 var(--space-2);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 13px;
+  font-size: var(--font-size-13);
   color: var(--body);
 }
 .crumb-case {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-8);
   height: 36px;
   min-width: 0;
-  padding: 0 10px;
+  padding: 0 var(--space-10);
   border: 0;
   border-radius: var(--pill);
   background: none;
@@ -122,28 +65,13 @@ a.hp-name:hover {
   cursor: pointer;
 }
 .crumb-name {
-  font-weight: 600;
+  font-weight: var(--weight-strong);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
   min-width: 0;
 }
 /* The case's review mark, as in the case list: a ring when not reviewed, filled when decided. */
-.crumb-mark {
-  flex: none;
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  box-shadow: inset 0 0 0 1.5px var(--mute);
-}
-.crumb-mark.is-approved {
-  background: var(--ok);
-  box-shadow: none;
-}
-.crumb-mark.is-changes {
-  background: var(--fail);
-  box-shadow: none;
-}
 /* One dot when the case has problems; the hover label and case details list them. */
 .crumb-prob {
   flex: none;
@@ -165,56 +93,7 @@ a.hp-name:hover {
   background: var(--fail);
 }
 
-.tab,
-.pos,
-.icon-btn,
-.seg button,
-.dock-btn {
-  height: 36px;
-  border: 0;
-  border-radius: var(--pill);
-  background: none;
-  color: var(--body);
-  font: 500 13px/1 var(--sans);
-  cursor: pointer;
-}
-.tab {
-  padding: 0 16px;
-}
-.tab[aria-selected='true'],
-.tab[aria-selected='true']:hover {
-  background: var(--ink);
-  color: var(--bg);
-}
 /* The thin rule between the screens and the theme and guide buttons. */
-.vsep {
-  flex: none;
-  width: 1px;
-  height: 18px;
-  margin: 0 4px;
-  background: var(--ring-strong);
-}
-.tab:disabled,
-.icon-btn:disabled,
-.seg button:disabled {
-  opacity: 0.4;
-  cursor: default;
-}
-.icon-btn {
-  display: inline-grid;
-  place-items: center;
-  width: 36px;
-  color: var(--ink);
-}
-.ico {
-  width: 18px;
-  height: 18px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
 /* The prototype's measure for the chrome's line icons. */
 .rv-path .ico,
 .rv-tabs .ico,
@@ -225,7 +104,7 @@ a.hp-name:hover {
   stroke-width: 1.75;
 }
 .pos {
-  padding: 0 10px;
+  padding: 0 var(--space-10);
   color: var(--ink);
   font-variant-numeric: tabular-nums;
 }
@@ -247,11 +126,11 @@ a.hp-name:hover {
 .rv-case {
   position: fixed;
   z-index: 9;
-  top: calc(var(--edge) + 56px);
+  top: var(--row2);
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 12px 14px 14px;
+  gap: var(--space-8);
+  padding: var(--space-12) var(--space-14) var(--space-14);
   border-radius: var(--r-lg);
   max-height: calc(100dvh - 56px - 3 * var(--edge) - 72px);
   overflow: auto;
@@ -262,18 +141,6 @@ a.hp-name:hover {
 }
 /* All cases and Comments: side panels from under the top bar down to the dock's top, as in the
    reference. */
-.rv-queue,
-.rv-comments {
-  position: fixed;
-  z-index: 9;
-  top: calc(var(--edge) + 56px);
-  right: var(--edge);
-  bottom: var(--panel-bottom);
-  border-radius: var(--r-lg);
-}
-.rv {
-  --panel-bottom: calc(2 * var(--edge) + 52px);
-}
 .rv-queue {
   display: flex;
   flex-direction: column;
@@ -281,49 +148,42 @@ a.hp-name:hover {
   overflow: hidden;
 }
 .queue-head {
-  padding: 10px 10px 8px;
+  padding: var(--space-10) var(--space-10) var(--space-8);
   box-shadow: inset 0 -1px 0 var(--ring);
 }
 .queue-title,
 .thread-head {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-8);
 }
 .queue-title {
-  margin: -2px 0 8px 4px;
+  margin: -2px 0 var(--space-8) var(--space-4);
 }
 .rv-queue h2,
 .rv-case h2 {
   margin: 0;
-  font-size: 13px;
-  font-weight: 600;
+  font-size: var(--font-size-13);
+  font-weight: var(--weight-strong);
 }
 .rv-case h2 {
-  font-size: 14px;
+  font-size: var(--font-size-14);
 }
 .rv-case h3 {
-  margin: 4px 0 0;
-  font-size: 13px;
-  font-weight: 600;
+  margin: var(--space-4) 0 0;
+  font-size: var(--font-size-13);
+  font-weight: var(--weight-strong);
 }
 /* The reference's close button: a small × at the panel's top right. */
-.icon-btn.panel-x {
-  width: 32px;
-  height: 32px;
-  margin-left: auto;
-  color: var(--body);
-  font-size: 16px;
-}
 .queue-progress {
-  margin: 8px 4px 0;
-  font-size: 12px;
+  margin: var(--space-8) var(--space-4) 0;
+  font-size: var(--font-size-12);
   color: var(--mute);
 }
 .rv-queue ol {
   list-style: none;
   margin: 0;
-  padding: 0 6px 10px;
+  padding: 0 var(--space-6) var(--space-10);
   overflow: auto;
   scrollbar-width: thin;
 }
@@ -334,39 +194,35 @@ a.hp-name:hover {
   display: flex;
   justify-content: space-between;
   margin: 0 -6px;
-  padding: 10px 14px 4px;
+  padding: var(--space-10) var(--space-14) var(--space-4);
   background: var(--float);
-  font-size: 12px;
-  font-weight: 600;
+  font-size: var(--font-size-12);
+  font-weight: var(--weight-strong);
   color: var(--body);
 }
 .q-group span:last-child {
-  font-weight: 400;
+  font-weight: var(--weight-regular);
   color: var(--mute);
 }
 .qi {
   display: grid;
   grid-template-columns: 14px 1fr auto;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-8);
   width: 100%;
   height: 30px;
-  padding: 0 8px;
+  padding: 0 var(--space-8);
   border: 0;
   border-radius: var(--r-sm);
   background: none;
   color: var(--body);
   font: inherit;
-  font-size: 13px;
+  font-size: var(--font-size-13);
   text-align: left;
   cursor: pointer;
 }
 .qi:hover {
   background: var(--hover);
-  color: var(--ink);
-}
-.qi[aria-current='true'] {
-  background: var(--press);
   color: var(--ink);
 }
 .qi-id {
@@ -375,30 +231,15 @@ a.hp-name:hover {
   white-space: nowrap;
 }
 .qi-n {
-  font-size: 12px;
+  font-size: var(--font-size-12);
   color: var(--mute);
-}
-.qi-mark {
-  justify-self: center;
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  box-shadow: inset 0 0 0 1.5px var(--mute);
-}
-.qi-mark.is-approved {
-  background: var(--ok);
-  box-shadow: none;
-}
-.qi-mark.is-changes {
-  background: var(--fail);
-  box-shadow: none;
 }
 .rv-case dl {
   display: grid;
   grid-template-columns: auto 1fr;
-  gap: 4px 12px;
+  gap: var(--space-4) var(--space-12);
   margin: 0;
-  font-size: 13px;
+  font-size: var(--font-size-13);
 }
 .rv-case dt {
   color: var(--mute);
@@ -409,8 +250,8 @@ a.hp-name:hover {
 }
 .rv-problems {
   margin: 0;
-  padding-left: 18px;
-  font-size: 13px;
+  padding-left: var(--space-18);
+  font-size: var(--font-size-13);
   color: var(--body);
 }
 
@@ -423,11 +264,11 @@ a.hp-name:hover {
   position: absolute;
   inset: 0;
   overflow: auto;
-  padding: 80px 24px 88px;
+  padding: var(--stage-top) var(--space-24) 88px;
   background: var(--stage-dark);
   --cap: var(--cap-dark);
   --cap-strong: var(--cap-dark-strong);
-  --avail: calc(100dvh - 80px - 88px - 22px);
+  --avail: calc(100dvh - var(--stage-top) - 88px - 22px);
   scrollbar-width: thin;
 }
 .rv-stage.surround-mid {
@@ -445,7 +286,7 @@ a.hp-name:hover {
   display: flex;
   align-items: flex-start;
   justify-content: safe center;
-  gap: 24px;
+  gap: var(--space-24);
   min-width: min-content;
 }
 /* --cw and --ch are the size both images of a comparison are scaled by (one scale); alone, a
@@ -486,11 +327,11 @@ a.hp-name:hover {
 .rv-fig figcaption {
   display: flex;
   justify-content: space-between;
-  gap: 12px;
+  gap: var(--space-12);
   height: 22px;
   align-items: center;
-  font-size: 12px;
-  font-weight: 500;
+  font-size: var(--font-size-12);
+  font-weight: var(--weight-strong);
   color: var(--cap-strong);
 }
 .rv-fig figcaption span {
@@ -506,7 +347,7 @@ a.hp-name:hover {
   position: relative;
   width: 100%;
   aspect-ratio: var(--w) / var(--h);
-  border-radius: 4px;
+  border-radius: var(--radius-4);
   overflow: hidden;
 }
 .shot-thumb,
@@ -528,20 +369,20 @@ a.hp-name:hover {
   place-items: center;
   box-shadow: inset 0 0 0 1px var(--cap);
   color: var(--cap-strong);
-  font-size: 13px;
+  font-size: var(--font-size-13);
   text-align: center;
 }
 .shot-box.is-failed p {
   margin: 0;
-  padding: 24px;
+  padding: var(--space-24);
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-6);
   overflow-wrap: anywhere;
 }
 .shot-box.is-failed b {
-  font-weight: 600;
+  font-weight: var(--weight-strong);
 }
 .shot-box.is-failed .dim {
   color: var(--cap);
@@ -551,9 +392,9 @@ a.hp-name:hover {
   display: grid;
   place-content: center;
   justify-items: center;
-  gap: 4px;
+  gap: var(--space-4);
   color: var(--cap);
-  font-size: 13px;
+  font-size: var(--font-size-13);
   text-align: center;
 }
 .stage-note p {
@@ -561,16 +402,16 @@ a.hp-name:hover {
 }
 .stage-note .stage-title {
   color: var(--cap-strong);
-  font-size: 14px;
-  font-weight: 500;
+  font-size: var(--font-size-14);
+  font-weight: var(--weight-strong);
 }
 /* A card on the empty stage: a case not in this revision, every case reviewed. */
 .stage-note .done-card {
   max-width: 560px;
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding: 24px 26px;
+  gap: var(--space-10);
+  padding: var(--space-24) 26px;
   border-radius: var(--r-lg);
   background: var(--float);
   color: var(--ink);
@@ -581,47 +422,19 @@ a.hp-name:hover {
 }
 .done-card h2 {
   margin: 0;
-  font-size: 18px;
-  font-weight: 600;
+  font-size: var(--font-size-16);
+  font-weight: var(--weight-strong);
   letter-spacing: -0.015em;
 }
 .stage-note .done-card p {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--font-size-13);
 }
 .done-card .quiet {
   color: var(--body);
 }
 
 /* The view dock. */
-.rv-dock {
-  position: fixed;
-  z-index: 8;
-  bottom: var(--edge);
-  left: 50%;
-  transform: translateX(-50%);
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 6px;
-  max-width: calc(100% - 2 * var(--edge));
-  overflow-x: auto;
-  border-radius: var(--pill);
-}
-.seg {
-  display: inline-flex;
-  flex: none;
-  gap: 2px;
-}
-.seg button,
-.dock-btn {
-  padding: 0 12px;
-  white-space: nowrap;
-}
-.seg button[aria-pressed='true'] {
-  background: var(--press);
-  color: var(--ink);
-}
 .rv-dock-zone .icon-btn {
   color: var(--body);
 }
@@ -630,33 +443,6 @@ a.hp-name:hover {
   color: var(--ink);
 }
 /* A tray: one group of the Review dock on a subtle grey, the pressed control raised. */
-.seg.tray {
-  padding: 3px;
-  border-radius: var(--pill);
-  background: var(--track);
-}
-.seg.tray button {
-  height: 28px;
-}
-.seg.tray button.is-icon {
-  display: inline-grid;
-  place-items: center;
-  width: 30px;
-  padding: 0;
-}
-.seg.tray button:not(:disabled):hover {
-  background: none;
-  color: var(--ink);
-}
-.seg.tray button[aria-pressed='true'],
-.seg.tray button[aria-pressed='true']:not(:disabled):hover {
-  background: var(--thumb);
-  color: var(--ink);
-  box-shadow: var(--shadow-thumb);
-}
-.seg.tray button:disabled {
-  opacity: 0.3;
-}
 /* While zoomed freely, the percentage stands raised in the Size tray in place of a pressed size. */
 .dock-zoom {
   display: inline-flex;
@@ -664,35 +450,26 @@ a.hp-name:hover {
   justify-content: center;
   min-width: 52px;
   height: 28px;
-  padding: 0 10px;
+  padding: 0 var(--space-10);
   border-radius: var(--pill);
   background: var(--thumb);
   box-shadow: var(--shadow-thumb);
   color: var(--ink);
-  font: 600 13px/1 var(--sans);
+  font: var(--weight-strong) var(--font-size-13)/1 var(--sans);
   font-variant-numeric: tabular-nums;
 }
 .dock-sep {
   flex: none;
   width: 1px;
   height: 20px;
-  margin: 0 2px;
+  margin: 0 var(--space-2);
   background: var(--ring-strong);
-}
-.dock-select {
-  height: 34px;
-  padding: 0 10px;
-  border: 0;
-  border-radius: var(--pill);
-  background: var(--track);
-  color: var(--ink);
-  font: 500 13px/1 var(--sans);
 }
 .swatches {
   display: inline-flex;
   flex: none;
-  gap: 6px;
-  padding: 0 6px;
+  gap: var(--space-6);
+  padding: 0 var(--space-6);
 }
 .sw {
   width: 22px;
@@ -728,16 +505,8 @@ a.hp-name:hover {
   display: none;
 }
 .rv.is-focus .rv-stage {
-  padding: 24px;
+  padding: var(--space-24);
   --avail: calc(100dvh - 48px - 22px);
-}
-@media (max-width: 760px) {
-  .rv-top {
-    grid-template-columns: 1fr auto;
-  }
-  .rv-tabs {
-    display: none;
-  }
 }
 
 /* Finding boxes on the screenshot, in its own proportions; the linked one is drawn stronger. */
@@ -782,25 +551,25 @@ a.hp-name:hover {
 .fd-list {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding-top: 10px;
+  gap: var(--space-8);
+  padding-top: var(--space-10);
   box-shadow: inset 0 1px 0 var(--ring);
 }
 .fd {
-  padding: 10px 12px;
+  padding: var(--space-10) var(--space-12);
   border-radius: var(--r-sm);
   background: var(--track);
-  font-size: 13px;
+  font-size: var(--font-size-13);
 }
 .fd-top {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--space-10);
   min-width: 0;
-  font-size: 12px;
+  font-size: var(--font-size-12);
 }
 .fd-rule {
-  font: 600 12.5px var(--mono);
+  font: var(--weight-strong) var(--font-size-12) var(--mono);
   color: var(--ink);
 }
 .fd-close {
@@ -810,7 +579,7 @@ a.hp-name:hover {
   padding: 0;
 }
 .fd-msg {
-  margin: 6px 0;
+  margin: var(--space-6) 0;
   color: var(--body);
   line-height: 1.5;
 }
@@ -818,9 +587,9 @@ a.hp-name:hover {
 .fd-unmeasured {
   display: flex;
   align-items: center;
-  gap: 6px;
-  margin: 0 0 8px;
-  font-size: 12px;
+  gap: var(--space-6);
+  margin: 0 0 var(--space-8);
+  font-size: var(--font-size-12);
   color: var(--body);
 }
 .fd-unmeasured {
@@ -828,7 +597,7 @@ a.hp-name:hover {
 }
 .fd-unmeasured b {
   color: var(--ink);
-  font-weight: 600;
+  font-weight: var(--weight-strong);
 }
 .fd-square {
   width: 10px;
@@ -840,40 +609,40 @@ a.hp-name:hover {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-8);
 }
 .fd-where code {
   overflow-wrap: anywhere;
-  font: 500 12px var(--mono);
+  font: var(--weight-regular) var(--font-size-12) var(--mono);
   color: var(--ink);
 }
 .fd-copy {
   height: 24px;
-  padding: 0 8px;
-  font-size: 12px;
+  padding: 0 var(--space-8);
+  font-size: var(--font-size-12);
 }
 .fd-snippet {
-  margin-top: 6px;
-  font-size: 12px;
+  margin-top: var(--space-6);
+  font-size: var(--font-size-12);
 }
 .fd-snippet summary {
   width: fit-content;
   color: var(--body);
   cursor: pointer;
-  font-weight: 500;
+  font-weight: var(--weight-strong);
 }
 .fd-snippet summary:hover {
   color: var(--ink);
 }
 .fd-snippet pre {
   max-height: 140px;
-  margin: 6px 0 0;
-  padding: 8px 10px;
+  margin: var(--space-6) 0 0;
+  padding: var(--space-8) var(--space-10);
   overflow: auto;
   border-radius: var(--r-sm);
   background: var(--track);
   color: var(--ink);
-  font: 500 12px/1.5 var(--mono);
+  font: var(--weight-regular) var(--font-size-12)/1.5 var(--mono);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
@@ -882,7 +651,7 @@ a.hp-name:hover {
   position: fixed;
   z-index: 8;
   width: min(440px, calc(100vw - 32px));
-  padding: 4px;
+  padding: var(--space-4);
   overflow: auto;
   border-radius: var(--r-lg);
   background: var(--float);

@@ -72,7 +72,7 @@ export function ProjectsDialog({ picking, projects, owner, onClose, onDone }: Pr
       onClose={onClose}
     >
       <Intro picking={picking} />
-      <ul className="ac-plist">
+      <ul className="ac-plist dialog-list">
         {projects.map((project, i) => (
           <li key={project.id}>
             <b>{project.name}</b>

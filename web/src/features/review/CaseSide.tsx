@@ -4,7 +4,6 @@ import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { tip } from '../../components/HoverLabel.js';
 import { Icon } from '../../components/Icon.js';
-import { Sep } from '../../components/Segment.js';
 import { useSides, type Sides } from '../sides/context.js';
 import { implementationQuery, toDesign, WITH_PARAM, type CasePlace } from '../sides/links.js';
 import { Nothing } from '../sides/Nothing.js';
@@ -173,31 +172,32 @@ function whyNot(side: CaseSide, sel: Selection): string | undefined {
     : `no state of the design is named “${sel.item.id}”`;
 }
 
-/** The end of the dock: the narrow layout's States, and Compare with design. */
-export function CaseDockEnd({ side, sel }: { side: CaseSide; sel: Selection }) {
+/** The dock's button for the states, where the rail is a sheet. */
+export function CaseSheetButton({ side }: { side: CaseSide }) {
+  return (
+    <button type="button" className="dock-btn dz-narrow" onClick={() => side.setSheet(!side.sheet)}>
+      States
+    </button>
+  );
+}
+
+/** Compare with design, or why this case cannot be. */
+export function CompareWithDesign({ side, sel }: { side: CaseSide; sel: Selection }) {
   const [params, setParams] = useSearchParams();
   const reason = whyNot(side, sel);
   const compare = () =>
     reason === undefined &&
     setParams(withChange(params, { case: sel.item?.id, shot: sel.shot?.id, [WITH_PARAM]: 'beside' }));
   return (
-    <>
-      <Sep />
-      {side.group && (
-        <button type="button" className="dock-btn dz-narrow" onClick={() => side.setSheet(!side.sheet)}>
-          States
-        </button>
-      )}
-      <button
-        type="button"
-        className="btn ghost sd-compare"
-        aria-disabled={reason !== undefined}
-        {...tip(reason ? `Compare with design: ${reason}` : 'Compare with design: beside, swipe or opacity')}
-        onClick={compare}
-      >
-        <Icon name="board" />
-        Compare with design
-      </button>
-    </>
+    <button
+      type="button"
+      className="btn ghost sd-compare"
+      aria-disabled={reason !== undefined}
+      {...tip(reason ? `Compare with design: ${reason}` : 'Compare with design: beside, swipe or opacity')}
+      onClick={compare}
+    >
+      <Icon name="board" />
+      Compare with design
+    </button>
   );
 }

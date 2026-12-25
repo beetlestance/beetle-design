@@ -1,8 +1,5 @@
 /* A project with both sides (features/sides): the toggle, states one side lacks, and Compare with
    design. Neutral (decision 012); the marks keep their status colours. */
-.rv.has-sides {
-  --row2: calc(var(--edge) + 60px);
-}
 .sd-toggle.is-narrow {
   display: none;
 }
@@ -13,24 +10,6 @@
 }
 .rv-tabs .sd-toggle .seg button {
   height: 30px;
-}
-@media (max-width: 1440px) {
-  .rv-top:has(.sd-toggle) .tab,
-  .rv-tabs .sd-toggle .seg button {
-    padding: 0 10px;
-  }
-}
-@media (max-width: 1340px) {
-  .rv-top:has(.sd-toggle) .tab,
-  .rv-tabs .sd-toggle .seg button {
-    padding: 0 7px;
-  }
-  .rv-top:has(.sd-toggle) .pos {
-    padding: 0 4px;
-  }
-  .rv-top:has(.sd-toggle) .cmp-picker:has(button:disabled) {
-    display: none;
-  }
 }
 .rv-top:has(.sd-toggle) .pos {
   white-space: nowrap;
@@ -51,13 +30,13 @@
 /* What one side does not have. */
 .sd-absent {
   margin-left: auto;
-  padding-left: 12px;
+  padding-left: var(--space-12);
   color: var(--mute);
-  font-size: 12px;
+  font-size: var(--font-size-12);
   white-space: nowrap;
 }
 .dz-pop.is-screens button[aria-checked='true']:has(.sd-absent)::after {
-  margin-left: 10px;
+  margin-left: var(--space-10);
 }
 .dz-mark.is-none {
   box-shadow: inset 0 0 0 1px var(--mute);
@@ -70,7 +49,7 @@
 button.dz-back {
   border: 0;
   background: none;
-  font: 400 13px var(--sans);
+  font: var(--weight-regular) var(--font-size-13) var(--sans);
   cursor: pointer;
 }
 .sd-nothing {
@@ -79,7 +58,7 @@ button.dz-back {
   flex: 1;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--space-6);
   min-width: 0;
   height: 100%;
 }
@@ -88,7 +67,7 @@ button.dz-back {
   margin: 0;
   height: 24px;
   color: var(--cap-strong);
-  font: 600 12px/24px var(--sans);
+  font: var(--weight-strong) var(--font-size-12)/24px var(--sans);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -99,24 +78,24 @@ button.dz-back {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: var(--space-8);
   min-height: 200px;
-  padding: 16px;
-  border-radius: 4px;
+  padding: var(--space-16);
+  border-radius: var(--radius-4);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--cap) 40%, transparent);
   color: var(--cap);
-  font-size: 13px;
+  font-size: var(--font-size-13);
   line-height: 1.5;
   text-align: center;
 }
 .sd-frame h2 {
   margin: 0;
   color: var(--cap-strong);
-  font-size: 16px;
-  font-weight: 600;
+  font-size: var(--font-size-16);
+  font-weight: var(--weight-strong);
 }
 .sd-frame p {
-  margin: 0 0 8px;
+  margin: 0 0 var(--space-8);
 }
 .sd-frame .btn {
   display: inline-flex;
@@ -131,7 +110,7 @@ button.dz-back {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 8px;
+  gap: var(--space-8);
 }
 .surround-mid .sd-nothing {
   --cap: var(--cap-mid);
@@ -146,21 +125,21 @@ button.dz-back {
 .sd-coverage {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: var(--space-16);
   max-width: 1240px;
-  margin-bottom: 32px;
+  margin-bottom: var(--space-32);
 }
 .sd-coverage .dz-cvscroll {
   border-radius: var(--r);
 }
 .sd-coverage th[scope='row'] {
-  font-weight: 500;
+  font-weight: var(--weight-strong);
 }
 .sd-coverage small {
   display: block;
   color: var(--mute);
-  font-size: 12px;
-  font-weight: 400;
+  font-size: var(--font-size-12);
+  font-weight: var(--weight-regular);
 }
 .sd-coverage .dz-badge {
   text-decoration: none;
@@ -175,7 +154,7 @@ button.dz-back {
   padding-left: 280px;
 }
 .has-sides.is-focus .rv-stage {
-  padding-left: 24px;
+  padding-left: var(--space-24);
 }
 @media (min-width: 1101px) {
   .has-sides:has(.rv-comments) .rv-stage {
@@ -189,7 +168,7 @@ button.dz-back {
   display: inline-flex;
   flex: none;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-8);
   height: 34px;
   white-space: nowrap;
 }
@@ -204,25 +183,25 @@ button.dz-back {
 
 /* Compare with design. */
 .dz-stage.is-against {
-  padding: 116px 24px 84px;
+  padding: var(--stage-top) var(--space-24) 84px;
   overflow: auto;
 }
 .sd-pairs {
   display: flex;
   align-items: flex-start;
-  gap: 16px;
+  gap: var(--space-16);
 }
 .sd-cap {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-8);
   min-width: 0;
   color: var(--cap-dark);
-  font-weight: 500;
+  font-weight: var(--weight-regular);
 }
 .sd-cap > b {
   color: var(--cap-dark-strong);
-  font-weight: 600;
+  font-weight: var(--weight-strong);
 }
 .sd-cap .dz-pickwrap {
   flex: 0 1 auto;
@@ -233,7 +212,7 @@ button.dz-back {
   background: var(--float);
 }
 .sd-built {
-  font-weight: 400;
+  font-weight: var(--weight-regular);
   white-space: nowrap;
 }
 /* The implementation's caption keeps to one line. Its words wrap out of sight, last first, rather
@@ -290,9 +269,9 @@ button.dz-back {
   white-space: nowrap;
 }
 .sd-menu-note {
-  margin: 6px 10px 8px;
+  margin: var(--space-6) var(--space-10) var(--space-8);
   color: var(--mute);
-  font-size: 12px;
+  font-size: var(--font-size-12);
   line-height: 1.45;
   white-space: normal;
 }
@@ -301,10 +280,10 @@ button.dz-back {
   place-items: center;
   height: 100%;
   margin: 0;
-  padding: 0 16px;
+  padding: 0 var(--space-16);
   text-align: center;
   color: var(--cap-dark);
-  font-size: 13px;
+  font-size: var(--font-size-13);
 }
 /* Where a screenshot would be: its frame draws its own edge. */
 .dz-fw.sd-gap {
@@ -373,10 +352,10 @@ button.dz-back {
   display: inline-flex;
   flex: none;
   align-items: center;
-  gap: 8px;
-  padding: 0 8px;
+  gap: var(--space-8);
+  padding: 0 var(--space-8);
   color: var(--body);
-  font-size: 12px;
+  font-size: var(--font-size-12);
 }
 .sd-range input {
   width: 140px;
@@ -384,29 +363,11 @@ button.dz-back {
 }
 .sd-wait {
   color: var(--cap-dark);
-  font-size: 13px;
+  font-size: var(--font-size-13);
 }
 
 /* Compare's Previous, Next and Stop comparing need more room than the bar has beside the screens:
    up to a small desktop they stand at the path's end, and the screens take the row below. */
-@media (min-width: 761px) and (max-width: 1200px) {
-  :root .rv .rv-top:has(.sd-steps) {
-    grid-template-columns: minmax(0, 1fr) auto;
-    row-gap: 8px;
-  }
-  :root .rv .rv-top:has(.sd-steps) > .rv-path {
-    grid-area: 1 / 1;
-  }
-  :root .rv .rv-top:has(.sd-steps) > .rv-loop {
-    grid-area: 1 / 2;
-  }
-  :root .rv .rv-top:has(.sd-steps) > .rv-tabs {
-    grid-area: 2 / 1 / auto / -1;
-  }
-  :root .rv .rv-top:has(.sd-steps) ~ .dz-stage.is-against {
-    padding-top: 176px;
-  }
-}
 @media (min-width: 761px) {
   .sd-screens,
   .sd-narrow {
@@ -415,7 +376,7 @@ button.dz-back {
 }
 @media (max-width: 760px) {
   .sd-screens {
-    margin-top: 16px;
+    margin-top: var(--space-16);
   }
   .sd-toggle.is-narrow {
     display: block;
@@ -423,18 +384,15 @@ button.dz-back {
     margin-left: auto;
   }
   .sd-toggle.is-narrow .seg {
-    padding: 2px;
+    padding: var(--space-2);
     border-radius: var(--pill);
   }
   .sd-toggle.is-narrow .seg button {
     height: 30px;
     padding: 0 9px;
-    font-size: 12px;
+    font-size: var(--font-size-12);
   }
   /* The toggle takes the path's room; the revision is in the "⋯" menu, the screens in States. */
-  .rv-path:has(.sd-toggle) {
-    justify-self: stretch;
-  }
   .rv-path:has(.sd-toggle) > .crumb-rev,
   .rv-path:has(.sd-toggle) .dz-pickwrap,
   .rv-path:has(.sd-toggle) .crumb-sep ~ .crumb-sep {
@@ -442,12 +400,12 @@ button.dz-back {
   }
   .has-sides .rv-stage,
   .has-sides.is-focus .rv-stage {
-    padding-left: 16px;
+    padding-left: var(--space-16);
   }
   /* Swipe and Opacity: the two captions do not fit side by side, so each has a line. */
   .dz-fig figcaption:has(.sd-right) {
     flex-wrap: wrap;
-    row-gap: 4px;
+    row-gap: var(--space-4);
     height: auto;
   }
   .sd-right {
@@ -456,7 +414,7 @@ button.dz-back {
     min-width: 0;
   }
   .dz-stage.is-against {
-    padding: 136px 16px 84px;
+    padding: var(--stage-top) var(--space-16) 84px;
   }
   .sd-pairs {
     flex-direction: column;
@@ -469,6 +427,6 @@ button.dz-back {
   }
   .sd-cap:has(.sd-pair) {
     flex-wrap: wrap;
-    row-gap: 4px;
+    row-gap: var(--space-4);
   }
 }
