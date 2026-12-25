@@ -1,5 +1,6 @@
 /* The Directions screen's dock: the state, skin and size every design is drawn in, and the closed
    ones. */
+import { useEffect, useState } from 'react';
 import { Segment } from '../../components/Segment.js';
 import { bySize } from '../../components/ViewDock.js';
 import { viewportIcon } from '../../components/Icon.js';
@@ -18,6 +19,19 @@ interface Props {
   onClosed: () => void;
   admin: boolean;
   zoom: BoardZoom;
+}
+
+/** The share of its page's width a column is drawn at, followed as the columns change. */
+function useColumnScale(width: number) {
+  const [scale, setScale] = useState<number>();
+  useEffect(() => {
+    const board = document.querySelector('.dr-page');
+    if (!board) return undefined;
+    const watch = new ResizeObserver(() => setScale(board.clientWidth / width));
+    watch.observe(board);
+    return () => watch.disconnect();
+  });
+  return scale;
 }
 
 const after = (list: readonly { id: string }[], current: string) =>
@@ -51,6 +65,7 @@ function StateChoice({ view, states }: { view: DirectionsView; states: StateDef[
 export function DirectionsDock({ view, design, states, closed, onClosed, admin, zoom }: Props) {
   const { skin, viewport } = view.look;
   const { skins, viewports } = design.file;
+  const scale = useColumnScale(viewport.width);
   useReviewKeys({
     ...zoom.keys,
     j: () => view.step(1),
@@ -94,7 +109,7 @@ export function DirectionsDock({ view, design, states, closed, onClosed, admin, 
             }))}
           />
         ),
-        zoom: <SizeGroup zoom={zoom} scale={zoom.free ?? (zoom.size === 'actual' ? 1 : undefined)} />,
+        zoom: <SizeGroup zoom={zoom} scale={scale} />,
         note: (chosen || note) && (
           <>
             {chosen && (
