@@ -8,6 +8,7 @@ import type { ReadyWorkspace, Workspace } from '../design/workspace.js';
 import type { Coverage } from '../design/useCoverage.js';
 import type { Version } from '../design/versions.js';
 import type { Direction } from './data.js';
+import { parseMarkup } from '../design/markup.js';
 
 const NO_COVERAGE: Coverage = { results: new Map(), combos: [], runner: null };
 
@@ -70,10 +71,9 @@ export function statesOf(designs: readonly (Design | undefined)[], screen: strin
 
 /** The markup an opened element has: in the screen, else in a component it places. */
 function markupOf(design: Design, screen: string, id: string): string | undefined {
-  const parser = new DOMParser();
   const selector = `[data-id="${CSS.escape(id)}"]`;
   for (const html of [design.html[screen] ?? '', ...Object.values(design.components)]) {
-    const doc = parser.parseFromString(`<template>${html}</template>`, 'text/html');
+    const doc = parseMarkup(`<template>${html}</template>`);
     const found = doc.querySelector('template')?.content.querySelector(selector);
     if (found) return found.outerHTML;
   }

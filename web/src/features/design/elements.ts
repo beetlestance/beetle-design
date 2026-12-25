@@ -1,6 +1,7 @@
 /* A version's markup by element, for naming what a comment is pinned to or a change touched. Parsed
    on demand in the browser and never put on the page. */
 import type { Anchor } from '../../../frame/protocol.js';
+import { parseMarkup } from './markup.js';
 import type { Design } from './model.js';
 
 const parsed = new WeakMap<Design, Map<string, ParentNode | undefined>>();
@@ -16,7 +17,7 @@ function rootOf(design: Design, file: string): ParentNode | undefined {
   parsed.set(design, cache);
   if (!cache.has(file)) {
     const source = sourceOf(design, file);
-    const body = source === undefined ? undefined : new DOMParser().parseFromString(source, 'text/html');
+    const body = source === undefined ? undefined : parseMarkup(source);
     cache.set(file, body?.querySelector('template')?.content ?? body ?? undefined);
   }
   return cache.get(file);

@@ -1,6 +1,7 @@
 /* The content fields a screen shows, from its markup, its components and content.schema.json, each
    with the state that shows it: what a state opens is tried with it open. */
 import type { TriedKey } from '../../../../frame/protocol.js';
+import { parseMarkup } from '../markup.js';
 import type { Design, ScreenDef, StateDef } from '../model.js';
 
 export type Schema = Record<string, unknown>;
@@ -23,7 +24,7 @@ const partOf = (schema: unknown, key: string): Schema | undefined => {
 };
 
 const parse = (html: string): ParentNode => {
-  const page = new DOMParser().parseFromString(html, 'text/html');
+  const page = parseMarkup(html);
   return page.querySelector('template')?.content ?? page.body;
 };
 
