@@ -39,7 +39,9 @@ export type AuditAction =
   | 'client_registered'
   | 'consent_given'
   | 'consent_refused'
-  | 'token_issued';
+  | 'token_issued'
+  | 'screenshots_setting_changed'
+  | 'screenshots_cleared';
 
 export interface AuditEvent {
   id: string;

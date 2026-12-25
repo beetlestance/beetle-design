@@ -3,6 +3,7 @@
 import type { DatabaseSync } from 'node:sqlite';
 import type pg from 'pg';
 import { postgresAccessStore } from '../adapters/postgres/access-store.js';
+import { postgresScreenshotStore } from '../adapters/postgres/screenshot-store.js';
 import { postgresBlobList } from '../adapters/postgres/blob-list.js';
 import { postgresDesignReviewStore } from '../adapters/postgres/design-review-store.js';
 import { postgresSidesStore } from '../adapters/postgres/sides-store.js';
@@ -19,6 +20,7 @@ import { postgresSessionStore } from '../adapters/postgres/session-store.js';
 import { postgresUnusedBlobs } from '../adapters/postgres/unused-blobs.js';
 import { postgresUploadStore } from '../adapters/postgres/upload-store.js';
 import { sqliteAccessStore } from '../adapters/sqlite/access-store.js';
+import { sqliteScreenshotStore } from '../adapters/sqlite/screenshot-store.js';
 import { sqliteBlobList, type BlobList } from '../adapters/sqlite/blob-list.js';
 import { sqliteDesignReviewStore } from '../adapters/sqlite/design-review-store.js';
 import { sqliteSidesStore } from '../adapters/sqlite/sides-store.js';
@@ -35,6 +37,7 @@ import { sqliteSessionStore } from '../adapters/sqlite/session-store.js';
 import { sqliteUnusedBlobs } from '../adapters/sqlite/unused-blobs.js';
 import { sqliteUploadStore } from '../adapters/sqlite/upload-store.js';
 import type { AccessStore } from '../ports/access.js';
+import type { ScreenshotStore } from '../ports/screenshot-store.js';
 import type { DesignReviewStore } from '../ports/design-review-store.js';
 import type { SidesStore } from '../ports/sides-store.js';
 import type { DesignStore } from '../ports/design-store.js';
@@ -68,6 +71,7 @@ export interface DataStores {
   access: AccessStore;
   blobList: BlobList;
   unusedBlobs: UnusedBlobRecords;
+  screenshots: ScreenshotStore;
   close(): Promise<void>;
 }
 
@@ -90,6 +94,7 @@ export function sqliteStores(db: DatabaseSync): DataStores {
     access: sqliteAccessStore(db),
     blobList: sqliteBlobList(db),
     unusedBlobs: sqliteUnusedBlobs(db),
+    screenshots: sqliteScreenshotStore(db),
     close: async () => db.close(),
   };
 }
@@ -113,6 +118,7 @@ export function postgresStores(pool: pg.Pool): DataStores {
     access: postgresAccessStore(pool),
     blobList: postgresBlobList(pool),
     unusedBlobs: postgresUnusedBlobs(pool),
+    screenshots: postgresScreenshotStore(pool),
     close: () => pool.end(),
   };
 }

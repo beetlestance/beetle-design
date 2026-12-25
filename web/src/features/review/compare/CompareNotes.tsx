@@ -5,6 +5,7 @@ import type { ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useDelayed } from '../../../components/useDelayed.js';
 import type { ReviewModel } from '../model.js';
+import { clearedOn } from '../revisions.js';
 import { ShotImage } from '../ShotImage.js';
 import { Figure } from '../Figure.js';
 import { withChange } from '../ScreenTabs.js';
@@ -43,6 +44,18 @@ function Card({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
+/** Before's pictures were cleared, so there is nothing to compare with. */
+function ClearedCard({ cmp, recover }: { cmp: Comparing; recover: ReactNode }) {
+  const at = cmp.index?.before.cleared;
+  if (cmp.state !== 'cleared' || !at) return null;
+  return (
+    <Card title={`${cmp.labels.before} has no pictures to compare with`}>
+      <p>Its pictures {clearedOn(at)}. The version, its comments and decisions stay.</p>
+      {recover}
+    </Card>
+  );
+}
+
 /** Not a pair the stage can show: why, and the way on. */
 export function CompareNote(props: {
   model: ReviewModel;
@@ -74,6 +87,7 @@ export function CompareNote(props: {
           {recover}
         </Card>
       )}
+      <ClearedCard cmp={cmp} recover={recover} />
       {cmp.state === 'failed' && (
         <Card title="The comparison could not be loaded">
           <p>{(cmp.query.error as Error | null)?.message ?? 'Beetle Design is not answering.'}</p>

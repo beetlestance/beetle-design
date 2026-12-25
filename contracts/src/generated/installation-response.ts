@@ -15,7 +15,8 @@ export const installationResponseSchema = {
     "origin",
     "provider",
     "owner",
-    "sessionHours"
+    "sessionHours",
+    "screenshots"
   ],
   "properties": {
     "access": {
@@ -105,6 +106,32 @@ export const installationResponseSchema = {
           }
         }
       ]
+    },
+    "screenshots": {
+      "description": "Which screenshots are kept: each project's newest `kept` versions with any an open comment or an approval refers to, or all; and the bytes the versions' screenshots and thumbnails use.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "keep",
+        "kept",
+        "bytes"
+      ],
+      "properties": {
+        "keep": {
+          "enum": [
+            "newest",
+            "all"
+          ]
+        },
+        "kept": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "bytes": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
     },
     "sessionHours": {
       "type": "integer",

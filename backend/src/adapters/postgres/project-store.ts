@@ -44,12 +44,14 @@ interface PageRow {
   summary: string;
   designId: string | null;
   designName: string | null;
+  clearedAt: string | null;
 }
 
 const revisionColumns = `p.id AS "projectId", p.name AS "projectName", r.id, r.label, r.created_at AS "createdAt",
-  r.summary, r.manifest_sha256 AS manifest, v.id AS "designId", v.name AS "designName"
+  r.summary, r.manifest_sha256 AS manifest, v.id AS "designId", v.name AS "designName", r.cleared_at AS "clearedAt"
   FROM revisions r JOIN projects p ON p.id = r.project_id LEFT JOIN design_versions v ON v.id = r.design_version`;
-const pageColumns = `r.id, r.label, r.created_at AS "createdAt", r.summary, v.id AS "designId", v.name AS "designName"
+const pageColumns = `r.id, r.label, r.created_at AS "createdAt", r.summary, v.id AS "designId", v.name AS "designName",
+  r.cleared_at AS "clearedAt"
   FROM revisions r LEFT JOIN design_versions v ON v.id = r.design_version`;
 
 const q = {
@@ -127,7 +129,9 @@ const revisionRow = (pool: pg.Pool, projectId: string, revisionId: string) =>
 const builtFrom = ({ designId, designName }: PageRow) =>
   designId !== null && designName !== null ? { design: { id: designId, name: designName } } : {};
 
-const listed = (row: PageRow): RevisionDetail['revision'] => ({ ...info(row), ...builtFrom(row) });
+const clearedOn = ({ clearedAt }: PageRow) => (clearedAt === null ? {} : { cleared: clearedAt });
+
+const listed = (row: PageRow): RevisionDetail['revision'] => ({ ...info(row), ...builtFrom(row), ...clearedOn(row) });
 
 const listing = (row: Row): ProjectListing => ({
   id: row.id,
@@ -154,7 +158,7 @@ export function postgresProjectStore(pool: pg.Pool): ProjectStore {
       if (!row) return undefined;
       return {
         project: { id: row.projectId, name: row.projectName },
-        revision: { ...info(row), ...builtFrom(row) },
+        revision: listed(row),
         manifestSha256: row.manifest,
         files: await rows<{ path: string; sha256: string }>(pool, q.files, [row.id]),
       };
@@ -162,7 +166,7 @@ export function postgresProjectStore(pool: pg.Pool): ProjectStore {
     project: (projectId) => one<{ id: string; name: string }>(pool, q.project, [projectId]),
     revisionInfo: async (projectId, revisionId) => {
       const row = await revisionRow(pool, projectId, revisionId);
-      return row && { ...info(row), manifestSha256: row.manifest };
+      return row && { ...info(row), ...clearedOn(row), manifestSha256: row.manifest };
     },
     revisionOwner: async (revisionId) => (await one<{ project: string }>(pool, q.owner, [revisionId]))?.project,
     revisionPage: (projectId, cursor, limit) => revisionPage(pool, projectId, cursor, limit),

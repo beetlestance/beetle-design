@@ -71,10 +71,12 @@ follows the system until chosen; `localStorage`, applied before first paint by
 
 Installation (`/installation`, `features/installation`, Owner and installation Admins), tabs by `?tab=`:
 
-- **General:** Access, Sign-in provider, Owner, Connect an agent (the `/mcp` address with Copy,
+- **General:** Access, Sign-in provider, Owner, Old screenshots (the newest 20 versions of each
+  project or all, what they use, Save; turning clearing on first says how many versions lose their
+  pictures and what that frees, and asks), Connect an agent (the `/mcp` address with Copy,
   the `claude mcp add` line with the address alone, the token alternative with a link to the
   Tokens tab, and the skill download), Sessions
-  with **Sign out** and **Sign out everywhere**.
+  (this browser's, the account's others each with **Sign out**, and **Sign out everywhere**).
 - **Members:** everyone who has signed in, those with no access yet first, with **Give access**
   (organisation, role, projects); installation Admin is given by the Owner only; **Block** asks
   first. "Network only" locally.

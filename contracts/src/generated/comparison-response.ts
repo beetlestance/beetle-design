@@ -167,6 +167,11 @@ export const comparisonResponseSchema = {
         "createdAt": {
           "type": "string",
           "format": "date-time"
+        },
+        "cleared": {
+          "type": "string",
+          "format": "date-time",
+          "description": "When its pictures were cleared (which screenshots are kept); absent while it has them."
         }
       }
     },

@@ -23,6 +23,10 @@ export function useRevisionName(project: string) {
 export const sourceOf = (label: string) => (/^[0-9a-f]{7,40}$/i.test(label) ? `commit ${label}` : label);
 
 const day = new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'long' });
+const dated = new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'long', year: 'numeric' });
+
+/** When a version's pictures were cleared, in words. */
+export const clearedOn = (at: string) => `were cleared on ${dated.format(new Date(at))}`;
 
 export interface RevisionRow {
   revision: RevisionItem;
@@ -39,6 +43,7 @@ export function revisionRows(revisions: readonly RevisionItem[], total: number):
       sourceOf(revision.label),
       revision.design && `built from design ${revision.design.name}`,
       day.format(new Date(revision.createdAt)),
+      revision.cleared && 'pictures cleared',
     ]
       .filter(Boolean)
       .join(' · '),

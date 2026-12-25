@@ -88,7 +88,9 @@ export function Magnifier({ model, layout, frame, gridRef, active, loupe }: Magn
       <p className="sr-only" role="status">
         {target ? `Magnifier: ${target.label}` : ''}
       </p>
-      {target && rect && <Loupe model={model} shot={target.shot} frame={frame} rect={rect} pointer={pointer} />}
+      {target && rect && !model.revision.cleared && (
+        <Loupe model={model} shot={target.shot} frame={frame} rect={rect} pointer={pointer} />
+      )}
     </>
   );
 }

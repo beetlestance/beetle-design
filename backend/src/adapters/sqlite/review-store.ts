@@ -15,14 +15,16 @@ export function sqliteReviewStore(db: DatabaseSync): ReviewStore {
     update: db.prepare(
       'UPDATE reviews SET version = version + 1, body = ?, updated_at = ? WHERE project_id = ? AND version = ?',
     ),
+    cleared: db.prepare('SELECT 1 FROM revisions WHERE id = ? AND cleared_at IS NOT NULL'),
   };
   return {
     read: async (projectId) => {
       const row = q.read.get(projectId) as { version: number; body: string } | undefined;
       return row && { version: row.version, file: JSON.parse(row.body) as ReviewFile };
     },
-    write: async (projectId, expected, file, at, records = []) =>
+    write: async (projectId, expected, file, at, { records = [], judged = [] } = {}) =>
       transaction(db, () => {
+        if (judged.some((id) => q.cleared.get(id))) return false;
         const body = JSON.stringify(file);
         const result = expected === 0 ? q.insert.run(projectId, body, at) : q.update.run(body, at, projectId, expected);
         if (Number(result.changes) !== 1) return false;

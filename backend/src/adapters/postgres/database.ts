@@ -1,5 +1,6 @@
 /* The installation's schema in PostgreSQL: creating it, reading its version and migrating it. */
 import type pg from 'pg';
+import { newInstallation } from '../sqlite/migrations.js';
 import { migrations, schemaVersion } from './migrations.js';
 import type { Step } from './organisations-step.js';
 import { one, type Sql } from './sql.js';
@@ -58,6 +59,7 @@ async function applySteps(client: pg.PoolClient, from: number, steps: readonly S
         new Date().toISOString(),
       ]);
     }
+    if (from === 0 && steps.length >= migrations.length) await client.query(newInstallation);
     await client.query('COMMIT');
   } catch (error) {
     await client.query('ROLLBACK');

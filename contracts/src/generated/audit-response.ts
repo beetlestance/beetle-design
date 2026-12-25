@@ -93,7 +93,9 @@ export const auditResponseSchema = {
               "organisation_created",
               "organisation_renamed",
               "organisation_deleted",
-              "project_moved"
+              "project_moved",
+              "screenshots_setting_changed",
+              "screenshots_cleared"
             ]
           },
           "actor": {

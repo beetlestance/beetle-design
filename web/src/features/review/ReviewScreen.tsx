@@ -160,7 +160,8 @@ function shownCase(sel: Selection, compare: ReturnType<typeof useComparing>) {
 }
 
 /** Why what is on view cannot be commented on or decided. */
-function lockedBy(name: string, sel: Selection, removed: boolean): string | undefined {
+function lockedBy(name: string, sel: Selection, removed: boolean, cleared: boolean): string | undefined {
+  if (cleared && !removed) return 'Its pictures were cleared: comment and approve on a newer version';
   if (removed) return `Not in ${name}: comments and decisions belong to the revision under review`;
   return sel.item && sel.uncaptured ? 'Not captured: open one of its screenshots first' : undefined;
 }
@@ -192,7 +193,7 @@ function useReviewScreen(model: ReviewModel, project: string) {
   const compare = useComparing(model, project, sel.shot, () => setPrefs({ size: 'actual' }));
   const shown = shownCase(sel, compare);
   const name = useRevisionName(project)(model.revision.id, model.revision.label);
-  const locked = lockedBy(name, sel, shown.removed);
+  const locked = lockedBy(name, sel, shown.removed, model.revision.cleared !== undefined);
   // A removed capture belongs to Before: nothing on it can be commented on or decided.
   const target = shown.removed ? { item: undefined, shot: undefined } : sel;
   const work = useCommenting(model, project, { item: target.item, shot: target.shot, locked });

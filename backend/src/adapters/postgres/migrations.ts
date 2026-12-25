@@ -353,6 +353,13 @@ export const migrations: readonly Step[] = [
    DROP TABLE pairs;`,
   // 12: organisations, and joining without invites.
   organisationsStep,
+  // 13: clearing old screenshots (SQLite's 22).
+  `ALTER TABLE revisions ADD COLUMN cleared_at ${t};
+   CREATE TABLE installation_settings (
+     id bigint PRIMARY KEY CHECK (id = 1),
+     screenshots ${t} NOT NULL CHECK (screenshots IN ('newest', 'all'))
+   );
+   INSERT INTO installation_settings (id, screenshots) VALUES (1, 'all');`,
 ];
 
 export const schemaVersion = migrations.length;
@@ -387,4 +394,5 @@ export const tables = [
   'oauth_clients',
   'oauth_authorizations',
   'design_sorted',
+  'installation_settings',
 ] as const;

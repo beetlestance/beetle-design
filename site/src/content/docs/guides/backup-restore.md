@@ -36,12 +36,17 @@ which holds your sign-in secret. Other files you put on the volume yourself, suc
 The archive holds every review, members' emails, the audit list, and the hashes of the push
 token and browser sessions. Keep it as private as the data volume.
 
+**Old screenshots.** A backup holds the pictures there are when it is taken. Take one before
+turning on the clearing of [old screenshots](/guides/installation/#old-screenshots).
+
 **While Design runs.** The backup also works with the backend running: the database copy is
-taken in one read, so it stays consistent while pushes and reviews go on. If a project or a
-refused upload is removed during the backup, a screenshot it needs may be gone; the backup then
-stops with "a removal ran during the backup; run it again or stop the backend". Stopping the
-backend first, as above, never meets that. The database copy needs as much free space on the
-data volume as the database file, for a moment.
+taken in one read, so it stays consistent while pushes and reviews go on. Old screenshots may be
+cleared, or a project removed, during the backup: every stored screenshot is first set aside as a
+hard link on the data volume, so the backup still has what its database copy names. On a volume
+without hard links such a backup stops with "a removal or a clearing of old screenshots ran
+during the backup; run it again or stop the backend"; stopping the backend first, as above, never
+meets that. The database copy needs as much free space on the data volume as the database file,
+for a moment.
 
 ## Restore
 

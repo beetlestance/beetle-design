@@ -14,6 +14,7 @@ import type { TransientState } from '../ports/transient-state.js';
 import type { Images, Rasters } from '../ports/images.js';
 import type { Runtime } from '../ports/runtime.js';
 import { systemRuntime } from './runtime.js';
+import { screenshotClearing, type Clearing } from '../application/clear-screenshots.js';
 import { sqliteStores, type DataStores } from './stores.js';
 
 interface WiringOptions {
@@ -42,6 +43,8 @@ interface WiringOptions {
   auditDays?: number;
   /** The most bytes one imported archive may have; tests lower it. */
   archiveBytes?: number;
+  /** The clearing the entry point also runs with the sweep; made here otherwise. */
+  clearing?: Clearing;
 }
 
 /** A migrated SQLite database, or the stores the entry point opened. */
@@ -83,6 +86,19 @@ const storesOf = (options: Wiring) => ('stores' in options ? options.stores : sq
 
 const auditDaysOf = (options: Wiring) => options.auditDays ?? 180;
 
+/** Clearing of old screenshots over these stores. */
+export const clearingOf = (stores: DataStores, blobs: BlobStore, runtime: Runtime = systemRuntime) =>
+  screenshotClearing({
+    screenshots: stores.screenshots,
+    projects: stores.projects,
+    reviews: stores.reviews,
+    uploads: stores.uploads,
+    blobs,
+    now: () => runtime.now(),
+    newId: () => runtime.newId(),
+    report: (context, error) => runtime.report(context, error),
+  });
+
 /** The web origin people open, and the address programs use. */
 function originsOf(options: Wiring) {
   const origin = options.origin ?? new URL(`http://${options.allowedHosts[0] ?? '127.0.0.1'}`);
@@ -94,7 +110,10 @@ export function wire(options: Wiring) {
   const sharp = sharpImages();
   const stores = storesOf(options);
   const oidc = oidcLogin(options);
+  const blobs = blobsOf(options);
+  const clearing = options.clearing ?? clearingOf(stores, blobs, runtime);
   return buildServer({
+    clearing,
     session: {
       store: stores.sessions,
       ...originsOf(options),
@@ -129,7 +148,8 @@ export function wire(options: Wiring) {
     uploads: {
       uploads: stores.uploads,
       designs: stores.designs,
-      blobs: blobsOf(options),
+      blobs,
+      published: () => void clearing.run(),
       images: options.images ?? sharp,
       runtime,
       jobs: new Map(),

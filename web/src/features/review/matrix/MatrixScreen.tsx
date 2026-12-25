@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { Banner } from '../../../components/Banner.js';
 import { Guide, useScreenGuide } from '../Guide.js';
+import { clearedOn } from '../revisions.js';
 import type { ReviewModel } from '../model.js';
 import { screenKeys, useScreen, type Screen } from '../ScreenTabs.js';
 import { ScreenTop } from '../ScreenTop.js';
@@ -227,6 +229,9 @@ function EmptyMatrix(props: {
   );
 }
 
+const ClearedBanner = ({ at }: { at: string | undefined }) =>
+  at ? <Banner tone="warn">This version’s pictures {clearedOn(at)}.</Banner> : null;
+
 /** Matrix: every case at once, cases down and skin × viewport across (viewer plan, Matrix).
     A cell, or Enter on it, opens that case and shot in Review. */
 export function MatrixScreen({ model, project }: { model: ReviewModel; project: string }) {
@@ -303,6 +308,7 @@ export function MatrixScreen({ model, project }: { model: ReviewModel; project: 
           )}
         </div>
       </main>
+      <ClearedBanner at={model.revision.cleared} />
       <Guide guide={guide} screen="matrix" />
     </div>
   );

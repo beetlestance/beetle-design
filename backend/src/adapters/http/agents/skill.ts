@@ -229,7 +229,8 @@ There is no request for changes (\`changes\` is refused): add a comment that say
 When a fix moves what a comment was about to another screen, state or element, say so in \`mark_fixed\`'s \`place\`;
 \`gone\` lists the comments whose screen or element the head no longer has. Only a comment's author edits or deletes it,
 while it is open. In screenshot projects the same holds through \`review.json\` (\`PUT\` with \`If-Match\`): leave your own
-open comment out to delete it, or change its \`text\`. Fix a \`bug\` by its comment, while that is open or reopened. A \`never\` may
+open comment out to delete it, or change its \`text\`. A version whose old screenshots were cleared (\`cleared\`)
+takes no new comment or approval (409 \`pictures_cleared\`). Fix a \`bug\` by its comment, while that is open or reopened. A \`never\` may
 name a schema \`limit\` that would rule the value out: set it only when the user asks. \`browser\` (in a comment, \`look.browser\`) is where the
 person saw it: another browser or system can lay the same page out differently. After fixing an open comment, \`mark_fixed\` it with a
 note and the version that has the fix; a person resolves or reopens it. Resolve, reopen and decide

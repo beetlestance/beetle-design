@@ -10,13 +10,15 @@ import { pairOf, type CompareIndex, type Pair } from './matching.js';
 import { beforeModes, shownMode } from './modes.js';
 import type { Box } from './Swipe.js';
 
-export type CompareState = 'loading' | 'ready' | 'not-here' | 'failed' | 'same';
+export type CompareState = 'loading' | 'ready' | 'not-here' | 'failed' | 'same' | 'cleared';
 
 function stateOf(query: ReturnType<typeof useComparison>, before: string, after: string): CompareState {
   if (before === after) return 'same';
   if (!isRevisionId(before)) return 'not-here';
   if (query.isError) return notHere(query.error) ? 'not-here' : 'failed';
-  return query.data ? 'ready' : 'loading';
+  if (!query.data) return 'loading';
+  // Before has no pictures to compare with; After's own are said on the stage.
+  return query.data.before.cleared ? 'cleared' : 'ready';
 }
 
 /** Something that belongs to one shot: forgotten when the reviewer moves on. */
@@ -53,7 +55,7 @@ export function useComparing(model: ReviewModel, project: string, shot: Shot | u
   const [zoom, setZoom] = useForShot<Box>(shot?.id);
   const [pick, setPick] = useForShot<number>(shot?.id);
   const index = query.data;
-  const pair = pairOn(index, shot, link.removed, pick);
+  const pair = pairOn(index?.before.cleared ? undefined : index, shot, link.removed, pick);
   const regions = useRegions(project, ...changedHashes(pair));
   if (!link.before) return { link, earlier, active: undefined };
   const labels = { before: name(link.before, index?.before.label), after: name(after, model.revision.label) };

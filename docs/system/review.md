@@ -21,6 +21,9 @@ and `you` (the actor reading); none of the three is stored.
 
 - `ETag` is `"v<version>"`. `PUT` needs `If-Match`: missing 428 `precondition_required`,
   malformed 400, another version 409 `review_changed` (checked in the `UPDATE`).
+- A new comment or decision on a version whose [pictures were cleared](services.md#old-screenshots)
+  is 409 `pictures_cleared` (checked in the write's transaction). Changes to what is there,
+  resolving included, and withdrawing a decision are accepted.
 - Body: the schema (400 with up to five errors), at most 8 MiB, the project's product.
 - The answer is the stored review and its new `ETag`; a no-op write keeps the version.
 

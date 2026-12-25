@@ -1,7 +1,7 @@
 /* Backend entry: prepares the data volume and database (decision 020), then listens. */
 import { loadConfig } from './config.js';
 import { describeDatabase, openStores } from './database.js';
-import { wire } from './wiring.js';
+import { clearingOf, wire } from './wiring.js';
 import { describeBlobs, openBlobStore } from './blob-store.js';
 import { openTransientState } from './transient-state.js';
 import { sweepImports } from '../adapters/imports/fs-importer.js';
@@ -44,8 +44,10 @@ const stores = await openStores({ ...config, blobs }).catch((error: unknown) => 
 });
 // An import a crash interrupted left its staging folder; nothing else can be using it yet.
 await sweepImports(config.dataDir);
+const clearing = clearingOf(stores, blobs);
 const app = wire({
   stores,
+  clearing,
   dataDir: config.dataDir,
   blobs,
   transient,
@@ -70,9 +72,11 @@ console.log(
   `Beetle Design backend ${pkg.version} on ${config.listenHost}:${config.listenPort}, origin ${config.origin.origin}, ${config.access} access`,
 );
 // Unused stored files and staging go after the retention; the first run starts in 30 seconds.
+// Old screenshots that are due are cleared before each run.
 const sweep = startUnusedSweep(
   { uploads: stores.uploads, records: stores.unusedBlobs, blobs, now: systemRuntime.now },
   config.blobRetentionDays,
+  clearing.run,
 );
 // At start and then daily: the audit row of each token that has expired, and audit rows past the
 // retention go; they are never read meanwhile. Expired MCP sign-ins and unused clients go too.
@@ -90,7 +94,7 @@ const stop = () =>
   void app
     .close()
     .then(() => clearInterval(auditTimer))
-    .then(() => sweep.stop())
+    .then(() => Promise.all([clearing.stop(), sweep.stop()]))
     .then(() => transient.close())
     .catch((error: unknown) => console.error(`Closing Redis failed: ${String((error as Error)?.name ?? error)}`))
     .finally(() =>

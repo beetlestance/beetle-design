@@ -1,6 +1,6 @@
 import { DatabaseSync } from 'node:sqlite';
 import { accountActor } from '../actor-id.js';
-import { migrations, schemaVersion } from './migrations.js';
+import { migrations, newInstallation, schemaVersion } from './migrations.js';
 import type { Step } from './organisations-step.js';
 
 export type SchemaState = { kind: 'current' } | { kind: 'behind'; found: number } | { kind: 'newer'; found: number };
@@ -45,6 +45,7 @@ export function migrate(db: DatabaseSync, steps: readonly Step[] = migrations): 
   db.exec('BEGIN IMMEDIATE');
   try {
     for (let step = from; step < to; step++) apply(db, steps[step] ?? '');
+    if (from === 0 && to >= migrations.length) db.exec(newInstallation);
     db.exec(`PRAGMA user_version = ${to}`);
     db.exec('COMMIT');
   } catch (error) {
