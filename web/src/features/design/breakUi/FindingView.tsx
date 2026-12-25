@@ -71,7 +71,9 @@ function About({ finding }: { finding: Finding }) {
       {finding.together && <p className="bk-say">It breaks only next to other long content.</p>}
       {finding.if && <p className="bk-say">Only if this is translated.</p>}
       {finding.fix !== undefined && <CopyFix css={finding.fix} />}
-      {finding.fix === undefined && finding.cause !== undefined && <p className="bk-say">No simple fix was found.</p>}
+      {finding.fix === undefined && finding.problem !== 'no-limit' && (
+        <p className="bk-say">No simple fix was found.</p>
+      )}
     </>
   );
 }
