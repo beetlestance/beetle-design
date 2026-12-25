@@ -153,14 +153,21 @@ export function translated(was: string, max: number): string {
   return long.slice(0, long.lastIndexOf(' ', target));
 }
 
+/** Words cut where a word ends, or a long compound swapped for one that fits. */
+const words = (sample: Sample, max: number) =>
+  wholeWords(sample.text, max) ?? (sample.id === 'word' ? longestWord(max) : undefined) ?? cutText(sample, max);
+
 /** A cut number, date or piece of markup is nonsense: these fit whole or are left out. */
 const WHOLE: ReadonlySet<string> = new Set(['count', 'money', 'percentage', 'date']);
 const WHOLE_IDS = new Set(['lines', 'markup']);
 
-/** The same name at a shorter domain, before any letter of it is cut. */
+/** The domain is kept while some of the name is left with it; else the same name at a shorter
+    domain, before any letter of it is cut. */
 function shortAddress(sample: Sample, max: number): Sample {
-  const short = `${sample.text.split('@')[0]}@example.com`;
-  return { ...sample, text: lengthOf(short) <= max ? short : cutText(sample, max) };
+  const [local = '', domain = ''] = sample.text.split('@');
+  const short = `${local}@example.com`;
+  const swap = max - lengthOf(domain) - 1 < 6 && lengthOf(short) <= max;
+  return { ...sample, text: swap ? short : cutText(sample, max) };
 }
 
 /** A value made to fit `max` characters in a way a person could have written, or undefined. */
@@ -168,9 +175,8 @@ export function fitted(sample: Sample, kind: ContentKind, max: number): Sample |
   if (lengthOf(sample.text) <= max) return sample;
   if (WHOLE.has(kind) || WHOLE_IDS.has(sample.id)) return undefined;
   if (sample.cut === 'email') return shortAddress(sample, max);
-  if (sample.cut || kind === 'link' || kind === 'id') return { ...sample, text: cutText(sample, max) };
-  const text = wholeWords(sample.text, max) ?? (sample.id === 'word' ? longestWord(max) : undefined);
-  return { ...sample, text: text ?? cutText(sample, max) };
+  const whole = sample.cut || kind === 'link' || kind === 'id';
+  return { ...sample, text: whole ? cutText(sample, max) : words(sample, max) };
 }
 
 const SYMBOL = /[$€£₹¥]|\b(USD|EUR|GBP|INR) /;
