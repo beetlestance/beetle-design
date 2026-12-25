@@ -14,21 +14,22 @@ type Latest = NonNullable<Project['latest']>;
 /** A segment of the progress bar, sized by its count; none when the count is 0. */
 const segment = (kind: string, n: number) => (n > 0 ? <span className={`pb-${kind}`} style={{ flexGrow: n }} /> : null);
 
-/** The review against the latest revision: decided cases and open comments, a bar, and the rest
+/** The review against the latest revision: each status's cases and open comments, a bar, and the rest
     of the revision's cases as not reviewed. Counts come from the installation, never guessed. */
 function Progress({ latest }: { latest: Latest }) {
   const cases = latest.summary.cases;
-  const { approved, changes, openComments } = latest.review;
-  const none = Math.max(0, cases - approved - changes);
+  const { approved, changes, fixed, openComments } = latest.review;
+  const none = Math.max(0, cases - approved - changes - fixed);
   return (
     <div className="hp-status">
       <div
         className="pb"
         role="img"
-        aria-label={`${approved} approved, ${changes} changes requested, ${none} not reviewed of ${cases}`}
+        aria-label={`${approved} approved, ${changes} changes requested, ${fixed} fixed, ${none} not reviewed of ${cases}`}
       >
         {segment('approved', approved)}
         {segment('changes', changes)}
+        {segment('fixed', fixed)}
         {segment('none', none)}
       </div>
       <div className="hp-nums">
@@ -38,6 +39,11 @@ function Progress({ latest }: { latest: Latest }) {
         <span>
           <b>{changes.toLocaleString()}</b> changes
         </span>
+        {fixed > 0 && (
+          <span>
+            <b>{fixed.toLocaleString()}</b> fixed
+          </span>
+        )}
         <span>
           <b>{openComments.toLocaleString()}</b> open {openComments === 1 ? 'comment' : 'comments'}
         </span>

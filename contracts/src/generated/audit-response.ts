@@ -73,6 +73,7 @@ export const auditResponseSchema = {
               "member_allowed",
               "project_removed",
               "direction_removed",
+              "comment_deleted",
               "token_created",
               "token_revoked",
               "token_expired",

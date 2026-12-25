@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://raw.githubusercontent.com/beetlestance/beetle-design/main/contracts/schemas/review-file.schema.json",
   "title": "ReviewFile",
-  "description": "review.json: a project's review decisions and comments, keyed by case id. Fields set by the installation (at, by, resolvedAt, resolvedBy, decidedAt, decidedBy, decidedOn, people) may be left out when writing; the installation fills them for every new or changed item.",
+  "description": "review.json: a project's review decisions and comments, keyed by case id. Fields set by the installation (at, by, resolvedAt, resolvedBy, reopenedAt, reopenedBy, decidedAt, decidedBy, decidedOn, people, statuses, you) may be left out when writing; the installation fills them for every new or changed item.",
   "type": "object",
   "additionalProperties": false,
   "required": ["version", "product", "cases"],
@@ -21,6 +21,17 @@
       "maxProperties": 10000,
       "propertyNames": { "$ref": "#/$defs/actor" },
       "additionalProperties": { "$ref": "#/$defs/person" }
+    },
+    "statuses": {
+      "description": "Set by the installation when it answers: each case's status (a case not listed is undecided). Ignored when written.",
+      "type": "object",
+      "maxProperties": 20000,
+      "propertyNames": { "$ref": "#/$defs/id" },
+      "additionalProperties": { "enum": ["approved", "changes", "fixed", "undecided"] }
+    },
+    "you": {
+      "description": "Set by the installation when it answers: the actor reading. Ignored when written.",
+      "$ref": "#/$defs/actor"
     }
   },
   "$defs": {
@@ -58,7 +69,10 @@
       "additionalProperties": false,
       "required": ["comments"],
       "properties": {
-        "decision": { "enum": ["approved", "changes"] },
+        "decision": {
+          "description": "changes is only read, from reviews written before 0.32.0: it counts for nothing and writing it is refused.",
+          "enum": ["approved", "changes"]
+        },
         "decidedAt": { "$ref": "#/$defs/at" },
         "decidedBy": { "$ref": "#/$defs/actor" },
         "decidedOn": { "$ref": "#/$defs/decidedOn" },
@@ -82,7 +96,7 @@
       }
     },
     "comment": {
-      "description": "Exactly what the reviewer saw (revision id, shot, sha256) and said. fixed and resolved need a resolution; open has none; only a resolved comment has resolvedAt and resolvedBy.",
+      "description": "Exactly what the reviewer saw (revision id, shot, sha256) and said. fixed needs a resolution; open has none; only a resolved comment has resolvedAt and resolvedBy. A comment its author resolved while open has no resolution.",
       "type": "object",
       "additionalProperties": false,
       "required": ["id", "revision", "shot", "sha256", "text", "status"],
@@ -106,12 +120,14 @@
         "text": { "type": "string", "minLength": 1, "maxLength": 4000 },
         "status": { "enum": ["open", "fixed", "resolved", "reopened"] },
         "resolution": { "$ref": "#/$defs/resolution" },
+        "reopenedAt": { "$ref": "#/$defs/at" },
+        "reopenedBy": { "$ref": "#/$defs/actor" },
         "resolvedAt": { "$ref": "#/$defs/at" },
         "resolvedBy": { "$ref": "#/$defs/actor" }
       },
       "allOf": [
         {
-          "if": { "properties": { "status": { "enum": ["fixed", "resolved"] } } },
+          "if": { "properties": { "status": { "const": "fixed" } } },
           "then": { "properties": { "resolution": true }, "required": ["resolution"] }
         },
         {

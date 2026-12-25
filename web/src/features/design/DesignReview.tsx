@@ -10,11 +10,9 @@ import { Segment, Sep } from '../../components/Segment.js';
 import { ShortLabel } from '../../components/ShortLabel.js';
 import { useTheme } from '../../components/Theme.js';
 import { useReviewKeys } from '../review/useReviewKeys.js';
-import { ChecksPanel } from './ChecksPanel.js';
-import { DesignComments } from './DesignComments.js';
 import { DesignCompare } from './DesignCompare.js';
-import { ChangesChoice, DesignComposer } from './DesignComposer.js';
 import { DesignDock } from './DesignDock.js';
+import { DesignPanels } from './DesignPanels.js';
 import { DesignTop } from './DesignTop.js';
 import { ReviewActions } from './ReviewActions.js';
 import { ReviewStage } from './ReviewStage.js';
@@ -212,8 +210,8 @@ function Stage(props: {
   const { run } = view;
   const marks = marksFor(reviewing, checked, view);
   const select = (id: string) => {
-    const comment = reviewing.mine.find((c) => c.id === id);
-    if (comment) reviewing.select(comment);
+    const found = reviewing.mine.find((p) => p.comment.id === id);
+    if (found) reviewing.select(found);
   };
   return (
     // eslint-disable-next-line jsx-a11y-x/click-events-have-key-events, jsx-a11y-x/no-noninteractive-element-interactions -- a press beside the running page closes it, as Escape does
@@ -247,31 +245,7 @@ function useCommentKeys(reviewing: Reviewing) {
     h: () => reviewing.setPanel(reviewing.panel === 'checks' ? 'none' : 'checks'),
     c: reviewing.newComment,
     a: reviewing.approve,
-    r: reviewing.requestChanges,
   });
-}
-
-/** Beside and over the stage: comments or checks, the choice of a comment and the comment box. */
-function Panels(props: {
-  workspace: ReadyWorkspace;
-  view: ReviewView;
-  screen: ScreenDef;
-  checked: CheckedHere;
-  reviewing: Reviewing;
-  elements: Anchor[];
-}) {
-  const { workspace, reviewing, checked, elements } = props;
-  return (
-    <>
-      {reviewing.panel === 'comments' && <DesignComments workspace={workspace} reviewing={reviewing} />}
-      {reviewing.panel === 'checks' && <ChecksPanel {...props} />}
-      {checked.runner}
-      {reviewing.choosing && <ChangesChoice reviewing={reviewing} />}
-      {reviewing.writing.draft && (
-        <DesignComposer design={workspace.design} reviewing={reviewing} elements={elements} />
-      )}
-    </>
-  );
 }
 
 /** What a direction's Review says and does in place of the design's. */
@@ -344,6 +318,11 @@ function Screen({ workspace, screen, direction }: ScreenProps) {
         current={state.id}
         coverage={workspace.coverage}
         changed={direction?.changed}
+        gone={{
+          count: reviewing.gone.length,
+          open: reviewing.panel === 'gone',
+          onOpen: () => reviewing.setPanel(reviewing.panel === 'gone' ? 'comments' : 'gone'),
+        }}
         directions={workspace.direction ? directionsPath(workspace.project) : undefined}
         open={sheet}
         onClose={() => setSheet(false)}
@@ -352,7 +331,7 @@ function Screen({ workspace, screen, direction }: ScreenProps) {
           setSheet(false);
         }}
       />
-      <Panels {...{ workspace, view, screen, checked, reviewing, elements }} />
+      <DesignPanels {...{ workspace, view, screen, checked, reviewing, elements }} />
       <Controls
         workspace={workspace}
         view={view}

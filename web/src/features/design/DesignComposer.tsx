@@ -1,10 +1,10 @@
 /* The comment box of a design's Review: pinned to the element pressed on the frame, or one chosen
-   from the list; and the choice of a comment to request changes with. */
+   from the list. */
 import { useEffect, useState, type KeyboardEvent } from 'react';
 import { anchorKey, type Anchor, type Hit } from '../../../frame/protocol.js';
 import { useFocusWhileOpen } from '../review/Composer.js';
 import { elementLabel, percent } from './elements.js';
-import { isOpen, type Reviewing } from './useReviewing.js';
+import type { Reviewing } from './useReviewing.js';
 import type { Design } from './model.js';
 
 function ElementPick({ design, reviewing, elements }: { design: Design; reviewing: Reviewing; elements: Anchor[] }) {
@@ -73,8 +73,7 @@ export function DesignComposer(props: { design: Design; reviewing: Reviewing; el
   const { text, setText, field } = useText(hit);
   const trimmed = text.trim();
   const ready = Boolean(trimmed && hit && !reviewing.writes.saving);
-  const changes = draft?.changes ?? false;
-  const send = () => void (ready && reviewing.send(trimmed, changes));
+  const send = () => void (ready && reviewing.send(trimmed));
   const onKey = (event: KeyboardEvent) => {
     if (event.key === 'Escape') {
       event.preventDefault();
@@ -96,7 +95,7 @@ export function DesignComposer(props: { design: Design; reviewing: Reviewing; el
       }}
     >
       <div className="composer-head">
-        <label htmlFor="design-comment">{changes ? 'Request changes' : 'New comment'}</label>
+        <label htmlFor="design-comment">New comment</label>
         {hit && (
           <>
             <span className="dz-elid">el:{hit.id}</span>
@@ -123,54 +122,9 @@ export function DesignComposer(props: { design: Design; reviewing: Reviewing; el
           Cancel
         </button>
         <button type="submit" className="btn" disabled={!ready}>
-          {changes ? 'Comment and request changes' : 'Comment'}
+          Comment
         </button>
       </div>
     </form>
-  );
-}
-
-/** Request changes with one of the screen's open comments, or write another. */
-export function ChangesChoice({ reviewing }: { reviewing: Reviewing }) {
-  const box = useFocusWhileOpen<HTMLDivElement>();
-  return (
-    // eslint-disable-next-line jsx-a11y-x/no-noninteractive-element-interactions -- Escape closes the dialog
-    <div
-      ref={box}
-      className="rv-composer dz-composer"
-      role="dialog"
-      aria-label="Request changes"
-      tabIndex={-1}
-      onKeyDown={(event) => {
-        if (event.key !== 'Escape') return;
-        event.preventDefault();
-        reviewing.close();
-      }}
-    >
-      <div className="composer-head">
-        <b>Request changes: with which comment?</b>
-      </div>
-      <ul className="dz-choices">
-        {reviewing.mine.map(
-          (c, i) =>
-            isOpen(c) && (
-              <li key={c.id}>
-                <button type="button" onClick={() => reviewing.changesWith(c.id)}>
-                  <span className="cm-n">{i + 1}</span>
-                  <span>{c.text}</span>
-                </button>
-              </li>
-            ),
-        )}
-      </ul>
-      <div className="composer-foot">
-        <button type="button" className="btn ghost" onClick={reviewing.close}>
-          Cancel
-        </button>
-        <button type="button" className="btn" onClick={() => reviewing.writing.start(true)}>
-          Write a new comment
-        </button>
-      </div>
-    </div>
   );
 }

@@ -24,6 +24,7 @@ import './styles/design-content.css';
 import './styles/handoff.css';
 import './styles/sides.css';
 import './styles/consent.css';
+import './styles/review-status.css';
 import { App } from './app/App.js';
 
 const root = document.getElementById('root');

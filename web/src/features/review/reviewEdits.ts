@@ -3,7 +3,7 @@
    why it no longer fits. The installation checks the same rules (docs/system/review.md). */
 import type { ReviewFile } from '@beetle-design/contracts';
 import type { Shot } from './model.js';
-import { caseOf, type Decision, type ReviewCase, type ReviewComment } from './reviewState.js';
+import { caseOf, isOpen, statusOf, type ReviewCase, type ReviewComment } from './reviewState.js';
 
 /** The changed file, or a sentence saying why the edit no longer applies. */
 export type EditResult = { ok: true; file: ReviewFile } | { ok: false; reason: string };
@@ -16,18 +16,10 @@ export interface NewComment {
   shot: Shot;
   text: string;
   pin?: { x: number; y: number } | undefined;
-  /** Request changes in the same write. */
-  requestChanges?: boolean;
 }
 
 function withCase(file: ReviewFile, caseId: string, change: (entry: ReviewCase) => ReviewCase): ReviewFile {
   return { ...file, cases: { ...file.cases, [caseId]: change(caseOf(file, caseId)) } };
-}
-
-/** A decision made on `revision`; the installation stamps `decidedAt` and `decidedBy` and
-    records that revision's shots in `decidedOn`. */
-function decided(entry: ReviewCase, decision: Decision, revision: string): ReviewCase {
-  return { comments: entry.comments, decision, decidedOn: { revision } };
 }
 
 /** A new open comment on exactly the shot and image the reviewer sees. */
@@ -42,38 +34,71 @@ export function addComment(input: NewComment, id: string): ReviewEdit {
       text: input.text,
       status: 'open',
     };
-    const next = withCase(file, input.caseId, (entry) => {
-      const added = { ...entry, comments: [...entry.comments, comment] };
-      return input.requestChanges && entry.decision !== 'changes' ? decided(added, 'changes', input.revision) : added;
-    });
+    const next = withCase(file, input.caseId, (entry) => ({ ...entry, comments: [...entry.comments, comment] }));
     return { ok: true, file: next };
   };
 }
 
-/** Resolve or reopen a fixed comment: the only moves a reviewer makes. */
-export function moveComment(caseId: string, commentId: string, to: 'resolved' | 'reopened'): ReviewEdit {
+/** The file with one comment changed, or left out when `change` gives nothing; refused with
+    `refusal` when the comment is gone or `allowed` says why it no longer can. */
+function changed(
+  caseId: string,
+  commentId: string,
+  allowed: (comment: ReviewComment, file: ReviewFile) => string | undefined,
+  change: (comment: ReviewComment) => ReviewComment | undefined,
+): ReviewEdit {
   return (file) => {
     const found = caseOf(file, caseId).comments.find((c) => c.id === commentId);
     if (!found) return { ok: false, reason: 'That comment is no longer in the review.' };
-    if (found.status !== 'fixed')
-      return { ok: false, reason: `That comment is now ${found.status}, so it can no longer be ${to}.` };
+    const reason = allowed(found, file);
+    if (reason) return { ok: false, reason };
     const next = withCase(file, caseId, (entry) => ({
       ...entry,
-      comments: entry.comments.map((c) => (c.id === commentId ? { ...c, status: to } : c)),
+      comments: entry.comments.flatMap((c) => (c.id === commentId ? (change(c) ?? []) : c)),
     }));
     return { ok: true, file: next };
   };
 }
 
-/** Approve or request changes on the revision on screen; requesting changes needs a comment in the
-    case. The same decision on another revision is recorded again, with that revision's shots. */
-export function decide(caseId: string, decision: Decision, revision: string): ReviewEdit {
+/** Whether the reader wrote the comment and it is still open: what it may rewrite or delete. */
+export const isOwnOpen = (comment: ReviewComment, you: string | undefined) => comment.by === you && isOpen(comment);
+
+const ownOpen = (to: string) => (comment: ReviewComment, file: ReviewFile) =>
+  isOwnOpen(comment, file.you) ? undefined : `That comment is now ${comment.status}, so it can no longer be ${to}.`;
+
+/** Resolve or reopen: a fixed comment, or resolving one's own open one. */
+export function moveComment(caseId: string, commentId: string, to: 'resolved' | 'reopened'): ReviewEdit {
+  return changed(
+    caseId,
+    commentId,
+    (comment, file) =>
+      comment.status === 'fixed' || (to === 'resolved' && isOwnOpen(comment, file.you))
+        ? undefined
+        : `That comment is now ${comment.status}, so it can no longer be ${to}.`,
+    (comment) => ({ ...comment, status: to }),
+  );
+}
+
+export const rewriteComment = (caseId: string, commentId: string, text: string): ReviewEdit =>
+  changed(caseId, commentId, ownOpen('edited'), (comment) => ({ ...comment, text }));
+
+export const removeComment = (caseId: string, commentId: string): ReviewEdit =>
+  changed(caseId, commentId, ownOpen('deleted'), () => undefined);
+
+/** Approve the revision on screen; the installation stamps `decidedAt` and `decidedBy` and records
+    that revision's shots in `decidedOn`. An approval that still holds there is left as it is; one
+    that a comment has ended since is made again. */
+export function approve(caseId: string, revision: string): ReviewEdit {
   return (file) => {
     const entry = caseOf(file, caseId);
-    if (decision === 'changes' && entry.comments.length === 0)
-      return { ok: false, reason: 'Requesting changes needs a comment first.' };
-    if (entry.decision === decision && entry.decidedOn?.revision === revision) return { ok: true, file };
-    return { ok: true, file: withCase(file, caseId, (e) => decided(e, decision, revision)) };
+    const held = entry.decision === 'approved' && statusOf(file, caseId) === 'approved';
+    if (held && entry.decidedOn?.revision === revision) return { ok: true, file };
+    const next = withCase(file, caseId, ({ comments }) => ({
+      comments,
+      decision: 'approved',
+      decidedOn: { revision },
+    }));
+    return { ok: true, file: next };
   };
 }
 

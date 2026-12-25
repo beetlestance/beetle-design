@@ -35,6 +35,8 @@ Open work, one line each. Shipped behaviour is in [system](../system/README.md).
 - Directions: mixing parts of two is left to the agent; screenshots of an implementation have none; a
   direction's Review does not run Try content.
 
+- A comment from an earlier version has a link to see it as it was, not the small picture of it.
+
 ## Known defects
 
 - A future swipe handle needs keyboard and single-tap alternatives to dragging.

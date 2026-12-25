@@ -27,7 +27,8 @@ The ETag records which version of the review you read; sending changes back need
 > the `revision` id, `shot` and `sha256` the reviewer saw, an optional `pin` in screenshot
 > pixels, and the `text`. Fix it. Then set `status` to `fixed` and add
 > `"resolution": { "revision": "<the label of the import with the fix>", "note": "<one line>" }`.
-> Change nothing else: do not add, delete or reword comments, and do not touch decisions.
+> Change nothing else: do not add, delete or reword comments, and do not touch decisions,
+> `statuses` or `you`.
 
 A comment's `revision` is the installation's id for the revision the reviewer saw (32 hex
 characters). For the resolution's `revision`, write the label of the import that has the fix,

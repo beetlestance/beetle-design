@@ -85,7 +85,6 @@ The default keys in Review:
 | `f` | Focus mode: the screenshot only |
 | `t` | Comments on this case |
 | `c` | New comment |
-| `r` | Request changes |
 | `a` | Approve |
 | `p` | Pin or unpin the view dock |
 | `0` / `Shift` `0` | Fit / 1:1 |

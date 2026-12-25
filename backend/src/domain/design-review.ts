@@ -1,15 +1,18 @@
-/* Comments and decisions on a design (D2 step 4): where a comment may be pinned, and how its status
-   moves (the rules of docs/system/review.md, per item). Pure: the caller reads and stores. */
+/* Comments and decisions on a design (D2 step 4): where a comment may be pinned and where it is
+   now, how its status moves and what its author may change (docs/system/review.md, per item).
+   Pure: the caller reads and stores. */
 import {
   checkDesignStates,
   type DesignComment,
-  type DesignCommentRequest,
   type DesignDecision,
+  type DesignFixRequest,
+  type DesignReviewResponse,
   type DesignSorted,
   type DesignSortRequest,
 } from '@beetle-design/contracts';
 import { elementsOf } from './design-html.js';
 import type { DesignProblem } from './design.js';
+import { reviewStatus } from './review-status.js';
 
 export const designReviewLimits = { comments: 50_000, sorted: 5000 } as const;
 
@@ -20,7 +23,17 @@ export function statesOf(files: ReadonlyMap<string, string>, screen: string): st
   return states.value.screens[screen]?.states.map((s) => s.id);
 }
 
-function elementProblem(files: ReadonlyMap<string, string>, comment: DesignCommentRequest): DesignProblem | undefined {
+/** A screen, one of its states and an element: what a comment is pinned to, or a fix points at. */
+export interface Spot {
+  screen: string;
+  state: string;
+  element: { file: string; id: string };
+}
+
+/** Where a comment is now: where its fix says the answer is, else where it was made. */
+export const spotOf = (comment: DesignComment): Spot => comment.resolution?.place ?? comment;
+
+function elementProblem(files: ReadonlyMap<string, string>, comment: Spot): DesignProblem | undefined {
   const { file, id } = comment.element;
   const problem = (message: string) => ({ path: file, message });
   if (file.startsWith('screens/') && file !== `screens/${comment.screen}.html`)
@@ -31,7 +44,7 @@ function elementProblem(files: ReadonlyMap<string, string>, comment: DesignComme
 }
 
 /** Why a comment cannot be pinned where it says, in the files of its version. */
-export function anchorProblems(files: ReadonlyMap<string, string>, comment: DesignCommentRequest): DesignProblem[] {
+export function anchorProblems(files: ReadonlyMap<string, string>, comment: Spot): DesignProblem[] {
   const states = statesOf(files, comment.screen);
   if (!states) return [{ path: 'states.json', message: `has no screen ${comment.screen}` }];
   const problems: DesignProblem[] = [];
@@ -42,28 +55,78 @@ export function anchorProblems(files: ReadonlyMap<string, string>, comment: Desi
   return problems;
 }
 
-export type CommentStep = { kind: 'fix'; note: string; version: string } | { kind: 'resolve' } | { kind: 'reopen' };
+export type CommentStep =
+  ({ kind: 'fix' } & DesignFixRequest) | { kind: 'resolve' } | { kind: 'reopen' } | { kind: 'edit'; text: string };
 
-/** From which statuses each step is taken; a fix needs a writer that may fix. */
+const unfixed: readonly DesignComment['status'][] = ['open', 'reopened'];
+
+export const isUnfixed = (comment: DesignComment): boolean => unfixed.includes(comment.status);
+
+/** Who may take each step, from which statuses: a fix needs a writer that may fix; only the author
+    edits, deletes or resolves a comment that is not yet fixed. */
 export const commentSteps = {
-  fix: { from: ['open', 'reopened'], to: 'marked fixed' },
-  resolve: { from: ['fixed'], to: 'resolved' },
-  reopen: { from: ['fixed'], to: 'reopened' },
-} as const satisfies Record<CommentStep['kind'], { from: DesignComment['status'][]; to: string }>;
+  fix: 'marked fixed',
+  resolve: 'resolved',
+  reopen: 'reopened',
+  edit: 'edited',
+} as const satisfies Record<CommentStep['kind'], string>;
 
-/** The comment after a step; undefined when its status does not allow the step. */
+const allowed: Record<CommentStep['kind'], (comment: DesignComment, by: string) => boolean> = {
+  fix: isUnfixed,
+  resolve: (c, by) => c.status === 'fixed' || (isUnfixed(c) && c.by === by),
+  reopen: (c) => c.status === 'fixed',
+  edit: (c, by) => isUnfixed(c) && c.by === by,
+};
+
+/** Only the author edits or deletes, and only while the comment is not fixed or resolved. */
+export const mayRewrite = allowed.edit;
+
+/** The comment after a step; undefined when the step is not this writer's to take now. */
 export function stepComment(
   comment: DesignComment,
   step: CommentStep,
   by: string,
   at: string,
 ): DesignComment | undefined {
-  const from: readonly string[] = commentSteps[step.kind].from;
-  if (!from.includes(comment.status)) return undefined;
-  if (step.kind === 'fix')
-    return { ...comment, status: 'fixed', resolution: { note: step.note, version: step.version, at, by } };
+  if (!allowed[step.kind](comment, by)) return undefined;
+  if (step.kind === 'edit') return { ...comment, text: step.text };
   if (step.kind === 'resolve') return { ...comment, status: 'resolved', resolvedAt: at, resolvedBy: by };
-  return { ...comment, status: 'reopened' };
+  if (step.kind === 'reopen') return { ...comment, status: 'reopened', reopenedAt: at, reopenedBy: by };
+  const { note, version, place } = step;
+  return { ...comment, status: 'fixed', resolution: { note, version, at, by, ...(place && { place }) } };
+}
+
+/** What a comment's place lacks in these files: its whole screen, or only the element. */
+export function missingIn(
+  screens: ReadonlySet<string>,
+  elements: (file: string) => ReadonlySet<string>,
+  comment: DesignComment,
+): 'screen' | 'element' | undefined {
+  const { screen, element } = spotOf(comment);
+  if (!screens.has(screen)) return 'screen';
+  return elements(element.file).has(element.id) ? undefined : 'element';
+}
+
+/** Whether a comment counts on a screen: it was made there, or its fix says the answer is there now.
+    Both, so that an agent naming another place never brings an approval back. */
+export const onScreen = (comment: DesignComment, screen: string): boolean =>
+  comment.screen === screen || spotOf(comment).screen === screen;
+
+/** Each screen's status, from its decision and the comments that count on it. */
+export function screenStatuses(
+  screens: Iterable<string>,
+  comments: readonly DesignComment[],
+  decisions: readonly DesignDecision[],
+): DesignReviewResponse['statuses'] {
+  return Object.fromEntries(
+    [...screens].map((screen) => [
+      screen,
+      reviewStatus(
+        decisions.find((d) => d.screen === screen),
+        comments.filter((c) => onScreen(c, screen)),
+      ),
+    ]),
+  );
 }
 
 const own = (o: unknown, key: string): unknown =>
@@ -96,6 +159,7 @@ export function reviewActors(
 ): Set<string> {
   const actors = new Set([...decisions.map((d) => d.decidedBy), ...sorted.map((s) => s.by)]);
   for (const comment of comments)
-    for (const actor of [comment.by, comment.resolution?.by, comment.resolvedBy]) if (actor) actors.add(actor);
+    for (const actor of [comment.by, comment.resolution?.by, comment.reopenedBy, comment.resolvedBy])
+      if (actor) actors.add(actor);
   return actors;
 }

@@ -3,6 +3,7 @@
    become options. An operation only a signed-in browser may use names the page that does it. */
 import {
   commentExportRequestSchema,
+  designCommentEditRequestSchema,
   designCommentRequestSchema,
   designDecisionRequestSchema,
   designDirectionRequestSchema,
@@ -183,7 +184,7 @@ export const commands: readonly Command[] = [
     operation: 'resolveDesignComment',
     args: ['id'],
     query: ['direction'],
-    about: 'Resolves a comment',
+    about: 'Resolves a fixed comment, or your own open one',
   },
   {
     words: 'design reopen',
@@ -193,11 +194,26 @@ export const commands: readonly Command[] = [
     about: 'Reopens a comment',
   },
   {
+    words: 'design comment-edit',
+    operation: 'editDesignComment',
+    args: ['id'],
+    body: designCommentEditRequestSchema,
+    query: ['direction'],
+    about: 'Rewrites your own open comment',
+  },
+  {
+    words: 'design comment-delete',
+    operation: 'deleteDesignComment',
+    args: ['id'],
+    query: ['direction'],
+    about: 'Deletes your own open comment',
+  },
+  {
     words: 'design decide',
     operation: 'decideDesignScreen',
     args: ['screen'],
     body: designDecisionRequestSchema,
-    about: 'Approves a screen, or asks for changes',
+    about: 'Approves a screen',
   },
   { words: 'design undecide', operation: 'clearDesignDecision', args: ['screen'], about: 'Withdraws a decision' },
   {

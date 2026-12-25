@@ -45,6 +45,8 @@ const directed = new Set(
     'DELETE /locks/:screen',
     'GET /review',
     'POST /comments',
+    'PATCH /comments/:id',
+    'DELETE /comments/:id',
     'POST /comments/:id/fix',
     'POST /comments/:id/resolve',
     'POST /comments/:id/reopen',

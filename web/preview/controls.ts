@@ -18,6 +18,7 @@ const TONE: Record<PreviewScreen['status'], string> = {
   changed: 'is-warn',
   later: 'is-warn',
   changes: 'is-fail',
+  fixed: 'is-warn',
   undecided: '',
 };
 const approval = (screen: PreviewScreen) => (screen.status === 'approved' ? 'Approved' : 'Not approved');

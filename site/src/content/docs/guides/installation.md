@@ -16,8 +16,8 @@ Review names who made each comment, fix, resolution and decision:
 - A comment shows its author's avatar and name.
 - A fix says "Fixed in 1.2.0 by CI upload · Ada Owner: the note". Agents and CI appear as their
   [token's](/guides/push-token/) name and its person.
-- A resolved comment adds "Resolved by Ada Owner" with the date; a decision says "Approved by
-  Ada Owner" or "Changes requested by Ada Owner".
+- A resolved comment adds "Resolved by Ada Owner" with the date; an approval says "Approved by
+  Ada Owner".
 
 The name is the one your identity provider sends at sign-in (its `name` claim, else given and
 family name, else the user name, else the part of the email before `@`). It is updated each

@@ -33,6 +33,30 @@ function Back(props: { project: string; screen: string; state: string; direction
   );
 }
 
+interface GoneLine {
+  count: number;
+  open: boolean;
+  onOpen: () => void;
+}
+
+/** Comments on screens this version no longer has. */
+function Gone({ gone, onClose }: { gone: GoneLine; onClose: () => void }) {
+  return (
+    <button
+      type="button"
+      className="dz-gone"
+      aria-expanded={gone.open}
+      onClick={() => {
+        onClose();
+        gone.onOpen();
+      }}
+    >
+      <span className="cm-dot" aria-hidden="true" />
+      {gone.count === 1 ? '1 comment on a screen that is gone' : `${gone.count} comments on screens that are gone`}
+    </button>
+  );
+}
+
 export function StatesRail(props: {
   project: string;
   title: string;
@@ -44,6 +68,7 @@ export function StatesRail(props: {
   coverage: Coverage;
   /** The states a direction added or changed. */
   changed?: Set<string> | undefined;
+  gone?: GoneLine | undefined;
   /** In a direction: the way back to Directions, in place of Matrix. */
   directions?: string | undefined;
   /** Without it a state opens by its link. */
@@ -52,7 +77,7 @@ export function StatesRail(props: {
   onClose: () => void;
   open: boolean;
 }) {
-  const { project, title, group, screen, current, coverage, onPick, onClose, open, changed, directions } = props;
+  const { project, title, group, screen, current, coverage, onPick, onClose, open, changed, directions, gone } = props;
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const sheet = useSheet(open, onClose);
@@ -92,6 +117,7 @@ export function StatesRail(props: {
           />
         ))}
       </ul>
+      {gone !== undefined && gone.count > 0 && <Gone gone={gone} onClose={onClose} />}
       <RailScreens
         current={id}
         onPick={(to) => {

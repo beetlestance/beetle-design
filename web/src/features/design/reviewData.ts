@@ -73,6 +73,15 @@ export function useReviewWrites(project: string, direction?: string) {
       ),
     onSettled,
   });
+  const edit = useMutation({
+    mutationFn: async ({ id, text }: { id: string; text: string }) =>
+      write(inDirection(`${comments}/${id}`, direction), await json('PATCH', { text }), checkDesignComment),
+    onSettled,
+  });
+  const remove = useMutation({
+    mutationFn: (id: string) => deletePath(inDirection(`${comments}/${id}`, direction)),
+    onSettled,
+  });
   const decide = useMutation({
     mutationFn: async ({ screen, request }: Decide) => {
       const path = `${pathOf(project)}/decisions/${screen}`;
@@ -107,8 +116,8 @@ export function useReviewWrites(project: string, direction?: string) {
   const undo = (id: string, onUndone: () => void) => {
     unsort.mutateAsync(id).then(onUndone, () => undefined);
   };
-  const all = [add, move, decide, sort, unsort];
+  const all = [add, move, edit, remove, decide, sort, unsort];
   const error = all.find((m) => m.error)?.error ?? null;
   const reset = () => all.forEach((m) => m.reset());
-  return { add, move, decide, sort, unsort, undo, error, reset, saving: all.some((m) => m.isPending) };
+  return { add, move, edit, remove, decide, sort, unsort, undo, error, reset, saving: all.some((m) => m.isPending) };
 }

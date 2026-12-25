@@ -2,6 +2,7 @@
    token writes as `token:<id>`, a browser session as its account. */
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import {
+  checkDesignCommentEditRequest,
   checkDesignCommentRequest,
   checkDesignDecisionRequest,
   checkDesignFixRequest,
@@ -12,12 +13,15 @@ import {
   changeDesignComment,
   clearDesignDecision,
   decideDesignScreen,
+  deleteDesignComment,
   readDesignReview,
   sortDesignBreak,
   unsortDesignBreak,
   type DesignReviewDeps,
 } from '../../application/design-review.js';
-import type { CommentStep } from '../../domain/design-review.js';
+import { auditOf } from '../../application/access-deps.js';
+import { spotOf, type CommentStep } from '../../domain/design-review.js';
+import { noRequestChanges } from '../../domain/review-status.js';
 import type { Actor } from '../../domain/review.js';
 import { answer, bad, design, designScope, invalid, placeOf, projectOf, screenPattern } from './design-http.js';
 import { writerOf } from './writer.js';
@@ -26,6 +30,10 @@ import type { DesignSession } from './design-http.js';
 const commentPattern = /^c[0-9a-f]{12}$/;
 const sortedPattern = /^s[0-9a-f]{12}$/;
 type ActorOf = (request: FastifyRequest) => Actor;
+const actorOf =
+  (session: DesignSession): ActorOf =>
+  (request) =>
+    writerOf(session.callerOf(request), projectOf(request));
 interface Item {
   Params: { project: string; id: string };
 }
@@ -33,11 +41,41 @@ interface Screen {
   Params: { project: string; screen: string };
 }
 
+const refusedChanges = { error: 'decision_refused', message: noRequestChanges };
+
+/** The author's own words: rewritten, or deleted with an audit row that does not hold them. */
+function authorRoutes(scope: FastifyInstance, deps: DesignReviewDeps, session: DesignSession): void {
+  const actor = actorOf(session);
+  scope.patch<Item>(`${design}/comments/:id`, async (request, reply) => {
+    const { id } = request.params;
+    if (!commentPattern.test(id)) return bad(reply, 'Need a comment id.');
+    const body = checkDesignCommentEditRequest(request.body);
+    if (!body.ok) return invalid(reply, body.errors);
+    const step: CommentStep = { kind: 'edit', text: body.value.text };
+    return answer(reply, await changeDesignComment(deps, placeOf(request), { id, step }, actor(request)));
+  });
+
+  scope.delete<Item>(`${design}/comments/:id`, async (request, reply) => {
+    const { id, project } = request.params;
+    if (!commentPattern.test(id)) return bad(reply, 'Need a comment id.');
+    const { actor: by, address } = session.callerOf(request);
+    const clock = { now: () => deps.runtime.now(), newId: () => deps.runtime.newId() };
+    const record: Parameters<typeof deleteDesignComment>[2]['record'] = (comment) =>
+      auditOf(
+        clock,
+        { actor: by, address, standing: session.callerOf(request).standing },
+        { action: 'comment_deleted', target: id, project, detail: `on screen ${spotOf(comment).screen}` },
+      );
+    return answer(reply, await deleteDesignComment(deps, placeOf(request), { id, record }, actor(request)), 204);
+  });
+}
+
 function commentRoutes(scope: FastifyInstance, deps: DesignReviewDeps, actor: ActorOf): void {
   scope.get(`${design}/review`, async (request, reply) => {
     const { screen } = request.query as Record<string, string | undefined>;
     if (screen !== undefined && !screenPattern.test(screen)) return bad(reply, 'Need a screen id.');
-    return answer(reply, await readDesignReview(deps, placeOf(request), screen));
+    const asked = { screen, you: actor(request).name };
+    return answer(reply, await readDesignReview(deps, placeOf(request), asked));
   });
 
   scope.post(`${design}/comments`, async (request, reply) => {
@@ -65,6 +103,8 @@ function decisionRoutes(scope: FastifyInstance, deps: DesignReviewDeps, actor: A
   scope.put<Screen>(`${design}/decisions/:screen`, async (request, reply) => {
     const { project, screen } = request.params;
     if (!screenPattern.test(screen)) return bad(reply, 'Need a screen id.');
+    if ((request.body as { decision?: unknown } | null)?.decision === 'changes')
+      return reply.code(422).send(refusedChanges);
     const body = checkDesignDecisionRequest(request.body);
     if (!body.ok) return invalid(reply, body.errors);
     return answer(reply, await decideDesignScreen(deps, project, screen, actor(request), body.value));
@@ -92,8 +132,9 @@ function sortedRoutes(scope: FastifyInstance, deps: DesignReviewDeps, actor: Act
 }
 
 export function designReviewRoutes(app: FastifyInstance, deps: DesignReviewDeps, session: DesignSession): void {
-  const actor: ActorOf = (request) => writerOf(session.callerOf(request), projectOf(request));
+  const actor = actorOf(session);
   designScope(app, session, (scope) => {
+    authorRoutes(scope, deps, session);
     commentRoutes(scope, deps, actor);
     decisionRoutes(scope, deps, actor);
     sortedRoutes(scope, deps, actor);

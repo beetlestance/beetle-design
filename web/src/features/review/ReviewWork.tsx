@@ -3,7 +3,6 @@ import { tip } from '../../components/HoverLabel.js';
 import { Icon } from '../../components/Icon.js';
 import { ShortLabel } from '../../components/ShortLabel.js';
 import { useEffect, useRef } from 'react';
-import { useFocusWhileOpen } from './Composer.js';
 import type { Commenting } from './useCommenting.js';
 import { UNKNOWN_COMMENT } from './commentLink.js';
 import { pointSentence } from './pinPlace.js';
@@ -42,71 +41,23 @@ export function CommentsButton(props: {
   );
 }
 
-/** Last in the review loop: Request changes (`r`) and Approve (`a`), the one strong fill on screen
-    (decision 012). Each is pressed while it is the case's decision. */
+/** Last in the review loop: Approve (`a`), the one strong fill on screen (decision 012), pressed
+    while the case is approved. */
 export function DecideButtons({ work, locked }: { work: Commenting; locked?: string | undefined }) {
-  const decision = work.entry.decision;
   const off = !work.ready || work.saver.saving || locked !== undefined;
   return (
-    <>
-      <button
-        type="button"
-        className="icon-btn decide"
-        aria-label="Request changes"
-        aria-pressed={decision === 'changes'}
-        {...tip(locked ? `Request changes: ${locked}` : 'Request changes (r): needs a comment')}
-        disabled={off}
-        onClick={work.requestChanges}
-      >
-        <Icon name="changes" />
-        <ShortLabel text="Changes" />
-      </button>
-      <button
-        type="button"
-        className="icon-btn decide is-approve"
-        aria-label="Approve"
-        aria-pressed={decision === 'approved'}
-        {...tip(locked ? `Approve: ${locked}` : 'Approve (a)')}
-        disabled={off}
-        onClick={() => work.approve()}
-      >
-        <Icon name="approve" />
-        <ShortLabel text="Approve" />
-      </button>
-    </>
-  );
-}
-
-/** Approving with open comments asks first (review-file plan). Focus starts on Cancel. */
-export function ConfirmApprove({ work }: { work: Commenting }) {
-  const cancel = useFocusWhileOpen<HTMLButtonElement>();
-  const n = work.open;
-  return (
-    // eslint-disable-next-line jsx-a11y-x/no-noninteractive-element-interactions -- Escape cancels from either button
-    <div
-      className="rv-confirm"
-      role="alertdialog"
-      aria-modal="false"
-      aria-labelledby="confirm-title"
-      onKeyDown={(event) => {
-        if (event.key === 'Escape') {
-          event.preventDefault();
-          work.cancelApprove();
-        }
-      }}
+    <button
+      type="button"
+      className="icon-btn decide is-approve"
+      aria-label="Approve"
+      aria-pressed={work.status === 'approved'}
+      {...tip(locked ? `Approve: ${locked}` : 'Approve (a)')}
+      disabled={off}
+      onClick={() => work.approve()}
     >
-      <p id="confirm-title">
-        This case has {n} open comment{n === 1 ? '' : 's'}. Approve anyway?
-      </p>
-      <div className="composer-foot">
-        <button ref={cancel} type="button" className="btn ghost" onClick={work.cancelApprove}>
-          Cancel
-        </button>
-        <button type="button" className="btn" onClick={() => work.approve(true)}>
-          Approve anyway
-        </button>
-      </div>
-    </div>
+      <Icon name="approve" />
+      <ShortLabel text="Approve" />
+    </button>
   );
 }
 

@@ -131,8 +131,8 @@ function Page(props: PageProps & TalkProps) {
 }
 
 const selecting = (reviewing: Reviewing) => (id: string) => {
-  const comment = reviewing.mine.find((c) => c.id === id);
-  if (comment) reviewing.select(comment);
+  const found = reviewing.mine.find((p) => p.comment.id === id);
+  if (found) reviewing.select(found);
 };
 
 const Failed = ({ reason }: { reason: string | null }) =>

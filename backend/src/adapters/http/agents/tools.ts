@@ -4,6 +4,7 @@
    agent skill both read this list. */
 import {
   commentExportRequestSchema,
+  designCommentEditRequestSchema,
   designCommentRequestSchema,
   designCreateRequestSchema,
   designDecisionRequestSchema,
@@ -139,7 +140,7 @@ const reads: AgentTool[] = [
     name: 'read_review',
     operation: 'readDesignReview',
     description:
-      'A design’s comments and decisions, and under sorted what people said of content that broke a screen: a bug (see its comment’s status), expected, or never (the product cannot send it; a limit, when there is one, would rule it out). browser is where a person saw it.',
+      'A design’s comments and decisions; statuses, each screen’s (approved, changes, fixed or undecided); gone, the comments whose screen or element is not in the head version; and under sorted what people said of content that broke a screen: a bug (see its comment’s status), expected, or never (the product cannot send it; a limit, when there is one, would rule it out). browser is where a person saw it.',
     query: { screen: { schema: text('Only this screen’s.'), optional: true }, direction },
   },
   {
@@ -231,14 +232,15 @@ const judging: AgentTool[] = [
   {
     name: 'mark_fixed',
     operation: 'fixDesignComment',
-    description: 'Marks an open or reopened comment fixed: what changed and the version that has the fix.',
+    description:
+      'Marks an open or reopened comment fixed: what changed and the version that has the fix. When what it was about moved, such as to another screen, give place: the screen, state and element of that version where the answer is now.',
     body: designFixRequestSchema,
     query: { direction },
   },
   {
     name: 'resolve_comment',
     operation: 'resolveDesignComment',
-    description: 'Resolves a fixed comment.',
+    description: 'Resolves a fixed comment, or your own open one.',
     query: { direction },
   },
   {
@@ -248,9 +250,23 @@ const judging: AgentTool[] = [
     query: { direction },
   },
   {
+    name: 'edit_comment',
+    operation: 'editDesignComment',
+    description: 'Rewrites a comment you wrote, while it is open or reopened.',
+    body: designCommentEditRequestSchema,
+    query: { direction },
+  },
+  {
+    name: 'delete_comment',
+    operation: 'deleteDesignComment',
+    description: 'Deletes a comment you wrote, while it is open or reopened.',
+    query: { direction },
+  },
+  {
     name: 'decide',
     operation: 'decideDesignScreen',
-    description: 'Approves a screen at a named version, or asks for changes (which needs a comment on it).',
+    description:
+      'Approves a screen at a named version. There is no request for changes: add_comment says what to change.',
     body: designDecisionRequestSchema,
   },
   { name: 'clear_decision', operation: 'clearDesignDecision', description: 'Clears a screen’s decision.' },
@@ -259,7 +275,7 @@ const judging: AgentTool[] = [
 export const agentTools: readonly AgentTool[] = [...reads, ...directionReads, ...edits, ...directionEdits, ...judging];
 
 export interface Route {
-  method: 'GET' | 'POST' | 'PUT' | 'DELETE';
+  method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
   /** As operations.json writes it, with the base path and without the query: `…/{project}/…`. */
   path: string;
 }

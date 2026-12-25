@@ -612,6 +612,22 @@
       "auth": "token, or session + csrf (Reviewer); ?direction=<id> for a direction"
     },
     {
+      "name": "editDesignComment",
+      "method": "PATCH",
+      "path": "/projects/{project}/design/comments/{id}",
+      "request": "design-comment-edit-request",
+      "response": "design-comment",
+      "status": 200,
+      "auth": "token, or session + csrf (Reviewer); the comment's author only, while it is open; ?direction=<id> for a direction"
+    },
+    {
+      "name": "deleteDesignComment",
+      "method": "DELETE",
+      "path": "/projects/{project}/design/comments/{id}",
+      "status": 204,
+      "auth": "token, or session + csrf (Reviewer); the comment's author only, while it is open; ?direction=<id> for a direction"
+    },
+    {
       "name": "decideDesignScreen",
       "method": "PUT",
       "path": "/projects/{project}/design/decisions/{screen}",

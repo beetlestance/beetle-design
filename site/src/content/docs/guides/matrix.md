@@ -51,8 +51,8 @@ toolbar. `/` puts you in the search box, opening the panel if it is closed.
   names. Problems only also shows a chip for each kind the revision has (findings,
   changed in this run, known issues, not captured, missing shots, not in case list, not
   scanned), with how many cases it would show; choose some to see only those kinds.
-- **Review**: **Any**, or one of: not reviewed yet, approved, with changes requested, or
-  with open comments. Choosing one replaces the last; **Any** clears it.
+- **Review**: **Any**, or one of: not reviewed yet, approved, with changes requested, fixed
+  and waiting for you, or with open comments. Choosing one replaces the last; **Any** clears it.
 - **Skins** and **Viewports** choose the columns; all are on at first. Press one to turn
   it off and again to turn it back on; the last one stays on. Problems are counted only
   in the columns shown.
