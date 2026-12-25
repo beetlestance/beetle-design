@@ -69,7 +69,7 @@
   grid-template-columns: minmax(0, 1.6fr) 1fr 1.2fr 90px;
 }
 .ac-audit {
-  grid-template-columns: 120px 150px 60px 160px minmax(0, 1fr);
+  grid-template-columns: 120px 150px 60px 200px minmax(0, 1fr);
 }
 .ac-tokens {
   grid-template-columns: minmax(0, 1.6fr) minmax(0, 1.4fr) 140px 120px 80px;
@@ -125,18 +125,26 @@
 .ac-pick {
   position: relative;
 }
-.ac-drop::after {
-  content: '';
-  display: inline-block;
-  width: 5px;
-  height: 5px;
-  margin: -3px 0 0 var(--space-8);
-  border: solid currentColor;
-  border-width: 0 1.5px 1.5px 0;
-  transform: rotate(45deg);
+.ac-drop {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-8);
+  max-width: 100%;
+}
+.ac-drop > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ac-drop .ico,
+.ac-select .ico {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  color: var(--body);
 }
 .ac-fixed {
-  padding-left: var(--space-14);
   font-weight: var(--weight-regular);
 }
 .ac-menu {
@@ -191,7 +199,7 @@
   height: 7px;
   margin-right: var(--space-6);
   border-radius: 50%;
-  background: var(--pass);
+  background: var(--ok);
 }
 .ac-dot.is-fail {
   background: var(--fail);
@@ -255,15 +263,29 @@
   opacity: 0.55;
 }
 .ac-select {
+  position: relative;
   display: inline-flex;
   align-items: center;
-  gap: var(--space-8);
+  gap: var(--space-6);
 }
-.ac-select select,
 .ac-plist select {
   max-width: 220px;
   height: 32px;
   padding: 0 var(--space-10);
+}
+/* A filter is as wide as what it says, with its arrow inside the outline. */
+.ac-select select {
+  appearance: none;
+  field-sizing: content;
+  max-width: 280px;
+  height: 32px;
+  padding: 0 var(--space-32) 0 var(--space-12);
+  border-radius: var(--pill);
+}
+.ac-select .ico {
+  position: absolute;
+  right: var(--space-10);
+  pointer-events: none;
 }
 .ac-plist {
   --list-rest: 320px;
@@ -304,5 +326,103 @@
   }
   .ac-acts {
     justify-content: flex-start;
+  }
+}
+/* The five tabs fit a phone. */
+@media (max-width: 600px) {
+  .page .ac-tabs .seg.tray button {
+    padding-inline: var(--space-6);
+  }
+}
+/* A tablet: a person keeps room for a whole address, and the audit's filters share a row. */
+@media (min-width: 761px) and (max-width: 1024px) {
+  .ac-members {
+    grid-template-columns: minmax(200px, 2fr) 120px minmax(0, 1fr) 96px 80px;
+  }
+  .ac-audit {
+    grid-template-columns: 112px 112px 52px 168px minmax(0, 1fr);
+    column-gap: var(--space-8);
+  }
+  .ac-sub:has(.ac-select) {
+    gap: var(--space-6);
+  }
+  .ac-sub:has(.ac-select) .seg.tray button {
+    padding-inline: var(--space-8);
+  }
+}
+/* A phone: a row is a title line and one muted sentence under it, not a column per fact. */
+@media (max-width: 760px) {
+  .ac-row.ac-members,
+  .ac-row.ac-audit {
+    position: relative;
+    display: block;
+    color: var(--body);
+    font-size: var(--font-size-12);
+    line-height: 20px;
+  }
+  .ac-row.ac-th {
+    display: none;
+  }
+  .ac-row.ac-members {
+    padding: var(--space-10) var(--space-12);
+  }
+  .ac-members > .person {
+    margin-bottom: var(--space-2);
+    padding-right: 140px;
+    color: var(--ink);
+    font-size: var(--font-size-13);
+  }
+  .ac-members > .person > div {
+    min-width: 0;
+  }
+  .ac-members > .ac-role {
+    position: absolute;
+    top: var(--space-10);
+    right: var(--space-12);
+  }
+  .ac-members > .ac-proj,
+  .ac-members > .ac-seenat {
+    display: inline;
+    margin-left: var(--space-36);
+  }
+  .ac-members > .ac-seenat {
+    margin-left: 0;
+  }
+  .ac-members > .ac-proj::after {
+    content: ' · ';
+  }
+  .ac-members > .ac-acts {
+    position: absolute;
+    right: var(--space-4);
+    bottom: var(--space-8);
+  }
+  /* What happened and when, then who, the kind and the details. */
+  .ac-row.ac-audit {
+    padding: var(--space-36) var(--space-12) var(--space-10);
+  }
+  .ac-audit > time {
+    position: absolute;
+    top: var(--space-10);
+    right: var(--space-12);
+  }
+  .ac-audit > span:nth-of-type(2) {
+    position: absolute;
+    top: var(--space-10);
+    left: var(--space-12);
+    right: 130px;
+    overflow: hidden;
+    color: var(--ink);
+    font-size: var(--font-size-13);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .ac-audit > b,
+  .ac-audit > span:not(:nth-of-type(2)) {
+    display: inline;
+    font-weight: var(--weight-regular);
+  }
+  .ac-audit > b::after,
+  .ac-audit > span:first-of-type::after {
+    content: ' · ';
   }
 }

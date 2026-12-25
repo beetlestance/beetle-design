@@ -162,7 +162,9 @@ export function Tokens() {
             </button>
           </div>
         )}
-        <span className="dim">A token reaches every project and never does more than its owner’s role there.</span>
+        <span className="dim">
+          A token reaches the projects its owner can, and never does more than their role there.
+        </span>
       </div>
       <TokenList everyone={admin && everyone} />
     </>
