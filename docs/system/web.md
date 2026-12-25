@@ -132,7 +132,7 @@ revision unless named, one case at a time. Nginx serves `index.html` for any pat
   pixels, Enter places, Escape returns; `pinPlace.ts`, `PinPlacer.tsx`), in Beside and Alone only.
   Each saved comment's pin is a button ("Show comment N", every skin): it opens the comments
   panel on that comment, which takes focus, and the pin pulses once (`useCommentLinks.show`).
-- **Accessibility**: opening another case is announced ("Case 2 of 6: title"); Escape on a
+- **Accessibility**: opening another case is announced ("State 2 of 6: title"); Escape on a
   panel returns focus to its button. A five-step guide opens on the first Review in a browser
   and on `?`. It rings the part it explains and dims nothing; the open panel stays (on a phone
   it closes), so the picture keeps its size.

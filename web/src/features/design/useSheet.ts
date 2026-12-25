@@ -12,7 +12,7 @@ export function useSheet(open: boolean, onClose: () => void) {
     const el = sheet.current;
     if (!open || !el) return undefined;
     const opener = document.activeElement;
-    el.querySelector<HTMLElement>('button, a[href]')?.focus();
+    (el.querySelector<HTMLElement>('.st-close') ?? el.querySelector<HTMLElement>('button, a[href]'))?.focus();
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return;
       event.preventDefault();

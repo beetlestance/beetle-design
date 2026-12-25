@@ -25,6 +25,11 @@
 .more-menu button[aria-checked='true'] .more-keys {
   display: none;
 }
+/* Each screen's row spans the menu, so its tick or key stands at the end. */
+.more-menu [role='group']:not(.more-row) {
+  display: flex;
+  flex-direction: column;
+}
 .more-menu .help-labels {
   justify-content: space-between;
   min-height: 48px;
@@ -86,8 +91,8 @@
   content: none;
 }
 .more-menu .more-seg button[aria-checked='true'] {
-  background: var(--thumb);
-  box-shadow: var(--shadow-thumb);
+  background: var(--press);
+  box-shadow: var(--edge-field);
   color: var(--ink);
 }
 

@@ -161,10 +161,12 @@ export function ScreenTree(props: {
   const shown = only ? screens.filter((s) => s.needs) : screens;
   return (
     <aside ref={sheetRef} className={open ? 'dz-rail st-tree is-open' : 'dz-rail st-tree'} aria-label="Screens">
-      <button type="button" className="btn ghost st-close" onClick={onClose}>
-        Close
-      </button>
-      <div className="st-selects">{selects}</div>
+      <div className="st-selects">
+        {selects}
+        <button type="button" className="btn ghost st-close" onClick={onClose}>
+          Close
+        </button>
+      </div>
       {needs !== undefined && <Chips needs={needs} only={only} onOnly={setOnly} />}
       {queue ?? (
         <>
