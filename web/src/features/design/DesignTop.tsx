@@ -50,11 +50,16 @@ function useGo(workspace: Workspace, screen: string | undefined, state: string |
   };
 }
 
-/** Choosing the head follows it; any other version stays where it is. */
-function useVersionPick(workspace: Workspace) {
-  const [, change] = useQueryChange();
-  return (version: Version) =>
-    change({ version: version.id === workspace.answer.head.id ? undefined : version.id }, false);
+/** Choosing the head follows it; any other version stays where it is. Directions belong to the
+    newest version, so an older one chosen there opens the design's Matrix at it. */
+function useVersionPick(workspace: Workspace, view: View) {
+  const [params, change] = useQueryChange();
+  const navigate = useNavigate();
+  return (version: Version) => {
+    const chosen = version.id === workspace.answer.head.id ? undefined : version.id;
+    if (view !== 'directions') return change({ version: chosen }, false);
+    if (chosen) void navigate(designPath(workspace.project) + carried(params, { version: chosen }));
+  };
 }
 
 /** Opens Compare in Review: this screen, else the entry screen, one version against another. */
@@ -87,6 +92,7 @@ function useHandOff({ answer }: Workspace) {
 
 interface VersionPickProps {
   workspace: Workspace;
+  view: View;
   onCompare: (version: Version, against: Version) => void;
   onHandOff: (version: NamedVersion) => void;
   /** Said instead of the version on screen: "v10 → v11". */
@@ -103,10 +109,10 @@ function under(button: HTMLElement | null): CSSProperties {
   return { left, top: bar.bottom + 4 };
 }
 
-function VersionPick({ workspace, onCompare, onHandOff, text }: VersionPickProps) {
+function VersionPick({ workspace, view, onCompare, onHandOff, text }: VersionPickProps) {
   const popup = usePopup();
   const [at, setAt] = useState<CSSProperties>();
-  const pick = useVersionPick(workspace);
+  const pick = useVersionPick(workspace, view);
   const { answer, version, older } = workspace;
   const label = text ?? versionLabel(answer.versions, version);
   return (
@@ -246,21 +252,15 @@ function Chosen({ choices }: { choices: Choices }) {
   );
 }
 
-/** Today's version, which the Directions screen is held to. */
-const HeadName = ({ workspace }: { workspace: Workspace }) => (
-  <span className="dz-dim">{versionLabel(workspace.answer.versions, workspace.version)}</span>
-);
-
 /** The version, or a direction's name, then the screen. */
 function Where(props: {
   workspace: Workspace;
-  view: View;
   screen: string | undefined;
   screens: Choices | undefined;
   go: (view: View) => void;
   version: ReactNode;
 }) {
-  const { workspace, view, screen, screens, go, version } = props;
+  const { workspace, screen, screens, go, version } = props;
   const { both } = useSides();
   if (workspace.direction)
     return (
@@ -275,7 +275,7 @@ function Where(props: {
       <span className="crumb-sep dz-wide" aria-hidden="true">
         /
       </span>
-      <span className="dz-wide">{view === 'directions' ? <HeadName workspace={workspace} /> : version}</span>
+      <span className="dz-wide">{version}</span>
       {screens ? <Chosen choices={screens} /> : screen !== undefined && <Screens {...{ workspace, screen, go }} />}
     </>
   );
@@ -301,7 +301,7 @@ export function DesignTop(props: {
   const direction = workspace.direction !== undefined;
   const state = at?.key.split('/')[1];
   const go = useGo(workspace, screens?.current ?? screen, state);
-  const pick = useVersionPick(workspace);
+  const pick = useVersionPick(workspace, view);
   const compare = useCompare(workspace, screen);
   const readOnly = useReadOnly();
   const handoff = useHandOff(workspace);
@@ -322,9 +322,15 @@ export function DesignTop(props: {
         </span>
         <span className="crumb-project">{workspace.answer.project.name}</span>
         <Where
-          {...{ workspace, view, screen, screens, go }}
+          {...{ workspace, screen, screens, go }}
           version={
-            <VersionPick workspace={workspace} onCompare={compare} onHandOff={handoff.open} text={props.versionText} />
+            <VersionPick
+              workspace={workspace}
+              view={view}
+              onCompare={compare}
+              onHandOff={handoff.open}
+              text={props.versionText}
+            />
           }
         />
         {view !== 'directions' && !direction && <SideToggle narrow place={{ side: 'design', view, at }} />}

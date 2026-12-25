@@ -353,6 +353,8 @@ in a grid (one row at a phone's size), a tablet window two and a phone one, with
 which (`show`). The size starts at the desktop's in a desktop window and the phone's below it.
 At 760 px and under the screen pager has the second row of the top bar, and the bottom bar is only
 as wide as its buttons.
+The version in the path is the design's version menu; directions belong to the newest version, so
+choosing an older one opens the design's Matrix at it.
 
 - The left panel is Review's: Theme, Content, the screens and states, and **Closed N** at its foot.
 - Each column has its name, sentence, **Review**, its comment count and, for a project Admin,
