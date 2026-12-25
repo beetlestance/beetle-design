@@ -122,6 +122,9 @@ function placesOrder(places: readonly Place[], first: string, found: ReadonlySet
   return [first, ...all.filter((id) => id !== first)];
 }
 
+/** The row the value was put in to see it break, which is the row its page draws it in. */
+const rowOf = (one: Observed) => one.uses.find((u) => u.field === one.field && u.row !== null)?.row ?? one.row;
+
 function findingOf(content: ScreenContent, { kind, members }: Group, places: readonly Place[]): Finding {
   const one = members[0] as Observed;
   const field = content.fields.find((f) => f.name === one.field) as ScreenContent['fields'][number];
@@ -131,6 +134,7 @@ function findingOf(content: ScreenContent, { kind, members }: Group, places: rea
   const { message, happens } = wordsFor(content, one);
   const also = others === 0 ? '' : ` So ${others === 1 ? 'does 1 other part' : `do ${others} other parts`} like it.`;
   const problem = one.rule;
+  const row = rowOf(one);
   return {
     key: `${one.field}~${problem}${kind === 'data' ? '' : `~${kind}`}`,
     level: levelOf(one),
@@ -150,7 +154,7 @@ function findingOf(content: ScreenContent, { kind, members }: Group, places: rea
     cause: one.cause,
     fix: one.fix,
     anchors: one.anchors,
-    ...(one.row === null ? {} : { row: one.row }),
+    ...(row === null ? {} : { row }),
     ...(kind === 'translated' ? { if: 'translated' as const } : {}),
     ...(one.together ? { together: true } : {}),
     uses: one.uses,
