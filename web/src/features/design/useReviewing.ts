@@ -5,9 +5,10 @@ import { useSearchParams, useNavigate } from 'react-router-dom';
 import type { Anchor, Hit } from '../../../frame/protocol.js';
 import { useReadOnly } from '../../app/account.js';
 import { thisBrowser } from '../../app/browser.js';
+import { useResolvedOpen } from '../../components/resolved.js';
 import type { Marks } from './FrameMarks.js';
 import type { ScreenDef, StateDef } from './model.js';
-import { isUnfixed, placedIn, type Placed } from './places.js';
+import { isResolved, isUnfixed, placedIn, type Placed } from './places.js';
 import { useDesignReview, useReviewWrites } from './reviewData.js';
 import { carried, screenPath, useQueryChange, type Change } from './view.js';
 import { undecidable } from './versions.js';
@@ -49,6 +50,7 @@ function useComments(workspace: ReadyWorkspace, screen: string, enabled: boolean
     mine: here.filter((p) => !p.lacks),
     earlier: here.filter((p) => p.lacks === 'element'),
     gone: all.filter((p) => p.lacks === 'screen' && p.comment.status !== 'resolved'),
+    goneResolved: all.filter((p) => p.lacks === 'screen' && p.comment.status === 'resolved'),
     status: review.data?.statuses[screen] ?? 'undecided',
     decision: review.data?.decisions.find((d) => d.screen === screen),
     failed: review.isError && !review.data,
@@ -56,6 +58,10 @@ function useComments(workspace: ReadyWorkspace, screen: string, enabled: boolean
 }
 
 type Comments = ReturnType<typeof useComments>;
+
+/** What the Comments tab counts: this screen's comments that are not resolved. */
+export const unresolvedHere = ({ mine, earlier }: Pick<Comments, 'mine' | 'earlier'>) =>
+  [...mine, ...earlier].filter((p) => !isResolved(p)).length;
 
 /** The selected comment lives in the link; choosing one shows its state, on its screen. */
 function useSelected(project: string, at: Looked, host: Host | undefined) {
@@ -71,14 +77,18 @@ function useSelected(project: string, at: Looked, host: Host | undefined) {
   return { selected: params.get('comment') ?? undefined, select };
 }
 
-const marksOf = (mine: Placed[], selected: string | undefined, draft: Draft | undefined): Marks => ({
-  pins: mine.map(({ comment, spot }, i) => ({
-    ...spot.element,
-    comment: comment.id,
-    n: i + 1,
-    status: comment.status,
-    selected: comment.id === selected,
-  })),
+/** A pin for each of this screen's comments, numbered in the order made. A resolved one keeps its
+    number and has its pin only while the resolved fold is open. */
+const marksOf = (mine: Placed[], resolved: boolean, selected: string | undefined, draft: Draft | undefined): Marks => ({
+  pins: mine
+    .map(({ comment, spot }, i) => ({
+      ...spot.element,
+      comment: comment.id,
+      n: i + 1,
+      status: comment.status,
+      selected: comment.id === selected,
+    }))
+    .filter((pin) => resolved || pin.status !== 'resolved'),
   draft: draft?.hit,
   boxes: [],
 });
@@ -167,6 +177,7 @@ export function useReviewing(workspace: ReadyWorkspace, at: Looked, host?: Host,
   const { project, design } = workspace;
   const screen = at.screen.id;
   const comments = useComments(workspace, screen, enabled);
+  const resolvedOpen = useResolvedOpen();
   const { selected, select } = useSelected(project, at, host);
   const writing = useDraft(screen, at.run);
   const approval = useApproval(workspace, screen, comments);
@@ -214,7 +225,7 @@ export function useReviewing(workspace: ReadyWorkspace, at: Looked, host?: Host,
     newComment,
     send,
     pin: !readOnly && !at.run,
-    marks: at.run ? undefined : marksOf(comments.mine, selected, writing.draft),
+    marks: at.run ? undefined : marksOf(comments.mine, resolvedOpen, selected, writing.draft),
   };
 }
 

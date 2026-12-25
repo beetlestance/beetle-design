@@ -97,13 +97,13 @@ function BundleCounts({ model, changes }: { model: ReviewModel; changes?: Change
   const items: [string, string, Screen | undefined, boolean][] = [
     [s.cases.toLocaleString(), plural(s.cases, 'case'), undefined, true],
     [s.shots.toLocaleString(), plural(s.shots, 'shot'), undefined, true],
-    [run.toLocaleString(), 'changed in run', 'coverage', !model.caseList || run > 0],
-    [s.missingShots.toLocaleString(), 'missing', 'coverage', true],
-    [uncaptured.toLocaleString(), 'not captured', 'coverage', !model.caseList || uncaptured > 0],
-    [known.toLocaleString(), plural(known, 'known issue'), 'coverage', model.caseList || known > 0],
-    [unlisted.toLocaleString(), 'not in case list', 'coverage', model.caseList || unlisted > 0],
-    [`${s.scannedShots.toLocaleString()}/${s.shots.toLocaleString()}`, 'scanned', 'coverage', true],
-    [s.findings.toLocaleString(), plural(s.findings, 'finding'), 'findings', true],
+    [run.toLocaleString(), 'changed in run', 'checks', !model.caseList || run > 0],
+    [s.missingShots.toLocaleString(), 'missing', 'checks', true],
+    [uncaptured.toLocaleString(), 'not captured', 'checks', !model.caseList || uncaptured > 0],
+    [known.toLocaleString(), plural(known, 'known issue'), 'checks', model.caseList || known > 0],
+    [unlisted.toLocaleString(), 'not in case list', 'checks', model.caseList || unlisted > 0],
+    [`${s.scannedShots.toLocaleString()}/${s.shots.toLocaleString()}`, 'scanned', 'checks', true],
+    [s.findings.toLocaleString(), plural(s.findings, 'finding'), 'checks', true],
   ];
   return (
     <p className="mx-counts">

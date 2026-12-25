@@ -16,12 +16,10 @@
   flex: none;
   color: var(--body);
 }
-.crumb-home:hover,
-.crumb-case:hover {
+.crumb-home:hover {
   color: var(--ink);
 }
-.crumb-home:hover,
-.crumb-case:hover {
+.crumb-home:hover {
   background: var(--hover);
 }
 .crumb-sep {
@@ -42,47 +40,12 @@
   font-size: var(--font-size-13);
   color: var(--body);
 }
-.crumb-case {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-8);
-  height: 36px;
-  min-width: 0;
-  padding: 0 var(--space-10);
-  border: 0;
-  border-radius: var(--pill);
-  background: none;
-  color: var(--ink);
-  font: inherit;
-  cursor: pointer;
-}
 .crumb-name {
   font-weight: var(--weight-strong);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
   min-width: 0;
-}
-/* The case's review mark, as in the case list: a ring when not reviewed, filled when decided. */
-/* One dot when the case has problems; the hover label and case details list them. */
-.crumb-prob {
-  flex: none;
-  display: inline-grid;
-  place-items: center;
-  width: 22px;
-  height: 22px;
-  border-radius: var(--pill);
-  box-shadow: inset 0 0 0 1px var(--ring-strong);
-}
-.crumb-prob::before {
-  content: '';
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--warn);
-}
-.crumb-prob.is-fail::before {
-  background: var(--fail);
 }
 
 /* The thin rule between the screens and the theme and guide buttons. */
@@ -100,9 +63,6 @@
   color: var(--ink);
   font-variant-numeric: tabular-nums;
 }
-.pos[aria-expanded='true'] {
-  background: var(--press);
-}
 /* No case open (the revision loading, a case not in it): the loop and the dock show, dimmed and
    inert, so the screen keeps its shape. */
 .rv-loop.is-idle,
@@ -114,132 +74,12 @@
   align-items: center;
   cursor: default;
 }
-
-.rv-case {
-  position: fixed;
-  z-index: 9;
-  top: var(--row2);
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-8);
-  padding: var(--space-12) var(--space-14) var(--space-14);
-  border-radius: var(--r-lg);
-  max-height: calc(100dvh - 56px - 3 * var(--edge) - 72px);
-  overflow: auto;
-}
-.rv-case {
-  left: var(--edge);
-  width: min(460px, calc(100% - 2 * var(--edge)));
-}
-/* All cases and Comments: side panels from under the top bar down to the dock's top, as in the
-   reference. */
-.rv-queue {
-  display: flex;
-  flex-direction: column;
-  width: min(340px, calc(100% - 2 * var(--edge)));
-  overflow: hidden;
-}
-.queue-head {
-  padding: var(--space-10) var(--space-10) var(--space-8);
-  box-shadow: inset 0 -1px 0 var(--ring);
-}
-.queue-title,
 .thread-head {
   display: flex;
   align-items: center;
   gap: var(--space-8);
 }
-.queue-title {
-  margin: -2px 0 var(--space-8) var(--space-4);
-}
-.rv-queue h2,
-.rv-case h2 {
-  margin: 0;
-  font-size: var(--font-size-13);
-  font-weight: var(--weight-strong);
-}
-.rv-case h2 {
-  font-size: var(--font-size-14);
-}
-.rv-case h3 {
-  margin: var(--space-4) 0 0;
-  font-size: var(--font-size-13);
-  font-weight: var(--weight-strong);
-}
 /* The reference's close button: a small × at the panel's top right. */
-.queue-progress {
-  margin: var(--space-8) var(--space-4) 0;
-  font-size: var(--font-size-12);
-  color: var(--mute);
-}
-.rv-queue ol {
-  list-style: none;
-  margin: 0;
-  padding: 0 var(--space-6) var(--space-10);
-  overflow: auto;
-  scrollbar-width: thin;
-}
-.q-group {
-  position: sticky;
-  top: 0;
-  z-index: 1;
-  display: flex;
-  justify-content: space-between;
-  margin: 0 -6px;
-  padding: var(--space-10) var(--space-14) var(--space-4);
-  background: var(--float);
-  font-size: var(--font-size-12);
-  font-weight: var(--weight-strong);
-  color: var(--body);
-}
-.q-group span:last-child {
-  font-weight: var(--weight-regular);
-  color: var(--mute);
-}
-.qi {
-  display: grid;
-  grid-template-columns: 14px 1fr auto;
-  align-items: center;
-  gap: var(--space-8);
-  width: 100%;
-  height: 30px;
-  padding: 0 var(--space-8);
-  border: 0;
-  border-radius: var(--r-sm);
-  background: none;
-  color: var(--body);
-  font: inherit;
-  font-size: var(--font-size-13);
-  text-align: left;
-  cursor: pointer;
-}
-.qi:hover {
-  background: var(--hover);
-  color: var(--ink);
-}
-.qi-id {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.qi-n {
-  font-size: var(--font-size-12);
-  color: var(--mute);
-}
-.rv-case dl {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  gap: var(--space-4) var(--space-12);
-  margin: 0;
-  font-size: var(--font-size-13);
-}
-.rv-case dt {
-  color: var(--mute);
-}
-.rv-case dd {
-  margin: 0;
-  overflow-wrap: anywhere;
-}
 .rv-problems {
   margin: 0;
   padding-left: var(--space-18);
@@ -491,9 +331,7 @@
 /* Focus mode: the screenshot only; Escape or f leaves it. */
 .rv.is-focus .rv-top,
 .rv.is-focus .rv-dock,
-.rv.is-focus .rv-dock-zone,
-.rv.is-focus .rv-queue,
-.rv.is-focus .rv-case {
+.rv.is-focus .rv-dock-zone {
   display: none;
 }
 .rv.is-focus .rv-stage {

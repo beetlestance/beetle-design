@@ -7,13 +7,13 @@ sidebar:
 
 A design is HTML and CSS that Beetle Design draws live. While you look at it, your browser checks the
 page as it is drawn. **Sample: Mossy design** on Home has a few findings to try this on. (For
-screenshots, see [coverage and findings](/guides/coverage-findings/); to hold screenshots against the
+screenshots, see [check screenshots](/guides/coverage-findings/); to hold screenshots against the
 design, [compare a design with what was built](/guides/design-implementation/).)
 
 ## In Review
 
-Press `h`, or the **Checks** button beside the comments, whose number is how many problems the page
-on view has. Each one is outlined on the page: red for an error, yellow for a warning, blue for a
+Press `h`, or the **Findings** button beside the comments, whose number is how many problems the page
+on view has. It is the second tab of the right panel. Each one is outlined on the page: red for an error, yellow for a warning, blue for a
 notice. Choose one to scroll to its element and see what was measured, the rule and the file. The
 link keeps your choice, so you can send it to someone.
 
@@ -36,18 +36,21 @@ program finds only some problems.
 
 ## The whole design
 
-- **Findings** (`3`) lists every problem in the version, worst first in each check, and says in which
-  content, skins and viewports it was seen. Click a line to open it in Review.
-- **Coverage** (`4`) shows each state with each kind of content: how many errors and other findings
-  it has, or that it does not load, with the reason.
+**Checks**, the tab beside Review and Matrix (`3`), shows every state in one table: a row per
+state, and a column per theme and size. Each cell says how many errors, warnings and notices it
+has, "nothing found", or "does not load". The totals above the table filter it.
 
-Both check every combination while they are open: the layout at each viewport, and the colours in
+Click a cell to read its findings under its row, and click it again or press `Escape` to close
+it. **Open in Review** shows the same thing on the live page. A state the screen also claims with
+empty or extreme content has a row for each.
+
+It checks every combination while it is open: the layout at each viewport, and the colours in
 each skin.
 
 ## Break it with content
 
-A design is drawn with content that fits. **Try content**, at the end of Findings or in Review's
-Checks panel, shows what happens when it does not. In Findings, **Try all screens** does it for every screen,
+A design is drawn with content that fits. **Try content**, under the table in Checks or in Review's
+Findings tab, shows what happens when it does not. In Checks, **Try all screens** does it for every screen,
 two at once, and lists the worst first; the results stay in your browser until the design changes. For each screen, it gives one field at a time what
 `content.schema.json` allows: nothing, one letter, the longest text, one long word, accented letters,
 right-to-left text, Chinese, emoji, no rows, many rows. It does this at the narrowest and the widest
@@ -81,7 +84,7 @@ Under each break, say what it is:
 - **Can't happen**: the product never sends this value. The answer names the limit that would say so, such as
   `maxLength 12`; the schema is not changed for you, but an agent can do it.
 
-The break leaves the list for everyone and the next one is shown. **Findings** keeps them under **Sorted**, with
+The break leaves the list for everyone and the next one is shown. **Checks** keeps them under **Sorted**, with
 who answered and **Undo**. One comes back by itself when a smaller value breaks the page, when the field's schema
 changes, or when a bug's comment is resolved and the page still breaks. Viewers can read the answers but not sort.
 

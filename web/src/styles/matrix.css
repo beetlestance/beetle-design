@@ -129,6 +129,8 @@
 }
 .mx-title,
 .mx-id {
+  /* A short row grows; its names are never squeezed away. */
+  flex: none;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;

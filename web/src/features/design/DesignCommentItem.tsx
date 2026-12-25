@@ -8,6 +8,7 @@ import { Who } from '../../components/Avatar.js';
 import { tip } from '../../components/HoverLabel.js';
 import { Icon } from '../../components/Icon.js';
 import { CommentEdit, OwnActions } from '../../components/OwnComment.js';
+import { resolving } from '../../components/resolved.js';
 import { when } from '../home/when.js';
 import { percent, tagOf } from './elements.js';
 import { titleOf } from './model.js';
@@ -132,7 +133,10 @@ function Fixed({ placed: { comment: c }, reviewing }: ItemProps) {
         type="button"
         className="btn"
         disabled={saving}
-        onClick={() => move.mutate({ id: c.id, step: 'resolve' })}
+        onClick={() => {
+          resolving(c.id);
+          move.mutate({ id: c.id, step: 'resolve' });
+        }}
       >
         Resolve
       </button>
@@ -161,7 +165,10 @@ function Own(props: ItemProps & { onEdit: () => void }) {
       problem={remove.error?.message}
       onEdit={onEdit}
       onDelete={(done) => remove.mutate(c.id, { onSuccess: done })}
-      onResolve={() => move.mutate({ id: c.id, step: 'resolve' })}
+      onResolve={() => {
+        resolving(c.id);
+        move.mutate({ id: c.id, step: 'resolve' });
+      }}
       fallback=".dz-comments h2"
     />
   );

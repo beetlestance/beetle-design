@@ -6,8 +6,8 @@ sidebar:
 ---
 
 A project can hold both a live design and screenshots of the product built from it. A
-**Design | Implementation** switch then appears beside the screens, in Review, Matrix, Findings and
-Coverage. Switching keeps your place: the same screen, state, skin and viewport on the other side.
+**Design | Implementation** switch then appears beside the screens, in Review, Matrix and
+Checks. Switching keeps your place: the same screen, state, skin and viewport on the other side.
 
 ## Put both in one project
 
@@ -56,7 +56,7 @@ A case named only `inbox` is the screen's default state.
 
 ## What is missing
 
-The states list, Matrix and Coverage say what one side lacks:
+The side panel, Matrix and Checks say what one side lacks:
 
 - **Not implemented**: the design has the state, and the bundle has no case for it.
 - **Not captured**: the case has no screenshot in that skin and viewport.

@@ -41,6 +41,28 @@ export function CommentsButton(props: {
   );
 }
 
+/** Beside it: the findings of the case (`h`), with their count. */
+export function FindingsButton({ count, open, onToggle }: { count: number; open: boolean; onToggle: () => void }) {
+  return (
+    <button
+      type="button"
+      className="icon-btn talk"
+      aria-label={`Findings, ${count} found`}
+      aria-expanded={open}
+      {...tip('Findings (h)')}
+      onClick={onToggle}
+    >
+      <Icon name="checks" />
+      <ShortLabel text="Findings" />
+      {count > 0 && (
+        <span className="count-dot" aria-hidden="true">
+          {count}
+        </span>
+      )}
+    </button>
+  );
+}
+
 /** Last in the review loop: Approve (`a`), the one strong fill on screen (decision 012), pressed
     while the case is approved. */
 export function DecideButtons({ work, locked }: { work: Commenting; locked?: string | undefined }) {

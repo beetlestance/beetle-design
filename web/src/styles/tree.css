@@ -91,6 +91,7 @@
   width: 14px;
   height: 14px;
 }
+.dz-gone[aria-expanded='true'] > .st-chev,
 .st-screen[aria-expanded='true'] .st-chev {
   transform: rotate(90deg);
 }

@@ -7,17 +7,19 @@ import { HelpMenu } from './help/HelpMenu.js';
 import { SideToggle } from '../sides/SideToggle.js';
 import { LEFT_BEHIND, type CasePlace } from '../sides/links.js';
 
-export type Screen = 'review' | 'matrix' | 'coverage' | 'findings';
+export type Screen = 'review' | 'matrix' | 'checks';
 
 export const SCREENS: [Screen, string, string][] = [
   ['review', 'Review', 'Review: one case at a time (1)'],
   ['matrix', 'Matrix', 'Matrix: every case at once (2)'],
-  ['findings', 'Findings', 'Findings: what the checks found (3)'],
-  ['coverage', 'Coverage', 'Coverage: what is missing (4)'],
+  ['checks', 'Checks', 'Checks: what was checked and what was found (3)'],
 ];
 
+/** Findings and Coverage were screens of their own; their links open Checks. */
+const FORMER = new Set(['findings', 'coverage']);
+
 const screenOf = (view: string | null): Screen =>
-  SCREENS.find(([id]) => id !== 'review' && id === view)?.[0] ?? 'review';
+  FORMER.has(view ?? '') ? 'checks' : (SCREENS.find(([id]) => id !== 'review' && id === view)?.[0] ?? 'review');
 
 /** Applies `change` to the link's query: a value sets the key, `undefined` removes it. */
 export function withChange(params: URLSearchParams, change: Record<string, string | undefined>): URLSearchParams {
@@ -44,7 +46,7 @@ export function reviewSearch(
   return `?${search.toString()}`;
 }
 
-/** The screen in the link: `?view=matrix`, `coverage` or `findings`; no `view` is Review. The
+/** The screen in the link: `?view=matrix` or `checks`; no `view` is Review. The
     case, shot and revision stay in the link, so switching keeps the place. */
 export function useScreen(): [Screen, (screen: Screen, change?: Record<string, string | undefined>) => void] {
   const [params, setParams] = useSearchParams();
@@ -55,7 +57,7 @@ export function useScreen(): [Screen, (screen: Screen, change?: Record<string, s
   return [screen, go];
 }
 
-/** Keys `1` to `4` switch screens, from every screen; the current one's key does nothing. */
+/** Keys `1` to `3` switch screens, from every screen; the current one's key does nothing. */
 export function screenKeys(current: Screen, go: (screen: Screen) => void): KeyMap {
   return Object.fromEntries(SCREENS.map(([id], i) => [String(i + 1), id === current ? () => undefined : () => go(id)]));
 }
@@ -67,7 +69,7 @@ interface TabsProps {
   children?: ReactNode;
 }
 
-/** The top bar's second pill: the four screens, the view's own controls, then the theme and Help
+/** The top bar's second pill: the screens, the view's own controls, then the theme and Help
     (the guide, `?`). A project with a design too has the side first, which opens `at` there.
     Without `onGuide` (while the revision loads) Help is there but disabled. */
 export function ScreenTabs({ onGuide, at, children }: TabsProps) {

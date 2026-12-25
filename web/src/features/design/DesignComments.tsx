@@ -1,13 +1,14 @@
 /* The comments panel of a design's Review (`t`): the screen's status and why, its comments numbered
    as their pins are, and those whose element is gone. */
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
+import { Fold, ResolvedFold } from '../../components/Fold.js';
 import { tip } from '../../components/HoverLabel.js';
 import { approvalLine } from './decision.js';
 import { DesignCommentItem } from './DesignCommentItem.js';
 import { useChangedSince } from './handoff/data.js';
 import { someOf } from './handoff/words.js';
-import { isUnfixed } from './places.js';
-import type { Reviewing } from './useReviewing.js';
+import { isResolved, isUnfixed } from './places.js';
+import { unresolvedHere, type Reviewing } from './useReviewing.js';
 import type { ReadyWorkspace } from './workspace.js';
 
 interface PanelProps {
@@ -59,42 +60,79 @@ function ScreenStatus(props: PanelProps) {
   );
 }
 
-/** Comments on parts of this screen that are gone: no pin, so folded under the list. */
-function Earlier({ workspace, reviewing }: PanelProps) {
-  const { earlier, selected } = reviewing;
-  if (earlier.length === 0) return null;
+/** This screen's comments in three parts, numbered as their pins are: those to deal with, those of
+    them on parts that are gone, and the resolved ones. */
+function parted({ mine, earlier }: Reviewing) {
+  const numbered = mine.map((placed, i) => ({ placed, n: i + 1 }));
+  const gone = earlier.map((placed) => ({ placed, n: undefined }));
+  return {
+    open: numbered.filter(({ placed }) => !isResolved(placed)),
+    earlier: gone.filter(({ placed }) => !isResolved(placed)),
+    resolved: [...numbered, ...gone].filter(({ placed }) => isResolved(placed)),
+  };
+}
+
+type Part = ReturnType<typeof parted>['resolved'];
+
+function Items({ list, workspace, reviewing }: PanelProps & { list: Part }) {
   return (
-    <details className="cm-earlier" open={earlier.some((p) => p.comment.id === selected) || undefined}>
-      <summary>{earlier.length} from earlier versions, on parts that are gone</summary>
-      <ul className="cm-list">
-        {earlier.map((placed) => (
-          <DesignCommentItem key={placed.comment.id} {...{ workspace, placed, reviewing }} />
-        ))}
-      </ul>
-    </details>
+    <ol className="cm-list">
+      {list.map(({ placed, n }) => (
+        <DesignCommentItem
+          key={placed.comment.id}
+          {...{ workspace, placed, reviewing }}
+          {...(n !== undefined && { n })}
+        />
+      ))}
+    </ol>
   );
 }
 
-function List({ workspace, reviewing }: PanelProps) {
-  const { mine, earlier, readOnly, failed } = reviewing;
-  if (failed)
+/** Comments on parts of this screen that are gone: no pin, so folded under the list. */
+function Earlier(props: PanelProps & { list: Part }) {
+  const { list, reviewing } = props;
+  const linked = list.some(({ placed }) => placed.comment.id === reviewing.selected);
+  const [asked, setAsked] = useState(false);
+  const open = asked || linked;
+  if (list.length === 0) return null;
+  return (
+    <Fold
+      label={`${list.length} from earlier versions, on parts that are gone`}
+      open={open}
+      onToggle={() => setAsked(!open)}
+    >
+      <Items {...props} />
+    </Fold>
+  );
+}
+
+function Nothing({ reviewing, all }: { reviewing: Reviewing; all: number }) {
+  if (all > 0) return <p className="empty-note">No open comments.</p>;
+  return (
+    <p className="empty-note">
+      {reviewing.readOnly ? 'No comments on this screen.' : 'No comments on this screen. Press an element to pin one.'}
+    </p>
+  );
+}
+
+function List(props: PanelProps) {
+  const { reviewing } = props;
+  if (reviewing.failed)
     return (
       <p className="empty-note" role="alert">
         The comments could not be read.
       </p>
     );
-  if (mine.length === 0)
-    return earlier.length > 0 ? null : (
-      <p className="empty-note">
-        {readOnly ? 'No comments on this screen.' : 'No comments on this screen. Press an element to pin one.'}
-      </p>
-    );
+  const { open, earlier, resolved } = parted(reviewing);
   return (
-    <ol className="cm-list">
-      {mine.map((placed, i) => (
-        <DesignCommentItem key={placed.comment.id} {...{ workspace, placed, reviewing }} n={i + 1} />
-      ))}
-    </ol>
+    <>
+      {open.length > 0 && <Items {...props} list={open} />}
+      {open.length + earlier.length === 0 && <Nothing reviewing={reviewing} all={resolved.length} />}
+      <Earlier {...props} list={earlier} />
+      <ResolvedFold ids={resolved.map(({ placed }) => placed.comment.id)} selected={reviewing.selected}>
+        <Items {...props} list={resolved} />
+      </ResolvedFold>
+    </>
   );
 }
 
@@ -108,7 +146,7 @@ export function DesignComments(
 ) {
   const { workspace, reviewing, on, tabs } = props;
   const { writes, writing } = reviewing;
-  const n = reviewing.mine.length;
+  const n = unresolvedHere(reviewing);
   return (
     <section className="rv-comments dz-comments" aria-label="Comments">
       <div className="thread-head">
@@ -143,7 +181,6 @@ export function DesignComments(
         </p>
       )}
       <List {...{ workspace, reviewing }} />
-      <Earlier {...{ workspace, reviewing }} />
     </section>
   );
 }

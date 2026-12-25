@@ -1,5 +1,4 @@
 import { useCallback, useEffect, type CSSProperties, type RefObject } from 'react';
-import type { Marks } from '../CaseQueue.js';
 import type { Problems, ReviewModel } from '../model.js';
 import type { Frame } from '../useViewPrefs.js';
 import type { Cell } from './gridKeys.js';
@@ -39,6 +38,9 @@ export interface GridProps {
 type Grid = ReturnType<typeof useGrid>;
 
 const casesShown = (layout: MatrixLayout) => layout.rows.reduce((n, r) => n + (r.kind === 'section' ? r.count : 0), 0);
+
+/** A case's review status as short marks with their status tone. */
+export type Marks = (caseId: string) => [tone: string, text: string][];
 
 function Corner({ model, layout, metrics }: { model: ReviewModel; layout: MatrixLayout; metrics: Metrics }) {
   const shown = casesShown(layout);

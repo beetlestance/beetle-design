@@ -6,7 +6,7 @@ import { PathBar } from './PathBar.js';
 import { ScreenTabs, useScreen } from './ScreenTabs.js';
 import { SideToggle } from '../sides/SideToggle.js';
 
-/** The top row of Matrix, Coverage and Findings: the path, the screens and, for a Viewer, the Read
+/** The top row of Matrix and Checks: the path, the screens and, for a Viewer, the Read
     only note in its own pill where Review has its loop (decision 022). Inert while the guide is open. */
 export function ScreenTop(props: { project: string; model: ReviewModel; guiding: boolean; onGuide: () => void }) {
   const readOnly = useReadOnly();
@@ -16,8 +16,6 @@ export function ScreenTop(props: { project: string; model: ReviewModel; guiding:
       <PathBar
         project={props.project}
         model={props.model}
-        detailsOpen={false}
-        onDetails={() => undefined}
         screens={<SideToggle narrow place={{ side: 'implementation', view }} />}
         more={<MoreMenu project={props.project} model={props.model} onGuide={props.onGuide} />}
       />

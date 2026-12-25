@@ -146,6 +146,9 @@ function groupsOf(screens: readonly ScreenDef[], cases: readonly Case[], refOf: 
   return [...groups.values()];
 }
 
+/** A project with screenshots alone, by screen: the same places, none of them in a design. */
+export const groupCases = (cases: readonly Case[]): Group[] => groupsOf([], cases, () => undefined);
+
 /** Every unit by its key, and by its `screen/state`. */
 function indexOf(groups: readonly Group[]) {
   const units = new Map<string, { unit: Unit; group: Group }>();

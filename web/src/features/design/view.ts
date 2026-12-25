@@ -25,8 +25,7 @@ export function carried(params: URLSearchParams, change: Change = {}): string {
 }
 
 export const designPath = (project: string) => `/projects/${encodeURIComponent(project)}/design`;
-export const coveragePath = (project: string) => `${designPath(project)}/coverage`;
-export const findingsPath = (project: string) => `${designPath(project)}/findings`;
+export const checksPath = (project: string) => `${designPath(project)}/checks`;
 export const directionsPath = (project: string) => `${designPath(project)}/directions`;
 export const screenPath = (project: string, screen: string) =>
   `${designPath(project)}/screens/${encodeURIComponent(screen)}`;

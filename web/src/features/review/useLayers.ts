@@ -1,9 +1,9 @@
-import { useEffect, useRef, useState, type SetStateAction } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 const focused = () => (document.activeElement instanceof HTMLElement ? document.activeElement : null);
 
-/** When a layer closes and the focus was inside it (now on nothing), focus goes back to the
-    control that opened the layer, while that control is still on the page. */
+/** When the right panel closes and the focus was inside it (now on nothing), focus goes back to the
+    control that opened it, while that control is still on the page. */
 function useFocusBack(layer: string | undefined, back: { current: HTMLElement | null }) {
   const shown = useRef(layer);
   useEffect(() => {
@@ -14,43 +14,57 @@ function useFocusBack(layer: string | undefined, back: { current: HTMLElement | 
   }, [layer, back]);
 }
 
-/** Floating layers. The queue, the comments and the findings drop below the loop one at a time; the case
-    details open from the path. Closing one gives focus back to what opened it; Export comments is
-    a dialog over them, which does the same. */
+/** What the right panel shows: the case's comments or findings, or the comments on screens that
+    are gone. */
+export type Panel = 'comments' | 'findings' | 'gone';
+
+const narrow = () => window.matchMedia('(max-width: 760px)').matches;
+
+/** A link to a finding opens its tab; else comments stand open, except where they would cover the
+    screenshot. */
+function firstPanel(): Panel | undefined {
+  if (new URLSearchParams(window.location.search).has('finding')) return 'findings';
+  return narrow() ? undefined : 'comments';
+}
+
+/** The right panel. Closing it gives focus back to what opened it. */
+function useRightPanel() {
+  const [panel, setShown] = useState(firstPanel);
+  const back = useRef<HTMLElement | null>(null);
+  useFocusBack(panel, back);
+  const setPanel = (next: Panel | undefined) => {
+    if (next !== undefined && panel === undefined) back.current = focused();
+    setShown(next);
+  };
+  const togglePanel = (which: Panel) => setPanel(panel === which ? undefined : which);
+  return { panel, setPanel, togglePanel };
+}
+
+/** The side panel, the right panel and focus mode; Export comments is a dialog over them. */
 export function useLayers() {
-  const [drop, setDrop] = useState<'list' | 'comments' | 'findings'>();
-  const [detailsOpen, setDetailsOpen] = useState(false);
+  const right = useRightPanel();
+  const [side, setSide] = useState(true);
+  const [sheet, setSheet] = useState(false);
+  const [needs, setNeeds] = useState(false);
   const [focus, setFocus] = useState(false);
   const [exportOpen, setExport] = useState(false);
   const opener = useRef<HTMLElement | null>(null);
-  const back = useRef<HTMLElement | null>(null);
-  useFocusBack(drop ?? (detailsOpen ? 'details' : undefined), back);
-  const toggle = (which: 'list' | 'comments' | 'findings') => (open?: boolean) => {
-    if (open ?? drop !== which) back.current = focused();
-    setDrop((now) => ((open ?? now !== which) ? which : now === which ? undefined : now));
-  };
-  const setDetails = (value: SetStateAction<boolean>) => {
-    const next = typeof value === 'function' ? value(detailsOpen) : value;
-    if (next && !detailsOpen) back.current = focused();
-    setDetailsOpen(next);
-  };
-  const closeAll = () => {
-    setFocus(false);
-    setDrop(undefined);
-    setDetails(false);
-  };
   return {
-    listOpen: drop === 'list',
-    setList: toggle('list'),
-    commentsOpen: drop === 'comments',
-    setComments: toggle('comments'),
-    findingsOpen: drop === 'findings',
-    setFindings: toggle('findings'),
-    detailsOpen,
-    setDetails,
+    ...right,
+    /** The side panel of a wide window; the sheet of a narrow one. */
+    side,
+    sheet,
+    setSheet,
+    toggleSide: () => (narrow() ? setSheet((on) => !on) : setSide((on) => !on)),
+    needs,
+    setNeeds,
     focus,
     setFocus,
-    closeAll,
+    closeAll: () => {
+      setFocus(false);
+      setSheet(false);
+      right.setPanel(undefined);
+    },
     exportOpen,
     openExport: () => {
       opener.current = focused();

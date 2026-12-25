@@ -205,9 +205,3 @@
 .guide-at-dock {
   bottom: calc(var(--edge) + 64px);
 }
-
-/* The queue sheet's order: review order or section order. */
-.queue-order .seg button {
-  height: 28px;
-  padding: 0 var(--space-12);
-}

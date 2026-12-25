@@ -1,10 +1,17 @@
-/* The head of Review's right panel: Comments and Findings, the one on view selected. */
-import type { Reviewing } from './useReviewing.js';
+/* The head of Review's right panel, on either side: Comments and Findings, the one on view
+   selected. */
+export type PanelTab = 'comments' | 'findings';
 
-export function PanelTabs({ reviewing, findings }: { reviewing: Reviewing; findings: number }) {
+export function PanelTabs(props: {
+  tab: PanelTab;
+  comments: number;
+  /** Undefined while there is no count to give; 0 is not said. */
+  findings: number | undefined;
+  onTab: (tab: PanelTab) => void;
+}) {
   const tabs = [
-    { id: 'comments', label: 'Comments', count: reviewing.mine.length },
-    { id: 'checks', label: 'Findings', count: findings },
+    { id: 'comments', label: 'Comments', count: props.comments },
+    { id: 'findings', label: 'Findings', count: props.findings },
   ] as const;
   return (
     <h2 className="pt-head">
@@ -14,10 +21,10 @@ export function PanelTabs({ reviewing, findings }: { reviewing: Reviewing; findi
             key={tab.id}
             type="button"
             className="tab pt-tab"
-            aria-current={reviewing.panel === tab.id}
-            onClick={() => reviewing.setPanel(tab.id)}
+            aria-current={props.tab === tab.id}
+            onClick={() => props.tab !== tab.id && props.onTab(tab.id)}
           >
-            {tab.count > 0 ? `${tab.label} ${tab.count}` : tab.label}
+            {tab.count ? `${tab.label} ${tab.count}` : tab.label}
           </button>
         ))}
       </span>

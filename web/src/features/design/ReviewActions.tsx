@@ -38,9 +38,9 @@ function Checks({ reviewing, checked }: { reviewing: Reviewing; checked: Checked
     <button
       type="button"
       className="icon-btn talk"
-      aria-label={`Checks, ${said}`}
+      aria-label={`Findings, ${said}`}
       aria-expanded={reviewing.panel === 'checks'}
-      {...tip('Checks (h)')}
+      {...tip('Findings (h)')}
       onClick={() => reviewing.setPanel(reviewing.panel === 'checks' ? 'none' : 'checks')}
     >
       <Icon name="checks" />
