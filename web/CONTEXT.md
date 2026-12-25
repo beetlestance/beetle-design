@@ -43,6 +43,9 @@ React Router 7, TanStack Query 5, Geist from `@fontsource-variable/geist`. No No
   (every screen), `kept.ts` (results kept in the browser), `../workers.ts` (how many at once),
   `ContentPanel.tsx`, `TriedMarks.tsx`; `frame/tried.ts` answers; `sorting.ts`, `SortChoice.tsx`,
   `SortedList.tsx` sort what breaks);
+  Content meant to break a screen: `breaking/` (pure: `catalog.ts` and `values.ts` say what a
+  field is given, `sets.ts` and `rounds.ts` make whole fixtures, `screen.ts` and `bound.ts` say
+  what a screen shows);
   Hand off: `handoff/` (`data.ts`, `words.ts`, `HandoffDialog.tsx`);
   Compare: `DesignCompare.tsx`, `changes.ts` (from the files), `useLooks.ts` and `differences.ts` (as
   drawn); `DesignRow.tsx` is Home's row. `DesignControls.tsx` is Review's

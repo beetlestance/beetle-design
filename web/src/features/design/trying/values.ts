@@ -132,7 +132,7 @@ export function valuesOf({ schema }: Field): Value[] {
 }
 
 const KNOWN = new Set(
-  '$schema $id $comment title description default examples type enum properties required items additionalProperties minLength maxLength minimum maximum minItems maxItems'.split(
+  '$schema $id $comment title description default examples type enum properties required items additionalProperties minLength maxLength minimum maximum minItems maxItems x-kind'.split(
     ' ',
   ),
 );
