@@ -15,15 +15,17 @@ export function CommentsButton(props: {
   work: Commenting;
   open: boolean;
   onToggle: () => void;
+  /** The comments on screens that are gone are on view, which lights the button. */
+  gone?: boolean;
   /** Why commenting is off here (a removed capture), when it is. */
   locked?: string | undefined;
 }) {
-  const { work, open, onToggle, locked } = props;
+  const { work, open, gone, onToggle, locked } = props;
   const label = work.open ? `Comments, ${work.open} open` : 'Comments';
   return (
     <button
       type="button"
-      className="icon-btn talk"
+      className={`icon-btn talk is-comments${gone ? ' is-lit' : ''}`}
       aria-expanded={open}
       aria-label={label}
       {...tip(locked ? `Comments: ${locked}` : 'Comments (t)')}

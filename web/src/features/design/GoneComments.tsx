@@ -28,9 +28,9 @@ export function GoneComments({ workspace, reviewing }: { workspace: ReadyWorkspa
         <button
           type="button"
           className="icon-btn panel-x"
-          aria-label="Hide comments"
+          aria-label="Close the panel"
           onClick={() => reviewing.setPanel('none')}
-          {...tip('Hide comments (t)')}
+          {...tip('Close the panel (t)')}
         >
           <span aria-hidden="true">×</span>
         </button>

@@ -15,7 +15,15 @@ import { removedSection } from './changes.js';
 import { ChangedSince } from './ChangedSince.js';
 import { useMatrixCompare, type MatrixCompare } from './useMatrixCompare.js';
 import type { Cell } from './gridKeys.js';
-import { buildLayout, NARROW_METRICS, WIDE_METRICS, type CaseRow, type Column, type MatrixLayout } from './layout.js';
+import {
+  buildLayout,
+  STACKED,
+  stackedMetrics,
+  WIDE_METRICS,
+  type CaseRow,
+  type Column,
+  type MatrixLayout,
+} from './layout.js';
 import { MatrixGrid, type GridProps } from './MatrixGrid.js';
 import { MatrixTools } from './MatrixTools.js';
 import { NoMatch } from './NoMatch.js';
@@ -31,6 +39,11 @@ import { absentCases, absentShown, withAbsent } from './absent.js';
 const NARROW = 760;
 /** The panel's width with its margins: the grid starts after it on a wide window. */
 const PANEL_SPACE = 280;
+/** Stacked: what the panel takes, the room right of the pictures, and Fit's thumbnail heights. */
+const STACKED_PANEL_SPACE = 272;
+const STACKED_GUTTER = 12;
+const STACKED_TILE = 130;
+const PHONE_TILE = 96;
 
 /** The cell of the case and shot in the link (the one last reviewed), or the first cell. */
 function startCell(model: ReviewModel, layout: MatrixLayout, caseId: string | null, shotId: string | null): Cell {
@@ -40,6 +53,22 @@ function startCell(model: ReviewModel, layout: MatrixLayout, caseId: string | nu
   );
   const col = shot ? layout.columns.findIndex((c) => c.skin.id === shot.skin && c.viewport.id === shot.viewport) : 0;
   return { row: row?.kind === 'case' ? row.nav : 0, col: Math.max(0, col) };
+}
+
+/** The grid's metrics and the thumbnail height on screen, for the window and the panel. */
+function sizing(
+  layout: MatrixLayout,
+  scale: ViewPrefs['scale'],
+  win: { width: number; height: number },
+  docked: boolean,
+) {
+  if (win.width > STACKED) {
+    const width = win.width - (docked ? PANEL_SPACE : 0);
+    return { metrics: WIDE_METRICS, tile: tileOf(scale, fitTile(layout, width, win.height, WIDE_METRICS)) };
+  }
+  const fit = win.width <= NARROW ? PHONE_TILE : STACKED_TILE;
+  const width = win.width - (docked ? STACKED_PANEL_SPACE : 0) - STACKED_GUTTER;
+  return { metrics: stackedMetrics(width, fit), tile: tileOf(scale, fit) };
 }
 
 /** The window's size, for Fit (the grid fills the window below the top layers). */
@@ -211,8 +240,7 @@ export function MatrixScreen({ model, project }: { model: ReviewModel; project: 
   const link = useGridLink();
   const loupe = useLoupe(link.element);
   const docked = panel.open && !panel.overlay;
-  const metrics = win.width <= NARROW ? NARROW_METRICS : WIDE_METRICS;
-  const tile = tileOf(prefs.scale, fitTile(layout, win.width - (docked ? PANEL_SPACE : 0), win.height, metrics));
+  const { metrics, tile } = sizing(layout, prefs.scale, win, docked);
   const { guide, open, pinchRef } = useMatrixKeys(go, tile, prefs, setPrefs, panel);
   const guiding = guide.step !== undefined;
   const start = startCell(model, layout, params.get('case'), params.get('shot'));

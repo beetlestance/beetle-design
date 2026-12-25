@@ -37,7 +37,7 @@ function Resolution({ workspace, placed: { comment: c }, reviewing }: ItemProps)
   const fixedIn = workspace.direction ? '' : ` in ${labelOfId(workspace.answer.versions, c.resolution.version)}`;
   return (
     <p className="cm-res">
-      Fixed{fixedIn} by <b>{personOf(reviewing.people, c.resolution.by).name}</b>: {c.resolution.note}
+      Fixed{fixedIn} by <b>{personOf(reviewing.people, c.resolution.by).name}:</b> {c.resolution.note}
       {resolver && ` Resolved by ${resolver}.`}
     </p>
   );
@@ -132,7 +132,7 @@ function Fixed({ placed: { comment: c }, reviewing }: ItemProps) {
     <div className="cm-acts">
       <button
         type="button"
-        className="btn"
+        className="btn ghost cm-resolve"
         disabled={saving}
         onClick={() => {
           resolving(c.id);

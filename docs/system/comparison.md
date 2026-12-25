@@ -54,6 +54,7 @@ project's revisions name (else 404 `image_not_found`) and is cached by the pair.
   marked previous, **More revisions**, **Stop comparing**. Keyboard: Enter, Space, ↓ open;
   arrows, Home, End; Escape returns. The comments panel closes, and below 1240 px Before stands
   above After.
+- **Region numbers** (`Regions.tsx`) stand left of their box, level with its middle.
 - **Review** (`useComparing.ts`, `CompareBody.tsx`): a chip at the end of the dock
   (`CompareStatus.tsx`) with the kind and one fact (region count, "most of the image differs", "no
   visible difference", size change). What needs a sentence or an action (regions refused, failed or

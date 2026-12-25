@@ -88,6 +88,9 @@
   max-height: calc(100dvh - 56px - 2 * var(--edge));
   overflow: auto;
 }
+.dz-pop.is-versions {
+  width: min(330px, calc(100% - 2 * var(--edge)));
+}
 .dz-pop.is-screens {
   left: 340px;
   width: 260px;

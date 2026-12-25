@@ -2,7 +2,7 @@
    with the views, the view's own controls and the theme. At 760 px and under the views and the
    version move into the "⋯" menu. A direction has its name in the path, and only
    Review and Directions. */
-import { useState, type ReactNode } from 'react';
+import { useState, type CSSProperties, type ReactNode } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useReadOnly } from '../../app/account.js';
 import { tip } from '../../components/HoverLabel.js';
@@ -93,8 +93,19 @@ interface VersionPickProps {
   text?: string | undefined;
 }
 
+/** The versions menu: under the top bar, a little left of its button, inside the window. */
+const VERSIONS_WIDTH = 330;
+function under(button: HTMLElement | null): CSSProperties {
+  const chip = button?.getBoundingClientRect();
+  const bar = button?.closest('.rv-top')?.getBoundingClientRect();
+  if (!chip || !bar) return {};
+  const left = Math.max(16, Math.min(chip.left - 35, window.innerWidth - VERSIONS_WIDTH - 16));
+  return { left, top: bar.bottom + 4 };
+}
+
 function VersionPick({ workspace, onCompare, onHandOff, text }: VersionPickProps) {
   const popup = usePopup();
+  const [at, setAt] = useState<CSSProperties>();
   const pick = useVersionPick(workspace);
   const { answer, version, older } = workspace;
   const label = text ?? versionLabel(answer.versions, version);
@@ -107,7 +118,10 @@ function VersionPick({ workspace, onCompare, onHandOff, text }: VersionPickProps
         aria-haspopup="menu"
         aria-expanded={popup.open}
         aria-label={`Version ${label}${older ? ', read only' : ''}`}
-        onClick={() => popup.setOpen(!popup.open)}
+        onClick={() => {
+          setAt(under(popup.button.current));
+          popup.setOpen(!popup.open);
+        }}
       >
         {!older && <span className="dz-dot" aria-hidden="true" />}
         {label}
@@ -116,7 +130,8 @@ function VersionPick({ workspace, onCompare, onHandOff, text }: VersionPickProps
       {popup.open && (
         <div
           ref={popup.menu}
-          className="dz-pop"
+          className="dz-pop is-versions"
+          style={at}
           role="menu"
           tabIndex={-1}
           aria-label="Versions"

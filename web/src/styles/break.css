@@ -54,6 +54,7 @@ button.st-select strong {
   margin: var(--space-4) var(--space-8);
   color: var(--body);
   font-size: var(--font-size-12);
+  font-weight: var(--weight-strong);
 }
 .bk-menu button {
   position: relative;

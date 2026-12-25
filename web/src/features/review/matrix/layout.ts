@@ -9,20 +9,30 @@ import type { Cell } from './gridKeys.js';
 /** Gaps run only between rows, never between columns (decision 012). */
 export const ROW_GAP = 16;
 export const SECTION_HEIGHT = 56;
-export const HEAD_HEIGHT = 40;
+export const HEAD_HEIGHT = 52;
 export const ROW_HEAD_WIDTH = 272;
+/** At this width and under, the grid is stacked. */
+export const STACKED = 1239;
+/** Stacked: the gap below a case, one line of its name block and that block's padding, and one
+    line of the column names (the count of cases has a line above them). */
+const STACK_GAP = 12;
+const CASE_LINE = 20;
+const CASE_PAD = 8;
+export const COLUMNS_LINE = 30;
 
-/** The grid's fixed sizes. Wide: a column of case names at the left. Narrow (760 px and under):
-    no such column; each case's name stands on a line of its own above its row, and the head has
-    a line above the column names for the cases and columns. */
+/** The grid's fixed sizes. Wide: a column of case names at the left, every column across.
+    Stacked: each case's name block stands above its pictures, and the skins take a line each,
+    filling the width. */
 export interface Metrics {
   headWidth: number;
-  headHeight: number;
-  /** The height of a case row's name line, above its tiles. */
-  caseLine: number;
+  /** Stacked only: the width one skin's columns fill, and the thumbnail height of Fit. */
+  stack?: { width: number; fitHeight: number } | undefined;
 }
-export const WIDE_METRICS: Metrics = { headWidth: ROW_HEAD_WIDTH, headHeight: HEAD_HEIGHT, caseLine: 0 };
-export const NARROW_METRICS: Metrics = { headWidth: 0, headHeight: 60, caseLine: 44 };
+export const WIDE_METRICS: Metrics = { headWidth: ROW_HEAD_WIDTH };
+export const stackedMetrics = (width: number, fitHeight: number): Metrics => ({
+  headWidth: 0,
+  stack: { width, fitHeight },
+});
 
 export interface Column {
   skin: Labelled;
@@ -199,13 +209,68 @@ export function buildLayout(model: ReviewModel, opts: LayoutOptions): MatrixLayo
   };
 }
 
-/** Pixel sizes for one thumbnail height: row heights (with the gap below) and column widths. */
-export function sizesOf(layout: MatrixLayout, tile: number, caseLine = 0) {
-  return {
-    tile,
-    rows: layout.rows.map((r) => (r.kind === 'section' ? SECTION_HEIGHT : tile + ROW_GAP + caseLine)),
-    cols: layout.columns.map((c) => Math.round(tile * c.aspect)),
-  };
+export interface Sizes {
+  tile: number;
+  /** The head's height. */
+  head: number;
+  /** Row heights, with the gap below. */
+  rows: number[];
+  /** Each column's width, its left edge and the line (skin) it is on. */
+  cols: number[];
+  lefts: number[];
+  lanes: number[];
+  laneCount: number;
+  /** The widest line. */
+  across: number;
+  /** A case row's name block above its pictures; 0 when the names are at the left. */
+  caseHeads: number[];
+}
+
+/** Each column's line and left edge: one line, or stacked, one per skin. */
+function placeColumns(layout: MatrixLayout, stacked: boolean, widthOf: (column: Column) => number) {
+  const skins = stacked ? [...new Set(layout.columns.map((c) => c.skin.id))] : [];
+  const ends: number[] = skins.map(() => 0);
+  const cols = layout.columns.map(widthOf);
+  const lanes = layout.columns.map((c) => Math.max(0, skins.indexOf(c.skin.id)));
+  const lefts = lanes.map((lane, i) => {
+    const left = ends[lane] ?? 0;
+    ends[lane] = left + (cols[i] ?? 0);
+    return left;
+  });
+  return { cols, lanes, lefts, laneCount: Math.max(1, skins.length), across: Math.max(0, ...ends) };
+}
+
+/** The width of one unit of aspect: the thumbnail height, except stacked, where the widest skin
+    fills the line at Fit and grows or shrinks with the scale from there. */
+function unitOf(layout: MatrixLayout, tile: number, stack: Metrics['stack']): number {
+  if (!stack) return tile;
+  const bySkin = new Map<string, number>();
+  for (const c of layout.columns) bySkin.set(c.skin.id, (bySkin.get(c.skin.id) ?? 0) + c.aspect);
+  const widest = Math.max(0, ...bySkin.values());
+  return widest > 0 ? ((stack.width / widest) * tile) / stack.fitHeight : tile;
+}
+
+/** Pixel sizes for one thumbnail height. `flagLines` says how many lines a case's marks take,
+    for the stacked name block. */
+export function sizesOf(
+  layout: MatrixLayout,
+  tile: number,
+  metrics: Metrics,
+  flagLines: (row: CaseRow) => number,
+): Sizes {
+  const stacked = metrics.stack !== undefined;
+  const unit = unitOf(layout, tile, metrics.stack);
+  const round = stacked ? Math.floor : Math.round;
+  const placed = placeColumns(layout, stacked, (c) => round(unit * c.aspect));
+  const caseHeads = layout.rows.map((r) =>
+    stacked && r.kind === 'case' ? CASE_PAD + CASE_LINE * (2 + flagLines(r)) : 0,
+  );
+  const rows = layout.rows.map((r, i) => {
+    if (r.kind === 'section') return SECTION_HEIGHT;
+    return (caseHeads[i] ?? 0) + placed.laneCount * tile + (stacked ? STACK_GAP : ROW_GAP);
+  });
+  const head = stacked ? COLUMNS_LINE * (1 + placed.laneCount) : HEAD_HEIGHT;
+  return { tile, head, rows, caseHeads, ...placed };
 }
 
 const clampTo = (n: number, length: number) => Math.max(0, Math.min(length - 1, n));

@@ -154,9 +154,9 @@ function PanelHead(props: {
       <button
         type="button"
         className="icon-btn panel-x"
-        aria-label="Hide comments"
+        aria-label="Close the panel"
         onClick={onClose}
-        {...tip('Hide comments (t or Escape)')}
+        {...tip('Close the panel (t or Escape)')}
       >
         <span aria-hidden="true">×</span>
       </button>
