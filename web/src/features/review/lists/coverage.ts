@@ -109,7 +109,9 @@ function leftGroups(model: ReviewModel): GroupSpec[] {
   // An unlisted case has no line to name a board, so it is counted under its own group, not here.
   const noBoard = model.cases
     .filter((c) => list && c.status !== 'unlisted' && !model.hasBoard(c.id))
-    .map((c) => caseEntry(model, c, c.board ? `Board ${c.board} not in the bundle` : 'No board named'));
+    .map((c) =>
+      caseEntry(model, c, c.board ? `Board ${c.board} not in the bundle` : 'No design picture was uploaded with it.'),
+    );
   const run = changedInRun(model);
   return [
     ['run', 'Changed in this run', run, 'No screenshot comparison failed in the run', !list || run.length > 0],
@@ -125,7 +127,7 @@ function leftGroups(model: ReviewModel): GroupSpec[] {
       list ? 'Every captured case is in the case list' : NO_LIST,
       list || unlisted.length > 0,
     ],
-    ['no-board', 'No board reference', noBoard, noBoardNote(model), list],
+    ['no-board', 'No board named', noBoard, noBoardNote(model), list],
   ];
 }
 

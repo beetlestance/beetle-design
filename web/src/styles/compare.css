@@ -137,7 +137,7 @@
   display: inline-flex;
   flex: none;
   align-items: center;
-  gap: var(--space-6);
+  gap: var(--space-4);
   height: 28px;
   padding: 0 var(--space-10);
   border-radius: var(--pill);
@@ -176,6 +176,8 @@
     width: max-content;
     max-width: 132px;
     height: auto;
+    min-height: 28px;
+    padding-block: var(--space-4);
     line-height: 1.25;
     text-align: center;
     text-wrap: balance;
@@ -398,8 +400,12 @@
 .cmp-regions {
   position: absolute;
   inset: 0;
+  container-type: size;
   z-index: 2;
   pointer-events: none;
+}
+.shot-box:has(.cmp-regions) .pin {
+  z-index: 3;
 }
 .cmp-region {
   position: absolute;
@@ -409,15 +415,17 @@
 }
 .cmp-region-n {
   position: absolute;
-  /* Above the box, never over it: the number must not hide the change it points at. */
-  bottom: 100%;
-  left: -1.5px;
+  /* Left of the box, level with its middle: it hides neither the change it points at nor the
+     number of a box above or below. At the picture's left edge it moves in, to stay whole. */
+  top: 50%;
+  right: min(calc(100% + 1.5px), calc(100% + var(--x) * 1cqw - 24px));
+  transform: translateY(-50%);
   /* 24 px: the smallest pointer target (WCAG 2.5.8). */
   min-width: 24px;
   height: 24px;
   padding: 0 var(--space-6);
   border: 0;
-  border-radius: 3px 3px 0 0;
+  border-radius: 3px;
   background: var(--cmp-amber);
   color: #1d1606;
   font: var(--weight-strong) var(--font-size-12)/24px var(--sans);
@@ -482,7 +490,7 @@ button.cmp-region-n:hover {
   top: 76px;
 }
 /* Between the phone, which drops the counts, and a wide window, they take a second row. */
-@media (min-width: 761px) and (max-width: 900px) {
+@media (min-width: 761px) and (max-width: 1239px) {
   .mx .mx-tools {
     height: 92px;
     flex-wrap: wrap;

@@ -2,6 +2,7 @@
    it differs from Before, in After's own proportions. A region's number opens Swipe at 1:1 on
    it. A box over most of the image says nothing, so none is drawn then; the status line says
    "most of the image differs" instead. */
+import type { CSSProperties } from 'react';
 import { tip } from '../../../components/HoverLabel.js';
 import type { Regions } from './data.js';
 import type { Box } from './Swipe.js';
@@ -12,7 +13,9 @@ export function drawnRegions(regions: Regions | undefined): Box[] {
   return regions.regions;
 }
 
-const place = (r: Box, size: { width: number; height: number }) => ({
+/** --x is the box's left edge as a share of the picture, which keeps its number inside it. */
+const place = (r: Box, size: { width: number; height: number }): CSSProperties => ({
+  ['--x' as string]: (r.x / size.width) * 100,
   left: `${(r.x / size.width) * 100}%`,
   top: `${(r.y / size.height) * 100}%`,
   width: `${(r.width / size.width) * 100}%`,

@@ -15,6 +15,9 @@ export interface CellProps {
   id: string;
   left: number;
   width: number;
+  /** Stacked: the cell's line below the case's name; otherwise it fills the row. */
+  top?: number | undefined;
+  height?: number | undefined;
   tabbable: boolean;
   onOpen: () => void;
   /** Changed since: what changed in this cell since Before. */
@@ -127,7 +130,7 @@ function describeShot(model: ReviewModel, shot: Shot, where: string, changes: Ch
     is. Marks use the status colours only: a dot for findings, a ring for not scanned; while
     Changed since is on, a ring and a flag for what changed and a dim tile for what did not. */
 export function MatrixCell(props: CellProps) {
-  const { colIndex, id, left, width, tabbable, onOpen } = props;
+  const { colIndex, id, left, width, top, height, tabbable, onOpen } = props;
   const cell = describe(props);
   return (
     <div
@@ -138,7 +141,7 @@ export function MatrixCell(props: CellProps) {
       tabIndex={tabbable ? 0 : -1}
       data-cell={id}
       className={`mx-cell ${cell.className}`}
-      style={{ left, width }}
+      style={{ left, width, top, height }}
       onClick={onOpen}
       onKeyDown={(event) => {
         if (event.key !== 'Enter' && event.key !== ' ') return;

@@ -149,17 +149,26 @@ const AT: Record<ConditionId, string> = {
   rtl: 'Read right to left',
 };
 
-/** Under a condition: how many of the findings show there. */
-function AtCondition({ design, breaks }: { design: Design; breaks: BreakLook }) {
-  const { condition, result, left } = breaks;
-  if (!condition || left.length === 0) return null;
-  const name = placeName(design, condition);
-  const shown = left.filter((f) => f.places.includes(condition)).length;
+/** How many of the findings listed for this size are marked on the page: the number of numbers. */
+function markedLine({ left, marks, place }: BreakLook): string {
+  const listed = left.filter((f) => f.places.includes(place));
+  if (listed.length === 0) return 'no finding is listed for this size.';
+  const marked = marks.filter((m) => listed.includes(m.finding)).length;
+  return `${marked} of the ${listed.length} listed for this size ${marked === 1 ? 'is' : 'are'} marked.`;
+}
+
+/** At the size or condition on the board: what of the list is seen there. */
+function AtSize({ design, breaks }: { design: Design; breaks: BreakLook }) {
+  const { condition, result, left, asks, looking, place } = breaks;
+  const marking = asks && !looking;
+  if (left.length === 0 || (!condition && !marking)) return null;
+  const name = placeName(design, place);
+  if (!result.looked.includes(place)) return <p className="bk-say">Break UI has not looked at {name}.</p>;
+  const at = condition ? AT[condition] : `At ${name.toLowerCase()} width`;
+  const listed = left.filter((f) => f.places.includes(place)).length;
   return (
-    <p className="bk-say">
-      {result.looked.includes(condition)
-        ? `${AT[condition]}: ${shown} of the ${left.length} show here.`
-        : `Break UI has not looked at ${name}.`}
+    <p className="bk-say" role="status">
+      {at}: {marking ? markedLine(breaks) : `${listed} of the ${left.length} are listed for this size.`}
     </p>
   );
 }
@@ -190,7 +199,7 @@ function Ended({ at, breaks }: { at: At; breaks: BreakLook }) {
       ) : (
         <p className="bk-say">{foundLine({ ...result, findings: left }, sorted)}</p>
       )}
-      <AtCondition design={at.design} breaks={breaks} />
+      <AtSize design={at.design} breaks={breaks} />
     </>
   );
 }

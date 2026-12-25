@@ -95,7 +95,7 @@ const PATHS = {
   ),
   prev: <path d="M15 18l-6-6 6-6" />,
   next: <path d="M9 18l6-6-6-6" />,
-  edit: <path d="M12 20h8M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4z" />,
+  edit: <path d="M4 20l4-1 11-11-3-3L5 16zM14 7l3 3" />,
   trash: <path d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M6 7l1 12a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1l1-12" />,
   more: <path d="M5 12h.01M12 12h.01M19 12h.01" />,
   copy: (

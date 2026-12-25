@@ -148,7 +148,7 @@ function useLead(model: ReviewModel): string {
   const { answer, version, pairing } = useSides();
   const name = useRevisionName(model.project.id)(model.revision.id, model.revision.label);
   const against = answer && version && pairing ? ` against design ${versionLabel(answer.versions, version)}` : '';
-  return `Revision ${name}${against}. Scans come with the screenshots.`;
+  return `Version ${name}${against}. Scans come with the screenshots.`;
 }
 
 /** An old link to Findings or Coverage is rewritten to Checks; a finding it names opens its cell. */

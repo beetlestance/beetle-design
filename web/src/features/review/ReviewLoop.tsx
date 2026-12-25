@@ -16,7 +16,7 @@ interface LoopProps {
 
 /** What the case announcement says when another case opens: its place and title. */
 export function caseNews(position: number, total: number, title: string): string {
-  return `Case ${position} of ${total}: ${title}`;
+  return `State ${position} of ${total}: ${title}`;
 }
 
 /** A polite announcement each time another case opens (not for the one the page opened on), so a
@@ -39,9 +39,9 @@ function Step({ to, way, onPick }: { to: Unit | undefined; way: 'Previous' | 'Ne
     <button
       type="button"
       className="icon-btn"
-      aria-label={`${way} case`}
+      aria-label={`${way} state`}
       // The hover label's hint cannot hold brackets, so they are dropped from the name.
-      {...tip(to ? `${way}: ${to.name.replace(/[()]/g, '')} (${key})` : `${way} case (${key})`)}
+      {...tip(to ? `${way}: ${to.name.replace(/[()]/g, '')} (${key})` : `${way} state (${key})`)}
       disabled={!to}
       onClick={() => to && onPick(to)}
     >
@@ -67,7 +67,7 @@ export function ReviewLoop(props: LoopProps) {
       {before && <span className="vsep" aria-hidden="true" />}
       <Step way="Previous" to={index > 0 ? units[index - 1] : undefined} onPick={onPick} />
       <span className="pos">
-        <span className="sr-only">Case </span>
+        <span className="sr-only">State </span>
         {at} / {total}
       </span>
       <Step way="Next" to={index < 0 ? undefined : units[index + 1]} onPick={onPick} />
@@ -89,11 +89,11 @@ export function IdleLoop({ total }: { total?: number | undefined }) {
         <Icon name="comment" />
       </button>
       <span className="vsep" aria-hidden="true" />
-      <button type="button" className="icon-btn" aria-label="Previous case" disabled>
+      <button type="button" className="icon-btn" aria-label="Previous state" disabled>
         <Icon name="prev" />
       </button>
       <span className="pos">{total === undefined ? '–' : `– / ${total}`}</span>
-      <button type="button" className="icon-btn" aria-label="Next case" disabled>
+      <button type="button" className="icon-btn" aria-label="Next state" disabled>
         <Icon name="next" />
       </button>
       <span className="vsep" aria-hidden="true" />

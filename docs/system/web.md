@@ -132,9 +132,10 @@ revision unless named, one case at a time. Nginx serves `index.html` for any pat
   pixels, Enter places, Escape returns; `pinPlace.ts`, `PinPlacer.tsx`), in Beside and Alone only.
   Each saved comment's pin is a button ("Show comment N", every skin): it opens the comments
   panel on that comment, which takes focus, and the pin pulses once (`useCommentLinks.show`).
-- **Accessibility**: opening another case is announced ("Case 2 of 6: title"); Escape on a
+- **Accessibility**: opening another case is announced ("State 2 of 6: title"); Escape on a
   panel returns focus to its button. A five-step guide opens on the first Review in a browser
-  and on `?`.
+  and on `?`. It rings the part it explains and dims nothing; the open panel stays (on a phone
+  it closes), so the picture keeps its size.
 - **Keys**: `j`/`k`/arrows, `s`, `v`, `b`, `g`, `l`, `f`, `t`, `c`, `a`, `p`, `e`, `?`,
   `h` (findings), Escape, `1`–`3` (Review, Matrix, Checks), `0` (Fit), Shift+`0` (1:1), `+`/`=`/`-`. None act in a field, with Ctrl/⌘ or
   while a dialog is open. **Keyboard shortcuts** (Help menu; `components/shortcuts.ts`,
@@ -157,14 +158,14 @@ At 760 px and under (`styles/narrow.css`; wide windows are unchanged, see the
   card sits at the end of the bar.
 - **Review loop**: its own pill beside the bar from 561 px; its own full-width row at 560 px and
   under.
-- **Dock**: spans the window and scrolls sideways inside its pill, faded at the edge with more.
+- **Dock**: spans the window and scrolls sideways inside its pill, faded at the edge with more;
+  at 390 px every group up to Run shows without scrolling.
+- **Screens sheet**: 62 % of the height, with its selects and Close in one row.
 - **Comments and the comment box**: a full-width bottom sheet, at most 62 % of the height, never
   over the review loop. At 560 px and under a first visit shows one image (Alone); a saved
   comparison choice wins. A single image stands at the top, under the bars.
-- **Matrix**: no name column; each case's name is on its own line above its row and stays at
-  the left while the columns, side by side without gaps, scroll together. Fit keeps tiles at
-  least 120 px (150 px at 560 px and under) high, so columns scroll rather than shrink. The
-  filter panel is the Filters button's overlay; the bundle counts are hidden.
+- **Matrix**: stacked (see below); the filter panel is the Filters button's overlay and the
+  bundle counts are hidden.
 - **Home** at 480 px and under: the wordmark and the account name show only their marks, and
   Add project spans the width; project rows stack.
 
@@ -178,7 +179,11 @@ At 760 px and under (`styles/narrow.css`; wide windows are unchanged, see the
   under; `/` focuses search) holds search, Show (all, problems only and a chip per problem
   kind), **Changed since**, review state, skins, viewports and sections, all in the link. The
   toolbar has Fit and steps (pinch steps too), Crop or Whole, magnifier (`z`), more viewports
-  (`more=1`), surround and the bundle counts.
+  (`more=1`), surround and the bundle counts, which take a second row from 761 to 1239 px. At
+  1239 px and under the grid is stacked: each
+  case's name, id and marks stand on their own lines above its pictures, each skin takes a line
+  of its own, and Fit fills the width at 130 px high (96 px at 760 px and under), so nothing
+  scrolls sideways until a larger step is chosen.
 - **Checks** (`?view=checks`; `features/checks`, `review/lists`): totals that filter (`show=`),
   then one table grouped by screen, a row per state and a column per theme and size: errors,
   warnings and notices, nothing found, not scanned, missing or not captured. A cell opens its
@@ -248,11 +253,16 @@ Review. The link carries `version`, `profile`, `content`, `skin`, `vp`, `at` and
   viewport chips filter; a cell or screen name opens Review. The filters are a panel at the left
   (search, all or problems only, review status, content, skins, viewports, screens; a button opens
   it on a narrow window). Fit, − and +, the surrounds and the counts are above the grid, and there
-  is no dock.
+  is no dock. Each state's row says what the checks found in it (the Matrix checks
+  nothing; the count shows only where this browser has a result for every size and skin of the
+  state, from [Checks](#checks) or remembered), where it
+  stands, its open comments and whether it does not load. Below 1240 px the counts above the grid
+  are the screens and states alone.
 - **Review** (`/design/screens/{screen}?state=&run=1`): at the left (`s`; `components/ScreenTree`)
   Theme and Content ([below](#content-and-conditions)), chips **All** and **Needs you** (changes requested, or fixed to check), and
   every screen with its states, status marks and open comment counts. Previous and next go through
-  every state of every screen. The dock has the panel, sizes, zoom, surround, Focus (`f`) and Pin
+  every state of every screen. Every state of an approved screen is marked approved, with its open
+  comment count; one that does not load is not decided. The dock has the panel, sizes, zoom, surround, Focus (`f`) and Pin
   (`p`), Compare and **Run**; a phone's has no zoom, surround, Focus or Pin. Running, a
   `data-opens` trigger moves between the states by their start condition; Escape or a press outside
   goes back to the default state. While an agent holds a screen's lock, the dock ends with a
@@ -285,7 +295,7 @@ Review. The link carries `version`, `profile`, `content`, `skin`, `vp`, `at` and
   away above the resolved ones, each with a small still picture of the old version; one that moved says where it is from, with **See it as it was**. Comments on screens
   the version no longer has are behind a line at the foot of the states.
 - **Hand off vN** (`handoff/`), under a named version in the picker, in "⋯" on a phone: a dialog with each screen's
-  [status](designs.md#handoff), what is still open, states that do not load, the **Notes for the builder** in one line
+  [status](designs.md#handoff) (an approved screen that changed later reads **Changed since approval**), what is still open, states that do not load, the **Notes for the builder** in one line
   (those of the chosen screens, or of all while none is chosen), the words for an agent, and
   **Download .zip**. **Include the N screens not approved** asks for `screens=all`. Every role has it.
   Above 600 px what follows the list has its heading beside it, so the dialog keeps its height.
@@ -342,6 +352,10 @@ on the first screen that differs in any of them; the screen menu says which scre
 screen or state one of them lacks reads "Not in this direction". A desktop window shows them all
 in a grid (one row at a phone's size), a tablet window two and a phone one, with a switcher for
 which (`show`). The size starts at the desktop's in a desktop window and the phone's below it.
+At 760 px and under the screen pager has the second row of the top bar, and the bottom bar is only
+as wide as its buttons.
+The version in the path is the design's version menu; directions belong to the newest version, so
+choosing an older one opens the design's Matrix at it.
 
 - The left panel is Review's: Theme, Content, the screens and states, and **Closed N** at its foot.
 - Each column has its name, sentence, **Review**, its comment count and, for a project Admin,
@@ -425,7 +439,7 @@ sorted break keep the name.
 | Token drift | A colour, font size, radius or spacing that no token of the skin gives, judged where it is set |
 | Overflow | The page scrolls sideways (names what reaches past the edge, or whose text does), or an element scrolls both down and sideways |
 | Clipping | Text partly hidden by a box around it, with no ellipsis or line limit (text hidden whole, or reached by scrolling, is not reported); letters whose ink is cut at the top or bottom by more than a pixel (measured from the font's glyphs, so a tight line height counts only when the letters really reach); text that spills out of its box or the one around it, when that is drawn (a background, or borders on two sides) |
-| Overlap | Text or a control over another, when neither is positioned, moved, pulled by a negative margin or in the other's grid cell |
+| Overlap | Text or a control over another, when neither is positioned or moved, pulled that far by a negative margin (on that side, no deeper) or in the other's grid cell |
 
 - Review checks the combination on view. Checks, while open, checks every
   combination that loads: at each viewport in the first skin, and colours only (contrast, tones,
@@ -456,24 +470,29 @@ them. An old `?try=` link opens the screen as designed.
 
 - **In Findings**: "11 fields, not tried yet" with **Break it**; while it runs, the fields done, a bar
   and **Stop**; then the findings as **Broken**, **Ugly** and **Fragile**, each with the field, what
-  happens and the sizes, numbered; **What held up**, folded (open when nothing broke); **Break again**.
-  It is above the checks once it has run, below them before. Under a condition a line says how many
-  findings show there.
+  happens and the sizes, numbered; **What held up**, folded (open when nothing broke): a line for each
+  field of data with what fits, and one each for the navigation's words and the other labels (`held.ts`);
+  **Break again**.
+  It is above the checks once it has run, below them before. While marks are asked for, a line says how many
+  of the findings listed for the size or condition on the board are marked: the number of numbers there.
+  Under a condition without marks it says how many are listed for it.
 - **One finding** (`?break=field~problem`): the value, what happens, where, from what length and the
   longest that fits, the cause, a fix with **Copy**, and **What is this?**. "i of N" and the way back;
   Escape goes back. Opening one shows the state that has the field, the content it breaks with and a
-  size or condition it shows at (the current one when it does). A link to a finding opens it only in
-  a browser that has the screen's result.
-- **Marks** (`marks.ts`, drawn by `BreakMarks.tsx`): while Findings is open over a page that does not
-  run, with **Worst case** or one finding on the board, a hidden check page draws the same view and
+  size or condition it shows at (the current one when it does). At each size a finding lists it draws
+  the page seen to show it there, and value, caption, "from" and marks are that page's. A link to a
+  finding opens it only in a browser that has the screen's result.
+- **Marks** (`marks.ts`, drawn by `BreakMarks.tsx`): while Findings is open, or no panel is, over a
+  page that does not run, with **Worst case** or one finding on the board, a hidden check page draws the same view and
   looks at it (`useBoardLook.ts`). Every finding with one of its `ids` (`lookKey`s) there is marked, and
   no other: its parts outlined in red, amber or grey, and a number, a button that opens it, at the top
-  right of the first: outside the text where the page has room. A finding the run looked for from this
-  size and did not find there is left out. The open one is larger, filled and on top; "no limit" marks
+  right of the first: outside the text where the page has room, and at the page's edge for a part below
+  or beside it. A finding the run does not list for this size is left out, unless it is open. The open one is larger, filled and on top; "no limit" marks
   its field only while it is open. An element with several findings has one mark, the worst, or the open
   one. A finding opened over Worst case stays on Worst case when it shows there. Comment pins and
   unchosen check outlines are not drawn then.
-- **Checks**: **Break all N screens** (**Stop**, then **Break again**) and a line for each screen with
+- **Checks**: headed **Break UI** with the number of screens until a run is done, then the counts by
+  level. **Break all N screens** (**Stop**, then **Break again**) and a line for each screen with
   content fields and **Break it**: "waiting", "breaking, 6 of 11 fields" with a bar, its counts by
   level or "nothing broke". Counts open the findings, each with **Open in Review**. Once nothing is
   going the lines are worst first; with more than 8 screens those where nothing broke are folded.
@@ -487,20 +506,33 @@ them. An old `?try=` link opens the screen as designed.
 tab is hidden, **Stop** keeps what was found, a screen that fails does not stop the others, and
 leaving the design ends it.
 
-1. **Places** (`places.ts`): the narrowest and widest viewport, 320 px, and at the widest viewport
-   text at 200 % and, for an `rtl` design, right to left.
+1. **Places** (`places.ts`): the narrowest and widest viewport, 320 px, one viewport between them
+   when the design has three or more, and at the widest viewport text at 200 % and, for an `rtl`
+   design, right to left. The one between adds at most a quarter to the looks at a design with a phone
+   wider than 320 px.
 2. **Baseline**: the page as designed in each state at each place. Only what it does not have is
-   news (`lookKey`). What a condition alone breaks is a finding of the design's own content.
+   news (`lookKey`). A field counts as shown when its element is on this page or on a set's page that
+   fills it; only fields never shown, with no finding, are said to be not tried. What a condition alone breaks is a finding of the design's own content.
 3. **Sets**: whole fixtures (`rounds.ts`), every field at once. The conditions take sets without the
    interface's own words, so a translation and a condition are not mixed.
 4. **Field** (`attribute.ts`): each new problem is tried with one value alone, the nearest fields
    first. If none does it, the finding says it needs other long content (`together`). A text or list
    is halved to the longest that fits.
 5. **Cause and fix**: `explain`, once for each finding's problem.
-6. **Findings** (`group.ts`): what one field's one fault does (the page scrolls, text spills, a
+6. **A page for each size** (`settle.ts`): for every size a finding lists, a page is drawn there and
+   seen to have it: the value of its page elsewhere if that does it here too, else what the set of
+   this size had, narrowed again, and halved to the size it breaks from here. A size with no such page
+   is not listed. A result keeps only the values put in (`Use`s), not the content. "From" in a list and
+   the suggested schema limit are the smallest of any size.
+7. **Findings** (`group.ts`): what one field's one fault does (the page scrolls, text spills, a
    control is out of reach) is one finding at its worst level, and so are fields that break parts
    alike in the same way, or cut one word in the same place. What only a translation breaks is Fragile. A text or list with no limit and
    nothing else wrong is a finding of its own (`limits.ts`).
+8. **Worst case after the run** (`worst.ts`): for each size, the values of the findings listed there
+   are put into the Worst case set, worst first: values for one field go into different rows of its
+   list, a row that gets them being the Demo row again. A translation, and a second value for a field
+   there is one of, stay off. The page is looked at once, and the board draws it after a run; before
+   and during one it draws the set.
 
 #### Remembered results
 
@@ -569,8 +601,8 @@ with its own content has too (`lookKey`).
 CSS is added to the page one candidate at a time, the fewest declarations first, at most 60 for a
 finding. One is offered only when the finding is gone, nothing new is found and no text is left in a
 column a few letters wide; then it is taken out and scroll positions are put back. The selector is the
-design's rule that sets the property when it names only that part, else a class of the part or its
-`data-id`. With no CSS that works, `fix` is null, and `cause` is said only where the style itself shows
+design's rule that sets the property when it names only that part, else the design's classes that pick
+it out (its own, or a holder's before them), else its `data-id` (`selector.ts`). With no CSS that works, `fix` is null, and `cause` is said only where the style itself shows
 it. After 10 s the rest are left out, to be asked again.
 
 ### Sorting what breaks

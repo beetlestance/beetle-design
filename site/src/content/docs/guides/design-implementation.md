@@ -30,9 +30,10 @@ In the design's Review, open the version menu (**⋯** on a phone) and choose **
 which screens are approved:
 
 - **Approved**: at this version, or earlier with nothing changed since.
-- **Not decided**, **Changes requested** or **Fixed, check it**: left out, unless you tick **Include the screens not
-  approved**. They are then marked everywhere in the handoff. A screen approved earlier whose markup, or a token, style
-  or content file, is different now is Not decided and says so. Approve it again to hand it off.
+- **Changed since approval**: approved earlier, and its markup, or a token, style or content file, is different now.
+  Approve it again to hand it off.
+- **Not decided**, **Changes requested**, **Fixed, check it** or **Changed since approval**: left out, unless you tick
+  **Include the screens not approved**. They are then marked everywhere in the handoff.
 
 **Notes for the builder** names what the product's own code has to handle for the content on the screens being handed
 off, which the design's styles cannot: initials, "1 member", number, money and date formats and missing values. With no

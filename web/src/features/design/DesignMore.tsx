@@ -92,8 +92,8 @@ export function DesignMore(props: {
 }) {
   const { workspace, view, onView, items = [] } = props;
   const { direction } = workspace;
-  // A direction, and the screen of them, have no versions to choose from.
-  const versioned = direction === undefined && view !== 'directions';
+  // A direction has no versions to choose from.
+  const versioned = direction === undefined;
   const popup = usePopup();
   const { answer, version } = workspace;
   return (

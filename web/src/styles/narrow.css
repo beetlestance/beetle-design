@@ -25,6 +25,11 @@
 .more-menu button[aria-checked='true'] .more-keys {
   display: none;
 }
+/* Each screen's row spans the menu, so its tick or key stands at the end. */
+.more-menu [role='group']:not(.more-row) {
+  display: flex;
+  flex-direction: column;
+}
 .more-menu .help-labels {
   justify-content: space-between;
   min-height: 48px;
@@ -86,8 +91,8 @@
   content: none;
 }
 .more-menu .more-seg button[aria-checked='true'] {
-  background: var(--thumb);
-  box-shadow: var(--shadow-thumb);
+  background: var(--press);
+  box-shadow: var(--edge-field);
   color: var(--ink);
 }
 
@@ -215,44 +220,6 @@
   }
   .mx .mx-main {
     left: 0;
-  }
-  .mx-narrow .mx-corner {
-    position: sticky;
-    left: 0;
-    width: min(calc(100vw - 24px), 420px);
-    height: 20px;
-    align-items: center;
-    padding: var(--space-4) var(--space-12) 0;
-    box-shadow: none;
-    background: transparent;
-    font-size: var(--font-size-12);
-  }
-  .mx-narrow .mx-colhead {
-    padding-top: 38px;
-  }
-  /* A case's name on its own line above its row, kept in view while the columns scroll. */
-  .mx-narrow .mx-rowhead {
-    position: sticky;
-    left: 0;
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    align-content: center;
-    gap: 0 var(--space-10);
-    width: min(calc(100vw - 24px), 420px);
-    height: var(--mx-line);
-    padding: var(--space-4) var(--space-12);
-  }
-  .mx-narrow .mx-title {
-    grid-column: 1 / -1;
-  }
-  .mx-narrow .mx-flags {
-    flex-wrap: nowrap;
-    overflow: hidden;
-    white-space: nowrap;
-  }
-  .mx-narrow .mx-cell {
-    top: var(--mx-line);
-    height: calc(100% - var(--mx-line));
   }
 }
 

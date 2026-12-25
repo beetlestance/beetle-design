@@ -19,21 +19,17 @@ a.btn {
   align-self: flex-start;
   text-decoration: none;
 }
-/* A comment's Resolve is one of many on a panel, so it is quiet. */
 .btn.ghost,
-.btn.plain,
-.cm .btn {
+.btn.plain {
   background: transparent;
   color: var(--ink);
   font-weight: var(--weight-regular);
 }
-.btn.ghost,
-.cm .btn {
+.btn.ghost {
   box-shadow: var(--edge-strong);
 }
 .btn.ghost:hover,
-.btn.plain:hover,
-.cm .btn:hover {
+.btn.plain:hover {
   background: var(--hover);
 }
 .btn.danger {
@@ -96,6 +92,9 @@ a.btn {
   color: var(--body);
   font-size: var(--font-size-16);
   line-height: 1;
+}
+.dialog.is-approve {
+  width: min(420px, 100%);
 }
 .ico {
   width: 18px;

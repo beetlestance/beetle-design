@@ -6,7 +6,7 @@ import { useSearchParams } from 'react-router-dom';
 import { tip } from '../../components/HoverLabel.js';
 import { Icon } from '../../components/Icon.js';
 import { usePopup } from '../../components/usePopup.js';
-import { useEarlier } from './compare/data.js';
+import { useEarlier, useRevisionList } from './compare/data.js';
 import { STOP, useCompareLink } from './compare/link.js';
 import type { ReviewModel } from './model.js';
 import { revisionRows, sourceOf, useRevisionName } from './revisions.js';
@@ -84,7 +84,9 @@ export function VersionPicker({ model, project }: { model: ReviewModel; project:
   const menuId = useId();
   const { id, label, createdAt } = model.revision;
   const name = useRevisionName(project)(id, label);
-  const said = `Revision ${name}: ${sourceOf(label)}, ${when.format(new Date(createdAt))}`;
+  const design = useRevisionList(project).revisions.find((r) => r.id === id)?.design?.name;
+  const built = design ? `. Built from design ${design}` : '';
+  const said = `Implementation ${name}: ${sourceOf(label)}, ${when.format(new Date(createdAt))}${built}`;
   return (
     <span className="cmp-picker rv-versions">
       <button
@@ -94,7 +96,7 @@ export function VersionPicker({ model, project }: { model: ReviewModel; project:
         aria-haspopup="menu"
         aria-expanded={popup.open}
         aria-controls={popup.open ? menuId : undefined}
-        aria-label={`${said}. Implementation versions`}
+        aria-label={`Version ${name}`}
         {...tip(said)}
         onClick={() => popup.setOpen(!popup.open)}
         onKeyDown={(event) => {

@@ -14,6 +14,7 @@ export function ApproveDialog(props: {
   const approve = useRef<HTMLButtonElement>(null);
   return (
     <Dialog
+      className="is-approve"
       labelledBy={titleId}
       describedBy={bodyId}
       canClose
@@ -21,7 +22,12 @@ export function ApproveDialog(props: {
       initialFocus={approve}
       returnFocus={returnFocus}
     >
-      <h2 id={titleId}>{`Approve with ${open} open ${open === 1 ? 'comment' : 'comments'}?`}</h2>
+      <div className="sheet-head">
+        <h2 id={titleId}>{`Approve with ${open} open ${open === 1 ? 'comment' : 'comments'}?`}</h2>
+        <button type="button" className="icon-btn panel-x" aria-label="Close" onClick={onCancel}>
+          ×
+        </button>
+      </div>
       <div id={bodyId} className="dialog-body">
         <p>{open === 1 ? 'The comment stays open.' : 'The comments stay open.'}</p>
       </div>

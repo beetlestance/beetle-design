@@ -22,27 +22,32 @@ const CONDITIONS: Record<string, string> = { '320': '320 px', text200: 'text at 
 export const placeName = (design: Design, id: string) =>
   design.file.viewports.find((v) => v.id === id)?.label ?? CONDITIONS[id] ?? id;
 
-const list = new Intl.ListFormat('en', { type: 'conjunction' });
+const list = new Intl.ListFormat('en-GB', { type: 'conjunction' });
 
-/** The design's widths widest first, then the conditions. */
+/** A size's label inside a sentence: "phone", but "iPad" and "XL" as they are. */
+const within = (name: string) => (/^[A-Z][a-z]/.test(name) ? name.charAt(0).toLowerCase() + name.slice(1) : name);
+
+const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+
+/** The design's widths widest first, then 320 px and the conditions. */
 function inOrder({ file }: Design, places: readonly string[]): string[] {
   const widths = [...file.viewports].sort((a, b) => b.width - a.width).map((v) => v.id);
-  return [...widths.filter((id) => places.includes(id)), ...places.filter((id) => !widths.includes(id))];
+  const order = [...widths, ...Object.keys(CONDITIONS)];
+  return order.filter((id) => places.includes(id));
 }
 
-/** A finding's line: "All sizes", or where it shows. */
+const said = (design: Design, ids: readonly string[]) =>
+  capital(list.format(inOrder(design, ids).map((id) => within(placeName(design, id)))));
+
+/** A finding's line: "All sizes", which takes 320 px in, or where it shows. */
 export function placesShort(design: Design, { places }: Finding): string {
-  const all = design.file.viewports.every((v) => places.includes(v.id));
-  const others = places.filter((id) => !design.file.viewports.some((v) => v.id === id));
-  const named = (ids: string[]) => ids.map((id) => placeName(design, id));
-  if (all) return others.length > 0 ? list.format(['All sizes', ...named(others)]) : 'All sizes';
-  return list.format(named(inOrder(design, places)));
+  const widths = design.file.viewports.map((v) => v.id);
+  if (!widths.every((id) => places.includes(id))) return said(design, places);
+  const under = inOrder(design, places).filter((id) => id !== '320' && !widths.includes(id));
+  return list.format(['All sizes', ...under.map((id) => placeName(design, id))]);
 }
 
-export function placesText(design: Design, { places }: Finding): string {
-  const text = list.format(inOrder(design, places).map((id) => placeName(design, id)));
-  return `${text.charAt(0).toUpperCase()}${text.slice(1)}.`;
-}
+export const placesText = (design: Design, { places }: Finding) => `${said(design, places)}.`;
 
 /** "31 characters. Up to 30 fit." */
 export function fromText({ from, fits }: Finding): string {

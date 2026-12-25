@@ -10,7 +10,9 @@ import { LoupeIcon } from '../review/matrix/MatrixTools.js';
 import { useLoupe } from '../review/matrix/useLoupe.js';
 import { FRAMES, type Frame } from '../review/useViewPrefs.js';
 import { DesignLoupe } from './DesignLoupe.js';
+import { resultOf } from './checkStore.js';
 import { DesignTop } from './DesignTop.js';
+import { findingsOf, plural } from './findings.js';
 import { useKept, type Kept } from './kept.js';
 import { AbsentRows, AbsentScreens } from './NotInDesign.js';
 import { CELL_HEIGHT, MatrixCell, cellWidth } from './MatrixCell.js';
@@ -22,6 +24,7 @@ import { chosen, wantedOf, wantedScreens, type Choices } from './matrixFilter.js
 import { stateName, type Design, type ScreenDef, type StateDef } from './model.js';
 import { useDesignReview } from './reviewData.js';
 import { STANDING_WORDS, standingsOf, type Stood } from './standing.js';
+import { useCheckPlan } from './useChecks.js';
 import { comboKey } from './useCoverage.js';
 import { useStageChrome, type StageChrome } from './useStageChrome.js';
 import { Surrounds } from '../review/Dock.js';
@@ -51,16 +54,19 @@ interface SectionProps {
 
 interface RowSaid extends Stood {
   fails: boolean;
+  /** What the checks found; 0 unless this browser has a result for every size and skin of it. */
+  findings: number;
 }
 
-/** Under a state's name: where it stands, its open comments, and whether it loads. */
-function RowNote({ status, open, fails }: RowSaid) {
-  if (status === 'undecided' && !fails) return null;
+/** Under a state's name: what was found, where it stands, its open comments, and whether it loads. */
+function RowNote({ status, open, fails, findings }: RowSaid) {
+  if (status === 'undecided' && !fails && findings === 0) return null;
   return (
     <p className="dz-mxnote">
-      {status !== 'undecided' && <span className={`is-${status}`}>{STANDING_WORDS[status]}</span>}
+      {findings > 0 && <span className="is-changes">{plural(findings, 'finding')}</span>}
+      {status !== 'undecided' && <span className={`is-${status}`}>{STANDING_WORDS[status].toLowerCase()}</span>}
       {open > 0 && <span>{open} open</span>}
-      {fails && <span className="is-changes">Does not load</span>}
+      {fails && <span className="is-changes">does not load</span>}
     </p>
   );
 }
@@ -74,7 +80,6 @@ function Section(props: SectionProps) {
       <h2>
         <Link className="dz-mxtitle" to={path + carried(params)}>
           {screen.title} <span>{count}</span>
-          <Icon name="next" />
         </Link>
       </h2>
       {screen.states.map((state) => (
@@ -178,16 +183,25 @@ function Counts({ screens, live, columns }: { screens: ScreenDef[]; live: number
   );
 }
 
-/** What the grid shows of the design, and what it says of each state. */
+/** What the grid shows of the design, and what it says of each state. The Matrix checks nothing:
+    findings are those this browser already has. */
 function useShownRows(workspace: ReadyWorkspace, params: URLSearchParams, screens: ScreenDef[], profile: string) {
   const review = useDesignReview(workspace.project).data;
   const standings = standingsOf(workspace.design, review);
+  const plan = useCheckPlan(workspace);
   const fails = (screen: ScreenDef, state: StateDef) =>
     workspace.coverage.results.get(comboKey(screen.id, state.id, profile))?.ok === false;
-  const status = (screen: string, state: string) => standings.state(screen, state).status;
+  const stoodAt = (screen: ScreenDef, state: StateDef) => standings.state(screen.id, state.id, fails(screen, state));
+  const status = (screen: ScreenDef, state: StateDef) => stoodAt(screen, state).status;
+  const findings = (screen: ScreenDef, state: StateDef) => {
+    const jobs = plan.byCombo.get(comboKey(screen.id, state.id, profile)) ?? [];
+    const complete = jobs.every((job) => resultOf(plan.results, job)?.reason === null);
+    return complete ? findingsOf(jobs, plan.results).length : 0;
+  };
   const said = (screen: ScreenDef, state: StateDef): RowSaid => ({
-    ...standings.state(screen.id, state.id),
+    ...stoodAt(screen, state),
     fails: fails(screen, state),
+    findings: findings(screen, state),
   });
   return { rows: wantedScreens(screens, wantedOf(params), { status, fails }), said };
 }

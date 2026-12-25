@@ -24,6 +24,10 @@
 .dz-kind {
   margin-left: var(--space-4);
 }
+/* The live badge is a neutral word beside its green dot. */
+.rv-path .dz-kind.is-ok {
+  color: var(--body);
+}
 .dz-dot {
   flex: none;
   display: inline-block;
@@ -87,6 +91,9 @@
   width: min(380px, calc(100% - 2 * var(--edge)));
   max-height: calc(100dvh - 56px - 2 * var(--edge));
   overflow: auto;
+}
+.dz-pop.is-versions {
+  width: min(330px, calc(100% - 2 * var(--edge)));
 }
 .dz-pop.is-screens {
   left: 340px;
@@ -248,6 +255,9 @@
   bottom: var(--edge);
   width: 248px;
   gap: var(--space-18);
+  box-shadow:
+    0 0 0 1px var(--ring-strong),
+    var(--shadow-float);
 }
 .dz-rail h2 {
   margin: 0 0 var(--space-6) var(--space-2);
@@ -380,6 +390,7 @@
   min-width: 100%;
   padding: var(--space-8) 0 var(--space-6);
   background: var(--bg);
+  box-shadow: inset 0 -1px 0 var(--ring);
   color: var(--body);
   font-size: var(--font-size-12);
 }
@@ -416,18 +427,12 @@
 .dz-mxtitle span {
   color: var(--mute);
   font-size: var(--font-size-12);
-  font-weight: var(--weight-regular);
-}
-.dz-mxtitle .ico {
-  width: 14px;
-  height: 14px;
-  color: var(--mute);
 }
 .dz-mxlabel {
   margin: var(--space-4) 0;
-  color: var(--body);
-  font-size: var(--font-size-12);
-  font-weight: var(--weight-regular);
+  color: var(--ink);
+  font-size: var(--font-size-13);
+  font-weight: var(--weight-strong);
 }
 .dz-mxcells {
   display: flex;
@@ -544,6 +549,17 @@
   }
   .dz-page {
     padding: calc(var(--stage-top) + 12px) var(--space-16) 96px;
+  }
+}
+/* A phone: a tall board is sized to the window, not to the room above the dock, and the stage
+   scrolls its end clear of the dock. */
+@media (max-width: 760px) {
+  .dz-stage:not(.is-compare, .is-talk, .is-focus):has(> .dz-fit) {
+    padding-top: calc(var(--stage-top) - 16px);
+    padding-bottom: 40px;
+  }
+  .dz-stage:not(.is-compare, .is-talk, .is-focus) > .dz-fit > .dz-fig {
+    margin-bottom: 44px;
   }
 }
 /* An agent editing the design (decision 006): a status mark in the dock, read only. */
@@ -860,6 +876,9 @@ body:has(.dz-stage.surround-light) {
   gap: var(--space-2);
   margin-left: auto;
 }
+.cm-head .cm-was {
+  margin-left: auto;
+}
 .cm-was + .cm-tools {
   margin-left: 0;
 }
@@ -930,10 +949,22 @@ body:has(.dz-stage.surround-light) {
 .dz-mxbar .dz-narrow {
   display: none;
 }
-.dz-mx .dz-mxcells {
-  padding: var(--space-6);
-  border-radius: var(--r);
+/* Plain rows with a thin line round each page; the surround shows where a page leaves its cell bare. */
+.dz-mx .dz-mxrow {
+  margin-bottom: var(--space-12);
+}
+.dz-mx .dz-mxrow .dz-mxcells {
+  background: var(--ring-strong);
+  box-shadow: 0 0 0 1px var(--ring-strong);
+}
+.dz-mx .dz-cell:has(.dz-cell-page) {
   background: var(--surround);
+}
+/* Below a desktop the counts are the screens and states alone. */
+@media (max-width: 1239px) {
+  .dz-mx .dz-counts .dz-wide {
+    display: none;
+  }
 }
 .dz-mxnote {
   display: flex;
@@ -1005,9 +1036,6 @@ body:has(.dz-stage.surround-light) {
   column-gap: var(--space-8);
   width: auto;
   min-width: 0;
-}
-.dz-mx.is-fit .dz-mxrow {
-  margin-bottom: var(--space-12);
 }
 .dz-mx.is-fit .dz-mxcells {
   display: grid;

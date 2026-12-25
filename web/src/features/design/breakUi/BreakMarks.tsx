@@ -39,8 +39,11 @@ function placeOf(box: Box, { width, height, taken }: Page, dot: number) {
     at.left + dot <= width &&
     at.top + dot <= height &&
     !taken.some((t) => Math.abs(t.left - at.left) < dot && Math.abs(t.top - at.top) < dot);
-  const inside = { left: Math.min(Math.max(0, right - dot), width - dot), top: Math.max(0, box.top) };
-  return tries.find(free) ?? inside;
+  // At the page's edge for what is off it, in a row when several are.
+  const top = Math.min(Math.max(0, box.top), height - dot);
+  const inside = { left: Math.min(Math.max(0, right - dot), width - dot), top };
+  const beside = Array.from({ length: 12 }, (_, i) => ({ left: inside.left - i * dot, top }));
+  return tries.find(free) ?? beside.find(free) ?? inside;
 }
 
 /** That copy, else the one that reaches furthest: in a list the one most likely broken. */
@@ -68,11 +71,11 @@ export function BreakMarks(props: {
   const placed = marks.flatMap((mark) => {
     const boxes = mark.spots.flatMap(boxOf);
     const [first] = boxes;
-    // One that runs off the side is the worst broken: its number stays at the edge.
-    if (!first || first.top >= page.height) return [];
+    // One that runs off the side, or is below the fold, has its number at the page's edge.
+    if (!first) return [];
     const at = placeOf(first, page, mark.selected ? OPEN_DOT : DOT);
     page.taken.push(at);
-    return [{ ...mark, boxes, at }];
+    return [{ ...mark, boxes: boxes.filter((box) => box.top < page.height), at }];
   });
   // Drawn in the list's order, which the keyboard follows; the open one is on top by its style.
   return [...placed]

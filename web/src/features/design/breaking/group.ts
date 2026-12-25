@@ -3,12 +3,13 @@
    wrong, is a finding of its own. */
 import { anchorKey, RULES, type Rule } from '../../../../frame/protocol.js';
 import type { Design } from '../model.js';
-import { LEVELS, type Finding } from './findings.js';
+import { LEVELS, type Finding, type Shown } from './findings.js';
 import { unlimited } from './limits.js';
-import type { Observed } from './observed.js';
+import type { Observed, Page } from './observed.js';
 import type { Place } from './places.js';
 import { isOwn, nameOf, textOf, wordsFor } from './say.js';
 import type { ScreenContent } from './screen.js';
+import { pageKey } from './settle.js';
 import { valuesOf } from './values.js';
 
 /** Rules that one fault gives together: too little room shows as several of the first. */
@@ -113,9 +114,13 @@ function merged(content: ScreenContent, groups: Group[], best: (a: Observed, b: 
   return [...out.values()];
 }
 
+/** The breaks of each finding, the one it is told by first. */
+export const membersOf = (content: ScreenContent, observed: readonly Observed[]) =>
+  grouped(content, observed).map((g) => g.members);
+
 /** The break each finding is told by. */
 export const representatives = (content: ScreenContent, observed: readonly Observed[]) =>
-  grouped(content, observed).map((g) => g.members[0] as Observed);
+  membersOf(content, observed).map((members) => members[0] as Observed);
 
 function sizeOf(content: ScreenContent, one: Observed) {
   const field = content.fields.find((f) => f.name === one.field);
@@ -131,57 +136,95 @@ function limitFor(content: ScreenContent, one: Observed): Finding['limit'] {
 /** In the order the screen is looked at, the place it was first seen first. */
 function placesOrder(places: readonly Place[], first: string, found: ReadonlySet<string>): string[] {
   const all = places.map((p) => p.id).filter((id) => found.has(id));
-  return [first, ...all.filter((id) => id !== first)];
+  return [...all.filter((id) => id === first), ...all.filter((id) => id !== first)];
 }
 
 /** The row the value was put in to see it break, which is the row its page draws it in. */
-const rowOf = (one: Observed) => one.uses.find((u) => u.field === one.field && u.row !== null)?.row ?? one.row;
+const rowIn = (uses: Observed['uses'], field: string) => uses.find((u) => u.field === field && u.row !== null)?.row;
 
 /** The other parts the fault breaks: in the same way, or in others. */
-function alsoSaid(members: readonly Observed[], others: number): string {
-  if (others === 0) return '';
+function alsoSaid(members: readonly Observed[]): string {
+  const others = new Set(members.map((m) => anchorKey(m.anchors[0] ?? { file: '', id: '' }))).size - 1;
+  if (others <= 0) return '';
   const parts = others === 1 ? '1 other part' : `${others} other parts`;
   if (members.some((m) => m.rule !== members[0]?.rule)) return ` It breaks ${parts} too.`;
   return ` So ${others === 1 ? 'does' : 'do'} ${parts} like it.`;
 }
 
-function findingOf(content: ScreenContent, { kind, members, also: left }: Group, places: readonly Place[]): Finding {
-  const one = members[0] as Observed;
-  const field = content.fields.find((f) => f.name === one.field) as ScreenContent['fields'][number];
-  const size = sizeOf(content, one);
-  const found = new Set(members.flatMap((m) => m.places));
-  const others = new Set(members.map((m) => anchorKey(m.anchors[0] ?? { file: '', id: '' }))).size - 1;
-  const { message, happens } = wordsFor(content, one);
-  const problem = one.rule;
-  const row = rowOf(one);
+/** What the page of one place has, told by the first break that has a page there. */
+function shownAt(content: ScreenContent, members: readonly Observed[], place: string): Shown | undefined {
+  const key = pageKey(members, place);
+  const here = members.filter((m) => m.pages.get(key));
+  const [one] = here;
+  const page = one?.pages.get(key);
+  return one && page ? told(content, one, page, alsoSaid(here)) : undefined;
+}
+
+/** A page, said of the field whose value does it there. */
+function told(content: ScreenContent, one: Observed, page: Page, also: string): Shown {
+  const { uses, fits } = page;
+  const [first] = uses;
+  const at = first ? { ...one, field: first.field, value: first.value, uses } : { ...one, uses };
+  const field = content.fields.find((f) => f.name === at.field) as ScreenContent['fields'][number];
+  const size = sizeOf(content, at);
   return {
+    uses,
+    name: nameOf(content, at.field),
+    text: textOf(content, field, { uses, row: rowIn(uses, at.field) ?? one.row }),
+    happens: `${wordsFor(content, at).happens}${also}`,
+    from: page.from === undefined || !size ? undefined : { size: page.from, unit: size.unit },
+    fits,
+  };
+}
+
+/** The place where it breaks at the smallest size speaks for the finding. */
+const smallest = (all: Shown[]) =>
+  all.reduce((least, one) => ((one.from?.size ?? Infinity) < (least.from?.size ?? Infinity) ? one : least));
+
+function findingOf(content: ScreenContent, { kind, members, also: left }: Group, places: readonly Place[]) {
+  const one = members[0] as Observed;
+  const at: Finding['at'] = {};
+  for (const { id } of places) {
+    const shown = shownAt(content, members, id);
+    if (shown) at[id] = shown;
+  }
+  const all = Object.values(at) as Shown[];
+  if (all.length === 0) return undefined;
+  const least = smallest(all);
+  const field = content.fields.find((f) => f.name === one.field) as ScreenContent['fields'][number];
+  const problem = one.rule;
+  const { message, happens } = wordsFor(content, one);
+  const row = rowIn(least.uses, one.field) ?? one.row;
+  const finding: Finding = {
     key: `${one.field}~${problem}${kind === 'data' ? '' : `~${kind}`}`,
     level: levelOf(one),
     field: one.field,
     name: nameOf(content, one.field),
     value: one.value,
-    text: textOf(content, field, one),
+    text: least.text,
     problem,
     // Those at this level: an answer to a lesser rule does not cover what breaks worse.
     rules: [...new Set(members.filter((m) => levelOf(m) === levelOf(one)).map((m) => m.rule))],
     message,
-    happens: `${happens}${alsoSaid(members, others)}`,
-    places: placesOrder(places, one.places[0] as string, found),
+    happens: `${happens}${alsoSaid(members)}`,
+    places: placesOrder(places, one.places[0] as string, new Set(Object.keys(at))),
+    at,
     ids: [...new Set([...members.map((m) => m.id), ...left])],
     worst: [...new Set(members.flatMap((m) => m.worst))],
-    from: one.from === undefined || !size ? undefined : { size: one.from, unit: size.unit },
-    fits: one.fits,
+    from: least.from,
+    fits: least.fits,
     cause: one.cause,
     fix: one.fix,
     anchors: one.anchors,
     ...(row === null ? {} : { row }),
     ...(kind === 'translated' ? { if: 'translated' as const } : {}),
     ...(one.together ? { together: true } : {}),
-    uses: one.uses,
+    uses: least.uses,
     state: one.state,
     schema: field.schema,
-    limit: limitFor(content, one),
+    limit: limitFor(content, { ...one, from: least.from?.size, fits: least.fits }),
   };
+  return finding;
 }
 
 /** Texts and lists that nothing stops from growing, where nothing else was found. */
@@ -200,7 +243,16 @@ function noLimits(design: Design, content: ScreenContent, taken: ReadonlySet<str
         ...{ problem: 'no-limit', rules: ['no-limit'] },
         message: 'The schema sets no limit',
         happens: `Nothing in content.schema.json stops ${unit === 'row' ? 'this list' : 'this text'} from growing longer than the page can hold.`,
-        ...{ places: widths, ids: [], worst: [], from: undefined, fits: undefined, cause: undefined, fix: undefined },
+        ...{
+          places: widths,
+          at: {},
+          ids: [],
+          worst: [],
+          from: undefined,
+          fits: undefined,
+          cause: undefined,
+          fix: undefined,
+        },
         ...{ anchors: anchor ? [anchor] : [], uses: [], state: state.id, schema: field.schema, limit: undefined },
       },
     ];
@@ -213,6 +265,6 @@ export function findingsOf(
   observed: readonly Observed[],
   places: readonly Place[],
 ): Finding[] {
-  const found = grouped(content, observed).map((group) => findingOf(content, group, places));
+  const found = grouped(content, observed).flatMap((group) => findingOf(content, group, places) ?? []);
   return [...found, ...noLimits(design, content, new Set(found.map((f) => f.field)))];
 }

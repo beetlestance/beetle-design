@@ -154,10 +154,7 @@ export const byId = (id: string) => document.querySelector(`[data-id="${CSS.esca
 function start(p: LoadPayload) {
   if (p.open === null) return;
   const el = byId(p.open);
-  if (!el)
-    throw new DesignError(
-      `start.open: no element with data-id "${p.open}" in ${p.screenPath}; the condition matches nothing`,
-    );
+  if (!el) throw new DesignError(`states.json opens an element with data-id ${p.open}, and the screen has none.`);
   el.setAttribute('data-open', '');
 }
 

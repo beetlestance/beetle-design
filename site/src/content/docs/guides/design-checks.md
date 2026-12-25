@@ -87,7 +87,12 @@ it**: **As picked**, **320 px wide**, **Text at 200 %** or, for a design that su
 
 Findings are listed worst first, and numbered on the picture. Every finding that shows in what is on the board, with
 that content, at that size and condition, is marked; the open one is larger. One that shows only elsewhere is not
-marked there: its line says where it shows. A word broken in the middle because its box is too narrow is a finding
+marked there: its line says where it shows. Open a finding at any size it lists and the page there has a value seen
+to break at that size.
+
+After a run, **Worst case** at each size also has in it what broke there, as much as fits on one page, and a line says
+how many of the findings listed for that size are marked. A translation, or a second value for a field a screen has
+only one of, cannot be on the same page: open the finding to see it. A word broken in the middle because its box is too narrow is a finding
 too.
 
 | Level | Means |

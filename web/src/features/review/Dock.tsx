@@ -27,6 +27,8 @@ interface DockProps {
   /** While comparing: the tray compares with Before, or with the design. */
   tray?: Tray | undefined;
   onPanel?: (() => void) | undefined;
+  /** Whether the side panel is on screen. */
+  panelShown?: boolean | undefined;
   /** The icon before the ways of comparing: Compare with design, or stop comparing revisions. */
   lead?: ReactNode;
   /** After them: what the comparison says, or its own control. */
@@ -71,17 +73,18 @@ function VariantChoice({ model, shot, onShot }: ShotProps) {
 }
 
 /** Shows or hides the side panel; on a narrow window it opens as a sheet. */
-function PanelButton({ onToggle }: { onToggle: () => void }) {
+function PanelButton({ shown, onToggle }: { shown: boolean | undefined; onToggle: () => void }) {
   return (
     <button
       type="button"
       className="icon-btn"
-      aria-label="Screens"
-      {...tip('Show or hide the screens')}
+      aria-label="Side panel"
+      aria-pressed={shown}
+      {...tip(shown ? 'Hide the side panel' : 'Show the side panel')}
       onClick={onToggle}
     >
       <Icon name="sidebar" />
-      <ShortLabel text="Screens" />
+      <ShortLabel text="Panel" />
     </button>
   );
 }
@@ -240,9 +243,9 @@ function PinButton({ pinned, onPrefs }: { pinned: boolean; onPrefs: DockProps['o
     <button
       type="button"
       className="icon-btn"
-      aria-label="Pin the dock"
+      aria-label="Pin the bar"
       aria-pressed={pinned}
-      {...tip(pinned ? 'Unpin the dock (p): it hides until you point near it' : 'Pin the dock (p): always show it')}
+      {...tip(pinned ? 'Unpin the bar (p): it hides until you point near it' : 'Pin the bar (p): always show it')}
       onClick={() => onPrefs({ dock: pinned ? 'auto' : 'pinned' })}
     >
       <PinIcon />
@@ -317,7 +320,7 @@ export function FocusAndPin({
       <button
         type="button"
         className="icon-btn"
-        aria-label="Focus"
+        aria-label="Focus mode"
         {...tip('Focus mode (f): the screenshot only')}
         onClick={onFocus}
       >
@@ -374,7 +377,7 @@ function DockControls(props: Omit<DockProps, 'model' | 'awake'> & { model: Revie
   return (
     <ViewDock
       groups={{
-        panel: props.onPanel && <PanelButton onToggle={props.onPanel} />,
+        panel: props.onPanel && <PanelButton shown={props.panelShown} onToggle={props.onPanel} />,
         look: on && variantsOf(on.model, on.shot.case).length > 1 && <VariantChoice {...on} />,
         size: on && <SizeChoices {...on} />,
         ...lookGroups(props),

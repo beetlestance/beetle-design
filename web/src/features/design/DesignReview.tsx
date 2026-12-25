@@ -42,7 +42,11 @@ const found = ({ findings }: CheckedHere, { finding }: Reviewing) =>
 /** Comments, with what the checks found, or Break UI's findings, numbered. */
 function marksFor(reviewing: Reviewing, checked: CheckedHere, breaks: BreakLook, onNumber: (f: Finding) => void) {
   const { marks, panel } = reviewing;
-  if (!marks || panel !== 'checks') return marks;
+  const closed = panel === 'none';
+  if (!marks || (panel !== 'checks' && !closed)) return marks;
+  // With the panel closed the numbers stay; what the checks found is outlined only beside its list.
+  if (closed && breaks.marks.length === 0) return breaks.looking ? { ...marks, pins: [] } : marks;
+  if (closed) return { ...marks, pins: [], numbered: breaks.marks, onNumber };
   const outlined = found(checked, reviewing);
   // While the board is looked at, no pin comes and goes.
   if (breaks.marks.length === 0) return { ...marks, ...(breaks.looking ? { pins: [] } : {}), found: outlined };
@@ -135,7 +139,7 @@ function Screen({ workspace, screen, direction }: ScreenProps) {
   const { look, state, run } = view;
   const reviewing = useReviewing(workspace, { screen, state, run, look });
   useCommentKeys(reviewing);
-  const marked = reviewing.panel === 'checks' && !run;
+  const marked = (reviewing.panel === 'checks' || reviewing.panel === 'none') && !run;
   const breaks = useBreakLook(workspace, screen, { ...look, state, marked });
   const zoom = useBoardZoom(`${screen.id}/${breaks.viewport.width}`);
   useReviewKeys(zoom.keys);

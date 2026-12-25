@@ -46,6 +46,10 @@
   align-items: center;
   gap: var(--space-6);
 }
+/* The word "ok" colours text elsewhere; a total is told by its dot. */
+.ck-totals .dz-chip.is-ok:not([aria-pressed='true'], :hover) {
+  color: var(--body);
+}
 .ck-lead {
   margin: 0;
   color: var(--body);
@@ -207,8 +211,7 @@
   font-size: var(--font-size-13);
 }
 .ck-extra h2 span {
-  color: var(--mute);
-  font-weight: var(--weight-regular);
+  color: var(--ink);
 }
 .ck-lines {
   margin: 0;

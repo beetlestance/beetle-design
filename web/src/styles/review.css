@@ -25,6 +25,12 @@
 .crumb-sep {
   color: var(--mute);
 }
+/* The version is in the "⋯" menu on a phone, and its "/" goes with it. */
+@media (max-width: 760px) {
+  .rv-path .crumb-vsep {
+    display: none;
+  }
+}
 .crumb-project {
   font-weight: var(--weight-strong);
   white-space: nowrap;
@@ -65,6 +71,8 @@
 }
 .thread-head {
   display: flex;
+  /* In a panel that scrolls, a head squeezed shorter runs its tabs into what is below. */
+  flex-shrink: 0;
   align-items: center;
   gap: var(--space-8);
 }
@@ -295,7 +303,6 @@
   flex: none;
   width: 1px;
   height: 20px;
-  margin: 0 var(--space-2);
   background: var(--ring-strong);
 }
 .swatches {
@@ -327,6 +334,49 @@
 }
 .sw-light {
   background: var(--stage-light);
+}
+
+/* The bar's trays are 30 × 28 a button, its surround dots 24. */
+.rv-dock .seg.tray button {
+  height: 28px;
+  min-width: 30px;
+  padding: 0 var(--space-6);
+  font-size: var(--font-size-12);
+}
+.rv-dock .sw {
+  width: 24px;
+  height: 24px;
+}
+/* A phone: tighter, so that every group up to Run shows without scrolling. */
+@media (max-width: 760px) {
+  .rv-dock-zone .dock-scroll {
+    gap: var(--space-4);
+  }
+}
+/* The top bar's icons are the light ones of the bars, the theme and Help in the body colour. */
+.rv-bar .ico {
+  width: 16px;
+  height: 16px;
+  stroke-width: 1.75;
+}
+.rv-bar .rv-end .icon-btn {
+  color: var(--body);
+}
+.rv-bar .rv-end .icon-btn:not(:disabled):hover {
+  color: var(--ink);
+}
+
+/* Comments are docked open on a wide window, so their button is not lit for them there; it is for
+   the comments on screens that are gone. */
+@media (min-width: 761px) {
+  .rv-bar .talk.is-comments[aria-expanded='true']:not(:hover) {
+    background: none;
+    color: var(--body);
+  }
+}
+.rv-bar .talk.is-comments.is-lit {
+  background: var(--press);
+  color: var(--ink);
 }
 
 /* Focus mode: the screenshot only; Escape or f leaves it. */
