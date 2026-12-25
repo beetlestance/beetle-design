@@ -11,6 +11,7 @@ import {
   type DesignStates,
 } from '@beetle-design/contracts';
 import { fieldSchema, onScreen, spotOf } from './design-review.js';
+import { notesOf } from './handoff-notes.js';
 import { changedFor, partsOf, whyNotLoading, type Files, type Parts } from './handoff-parts.js';
 import { isOwnProjectId } from './project.js';
 import { reviewStatus } from './review-status.js';
@@ -190,6 +191,7 @@ export function handoffOf(source: HandoffSource): HandoffParts {
         upload: `${source.programs}/api/v1/imports/bundle?project=${enc(project.id)}&design=${version.name}`,
       }),
       knownLimits: limitsOf(source, ids),
+      notes: notesOf(source.files, included),
       ...commentsOf(source, ids),
     },
   };

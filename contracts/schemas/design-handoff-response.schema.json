@@ -441,6 +441,33 @@
       "type": "integer",
       "minimum": 0,
       "description": "How many more comments are not resolved than are listed here."
+    },
+    "notes": {
+      "type": "array",
+      "maxItems": 6,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "text", "fields", "screens"],
+        "properties": {
+          "id": { "enum": ["initials", "one", "numbers", "money", "dates", "missing"] },
+          "text": { "type": "string", "minLength": 1, "maxLength": 400 },
+          "fields": {
+            "type": "array",
+            "maxItems": 2000,
+            "items": { "type": "string", "maxLength": 200 },
+            "description": "The content fields it is about, by name."
+          },
+          "screens": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 200,
+            "items": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,39}$" },
+            "description": "The screens of this handoff that show one of those fields."
+          }
+        }
+      },
+      "description": "Notes for the builder: what the product's own code must handle for the content these screens show, which the design's styles cannot."
     }
   }
 }
