@@ -34,6 +34,11 @@ which screens are approved:
   approved**. They are then marked everywhere in the handoff. A screen approved earlier whose markup, or a token, style
   or content file, is different now is Not decided and says so. Approve it again to hand it off.
 
+**Notes for the builder** names what the product's own code has to handle for the content on the screens being handed
+off, which the design's styles cannot: initials, "1 member", number, money and date formats and missing values. With no
+screen chosen it covers all of them. The `.zip` says each note in full, with its fields, in `README.md` and in
+`handoff.json`.
+
 **Download .zip** gives a `README.md` to start from, every screen live in `preview.html`, the screens as data in `handoff.json`, the tokens as CSS, and the
 version's own markup, styles, content schema and fixtures. Open comments go with it, without names. It is a
 specification to build from, not code to ship. [Build from a handoff](/guides/build-from-handoff/) is for whoever receives it.

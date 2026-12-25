@@ -25,12 +25,16 @@ Press what opens a menu to open it. The page works offline and sends nothing.
 Start with `README.md`. It lists the screens with their approval, explains the attributes in the markup, and says what
 is already known: content that cannot happen, bugs still open, and comments not yet resolved.
 
+Under **Notes for the builder** it says what your own code has to handle for this content, because no style in the
+design can: initials, "1 member" and "2 members", number, money and date formats, and values that may be missing. Each
+note names its fields. `handoff.json` has the same under `notes`.
+
 | Use | For |
 | --- | --- |
 | `tokens.css` | Colours, spacing and type as custom properties, one block for each skin |
 | `design/content.schema.json` | Every text and list, with its type and longest length: a start for your API |
 | `design/fixtures/` | Content to build and test with |
-| `handoff.json` | The screens, states and ids as data |
+| `handoff.json` | The screens, states, ids and notes as data |
 
 ## Compare what you built
 

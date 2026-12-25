@@ -6,7 +6,7 @@ import { copyText } from '../../../app/files.js';
 import { Dialog } from '../../../components/Dialog.js';
 import { tip } from '../../../components/HoverLabel.js';
 import { useDownload, useHandoff, type Handoff, type HandoffScreen } from './data.js';
-import { openOn, plural, promptOf, STATUS } from './words.js';
+import { notesLine, openOn, plural, promptOf, STATUS } from './words.js';
 
 export interface HandoffDialogProps {
   project: { id: string; name: string };
@@ -89,6 +89,17 @@ function StillOpen({ handoff, screens }: { handoff: Handoff; screens: readonly H
   );
 }
 
+function Notes({ handoff, screens }: { handoff: Handoff; screens: readonly HandoffScreen[] }) {
+  const line = notesLine(handoff, screens);
+  if (line === '') return null;
+  return (
+    <section>
+      <h3>Notes for the builder</h3>
+      <p className="ho-p">{line}</p>
+    </section>
+  );
+}
+
 function Agent({ prompt }: { prompt: string | undefined }) {
   const [copied, setCopied] = useState<{ prompt: string; ok: boolean }>();
   const now = copied?.prompt === prompt ? copied : undefined;
@@ -143,10 +154,10 @@ function Body({ choice, version, onChange }: { choice: Choice; version: string; 
       <section>
         <h3>In the .zip</h3>
         <p className="ho-p">
-          A README, every screen live in one page that opens without a sign-in, the screens and what is known about them
-          as data, and the tokens, content schema, states, fixtures and markup. No screenshots.
+          A README, every screen live in one page (no sign-in), data, tokens, schema, states, fixtures and markup.
         </p>
       </section>
+      <Notes handoff={handoff} screens={chosen} />
       <Agent prompt={chosen.length > 0 ? promptOf(handoff, all) : undefined} />
     </div>
   );
