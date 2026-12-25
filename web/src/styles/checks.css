@@ -16,11 +16,15 @@
 .ls-chip .ls-dot.is-info {
   background: var(--info);
 }
+.rv:has(> .ck-page) {
+  background: var(--bg);
+}
 .ck-page {
   position: fixed;
-  inset: 0;
+  /* Under the top bar, so nothing scrolls behind it and the table's head stays in view. */
+  inset: var(--stage-top) 0 0;
   overflow: auto;
-  padding: var(--stage-top) var(--edge) var(--space-24);
+  padding: 0 var(--edge) var(--space-24);
   background: var(--bg);
   scrollbar-width: thin;
 }
@@ -86,7 +90,7 @@
 }
 .ck-table thead th {
   position: sticky;
-  top: calc(-1 * var(--stage-top));
+  top: 0;
   z-index: 2;
   padding-block: var(--space-8);
   background: var(--float);
