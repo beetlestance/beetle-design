@@ -1,5 +1,6 @@
 import type { BlobStore } from '../ports/blob-store.js';
 import type { UploadStore } from '../ports/upload-store.js';
+import { inParallel } from './in-parallel.js';
 import { keyedLock } from './keyed-lock.js';
 
 /** One task per blob hash at a time: publishing a blob's bytes and deleting an unused blob never
@@ -12,8 +13,9 @@ export async function deleteUnusedBlobs(
   deps: { uploads: Pick<UploadStore, 'knownBlobs'>; blobs: Pick<BlobStore, 'remove'> },
   orphans: readonly string[],
 ): Promise<void> {
-  for (const sha of orphans)
-    await blobLock(sha, async () => {
+  await inParallel(orphans, (sha) =>
+    blobLock(sha, async () => {
       if (!(await deps.uploads.knownBlobs([sha])).has(sha)) await deps.blobs.remove(sha);
-    });
+    }),
+  );
 }

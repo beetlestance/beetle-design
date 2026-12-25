@@ -8,6 +8,7 @@ import type { Runtime } from '../ports/runtime.js';
 import { blobLock } from './blob-lock.js';
 import { boundedCache } from './bounded-cache.js';
 import type { DesignLocks, Lock } from './design-locks.js';
+import { inParallel } from './in-parallel.js';
 
 export interface DesignDeps {
   designs: DesignStore;
@@ -63,8 +64,7 @@ export async function readDesignFiles(
   const found = await deps.designs.version(projectId, versionId);
   if (!found) return fail(404, 'version_not_found', 'No such version of this design.');
   const { files, ...version } = found;
-  const out: (DesignFileRef & { text: string })[] = [];
-  for (const file of files) out.push({ ...file, text: await textOf(deps, file.sha256) });
+  const out = await inParallel(files, async (file) => ({ ...file, text: await textOf(deps, file.sha256) }));
   return { ok: true, value: { version, files: out } };
 }
 
@@ -78,15 +78,29 @@ export const withoutFiles = ({ id, seq, name, message, createdAt, by }: DesignVe
   by,
 });
 
-type Stored = DesignFileRef & { size: number; bytes: Uint8Array };
+type Stored = DesignFileRef & { size: number; bytes: Uint8Array; named: boolean };
 
-/** Stores each file's bytes in the blob store (content addressed); answers the refs with sizes. */
-export async function storeFiles(deps: DesignDeps, files: readonly DesignText[]): Promise<Stored[]> {
-  const stored: Stored[] = [];
-  for (const file of files) {
-    const bytes = new TextEncoder().encode(file.text);
-    stored.push({ path: file.path, sha256: await deps.blobs.put(bytes), size: bytes.length, bytes });
-  }
+/** The hash the blob store files these bytes under. */
+const hashOf = async (bytes: Uint8Array<ArrayBuffer>) =>
+  [...new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))]
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('');
+
+/** Stores each file's bytes in the blob store (content addressed); answers the refs with sizes.
+    A hash in `named` is one a version or checkpoint the new one is based on names: stored already,
+    and kept from the unused-files sweep as long as that one exists, which the commit requires.
+    Such a file costs no storage call, here or in `ensureStored`. */
+export async function storeFiles(
+  deps: DesignDeps,
+  files: readonly DesignText[],
+  named: ReadonlySet<string> = new Set(),
+): Promise<Stored[]> {
+  const stored = await inParallel(files, async ({ path, text }) => {
+    const bytes = new TextEncoder().encode(text);
+    const sha256 = await hashOf(bytes);
+    if (!named.has(sha256)) await deps.blobs.put(bytes);
+    return { path, sha256, size: bytes.length, bytes, named: named.has(sha256) };
+  });
   return stored.sort((a, b) => (a.path < b.path ? -1 : 1));
 }
 
@@ -95,9 +109,9 @@ const refs = (files: readonly Stored[]) => files.map(({ path, sha256, size }) =>
 /** Once the version names its blobs the unused-files sweep leaves them; one it deleted between
     the store and the commit is written again, under its hash's lock. */
 export async function ensureStored(deps: DesignDeps, files: readonly Stored[]): Promise<void> {
-  for (const file of files)
-    // put writes only when the stored bytes are missing.
-    await blobLock(file.sha256, () => deps.blobs.put(file.bytes));
+  const added = files.filter((file) => !file.named);
+  // put writes only when the stored bytes are missing.
+  await inParallel(added, (file) => blobLock(file.sha256, () => deps.blobs.put(file.bytes)));
 }
 
 /** Stores checked files as the version after `base`; answers the new version. */
@@ -107,7 +121,8 @@ export async function storeChecked(
   base: string,
   next: { files: readonly DesignText[]; named: boolean; message: string | null; by: string },
 ): Promise<DesignVersion | 'stale' | 'missing'> {
-  const files = await storeFiles(deps, next.files);
+  const before = await deps.designs.version(projectId, base);
+  const files = await storeFiles(deps, next.files, new Set(before?.files.map((f) => f.sha256)));
   const id = deps.runtime.newId();
   const at = deps.runtime.now().toISOString();
   const result = await deps.designs.append(projectId, base, {
@@ -165,7 +180,7 @@ export async function nameNewVersion(
     return fail(422, 'design_invalid', `The design's files were refused: ${problems.map(describeProblem).join('; ')}`);
   const head = await deps.designs.version(projectId, 'head');
   if (!head) return { ok: true, value: 'missing' };
-  const files = await storeFiles(deps, next.files);
+  const files = await storeFiles(deps, next.files, new Set(head.files.map((f) => f.sha256)));
   const same = (a: DesignFileRef[], b: DesignFileRef[]) =>
     a.length === b.length && a.every((f, i) => f.path === b[i]?.path && f.sha256 === b[i]?.sha256);
   if (same(files, head.files)) return { ok: true, value: 'current' };

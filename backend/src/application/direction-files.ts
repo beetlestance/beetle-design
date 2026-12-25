@@ -14,6 +14,7 @@ import {
   withoutFiles,
   type DesignDeps,
 } from './design.js';
+import { inParallel } from './in-parallel.js';
 
 export interface WorkspaceDeps extends DesignDeps {
   directions: DirectionStore;
@@ -56,8 +57,10 @@ export async function readFiles(deps: WorkspaceDeps, at: Place, versionId: strin
   if (!checkpoint || !start) return fail(404, 'version_not_found', 'No such version of this direction.');
   const { changes, ...version } = checkpoint;
   const refs = withChanges(new Map(start.files.map((f) => [f.path, f])), changes, (path, sha256) => ({ path, sha256 }));
-  const files: VersionFiles['files'] = [];
-  for (const file of refs.values()) files.push({ ...file, text: await textOf(deps, file.sha256) });
+  const files = await inParallel([...refs.values()], async (file) => ({
+    ...file,
+    text: await textOf(deps, file.sha256),
+  }));
   return { ok: true, value: { version, files } };
 }
 
@@ -77,7 +80,9 @@ export async function storeInDirection(
 ): Promise<DesignVersion | DirectionRefusal> {
   const start = await readDesignFiles(deps, project, direction.from.id);
   if (!start.ok) return 'missing';
-  const stored = await storeFiles(deps, next.files);
+  const before = await deps.directions.version(project, direction.id, base);
+  const named = [...start.value.files, ...(before?.changes ?? [])].flatMap((f) => f.sha256 ?? []);
+  const stored = await storeFiles(deps, next.files, new Set(named));
   const changes = changedSince(
     new Map(start.value.files.map((f) => [f.path, f.sha256])),
     new Map(stored.map((f) => [f.path, f.sha256])),

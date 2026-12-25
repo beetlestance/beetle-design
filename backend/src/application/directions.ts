@@ -165,7 +165,9 @@ async function merge(deps: DirectionDeps, project: string, direction: Direction,
   const checks = designProblems(files);
   const problems = checks.length ? checks : brokenByMerge(merged, design, changed);
   if (problems.length) return invalid(problems);
-  return { ok: true as const, value: { files, designHead: theirs.value.version.id } };
+  // The design's head or the direction's names every one of them, so none is stored again.
+  const named = new Set([...shas(theirs.value).values(), ...shas(mine.value).values()]);
+  return { ok: true as const, value: { files, named, designHead: theirs.value.version.id } };
 }
 
 export interface Use {
@@ -185,7 +187,7 @@ export async function useDirection(
   if (!found.ok) return found;
   const merged = await merge(deps, project, found.value, head);
   if (!merged.ok) return merged;
-  const stored = await storeFiles(deps, merged.value.files);
+  const stored = await storeFiles(deps, merged.value.files, merged.value.named);
   const version = {
     id: deps.runtime.newId(),
     named: true,

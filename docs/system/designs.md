@@ -108,8 +108,10 @@ design, a `name` (`v1`, `v2`, … in order) for a named version or none for a ch
 `message`, `created_at` and `created_by` (`installation`, `local`, `user:<id>` or
 `agent:<name>`). A version is added only after the head it was based on, in one transaction
 that also records the blobs it names. Design files count as named for removal and the
-unused-files sweep; after the commit each blob is written again if the sweep took it in
-between. Removing the project removes its versions and every blob nothing else names.
+unused-files sweep. A file the base version or checkpoint already names costs no storage call:
+the commit requires that base, so the sweep kept it. The others are stored before the commit,
+and after it each is written again if the sweep took it in between. Blob storage calls for
+several files go eight at a time (`application/in-parallel.ts`). Removing the project removes its versions and every blob nothing else names.
 Projects carry `kind`: `design` once the project has a design, else `screenshots`. A design's
 project may also hold revisions of screenshots, its [implementation](#design-and-implementation).
 
