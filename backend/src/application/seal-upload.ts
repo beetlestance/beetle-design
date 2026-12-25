@@ -13,6 +13,7 @@ import { fail, type ImageRecord, type Outcome, type Upload, type UploadStatus } 
 import type { StoredOutcome } from '../ports/upload-store.js';
 import { blobLock } from './blob-lock.js';
 import type { SealJob, UploadDeps } from './deps.js';
+import { inParallel } from './in-parallel.js';
 import { mayPublish, type Publisher } from './publisher.js';
 
 interface Image {
@@ -47,8 +48,12 @@ async function headerProblem(deps: UploadDeps, manifest: BundleManifest, files: 
       height: undefined,
     })),
   ];
-  for (const image of images) {
-    const size = pngSize(await deps.blobs.head(byPath.get(image.file)?.sha256 ?? '', pngHeadBytes));
+  const heads = await inParallel(images, async (image) => ({
+    ...image,
+    size: pngSize(await deps.blobs.head(byPath.get(image.file)?.sha256 ?? '', pngHeadBytes)),
+  }));
+  for (const image of heads) {
+    const { size } = image;
     if (!size) return `${image.file} is not a PNG.`;
     if (size.width > limits.imageSide || size.height > limits.imageSide)
       return `${image.file} is ${size.width} × ${size.height} px; the limit is ${limits.imageSide} px per side.`;

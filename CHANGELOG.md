@@ -3,6 +3,12 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
+## Unreleased
+
+- Saving a design or direction edit is much faster with blobs in a bucket: only changed files are
+  stored, several at a time. Reading a design's files, pushing and importing a bundle, and removing
+  a project also reach storage several files at a time.
+
 ## 0.34.0
 
 Organisations, and joining without an invite. **Database migration to schema 21 (PostgreSQL 12): back up first.**

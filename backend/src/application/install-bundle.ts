@@ -4,6 +4,7 @@ import { isOwnProjectId } from '../domain/project.js';
 import { fail, type Outcome, type UploadStatus } from '../domain/upload.js';
 import { createUpload } from './create-upload.js';
 import type { UploadDeps } from './deps.js';
+import { inParallel } from './in-parallel.js';
 import type { Publisher } from './publisher.js';
 import { receiveChunk } from './receive-chunk.js';
 import { sealUpload, uploadStatus } from './seal-upload.js';
@@ -65,10 +66,9 @@ export async function startBundle(
   if (!created.ok) return { uploadId: undefined, outcome: created };
   const { id, missing, chunkSize } = created.value;
   const byHash = new Map(files.map((f) => [f.sha256, f]));
-  for (const sha256 of missing) {
-    const problem = await sendBlob(deps, id, byHash.get(sha256) as SourceFile, chunkSize);
-    if (problem) return { uploadId: id, outcome: problem };
-  }
+  const sent = await inParallel(missing, (sha256) => sendBlob(deps, id, byHash.get(sha256) as SourceFile, chunkSize));
+  const problem = sent.find((refusal) => refusal !== undefined);
+  if (problem) return { uploadId: id, outcome: problem };
   return { uploadId: id, outcome: await sealUpload(deps, id, by) };
 }
 
