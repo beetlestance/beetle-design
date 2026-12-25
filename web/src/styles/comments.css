@@ -304,7 +304,20 @@
   color: var(--bg);
 }
 
-.rv-composer,
+.rv-composer {
+  position: fixed;
+  z-index: 11;
+  left: 50%;
+  bottom: 96px;
+  transform: translateX(-50%);
+  width: min(480px, calc(100% - 2 * var(--edge)));
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  border-radius: var(--r-lg);
+  font-size: 13px;
+}
 .composer-head,
 .composer-foot {
   display: flex;

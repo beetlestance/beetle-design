@@ -97,3 +97,11 @@
   background: var(--warn);
   box-shadow: none;
 }
+/* Where a comment is from can be long: the head wraps rather than squeezing it. */
+.cm-head {
+  flex-wrap: wrap;
+}
+.cm-head .cm-from,
+.cm-was {
+  white-space: nowrap;
+}
