@@ -5,6 +5,8 @@ import { bySize } from '../../components/ViewDock.js';
 import { viewportIcon } from '../../components/Icon.js';
 import { DesignDock } from '../design/DesignDock.js';
 import { stateName, type Design, type StateDef } from '../design/model.js';
+import { SizeGroup } from '../design/SizeGroup.js';
+import type { BoardZoom } from '../design/useBoardZoom.js';
 import { useReviewKeys } from '../review/useReviewKeys.js';
 import type { DirectionsView } from './useDirectionsView.js';
 
@@ -15,6 +17,7 @@ interface Props {
   closed: number;
   onClosed: () => void;
   admin: boolean;
+  zoom: BoardZoom;
 }
 
 const after = (list: readonly { id: string }[], current: string) =>
@@ -45,10 +48,11 @@ function StateChoice({ view, states }: { view: DirectionsView; states: StateDef[
   );
 }
 
-export function DirectionsDock({ view, design, states, closed, onClosed, admin }: Props) {
+export function DirectionsDock({ view, design, states, closed, onClosed, admin, zoom }: Props) {
   const { skin, viewport } = view.look;
   const { skins, viewports } = design.file;
   useReviewKeys({
+    ...zoom.keys,
     j: () => view.step(1),
     k: () => view.step(-1),
     s: () => view.change({ skin: after(skins, skin.id) }),
@@ -90,6 +94,7 @@ export function DirectionsDock({ view, design, states, closed, onClosed, admin }
             }))}
           />
         ),
+        zoom: <SizeGroup zoom={zoom} scale={zoom.free ?? (zoom.size === 'actual' ? 1 : undefined)} />,
         note: (chosen || note) && (
           <>
             {chosen && (

@@ -7,6 +7,7 @@ import type { People } from '../../app/people.js';
 import { Icon } from '../../components/Icon.js';
 import { tip } from '../../components/HoverLabel.js';
 import { useKept, type Kept } from '../design/kept.js';
+import { useBoardZoom, type BoardZoom } from '../design/useBoardZoom.js';
 import { useReviewKeys } from '../review/useReviewKeys.js';
 import { DesignTop } from '../design/DesignTop.js';
 import { useDesignReview } from '../design/reviewData.js';
@@ -299,6 +300,17 @@ function Content({ known, closed, onClosed, ...grid }: ContentProps) {
   return <Grid {...grid} />;
 }
 
+const COLUMN_BOARDS = { stage: '.dr-main', boxes: '.dr-page' };
+
+/** A free zoom and 1:1 give the columns a width of their own (`--zoom` times the page's); Width
+    shares the screen's among them. */
+function zoomed(view: DirectionsView, zoom: BoardZoom) {
+  const factor = zoom.free ?? (zoom.size === 'actual' ? 1 : undefined);
+  const sized = factor === undefined ? (zoom.size === 'width' ? ' is-wide' : '') : ' is-zoomed';
+  const style = { '--zoom': factor, '--vw': view.look.viewport.width } as React.CSSProperties;
+  return { sized, style };
+}
+
 const mainClass = (view: DirectionsView, side: boolean) => `rv-main dr-main is-${view.size}${side ? ' has-side' : ''}`;
 
 const item = (closed: number, onClick: () => void) => ({ label: `Closed directions (${closed})`, onClick });
@@ -316,12 +328,22 @@ function Loaded(props: LoadedProps) {
   const none = known && open.length === 0;
   const side = view.talk !== undefined || showClosed;
   const more = closed.length > 0 ? [item(closed.length, openClosed)] : undefined;
+  const zoom = useBoardZoom(`${view.screen.id}/${view.look.viewport.id}`, COLUMN_BOARDS);
+  const { sized, style } = zoomed(view, zoom);
   return (
     <>
       <DesignTop workspace={workspace} view="directions" screens={choicesOf(view, open)} more={more}>
         {none ? <span /> : <Stepper view={view} />}
       </DesignTop>
-      <main id="design-main" ref={setRoot} className={mainClass(view, side)}>
+      <main
+        id="design-main"
+        ref={(element) => {
+          setRoot(element);
+          zoom.rootRef(element);
+        }}
+        className={mainClass(view, side) + sized}
+        style={style}
+      >
         <h1 className="sr-only">{`${answer.project.name}: directions for ${view.screen.title}`}</h1>
         <Content {...{ workspace, people, known, open, common, onUse }} closed={closed.length} onClosed={openClosed} />
       </main>
@@ -333,6 +355,7 @@ function Loaded(props: LoadedProps) {
           closed={closed.length}
           onClosed={openClosed}
           admin={admin}
+          zoom={zoom}
         />
       )}
       {overlays}

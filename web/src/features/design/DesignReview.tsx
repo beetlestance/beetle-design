@@ -25,6 +25,7 @@ import { carried, directionsPath, lookOf, screenPath, useQueryChange } from './v
 import type { Choices } from './DesignTop.js';
 import type { MoreItem } from './DesignMore.js';
 import { useReviewing, type Reviewing } from './useReviewing.js';
+import { useBoardZoom, type BoardZoom } from './useBoardZoom.js';
 import type { ReadyWorkspace } from './workspace.js';
 
 const defaultState = (screen: ScreenDef) =>
@@ -86,10 +87,11 @@ function Stage(props: {
   drawn: Drawn;
   reviewing: Reviewing;
   checked: CheckedHere;
+  zoom: BoardZoom;
   onScale: (percent: number) => void;
   onElements: (anchors: Anchor[]) => void;
 }) {
-  const { workspace, view, drawn, reviewing, checked, onScale, onElements } = props;
+  const { workspace, view, drawn, reviewing, checked, zoom, onScale, onElements } = props;
   const { run } = view;
   const marks = marksFor(reviewing, checked, view);
   const select = (id: string) => {
@@ -100,7 +102,8 @@ function Stage(props: {
     // eslint-disable-next-line jsx-a11y-x/click-events-have-key-events, jsx-a11y-x/no-noninteractive-element-interactions -- a press beside the running page closes it, as Escape does
     <main
       id="design-main"
-      className={reviewing.panel !== 'none' ? 'rv-main dz-stage is-talk' : 'rv-main dz-stage'}
+      ref={zoom.rootRef}
+      className={`rv-main dz-stage${reviewing.panel !== 'none' ? ' is-talk' : ''}${zoom.panned ? ' is-panned' : ''}`}
       onClick={(event) => run && !(event.target as Element).closest('.dz-fig') && view.reset()}
     >
       <h1 className="sr-only">{`${workspace.answer.project.name}: ${drawn.screen.title}`}</h1>
@@ -111,6 +114,7 @@ function Stage(props: {
         look={drawn}
         viewport={view.look.viewport}
         tried={view.tried}
+        zoom={zoom}
         onScale={onScale}
         onOpened={view.opened}
         marks={marks}
@@ -153,6 +157,8 @@ function Screen({ workspace, screen, direction }: ScreenProps) {
   const { look, state, run } = view;
   const reviewing = useReviewing(workspace, { screen, state, run, look });
   useCommentKeys(reviewing);
+  const zoom = useBoardZoom(`${screen.id}/${look.viewport.id}`);
+  useReviewKeys(zoom.keys);
   const checked = useCheckHere(
     workspace,
     { screen, state, profile: look.profile.id, skin: look.skin.id },
@@ -191,6 +197,7 @@ function Screen({ workspace, screen, direction }: ScreenProps) {
         drawn={drawn}
         reviewing={reviewing}
         checked={checked}
+        zoom={zoom}
         onScale={setPercent}
         onElements={setElements}
       />
@@ -219,6 +226,7 @@ function Screen({ workspace, screen, direction }: ScreenProps) {
         workspace={workspace}
         view={view}
         screen={screen.id}
+        zoom={zoom}
         percent={percent}
         onStates={() => setSheet(!sheet)}
       />

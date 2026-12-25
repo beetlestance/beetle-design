@@ -265,6 +265,20 @@ Review. The link carries `version`, `profile`, `skin`, `vp` and each view's choi
 - Keys: `j`/`k` or arrows (state), `s`, `v`, `t`, `h`, `c`, `a`, `r`, `1`–`5` (views), Escape (Run,
   the comment box, Compare).
 
+### Zoom
+
+A pinch or Ctrl/⌘ + wheel zooms only the boards, never the browser page, on every screen that has
+them: over bars, panels and dialogs it does nothing. On Review, Compare, Compare with design, a
+direction's Review, Directions and the design's Matrix the rules are Review's over screenshots: 10 to
+800 % of the page's own size, around the pointer, not stored, with `+`/`=`/`-`, `0` (Fit) and
+Shift+`0` (1:1). A zoomed stage scrolls; over a live page a two-finger scroll moves the page first and
+then the stage. The docks have Fit, Width, 1:1 and the percentage; the Matrix has Fit, − and +, its
+cells 150 px high at Fit. The screenshots' Matrix still steps through its thumbnail sizes.
+
+A live page that takes the pointer cancels a pinch itself and tells the viewer the delta and the
+point (`wheel`, or Safari's `gesture`, [the frame](#the-frame-webframe)); the viewer hears it only from
+its own frame, bounded, and treats it as its own (`usePinch.ts`).
+
 ### Directions
 
 `features/directions`; the data is [designs](designs.md#directions). **Directions**
@@ -306,7 +320,8 @@ and there are no transitions (`still.ts`). Review, Compare and Compare with desi
 skin, state and profile (`protocol.ts`, checked on both sides, only from the frame's own window);
 the runtime writes token custom properties, expands `<bd-use>` (marking each element with its
 component file), binds content keys, opens the state's element and answers `ready`, `result`,
-`opened`, `rects`, `elements`, `picked` (a press, when the viewer asks for pins) and `moved`
+`opened`, `rects`, `elements`, `picked` (a press, when the viewer asks for pins), `wheel` and
+`gesture` (a pinch, [above](#zoom)) and `moved`
 (scrolled or resized, so rects are asked again); `reveal` scrolls to an element. It removes `script`, `iframe`,
 `meta`, `link`, `base` and similar from a design and follows no link. `measure` answers `measured`: up to
 2000 drawn elements with their boxes and styles, which Compare matches by file, `data-id` and copy

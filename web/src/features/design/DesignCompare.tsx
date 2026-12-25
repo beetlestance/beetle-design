@@ -16,6 +16,8 @@ import { DesignTop } from './DesignTop.js';
 import { stateName, type Design, type ScreenDef } from './model.js';
 import { useDesignChanges } from './reviewData.js';
 import { useFit } from './useFit.js';
+import { SizeGroup } from './SizeGroup.js';
+import { useBoardZoom, type BoardZoom } from './useBoardZoom.js';
 import { useLooks } from './useLooks.js';
 import { carried, lookOf, screenPath, useQueryChange } from './view.js';
 import { labelOfId } from './versions.js';
@@ -144,8 +146,9 @@ function Pair(props: {
   changes: Changes;
   look: ReturnType<typeof lookOf>;
   fit: ReturnType<typeof useFit>;
+  zoom: BoardZoom;
 }) {
-  const { workspace, screen, against, changes, look, fit } = props;
+  const { workspace, screen, against, changes, look, fit, zoom } = props;
   const { design, answer } = workspace;
   const { before, selected, state, looks } = changes;
   const side = (label: 'Before' | 'After', at: Design, id: string) => {
@@ -160,7 +163,7 @@ function Pair(props: {
         design={at}
         look={of && same && { screen: of, state: same, profile: look.profile.id, skin: look.skin.id }}
         viewport={look.viewport}
-        scale={fit.scale}
+        scale={zoom.scaleOf(fit)}
         anchor={selected?.anchor}
         combo={looks.combo}
         onLook={looks.report(label === 'Before' ? 'before' : 'after')}
@@ -168,7 +171,11 @@ function Pair(props: {
     );
   };
   return (
-    <main id="design-main" className="rv-main dz-stage is-compare">
+    <main
+      id="design-main"
+      ref={zoom.rootRef}
+      className={zoom.panned ? 'rv-main dz-stage is-compare is-panned' : 'rv-main dz-stage is-compare'}
+    >
       <h1 className="sr-only">{`${answer.project.name}: compare ${screen.title}`}</h1>
       <div className="dz-fit" ref={fit.ref}>
         <div className="dz-pair" style={{ gap: GAP }}>
@@ -191,7 +198,9 @@ export function DesignCompare(props: { workspace: ReadyWorkspace; screen: Screen
   const narrow = window.matchMedia('(max-width: 760px)').matches;
   const fit = useFit(narrow ? viewport.width : viewport.width * 2 + GAP * 2, viewport.height);
   const stop = () => change({ against: undefined, sel: undefined });
+  const zoom = useBoardZoom(`${screen.id}/${viewport.id}`);
   useReviewKeys({
+    ...zoom.keys,
     j: () => changes.step(1),
     k: () => changes.step(-1),
     Escape: stop,
@@ -213,7 +222,15 @@ export function DesignCompare(props: { workspace: ReadyWorkspace; screen: Screen
           </button>
         </div>
       </DesignTop>
-      <Pair workspace={workspace} screen={screen} against={against} changes={changes} look={look} fit={fit} />
+      <Pair
+        workspace={workspace}
+        screen={screen}
+        against={against}
+        changes={changes}
+        look={look}
+        fit={fit}
+        zoom={zoom}
+      />
       <Rail changes={changes} />
       <DesignDock
         groups={{
@@ -247,7 +264,7 @@ export function DesignCompare(props: { workspace: ReadyWorkspace; screen: Screen
               <span className="dz-dim">{viewport.width} px</span>
             </>
           ),
-          zoom: <span className="dz-dim">Fit {Math.round(fit.scale * 100)} %</span>,
+          zoom: <SizeGroup zoom={zoom} scale={zoom.scaleOf(fit)} />,
         }}
       />
     </>

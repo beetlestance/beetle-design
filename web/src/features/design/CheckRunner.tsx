@@ -59,7 +59,7 @@ function CheckFrame({ design, jobs, onLost }: FrameProps) {
   useHeard(frame, (message) => {
     if (message.type === 'ready') return setReady(true);
     const { key, job: at } = asked.current;
-    if (!at || message.key !== key) return;
+    if (!at || !('key' in message) || message.key !== key) return;
     if (message.type === 'checked') {
       const { reason, findings, dropped } = message;
       record(design.versionId, [at], { loads: true, reason, findings, dropped });

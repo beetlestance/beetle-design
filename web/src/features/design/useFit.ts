@@ -1,4 +1,5 @@
-/* The scale that shows a whole viewport in the space the stage leaves it, never above 1. */
+/* The scales that show a whole viewport, or its width, in the space the stage leaves it, never above
+   1 when the whole is shown. */
 import { useCallback, useEffect, useState } from 'react';
 
 const CAPTION = 30;
@@ -14,5 +15,5 @@ export function useFit(width: number, height: number) {
     return () => watch.disconnect();
   }, [element]);
   const scale = Math.min(1, space.width / width, (space.height - CAPTION) / height);
-  return { ref, scale: Math.max(0.05, scale) };
+  return { ref, scale: Math.max(0.05, scale), wide: Math.max(0.05, space.width / width) };
 }

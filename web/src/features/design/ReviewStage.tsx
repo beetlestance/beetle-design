@@ -6,6 +6,7 @@ import { anchorsOf, FrameMarks, revealOf, type Marks } from './FrameMarks.js';
 import { LiveFrame, type FrameResult } from './LiveFrame.js';
 import { drawingOf, stateName, type Design, type Look } from './model.js';
 import { useFit } from './useFit.js';
+import type { BoardZoom } from './useBoardZoom.js';
 import type { Tried } from './trying/link.js';
 import { statusLabel } from './versions.js';
 import type { ReadyWorkspace } from './workspace.js';
@@ -44,6 +45,7 @@ export function ReviewStage(props: {
   viewport: Viewport;
   /** The content value on the page instead of the profile's. */
   tried: Tried | undefined;
+  zoom: BoardZoom;
   onScale: (scale: number) => void;
   onOpened: (id: string | null) => void;
   /** Pins and outlines over the page; undefined while it runs. */
@@ -53,8 +55,9 @@ export function ReviewStage(props: {
   /** Asks for the elements a comment can name, while one is being written. */
   onElements: ((anchors: Anchor[]) => void) | undefined;
 }) {
-  const { workspace, look, viewport, tried, onScale, onOpened, marks, onPick, onSelect, onElements } = props;
-  const { ref, scale } = useFit(viewport.width, viewport.height);
+  const { workspace, look, viewport, tried, zoom, onScale, onOpened, marks, onPick, onSelect, onElements } = props;
+  const { ref, ...fit } = useFit(viewport.width, viewport.height);
+  const scale = zoom.scaleOf(fit);
   const [result, setResult] = useState<FrameResult>();
   const [rects, setRects] = useState<Record<string, Rect[]>>({});
   const drawing = drawingOf(workspace.design, look);
@@ -69,7 +72,11 @@ export function ReviewStage(props: {
           {failed !== undefined && <span className="dz-badge is-fail">This state does not load</span>}
           <Status workspace={workspace} />
         </figcaption>
-        <div className="dz-fw" style={{ width: viewport.width * scale, height: viewport.height * scale }}>
+        <div
+          className="dz-fw"
+          data-w={viewport.width}
+          style={{ width: viewport.width * scale, height: viewport.height * scale }}
+        >
           {drawing.ok && (
             <LiveFrame
               payload={drawing.payload}

@@ -19,6 +19,9 @@ The review rules and the look of design v7. No database migration.
   and Approve is outlined until you have pressed it.
 - A project's top bar is now the path and one pill. The bar at the bottom keeps one order on every review screen.
 - Long dialogs, Hand off among them, have an ordinary height: only the list in them scrolls.
+- A pinch or Ctrl/⌘ + wheel now zooms only the boards on every screen that has them (Review, Compare, Compare with
+  design, Directions, Matrix), from 10 to 800 %, around the pointer. The browser page stays still. The docks have Fit,
+  Width and 1:1, and `+`, `-`, `0` and Shift+`0` work there as over screenshots.
 
 ## 0.31.0
 

@@ -7,6 +7,8 @@ import { Segment } from '../../../components/Segment.js';
 import { bySize } from '../../../components/ViewDock.js';
 import { DesignDock } from '../../design/DesignDock.js';
 import { useFit } from '../../design/useFit.js';
+import { SizeGroup } from '../../design/SizeGroup.js';
+import { useBoardZoom, type BoardZoom } from '../../design/useBoardZoom.js';
 import { WITH_PARAM } from '../../sides/links.js';
 import { CaseGap, CasePath, useCaseSide, type CaseSide } from '../CaseSide.js';
 import { MoreMenu } from '../MoreMenu.js';
@@ -55,8 +57,9 @@ function Controls(props: {
   opacity: number;
   onOpacity: (share: number) => void;
   scale: number;
+  zoom: BoardZoom;
 }) {
-  const { model, shot, onShot, mode, opacity, onOpacity, scale } = props;
+  const { model, shot, onShot, mode, opacity, onOpacity, scale, zoom } = props;
   const pick = (to: Shot | undefined) => () => to && onShot(to);
   const viewport = model.viewports.find((v) => v.id === shot?.viewport);
   return (
@@ -87,7 +90,7 @@ function Controls(props: {
             {viewport && <span className="dz-dim">{viewport.width} px</span>}
           </>
         ),
-        zoom: <span className="dz-dim">Fit {Math.round(scale * 100)} %</span>,
+        zoom: <SizeGroup zoom={zoom} scale={scale} />,
         compare: (
           <>
             <Segment
@@ -217,16 +220,17 @@ function Stage(
   props: { model: ReviewModel; side: CaseSide; sel: Selection; mode: AgainstMode; opacity: number } & {
     stage: StageState;
     fit: ReturnType<typeof useFit>;
+    scale: number;
   },
 ) {
-  const { model, side, sel, mode, opacity, stage, fit } = props;
+  const { model, side, sel, mode, opacity, stage, fit, scale } = props;
   const { page, against } = stage;
   return (
     <div className="dz-fit" ref={fit.ref}>
       {page && (
         <Page
           {...{ model, page, stage, mode, opacity }}
-          scale={fit.scale}
+          scale={scale}
           onOpen={side.open}
           missing={<CaseGap side={side} sel={sel} model={model} />}
         />
@@ -239,9 +243,10 @@ function Stage(
 interface Keyed {
   mode: Mode;
   side: CaseSide;
+  zoom: BoardZoom;
 }
 
-function useAgainstKeys(model: ReviewModel, sel: Selection, { mode, side }: Keyed) {
+function useAgainstKeys(model: ReviewModel, sel: Selection, { mode, side, zoom }: Keyed) {
   const [, go] = useScreen();
   const steps = stepsOf(model, side);
   const cycle = (axis: 'skin' | 'viewport') => () => {
@@ -250,6 +255,7 @@ function useAgainstKeys(model: ReviewModel, sel: Selection, { mode, side }: Keye
   };
   const keys = {
     ...screenKeys('review', go),
+    ...zoom.keys,
     j: () => steps.next && side.open(steps.next),
     k: () => steps.previous && side.open(steps.previous),
     s: cycle('skin'),
@@ -264,7 +270,8 @@ function useAgainstKeys(model: ReviewModel, sel: Selection, { mode, side }: Keye
 function Compare({ model, project, side, sel }: Props & { side: CaseSide; sel: Selection }) {
   const mode = useMode();
   const [opacity, setOpacity] = useState(0.5);
-  const { go, steps } = useAgainstKeys(model, sel, { mode, side });
+  const zoom = useBoardZoom(sel.item?.id ?? '');
+  const { go, steps } = useAgainstKeys(model, sel, { mode, side, zoom });
   const stage = useStage(model, side, sel);
   const { viewport } = stage;
   // Two pages share the width, as does the note where there is no screenshot; a narrow window stacks them.
@@ -285,9 +292,9 @@ function Compare({ model, project, side, sel }: Props & { side: CaseSide; sel: S
           <StateSteps steps={steps} side={side} onStop={() => mode.pick(undefined)} />
         </ScreenTabs>
       </header>
-      <main id="review-main" className="rv-main dz-stage is-against" aria-label="Compare with design">
+      <main id="review-main" ref={zoom.rootRef} className={stageClass(zoom)} aria-label="Compare with design">
         <h1 className="sr-only">{`${model.project.name}: ${sel.item?.title ?? sel.absent?.name ?? ''}, compared with the design`}</h1>
-        <Stage {...{ model, side, sel, opacity, stage, fit }} mode={mode.mode} />
+        <Stage {...{ model, side, sel, opacity, stage, fit }} scale={zoom.scaleOf(fit)} mode={mode.mode} />
       </main>
       <Controls
         model={model}
@@ -296,11 +303,14 @@ function Compare({ model, project, side, sel }: Props & { side: CaseSide; sel: S
         mode={mode}
         opacity={opacity}
         onOpacity={setOpacity}
-        scale={fit.scale}
+        scale={zoom.scaleOf(fit)}
+        zoom={zoom}
       />
     </div>
   );
 }
+
+const stageClass = (zoom: BoardZoom) => `rv-main dz-stage is-against${zoom.panned ? ' is-panned' : ''}`;
 
 interface Props {
   model: ReviewModel;

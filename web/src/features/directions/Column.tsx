@@ -256,7 +256,12 @@ export function Column(props: ColumnProps) {
           <Actions {...props} />
         </div>
       </div>
-      <div ref={box} className="dr-page" style={{ aspectRatio: `${at.viewport.width} / ${at.viewport.height}` }}>
+      <div
+        ref={box}
+        className="dr-page"
+        data-w={at.viewport.width}
+        style={{ aspectRatio: `${at.viewport.width} / ${at.viewport.height}` }}
+      >
         <Body {...props} width={width} near={near} />
       </div>
     </article>
