@@ -170,7 +170,7 @@ function ImplementationCaption({ model, against }: { model: ReviewModel; against
       <span>{version}</span>
       {against.built && (
         <span className="sd-built">
-          built from {against.built.name}
+          built from design {against.built.name}
           {against.newer && `, ${against.newer} approved since`}
         </span>
       )}

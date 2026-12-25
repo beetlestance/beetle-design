@@ -140,7 +140,7 @@ export function CompareWithDesign({ side, sel }: { side: CaseSide; sel: Selectio
       onClick={compare}
     >
       <Icon name="board" />
-      Compare with design
+      <span className="sd-compare-words">Compare with design</span>
     </button>
   );
 }
