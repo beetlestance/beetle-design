@@ -5,6 +5,9 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
 
 ## Unreleased
 
+- Compare with design and Compare versions use Review's one bottom bar and top bar. What a
+  comparison found is a chip at the end of the bar, previous and next keep comparing, and Compare
+  with design has Alone too.
 - Revisions are named v1, v2, … The version in the path lists them with their commit, the design
   version each was built from and its date, opens an older one and compares the last two. The
   revision list in the API says the design version of each revision (`design`).

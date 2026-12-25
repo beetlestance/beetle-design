@@ -159,7 +159,7 @@ function Counts({ screens, live, columns }: { screens: ScreenDef[]; live: number
   const { skins, viewports } = columns;
   return (
     <p className="dz-counts" role="status">
-      <span className="dz-livechip">
+      <span className="dz-livechip dz-wide">
         <span className="live-dot" aria-hidden="true" />
         Live cells
       </span>
@@ -256,6 +256,7 @@ function Toolbar(props: {
   return (
     <div className="dz-mxbar" role="toolbar" aria-label="View">
       <button type="button" className="btn ghost dz-narrow" onClick={onFilters}>
+        <Icon name="sidebar" />
         Filters
       </button>
       <MatrixSize zoom={zoom} />

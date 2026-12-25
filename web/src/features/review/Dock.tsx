@@ -310,7 +310,7 @@ export function FocusAndPin({
   onPrefs,
 }: { pinned: boolean; onFocus: () => void } & Pick<DockProps, 'onPrefs'>) {
   return (
-    <>
+    <span className="dock-pair">
       <button
         type="button"
         className="icon-btn"
@@ -322,7 +322,7 @@ export function FocusAndPin({
         <ShortLabel text="Focus" />
       </button>
       <PinButton pinned={pinned} onPrefs={onPrefs} />
-    </>
+    </span>
   );
 }
 

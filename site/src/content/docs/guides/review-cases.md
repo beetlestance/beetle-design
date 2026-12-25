@@ -35,10 +35,12 @@ is a good place to try it.
   open), the findings button (with the number found), previous, the place ("1 / 5"), next, then
   **Approve** (the check), the theme of the app and help.
 - **Right:** the panel with two tabs, **Comments** (`t`) and **Findings** (`h`). × closes it.
-- **Bottom:** the view dock: the viewport, the variant if there is one, the comparison (with
-  board, alone, swipe, diff and both skins; swipe and diff need a board, or a failed comparison
-  as described below), the size (fit and width icons, or 1:1), the surround, and Focus (`f`).
-  The pin at its end (`p`) unpins it: it then hides, leaving a small handle, and comes back when
+- **Bottom:** the view dock: the viewport, the variant if there is one, the size (fit and width
+  icons, or 1:1) and the scale in percent, the surround, Focus (`f`), the pin (`p`), **Compare with
+  design** in a project with a design, and the comparison (with board, alone, swipe, both skins and
+  diff; swipe and diff need a board, or a failed comparison as described below). On a phone it
+  scrolls sideways and leaves out the surround, and the sizes until you zoom.
+  The pin unpins it: it then hides, leaving a small handle, and comes back when
   you point at the bottom edge, Tab into it or press a dock key.
 
 Point at any control, or Tab to it, for its name and its keys. **Show labels** in the Help menu

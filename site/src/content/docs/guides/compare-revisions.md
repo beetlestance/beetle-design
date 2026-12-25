@@ -25,13 +25,13 @@ upload keep the same pair. With the keyboard: Tab to the button, `Enter` or `↓
 The comments panel closes; the dock and `t` open it again. The stage shows Before and After at one
 scale, side by side on a desktop and one above the other in a narrower window, captioned "Before" and "After"
 with their revisions, and with their sizes when the two differ. The path names Before
-("vs …") and the dock the skin and viewport, so nothing repeats them. A line above says what
-happened to this capture:
+("vs …") and the dock the viewport, so nothing repeats them. The pressed icon in the dock stops
+comparing. A chip at the end of the dock says what happened to this capture:
 
 - **Changed**, with how many regions differ, outlined and numbered on After. Click a number
   to look at that region in Swipe at actual size. It may also say **most of the image
-  differs**, **no visible difference** (same pixels, different file) or why the regions
-  could not be found.
+  differs** or **no visible difference** (same pixels, different file). If the regions
+  could not be found, a sentence under the pictures says why.
   When the sizes differ it gives both, for example **1440 × 1246 → 1440 × 1500** (Beside
   puts them on the captions instead).
 - **Unchanged**: the same file in both revisions.
@@ -49,8 +49,8 @@ pair is shown; `b` steps through it:
 | Beside | Before and After side by side (the default) |
 | Alone | After only, with the outlines |
 | Swipe | One image, Before left of a handle and After right of it. Drag it, or focus it and press `←` `→` (5% a step), `Home`, `End` |
-| Diff | After dimmed, the pixels that differ lit amber |
 | Both skins | After in each skin |
+| Diff | After dimmed, the pixels that differ lit amber |
 
 Swipe and Diff need both captures, so they are off for added, removed and ambiguous
 captures; the hover label says why. Alone, Swipe and Diff have no caption: the dock names

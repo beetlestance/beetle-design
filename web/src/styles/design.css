@@ -968,8 +968,19 @@ body:has(.dz-stage.surround-light) {
   width: 100%;
 }
 @media (max-width: 760px) {
+  /* One row that scrolls sideways, as on screenshots' Matrix. */
+  .dz-mxbar {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .dz-mxbar > * {
+    flex: none;
+  }
   .dz-mxbar .dz-narrow {
-    display: inline-block;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-6);
   }
   .dz-unfocus {
     bottom: var(--space-8);
