@@ -546,6 +546,17 @@
     padding: calc(var(--stage-top) + 12px) var(--space-16) 96px;
   }
 }
+/* A phone: a tall board is sized to the window, not to the room above the dock, and the stage
+   scrolls its end clear of the dock. */
+@media (max-width: 760px) {
+  .dz-stage:not(.is-compare, .is-talk, .is-focus):has(> .dz-fit) {
+    padding-top: calc(var(--stage-top) - 16px);
+    padding-bottom: 40px;
+  }
+  .dz-stage:not(.is-compare, .is-talk, .is-focus) > .dz-fit > .dz-fig {
+    margin-bottom: 44px;
+  }
+}
 /* An agent editing the design (decision 006): a status mark in the dock, read only. */
 .agent-seg {
   display: inline-flex;
