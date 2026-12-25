@@ -726,6 +726,10 @@
   gap: var(--space-8);
   color: var(--body);
 }
+.dz-el select {
+  flex: 1;
+  min-width: 0;
+}
 
 /* Compare. */
 :is(.dz-pop, .more-menu) button.dz-vcompare {
