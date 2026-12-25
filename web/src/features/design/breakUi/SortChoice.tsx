@@ -1,52 +1,43 @@
-/* What a break is: a bug, expected, or something the product never sends. A bug is a comment pinned
-   to what broke, read by people and agents like any other. */
+/* What a finding is: a bug, expected, or something the product never sends. A bug is a comment
+   pinned to what broke, read by people and agents like any other. */
 import { useEffect, useRef, useState } from 'react';
-import type { DesignSorted, DesignSortRequest } from '@beetle-design/contracts';
+import { fingerprint, type DesignSorted, type DesignSortRequest } from '@beetle-design/contracts';
 import { thisBrowser } from '../../../app/browser.js';
 import { personOf } from '../../../app/people.js';
 import { Segment } from '../../../components/Segment.js';
 import { useDesignReview, useReviewWrites } from '../reviewData.js';
 import type { Design, ScreenDef } from '../model.js';
-import type { Stage } from './breaks.js';
-import { profileOf } from './engine.js';
-import { fingerprint } from '@beetle-design/contracts';
-import { ANSWERS, commentOf, limitFor, saysOf, type Answer } from './sorting.js';
+import type { Finding } from '../breaking/findings.js';
+import { ANSWERS, commentOf, saysOf, type Answer } from './sorting.js';
 
-interface Asked {
+export interface Asked {
   project: string;
   design: Design;
   screen: ScreenDef;
-  skin: string;
-  stage: Stage;
+  finding: Finding;
+  /** How the page was drawn, kept with a bug's comment. */
+  look: { skin: string; viewport: string; profile: string };
 }
 
-function hintOf(choice: Exclude<Answer, 'bug'>, { size }: Stage): string {
-  if (choice === 'never')
-    return `The product never sends this. It is left out${size === undefined ? '.' : ', and so is everything larger.'}`;
-  return `The page may look like this. It is left out${size === undefined ? '.' : ' until a smaller value breaks it.'}`;
-}
-
-/** Comments whose break could not be sorted yet, by break: trying again adds no second one, also
-    after looking at something else. */
+/** Comments whose finding could not be sorted yet, by finding: asking again adds no second one,
+    also after looking at something else. */
 const added = new Map<string, string>();
 
-function useSorts(
-  { project, design, screen, skin, stage }: Asked,
-  onSorted: (entry: DesignSorted, stayed: boolean) => void,
-) {
+function useSorts(asked: Asked, onSorted: (entry: DesignSorted, stayed: boolean) => void) {
+  const { project, design, screen, finding, look } = asked;
   const writes = useReviewWrites(project);
-  const key = [project, design.versionId, screen.id, stage.field.name, stage.key].join('|');
+  const key = [project, design.versionId, screen.id, finding.key].join('|');
   const [comment, setComment] = useState(() => added.get(key));
-  const pin = stage.broken[0] ?? stage.changed;
+  const pin = finding.anchors[0];
 
   const addComment = async (text: string) => {
     if (comment || !pin) return comment;
     const { id } = await writes.add.mutateAsync({
       screen: screen.id,
-      state: stage.field.state.id,
+      state: finding.state,
       version: design.versionId,
       element: { file: pin.file, id: pin.id, fx: 0.5, fy: 0.5 },
-      look: { skin, viewport: stage.viewport.id, profile: profileOf(screen), browser: thisBrowser },
+      look: { ...look, browser: thisBrowser },
       text,
     });
     added.set(key, id);
@@ -54,21 +45,25 @@ function useSorts(
     return id;
   };
 
-  const sort = async (choice: Answer, text: string) => {
-    const limit = choice === 'never' ? limitFor(stage) : undefined;
-    const request: DesignSortRequest = {
+  const requestOf = (choice: Answer): DesignSortRequest => {
+    const limit = choice === 'never' ? finding.limit : undefined;
+    return {
       screen: screen.id,
-      field: stage.field.name,
-      problem: stage.key,
-      value: stage.value.id,
+      field: finding.field,
+      problem: finding.problem,
+      value: finding.value,
       choice,
-      schema: fingerprint(stage.field.schema),
-      says: saysOf(stage),
+      schema: fingerprint(finding.schema),
+      says: saysOf(finding),
       version: design.versionId,
       browser: thisBrowser,
-      ...(stage.size === undefined ? {} : { size: stage.size }),
+      ...(finding.from ? { size: finding.from.size } : {}),
       ...(limit ? { limit } : {}),
     };
+  };
+
+  const sort = async (choice: Answer, text: string) => {
+    const request = requestOf(choice);
     const shown = window.location.search;
     try {
       const id = choice === 'bug' ? await addComment(text) : undefined;
@@ -83,29 +78,26 @@ function useSorts(
   return { sort, pin, isAdded: comment !== undefined, error: writes.error, saving: writes.saving };
 }
 
-function Confirm({
-  choice,
-  stage,
-  saving,
-  onSort,
-}: {
-  choice: Exclude<Answer, 'bug'>;
-  stage: Stage;
-  saving: boolean;
-  onSort: () => void;
-}) {
-  const limit = choice === 'never' ? limitFor(stage) : undefined;
+function hintOf(choice: Exclude<Answer, 'bug'>, { from }: Finding): string {
+  if (choice === 'never')
+    return `The product never sends this. It is left out${from ? ', and so is everything larger.' : '.'}`;
+  return `The page may look like this. It is left out${from ? ' until a smaller value breaks it.' : '.'}`;
+}
+
+function Confirm(props: { choice: Exclude<Answer, 'bug'>; finding: Finding; saving: boolean; onSort: () => void }) {
+  const { choice, finding, saving, onSort } = props;
+  const limit = choice === 'never' ? finding.limit : undefined;
   return (
     <>
-      <p className="dz-sortnote">
-        {hintOf(choice, stage)}
+      <p className="bk-say">
+        {hintOf(choice, finding)}
         {limit && (
           <>
             {' '}
             <b>
               {limit.name} {limit.value}
             </b>{' '}
-            on {stage.field.name} would say so; the schema is not changed here.
+            on {finding.field} would say so; the schema is not changed here.
           </>
         )}
       </p>
@@ -127,7 +119,7 @@ function BugText(props: {
   const trimmed = text.trim();
   return (
     <form
-      className="dz-sortform"
+      className="bk-bug"
       onSubmit={(event) => {
         event.preventDefault();
         if (trimmed && !props.saving) props.onSort(trimmed);
@@ -137,15 +129,15 @@ function BugText(props: {
         <span className="sr-only">Comment</span>
         <textarea
           readOnly={props.isAdded}
-          rows={7}
+          rows={8}
           maxLength={4000}
           value={text}
           onChange={(event) => setText(event.target.value)}
         />
       </label>
-      <p className="dz-sortnote">
+      <p className="bk-say">
         {props.isAdded
-          ? 'The comment is added. The break is not sorted yet.'
+          ? 'The comment is added. The finding is not sorted yet.'
           : `A comment on el:${props.pin}, for people and agents.`}
       </p>
       <button type="submit" className="btn" disabled={!trimmed || props.saving}>
@@ -155,9 +147,18 @@ function BugText(props: {
   );
 }
 
-/** The question under a break, and what each answer does before it is given. */
-export function Sort(props: Asked & { value: string; onSorted: (entry: DesignSorted, stayed: boolean) => void }) {
-  const { stage, value, onSorted } = props;
+function About({ limit }: { limit: Finding['limit'] }) {
+  return (
+    <p className="bk-say">
+      Bug adds a comment here for people and agents.
+      {limit && ` Can’t happen needs a limit that says so, such as ${limit.name} ${limit.value}.`}
+    </p>
+  );
+}
+
+/** The question under a finding, and what each answer does before it is given. */
+export function Sort(props: Asked & { onSorted: (entry: DesignSorted, stayed: boolean) => void }) {
+  const { finding, design, onSorted } = props;
   const { sort, pin, isAdded, error, saving } = useSorts(props, onSorted);
   const [choice, setChoice] = useState<Answer>();
   const box = useRef<HTMLDivElement>(null);
@@ -166,8 +167,8 @@ export function Sort(props: Asked & { value: string; onSorted: (entry: DesignSor
     if (choice) box.current?.scrollIntoView?.({ block: 'nearest' });
   }, [choice]);
   return (
-    <div ref={box} className="dz-sort">
-      <p className="dz-sortask">What is this?</p>
+    <div ref={box} className="bk-sort">
+      <p className="bk-ask">What is this?</p>
       <Segment
         label="What is this?"
         tray
@@ -179,20 +180,21 @@ export function Sort(props: Asked & { value: string; onSorted: (entry: DesignSor
           onPick: () => setChoice(key === choice ? undefined : key),
         }))}
       />
+      {!choice && <About limit={finding.limit} />}
       {choice === 'bug' &&
         (pin ? (
           <BugText
             pin={pin.id}
-            start={commentOf(stage, value)}
+            start={commentOf(design, finding)}
             isAdded={isAdded}
             saving={saving}
             onSort={(text) => void sort('bug', text)}
           />
         ) : (
-          <p className="dz-sortnote">Nothing on the page to pin a comment to. Press c to comment on an element.</p>
+          <p className="bk-say">Nothing on the page to pin a comment to. Press c to comment on an element.</p>
         ))}
       {choice && choice !== 'bug' && (
-        <Confirm choice={choice} stage={stage} saving={saving} onSort={() => void sort(choice, '')} />
+        <Confirm choice={choice} finding={finding} saving={saving} onSort={() => void sort(choice, '')} />
       )}
       {error && (
         <p className="cm-check" role="alert">
@@ -203,14 +205,14 @@ export function Sort(props: Asked & { value: string; onSorted: (entry: DesignSor
   );
 }
 
-/** For a value that is sorted already, such as one a link opens. */
+/** For a finding that is sorted already, such as one a link opens. */
 export function SortedAs(props: { project: string; entry: DesignSorted; readOnly: boolean; onUndone: () => void }) {
   const { project, entry, readOnly, onUndone } = props;
   const { people } = useDesignReview(project).data ?? {};
   const { unsort, undo } = useReviewWrites(project);
   return (
-    <div className="empty-note dz-sortedas">
-      <p>
+    <div className="bk-sort">
+      <p className="bk-say">
         Sorted by {personOf(people, entry.by).name}: <b>{ANSWERS[entry.choice]}</b>. {entry.says}
         {entry.browser && ` Seen in ${entry.browser}.`}
       </p>

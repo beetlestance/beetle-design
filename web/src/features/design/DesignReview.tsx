@@ -17,8 +17,10 @@ import { NotInDesign } from './NotInDesign.js';
 import { NoScreen } from './NoScreen.js';
 import { useSides } from '../sides/context.js';
 import type { ScreenDef } from './model.js';
-import type { Shown, Tried } from './trying/link.js';
-import { marksOf } from './trying/words.js';
+import { findingLink } from './breakUi/link.js';
+import { useBreakLook, type BreakLook } from './breakUi/useBreakLook.js';
+import { pageOf } from './breaking/store.js';
+import type { Finding } from './breaking/findings.js';
 import { carried, screenPath, useQueryChange } from './view.js';
 import { useReviewView, type ReviewView } from './useReviewView.js';
 import { useStageChrome, type StageChrome } from './useStageChrome.js';
@@ -37,16 +39,14 @@ type Drawn = Parameters<typeof ReviewStage>[0]['look'];
 const found = ({ findings }: CheckedHere, { finding }: Reviewing) =>
   findings.map((f) => ({ anchors: f.anchors, severity: f.severity, selected: f.key === finding }));
 
-/** Comments, with what the checks found, or what the value on the page broke. */
-function marksFor(
-  reviewing: Reviewing,
-  checked: CheckedHere,
-  { tried, shown }: { tried: Tried | undefined; shown: Shown },
-) {
+/** Comments, with what the checks found, or Break UI's findings, numbered. */
+function marksFor(reviewing: Reviewing, checked: CheckedHere, breaks: BreakLook, onNumber: (f: Finding) => void) {
   const { marks, panel } = reviewing;
-  if (!marks || panel === 'comments') return marks;
-  if (tried) return { ...marks, pins: [], tried: marksOf(shown) };
-  return panel === 'checks' ? { ...marks, found: found(checked, reviewing) } : marks;
+  if (!marks || panel !== 'checks') return marks;
+  const outlined = found(checked, reviewing);
+  if (breaks.marks.length === 0) return { ...marks, found: outlined };
+  // Over Break UI's marks only the chosen check finding is outlined, and no comment has a pin.
+  return { ...marks, pins: [], found: outlined.filter((f) => f.selected), numbered: breaks.marks, onNumber };
 }
 
 function Stage(props: {
@@ -55,14 +55,17 @@ function Stage(props: {
   drawn: Drawn;
   reviewing: Reviewing;
   checked: CheckedHere;
+  breaks: BreakLook;
   zoom: BoardZoom;
   chrome: StageChrome;
   onScale: (percent: number) => void;
   onElements: (anchors: Anchor[]) => void;
 }) {
-  const { workspace, view, drawn, reviewing, checked, zoom, chrome, onScale, onElements } = props;
+  const { workspace, view, drawn, reviewing, checked, breaks, zoom, chrome, onScale, onElements } = props;
   const { run } = view;
-  const marks = marksFor(reviewing, checked, view);
+  const { design } = workspace;
+  const open = (finding: Finding) => view.change(findingLink(design, finding, pageOf(design, drawn.screen, finding)));
+  const marks = marksFor(reviewing, checked, breaks, open);
   const select = (id: string) => {
     const found = reviewing.mine.find((p) => p.comment.id === id);
     if (found) reviewing.select(found);
@@ -81,8 +84,8 @@ function Stage(props: {
         key={drawn.screen.id}
         workspace={workspace}
         look={drawn}
-        viewport={view.look.viewport}
-        tried={view.tried}
+        viewport={breaks.viewport}
+        said={breaks.said}
         zoom={zoom}
         onScale={onScale}
         onOpened={view.opened}
@@ -93,6 +96,12 @@ function Stage(props: {
       />
     </main>
   );
+}
+
+/** The Findings tab's count: the checks', once they have answered, and Break UI's. */
+function findingsCount({ result, findings }: CheckedHere, broke: number) {
+  const checks = result?.reason === null ? findings.length : undefined;
+  return { broke, tab: broke > 0 ? (checks ?? 0) + broke : checks };
 }
 
 function useCommentKeys(reviewing: Reviewing) {
@@ -125,7 +134,8 @@ function Screen({ workspace, screen, direction }: ScreenProps) {
   const { look, state, run } = view;
   const reviewing = useReviewing(workspace, { screen, state, run, look });
   useCommentKeys(reviewing);
-  const zoom = useBoardZoom(`${screen.id}/${look.viewport.id}`);
+  const breaks = useBreakLook(workspace, screen, look);
+  const zoom = useBoardZoom(`${screen.id}/${breaks.viewport.width}`);
   useReviewKeys(zoom.keys);
   const chrome = useStageChrome();
   const checked = useCheckHere(
@@ -140,8 +150,10 @@ function Screen({ workspace, screen, direction }: ScreenProps) {
     skin: look.skin.id,
     run,
     pin: reviewing.pin,
-    fixture: view.tried?.fixture,
+    fixture: breaks.fixture,
+    textScale: breaks.textScale,
   };
+  const counted = findingsCount(checked, direction ? 0 : breaks.left.length);
   return (
     <>
       <DesignTop
@@ -151,10 +163,10 @@ function Screen({ workspace, screen, direction }: ScreenProps) {
         at={{ key: `${screen.id}/${state.id}`, skin: look.skin.id, viewport: look.viewport.id }}
         {...direction?.top}
       >
-        <ReviewActions reviewing={reviewing} checked={checked} view={view} actions={direction?.actions} />
+        <ReviewActions {...{ reviewing, checked, view }} broke={counted.broke} actions={direction?.actions} />
       </DesignTop>
       <Stage
-        {...{ workspace, view, drawn, reviewing, checked, zoom, chrome }}
+        {...{ workspace, view, drawn, reviewing, checked, breaks, zoom, chrome }}
         onScale={setPercent}
         onElements={setElements}
       />
@@ -164,7 +176,6 @@ function Screen({ workspace, screen, direction }: ScreenProps) {
           screen={screen.id}
           current={state.id}
           changed={direction?.changed}
-          tried={view.tried}
           goneOpen={reviewing.panel === 'gone'}
           onGone={() => reviewing.setPanel(reviewing.panel === 'gone' ? 'comments' : 'gone')}
           onPick={view.pick}
@@ -173,12 +184,12 @@ function Screen({ workspace, screen, direction }: ScreenProps) {
         />
       )}
       <DesignPanels
-        {...{ workspace, view, screen, checked, reviewing, elements }}
+        {...{ workspace, view, screen, checked, breaks, reviewing, elements }}
         tabs={
           <PanelTabs
             tab={reviewing.panel === 'checks' ? 'findings' : 'comments'}
             comments={unresolvedHere(reviewing)}
-            findings={checked.result?.reason === null ? checked.findings.length : undefined}
+            findings={counted.tab}
             onTab={(tab) => reviewing.setPanel(tab === 'findings' ? 'checks' : 'comments')}
           />
         }

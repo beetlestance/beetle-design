@@ -1,10 +1,15 @@
-/* Review's Checks panel: what the checks found on the combination on view and, on the design, the
-   way to try content. */
+/* Review's Findings panel: what the checks found on the combination on view and, on the design,
+   Break UI. A finding of Break UI that is open takes the panel. */
 import { useRef, useState, type ReactNode } from 'react';
-import { DesignChecks } from './DesignChecks.js';
+import { BreakPart } from './breakUi/BreakPart.js';
+import { FindingView } from './breakUi/FindingView.js';
+import { findingLink } from './breakUi/link.js';
+import type { BreakLook } from './breakUi/useBreakLook.js';
+import { pageOf } from './breaking/store.js';
+import type { Finding } from './breaking/findings.js';
+import { DesignChecks, FindingsPanel } from './DesignChecks.js';
 import type { ReviewView } from './DesignReview.js';
 import { stateName, type ScreenDef } from './model.js';
-import { ContentPanel, ContentSection } from './trying/ContentPanel.js';
 import type { CheckedHere } from './useChecks.js';
 import type { Reviewing } from './useReviewing.js';
 import type { ReadyWorkspace } from './workspace.js';
@@ -14,39 +19,46 @@ export function ChecksPanel(props: {
   view: ReviewView;
   screen: ScreenDef;
   checked: CheckedHere;
+  breaks: BreakLook;
   reviewing: Reviewing;
   tabs: ReactNode;
 }) {
-  const { workspace, view, screen, checked, reviewing } = props;
-  const { design } = workspace;
-  const { tried, shown, change } = view;
+  const { workspace, view, screen, checked, breaks, reviewing, tabs } = props;
+  const { design, project, direction } = workspace;
   const [said, say] = useState('');
-  const moving = useRef(false);
+  const focus = useRef<string>(undefined);
   const title = `${screen.title} · ${stateName(view.state.id)}`;
-  const at = { project: workspace.project, design, screen, skin: view.look.skin.id, change, say, moving };
-  // Content is tried, and its breaks sorted, on the design only.
-  if (workspace.direction)
-    return (
-      <DesignChecks title={title} version={design.versionId} checked={checked} reviewing={reviewing} tabs={props.tabs}>
-        {null}
-      </DesignChecks>
-    );
+  const open = (finding: Finding | undefined) =>
+    view.change(findingLink(design, finding, finding && pageOf(design, screen, finding)));
+  // Break UI is the design's own: a direction has its checks alone.
+  const part = direction ? null : <BreakPart at={{ design, screen, focus, onOpen: open }} breaks={breaks} />;
+  const { look } = view;
+  const seen = { skin: look.skin.id, viewport: look.viewport.id, profile: look.profile.id };
   return (
     <>
       <p className="sr-only" role="status">
         {said}
       </p>
-      {tried ? (
-        <ContentPanel {...at} tabs={props.tabs} tried={tried} drawn={shown} onHide={() => reviewing.setPanel('none')} />
+      {breaks.opened ? (
+        <FindingsPanel tabs={tabs} onHide={() => reviewing.setPanel('none')}>
+          <FindingView
+            asked={{ project, design, screen, finding: breaks.opened, look: seen }}
+            breaks={breaks}
+            focus={focus}
+            onOpen={open}
+            say={say}
+          />
+        </FindingsPanel>
       ) : (
         <DesignChecks
           title={title}
           version={design.versionId}
           checked={checked}
           reviewing={reviewing}
-          tabs={props.tabs}
+          tabs={tabs}
+          ran={!direction && breaks.result.state !== 'none'}
         >
-          <ContentSection {...at} />
+          {part}
         </DesignChecks>
       )}
     </>

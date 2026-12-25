@@ -6,6 +6,9 @@ import { Segment } from '../../components/Segment.js';
 import { ShortLabel } from '../../components/ShortLabel.js';
 import { bySize } from '../../components/ViewDock.js';
 import { FocusAndPin, Surrounds } from '../review/Dock.js';
+import { ConditionMenu } from './breakUi/ConditionMenu.js';
+import { conditionIn } from './breakUi/link.js';
+import type { ConditionId } from './breaking/findings.js';
 import { DesignDock } from './DesignDock.js';
 import { SizeGroup } from './SizeGroup.js';
 import type { BoardZoom } from './useBoardZoom.js';
@@ -46,9 +49,17 @@ export function PanelButton({ chrome }: { chrome: Pick<StageChrome, 'shown' | 't
   );
 }
 
-export function SizeChoices({ workspace, current }: { workspace: ReadyWorkspace; current: string }) {
+export function SizeChoices(props: {
+  workspace: ReadyWorkspace;
+  current: string;
+  /** What the screen is looked at under: with it none of the sizes is the one on view. */
+  condition?: ConditionId | undefined;
+}) {
+  const { workspace, current, condition } = props;
   const [, change] = useQueryChange();
   const { viewports } = workspace.design.file;
+  const width = viewports.find((v) => v.id === current)?.width;
+  const narrow = condition === '320';
   return (
     <>
       <Segment
@@ -59,11 +70,11 @@ export function SizeChoices({ workspace, current }: { workspace: ReadyWorkspace;
           label: v.label,
           icon: viewportIcon(v.width),
           title: `${v.label} (v): ${v.width} px`,
-          pressed: v.id === current,
-          onPick: () => change({ vp: v.id }),
+          pressed: v.id === current && !narrow,
+          onPick: () => change({ vp: v.id, at: undefined }),
         }))}
       />
-      <span className="dz-dim">{viewports.find((v) => v.id === current)?.width} px</span>
+      <span className="dz-dim">{narrow ? 320 : width} px</span>
     </>
   );
 }
@@ -126,6 +137,8 @@ export function DesignControls(props: {
   const { workspace, view, screen, zoom, percent, chrome } = props;
   const wide = !isNarrow();
   const { prefs, setPrefs } = chrome;
+  const [params] = useQueryChange();
+  const condition = conditionIn(params);
   return (
     <>
       <DesignDock
@@ -133,7 +146,12 @@ export function DesignControls(props: {
         onWake={chrome.wake}
         groups={{
           panel: <PanelButton chrome={chrome} />,
-          size: <SizeChoices workspace={workspace} current={view.look.viewport.id} />,
+          size: (
+            <>
+              <SizeChoices workspace={workspace} current={view.look.viewport.id} condition={condition} />
+              <ConditionMenu picked={view.look.viewport.width} condition={condition} />
+            </>
+          ),
           zoom: wide && <SizeGroup zoom={zoom} scale={percent / 100} />,
           surround: wide && <Surrounds value={prefs.surround} onPick={(surround) => setPrefs({ surround })} />,
           view: wide && (

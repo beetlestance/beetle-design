@@ -20,7 +20,7 @@ export const DESIGN_STEPS: Step[] = [
   {
     part: 'loop',
     title: 'What to do next',
-    text: 'Comments, findings, then previous and next, through every state of every screen. A comment asks for changes; Approve asks first when comments are open.',
+    text: 'Comments, findings, then previous and next, through every state of every screen. Findings has what the checks found and Break UI, which fills a screen with worst-case content. A comment asks for changes; Approve asks first when comments are open.',
     keys: [
       ['j k', 'next, previous'],
       ['t', 'comments'],
@@ -40,7 +40,7 @@ export const DESIGN_STEPS: Step[] = [
   {
     part: 'dock',
     title: 'How you see it',
-    text: 'Size, zoom and surround; theme and content are at the top of the side panel. Pinch the page, or scroll with Ctrl or ⌘ held, to zoom it.',
+    text: 'Size, with 320 px beside it, zoom and surround; theme and content are at the top of the side panel. Pinch the page, or scroll with Ctrl or ⌘ held, to zoom it.',
     keys: [
       ['s v', 'theme, size'],
       ['+ −', 'zoom in, out'],

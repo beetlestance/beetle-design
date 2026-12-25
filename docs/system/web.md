@@ -220,7 +220,7 @@ A design project's card on [Home](#home-featureshome) draws its first screen liv
 read once the card is on or within 240 px of the screen, and the screen drawn while it is, or while
 it is among the last cards that were (a ninth of the Matrix's cell limit). It opens `/projects/{p}/design`. People do not edit
 a design (agents do, through the [API](designs.md#editing-api-agents)); they comment and decide in
-Review. The link carries `version`, `profile`, `skin`, `vp` and each view's choices.
+Review. The link carries `version`, `profile`, `content`, `skin`, `vp`, `at` and each view's choices.
 
 - **Matrix** (entry): a section per screen with its state rows, skins × viewports across for one
   content profile. A cell is drawn when it is on screen or within 240 px above or below, and stays
@@ -234,7 +234,7 @@ Review. The link carries `version`, `profile`, `skin`, `vp` and each view's choi
   it on a narrow window). Fit, − and +, the surrounds and the counts are above the grid, and there
   is no dock.
 - **Review** (`/design/screens/{screen}?state=&run=1`): at the left (`s`; `components/ScreenTree`)
-  Theme and Content, chips **All** and **Needs you** (changes requested, or fixed to check), and
+  Theme and Content ([below](#content-and-conditions)), chips **All** and **Needs you** (changes requested, or fixed to check), and
   every screen with its states, status marks and open comment counts. Previous and next go through
   every state of every screen. The dock has the panel, sizes, zoom, surround, Focus (`f`) and Pin
   (`p`), Compare and **Run**; a phone's has no zoom, surround, Focus or Pin. Running, a
@@ -283,16 +283,14 @@ Review. The link carries `version`, `profile`, `skin`, `vp` and each view's choi
   the combination on view ([below](#checks)), by check, each finding outlined on the live page in
   its severity's colour. The selected one (`?finding=`) is scrolled to, outlined strongly and shows
   its severity, measurement, rule and file. The panel shares its place with Comments; `?panel=`
-  is `comments`, `checks` or `none`. Below the checks: **Content** ([below](#trying-content)).
-- **A tried value** (`?try=field~value~size`, for example `inbox.count~word~11`): the page is drawn
-  with that value in that field; the caption and the dock say so, and the dock's × or going to another
-  state clears it. The link needs no run: the value is made again from its name and size.
+  is `comments`, `checks` or `none`. It also has [Break UI](#break-ui), and its count and the button's
+  add Break UI's findings to the checks'.
 - **Checks** (`/design/checks`): the same table as the screenshots', a row per state (and per
   other content profile the screen claims) and a column per skin and viewport. Each claimed
   combination is loaded once per version, one after another in one hidden frame (a new one after a
   failure), in this browser, then checked; a cell counts its errors, warnings and notices, or says
   "does not load", "checking", "not checked" or "nothing found". Under it: does not load with the
-  reason, **Try content** for every screen ([below](#trying-content)) and not in the design.
+  reason, [Break UI](#break-ui) for every screen and not in the design.
 - **Versions**: the picker lists named versions and the head checkpoint ("v12 draft"; the status
   line says "v12 checkpoint 2"). An older version is read only. The head is asked every 2 s while
   the tab is visible, and files only for a new version id.
@@ -415,20 +413,61 @@ sorted break keep the name.
   elements. An element without a `data-id` counts for the nearest one around it.
 - A tab in the background waits. A check that does not answer in 30 s is "not checked" with **Check again**, never clean.
 
-### Trying content
+### Content and conditions
 
-`features/design/trying`. Checks' **Try content** section has **Try all N screens** (**Stop** while
-it goes, then **Try again**) and a line for each screen that has content fields, with a quiet **Try**:
-"waiting", "trying, 6 of 11 fields" with a bar, "2 of 18 fields break" or "nothing breaks". A line that
-broke opens under itself, each break with **Open in Review**. Once nothing is going the lines are
-worst first; with more than 8 screens those with nothing broken are folded. Trying gives each content field a screen binds a fixed list of values
-from its type and limits in `content.schema.json` (`values.ts`), one field at a time over the `ideal`
-profile (else the screen's first), in the first skin. It runs in the browser that asked, two screens
-at once (one with fewer than 4 cores or 8 GB, or on a touch-only device; `workers.ts`), each in two
-hidden check frames (`TryFrame.ts`: the narrowest and the widest viewport). It waits while the tab is
-hidden and ends when the design is left. A screen whose page stops answering fails alone. Screens that
-finished or were stopped are kept in `localStorage` (`beetle-design.tried.1`, the last four versions
-tried) until the design changes; the server stores nothing.
+Every live screen in the design's Review and in a direction's can be looked at with other content.
+The side panel's **Content** menu (`breakUi/ContentSelect.tsx`) has the design's profiles, then
+**Worst case**, **Empty**, **One** and **Many** (`?content=worst|empty|one|many`), made from the
+chosen profile's fixture ([sets](designs.md#content-kinds-and-sets)) without running anything.
+`profile` stays the design's own. The caption names the set.
+
+Beside the sizes, **Look at it** draws the screen as picked or 320 px wide (`?at=320`, as tall as
+the narrowest viewport is for its width); picking a size clears it. Text at 200 % (`at=text200`) is
+chosen the same way once the frame can draw it; until then it is not offered (`link.ts`).
+
+`content` and `at` are kept from screen to screen and view to view. Matrix and Compare do not use
+them. An old `?try=` link opens the screen as designed.
+
+### Break UI
+
+`features/design/breaking` has the values, the findings (`findings.ts`) and the run behind
+`store.ts`; `features/design/breakUi` has its screens. It is the design's own: a direction has none.
+Until the new run is in, `breaking/standIn.ts` says what the earlier engine (`features/design/trying`)
+finds as findings: one field and one value at a time, at the narrowest and the widest viewport, with
+no cause, fix or other condition.
+
+- **In Findings**: "11 fields, not tried yet" with **Break it**; while it runs, the fields done, a bar
+  and **Stop**; then the findings as **Broken**, **Ugly** and **Fragile**, each with the field, what
+  happens and the sizes, numbered; **What held up**, folded (open when nothing broke); **Break again**.
+  It is above the checks once it has run, below them before. Under a condition a line says how many
+  findings show there.
+- **One finding** (`?break=field~problem`): the value, what happens, where, from what length and the
+  longest that fits, the cause, a fix with **Copy**, and **What is this?**. "i of N" and the way back;
+  Escape goes back. Opening one shows the state that has the field, the content it breaks with and a
+  size or condition it shows at (the current one when it does). A link to a finding opens it only in
+  a browser that has run Break UI on that version.
+- **Marks** (`BreakMarks.tsx`): while Findings is open with **Worst case** or one finding on the board,
+  each finding's element is outlined in red, amber or grey with its number, a button that opens it,
+  at the box's top right: outside the text where the page has room. Comment pins and unchosen check
+  outlines are not drawn then.
+- **Checks**: **Break all N screens** (**Stop**, then **Break again**) and a line for each screen with
+  content fields and **Break it**: "waiting", "breaking, 6 of 11 fields" with a bar, its counts by
+  level or "nothing broke". Counts open the findings, each with **Open in Review**. Once nothing is
+  going the lines are worst first; with more than 8 screens those where nothing broke are folded.
+- Results are kept in this browser until the design changes; the server stores only what a person
+  answers.
+
+#### The stand-in's run
+
+It gives each content field a screen binds a fixed list of values from its type and limits in
+`content.schema.json` (`trying/values.ts`), one field at a time over the `ideal` profile (else the
+screen's first), in the first skin, two screens at once (one with fewer than 4 cores or 8 GB, or on a
+touch-only device; `workers.ts`), each in two hidden check frames (`TryFrame.ts`). It waits while the
+tab is hidden and ends when the design is left. Screens that finished or were stopped are kept in
+`localStorage` (`beetle-design.tried.1`, the last four versions). The frame answers `try` with
+`tried`: the element showing the field, and what Overflow, Clipping, Overlap and Formatting find,
+plus "leaves no space beside". A size that breaks is halved to the smallest that does. An error is
+Broken, a warning Ugly, a notice Fragile.
 
 All sandboxed frames of one site share one browser process, so screens tried side by side mostly take
 turns on one processor. Measured, before the frame reused what it holds (below), in headless Chrome 159 on a 14-core Mac whose load average was 6 to 8, two runs a setting:
@@ -437,8 +476,8 @@ all of Chrome's processes; the app's page had no long task in any run.
 
 | Screens or pages at once | 1 | 2 | 3 | 4 |
 | --- | --- | --- | --- | --- |
-| Try content, seconds | 40, 38 | 37, 36 | 37, 36 | 37, 38 |
-| Try content, peak MB | 1220, 1340 | 1620, 1730 | 1830, 1780 | 1860, 1810 |
+| One-value run, seconds | 40, 38 | 37, 36 | 37, 36 | 37, 38 |
+| One-value run, peak MB | 1220, 1340 | 1620, 1730 | 1830, 1780 | 1860, 1810 |
 | Checks' pass, seconds | 16.7, 15.9 | 13.1, 13.0 | 12.6, 11.7 | 11.4, 11.7 |
 | Checks' pass, peak MB | 1210, 1240 | 1410, 1380 | 1620, 1650 | 1770, 1550 |
 
@@ -450,39 +489,21 @@ before and 12 and 13 s after, with peak memory within 100 MB. One list screen of
 drawn in the check frame at 390 px took about 0.7 s to check, 0.4 s for colours only and up to 0.5 s for a
 look of Try content; the check frame grew by about 250 MB while checking it, against 170 MB at 500 rows.
 
-- Text: empty, one letter, the longest allowed as words and as one word (200 characters without
-  `maxLength`), accented, right-to-left, Chinese, emoji. Rows: none, one, the most allowed (100 without
-  `maxItems`), then each field of one row. Also each `enum` value, shortest and longest `email`, a
-  `date`, the numbers the limits allow, the other boolean. A limit in the schema that is not
-  understood is named under the results, and so is a field the screen never showed.
-- A field shown only in a menu or dialog is tried in the first state that opens it.
-- The frame answers `try` with `tried`: the element showing the field, and what Overflow, Clipping,
-  Overlap and Formatting find, plus one check used only here, "leaves no space": the changed element,
-  or what holds it, now touches a neighbour. What the page as designed has too is left out.
-  A neighbour is in the same layer: not what a fixed bar, dialog or drawer the other is not in holds,
-  nor what lies behind it. The changed element itself may be positioned (a count on a button). The rule
-  compares boxes, so two that are not drawn (a plain button, a table cell) can touch with space to see.
-- A size that breaks is halved to the smallest that does (`engine.ts`): where the first problem starts
-  and where it becomes an error. "Fits" is the largest size with nothing new wrong.
-- `breaks.ts` groups by field, one stage for each rule, told by its smallest size; a value without a size (a script, an
-  `enum` value, a number) has its own, unless a text of its length is listed. Review marks the **changed** element dashed, what
-  **breaks** in its severity's colour, and what it **touches** in yellow; often not the same element.
-
 ### Sorting what breaks
 
-Under a break, **What is this?** takes one of three answers (`SortChoice.tsx`), stored by the installation
-([designs](designs.md#sorted-breaks)); then the next break is shown. Each says what it does before it is
-given. **Bug** adds a comment pinned to the first broken element (else the changed one) with the field, size,
-problem, width and limit filled in; if only the second write fails, trying again adds no second comment. The focus goes to what opens, and the
-answer is announced.
-Viewers see no question and no Undo.
+Under an open finding, **What is this?** takes one of three answers (`SortChoice.tsx`), stored by the
+installation ([designs](designs.md#sorted-breaks)); then the next finding opens. Each says what it
+does before it is given. **Bug** adds a comment pinned to the finding's element with the value, what
+happens, where, from what size, the cause and the fix, cut to a comment's 4,000 characters; if only
+the second write fails, trying again adds no second comment. The answer is announced. Viewers see no
+question and no Undo.
 
-A sorted break is left out of the counts and lists (`sorting.ts`) while it holds: the same rule at the same
-or a larger size; for **Can't happen**, any rule at that size or larger. It is listed again when a smaller
-size breaks, when the field's schema differs (`fingerprint`, without titles, descriptions, examples and
-defaults), or when a bug's comment is resolved. A value without a size is
-sorted alone. Checks' **Sorted** (`?sorted=1`) lists every answer, says
-which no longer hold, links a bug's comment, and has **Undo**. A link to a sorted value says how it was sorted.
+A sorted finding is left out of the counts, lists and marks (`sorting.ts`) while it holds: the same
+rule at the same or a larger size; for **Can't happen**, any rule at that size or larger. It is listed
+again when a smaller size breaks, when the field's schema differs (`fingerprint`, without titles,
+descriptions, examples and defaults), or when a bug's comment is resolved. A finding without a size
+is sorted alone. Checks' **Sorted** (`?sorted=1`) lists every answer, says which no longer hold,
+links a bug's comment, and has **Undo**. A link to a sorted finding says how it was sorted.
 
 ## Nginx
 

@@ -7,6 +7,7 @@ import { ChecksPanel } from './ChecksPanel.js';
 import { DesignComments } from './DesignComments.js';
 import { DesignComposer } from './DesignComposer.js';
 import type { ReviewView } from './DesignReview.js';
+import type { BreakLook } from './breakUi/useBreakLook.js';
 import { GoneComments } from './GoneComments.js';
 import type { ScreenDef } from './model.js';
 import type { CheckedHere } from './useChecks.js';
@@ -18,6 +19,7 @@ export function DesignPanels(props: {
   view: ReviewView;
   screen: ScreenDef;
   checked: CheckedHere;
+  breaks: BreakLook;
   reviewing: Reviewing;
   elements: Anchor[];
   /** The head of the comments panel: Comments and Findings. */

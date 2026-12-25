@@ -9,7 +9,8 @@ import { when } from '../../home/when.js';
 import { useDesignReview, useReviewWrites } from '../reviewData.js';
 import { carried, screenPath, useQueryChange } from '../view.js';
 import type { ReadyWorkspace } from '../workspace.js';
-import { ANSWERS, endedBy, fieldNamed } from './sorting.js';
+import { schemaOf } from '../breaking/store.js';
+import { ANSWERS, endedBy } from './sorting.js';
 
 /** The comment a bug became, by its number on the screen. */
 function BugComment({
@@ -45,7 +46,7 @@ function Row(props: {
   const { workspace, entry, comments, by, undo } = props;
   const { design } = workspace;
   const screen = design.screens.find((s) => s.id === entry.screen);
-  const ended = endedBy(entry, fieldNamed(design, screen, entry.field), comments);
+  const ended = endedBy(entry, schemaOf(design, screen, entry.field), comments);
   return (
     <li className="dz-sorted">
       <span className="dz-fmain">
@@ -81,7 +82,7 @@ function List({ workspace, onUndone }: { workspace: ReadyWorkspace; onUndone: (f
   return (
     <>
       <p className="dz-trylead">
-        Left out of what breaks. One is listed again when a smaller value breaks the page, when its field’s schema
+        Left out of the findings. One is listed again when a smaller value breaks the page, when its field’s schema
         changes, or when a bug’s comment is resolved and it still breaks.
       </p>
       {unsort.error && <p role="alert">{unsort.error.message}</p>}

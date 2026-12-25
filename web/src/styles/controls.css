@@ -186,7 +186,7 @@ a.btn {
 .saved-link input,
 .sc-capture,
 .rv-composer textarea,
-.dz-sortform textarea,
+.bk-bug textarea,
 .dz-el select,
 .dock-select,
 .ac-select select,
@@ -206,7 +206,7 @@ a.btn {
   border-radius: var(--pill);
 }
 .rv-composer textarea,
-.dz-sortform textarea {
+.bk-bug textarea {
   width: 100%;
   padding: var(--space-8);
   border-radius: var(--r-sm);
@@ -223,10 +223,10 @@ a.btn {
   padding: 0 var(--space-8);
   border-radius: var(--r-sm);
 }
-:is(.vw-input, .mx-search, .im-input, .saved-link input, .rv-composer textarea, .dz-sortform textarea):hover {
+:is(.vw-input, .mx-search, .im-input, .saved-link input, .rv-composer textarea, .bk-bug textarea):hover {
   box-shadow: inset 0 0 0 1px var(--field-line-hover);
 }
-:is(.vw-input, .mx-search, .im-input, .saved-link input, .rv-composer textarea, .dz-sortform textarea):focus-visible {
+:is(.vw-input, .mx-search, .im-input, .saved-link input, .rv-composer textarea, .bk-bug textarea):focus-visible {
   outline: none;
   box-shadow: inset 0 0 0 1.5px var(--ink);
 }

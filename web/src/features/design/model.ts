@@ -142,8 +142,10 @@ export interface Look {
   run?: boolean;
   /** A press reports the element under it. */
   pin?: boolean;
-  /** Content shown instead of the profile's, with one value changed. */
+  /** Content shown instead of the profile's: a set's, or a finding's. */
   fixture?: Record<string, unknown> | undefined;
+  /** Text drawn this many times as large; the frame takes no notice until it can (step 3). */
+  textScale?: 2 | undefined;
 }
 
 /** What a frame is asked to draw, or why this combination cannot be drawn. */
