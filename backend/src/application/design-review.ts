@@ -48,7 +48,9 @@ export interface DesignReviewDeps extends WorkspaceDeps {
 const missing = () => fail(404, 'project_not_found', 'No such design.');
 
 const refused = (error: 'comment_refused' | 'decision_refused' | 'sort_refused', problems: DesignProblem[]) => {
-  const failure = fail(422, error, `Nothing was changed: ${problems.map(describeProblem).join('; ')}`);
+  // A problem with no place in the request says only its message.
+  const said = problems.map((p) => (p.path === '/' ? p.message : describeProblem(p)));
+  const failure = fail(422, error, `Nothing was changed: ${said.join('; ')}`);
   failure.failure.problems = problems;
   return failure;
 };
