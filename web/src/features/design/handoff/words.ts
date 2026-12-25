@@ -23,8 +23,8 @@ export const STATUS: Record<HandoffScreen['status'], { tone: string; badge: stri
   },
   changed: {
     tone: '',
-    badge: 'Not decided',
-    why: ({ at }) => `Changed since ${at}`,
+    badge: 'Changed since approval',
+    why: ({ at }) => `Approved at ${at}`,
   },
   later: {
     tone: '',
