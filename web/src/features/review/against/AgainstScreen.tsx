@@ -12,6 +12,7 @@ import { useBoardZoom, type BoardZoom } from '../../design/useBoardZoom.js';
 import { WITH_PARAM } from '../../sides/links.js';
 import { CaseGap, CaseScreens, useCaseSide, type CaseSide } from '../CaseSide.js';
 import { MoreMenu } from '../MoreMenu.js';
+import { useRevisionName } from '../revisions.js';
 import type { Picture, ReviewModel, Shot } from '../model.js';
 import { PathBar } from '../PathBar.js';
 import { useScreenGroups } from '../screens.js';
@@ -160,11 +161,12 @@ function lookOn(model: ReviewModel, { design, side, shot }: NonNullable<StageSta
 }
 
 function ImplementationCaption({ model, against }: { model: ReviewModel; against: StageState['against'] }) {
+  const version = useRevisionName(model.project.id)(model.revision.id, model.revision.label);
   return (
     // In order of importance: what does not fit in one line is left out whole, from the end.
     <span className="sd-cap sd-words">
       <b>Implementation</b>
-      <span>{model.revision.label}</span>
+      <span>{version}</span>
       {against.built && (
         <span className="sd-built">
           built from {against.built.name}

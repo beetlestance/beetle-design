@@ -99,7 +99,7 @@
   color: var(--body);
 }
 /* In the narrow menu as well, so these outrank .more-menu button. */
-:is(.dz-pop, .more-menu) button:is(.dz-vrow, .dz-vact) {
+:is(.dz-pop, .more-menu, .cmp-menu) button:is(.dz-vrow, .dz-vact) {
   display: flex;
   flex: none;
   align-items: center;
@@ -115,22 +115,26 @@
   text-align: left;
   cursor: pointer;
 }
-:is(.dz-pop, .more-menu) button:is(.dz-vrow, .dz-vact):hover {
+:is(.dz-pop, .more-menu, .cmp-menu) button:is(.dz-vrow, .dz-vact):hover {
   background: var(--hover);
 }
-:is(.dz-pop, .more-menu) button.dz-vrow[aria-checked='true'] {
+:is(.dz-pop, .more-menu, .cmp-menu) button.dz-vrow[aria-checked='true'] {
   background: var(--press);
 }
-:is(.dz-pop, .more-menu) button.dz-vrow[aria-checked='true']::after {
+:is(.dz-pop, .more-menu, .cmp-menu) button.dz-vrow[aria-checked='true']::after {
   content: '✓';
   margin-left: auto;
 }
-:is(.dz-pop, .more-menu) button.dz-vrow b {
+:is(.dz-pop, .more-menu, .cmp-menu) button.dz-vrow b {
   flex: none;
   min-width: 26px;
 }
-:is(.dz-pop, .more-menu) button.dz-vact.is-main {
+:is(.dz-pop, .more-menu, .cmp-menu) button.dz-vact.is-main {
   font-weight: var(--weight-strong);
+}
+/* A revision's line says more than a version's: it wraps. */
+:is(.cmp-menu, .more-menu) .rv-vrow .dz-vmeta {
+  white-space: normal;
 }
 .dz-vmeta {
   min-width: 0;

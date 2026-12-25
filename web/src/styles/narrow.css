@@ -98,7 +98,7 @@
   .rv-path {
     padding-right: var(--space-6);
   }
-  .rv-path :is(.crumb-rev, .cmp-picker) {
+  .rv-path .cmp-picker {
     display: none;
   }
   .crumb-project {

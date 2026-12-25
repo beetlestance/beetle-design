@@ -43,13 +43,11 @@ export function checkFix(
   return sha256 === comment.sha256 ? 'unchanged' : 'changed';
 }
 
-/** One sentence on a fixed comment: whether the revision with the fix changed its screenshot. */
-export function fixNote(check: FixCheck, label: string): string {
-  if (check === 'unchanged')
-    return `Fixed, but the screenshot in revision ${label} is the one this comment was made on.`;
-  if (check === 'changed') return `Fixed, waiting for you: the screenshot changed in revision ${label}.`;
-  if (check === 'removed') return `Fixed, waiting for you: revision ${label} does not have this shot.`;
-  return 'Fixed, waiting for you.';
+/** What is off about a fixed comment's screenshot in the revision with the fix, named `name`;
+    nothing when it changed, or is not known yet. */
+export function fixNote(check: FixCheck, name: string): string | undefined {
+  if (check === 'unchanged') return `Fixed, but the screenshot did not change in ${name}.`;
+  return check === 'removed' ? `${name} does not have this screenshot.` : undefined;
 }
 
 export const isOpen = (c: ReviewComment) => c.status === 'open' || c.status === 'reopened';

@@ -96,6 +96,10 @@
   max-height: min(420px, calc(100dvh - 120px));
   overflow: auto;
 }
+/* The versions' rows draw their own check mark. */
+.rv-versions .cmp-menu {
+  width: 330px;
+}
 .cmp-menu-head,
 .cmp-menu-note {
   margin: var(--space-4) var(--space-10) var(--space-6);

@@ -5,6 +5,8 @@ import { useProjectRole } from '../../app/account.js';
 import { personOf, type People } from '../../app/people.js';
 import { Who } from '../../components/Avatar.js';
 import { tip } from '../../components/HoverLabel.js';
+import { when } from '../home/when.js';
+import { useRevisionName } from './revisions.js';
 import { Icon } from '../../components/Icon.js';
 import { CommentEdit, OwnActions } from '../../components/OwnComment.js';
 import { blobUrl, type ReviewModel, type Shot } from './model.js';
@@ -14,7 +16,6 @@ import { labelOf } from './selection.js';
 import type { CommentLinks } from './useCommentLinks.js';
 import { useRevisionInfo, useRevisionLabel, type RevisionInfo } from './useRevisionLabel.js';
 
-const when = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
 export const at = (iso: string | undefined) => (iso ? when.format(new Date(iso)) : undefined);
 
 const STATUS: Record<CommentStatus, string> = {
@@ -24,14 +25,11 @@ const STATUS: Record<CommentStatus, string> = {
   reopened: 'Reopened',
 };
 
-/** The plan's checks on load, as one sentence; nothing when the image is the one commented on
-    and the comment is not waiting for the reviewer. A fixed comment is checked against the
-    revision with the fix (`fix`). */
-function checkLine(model: ReviewModel, c: ReviewComment, fix: RevisionInfo): string | undefined {
-  const check = checkComment(model, c);
-  if (check === 'removed') return 'Shot removed: it is not in this revision.';
-  if (c.status === 'fixed') return fixNote(checkFix(c, fix.sha256Of), fix.label);
-  return check === 'changed' ? 'Image changed since this comment.' : undefined;
+/** Said only when something is off: the screenshot is gone, or a fix did not change it. A fixed
+    comment is checked against the revision with the fix (`fix`). */
+function checkLine(model: ReviewModel, c: ReviewComment, fix: RevisionInfo, name: string): string | undefined {
+  if (c.status === 'fixed') return fixNote(checkFix(c, fix.sha256Of), name);
+  return checkComment(model, c) === 'removed' ? 'Not in this version.' : undefined;
 }
 
 export function shotLabel(model: ReviewModel, shot: Shot): string {
@@ -91,12 +89,14 @@ function CommentHead(props: {
   comment: ReviewComment;
   n: number;
   current: Shot | undefined;
+  /** The version it was made on, when that is not the one on screen. */
+  from: string | undefined;
   onShowShot: (shot: Shot) => void;
   onCopy: ((comment: ReviewComment) => void) | undefined;
   /** The author's actions, when the reader is its author and it is open. */
   own: ReactNode;
 }) {
-  const { model, comment: c, n, current, onShowShot, onCopy, own } = props;
+  const { model, comment: c, n, current, from, onShowShot, onCopy, own } = props;
   const shot = model.shotById(c.shot);
   return (
     <div className="cm-head">
@@ -104,6 +104,7 @@ function CommentHead(props: {
         {n}
       </span>
       <span className="cm-status">{STATUS[c.status]}</span>
+      {from && <span className="cm-from">from {from}</span>}
       {shot && shot.id !== current?.id && (
         <button type="button" className="btn ghost" onClick={() => onShowShot(shot)}>
           Show {shotLabel(model, shot)}
@@ -197,13 +198,6 @@ function Verdict({ comment, saving, onMove }: Pick<Actions, 'saving' | 'onMove'>
   );
 }
 
-/** "revision v2 · 3 May · pinned at 10, 20"; "from v1" for an earlier one. */
-function whereOf(model: ReviewModel, c: ReviewComment, revision: string): string {
-  const from = c.revision === model.revision.id ? 'revision' : 'from';
-  const pin = c.pin && `pinned at ${c.pin.x}, ${c.pin.y}`;
-  return [`${from} ${revision}`, at(c.at), pin].filter(Boolean).join(' · ');
-}
-
 export function CommentItem(
   props: {
     model: ReviewModel;
@@ -215,10 +209,11 @@ export function CommentItem(
 ) {
   const { model, comment: c, n, current, people, saving, readOnly, you, onMove, onShowShot, links } = props;
   const [editing, setEditing] = useState(false);
-  const revision = useRevisionLabel(model, c.revision);
+  const nameOf = useRevisionName(model.project.id);
+  const revision = nameOf(c.revision, useRevisionLabel(model, c.revision));
   const fix = useRevisionInfo(model, c.resolution?.revision ?? c.revision);
-  const line = checkLine(model, c, fix);
-  const where = whereOf(model, c, revision);
+  const fixName = nameOf(c.resolution?.revision ?? c.revision, fix.label);
+  const line = checkLine(model, c, fix, fixName);
   const linked = links.target === c.id;
   const ref = useLinkFocus(links.focusId === c.id, links.onFocused);
   const textId = useId();
@@ -235,6 +230,7 @@ export function CommentItem(
         comment={c}
         n={n}
         current={current}
+        from={c.revision === model.revision.id ? undefined : revision}
         onShowShot={onShowShot}
         onCopy={links.copy}
         own={<Own {...props} onEdit={() => setEditing(true)} />}
@@ -244,9 +240,9 @@ export function CommentItem(
       <Was model={model} comment={c} revision={revision} />
       <p className="cm-where">
         <Who person={personOf(people, c.by)} />
-        {` · ${where}`}
+        {` · ${at(c.at) ?? ''}`}
       </p>
-      <Resolution comment={c} label={fix.label} people={people} />
+      <Resolution comment={c} label={fixName} people={people} />
       {c.status === 'fixed' && !readOnly && <Verdict comment={c} saving={saving} onMove={onMove} />}
     </li>
   );

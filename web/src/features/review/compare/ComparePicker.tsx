@@ -1,15 +1,12 @@
-/* Compare with, in the path after the revision (comparison plan, step 1): closed it is a
-   history icon with a hover label, or reads "vs <label>" while comparing; open, a menu of the earlier revisions with their arrival
-   dates, newest first, then Stop comparing. With one revision it is disabled with the reason.
-   A menu button: Enter, Space or ↓ open it on the first item, ↑ ↓ Home End move, Escape closes
-   it back on the button. */
+/* Compare with, in the path after the version while comparing: "vs v1", and a menu of the earlier
+   revisions, newest first, then Stop comparing. A menu button: Enter, Space or ↓ open it on the
+   first item, ↑ ↓ Home End move, Escape closes it back on the button. */
 import { useId } from 'react';
 import { tip } from '../../../components/HoverLabel.js';
 import { usePopup } from '../../../components/usePopup.js';
-import { ShortLabel } from '../../../components/ShortLabel.js';
 import { Icon } from '../../../components/Icon.js';
 import type { ReviewModel } from '../model.js';
-import { shortId } from '../useRevisionLabel.js';
+import { useRevisionName } from '../revisions.js';
 import { notHere, useComparison, useEarlier } from './data.js';
 import { isRevisionId, useCompareLink } from './link.js';
 
@@ -20,56 +17,27 @@ export function useBeforeLabel(project: string, model: ReviewModel) {
   const earlier = useEarlier(project, model.revision.id);
   const compared = useComparison(project, link.before, model.revision.id);
   const before = link.before;
-  const listed = earlier.list.revisions.find((r) => r.id === before)?.label;
-  const label = compared.data?.before.label ?? listed ?? (before ? shortId(before) : undefined);
+  const name = useRevisionName(project);
+  const label = before ? name(before, compared.data?.before.label) : undefined;
   const bad = before !== undefined && (!isRevisionId(before) || notHere(compared.error));
   return { link, earlier, label, bad };
-}
-
-/** Why the picker is off, or '' when there is something to compare with. */
-export function offReason(earlier: ReturnType<typeof useEarlier>): string {
-  const { total, query } = earlier.list;
-  if (total === 1) return 'Only revision: push another bundle to compare';
-  if (earlier.found && earlier.earlier.length === 0 && !query.hasNextPage) return 'No earlier revision to compare with';
-  return '';
-}
-
-/** The button's text, accessible name and hover label. */
-function wording(before: string | undefined, label: string | undefined, off: string) {
-  if (off) return { text: off.split(':')[0], name: off, title: off };
-  if (!before)
-    return {
-      text: undefined,
-      name: 'Compare with an earlier revision',
-      title: 'Compare with an earlier revision',
-    };
-  return {
-    text: undefined,
-    name: `vs ${label ?? before}: comparing, change or stop`,
-    title: 'Compare with: change or stop comparing',
-  };
 }
 
 export function ComparePicker({ model, project }: { model: ReviewModel; project: string }) {
   const { link, earlier, label, bad } = useBeforeLabel(project, model);
   const popup = usePopup();
   const menuId = useId();
-  const off = link.before ? '' : offReason(earlier);
-  const words = wording(link.before, label, off);
   return (
     <span className="cmp-picker">
       <button
         ref={popup.button}
         type="button"
-        className={['cmp-pick', link.before && 'is-on', bad && 'is-bad', !link.before && !off && 'is-icon']
-          .filter(Boolean)
-          .join(' ')}
+        className={['cmp-pick', 'is-on', bad && 'is-bad'].filter(Boolean).join(' ')}
         aria-haspopup="menu"
         aria-expanded={popup.open}
         aria-controls={popup.open ? menuId : undefined}
-        aria-label={words.name}
-        {...tip(words.title)}
-        disabled={off !== ''}
+        aria-label={`vs ${label ?? ''}: comparing, change or stop`}
+        {...tip('Compare with: change or stop comparing')}
         onClick={() => popup.setOpen(!popup.open)}
         onKeyDown={(event) => {
           if (event.key !== 'ArrowDown') return;
@@ -77,11 +45,14 @@ export function ComparePicker({ model, project }: { model: ReviewModel; project:
           popup.setOpen(true);
         }}
       >
-        <ButtonFace bad={bad} text={words.text} label={label} off={off !== ''} comparing={link.before !== undefined} />
+        {bad && <span className="cmp-dot is-bad" aria-hidden="true" />}
+        <span className="cmp-vs">vs</span> <span className="cmp-vs-label">{label}</span>
+        <Icon name="down" />
       </button>
       {popup.open && (
         <Menu
           id={menuId}
+          project={project}
           earlier={earlier}
           before={link.before}
           popup={popup}
@@ -92,43 +63,17 @@ export function ComparePicker({ model, project }: { model: ReviewModel; project:
   );
 }
 
-/** Off: the history icon alone, as in the design reference. Comparing: "vs <label>" and a chevron. */
-function ButtonFace(props: {
-  bad: boolean;
-  text: string | undefined;
-  label: string | undefined;
-  off: boolean;
-  comparing: boolean;
-}) {
-  if (!props.comparing && !props.off)
-    return (
-      <>
-        <Icon name="history" />
-        <ShortLabel text="Compare" />
-      </>
-    );
-  return (
-    <>
-      {props.bad && <span className="cmp-dot is-bad" aria-hidden="true" />}
-      {props.text ?? (
-        <>
-          <span className="cmp-vs">vs</span> <span className="cmp-vs-label">{props.label}</span>
-        </>
-      )}
-      {!props.off && <Icon name="down" />}
-    </>
-  );
-}
-
 interface MenuProps {
   id: string;
+  project: string;
   earlier: ReturnType<typeof useEarlier>;
   before: string | undefined;
   popup: ReturnType<typeof usePopup>;
   onPick: (id: string | undefined) => void;
 }
 
-function Menu({ id, earlier, before, popup, onPick }: MenuProps) {
+function Menu({ id, ...choices }: MenuProps) {
+  const { popup } = choices;
   return (
     <div
       id={id}
@@ -139,15 +84,16 @@ function Menu({ id, earlier, before, popup, onPick }: MenuProps) {
       aria-label="Compare with"
       onKeyDown={popup.onKeyDown}
     >
-      <CompareChoices earlier={earlier} before={before} popup={popup} onPick={onPick} />
+      <CompareChoices {...choices} />
     </div>
   );
 }
 
 /** The menu's content: the earlier revisions, newest first, then Stop comparing. The narrow
     layout's More menu shows it in place of its own items. */
-export function CompareChoices({ earlier, before, popup, onPick }: Omit<MenuProps, 'id'>) {
+export function CompareChoices({ project, earlier, before, popup, onPick }: Omit<MenuProps, 'id'>) {
   const { query } = earlier.list;
+  const name = useRevisionName(project);
   const pick = (to: string | undefined) => () => {
     onPick(to);
     popup.close();
@@ -159,7 +105,7 @@ export function CompareChoices({ earlier, before, popup, onPick }: Omit<MenuProp
       </p>
       {earlier.earlier.map((r, i) => (
         <button key={r.id} type="button" role="menuitemradio" aria-checked={r.id === before} onClick={pick(r.id)}>
-          <span className="cmp-menu-id">{r.label}</span>
+          <span className="cmp-menu-id">{name(r.id, r.label)}</span>
           <span className="dim">{when.format(new Date(r.createdAt))}</span>
           {i === 0 && <span className="dim">previous</span>}
         </button>

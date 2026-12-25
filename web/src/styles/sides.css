@@ -385,7 +385,6 @@ button.dz-back {
     font-size: var(--font-size-12);
   }
   /* The toggle takes the path's room; the revision is in the "⋯" menu, the screens in the side panel. */
-  .rv-path:has(.sd-toggle) > .crumb-rev,
   .rv-path:has(.sd-toggle) .dz-pickwrap,
   .rv-path:has(.sd-toggle) .crumb-sep ~ .crumb-sep {
     display: none;
