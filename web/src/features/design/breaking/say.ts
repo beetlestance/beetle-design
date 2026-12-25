@@ -119,9 +119,15 @@ export function nameOf(content: ScreenContent, field: string): string {
   return plainName(field, content.fields.find((f) => f.name === field)?.list ?? null);
 }
 
+/** A label's own words say it better than its key: “New task”, not “new”. */
+function ownWords(content: ScreenContent, name: string): string | undefined {
+  const field = content.fields.find((f) => f.name === name);
+  return field?.copy ? String(field.demo ?? '').slice(0, 40) || undefined : undefined;
+}
+
 /** The field as a sentence names it. */
 function subjectOf(content: ScreenContent, field: string): string {
-  const text = textNamed(content, field);
+  const text = textNamed(content, field) ?? ownWords(content, field);
   if (text === undefined) return named(nameOf(content, field));
   return /^[\d.,]+$/.test(text) ? `the number “${text}”` : `the “${text}” text`;
 }
