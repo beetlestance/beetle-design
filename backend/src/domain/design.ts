@@ -7,6 +7,7 @@ import {
   type DesignFile,
   type DesignStates,
   type DesignTokens,
+  kindProblems,
 } from '@beetle-design/contracts';
 import { markupProblems as parsedMarkupProblems } from './design-html.js';
 
@@ -93,6 +94,16 @@ function markupProblems(file: DesignText, problems: DesignProblem[]): void {
   for (const p of parsedMarkupProblems(file.text)) problems.push({ path: file.path, ...p });
 }
 
+/** Fixtures and the content schema are JSON objects, and the schema's `x-kind`s name kinds. */
+function jsonProblems(file: DesignText, problems: DesignProblem[]): void {
+  const value = parseJson(file, problems);
+  if (value === undefined) return;
+  if (typeof value !== 'object' || value === null || Array.isArray(value))
+    problems.push({ path: file.path, message: 'must be a JSON object' });
+  else if (file.path === 'content.schema.json')
+    for (const message of kindProblems(value).slice(0, 5)) problems.push({ path: file.path, message });
+}
+
 function contentProblems(files: readonly DesignText[], problems: DesignProblem[]): void {
   for (const file of files) {
     if (file.path.startsWith('styles/')) {
@@ -100,11 +111,7 @@ function contentProblems(files: readonly DesignText[], problems: DesignProblem[]
       lineProblems(file, /^\s*--[\w-]+\s*:/, 'defines a custom property; tokens live in tokens.json', problems);
     }
     if (file.path.endsWith('.html')) markupProblems(file, problems);
-    if (file.path.startsWith('fixtures/') || file.path === 'content.schema.json') {
-      const value = parseJson(file, problems);
-      if (value !== undefined && (typeof value !== 'object' || value === null || Array.isArray(value)))
-        problems.push({ path: file.path, message: 'must be a JSON object' });
-    }
+    if (file.path.startsWith('fixtures/') || file.path === 'content.schema.json') jsonProblems(file, problems);
   }
 }
 

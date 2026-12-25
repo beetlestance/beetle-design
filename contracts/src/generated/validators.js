@@ -23091,7 +23091,7 @@ return errors === 0;
 validate56.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
 
 export const designFile = validate57;
-const schema114 = {"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"https://raw.githubusercontent.com/beetlestance/beetle-design/main/contracts/schemas/design-file.schema.json","title":"DesignFile","description":"A design's design.json: its name, entry screen, skins, viewports and content profiles. Ids are lower case, digits and hyphens.","type":"object","additionalProperties":false,"required":["name","entry","skins","viewports","profiles"],"properties":{"name":{"type":"string","minLength":1,"maxLength":120},"entry":{"$ref":"#/$defs/id"},"skins":{"type":"array","minItems":1,"maxItems":8,"items":{"$ref":"#/$defs/choice"}},"viewports":{"type":"array","minItems":1,"maxItems":8,"items":{"type":"object","additionalProperties":false,"required":["id","label","width","height"],"properties":{"id":{"$ref":"#/$defs/id"},"label":{"$ref":"#/$defs/label"},"width":{"type":"integer","minimum":240,"maximum":3840},"height":{"type":"integer","minimum":240,"maximum":4320}}}},"profiles":{"type":"array","minItems":1,"maxItems":8,"items":{"$ref":"#/$defs/choice"}}},"$defs":{"id":{"type":"string","pattern":"^[a-z0-9][a-z0-9-]{0,39}$"},"label":{"type":"string","minLength":1,"maxLength":40},"choice":{"type":"object","additionalProperties":false,"required":["id","label"],"properties":{"id":{"$ref":"#/$defs/id"},"label":{"$ref":"#/$defs/label"}}}}};
+const schema114 = {"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"https://raw.githubusercontent.com/beetlestance/beetle-design/main/contracts/schemas/design-file.schema.json","title":"DesignFile","description":"A design's design.json: its name, entry screen, skins, viewports and content profiles. Ids are lower case, digits and hyphens.","type":"object","additionalProperties":false,"required":["name","entry","skins","viewports","profiles"],"properties":{"name":{"type":"string","minLength":1,"maxLength":120},"entry":{"$ref":"#/$defs/id"},"skins":{"type":"array","minItems":1,"maxItems":8,"items":{"$ref":"#/$defs/choice"}},"viewports":{"type":"array","minItems":1,"maxItems":8,"items":{"type":"object","additionalProperties":false,"required":["id","label","width","height"],"properties":{"id":{"$ref":"#/$defs/id"},"label":{"$ref":"#/$defs/label"},"width":{"type":"integer","minimum":240,"maximum":3840},"height":{"type":"integer","minimum":240,"maximum":4320}}}},"profiles":{"type":"array","minItems":1,"maxItems":8,"items":{"$ref":"#/$defs/choice"}},"rtl":{"type":"boolean","description":"The design supports right-to-left languages, so screens are checked that way too."}},"$defs":{"id":{"type":"string","pattern":"^[a-z0-9][a-z0-9-]{0,39}$"},"label":{"type":"string","minLength":1,"maxLength":40},"choice":{"type":"object","additionalProperties":false,"required":["id","label"],"properties":{"id":{"$ref":"#/$defs/id"},"label":{"$ref":"#/$defs/label"}}}}};
 const schema115 = {"type":"string","pattern":"^[a-z0-9][a-z0-9-]{0,39}$"};
 const schema118 = {"type":"string","minLength":1,"maxLength":40};
 const schema116 = {"type":"object","additionalProperties":false,"required":["id","label"],"properties":{"id":{"$ref":"#/$defs/id"},"label":{"$ref":"#/$defs/label"}}};
@@ -23279,7 +23279,7 @@ vErrors.push(err4);
 errors++;
 }
 for(const key0 in data){
-if(!(((((key0 === "name") || (key0 === "entry")) || (key0 === "skins")) || (key0 === "viewports")) || (key0 === "profiles"))){
+if(!((((((key0 === "name") || (key0 === "entry")) || (key0 === "skins")) || (key0 === "viewports")) || (key0 === "profiles")) || (key0 === "rtl"))){
 const err5 = {instancePath,schemaPath:"#/additionalProperties",keyword:"additionalProperties",params:{additionalProperty: key0},message:"must NOT have additional properties"};
 if(vErrors === null){
 vErrors = [err5];
@@ -23667,14 +23667,26 @@ vErrors.push(err36);
 errors++;
 }
 }
-}
-else {
-const err37 = {instancePath,schemaPath:"#/type",keyword:"type",params:{type: "object"},message:"must be object"};
+if(data.rtl !== undefined){
+if(typeof data.rtl !== "boolean"){
+const err37 = {instancePath:instancePath+"/rtl",schemaPath:"#/properties/rtl/type",keyword:"type",params:{type: "boolean"},message:"must be boolean"};
 if(vErrors === null){
 vErrors = [err37];
 }
 else {
 vErrors.push(err37);
+}
+errors++;
+}
+}
+}
+else {
+const err38 = {instancePath,schemaPath:"#/type",keyword:"type",params:{type: "object"},message:"must be object"};
+if(vErrors === null){
+vErrors = [err38];
+}
+else {
+vErrors.push(err38);
 }
 errors++;
 }
