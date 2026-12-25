@@ -425,6 +425,24 @@ button.cmp-region-n:hover {
 .mx.has-changes .mx-empty {
   top: 76px;
 }
+/* Between the phone, which drops the counts, and a wide window, they take a second row. */
+@media (min-width: 761px) and (max-width: 900px) {
+  .mx .mx-tools {
+    height: 92px;
+    flex-wrap: wrap;
+    align-content: center;
+    row-gap: var(--space-6);
+  }
+  .mx .mx-tools .mx-counts {
+    flex-wrap: wrap;
+    gap: var(--space-4) var(--space-12);
+    overflow: visible;
+  }
+  .mx .mx-grid,
+  .mx .mx-empty {
+    top: 92px;
+  }
+}
 .cmp-count {
   display: inline-flex;
   align-items: center;

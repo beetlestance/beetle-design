@@ -72,11 +72,15 @@ export function SizeChoices({ workspace, current }: { workspace: ReadyWorkspace;
 export const earlierThan = (versions: readonly Version[], shown: Version) =>
   versions.find((v) => v.name !== null && v.seq < shown.seq);
 
+/** The version this one is held against from the bar: none in a direction, or before a second name. */
+const before = ({ answer, version, direction }: ReadyWorkspace) =>
+  direction ? undefined : earlierThan(answer.versions, version)?.id;
+
 /** Compare: pressed while comparing. Without an earlier named version there is nothing to hold. */
 export function CompareButton({ workspace, against }: { workspace: ReadyWorkspace; against: string | undefined }) {
   const [, change] = useQueryChange();
-  const { answer, version, direction } = workspace;
-  const other = against ?? (direction ? undefined : earlierThan(answer.versions, version)?.id);
+  const { answer } = workspace;
+  const other = against ?? before(workspace);
   if (other === undefined) return null;
   const on = against !== undefined;
   const said = on ? 'Stop comparing (Escape)' : `Compare with ${labelOfId(answer.versions, other)}`;
@@ -135,7 +139,7 @@ export function DesignControls(props: {
           view: wide && (
             <FocusAndPin pinned={prefs.dock === 'pinned'} onFocus={() => chrome.setFocus(true)} onPrefs={setPrefs} />
           ),
-          compare: <CompareButton workspace={workspace} against={undefined} />,
+          compare: before(workspace) && <CompareButton workspace={workspace} against={undefined} />,
           play: <Run view={view} />,
           note: workspace.answer.editing.length > 0 && <AgentActivity workspace={workspace} screen={screen} />,
         }}

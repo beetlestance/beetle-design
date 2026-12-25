@@ -2,7 +2,7 @@
 
 **Review every screen and state of a product before anyone builds its API.**
 
-[v0.31.0](https://github.com/beetlestance/beetle-design/releases/tag/v0.31.0) holds a live design and screenshots of its
+[v0.32.0](https://github.com/beetlestance/beetle-design/releases/tag/v0.32.0) holds a live design and screenshots of its
 implementation in one project and compares them, checks live designs in the browser and tries content that could break them, hands off an approved version to whoever builds it, says who made
 every comment and decision, gives people roles (Admin, Reviewer, Viewer) on the installation or
 on chosen projects by email or domain, gives people and agents personal access tokens and machines service accounts, serves an MCP server with browser sign-in, an agent skill and a command for the terminal, keeps an
@@ -10,8 +10,8 @@ audit of sign-ins, tokens and access changes,
 exports open review comments as one Markdown report for a pull request or issue, and compares
 revisions: Before and After, Swipe, Diff and changed regions in Review, Changed since in
 Matrix. Install with Docker Compose, import screenshot
-bundles over HTTP (one `curl` with a .zip) or a ZIP upload in the browser, and review them in Review, Matrix, Coverage and
-Findings. Agents follow up through `review.json`. Designs live in Beetle Design as plain HTML
+bundles over HTTP (one `curl` with a .zip) or a ZIP upload in the browser, and review them in Review, Matrix and
+Checks. Agents follow up through `review.json`. Designs live in Beetle Design as plain HTML
 and CSS, drawn live in the browser, and agents edit them through small API operations;
 reviewers pin comments to elements, approve named versions and compare versions. See the [system docs](docs/system/README.md)
 and [plans](docs/plans/README.md).

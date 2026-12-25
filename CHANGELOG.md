@@ -3,7 +3,7 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
-## Unreleased
+## 0.32.0
 
 The review rules and the look of design v7. No database migration.
 
@@ -12,7 +12,7 @@ The review rules and the look of design v7. No database migration.
 - A screen or case has one status everywhere: approved (until a person comments or reopens a comment), changes
   requested, fixed (check it) or not decided. An agent's comment does not change it.
 - Edit, delete and resolve your own comments while they are open, on designs and on screenshots. A deletion is in the
-  audit log without the words.
+  audit log without the words. An Admin can also resolve anyone's.
 - Marking a design comment fixed can say where the answer is now, and the review lists comments whose screen or element
   is gone.
 - A new look on every screen: fewer type sizes, one way of showing what is selected, one filled button in a view,
@@ -47,6 +47,10 @@ The review rules and the look of design v7. No database migration.
   All cases list and case details. Previous and next step through the states in its order.
 - Comments and findings are two tabs of one right panel, under the screenshot on a tablet. An approval can be undone. Comments on screenshots, screens
   or states that are gone are listed with how they looked, and can still be resolved or reopened.
+- The bottom bar of a direction's Review, or of a design with one named version, no longer draws two lines where Compare
+  would be.
+- The screenshot Matrix on a tablet in portrait gives its counts a second row instead of cutting them.
+- Checks no longer fills the browser console with refused inline styles when a design's templates have them.
 
 
 ## 0.31.0

@@ -1,11 +1,13 @@
-/* What a comment's author does with it while it is open: edit, delete and resolve. Used by the
-   comments of a design and of screenshots. */
+/* What is done with a comment while it is open: its author edits, deletes and resolves it, and an
+   Admin resolves anyone's. Used by the comments of a design and of screenshots. */
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { ConfirmDialog } from './ConfirmDialog.js';
 import { tip } from './HoverLabel.js';
 import { Icon } from './Icon.js';
 
 export function OwnActions(props: {
+  /** Whether the reader wrote it; an Admin who did not only resolves it. */
+  own: boolean;
   saving: boolean;
   deleting: boolean;
   problem?: string | undefined;
@@ -16,24 +18,28 @@ export function OwnActions(props: {
   /** Where focus goes once the comment is gone. */
   fallback: string;
 }) {
-  const { saving, deleting, problem, onEdit, onDelete, onResolve, fallback } = props;
+  const { own, saving, deleting, problem, onEdit, onDelete, onResolve, fallback } = props;
   const [asking, setAsking] = useState(false);
   const opener = useRef<HTMLButtonElement>(null);
   return (
     <span className="cm-own">
-      <button type="button" className="icon-btn" aria-label="Edit comment" {...tip('Edit')} onClick={onEdit}>
-        <Icon name="edit" />
-      </button>
-      <button
-        ref={opener}
-        type="button"
-        className="icon-btn"
-        aria-label="Delete comment"
-        {...tip('Delete')}
-        onClick={() => setAsking(true)}
-      >
-        <Icon name="trash" />
-      </button>
+      {own && (
+        <>
+          <button type="button" className="icon-btn" aria-label="Edit comment" {...tip('Edit')} onClick={onEdit}>
+            <Icon name="edit" />
+          </button>
+          <button
+            ref={opener}
+            type="button"
+            className="icon-btn"
+            aria-label="Delete comment"
+            {...tip('Delete')}
+            onClick={() => setAsking(true)}
+          >
+            <Icon name="trash" />
+          </button>
+        </>
+      )}
       <button
         type="button"
         className="icon-btn"

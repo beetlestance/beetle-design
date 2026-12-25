@@ -102,7 +102,7 @@ A case's status follows from what is said:
 - **Not decided**: nothing of these.
 
 A comment an agent writes does not change the status. While your comment is open you can
-**Edit** it, **Delete** it or **Resolve** it; nobody else can edit or delete it, and a deletion is
+**Edit** it, **Delete** it or **Resolve** it; an Admin can resolve it too, but nobody else can edit or delete it, and a deletion is
 listed in the audit log without the words.
 
 **Approve** (`a`) asks first when the case still has open comments; they stay open. An approval
