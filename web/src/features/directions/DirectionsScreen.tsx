@@ -20,6 +20,8 @@ import { Column, type ColumnProps, type Shown } from './Column.js';
 import { CopyLine } from './CopyLine.js';
 import { useDirectionFiles, useDirections, type Direction } from './data.js';
 import { DirectionsDock } from './DirectionsDock.js';
+import { DirectionsRail } from './DirectionsRail.js';
+import { useStageChrome } from '../design/useStageChrome.js';
 import type { Design } from '../design/model.js';
 import { columnWorkspace, directionAnswer, nextName, statesOf, unresolved } from './model.js';
 import { useDirectionsView, type DirectionsView } from './useDirectionsView.js';
@@ -311,7 +313,8 @@ function zoomed(view: DirectionsView, zoom: BoardZoom) {
   return { sized, style };
 }
 
-const mainClass = (view: DirectionsView, side: boolean) => `rv-main dr-main is-${view.size}${side ? ' has-side' : ''}`;
+const mainClass = (view: DirectionsView, side: boolean, rail: boolean) =>
+  `rv-main dr-main is-${view.size}${side ? ' has-side' : ''}${rail ? ' has-rail' : ''}`;
 
 const item = (closed: number, onClick: () => void) => ({ label: `Closed directions (${closed})`, onClick });
 
@@ -330,6 +333,7 @@ function Loaded(props: LoadedProps) {
   const more = closed.length > 0 ? [item(closed.length, openClosed)] : undefined;
   const zoom = useBoardZoom(`${view.screen.id}/${view.look.viewport.id}`, COLUMN_BOARDS);
   const { sized, style } = zoomed(view, zoom);
+  const chrome = useStageChrome();
   return (
     <>
       <DesignTop workspace={workspace} view="directions" screens={choicesOf(view, open)} more={more}>
@@ -341,22 +345,26 @@ function Loaded(props: LoadedProps) {
           setRoot(element);
           zoom.rootRef(element);
         }}
-        className={mainClass(view, side) + sized}
+        className={mainClass(view, side, known && !none && chrome.rail) + sized}
         style={style}
       >
         <h1 className="sr-only">{`${answer.project.name}: directions for ${view.screen.title}`}</h1>
         <Content {...{ workspace, people, known, open, common, onUse }} closed={closed.length} onClosed={openClosed} />
       </main>
       {known && !none && (
-        <DirectionsDock
-          view={view}
-          design={design}
-          states={statesOf([design], view.screen.id)}
-          closed={closed.length}
-          onClosed={openClosed}
-          admin={admin}
-          zoom={zoom}
-        />
+        <>
+          {chrome.rail && (
+            <DirectionsRail
+              {...{ view, design, admin }}
+              states={statesOf([design], view.screen.id)}
+              closed={closed.length}
+              onClosed={openClosed}
+              open={chrome.sheet}
+              onClose={chrome.closeSheet}
+            />
+          )}
+          <DirectionsDock {...{ workspace, view, zoom, chrome }} />
+        </>
       )}
       {overlays}
     </>
