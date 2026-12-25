@@ -6,6 +6,7 @@ import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import { closedPolicy, inlineScript } from './build/inline.js';
 import { previewPage } from './build/preview.js';
+import pkg from '../package.json' with { type: 'json' };
 
 const here = import.meta.dirname;
 const outDir = resolve(here, '../dist/web');
@@ -89,6 +90,13 @@ const inlineFrame: Plugin = {
   },
 };
 
+/** The version this build of the page is, for `app/upgrade.ts`. A development server's has none. */
+const pageVersion: Plugin = {
+  name: 'page-version',
+  apply: 'build',
+  config: () => ({ define: { __APP_VERSION__: JSON.stringify(pkg.version) } }),
+};
+
 /** `dist/preview.html`, which the backend's build takes along (tools/build-backend.ts). */
 const preview: Plugin = {
   name: 'design-preview',
@@ -102,7 +110,7 @@ const preview: Plugin = {
 // which the backend's exact Host check accepts; in the image Nginx forwards the public Host.
 export default defineConfig({
   root: here,
-  plugins: [frameCors, react(), inlineFrame, preview],
+  plugins: [frameCors, react(), inlineFrame, pageVersion, preview],
   server: {
     port: 4570,
     strictPort: true,

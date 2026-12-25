@@ -59,10 +59,10 @@
   white-space: nowrap;
 }
 
-/* A phone: the screenshot fits above the comments sheet instead of standing behind it. */
+/* A phone: the comments sheet covers the screenshot, which keeps its size; the stage scrolls its
+   end clear of the sheet. */
 @media (max-width: 760px) {
   .rv:not(.is-focus):has(.rv-comments) .rv-stage {
     padding-bottom: 62dvh;
-    --avail: calc(38dvh - var(--stage-top) - 22px);
   }
 }
