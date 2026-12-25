@@ -876,6 +876,9 @@ body:has(.dz-stage.surround-light) {
   gap: var(--space-2);
   margin-left: auto;
 }
+.cm-head .cm-was {
+  margin-left: auto;
+}
 .cm-was + .cm-tools {
   margin-left: 0;
 }

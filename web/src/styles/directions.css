@@ -388,3 +388,19 @@
     --clip-right: 384px;
   }
 }
+
+/* The column switch is a little taller than other chips, and below a desktop a column's actions
+   keep to one row. */
+.rv .dr-switch button {
+  height: 36px;
+}
+@media (max-width: 1239px) {
+  .dr-acts {
+    flex-wrap: nowrap;
+    gap: var(--space-4);
+  }
+  .dr-acts .btn {
+    padding-inline: var(--space-8);
+    font-size: var(--font-size-12);
+  }
+}

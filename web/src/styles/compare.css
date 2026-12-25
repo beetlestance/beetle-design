@@ -176,6 +176,8 @@
     width: max-content;
     max-width: 132px;
     height: auto;
+    min-height: 28px;
+    padding-block: var(--space-4);
     line-height: 1.25;
     text-align: center;
     text-wrap: balance;
@@ -401,6 +403,9 @@
   container-type: size;
   z-index: 2;
   pointer-events: none;
+}
+.shot-box:has(.cmp-regions) .pin {
+  z-index: 3;
 }
 .cmp-region {
   position: absolute;

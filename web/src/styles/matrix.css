@@ -169,7 +169,8 @@
 .mx-stacked .mx-colhead {
   padding-bottom: 0;
   align-items: center;
-  white-space: nowrap;
+  /* A phone's narrow column takes its name on two lines, inside the 30 px of the line. */
+  line-height: 15px;
 }
 .mx-stacked .mx-rowhead {
   gap: 0;
@@ -332,6 +333,9 @@
   font-size: var(--font-size-13);
   color: var(--body);
   white-space: nowrap;
+}
+.mx-panel .mx-search {
+  width: 100%;
 }
 .mx-counts b {
   color: var(--ink);

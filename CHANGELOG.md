@@ -23,6 +23,9 @@ The app matches its approved design more closely, on tablets and phones above al
 - An approved screen's states read approved in the side panel and Matrix; a state that does not load no longer does.
 - The design's Matrix shows how many findings each state has where this browser has already checked it.
 - Previous and Next are named for states, and the dock pin is now "Pin the bar".
+- Hand off says "Changed since approval" for an approved screen that changed later, instead of "Not decided".
+- Smaller repairs: Matrix column names on a phone, "See it as it was" at the right of its comment, a comment pin no
+  longer under a change's number, and a tablet's Directions column actions on one row.
 - Directions has the design's version menu; an older version opens the design's Matrix at it.
 - The "Design · live" badge is a neutral word beside its green dot, and a few lines of Checks and Hand off read as
   drawn.
