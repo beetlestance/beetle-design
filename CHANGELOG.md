@@ -47,6 +47,8 @@ The review rules and the look of design v7. No database migration.
   All cases list and case details. Previous and next step through the states in its order.
 - Comments and findings are two tabs of one right panel, under the screenshot on a tablet. An approval can be undone. Comments on screenshots, screens
   or states that are gone are listed with how they looked, and can still be resolved or reopened.
+- The bottom bar of a direction's Review, or of a design with one named version, no longer draws two lines where Compare
+  would be.
 - Checks no longer fills the browser console with refused inline styles when a design's templates have them.
 
 
