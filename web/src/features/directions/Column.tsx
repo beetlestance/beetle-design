@@ -205,11 +205,11 @@ function Actions(props: ColumnProps) {
         <button
           type="button"
           className="btn ghost"
-          aria-label={`Use this direction: ${name}`}
+          aria-label={`Make next version: ${name}`}
           disabled={!workspace}
           onClick={(event) => workspace && onUse(workspace.design.versionId, event.currentTarget)}
         >
-          Use this direction
+          Make next version
         </button>
       )}
       <Link className="btn ghost" to={review} aria-label={`Review ${name}`}>

@@ -20,6 +20,13 @@
   text-overflow: ellipsis;
 }
 
+/* A tablet's middle pill holds both sides, the views and the stepper: the tabs close up. */
+@media (min-width: 761px) and (max-width: 900px) {
+  .rv-top:has(.sd-toggle) .rv-tabs .tab {
+    padding-inline: var(--space-4);
+  }
+}
+
 /* Case details open beside the states, not under them. */
 @media (min-width: 761px) {
   .has-sides .rv-case {

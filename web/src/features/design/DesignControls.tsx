@@ -1,15 +1,18 @@
-/* The bottom bar of a design's Review: theme and content, sizes, zoom, Run, and an agent
-   editing now. */
+/* The bottom bar of a design's Review: the side panel, sizes, zoom, surround, focus and pin,
+   Compare, Run, and an agent editing now. A narrow window drops zoom and surround. */
 import { tip } from '../../components/HoverLabel.js';
 import { Icon, viewportIcon } from '../../components/Icon.js';
 import { Segment } from '../../components/Segment.js';
 import { ShortLabel } from '../../components/ShortLabel.js';
 import { bySize } from '../../components/ViewDock.js';
+import { FocusAndPin, Surrounds } from '../review/Dock.js';
 import { DesignDock } from './DesignDock.js';
-import type { ReviewView } from './DesignReview.js';
 import { SizeGroup } from './SizeGroup.js';
-import type { Tried } from './trying/link.js';
 import type { BoardZoom } from './useBoardZoom.js';
+import type { ReviewView } from './useReviewView.js';
+import { isNarrow, type StageChrome } from './useStageChrome.js';
+import { useQueryChange } from './view.js';
+import { labelOfId, type Version } from './versions.js';
 import type { ReadyWorkspace } from './workspace.js';
 
 /** Agents editing now (decision 006), read only: on this screen, or on another named. */
@@ -27,118 +30,117 @@ function AgentActivity({ workspace, screen }: { workspace: ReadyWorkspace; scree
   );
 }
 
-/** In place of the content profiles while one value is changed. */
-function TriedValue({ tried, onClose }: { tried: Tried; onClose: () => void }) {
+export function PanelButton({ chrome }: { chrome: Pick<StageChrome, 'shown' | 'togglePanel'> }) {
   return (
-    <span className="dz-triedvalue">
-      {tried.field.name} · {tried.label}
-      <button
-        type="button"
-        className="icon-btn"
-        aria-label="Back to the content as designed"
-        {...tip('Back to the content as designed')}
-        onClick={onClose}
-      >
-        <span aria-hidden="true">×</span>
-      </button>
-    </span>
+    <button
+      type="button"
+      className="icon-btn"
+      aria-label="Side panel"
+      aria-pressed={chrome.shown}
+      {...tip(chrome.shown ? 'Hide the side panel' : 'Show the side panel')}
+      onClick={chrome.togglePanel}
+    >
+      <Icon name="panel" />
+      <ShortLabel text="Panel" />
+    </button>
   );
 }
 
-type ControlsProps = {
-  workspace: ReadyWorkspace;
-  view: ReviewView;
-  screen: string;
-  zoom: BoardZoom;
-  percent: number;
-  onStates: () => void;
-};
-
-/** The theme, then the content profiles or the one value on the page. */
-function LookChoices({ workspace, view }: Pick<ControlsProps, 'workspace' | 'view'>) {
-  const { file } = workspace.design;
-  const { skin, profile } = view.look;
-  return (
-    <>
-      <Segment
-        label="Skin (s)"
-        tray
-        choices={file.skins.map((s) => ({
-          key: s.id,
-          label: s.label,
-          title: `${s.label} skin (s)`,
-          pressed: s.id === skin.id,
-          onPick: () => view.change({ skin: s.id }),
-        }))}
-      />
-      {view.tried ? (
-        <TriedValue tried={view.tried} onClose={() => view.change({ try: undefined })} />
-      ) : (
-        <Segment
-          label="Content profile"
-          tray
-          choices={file.profiles.map((p) => ({
-            key: p.id,
-            label: p.label,
-            title: `${p.label} content`,
-            pressed: p.id === profile.id,
-            onPick: () => view.change({ profile: p.id }),
-          }))}
-        />
-      )}
-    </>
-  );
-}
-
-function SizeChoices({ workspace, view }: Pick<ControlsProps, 'workspace' | 'view'>) {
-  const { viewport } = view.look;
+export function SizeChoices({ workspace, current }: { workspace: ReadyWorkspace; current: string }) {
+  const [, change] = useQueryChange();
+  const { viewports } = workspace.design.file;
   return (
     <>
       <Segment
         label="Viewport (v)"
         tray
-        choices={bySize(workspace.design.file.viewports).map((v) => ({
+        choices={bySize(viewports).map((v) => ({
           key: v.id,
           label: v.label,
           icon: viewportIcon(v.width),
           title: `${v.label} (v): ${v.width} px`,
-          pressed: v.id === viewport.id,
-          onPick: () => view.change({ vp: v.id }),
+          pressed: v.id === current,
+          onPick: () => change({ vp: v.id }),
         }))}
       />
-      <span className="dz-dim">{viewport.width} px</span>
+      <span className="dz-dim">{viewports.find((v) => v.id === current)?.width} px</span>
     </>
   );
 }
 
-export function DesignControls({ workspace, view, screen, zoom, percent, onStates }: ControlsProps) {
-  const locked = workspace.answer.editing.length > 0;
+/** The named version before the one on view, which Compare holds it against. */
+export const earlierThan = (versions: readonly Version[], shown: Version) =>
+  versions.find((v) => v.name !== null && v.seq < shown.seq);
+
+/** Compare: pressed while comparing. Without an earlier named version there is nothing to hold. */
+export function CompareButton({ workspace, against }: { workspace: ReadyWorkspace; against: string | undefined }) {
+  const [, change] = useQueryChange();
+  const { answer, version, direction } = workspace;
+  const other = against ?? (direction ? undefined : earlierThan(answer.versions, version)?.id);
+  if (other === undefined) return null;
+  const on = against !== undefined;
+  const said = on ? 'Stop comparing (Escape)' : `Compare with ${labelOfId(answer.versions, other)}`;
   return (
-    <DesignDock
-      groups={{
-        panel: (
-          <button type="button" className="dock-btn dz-narrow" onClick={onStates}>
-            States
-          </button>
-        ),
-        look: <LookChoices workspace={workspace} view={view} />,
-        size: <SizeChoices workspace={workspace} view={view} />,
-        zoom: <SizeGroup zoom={zoom} scale={percent / 100} />,
-        play: (
-          <button
-            type="button"
-            className="icon-btn dz-run"
-            aria-label="Run the prototype"
-            aria-pressed={view.run}
-            {...tip(view.run ? 'Stop running: Escape goes back to the default state' : 'Run the prototype')}
-            onClick={() => view.change({ run: view.run ? undefined : '1' })}
-          >
-            <Icon name="play" />
-            <ShortLabel text="Run" />
-          </button>
-        ),
-        note: locked && <AgentActivity workspace={workspace} screen={screen} />,
-      }}
-    />
+    <button
+      type="button"
+      className="icon-btn"
+      aria-label="Compare"
+      aria-pressed={on}
+      {...tip(said)}
+      onClick={() => change({ against: on ? undefined : other, sel: undefined }, false)}
+    >
+      <Icon name="board" />
+      <ShortLabel text="Compare" />
+    </button>
+  );
+}
+
+function Run({ view }: { view: ReviewView }) {
+  return (
+    <button
+      type="button"
+      className="icon-btn dz-run"
+      aria-label="Run the prototype"
+      aria-pressed={view.run}
+      {...tip(view.run ? 'Stop running: Escape goes back to the default state' : 'Run the prototype')}
+      onClick={() => view.change({ run: view.run ? undefined : '1' })}
+    >
+      <Icon name="play" />
+      <ShortLabel text="Run" />
+    </button>
+  );
+}
+
+export function DesignControls(props: {
+  workspace: ReadyWorkspace;
+  view: ReviewView;
+  screen: string;
+  zoom: BoardZoom;
+  percent: number;
+  chrome: StageChrome;
+}) {
+  const { workspace, view, screen, zoom, percent, chrome } = props;
+  const wide = !isNarrow();
+  const { prefs, setPrefs } = chrome;
+  return (
+    <>
+      <DesignDock
+        away={chrome.away}
+        onWake={chrome.wake}
+        groups={{
+          panel: <PanelButton chrome={chrome} />,
+          size: <SizeChoices workspace={workspace} current={view.look.viewport.id} />,
+          zoom: wide && <SizeGroup zoom={zoom} scale={percent / 100} />,
+          surround: wide && <Surrounds value={prefs.surround} onPick={(surround) => setPrefs({ surround })} />,
+          view: wide && (
+            <FocusAndPin pinned={prefs.dock === 'pinned'} onFocus={() => chrome.setFocus(true)} onPrefs={setPrefs} />
+          ),
+          compare: <CompareButton workspace={workspace} against={undefined} />,
+          play: <Run view={view} />,
+          note: workspace.answer.editing.length > 0 && <AgentActivity workspace={workspace} screen={screen} />,
+        }}
+      />
+      {chrome.exit}
+    </>
   );
 }

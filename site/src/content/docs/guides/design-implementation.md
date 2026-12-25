@@ -30,10 +30,9 @@ In the design's Review, open the version menu (**⋯** on a phone) and choose **
 which screens are approved:
 
 - **Approved**: at this version, or earlier with nothing changed since.
-- **Changed since**: approved earlier, but its markup, or a token, style or content file, is different now. Approve it
-  again to hand it off.
-- **Approved later** or **Not approved**: left out, unless you tick **Include the screens not approved**. They are then
-  marked everywhere in the handoff.
+- **Not decided**, **Changes requested** or **Fixed, check it**: left out, unless you tick **Include the screens not
+  approved**. They are then marked everywhere in the handoff. A screen approved earlier whose markup, or a token, style
+  or content file, is different now is Not decided and says so. Approve it again to hand it off.
 
 **Download .zip** gives a `README.md` to start from, every screen live in `preview.html`, the screens as data in `handoff.json`, the tokens as CSS, and the
 version's own markup, styles, content schema and fixtures. Open comments go with it, without names. It is a

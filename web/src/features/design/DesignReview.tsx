@@ -4,7 +4,6 @@
 import { useState, type ReactNode } from 'react';
 import { Navigate, useParams } from 'react-router-dom';
 import type { Anchor } from '../../../frame/protocol.js';
-import { useTheme } from '../../components/Theme.js';
 import { useReviewKeys } from '../review/useReviewKeys.js';
 import { DesignCompare } from './DesignCompare.js';
 import { DesignControls } from './DesignControls.js';
@@ -13,55 +12,24 @@ import { DesignTop } from './DesignTop.js';
 import { ReviewActions } from './ReviewActions.js';
 import { ReviewStage } from './ReviewStage.js';
 import { useCheckHere, type CheckedHere } from './useChecks.js';
-import { StatesRail } from './StatesRail.js';
+import { DesignRail } from './DesignRail.js';
 import { NotInDesign } from './NotInDesign.js';
 import { NoScreen } from './NoScreen.js';
 import { useSides } from '../sides/context.js';
-import type { ScreenDef, StateDef } from './model.js';
-import { shownOf, useTried, type Shown, type Tried } from './trying/link.js';
-import { useRun } from './trying/store.js';
+import type { ScreenDef } from './model.js';
+import type { Shown, Tried } from './trying/link.js';
 import { marksOf } from './trying/words.js';
-import { carried, directionsPath, lookOf, screenPath, useQueryChange } from './view.js';
+import { carried, screenPath, useQueryChange } from './view.js';
+import { useReviewView, type ReviewView } from './useReviewView.js';
+import { useStageChrome, type StageChrome } from './useStageChrome.js';
+import { PanelTabs } from './PanelTabs.js';
+
+export type { ReviewView };
 import type { Choices } from './DesignTop.js';
 import type { MoreItem } from './DesignMore.js';
 import { useReviewing, type Reviewing } from './useReviewing.js';
 import { useBoardZoom, type BoardZoom } from './useBoardZoom.js';
 import type { ReadyWorkspace } from './workspace.js';
-
-const defaultState = (screen: ScreenDef) =>
-  screen.states.find((s) => s.open === null) ?? (screen.states[0] as StateDef);
-
-function useReviewView(workspace: ReadyWorkspace, screen: ScreenDef) {
-  const [params, change] = useQueryChange();
-  const theme = useTheme();
-  const look = lookOf(workspace.design, params, theme);
-  const state = screen.states.find((s) => s.id === params.get('state')) ?? defaultState(screen);
-  const index = screen.states.indexOf(state);
-  const run = params.get('run') === '1';
-  const pick = (next: StateDef) => change({ state: next.id, try: undefined });
-  const tried = useTried(workspace.design, screen, params.get('try'));
-  const shown = shownOf(useRun(workspace.design.versionId, screen.id)?.breaks, tried);
-  const step = (by: number) =>
-    pick(screen.states[(index + by + screen.states.length) % screen.states.length] as StateDef);
-  const reset = () => state.id !== defaultState(screen).id && pick(defaultState(screen));
-  const next = (list: readonly { id: string }[], current: string) =>
-    list[(list.findIndex((x) => x.id === current) + 1) % list.length]?.id;
-  useReviewKeys({
-    j: () => step(1),
-    k: () => step(-1),
-    s: () => change({ skin: next(workspace.design.file.skins, look.skin.id) }),
-    v: () => change({ vp: next(workspace.design.file.viewports, look.viewport.id) }),
-    Escape: () => void (run && reset()),
-  });
-  // Run mode opened or closed something: follow it to the state whose start condition that is.
-  const opened = (id: string | null) => {
-    const match = id === null ? defaultState(screen) : screen.states.find((s) => s.open === id);
-    if (match && match.id !== state.id) pick(match);
-  };
-  return { look, state, index, run, change, pick, step, reset, opened, tried, shown };
-}
-
-export type ReviewView = ReturnType<typeof useReviewView>;
 
 type Drawn = Parameters<typeof ReviewStage>[0]['look'];
 
@@ -88,10 +56,11 @@ function Stage(props: {
   reviewing: Reviewing;
   checked: CheckedHere;
   zoom: BoardZoom;
+  chrome: StageChrome;
   onScale: (percent: number) => void;
   onElements: (anchors: Anchor[]) => void;
 }) {
-  const { workspace, view, drawn, reviewing, checked, zoom, onScale, onElements } = props;
+  const { workspace, view, drawn, reviewing, checked, zoom, chrome, onScale, onElements } = props;
   const { run } = view;
   const marks = marksFor(reviewing, checked, view);
   const select = (id: string) => {
@@ -103,7 +72,7 @@ function Stage(props: {
     <main
       id="design-main"
       ref={zoom.rootRef}
-      className={`rv-main dz-stage${reviewing.panel !== 'none' ? ' is-talk' : ''}${zoom.panned ? ' is-panned' : ''}`}
+      className={`rv-main dz-stage ${chrome.classOf(reviewing.panel !== 'none', zoom.panned)}`}
       onClick={(event) => run && !(event.target as Element).closest('.dz-fig') && view.reset()}
     >
       <h1 className="sr-only">{`${workspace.answer.project.name}: ${drawn.screen.title}`}</h1>
@@ -149,43 +118,16 @@ interface ScreenProps {
   direction?: InDirection | undefined;
 }
 
-/** The states at the left, or in the sheet; choosing one closes it. */
-function Rail(props: ScreenProps & { view: ReviewView; reviewing: Reviewing; open: boolean; onClose: () => void }) {
-  const { workspace, screen, direction, view, reviewing, open, onClose } = props;
-  return (
-    <StatesRail
-      project={workspace.project}
-      title={screen.title}
-      screen={screen}
-      current={view.state.id}
-      coverage={workspace.coverage}
-      changed={direction?.changed}
-      gone={{
-        count: reviewing.gone.length,
-        open: reviewing.panel === 'gone',
-        onOpen: () => reviewing.setPanel(reviewing.panel === 'gone' ? 'comments' : 'gone'),
-      }}
-      directions={workspace.direction ? directionsPath(workspace.project) : undefined}
-      open={open}
-      onClose={onClose}
-      onPick={(next) => {
-        view.pick(next);
-        onClose();
-      }}
-    />
-  );
-}
-
 function Screen({ workspace, screen, direction }: ScreenProps) {
   const view = useReviewView(workspace, screen);
   const [percent, setPercent] = useState(100);
-  const [sheet, setSheet] = useState(false);
   const [elements, setElements] = useState<Anchor[]>([]);
   const { look, state, run } = view;
   const reviewing = useReviewing(workspace, { screen, state, run, look });
   useCommentKeys(reviewing);
   const zoom = useBoardZoom(`${screen.id}/${look.viewport.id}`);
   useReviewKeys(zoom.keys);
+  const chrome = useStageChrome();
   const checked = useCheckHere(
     workspace,
     { screen, state, profile: look.profile.id, skin: look.skin.id },
@@ -209,35 +151,32 @@ function Screen({ workspace, screen, direction }: ScreenProps) {
         at={{ key: `${screen.id}/${state.id}`, skin: look.skin.id, viewport: look.viewport.id }}
         {...direction?.top}
       >
-        <ReviewActions
-          reviewing={reviewing}
-          checked={checked}
-          index={view.index}
-          total={screen.states.length}
-          onStep={view.step}
-          actions={direction?.actions}
-        />
+        <ReviewActions reviewing={reviewing} checked={checked} view={view} actions={direction?.actions} />
       </DesignTop>
       <Stage
-        workspace={workspace}
-        view={view}
-        drawn={drawn}
-        reviewing={reviewing}
-        checked={checked}
-        zoom={zoom}
+        {...{ workspace, view, drawn, reviewing, checked, zoom, chrome }}
         onScale={setPercent}
         onElements={setElements}
       />
-      <Rail {...{ workspace, view, screen, reviewing, direction }} open={sheet} onClose={() => setSheet(false)} />
-      <DesignPanels {...{ workspace, view, screen, checked, reviewing, elements }} />
-      <DesignControls
-        workspace={workspace}
-        view={view}
-        screen={screen.id}
-        zoom={zoom}
-        percent={percent}
-        onStates={() => setSheet(!sheet)}
+      {chrome.rail && (
+        <DesignRail
+          workspace={workspace}
+          screen={screen.id}
+          current={state.id}
+          changed={direction?.changed}
+          tried={view.tried}
+          goneOpen={reviewing.panel === 'gone'}
+          onGone={() => reviewing.setPanel(reviewing.panel === 'gone' ? 'comments' : 'gone')}
+          onPick={view.pick}
+          open={chrome.sheet}
+          onClose={chrome.closeSheet}
+        />
+      )}
+      <DesignPanels
+        {...{ workspace, view, screen, checked, reviewing, elements }}
+        tabs={<PanelTabs reviewing={reviewing} findings={checked.findings.length} />}
       />
+      <DesignControls {...{ workspace, view, zoom, percent, chrome }} screen={screen.id} />
     </>
   );
 }

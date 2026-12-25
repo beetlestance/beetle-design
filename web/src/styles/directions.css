@@ -207,22 +207,6 @@
   flex: none;
 }
 
-/* The dock's state. */
-.dr-state {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  gap: var(--space-6);
-  padding: 0 var(--space-6);
-  color: var(--mute);
-  font-size: var(--font-size-13);
-  white-space: nowrap;
-}
-.dr-state b {
-  color: var(--ink);
-  font-weight: var(--weight-strong);
-}
-
 /* Closed directions, on the comments' panel. */
 .dr-closed {
   bottom: 84px;
@@ -306,9 +290,6 @@
   }
 }
 @media (max-width: 560px) {
-  .dr-main,
-  .dr-main.has-side {
-  }
   .dr-cols,
   .dr-cols.is-tall {
     grid-template-columns: minmax(0, 1fr);
@@ -339,9 +320,6 @@
   .dr-ask-line .btn {
     align-self: center;
   }
-  .dr-state select {
-    max-width: 92px;
-  }
 }
 /* A direction's path keeps its name: the project's gives way where the two do not fit. */
 @media (max-width: 1000px) {
@@ -362,8 +340,26 @@
     width: auto;
     height: 42%;
   }
+  :root .rv.dz .dr-main.has-rail .rv-comments,
+  :root .rv.dz .dr-main.has-rail ~ .dr-closed {
+    left: 264px;
+  }
 }
 
-/* A design has five views: below a small desktop their tabs stand closer, and on a tablet they take
-   the row below the path, with everything under them moved down by the same. */
-/* The stage says "Live" too: the path's tag gives its room to the project's name. */
+/* The side panel of screens and states, beside the columns. */
+@media (min-width: 761px) {
+  :root .rv .dr-main.has-rail {
+    padding-left: 264px;
+  }
+  .dr-main.is-zoomed {
+    --clip-left: 0px;
+    --clip-right: 0px;
+    clip-path: inset(calc(var(--stage-top) - 6px) var(--clip-right) 76px var(--clip-left));
+  }
+  .dr-main.is-zoomed.has-rail {
+    --clip-left: 264px;
+  }
+  .dr-main.is-zoomed.has-side {
+    --clip-right: 384px;
+  }
+}

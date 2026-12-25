@@ -33,7 +33,7 @@ marked "changed". Ask your agent to fix a comment there as you would for the des
 
 ## Choose
 
-A project Admin selects **Use this direction**. It becomes the design's next version, and the other
+A project Admin selects **Make next version**. It becomes the design's next version, and the other
 open directions are closed. Changes made to the design in the meantime are kept when they are in
 other files. If the same file changed on both sides, nothing is changed; copy the sentence shown and
 give it to your agent.

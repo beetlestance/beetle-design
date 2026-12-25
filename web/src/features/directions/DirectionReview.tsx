@@ -1,5 +1,5 @@
 /* A direction in Review: the design's Review, given the direction's files, comments and locks, with
-   "Use this direction" where a design has its decisions. A used or closed one is read only. */
+   "Make next version" where a design has its decisions. A used or closed one is read only. */
 import { useMemo, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { signInCode, useProjectRole, type ProjectRole } from '../../app/account.js';
@@ -148,7 +148,7 @@ function Buttons(props: {
             Close
           </button>
           <button type="button" className="btn dr-use" onClick={(event) => onUse(event.currentTarget)}>
-            Use this direction
+            Make next version
           </button>
         </>
       ) : (

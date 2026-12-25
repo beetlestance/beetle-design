@@ -189,7 +189,6 @@ a.btn {
 .rv-composer textarea,
 .dz-sortform textarea,
 .dz-el select,
-.dr-state select,
 .dock-select,
 .ac-select select,
 .ac-plist select {
@@ -218,7 +217,6 @@ a.btn {
   font-size: var(--font-size-14);
 }
 .dz-el select,
-.dr-state select,
 .dock-select,
 .ac-select select,
 .ac-plist select {

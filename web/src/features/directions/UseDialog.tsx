@@ -1,4 +1,4 @@
-/* "Use this direction": what it does, and why it could not be done. The head sent is the one the
+/* "Make next version" of a direction: what it does, and why it could not be done. The head sent is the one the
    person was looking at when they pressed the button. */
 import { useEffect, useId, useRef } from 'react';
 import { DialogList } from '../../components/DialogList.js';
@@ -133,7 +133,7 @@ export function UseDialog({ project, asked, others, next, onUsed, onClose }: Pro
         </button>
         {!error && (
           <button type="button" className="btn" aria-disabled={busy} onClick={confirm}>
-            {busy ? 'Using…' : 'Use this direction'}
+            {busy ? 'Using…' : 'Make next version'}
           </button>
         )}
       </div>

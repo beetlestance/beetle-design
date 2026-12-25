@@ -7,7 +7,7 @@ import { keyCaps, type ShortcutSettings } from '../../components/shortcuts.js';
 /** The part of Review a guide step explains; the layer carries it as `data-part`. */
 export type GuidePart = 'path' | 'tabs' | 'loop' | 'stage' | 'dock';
 
-interface Step {
+export interface Step {
   part: GuidePart;
   title: string;
   text: string;
@@ -85,11 +85,11 @@ const NARROW_TEXT: Partial<Record<GuidePart, { title: string; text: string }>> =
   },
 };
 
-/** The step as this window words it. */
-function useStep(at: number): Step | undefined {
+/** The step as this window words it. Only the screenshot guide words a step again when narrow. */
+function useStep(at: number, steps: Step[]): Step | undefined {
   const narrow = useSyncExternalStore(subscribeNarrow, narrowNow, () => false);
-  const step = STEPS[at];
-  return step && narrow ? { ...step, ...NARROW_TEXT[step.part] } : step;
+  const step = steps[at];
+  return step && narrow && steps === STEPS ? { ...step, ...NARROW_TEXT[step.part] } : step;
 }
 
 /** Matrix, Coverage and Findings open the guide at its second step, the screens. */
@@ -118,7 +118,7 @@ function markSeen() {
 
 /** The guide's step, shown once per browser on the first Review with a case, and again on `?`
     from `first`. Closing returns focus to where it was. */
-export function useGuide(ready: boolean, first = 0) {
+export function useGuide(ready: boolean, first = 0, steps: Step[] = STEPS) {
   const [step, setStep] = useState<number>();
   const returnTo = useRef<HTMLElement | null>(null);
   const open = useCallback(() => {
@@ -135,10 +135,11 @@ export function useGuide(ready: boolean, first = 0) {
     returnTo.current = null;
   }, [step]);
   const go = (delta: number) =>
-    setStep((at) => (at === undefined ? at : Math.min(STEPS.length - 1, Math.max(0, at + delta))));
+    setStep((at) => (at === undefined ? at : Math.min(steps.length - 1, Math.max(0, at + delta))));
   return {
     step,
-    part: step === undefined ? undefined : STEPS[step]?.part,
+    part: step === undefined ? undefined : steps[step]?.part,
+    steps,
     open,
     close: () => setStep(undefined),
     go,
@@ -210,8 +211,8 @@ export function Guide({ guide, screen = 'review' }: { guide: GuideState; screen?
   const onReview = screen === 'review';
   const primary = useRef<HTMLButtonElement>(null);
   const at = guide.step ?? 0;
-  const step = useStep(at);
-  const last = at === STEPS.length - 1;
+  const step = useStep(at, guide.steps);
+  const last = at === guide.steps.length - 1;
   // Focus moves in the same commit that shows the step, not after paint: a key pressed or a
   // check made as the card appears always finds focus on the step's button.
   useLayoutEffect(() => {
@@ -231,7 +232,7 @@ export function Guide({ guide, screen = 'review' }: { guide: GuideState; screen?
       </h2>
       <div id="guide-step" aria-live="polite">
         <p className="guide-count">
-          Step {at + 1} of {STEPS.length}
+          Step {at + 1} of {guide.steps.length}
         </p>
         <h3 className="guide-title">{step.title}</h3>
         {!onReview && REVIEW_ONLY.has(step.part) && <p className="guide-where">On the Review screen.</p>}

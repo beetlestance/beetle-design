@@ -2,13 +2,17 @@
    author edits, deletes or resolves it while it is open; a fixed one is resolved or reopened. */
 import { useEffect, useId, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
+import { copyText } from '../../app/files.js';
 import { personOf } from '../../app/people.js';
 import { Who } from '../../components/Avatar.js';
+import { tip } from '../../components/HoverLabel.js';
+import { Icon } from '../../components/Icon.js';
 import { CommentEdit, OwnActions } from '../../components/OwnComment.js';
 import { when } from '../home/when.js';
 import { percent, tagOf } from './elements.js';
 import { titleOf } from './model.js';
 import { isUnfixed, type Placed } from './places.js';
+import { ThenPicture } from './ThenPicture.js';
 import type { Reviewing } from './useReviewing.js';
 import { labelOfId } from './versions.js';
 import { carried, screenPath } from './view.js';
@@ -77,11 +81,44 @@ function From({ workspace, placed: { comment: c, moved, lacks } }: ItemProps) {
         from {elsewhere}
         {labelOfId(workspace.answer.versions, c.version)}
       </span>
-      {(moved || lacks) && (
+      {moved && (
         <Link className="cm-was" to={screenPath(workspace.project, c.screen) + carried(search, then)}>
           See it as it was
         </Link>
       )}
+    </>
+  );
+}
+
+/** A link to this comment in the version on view. */
+function CopyLink({ workspace, placed: { comment: c, spot, lacks }, n }: ItemProps) {
+  const [search] = useSearchParams();
+  const [said, setSaid] = useState<string>();
+  const copy = () => {
+    const at = {
+      comment: c.id,
+      state: lacks ? undefined : spot.state,
+      panel: lacks === 'screen' ? 'gone' : 'comments',
+    };
+    const path = screenPath(workspace.project, lacks === 'screen' ? workspace.design.file.entry : spot.screen);
+    const link = `${window.location.origin}${path}${carried(search, at)}`;
+    void copyText(link).then((ok) => setSaid(ok ? 'Link copied.' : `Copy this link: ${link}`));
+  };
+  return (
+    <>
+      <button
+        type="button"
+        className="icon-btn cm-copy"
+        aria-label={n === undefined ? 'Copy link to comment' : `Copy link to comment ${n}`}
+        {...tip(said === 'Link copied.' ? said : 'Copy link')}
+        onClick={copy}
+        onBlur={() => setSaid(undefined)}
+      >
+        <Icon name={said === 'Link copied.' ? 'approve' : 'link'} />
+      </button>
+      <span className={said && said !== 'Link copied.' ? 'cm-link' : 'sr-only'} role="status">
+        {said}
+      </span>
     </>
   );
 }
@@ -159,8 +196,12 @@ export function DesignCommentItem(props: ItemProps) {
           <span className="cm-status">{STATUS[c.status]}</span>
         </button>
         <From {...props} />
-        <Own {...props} onEdit={() => setEditing(true)} />
+        <span className="cm-tools">
+          <Own {...props} onEdit={() => setEditing(true)} />
+          <CopyLink {...props} />
+        </span>
       </div>
+      {placed.lacks && !workspace.direction && <ThenPicture project={workspace.project} comment={c} />}
       {editing && isUnfixed(c) ? (
         <CommentEdit
           text={c.text}

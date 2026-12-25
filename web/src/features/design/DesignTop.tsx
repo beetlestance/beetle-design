@@ -12,6 +12,9 @@ import { ShortLabel } from '../../components/ShortLabel.js';
 import { ThemeButton } from '../../components/Theme.js';
 import { usePopup } from '../../components/usePopup.js';
 import { useReviewKeys } from '../review/useReviewKeys.js';
+import { HelpMenu } from '../review/help/HelpMenu.js';
+import { Guide, useGuide } from '../review/Guide.js';
+import { DESIGN_STEPS } from './guideSteps.js';
 import { useSides } from '../sides/context.js';
 import type { DesignPlace } from '../sides/links.js';
 import { ScreenMenu, type ScreenChoice } from '../sides/ScreenMenu.js';
@@ -287,9 +290,11 @@ export function DesignTop(props: {
   const compare = useCompare(workspace, screen);
   const readOnly = useReadOnly();
   const handoff = useHandOff(workspace);
-  useReviewKeys(
-    Object.fromEntries(viewsOf(direction).map(([id]) => [keyOf(id), () => (view === id ? undefined : go(id))])),
-  );
+  const guide = useGuide(false, 0, DESIGN_STEPS);
+  useReviewKeys({
+    ...Object.fromEntries(viewsOf(direction).map(([id]) => [keyOf(id), () => (view === id ? undefined : go(id))])),
+    '?': guide.open,
+  });
   return (
     <header className="rv-top">
       <nav className="rv-path" aria-label="Path">
@@ -315,7 +320,7 @@ export function DesignTop(props: {
           onVersion={pick}
           onCompare={compare}
           onHandOff={handoff.open}
-          items={props.more}
+          items={[...(props.more ?? []), { label: 'Guide', onClick: guide.open }]}
         />
       </nav>
       <div className="rv-bar">
@@ -323,9 +328,11 @@ export function DesignTop(props: {
         {children ?? (readOnly ? <ReadOnlyPill /> : null)}
         <div className="rv-end">
           <ThemeButton />
+          <HelpMenu onGuide={guide.open} />
         </div>
       </div>
       {handoff.dialog}
+      <Guide guide={guide} screen={view === 'matrix' ? 'matrix' : 'review'} />
     </header>
   );
 }
