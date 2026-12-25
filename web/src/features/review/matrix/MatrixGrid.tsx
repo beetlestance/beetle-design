@@ -37,13 +37,17 @@ export interface GridProps {
 
 type Grid = ReturnType<typeof useGrid>;
 
-const casesShown = (layout: MatrixLayout) => layout.rows.reduce((n, r) => n + (r.kind === 'section' ? r.count : 0), 0);
+/** The bundle's cases with a row, not counting the rows of captures only an earlier revision has. */
+const casesShown = (model: ReviewModel, layout: MatrixLayout) =>
+  new Set(
+    layout.rows.flatMap((r) => (r.kind === 'case' && !r.removed && !model.absent?.has(r.item.id) ? [r.item.id] : [])),
+  ).size;
 
 /** A case's review status as short marks with their status tone. */
 export type Marks = (caseId: string) => [tone: string, text: string][];
 
 function Corner({ model, layout, metrics }: { model: ReviewModel; layout: MatrixLayout; metrics: Metrics }) {
-  const shown = casesShown(layout);
+  const shown = casesShown(model, layout);
   const total = model.cases.length;
   const absent = model.absent?.size ?? 0;
   const cases =

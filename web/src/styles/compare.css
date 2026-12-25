@@ -484,7 +484,7 @@ button.cmp-region-n:hover {
   top: 76px;
 }
 /* Between the phone, which drops the counts, and a wide window, they take a second row. */
-@media (min-width: 761px) and (max-width: 900px) {
+@media (min-width: 761px) and (max-width: 1239px) {
   .mx .mx-tools {
     height: 92px;
     flex-wrap: wrap;
