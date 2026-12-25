@@ -54,13 +54,18 @@ function atLimit(first: Sample | undefined, max: number | undefined, kind: strin
   return [{ ...first, id: 'limit', label: 'as long as the schema allows', text: cutText(first, length) }];
 }
 
+/** An address, a path or a name in code, which no translation changes. */
+const IDENTIFIER = /^\S*[@./_:]\S*\w\S*$/;
+
 const named = (field: ContentField) => field.kind === 'label' && isThingName(field.name);
 
 /** A kind's values for one field. The interface's own words are only tried as a translation would
     lengthen them; a thing's name gets a long name. */
 function samplesFor(field: ContentField, demo: string, max: number): Sample[] {
   if (field.copy)
-    return demo === '' ? [] : [{ id: 'translated', label: 'a longer translation', text: translated(demo, max) }];
+    return demo === '' || IDENTIFIER.test(demo)
+      ? []
+      : [{ id: 'translated', label: 'a longer translation', text: translated(demo, max) }];
   const kind = field.kind ?? 'label';
   const samples = samplesOf(kind, own(field.schema, 'format'), demo);
   return named(field) ? [NAMED, ...samples.filter((v) => v.id !== NAMED.id)] : samples;

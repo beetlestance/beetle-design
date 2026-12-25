@@ -23,12 +23,32 @@ export function endedBy(
   return comment?.status === 'resolved' ? 'Listed again if it still breaks: its comment is resolved.' : undefined;
 }
 
-function covers(entry: DesignSorted, { from, problem }: Finding): boolean {
-  const size = from?.size;
+/** The run's names for what was called otherwise before Break UI; a name kept since is its own. */
+const WAS: Record<string, string[]> = {
+  'sideways-scroll': ['page-scrolls', 'scrolls-both'],
+  'off-screen': ['out-of-reach'],
+  'clipped-text': ['text-cut-off', 'cut-no-way'],
+  'spilled-text': ['spills'],
+  overlap: ['lies-over', 'touches'],
+  squashed: ['squashed'],
+};
+
+/** Whether the kept rule and the finding's are the same, or the kept value and its own. */
+function same({ problem }: DesignSorted, finding: Finding): boolean {
+  const [rule = '', kind] = problem.split(':');
+  if (kind !== undefined && finding.value !== kind) return false;
+  return finding.problem === problem || (WAS[rule] ?? [rule]).some((r) => finding.rules.includes(r));
+}
+
+/** The same problem at the same length or longer. An answer kept before Break UI may name the old
+    rule, and one of a value that has no length names the value: `overlap:missing`. */
+function covers(entry: DesignSorted, finding: Finding): boolean {
+  const size = finding.from?.size;
   const large = entry.size !== undefined && size !== undefined && size >= entry.size;
   // What cannot happen at one size cannot at a larger one either, whatever it breaks there.
   if (entry.choice === 'never' && large) return true;
-  return entry.problem === problem && (large || (entry.size === undefined && size === undefined));
+  if (!same(entry, finding)) return false;
+  return large || entry.problem.includes(':') || (entry.size === undefined && size === undefined);
 }
 
 export interface Sorting {

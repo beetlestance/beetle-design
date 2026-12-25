@@ -40,12 +40,33 @@ function useContent(workspace: ReadyWorkspace, screen: ScreenDef, profile: strin
   return { set, own, fixture: own ?? made };
 }
 
-/** Numbered as the list, those that show where the screen is being looked at. */
-function marksOf(breaks: BreakLeft, opened: Finding | undefined, place: string): NumberedMark[] {
+/** Worst first, the open one before the others: the first on an element is its mark. */
+function onBoard(breaks: BreakLeft, opened: Finding | undefined, set: string | undefined, place: string) {
   const { left, result } = breaks;
+  const looked = result.looked.includes(place);
+  // A finding's page shows its own mark, and those whose values are on that page too.
+  if (opened) {
+    const values = JSON.stringify(opened.uses);
+    const also = left.filter((f) => f !== opened && JSON.stringify(f.uses) === values && f.places.includes(place));
+    return [opened, ...also];
+  }
+  if (set !== 'worst') return [];
+  return left.filter((f) => (looked ? f.worst.includes(place) : f.worst.length > 0));
+}
+
+/** One mark for an element, numbered as the finding is in the list. */
+function marksOf(breaks: BreakLeft, opened: Finding | undefined, set: string | undefined, place: string) {
+  const { left } = breaks;
   const shown = opened && !left.includes(opened) ? [opened] : left;
-  const here = (f: Finding) => f === opened || !result.looked.includes(place) || f.places.includes(place);
-  return shown.flatMap((finding, i) => (here(finding) ? [{ finding, n: i + 1, selected: finding === opened }] : []));
+  const marks = new Map<string, NumberedMark>();
+  for (const finding of onBoard(breaks, opened, set, place)) {
+    const [anchor] = finding.anchors;
+    // Worst case shows every row, so a mark there is not on one of them.
+    const at = opened ? finding : { ...finding, row: undefined };
+    const key = `${anchor?.file}|${anchor?.id}|${at.row}`;
+    if (!marks.has(key)) marks.set(key, { finding: at, n: shown.indexOf(finding) + 1, selected: finding === opened });
+  }
+  return [...marks.values()].sort((a, b) => a.n - b.n);
 }
 
 /** What the caption says of the content; undefined for the design's own. */
@@ -68,18 +89,17 @@ export function useBreakLook(
   const opened = breaks.all.find((f) => f.key === key);
   const page = useMemo(() => opened && pageOf(design, screen, opened), [design, screen, opened?.key]);
   const content = useContent(workspace, screen, look.profile.id, page);
-  const condition = conditionIn(params);
+  const condition = conditionIn(design, params);
   const drawn = drawnAt(design, look.viewport, condition);
-  const marked = !direction && (opened !== undefined || content.set === 'worst');
   return {
     ...breaks,
     opened,
     condition,
     fixture: content.fixture,
     viewport: drawn.viewport,
-    textScale: drawn.textScale,
+    conditions: drawn.conditions,
     said: saidOf(content, opened),
-    marks: marked ? marksOf(breaks, opened, condition ?? look.viewport.id) : [],
+    marks: direction ? [] : marksOf(breaks, opened, content.set, condition ?? look.viewport.id),
   };
 }
 

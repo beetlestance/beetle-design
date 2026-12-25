@@ -27,7 +27,7 @@ function Head({ design, screen, result }: Pick<At, 'design' | 'screen'> & { resu
         <button
           type="button"
           className="btn ghost"
-          onClick={() => (going ? stopBreak(design.versionId, screen.id) : startBreak(design, screen))}
+          onClick={() => (going ? stopBreak(design, screen) : startBreak(design, screen))}
         >
           {going ? 'Stop' : 'Break again'}
         </button>

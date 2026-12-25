@@ -57,7 +57,7 @@ function CheckFrame({ design, jobs, onLost }: FrameProps) {
   const post = (message: ToFrame) => frame.current?.contentWindow?.postMessage(message, '*');
   const [sent] = useState(() => sharing(post));
   const failed = (which: CheckJob[], reason: string, loads = true) =>
-    record(design.versionId, which, { loads, reason, findings: [], dropped: 0 });
+    record(design, which, { loads, reason, findings: [], dropped: 0 });
 
   useHeard(frame, (message) => {
     if (message.type === 'ready') {
@@ -69,7 +69,7 @@ function CheckFrame({ design, jobs, onLost }: FrameProps) {
     if (!at || !('key' in message) || message.key !== key) return;
     if (message.type === 'checked') {
       const { reason, findings, dropped } = message;
-      record(design.versionId, [at], { loads: true, reason, findings, dropped });
+      record(design, [at], { loads: true, reason, findings, dropped });
     } else if (message.type === 'result') {
       if (message.ok) post({ bd: 1, type: 'check', key, width: at.viewport.width, colourOnly: at.colourOnly });
       else failed([at], message.reason ?? 'no reason given', false);

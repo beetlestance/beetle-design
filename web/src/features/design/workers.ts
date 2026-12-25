@@ -1,6 +1,6 @@
 /* How many check pages work at once. The pages share one browser process apart from the app's, so
    more of them mostly take turns on one processor. Measured in Chrome with a 16-screen design, two
-   finish Checks' own pass about a fifth sooner and Try content a little sooner; three and four
+   finish Checks' own pass about a fifth sooner and the content looks a little sooner; three and four
    gain little over that and hold more memory. */
 const AT_ONCE = 2;
 

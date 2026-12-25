@@ -14,7 +14,6 @@ import { computedTokens, statusTones, tokenDrift } from './checks/tokens.js';
 import { explain } from './fix/explain.js';
 import { listen } from './listen.js';
 import type { LoadPayload } from './protocol.js';
-import { tried } from './tried.js';
 
 async function check(payload: LoadPayload, colourOnly: boolean) {
   const problems: Problem[] = await accessibility(colourOnly);
@@ -30,4 +29,4 @@ async function check(payload: LoadPayload, colourOnly: boolean) {
   });
 }
 
-listen({ check, tried, looked, explain });
+listen({ check, looked, explain });

@@ -1,0 +1,13 @@
+/* One screen's run, as it goes and as it is remembered. */
+import type { Finding, Held, RunState } from './findings.js';
+
+export interface Run {
+  state: Exclude<RunState, 'none'>;
+  fields: number;
+  done: number;
+  findings: Finding[];
+  held: Held[];
+  unseen: string[];
+  unknown: string[];
+  reason: string | null;
+}
