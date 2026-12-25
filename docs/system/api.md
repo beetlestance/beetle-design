@@ -40,7 +40,7 @@ where "Token" is written and on every other read of a project, and on `GET /acti
 | `POST /api/v1/projects/{p}/design/directions`, `/{d}/close` | Token or project Admin session + CSRF | Start or close a direction |
 | `POST /api/v1/projects/{p}/design/directions/{d}/use`, `DELETE …/{d}` | Project Admin session + CSRF, no token | Make it the design's next version; remove a used or closed one |
 | `GET /api/v1/projects/{p}/design/review` | Token or session | A design's comments, decisions, sorted content breaks and people ([designs](designs.md#comments-and-decisions)) |
-| `POST /api/v1/projects/{p}/design/comments[/{id}/fix\|resolve\|reopen]`; `PUT`, `DELETE /design/decisions/{screen}` | Token or session + CSRF (`fix` project Admin, the rest Reviewer) | [Comments and decisions](designs.md#comments-and-decisions) |
+| `POST /api/v1/projects/{p}/design/comments[/{id}/fix\|resolve\|reopen]`; `PATCH`, `DELETE /design/comments/{id}`; `PUT`, `DELETE /design/decisions/{screen}` | Token or session + CSRF (`fix` project Admin, the rest Reviewer; `PATCH` and `DELETE` of a comment its author only) | [Comments and decisions](designs.md#comments-and-decisions) |
 | `POST /api/v1/projects/{p}/design/sorted`, `DELETE /design/sorted/{id}` | Token or session + CSRF (Reviewer) | [Sorted breaks](designs.md#sorted-breaks) |
 | `GET /api/v1/activity`, `DELETE /api/v1/activity/uploads/{id}` | Session | Of the newest 50 open, checking or refused uploads, those of projects the caller administers; remove a refused one (409 `upload_open`, `upload_checking`, `upload_closed`) |
 | `GET /api/v1/cli` | Public | The [`beetle-design` command](cli.md), one file for Node |

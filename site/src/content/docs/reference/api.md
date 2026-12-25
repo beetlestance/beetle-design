@@ -205,9 +205,13 @@ Read and write it through any of the project's revisions; `r` is a revision id o
 - Only a token whose person may upload to the project moves a comment from `open` or
   `reopened` to `fixed`, with a `resolution` of `revision` (the label or id of a revision already
   pushed; the installation stores the id) and a one-line `note`. A session or a token adds
-  comments, decides, and moves `fixed` to `resolved` or `reopened`, where the person's role is
-  Reviewer or above. Comments are never deleted, and what a
-  comment says and points at never changes. Anything else answers 422 `review_refused`.
+  comments, approves, and moves `fixed` to `resolved` or `reopened`, where the person's role is
+  Reviewer or above. While a comment is open or reopened, its author (the same token or account)
+  may change its `text`, leave it out to delete it, or move it to `resolved`; where it points
+  never changes. A `decision` of `changes` is refused: add a comment instead. Anything else
+  answers 422 `review_refused`.
+- Every answer adds `statuses` (each case's `approved`, `changes`, `fixed` or `undecided`) and
+  `you` (the actor reading). Both are ignored when written.
 - The installation fills `at`, `by`, `resolvedAt`, `resolvedBy`, `decidedAt` and
   `decidedBy`; you may leave them out.
 - At most 8 MiB, 50,000 comments and 4,000 characters per comment.

@@ -73,7 +73,7 @@ revision unless named, one case at a time. Nginx serves `index.html` for any pat
   by hash, thumbnail first. Captions name only what path and dock do not.
 - **Top**: the path (home icon, project, revision, **Compare with**, case); the middle pill
   (screens, theme, Help); the review loop (comments with open count, previous, position,
-  next, comment, approve).
+  next, approve).
 - **Dock**: skins, viewports, comparison modes (Beside, Alone, Swipe, Diff, Both skins), size,
   surround, Focus and pin, each with a hover label (on rest or focus, hoverable, Escape hides).
   Unpinned it hides until pointed at or focused; on touch the first tap only shows it.
@@ -206,10 +206,14 @@ Review. The link carries `version`, `profile`, `skin`, `vp` and each view's choi
   and are hidden in Run. A list's row or a component placed twice pins to the nearest element whose
   id names it alone, such as the list. A fixed comment shows the agent's note and version, with
   Resolve and Reopen. The review is read again every 5 s while the tab is visible.
-- **Decisions**: Request changes (`r`) and Approve (`a`) decide the screen at the version on screen;
-  pressing the current one again removes it. On a draft they are disabled and say why. Request
-  changes takes one of the screen's open comments or a new one. A Viewer has no write controls. When the
-  screen was approved at an earlier version and has changed since, the panel names the files.
+- **Status and Approve**: the panel says the screen's [status](review.md#status). **Approve** (`a`)
+  approves the version on screen, asking first ("Approve with 2 open comments?") when comments are
+  open; the toast's Undo, or pressing it again, removes it. On a draft it is disabled and says why.
+  A Viewer has no write controls. When the screen was approved at an earlier version and has changed
+  since, the panel names the files.
+- **Own comments**: Edit, Delete and Resolve on the reader's open ones. Fixed and resolved comments
+  from earlier versions fold into **Earlier**; one made elsewhere says where it is from, with **See
+  it as it was**. Comments on screens the version no longer has are behind a line under the states.
 - **Hand off vN** (`handoff/`), under a named version in the picker, in "⋯" on a phone: a dialog with each screen's
   [status](designs.md#handoff), what is still open, states that do not load, the words for an agent, and
   **Download .zip**. **Include the N screens not approved** asks for `screens=all`. Every role has it.
@@ -265,7 +269,7 @@ which (`show`). The size starts at the desktop's in a desktop window and the pho
 - **A direction in Review** (`/design/screens/{screen}?direction=`) is Review with its name in the
   path, Review and Directions tabs only, its own comments and checks, and states marked "changed"
   against the version it started from. An Admin has **Close** and **Use this direction** where
-  Approve and Request changes are ("⋯" holds Close on a phone). A used or closed one is read only.
+  Approve is ("⋯" holds Close on a phone). A used or closed one is read only.
 - One poll of the list; a direction's files are read again only when its head changes. Only the
   columns on view are drawn, each in one frame.
 - On a window of 761 to 1200 px a design's tabs take the row under the path.

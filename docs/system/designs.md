@@ -225,7 +225,7 @@ query parameters plus the request schema from `contracts/`.
 | --- | --- |
 | read | `list_projects`, `list_directions`, `read_direction`, `read_design`, `read_outline`, `read_element`, `search_design`, `read_changes`, `read_handoff`, `read_review`, `read_comments_report` |
 | edit designs | `create_design`, `edit_design`, `name_version`, `lock_screen`, `unlock_screen`, `start_direction`, `close_direction` |
-| comment and decide | `add_comment`, `mark_fixed`, `resolve_comment`, `reopen_comment`, `decide`, `clear_decision` |
+| comment and decide | `add_comment`, `edit_comment`, `delete_comment`, `mark_fixed`, `resolve_comment`, `reopen_comment`, `decide`, `clear_decision` |
 
 - `read_outline`, `read_element`, `search_design`, `read_changes`, `read_review`, `edit_design`, the lock
   tools and the comment tools take an optional `direction`. There is no tool to use or remove one, and
@@ -259,9 +259,10 @@ with **read**. Refusals: 404 `version_not_found`, `file_not_found`; 409 `not_nam
 `nothing_approved` for a file or the .zip with no approved screen (`handoff.json` still answers).
 
 - A screen's `status` at this version: `approved` (here, or earlier with nothing below changed since), `changed`
-  (approved earlier; `changed` names the files), `later` (approved at a later version, which replaced any earlier
-  approval), `changes` or `undecided`. `at` is the version decided on. Only `approved` ones are included unless asked;
-  the others are in `leftOut`.
+  (approved earlier; `changed` names the files) or `later` (approved at a later version, which replaced any earlier
+  approval), each only while the approval holds ([status](review.md#status)), with `at` the version approved; else
+  `changes`, `fixed` or `undecided`. Only `approved` ones are included unless asked; the others are in `leftOut`.
+  A comment marked fixed with a new place is listed and linked there.
 - Changed means the screen's file, a component it places (also through another), its entry in `states.json`, or
   any change to `design.json`, the styles, tokens, content schema or fixtures.
 - Files: `README.md`, `handoff.json`, `tokens.css` (written by `contracts/src/tokens-css.ts`, which the frame uses
@@ -297,35 +298,46 @@ file (decision 014). Code: `domain/design-review.ts`, `application/design-review
 fixed, a browser session is the reviewer.
 
 A comment is `{ id, screen, state, version, element: { file, id, fx, fy }, look: { skin,
-viewport, profile, browser? }, text, status, at, by, resolution?, resolvedAt?, resolvedBy? }`; `version`
+viewport, profile, browser? }, text, status, at, by, resolution?, reopenedAt?, reopenedBy?, resolvedAt?, resolvedBy? }`;
+`resolution` is `{ note, version, place?, at, by }`; `version`
 is the version it was made on (a checkpoint is allowed), `fx` and `fy` the 0..1 offset inside
-the element, `browser` what drew it ("Chrome 142 on macOS"; none on comments made before 0.26.0). A decision is `{ screen, decision, version, comment?, decidedAt, decidedBy }`.
+the element, `browser` what drew it ("Chrome 142 on macOS"; none on comments made before 0.26.0). A decision is `{ screen, decision, version, comment?, decidedAt, decidedBy }`; `decision` is
+`approved`, and `changes` with its `comment` only in what was stored before 0.32.0.
 
 Routes under `/api/v1/projects/{p}/design`:
 
 | Route | Who | Answer |
 | --- | --- | --- |
-| `GET /review?screen=` | Agent, owner, Viewer | `{ comments, decisions, sorted, people }`, comments oldest first, optionally one screen's |
+| `GET /review?screen=` | Agent, owner, Viewer | `{ comments, decisions, sorted, people, statuses, gone, you }`, comments oldest first, optionally one screen's |
 | `POST /comments` `{ screen, state, version, element, look, text }` | Reviewer | 201 the comment, `open` |
-| `POST /comments/{id}/fix` `{ note, version }` | Agent | `open` or `reopened` → `fixed` with `resolution` |
-| `POST /comments/{id}/resolve`, `/reopen` | Reviewer | `fixed` → `resolved` (stamps `resolvedAt`, `resolvedBy`) or `reopened` |
-| `PUT /decisions/{screen}` `{ decision, version, comment? }` | Reviewer | `approved` or `changes`, replacing any |
+| `PATCH /comments/{id}` `{ text }`, `DELETE /comments/{id}` | The author, Reviewer or above | The comment; 204 |
+| `POST /comments/{id}/fix` `{ note, version, place? }` | Agent | `open` or `reopened` → `fixed` with `resolution` |
+| `POST /comments/{id}/resolve`, `/reopen` | Reviewer | `fixed` → `resolved` (stamps `resolvedAt`, `resolvedBy`) or `reopened` (stamps `reopenedAt`, `reopenedBy`); `resolve` also takes the caller's own open comment |
+| `PUT /decisions/{screen}` `{ decision: "approved", version }` | Reviewer | The decision, replacing any |
 | `DELETE /decisions/{screen}` | Reviewer | 204, also when there was none |
 
 Rules:
 
-- The installation makes the id and stamps `at`, `by` and the resolution stamps. Comments are
-  never edited, moved or deleted (removing the project, or a comment's direction, removes them). At
+- `statuses` is each screen's [status](review.md#status) at the head; `gone` lists the comments
+  whose screen or element the head lacks, as `{ comment, missing: "screen" | "element" }`. A
+  fixed comment with a `place` is judged, listed and filtered there.
+- The installation makes the id and stamps `at`, `by` and the other stamps. A comment is edited
+  or deleted only by its author (403 `not_author`) and only while `open` or `reopened`; a
+  deletion also removes sorted content breaks that name it and writes the audit row
+  `comment_deleted` without the text. A token is not the person it acts for. Comments are never
+  moved. At
   most 50,000 on the design and on each direction;
   `text` and `note` up to 4,000 characters.
 - A comment is refused (422 `comment_refused`, with `problems`) when its version is not this
   design's, `states.json` in that version lacks the screen or state, `element.file` is another
   screen's, or that file has no element `element.id`. `look` is kept as sent.
+- A fix's `place` is `{ screen, state, element: { file, id } }`, checked like a comment's anchor
+  against the version the fix names.
 - A status step that the status does not allow, or a fix naming another design's version, is
   422 `comment_refused`; an unknown comment 404 `comment_not_found`.
 - A decision needs a named version (409 `not_named`, "Decisions are for named versions.") that
-  has the screen; `changes` needs a comment of that screen, and any comment named must be one
-  (422 `decision_refused`).
+  has the screen. `changes` is refused (422 `decision_refused`) with the words to add a comment
+  instead.
 - The wrong credential for a write is 403 `agent_only` or `reviewer_only`; a Viewer's write is
   403 `forbidden_role`.
 
