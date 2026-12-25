@@ -191,14 +191,15 @@ export const designHandoffResponseSchema = {
               "changed",
               "later",
               "changes",
+              "fixed",
               "undecided"
             ],
-            "description": "approved: at this version, or at an earlier one with nothing changed since. changed: approved earlier, and what is in changed differs since. later: approved at a later version, which replaced any earlier approval. changes: changes were requested. undecided: nobody decided."
+            "description": "approved: at this version, or at an earlier one with nothing changed since. changed: approved earlier, and what is in changed differs since. later: approved at a later version, which replaced any earlier approval. changes: changes are requested by an open comment of a person. fixed: such comments are marked fixed and wait to be checked. undecided: no approval and no such comment."
           },
           "at": {
             "type": "string",
             "pattern": "^v[1-9][0-9]{0,5}$",
-            "description": "The version decided on; absent when undecided."
+            "description": "The version approved; absent for changes, fixed and undecided."
           },
           "changed": {
             "type": "array",
@@ -285,14 +286,15 @@ export const designHandoffResponseSchema = {
               "changed",
               "later",
               "changes",
+              "fixed",
               "undecided"
             ],
-            "description": "approved: at this version, or at an earlier one with nothing changed since. changed: approved earlier, and what is in changed differs since. later: approved at a later version, which replaced any earlier approval. changes: changes were requested. undecided: nobody decided."
+            "description": "approved: at this version, or at an earlier one with nothing changed since. changed: approved earlier, and what is in changed differs since. later: approved at a later version, which replaced any earlier approval. changes: changes are requested by an open comment of a person. fixed: such comments are marked fixed and wait to be checked. undecided: no approval and no such comment."
           },
           "at": {
             "type": "string",
             "pattern": "^v[1-9][0-9]{0,5}$",
-            "description": "The version decided on; absent when undecided."
+            "description": "The version approved; absent for changes, fixed and undecided."
           },
           "changed": {
             "type": "array",

@@ -7,13 +7,16 @@ export const designReviewResponseSchema = {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://raw.githubusercontent.com/beetlestance/beetle-design/main/contracts/schemas/design-review-response.schema.json",
   "title": "DesignReviewResponse",
-  "description": "A design’s comments (oldest first), decisions and sorted content breaks, with each actor they name as a display name and kind. Never an email.",
+  "description": "A design’s comments (oldest first), decisions and sorted content breaks, the status of each screen, the comments whose place is not in the head version, and each actor they name as a display name and kind. Never an email.",
   "type": "object",
   "additionalProperties": false,
   "required": [
     "comments",
     "decisions",
     "sorted",
+    "statuses",
+    "gone",
+    "you",
     "people"
   ],
   "properties": {
@@ -157,6 +160,44 @@ export const designReviewResponseSchema = {
               "by": {
                 "type": "string",
                 "pattern": "^(local|user:[0-9a-f]{16}|token:[a-z0-9-]{1,40})$"
+              },
+              "place": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "screen",
+                  "state",
+                  "element"
+                ],
+                "description": "Where the answer is now, in the version named: a screen, one of its states and an element of it or of a component.",
+                "properties": {
+                  "screen": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"
+                  },
+                  "state": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"
+                  },
+                  "element": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "file",
+                      "id"
+                    ],
+                    "properties": {
+                      "file": {
+                        "type": "string",
+                        "pattern": "^(screens|components)/[a-z0-9][a-z0-9-]{0,39}\\.html$"
+                      },
+                      "id": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9_-]{1,32}$"
+                      }
+                    }
+                  }
+                }
               }
             }
           },
@@ -165,6 +206,14 @@ export const designReviewResponseSchema = {
             "format": "date-time"
           },
           "resolvedBy": {
+            "type": "string",
+            "pattern": "^(local|user:[0-9a-f]{16}|token:[a-z0-9-]{1,40})$"
+          },
+          "reopenedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "reopenedBy": {
             "type": "string",
             "pattern": "^(local|user:[0-9a-f]{16}|token:[a-z0-9-]{1,40})$"
           }
@@ -332,6 +381,53 @@ export const designReviewResponseSchema = {
           }
         }
       }
+    },
+    "statuses": {
+      "type": "object",
+      "maxProperties": 1000,
+      "description": "By screen id, for the screens of the head version: approved, changes (requested), fixed (check it) or undecided.",
+      "propertyNames": {
+        "type": "string",
+        "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"
+      },
+      "additionalProperties": {
+        "enum": [
+          "approved",
+          "changes",
+          "fixed",
+          "undecided"
+        ]
+      }
+    },
+    "gone": {
+      "type": "array",
+      "maxItems": 50000,
+      "description": "Comments whose screen or element is not in the head version, so no screen there shows them.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "comment",
+          "missing"
+        ],
+        "properties": {
+          "comment": {
+            "type": "string",
+            "pattern": "^c[0-9a-f]{12}$"
+          },
+          "missing": {
+            "enum": [
+              "screen",
+              "element"
+            ]
+          }
+        }
+      }
+    },
+    "you": {
+      "type": "string",
+      "pattern": "^(local|user:[0-9a-f]{16}|token:[a-z0-9-]{1,40})$",
+      "description": "The actor reading: only its own open comments may be edited or deleted."
     },
     "people": {
       "type": "object",

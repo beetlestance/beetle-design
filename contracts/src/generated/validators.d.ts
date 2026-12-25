@@ -20,6 +20,7 @@ export declare const consentRequest: Validate;
 export declare const consentResponse: Validate;
 export declare const designChangesResponse: Validate;
 export declare const designComment: Validate;
+export declare const designCommentEditRequest: Validate;
 export declare const designCommentRequest: Validate;
 export declare const designCreateRequest: Validate;
 export declare const designCreateResponse: Validate;

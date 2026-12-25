@@ -10,7 +10,7 @@ interface Named {
 export interface PreviewScreen {
   id: string;
   title: string;
-  status: 'approved' | 'changed' | 'later' | 'changes' | 'undecided';
+  status: 'approved' | 'changed' | 'later' | 'changes' | 'fixed' | 'undecided';
   /** Why it is not approved here; empty when it is. */
   note: string;
   profiles: string[];
