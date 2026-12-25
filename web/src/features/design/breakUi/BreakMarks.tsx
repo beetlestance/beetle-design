@@ -70,7 +70,8 @@ export function BreakMarks(props: {
       return r ? [{ left: r.x * scale, top: r.y * scale, width: r.w * scale, height: r.h * scale }] : [];
     });
     const [first] = boxes;
-    if (!first || first.top >= page.height || first.left >= page.width) return [];
+    // One that runs off the side is the worst broken: its number stays at the edge.
+    if (!first || first.top >= page.height) return [];
     const at = placeOf(first, page);
     page.taken.push(at);
     return [{ ...mark, boxes, at }];

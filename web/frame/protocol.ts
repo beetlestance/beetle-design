@@ -53,6 +53,9 @@ export interface Anchor {
 
 export const anchorKey = (a: Anchor) => `${a.file}#${a.id}`;
 
+/** An element to scroll to; `row` says which of a list's copies, when the first is not the one. */
+export type Revealed = Anchor & { row?: number | undefined };
+
 /** The element pressed and the 0..1 offset of the press inside it. */
 export interface Hit extends Anchor {
   fx: number;
@@ -171,7 +174,7 @@ export type ToFrame =
   | { bd: 1; type: 'rects'; key: number; anchors: Anchor[] }
   | { bd: 1; type: 'elements'; key: number }
   /** Scrolls the page to an element. */
-  | { bd: 1; type: 'reveal'; key: number; anchor: Anchor }
+  | { bd: 1; type: 'reveal'; key: number; anchor: Revealed }
   /** How every element is drawn, once the frame is this wide; `look` comes back with the answer. */
   | { bd: 1; type: 'measure'; key: number; width: number; look: string }
   /** The check page only: check what is drawn, once the frame is this wide. */

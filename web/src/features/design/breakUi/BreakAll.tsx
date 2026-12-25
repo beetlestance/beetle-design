@@ -106,7 +106,7 @@ function Said({ row, open, onOpen }: { row: Row; open: boolean; onOpen: () => vo
   return (
     <span className="bk-said">
       {tone && <span className={`bk-dot ${tone}`} aria-hidden="true" />}
-      {text}
+      <span className="bk-why">{text}</span>
     </span>
   );
 }

@@ -169,6 +169,22 @@
     padding: 0 var(--space-8);
   }
 }
+/* There a long fact takes a second line inside the chip instead of running off the dock. */
+@media (min-width: 761px) and (max-width: 960px) {
+  .rv-dock .cmp-chip {
+    display: block;
+    width: max-content;
+    max-width: 132px;
+    height: auto;
+    line-height: 1.25;
+    text-align: center;
+    text-wrap: balance;
+    white-space: normal;
+  }
+  .rv-dock .cmp-chip b {
+    margin-left: var(--space-4);
+  }
+}
 /* A sentence about the comparison stays above the dock while the pictures scroll. */
 .cmp-note {
   position: sticky;

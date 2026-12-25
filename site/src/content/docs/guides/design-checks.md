@@ -69,8 +69,8 @@ The interface's own words, such as menu entries and buttons, stay as they are: o
 
 ### Break it
 
-**Break it** checks one screen, and **Break all** every screen, from Checks or from Review's Findings tab. **Stop**
-stops it, and **Break again** runs it once more. All fields are filled at once, a few times over with different values.
+**Break it** checks one screen, from Review's Findings tab or from the screen's line in Checks. **Break all**, in
+Checks, checks every screen. **Stop** stops it, and **Break again** runs it once more. All fields are filled at once, a few times over with different values.
 The field behind a break is then tried alone, and its text is shortened until the longest that fits is known.
 
 It looks at each screen in these conditions:
@@ -154,8 +154,8 @@ its own. Say what is required, and set the limits your product really has.
 
 ## What changed between two versions
 
-Open the version picker in Review and choose **Compare with** under an earlier version. Both are
-drawn live, side by side, with two lists:
+Open the version picker in Review and choose **Compare** at its foot, such as **Compare v3 with v2**: the version on
+view and the one before it. Both are drawn live, side by side, with two lists:
 
 - **Changed in the files**: the elements, tokens and files that were edited.
 - **Looks different**: what the two pages on view draw differently, such as "8 px taller" or

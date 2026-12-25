@@ -500,6 +500,12 @@ button.bk-said {
   justify-self: stretch;
   align-content: center;
 }
+/* Beside its dot, however long: a screen that could not be tried says why. */
+.bk-why {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
 .bk-count {
   display: inline-flex;
   align-items: center;

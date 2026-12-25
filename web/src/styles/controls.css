@@ -174,10 +174,6 @@ a.btn {
   color: var(--ink);
   font-weight: var(--weight-strong);
 }
-.seg.tray button[aria-pressed='true'],
-.seg.tray button[aria-pressed='true']:not(:disabled):hover {
-  background: var(--thumb);
-}
 
 /* Fields keep a visible edge of 3:1. */
 .vw-input,

@@ -47,7 +47,7 @@ export const LoupeIcon = () => (
 /** Fit, then − and + from the size on screen. */
 function ScaleChoice({ prefs, onPrefs, tile }: Pick<ToolsProps, 'prefs' | 'onPrefs' | 'tile'>) {
   return (
-    <div className="seg" role="group" aria-label="Scale">
+    <div className="seg tray" role="group" aria-label="Scale">
       <button
         type="button"
         {...tip('Fit: fill the width')}
@@ -169,6 +169,7 @@ export function MatrixTools(props: ToolsProps) {
       <ScaleChoice prefs={prefs} onPrefs={onPrefs} tile={tile} />
       <Segment
         label="Framing"
+        tray
         choices={FRAMES.map((key) => ({
           key,
           label: key === 'crop' ? 'Crop' : 'Whole',

@@ -12,6 +12,7 @@ import {
   type LoadPayload,
   type Measured,
   type Rect,
+  type Revealed,
   type ToFrame,
 } from '../../../frame/protocol.js';
 import { FRAMES } from './frames.js';
@@ -42,7 +43,7 @@ export interface LiveFrameProps {
   /** Elements to report the places of, again after each draw, scroll and resize. */
   anchors?: Anchor[] | undefined;
   /** Scrolled to once drawn, and when it changes. */
-  reveal?: Anchor | undefined;
+  reveal?: Revealed | undefined;
   onRects?: ((rects: Record<string, Rect[]>) => void) | undefined;
   onElements?: ((anchors: Anchor[]) => void) | undefined;
   onPick?: ((hit: Hit | null) => void) | undefined;
@@ -200,7 +201,7 @@ function useFrameLink(props: LiveFrameProps) {
   useEffect(() => send.current(), [props.payload]);
   const asked = JSON.stringify([props.anchors, props.onElements !== undefined]);
   useEffect(() => ask.current(), [asked]);
-  const shown = props.reveal && anchorKey(props.reveal);
+  const shown = props.reveal && `${anchorKey(props.reveal)} ${props.reveal.row ?? ''}`;
   useEffect(() => reveal.current(), [shown]);
   const measures = props.onMeasured !== undefined;
   useEffect(() => measure.current(), [props.width, props.look, measures]);
