@@ -1,8 +1,8 @@
-/* Text and controls that lie over each other when nothing asked them to: neither is positioned,
-   transformed, pulled by a negative margin or placed in the other's grid cell. */
+/* Text and controls that lie over each other when nothing asked them to: neither is positioned or
+   transformed, pulled that far by a negative margin or placed in the other's grid cell. */
 import { styleOf } from './measures.js';
 import { shownElements, type Problem } from './problem.js';
-import { across, branch, commonOf, down, edgesOf, lifted, linesOf, seen, textNodes, type Box } from './visible.js';
+import { across, branch, commonOf, down, edgesOf, linesOf, placed, seen, textNodes, type Box } from './visible.js';
 
 /** Letters of tight type touch; two things over each other share more. */
 const SLACK = 3;
@@ -39,11 +39,27 @@ function stacked(top: Element, a: Element | undefined, b: Element | undefined): 
   return !mine.includes('auto') && mine.join() === other.join();
 }
 
-function meant(a: Element, b: Element): boolean {
+/** A negative margin that pulls towards the other, and about as far as the two share. */
+function pulled(el: Element, mine: Box, other: Box): boolean {
+  const style = styleOf(el);
+  const deep = { x: across(mine, other) - SLACK, y: down(mine, other) - SLACK };
+  const after = {
+    x: mine.left + mine.right > other.left + other.right,
+    y: mine.top + mine.bottom > other.top + other.bottom,
+  };
+  const covers = (margin: string, depth: number) => parseFloat(margin) < 0 && depth <= -parseFloat(margin);
+  return (
+    covers(after.x ? style.marginLeft : style.marginRight, deep.x) ||
+    covers(after.y ? style.marginTop : style.marginBottom, deep.y)
+  );
+}
+
+function meant({ element: a, box: one }: Thing, { element: b, box: two }: Thing): boolean {
   if (a.contains(b) || b.contains(a)) return true;
   const top = commonOf(a, b);
   const [mine, other] = [branch(a, top), branch(b, top)];
-  return [...mine, ...other].some(lifted) || stacked(top, mine.at(-1), other.at(-1));
+  if ([...mine, ...other].some(placed) || stacked(top, mine.at(-1), other.at(-1))) return true;
+  return mine.some((el) => pulled(el, one, two)) || other.some((el) => pulled(el, two, one));
 }
 
 /** Two that start within each other's height, found from the top down. */
@@ -69,7 +85,7 @@ const nameOf = (el: Element) => {
 export function overlap(): Problem[] {
   const said = new Set<Element>();
   return touching(things()).flatMap(([a, b]): Problem[] => {
-    if (said.has(b.element) || meant(a.element, b.element)) return [];
+    if (said.has(b.element) || meant(a, b)) return [];
     said.add(b.element);
     const [w, h] = [across(a.box, b.box), down(a.box, b.box)].map(Math.round);
     return [
