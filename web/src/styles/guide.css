@@ -7,16 +7,16 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px 6px;
+  gap: var(--space-4) var(--space-6);
   max-width: 320px;
-  padding: 6px 8px;
+  padding: var(--space-6) var(--space-8);
   border-radius: var(--r-sm);
   background: var(--float);
   color: var(--ink);
   box-shadow:
     0 0 0 1px var(--ring-strong),
     var(--shadow-float);
-  font: 500 12px/1.35 var(--sans);
+  font: var(--weight-regular) var(--font-size-12)/1.35 var(--sans);
 }
 .hover-label kbd,
 .guide kbd {
@@ -27,14 +27,14 @@
 }
 .hover-hint {
   color: var(--body);
-  font-weight: 400;
+  font-weight: var(--weight-regular);
 }
 
 /* The middle pill: the screens, then the theme and the guide. */
 .tab-list {
   display: flex;
   align-items: center;
-  gap: 2px;
+  gap: var(--space-2);
 }
 .rv-tabs .icon-btn {
   color: var(--body);
@@ -63,7 +63,7 @@
   pointer-events: auto;
 }
 .rv-dock-zone.is-away {
-  padding-top: 32px;
+  padding-top: var(--space-32);
   pointer-events: auto;
 }
 .rv-dock-zone.is-away:not(:focus-within) > .rv-dock {
@@ -127,56 +127,56 @@
   position: fixed;
   z-index: 40;
   width: min(360px, calc(100% - 2 * var(--edge)));
-  padding: 16px;
+  padding: var(--space-16);
   border-radius: var(--r-lg);
   background: var(--float);
   color: var(--ink);
   box-shadow:
     0 0 0 1px var(--ring-strong),
     var(--shadow-float);
-  font-size: 14px;
+  font-size: var(--font-size-14);
   line-height: 1.45;
 }
 .guide p {
-  margin: 0 0 10px;
+  margin: 0 0 var(--space-10);
   color: var(--body);
 }
 .guide .guide-where {
   color: var(--ink);
-  font-weight: 500;
+  font-weight: var(--weight-strong);
 }
 .guide .guide-count {
-  margin-bottom: 4px;
+  margin-bottom: var(--space-4);
   color: var(--mute);
-  font-size: 12px;
+  font-size: var(--font-size-12);
 }
 .guide-title {
-  margin: 0 0 6px;
-  font-size: 14px;
-  font-weight: 600;
+  margin: 0 0 var(--space-6);
+  font-size: var(--font-size-14);
+  font-weight: var(--weight-strong);
 }
 .guide-keys {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 6px 12px;
-  margin: 0 0 14px;
+  gap: var(--space-6) var(--space-12);
+  margin: 0 0 var(--space-14);
   padding: 0;
   list-style: none;
-  font-size: 13px;
+  font-size: var(--font-size-13);
   color: var(--body);
 }
 .guide-keys li {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--space-4);
 }
 .guide-keys span {
-  margin-left: 4px;
+  margin-left: var(--space-4);
 }
 .guide-foot {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-8);
 }
 .guide-gap {
   flex: 1;
@@ -184,26 +184,18 @@
 .guide-at-path,
 .guide-at-tabs,
 .guide-at-loop {
-  top: calc(var(--edge) + 64px);
+  top: var(--row2);
 }
 .guide-at-path {
   left: var(--edge);
 }
-.guide-at-tabs,
 .guide-at-dock {
   left: 50%;
   transform: translateX(-50%);
 }
+.guide-at-tabs,
 .guide-at-loop {
   right: var(--edge);
-}
-@media (max-width: 760px) {
-  /* Under the ⋯ button, at the end of the top bar. */
-  .guide-at-tabs {
-    left: auto;
-    right: var(--edge);
-    transform: none;
-  }
 }
 .guide-at-stage {
   top: 50%;
@@ -217,5 +209,5 @@
 /* The queue sheet's order: review order or section order. */
 .queue-order .seg button {
   height: 28px;
-  padding: 0 12px;
+  padding: 0 var(--space-12);
 }

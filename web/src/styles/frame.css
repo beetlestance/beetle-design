@@ -1,0 +1,234 @@
+/* The frame every view shares (design v7): the two kinds of top bar, the bottom bar, the side
+   panels and the dialog. Screens place their content inside it with --row2 and --stage-top. */
+
+/* Where a side panel starts and where a screen's content starts, under the top bar. Below 1240 px
+   the second pill takes a row of its own. */
+.rv {
+  --row2: calc(var(--edge) + 60px);
+  --stage-top: 80px;
+  --panel-bottom: 84px;
+}
+@media (max-width: 1239px) {
+  .rv {
+    --row2: calc(var(--edge) + 116px);
+    --stage-top: 136px;
+  }
+}
+/* A phone has no second pill where the screen has no review loop. */
+@media (max-width: 760px) {
+  .rv:not(:has(.rv-bar > .rv-loop)) {
+    --row2: calc(var(--edge) + 60px);
+    --stage-top: 80px;
+  }
+}
+
+/* What floats is filled and casts a shadow; it has no ring as well. */
+.pill,
+.chrome-tools,
+.rv-path,
+.rv-bar,
+.rv-dock,
+.rv-queue,
+.rv-case,
+.rv-comments,
+.dz-rail,
+.mx-panel {
+  background: var(--float);
+  box-shadow: var(--shadow-float);
+}
+
+/* A project's top bar: the path, then one pill with everything else. */
+.rv-top {
+  position: fixed;
+  z-index: 10;
+  top: var(--edge);
+  left: var(--edge);
+  right: var(--edge);
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-12);
+  pointer-events: none;
+}
+.rv-top > * {
+  pointer-events: auto;
+}
+.rv-path,
+.rv-bar {
+  display: flex;
+  align-items: center;
+  height: 48px;
+  min-width: 0;
+  padding: var(--space-6);
+  border-radius: var(--pill);
+}
+.rv-path {
+  gap: var(--space-6);
+  max-width: 100%;
+  padding-right: var(--space-8);
+}
+.rv-bar {
+  flex: none;
+  gap: var(--space-4);
+  margin-left: auto;
+}
+.rv-tabs,
+.rv-loop,
+.rv-end,
+.rv-bar > .read-only-pill {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.rv-bar > * + *::before {
+  content: '';
+  flex: none;
+  width: 1px;
+  height: 18px;
+  margin: 0 var(--space-4);
+  background: var(--ring-strong);
+}
+.rv-bar > :empty {
+  display: none;
+}
+.vsep {
+  flex: none;
+  width: 1px;
+  height: 18px;
+  margin: 0 var(--space-4);
+  background: var(--ring-strong);
+}
+@media (max-width: 1239px) {
+  .rv-top {
+    flex-direction: column;
+    gap: var(--space-8);
+  }
+  .rv-bar {
+    align-self: flex-end;
+    max-width: 100%;
+  }
+}
+/* A phone: the path, then the review loop across the width. The views and the theme are in the
+   path's "⋯" menu. */
+@media (max-width: 760px) {
+  /* An open menu of the path covers the comments, which are a sheet over the page here. */
+  .rv-top:has([aria-expanded='true']) {
+    z-index: 13;
+  }
+  .rv-path,
+  .rv-bar {
+    align-self: stretch;
+  }
+  .rv-bar > .rv-tabs,
+  .rv-bar > .rv-end,
+  .rv-bar > * + *::before,
+  .rv-bar:not(:has(> .rv-loop, > .read-only-pill)) {
+    display: none;
+  }
+  .rv-bar > .rv-loop {
+    flex: 1;
+    justify-content: space-between;
+  }
+  .rv-bar > .rv-loop .vsep {
+    margin: 0;
+  }
+  .rv-bar > .read-only-pill {
+    flex: 1;
+    justify-content: center;
+  }
+}
+
+/* The bottom bar (components/ViewDock): the same groups in the same order on every view. */
+.rv-dock {
+  position: fixed;
+  z-index: 8;
+  bottom: var(--edge);
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: var(--space-6);
+  min-height: 48px;
+  max-width: calc(100% - 2 * var(--edge));
+  padding: var(--space-6);
+  overflow-x: auto;
+  border-radius: var(--pill);
+  transform: translateX(-50%);
+}
+.rv-dock .dock-btn,
+.rv-dock .btn {
+  flex: none;
+}
+
+/* Side panels: from under the top bar down to the bottom bar. */
+.rv-queue,
+.rv-comments,
+.dz-rail {
+  position: fixed;
+  z-index: 9;
+  top: var(--row2);
+  bottom: var(--panel-bottom);
+  border-radius: var(--r-lg);
+}
+.rv-queue,
+.rv-comments {
+  right: var(--edge);
+}
+.dz-rail {
+  left: var(--edge);
+}
+
+/* Dialogs: an ordinary height, never the whole window. The title and the buttons stay; a long list
+   (.dialog-list) scrolls in its own box. A window too short for that scrolls the whole dialog. */
+.dialog-scrim {
+  position: fixed;
+  z-index: 30;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: var(--space-16);
+  background: rgba(0, 0, 0, 0.5);
+}
+.dialog {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+  width: min(480px, 100%);
+  max-height: min(640px, calc(100dvh - 32px));
+  padding: var(--space-16) var(--space-20);
+  overflow: auto;
+  border-radius: var(--r-lg);
+  background: var(--float);
+  box-shadow: var(--edge-menu);
+}
+.dialog > * {
+  flex: none;
+}
+.dialog h2 {
+  margin: 0;
+  font-size: var(--font-size-16);
+  font-weight: var(--weight-strong);
+  overflow-wrap: anywhere;
+}
+.dialog-body p {
+  margin: 0 0 var(--space-8);
+  font-size: var(--font-size-14);
+  color: var(--body);
+  overflow-wrap: anywhere;
+}
+/* --list-rest is the height of what stands around the list; --list-max about seven rows. */
+.dialog-list {
+  max-height: clamp(150px, calc(100dvh - var(--list-rest, 340px)), var(--list-max, 260px));
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-12);
+}
+.dialog-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-8);
+}

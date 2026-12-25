@@ -8,15 +8,12 @@
 }
 /* The review loop as in the reference: 4 px apart, ghost icons and the position in the body
    colour, Request changes outlined, Approve filled. */
-.rv-loop {
-  gap: 4px;
-}
 .rv-loop .icon-btn,
 .rv-loop .pos {
   color: var(--body);
 }
 .rv-loop .pos {
-  padding: 0 8px;
+  padding: 0 var(--space-8);
 }
 .rv-loop .icon-btn:not(:disabled, .is-approve):hover,
 .rv-loop .pos:hover,
@@ -49,32 +46,28 @@
   place-items: center;
   min-width: 16px;
   height: 16px;
-  padding: 0 4px;
+  padding: 0 var(--space-4);
   border-radius: var(--pill);
   background: var(--ink);
   color: var(--bg);
-  font: 700 10px/1 var(--sans);
+  font: var(--weight-strong) var(--font-size-12)/1 var(--sans);
   font-variant-numeric: tabular-nums;
 }
 .rv-loop .decide {
-  margin-left: 2px;
+  margin-left: var(--space-2);
   color: var(--ink);
 }
-.icon-btn.decide:not(.is-approve) {
+.icon-btn.decide {
   box-shadow: inset 0 0 0 1px var(--ring-strong);
 }
 .icon-btn.decide[aria-pressed='true'] {
   background: var(--press);
 }
-.icon-btn.decide.is-approve {
+.icon-btn.decide.is-approve[aria-pressed='true'] {
   background: var(--ink);
   color: var(--bg);
 }
-.icon-btn.decide.is-approve:not(:disabled):hover {
-  background: var(--body);
-}
 
-.rv-comments,
 .rv-composer,
 .saved-ok {
   background: var(--float);
@@ -88,27 +81,27 @@
   scrollbar-width: thin;
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding: 8px 12px 14px;
+  gap: var(--space-10);
+  padding: var(--space-8) var(--space-12) var(--space-14);
 }
 .thread-head {
   min-height: 36px;
-  padding-left: 4px;
+  padding-left: var(--space-4);
 }
 .rv-comments h2 {
   flex: 1;
   margin: 0;
-  font-size: 13px;
-  font-weight: 600;
+  font-size: var(--font-size-13);
+  font-weight: var(--weight-strong);
 }
 .rv-comments p {
   margin: 0;
 }
 .empty-note {
-  padding: 12px 14px;
+  padding: var(--space-12) var(--space-14);
   border-radius: var(--r);
   box-shadow: inset 0 0 0 1px var(--ring);
-  font-size: 13px;
+  font-size: var(--font-size-13);
   color: var(--mute);
 }
 .cm-list {
@@ -117,22 +110,22 @@
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--space-6);
 }
 .cm {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 12px;
+  gap: var(--space-8);
+  padding: var(--space-12);
   border-radius: var(--r);
   background: var(--track);
-  font-size: 13px;
+  font-size: var(--font-size-13);
 }
 .cm-head,
 .cm-acts {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-8);
 }
 .cm-head .cm-status {
   margin-right: auto;
@@ -163,7 +156,7 @@
   color: var(--mute);
 }
 .cm-status {
-  font-weight: 600;
+  font-weight: var(--weight-strong);
 }
 .st-open .cm-status,
 .st-reopened .cm-status {
@@ -186,35 +179,19 @@
 .cm-where,
 .cm-res {
   color: var(--body);
-  font-size: 12px;
+  font-size: var(--font-size-12);
 }
 /* The decision line: a status dot, then who decided and when, as in the reference. */
 .cm-decision {
   display: flex;
   align-items: baseline;
-  gap: 8px;
-  margin: -4px 4px 0 !important;
-  font-size: 13px;
+  gap: var(--space-8);
+  margin: -4px var(--space-4) 0 !important;
+  font-size: var(--font-size-13);
   color: var(--ink);
 }
 .cm-decision.is-none {
   color: var(--mute);
-}
-.cm-dot {
-  flex: none;
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  box-shadow: inset 0 0 0 1.5px var(--mute);
-  transform: translateY(-1px);
-}
-.is-approved > .cm-dot {
-  background: var(--ok);
-  box-shadow: none;
-}
-.is-changes > .cm-dot {
-  background: var(--fail);
-  box-shadow: none;
 }
 
 .pin-layer {
@@ -245,7 +222,7 @@
   color: var(--brand-ink);
   padding: 0;
   border: 0;
-  font: 600 11px/1 var(--sans);
+  font: var(--weight-strong) var(--font-size-12)/1 var(--sans);
   cursor: pointer;
   box-shadow: 0 0 0 2px var(--float);
 }
@@ -313,51 +290,33 @@
   width: min(480px, calc(100% - 2 * var(--edge)));
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 12px 14px;
+  gap: var(--space-8);
+  padding: var(--space-12) var(--space-14);
   border-radius: var(--r-lg);
-  font-size: 13px;
+  font-size: var(--font-size-13);
 }
 .composer-head,
 .composer-foot {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-8);
 }
 .composer-head label {
   flex: 1;
-  font-weight: 600;
+  font-weight: var(--weight-strong);
 }
 .composer-foot {
   justify-content: flex-end;
 }
 .composer-hint {
   margin: 0;
-  font-size: 12px;
-}
-.rv-composer textarea {
-  width: 100%;
-  resize: vertical;
-  padding: 8px;
-  border: 0;
-  border-radius: var(--r-sm);
-  background: var(--float);
-  box-shadow: inset 0 0 0 1px var(--field-line);
-  color: var(--ink);
-  font: 14px/1.4 var(--sans);
-}
-.rv-composer textarea:hover {
-  box-shadow: inset 0 0 0 1px var(--field-line-hover);
-}
-.rv-composer textarea:focus-visible {
-  outline: none;
-  box-shadow: inset 0 0 0 1.5px var(--ink);
+  font-size: var(--font-size-12);
 }
 kbd {
   padding: 1px 5px;
-  border-radius: 4px;
+  border-radius: var(--radius-4);
   background: var(--track);
-  font: 11px var(--mono);
+  font: var(--font-size-12) var(--mono);
 }
 
 /* Review's status line: one floating sentence above the dock, where banners sit, so it never
@@ -370,9 +329,9 @@ kbd {
   transform: translateX(-50%);
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--space-6);
   max-width: min(560px, calc(100% - 2 * var(--edge)));
-  font-size: 13px;
+  font-size: var(--font-size-13);
   pointer-events: none;
 }
 .banner + .rv-saved {
@@ -380,7 +339,7 @@ kbd {
 }
 .saved-ok {
   margin: 0;
-  padding: 8px 14px;
+  padding: var(--space-8) var(--space-14);
   border-radius: var(--r);
   pointer-events: auto;
 }
@@ -388,32 +347,20 @@ kbd {
 .saved-link {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 6px 6px 6px 14px;
+  gap: var(--space-8);
+  padding: var(--space-6) var(--space-6) var(--space-6) var(--space-14);
 }
 .saved-link label {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--space-10);
   min-width: 0;
 }
 .saved-link input {
   width: min(400px, 50vw);
   height: 28px;
-  padding: 0 8px;
-  border: 0;
-  border-radius: var(--r-sm);
-  background: var(--float);
-  box-shadow: inset 0 0 0 1px var(--field-line);
-  color: var(--ink);
-  font: 12px var(--mono);
-}
-.saved-link input:hover {
-  box-shadow: inset 0 0 0 1px var(--field-line-hover);
-}
-.saved-link input:focus-visible {
-  outline: none;
-  box-shadow: inset 0 0 0 1.5px var(--ink);
+  padding: 0 var(--space-8);
+  font: var(--font-size-12) var(--mono);
 }
 .saved-link .icon-btn {
   flex: none;
@@ -427,5 +374,5 @@ kbd {
 }
 .btn.panel-new {
   height: 32px;
-  padding: 0 14px;
+  padding: 0 var(--space-14);
 }

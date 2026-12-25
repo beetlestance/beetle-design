@@ -3,11 +3,11 @@
 .queue-foot {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-8);
   margin-top: auto;
-  padding: 10px 12px 12px;
+  padding: var(--space-10) var(--space-12) var(--space-12);
   box-shadow: inset 0 1px 0 var(--ring);
-  font-size: 12px;
+  font-size: var(--font-size-12);
 }
 .queue-foot-hint {
   flex: 1;
@@ -22,7 +22,7 @@
   width: min(1180px, 100%);
   max-height: calc(100dvh - 128px);
   gap: 0;
-  padding: 16px 0 0;
+  padding: var(--space-16) 0 0;
   overflow: hidden;
 }
 .dialog-scrim.is-sheet:has(.dialog.ex) {
@@ -31,16 +31,16 @@
 .ex-top {
   display: flex;
   align-items: flex-start;
-  gap: 8px;
-  padding: 0 16px 12px 20px;
+  gap: var(--space-8);
+  padding: 0 var(--space-16) var(--space-12) var(--space-20);
 }
 .ex-top h2 {
-  font-size: 15px;
-  font-weight: 600;
+  font-size: var(--font-size-16);
+  font-weight: var(--weight-strong);
 }
 .ex-sub {
-  margin: 2px 0 0;
-  font-size: 13px;
+  margin: var(--space-2) 0 0;
+  font-size: var(--font-size-13);
   color: var(--body);
 }
 .ex-body {
@@ -54,39 +54,39 @@
 }
 .ex-pick {
   overflow: auto;
-  padding: 12px 14px 16px 20px;
+  padding: var(--space-12) var(--space-14) var(--space-16) var(--space-20);
   box-shadow: inset -1px 0 0 var(--ring);
 }
 .ex-group {
   display: flex;
   align-items: center;
-  gap: 8px;
-  margin: 4px 0 6px;
-  font-size: 12px;
-  font-weight: 600;
+  gap: var(--space-8);
+  margin: var(--space-4) 0 var(--space-6);
+  font-size: var(--font-size-12);
+  font-weight: var(--weight-strong);
   color: var(--body);
 }
 .ex-group > :first-child {
   flex: 1;
 }
 .ex-dim {
-  font-weight: 400;
+  font-weight: var(--weight-regular);
   color: var(--mute);
 }
 .btn.ex-mini {
   height: 24px;
-  padding: 0 10px;
-  font-size: 12px;
+  padding: 0 var(--space-10);
+  font-size: var(--font-size-12);
 }
 .ex-disclose {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--space-4);
   padding: 0;
   border: 0;
   background: none;
   color: var(--body);
-  font: 600 12px var(--sans);
+  font: var(--weight-strong) var(--font-size-12) var(--sans);
   text-align: left;
   cursor: pointer;
 }
@@ -101,16 +101,16 @@
   padding: 0;
 }
 .ex-case h3 {
-  margin: 12px 0 4px;
-  font-size: 13px;
-  font-weight: 600;
+  margin: var(--space-12) 0 var(--space-4);
+  font-size: var(--font-size-13);
+  font-weight: var(--weight-strong);
   overflow-wrap: anywhere;
 }
 .ex-item {
   display: grid;
   grid-template-columns: 18px minmax(0, 1fr);
-  gap: 8px;
-  padding: 8px 8px 8px 6px;
+  gap: var(--space-8);
+  padding: var(--space-8) var(--space-8) var(--space-8) var(--space-6);
   border-radius: var(--r-sm);
 }
 .ex-item:hover {
@@ -119,7 +119,7 @@
 .ex-item input {
   width: 15px;
   height: 15px;
-  margin: 2px 0 0;
+  margin: var(--space-2) 0 0;
   accent-color: var(--ink);
 }
 .ex-item label {
@@ -127,17 +127,17 @@
   flex-direction: column;
   gap: 3px;
   min-width: 0;
-  font-size: 13px;
+  font-size: var(--font-size-13);
   cursor: pointer;
 }
 .ex-head {
   display: flex;
   align-items: center;
-  gap: 8px;
-  font-size: 12px;
+  gap: var(--space-8);
+  font-size: var(--font-size-12);
 }
 .ex-ref {
-  font-weight: 600;
+  font-weight: var(--weight-strong);
   color: var(--ink);
 }
 .ex-status {
@@ -159,53 +159,53 @@
   overflow-wrap: anywhere;
 }
 .ex-where {
-  font-size: 12px;
+  font-size: var(--font-size-12);
   color: var(--mute);
   overflow-wrap: anywhere;
 }
 .ex-warn-line {
-  font-size: 12px;
+  font-size: var(--font-size-12);
   color: var(--warn);
 }
 .ex-quiet {
-  margin: 6px 0 12px;
-  font-size: 12px;
+  margin: var(--space-6) 0 var(--space-12);
+  font-size: var(--font-size-12);
   color: var(--mute);
 }
 .ex-empty {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 6px;
-  margin: 12px 0 8px;
-  padding: 16px 18px;
+  gap: var(--space-6);
+  margin: var(--space-12) 0 var(--space-8);
+  padding: var(--space-16) var(--space-18);
   border-radius: var(--r);
   box-shadow: inset 0 0 0 1px var(--ring);
-  font-size: 13px;
+  font-size: var(--font-size-13);
   color: var(--body);
 }
 .ex-empty b {
   color: var(--ink);
-  font-weight: 600;
+  font-weight: var(--weight-strong);
 }
 .ex-preview {
   min-width: 0;
   overflow: auto;
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding: 12px 20px 16px;
+  gap: var(--space-10);
+  padding: var(--space-12) var(--space-20) var(--space-16);
 }
 .ex-prevhead {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: var(--space-8);
 }
 .ex-prevhead h3 {
   margin: 0;
-  font-size: 13px;
-  font-weight: 600;
+  font-size: var(--font-size-13);
+  font-weight: var(--weight-strong);
 }
 .ex-prevhead .seg {
   padding: 3px;
@@ -218,7 +218,7 @@
   border-radius: var(--pill);
   background: none;
   color: var(--body);
-  font: 13px var(--sans);
+  font: var(--font-size-13) var(--sans);
   cursor: pointer;
 }
 .ex-prevhead .seg button[aria-pressed='true'] {
@@ -228,26 +228,26 @@
 }
 .ex-leaves {
   margin: 0;
-  font-size: 12px;
+  font-size: var(--font-size-12);
   color: var(--body);
 }
 .ex-leaves b {
-  font-weight: 600;
+  font-weight: var(--weight-strong);
   color: var(--ink);
 }
 .ex-warns {
   display: grid;
-  gap: 4px;
+  gap: var(--space-4);
   margin: 0;
   padding: 0;
   list-style: none;
-  font-size: 12px;
+  font-size: var(--font-size-12);
   color: var(--body);
 }
 .ex-warns li {
   display: flex;
   align-items: baseline;
-  gap: 8px;
+  gap: var(--space-8);
 }
 .ex-warns .banner-dot {
   width: 7px;
@@ -259,13 +259,13 @@
 }
 .ex-box {
   margin: 0;
-  padding: 14px 16px;
+  padding: var(--space-14) var(--space-16);
   border-radius: var(--r);
   background: var(--track);
   box-shadow: inset 0 0 0 1px var(--ring);
 }
 .ex-markdown {
-  font: 500 12px/1.6 var(--mono);
+  font: var(--weight-regular) var(--font-size-12)/1.6 var(--mono);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   color: var(--ink);
@@ -274,32 +274,32 @@
   display: grid;
   place-items: center;
   min-height: 240px;
-  font-size: 13px;
+  font-size: var(--font-size-13);
   /* --body, not --mute: on the tinted box, --mute is under 4.5:1 in the dark theme. */
   color: var(--body);
 }
 .ex-md {
-  font-size: 13px;
+  font-size: var(--font-size-13);
   color: var(--ink);
   overflow-wrap: anywhere;
 }
 .ex-md h4 {
-  margin: 0 0 8px;
-  font-size: 16px;
-  font-weight: 600;
+  margin: 0 0 var(--space-8);
+  font-size: var(--font-size-16);
+  font-weight: var(--weight-strong);
 }
 .ex-md h5 {
-  margin: 16px 0 6px;
-  font-size: 14px;
-  font-weight: 600;
+  margin: var(--space-16) 0 var(--space-6);
+  font-size: var(--font-size-14);
+  font-weight: var(--weight-strong);
 }
 .ex-md p {
-  margin: 0 0 6px;
+  margin: 0 0 var(--space-6);
   color: var(--body);
 }
 .ex-md ul {
   margin: 0;
-  padding-left: 18px;
+  padding-left: var(--space-18);
 }
 .ex-md li > p:first-child {
   color: var(--ink);
@@ -309,8 +309,8 @@
   text-decoration: underline;
 }
 .ex-md blockquote {
-  margin: 4px 0 10px;
-  padding-left: 10px;
+  margin: var(--space-4) 0 var(--space-10);
+  padding-left: var(--space-10);
   box-shadow: inset 2px 0 0 var(--ring-strong);
   color: var(--body);
 }
@@ -319,26 +319,26 @@
   min-height: 1em;
 }
 .ex-md code {
-  padding: 1px 4px;
-  border-radius: 4px;
+  padding: 1px var(--space-4);
+  border-radius: var(--radius-4);
   background: var(--press);
-  font: 500 12px var(--mono);
+  font: var(--weight-regular) var(--font-size-12) var(--mono);
 }
 .ex-flag-note {
   display: block;
-  margin-top: 2px;
-  font-size: 11px;
+  margin-top: var(--space-2);
+  font-size: var(--font-size-12);
   color: var(--mute);
 }
 .ex-note {
   display: flex;
   align-items: center;
-  gap: 10px;
-  margin: 10px 20px 0;
-  padding: 8px 8px 8px 14px;
+  gap: var(--space-10);
+  margin: var(--space-10) var(--space-20) 0;
+  padding: var(--space-8) var(--space-8) var(--space-8) var(--space-14);
   border-radius: var(--r);
   background: var(--track);
-  font-size: 13px;
+  font-size: var(--font-size-13);
 }
 .ex-note p {
   flex: 1;
@@ -354,9 +354,9 @@
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  gap: 8px;
-  padding: 12px 16px 14px 20px;
-  font-size: 13px;
+  gap: var(--space-8);
+  padding: var(--space-12) var(--space-16) var(--space-14) var(--space-20);
+  font-size: var(--font-size-13);
 }
 .ex-foot .ex-dim {
   flex: 1;
@@ -377,17 +377,17 @@
    tighter, so the body, which scrolls, keeps most of the height and the foot never sits over it. */
 @media (max-height: 520px) {
   .dialog-scrim.is-sheet:has(.dialog.ex) {
-    padding-top: 16px;
+    padding-top: var(--space-16);
   }
   .dialog.ex {
     max-height: calc(100dvh - 32px);
   }
   .ex-note {
-    margin-top: 6px;
-    padding-block: 4px;
+    margin-top: var(--space-6);
+    padding-block: var(--space-4);
   }
   .ex-foot {
-    padding-block: 8px;
+    padding-block: var(--space-8);
   }
 }
 /* A narrow tall window: the count takes its own line, the buttons share the next. */

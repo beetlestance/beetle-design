@@ -3,6 +3,8 @@ import { createRoot } from 'react-dom/client';
 import '@fontsource-variable/geist';
 import './styles/tokens.css';
 import './styles/app.css';
+import './styles/controls.css';
+import './styles/frame.css';
 import './styles/review.css';
 import './styles/matrix.css';
 import './styles/lists.css';
