@@ -376,3 +376,27 @@ kbd {
   height: 32px;
   padding: 0 var(--space-14);
 }
+/* The findings tab: the case on view and its facts. */
+.rv-comments .pn-case h2 {
+  margin: 0;
+  font-size: var(--font-size-14);
+}
+.pn-facts {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--space-4) var(--space-12);
+  margin: 0;
+  font-size: var(--font-size-13);
+}
+.pn-facts dt {
+  color: var(--body);
+}
+.pn-facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.pn-where {
+  margin: 0;
+  color: var(--body);
+  font-size: var(--font-size-12);
+}

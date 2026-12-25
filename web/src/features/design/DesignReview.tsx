@@ -174,7 +174,14 @@ function Screen({ workspace, screen, direction }: ScreenProps) {
       )}
       <DesignPanels
         {...{ workspace, view, screen, checked, reviewing, elements }}
-        tabs={<PanelTabs reviewing={reviewing} findings={checked.findings.length} />}
+        tabs={
+          <PanelTabs
+            tab={reviewing.panel === 'checks' ? 'findings' : 'comments'}
+            comments={reviewing.mine.length}
+            findings={checked.result?.reason === null ? checked.findings.length : undefined}
+            onTab={(tab) => reviewing.setPanel(tab === 'findings' ? 'checks' : 'comments')}
+          />
+        }
       />
       <DesignControls {...{ workspace, view, zoom, percent, chrome }} screen={screen.id} />
     </>

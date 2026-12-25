@@ -1,4 +1,4 @@
-/* The checks panel of a design's Review (`h`): what this browser found on the combination on view,
+/* The findings tab of a design's Review (`h`): what this browser found on the combination on view,
    by check, each outlined on the live page. Findings inform; they never hold back a decision. */
 import { useEffect, useRef, type ReactNode } from 'react';
 import { CHECKS } from '../../../frame/protocol.js';
@@ -102,29 +102,34 @@ function Found(props: { findings: Finding[]; dropped: number; reviewing: Reviewi
 }
 
 export function DesignChecks(props: {
+  /** The screen and state on view. */
+  title: string;
   version: string;
   checked: CheckedHere;
   reviewing: Reviewing;
+  /** The panel's tabs. */
+  tabs: ReactNode;
   /** Under the checks. */
   children: ReactNode;
 }) {
-  const { version, checked, reviewing, children } = props;
+  const { title, version, checked, reviewing, tabs, children } = props;
   const { result, findings } = checked;
-  const n = findings.length;
   return (
-    <section className="rv-comments dz-comments dz-checks" aria-label="Checks">
+    <section className="rv-comments dz-comments dz-checks" aria-label="Findings">
       <div className="thread-head">
-        <h2>{result?.reason === null ? `Checks · ${n}` : 'Checks'}</h2>
-        <span className="dz-dim">Checked in {thisBrowser}</span>
+        {tabs}
         <button
           type="button"
           className="icon-btn panel-x"
-          aria-label="Hide checks"
+          aria-label="Hide findings"
           onClick={() => reviewing.setPanel('none')}
-          {...tip('Hide checks (h)')}
+          {...tip('Hide findings (h)')}
         >
           <span aria-hidden="true">×</span>
         </button>
+      </div>
+      <div className="pn-case">
+        <h2>{title}</h2>
       </div>
       {!result && (
         <p className="empty-note" role="status">
@@ -145,6 +150,7 @@ export function DesignChecks(props: {
       )}
       {result?.reason === null && <Found findings={findings} dropped={result.dropped} reviewing={reviewing} />}
       {children}
+      <p className="pn-where">Checked in {thisBrowser}</p>
     </section>
   );
 }
