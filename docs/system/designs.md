@@ -54,7 +54,7 @@ names each file, and the line when one is to blame (up to 50):
 What fills a screen to break it. The idea and most of the values are Emil Kowalski's
 [break-ui skill](https://aiforui.dev/skills/break-ui) (MIT). Code: `contracts/src/content-*.ts`
 (kinds, fields and notes, for the browser and the server) and
-`web/src/features/design/breaking/` (values, sets and rounds; the screens do not use them yet).
+`web/src/features/design/breaking/` (values, sets and rounds; the screens use the sets; the rounds wait for Break UI's run).
 
 **Kinds**: `person-name`, `email`, `link`, `file-name`, `id`, `job-title`, `label`, `message`,
 `count`, `money`, `percentage`, `date`, `status`, `list`. A field's kind is `x-kind` in its
@@ -396,7 +396,7 @@ Rules:
 
 ## Sorted breaks
 
-[Trying content](web.md#trying-content) finds the values that break a screen in the reader's browser; what a
+[Break UI](web.md#break-ui) finds what content breaks a screen in the reader's browser; what a
 person says of one is kept here, one row each (`design_sorted`), beside the comments and through the same
 code. `{ id, screen, field, problem, value, size?, choice, comment?, limit?, schema, says, version, browser?, at, by }`:
 `problem` is the rule that broke (`rule:value` for a value without a size), `size` the smallest that breaks it, `says` the problem in words, `browser` where it was seen.
