@@ -179,7 +179,8 @@ At 760 px and under (`styles/narrow.css`; wide windows are unchanged, see the
   under; `/` focuses search) holds search, Show (all, problems only and a chip per problem
   kind), **Changed since**, review state, skins, viewports and sections, all in the link. The
   toolbar has Fit and steps (pinch steps too), Crop or Whole, magnifier (`z`), more viewports
-  (`more=1`), surround and the bundle counts. At 1239 px and under the grid is stacked: each
+  (`more=1`), surround and the bundle counts, which take a second row from 761 to 1239 px. At
+  1239 px and under the grid is stacked: each
   case's name, id and marks stand on their own lines above its pictures, each skin takes a line
   of its own, and Fit fills the width at 130 px high (96 px at 760 px and under), so nothing
   scrolls sideways until a larger step is chosen.

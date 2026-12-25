@@ -9,7 +9,8 @@ The app matches its approved design more closely, on tablets and phones above al
 
 - Matrix is readable on tablets and phones: names above their pictures, a line per theme, no sideways scrolling at Fit,
   and column names wrap instead of being cut.
-- Compare's region numbers no longer overlap each other or cover the change.
+- The Matrix counts are no longer cut off between 900 and 1239 px, and a removed capture does not count its case twice.
+- Compare's region numbers no longer overlap each other or cover the change, and stay inside the picture.
 - The guide no longer closes the panel, resizes the picture or dims the bars.
 - On a 390 px phone, Run is in the bottom bar without scrolling. Directions has its screen pager and a compact bottom
   bar there, and the design's board is larger.
