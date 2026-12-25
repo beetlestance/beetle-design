@@ -285,6 +285,11 @@
   width: 30px;
   padding: 0;
 }
+@media (max-width: 760px) {
+  .mx-tools .seg.tray {
+    padding: 0;
+  }
+}
 .mx-tools .icon-btn[aria-pressed='true'] {
   background: var(--press);
 }
@@ -347,6 +352,7 @@ a.mx-count:hover {
   flex-direction: column;
   gap: var(--space-18);
   padding: var(--space-14) var(--space-12);
+  border-radius: var(--r-lg);
   overflow-y: auto;
   scrollbar-width: thin;
 }
