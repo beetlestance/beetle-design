@@ -120,6 +120,9 @@
   .rv-bar {
     align-self: stretch;
   }
+  .rv-bar {
+    margin-left: 0;
+  }
   .rv-bar > .rv-tabs,
   .rv-bar > .rv-end,
   .rv-bar > * + *::before,
