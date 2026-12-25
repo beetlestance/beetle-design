@@ -47,6 +47,8 @@ export function useBoardLook(design: Design, what: Look | undefined, size: Size)
   const queue = useMemo(lookQueue, []);
   const [answer, setAnswer] = useState<{ key: string; seen: Seen }>();
   const { width, height } = size;
+  // A thousand rows are not written out again on every render.
+  const content = useMemo(() => JSON.stringify(what?.fixture), [what?.fixture]);
   const key = what
     ? JSON.stringify([
         design.versionId,
@@ -55,7 +57,7 @@ export function useBoardLook(design: Design, what: Look | undefined, size: Size)
         what.profile,
         what.skin,
         what.conditions,
-        what.fixture,
+        content,
         width,
         height,
       ])
