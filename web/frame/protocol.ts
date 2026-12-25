@@ -24,7 +24,13 @@ export interface LoadPayload {
   pin?: boolean;
   /** A thumbnail: nothing on it moves. */
   still?: boolean;
+  /** Ways of looking at the page besides its size; left out, none. */
+  conditions?: Condition[];
 }
+
+/** Text twice as large (the text itself, not the page zoomed), and right to left. */
+export const CONDITIONS = ['text200', 'rtl'] as const;
+export type Condition = (typeof CONDITIONS)[number];
 
 /** What stays the same for one design version. A frame is sent it once and keeps it, and a load
     names it by `id`. */
@@ -101,6 +107,60 @@ export interface FrameFinding {
   count: number;
 }
 
+/** What Break UI finds on a page. Broken: cannot be read or reached, or the page scrolls sideways.
+    Ugly: readable but clearly wrong. Fragile: fine now, one step from breaking. */
+export const LEVELS = ['broken', 'ugly', 'fragile'] as const;
+export type Level = (typeof LEVELS)[number];
+
+export const RULES = [
+  'page-scrolls-sideways',
+  'scrolls-both-ways',
+  'out-of-reach',
+  'text-cut-off',
+  'text-spills-out',
+  'lies-over-another',
+  'unformatted-value',
+  'touches-neighbour',
+  'squashed',
+  'badge-wraps',
+  'letters-cut',
+  'cut-no-way-to-read',
+] as const;
+export type Rule = (typeof RULES)[number];
+
+/** A finding named: what `explain` asks about. */
+export interface Wanted {
+  rule: Rule;
+  /** The element first, then the other one of two that meet; none when no element with an id holds it. */
+  anchors: Anchor[];
+}
+
+export interface LookFinding extends Wanted {
+  level: Level;
+  /** A few words: "Out of reach". */
+  message: string;
+  /** A sentence or two, with what was measured. */
+  happens: string;
+  /** Which copy of a list's row the first one is; null outside a list. */
+  row: number | null;
+  /** Equal ones on the page. */
+  count: number;
+}
+
+export interface Explained extends LookFinding {
+  /** Why, in one or two sentences; null when it is not known. */
+  cause: string | null;
+  /** CSS that was applied to the page and removed the problem with nothing new; null when none did. */
+  fix: string | null;
+}
+
+/** The same problem in the same place, on any drawing of a screen: how two looks are compared.
+    Which of two that meet comes first depends on where they are, so their order does not count. */
+export const lookKey = ({ rule, anchors }: Wanted) => [rule, ...anchors.map(anchorKey).sort()].join('|');
+
+export const WANTED_MAX = 50;
+export const CSS_MAX = 1000;
+
 /** A content key whose value was changed; `list` is the list whose rows hold it. */
 export interface TriedKey {
   list: string | null;
@@ -123,7 +183,11 @@ export type ToFrame =
   /** The check page only: check what is drawn, once the frame is this wide. */
   | { bd: 1; type: 'check'; key: number; width: number; colourOnly: boolean }
   /** The check page only: what depends on content, with this key's value changed. */
-  | { bd: 1; type: 'try'; key: number; width: number; field: TriedKey };
+  | { bd: 1; type: 'try'; key: number; width: number; field: TriedKey }
+  /** The check page only: everything Break UI finds on what is drawn. */
+  | { bd: 1; type: 'look'; key: number; width: number }
+  /** The check page only: the cause and a tried fix of some of what `look` found. */
+  | { bd: 1; type: 'explain'; key: number; width: number; wanted: Wanted[] };
 
 export type FromFrame =
   | { bd: 1; type: 'ready' }
@@ -143,6 +207,9 @@ export type FromFrame =
   | { bd: 1; type: 'checked'; key: number; reason: string | null; findings: FrameFinding[]; dropped: number }
   /** `subject` shows the changed value; null when nothing on screen does. */
   | { bd: 1; type: 'tried'; key: number; reason: string | null; subject: Anchor | null; findings: FrameFinding[] }
+  | { bd: 1; type: 'looked'; key: number; reason: string | null; findings: LookFinding[]; dropped: number }
+  /** Those asked for that are on the page and were reached in time: ask again for the others. */
+  | { bd: 1; type: 'explained'; key: number; reason: string | null; findings: Explained[] }
   | Pinched;
 
 /** A pinch over the page, which the frame cancelled: the viewer zooms its board instead. `x` and
@@ -200,6 +267,25 @@ const FINDING: Shape = {
 const isFindings = (v: unknown) =>
   Array.isArray(v) && v.length <= FINDINGS_MAX && v.every((f) => isRecord(f) && matches(f, FINDING));
 
+const isCount = (v: unknown) => Number.isInteger(v) && Number(v) >= 0;
+const isFew = (v: unknown) => Array.isArray(v) && v.length <= 2 && v.every(isAnchor);
+const WANTED: Shape = { rule: oneOf(RULES), anchors: isFew };
+const LOOKED: Shape = {
+  ...WANTED,
+  level: oneOf(LEVELS),
+  message: isShort,
+  happens: isShort,
+  row: (v) => v === null || isCount(v),
+  count: isCount,
+};
+const EXPLAINED: Shape = {
+  ...LOOKED,
+  cause: (v) => v === null || isShort(v),
+  fix: (v) => v === null || (typeof v === 'string' && v.length <= CSS_MAX),
+};
+const isListOf = (shape: Shape, max: number) => (v: unknown) =>
+  Array.isArray(v) && v.length <= max && v.every((f) => isRecord(f) && matches(f, shape));
+
 const SHARED: Shape = {
   tokens: isTokens,
   css: isText,
@@ -223,6 +309,7 @@ const PAGE: Shape = {
   opens: isStrings,
   pin: (v) => v === undefined || typeof v === 'boolean',
   still: (v) => v === undefined || typeof v === 'boolean',
+  conditions: (v) => v === undefined || (Array.isArray(v) && v.every(oneOf(CONDITIONS))),
 };
 
 const COMMANDS: Record<ToFrame['type'], Shape> = {
@@ -237,6 +324,8 @@ const COMMANDS: Record<ToFrame['type'], Shape> = {
     width: Number.isInteger,
     field: (v) => isRecord(v) && isStringOrNull(v.list) && typeof v.key === 'string',
   },
+  look: { key: Number.isInteger, width: Number.isInteger },
+  explain: { key: Number.isInteger, width: Number.isInteger, wanted: isListOf(WANTED, WANTED_MAX) },
 };
 
 export function parseToFrame(data: unknown): ToFrame | undefined {
@@ -281,6 +370,13 @@ const ANSWERS: Record<FromFrame['type'], Shape> = {
     subject: (v) => v === null || isAnchor(v),
     findings: isFindings,
   },
+  looked: {
+    key: Number.isInteger,
+    reason: isStringOrNull,
+    findings: isListOf(LOOKED, FINDINGS_MAX),
+    dropped: Number.isInteger,
+  },
+  explained: { key: Number.isInteger, reason: isStringOrNull, findings: isListOf(EXPLAINED, WANTED_MAX) },
 };
 
 export function parseFromFrame(data: unknown): FromFrame | undefined {

@@ -45,3 +45,13 @@ export function still(on: boolean): { held: () => void } {
   document.addEventListener('animationstart', started, true);
   return { held: hold };
 }
+
+/** A font that never arrives is not waited for longer. */
+const FONTS_MS = 3000;
+
+/** Text measured before its font is ready has another size: waits for the fonts the page uses. */
+export async function fontsReady(): Promise<void> {
+  // Layout is what asks for a font.
+  void document.body.offsetHeight;
+  await Promise.race([document.fonts.ready, new Promise((done) => setTimeout(done, FONTS_MS))]);
+}

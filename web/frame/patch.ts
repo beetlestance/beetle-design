@@ -17,7 +17,8 @@ const TEXT_INPUTS = /^(text|search|email|url|tel|password)$/;
 
 const sameLook = (a: LoadPayload, b: LoadPayload) =>
   (['skin', 'screen', 'screenPath', 'open', 'run', 'pin', 'still'] as const).every((k) => a[k] === b[k]) &&
-  a.opens.join('\n') === b.opens.join('\n');
+  a.opens.join('\n') === b.opens.join('\n') &&
+  String(a.conditions ?? '') === String(b.conditions ?? '');
 
 /** Something on the page is moving or has moved, so it would not start again as a new one would. */
 const moves = () =>
