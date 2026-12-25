@@ -1,6 +1,7 @@
 /* Comments folded behind one line at the end of a list: those from earlier versions, and the
    resolved ones. */
 import { useEffect, useRef, type ReactNode, type Ref } from 'react';
+import { Icon } from './Icon.js';
 import { arrived, revealResolved, toggleResolved, useResolvedOpen } from './resolved.js';
 
 export function Fold(props: {
@@ -14,6 +15,9 @@ export function Fold(props: {
   return (
     <>
       <button ref={ref} type="button" className="dz-gone" aria-expanded={open} onClick={onToggle}>
+        <span className="st-chev">
+          <Icon name="next" />
+        </span>
         {label}
       </button>
       {open && children}
