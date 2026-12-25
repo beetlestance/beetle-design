@@ -30,14 +30,18 @@ const reachOf = (el: Element) => fromStart(rectOf(el)[rtl() ? 'right' : 'left'] 
 const innermost = (all: Element[]) => all.filter((el) => !all.some((other) => other !== el && el.contains(other)));
 const outermost = (all: Element[]) => all.filter((el) => !el.parentElement || !all.includes(el.parentElement));
 
-/** The elements past the right edge, or else those whose text is. */
+/** The elements past the right edge, or else those whose text is. Looking for what broke ("innermost")
+    names both: a button past the edge does not hide the long word that also reaches past it. */
 function pastEdge(elements: Element[], width: number, which: Which): { el: Element; by: number }[] {
   const past = (of: (el: Element) => number) => elements.filter((el) => of(el) > width + 0.5 && !held(el));
   const boxes = past(rightOf);
-  if (boxes.length > 0)
-    return (which === 'outermost' ? outermost : innermost)(boxes).map((el) => ({ el, by: rightOf(el) - width }));
+  const named = (which === 'outermost' ? outermost : innermost)(boxes).map((el) => ({ el, by: rightOf(el) - width }));
+  if (which === 'outermost' && named.length > 0) return named;
   const cuts = (el: Element) => HOLDS.test(styleOf(el).overflowX);
-  return innermost(past(reachOf).filter((el) => !cuts(el))).map((el) => ({ el, by: reachOf(el) - width }));
+  const reaching = innermost(past(reachOf).filter((el) => !cuts(el))).filter(
+    (el) => !boxes.some((b) => el.contains(b)),
+  );
+  return [...named, ...reaching.map((el) => ({ el, by: reachOf(el) - width }))];
 }
 
 function pageScrolls(elements: Element[], which: Which): Problem[] {
