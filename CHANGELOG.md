@@ -3,6 +3,15 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
+## Unreleased
+
+- A design can say what a content field is with `x-kind` in `content.schema.json`; an unknown
+  kind is refused when the design is saved.
+- `design.json` takes `rtl: true` for a design that supports right-to-left languages.
+- Groundwork for Break UI, not yet on any screen: field kinds, the content meant to break a
+  screen (Worst case, Empty, One, Many) and notes for the builder. The idea and most of the
+  values are Emil Kowalski's break-ui skill (MIT).
+
 ## 0.32.0
 
 The review rules and the look of design v7. No database migration.

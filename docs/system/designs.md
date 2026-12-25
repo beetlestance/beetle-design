@@ -12,7 +12,7 @@ by small operations. Code:
 
 | Path | Holds |
 | --- | --- |
-| `design.json` | Name, entry screen, skins, viewports, content profiles (`design-file`) |
+| `design.json` | Name, entry screen, skins, viewports, content profiles, and `rtl: true` when the design supports right-to-left languages (`design-file`) |
 | `tokens.json` | Values per skin and for every skin; `color.bg` is `--color-bg` (`design-tokens`) |
 | `states.json` | Per screen: the profiles it claims and its states; a state may open one element by `data-id` (`design-states`) |
 | `content.schema.json` | The content keys (a JSON object) |
@@ -34,6 +34,8 @@ names each file, and the line when one is to blame (up to 50):
 - Only the paths above; at most 300 files, 256 KiB each, 4 MiB together, UTF-8.
 - `design.json`, `tokens.json`, `states.json` and `content.schema.json` present and valid;
   fixtures and the content schema are JSON objects.
+- Every `x-kind` in `content.schema.json` names a [content kind](#content-kinds-and-sets); the
+  problem names its place in the schema and the kinds there are.
 - References agree: the entry screen has a file, every profile a fixture, every skin token
   values, every screen an entry in `states.json` and back, claimed profiles exist, state ids
   are unique per screen.
@@ -46,6 +48,52 @@ names each file, and the line when one is to blame (up to 50):
 - Markup is well shaped, so edits can splice it by position: every element but a void one
   (`input`, `img`, `br`, …) has its end tag, nothing is misnested or nested more than 200
   deep, and no `data-id` appears twice in a file.
+
+## Content kinds and sets
+
+What fills a screen to break it. The idea and most of the values are Emil Kowalski's
+[break-ui skill](https://aiforui.dev/skills/break-ui) (MIT). Code: `contracts/src/content-*.ts`
+(kinds, fields and notes, for the browser and the server) and
+`web/src/features/design/breaking/` (values, sets and rounds; the screens do not use them yet).
+
+**Kinds**: `person-name`, `email`, `link`, `file-name`, `id`, `job-title`, `label`, `message`,
+`count`, `money`, `percentage`, `date`, `status`, `list`. A field's kind is `x-kind` in its
+schema, else guessed (`guessKind`): from its type, enum and format; then from the last words of
+its name, unless the Demo value speaks against it (`email` needs an `@`); then from the Demo
+value's shape. A key made from its own text (`new-comment`: “New comment”) is judged by the text
+alone. A text nothing else tells is a label, or a message when long. Switches, symbols and
+initials have no kind and are left as they are. A design cannot bind an image, so there is no
+image or avatar kind.
+
+**Values** are believable ones per kind, worst first, that the schema allows: `minLength`,
+`maxLength`, `minimum`, `maximum`, `maxItems`, and `pattern` when running it cannot take long
+(else it is not checked). A text over the limit is cut at a word, or left out when a cut one would
+be nonsense (dates, numbers). A field with an `enum` only gets values of the enum. Addresses use
+example domains. A label that is not a list's and names nothing is UI copy, and gets a German
+word or a French sentence about 40 % longer, as a translation would be.
+
+**Optional**: a field that may be `null`, or that its object's `required` leaves out. Where no
+`required` is declared, only a list row's job title, message, date, status and link are.
+
+**Sets** (`setOf`), each a whole fixture made from the Demo one, the same every time:
+
+| Set | Holds |
+| --- | --- |
+| Worst case | At least 8 rows (within `minItems` and `maxItems`) with the failures mixed over them: a long name, a long address, a one-letter name, a missing value, right-to-left and stacked accents further down; other fields at their worst |
+| Empty | Lists with no rows, optional text missing |
+| One | One row, every count of things at 1 |
+| Many | 1,000 rows, or `maxItems` if lower |
+
+A count whose name or words make its list plain (`member-count`, “3 invoices”) says how many rows
+the set has. Required fields are never left out. A list inside a list's row keeps its Demo rows:
+the page repeats the outer list only.
+
+**Rounds** (`roundsOf`) are the fewest whole fixtures that give every field each of its values,
+all fields at once; each says which field, and which row, got which value. `aloneOf` gives the
+Demo content with one field alone at one value and size.
+
+**Notes for the builder** (`builderNotes`): initials, one and many, number, money and date
+formats, and missing optional values, each with the fields it is about.
 
 ## Versions
 
