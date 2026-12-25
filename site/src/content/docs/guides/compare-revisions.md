@@ -11,10 +11,10 @@ decisions always belong to After.
 
 ## Pick a revision
 
-In Review or Matrix, **Compare with**, the clock icon in the path after the revision, lists the earlier
-revisions, newest first, with when each arrived; the first is marked **previous**. Pick one.
-The button then reads "vs" and Before's label. Open it again to pick another, or choose
-**Stop comparing**. A project with one revision shows **Only revision**, turned off.
+Revisions are named v1, v2, … in the order they were uploaded. Open the version in the path (on a
+phone, the "⋯" menu) to see each with its commit or label, the design version it was built from and
+its date, to open an older one, or to choose **Compare v2 with v1**. While you compare, the path also
+reads "vs v1": open it to pick another revision or to choose **Stop comparing**.
 
 The link names both revisions by id, so a reload, Back and Forward, a pasted link or a new
 upload keep the same pair. With the keyboard: Tab to the button, `Enter` or `↓` to open it,
@@ -22,7 +22,8 @@ upload keep the same pair. With the keyboard: Tab to the button, `Enter` or `↓
 
 ## In Review
 
-The stage shows Before and After side by side at one scale, captioned "Before" and "After"
+The comments panel closes; the dock and `t` open it again. The stage shows Before and After at one
+scale, side by side on a desktop and one above the other in a narrower window, captioned "Before" and "After"
 with their revisions, and with their sizes when the two differ. The path names Before
 ("vs …") and the dock the skin and viewport, so nothing repeats them. A line above says what
 happened to this capture:
