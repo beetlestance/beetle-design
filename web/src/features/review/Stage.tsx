@@ -8,6 +8,7 @@ import type { Case, ReviewModel, Shot } from './model.js';
 import { labelOf, otherSkin } from './selection.js';
 import { EvidenceStage } from './EvidenceStage.js';
 import { ShotImage } from './ShotImage.js';
+import { clearedOn } from './revisions.js';
 import { missingSkin, stageModes } from './stageModes.js';
 import type { Compare, ViewPrefs } from './useViewPrefs.js';
 
@@ -185,6 +186,16 @@ export function Stage(props: Omit<FigureProps, 'shot'> & { shot: Shot | undefine
     <div className={`rv-stage surround-${prefs.surround} size-${prefs.size}`}>
       {shot ? <Compared {...props} shot={shot} /> : <NoShot model={model} item={item} />}
     </div>
+  );
+}
+
+/** In place of the screenshot of a version whose pictures were cleared. */
+export function PicturesCleared({ at, surround }: { at: string; surround: string }) {
+  return (
+    <StageNote surround={surround}>
+      <p className="stage-title">Its pictures {clearedOn(at)}</p>
+      <p>The version, its comments and decisions stay.</p>
+    </StageNote>
   );
 }
 

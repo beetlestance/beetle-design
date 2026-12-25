@@ -11,6 +11,8 @@ const isRevisionId = (value: string) => /^[0-9a-f]{32}$/.test(value);
 /** What the review needs of a revision it names: its label, and each shot's SHA-256 in it once known. */
 export interface RevisionInfo {
   label: string;
+  /** When its pictures were cleared, if they were. */
+  cleared?: string | undefined;
   /** A shot's SHA-256 in that revision (undefined when it has no such shot); absent until the revision is known. */
   sha256Of?: (shotId: string) => string | undefined;
 }
@@ -37,15 +39,22 @@ export function useRevisionInfo(model: ReviewModel, id: string): RevisionInfo {
       getJson(
         `/projects/${encodeURIComponent(model.project.id)}/revisions/${encodeURIComponent(id)}`,
         checkRevisionResponse,
-      ).then((response) => ({ label: response.revision.label, shots: shotHashes(response.manifest) })),
+      ).then(({ revision, manifest }) => ({
+        label: revision.label,
+        cleared: revision.cleared,
+        shots: shotHashes(manifest),
+      })),
     enabled: !here && isRevisionId(id),
     staleTime: Infinity,
     retry: false,
   });
-  if (here) return { label: model.revision.label, sha256Of: (shot) => model.shotById(shot)?.sha256 };
+  if (here) {
+    const { label, cleared } = model.revision;
+    return { label, cleared, sha256Of: (shot) => model.shotById(shot)?.sha256 };
+  }
   if (other.data) {
-    const { label, shots } = other.data;
-    return { label, sha256Of: (shot) => shots.get(shot) };
+    const { label, cleared, shots } = other.data;
+    return { label, cleared, sha256Of: (shot) => shots.get(shot) };
   }
   return { label: isRevisionId(id) ? shortId(id) : id };
 }

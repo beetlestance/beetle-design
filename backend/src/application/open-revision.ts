@@ -25,7 +25,9 @@ export async function openRevision(
   const detail = await store.revision(projectId, revisionId);
   if (!detail) return fail(404, 'revision_not_found', 'No such project or revision.');
   const manifest: unknown = JSON.parse(new TextDecoder().decode(await blobs.read(detail.manifestSha256)));
-  const files = Object.fromEntries(detail.files.filter((f) => f.path !== manifestPath).map((f) => [f.path, f.sha256]));
+  // A cleared revision has no pictures, also while the last of them are still being taken out.
+  const kept = detail.revision.cleared ? [] : detail.files.filter((f) => f.path !== manifestPath);
+  const files = Object.fromEntries(kept.map((f) => [f.path, f.sha256]));
   const images: RevisionView['images'] = {};
   for (const [sha, image] of await store.images(Object.values(files)))
     images[sha] = { width: image.width, height: image.height, thumbnail: image.thumbnail };

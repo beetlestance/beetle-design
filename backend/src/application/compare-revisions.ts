@@ -27,7 +27,7 @@ export const comparisons = (entries: number = comparisonCacheEntries): Compariso
   building: new Map(),
 });
 
-type RevisionRef = Pick<RevisionInfo, 'id' | 'label' | 'createdAt'>;
+type RevisionRef = Pick<RevisionInfo, 'id' | 'label' | 'createdAt'> & { cleared?: string };
 
 export interface ComparisonView extends ComparisonIndex {
   project: { id: string; name: string };
@@ -35,7 +35,7 @@ export interface ComparisonView extends ComparisonIndex {
   after: RevisionRef;
 }
 
-type Resolved = RevisionInfo & { manifestSha256: string };
+type Resolved = RevisionInfo & { manifestSha256: string; cleared?: string };
 
 async function resolve(
   deps: CompareDeps,
@@ -73,7 +73,12 @@ async function build(deps: CompareDeps, before: string, after: string): Promise<
   }
 }
 
-const ref = (r: RevisionInfo): RevisionRef => ({ id: r.id, label: r.label, createdAt: r.createdAt });
+const ref = (r: Resolved): RevisionRef => ({
+  id: r.id,
+  label: r.label,
+  createdAt: r.createdAt,
+  ...(r.cleared ? { cleared: r.cleared } : {}),
+});
 
 /** Compares two revisions of a project; each is an id or `latest`. Unchanged entries are left out
     unless asked for: `counts.unchanged` still counts them, and any After capture with no entry is one. */

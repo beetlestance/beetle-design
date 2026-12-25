@@ -78,6 +78,8 @@ export const routeAccess: Readonly<Record<string, Declaration>> = {
   'GET /api/v1/audit': signedIn,
   // The installation and who reaches it: the Owner and Admins.
   'GET /api/v1/installation': admin,
+  'GET /api/v1/installation/screenshots': admin,
+  'PUT /api/v1/installation/screenshots': admin,
   'GET /api/v1/members': admin,
   'PATCH /api/v1/members/:id': admin,
   // Organisations: everyone lists the ones they see; the installation's Owner and Admins make and

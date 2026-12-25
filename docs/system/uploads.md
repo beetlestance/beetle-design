@@ -61,6 +61,7 @@ The sample design is installed next ([designs](designs.md#sample-design)).
 
 ## Removal
 
-**Remove** deletes a refused upload (`application/upload-activity.ts`) or a project with its
+Old versions can lose their pictures while they stay
+([old screenshots](services.md#old-screenshots)). **Remove** deletes a refused upload (`application/upload-activity.ts`) or a project with its
 revisions, review and uploads (`remove-project.ts`), then the blobs and thumbnails nothing
 else names (`sqlite/orphans.ts`, under the hash's publish lock).

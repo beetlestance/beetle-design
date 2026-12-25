@@ -11,6 +11,7 @@ const insert = `INSERT INTO reviews (project_id, version, body, updated_at) VALU
                 ON CONFLICT (project_id) DO NOTHING`;
 const update =
   'UPDATE reviews SET version = version + 1, body = $1, updated_at = $2 WHERE project_id = $3 AND version = $4';
+const cleared = 'SELECT 1 FROM revisions WHERE id = ANY($1::text[]) AND cleared_at IS NOT NULL LIMIT 1';
 
 export function postgresReviewStore(pool: pg.Pool): ReviewStore {
   return {
@@ -22,8 +23,9 @@ export function postgresReviewStore(pool: pg.Pool): ReviewStore {
       );
       return row && { version: row.version, file: JSON.parse(row.body) as ReviewFile };
     },
-    write: (projectId, expected, file, at, records = []) =>
+    write: (projectId, expected, file, at, { records = [], judged = [] } = {}) =>
       transaction(pool, async (sql) => {
+        if (await one(sql, cleared, [judged])) return false;
         const body = JSON.stringify(file);
         const count =
           expected === 0

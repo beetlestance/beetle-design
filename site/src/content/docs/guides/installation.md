@@ -76,10 +76,27 @@ Admin role from someone who holds it. A project you have no role on does not sho
 - **Sign-in provider:** the provider's host, issuer and client ID (never the secret).
 - **Owner:** the name and email from the last sign-in. Ownership is tied to the provider
   account, so changing the email setting later does not move it.
-- **Sessions:** each browser signed in, with its browser and system, address, and when it
-  signed in and ends. **Sign out** ends one; **Sign out everywhere** ends all of them,
+- **Old screenshots:** which screenshots are kept, and how much they use. See
+  [Old screenshots](#old-screenshots).
+- **Connect an agent:** the address for agents.
+- **Sessions:** when this browser signed in, and below it the other browsers this account is
+  signed in on, each with its own **Sign out**.
+  **Sign out everywhere** ends all of them,
   including this browser, which then shows the sign-in page. On a loopback installation it
   closes the sessions and this browser starts a new one.
+
+### Old screenshots
+
+Choose **The newest 20 versions of each project** or **Keep all**. A new installation starts on
+the newest 20; an installation upgraded from an earlier release starts on **Keep all**.
+
+With the newest 20, older versions of screenshots lose their pictures: kept are the newest 20
+"and always any version that an unresolved comment or an approval refers to" (a comment that is
+open, or fixed and not yet resolved; an approval that still counts). The version, its date,
+summary, comments and decisions stay; opening it says when its pictures were cleared, and it takes
+no new comment or approval. Designs are not affected. Turning this on first says how many versions lose their
+pictures now and how much space that frees. **Cleared pictures cannot be brought back** except
+from a [backup](/guides/backup-restore/) taken before.
 
 **Members** lists everyone who has signed in, those with no access yet first. **Give access**
 chooses the organisation, the role and the projects. A person's menu makes them an installation

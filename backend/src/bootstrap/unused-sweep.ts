@@ -14,13 +14,18 @@ function logLine(report: SweepReport, retentionDays: number, ms: number): string
   return JSON.stringify({ event: 'unused_files_sweep', retentionDays, ...report, ms });
 }
 
-export function startUnusedSweep(deps: Omit<SweepDeps, 'stopping'>, retentionDays: number): UnusedSweep {
+export function startUnusedSweep(
+  deps: Omit<SweepDeps, 'stopping'>,
+  retentionDays: number,
+  before: () => Promise<void> = async () => {},
+): UnusedSweep {
   let stopping = false;
   let running: Promise<void> | undefined;
   const run = () => {
     if (running || stopping) return;
     const started = Date.now();
-    running = sweepUnused({ ...deps, stopping: () => stopping }, retentionDays)
+    running = before()
+      .then(() => sweepUnused({ ...deps, stopping: () => stopping }, retentionDays))
       .then((report) => console.log(logLine(report, retentionDays, Date.now() - started)))
       .catch((error: unknown) =>
         console.error(JSON.stringify({ event: 'unused_files_sweep', failed: String((error as Error)?.name ?? error) })),

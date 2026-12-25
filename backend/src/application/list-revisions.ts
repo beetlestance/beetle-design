@@ -10,6 +10,7 @@ export interface RevisionListItem {
   createdAt: string;
   summary: { cases: number; shots: number };
   design?: { id: string; name: string };
+  cleared?: string;
 }
 
 export interface RevisionList {
@@ -37,6 +38,7 @@ export async function listRevisions(
     createdAt: r.createdAt,
     summary: { cases: r.summary.cases, shots: r.summary.shots },
     ...(r.design ? { design: r.design } : {}),
+    ...(r.cleared ? { cleared: r.cleared } : {}),
   }));
   const next = page.revisions.length > limit ? (revisions.at(-1)?.id ?? null) : null;
   return { ok: true, value: { project, revisions, total: page.total, next } };

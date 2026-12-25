@@ -10,7 +10,7 @@ import type { useComparing } from './compare/useComparing.js';
 import type { GuideState } from './Guide.js';
 import type { ReviewModel } from './model.js';
 import { ShotPins } from './ReviewOverlays.js';
-import { Stage, StageNote } from './Stage.js';
+import { PicturesCleared, Stage, StageNote } from './Stage.js';
 import { AllReviewed, UnknownCase, type Finished } from './StageCards.js';
 import type { Commenting } from './useCommenting.js';
 import type { CommentLinks } from './useCommentLinks.js';
@@ -67,6 +67,8 @@ export function Body({ state }: { state: ScreenState }) {
         <CaseMissing side={side} sel={sel} model={model} />
       </div>
     );
+  const { cleared } = model.revision;
+  if (cleared && sel.item) return <PicturesCleared at={cleared} surround={prefs.surround} />;
   const plain = <Plain model={model} sel={sel} prefs={prefs} pins={pins} openFirst={state.openFirst} />;
   const cmp = compare.active;
   if (!cmp) return plain;

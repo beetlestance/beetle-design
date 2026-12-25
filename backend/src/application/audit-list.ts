@@ -77,6 +77,7 @@ export async function listAudit(deps: AuditDeps, request: AuditRequest, reader: 
     if (actor !== null) return nameOf(actor);
     if (action === 'client_registered') return 'An app';
     if (action === 'machine_refused') return 'Unknown machine';
+    if (action === 'screenshots_cleared') return 'Beetle Design';
     return kind === 'token' ? 'Unknown token' : 'Unknown person';
   };
   const last = events.at(-1);

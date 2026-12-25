@@ -24,6 +24,8 @@ import type { Rasters } from '../../ports/images.js';
 import { cliRoutes } from './cli-routes.js';
 import { commentExportRoutes } from './comment-export-routes.js';
 import { installationRoutes } from './installation-routes.js';
+import { screenshotRoutes } from './screenshot-routes.js';
+import type { Clearing } from '../../application/clear-screenshots.js';
 import { memberRoutes } from './member-routes.js';
 import { organisationRoutes } from './organisation-routes.js';
 import { auditRoutes } from './audit-routes.js';
@@ -66,6 +68,8 @@ export interface ServerOptions {
   session: SessionOptions;
   reviews: ReviewStore;
   removal: ProjectRemoval;
+  /** Which screenshots are kept, and clearing the rest. */
+  clearing: Clearing;
   importer: Importer;
   /** Pixel reads for changed regions. */
   rasters: Rasters;
@@ -143,7 +147,9 @@ function accessRoutes(scope: FastifyInstance, options: ServerOptions, session: S
     allowCreate: async (actor) => creates.allow(actor),
   });
   const owner = () => people.owner();
-  installationRoutes(scope, { access, origin, provider: options.provider, owner });
+  const screenshots = options.clearing;
+  installationRoutes(scope, { access, origin, provider: options.provider, owner, screenshots });
+  screenshotRoutes(scope, screenshots, editorOf(session));
   const lookups = transient.limiter('member-lookup', lookupsPerMinute, 60_000);
   const memberDeps = {
     access: people,

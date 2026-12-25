@@ -303,7 +303,7 @@ export const inBrowser: readonly { words: string; page: string; about: string; o
     words: 'installation',
     page: '/installation',
     about: 'Settings and the Owner',
-    operations: ['readInstallation'],
+    operations: ['readInstallation', 'previewScreenshots', 'keepScreenshots'],
   },
   {
     words: 'members',

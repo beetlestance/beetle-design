@@ -26,12 +26,12 @@ Code: `adapters/sqlite/`, `adapters/postgres/`, `bootstrap/database.ts`, `stores
 is asynchronous and has one adapter for each.
 
 - **SQLite**: `node:sqlite`, WAL, `synchronous = FULL`, schema version `PRAGMA user_version`,
-  now 21 (`migrations.ts`). Runs on the backend's main thread.
+  now 22 (`migrations.ts`). Runs on the backend's main thread.
 - **PostgreSQL**: `postgres://` or `postgresql://` URL, at most one query parameter `sslmode`.
   Any `sslmode` other than `disable` uses TLS and checks certificate and host name (private CA
   via `NODE_EXTRA_CA_CERTS`). `BEETLE_DESIGN_POSTGRES_SCHEMA` (default `public`) gives one
   schema per installation; the backend creates a missing one. Schema version in
-  `beetle_design_migrations`, now 12 (= SQLite 21). Text columns use `"C"` collation; times are
+  `beetle_design_migrations`, now 13 (= SQLite 22). Text columns use `"C"` collation; times are
   ISO 8601 text. Pool of 10, idle 30 s, 5 s wait; an unreachable database answers 500.
 - **Migrations**: all missing steps in one transaction (SQLite `BEGIN IMMEDIATE`, PostgreSQL
   under a session advisory lock). A failure leaves the previous release's schema; a newer
@@ -77,10 +77,64 @@ chain (`AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_SESSION_TOKEN`, roles)
   open uploads past 24 hours, as an upload start does. Each blob is checked again and deleted
   under its hash's publish lock (thumbnails are recorded under it too); a missing file is not
   an error. A direction's files are named until it (or its project) is removed; the version it started from
-  is an ordinary design version. Revisions are never deleted, and nothing outside `blobs/` (the store in use) and
+  is an ordinary design version. Revisions are never deleted (old ones may
+  [lose their pictures](#old-screenshots)), and nothing outside `blobs/` (the store in use) and
   upload folders in `staging/` is touched; other names there are skipped. Each run logs one
   JSON line `unused_files_sweep` with `count` and `bytes` for `unnamed`, `unrecorded` and
   `staging`, `expired`, `errors` and the first error's name.
+
+## Old screenshots
+
+Which screenshots are kept is an installation setting (`installation_settings`), changed by the
+Owner and installation Admins on the Installation page: `newest` (each project's newest 20
+versions of screenshots) or `all`. A new installation starts on `newest`; one upgraded from an
+earlier release, or restored from an older backup, on `all`. Code: `domain/screenshots.ts`,
+`application/clear-screenshots.ts`, `adapters/{sqlite,postgres}/screenshot-store.ts`,
+`adapters/http/screenshot-routes.ts`. Designs and directions are files, not screenshots, and keep
+everything.
+
+**Which versions keep pictures**: the newest 20 by arrival, "and always any version that an
+unresolved comment or an approval refers to": the version of a comment that is open, reopened or fixed and not resolved (and the one
+its fix names), and the version an [approval that still counts](review.md#status) was made on
+(`decidedOn`). Who wrote the comment does not matter.
+
+**What clearing does**: sets `revisions.cleared_at` and deletes the version's `revision_files`
+rows and its uploads' `upload_files` rows, all but the manifest's. The blob, image and thumbnail
+records that nothing then names are deleted by the removals' rule (`orphans.ts`), and their files
+under each hash's lock (`blob-lock.ts`), at once, not after the sweep's retention. So a picture
+shared with a kept version, another project, a design, a direction or an upload still open or
+refused stays. The version, its date, label, manifest, summary, review and "Built from" stay.
+
+**When**: after a published upload, before each sweep run, and when the setting is turned on; one
+run at a time. Each transaction takes at most 200 pictures of one version and yields, so requests
+go on. The review is read before a version is marked, and the mark is refused in the transaction
+if the review's version or the setting has changed since; that project waits for the next run. A
+version marked but not finished (a restart) is finished by a later run while the setting is
+`newest`. A comment made or a setting changed back after a version was marked brings nothing back.
+
+**Cases**:
+
+- A push while clearing runs: which files the installation lacks is read in the transaction that
+  also names them for the open upload, so a picture is either kept for it or reported missing and
+  sent again. A push never skips a file whose record was cleared.
+- Opening or comparing: the revision answer has `cleared` (the time), no `files` and no `images`;
+  the revision list and comparison index say `cleared` too. The page says "Its pictures were
+  cleared on …" in Review, Matrix, Compare with design and as Before in a comparison, and offers
+  no new comment or approval there.
+- Judging: nobody can judge pictures that are gone, so `review.json` refuses a new comment or
+  decision on a cleared version with 409 `pictures_cleared`, checked in the write's own
+  transaction, so a clearing cannot slip between. What exists can still be changed, resolved
+  included, and a decision withdrawn.
+- A comment on a cleared version is resolved, which is final. An approval that stopped counting
+  and counts again (the later comment was deleted) stays on its version, pictures gone.
+- The same pictures pushed, or imported from a `.zip`, again are stored again as a new version.
+
+**Audit**: one `access` row for each change of the setting, and one `screenshots_cleared` row
+per project and run ("Pictures cleared from 3 versions, 12.4 MB freed", by Beetle Design).
+
+**Sizes**: `GET /api/v1/installation` answers the bytes of screenshots and thumbnails;
+`GET /api/v1/installation/screenshots` how many versions clearing would take now and the bytes it
+would free.
 
 ## Sign-in provider
 
@@ -142,9 +196,16 @@ paths, `..`, links and anything past the manifest's counts). Entries: `manifest.
 sample markers, and every blob the snapshot names. Not included: `staging/`, Redis, `.env`.
 
 - **Backup**: `VACUUM INTO` a file under `staging/` (consistent while the backend writes);
-  every named blob must be on the volume at its size and is hashed as it streams; a mismatch
-  or vanished blob is exit 1 with incomplete output. The sweep may run meanwhile: it deletes
-  only blobs nothing names, and leaves `staging/backup-*` alone.
+  every named blob must be there at its size and is hashed as it streams; a mismatch or
+  missing blob is exit 1 with incomplete output. The sweep may run meanwhile: it deletes only
+  blobs nothing names, and leaves `staging/backup-*` alone.
+- A clearing of [old screenshots](#old-screenshots) or a removal may run meanwhile too: before
+  the snapshot, every stored blob is hard-linked into `staging/backup-<id>.blobs/` and read
+  from there, so a file deleted during the backup is still in it (no extra space but for files
+  deleted meanwhile; the folder goes when the backup ends, and one a killed backup left is
+  removed by a backup started a day later). A volume without hard links has no such
+  protection: there a clearing can fail the backup, which is then run again. A restored backup
+  has the pictures and the setting it was taken with.
 - **Restore**: refuses (exit 2) a volume with anything under `backend/` or `blobs/`, or a newer
   schema. Writes to `staging/restore-<id>/`, checks hashes, `PRAGMA quick_check`, schema and
   counts, then moves blobs, markers and last the database into place; a failure removes the

@@ -14,6 +14,7 @@ import { hasLabelledResolutions, isLegacy, legacyDecisionRevisions } from '../do
 import { upgradeLegacy, upgradeResolutions } from '../domain/review-legacy.js';
 import { mergeReview, type Merged } from '../domain/review-merge.js';
 import { reviewStatus } from '../domain/review-status.js';
+import { judgedRevisions } from '../domain/screenshots.js';
 import type { AuditEvent } from '../domain/audit.js';
 import { actorsOf, peopleOf, type Directory } from '../domain/people.js';
 import { fail, type Outcome } from '../domain/upload.js';
@@ -30,6 +31,9 @@ export interface ReviewDeps {
   /** The provider accounts known here: who each actor is, and who `admin` is. */
   directory: (actors: Iterable<string>) => Promise<Directory>;
 }
+
+/** What reading a stored review needs. */
+export type ReviewReads = Pick<ReviewDeps, 'projects' | 'reviews' | 'blobs'>;
 
 /** A review as the installation answers it: with each case's status, who is reading, and `people`,
     each actor it names as a display name. */
@@ -59,11 +63,23 @@ export interface ReviewWrite {
 const changed = () =>
   fail(409, 'review_changed', 'The review changed since it was read; read it again and redo your changes.');
 
+/** Why the store did not write: a revision judged anew has no pictures, or another write came first. */
+async function refused(deps: ReviewReads, projectId: string, judged: readonly string[]) {
+  for (const id of judged)
+    if ((await deps.projects.revision(projectId, id))?.revision.cleared)
+      return fail(
+        409,
+        'pictures_cleared',
+        'The pictures of this version were cleared, so it takes no new comment or approval.',
+      );
+  return changed();
+}
+
 /* Manifests are content-addressed and never change, so a few parsed ones are kept by hash. */
 const parsed = new Map<string, RevisionShots>();
 const keep = 8;
 
-async function shotsOf(deps: ReviewDeps, manifestSha256: string): Promise<RevisionShots> {
+async function shotsOf(deps: ReviewReads, manifestSha256: string): Promise<RevisionShots> {
   const cached = parsed.get(manifestSha256);
   if (cached) return cached;
   const shots = shotsByCase(JSON.parse(new TextDecoder().decode(await deps.blobs.read(manifestSha256))));
@@ -73,7 +89,7 @@ async function shotsOf(deps: ReviewDeps, manifestSha256: string): Promise<Revisi
 }
 
 /** Each named revision of the project, read from its manifest; unknown ids are left out. */
-async function loadShots(deps: ReviewDeps, projectId: string, ids: Iterable<string>) {
+async function loadShots(deps: ReviewReads, projectId: string, ids: Iterable<string>) {
   const loaded = new Map<string, RevisionShots>();
   for (const id of new Set(ids)) {
     const detail = await deps.projects.revision(projectId, id);
@@ -83,14 +99,14 @@ async function loadShots(deps: ReviewDeps, projectId: string, ids: Iterable<stri
 }
 
 /** A review stored before version 2, as version 2 (domain/review-legacy.ts). */
-async function upgraded(deps: ReviewDeps, projectId: string, file: ReviewFile): Promise<ReviewFile> {
+async function upgraded(deps: ReviewReads, projectId: string, file: ReviewFile): Promise<ReviewFile> {
   const revisions = await deps.projects.revisionRefs(projectId);
   const loaded = await loadShots(deps, projectId, legacyDecisionRevisions(file, revisions).values());
   return upgradeLegacy(file, revisions, (id) => loaded.get(id));
 }
 
 async function load(
-  deps: ReviewDeps,
+  deps: ReviewReads,
   projectId: string,
   revisionId: string,
 ): Promise<Outcome<{ detail: RevisionDetail; stored: StoredReview }>> {
@@ -105,7 +121,7 @@ async function load(
 
 /** The review of the revision's project; version 0 and no cases when nobody has written one. */
 export async function readReview(
-  deps: ReviewDeps,
+  deps: ReviewReads,
   projectId: string,
   revisionId: string,
 ): Promise<Outcome<StoredReview>> {
@@ -148,7 +164,8 @@ export async function writeReview(deps: ReviewDeps, request: ReviewWrite): Promi
   // The store checks the version and writes in one statement: a write that landed since `load`
   // read the review makes this one fail, never overwrite it.
   const records = deleted.map(request.record);
-  if (!(await deps.reviews.write(request.projectId, expected, file, deps.now().toISOString(), records)))
-    return changed();
+  const judged = judgedRevisions(current.file, file);
+  if (!(await deps.reviews.write(request.projectId, expected, file, deps.now().toISOString(), { records, judged })))
+    return refused(deps, request.projectId, judged);
   return { ok: true, value: { version: expected + 1, file } };
 }
