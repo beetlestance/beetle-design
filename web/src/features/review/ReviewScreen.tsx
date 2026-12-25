@@ -113,6 +113,15 @@ function useScreenKeys(state: ScreenState, go: (delta: number) => void) {
   // Escape closes what is open over the comparison first, then stops comparing with the design.
   const open = layers.panel || layers.sheet || layers.focus || work.composer;
   const stop = against.on && !open ? () => against.pick(undefined) : closeAll;
+  // The guide leaves what is open where it is, so the picture keeps its size. It closes what
+  // would be in its way: focus mode, the screens sheet and, on a narrow window, the panel.
+  const openGuide = () => {
+    layers.clearForGuide();
+    work.closeComposer();
+    work.cancelApprove();
+    links.clearField();
+    guide.open();
+  };
   const keys: KeyMap = {
     j: () => go(1),
     k: () => go(-1),
@@ -133,10 +142,7 @@ function useScreenKeys(state: ScreenState, go: (delta: number) => void) {
     },
     g: view({ surround: nextOf(SURROUNDS, prefs.surround) }),
     p: view({ dock: prefs.dock === 'pinned' ? 'auto' : 'pinned' }),
-    '?': () => {
-      closeAll();
-      guide.open();
-    },
+    '?': openGuide,
     e: layers.openExport,
     Escape: stop,
     ...screenKeys('review', goScreen),
@@ -144,7 +150,7 @@ function useScreenKeys(state: ScreenState, go: (delta: number) => void) {
   };
   // While Export comments is open, its dialog owns the keyboard (Escape closes it).
   useReviewKeys(layers.exportOpen ? {} : guide.step === undefined ? keys : guideKeys(guide));
-  return closeAll;
+  return openGuide;
 }
 
 /** The case on screen, or the case of a removed capture on show (which After may not have). */
@@ -199,8 +205,8 @@ function useReviewScreen(model: ReviewModel, project: string) {
     ...{ model, sel, side, work, links, layers, prefs, setPrefs, guide, wake, compare, zoom, against },
     ...{ finished, openFirst },
   };
-  const closeAll = useScreenKeys(state, steps.go);
-  return { state, order, steps, shown, locked, awake, closeAll };
+  const openGuide = useScreenKeys(state, steps.go);
+  return { state, order, steps, shown, locked, awake, openGuide };
 }
 
 type Screen = ReturnType<typeof useReviewScreen>;
@@ -276,14 +282,10 @@ function Side({ screen }: { screen: Screen }) {
 
 export function ReviewScreen({ model, project }: { model: ReviewModel; project: string }) {
   const screen = useReviewScreen(model, project);
-  const { state, order, awake, closeAll } = screen;
+  const { state, order, awake, openGuide } = screen;
   const { sel, side, layers, guide, zoom } = state;
   const [, goScreen] = useScreen();
   const guiding = guide.step !== undefined;
-  const openGuide = () => {
-    closeAll();
-    guide.open();
-  };
   const shownSide = layers.side || layers.sheet;
   return (
     <div

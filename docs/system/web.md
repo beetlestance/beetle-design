@@ -134,7 +134,8 @@ revision unless named, one case at a time. Nginx serves `index.html` for any pat
   panel on that comment, which takes focus, and the pin pulses once (`useCommentLinks.show`).
 - **Accessibility**: opening another case is announced ("Case 2 of 6: title"); Escape on a
   panel returns focus to its button. A five-step guide opens on the first Review in a browser
-  and on `?`.
+  and on `?`. It rings the part it explains and dims nothing; the open panel stays (on a phone
+  it closes), so the picture keeps its size.
 - **Keys**: `j`/`k`/arrows, `s`, `v`, `b`, `g`, `l`, `f`, `t`, `c`, `a`, `p`, `e`, `?`,
   `h` (findings), Escape, `1`–`3` (Review, Matrix, Checks), `0` (Fit), Shift+`0` (1:1), `+`/`=`/`-`. None act in a field, with Ctrl/⌘ or
   while a dialog is open. **Keyboard shortcuts** (Help menu; `components/shortcuts.ts`,

@@ -70,6 +70,11 @@ export function useLayers(comparing: boolean) {
       setSheet(false);
       right.setPanel(undefined);
     },
+    clearForGuide: () => {
+      setFocus(false);
+      setSheet(false);
+      if (narrow()) right.setPanel(undefined);
+    },
     exportOpen,
     openExport: () => {
       opener.current = focused();

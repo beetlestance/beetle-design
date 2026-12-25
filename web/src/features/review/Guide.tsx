@@ -19,7 +19,7 @@ export const STEPS: Step[] = [
   {
     part: 'path',
     title: 'Where you are',
-    text: 'Home, the project, its revision and the screen on view. The side panel lists every screen and its states, and sets the theme.',
+    text: 'Home, the project, its version and the screen on view. The side panel lists every screen and its states, and sets the theme.',
     keys: [],
   },
   {
@@ -204,9 +204,8 @@ const DONE: Record<Screen, string> = {
   checks: 'Back to Checks',
 };
 
-/** One step: a card beside the part it explains. Everything else in the chrome is dimmed and
-    inert; the screenshot is never covered or tinted (decision 012). Away from Review, a step about
-    a part only Review has says so. */
+/** One step: a card beside the part it explains, which is ringed. Everything else is inert and
+    keeps its look (decision 012). Away from Review, a step about a part only Review has says so. */
 export function Guide({ guide, screen = 'review' }: { guide: GuideState; screen?: Screen }) {
   const onReview = screen === 'review';
   const primary = useRef<HTMLButtonElement>(null);
