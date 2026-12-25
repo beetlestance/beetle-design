@@ -374,6 +374,17 @@ export const migrations: readonly Step[] = [
    DROP TABLE pairs;`,
   // 21: organisations, and joining without invites.
   organisationsStep,
+  // 22: clearing old screenshots. A database that was here before keeps every picture;
+  // `newInstallation` turns clearing on for one made by this run.
+  `ALTER TABLE revisions ADD COLUMN cleared_at TEXT;
+   CREATE TABLE installation_settings (
+     id INTEGER PRIMARY KEY CHECK (id = 1),
+     screenshots TEXT NOT NULL CHECK (screenshots IN ('newest', 'all'))
+   ) STRICT;
+   INSERT INTO installation_settings (id, screenshots) VALUES (1, 'all');`,
 ];
 
 export const schemaVersion = migrations.length;
+
+/** Run in the migration's transaction when the database had no schema before it. */
+export const newInstallation = "UPDATE installation_settings SET screenshots = 'newest'";

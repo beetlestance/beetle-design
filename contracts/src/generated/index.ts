@@ -71,6 +71,8 @@ export * from './projects-response.js';
 export * from './review-file.js';
 export * from './revision-list-response.js';
 export * from './revision-response.js';
+export * from './screenshots-request.js';
+export * from './screenshots-response.js';
 export * from './seen-machines-response.js';
 export * from './service-account-patch-request.js';
 export * from './service-account-request.js';

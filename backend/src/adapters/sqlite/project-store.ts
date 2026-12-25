@@ -38,12 +38,14 @@ interface RevisionRow {
   manifest: string;
   designId: string | null;
   designName: string | null;
+  clearedAt: string | null;
 }
 
 const revisionColumns = `p.id AS projectId, p.name AS projectName, r.id, r.label, r.created_at AS createdAt,
-  r.summary, r.manifest_sha256 AS manifest, v.id AS designId, v.name AS designName
+  r.summary, r.manifest_sha256 AS manifest, v.id AS designId, v.name AS designName, r.cleared_at AS clearedAt
   FROM revisions r JOIN projects p ON p.id = r.project_id LEFT JOIN design_versions v ON v.id = r.design_version`;
-const pageColumns = `r.id, r.label, r.created_at AS createdAt, r.summary, v.id AS designId, v.name AS designName
+const pageColumns = `r.id, r.label, r.created_at AS createdAt, r.summary, v.id AS designId, v.name AS designName,
+  r.cleared_at AS clearedAt
   FROM revisions r LEFT JOIN design_versions v ON v.id = r.design_version`;
 
 function statements(db: DatabaseSync) {
@@ -109,6 +111,7 @@ interface PageRow {
   summary: string;
   designId: string | null;
   designName: string | null;
+  clearedAt: string | null;
 }
 
 const info = (row: PageRow): RevisionInfo => ({
@@ -136,7 +139,9 @@ function revisionRow(q: ReturnType<typeof statements>, projectId: string, revisi
 const builtFrom = ({ designId, designName }: Pick<RevisionRow, 'designId' | 'designName'>) =>
   designId !== null && designName !== null ? { design: { id: designId, name: designName } } : {};
 
-const listed = (row: PageRow): RevisionDetail['revision'] => ({ ...info(row), ...builtFrom(row) });
+const clearedOn = ({ clearedAt }: Pick<RevisionRow, 'clearedAt'>) => (clearedAt === null ? {} : { cleared: clearedAt });
+
+const listed = (row: PageRow): RevisionDetail['revision'] => ({ ...info(row), ...builtFrom(row), ...clearedOn(row) });
 
 /** Reads run synchronously on `node:sqlite`; each method answers an already settled promise. */
 export function sqliteProjectStore(db: DatabaseSync): ProjectStore {
@@ -148,7 +153,7 @@ export function sqliteProjectStore(db: DatabaseSync): ProjectStore {
       if (!row) return undefined;
       return {
         project: { id: row.projectId, name: row.projectName },
-        revision: { ...info(row), ...builtFrom(row) },
+        revision: listed(row),
         manifestSha256: row.manifest,
         files: q.files.all(row.id) as unknown as { path: string; sha256: string }[],
       };
@@ -156,7 +161,7 @@ export function sqliteProjectStore(db: DatabaseSync): ProjectStore {
     project: async (projectId) => q.project.get(projectId) as { id: string; name: string } | undefined,
     revisionInfo: async (projectId, revisionId) => {
       const row = revisionRow(q, projectId, revisionId);
-      return row && { ...info(row), manifestSha256: row.manifest };
+      return row && { ...info(row), ...clearedOn(row), manifestSha256: row.manifest };
     },
     revisionOwner: async (revisionId) => (q.owner.get(revisionId) as { project: string } | undefined)?.project,
     revisionPage: async (projectId, cursor, limit) => revisionPage(q, projectId, cursor, limit),

@@ -118,7 +118,7 @@ function describeShot(model: ReviewModel, shot: Shot, where: string, changes: Ch
     label: status.length ? `${where}: ${status.join(', ')}` : where,
     className: `has-shot${kind ? ` chg-${kind}` : run ? ' chg-changed' : ''}`,
     thumbnail,
-    note: thumbnail ? undefined : 'no thumbnail',
+    note: thumbnail ? undefined : model.revision.cleared ? 'cleared' : 'no thumbnail',
     findings,
     scanned,
     kind,

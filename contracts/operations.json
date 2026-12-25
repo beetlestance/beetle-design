@@ -115,6 +115,22 @@
       "auth": "session; Owner or Admin (403 forbidden_role)"
     },
     {
+      "name": "previewScreenshots",
+      "method": "GET",
+      "path": "/installation/screenshots",
+      "response": "screenshots-response",
+      "status": 200,
+      "auth": "session; Owner or Admin (403 forbidden_role)"
+    },
+    {
+      "name": "keepScreenshots",
+      "method": "PUT",
+      "path": "/installation/screenshots",
+      "request": "screenshots-request",
+      "status": 204,
+      "auth": "session + csrf; Owner or Admin (403 forbidden_role)"
+    },
+    {
       "name": "listSessions",
       "method": "GET",
       "path": "/sessions",

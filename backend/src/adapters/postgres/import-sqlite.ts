@@ -93,10 +93,12 @@ const sqliteCount = (db: DatabaseSync, from: string) =>
 const postgresCount = async (sql: Sql, from: string) =>
   (await one<{ n: number }>(sql, `SELECT count(*) AS n FROM ${from}`))?.n ?? 0;
 
-/** The migration makes a first organisation, which the SQLite database's own replace. */
+/** The rows a new schema's migration makes, which the SQLite database's own replace. */
+const made: readonly Table[] = ['organisations', 'installation_settings'];
+
 async function refuseNonEmpty(sql: Sql): Promise<void> {
   for (const table of tables)
-    if (table !== 'organisations' && (await postgresCount(sql, table)) > 0)
+    if (!made.includes(table) && (await postgresCount(sql, table)) > 0)
       throw new ImportRefused(
         `The PostgreSQL schema already has data (table ${table} is not empty); import only into an empty schema.`,
       );
@@ -129,7 +131,7 @@ async function validate(db: DatabaseSync, sql: Sql): Promise<ImportResult> {
 export async function importSqlite(db: DatabaseSync, pool: pg.Pool): Promise<ImportResult> {
   return transaction(pool, async (sql) => {
     await refuseNonEmpty(sql);
-    await sql.query('DELETE FROM organisations');
+    for (const table of made) await sql.query(`DELETE FROM ${table}`);
     for (const table of tables) await copyTable(db, sql, table);
     await linkRevisions(db, sql);
     return validate(db, sql);

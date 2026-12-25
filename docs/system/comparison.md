@@ -27,6 +27,9 @@ two manifests. 404 `project_not_found`, `revision_not_found`, `revision_in_other
 - Cached in memory by the pair of manifest hashes (LRU, 80,000 entries in all; one build per
   pair). 20,000 captures a side build in about 0.1 s.
 
+A side whose [pictures were cleared](services.md#old-screenshots) has `cleared`; as Before the
+page says so instead of comparing.
+
 ## Changed regions
 
 `GET /api/v1/projects/{p}/compare/regions?before=&after=` takes two image hashes this

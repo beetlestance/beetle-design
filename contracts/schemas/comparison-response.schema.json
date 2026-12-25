@@ -57,7 +57,12 @@
       "properties": {
         "id": { "type": "string", "pattern": "^[0-9a-f]{32}$" },
         "label": { "type": "string", "minLength": 1, "maxLength": 120 },
-        "createdAt": { "type": "string", "format": "date-time" }
+        "createdAt": { "type": "string", "format": "date-time" },
+        "cleared": {
+          "type": "string",
+          "format": "date-time",
+          "description": "When its pictures were cleared (which screenshots are kept); absent while it has them."
+        }
       }
     },
     "capture": {

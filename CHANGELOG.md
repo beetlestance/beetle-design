@@ -3,6 +3,24 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
+## 0.35.0
+
+Old screenshots can be cleared. **Database migration to schema 22 (PostgreSQL 13): back up first.**
+
+- **Which screenshots are kept** is set on Installation's General page by the Owner and
+  installation Admins: the newest 20 versions of each project, or all. **A new installation keeps
+  the newest 20; an upgraded one keeps all until an Admin changes it.** With the newest 20, older
+  versions lose their pictures, except those an unresolved comment or an approval that counts
+  refers to; the version, its comments and decisions stay. Clearing is for good, and turning it on
+  says first how many versions and how much space, and asks.
+- Installation's General page shows what screenshots use, and under **Sessions** this browser,
+  then the account's other browsers, each with **Sign out**, and **Sign out everywhere**.
+- A version whose pictures were cleared takes no new comment or approval: `review.json` answers
+  409 `pictures_cleared`. Resolving what is there and withdrawing an approval still work.
+- A backup that runs while old screenshots are cleared, or a project is removed, no longer fails.
+- `GET` and `PUT /api/v1/installation/screenshots`; revisions, revision lists and comparisons say
+  `cleared`; audit rows `screenshots_setting_changed` and `screenshots_cleared`.
+
 ## 0.34.2
 
 - A tab left open over an upgrade notices it when it is shown again, or when an answer no longer

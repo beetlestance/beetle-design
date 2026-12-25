@@ -67,7 +67,7 @@ React Router 7, TanStack Query 5, Geist from `@fontsource-variable/geist`. No No
   `ImportDialog.tsx` and `staged.ts`.
 - `features/installation`: Installation's General, Members, Service accounts, Tokens and
   Audit tabs (`member-data.ts` holds the members' reads, writes and wording,
-  `machine-data.ts` the service accounts').
+  `machine-data.ts` the service accounts'; `Screenshots.tsx` which screenshots are kept).
 - `features/organisation`: `/organisations/:id`, its Members and General tabs (`data.ts` holds its reads
   and writes). `app/organisations.ts` keeps the organisation open on Home; `components/OrgSwitcher.tsx`
   is the switcher in the top bar, `components/NoAccess.tsx` what a person with no role sees.

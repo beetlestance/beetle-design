@@ -6,8 +6,9 @@ import type { ImageRecord } from '../domain/upload.js';
 /** One published revision with what the viewer needs to open it. */
 export interface RevisionDetail {
   project: { id: string; name: string };
-  /** With the design's named version its upload says it was built from. */
-  revision: RevisionInfo & { design?: { id: string; name: string } };
+  /** With the design's named version its upload says it was built from, and when its pictures
+      were cleared, if they were. */
+  revision: RevisionInfo & { design?: { id: string; name: string }; cleared?: string };
   manifestSha256: string;
   files: Pick<FileEntry, 'path' | 'sha256'>[];
 }
@@ -30,7 +31,10 @@ export interface ProjectStore {
   /** The project's id and name; undefined when unknown. */
   project(projectId: string): Promise<{ id: string; name: string } | undefined>;
   /** A revision without its file list, by id or `latest`; undefined when the project has no such revision. */
-  revisionInfo(projectId: string, revisionId: string): Promise<(RevisionInfo & { manifestSha256: string }) | undefined>;
+  revisionInfo(
+    projectId: string,
+    revisionId: string,
+  ): Promise<(RevisionInfo & { manifestSha256: string; cleared?: string }) | undefined>;
   /** The project a revision id belongs to, whichever project that is. */
   revisionOwner(revisionId: string): Promise<string | undefined>;
   /** Up to `limit` revisions newest first (arrival time, then id), after the revision `cursor`

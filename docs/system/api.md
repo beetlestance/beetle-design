@@ -16,7 +16,8 @@ where "Token" is written and on every other read of a project, and on `GET /acti
 | `GET /api/v1/health` | Public | `{ status, version, schema }` |
 | `POST`, `GET`, `DELETE /api/v1/session` | Exchange / session | `{ csrf, expiresAt, access, role, organisations, projects, account, mcpOrigin? }`: `role` `owner`, `admin`, `member` or `none` (`mcpOrigin` only when [set](security.md#two-addresses-decision-028)); `GET` repeats it, never mints; `DELETE` signs out this browser |
 | `GET /api/v1/auth/oidc`, `/start`, `/callback` | Public | Network sign-in ([security](security.md)) |
-| `GET /api/v1/installation` | Admin | Access, origin, provider, owner |
+| `GET /api/v1/installation` | Admin | Access, origin, provider, owner, which [screenshots are kept](services.md#old-screenshots) and their bytes |
+| `GET`, `PUT /api/v1/installation/screenshots` | Admin | `{ versions, bytes }` that clearing would take now; `{ keep: "newest" \| "all" }`, 204 |
 | `GET`, `DELETE /api/v1/sessions[/{id}]` | Session | This account's sessions (at most 200 with total); end one or all |
 | `GET /api/v1/members`, `PATCH /api/v1/members/{id}` | Admin | Everyone who has signed in, those with no access first; `{ installation: "admin" \| null }` (Owner only) or `{ blocked }` |
 | `GET /api/v1/organisations` | Token or session | The organisations the caller sees, with their role, project count and, for its Admin, people; `create` |

@@ -6,7 +6,7 @@ import { personOf, type People } from '../../app/people.js';
 import { Who } from '../../components/Avatar.js';
 import { tip } from '../../components/HoverLabel.js';
 import { when } from '../home/when.js';
-import { useRevisionName } from './revisions.js';
+import { clearedOn, useRevisionName } from './revisions.js';
 import { Icon } from '../../components/Icon.js';
 import { CommentEdit, OwnActions } from '../../components/OwnComment.js';
 import { blobUrl, type ReviewModel, type Shot } from './model.js';
@@ -184,7 +184,14 @@ function Words(props: Actions & { comment: ReviewComment; textId: string; editin
 
 /** How the screenshot was, when the revision no longer has it. */
 function Was({ model, comment, revision }: { model: ReviewModel; comment: ReviewComment; revision: string }) {
+  const { cleared } = useRevisionInfo(model, comment.revision);
   if (model.shotById(comment.shot)) return null;
+  if (cleared)
+    return (
+      <p className="cm-check">
+        The pictures of {revision} {clearedOn(cleared)}.
+      </p>
+    );
   return <img className="cm-shot" src={blobUrl(comment.sha256)} alt={`How it was in ${revision}`} loading="lazy" />;
 }
 

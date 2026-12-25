@@ -73,6 +73,8 @@ export declare const projectsResponse: Validate;
 export declare const reviewFile: Validate;
 export declare const revisionListResponse: Validate;
 export declare const revisionResponse: Validate;
+export declare const screenshotsRequest: Validate;
+export declare const screenshotsResponse: Validate;
 export declare const seenMachinesResponse: Validate;
 export declare const serviceAccountPatchRequest: Validate;
 export declare const serviceAccountRequest: Validate;

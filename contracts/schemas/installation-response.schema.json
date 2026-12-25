@@ -5,7 +5,7 @@
   "description": "The Installation page, for the Owner and Admins: how people reach the installation, and the sign-in provider and owner on a network installation. Never a secret.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["access", "origin", "provider", "owner", "sessionHours"],
+  "required": ["access", "origin", "provider", "owner", "sessionHours", "screenshots"],
   "properties": {
     "access": {
       "enum": ["local", "network"]
@@ -84,6 +84,17 @@
           }
         }
       ]
+    },
+    "screenshots": {
+      "description": "Which screenshots are kept: each project's newest `kept` versions with any an open comment or an approval refers to, or all; and the bytes the versions' screenshots and thumbnails use.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["keep", "kept", "bytes"],
+      "properties": {
+        "keep": { "enum": ["newest", "all"] },
+        "kept": { "type": "integer", "minimum": 1 },
+        "bytes": { "type": "integer", "minimum": 0 }
+      }
     },
     "sessionHours": {
       "type": "integer",

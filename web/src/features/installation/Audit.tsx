@@ -55,6 +55,8 @@ const actions: Record<Event['action'], string> = {
   consent_given: 'Approved an app',
   consent_refused: 'Denied an app',
   token_issued: 'Signed in an app',
+  screenshots_setting_changed: 'Changed which screenshots are kept',
+  screenshots_cleared: 'Cleared old screenshots',
 };
 
 const kindNames: Record<Event['kind'], string> = { 'sign-in': 'Sign-in', token: 'Token', access: 'Access' };

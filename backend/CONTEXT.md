@@ -33,6 +33,9 @@ Node, Fastify or database code; `ports` name what the core needs (asynchronous);
 - MCP sign-in: `domain/oauth.ts`, `application/oauth-clients.ts`, `oauth-consent.ts` and
   `oauth-exchange.ts`; `ports/oauth.ts`, and `AccessStore.authorization` for the steps that write
   a token or audit row ([security](../docs/system/security.md#mcp-sign-in-oauth-21)).
+- Old screenshots: `domain/screenshots.ts` (what a review holds on to) and
+  `application/clear-screenshots.ts`, run after a publish, with the sweep and on a change of the
+  setting ([services](../docs/system/services.md#old-screenshots)).
 - Rules: a check that guards a write runs inside the store method's transaction. Removal
   deletes only blobs nothing else names (`sqlite/orphans.ts`, under the blob lock); the daily
   unused-files sweep uses the same rule after the retention ([services](../docs/system/services.md#blob-storage)). Every

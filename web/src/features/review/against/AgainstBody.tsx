@@ -2,7 +2,7 @@
    state by state; a state without one shows the page alone and says so. */
 import type { ReactNode } from 'react';
 import { CaseGap, type CaseSide } from '../CaseSide.js';
-import { useRevisionName } from '../revisions.js';
+import { clearedOn, useRevisionName } from '../revisions.js';
 import type { Picture, ReviewModel } from '../model.js';
 import { labelOf } from '../selection.js';
 import { UnknownCase } from '../StageCards.js';
@@ -80,7 +80,8 @@ function Page(props: {
   const { model, page, stage, mode, opacity, scale, onOpen, missing } = props;
   const { design, side, pairing, item, shot, current } = page;
   const { viewport, against } = stage;
-  const picture = shot && model.picture(shot);
+  const { cleared } = model.revision;
+  const picture = cleared ? undefined : shot && model.picture(shot);
   const alt = `Screenshot of ${item?.title ?? ''}`;
   return (
     <AgainstStage
@@ -88,7 +89,7 @@ function Page(props: {
       mode={mode}
       opacity={opacity}
       look={lookOn(model, page)}
-      missing={missing}
+      missing={cleared ? <p className="sd-none">Its pictures {clearedOn(cleared)}.</p> : missing}
       designCaption={
         <span className="sd-cap">
           <b>Design</b>
@@ -125,7 +126,8 @@ export function AgainstBody({ model, side, sel, prefs, zoom, against: { mode, op
   const stage = useStage(model, side, sel);
   const { viewport, page, against } = stage;
   // Two pages share the width, as does the note where there is no screenshot; below a desktop they stack.
-  const beside = (mode === 'beside' || !sel.shot) && !window.matchMedia(STACKED).matches;
+  const noShot = !sel.shot || model.revision.cleared !== undefined;
+  const beside = (mode === 'beside' || noShot) && !window.matchMedia(STACKED).matches;
   const fit = useFit(beside ? viewport.width * 2 + GAP * 2 : viewport.width, viewport.height);
   const scale = zoom.zoom ?? { fit: fit.scale, width: fit.wide, actual: 1 }[prefs.size];
   // Pages can be larger than the stage: it scrolls.

@@ -11,7 +11,8 @@ import { ApiError } from '../../app/api.js';
 import { signInCode, useAccount } from '../../app/account.js';
 import { Tokens } from '../tokens/Tokens.js';
 import { useInstallation, useSessions, useSignOuts, type Installation as Facts } from './data.js';
-import { LocalSessions, NetworkSessions } from './Sessions.js';
+import { ThisBrowser } from './Sessions.js';
+import { Screenshots } from './Screenshots.js';
 import { Audit } from './Audit.js';
 import { Members } from './Members.js';
 import { ServiceAccounts } from './ServiceAccounts.js';
@@ -106,12 +107,7 @@ function Sessions({ facts }: { facts: Facts }) {
   );
   return (
     <SetRow label="Sessions" action={everywhere}>
-      {list &&
-        (network ? (
-          <NetworkSessions list={list} signOuts={signOuts} />
-        ) : (
-          <LocalSessions list={list} signOuts={signOuts} />
-        ))}
+      {list && <ThisBrowser list={list} network={network} signOuts={signOuts} />}
     </SetRow>
   );
 }
@@ -122,6 +118,7 @@ function General({ facts }: { facts: Facts }) {
       <Access facts={facts} />
       {facts.provider && <Provider provider={facts.provider} />}
       <Owner facts={facts} />
+      <Screenshots facts={facts} />
       <ConnectAgent origin={facts.origin} createToken={<Link to="/installation?tab=tokens">Create a token</Link>} />
       <Sessions facts={facts} />
     </div>
