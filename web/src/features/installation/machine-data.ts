@@ -46,6 +46,8 @@ export interface MachineFields {
   clientId: string;
   subject: string;
   permissions: MachinePermission[];
+  /** Null: every organisation. Left out: as it is, or every one for a new account. */
+  organisations?: string[] | null;
 }
 
 async function send(method: 'POST' | 'PATCH', path: string, value: unknown) {
@@ -63,8 +65,13 @@ const pathOf = (account: Account) => `/service-accounts/${encodeURIComponent(acc
 export const register = ({ clientId, ...fields }: MachineFields) =>
   send('POST', '/service-accounts', { ...fields, ...(clientId ? { clientId } : {}) });
 
-export const save = (account: Account, { name, clientId, permissions }: MachineFields) =>
-  send('PATCH', pathOf(account), { name, permissions, clientId: clientId || null });
+export const save = (account: Account, { name, clientId, permissions, organisations }: MachineFields) =>
+  send('PATCH', pathOf(account), {
+    name,
+    permissions,
+    ...(organisations === undefined ? {} : { organisations }),
+    clientId: clientId || null,
+  });
 
 export const setDisabled = (account: Account, disabled: boolean) => send('PATCH', pathOf(account), { disabled });
 

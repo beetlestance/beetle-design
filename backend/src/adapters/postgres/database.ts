@@ -1,6 +1,7 @@
 /* The installation's schema in PostgreSQL: creating it, reading its version and migrating it. */
 import type pg from 'pg';
 import { migrations, schemaVersion } from './migrations.js';
+import type { Step } from './organisations-step.js';
 import { one, type Sql } from './sql.js';
 
 export type SchemaState = { kind: 'current' } | { kind: 'behind'; found: number } | { kind: 'newer'; found: number };
@@ -37,13 +38,21 @@ async function ensureSchema(sql: Sql, schema: string): Promise<void> {
   if (!exists) await sql.query(`CREATE SCHEMA IF NOT EXISTS "${schema}"`);
 }
 
+/** A step is SQL, or SQL around a conversion that SQL alone cannot say. */
+async function applyStep(client: pg.PoolClient, step: Step): Promise<void> {
+  if (typeof step === 'string') return void (await client.query(step));
+  await client.query(step.before);
+  await step.convert(client);
+  await client.query(step.after);
+}
+
 /** Every missing step and its rows in `beetle_design_migrations`, in one transaction. */
-async function applySteps(client: pg.PoolClient, from: number, steps: readonly string[]): Promise<void> {
+async function applySteps(client: pg.PoolClient, from: number, steps: readonly Step[]): Promise<void> {
   if (from === steps.length) return;
   await client.query('BEGIN');
   try {
     for (let step = from; step < steps.length; step++) {
-      await client.query(steps[step] ?? '');
+      await applyStep(client, steps[step] ?? '');
       await client.query('INSERT INTO beetle_design_migrations (version, applied_at) VALUES ($1, $2)', [
         step + 1,
         new Date().toISOString(),
@@ -63,7 +72,7 @@ async function applySteps(client: pg.PoolClient, from: number, steps: readonly s
 export async function migrate(
   pool: pg.Pool,
   schema: string,
-  steps: readonly string[] = migrations,
+  steps: readonly Step[] = migrations,
 ): Promise<{ from: number; to: number }> {
   const client = await pool.connect();
   try {

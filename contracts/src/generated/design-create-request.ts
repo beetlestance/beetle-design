@@ -43,6 +43,11 @@ export const designCreateRequestSchema = {
       "minLength": 1,
       "maxLength": 500,
       "description": "What this first version is."
+    },
+    "organisation": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{1,64}$",
+      "description": "The organisation a new project goes into; the oldest you may create in when left out. For an existing project it must be its own."
     }
   }
 } as const;

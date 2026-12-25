@@ -22,7 +22,8 @@ export async function installSampleDesign(deps: DesignDeps & { sample: SampleDes
   const head = await deps.designs.version(sampleDesignId, 'head');
   if (!head) {
     if (await deps.sample.installed()) return { kind: 'removed' };
-    const created = await createDesign(deps, { id: sampleDesignId, name, files, message, by });
+    const sample = { id: sampleDesignId, name, files, message, by, organisation: null };
+    const created = await createDesign(deps, sample);
     if (!created.ok) return { kind: 'refused', reason: created.failure.message };
     if (created.value === 'taken') return { kind: 'refused', reason: `Project ${sampleDesignId} is not a design.` };
     await deps.sample.recordInstalled();

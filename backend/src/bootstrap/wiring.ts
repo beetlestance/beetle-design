@@ -102,7 +102,8 @@ export function wire(options: Wiring) {
       people: stores.access,
       tokens: stores.tokens,
       ...machinesOf(options, stores, runtime),
-      projects: async () => (await stores.projects.list()).map(({ id, name }) => ({ id, name })),
+      projects: async () =>
+        (await stores.projects.list()).map(({ id, name, organisation }) => ({ id, name, organisation })),
       transient: transientOf(options, runtime),
       ...(oidc && { oidc }),
       now: () => runtime.now(),

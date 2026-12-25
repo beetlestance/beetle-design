@@ -21,7 +21,7 @@ installation have different versions.
 | --- | --- |
 | One request each | An entry in `commands.ts` for every operation a token may use. The method and path come from `contracts/operations.json`; path parameters are arguments, query options and the body's top fields are options, and `--data` takes a whole body (JSON, `@file`, `-`). `cli/src/coverage.ts` fails the build when an operation has no command |
 | Several requests | `push`, `design create`, `design pull`, `design cat`, `design put`, `status` |
-| Browser only | Members, access rules, tokens, service accounts, sessions, audit, installation and removal take no token ([permissions](security.md#personal-access-tokens)). Their commands name the page and exit 3 |
+| Browser only | Organisations' changes, members, moving a project, tokens, service accounts, sessions, audit, installation and removal take no token ([permissions](security.md#personal-access-tokens)). Their commands name the page and exit 3 |
 | Anything else | `api <METHOD> <path>` |
 
 - **Directions**: `directions`, `direction show|start|close`, and `--direction <id>` on the design
@@ -30,6 +30,8 @@ installation have different versions.
 - **`push`** sends a .zip through [imports](imports.md), read from disk as it is sent, or a bundle
   folder through the [upload steps](uploads.md#steps) (only files not yet stored, batches, four in
   flight, three attempts on a lost connection), then polls until it is published or refused.
+  `--organisation <id>` says where a new project goes (`organisations` lists them), as on
+  `design create`.
 - **`design create`** sends every file of a folder; a file that is not UTF-8 is refused, as it would
   be changed on the way. **`design pull`** writes to an empty folder only, and only paths a design may
   hold. **`design put`** adds or replaces one file as one checkpoint on the head it read, so a head

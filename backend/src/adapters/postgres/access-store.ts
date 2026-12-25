@@ -1,63 +1,69 @@
-/* People, access rules, grants and the audit list in PostgreSQL (step 4). A change holds the
+/* People, organisations, grants and the audit list in PostgreSQL (step 4; organisations 12). A change holds the
    installation's write lock while it reads and writes, as SQLite's transaction does. */
 import type pg from 'pg';
-import type { AccessState, Grant, Rule, User } from '../../domain/access.js';
-import { normaliseEmail } from '../../domain/access-entries.js';
+import type { AccessState, Grant, Organisation, OrganisationGrant, ProjectRef, User } from '../../domain/access.js';
 import { repeatWindowMs, type AuditEvent, type AuditQuery } from '../../domain/audit.js';
-import type { AccessStore, Write } from '../../ports/access.js';
+import type { AccessStore, FullState, Write } from '../../ports/access.js';
 import { forgetSeen, liveAccounts, putAccount } from './machines.js';
 import { applySignIn, readAuthorization } from './oauth.js';
 import { insertToken } from './tokens.js';
 import { changed, one, rows, transaction, type Sql } from './sql.js';
 
-const users = `SELECT actor, issuer, subject, name, email, role, own, blocked, created_at AS "createdAt",
+const users = `SELECT actor, issuer, subject, name, email, verified, role, blocked, created_at AS "createdAt",
   signed_in_at AS "signedInAt" FROM users`;
-const rules = 'SELECT id, kind, value, role, created_at AS "createdAt", created_by AS "createdBy" FROM access_rules';
+const organisations = 'SELECT id, name, created_at AS "createdAt" FROM organisations ORDER BY created_at, id';
+const projects = 'SELECT id, name, organisation_id AS organisation FROM projects ORDER BY id';
+const organisationGrants = 'SELECT holder, organisation, role FROM organisation_grants';
 const events = `SELECT id, at, kind, action, actor, target, project, address, outcome, detail,
   repeat_key AS "repeatKey", count, owner FROM audit_events`;
 
-type UserRow = Omit<User, 'own' | 'blocked'> & { own: number; blocked: number };
+type UserRow = Omit<User, 'verified' | 'blocked'> & { verified: number; blocked: number };
 
-const userOf = (row: UserRow): User => ({ ...row, own: row.own === 1, blocked: row.blocked === 1 });
+const userOf = (row: UserRow): User => ({ ...row, verified: row.verified === 1, blocked: row.blocked === 1 });
 
 async function allUsers(sql: Sql): Promise<User[]> {
   return (await rows<UserRow>(sql, `${users} ORDER BY created_at, actor`)).map(userOf);
 }
 
-async function stateOf(sql: Sql, now: string): Promise<AccessState> {
+async function stateOf(sql: Sql, now: string): Promise<FullState> {
   const found = await allUsers(sql);
-  const allRules = await rows<Rule>(sql, `${rules} ORDER BY created_at, id`);
   const grants = await rows<Grant>(sql, 'SELECT holder, project, role FROM grants ORDER BY holder, project');
+  const wholes = await rows<OrganisationGrant>(sql, `${organisationGrants} ORDER BY holder, organisation`);
   const live = await rows<{ account: string; n: number }>(
     sql,
     'SELECT account, count(*) AS n FROM sessions WHERE expires_at > $1 AND account IS NOT NULL GROUP BY account',
     [now],
   );
-  const sessions = Object.fromEntries(live.map((row) => [row.account, Number(row.n)]));
-  const projects = await rows<{ id: string; name: string }>(sql, 'SELECT id, name FROM projects ORDER BY id');
   const tokens = await rows<AccessState['tokens'][number]>(
     sql,
     'SELECT id, owner, name FROM tokens WHERE revoked_at IS NULL AND expires_at > $1',
     [now],
   );
-  const machines = await liveAccounts(sql);
-  return { users: found, rules: allRules, grants, sessions, projects, tokens, machines };
+  return {
+    users: found,
+    grants,
+    organisationGrants: wholes,
+    organisations: await rows<Organisation>(sql, organisations),
+    sessions: Object.fromEntries(live.map((row) => [row.account, Number(row.n)])),
+    projects: await rows<ProjectRef>(sql, projects),
+    tokens,
+    machines: await liveAccounts(sql),
+  };
 }
 
-async function stateFor(sql: Sql, actor: string): Promise<AccessState> {
+/** What one person's request needs: their own row and grants, and where every project is. */
+async function stateFor(sql: Sql, actor: string): Promise<FullState> {
   const found = await one<UserRow>(sql, `${users} WHERE actor = $1`, [actor]);
-  if (!found) return { users: [], rules: [], grants: [], sessions: {}, projects: [], tokens: [], machines: [] };
-  const user = userOf(found);
-  const email = user.email ? normaliseEmail(user.email) : undefined;
-  const matching = email
-    ? await rows<Rule>(sql, `${rules} WHERE (kind = 'email' AND value = $1) OR (kind = 'domain' AND value = $2)`, [
-        email,
-        email.slice(email.lastIndexOf('@') + 1),
-      ])
-    : [];
-  const holders = [actor, ...matching.map((rule) => rule.id)];
-  const grants = await rows<Grant>(sql, 'SELECT holder, project, role FROM grants WHERE holder = ANY($1)', [holders]);
-  return { users: [user], rules: matching, grants, sessions: {}, projects: [], tokens: [], machines: [] };
+  return {
+    users: found ? [userOf(found)] : [],
+    grants: await rows<Grant>(sql, 'SELECT holder, project, role FROM grants WHERE holder = $1', [actor]),
+    organisationGrants: await rows<OrganisationGrant>(sql, `${organisationGrants} WHERE holder = $1`, [actor]),
+    organisations: await rows<Organisation>(sql, organisations),
+    sessions: {},
+    projects: await rows<ProjectRef>(sql, projects),
+    tokens: [],
+    machines: [],
+  };
 }
 
 /** One audit row, also written by the project removal inside its transaction. */
@@ -78,18 +84,18 @@ export async function insertAuditEvent(sql: Sql, e: AuditEvent): Promise<void> {
 
 async function putUser(sql: Sql, u: User): Promise<void> {
   await sql.query(
-    `INSERT INTO users (actor, issuer, subject, name, email, role, own, blocked, created_at, signed_in_at)
+    `INSERT INTO users (actor, issuer, subject, name, email, verified, role, blocked, created_at, signed_in_at)
      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
-     ON CONFLICT (actor) DO UPDATE SET name = excluded.name, email = excluded.email, role = excluded.role,
-       own = excluded.own, blocked = excluded.blocked, signed_in_at = excluded.signed_in_at`,
+     ON CONFLICT (actor) DO UPDATE SET name = excluded.name, email = excluded.email, verified = excluded.verified,
+       role = excluded.role, blocked = excluded.blocked, signed_in_at = excluded.signed_in_at`,
     [
       u.actor,
       u.issuer,
       u.subject,
       u.name,
       u.email,
+      Number(u.verified),
       u.role,
-      Number(u.own),
       Number(u.blocked),
       u.createdAt,
       u.signedInAt,
@@ -107,19 +113,39 @@ async function setGrants(sql: Sql, holder: string, grants: readonly Omit<Grant, 
     ]);
 }
 
+async function applyOrganisations(sql: Sql, write: Write): Promise<void> {
+  if ('putOrganisation' in write) {
+    const o = write.putOrganisation;
+    await sql.query(
+      `INSERT INTO organisations (id, name, created_at) VALUES ($1, $2, $3)
+       ON CONFLICT (id) DO UPDATE SET name = excluded.name`,
+      [o.id, o.name, o.createdAt],
+    );
+  } else if ('dropOrganisation' in write) {
+    await sql.query('DELETE FROM organisations WHERE id = $1', [write.dropOrganisation]);
+  } else if ('moveProject' in write) {
+    const { project, organisation } = write.moveProject;
+    await sql.query('UPDATE projects SET organisation_id = $1 WHERE id = $2', [organisation, project]);
+    await sql.query('DELETE FROM grants WHERE project = $1', [project]);
+  }
+}
+
 async function applyPeople(sql: Sql, write: Write): Promise<void> {
   if ('putUser' in write) await putUser(sql, write.putUser);
   else if ('setGrants' in write) await setGrants(sql, write.setGrants.holder, write.setGrants.grants);
-  else if ('addRule' in write) {
-    const r = write.addRule;
-    await sql.query(
-      'INSERT INTO access_rules (id, kind, value, role, created_at, created_by) VALUES ($1, $2, $3, $4, $5, $6)',
-      [r.id, r.kind, r.value, r.role, r.createdAt, r.createdBy],
-    );
-  } else if ('dropRule' in write) {
-    await sql.query('DELETE FROM access_rules WHERE id = $1', [write.dropRule]);
-    await setGrants(sql, write.dropRule, []);
-  }
+  else if ('setOrganisationGrant' in write) {
+    const { holder, organisation, role } = write.setOrganisationGrant;
+    await sql.query('DELETE FROM organisation_grants WHERE holder = $1 AND organisation = $2', [holder, organisation]);
+    if (role)
+      await sql.query('INSERT INTO organisation_grants (holder, organisation, role) VALUES ($1, $2, $3)', [
+        holder,
+        organisation,
+        role,
+      ]);
+  } else if ('dropGrantsOf' in write) {
+    await setGrants(sql, write.dropGrantsOf, []);
+    await sql.query('DELETE FROM organisation_grants WHERE holder = $1', [write.dropGrantsOf]);
+  } else await applyOrganisations(sql, write);
 }
 
 async function endAccounts(sql: Sql, accounts: readonly (string | null)[]): Promise<void> {
@@ -175,11 +201,21 @@ function filterOf(query: AuditQuery): { sql: string; values: unknown[] } {
   return { sql: parts.join(' AND '), values };
 }
 
+/** The access state and its writes, for another store's transaction: a publication asks who may,
+    and a project's removal revokes tokens. */
+export const postgresAccessIn = (sql: Sql) => ({
+  state: (now: string): Promise<FullState> => stateOf(sql, now),
+  apply: async (writes: readonly Write[]): Promise<void> => {
+    for (const write of writes) await apply(sql, write);
+  },
+});
+
 export function postgresAccessStore(pool: pg.Pool): AccessStore {
   return {
     state: async (now) => stateOf(pool, now),
     stateFor: async (actor) => stateFor(pool, actor),
     users: async () => allUsers(pool),
+    organisations: async () => rows<Organisation>(pool, organisations),
     owner: async () => {
       const found = await one<UserRow>(pool, `${users} WHERE role = 'owner'`);
       return found && userOf(found);

@@ -1,6 +1,7 @@
 /* The Service accounts tab (decision 022, stage 3; docs/design/reference/access-services-*): the
    registered machines, and those the provider vouched for that are not registered. */
 import { useRef, useState } from 'react';
+import { useAccount } from '../../app/account.js';
 import { ConfirmDialog } from '../../components/ConfirmDialog.js';
 import { problemOf, when } from './member-data.js';
 import { MachineDialog, type Target } from './MachineDialog.js';
@@ -15,6 +16,14 @@ import {
   type Accounts,
   type Seen,
 } from './machine-data.js';
+
+/** The organisations an account covers; null is every one, and later ones too. */
+function Covers({ organisations }: { organisations: Account['organisations'] }) {
+  const known = useAccount().data?.organisations ?? [];
+  if (!organisations) return <>All projects</>;
+  const names = organisations.map((id) => known.find((found) => found.id === id)?.name ?? id);
+  return <>All projects in {names.join(', ')}</>;
+}
 
 /** Long subjects keep their ends: "6f1c…9a42". */
 const short = (subject: string) => (subject.length > 16 ? `${subject.slice(0, 4)}…${subject.slice(-4)}` : subject);
@@ -39,7 +48,8 @@ function Row({ account, onEdit, onToggle, onDelete }: RowProps) {
         </span>
       </span>
       <span>
-        <span className="ac-narrow">Projects: </span>All projects
+        <span className="ac-narrow">Projects: </span>
+        <Covers organisations={account.organisations} />
       </span>
       <span className="ac-chips">
         {account.permissions.map((permission) => (

@@ -2,6 +2,7 @@
    Creating or appending runs in one transaction holding the write lock. */
 import type pg from 'pg';
 import type { DesignStore, DesignVersion, NewDesignVersion } from '../../ports/design-store.js';
+import { postgresElsewhere } from './elsewhere.js';
 import { one, rows, transaction, type Sql } from './sql.js';
 
 const columns = 'id, seq, name, message, created_at AS "createdAt", created_by AS "by" FROM design_versions';
@@ -16,7 +17,8 @@ const q = {
   files: 'SELECT path, sha256 FROM design_version_files WHERE version_id = $1 ORDER BY path',
   names: 'SELECT id, seq, name FROM design_versions WHERE project_id = $1 AND name IS NOT NULL ORDER BY seq',
   named: 'SELECT count(*) AS n FROM design_versions WHERE project_id = $1 AND name IS NOT NULL',
-  project: "INSERT INTO projects (id, name, kind, created_at) VALUES ($1, $2, 'design', $3)",
+  project: `INSERT INTO projects (id, name, kind, created_at, organisation_id)
+            VALUES ($1, $2, 'design', $3, COALESCE($4, (SELECT id FROM organisations ORDER BY created_at, id LIMIT 1)))`,
   both: "UPDATE projects SET kind = 'design' WHERE id = $1",
   blob: 'INSERT INTO blobs (sha256, size, created_at) VALUES ($1, $2, $3) ON CONFLICT (sha256) DO NOTHING',
   version:
@@ -68,9 +70,10 @@ export function postgresDesignStore(pool: pg.Pool): DesignStore {
     create: (project, next) =>
       transaction(pool, async (sql) => {
         const existing = await one<{ kind: string }>(sql, q.kind, [project.id]);
+        if (await postgresElsewhere(sql, project.id, project.organisation)) return 'elsewhere';
         if (existing?.kind === 'design') return 'taken';
         if (existing) await sql.query(q.both, [project.id]);
-        else await sql.query(q.project, [project.id, project.name, next.at]);
+        else await sql.query(q.project, [project.id, project.name, next.at, project.organisation]);
         await insertDesignVersion(sql, project.id, 1, next);
         return 'created';
       }),

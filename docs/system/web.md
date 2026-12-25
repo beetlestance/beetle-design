@@ -7,6 +7,10 @@ it. Review state, comparison and export screens are in [review](review.md),
 
 ## Home (`features/home`)
 
+- Projects are those of one organisation. The top bar names it (`components/OrgSwitcher.tsx`): a
+  menu of your organisations with their project counts, **Members and settings** for its Admin and
+  **New organisation** for the Owner and installation Admins; with one organisation and none of
+  those, the name alone. The browser remembers the one open (`app/organisations.ts`).
 - No answer for 400 ms: "Opening projects". No answer or a contract break: "Beetle Design is
   not answering" with **Retry**, never an empty list.
 - One row of title, search, chips and **Add project**, then **Uploads** not yet published (open with
@@ -17,12 +21,16 @@ it. Review state, comparison and export screens are in [review](review.md),
   newest revision), the name, a dot for a design, one status line and the progress bar. A design
   counts screens and names the states that do not load, checked in this browser; screenshots count
   states. Its version and date show on hover and focus, and on touch are in the card's menu (under
-  the status where there is no menu). The menu has **Remove**, for the project's Admin.
+  the status where there is no menu). The menu has **Move to another organisation**, for an Admin of its organisation and of
+  another, and **Remove**, for the project's Admin. The move dialog lists who will gain access, have
+  another role or lose access; where only the Owner may move it, it says why and Move stays off.
 - Search is by name. The chips' counts do not follow the search (`tally.ts`): **Needs you** is a fix
   to check or something not decided; **Changes requested**; **Approved** (everything is);
   **Examples**. Examples are counted in **All** and **Examples** only, and no other chip lists them. Nothing to show says why in the middle, with one way out.
-- With no project at all: "No projects yet." and **Add project**. Its dialog has three cards: With
-  your agent (the MCP address, the Claude Code command, a first request), Command line (install,
+- An organisation with no project says "No projects in <name> yet.", with **Add project** for its
+  Admin. A new project goes into the open organisation; the dialog says so, and the push command
+  names it with `--organisation` when it is not the default. The dialog has three cards: With
+  your agent (the MCP address, the command for Claude Code or Codex, a first request), Command line (install,
   sign in, push; Create a token) and Upload a .zip (read by `home/upload` and sent like a push;
   Playwright output opens the [import dialog](imports.md#staged-imports)).
 - An unknown `/projects/sample/...` link points to `_sample` with the same query.
@@ -47,21 +55,20 @@ Pieces every screen uses, so a screen only arranges them.
 ## Chrome and Installation
 
 Top right: **Docs** (`/docs/`), the theme button and, on Home, the account menu (email, role,
-provider, **Installation** for the Owner and Admins, **Your tokens**, **Sign out** over the network). The theme
+provider, **Installation** for the Owner and installation Admins, **Your tokens**, **Sign out** over the network). The theme
 follows the system until chosen; `localStorage`, applied before first paint by
 `public/theme.js` (`data-theme`).
 
-Installation (`/installation`, `features/installation`, Owner and Admins), tabs by `?tab=`:
+Installation (`/installation`, `features/installation`, Owner and installation Admins), tabs by `?tab=`:
 
 - **General:** Access, Sign-in provider, Owner, Connect an agent (the `/mcp` address with Copy,
   the `claude mcp add` line with the address alone, the token alternative with a link to the
   Tokens tab, and the skill download), Sessions
   with **Sign out** and **Sign out everywhere**.
-- **Members:** people and invited emails with role, projects and last seen; the role picker,
-  a person's projects dialog, **Remove** with a confirmation, **Allow again** for a blocked
-  person, **Invite by email** (copies the sign-in address), and the domain rules. An Admin sees
-  the Owner and every Admin fixed. "Network only" locally.
-- **Service accounts:** name, client ID (or subject), permissions on all projects, last use,
+- **Members:** everyone who has signed in, those with no access yet first, with **Give access**
+  (organisation, role, projects); installation Admin is given by the Owner only; **Block** asks
+  first. "Network only" locally.
+- **Service accounts:** name, client ID (or subject), permissions, the organisations covered, last use,
   **Edit**, **Disable**/**Enable** and **Delete** with a confirmation; **Register machine**, and
   **Seen, not registered** with **Register**, which fills the subject and client ID. It says why
   when off; "Network only" locally.
@@ -83,11 +90,19 @@ warning naming its host, and only read is ticked), with **Deny** and **Approve**
 for a Viewer); an answered or expired request says the sign-in is over. No Docs link or account
 menu.
 
-Roles (`app/account.ts`): Home shows Add project and uploads to the Owner and Admins, and
-**Remove** on a project only to its Admin. A Reviewer's review shows the decisions and a
-**Reviewer** chip; a Viewer's draws no write control and shows **Viewer · read only**, and
-`c`, `a` and `r` say read only in Review's status line. A project Admin who is not an
-installation Admin has no screen for members or uploads yet; the API serves both.
+**No access yet** (`components/NoAccess.tsx`): a person with no role sees this, their name, email
+and **Sign out** on every route.
+
+Organisation (`/organisations/{id}`, `features/organisation`), tabs by `?tab=`, for its Admin:
+
+- **Members:** its people and roles, on the whole organisation or chosen projects. **Add person**
+  picks from everyone (installation) or takes an exact email, looked up as it is typed.
+- **General:** the name; **Delete** for the installation, off while it holds a project or is the last.
+
+Roles (`app/account.ts`): Home shows Add project and uploads to an organisation's Admin. A
+Reviewer's review shows the decisions and a **Reviewer** chip; a Viewer's draws no write control
+and shows **Viewer · read only**, and `c`, `a` and `r` say read only in Review's status line. A
+project Admin who is not an Admin of its organisation has no screen for members; the API serves it.
 
 Text fields (the invite and import fields, the Matrix search, the comment box and the copied link) have a 3:1 boundary, `--field-line` (hover `--field-line-hover`), and a 1.5 px ink ring on focus; the comment box fills with `--float`.
 

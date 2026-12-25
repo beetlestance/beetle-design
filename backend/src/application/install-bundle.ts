@@ -4,6 +4,7 @@ import { isOwnProjectId } from '../domain/project.js';
 import { fail, type Outcome, type UploadStatus } from '../domain/upload.js';
 import { createUpload } from './create-upload.js';
 import type { UploadDeps } from './deps.js';
+import type { Publisher } from './publisher.js';
 import { receiveChunk } from './receive-chunk.js';
 import { sealUpload, uploadStatus } from './seal-upload.js';
 
@@ -27,6 +28,7 @@ export interface Installed {
 /** Where a pushed or imported bundle goes, and the design's version it was built from. */
 export interface Destination {
   project?: string;
+  organisation?: string;
   design?: string;
 }
 
@@ -44,6 +46,7 @@ export async function startBundle(
   deps: UploadDeps,
   files: readonly SourceFile[],
   to: Destination | OwnProject,
+  by?: Publisher,
 ): Promise<Installed> {
   const own = 'own' in to ? to.own : undefined;
   const pushed = 'own' in to ? {} : to;
@@ -66,7 +69,7 @@ export async function startBundle(
     const problem = await sendBlob(deps, id, byHash.get(sha256) as SourceFile, chunkSize);
     if (problem) return { uploadId: id, outcome: problem };
   }
-  return { uploadId: id, outcome: await sealUpload(deps, id) };
+  return { uploadId: id, outcome: await sealUpload(deps, id, by) };
 }
 
 const inMemory = (file: BundleFile): SourceFile => ({

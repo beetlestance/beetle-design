@@ -48,7 +48,8 @@ function Provider({ provider }: { provider: NonNullable<Facts['provider']> }) {
         <code>{provider.issuer}</code> · client <code>{provider.clientId}</code>
       </p>
       <p className="dim">
-        Nobody has a password here. Everyone in Members signs in with it; each needs a verified email.
+        Nobody has a password here. Whoever it lets sign in appears in Members, with no access until an Admin gives a
+        role.
       </p>
     </SetRow>
   );

@@ -82,7 +82,7 @@ async function sendBatch(at: Settings, started: Started, files: LocalFile[], fol
 export async function sendFolder(
   at: Settings,
   folder: string,
-  target: { project?: string | undefined; design?: string | undefined },
+  target: { project?: string | undefined; organisation?: string | undefined; design?: string | undefined },
 ): Promise<string> {
   const files = await filesIn(folder);
   if (!files.some((file) => file.path === 'manifest.json'))

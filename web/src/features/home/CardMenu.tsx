@@ -1,19 +1,22 @@
-/* A card's quiet menu: when its version arrived, for touch, and Remove. */
+/* A card's quiet menu: when its version arrived, for touch, then moving and removing it. */
 import { usePopup } from '../../components/usePopup.js';
 import { tip } from '../../components/HoverLabel.js';
 import { Icon } from '../../components/Icon.js';
 
+export type CardAction = ((opener: HTMLElement) => void) | undefined;
+
 interface Props {
   name: string;
   meta: string;
-  onRemove: (opener: HTMLElement) => void;
+  onMove: CardAction;
+  onRemove: CardAction;
 }
 
-export function CardMenu({ name, meta, onRemove }: Props) {
+export function CardMenu({ name, meta, onMove, onRemove }: Props) {
   const { open, setOpen, button, menu, close, onKeyDown } = usePopup();
-  const remove = () => {
+  const act = (action: CardAction) => () => {
     close();
-    if (button.current) onRemove(button.current);
+    if (button.current) action?.(button.current);
   };
   return (
     <div className="home-more">
@@ -44,10 +47,17 @@ export function CardMenu({ name, meta, onRemove }: Props) {
           onKeyDown={onKeyDown}
         >
           <p className="home-menu-head">{meta}</p>
-          <button type="button" role="menuitem" onClick={remove}>
-            <Icon name="trash" />
-            Remove
-          </button>
+          {onMove && (
+            <button type="button" role="menuitem" onClick={act(onMove)}>
+              Move to another organisation
+            </button>
+          )}
+          {onRemove && (
+            <button type="button" role="menuitem" onClick={act(onRemove)}>
+              <Icon name="trash" />
+              Remove
+            </button>
+          )}
         </div>
       )}
     </div>

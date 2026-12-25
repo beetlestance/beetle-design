@@ -132,7 +132,12 @@ export interface Edit extends Place {
 export async function addDesign(
   deps: EditDeps,
   project: string,
-  { files, message, by }: { files: readonly DesignText[]; message: string | null; by: string },
+  {
+    files,
+    message,
+    by,
+    organisation,
+  }: { files: readonly DesignText[]; message: string | null; by: string; organisation: string | null },
 ): Promise<Outcome<DesignCreateResponse>> {
   // Checked before ids are given, which needs well-shaped markup.
   const problems = designProblems(files);
@@ -143,8 +148,9 @@ export async function addDesign(
     text: path.endsWith('.html') ? ensureIds(text, deps.random).text : text,
   }));
   const { name } = JSON.parse(files.find((f) => f.path === 'design.json')?.text ?? '{}') as DesignFile;
-  const created = await createDesign(deps, { id: project, name, files: identified, message, by });
+  const created = await createDesign(deps, { id: project, name, files: identified, message, by, organisation });
   if (!created.ok) return created;
+  if (created.value === 'elsewhere') return fail(404, 'project_not_found', 'No such project.');
   if (created.value === 'taken')
     return fail(409, 'design_exists', 'The project has a design already; edit it with operations.');
   const [design, { versions }] = await Promise.all([deps.designs.design(project), deps.designs.versions(project, 1)]);

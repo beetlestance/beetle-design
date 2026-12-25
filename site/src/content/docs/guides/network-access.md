@@ -32,15 +32,18 @@ OpenID Connect (OIDC) provider and put a TLS reverse proxy in front of Design.
 Open Design and select **Sign in with** your provider's host. The first sign-in must use the configured email
 and your provider must report it as verified. Design then remembers the provider's
 stable account ID. Changing the email setting later does not transfer ownership.
-If the email is not verified, or an account the owner has not allowed signs in, the sign-in
-page says so and nothing is saved; **Use another account** asks the provider for its sign-in
+Before the owner has signed in, any other email, or an email the provider has not verified, is
+refused; so is a blocked person later. The sign-in page says so and nothing is saved; **Use another account** asks the provider for its sign-in
 form again.
 
-To let other people in, open **Installation**, **Members**, **Invite by email**: an exact email,
-or `@example.com` for everyone with an address at that domain (not its subdomains), as
-Reviewer or Viewer, on every project or chosen ones. They sign in with the same provider and
-need a verified email. Admin is given to a person after they have signed in. Removing a person
-signs them out at once. See [roles](/guides/installation/#roles).
+To let other people in, send them the installation's address. They sign in with the same
+provider, which must allow them, and see **No access yet** until you open **Installation**,
+**Members** and select **Give access**. There are no invitations. Removing someone or blocking
+them takes effect at once. See [roles](/guides/installation/#roles).
+
+If your provider lets anyone register or sign in (a public Google or GitHub connection, or open
+self-registration), anyone can appear in **Members** with no access. They see no project, but the
+list fills with strangers: restrict who the provider lets in if that matters.
 
 When upgrading an existing network installation, configure OIDC before starting
 the new release. Projects, reviews, and access tokens stay in the data volume.

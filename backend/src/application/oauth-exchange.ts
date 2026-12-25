@@ -2,7 +2,7 @@
    transaction that writes it. A code works once; using it again revokes the token it made. A
    wrong detail ends the code too. */
 import { createHash } from 'node:crypto';
-import { accessIndex, ownerStanding, standingOf, type AccessState, type Standing } from '../domain/access.js';
+import { hasAccess, ownerStanding, standingOf, type AccessState, type Standing } from '../domain/access.js';
 import type { AuditEvent } from '../domain/audit.js';
 import { localActor } from '../domain/people.js';
 import { oauthLimits, oauthTokenName, type Authorization } from '../domain/oauth.js';
@@ -33,7 +33,8 @@ const invalid: Exchanged = { ok: false, error: 'invalid_grant' };
 const standingFor = (state: AccessState, owner: string | null): Standing | undefined => {
   if (owner === null || owner === localActor) return ownerStanding;
   const user = state.users.find((found) => found.actor === owner);
-  return user && standingOf(accessIndex(state), user);
+  const standing = user && standingOf(state, user);
+  return standing && hasAccess(standing) ? standing : undefined;
 };
 
 /** An audit row of a request that has no session: the person who approved, from this address. */

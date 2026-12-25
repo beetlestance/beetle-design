@@ -142,7 +142,7 @@
       "path": "/members",
       "response": "members-response",
       "status": 200,
-      "auth": "session; Owner or Admin (403 forbidden_role)"
+      "auth": "session; Owner or installation Admin (403 forbidden_role)"
     },
     {
       "name": "changeMember",
@@ -151,40 +151,7 @@
       "request": "member-request",
       "response": "member",
       "status": 200,
-      "auth": "session + csrf; Owner or Admin; only the Owner gives or takes Admin (403 owner_only); 404 member_not_found, 409 not_signed_in"
-    },
-    {
-      "name": "removeMember",
-      "method": "DELETE",
-      "path": "/members/{member}",
-      "response": "member-removal-response",
-      "status": 200,
-      "auth": "session + csrf; Owner or Admin; 403 owner_only, 404 member_not_found; ends their sessions"
-    },
-    {
-      "name": "listAccessRules",
-      "method": "GET",
-      "path": "/access-rules",
-      "response": "access-rules-response",
-      "status": 200,
-      "auth": "session; Owner or Admin (403 forbidden_role)"
-    },
-    {
-      "name": "addAccessRule",
-      "method": "POST",
-      "path": "/access-rules",
-      "request": "access-rule-request",
-      "response": "access-rule",
-      "status": 201,
-      "auth": "session + csrf; Owner or Admin; 400 invalid_access_rule with reason format, wildcard or owner; 409 access_rule_exists, access_rules_full, already_member, access_rules_need_network"
-    },
-    {
-      "name": "removeAccessRule",
-      "method": "DELETE",
-      "path": "/access-rules/{rule}",
-      "response": "access-rule-removal-response",
-      "status": 200,
-      "auth": "session + csrf; Owner or Admin; ends the sessions of those nothing else admits; 404 access_rule_not_found"
+      "auth": "session + csrf; Owner or installation Admin; installation is the Owner's alone and only the Owner blocks an Admin (403 owner_only); 404 member_not_found"
     },
     {
       "name": "listProjectMembers",
@@ -200,14 +167,14 @@
       "path": "/projects/{project}/members/{member}",
       "request": "project-member-request",
       "status": 204,
-      "auth": "session + csrf; the project's Admin; 403 owner_only, 404 member_not_found, 409 installation_admin, not_signed_in"
+      "auth": "session + csrf; the project's Admin; only the Owner gives or takes Admin (403 owner_only); 404 member_not_found (nobody with a role in its organisation), 409 installation_admin"
     },
     {
       "name": "removeProjectMember",
       "method": "DELETE",
       "path": "/projects/{project}/members/{member}",
       "status": 204,
-      "auth": "session + csrf; the project's Admin; 404 member_not_found"
+      "auth": "session + csrf; the project's Admin; takes the role on this project alone; 403 owner_only, 404 member_not_found"
     },
     {
       "name": "readAudit",
@@ -224,6 +191,97 @@
       "response": "projects-response",
       "status": 200,
       "auth": "session"
+    },
+    {
+      "name": "listOrganisations",
+      "method": "GET",
+      "path": "/organisations",
+      "response": "organisations-response",
+      "status": 200,
+      "auth": "session, or a token with read"
+    },
+    {
+      "name": "createOrganisation",
+      "method": "POST",
+      "path": "/organisations",
+      "request": "organisation-request",
+      "response": "organisation-response",
+      "status": 201,
+      "auth": "session + csrf; Owner or installation Admin"
+    },
+    {
+      "name": "renameOrganisation",
+      "method": "PATCH",
+      "path": "/organisations/{organisation}",
+      "request": "organisation-request",
+      "response": "organisation-response",
+      "status": 200,
+      "auth": "session + csrf; its Admin; 403 forbidden_role, 404 organisation_not_found"
+    },
+    {
+      "name": "deleteOrganisation",
+      "method": "DELETE",
+      "path": "/organisations/{organisation}",
+      "status": 204,
+      "auth": "session + csrf; Owner or installation Admin; 404 organisation_not_found, 409 organisation_not_empty, last_organisation"
+    },
+    {
+      "name": "listOrganisationMembers",
+      "method": "GET",
+      "path": "/organisations/{organisation}/members",
+      "response": "organisation-members-response",
+      "status": 200,
+      "auth": "session; its Admin; 403 forbidden_role, 404 organisation_not_found"
+    },
+    {
+      "name": "lookUpMember",
+      "method": "POST",
+      "path": "/organisations/{organisation}/members/lookup",
+      "request": "member-lookup-request",
+      "response": "member-lookup-response",
+      "status": 200,
+      "auth": "session + csrf; its Admin; 429 too_many_attempts past 30 a minute"
+    },
+    {
+      "name": "addOrganisationMember",
+      "method": "POST",
+      "path": "/organisations/{organisation}/members",
+      "request": "organisation-member-add-request",
+      "response": "organisation-member-response",
+      "status": 201,
+      "auth": "session + csrf; its Admin, by email; Owner or installation Admin also by id; 403 owner_only, 404 member_not_found, organisation_not_found, project_not_found, 409 already_member, installation_admin, no_access_left"
+    },
+    {
+      "name": "setOrganisationMember",
+      "method": "PUT",
+      "path": "/organisations/{organisation}/members/{member}",
+      "request": "organisation-member-request",
+      "response": "organisation-member-response",
+      "status": 200,
+      "auth": "session + csrf; its Admin; 403 owner_only, 404 member_not_found, organisation_not_found, project_not_found, 409 installation_admin, no_access_left"
+    },
+    {
+      "name": "removeOrganisationMember",
+      "method": "DELETE",
+      "path": "/organisations/{organisation}/members/{member}",
+      "status": 204,
+      "auth": "session + csrf; its Admin; 403 owner_only, 404 member_not_found, organisation_not_found"
+    },
+    {
+      "name": "previewProjectMove",
+      "method": "GET",
+      "path": "/projects/{project}/move?organisation={organisation}",
+      "response": "project-move-response",
+      "status": 200,
+      "auth": "session; Admin of both organisations; 403 forbidden_role, 404 project_not_found, organisation_not_found, 409 same_organisation"
+    },
+    {
+      "name": "moveProject",
+      "method": "POST",
+      "path": "/projects/{project}/move",
+      "request": "project-move-request",
+      "status": 204,
+      "auth": "session + csrf; Admin of both organisations; 403 forbidden_role, 404 project_not_found, organisation_not_found, 409 same_organisation"
     },
     {
       "name": "removeProject",
@@ -474,7 +532,7 @@
     {
       "name": "importArchive",
       "method": "POST",
-      "path": "/imports/{format}?project={project}&revision={revision}&design={design}&dryRun={dryRun}&keep={keep}",
+      "path": "/imports/{format}?project={project}&organisation={organisation}&revision={revision}&design={design}&dryRun={dryRun}&keep={keep}",
       "request": "application/zip, at most 4 GiB; format is bundle or playwright; every query option is optional; design is the named version it was built from and needs project (422 design_version_unknown); keep=true needs dryRun=true and answers staged",
       "response": "import-response",
       "status": 202,

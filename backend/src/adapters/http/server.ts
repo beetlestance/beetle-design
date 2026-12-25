@@ -25,6 +25,7 @@ import { cliRoutes } from './cli-routes.js';
 import { commentExportRoutes } from './comment-export-routes.js';
 import { installationRoutes } from './installation-routes.js';
 import { memberRoutes } from './member-routes.js';
+import { organisationRoutes } from './organisation-routes.js';
 import { auditRoutes } from './audit-routes.js';
 import { serviceAccountRoutes } from './service-account-routes.js';
 import { directoryOf, tokenIdsIn } from '../../domain/people.js';
@@ -105,6 +106,9 @@ export const serverLimits = {
   maxHeaderSize: maxHeaderBytes,
 } as const;
 
+/** Lookups of a person by email, and adds by one, each person's together. */
+const lookupsPerMinute = 30;
+
 type Sessions = ReturnType<typeof sessions>;
 
 /** Who a change is by, for its audit row. */
@@ -118,7 +122,7 @@ const editorOf =
 /** The Installation page: who reaches the installation and how, members, service accounts,
     tokens and the audit list. */
 function accessRoutes(scope: FastifyInstance, options: ServerOptions, session: Sessions) {
-  const { access, origin, mcpOrigin, people, oidc, now, newId, projects, tokens, transient } = options.session;
+  const { access, origin, mcpOrigin, people, now, newId, projects, tokens, transient } = options.session;
   const creates = transient.limiter('token-create', tokenCreatesPerMinute, 60_000);
   tokenRoutes(scope, {
     access: people,
@@ -140,15 +144,18 @@ function accessRoutes(scope: FastifyInstance, options: ServerOptions, session: S
   });
   const owner = () => people.owner();
   installationRoutes(scope, { access, origin, provider: options.provider, owner });
-  memberRoutes(scope, {
+  const lookups = transient.limiter('member-lookup', lookupsPerMinute, 60_000);
+  const memberDeps = {
     access: people,
     projects,
     now,
     newId,
     mode: access,
-    ownerEmail: oidc?.ownerEmail,
     editorOf: editorOf(session),
-  });
+    allowLookup: async (actor: string) => lookups.allow(actor),
+  };
+  memberRoutes(scope, memberDeps);
+  organisationRoutes(scope, { ...memberDeps, standingOf: (request) => session.callerOf(request).standing });
   const { machines, machineTokens } = options.session;
   serviceAccountRoutes(scope, {
     access: people,
@@ -213,7 +220,7 @@ function browserRoutes(
   });
   viewerRoutes(scope, options.store, options.uploads.blobs, standingOf);
   compareRoutes(scope, compareDeps);
-  activityRoutes(scope, options.uploads, standingOf);
+  activityRoutes(scope, options.uploads, { standingOf, projects: options.session.projects });
   commentExportRoutes(scope, exportDeps);
   designRoutes(scope, designDeps, directory);
   agentSkillRoutes(scope, options.session.origin.origin, options.session.mcpOrigin.origin);
@@ -244,7 +251,20 @@ const clockOf = ({ runtime }: ServerOptions['uploads']) => ({
   newId: () => runtime.newId(),
 });
 
+/** Where projects and organisations are, for judging where an upload goes. */
+const placesOf =
+  ({ session: { projects, people } }: ServerOptions) =>
+  async () => ({ projects: await projects(), organisations: await people.organisations() });
+
 /** Answered to anyone: whether it is up, and the command, which is this repository's code. */
+/** Sessions for this server, asked again before any route's own preHandler, once a write's body
+    has arrived. */
+function sessionsFor(app: FastifyInstance, options: ServerOptions['session']): Sessions {
+  const session = sessions(options);
+  app.addHook('preHandler', session.recheck);
+  return session;
+}
+
 function openRoutes(app: FastifyInstance, { version, schema, cli }: ServerOptions): void {
   app.get('/api/v1/health', async () => ({ status: 'ok' as const, version, schema }));
   cliRoutes(app, cli);
@@ -288,7 +308,7 @@ export function buildServer(options: ServerOptions): FastifyInstance {
   app.addHook('onResponse', async (request) => deadline.stop(request));
 
   openRoutes(app, options);
-  const session = sessions(options.session);
+  const session = sessionsFor(app, options.session);
   const compareDeps = compareDepsOf(options);
   const { people, tokens, machines } = options.session;
   const reviewDeps = {
@@ -310,7 +330,7 @@ export function buildServer(options: ServerOptions): FastifyInstance {
   app.register(async (scope) => session.routes(scope));
   app.register(async (scope) => browserRoutes(scope, options, session, { compareDeps, exportDeps, designDeps }));
   const { guard, callerOf, refused } = session;
-  const credentials = { guard, callerOf, refused, projects: options.session.projects };
+  const credentials = { guard, callerOf, refused, places: placesOf(options) };
   uploadRoutes(app, options.uploads, credentials);
   const staged = stagedImports((context, error) => options.uploads.runtime.report(context, error));
   const imports = { ...options.uploads, importer: options.importer, importing: { busy: false }, staged };

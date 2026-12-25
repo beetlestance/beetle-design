@@ -43,6 +43,6 @@ export function auditRoutes(app: FastifyInstance, deps: AuditDeps, callerOf: (re
           ),
         );
     const caller = callerOf(request);
-    return listAudit(deps, query, runsInstallation(caller.standing) ? undefined : caller.actor);
+    return listAudit(deps, query, runsInstallation(caller.standing) ? undefined : caller);
   });
 }

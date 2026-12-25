@@ -57,21 +57,31 @@ interface Card {
 
 const variable = <code>BEETLE_DESIGN_OIDC_OWNER_EMAIL</code>;
 
-/** An unverified email: the owner's before there is an owner, else a Viewer's. */
-function unverified(info: SignInResponse | undefined, provider: string, Provider: string): Card {
-  const retry = { action: 'Sign in again', bad: true };
-  if (info && !info.owned)
-    return {
-      ...retry,
-      title: 'Email not verified',
-      lead: `${Provider} did not confirm that the owner’s email is verified, so this installation still has no owner.`,
-      foot: `Verify the email with ${provider}, then sign in again. Nothing was saved.`,
-    };
+/** The owner's email the provider did not vouch for, while there is no owner yet. */
+function unverified(provider: string, Provider: string): Card {
   return {
-    ...retry,
     title: 'Email not verified',
-    lead: `${Provider} did not confirm that the email of the account you signed in with is verified. Viewers are let in by email, so it must be.`,
-    foot: `Verify the email with ${provider}, then sign in again. No session started.`,
+    lead: `${Provider} did not confirm that the owner’s email is verified, so this installation still has no owner.`,
+    foot: `Verify the email with ${provider}, then sign in again. Nothing was saved.`,
+    action: 'Sign in again',
+    bad: true,
+  };
+}
+
+/** An account that may not sign in: blocked, or not the one named to own a new installation. */
+function refused(info: SignInResponse | undefined): Card {
+  const owned = info?.owned !== false;
+  return {
+    title: 'No access to this installation',
+    lead: owned
+      ? 'The account you signed in with is blocked here.'
+      : 'This installation has no owner yet, and the account you signed in with is not the one named to own it.',
+    action: 'Use another account',
+    foot: owned
+      ? 'Ask an Admin of this installation to allow it again. No session started.'
+      : 'Nothing was saved and no session started.',
+    bad: true,
+    again: true,
   };
 }
 
@@ -81,20 +91,13 @@ function accessCard(problem: Problem, info: SignInResponse | undefined): Card | 
   const Provider = info?.provider ?? 'The sign-in provider';
   switch (problem) {
     case 'email_unverified':
-      return unverified(info, provider, Provider);
+      return unverified(provider, Provider);
     case 'not_allowed':
-      return {
-        title: 'No access to this installation',
-        lead: 'The account you signed in with is not the owner and is not allowed as a Viewer.',
-        action: 'Use another account',
-        foot: 'Ask the owner of this installation to add your email or your domain. Nothing was saved and no session started.',
-        bad: true,
-        again: true,
-      };
+      return refused(info);
     case 'session_ended':
       return {
         title: 'Your session ended',
-        lead: `Sessions last ${info?.sessionHours ?? 8} hours, and end at once if the owner removes your access.`,
+        lead: `Sessions last ${info?.sessionHours ?? 8} hours, and end at once if an Admin removes your access.`,
         action: 'Sign in again',
         foot: 'If your access was removed, signing in will say so.',
       };
@@ -143,7 +146,7 @@ function linkCard(info: SignInResponse, host: string): Card {
     title: 'Sign in to open this link',
     lead: `The link opens a review on ${host}. Sign in with ${info.provider} and it opens straight after.`,
     action: `Sign in with ${info.provider}`,
-    foot: 'Only the owner and the people they allow can open it.',
+    foot: 'Only people with a role on its project can open it.',
   };
 }
 
@@ -163,7 +166,7 @@ function card(info: SignInResponse | undefined, problem: Problem | undefined, li
   if (!info)
     return {
       title: 'Sign in to Beetle Design',
-      lead: `${host} · for the owner and the Viewers they allow.`,
+      lead: `${host} · for the people an Admin has given a role.`,
       action: 'Sign in',
     };
   if (!info.owned)
@@ -177,9 +180,9 @@ function card(info: SignInResponse | undefined, problem: Problem | undefined, li
   if (link) return linkCard(info, host);
   return {
     title: 'Sign in to Beetle Design',
-    lead: `${host} · for the owner and the Viewers they allow, with ${info.provider}.`,
+    lead: `${host} · for the people an Admin has given a role, with ${info.provider}.`,
     action: `Sign in with ${info.provider}`,
-    foot: `Viewers open every project and shared link, read only. Your session lasts ${info.sessionHours} hours.`,
+    foot: `A first sign-in gives no access until an Admin gives a role. Your session lasts ${info.sessionHours} hours.`,
   };
 }
 

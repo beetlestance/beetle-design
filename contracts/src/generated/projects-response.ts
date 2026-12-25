@@ -21,6 +21,7 @@ export const projectsResponseSchema = {
         "required": [
           "id",
           "name",
+          "organisation",
           "kind",
           "createdAt",
           "latest",
@@ -215,6 +216,10 @@ export const projectsResponseSchema = {
                 }
               }
             ]
+          },
+          "organisation": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,64}$"
           }
         }
       }

@@ -11,8 +11,8 @@ person who made it, on every project, and never does more than that person's rol
 
 ## Create one
 
-Open your account menu at the top right and select **Your tokens** (the Owner and Admins find it
-as the **Tokens** tab of **Installation**). Select **Create token**, then:
+Open your account menu at the top right and select **Your tokens** (the Owner and
+installation Admins find it as the **Tokens** tab of **Installation**). Select **Create token**, then:
 
 1. Name it after what will use it. Its work is shown as that name and yours: "CI upload · Ada".
 2. Choose when it expires: 30 days, 90 days or 1 year.

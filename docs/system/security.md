@@ -2,8 +2,8 @@
 
 Sessions, sign-in, roles, MCP sign-in and the supply chain. Code: `backend/src/adapters/http/session/`,
 `adapters/http/oauth/`, `domain/oauth.ts`, `application/oauth-{clients,consent,exchange}.ts`,
-`route-access.ts`, `member-routes.ts`, `token-routes.ts`, `session/bearer.ts`, `domain/access.ts`,
-`domain/access-entries.ts`, `domain/tokens.ts`, `application/sign-in.ts`, `application/token-auth.ts`,
+`route-access.ts`, `member-routes.ts`, `organisation-routes.ts`, `upload-access.ts`, `token-routes.ts`, `session/bearer.ts`, `domain/access.ts`,
+`domain/access-upgrade.ts`, `domain/tokens.ts`, `application/sign-in.ts`, `application/token-auth.ts`,
 `session/machine-keys.ts`, `session/machine-bearer.ts`, `application/service-accounts.ts`,
 `bootstrap/config.ts`, `adapters/http/agents/`. Archive and upload limits are in [imports](imports.md) and
 [uploads](uploads.md).
@@ -60,43 +60,61 @@ provider must still advertise the public issuer. `http://` there is for a truste
   else the email's local part; cleaned, at most 120) and email are refreshed at each sign-in,
   from UserInfo when the ID token lacks them.
 - Answers on review screens name actors through `people`, never emails: the person's name,
-  `Owner`, a token as `name · person`, `Agent (push token)` (history) or `Former account`. Emails appear only in the Owner's and
-  Admins' member lists, a project Admin's member list and the audit list.
+  `Owner`, a token as `name · person`, `Agent (push token)` (history) or `Former account`. Emails appear only in the member
+  lists of the installation, an organisation and a project (each for its Admins) and the audit list.
 - Session records keep times, a browser summary ("Firefox on macOS") and the client address
   (`X-Real-IP`, else the socket), listed by opaque id; another account's id is 404.
 
-## Roles (decision 022, stage 3)
+## Organisations and roles (decision 022, stage 3)
+
+Organisations hold projects; every project is in exactly one. An installation has at least one.
 
 | Role | Given on | May |
 | --- | --- | --- |
-| Owner | the installation | Everything; the only one who gives, changes or removes Admin |
-| Admin | the installation or a project | Upload, import and edit designs; use and remove directions; remove the project; manage its Reviewers and Viewers. On the installation also settings, any token, members and audit |
-| Reviewer | every project or chosen ones | Comment, resolve, reopen and decide |
-| Viewer | every project or chosen ones | Read and export comments |
+| Owner | the installation | Everything; the only one who gives, changes or removes Admin anywhere |
+| Admin | the installation | Everything on every organisation and project, except Admin roles and blocking an Admin: settings, any token, the members list, organisations, audit |
+| Admin | an organisation or a project | Upload, import and edit designs; use and remove directions; remove the project; manage its Reviewers and Viewers. An organisation's Admin also renames it, creates projects in it and manages its members |
+| Reviewer | an organisation or chosen projects | Comment, resolve, reopen and decide |
+| Viewer | an organisation or chosen projects | Read and export comments |
 
-- The highest role that applies wins. A role given to a person replaces what a domain rule
-  gives them; an exact-email rule replaces a domain rule.
-- A project Admin's changes apply to that project only. `/projects/{p}/members` writes one
-  `grants` row, the person's on that project (a role, or `none` when it is taken away; for a
-  pending invite, the invite's row), and never drops or edits a rule, makes a role the person's
-  own or blocks anyone. A person left with no role anywhere is signed out; while a rule or a role
-  of their own admits them they may sign in again and see nothing. Members and the project's
-  list show `none`; setting a role on the project, or an installation-level change, clears it.
-  A role set this way stays when the rule that admitted the person is removed.
-- Withdrawing invites, blocking and removing people are installation Admin actions.
-- Creating a project (a first upload or import) needs the Owner or an Admin of the
-  installation. An Admin never changes the Owner or another Admin of any project.
-- A project the caller has no role on answers 404 `project_not_found` and is missing from
-  `GET /projects`; `/blobs/{sha256}` needs a visible project that names the blob; `/activity`
-  lists only uploads the caller could make.
+- A role on an organisation covers its projects, later ones too. When several roles apply to a
+  project, the highest counts.
+- Someone with no role signs in and sees nothing: no organisation, no project, and no token. A
+  token's person with no role left has no access (401).
+- A project or organisation the caller has no role in answers 404 (`project_not_found`,
+  `organisation_not_found`), as one that does not exist, and is missing from lists;
+  `/blobs/{sha256}` needs a visible project that names the blob; `/activity` lists only uploads
+  into projects the caller uploads to, or for organisations they are Admin of, and names no
+  organisation the caller does not see. The organisation an upload was started for counts only
+  while its project does not exist or is still in it, so a project that moves takes its uploads
+  with it. A person reading
+  their own audit rows sees no project they have no role on.
+- **Creating a project** (a first upload, import or design) needs the Owner, an installation
+  Admin or the organisation's Admin. The upload records the organisation and is refused at
+  publication if the project is in another one by then, or if whoever sealed or imported it may
+  no longer publish there: their role, block, token or service account is read again in the
+  publishing transaction. A kept import check is published only by whoever made it. Project ids
+  are unique across the installation, so a new project's id being taken elsewhere answers 404
+  `project_not_found`.
+- **Moving a project** needs Admin of both organisations. Roles given on that project alone are
+  dropped, so nobody carries access across; organisation roles follow the organisation. The
+  preview names who gains, changes and loses, and the move revokes the tokens of anyone left
+  with no role. A move that would drop another person's Admin role on the project alone is the
+  Owner's (403 `owner_only`; the preview lists them as `needsOwner`), unless that person is Admin
+  of the destination organisation too.
+- Only an organisation with no project is deleted, and never the last one.
 - Each route declares one permission and where it applies (`route-access.ts`); an undeclared
   route fails at startup. A refused role is 403 `forbidden_role`, before the CSRF check.
-  A token is checked against its person's role the same way.
+  A token is checked against its person's role the same way. Organisations, members and moves
+  are changed in a browser session only.
+- A request's session or token is checked when its headers arrive and, for a write, again once
+  its body has. Changes to people, organisations, moves, tokens and service accounts are also
+  judged on what the person holds in the transaction that writes them.
 
 ## Personal access tokens
 
 - **One kind**: `bd_` and 256 random bits, stored as its SHA-256 only and answered once. It has a
-  name, permissions, every project, an expiry (90 days unless given, 365 at most), its last use
+  name, permissions, every project its person reaches, an expiry (90 days unless given, 365 at most), its last use
   to the minute and revocation. A person has at most 50 live tokens and makes at most 20 a minute.
 - **Permissions**: **read** (always), **comment and decide** (comment, resolve, reopen, decide),
   **upload** (uploads, imports, the upload list) and **edit designs** (operations, versions,
@@ -104,13 +122,14 @@ provider must still advertise the public issuer. `http://` there is for a truste
 - **Reach**: on every request a token is its permissions within its person's current role on the
   project, so a role change narrows it at once: a Reviewer's token cannot upload or edit.
   Marking a comment fixed needs **comment and decide** and a person who may upload on that
-  project. No token reaches members, rules, tokens, sessions, the installation, audit, removal,
+  project. No token changes organisations or members, moves a project, or reaches tokens, sessions, the installation, audit, removal,
   choosing a direction or `/session`.
 - **Managing** (`/api/v1/tokens`) needs a session: everyone their own; the Owner and Admins list
   everyone's (`?all=1`) and revoke any but the Owner's, which only the Owner revokes (403
   `owner_token`), and never see a secret.
-- **Ending**: removing a person, or a rule that was what admitted them, revokes their tokens in
-  the same transaction; letting them back in does not restore them. A loopback installation has
+- **Ending**: blocking a person, or any change that leaves them no role (removing a project and
+  the upgrade to organisations included), revokes their tokens in the same transaction; giving
+  access again does not restore them. A loopback installation has
   no members, so only the Owner's tokens work there.
 - **Refusals**: 401 `token_required` or `token_invalid`, 403 `token_not_allowed`,
   `token_permission` or `forbidden_role`, 404 `project_not_found`; past 60 refusals a minute
@@ -148,9 +167,9 @@ Machines whose identity belongs to the sign-in provider. Beetle Design stores no
   register it. The same holds for a person who never signed in. No claim tells them apart, so
   **register only subjects you recognise as your machine clients**: check the client ID
   (`azp` or `client_id`) the seen list shows, and set it on the account.
-- **Powers**: **read** (always), **upload** and **edit designs**, on every project that exists,
-  with no role. It never comments, decides, resolves or fixes, creates no project (an upload or
-  import must name an existing one) and reaches no members, rules, tokens, service accounts,
+- **Powers**: **read** (always), **upload** and **edit designs**, on every project of the
+  organisations the account names, or of every organisation, later ones too, with no role. It never comments, decides, resolves or fixes, creates no project (an upload or
+  import must name an existing one) and reaches no members, organisations, tokens, service accounts,
   settings, sessions, removal or audit.
 - **Changes** apply to the next request: disabled (403 `machine_disabled`), edited, or deleted.
   A deleted account keeps its name on what it did (the newest 1,000 deleted are kept). Last use
@@ -255,27 +274,35 @@ provider still signs the person in, and a local installation's Owner approves on
   consent refused (counted), token issued, and the revocation of a replayed code's token. No
   code, verifier or secret is logged or recorded.
 
-## Members and access rules (decision 024)
+## Joining and members
 
-- **Access rules** (`/api/v1/access-rules`, network only): an exact email or `@domain`, as
-  Reviewer or Viewer, on every project or chosen ones; at most 1,000; trimmed, ASCII lower
-  case, domains as IDNA A-labels. Wildcards, a second `@` and the owner's email are refused.
-  `@example.com` never matches a subdomain. No mail is sent. Projects created later are not
-  added to chosen ones.
-- **Admission** (`application/sign-in.ts`): the owner first by issuer and subject; before an
-  owner exists nobody else. Then `email_verified` must be true (`email_unverified`), the
-  person must not be blocked, and a rule or their own role must admit them (`not_allowed`),
-  checked in the transaction that stores the session. Refusal cards name no email.
-- **Removing** a member or a rule ends, in the same transaction, the sessions of those nothing
-  admits any more; their next request answers 401 `session_ended`. A removed person whom a
-  domain rule still matches stays blocked until allowed again. A role set for them on one
-  project keeps them signed in when a rule is removed, on that project.
-- Upgrading turns each former Viewers entry into a Viewer rule on every project, so nobody's
-  access changes.
+- **Admission** (`application/sign-in.ts`): the Owner first by issuer and subject; before an
+  owner exists nobody else, and only with a verified email. Then everyone the provider signs in
+  who is not blocked, with no role; the first sign-in is recorded. No mail is sent, and there
+  are no invites or domain rules: with a provider that anyone may register at, anyone gets a
+  row with no access.
+- **Email** is matched only when the provider says it is verified (`email_verified`). A person
+  with another email may join and can be given access by an installation Admin, who picks them
+  from the members list.
+- **Adding to an organisation**: an installation Admin picks any person; an organisation's Admin
+  names an exact verified email. The lookup answers only whether that email can be added, so
+  unknown, unverified, blocked, installation Admin and already a member read alike. An address
+  that more than one account that is not blocked holds verified adds nobody, and reads the same:
+  the installation picks one. Lookups and adds by email share a limit of 30 a minute per
+  person. Roles on single projects are set for
+  people already in the project's organisation.
+- **Blocking** (installation) takes every role, ends the person's sessions and revokes their
+  tokens in one transaction; unblocking gives nothing back. Only the Owner blocks an Admin of
+  anything. Removing from an organisation takes the roles there and leaves the person signed in.
+- **Upgrading** to organisations puts every project into one, "My organisation", and writes
+  each person's access as roles on it or on projects (`domain/access-upgrade.ts`), never more
+  than before. Someone who had every project except some now holds chosen projects, and gets no
+  later project by itself. Invites and domain rules nobody had signed in with are dropped, and
+  existing service accounts reach that first organisation only.
 
 ## Audit
 
-Sign-ins, refusals, sign-outs, access changes, project and direction removals and token events go to
+Sign-ins, first sign-ins, refusals, sign-outs, access and organisation changes, project moves, project and direction removals and token events go to
 `audit_events`, which nothing edits. An access change and its row commit in one transaction. A
 refused sign-in is stored without the email: only an HMAC of it, keyed with the OIDC client
 secret, to count repeats within 24 hours in one row. Token rows record creation, revocation,

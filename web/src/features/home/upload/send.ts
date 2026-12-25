@@ -99,10 +99,16 @@ async function sendAll(source: ZipSource, files: readonly BundleFile[], at: At, 
 
 /** Starts the upload, sends the files the installation lacks, seals, and waits for the image
     checks. Answers the final status: sealed with the revision, or refused with the reason. */
-export async function sendBundle(source: ZipSource, files: readonly BundleFile[], on: Sending): Promise<UploadStatus> {
+export async function sendBundle(
+  source: ZipSource,
+  files: readonly BundleFile[],
+  on: Sending,
+  organisation?: string,
+): Promise<UploadStatus> {
   const csrf = await csrfToken();
   const listing = files.map(({ path, size, sha256: hash }) => ({ path, size, sha256: hash }));
-  const upload = await write('/uploads', { method: 'POST', csrf, ...json({ files: listing }) }, checkUploadResponse);
+  const body = { files: listing, ...(organisation ? { organisation } : {}) };
+  const upload = await write('/uploads', { method: 'POST', csrf, ...json(body) }, checkUploadResponse);
   on.started(upload.id);
   const missing = new Set(upload.missing);
   const sending = files.filter((f) => missing.delete(f.sha256));

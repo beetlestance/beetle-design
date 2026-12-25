@@ -1,18 +1,34 @@
-/* Service accounts and seen machines in SQLite (schema 15). */
+/* Service accounts and seen machines in SQLite (schema 15; organisations 21). */
 import type { DatabaseSync } from 'node:sqlite';
+import type { ProjectRef } from '../../domain/access.js';
 import { machineLimits, type SeenMachine, type ServiceAccount } from '../../domain/machines.js';
 import type { MachineStore } from '../../ports/machines.js';
-import { joinMachinePermissions, splitMachinePermissions } from '../machine-rows.js';
+import {
+  joinMachinePermissions,
+  joinOrganisations,
+  splitMachinePermissions,
+  splitOrganisations,
+} from '../machine-rows.js';
 import { transaction } from './transaction.js';
 
-const columns = `id, issuer, subject, client_id AS clientId, name, permissions, disabled, created_at AS createdAt,
+const columns = `id, issuer, subject, client_id AS clientId, name, permissions, organisations, disabled,
+  created_at AS createdAt,
   last_used_at AS lastUsedAt, deleted_at AS deletedAt`;
 
-type Row = Omit<ServiceAccount, 'permissions' | 'disabled'> & { permissions: string; disabled: number };
+type Row = Omit<ServiceAccount, 'permissions' | 'organisations' | 'disabled'> & {
+  permissions: string;
+  organisations: string | null;
+  disabled: number;
+};
 
 const accountOf = (row: unknown): ServiceAccount => {
   const found = row as Row;
-  return { ...found, permissions: splitMachinePermissions(found.permissions), disabled: found.disabled === 1 };
+  return {
+    ...found,
+    permissions: splitMachinePermissions(found.permissions),
+    organisations: splitOrganisations(found.organisations),
+    disabled: found.disabled === 1,
+  };
 };
 
 export const liveAccounts = (db: DatabaseSync): ServiceAccount[] =>
@@ -25,10 +41,11 @@ export const liveAccounts = (db: DatabaseSync): ServiceAccount[] =>
 export function putAccount(db: DatabaseSync, account: ServiceAccount): void {
   db.prepare(
     `INSERT INTO service_accounts
-     (id, issuer, subject, client_id, name, permissions, disabled, created_at, last_used_at, deleted_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+     (id, issuer, subject, client_id, name, permissions, organisations, disabled, created_at, last_used_at,
+      deleted_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
      ON CONFLICT (id) DO UPDATE SET client_id = excluded.client_id, name = excluded.name,
-       permissions = excluded.permissions, disabled = excluded.disabled, deleted_at = excluded.deleted_at`,
+       permissions = excluded.permissions, organisations = excluded.organisations, disabled = excluded.disabled, deleted_at = excluded.deleted_at`,
   ).run(
     account.id,
     account.issuer,
@@ -36,6 +53,7 @@ export function putAccount(db: DatabaseSync, account: ServiceAccount): void {
     account.clientId,
     account.name,
     joinMachinePermissions(account.permissions),
+    joinOrganisations(account.organisations),
     Number(account.disabled),
     account.createdAt,
     account.lastUsedAt,
@@ -57,7 +75,7 @@ export function sqliteMachines(db: DatabaseSync): MachineStore {
   );
   const named = db.prepare('SELECT id, name FROM service_accounts WHERE id = ?');
   const people = db.prepare('SELECT issuer FROM users WHERE subject = ?');
-  const projects = db.prepare('SELECT id FROM projects');
+  const projects = db.prepare('SELECT id, name, organisation_id AS organisation FROM projects ORDER BY id');
   const used = db.prepare('UPDATE service_accounts SET last_used_at = ? WHERE id = ?');
   const saw = db.prepare(
     `INSERT INTO seen_machines (issuer, subject, client_id, refused, first_seen_at, last_seen_at)
@@ -83,7 +101,7 @@ export function sqliteMachines(db: DatabaseSync): MachineStore {
     accounts: async () => liveAccounts(db),
     named: async (ids) => ids.flatMap((id) => named.all(id) as unknown as { id: string; name: string }[]),
     personIssuers: async (subject) => (people.all(subject) as unknown as { issuer: string }[]).map((r) => r.issuer),
-    projectIds: async () => (projects.all() as unknown as { id: string }[]).map((row) => row.id),
+    projects: async () => projects.all() as unknown as ProjectRef[],
     used: async (id, at) => void used.run(at, id),
     saw: async ({ issuer, subject, clientId, lastSeenAt }, keepSince) =>
       transaction(db, () => {

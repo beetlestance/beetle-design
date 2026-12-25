@@ -1,19 +1,21 @@
 /* One line to copy: a command or an address, with a copy icon at its end. */
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { tip } from '../../components/HoverLabel.js';
 import { Icon } from '../../components/Icon.js';
 
 const said = { idle: '', copied: 'Copied.', failed: 'Not copied: select the text and copy it.' };
 
-/** `what` names it for the button: "Copy the MCP address". `of` says what it is for. */
-export function CopyBox({ text, what, of }: { text: string; what: string; of?: string }) {
-  const [state, setState] = useState<keyof typeof said>('idle');
+/** `what` names it for the button: "Copy the MCP address". `of` says what it is for, or picks it. */
+export function CopyBox({ text, what, of }: { text: string; what: string; of?: ReactNode }) {
+  const [last, setLast] = useState<{ text: string; state: keyof typeof said }>();
+  // What was said of another command says nothing of this one.
+  const state = last?.text === text ? last.state : 'idle';
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(text);
-      setState('copied');
+      setLast({ text, state: 'copied' });
     } catch {
-      setState('failed');
+      setLast({ text, state: 'failed' });
     }
   };
   return (

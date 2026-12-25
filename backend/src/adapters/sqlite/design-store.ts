@@ -3,6 +3,7 @@
    that the installation did not know yet. */
 import type { DatabaseSync } from 'node:sqlite';
 import type { DesignStore, DesignVersion, NewDesignVersion } from '../../ports/design-store.js';
+import { sqliteElsewhere } from './elsewhere.js';
 import { transaction } from './transaction.js';
 
 const columns = 'id, seq, name, message, created_at AS createdAt, created_by AS "by" FROM design_versions';
@@ -20,7 +21,10 @@ function statements(db: DatabaseSync) {
       'SELECT id, seq, name FROM design_versions WHERE project_id = ? AND name IS NOT NULL ORDER BY seq',
     ),
     named: db.prepare('SELECT count(*) AS n FROM design_versions WHERE project_id = ? AND name IS NOT NULL'),
-    project: db.prepare("INSERT INTO projects (id, name, kind, created_at) VALUES (?, ?, 'design', ?)"),
+    project: db.prepare(
+      `INSERT INTO projects (id, name, kind, created_at, organisation_id)
+       VALUES (?, ?, 'design', ?, COALESCE(?, (SELECT id FROM organisations ORDER BY created_at, id LIMIT 1)))`,
+    ),
     both: db.prepare("UPDATE projects SET kind = 'design' WHERE id = ?"),
     blob: db.prepare('INSERT OR IGNORE INTO blobs (sha256, size, created_at) VALUES (?, ?, ?)'),
     version: db.prepare(
@@ -55,6 +59,7 @@ export function designInsert(db: DatabaseSync) {
 
 export function sqliteDesignStore(db: DatabaseSync): DesignStore {
   const q = statements(db);
+  const elsewhere = sqliteElsewhere(db);
   return {
     design: async (projectId) => q.design.get(projectId) as { id: string; name: string } | undefined,
     versions: async (projectId, limit) => ({
@@ -75,9 +80,10 @@ export function sqliteDesignStore(db: DatabaseSync): DesignStore {
     create: async (project, version) =>
       transaction(db, () => {
         const existing = q.kind.get(project.id) as { kind: string } | undefined;
+        if (elsewhere(project.id, project.organisation)) return 'elsewhere';
         if (existing?.kind === 'design') return 'taken';
         if (existing) q.both.run(project.id);
-        else q.project.run(project.id, project.name, version.at);
+        else q.project.run(project.id, project.name, version.at, project.organisation);
         insert(q, project.id, 1, version);
         return 'created';
       }),

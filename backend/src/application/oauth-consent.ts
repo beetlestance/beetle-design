@@ -30,7 +30,7 @@ const pending = (found: Authorization | undefined, now: string): found is Author
 
 async function visibleProjects(deps: ConsentDeps, standing: Standing): Promise<number> {
   const projects = await deps.projects();
-  if (standing.installation || standing.every) return projects.length;
+  if (standing.installation) return projects.length;
   return projects.filter(({ id }) => standing.projects.has(id)).length;
 }
 

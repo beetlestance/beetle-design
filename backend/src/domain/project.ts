@@ -18,6 +18,7 @@ export interface ProjectListing {
   name: string;
   kind: ProjectKind;
   createdAt: string;
+  organisation: string;
   /** The newest revision and the manifest it was published with. */
   latest: (RevisionInfo & { manifestSha256: string }) | null;
 }
@@ -26,6 +27,7 @@ export interface ProjectListing {
 export interface ProjectSummary {
   id: string;
   name: string;
+  organisation: string;
   kind: ProjectKind;
   createdAt: string;
   /** `number` counts the project's revisions, so the newest one reads as "v3". */

@@ -28,7 +28,8 @@ export const activityResponseSchema = {
           "project",
           "product",
           "files",
-          "bytes"
+          "bytes",
+          "organisation"
         ],
         "properties": {
           "id": {
@@ -99,6 +100,18 @@ export const activityResponseSchema = {
             "type": "string",
             "minLength": 1,
             "maxLength": 2000
+          },
+          "organisation": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_-]{1,64}$"
+              }
+            ],
+            "description": "The organisation of the upload's project, or the one a new project goes into; null when not known."
           }
         }
       }

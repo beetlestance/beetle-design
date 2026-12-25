@@ -111,6 +111,6 @@ export async function recordMachineRefused(deps: MachineAuthDeps, refused: Refus
   if (refused.unregistered) await remember(deps, refused.unregistered);
   // A path may name anything: a row, and its count, only for a project that exists.
   const named = refused.project;
-  const project = named && (await deps.machines.projectIds()).includes(named) ? named : null;
+  const project = named && (await deps.machines.projects()).some((found) => found.id === named) ? named : null;
   await deps.events.record(refusalRow(deps, refused, project));
 }

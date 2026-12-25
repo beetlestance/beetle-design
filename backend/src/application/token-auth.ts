@@ -1,7 +1,7 @@
 /* A request's token (decision 022, stage 3): who it acts as, read on every request, and what is
    recorded about its use. A token is its permissions within its person's current role. */
 import { createHash } from 'node:crypto';
-import { accessIndex, ownerStanding, standingOf, type Standing } from '../domain/access.js';
+import { hasAccess, ownerStanding, standingOf, type Standing } from '../domain/access.js';
 import type { AuditEvent } from '../domain/audit.js';
 import { localActor } from '../domain/people.js';
 import { secretPattern, tokenActor, type Token } from '../domain/tokens.js';
@@ -31,7 +31,8 @@ async function standingFor(deps: TokenAuthDeps, owner: string | null): Promise<S
   if (deps.local) return undefined;
   const state = await deps.access.stateFor(owner);
   const user = state.users[0];
-  return user && standingOf(accessIndex(state), user);
+  const standing = user && standingOf(state, user);
+  return standing && hasAccess(standing) ? standing : undefined;
 }
 
 export async function authenticate(deps: TokenAuthDeps, secret: string): Promise<Authenticated> {

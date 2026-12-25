@@ -1,4 +1,5 @@
 import type { AuditEvent } from '../domain/audit.js';
+import type { FullState, Write } from './access.js';
 
 /** An upload not yet published, with the project it names or the product its manifest gives. */
 export interface PendingUpload {
@@ -21,10 +22,12 @@ export interface ProjectRemoval {
       revisions and its refused uploads; then the blob and image records nothing names any more.
       Answers the refused uploads' ids and the orphaned blobs' hashes. Because the check is inside
       the transaction, no upload can open or publish between it and the deletion. A removal writes
-      `record` to the audit list in the same transaction. */
+      `record` to the audit list in the same transaction, and applies what `lost` plans from the
+      state read before anything is deleted: the tokens of people this leaves with no access. */
   remove(
     projectId: string,
     belongs: (upload: PendingUpload) => boolean,
     record: AuditEvent,
+    lost: (state: FullState) => Write[],
   ): Promise<ProjectRemovalResult>;
 }

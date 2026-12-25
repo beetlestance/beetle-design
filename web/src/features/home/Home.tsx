@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import type { ProjectsResponse, SessionResponse } from '@beetle-design/contracts';
+import type { ActivityResponse, ProjectsResponse, SessionResponse } from '@beetle-design/contracts';
 import { Chrome } from '../../components/Chrome.js';
 import { Banner } from '../../components/Banner.js';
+import { OrgSwitcher } from '../../components/OrgSwitcher.js';
 import { useDelayed } from '../../components/useDelayed.js';
-import { runsInstallation, signInCode, useAccount } from '../../app/account.js';
+import { addsProjects, roleOn, signInCode, useAccount, type Organisation } from '../../app/account.js';
+import { useOpenOrganisation } from '../../app/organisations.js';
 import { ReadOnly } from '../../components/ReadOnly.js';
 import { Activity } from './Activity.js';
 import { AddProjectButton, AddProjectDialog } from './AddProject.js';
@@ -17,6 +19,7 @@ import { useBundleUpload, type BundleUpload } from './upload/useBundleUpload.js'
 
 type Projects = ReturnType<typeof useProjects>;
 type Uploads = ReturnType<typeof useActivity>;
+type List = ProjectsResponse['projects'];
 
 const needsSignIn = (error: unknown) => signInCode(error) !== undefined;
 
@@ -31,27 +34,55 @@ function useProjectsFollowUploads(activity: Uploads) {
   }, [client, running]);
 }
 
-/** Home for anyone but the Owner and Admins: the projects they have a role on, and examples. No Add
-    project or uploads; Remove only on a project they are Admin of (decision 022). */
-function MemberContent({ list, viewer }: { list: ProjectsResponse; viewer: boolean }) {
-  return (
-    <ProjectGrid
-      projects={list.projects}
-      title={viewer && <ReadOnly />}
-      empty="No projects yet. A project appears here once you have a role on it."
-    />
-  );
+/** Only a Viewer of everything shown is told it is read only. */
+function viewsOnly(session: SessionResponse, open: Organisation | undefined, list: List): boolean {
+  if (list.length === 0) return open?.role === 'viewer';
+  return list.every((project) => roleOn(session, project.id) === 'viewer');
 }
+
+/** The uploads for the open organisation, and those whose organisation is not told. */
+function uploadsIn(activity: ActivityResponse, organisation: string | undefined): ActivityResponse {
+  const uploads = activity.uploads.filter((u) => u.organisation === null || u.organisation === organisation);
+  return uploads.length === activity.uploads.length ? activity : { ...activity, uploads, total: uploads.length };
+}
+
+/** After the import dialog: Add project, which it replaced. */
+const addButton = () => document.querySelector<HTMLElement>('.add-project');
 
 interface ContentProps {
   projects: Projects;
   activity: Uploads;
   upload: BundleUpload;
   session: SessionResponse | undefined;
+  open: Organisation | undefined;
 }
 
-/** What the page holds: loading line, the sign-in card, a member's projects, or an Admin's Home. */
-function Content({ projects, activity, upload, session }: ContentProps) {
+/** The open organisation's projects. Its Admins also get Add project and the uploads not yet
+    published (decision 022). */
+function Listing({ list, activity, upload, session, open }: ContentProps & { list: List; session: SessionResponse }) {
+  const [adding, setAdding] = useState(false);
+  const close = useCallback(() => setAdding(false), []);
+  const admin = open?.role === 'admin';
+  return (
+    <>
+      <ProjectGrid
+        key={open?.id}
+        projects={list}
+        title={viewsOnly(session, open, list) && <ReadOnly />}
+        add={admin ? <AddProjectButton onClick={() => setAdding(true)} /> : undefined}
+        empty={open ? `No projects in ${open.name} yet.` : 'No projects yet.'}
+      >
+        {activity.data && <Activity activity={uploadsIn(activity.data, open?.id)} />}
+      </ProjectGrid>
+      {admin && <AddProjectDialog upload={upload} open={adding} onClose={close} organisation={open} />}
+      {admin && <ImportDialog model={upload.dialog} returnFocus={addButton} />}
+    </>
+  );
+}
+
+/** What the page holds: loading line, the sign-in card, or the projects. */
+function Content(props: ContentProps) {
+  const { projects, session, open } = props;
   const slow = useDelayed(projects.isPending);
   if (projects.isPending)
     return slow ? (
@@ -61,51 +92,27 @@ function Content({ projects, activity, upload, session }: ContentProps) {
     ) : null;
   if (needsSignIn(projects.error)) return <SignIn ended={signInCode(projects.error) === 'session_ended'} />;
   if (!projects.data || !session) return null;
-  if (!runsInstallation(session)) return <MemberContent list={projects.data} viewer={session.role === 'viewer'} />;
-  return <OwnerContent list={projects.data.projects} activity={activity} upload={upload} />;
+  const list = projects.data.projects.filter((project) => !open || project.organisation === open.id);
+  return <Listing {...props} list={list} session={session} />;
 }
 
-/** After the import dialog: Add project, which it replaced. */
-const addButton = () => document.querySelector<HTMLElement>('.add-project');
-
-/** The Owner's and Admins' Home: the projects with Add project, and the uploads not yet published. */
-function OwnerContent({
-  list,
-  activity,
-  upload,
-}: {
-  list: ProjectsResponse['projects'];
-  activity: Uploads;
-  upload: BundleUpload;
-}) {
-  const [adding, setAdding] = useState(false);
-  const close = useCallback(() => setAdding(false), []);
-  return (
-    <>
-      <ProjectGrid projects={list} add={<AddProjectButton onClick={() => setAdding(true)} />} empty="No projects yet.">
-        {activity.data && <Activity activity={activity.data} />}
-      </ProjectGrid>
-      <AddProjectDialog upload={upload} open={adding} onClose={close} />
-      <ImportDialog model={upload.dialog} returnFocus={addButton} />
-    </>
-  );
-}
-
-/** Home: the projects on this installation, and uploads not yet published. */
+/** Home: the open organisation's projects, and uploads not yet published. */
 export function Home() {
   const account = useAccount();
   const session = account.data;
+  const open = useOpenOrganisation();
   const projects = useProjects();
-  // Uploads not yet published, once it is known this is the Owner or an Admin.
-  const activity = useActivity(runsInstallation(session));
-  const upload = useBundleUpload();
+  // Uploads not yet published, once it is known this person may add projects somewhere.
+  const activity = useActivity(addsProjects(session));
+  const upload = useBundleUpload(open?.id);
   useProjectsFollowUploads(activity);
   const failed = [projects, activity].filter((q) => q.isError && !needsSignIn(q.error));
   const fetching = failed.some((q) => q.isFetching);
+  const signedOut = needsSignIn(projects.error);
   return (
-    <Chrome account>
+    <Chrome account scope={!signedOut && open && <OrgSwitcher />}>
       <main className="page home">
-        <Content projects={projects} activity={activity} upload={upload} session={session} />
+        <Content projects={projects} activity={activity} upload={upload} session={session} open={open} />
       </main>
       {failed.length > 0 && (
         <Banner

@@ -7,10 +7,11 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { checkSessionRequest } from '@beetle-design/contracts';
 import { auditOf } from '../../../application/access-deps.js';
+import { hasAccess, runsInstallation, sees, type Standing } from '../../../domain/access.js';
 import { signIn as admit } from '../../../application/sign-in.js';
 import { localActor } from '../../../domain/people.js';
 import type { Write } from '../../../ports/access.js';
-import { declarationOf, refusalOf } from '../route-access.js';
+import { declarationOf, refusalOf, type Named } from '../route-access.js';
 import { accounts, client, newSession, type Caller, type Guarded, type Live, type SessionOptions } from './accounts.js';
 import { bearer, failuresPerMinute, isBearer } from './bearer.js';
 import { clearCookie, sessionHours, sessionToken } from './cookies.js';
@@ -54,8 +55,8 @@ const guardOf =
       return reply.code(403).send(error('cross_site', 'Requests from other sites are refused.'));
     const caller = await who.resolve(session, client(request));
     if (!caller) return reply.code(401).send(missing(request));
-    const { project } = (request.params ?? {}) as { project?: string };
-    const refused = refusalOf(declarationOf(request.method, request.routeOptions.url), caller.standing, project);
+    const declaration = declarationOf(request.method, request.routeOptions.url);
+    const refused = refusalOf(declaration, caller.standing, (request.params ?? {}) as Named);
     if (refused) return reply.code(refused.status).send(error(refused.error, refused.message));
     known.set(request, { ...session, caller });
     if (reads.has(request.method) || (!crossSite(request) && csrfHolds(request, session.token))) return undefined;
@@ -72,18 +73,27 @@ const missingFor = (access: SessionOptions['access']) => (request: FastifyReques
   return sessionToken(request.headers.cookie) ? ended : signInFirst;
 };
 
+/** The organisations the caller sees with their roles on the whole of each, oldest first. */
+async function organisationsOf(options: SessionOptions, standing: Standing) {
+  const installation = runsInstallation(standing);
+  return (await options.people.organisations())
+    .filter((o) => sees(standing, o.id))
+    .map(({ id, name }) => ({ id, name, role: installation ? 'admin' : (standing.organisations.get(id) ?? null) }));
+}
+
 /** The session answer: its CSRF token, expiry, the roles held now and the account as shown to itself. */
 const sessionView =
   (options: SessionOptions, who: ReturnType<typeof accounts>) => async (session: Live, caller: Caller) => {
-    const { installation, every, projects } = caller.standing;
+    const { standing } = caller;
+    const where = new Map((await options.projects()).map((p) => [p.id, p.organisation]));
     return {
       csrf: csrfFor(session.token),
       ...(options.mcpOrigin.origin !== options.origin.origin && { mcpOrigin: options.mcpOrigin.origin }),
       expiresAt: session.expiresAt,
       access: options.access,
-      role: installation ?? every ?? ('member' as const),
-      every,
-      projects: [...projects].map(([id, role]) => ({ id, role })),
+      role: standing.installation ?? (hasAccess(standing) ? ('member' as const) : ('none' as const)),
+      organisations: await organisationsOf(options, standing),
+      projects: [...standing.projects].map(([id, role]) => ({ id, organisation: where.get(id), role })),
       account: await who.accountView(caller),
     };
   };
@@ -160,6 +170,22 @@ function tokenPath(options: SessionOptions, known: WeakMap<FastifyRequest, { cal
   });
 }
 
+type Guard = (request: FastifyRequest, reply: FastifyReply) => Promise<unknown>;
+
+/** The guard ran when the headers arrived, and a body may be held for minutes after that. So a
+    write asks again once the body is in: the session or token still live, the role as it is now. */
+const recheckOf =
+  (guard: Guard, guarded: (request: FastifyRequest) => boolean) =>
+  async (request: FastifyRequest, reply: FastifyReply) => {
+    if (reads.has(request.method) || !guarded(request)) return undefined;
+    // A refusal here may leave a streamed body unread, so the connection goes with it.
+    if (!request.raw.complete) reply.header('Connection', 'close');
+    await guard(request, reply);
+    if (reply.sent) return reply;
+    reply.removeHeader('Connection');
+    return undefined;
+  };
+
 export function sessions(options: SessionOptions) {
   const secure = options.origin.protocol === 'https:';
   // One limiter for local exchanges and sign-in starts (`session-start`), per client address.
@@ -200,6 +226,8 @@ export function sessions(options: SessionOptions) {
     return session;
   };
 
+  const recheck = recheckOf(guard, (request) => known.has(request) || tokenCallers.has(request));
+
   const exchange = exchangeOf({ options, tokenHash, who, view, allowExchange, crossSite });
 
   const signIn = signInOf(options, tokenHash);
@@ -234,5 +262,5 @@ export function sessions(options: SessionOptions) {
   };
 
   const callerOf = (request: FastifyRequest) => tokenCallers.get(request)?.caller ?? sessionOf(request).caller;
-  return { guard, routes, callerOf, refused: tokens.refusedByRoute };
+  return { guard, recheck, routes, callerOf, refused: tokens.refusedByRoute };
 }

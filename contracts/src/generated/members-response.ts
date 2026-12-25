@@ -7,7 +7,7 @@ export const membersResponseSchema = {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://raw.githubusercontent.com/beetlestance/beetle-design/main/contracts/schemas/members-response.schema.json",
   "title": "MembersResponse",
-  "description": "Everyone with access or blocked, the Owner first, then invited emails. Empty on a local installation.",
+  "description": "Everyone who has signed in: those with no access yet first (newest first), then the Owner, installation Admins, the others and the blocked. Empty on a local installation.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -38,23 +38,22 @@ export const membersResponseSchema = {
         "status",
         "name",
         "email",
-        "role",
-        "projects",
+        "emailVerified",
+        "installation",
+        "organisations",
         "you",
+        "firstSeenAt",
         "lastSeenAt",
-        "invitedAt",
         "sessions"
       ],
       "properties": {
         "id": {
           "type": "string",
-          "pattern": "^(user:[0-9a-f]{16}|[A-Za-z0-9_-]{1,64})$",
-          "description": "The person's actor id, or an invite's rule id."
+          "pattern": "^user:[0-9a-f]{16}$"
         },
         "status": {
           "enum": [
             "active",
-            "invited",
             "blocked"
           ]
         },
@@ -82,7 +81,10 @@ export const membersResponseSchema = {
             }
           ]
         },
-        "role": {
+        "emailVerified": {
+          "type": "boolean"
+        },
+        "installation": {
           "oneOf": [
             {
               "type": "null"
@@ -90,57 +92,65 @@ export const membersResponseSchema = {
             {
               "enum": [
                 "owner",
-                "admin",
-                "reviewer",
-                "viewer"
-              ],
-              "description": "owner or admin: the installation role; reviewer or viewer: on every project. null: chosen projects only."
+                "admin"
+              ]
             }
           ]
         },
-        "projects": {
+        "organisations": {
           "type": "array",
-          "maxItems": 10000,
+          "maxItems": 1000,
           "items": {
             "type": "object",
             "additionalProperties": false,
             "required": [
               "id",
-              "role"
+              "name",
+              "role",
+              "projects"
             ],
             "properties": {
               "id": {
                 "type": "string",
+                "pattern": "^[A-Za-z0-9_-]{1,64}$"
+              },
+              "name": {
+                "type": "string",
                 "minLength": 1,
-                "maxLength": 200
+                "maxLength": 120
               },
               "role": {
-                "enum": [
-                  "admin",
-                  "reviewer",
-                  "viewer",
-                  "none"
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "enum": [
+                      "admin",
+                      "reviewer",
+                      "viewer"
+                    ]
+                  }
                 ],
-                "description": "`none`: the role on the project was taken away and nothing else gives one."
+                "description": "null: chosen projects only."
+              },
+              "projects": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "Projects of it with a role of their own."
               }
             }
-          }
+          },
+          "description": "Empty for the Owner and installation Admins (every organisation), for the blocked, and for those with no access yet."
         },
         "you": {
           "type": "boolean"
         },
-        "lastSeenAt": {
-          "oneOf": [
-            {
-              "type": "null"
-            },
-            {
-              "type": "string",
-              "format": "date-time"
-            }
-          ]
+        "firstSeenAt": {
+          "type": "string",
+          "format": "date-time"
         },
-        "invitedAt": {
+        "lastSeenAt": {
           "oneOf": [
             {
               "type": "null"

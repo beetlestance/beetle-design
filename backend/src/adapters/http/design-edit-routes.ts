@@ -35,7 +35,7 @@ import {
   versionPattern,
 } from './design-http.js';
 import { projectIdPattern } from './params.js';
-import { allowUpload, type UploadSession } from './upload-access.js';
+import { allowUpload, organisationFor, type UploadSession } from './upload-access.js';
 
 type Query = Record<string, string | undefined>;
 
@@ -127,9 +127,14 @@ function createRoute(scope: FastifyInstance, deps: EditDeps, session: UploadSess
   scope.post(design, { bodyLimit: createBytes, onRequest }, async (request, reply) => {
     const body = checkDesignCreateRequest(request.body);
     if (!body.ok) return invalid(reply, body.errors);
-    const { files, message = null } = body.value;
+    const { files, message = null, organisation: named = null } = body.value;
+    // Checked again with the organisation the body names, which was not read yet.
+    await allowUpload(session, request, reply, { project: projectOf(request), organisation: named });
+    // Awaiting a sent reply yields nothing, so whether it refused is read from the reply.
+    if (reply.sent) return reply;
     const by = session.callerOf(request).actor;
-    return answer(reply, await addDesign(deps, projectOf(request), { files, message, by }), 201);
+    const design = { files, message, by, organisation: organisationFor(request) };
+    return answer(reply, await addDesign(deps, projectOf(request), design), 201);
   });
 }
 

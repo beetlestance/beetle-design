@@ -1,26 +1,27 @@
-/* People, access rules, grants and the audit list in SQLite (schema 13; tokens 14; service
-   accounts 15; MCP sign-in's writes 16). */
+/* People, organisations, grants and the audit list in SQLite (schema 13; tokens 14; service
+   accounts 15; MCP sign-in's writes 16; organisations 21). */
 import type { DatabaseSync, SQLInputValue } from 'node:sqlite';
-import type { AccessState, Grant, Rule, User } from '../../domain/access.js';
-import { normaliseEmail } from '../../domain/access-entries.js';
+import type { AccessState, Grant, Organisation, OrganisationGrant, ProjectRef, User } from '../../domain/access.js';
 import { repeatWindowMs, type AuditEvent, type AuditQuery } from '../../domain/audit.js';
-import type { AccessStore, Write } from '../../ports/access.js';
+import type { AccessStore, FullState, Write } from '../../ports/access.js';
 import { forgetSeen, liveAccounts, putAccount } from './machines.js';
 import { applySignIn, readAuthorization } from './oauth.js';
 import { insertToken } from './tokens.js';
 import { transaction } from './transaction.js';
 
-const users = `SELECT actor, issuer, subject, name, email, role, own, blocked, created_at AS createdAt,
+const users = `SELECT actor, issuer, subject, name, email, verified, role, blocked, created_at AS createdAt,
   signed_in_at AS signedInAt FROM users`;
-const rules = 'SELECT id, kind, value, role, created_at AS createdAt, created_by AS createdBy FROM access_rules';
+const organisations = 'SELECT id, name, created_at AS createdAt FROM organisations ORDER BY created_at, id';
+const projects = 'SELECT id, name, organisation_id AS organisation FROM projects ORDER BY id';
+const organisationGrants = 'SELECT holder, organisation, role FROM organisation_grants';
 const events = `SELECT id, at, kind, action, actor, target, project, address, outcome, detail,
   repeat_key AS repeatKey, count, owner FROM audit_events`;
 
-type UserRow = Omit<User, 'own' | 'blocked'> & { own: number; blocked: number };
+type UserRow = Omit<User, 'verified' | 'blocked'> & { verified: number; blocked: number };
 
 const userOf = (row: unknown): User => {
   const found = row as UserRow;
-  return { ...found, own: found.own === 1, blocked: found.blocked === 1 };
+  return { ...found, verified: found.verified === 1, blocked: found.blocked === 1 };
 };
 
 function statements(db: DatabaseSync) {
@@ -28,25 +29,32 @@ function statements(db: DatabaseSync) {
     users: db.prepare(`${users} ORDER BY created_at, actor`),
     user: db.prepare(`${users} WHERE actor = ?`),
     owner: db.prepare(`${users} WHERE role = 'owner'`),
-    rules: db.prepare(`${rules} ORDER BY created_at, id`),
-    matching: db.prepare(`${rules} WHERE (kind = 'email' AND value = ?) OR (kind = 'domain' AND value = ?)`),
+    organisations: db.prepare(organisations),
     grants: db.prepare('SELECT holder, project, role FROM grants ORDER BY holder, project'),
     grantsOf: db.prepare('SELECT holder, project, role FROM grants WHERE holder = ?'),
+    organisationGrants: db.prepare(`${organisationGrants} ORDER BY holder, organisation`),
+    organisationGrantsOf: db.prepare(`${organisationGrants} WHERE holder = ?`),
     sessions: db.prepare(
       'SELECT account, count(*) AS n FROM sessions WHERE expires_at > ? AND account IS NOT NULL GROUP BY account',
     ),
     putUser: db.prepare(
-      `INSERT INTO users (actor, issuer, subject, name, email, role, own, blocked, created_at, signed_in_at)
+      `INSERT INTO users (actor, issuer, subject, name, email, verified, role, blocked, created_at, signed_in_at)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-       ON CONFLICT (actor) DO UPDATE SET name = excluded.name, email = excluded.email, role = excluded.role,
-         own = excluded.own, blocked = excluded.blocked, signed_in_at = excluded.signed_in_at`,
+       ON CONFLICT (actor) DO UPDATE SET name = excluded.name, email = excluded.email, verified = excluded.verified,
+         role = excluded.role, blocked = excluded.blocked, signed_in_at = excluded.signed_in_at`,
     ),
     dropGrants: db.prepare('DELETE FROM grants WHERE holder = ?'),
     putGrant: db.prepare('INSERT INTO grants (holder, project, role) VALUES (?, ?, ?)'),
-    addRule: db.prepare(
-      'INSERT INTO access_rules (id, kind, value, role, created_at, created_by) VALUES (?, ?, ?, ?, ?, ?)',
+    dropProjectGrants: db.prepare('DELETE FROM grants WHERE project = ?'),
+    dropOrganisationGrants: db.prepare('DELETE FROM organisation_grants WHERE holder = ?'),
+    dropOrganisationGrant: db.prepare('DELETE FROM organisation_grants WHERE holder = ? AND organisation = ?'),
+    putOrganisationGrant: db.prepare('INSERT INTO organisation_grants (holder, organisation, role) VALUES (?, ?, ?)'),
+    putOrganisation: db.prepare(
+      `INSERT INTO organisations (id, name, created_at) VALUES (?, ?, ?)
+       ON CONFLICT (id) DO UPDATE SET name = excluded.name`,
     ),
-    dropRule: db.prepare('DELETE FROM access_rules WHERE id = ?'),
+    dropOrganisation: db.prepare('DELETE FROM organisations WHERE id = ?'),
+    moveProject: db.prepare('UPDATE projects SET organisation_id = ? WHERE id = ?'),
     endAccount: db.prepare('DELETE FROM sessions WHERE account = ?'),
     endUnnamed: db.prepare('DELETE FROM sessions WHERE account IS NULL'),
     endSession: db.prepare('DELETE FROM sessions WHERE id = ?'),
@@ -61,7 +69,7 @@ function statements(db: DatabaseSync) {
        (id, at, kind, action, actor, target, project, address, outcome, detail, repeat_key, count, owner)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     ),
-    projects: db.prepare('SELECT id, name FROM projects ORDER BY id'),
+    projects: db.prepare(projects),
     tokens: db.prepare('SELECT id, owner, name FROM tokens WHERE revoked_at IS NULL AND expires_at > ?'),
     revokeToken: db.prepare('UPDATE tokens SET revoked_at = ? WHERE id = ? AND revoked_at IS NULL'),
     purge: db.prepare('DELETE FROM audit_events WHERE at < ?'),
@@ -70,28 +78,45 @@ function statements(db: DatabaseSync) {
 
 type Statements = ReturnType<typeof statements>;
 
-function stateOf(db: DatabaseSync, q: Statements, now: string): AccessState {
+function stateOf(db: DatabaseSync, q: Statements, now: string): FullState {
   const live = q.sessions.all(now) as unknown as { account: string; n: number }[];
   return {
     users: q.users.all().map(userOf),
-    rules: q.rules.all() as unknown as Rule[],
     grants: q.grants.all() as unknown as Grant[],
+    organisationGrants: q.organisationGrants.all() as unknown as OrganisationGrant[],
+    organisations: q.organisations.all() as unknown as Organisation[],
     sessions: Object.fromEntries(live.map((row) => [row.account, Number(row.n)])),
-    projects: q.projects.all() as unknown as AccessState['projects'],
+    projects: q.projects.all() as unknown as ProjectRef[],
     tokens: q.tokens.all(now) as unknown as AccessState['tokens'],
     machines: liveAccounts(db),
   };
 }
 
-function stateFor(q: Statements, actor: string): AccessState {
+/** What one person's request needs: their own row and grants, and where every project is. */
+function stateFor(q: Statements, actor: string): FullState {
   const found = q.user.get(actor);
-  if (!found) return { users: [], rules: [], grants: [], sessions: {}, projects: [], tokens: [], machines: [] };
-  const user = userOf(found);
-  const email = user.email ? normaliseEmail(user.email) : undefined;
-  const matching = email ? (q.matching.all(email, email.slice(email.lastIndexOf('@') + 1)) as unknown as Rule[]) : [];
-  const holders = [actor, ...matching.map((rule) => rule.id)];
-  const grants = holders.flatMap((holder) => q.grantsOf.all(holder) as unknown as Grant[]);
-  return { users: [user], rules: matching, grants, sessions: {}, projects: [], tokens: [], machines: [] };
+  return {
+    users: found ? [userOf(found)] : [],
+    grants: q.grantsOf.all(actor) as unknown as Grant[],
+    organisationGrants: q.organisationGrantsOf.all(actor) as unknown as OrganisationGrant[],
+    organisations: q.organisations.all() as unknown as Organisation[],
+    sessions: {},
+    projects: q.projects.all() as unknown as ProjectRef[],
+    tokens: [],
+    machines: [],
+  };
+}
+
+/** The access state and its writes, for another store's transaction: a publication asks who may,
+    and a project's removal revokes tokens. */
+export function sqliteAccessIn(db: DatabaseSync) {
+  const q = statements(db);
+  return {
+    state: (now: string): FullState => stateOf(db, q, now),
+    apply: (writes: readonly Write[]): void => {
+      for (const write of writes) apply(db, q, write);
+    },
+  };
 }
 
 /** One audit row, also written by the project removal inside its transaction. */
@@ -122,29 +147,43 @@ function setGrants(q: Statements, holder: string, grants: readonly Omit<Grant, '
   for (const grant of grants) q.putGrant.run(holder, grant.project, grant.role);
 }
 
-function applyPeople(q: Statements, write: Write): void {
-  if ('putUser' in write) {
-    const u = write.putUser;
-    q.putUser.run(
-      u.actor,
-      u.issuer,
-      u.subject,
-      u.name,
-      u.email,
-      u.role,
-      Number(u.own),
-      Number(u.blocked),
-      u.createdAt,
-      u.signedInAt,
-    );
-  } else if ('setGrants' in write) setGrants(q, write.setGrants.holder, write.setGrants.grants);
-  else if ('addRule' in write) {
-    const r = write.addRule;
-    q.addRule.run(r.id, r.kind, r.value, r.role, r.createdAt, r.createdBy);
-  } else if ('dropRule' in write) {
-    q.dropRule.run(write.dropRule);
-    q.dropGrants.run(write.dropRule);
+function putUser(q: Statements, u: User): void {
+  q.putUser.run(
+    u.actor,
+    u.issuer,
+    u.subject,
+    u.name,
+    u.email,
+    Number(u.verified),
+    u.role,
+    Number(u.blocked),
+    u.createdAt,
+    u.signedInAt,
+  );
+}
+
+function applyOrganisations(q: Statements, write: Write): void {
+  if ('putOrganisation' in write) {
+    const o = write.putOrganisation;
+    q.putOrganisation.run(o.id, o.name, o.createdAt);
+  } else if ('dropOrganisation' in write) q.dropOrganisation.run(write.dropOrganisation);
+  else if ('moveProject' in write) {
+    q.moveProject.run(write.moveProject.organisation, write.moveProject.project);
+    q.dropProjectGrants.run(write.moveProject.project);
   }
+}
+
+function applyPeople(q: Statements, write: Write): void {
+  if ('putUser' in write) putUser(q, write.putUser);
+  else if ('setGrants' in write) setGrants(q, write.setGrants.holder, write.setGrants.grants);
+  else if ('setOrganisationGrant' in write) {
+    const { holder, organisation, role } = write.setOrganisationGrant;
+    q.dropOrganisationGrant.run(holder, organisation);
+    if (role) q.putOrganisationGrant.run(holder, organisation, role);
+  } else if ('dropGrantsOf' in write) {
+    q.dropGrants.run(write.dropGrantsOf);
+    q.dropOrganisationGrants.run(write.dropGrantsOf);
+  } else applyOrganisations(q, write);
 }
 
 // eslint-disable-next-line complexity -- one branch per kind of write
@@ -196,6 +235,7 @@ export function sqliteAccessStore(db: DatabaseSync): AccessStore {
     state: async (now) => stateOf(db, q, now),
     stateFor: async (actor) => stateFor(q, actor),
     users: async () => q.users.all().map(userOf),
+    organisations: async () => q.organisations.all() as unknown as Organisation[],
     owner: async () => {
       const found = q.owner.get();
       return found ? userOf(found) : undefined;

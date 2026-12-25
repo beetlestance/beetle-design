@@ -8,7 +8,7 @@ import { tooLarge } from '../imports/fs-importer.js';
 import { namedVersionPattern } from './handoff-routes.js';
 import { projectIdPattern } from './params.js';
 import { uploadCredentials } from './upload-routes.js';
-import { allowUpload, type UploadSession } from './upload-access.js';
+import { allowUpload, organisationFor, publisherOf, type UploadSession } from './upload-access.js';
 
 /** Receiving and unpacking 4 GiB needs far longer than other requests: 30 minutes, socket idle included. */
 export const importTimeout = 30 * 60 * 1000;
@@ -35,6 +35,10 @@ const options = {
   revision: {
     valid: (v: string) => v.length <= 120 && !control.test(v),
     problem: 'revision must be 1 to 120 characters with no control characters.',
+  },
+  organisation: {
+    valid: (v: string) => /^[A-Za-z0-9_-]{1,64}$/.test(v),
+    problem: 'organisation must be an organisation id.',
   },
   dryRun: { valid: (v: string) => v === 'true' || v === 'false', problem: 'dryRun must be true or false.' },
   keep: { valid: (v: string) => v === 'true' || v === 'false', problem: 'keep must be true or false.' },
@@ -69,7 +73,9 @@ function parse(format: string, query: Query): ImportRequest | string {
 const isStream = (body: unknown): body is AsyncIterable<Uint8Array> =>
   typeof body === 'object' && body !== null && Symbol.asyncIterator in body;
 
-async function handle(deps: ImportDeps, request: FastifyRequest<{ Params: { format: string } }>, reply: FastifyReply) {
+type Import = FastifyRequest<{ Params: { format: string } }>;
+
+async function handle(deps: ImportDeps, session: UploadSession, request: Import, reply: FastifyReply) {
   const parsed = parse(request.params.format, request.query as Query);
   if (typeof parsed === 'string') return refuse(reply, 400, 'invalid_request', parsed);
   const limit = deps.importer.archiveBytes;
@@ -80,7 +86,12 @@ async function handle(deps: ImportDeps, request: FastifyRequest<{ Params: { form
   }
   if (!isStream(request.body))
     return refuse(reply, 415, 'unsupported_media_type', 'Send the archive as application/zip.');
-  const outcome = await importArchive(deps, request.body, parsed);
+  const organisation = organisationFor(request);
+  const outcome = await importArchive(deps, request.body, {
+    ...parsed,
+    ...(organisation !== null && { organisation }),
+    by: publisherOf(session.callerOf(request)),
+  });
   if (!outcome.ok) {
     // An unread body is dropped with the connection rather than read to the end.
     if (!request.raw.complete) reply.header('Connection', 'close');
@@ -90,22 +101,34 @@ async function handle(deps: ImportDeps, request: FastifyRequest<{ Params: { form
 }
 
 /** POST /api/v1/imports/staged/{id}: publishes a kept dry run; no body. */
-async function handleStaged(deps: ImportDeps, id: string, reply: FastifyReply) {
+async function handleStaged(
+  deps: ImportDeps,
+  session: UploadSession,
+  request: FastifyRequest<{ Params: { id: string } }>,
+  reply: FastifyReply,
+) {
+  const { id } = request.params;
   if (!/^[0-9a-f]{32}$/.test(id)) return refuse(reply, 400, 'invalid_request', 'Need a staged import id.');
-  const outcome = await publishStaged(deps, id);
+  const by = publisherOf(session.callerOf(request));
+  const outcome = await publishStaged(deps, id, { by, organisation: organisationFor(request) });
   if (!outcome.ok) return refuse(reply, outcome.failure.status, outcome.failure.error, outcome.failure.message);
   return reply.code(202).send(outcome.value);
 }
 
-/** Where an import goes: the `project` it names, or the one its kept check named. */
-async function destination(deps: ImportDeps, request: FastifyRequest): Promise<string | null> {
+const text = (value: unknown) => (typeof value === 'string' ? value : null);
+
+/** Where an import goes: what it names, or what its kept check did. */
+async function destination(deps: ImportDeps, session: UploadSession, request: FastifyRequest) {
   const { id } = request.params as { id?: string };
   if (id === undefined) {
-    const { project } = request.query as Query;
-    return typeof project === 'string' ? project : null;
+    const { project, organisation } = request.query as Query;
+    return { project: text(project), organisation: text(organisation) };
   }
   const found = /^[0-9a-f]{32}$/.test(id) ? await deps.staged.find(id, deps.runtime.now()) : undefined;
-  return (found?.ok && found.value.to.project) || null;
+  // Another's check says nothing about where it goes.
+  const mine = found?.ok && found.value.by === session.callerOf(request).actor;
+  const to = mine ? found.value.to : {};
+  return { project: to.project ?? null, organisation: to.organisation ?? null };
 }
 
 export function importRoutes(app: FastifyInstance, deps: ImportDeps, session: UploadSession): void {
@@ -115,17 +138,17 @@ export function importRoutes(app: FastifyInstance, deps: ImportDeps, session: Up
     scope.addHook('onRequest', uploadCredentials(session.guard));
     scope.addHook('preHandler', async (request, reply) => {
       // A refusal leaves the archive unread, so the connection goes with it.
-      return allowUpload(session, request, reply, { project: await destination(deps, request), close: true });
+      return allowUpload(session, request, reply, { ...(await destination(deps, session, request)), close: true });
     });
     // The socket may stay quiet that long while the archive is unpacked. (Injected test requests have no socket timer.)
     scope.addHook('onRequest', async (request) => void request.raw.socket?.setTimeout?.(importTimeout));
     scope.post<{ Params: { format: string } }>(
       `${importPath}:format`,
       { bodyLimit: deps.importer.archiveBytes },
-      (request, reply) => handle(deps, request, reply),
+      (request, reply) => handle(deps, session, request, reply),
     );
     scope.post<{ Params: { id: string } }>(`${importPath}staged/:id`, (request, reply) =>
-      handleStaged(deps, request.params.id, reply),
+      handleStaged(deps, session, request, reply),
     );
   });
 }
