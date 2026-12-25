@@ -4,7 +4,8 @@ The browser app, served by Nginx in the `web` image ([web](../docs/system/web.md
 React Router 7, TanStack Query 5, Geist from `@fontsource-variable/geist`. No Node APIs.
 
 - Three pages (`vite.config.ts`): the app, and in `frame/` the design runtime in its sandbox
-  (`runtime.ts`, `listen.ts`, `render.ts`, `protocol.ts`, the only module the app shares with it)
+  (`runtime.ts`, `listen.ts`, `render.ts`, `protocol.ts`, the only module the app shares with it, and `patch.ts`, which changes only the text where a
+  load allows it)
   and the same with the checks (`check.ts`, `checks/`, axe-core); `measure.ts` says how each element is drawn, for Compare. The build inlines them into
   `frame/index.html` and `frame/check.html` and writes their CSP to `dist/frame-headers.conf`.
 - `preview/` is a handoff's `preview.html`, one file that opens from disk; `build/` inlines it and the frame's pages.
@@ -31,7 +32,8 @@ React Router 7, TanStack Query 5, Geist from `@fontsource-variable/geist`. No No
   parts in Review: `CaseSide.tsx`, `CaseRail.tsx`, `against/` (Compare with design),
   `matrix/absent.ts`, `lists/SideCoverage.tsx`; in designs, `NotInDesign.tsx`.
 - Designs (`features/design`): `model.ts` parses one version's files; `data.ts` polls the head and
-  keeps files by version id; `view.ts` is the link; `LiveFrame.tsx` hosts the frame;
+  keeps files by version id; `view.ts` is the link; `LiveFrame.tsx` hosts the frame
+  (`sharing.ts` sends a frame a version's styles, components, tokens and schema once);
   `useCoverage.tsx` loads each combination once; `DesignScreen.tsx` draws Matrix, Review, Findings
   or Coverage under `DesignTop.tsx`. Review's comments and decisions: `reviewData.ts`,
   `useReviewing.ts`, `DesignComments.tsx`, `DesignComposer.tsx`, `ReviewActions.tsx`, and

@@ -11,6 +11,10 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
 - Groundwork for Break UI, not yet on any screen: field kinds, the content meant to break a
   screen (Worst case, Empty, One, Many; the interface's own words stay) and notes for the builder. The idea and most of the
   values are Emil Kowalski's break-ui skill (MIT).
+- Trying content and checking a design are faster, with the same findings: a page's styles, components, tokens and
+  schema are sent to it once for a design version, only the text that changed is redrawn where nothing else
+  differs, and the checks measure each element once.
+- A list in a design can draw 1,000 rows (it was 500).
 
 ## 0.32.0
 

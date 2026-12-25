@@ -26,6 +26,19 @@ export interface LoadPayload {
   still?: boolean;
 }
 
+/** What stays the same for one design version. A frame is sent it once and keeps it, and a load
+    names it by `id`. */
+export type Shared = Pick<LoadPayload, 'tokens' | 'css' | 'schema' | 'components'>;
+
+/** The rest of a `LoadPayload`: what a load sends every time. */
+export type Page = Omit<LoadPayload, keyof Shared>;
+
+/** `content` comes with the first load that names an `id`, or again after `unshared`. */
+export interface SharedRef {
+  id: number;
+  content?: Shared;
+}
+
 /** One element of a design: the file that holds it and its `data-id`. */
 export interface Anchor {
   file: string;
@@ -94,11 +107,13 @@ export interface TriedKey {
   key: string;
 }
 
+/** Rows one list draws; a longer one is a problem in the design. */
+export const ROWS_MAX = 1000;
 export const FINDINGS_MAX = 500;
 export const TEXT_MAX = 300;
 
 export type ToFrame =
-  | { bd: 1; type: 'load'; payload: LoadPayload }
+  | { bd: 1; type: 'load'; payload: Page; shared: SharedRef }
   | { bd: 1; type: 'rects'; key: number; anchors: Anchor[] }
   | { bd: 1; type: 'elements'; key: number }
   /** Scrolls the page to an element. */
@@ -113,6 +128,8 @@ export type ToFrame =
 export type FromFrame =
   | { bd: 1; type: 'ready' }
   | { bd: 1; type: 'result'; key: number; ok: boolean; reason: string | null; ms: number }
+  /** The load named shared content this frame does not hold: nothing is drawn until it is sent. */
+  | { bd: 1; type: 'unshared'; key: number }
   | { bd: 1; type: 'opened'; key: number; id: string | null }
   /** Every place each asked element is shown, by `anchorKey`; none for a hidden one. */
   | { bd: 1; type: 'rects'; key: number; rects: Record<string, Rect[]> }
@@ -183,13 +200,21 @@ const FINDING: Shape = {
 const isFindings = (v: unknown) =>
   Array.isArray(v) && v.length <= FINDINGS_MAX && v.every((f) => isRecord(f) && matches(f, FINDING));
 
-const PAYLOAD: Shape = {
-  key: Number.isInteger,
-  skin: isText,
+const SHARED: Shape = {
   tokens: isTokens,
   css: isText,
   schema: isRecord,
   components: isStringMap,
+};
+
+const isSharedRef = (v: unknown) =>
+  isRecord(v) &&
+  Number.isInteger(v.id) &&
+  (v.content === undefined || (isRecord(v.content) && matches(v.content, SHARED)));
+
+const PAGE: Shape = {
+  key: Number.isInteger,
+  skin: isText,
   screen: isText,
   screenPath: isText,
   fixture: isRecord,
@@ -201,7 +226,7 @@ const PAYLOAD: Shape = {
 };
 
 const COMMANDS: Record<ToFrame['type'], Shape> = {
-  load: { payload: (v) => isRecord(v) && matches(v, PAYLOAD) },
+  load: { payload: (v) => isRecord(v) && matches(v, PAGE), shared: isSharedRef },
   rects: { key: Number.isInteger, anchors: isAnchors },
   elements: { key: Number.isInteger },
   reveal: { key: Number.isInteger, anchor: isAnchor },
@@ -228,6 +253,7 @@ const ANSWERS: Record<FromFrame['type'], Shape> = {
     reason: isStringOrNull,
     ms: Number.isFinite,
   },
+  unshared: { key: Number.isInteger },
   opened: { key: Number.isInteger, id: isStringOrNull },
   rects: {
     key: Number.isInteger,

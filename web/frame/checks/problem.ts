@@ -1,6 +1,7 @@
 /* A problem as a check meets it, and how problems become the findings the viewer is told. */
 import { FINDINGS_MAX, SEVERITIES, TEXT_MAX, type CheckName, type FrameFinding, type Severity } from '../protocol.js';
 import { FILE } from '../render.js';
+import { kept, rectOf, styleOf } from './measures.js';
 
 export interface Problem {
   check: CheckName;
@@ -11,13 +12,15 @@ export interface Problem {
   found: string;
 }
 
-export const isShown = (el: Element) => {
-  const r = el.getBoundingClientRect();
-  return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility === 'visible';
-};
+export const isShown = (el: Element): boolean =>
+  kept('shown', el, () => {
+    const r = rectOf(el);
+    return r.width > 0 && r.height > 0 && styleOf(el).visibility === 'visible';
+  });
 
 /** Every element a reader can see, but the insides of a drawing. */
-export const shownElements = () => [...document.body.querySelectorAll('*:not(svg *)')].filter(isShown);
+export const shownElements = (): Element[] =>
+  kept('all', document.body, () => [...document.body.querySelectorAll('*:not(svg *)')].filter(isShown));
 
 const cut = (text: string) => (text.length > TEXT_MAX ? `${text.slice(0, TEXT_MAX - 1)}…` : text);
 

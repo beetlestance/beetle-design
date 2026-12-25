@@ -2,6 +2,7 @@
    (opaque origin, no cookies), asked one value at a time. It is not React's: a run goes on while
    the reader moves between Findings and Review. */
 import { FRAMES } from '../frames.js';
+import { sharing } from '../sharing.js';
 import {
   parseFromFrame,
   type Anchor,
@@ -37,6 +38,7 @@ export class TryFrame {
   private readonly frame = document.createElement('iframe');
   private readonly ready: Promise<void>;
   private key = 0;
+  private readonly loads = sharing((message) => this.post(message));
   private waiting: { hear: (message: FromFrame) => void; fail: (error: Error) => void } | undefined;
 
   constructor(readonly viewport: Viewport) {
@@ -66,7 +68,10 @@ export class TryFrame {
   private readonly heard = (event: MessageEvent) => {
     if (event.source !== this.frame.contentWindow) return;
     const message = parseFromFrame(event.data);
-    if (message) this.waiting?.hear(message);
+    if (!message) return;
+    if (message.type === 'ready') this.loads.forget();
+    if (message.type === 'unshared') this.loads.again(message.key);
+    else this.waiting?.hear(message);
   };
 
   /** The next message of a type, for the page asked last. */
@@ -108,7 +113,7 @@ export class TryFrame {
     const { key } = this;
     const late = 'The checks did not finish.';
     const drawn = this.answer('result', ANSWER_MS, late);
-    this.post({ bd: 1, type: 'load', payload: { ...payload, key } });
+    this.loads.load({ ...payload, key });
     const { ok, reason } = await drawn;
     if (!ok) return { loads: false, reason: reason ?? 'no reason given' };
     const told = this.answer('tried', ANSWER_MS, late);

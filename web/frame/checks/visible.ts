@@ -1,6 +1,8 @@
 /* Where text and controls can be seen: their boxes, cut by whatever around them hides what does
    not fit. */
 
+import { kept, rectOf, styleOf } from './measures.js';
+
 export interface Box {
   left: number;
   top: number;
@@ -21,8 +23,10 @@ export const textNodes = (el: Element) =>
 
 /** The lines of an element's own text, each about as tall as its letters: a line's box is taller,
     and in tight type it runs into the next one. */
-export function linesOf(el: Element): Box[] {
-  const letters = parseFloat(getComputedStyle(el).fontSize) * 0.7;
+export const linesOf = (el: Element): Box[] => kept('lines', el, () => measureLines(el));
+
+function measureLines(el: Element): Box[] {
+  const letters = parseFloat(styleOf(el).fontSize) * 0.7;
   return textNodes(el).flatMap((node) => {
     const range = document.createRange();
     range.selectNodeContents(node);
@@ -56,7 +60,7 @@ function holders(el: Element): { at: Element; style: CSSStyleDeclaration }[] {
   const out: { at: Element; style: CSSStyleDeclaration }[] = [];
   let lifted: string | undefined;
   for (let at: Element | null = el; at && at !== document.body; at = at.parentElement) {
-    const style = getComputedStyle(at);
+    const style = styleOf(at);
     if (lifted && !holds(style, lifted)) continue;
     lifted = /^(absolute|fixed)$/.test(style.position) ? style.position : undefined;
     out.push({ at, style });
@@ -66,13 +70,15 @@ function holders(el: Element): { at: Element; style: CSSStyleDeclaration }[] {
 
 /** Everything from the element up that hides what does not fit, the nearest first. An inline
     element hides nothing, and the page itself scrolls. */
-export function edgesOf(el: Element): Edge[] {
+export const edgesOf = (el: Element): Edge[] => kept('edges', el, () => measureEdges(el));
+
+function measureEdges(el: Element): Edge[] {
   const out: Edge[] = [];
   for (const { at, style } of holders(el)) {
     const { overflowX, overflowY, display } = style;
     const edge = { x: kind(overflowX), y: kind(overflowY) };
     if (display === 'inline' || (!edge.x && !edge.y)) continue;
-    const r = at.getBoundingClientRect();
+    const r = rectOf(at);
     out.push({ element: at, box: { left: r.left, top: r.top, right: r.right, bottom: r.bottom }, ...edge });
   }
   return out;
@@ -104,13 +110,13 @@ export function commonOf(a: Element, b: Element): Element {
 }
 
 /** Placed apart from the page's flow, which then lies or scrolls under it: a fixed bar, a dialog. */
-export const layered = (el: Element) => /^(absolute|fixed|sticky)$/.test(getComputedStyle(el).position);
+export const layered = (el: Element) => /^(absolute|fixed|sticky)$/.test(styleOf(el).position);
 
 const SIDES = ['marginTop', 'marginRight', 'marginBottom', 'marginLeft'] as const;
 
 /** Taken out of the flow, or moved from its place in it: over something else on purpose. */
 export function lifted(el: Element): boolean {
-  const style = getComputedStyle(el);
+  const style = styleOf(el);
   if (layered(el)) return true;
   if (style.position === 'relative' && [style.top, style.left, style.right, style.bottom].some((v) => parseFloat(v)))
     return true;
