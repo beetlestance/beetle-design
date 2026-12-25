@@ -18,7 +18,8 @@ import { profileOf, screenContent, type ScreenContent } from './screen.js';
 const isRun = (v: unknown): v is Run =>
   typeof v === 'object' &&
   v !== null &&
-  ['findings', 'held', 'unseen', 'unknown'].every((k) => Array.isArray(Reflect.get(v, k)));
+  ['findings', 'held', 'unseen', 'unknown'].every((k) => Array.isArray(Reflect.get(v, k))) &&
+  typeof Reflect.get(v, 'worst') === 'object';
 
 const shelf = shelfOf<Run>('beetle-design.break.1', isRun);
 
@@ -106,6 +107,7 @@ const NEW: Run = {
   held: [],
   unseen: [],
   unknown: [],
+  worst: {},
   reason: null,
 };
 
@@ -150,21 +152,26 @@ function contentOf(design: Design, screen: ScreenDef): ScreenContent {
   return found;
 }
 
-const SAID: Record<string, string> = { '320': '320 px', text200: 'text at 200 %', rtl: 'right to left' };
+const SAID: Partial<Record<string, string>> = { text200: 'text at 200\u00a0%', rtl: 'right to left' };
+const list = new Intl.ListFormat('en-GB', { type: 'conjunction' });
 
 /** One line of what is tried, and the places looked at. */
 function lookedAt(design: Design) {
   const places = placesOf(design);
-  const sizes = places.filter((p) => !SAID[p.id]).map((p) => p.width);
-  const also = places.flatMap((p) => SAID[p.id] ?? []);
-  const said = new Intl.ListFormat('en', { type: 'conjunction' }).format([`${sizes.join(' and ')} px`, ...also]);
-  return { tried: `Tried worst-case content at ${said}.`, looked: places.map((p) => p.id) };
+  // The design's widths, smallest first, then 320 px.
+  const sizes = places
+    .filter((p) => p.conditions.length === 0)
+    .sort((a, b) => Number(a.id === '320') - Number(b.id === '320') || a.width - b.width);
+  const under = places.flatMap((p) => SAID[p.id] ?? []);
+  const also = under.length > 0 ? `, and with ${list.format(under)}` : '';
+  const tried = `Tried worst case, empty, one and many at ${list.format(sizes.map((p) => String(p.width)))} px${also}.`;
+  return { tried, looked: places.map((p) => p.id) };
 }
 
 function resultOf(design: Design, screen: ScreenDef): ScreenResult {
   const run = runFor(stampFor(design, screen));
   const fields = contentOf(design, screen).fields.length;
-  const none = { done: 0, findings: [], held: [], unseen: [], unknown: [], reason: null };
+  const none = { done: 0, findings: [], held: [], unseen: [], unknown: [], worst: {}, reason: null };
   return { ...(run ?? { state: 'none' as const, ...none }), fields, ...lookedAt(design) };
 }
 
@@ -194,9 +201,10 @@ export function useBreakResults(design: Design): ReadonlyMap<string, ScreenResul
   return useMemo(() => new Map(design.screens.map((s) => [s.id, resultOf(design, s)] as const)), [design, changed]);
 }
 
-/** What the page of a finding shows: the Demo content with the values that do it. */
-export function pageOf(design: Design, screen: ScreenDef, finding: Finding): FindingPage {
-  return { fixture: withUses(contentOf(design, screen), finding.uses) };
+/** What the page of a finding shows at a place: the Demo content with the values that do it. */
+export function pageOf(design: Design, screen: ScreenDef, finding: Finding, place?: string): FindingPage {
+  const uses = finding.at[place ?? '']?.uses ?? finding.uses;
+  return { fixture: withUses(contentOf(design, screen), uses) };
 }
 
 /** The schema of a field a screen shows now: an answer given of another one has ended. */

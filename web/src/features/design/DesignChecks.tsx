@@ -91,12 +91,7 @@ function Found(props: { findings: Finding[]; dropped: number; reviewing: Reviewi
           </section>
         ))}
       {dropped > 0 && <p className="empty-note">{dropped} more, the least severe, are not listed.</p>}
-      {clean.length > 0 && (
-        <p className="dz-clean">
-          <span className="dz-sev is-ok" aria-hidden="true" />
-          Nothing found: {clean.join(', ')}
-        </p>
-      )}
+      {clean.length > 0 && <p className="dz-clean">Nothing found: {clean.join(', ')}</p>}
     </>
   );
 }

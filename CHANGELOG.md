@@ -3,6 +3,37 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
+## 0.33.2
+
+The app matches its approved design more closely, on tablets and phones above all. No database migration.
+
+- Matrix is readable on tablets and phones: names above their pictures, a line per theme, no sideways scrolling at Fit,
+  and column names wrap instead of being cut.
+- The Matrix counts are no longer cut off between 900 and 1239 px, and a removed capture does not count its case twice.
+- Compare's region numbers no longer overlap each other or cover the change, and stay inside the picture.
+- The guide no longer closes the panel, resizes the picture or dims the bars.
+- On a 390 px phone, Run is in the bottom bar without scrolling. Directions has its screen pager and a compact bottom
+  bar there, and the design's board is larger.
+- Break UI marks what it lists. Opening a finding at any size it lists shows a value seen to break at that size, and
+  after a run **Worst case** holds what broke at each size. A line says how many of the listed findings are marked.
+- Checks report text or a control over another when a small negative margin is not what put it there.
+- The head of the comments panel no longer runs into the list below it at 200 % text.
+- Break UI also looks at a size between the narrowest and widest, such as tablet. Its marks stay on the page when the
+  side panel is closed.
+- A link to a finding no longer changes the size when the finding shows at the one you are on.
+- Checks no longer call a field "not tried" when the screen shows it only with content in it, and What held up is
+  shorter and plainer.
+- A suggested fix uses the design's classes where they pick out the part.
+- An approved screen's states read approved in the side panel and Matrix; a state that does not load no longer does.
+- The design's Matrix shows how many findings each state has where this browser has already checked it.
+- Previous and Next are named for states, and the dock pin is now "Pin the bar".
+- Hand off says "Changed since approval" for an approved screen that changed later, instead of "Not decided".
+- Smaller repairs: Matrix column names on a phone, "See it as it was" at the right of its comment, a comment pin no
+  longer under a change's number, and a tablet's Directions column actions on one row.
+- Directions has the design's version menu; an older version opens the design's Matrix at it.
+- The "Design · live" badge is a neutral word beside its green dot, and a few lines of Checks and Hand off read as
+  drawn.
+
 ## 0.33.1
 
 Break UI finds more and shows it on the page. No database migration.

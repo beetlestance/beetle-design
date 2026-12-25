@@ -88,15 +88,10 @@
   margin: 0 var(--space-12) var(--space-12) 30px;
 }
 .dz-checks .dz-clean {
-  display: flex;
-  gap: var(--space-10);
-  margin: var(--space-6) var(--space-12);
-  color: var(--body);
-  font-size: var(--font-size-12);
+  margin: var(--space-6) var(--space-4);
+  color: var(--ink);
+  font-size: var(--font-size-14);
   line-height: 1.5;
-}
-.dz-clean .dz-sev {
-  margin-top: 5px;
 }
 
 /* Outlines over the live page. The chosen one has a white halo, so it shows on any design. */

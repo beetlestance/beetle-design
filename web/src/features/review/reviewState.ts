@@ -92,7 +92,7 @@ export const markOf = (status: Status | undefined) => (status && status !== 'und
 export function reviewMarks(r: CaseReview): [tone: string, text: string][] {
   const marks: [string, string][] = [];
   if (r.status === 'approved') marks.push(['is-ok', STATUS_LABEL.approved]);
-  if (r.status === 'changes') marks.push(['is-warn', STATUS_LABEL.changes]);
+  if (r.status === 'changes') marks.push(['is-fail', STATUS_LABEL.changes]);
   if (r.fixed) marks.push(['is-warn', `${r.fixed} fixed`]);
   if (r.open) marks.push(['', `${r.open} open`]);
   return marks;

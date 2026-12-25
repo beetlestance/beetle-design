@@ -8,20 +8,12 @@ const MAX_TILE = SCALE_STEPS[SCALE_STEPS.length - 1] as (typeof SCALE_STEPS)[num
 /** The grid's left edge and room for a scrollbar on the right. */
 const GUTTER = 32;
 
-/** Narrow: the least thumbnail height Fit uses, so the columns stay readable and scroll sideways
-    rather than shrink; a phone-width window gets a taller one. */
-const NARROW_MIN = 120;
-const PHONE_MIN = 150;
-const PHONE = 560;
-
 /** The thumbnail height that fills `width` with every column, capped by a third of `height`. */
 export function fitTile(layout: MatrixLayout, width: number, height: number, metrics: Metrics): number {
   const across = layout.columns.reduce((sum, c) => sum + c.aspect, 0);
   const fill = across > 0 ? (width - metrics.headWidth - GUTTER) / across : MAX_TILE;
   const cap = height / 3 - ROW_GAP;
-  const tile = Math.min(MAX_TILE, fill, cap);
-  if (metrics.caseLine === 0) return Math.round(Math.max(MIN_TILE, tile));
-  return Math.round(Math.max(Math.min(width <= PHONE ? PHONE_MIN : NARROW_MIN, cap), tile));
+  return Math.round(Math.max(MIN_TILE, Math.min(MAX_TILE, fill, cap)));
 }
 
 export const tileOf = (scale: Scale, fit: number): number => (scale === 'fit' ? fit : scale);

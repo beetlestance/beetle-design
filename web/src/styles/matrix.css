@@ -75,8 +75,10 @@
   align-items: flex-end;
   height: 100%;
   padding: 0 var(--space-8) var(--space-8);
-  white-space: nowrap;
   overflow: hidden;
+}
+.mx-corner {
+  white-space: nowrap;
   text-overflow: ellipsis;
 }
 .mx-corner {
@@ -87,11 +89,11 @@
   box-shadow: inset 0 -1px 0 var(--ring);
   color: var(--body);
 }
+/* A narrow column's name wraps rather than being cut. */
 .mx-colhead {
   position: absolute;
   top: 0;
-  display: block;
-  padding-top: var(--space-20);
+  line-height: 1.4;
 }
 .mx-row,
 .mx-section {
@@ -154,6 +156,31 @@
   color: var(--fail);
 }
 
+/* Stacked (1239 px and under): the count of cases, then a line of column names per skin; each
+   case's name, id and marks on lines of their own above its pictures, which take a line per
+   skin. The line heights are those the layout counts with. */
+.mx-stacked .mx-corner {
+  width: 100%;
+  height: 30px;
+  align-items: center;
+  padding-bottom: 0;
+  box-shadow: none;
+}
+.mx-stacked .mx-colhead {
+  padding-bottom: 0;
+  align-items: center;
+  /* A phone's narrow column takes its name on two lines, inside the 30 px of the line. */
+  line-height: 15px;
+}
+.mx-stacked .mx-rowhead {
+  gap: 0;
+  padding: var(--space-4) var(--space-8);
+  line-height: 20px;
+}
+.mx-stacked .mx-flags {
+  row-gap: 0;
+}
+
 .mx-cell {
   position: absolute;
   top: 0;
@@ -183,7 +210,7 @@
     inset 1px 0 0 var(--seam),
     inset -1px 0 0 var(--seam);
 }
-.mx-cell + .mx-cell::after {
+.mx-grid:not(.mx-stacked) .mx-cell + .mx-cell::after {
   box-shadow:
     inset 0 1px 0 var(--seam),
     inset 0 -1px 0 var(--seam),
@@ -306,6 +333,9 @@
   font-size: var(--font-size-13);
   color: var(--body);
   white-space: nowrap;
+}
+.mx-panel .mx-search {
+  width: 100%;
 }
 .mx-counts b {
   color: var(--ink);

@@ -75,8 +75,8 @@ The default keys in Review:
 
 | Key | Does |
 | --- | --- |
-| `j` or `→` | Next case |
-| `k` or `←` | Previous case |
+| `j` or `→` | Next state |
+| `k` or `←` | Previous state |
 | `s` / `v` | Next theme / next viewport of this shot |
 | `b` | Next comparison |
 | `g` | Next surround: dark, mid grey, light |

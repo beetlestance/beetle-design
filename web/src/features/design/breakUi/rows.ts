@@ -57,8 +57,10 @@ export function sectionOf(rows: Row[]) {
   const going = rows.some((r) => isGoing(r.result));
   const all = rows.flatMap((r) => r.left);
   const found = countsText(all) || 'nothing broke';
+  // Before and during a run the number is of screens; after it, the counts by level are said.
+  const screens = rows.length > 0 ? `Break UI ${rows.length}` : 'Break UI';
   if (going) {
-    const heading = all.length > 0 ? `Break UI ${all.length}` : 'Break UI';
+    const heading = screens;
     return { going, heading, said: 'Breaking', line: doneOf(rows), button: 'Stop' };
   }
   if (rows.some((r) => r.result.state !== 'none'))
@@ -69,7 +71,7 @@ export function sectionOf(rows: Row[]) {
       line: 'Kept in this browser until a screen changes.',
       button: 'Break again',
     };
-  const line = rows.length > 0 ? 'Finds the content that breaks a screen.' : 'No screen has content to try.';
+  const line = rows.length > 0 ? '' : 'No screen has content to try.';
   const button = `Break all ${counted(rows.length, 'screen', 'screens')}`;
-  return { going, heading: 'Break UI', said: '', line, button };
+  return { going, heading: screens, said: '', line, button };
 }

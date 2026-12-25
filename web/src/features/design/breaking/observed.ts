@@ -2,6 +2,14 @@
 import type { Anchor, Level, Part, Rule } from '../../../../frame/protocol.js';
 import type { Use } from './rounds.js';
 
+/** A page seen to show a break at one place. */
+export interface Page {
+  /** Over the Demo content. */
+  uses: Use[];
+  from: number | undefined;
+  fits: number | undefined;
+}
+
 export interface Observed {
   /** `lookKey`: the same problem on the same elements. */
   id: string;
@@ -26,6 +34,10 @@ export interface Observed {
   translated: boolean;
   state: string;
   places: string[];
+  /** By place: the values of the first set that showed it there. */
+  seenIn: Map<string, readonly Use[]>;
+  /** By finding's state and place: its page there; null where none was confirmed. */
+  pages: Map<string, Page | null>;
   /** The places where the Worst case content shows it too. */
   worst: string[];
   cause: string | undefined;

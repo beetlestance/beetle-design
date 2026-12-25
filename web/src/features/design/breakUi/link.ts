@@ -2,7 +2,7 @@
    at under (`at`) and the finding that is open (`break`). The design's own content stays `profile`. */
 import type { Condition } from '../../../../frame/protocol.js';
 import type { Design } from '../model.js';
-import type { Change } from '../view.js';
+import { lookOf, type Change } from '../view.js';
 import type { SetId } from '../breaking/sets.js';
 import type { ConditionId, Finding, FindingPage } from '../breaking/findings.js';
 
@@ -47,8 +47,9 @@ export function drawnAt(
 /** Where to look at a finding: as now when it shows there, else where it breaks first. A condition
     is looked at as the run saw it, at the widest size. */
 function placeFor(design: Design, { places }: Finding, params: URLSearchParams): Change {
-  const now = conditionIn(design, params) ?? params.get('vp');
-  if (now && places.includes(now)) return {};
+  // A link with no size shows the window's own, as the board does.
+  const now = conditionIn(design, params) ?? lookOf(design, params, '').viewport.id;
+  if (places.includes(now)) return {};
   for (const id of places) {
     if (design.file.viewports.some((v) => v.id === id)) return { vp: id, at: undefined };
     if (id === '320') return { at: id };

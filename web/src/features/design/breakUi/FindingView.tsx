@@ -155,7 +155,7 @@ export function FindingView(props: {
         </span>
         <h2>{finding.name}</h2>
       </div>
-      <Facts asked={asked} />
+      <Facts asked={{ ...asked, finding: breaks.openedHere ?? finding }} />
       <About finding={finding} />
       <Answer asked={asked} breaks={breaks} onSorted={sorted} onUndone={undone} />
     </section>

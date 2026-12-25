@@ -114,12 +114,15 @@ export const layered = (el: Element) => /^(absolute|fixed|sticky)$/.test(styleOf
 
 const SIDES = ['marginTop', 'marginRight', 'marginBottom', 'marginLeft'] as const;
 
-/** Taken out of the flow, or moved from its place in it: over something else on purpose. */
-export function lifted(el: Element): boolean {
+/** Taken out of the flow, or moved from its place in it, other than by a margin: over something
+    else on purpose. */
+export function placed(el: Element): boolean {
   const style = styleOf(el);
   if (layered(el)) return true;
   if (style.position === 'relative' && [style.top, style.left, style.right, style.bottom].some((v) => parseFloat(v)))
     return true;
-  if (SIDES.some((side) => parseFloat(style[side]) < 0)) return true;
   return style.transform !== 'none' || style.translate !== 'none' || style.float !== 'none';
 }
+
+/** Also pulled there by a negative margin. */
+export const lifted = (el: Element): boolean => placed(el) || SIDES.some((side) => parseFloat(styleOf(el)[side]) < 0);

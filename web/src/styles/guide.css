@@ -91,17 +91,8 @@
   }
 }
 
-/* The guide dims every chrome layer but the one it explains. It never lays a scrim over the
-   screenshot: the screenshot keeps exactly its look (decision 012). */
-.rv[data-guide] [data-part] {
-  opacity: 0.3;
-}
-.rv[data-guide='path'] [data-part='path'],
-.rv[data-guide='tabs'] [data-part='tabs'],
-.rv[data-guide='loop'] [data-part='loop'],
-.rv[data-guide='dock'] [data-part='dock'] {
-  opacity: 1;
-}
+/* The guide rings the part it explains. It dims nothing and lays no scrim: the screenshot, the
+   open panel and the bars keep exactly their look (decision 012). */
 .rv[data-guide='path'] .rv-path,
 .rv[data-guide='tabs'] .rv-tabs,
 .rv[data-guide='loop'] .rv-loop,
@@ -111,12 +102,9 @@
     var(--shadow-float);
 }
 
-/* Narrow: the screens are in the More menu, so the screens step keeps the path pill (which holds the
-   ⋯ button) lit and rings the button; the tabs pill is not there. */
+/* Narrow: the screens are in the More menu, so the screens step rings the ⋯ button; the tabs
+   pill is not there. */
 @media (max-width: 760px) {
-  .rv[data-guide='tabs'] [data-part='path'] {
-    opacity: 1;
-  }
   .rv[data-guide='tabs'] .more-btn {
     box-shadow: 0 0 0 2px var(--ink);
     color: var(--ink);

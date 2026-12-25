@@ -11,6 +11,9 @@
 .rv-tabs .sd-toggle .seg button {
   height: 30px;
 }
+.sd-toggle .seg.tray button.is-icon {
+  width: 34px;
+}
 .rv-top:has(.sd-toggle) .pos {
   white-space: nowrap;
 }
@@ -203,6 +206,10 @@ button.dz-back {
 .sd-cap .dz-pick {
   height: 24px;
   background: var(--float);
+}
+/* The combination on view, at the end of a pair's captions. */
+.sd-look .dz-live {
+  font-weight: var(--weight-strong);
 }
 .sd-built {
   font-weight: var(--weight-regular);

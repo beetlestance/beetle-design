@@ -26,8 +26,8 @@ const one = (id: string, key: string, label: string, group: ShortcutGroup): Shor
 });
 
 export const SHORTCUTS: Shortcut[] = [
-  one('next', 'j', 'Next case', 'Move'),
-  one('previous', 'k', 'Previous case', 'Move'),
+  one('next', 'j', 'Next state', 'Move'),
+  one('previous', 'k', 'Previous state', 'Move'),
   one('list', 'l', 'All or Needs you', 'Move'),
   { id: 'screens', label: 'Screens', group: 'Move', keys: ['1', '2', '3', '4'], remap: false, shown: '1–4' },
   one('approve', 'a', 'Approve', 'Review'),
@@ -39,7 +39,7 @@ export const SHORTCUTS: Shortcut[] = [
   one('viewport', 'v', 'Next viewport', 'View'),
   one('surround', 'g', 'Surround', 'View'),
   one('focus', 'f', 'Focus mode', 'View'),
-  one('pin', 'p', 'Pin the dock', 'View'),
+  one('pin', 'p', 'Pin the bar', 'View'),
   {
     id: 'zoom',
     label: 'Zoom and size',
