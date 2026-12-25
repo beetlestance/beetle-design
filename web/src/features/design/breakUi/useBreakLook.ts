@@ -64,7 +64,7 @@ export interface Board {
   profile: { id: string };
   skin: { id: string };
   viewport: ReadyWorkspace['design']['file']['viewports'][number];
-  /** The Findings panel is open over a page that does not run: marks are drawn. */
+  /** The Findings panel is open, or no panel is, over a page that does not run: marks are drawn. */
   marked: boolean;
 }
 
