@@ -155,7 +155,7 @@ function ThemeMenu({ theme }: { theme: PanelTheme }) {
       {popup.open && (
         <div
           ref={popup.menu}
-          className="dz-pop pn-pop"
+          className="dz-pop is-screens pn-pop"
           role="menu"
           tabIndex={-1}
           aria-label="Theme"
