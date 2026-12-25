@@ -66,13 +66,13 @@ export const isOwnOpen = (comment: ReviewComment, you: string | undefined) => co
 const ownOpen = (to: string) => (comment: ReviewComment, file: ReviewFile) =>
   isOwnOpen(comment, file.you) ? undefined : `That comment is now ${comment.status}, so it can no longer be ${to}.`;
 
-/** Resolve or reopen: a fixed comment, or resolving one's own open one. */
+/** Resolve or reopen a fixed comment, or resolve an open one: the author or an Admin, as the panel offers it. */
 export function moveComment(caseId: string, commentId: string, to: 'resolved' | 'reopened'): ReviewEdit {
   return changed(
     caseId,
     commentId,
-    (comment, file) =>
-      comment.status === 'fixed' || (to === 'resolved' && isOwnOpen(comment, file.you))
+    (comment) =>
+      comment.status === 'fixed' || (to === 'resolved' && isOpen(comment))
         ? undefined
         : `That comment is now ${comment.status}, so it can no longer be ${to}.`,
     (comment) => ({ ...comment, status: to }),

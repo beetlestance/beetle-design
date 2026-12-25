@@ -256,7 +256,7 @@ Review. The link carries `version`, `profile`, `skin`, `vp` and each view's choi
   open; the toast's Undo, or pressing it again, removes it. On a draft it is disabled and says why.
   A Viewer has no write controls. When the screen was approved at an earlier version and has changed
   since, the panel names the files.
-- **Own comments**: Edit, Delete and Resolve on the reader's open ones.
+- **Own comments**: Edit, Delete and Resolve on the reader's open ones; an Admin has Resolve on everyone's.
 - **Resolved comments**, on designs, directions and screenshots, leave the list and fold at its end
   behind "N resolved". Their pins are on the picture only while the fold is open, compares included.
   The fold is closed at first and keeps the reader's choice for the session (nothing stored). A link

@@ -41,7 +41,7 @@ ones. The highest that applies counts.
 | -------- | ------------------------------------------------------------------------------ |
 | Owner    | Everything, and alone gives, changes or removes the Admin role                 |
 | Admin    | Upload, import, edit designs, remove projects, manage Reviewers and Viewers    |
-| Reviewer | Comment, resolve, reopen and decide                                            |
+| Reviewer | Comment, resolve fixed comments and their own, reopen and decide              |
 | Viewer   | Open the projects, shared links and cases, and export comments                 |
 
 An Admin of the installation also sees **Installation**; an Admin of one project does these

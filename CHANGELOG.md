@@ -12,7 +12,7 @@ The review rules and the look of design v7. No database migration.
 - A screen or case has one status everywhere: approved (until a person comments or reopens a comment), changes
   requested, fixed (check it) or not decided. An agent's comment does not change it.
 - Edit, delete and resolve your own comments while they are open, on designs and on screenshots. A deletion is in the
-  audit log without the words.
+  audit log without the words. An Admin can also resolve anyone's.
 - Marking a design comment fixed can say where the answer is now, and the review lists comments whose screen or element
   is gone.
 - A new look on every screen: fewer type sizes, one way of showing what is selected, one filled button in a view,

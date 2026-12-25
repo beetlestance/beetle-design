@@ -2,6 +2,7 @@
    author edits, deletes or resolves it while it is open; a fixed one is resolved or reopened. */
 import { useEffect, useId, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
+import { useProjectRole } from '../../app/account.js';
 import { copyText } from '../../app/files.js';
 import { personOf } from '../../app/people.js';
 import { Who } from '../../components/Avatar.js';
@@ -152,14 +153,17 @@ function Fixed({ placed: { comment: c }, reviewing }: ItemProps) {
   );
 }
 
-/** Edit, delete and resolve, for the reader's own comment while it is open. */
+/** Edit, delete and resolve, for the reader's own comment while it is open; an Admin resolves anyone's. */
 function Own(props: ItemProps & { onEdit: () => void }) {
   const { placed, reviewing, onEdit } = props;
   const c = placed.comment;
-  if (reviewing.readOnly || c.by !== reviewing.you || !isUnfixed(c)) return null;
+  const admin = useProjectRole() === 'admin';
+  const own = c.by === reviewing.you;
+  if (reviewing.readOnly || !(own || admin) || !isUnfixed(c)) return null;
   const { move, remove, saving } = reviewing.writes;
   return (
     <OwnActions
+      own={own}
       saving={saving}
       deleting={remove.isPending}
       problem={remove.error?.message}

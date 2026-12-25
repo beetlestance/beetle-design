@@ -12,6 +12,7 @@ import {
 } from '@beetle-design/contracts';
 import { elementsOf } from './design-html.js';
 import type { DesignProblem } from './design.js';
+import type { Actor } from './review.js';
 import { reviewStatus } from './review-status.js';
 
 export const designReviewLimits = { comments: 50_000, sorted: 5000 } as const;
@@ -63,7 +64,7 @@ const unfixed: readonly DesignComment['status'][] = ['open', 'reopened'];
 export const isUnfixed = (comment: DesignComment): boolean => unfixed.includes(comment.status);
 
 /** Who may take each step, from which statuses: a fix needs a writer that may fix; only the author
-    edits, deletes or resolves a comment that is not yet fixed. */
+    edits or deletes a comment that is not yet fixed, and the author or an Admin resolves it. */
 export const commentSteps = {
   fix: 'marked fixed',
   resolve: 'resolved',
@@ -71,11 +72,13 @@ export const commentSteps = {
   edit: 'edited',
 } as const satisfies Record<CommentStep['kind'], string>;
 
-const allowed: Record<CommentStep['kind'], (comment: DesignComment, by: string) => boolean> = {
+type Writer = Pick<Actor, 'name' | 'settles'>;
+
+const allowed: Record<CommentStep['kind'], (comment: DesignComment, by: Writer) => boolean> = {
   fix: isUnfixed,
-  resolve: (c, by) => c.status === 'fixed' || (isUnfixed(c) && c.by === by),
+  resolve: (c, by) => c.status === 'fixed' || (isUnfixed(c) && (by.settles || c.by === by.name)),
   reopen: (c) => c.status === 'fixed',
-  edit: (c, by) => isUnfixed(c) && c.by === by,
+  edit: (c, by) => isUnfixed(c) && c.by === by.name,
 };
 
 /** Only the author edits or deletes, and only while the comment is not fixed or resolved. */
@@ -85,10 +88,11 @@ export const mayRewrite = allowed.edit;
 export function stepComment(
   comment: DesignComment,
   step: CommentStep,
-  by: string,
+  writer: Writer,
   at: string,
 ): DesignComment | undefined {
-  if (!allowed[step.kind](comment, by)) return undefined;
+  if (!allowed[step.kind](comment, writer)) return undefined;
+  const by = writer.name;
   if (step.kind === 'edit') return { ...comment, text: step.text };
   if (step.kind === 'resolve') return { ...comment, status: 'resolved', resolvedAt: at, resolvedBy: by };
   if (step.kind === 'reopen') return { ...comment, status: 'reopened', reopenedAt: at, reopenedBy: by };
