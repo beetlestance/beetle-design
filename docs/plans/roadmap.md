@@ -13,10 +13,10 @@ Status on 26 Dec 2026. Each one ends with a release.
 
 | Work | Status | Outcome |
 | --- | --- | --- |
-| The app matches its design | Mostly released | The small differences that are left are fixed, on tablets and phones too: Directions, Add project, Members and the sheets on a phone first |
-| Directions, part by part | To be drawn and approved | Pick the direction to use for each screen, kept for everyone; comments counted for the screen on view |
-| Fewer old screenshots | To be approved | Keep the newest screenshot revisions, and any with an open comment or an approval, so storage does not grow without end |
+| One Review for everything | Being drawn | Design and implementation share one page in Review, Matrix, Checks and Compare, and nothing moves on switching. Directions become variants, compared and picked per screen inside Review. Checks become one list of problems, worst first. Every state the app can show is in its design |
+| Inspect | Being drawn | Three modes in Review: Comment, Inspect and Play. Inspect shows a part's text, spacing, look, content limits, tokens and behaviour, and the distance to another part |
 | Prototype and motion | No plan yet | Run becomes a prototype: a press goes to another screen or state, with a start, back, restart and a link to a flow, full screen and on a phone. The design says how one screen or state changes into the next, with durations and easings as tokens. Transitions can be replayed, slowed down and commented on, and checks find links that lead nowhere and motion that ignores "reduce motion" |
+| Looks | To be drawn and approved | A design can have several looks, such as flat, glass or clay, chosen apart from its themes. A look sets only token values, now also for materials (surface, edge, shadow, blur), so no screen changes. Looks are compared side by side, each with its own contrast check, and Checks name the values that no look can change |
 | Direct editing (D7) | No plan yet | Light editing of layout properties on the page, written back to the files |
 
 ## Later
