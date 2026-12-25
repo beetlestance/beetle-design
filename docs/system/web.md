@@ -439,7 +439,7 @@ sorted break keep the name.
 | Token drift | A colour, font size, radius or spacing that no token of the skin gives, judged where it is set |
 | Overflow | The page scrolls sideways (names what reaches past the edge, or whose text does), or an element scrolls both down and sideways |
 | Clipping | Text partly hidden by a box around it, with no ellipsis or line limit (text hidden whole, or reached by scrolling, is not reported); letters whose ink is cut at the top or bottom by more than a pixel (measured from the font's glyphs, so a tight line height counts only when the letters really reach); text that spills out of its box or the one around it, when that is drawn (a background, or borders on two sides) |
-| Overlap | Text or a control over another, when neither is positioned, moved, pulled by a negative margin or in the other's grid cell |
+| Overlap | Text or a control over another, when neither is positioned or moved, pulled that far by a negative margin (on that side, no deeper) or in the other's grid cell |
 
 - Review checks the combination on view. Checks, while open, checks every
   combination that loads: at each viewport in the first skin, and colours only (contrast, tones,
@@ -473,19 +473,21 @@ them. An old `?try=` link opens the screen as designed.
   happens and the sizes, numbered; **What held up**, folded (open when nothing broke): a line for each
   field of data with what fits, and one each for the navigation's words and the other labels (`held.ts`);
   **Break again**.
-  It is above the checks once it has run, below them before. Under a condition a line says how many
-  findings show there.
+  It is above the checks once it has run, below them before. While marks are asked for, a line says how many
+  of the findings listed for the size or condition on the board are marked: the number of numbers there.
+  Under a condition without marks it says how many are listed for it.
 - **One finding** (`?break=field~problem`): the value, what happens, where, from what length and the
   longest that fits, the cause, a fix with **Copy**, and **What is this?**. "i of N" and the way back;
   Escape goes back. Opening one shows the state that has the field, the content it breaks with and a
-  size or condition it shows at (the current one when it does). A link to a finding opens it only in
-  a browser that has the screen's result.
+  size or condition it shows at (the current one when it does). At each size a finding lists it draws
+  the page seen to show it there, and value, caption, "from" and marks are that page's. A link to a
+  finding opens it only in a browser that has the screen's result.
 - **Marks** (`marks.ts`, drawn by `BreakMarks.tsx`): while Findings is open, or no panel is, over a
   page that does not run, with **Worst case** or one finding on the board, a hidden check page draws the same view and
   looks at it (`useBoardLook.ts`). Every finding with one of its `ids` (`lookKey`s) there is marked, and
   no other: its parts outlined in red, amber or grey, and a number, a button that opens it, at the top
-  right of the first: outside the text where the page has room. A finding the run looked for from this
-  size and did not find there is left out. The open one is larger, filled and on top; "no limit" marks
+  right of the first: outside the text where the page has room, and at the page's edge for a part below
+  or beside it. A finding the run does not list for this size is left out, unless it is open. The open one is larger, filled and on top; "no limit" marks
   its field only while it is open. An element with several findings has one mark, the worst, or the open
   one. A finding opened over Worst case stays on Worst case when it shows there. Comment pins and
   unchosen check outlines are not drawn then.
@@ -517,10 +519,20 @@ leaving the design ends it.
    first. If none does it, the finding says it needs other long content (`together`). A text or list
    is halved to the longest that fits.
 5. **Cause and fix**: `explain`, once for each finding's problem.
-6. **Findings** (`group.ts`): what one field's one fault does (the page scrolls, text spills, a
+6. **A page for each size** (`settle.ts`): for every size a finding lists, a page is drawn there and
+   seen to have it: the value of its page elsewhere if that does it here too, else what the set of
+   this size had, narrowed again, and halved to the size it breaks from here. A size with no such page
+   is not listed. A result keeps only the values put in (`Use`s), not the content. "From" in a list and
+   the suggested schema limit are the smallest of any size.
+7. **Findings** (`group.ts`): what one field's one fault does (the page scrolls, text spills, a
    control is out of reach) is one finding at its worst level, and so are fields that break parts
    alike in the same way, or cut one word in the same place. What only a translation breaks is Fragile. A text or list with no limit and
    nothing else wrong is a finding of its own (`limits.ts`).
+8. **Worst case after the run** (`worst.ts`): for each size, the values of the findings listed there
+   are put into the Worst case set, worst first: values for one field go into different rows of its
+   list, a row that gets them being the Demo row again. A translation, and a second value for a field
+   there is one of, stay off. The page is looked at once, and the board draws it after a run; before
+   and during one it draws the set.
 
 #### Remembered results
 

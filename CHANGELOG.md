@@ -14,6 +14,10 @@ The app matches its approved design more closely, on tablets and phones above al
 - The guide no longer closes the panel, resizes the picture or dims the bars.
 - On a 390 px phone, Run is in the bottom bar without scrolling. Directions has its screen pager and a compact bottom
   bar there, and the design's board is larger.
+- Break UI marks what it lists. Opening a finding at any size it lists shows a value seen to break at that size, and
+  after a run **Worst case** holds what broke at each size. A line says how many of the listed findings are marked.
+- Checks report text or a control over another when a small negative margin is not what put it there.
+- The head of the comments panel no longer runs into the list below it at 200 % text.
 - Break UI also looks at a size between the narrowest and widest, such as tablet. Its marks stay on the page when the
   side panel is closed.
 - A link to a finding no longer changes the size when the finding shows at the one you are on.
