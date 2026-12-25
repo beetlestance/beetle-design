@@ -8,13 +8,13 @@ export interface GoneComment {
   comment: ReviewComment;
 }
 
-/** Those still to be dealt with: every one that is not resolved. */
-export function goneComments(model: ReviewModel, file: ReviewFile | undefined): GoneComment[] {
+/** Those still to be dealt with: every one that is not resolved; with `resolved`, the others. */
+export function goneComments(model: ReviewModel, file: ReviewFile | undefined, resolved = false): GoneComment[] {
   return Object.keys(file?.cases ?? {})
     .filter((caseId) => !model.caseById(caseId))
     .flatMap((caseId) =>
       caseOf(file, caseId)
-        .comments.filter((c) => c.status !== 'resolved')
+        .comments.filter((c) => (c.status === 'resolved') === resolved)
         .map((comment) => ({ caseId, comment })),
     );
 }

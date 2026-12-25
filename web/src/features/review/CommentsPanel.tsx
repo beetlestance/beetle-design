@@ -1,6 +1,7 @@
 /* The Comments tab of Review's right panel. */
 import { useState } from 'react';
 import { personOf, type People } from '../../app/people.js';
+import { Fold, ResolvedFold } from '../../components/Fold.js';
 import { tip } from '../../components/HoverLabel.js';
 import { PanelTabs } from '../design/PanelTabs.js';
 import { at, CommentItem, shotLabel, type Actions } from './CommentItem.js';
@@ -65,29 +66,62 @@ function StatusLine(props: StatusProps & { model: ReviewModel; item: Case; onUnd
   );
 }
 
+function empty(readOnly: boolean): string {
+  return readOnly
+    ? 'No comments yet.'
+    : 'No comments yet. Click a point on the screenshot to pin one, or write a general comment.';
+}
+
 type Numbered = { comment: ReviewComment; n: number };
+type Each = Omit<Parameters<typeof CommentItem>[0], 'comment' | 'n'>;
+
+function Items({ list, ...each }: { list: Numbered[] } & Each) {
+  return (
+    <ol className="cm-list">
+      {list.map(({ comment, n }) => (
+        <CommentItem key={comment.id} {...each} comment={comment} n={n} />
+      ))}
+    </ol>
+  );
+}
 
 /** The comments whose screenshot this revision no longer has, folded at the end; open when a link
     names one of them. */
-function Earlier(props: { list: Numbered[] } & Omit<Parameters<typeof CommentItem>[0], 'comment' | 'n'>) {
-  const { list, ...rest } = props;
-  const linked = list.some(({ comment }) => comment.id === rest.links.target);
+function Earlier(props: { list: Numbered[] } & Each) {
+  const { list, links } = props;
+  const linked = list.some(({ comment }) => comment.id === links.target);
   const [asked, setAsked] = useState(false);
   const open = asked || linked;
-  if (list.length === 0) return null;
   const n = list.length;
+  if (n === 0) return null;
+  return (
+    <Fold
+      label={`${n} from earlier revisions, on ${n === 1 ? 'a screenshot that is' : 'screenshots that are'} gone`}
+      open={open}
+      onToggle={() => setAsked(!open)}
+    >
+      <Items {...props} />
+    </Fold>
+  );
+}
+
+/** Every comment in the order made: those to deal with, of them those whose screenshot is gone, and
+    the resolved ones. Numbers do not change as comments are resolved. */
+function List({ numbered, ...each }: { numbered: Numbered[] } & Each) {
+  const { model, links } = each;
+  const open = numbered.filter(({ comment }) => comment.status !== 'resolved');
+  const resolved = numbered.filter(({ comment }) => comment.status === 'resolved');
+  const here = open.filter(({ comment }) => model.shotById(comment.shot));
+  const gone = open.filter(({ comment }) => !model.shotById(comment.shot));
   return (
     <>
-      <button type="button" className="dz-gone" aria-expanded={open} onClick={() => setAsked(!open)}>
-        {`${n} from earlier revisions, on ${n === 1 ? 'a screenshot that is' : 'screenshots that are'} gone`}
-      </button>
-      {open && (
-        <ol className="cm-list">
-          {list.map(({ comment, n: number }) => (
-            <CommentItem key={comment.id} {...rest} comment={comment} n={number} />
-          ))}
-        </ol>
-      )}
+      {numbered.length === 0 && <p className="empty-note">{empty(each.readOnly)}</p>}
+      {numbered.length > 0 && open.length === 0 && <p className="empty-note">No open comments.</p>}
+      {here.length > 0 && <Items {...each} list={here} />}
+      <Earlier {...each} list={gone} />
+      <ResolvedFold ids={resolved.map(({ comment }) => comment.id)} selected={links.target}>
+        <Items {...each} list={resolved} />
+      </ResolvedFold>
     </>
   );
 }
@@ -130,12 +164,6 @@ function PanelHead(props: {
   );
 }
 
-function empty(readOnly: boolean): string {
-  return readOnly
-    ? 'No comments yet.'
-    : 'No comments yet. Click a point on the screenshot to pin one, or write a general comment.';
-}
-
 /** The Comments tab of the right panel (`t`): the case's status and every comment in the order
     made, numbered as their pins are, with Resolve and Reopen on fixed ones and the author's actions
     on open ones. */
@@ -155,14 +183,12 @@ export function CommentsPanel(
 ) {
   const { model, item, entry, status, people, shot, onNew, onUndo, onFindings, onClose, ...actions } = props;
   const numbered = entry.comments.map((comment, i) => ({ comment, n: i + 1 }));
-  const gone = numbered.filter(({ comment }) => !model.shotById(comment.shot));
-  const here = numbered.filter(({ comment }) => model.shotById(comment.shot));
   const each = { model, current: shot, people, ...actions };
   return (
     <section className="rv-comments" aria-label={`Comments on ${item.title}`}>
       <PanelHead
         item={item}
-        comments={numbered.length}
+        comments={entry.comments.filter((c) => c.status !== 'resolved').length}
         findings={model.problemsOf(item.id).findings.length}
         onFindings={onFindings}
         onNew={actions.readOnly ? undefined : onNew}
@@ -170,15 +196,7 @@ export function CommentsPanel(
         onClose={onClose}
       />
       <StatusLine {...{ model, item, entry, status, people }} onUndo={actions.readOnly ? undefined : onUndo} />
-      {numbered.length === 0 && <p className="empty-note">{empty(actions.readOnly)}</p>}
-      {here.length > 0 && (
-        <ol className="cm-list">
-          {here.map(({ comment, n }) => (
-            <CommentItem key={comment.id} {...each} comment={comment} n={n} />
-          ))}
-        </ol>
-      )}
-      <Earlier list={gone} {...each} />
+      <List {...each} numbered={numbered} />
     </section>
   );
 }

@@ -1,8 +1,8 @@
 import { ApproveDialog } from '../../components/ApproveDialog.js';
+import { useResolvedOpen } from '../../components/resolved.js';
 import { CommentsPanel } from './CommentsPanel.js';
 import { Composer, type Pin } from './Composer.js';
 import { FindingsPanel } from './FindingsPanel.js';
-import { goneComments } from './gone.js';
 import { GonePanel } from './GonePanel.js';
 import type { Case, ReviewModel, Shot } from './model.js';
 import { PinLayer } from './PinLayer.js';
@@ -22,10 +22,12 @@ export function ShotPins(props: {
   onShow?: ((id: string) => void) | undefined;
 }) {
   const { work, shot, place = true, linked, onShow } = props;
+  const resolvedOpen = useResolvedOpen();
   if (!shot || !work.ready) return null;
   const pins = work.entry.comments
     .map((comment, i) => ({ n: i + 1, comment }))
-    .filter(({ comment }) => comment.shot === shot.id && comment.pin);
+    .filter(({ comment }) => comment.shot === shot.id && comment.pin)
+    .filter(({ comment }) => resolvedOpen || comment.status !== 'resolved');
   return (
     <PinLayer
       shot={shot}
@@ -63,10 +65,7 @@ interface PanelProps {
 function RightPanel(props: PanelProps) {
   const { model, work, links, item, title, shot, panel, onPanel, onShot, finding, onFinding } = props;
   const onClose = () => onPanel(undefined);
-  if (panel === 'gone')
-    return (
-      <GonePanel model={model} list={goneComments(model, work.file)} work={work} links={links} onClose={onClose} />
-    );
+  if (panel === 'gone') return <GonePanel {...{ model, work, links, onClose }} />;
   if (!panel || !item) return null;
   if (panel === 'findings')
     return (

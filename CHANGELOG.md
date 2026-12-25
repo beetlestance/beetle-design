@@ -40,6 +40,7 @@ The review rules and the look of design v7. No database migration.
   shows one message and that button.
 - `GET /api/v1/projects` adds `design` (a design's review counts), `latest.number` and `fixedComments`.
 - Audit's filters are one row, with **Clear filters** only when one is set. Members and Audit rows fit a phone.
+- Resolved comments have no pins. They fold at the end of the list behind "N resolved"; opening it shows their pins.
 - **Checks** replaces the Findings and Coverage screens on both sides: one table of states by theme and size, totals
   that filter, and a cell that opens its findings under its row. Old links lead to it.
 - Review of screenshots has a side panel with the theme, every screen and state, and what needs you. It replaces the

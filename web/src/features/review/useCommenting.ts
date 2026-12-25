@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useReadOnly } from '../../app/account.js';
 import { READ_ONLY_SAID } from '../../components/ReadOnly.js';
+import { resolving } from '../../components/resolved.js';
 import type { Pin } from './Composer.js';
 import type { Case, ReviewModel, Shot } from './model.js';
 import {
@@ -25,6 +26,7 @@ interface Draft {
     screen, or of `of`, a screen that is gone. */
 function commentActions(saver: ReturnType<typeof useSaveReview>, item: Case | undefined) {
   const move = (comment: ReviewComment, to: 'resolved' | 'reopened', of = item?.id) => {
+    if (of && to === 'resolved') resolving(comment.id);
     if (of)
       void saver.save({
         edit: moveComment(of, comment.id, to),

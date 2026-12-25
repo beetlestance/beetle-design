@@ -62,14 +62,6 @@
 .cm-edit .cm-acts {
   justify-content: flex-end;
 }
-.cm-earlier summary {
-  cursor: pointer;
-  color: var(--body);
-  font-size: 12px;
-}
-.cm-earlier .cm-list {
-  margin-top: 6px;
-}
 .dz-gone {
   display: flex;
   align-items: center;

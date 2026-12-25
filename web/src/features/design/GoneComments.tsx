@@ -1,12 +1,26 @@
 /* The comments on screens the version on view no longer has: answered here, without opening an old
    version. */
+import { ResolvedFold } from '../../components/Fold.js';
 import { tip } from '../../components/HoverLabel.js';
 import { DesignCommentItem } from './DesignCommentItem.js';
+import type { Placed } from './places.js';
 import type { Reviewing } from './useReviewing.js';
 import type { ReadyWorkspace } from './workspace.js';
 
+const NONE = 'Nothing is waiting on a screen that is gone.';
+
+function List({ workspace, reviewing, list }: { workspace: ReadyWorkspace; reviewing: Reviewing; list: Placed[] }) {
+  return (
+    <ul className="cm-list">
+      {list.map((placed) => (
+        <DesignCommentItem key={placed.comment.id} {...{ workspace, placed, reviewing }} />
+      ))}
+    </ul>
+  );
+}
+
 export function GoneComments({ workspace, reviewing }: { workspace: ReadyWorkspace; reviewing: Reviewing }) {
-  const { gone, writes } = reviewing;
+  const { gone, goneResolved, writes, selected } = reviewing;
   return (
     <section className="rv-comments dz-comments" aria-label="Comments on screens that are gone">
       <div className="thread-head">
@@ -26,15 +40,11 @@ export function GoneComments({ workspace, reviewing }: { workspace: ReadyWorkspa
           {writes.error.message}
         </p>
       )}
-      {gone.length === 0 ? (
-        <p className="empty-note">Nothing is waiting on a screen that is gone.</p>
-      ) : (
-        <ul className="cm-list">
-          {gone.map((placed) => (
-            <DesignCommentItem key={placed.comment.id} {...{ workspace, placed, reviewing }} />
-          ))}
-        </ul>
-      )}
+      {gone.length === 0 && <p className="empty-note">{goneResolved.length ? 'No open comments.' : NONE}</p>}
+      <List {...{ workspace, reviewing }} list={gone} />
+      <ResolvedFold ids={goneResolved.map((p) => p.comment.id)} selected={selected}>
+        <List {...{ workspace, reviewing }} list={goneResolved} />
+      </ResolvedFold>
     </section>
   );
 }

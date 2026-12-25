@@ -21,6 +21,8 @@ export interface Placed {
 
 export const isUnfixed = (c: DesignComment) => c.status === 'open' || c.status === 'reopened';
 
+export const isResolved = ({ comment }: Placed) => comment.status === 'resolved';
+
 const hasScreen = (design: Design, id: string) => design.screens.some((s) => s.id === id);
 
 export function placedIn(design: Design, comment: DesignComment): Placed {

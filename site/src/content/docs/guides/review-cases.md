@@ -84,6 +84,11 @@ or reopened, the revision it was made on ("from v1" for an earlier one), the age
 fixed, and **Image changed since this comment** when the screenshot is no longer the one you
 commented on. Fixed comments have **Resolve** and **Reopen**.
 
+A resolved comment leaves the list and its pin leaves the screenshot. It is folded at the end of
+the list behind **N resolved**: open it to read them and to see their pins, close it to hide them.
+A link to a resolved comment opens it for you. The other comments keep their numbers. Designs and
+directions work the same way.
+
 A comment on a screenshot that the revision no longer has is folded at the end of the list, with
 a small picture of how it was. A comment on a screen or state that is gone altogether is counted
 under **Needs you**, and a line at the foot of the side panel opens it with its old name, so you

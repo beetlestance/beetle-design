@@ -256,9 +256,15 @@ Review. The link carries `version`, `profile`, `skin`, `vp` and each view's choi
   open; the toast's Undo, or pressing it again, removes it. On a draft it is disabled and says why.
   A Viewer has no write controls. When the screen was approved at an earlier version and has changed
   since, the panel names the files.
-- **Own comments**: Edit, Delete and Resolve on the reader's open ones. Fixed and resolved comments
-  from earlier versions, on parts that are gone, fold away, each with a small still picture of the
-  old version; one that moved says where it is from, with **See it as it was**. Comments on screens
+- **Own comments**: Edit, Delete and Resolve on the reader's open ones.
+- **Resolved comments**, on designs, directions and screenshots, leave the list and fold at its end
+  behind "N resolved". Their pins are on the picture only while the fold is open, compares included.
+  The fold is closed at first and keeps the reader's choice for the session (nothing stored). A link
+  to a resolved comment, or selecting one, opens it. Resolving moves focus to the fold. Numbers never
+  change, the Comments tab counts comments that are not resolved, and a list with only resolved ones
+  says "No open comments."
+- **Gone parts**: comments from earlier versions, on parts that are gone, that are not resolved fold
+  away above the resolved ones, each with a small still picture of the old version; one that moved says where it is from, with **See it as it was**. Comments on screens
   the version no longer has are behind a line at the foot of the states.
 - **Hand off vN** (`handoff/`), under a named version in the picker, in "⋯" on a phone: a dialog with each screen's
   [status](designs.md#handoff), what is still open, states that do not load, the words for an agent, and
