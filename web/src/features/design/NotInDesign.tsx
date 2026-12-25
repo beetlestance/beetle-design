@@ -57,16 +57,22 @@ export function NotInDesign({ workspace, unit }: { workspace: ReadyWorkspace; un
 }
 
 /** A case's row in Matrix: the columns, with nothing to draw. */
-function Absent(props: { project: string; group: Group; unit: Unit; columns: Columns; params: URLSearchParams }) {
+function Absent(props: RowProps & { group: Group; unit: Unit }) {
   const { project, group, unit, columns, params } = props;
   const path = screenPath(project, group.id);
   return (
-    <div>
-      <h3 className="dz-mxlabel">{unit.title}</h3>
+    <div className="dz-mxrow">
+      <div className="dz-mxstate">
+        <h3 className="dz-mxlabel">{unit.title}</h3>
+      </div>
       <div className="dz-mxcells">
         {columns.skins.flatMap((skin) =>
           columns.viewports.map((viewport) => (
-            <div key={`${skin.id}/${viewport.id}`} className="dz-cell is-idle" style={cellSize(viewport)}>
+            <div
+              key={`${skin.id}/${viewport.id}`}
+              className="dz-cell is-idle"
+              style={props.fitted ? undefined : cellSize(viewport)}
+            >
               <span className="dz-ph">Not in the design</span>
               <Link
                 className="dz-open"
@@ -86,8 +92,16 @@ interface Columns {
   viewports: Design['file']['viewports'];
 }
 
+interface RowProps {
+  project: string;
+  columns: Columns;
+  params: URLSearchParams;
+  /** The cells are sized by the grid, not by their viewports. */
+  fitted: boolean;
+}
+
 /** The cases of a screen that the design does not have. */
-export function AbsentRows(props: { project: string; screen: string; columns: Columns; params: URLSearchParams }) {
+export function AbsentRows(props: RowProps & { screen: string }) {
   const { screen, ...rest } = props;
   const group = useSides().pairing?.groups.find((g) => g.id === screen);
   return group?.units
@@ -96,7 +110,7 @@ export function AbsentRows(props: { project: string; screen: string; columns: Co
 }
 
 /** The screens only the implementation has, after the design's. */
-export function AbsentScreens(props: { project: string; columns: Columns; params: URLSearchParams }) {
+export function AbsentScreens(props: RowProps) {
   const groups = useSides().pairing?.groups.filter((g) => !g.designed) ?? [];
   return groups.map((group) => (
     <section key={group.id} className="dz-mxscreen" aria-label={`${group.title}, not in the design`}>

@@ -20,6 +20,7 @@ import { useReviewKeys, type KeyMap } from './useReviewKeys.js';
 import { nextOf, SURROUNDS, useViewPrefs, type ViewPrefs } from './useViewPrefs.js';
 import { nextMode } from './compare/modes.js';
 import { useComparing } from './compare/useComparing.js';
+import { useCompareLink } from './compare/link.js';
 import { Dock, IdleDock, nextCompare, useDockWake, type Tray } from './Dock.js';
 import { sizeEndsZoom, useStageZoom, zoomKeys } from './useStageZoom.js';
 import { ExportDialog } from './export/ExportDialog.js';
@@ -156,7 +157,7 @@ function useReviewScreen(model: ReviewModel, project: string) {
   const sel = useSelection(model, order.cases, order.settled);
   const side = useCaseSide(model, sel);
   const steps = useSteps(model, sel, order);
-  const layers = useLayers();
+  const layers = useLayers(useCompareLink().before !== undefined);
   const guide = useGuide(sel.item !== undefined);
   const zoom = useStageZoom(sel.item?.id, guide.step === undefined && !layers.exportOpen);
   const setPrefs = sizeEndsZoom(zoom, setStored);

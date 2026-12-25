@@ -32,7 +32,8 @@ import { VersionPick } from './VersionPick.js';
 const GAP = 16;
 /** The size to fit while nothing is known. */
 const UNKNOWN = { width: 1280, height: 800 };
-const NARROW = '(max-width: 760px)';
+/** Up to a small desktop the two pages stand one above the other, as sides.css does. */
+const STACKED = '(max-width: 1239px)';
 
 const MODES: [AgainstMode, string, string][] = [
   ['beside', 'Beside', 'Beside (b): one next to the other'],
@@ -280,8 +281,8 @@ function Compare({ model, project, side, sel }: Props & { side: CaseSide; sel: S
   const groups = useScreenGroups(model);
   const stage = useStage(model, side, sel);
   const { viewport } = stage;
-  // Two pages share the width, as does the note where there is no screenshot; a narrow window stacks them.
-  const beside = (mode.mode === 'beside' || !sel.shot) && !window.matchMedia(NARROW).matches;
+  // Two pages share the width, as does the note where there is no screenshot; below a desktop they stack.
+  const beside = (mode.mode === 'beside' || !sel.shot) && !window.matchMedia(STACKED).matches;
   const fit = useFit(beside ? viewport.width * 2 + GAP * 2 : viewport.width, viewport.height);
   return (
     <div className="rv dz has-sides">

@@ -20,13 +20,6 @@
   text-overflow: ellipsis;
 }
 
-/* A tablet's middle pill holds both sides, the views and the stepper: the tabs close up. */
-@media (min-width: 761px) and (max-width: 900px) {
-  .rv-top:has(.sd-toggle) .rv-tabs .tab {
-    padding-inline: var(--space-4);
-  }
-}
-
 /* Case details open beside the states, not under them. */
 
 /* What one side does not have. */
@@ -139,11 +132,11 @@ button.dz-back {
    width. */
 @media (min-width: 761px) and (max-width: 1239px) {
   .rv:not(.is-focus):has(.rv-comments) .rv-stage {
-    padding-bottom: calc(44dvh + 12px);
-    --avail: calc(56dvh - var(--stage-top) - 30px);
+    padding-bottom: calc(100dvh - var(--sheet-top) + 12px);
+    --avail: calc(var(--sheet-top) - var(--stage-top) - 30px);
   }
   .rv:has(.rv-stage) .rv-comments {
-    top: 56dvh;
+    top: var(--sheet-top);
     width: auto;
   }
   .rv.has-sides:has(.rv-stage) .rv-comments {
@@ -182,6 +175,15 @@ button.dz-back {
   display: flex;
   align-items: flex-start;
   gap: var(--space-16);
+}
+/* Below a desktop the design stands above the implementation, each at the full width. */
+@media (max-width: 1239px) {
+  .sd-pairs {
+    flex-direction: column;
+    align-items: center;
+    /* Room to scroll the lower page clear of the dock. */
+    padding-bottom: 84px;
+  }
 }
 .sd-cap {
   display: inline-flex;
@@ -406,11 +408,6 @@ button.dz-back {
   }
   .dz-stage.is-against {
     padding: var(--stage-top) var(--space-16) 84px;
-  }
-  .sd-pairs {
-    flex-direction: column;
-    /* Room to scroll the lower page clear of the dock. */
-    padding-bottom: 84px;
   }
   .dz-fig figcaption:has(.sd-pair) {
     height: auto;

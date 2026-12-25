@@ -12,6 +12,9 @@
   .rv {
     --row2: calc(var(--edge) + 116px);
     --stage-top: 136px;
+    /* Where the right panel starts under the picture: below a desktop-shaped page at the width
+       left to it, and never leaving the panel less than 260px. */
+    --sheet-top: min(calc(var(--edge) + 156px + (100vw - 276px) * 0.625), calc(100dvh - 344px));
   }
 }
 /* A phone has no second pill where the screen has no review loop. */

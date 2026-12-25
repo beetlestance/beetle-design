@@ -165,12 +165,6 @@
     padding: var(--stage-top) var(--space-16) 84px;
     --avail: calc(100dvh - var(--stage-top) - 84px - 22px);
   }
-  /* A single image sits in the middle of the height it may use. */
-  .rv-single {
-    align-items: center;
-    min-height: calc(var(--avail) + 22px);
-  }
-
   /* Comments and the comment box: a full-width bottom sheet, never over the review loop. */
   .rv-comments,
   .rv-composer,
