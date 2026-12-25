@@ -68,15 +68,15 @@ function grouped(content: ScreenContent, observed: readonly Observed[]): Group[]
   return merged(content, folded(content, all), best);
 }
 
-/** What one field's too long value does to other parts (a badge wraps, a picture is squeezed) is
-    the same fault as the room it takes. */
+/** What one field's too long value does to other parts, or besides spilling out of its own (a badge
+    wraps, a picture is squeezed), is the same fault as the room it takes. */
 function folded(content: ScreenContent, groups: Map<string, Group>): Group[] {
   for (const [key, group] of groups) {
     const [first] = group.members as [Observed];
     const family = FAMILY[first.rule];
     if (family !== 'wrap' && family !== 'shape') continue;
     const room = groups.get(`${first.field}|room|${group.kind}`);
-    if (!room || isOwn(content, first.field, first.anchors)) continue;
+    if (!room || (isOwn(content, first.field, first.anchors) && !touches(room, group))) continue;
     room.members.push(...group.members);
     groups.delete(key);
   }

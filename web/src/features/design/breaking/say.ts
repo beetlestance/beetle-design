@@ -122,7 +122,8 @@ export function nameOf(content: ScreenContent, field: string): string {
 /** The field as a sentence names it. */
 function subjectOf(content: ScreenContent, field: string): string {
   const text = textNamed(content, field);
-  return text === undefined ? named(nameOf(content, field)) : `the “${text}” text`;
+  if (text === undefined) return named(nameOf(content, field));
+  return /^[\d.,]+$/.test(text) ? `the number “${text}”` : `the “${text}” text`;
 }
 
 /** Whether the broken element is the one that shows the field. */
@@ -165,6 +166,6 @@ export function wordsFor(content: ScreenContent, one: Observed): { message: stri
     const where = WHERE[one.places[0] ?? ''] ?? 'At this size';
     return { message, happens: `${where}, with the design’s own content: ${said}` };
   }
-  if (one.translated) return { message, happens: `With a longer translation of “${demo().slice(0, 60)}”: ${said}` };
+  if (one.translated) return { message, happens: `Translated longer, as “${demo().slice(0, 60)}”: ${said}` };
   return { message, happens: capital(said) };
 }
