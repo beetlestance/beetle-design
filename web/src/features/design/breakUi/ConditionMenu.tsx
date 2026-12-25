@@ -6,11 +6,13 @@ import { Icon } from '../../../components/Icon.js';
 import { usePopup } from '../../../components/usePopup.js';
 import { useQueryChange } from '../view.js';
 import type { ConditionId } from '../breaking/findings.js';
-import { CONDITION_CHOICES } from './link.js';
+import { conditionChoices } from './link.js';
+import type { Design } from '../model.js';
 
 const MENU = 200;
 
-export function ConditionMenu({ picked, condition }: { picked: number; condition: ConditionId | undefined }) {
+export function ConditionMenu(props: { design: Design; picked: number; condition: ConditionId | undefined }) {
+  const { design, picked, condition } = props;
   const [, change] = useQueryChange();
   const popup = usePopup();
   // The bar scrolls and moves, so the menu is placed on the page, above its button.
@@ -24,7 +26,7 @@ export function ConditionMenu({ picked, condition }: { picked: number; condition
       });
     popup.setOpen(!popup.open);
   };
-  const choices = [{ id: undefined, label: `As picked, ${picked} px` }, ...CONDITION_CHOICES];
+  const choices = [{ id: undefined, label: `As picked, ${picked} px` }, ...conditionChoices(design)];
   return (
     <>
       <button

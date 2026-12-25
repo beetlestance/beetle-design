@@ -146,7 +146,7 @@ function ScreenRow({ workspace, row }: { workspace: ReadyWorkspace; row: Row }) 
 function Head({ design, rows }: { design: Design; rows: Row[] }) {
   const { going, said, heading, line, button } = sectionOf(rows);
   const press = () => {
-    if (going) stopBreak(design.versionId);
+    if (going) stopBreak(design);
     else startBreak(design, ...rows.map((r) => r.screen));
   };
   return (

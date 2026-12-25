@@ -26,3 +26,19 @@ export const unlimited = (fields: readonly ContentField[]): Unlimited[] =>
     const unit = unitOf(field);
     return unit ? [{ field: field.name, unit }] : [];
   });
+
+const KNOWN = new Set(
+  '$schema $id $comment title description default examples type enum properties required items additionalProperties minLength maxLength minimum maximum minItems maxItems pattern x-kind'.split(
+    ' ',
+  ),
+);
+const FORMATS = new Set(['email', 'uri', 'url', 'date', 'date-time', 'time', 'uuid']);
+
+/** Limits this does not know, which a value it tries may break: "tasks.due: const". */
+export const unknownIn = (fields: readonly ContentField[]): string[] =>
+  fields.flatMap(({ name, schema }) =>
+    Object.entries(schema).flatMap(([key, v]) => {
+      if (KNOWN.has(key) || (key === 'format' && FORMATS.has(String(v)))) return [];
+      return [`${name}: ${key === 'format' ? `format ${String(v)}` : key}`];
+    }),
+  );

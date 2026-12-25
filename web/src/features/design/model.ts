@@ -9,7 +9,7 @@ import {
   type DesignFilesResponse,
   type DesignTokens,
 } from '@beetle-design/contracts';
-import type { LoadPayload } from '../../../frame/protocol.js';
+import type { Condition, LoadPayload } from '../../../frame/protocol.js';
 
 export interface StateDef {
   id: string;
@@ -144,15 +144,15 @@ export interface Look {
   pin?: boolean;
   /** Content shown instead of the profile's: a set's, or a finding's. */
   fixture?: Record<string, unknown> | undefined;
-  /** Text drawn this many times as large; the frame takes no notice until it can (step 3). */
-  textScale?: 2 | undefined;
+  /** Text twice as large, or right to left. */
+  conditions?: Condition[] | undefined;
 }
 
 /** What a frame is asked to draw, or why this combination cannot be drawn. */
 export type Drawing = { ok: true; payload: Omit<LoadPayload, 'key'> } | { ok: false; reason: string };
 
 export function drawingOf(design: Design, look: Look): Drawing {
-  const { screen, state, profile, skin, run = false, pin = false } = look;
+  const { screen, state, profile, skin, run = false, pin = false, conditions } = look;
   const html = design.html[screen.id];
   if (html === undefined) return { ok: false, reason: `screens/${screen.id}.html does not exist` };
   const fixture = look.fixture ?? design.fixtures[profile];
@@ -171,6 +171,7 @@ export function drawingOf(design: Design, look: Look): Drawing {
       open: state.open,
       run,
       pin,
+      ...(conditions ? { conditions } : {}),
       opens: [...new Set(screen.states.flatMap((s) => (s.open === null ? [] : [s.open])))],
     },
   };

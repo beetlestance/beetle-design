@@ -1,6 +1,5 @@
 /* Two named parts side by side with no space left between them, anywhere on the page. Many parts
-   touch on purpose, so it is for comparing with the page as designed (beside.ts does the same for
-   one changed element). */
+   touch on purpose, so it is for comparing with the page as designed. */
 import { rectOf, styleOf } from './measures.js';
 import { shownElements } from './problem.js';
 import type { Found } from './shape.js';
@@ -27,6 +26,14 @@ function whole(el: Element): Box | undefined {
   return seen({ left, top, right, bottom }, edgesOf(el.parentElement ?? el));
 }
 
+/** The element's box inside its padding: what its words had to wrap in. */
+function roomOf(el: Element): Box | undefined {
+  const box = whole(el);
+  const style = styleOf(el);
+  const inset = (side: 'Left' | 'Right') => parseFloat(style[`padding${side}`]) || 0;
+  return box && { ...box, left: box.left + inset('Left'), right: box.right - inset('Right') };
+}
+
 /** A box that is drawn or pressed is seen whole; else only where its words are. */
 function boxOf(el: Element): Box | undefined {
   if (el.matches(CONTROL) || isDrawn(styleOf(el))) return whole(el);
@@ -37,7 +44,7 @@ function boxOf(el: Element): Box | undefined {
   const words = union(lines);
   // Words that wrap have taken all the width their box was given.
   const tops = new Set(lines.map((line) => Math.round(line.top)));
-  return tops.size > 1 ? (whole(el) ?? words) : words;
+  return tops.size > 1 ? (roomOf(el) ?? words) : words;
 }
 
 const things = (): Thing[] =>

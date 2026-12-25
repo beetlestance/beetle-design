@@ -151,7 +151,7 @@ function Screen({ workspace, screen, direction }: ScreenProps) {
     run,
     pin: reviewing.pin,
     fixture: breaks.fixture,
-    textScale: breaks.textScale,
+    conditions: breaks.conditions,
   };
   const counted = findingsCount(checked, direction ? 0 : breaks.left.length);
   return (

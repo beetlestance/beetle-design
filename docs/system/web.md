@@ -405,8 +405,8 @@ frame, closed 10 s after nothing is left to check (`CheckRunner.tsx`) draws a co
 what they measure (boxes, computed styles, which elements show, lines of text; `checks/measures.ts`),
 and nothing is kept for the next look. Two frames draw at once
 (one on a small machine, `workers.ts`), each its share of the combinations.
-Before it measures, a look waits up to 3 s for the fonts the page uses. Results stay in the
-page's memory for the last four versions; nothing is sent to the server. Findings never hold back
+Before it measures, a look waits up to 3 s for the fonts the page uses. Results are
+[remembered](#remembered-results) in the browser; nothing is sent to the server. Findings never hold back
 a decision. The browser and system are named beside the results (`app/browser.ts`, from the User-Agent; the parser
 is `contracts/src/browser.ts`, shared with sessions), because fonts and engines lay a page out differently; a comment and a
 sorted break keep the name.
@@ -436,20 +436,17 @@ The side panel's **Content** menu (`breakUi/ContentSelect.tsx`) has the design's
 chosen profile's fixture ([sets](designs.md#content-kinds-and-sets)) without running anything.
 `profile` stays the design's own. The caption names the set.
 
-Beside the sizes, **Look at it** draws the screen as picked or 320 px wide (`?at=320`, as tall as
-the narrowest viewport is for its width); picking a size clears it. Text at 200 % (`at=text200`) is
-chosen the same way once the frame can draw it; until then it is not offered (`link.ts`).
+Beside the sizes, **Look at it** draws the screen as picked, 320 px wide (`?at=320`, as tall as
+the narrowest viewport is for its width), with text at 200 % (`at=text200`) or, when `design.json`
+says `rtl`, right to left (`at=rtl`); picking a size clears it (`link.ts`).
 
 `content` and `at` are kept from screen to screen and view to view. Matrix and Compare do not use
 them. An old `?try=` link opens the screen as designed.
 
 ### Break UI
 
-`features/design/breaking` has the values, the findings (`findings.ts`) and the run behind
+`features/design/breaking` has the values, the findings (`findings.ts`) and [the run](#the-run) behind
 `store.ts`; `features/design/breakUi` has its screens. It is the design's own: a direction has none.
-Until the new run is in, `breaking/standIn.ts` says what the earlier engine (`features/design/trying`)
-finds as findings: one field and one value at a time, at the narrowest and the widest viewport, with
-no cause, fix or other condition.
 
 - **In Findings**: "11 fields, not tried yet" with **Break it**; while it runs, the fields done, a bar
   and **Stop**; then the findings as **Broken**, **Ugly** and **Fragile**, each with the field, what
@@ -460,53 +457,74 @@ no cause, fix or other condition.
   longest that fits, the cause, a fix with **Copy**, and **What is this?**. "i of N" and the way back;
   Escape goes back. Opening one shows the state that has the field, the content it breaks with and a
   size or condition it shows at (the current one when it does). A link to a finding opens it only in
-  a browser that has run Break UI on that version.
+  a browser that has the screen's result.
 - **Marks** (`BreakMarks.tsx`): while Findings is open with **Worst case** or one finding on the board,
-  each finding's element is outlined in red, amber or grey with its number, a button that opens it,
-  at the box's top right: outside the text where the page has room. Comment pins and unchosen check
-  outlines are not drawn then.
+  elements are outlined in red, amber or grey with a number, a button that opens the finding, at the
+  box's top right: outside the text where the page has room. One finding's page marks it and those the
+  same values show; Worst case marks those that show in Worst case. An element with several has one
+  mark, the worst, or the open one. Comment pins and unchosen check outlines are not drawn then.
 - **Checks**: **Break all N screens** (**Stop**, then **Break again**) and a line for each screen with
   content fields and **Break it**: "waiting", "breaking, 6 of 11 fields" with a bar, its counts by
   level or "nothing broke". Counts open the findings, each with **Open in Review**. Once nothing is
   going the lines are worst first; with more than 8 screens those where nothing broke are folded.
-- Results are kept in this browser until the design changes; the server stores only what a person
-  answers.
+- Results are [remembered](#remembered-results) in this browser; the server stores only what a
+  person answers.
 
-#### The stand-in's run
+#### The run
 
-It gives each content field a screen binds a fixed list of values from its type and limits in
-`content.schema.json` (`trying/values.ts`), one field at a time over the `ideal` profile (else the
-screen's first), in the first skin, two screens at once (one with fewer than 4 cores or 8 GB, or on a
-touch-only device; `workers.ts`), each in two hidden check frames (`TryFrame.ts`). It waits while the
-tab is hidden and ends when the design is left. Screens that finished or were stopped are kept in
-`localStorage` (`beetle-design.tried.1`, the last four versions). The frame answers `try` with
-`tried`: the element showing the field, and what Overflow, Clipping, Overlap and Formatting find,
-plus "leaves no space beside". A size that breaks is halved to the smallest that does. An error is
-Broken, a warning Ugly, a notice Fragile.
+`run.ts`, one screen in one hidden check frame (`bench.ts`), in the first skin, two screens at once
+(one with fewer than 4 cores or 8 GB, or on a touch-only device; `workers.ts`). It waits while the
+tab is hidden, **Stop** keeps what was found, a screen that fails does not stop the others, and
+leaving the design ends it.
 
-All sandboxed frames of one site share one browser process, so screens tried side by side mostly take
-turns on one processor. Measured, before the frame reused what it holds (below), in headless Chrome 159 on a 14-core Mac whose load average was 6 to 8, two runs a setting:
-a design of 16 screens, 213 fields and 288 combinations to check. Memory is the peak resident size of
-all of Chrome's processes; the app's page had no long task in any run.
+1. **Places** (`places.ts`): the narrowest and widest viewport, 320 px, and at the widest viewport
+   text at 200 % and, for an `rtl` design, right to left.
+2. **Baseline**: the page as designed in each state at each place. Only what it does not have is
+   news (`lookKey`). What a condition alone breaks is a finding of the design's own content.
+3. **Sets**: whole fixtures (`rounds.ts`), every field at once. The conditions take sets without the
+   interface's own words, so a translation and a condition are not mixed.
+4. **Field** (`attribute.ts`): each new problem is tried with one value alone, the nearest fields
+   first. If none does it, the finding says it needs other long content (`together`). A text or list
+   is halved to the longest that fits.
+5. **Cause and fix**: `explain`, once for each finding's problem.
+6. **Findings** (`group.ts`): what one field's one fault does (the page scrolls, text spills, a
+   control is out of reach) is one finding at its worst level, and so are fields that break parts
+   alike in the same way. What only a translation breaks is Fragile. A text or list with no limit and
+   nothing else wrong is a finding of its own (`limits.ts`).
 
-| Screens or pages at once | 1 | 2 | 3 | 4 |
-| --- | --- | --- | --- | --- |
-| One-value run, seconds | 40, 38 | 37, 36 | 37, 36 | 37, 38 |
-| One-value run, peak MB | 1220, 1340 | 1620, 1730 | 1830, 1780 | 1860, 1810 |
-| Checks' pass, seconds | 16.7, 15.9 | 13.1, 13.0 | 12.6, 11.7 | 11.4, 11.7 |
-| Checks' pass, peak MB | 1210, 1240 | 1410, 1380 | 1620, 1650 | 1770, 1550 |
+#### Remembered results
 
-Sending a version's shared parts once, keeping parsed styles, changing text in place and sharing one look's
-measurements give the same findings for less time. Measured in headless Chrome on the same Mac (load average
-7 to 9), two runs each, on a design of 16 screens, 1,704 values and 288 combinations to check, one screen at a
-time: Try content's looks took 39 and 40 s before and 13 and 13 s after, Checks' 288 combinations 13 and 14 s
-before and 12 and 13 s after, with peak memory within 100 MB. One list screen of 1,000 rows (5,000 elements)
-drawn in the check frame at 390 px took about 0.7 s to check, 0.4 s for colours only and up to 0.5 s for a
-look of Try content; the check frame grew by about 250 MB while checking it, against 170 MB at 500 rows.
+Break UI keeps each screen's result and Checks each combination's (`localStorage`,
+`beetle-design.break.1` and `beetle-design.checks.1`, at most 1.5 million characters each, the least
+recently written dropped; `remembered.ts`). The name is a stamp (`stamp.ts`): the screen's page and
+components, states, the fixture values it binds and their schema, the tokens, the CSS rules that can
+apply to it (`styles.ts`: a rule that names a class or id its markup lacks cannot), viewports, skins,
+the check page's hash, the browser and `RUN` in `stamp.ts`, which is raised when the run makes
+something else of a page. So a later version has the results of every screen that is the same.
+Failed looks are not kept.
+
+#### Measured
+
+Headless Chrome on a 14-core Mac, load average about 5, two runs each, two screens at once. Memory is
+the peak resident size of all of Chrome's processes. The earlier engine tried one value at a time at
+two sizes, with no condition, cause or fix.
+
+| Break all | Earlier engine | Now |
+| --- | --- | --- |
+| Sample design, 3 screens: seconds; MB | 1.0, 1.0; 890, 950 | 3.1, 3.0; 1010, 1000 |
+| 16 screens: seconds; MB | 43, 44; 1520, 1520 | 27, 28; 1370, 1350 |
+
+A second run of the 16 screens after one was edited took 3 s.
+
+All sandboxed frames of one site share one browser process, so screens looked at side by side mostly
+take turns on one processor. Checks' pass over 16 screens and 288 combinations took 16 s with one
+page, 13 s with two and 11 s with four, at 1,200 to 1,800 MB. One list screen of 1,000 rows (5,000
+elements) drawn in the check frame at 390 px takes about 0.7 s to check, and the frame grows by about
+250 MB while checking it, against 170 MB at 500 rows.
 
 ### Break UI in the check page
 
-Three things the Break UI run and the live screens ask of the frame; no screen uses them yet.
+Three things the Break UI run and the live screens ask of the frame.
 
 **Conditions.** A load may name `conditions`: `text200` (every element's computed font size doubled,
 and a line height given in `px` or `rem`; boxes stay, as with a browser's text-only zoom; `conditions.ts`)
@@ -524,8 +542,8 @@ with its own content has too (`lookKey`).
 | `page-scrolls-sideways`, `scrolls-both-ways`, `text-spills-out`, `lies-over-another`, `unformatted-value` | broken (`scrolls-both-ways` ugly) | As Checks do; right to left is measured from the right |
 | `text-cut-off` | broken | As Checks do, and lines hidden whole below a box's fixed height |
 | `out-of-reach` | broken | A button, link or field cut away by what is around it, outside a page that does not scroll there, or squeezed to nothing |
-| `squashed` | ugly | A picture, icon or round avatar narrower than its shape |
-| `badge-wraps` | ugly | A button, or a small painted box with one piece of text, on more than one line |
+| `squashed` | ugly | A picture, icon or round avatar narrower than its shape (not a chip as wide as its text) |
+| `badge-wraps` | ugly | A painted or bordered button, or a small painted box with one piece of text, on more than one line |
 | `touches-neighbour` | ugly | Two elements with ids side by side with less than 1 px between them |
 | `letters-cut` | ugly | As Checks do |
 | `cut-no-way-to-read` | fragile | Cut with an ellipsis or a line limit, with no `title`, link or `data-opens` around it |
@@ -552,7 +570,9 @@ the second write fails, trying again adds no second comment. The answer is annou
 question and no Undo.
 
 A sorted finding is left out of the counts, lists and marks (`sorting.ts`) while it holds: the same
-rule at the same or a larger size; for **Can't happen**, any rule at that size or larger. It is listed
+rule at the same or a larger size; for **Can't happen**, any rule at that size or larger. An answer
+kept before the run had these rules holds for those that mean the same (`sideways-scroll`,
+`off-screen`, `clipped-text`, `spilled-text`, `overlap`). It is listed
 again when a smaller size breaks, when the field's schema differs (`fingerprint`, without titles,
 descriptions, examples and defaults), or when a bug's comment is resolved. A finding without a size
 is sorted alone. Checks' **Sorted** (`?sorted=1`) lists every answer, says which no longer hold,

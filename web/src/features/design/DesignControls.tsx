@@ -138,7 +138,7 @@ export function DesignControls(props: {
   const wide = !isNarrow();
   const { prefs, setPrefs } = chrome;
   const [params] = useQueryChange();
-  const condition = conditionIn(params);
+  const condition = conditionIn(workspace.design, params);
   return (
     <>
       <DesignDock
@@ -149,7 +149,7 @@ export function DesignControls(props: {
           size: (
             <>
               <SizeChoices workspace={workspace} current={view.look.viewport.id} condition={condition} />
-              <ConditionMenu picked={view.look.viewport.width} condition={condition} />
+              <ConditionMenu design={workspace.design} picked={view.look.viewport.width} condition={condition} />
             </>
           ),
           zoom: wide && <SizeGroup zoom={zoom} scale={percent / 100} />,

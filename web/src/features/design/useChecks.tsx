@@ -2,7 +2,7 @@
    Coverage. Only an open view checks, in its own browser. */
 import { useMemo } from 'react';
 import { CheckRunner } from './CheckRunner.js';
-import { jobOf, planOf, resultOf, useResults, type CheckJob, type Viewport } from './checkStore.js';
+import { jobOf, planOf, recall, resultOf, useResults, type CheckJob, type Viewport } from './checkStore.js';
 import { findingsOf } from './findings.js';
 import type { Look } from './model.js';
 import type { ReadyWorkspace } from './workspace.js';
@@ -14,8 +14,9 @@ export function useCheckHere({ design }: ReadyWorkspace, look: Look, viewport: V
     () => jobOf({ screen, state, profile, skin, viewport }),
     [screen, state, profile, skin, viewport],
   );
-  const results = useResults(design.versionId);
   const jobs = useMemo(() => [job], [job]);
+  useMemo(() => recall(design, jobs), [design, jobs]);
+  const results = useResults(design.versionId);
   return {
     result: resultOf(results, job),
     findings: useMemo(() => findingsOf(jobs, results), [jobs, results]),
@@ -36,6 +37,7 @@ export function useCheckPlan({ design, coverage }: ReadyWorkspace) {
     for (const job of jobs) out.set(job.combo, [...(out.get(job.combo) ?? []), job]);
     return out;
   }, [jobs]);
+  useMemo(() => recall(design, jobs), [design, jobs]);
   const results = useResults(design.versionId);
   const answers = jobs.map((job) => resultOf(results, job));
   return {

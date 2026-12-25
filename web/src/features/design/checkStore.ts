@@ -1,8 +1,11 @@
 /* What to check and what was found. A job is one combination drawn in the check frame; its result
-   is kept in the page's memory only, as a version never changes. Nothing is sent to the server. */
+   is kept in this browser under the stamp of what it came from, so a later version whose screen is
+   the same has it too. Nothing is sent to the server. */
 import { useSyncExternalStore } from 'react';
 import type { FrameFinding } from '../../../frame/protocol.js';
 import type { Design, ScreenDef, StateDef } from './model.js';
+import { shelfOf } from './remembered.js';
+import { stampOf } from './stamp.js';
 import { comboKey, type Coverage } from './useCoverage.js';
 
 export type Viewport = Design['file']['viewports'][number];
@@ -63,19 +66,46 @@ const none: Results = new Map();
 const store = new Map<string, Results>();
 const listeners = new Set<() => void>();
 
+const isResult = (v: unknown): v is CheckResult =>
+  typeof v === 'object' && v !== null && Array.isArray(Reflect.get(v, 'findings'));
+
+const shelf = shelfOf('beetle-design.checks.1', isResult, 2000);
+
+const nameOf = (design: Design, { screen, state, profile, skin, viewport, colourOnly }: CheckJob) =>
+  [stampOf(design, screen, profile), state.id, skin, viewport.id, colourOnly ? 'colour' : ''].join('|');
+
 const subscribe = (changed: () => void) => {
   listeners.add(changed);
   return () => listeners.delete(changed);
 };
 
-function put(version: string, results: Results) {
+function keep(version: string, results: Results) {
   store.set(version, results);
   for (const old of [...store.keys()].slice(0, -VERSIONS_KEPT)) store.delete(old);
+}
+
+function put(version: string, results: Results) {
+  keep(version, results);
   for (const changed of listeners) changed();
 }
 
-export const record = (version: string, jobs: CheckJob[], result: CheckResult) =>
-  put(version, new Map([...(store.get(version) ?? none), ...jobs.map((job) => [job.key, result] as const)]));
+/** Takes up what was found before of the jobs not yet answered. Said to no one: whoever asks reads
+    the results straight after. */
+export function recall(design: Design, jobs: CheckJob[]) {
+  const results = store.get(design.versionId) ?? none;
+  const found = jobs.flatMap((job) => {
+    const result = results.has(job.key) ? undefined : shelf.get(nameOf(design, job));
+    return result ? [[job.key, result] as const] : [];
+  });
+  if (found.length > 0) keep(design.versionId, new Map([...results, ...found]));
+}
+
+/** Only what was checked is kept: the rest is tried again. */
+export function record(design: Design, jobs: CheckJob[], result: CheckResult) {
+  if (result.reason === null) for (const job of jobs) shelf.put(nameOf(design, job), result);
+  const before = store.get(design.versionId) ?? none;
+  put(design.versionId, new Map([...before, ...jobs.map((job) => [job.key, result] as const)]));
+}
 
 /** Forgets what could not be checked, so it is tried again. */
 export const retry = (version: string) =>

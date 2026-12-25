@@ -1,38 +1,204 @@
 /* Break UI's run as the screens see it: start and stop it for one screen or all, and read each
-   screen's result, which changes as it goes. Step 4 puts its run behind these; until then
-   standIn.ts fills them from Try content's engine. */
-import { useMemo } from 'react';
+   screen's result, which changes as it goes. A few screens are looked at at a time (`workers`); the
+   others wait. A result is under the stamp of what it came from, so a later version whose screen is
+   the same has it too, and it is kept in this browser. */
+import { useEffect, useMemo, useSyncExternalStore } from 'react';
 import type { Schema } from '@beetle-design/contracts';
 import type { Design, ScreenDef } from '../model.js';
-import { stopAll, stopTrying, tryContent, useRuns, useTryingEnds } from '../trying/store.js';
+import { shelfOf } from '../remembered.js';
+import { stampOf } from '../stamp.js';
+import { workers } from '../workers.js';
 import type { Finding, FindingPage, ScreenResult } from './findings.js';
-import { fields, fixtureOf, resultOf } from './standIn.js';
+import { placesOf } from './places.js';
+import type { Run } from './results.js';
+import { withUses } from './rounds.js';
+import { runScreen } from './run.js';
+import { profileOf, screenContent, type ScreenContent } from './screen.js';
 
-export const startBreak = (design: Design, ...screens: ScreenDef[]) => tryContent(design, ...screens);
+const isRun = (v: unknown): v is Run =>
+  typeof v === 'object' &&
+  v !== null &&
+  ['findings', 'held', 'unseen', 'unknown'].every((k) => Array.isArray(Reflect.get(v, k)));
+
+const shelf = shelfOf<Run>('beetle-design.break.1', isRun);
+
+/** One press of Break it; its results count until it is stopped. */
+interface Job {
+  design: Design;
+  screen: ScreenDef;
+  stamp: string;
+  stopped: boolean;
+  close: (() => void) | undefined;
+}
+
+/** This page's runs, by stamp. */
+const runs = new Map<string, Run>();
+const jobs = new Map<string, Job>();
+const waiting: Job[] = [];
+let going = 0;
+let changes = 0;
+const listeners = new Set<() => void>();
+
+const stampFor = (design: Design, screen: ScreenDef) => stampOf(design, screen, profileOf(screen));
+
+const runFor = (stamp: string) => runs.get(stamp) ?? shelf.get(stamp);
+
+const tell = () => {
+  changes += 1;
+  for (const changed of listeners) changed();
+};
+
+function put({ stamp, stopped }: Job, change: Partial<Run>) {
+  const run = runs.get(stamp);
+  if (!run || stopped) return;
+  const next = { ...run, ...change };
+  runs.set(stamp, next);
+  // One stopped before it found or finished anything is not worth keeping.
+  if (next.state === 'done' || (next.state === 'stopped' && (next.done > 0 || next.findings.length > 0)))
+    shelf.put(stamp, next);
+  tell();
+}
+
+/** Said at once, with what was found, and its page is taken away. */
+function stop(job: Job) {
+  put(job, { state: 'stopped' });
+  job.stopped = true;
+  jobs.delete(job.stamp);
+  const at = waiting.indexOf(job);
+  if (at >= 0) waiting.splice(at, 1);
+  job.close?.();
+  tell();
+}
+
+async function go(job: Job) {
+  try {
+    await runScreen(job.design, job.screen, {
+      stopped: () => job.stopped,
+      update: (change) => put(job, change),
+      onStop: (close) => (job.close = close),
+    });
+    put(job, { state: 'done' });
+  } catch (error) {
+    // One screen that cannot be looked at, or whose page stops answering, does not stop the others.
+    put(job, { state: 'failed', reason: (error as Error).message });
+  }
+  if (jobs.get(job.stamp) === job) jobs.delete(job.stamp);
+}
+
+/** Starts waiting screens while a place is free. */
+function next() {
+  while (going < workers()) {
+    const job = waiting.shift();
+    if (!job) return;
+    going += 1;
+    void go(job).finally(() => {
+      going -= 1;
+      next();
+    });
+  }
+}
+
+const NEW: Run = {
+  state: 'waiting',
+  fields: 0,
+  done: 0,
+  findings: [],
+  held: [],
+  unseen: [],
+  unknown: [],
+  reason: null,
+};
+
+/** Of several screens, those without a finished result are looked at; when all have one, or one
+    screen is asked for, again. */
+export function startBreak(design: Design, ...screens: ScreenDef[]) {
+  const asked = screens.map((screen) => ({ screen, stamp: stampFor(design, screen) }));
+  const stale = asked.filter((a) => runFor(a.stamp)?.state !== 'done');
+  const wanted = new Set(asked.map((a) => a.stamp));
+  // Another version's runs of screens that have changed are no longer looked at.
+  for (const job of [...jobs.values()])
+    if (job.design.versionId !== design.versionId && !wanted.has(job.stamp)) stop(job);
+  for (const { screen, stamp } of stale.length > 0 ? stale : asked) {
+    if (jobs.has(stamp)) continue;
+    const job: Job = { design, screen, stamp, stopped: false, close: undefined };
+    jobs.set(stamp, job);
+    runs.set(stamp, { ...NEW, fields: contentOf(design, screen).fields.length });
+    waiting.push(job);
+  }
+  tell();
+  next();
+}
+
+/** Waiting ones first, so that stopping one does not start the next. */
+function stopEach(which: Job[]) {
+  for (const job of [...which].sort((a, b) => Number(waiting.includes(b)) - Number(waiting.includes(a)))) stop(job);
+}
 
 /** One screen's, or every screen's of a version. */
-export const stopBreak = (version: string, screen?: string) =>
-  screen === undefined ? stopAll(version) : stopTrying(version, screen);
+export function stopBreak(design: Design, ...screens: ScreenDef[]) {
+  const stamps = (screens.length > 0 ? screens : design.screens).map((s) => stampFor(design, s));
+  stopEach(stamps.flatMap((stamp) => jobs.get(stamp) ?? []));
+}
+
+const contents = new WeakMap<Design, Map<string, ScreenContent>>();
+
+function contentOf(design: Design, screen: ScreenDef): ScreenContent {
+  const mine = contents.get(design) ?? new Map<string, ScreenContent>();
+  contents.set(design, mine);
+  const found = mine.get(screen.id) ?? screenContent(design, screen, profileOf(screen));
+  mine.set(screen.id, found);
+  return found;
+}
+
+const SAID: Record<string, string> = { '320': '320 px', text200: 'text at 200 %', rtl: 'right to left' };
+
+/** One line of what is tried, and the places looked at. */
+function lookedAt(design: Design) {
+  const places = placesOf(design);
+  const sizes = places.filter((p) => !SAID[p.id]).map((p) => p.width);
+  const also = places.flatMap((p) => SAID[p.id] ?? []);
+  const said = new Intl.ListFormat('en', { type: 'conjunction' }).format([`${sizes.join(' and ')} px`, ...also]);
+  return { tried: `Tried worst-case content at ${said}.`, looked: places.map((p) => p.id) };
+}
+
+function resultOf(design: Design, screen: ScreenDef): ScreenResult {
+  const run = runFor(stampFor(design, screen));
+  const fields = contentOf(design, screen).fields.length;
+  const none = { done: 0, findings: [], held: [], unseen: [], unknown: [], reason: null };
+  return { ...(run ?? { state: 'none' as const, ...none }), fields, ...lookedAt(design) };
+}
+
+let looking = 0;
+
+/** Leaving the design ends its run; going from one of its views to another does not. */
+export function useBreakEnds() {
+  useEffect(() => {
+    looking += 1;
+    return () => {
+      looking -= 1;
+      setTimeout(() => {
+        if (looking === 0) stopEach([...jobs.values()]);
+      }, 1000);
+    };
+  }, []);
+}
+
+const subscribe = (changed: () => void) => {
+  listeners.add(changed);
+  return () => listeners.delete(changed);
+};
 
 /** Every screen's result, by screen id. */
 export function useBreakResults(design: Design): ReadonlyMap<string, ScreenResult> {
-  const runs = useRuns(design.versionId);
-  return useMemo(
-    () => new Map(design.screens.map((s) => [s.id, resultOf(design, s, runs.get(s.id))] as const)),
-    [design, runs],
-  );
+  const changed = useSyncExternalStore(subscribe, () => changes);
+  return useMemo(() => new Map(design.screens.map((s) => [s.id, resultOf(design, s)] as const)), [design, changed]);
 }
 
-/** Leaving the design ends its run; going from one of its views to another does not. */
-export const useBreakEnds = useTryingEnds;
-
-/** What the page of a finding shows; undefined when this version cannot show it. */
-export function pageOf(design: Design, screen: ScreenDef, finding: Finding): FindingPage | undefined {
-  const field = fields(design, screen).find((f) => f.name === finding.field);
-  const fixture = field && fixtureOf(design, screen, field, finding.value, finding.from?.size);
-  return fixture && { fixture };
+/** What the page of a finding shows: the Demo content with the values that do it. */
+export function pageOf(design: Design, screen: ScreenDef, finding: Finding): FindingPage {
+  return { fixture: withUses(contentOf(design, screen), finding.uses) };
 }
 
 /** The schema of a field a screen shows now: an answer given of another one has ended. */
 export const schemaOf = (design: Design, screen: ScreenDef | undefined, field: string): Schema | undefined =>
-  screen && fields(design, screen).find((f) => f.name === field)?.schema;
+  screen && contentOf(design, screen).fields.find((f) => f.name === field)?.schema;

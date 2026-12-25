@@ -134,3 +134,9 @@ export function aloneOf(content: Content, { field: name, value: id, size, row }:
   const rows = id === 'none' ? [] : rowsOf(content.fixture, field, size ?? value.at);
   return write(content.fixture, name, rows);
 }
+
+/** The Demo content with several fields at their values at once, a list's own first. */
+export function withUses(content: Content, uses: readonly Use[]): Fixture {
+  const ordered = [...uses].sort((a, b) => Number(a.row !== null) - Number(b.row !== null));
+  return ordered.reduce((fixture, use) => aloneOf({ ...content, fixture }, use) ?? fixture, content.fixture);
+}
