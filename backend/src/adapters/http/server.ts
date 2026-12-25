@@ -196,7 +196,13 @@ function browserRoutes(
 ): void {
   const { directory } = exportDeps;
   scope.addHook('onRequest', session.guard);
-  const list = { projects: options.store, reviews: options.reviews, blobs: options.uploads.blobs };
+  const list = {
+    projects: options.store,
+    reviews: options.reviews,
+    blobs: options.uploads.blobs,
+    designs: options.designs,
+    designReviews: options.designReviews,
+  };
   const standingOf = (request: FastifyRequest) => session.callerOf(request).standing;
   projectRoutes(scope, {
     list,

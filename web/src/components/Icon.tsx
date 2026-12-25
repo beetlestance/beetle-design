@@ -96,6 +96,13 @@ const PATHS = {
   next: <path d="M9 18l6-6-6-6" />,
   edit: <path d="M12 20h8M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4z" />,
   trash: <path d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M6 7l1 12a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1l1-12" />,
+  more: <path d="M5 12h.01M12 12h.01M19 12h.01" />,
+  copy: (
+    <>
+      <rect x="9" y="9" width="12" height="12" rx="2" />
+      <path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1" />
+    </>
+  ),
   approve: <path d="M5 12.5l4.5 4.5L19 7.5" />,
   eye: (
     <>

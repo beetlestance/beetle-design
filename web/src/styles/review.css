@@ -7,14 +7,6 @@
   clip-path: inset(50%);
   white-space: nowrap;
 }
-a.hp-name {
-  display: block;
-  text-decoration: none;
-}
-a.hp-name:hover {
-  text-decoration: underline;
-}
-
 .crumb-home {
   display: inline-grid;
   place-items: center;

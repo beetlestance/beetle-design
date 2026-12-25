@@ -1,0 +1,333 @@
+/* Home (design v7): one row of title, search, chips and Add project, then a grid of cards. */
+.page.home {
+  max-width: none;
+}
+.home-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-8);
+  margin-bottom: var(--space-16);
+}
+.home-title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-10);
+  margin-right: var(--space-8);
+}
+.home-search {
+  flex: 0 1 280px;
+  min-width: 0;
+}
+.home-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-6);
+}
+.home-action {
+  margin-left: auto;
+}
+.home-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-12);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.home-card {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto auto 1fr;
+  gap: var(--space-8);
+  align-content: start;
+  padding: var(--space-8);
+  border-radius: var(--r);
+  background: var(--float);
+}
+.home-card:has(.home-menu) {
+  z-index: 3;
+}
+.home-shot {
+  position: relative;
+  grid-area: 1 / 1;
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  border-radius: var(--r-sm);
+  box-shadow: 0 0 0 1px var(--ring-strong);
+  background: var(--track);
+}
+.home-shot img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top left;
+}
+.home-shot .dz-iframe {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+.home-noshot {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  padding: var(--space-8);
+  color: var(--body);
+  font-size: var(--font-size-12);
+  text-align: center;
+}
+.home-meta {
+  z-index: 1;
+  grid-area: 1 / 1;
+  align-self: end;
+  justify-self: start;
+  margin: var(--space-6);
+  padding: var(--space-4) var(--space-8);
+  border-radius: var(--radius-6);
+  background: var(--float);
+  box-shadow: 0 0 0 1px var(--ring-strong);
+  color: var(--body);
+  font-size: var(--font-size-12);
+  overflow-wrap: anywhere;
+  opacity: 0;
+  pointer-events: none;
+}
+.home-card:is(:hover, :focus-within) .home-meta {
+  opacity: 1;
+}
+.home-name {
+  display: flex;
+  grid-area: 2 / 1;
+  align-items: center;
+  gap: var(--space-8);
+  min-width: 0;
+}
+.home-link {
+  min-width: 0;
+  font-weight: var(--weight-strong);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+/* The name's link covers the card; the menu sits above it. */
+.home-link::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: var(--r);
+}
+.home-link:focus-visible {
+  outline: none;
+}
+.home-link:focus-visible::after {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.home-card:hover .home-link {
+  text-decoration: underline;
+}
+.home-live {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: var(--pill);
+  background: var(--ok);
+}
+.home-live[data-tip] {
+  position: relative;
+  z-index: 1;
+}
+.home-status {
+  display: flex;
+  grid-area: 3 / 1;
+  flex-direction: column;
+  align-self: end;
+  gap: var(--space-6);
+  color: var(--body);
+  font-size: var(--font-size-12);
+  overflow-wrap: anywhere;
+}
+.home-more {
+  position: absolute;
+  z-index: 2;
+  top: var(--space-12);
+  right: var(--space-12);
+}
+.home-morebtn {
+  width: 32px;
+  height: 32px;
+  background: var(--float);
+  box-shadow: 0 0 0 1px var(--ring-strong);
+  opacity: 0;
+}
+.home-card:is(:hover, :focus-within) .home-morebtn,
+.home-morebtn[aria-expanded='true'] {
+  opacity: 1;
+}
+.home-menu {
+  position: absolute;
+  top: calc(100% + var(--space-4));
+  right: 0;
+  display: flex;
+  flex-direction: column;
+  width: 240px;
+}
+.home-menu-head {
+  margin: var(--space-4) var(--space-10) var(--space-6);
+  color: var(--body);
+  font-size: var(--font-size-12);
+}
+/* Nothing to show: one message and one way out, in the middle of what is free. */
+.home-none {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-12);
+  min-height: calc(100dvh - 260px);
+  padding: var(--space-16);
+  text-align: center;
+}
+.home-none p {
+  margin: 0;
+  color: var(--body);
+}
+.home .home-section > .home-section {
+  margin-bottom: var(--space-24);
+}
+
+/* Add project: three cards side by side, each as tall as the tallest. */
+.dialog.is-wide.add-dialog {
+  width: min(1180px, 100%);
+}
+.ways {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-12);
+}
+.way {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-8);
+  min-width: 0;
+  padding: var(--space-14);
+  border-radius: var(--r-lg);
+  background: var(--track);
+}
+.way h3 {
+  margin: 0;
+  font-size: var(--font-size-14);
+  font-weight: var(--weight-strong);
+}
+.way p {
+  margin: 0;
+  color: var(--body);
+  font-size: var(--font-size-13);
+}
+.way a.btn {
+  align-self: flex-start;
+  margin-top: auto;
+}
+.way .drop {
+  flex: 1;
+  height: auto;
+  min-height: 88px;
+  box-shadow: var(--edge-field);
+}
+.copy-box {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-6);
+  padding: var(--space-6) var(--space-4) var(--space-6) var(--space-10);
+  border-radius: var(--r-sm);
+  background: var(--float);
+  box-shadow: var(--edge-field);
+}
+.copy-box > div {
+  flex: 1;
+  min-width: 0;
+}
+.copy-of {
+  display: block;
+  font-size: var(--font-size-12);
+  font-weight: var(--weight-strong);
+}
+.copy-box code {
+  display: block;
+  padding: var(--space-4) 0;
+  background: none;
+  overflow-wrap: anywhere;
+}
+.copy-btn {
+  width: 28px;
+  height: 28px;
+  color: var(--body);
+}
+.copy-btn .ico {
+  width: 14px;
+  height: 14px;
+}
+.copy-failed {
+  flex-basis: 100%;
+  color: var(--fail);
+  font-size: var(--font-size-12);
+}
+
+@media (hover: none), (max-width: 1100px) {
+  .home-morebtn {
+    opacity: 1;
+  }
+  .home-card.has-menu .home-meta {
+    display: none;
+  }
+  /* No menu to hold it: the line stands under the card's status. */
+  .home-card:not(.has-menu) .home-meta {
+    grid-area: auto;
+    margin: 0;
+    padding: 0;
+    background: none;
+    box-shadow: none;
+    opacity: 1;
+  }
+}
+@media (max-width: 1239px) {
+  .home-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .home-chips {
+    flex-basis: 100%;
+    order: 3;
+  }
+}
+@media (max-width: 1100px) {
+  .ways {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .way .drop {
+    flex: none;
+  }
+}
+@media (max-width: 600px) {
+  .home-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .home-title {
+    margin-right: 0;
+  }
+  .home-search {
+    order: 2;
+    flex: 1 1 100%;
+  }
+  .home-chips {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding: var(--space-2);
+  }
+  .home-chips .dz-chip {
+    flex: none;
+  }
+}

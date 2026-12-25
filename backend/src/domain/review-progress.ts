@@ -11,9 +11,19 @@ export interface ReviewProgress {
   fixed: number;
   /** Open or reopened comments on the revision's cases. */
   openComments: number;
+  /** Fixed comments on them, waiting to be checked. */
+  fixedComments: number;
 }
 
-export const noProgress: ReviewProgress = { approved: 0, changes: 0, fixed: 0, openComments: 0 };
+export const noProgress: ReviewProgress = { approved: 0, changes: 0, fixed: 0, openComments: 0, fixedComments: 0 };
+
+/** Counts the comments that still wait for someone. */
+export function countComments(progress: ReviewProgress, comments: readonly { status: string }[]): void {
+  for (const { status } of comments) {
+    if (status === 'open' || status === 'reopened') progress.openComments++;
+    if (status === 'fixed') progress.fixedComments++;
+  }
+}
 
 export function reviewProgress(review: ReviewFile['cases'], cases: ReadonlySet<string>): ReviewProgress {
   const progress = { ...noProgress };
@@ -21,8 +31,7 @@ export function reviewProgress(review: ReviewFile['cases'], cases: ReadonlySet<s
     if (!cases.has(caseId)) continue;
     const status = reviewStatus(entry, entry.comments);
     if (status !== 'undecided') progress[status]++;
-    for (const comment of entry.comments)
-      if (comment.status === 'open' || comment.status === 'reopened') progress.openComments++;
+    countComments(progress, entry.comments);
   }
   return progress;
 }

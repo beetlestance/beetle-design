@@ -3,23 +3,17 @@ import { ApiError, deletePath } from '../../app/api.js';
 import { ConfirmDialog } from '../../components/ConfirmDialog.js';
 import { isExample, type Project } from './projectGroups.js';
 
-/** Focus goes back to the Remove button; after a removal its row is gone, so to its section's heading,
-    then the Projects heading, or the page's when the section went too. */
-const returnTo = (opener: HTMLElement, heading: string) => () =>
-  opener.isConnected
-    ? opener
-    : (document.getElementById(heading) ??
-      document.getElementById('projects-title') ??
-      document.querySelector<HTMLElement>('main h1'));
+/** Focus goes back to the card's menu button; after a removal its card is gone, so to the Projects
+    heading. */
+const returnTo = (opener: HTMLElement) => () =>
+  opener.isConnected ? opener : document.getElementById('projects-title');
 
 /** Asks before removing a project, naming it and what goes with it. The installation refuses
     while an upload for the project is open or checked; the dialog then stays open with the reason. */
 export interface Removing {
   project: Project;
-  /** The Remove button that opened the dialog. */
+  /** The button of the card's menu. */
   opener: HTMLElement;
-  /** The id of its section's heading. */
-  heading: string;
 }
 
 const REVISIONS =
@@ -32,7 +26,7 @@ function contentsOf({ kind, latest }: Project): string {
 }
 
 export function RemoveProject({ removing, onClose }: { removing: Removing; onClose: () => void }) {
-  const { project, opener, heading } = removing;
+  const { project, opener } = removing;
   const client = useQueryClient();
   const remove = useMutation({
     mutationFn: () => deletePath(`/projects/${encodeURIComponent(project.id)}`),
@@ -54,7 +48,7 @@ export function RemoveProject({ removing, onClose }: { removing: Removing; onClo
       problem={problem}
       onConfirm={() => remove.mutate()}
       onCancel={onClose}
-      returnFocus={returnTo(opener, heading)}
+      returnFocus={returnTo(opener)}
     >
       <p>
         This deletes the project <b>{project.name}</b> from this installation: {contentsOf(project)}
