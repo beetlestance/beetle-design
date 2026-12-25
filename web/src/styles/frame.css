@@ -28,8 +28,6 @@
 .rv-path,
 .rv-bar,
 .rv-dock,
-.rv-queue,
-.rv-case,
 .rv-comments,
 .dz-rail,
 .mx-panel {
@@ -160,7 +158,6 @@
 }
 
 /* Side panels: from under the top bar down to the bottom bar. */
-.rv-queue,
 .rv-comments,
 .dz-rail {
   position: fixed;
@@ -169,7 +166,6 @@
   bottom: var(--panel-bottom);
   border-radius: var(--r-lg);
 }
-.rv-queue,
 .rv-comments {
   right: var(--edge);
 }

@@ -48,12 +48,7 @@ function Waiting(props: { project: string; latest: boolean; review: boolean; que
   return (
     <div className="rv">
       <header className="rv-top">
-        <PathBar
-          project={known.name}
-          detailsOpen={false}
-          onDetails={() => undefined}
-          more={<MoreMenu project={known.name} />}
-        />
+        <PathBar project={known.name} more={<MoreMenu project={known.name} />} />
         <ScreenTabs />
         {review && <IdleLoop total={known.cases} />}
       </header>

@@ -1,5 +1,5 @@
 import { useSearchParams } from 'react-router-dom';
-import type { Case, QueueEntry, ReviewModel, Shot } from './model.js';
+import type { Case, ReviewModel, Shot } from './model.js';
 import { COMMENT_PARAM, linkedComment } from './commentLink.js';
 import { withChange } from './ScreenTabs.js';
 import { currentShot } from './selection.js';
@@ -26,13 +26,13 @@ function namedShot(sides: Sides, model: ReviewModel, item: Case | undefined, par
 }
 
 /** The case and shot live in the link, so a reload or a pasted link opens the same view. Without
-    a case in the link, the first in the queue opens once the review has settled, so it does not
-    jump when comment groups arrive. */
-export function useSelection(model: ReviewModel, queue: QueueEntry[], settled: boolean) {
+    a case in the link, the first of `cases` opens once `settled`, so it does not jump when the
+    design's order arrives. */
+export function useSelection(model: ReviewModel, cases: readonly Case[], settled: boolean) {
   const [params, setParams] = useSearchParams();
   const sides = useSides();
   const { asked, absent, looking } = namedCase(sides, params.get('case'));
-  const caseId = asked ?? (settled ? queue[0]?.item.id : undefined);
+  const caseId = asked ?? (settled ? cases[0]?.id : undefined);
   const item = caseId ? model.caseById(caseId) : undefined;
   const { shot, uncaptured } = namedShot(sides, model, item, params);
   // A finding or a comment from the link is marked until the reviewer moves to another case or shot.
@@ -48,11 +48,6 @@ export function useSelection(model: ReviewModel, queue: QueueEntry[], settled: b
       { replace: true },
     );
   const finding = params.get('finding') || undefined;
-  const go = (delta: number) => {
-    const at = queue.findIndex((e) => e.item.id === caseId);
-    const target = queue[Math.max(0, Math.min(queue.length - 1, at + delta))];
-    if (target && target.item.id !== caseId) set({ case: target.item.id, shot: undefined });
-  };
   return {
     asked,
     absent,
@@ -64,7 +59,6 @@ export function useSelection(model: ReviewModel, queue: QueueEntry[], settled: b
     finding,
     /** The comment the link opens on, when it names one. */
     comment: linkedComment(params),
-    go,
     open: (id: string) => set({ case: id, shot: undefined }),
     /** Any other look, such as a state of the design's side. */
     show: (look: Record<string, string | undefined>) => set({ shot: undefined, ...look }),

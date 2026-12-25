@@ -3,7 +3,15 @@ import { useReadOnly } from '../../app/account.js';
 import { READ_ONLY_SAID } from '../../components/ReadOnly.js';
 import type { Pin } from './Composer.js';
 import type { Case, ReviewModel, Shot } from './model.js';
-import { addComment, approve, moveComment, newCommentId, removeComment, rewriteComment } from './reviewEdits.js';
+import {
+  addComment,
+  approve,
+  moveComment,
+  newCommentId,
+  removeComment,
+  rewriteComment,
+  undoApproval,
+} from './reviewEdits.js';
 import { caseOf, isOpen, STATUS_LABEL, statusOf, type ReviewComment } from './reviewState.js';
 import { useReviewChanged, useReviewFile, useSaveReview } from './useReview.js';
 import { usePinPlacing } from './usePinPlacing.js';
@@ -13,38 +21,49 @@ interface Draft {
   pin: Pin | undefined;
 }
 
-/** What is done with a comment of the case on screen: resolve or reopen, edit, delete. */
+/** What is done with a comment: resolve or reopen, edit, delete. The comment is of the case on
+    screen, or of `of`, a screen that is gone. */
 function commentActions(saver: ReturnType<typeof useSaveReview>, item: Case | undefined) {
-  const move = (comment: ReviewComment, to: 'resolved' | 'reopened') => {
-    if (item)
+  const move = (comment: ReviewComment, to: 'resolved' | 'reopened', of = item?.id) => {
+    if (of)
       void saver.save({
-        edit: moveComment(item.id, comment.id, to),
+        edit: moveComment(of, comment.id, to),
         done: to === 'resolved' ? 'Comment resolved.' : 'Comment reopened.',
         what: to === 'resolved' ? 'Resolve' : 'Reopen',
         after: `The comment is still ${comment.status === 'fixed' ? 'marked fixed' : 'open'}.`,
         retry: true,
       });
   };
-  const rewrite = (comment: ReviewComment, text: string) => {
-    if (!item) return Promise.resolve(false);
+  const rewrite = (comment: ReviewComment, text: string, of = item?.id) => {
+    if (!of) return Promise.resolve(false);
     return saver.save({
-      edit: rewriteComment(item.id, comment.id, text),
+      edit: rewriteComment(of, comment.id, text),
       done: 'Comment saved.',
       what: 'The change',
       after: 'The comment is as it was.',
     });
   };
-  const remove = (comment: ReviewComment) => {
-    if (!item) return Promise.resolve(false);
+  const remove = (comment: ReviewComment, of = item?.id) => {
+    if (!of) return Promise.resolve(false);
     return saver.save({
-      edit: removeComment(item.id, comment.id),
+      edit: removeComment(of, comment.id),
       done: 'Comment deleted.',
       what: 'Delete',
       after: 'The comment is still there.',
       retry: true,
     });
   };
-  return { move, rewrite, remove };
+  const undo = () => {
+    if (item)
+      void saver.save({
+        edit: undoApproval(item.id),
+        done: 'Approval undone.',
+        what: 'Undo',
+        after: 'The case is still approved.',
+        retry: true,
+      });
+  };
+  return { move, rewrite, remove, undo };
 }
 
 /** The comment being written. It belongs to the shot it was started on; moving away drops it. */
@@ -99,6 +118,7 @@ function useReviewActions(model: ReviewModel, project: string, item: Case | unde
   };
   return {
     review,
+    file,
     newer,
     entry,
     status: statusOf(file, item?.id ?? ''),
@@ -159,13 +179,14 @@ export function useCommenting(
   const why = () => say(`${locked}.`);
   const off = locked !== undefined && { compose: why, approve: why };
   const none = () => Promise.resolve(false);
-  const blocked: Pick<Actions, 'compose' | 'send' | 'approve' | 'move' | 'rewrite' | 'remove'> = {
+  const blocked: Pick<Actions, 'compose' | 'send' | 'approve' | 'move' | 'rewrite' | 'remove' | 'undo'> = {
     compose: refuse,
     send: none,
     approve: refuse,
     move: refuse,
     rewrite: none,
     remove: none,
+    undo: refuse,
   };
   return { ...actions, ...off, ...(readOnly && blocked), readOnly, said, say, placing };
 }

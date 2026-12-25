@@ -19,8 +19,8 @@ export const STEPS: Step[] = [
   {
     part: 'path',
     title: 'Where you are',
-    text: 'Home, the project and its revision, then the case, or its screen when the project has a design. Case details hold its note and every problem.',
-    keys: [['i', 'case details']],
+    text: 'Home, the project, its revision and the screen on view. The side panel lists every screen and its states, and sets the theme.',
+    keys: [],
   },
   {
     part: 'tabs',
@@ -34,11 +34,12 @@ export const STEPS: Step[] = [
   {
     part: 'loop',
     title: 'What to do next',
-    text: 'Comments, then previous, the position (which opens All cases) and next. A comment asks for changes; Approve asks first when comments are open.',
+    text: 'Comments and findings, then previous, the place among the states, and next. A comment requests changes; Approve asks first when comments are open.',
     keys: [
       ['j k', 'next, previous'],
-      ['l', 'all cases'],
+      ['l', 'all or needs you'],
       ['t', 'comments'],
+      ['h', 'findings'],
       ['a', 'approve'],
     ],
   },
@@ -54,9 +55,9 @@ export const STEPS: Step[] = [
   {
     part: 'dock',
     title: 'How you see it',
-    text: 'Skin, viewport, comparison, size and the surround. Pinch the screenshot, or scroll with Ctrl or ⌘ held, to zoom it. Unpin the dock to let it hide.',
+    text: 'Viewport, size, the surround and comparison. Pinch the screenshot, or scroll with Ctrl or ⌘ held, to zoom it. Unpin the dock to let it hide.',
     keys: [
-      ['s v', 'skin, viewport'],
+      ['s v', 'theme, viewport'],
       ['b', 'comparison'],
       ['+ −', 'zoom in, out'],
       ['0 ⇧0', 'fit, 1:1'],

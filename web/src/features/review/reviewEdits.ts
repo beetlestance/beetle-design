@@ -102,5 +102,10 @@ export function approve(caseId: string, revision: string): ReviewEdit {
   };
 }
 
+/** Takes the approval back: the case is not decided, or what its comments say. */
+export function undoApproval(caseId: string): ReviewEdit {
+  return (file) => ({ ok: true, file: withCase(file, caseId, ({ comments }) => ({ comments })) });
+}
+
 /** A new comment id in the schema's id pattern. */
 export const newCommentId = () => `c-${crypto.randomUUID()}`;

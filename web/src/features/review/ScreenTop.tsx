@@ -16,8 +16,6 @@ export function ScreenTop(props: { project: string; model: ReviewModel; guiding:
       <PathBar
         project={props.project}
         model={props.model}
-        detailsOpen={false}
-        onDetails={() => undefined}
         screens={<SideToggle narrow place={{ side: 'implementation', view }} />}
         more={<MoreMenu project={props.project} model={props.model} onGuide={props.onGuide} />}
       />

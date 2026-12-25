@@ -28,11 +28,6 @@
 }
 
 /* Case details open beside the states, not under them. */
-@media (min-width: 761px) {
-  .has-sides .rv-case {
-    left: calc(2 * var(--edge) + 240px);
-  }
-}
 
 /* What one side does not have. */
 .sd-absent {
@@ -371,7 +366,7 @@ button.dz-back {
     padding: 0 9px;
     font-size: var(--font-size-12);
   }
-  /* The toggle takes the path's room; the revision is in the "⋯" menu, the screens in States. */
+  /* The toggle takes the path's room; the revision is in the "⋯" menu, the screens in the side panel. */
   .rv-path:has(.sd-toggle) > .crumb-rev,
   .rv-path:has(.sd-toggle) .dz-pickwrap,
   .rv-path:has(.sd-toggle) .crumb-sep ~ .crumb-sep {

@@ -8,7 +8,6 @@ export const COMPARES = ['board', 'shot', 'swipe', 'diff', 'skins'] as const;
 export const SCALE_STEPS = [64, 80, 96, 120, 150, 190, 240, 300, 380] as const;
 export const FRAMES = ['crop', 'whole'] as const;
 export const DOCKS = ['pinned', 'auto'] as const;
-export const ORDERS = ['review', 'section'] as const;
 
 export type Surround = (typeof SURROUNDS)[number];
 export type Size = (typeof SIZES)[number];
@@ -16,7 +15,6 @@ export type Compare = (typeof COMPARES)[number];
 export type Scale = 'fit' | (typeof SCALE_STEPS)[number];
 export type Frame = (typeof FRAMES)[number];
 export type DockMode = (typeof DOCKS)[number];
-export type QueueOrder = (typeof ORDERS)[number];
 
 export interface ViewPrefs {
   surround: Surround;
@@ -27,8 +25,6 @@ export interface ViewPrefs {
   frame: Frame;
   /** Review: the dock pinned (always shown) or hiding until wanted (`p`). */
   dock: DockMode;
-  /** Review: the queue in review order (comment and problem groups) or in section order. */
-  order: QueueOrder;
 }
 
 const KEY = 'beetle-design.review.view';
@@ -39,7 +35,6 @@ const DEFAULTS: ViewPrefs = {
   scale: 'fit',
   frame: 'crop',
   dock: 'pinned',
-  order: 'review',
 };
 
 /** The three sizes used before Fit map onto steps. */
@@ -69,7 +64,6 @@ function read(): ViewPrefs {
       scale: pickScale(raw.scale),
       frame: pickOne(raw.frame, FRAMES, DEFAULTS.frame),
       dock: pickOne(raw.dock, DOCKS, DEFAULTS.dock),
-      order: pickOne(raw.order, ORDERS, DEFAULTS.order),
     };
   } catch {
     return { ...DEFAULTS, compare: firstCompare() };
@@ -78,7 +72,7 @@ function read(): ViewPrefs {
 
 export const nextOf = <T>(list: readonly T[], value: T): T => list[(list.indexOf(value) + 1) % list.length] as T;
 
-/** Surround, size, comparison, the dock's pin, the queue order, and the matrix's scale and
+/** Surround, size, comparison, the dock's pin, and the matrix's scale and
     framing, remembered in this browser
     (decision 012: the reviewer chooses). */
 export function useViewPrefs(): [ViewPrefs, (change: Partial<ViewPrefs>) => void] {

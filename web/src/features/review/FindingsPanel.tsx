@@ -1,0 +1,159 @@
+/* The Findings tab of Review's panel (`h`): the case's facts, what is wrong with it, and what the
+   uploaded scans found, each outlined on its screenshot when chosen. */
+import { tip } from '../../components/HoverLabel.js';
+import { PanelTabs } from '../../components/PanelTabs.js';
+import { useRunRegions } from './EvidenceStage.js';
+import { FindingDetails } from './FindingDetails.js';
+import type { Case, Problems, ReviewModel, Shot } from './model.js';
+import { labelOf } from './selection.js';
+
+const STATUS: Record<Case['status'], string> = {
+  captured: 'Captured',
+  'known-issue': 'Known issue',
+  'not-written': 'Not written',
+  unlisted: 'Not in the case list',
+};
+
+/** A missing shot: "Missing in Dark Desktop · Light has it", or without a skin that has it
+    "Missing Dark Desktop". */
+function missingLine(model: ReviewModel, m: Problems['missing'][number]): string {
+  const where = `${labelOf(model.skins, m.skin)} ${labelOf(model.viewports, m.viewport)}`;
+  return m.has ? `Missing in ${where} · ${labelOf(model.skins, m.has)} has it` : `Missing ${where}`;
+}
+
+/** "The comparison failed in Dark Desktop: 2 regions differ from the baseline." */
+function ChangedLine({ model, shot }: { model: ReviewModel; shot: Shot }) {
+  const regions = useRunRegions(model, shot, model.evidence(shot)?.actual).data;
+  const where = [labelOf(model.skins, shot.skin), labelOf(model.viewports, shot.viewport), shot.variant];
+  const n = regions?.outcome === 'compared' && !regions.mostDiffers ? regions.regions.length : undefined;
+  const differ = regions?.mostDiffers
+    ? ': most of the image differs from the baseline'
+    : n
+      ? `: ${n} region${n === 1 ? '' : 's'} differ${n === 1 ? 's' : ''} from the baseline`
+      : '';
+  return <li>{`The comparison failed in ${where.filter(Boolean).join(' ')}${differ}.`}</li>;
+}
+
+function Facts({ model, item }: { model: ReviewModel; item: Case }) {
+  const { notCaptured } = model.problemsOf(item.id);
+  return (
+    <dl className="pn-facts">
+      <dt>Case</dt>
+      <dd>
+        <code>{item.id}</code>
+      </dd>
+      <dt>Section</dt>
+      <dd>{item.section}</dd>
+      <dt>Status</dt>
+      <dd>{notCaptured !== undefined ? `Not captured: ${notCaptured}` : STATUS[item.status]}</dd>
+      {item.board && (
+        <>
+          <dt>Board</dt>
+          <dd>{item.board}</dd>
+        </>
+      )}
+      {item.note && notCaptured === undefined && (
+        <>
+          <dt>Note</dt>
+          <dd>{item.note}</dd>
+        </>
+      )}
+    </dl>
+  );
+}
+
+function Failed({ model, item }: { model: ReviewModel; item: Case }) {
+  const { changed, missing } = model.problemsOf(item.id);
+  if (changed.length + missing.length === 0) return null;
+  return (
+    <ul className="rv-problems">
+      {changed.map((shot) => (
+        <ChangedLine key={shot.id} model={model} shot={shot} />
+      ))}
+      {missing.map((m) => (
+        <li key={`${m.skin} ${m.viewport}`}>{missingLine(model, m)}</li>
+      ))}
+    </ul>
+  );
+}
+
+interface Chosen {
+  /** The finding the link names. */
+  selected: string | undefined;
+  onShow: (shot: Shot, key: string) => void;
+}
+
+/** What an empty list means: nothing found, or never looked for. */
+function Scans({ model, item }: { model: ReviewModel; item: Case }) {
+  const shots = model.shotsOf(item.id);
+  const open = shots.filter((s) => !model.scanned(s.id)).length;
+  if (shots.length === 0) return <p className="empty-note">There is no screenshot here.</p>;
+  if (open === shots.length)
+    return <p className="empty-note">No screenshot here was scanned, so it may still have problems.</p>;
+  if (open > 0) return <p className="pn-where">{`${open} of ${shots.length} screenshots were not scanned.`}</p>;
+  if (model.problemsOf(item.id).findings.length > 0) return null;
+  return <p className="pn-where">The scans found nothing.</p>;
+}
+
+function Found({ model, item, selected, onShow }: { model: ReviewModel; item: Case } & Chosen) {
+  const { findings } = model.problemsOf(item.id);
+  return (
+    <div className="fd-list">
+      {findings.map((f) => {
+        const key = model.findingKey(f);
+        const shot = model.shotById(f.shot);
+        return (
+          <FindingDetails
+            key={`${f.shot} ${key}`}
+            model={model}
+            finding={f}
+            current={key === selected}
+            onShow={shot && (() => onShow(shot, key))}
+          />
+        );
+      })}
+    </div>
+  );
+}
+
+export function FindingsPanel(
+  props: {
+    model: ReviewModel;
+    item: Case;
+    /** "Inbox · default". */
+    title: string;
+    comments: number;
+    onComments: () => void;
+    onClose: () => void;
+  } & Chosen,
+) {
+  const { model, item, title, comments, onComments, onClose } = props;
+  return (
+    <section className="rv-comments dz-checks" aria-label={`Findings of ${item.title}`}>
+      <div className="thread-head">
+        <PanelTabs
+          tab="findings"
+          comments={comments}
+          findings={model.problemsOf(item.id).findings.length}
+          onTab={onComments}
+        />
+        <button
+          type="button"
+          className="icon-btn panel-x"
+          aria-label="Hide findings"
+          onClick={onClose}
+          {...tip('Hide findings (h or Escape)')}
+        >
+          <span aria-hidden="true">×</span>
+        </button>
+      </div>
+      <div className="pn-case">
+        <h2>{title}</h2>
+      </div>
+      <Facts model={model} item={item} />
+      <Failed model={model} item={item} />
+      <Found {...props} />
+      <Scans model={model} item={item} />
+    </section>
+  );
+}

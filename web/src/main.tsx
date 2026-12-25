@@ -27,6 +27,7 @@ import './styles/handoff.css';
 import './styles/sides.css';
 import './styles/consent.css';
 import './styles/review-status.css';
+import './styles/review-panel.css';
 import './styles/home.css';
 import './styles/tree.css';
 import { App } from './app/App.js';

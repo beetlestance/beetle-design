@@ -1,8 +1,7 @@
 /* The project's review (review.json, decision 016) read against the revision on screen: the
-   review-file plan's checks on load, each case's review status, and the queue order. */
+   review-file plan's checks on load, and each case's review status. */
 import type { ReviewFile } from '@beetle-design/contracts';
-import type { QueueEntry, ReviewModel, Shot } from './model.js';
-import { hasProblems } from './model.js';
+import type { ReviewModel, Shot } from './model.js';
 
 export type ReviewCase = ReviewFile['cases'][string];
 export type ReviewComment = ReviewCase['comments'][number];
@@ -55,7 +54,7 @@ export function fixNote(check: FixCheck, label: string): string {
 
 export const isOpen = (c: ReviewComment) => c.status === 'open' || c.status === 'reopened';
 
-/** What a case's review says, in a few words for the queue and the Matrix row. */
+/** What a case's review says, in a few words for the side panel and the Matrix row. */
 export interface CaseReview {
   status: Status;
   open: number;
@@ -84,7 +83,7 @@ export const STATUS_LABEL: Record<Status, string> = {
   approved: 'approved',
   changes: 'changes requested',
   fixed: 'fixed, check it',
-  undecided: 'not reviewed',
+  undecided: 'not decided',
 };
 
 /** The class of a case's status mark: a case nothing is recorded for has the empty one. */
@@ -99,30 +98,6 @@ export function reviewMarks(r: CaseReview): [tone: string, text: string][] {
   if (r.fixed) marks.push(['is-warn', `${r.fixed} fixed`]);
   if (r.open) marks.push(['', `${r.open} open`]);
   return marks;
-}
-
-export type ReviewGroup = 'waiting' | 'changed' | 'problems' | 'open' | 'rest';
-
-/** The viewer plan's queue order: fixed comments waiting for the reviewer, then comments whose
-    screenshot changed, then cases with problems, then open comments, then the rest. Within a
-    group, section and manifest order as before. Section order, the alternative, is the case list
-    as written; each case keeps its group for its marks. */
-export function reviewQueue(
-  model: ReviewModel,
-  file: ReviewFile | undefined,
-  by: 'review' | 'section' = 'review',
-): QueueEntry[] {
-  const order: ReviewGroup[] = ['waiting', 'changed', 'problems', 'open', 'rest'];
-  const groupOf = (caseId: string): ReviewGroup => {
-    const r = caseReview(model, file, caseId);
-    if (r.fixed) return 'waiting';
-    if (r.changed) return 'changed';
-    if (hasProblems(model.problemsOf(caseId))) return 'problems';
-    return r.open ? 'open' : 'rest';
-  };
-  const entries = model.bySection.map((item) => ({ item, group: groupOf(item.id) }));
-  if (by === 'section') return entries;
-  return order.flatMap((g) => entries.filter((e) => e.group === g));
 }
 
 /** A shot whose image is not the one the decision was made on. */

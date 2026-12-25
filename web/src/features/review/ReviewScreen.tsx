@@ -1,23 +1,22 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { Guide, guideKeys, useGuide } from './Guide.js';
 import type { ReviewModel } from './model.js';
-import { CaseDetails } from './CaseDetails.js';
 import { MoreMenu } from './MoreMenu.js';
 import { PathBar } from './PathBar.js';
 import { IdleLoop, ReviewLoop } from './ReviewLoop.js';
 import { useFinished } from './StageCards.js';
-import { caseReview, reviewQueue, statusOf } from './reviewState.js';
-import { CommentsButton, DecideButtons } from './ReviewWork.js';
+import { caseReview, statusOf } from './reviewState.js';
+import { CommentsButton, DecideButtons, FindingsButton } from './ReviewWork.js';
 import { Body, type ScreenState } from './ReviewBody.js';
 import { ReviewOverlays } from './ReviewOverlays.js';
 import { useCommenting, type Commenting } from './useCommenting.js';
 import { useReviewFile } from './useReview.js';
 import { screenKeys, ScreenTabs, useScreen } from './ScreenTabs.js';
-import { cycleShot } from './selection.js';
+import { cycleShot, shotAt } from './selection.js';
 import { useSelection, type Selection } from './useSelection.js';
 import { useCommentLinks } from './useCommentLinks.js';
 import { useReviewKeys, type KeyMap } from './useReviewKeys.js';
-import { nextOf, SURROUNDS, useViewPrefs, type QueueOrder, type ViewPrefs } from './useViewPrefs.js';
+import { nextOf, SURROUNDS, useViewPrefs, type ViewPrefs } from './useViewPrefs.js';
 import { nextMode } from './compare/modes.js';
 import { useComparing } from './compare/useComparing.js';
 import { Dock, IdleDock, nextCompare, useDockWake, type Tray } from './Dock.js';
@@ -25,17 +24,26 @@ import { sizeEndsZoom, useStageZoom, zoomKeys } from './useStageZoom.js';
 import { ExportDialog } from './export/ExportDialog.js';
 import { useLayers } from './useLayers.js';
 import { ReadOnly, ReviewerChip } from '../../components/ReadOnly.js';
-import { CasePath, CaseSheetButton, CaseStates, CompareWithDesign, useCaseSide } from './CaseSide.js';
-import { FindingsButton, ShotFindings } from './ShotFindings.js';
+import { CaseScreens, CompareWithDesign, useCaseSide } from './CaseSide.js';
+import { goneComments } from './gone.js';
+import { ScreenPanel, type PanelTheme } from './ScreenPanel.js';
+import { casesOf, unitsOf, useOpenUnit, useScreenGroups } from './screens.js';
+import { useSides } from '../sides/context.js';
+import { SideToggle } from '../sides/SideToggle.js';
 
-/** The project's review: the queue in the chosen order, and each case's review marks. */
-function useReviewOrder(model: ReviewModel, project: string, by: QueueOrder) {
+/** The screens and their states, and each case's review. */
+function useReviewOrder(model: ReviewModel, project: string) {
   const review = useReviewFile(project, model.revision.id);
+  const sides = useSides();
   const file = review.data?.value;
-  const queue = useMemo(() => reviewQueue(model, file, by), [model, file, by]);
+  const groups = useScreenGroups(model);
+  const units = useMemo(() => unitsOf(groups), [groups]);
+  const cases = useMemo(() => casesOf(groups), [groups]);
   const reviewOf = (caseId: string) => caseReview(model, file, caseId);
   const statusFor = (caseId: string) => statusOf(file, caseId);
-  return { queue, reviewOf, statusFor, file, settled: !review.isPending };
+  // The first case waits for the review and the design's order, so that it does not change.
+  const settled = !review.isPending && !sides.pending;
+  return { groups, units, cases, reviewOf, statusFor, file, settled };
 }
 
 /** The end of the review loop: Approve, or for a Viewer the Read only note (decision 022). */
@@ -51,19 +59,33 @@ function LoopEnd({ work, locked }: { work: Commenting; locked: string | undefine
 
 /** A Viewer who opens a link to a case (an exported comment's) lands with its comments open. */
 function useLinkOpensComments(readOnly: boolean, asked: string | null, layers: ReturnType<typeof useLayers>) {
-  const { setComments } = layers;
+  const { setPanel } = layers;
   const opened = useRef(false);
   const open = readOnly && asked !== null;
   useEffect(() => {
     if (!open || opened.current) return;
     opened.current = true;
-    setComments(true);
-  }, [open, setComments]);
+    setPanel('comments');
+  }, [open, setPanel]);
+}
+
+/** The place among the states, and the states before and after it. */
+function useSteps(model: ReviewModel, sel: Selection, order: ReturnType<typeof useReviewOrder>) {
+  const open = useOpenUnit(model, sel);
+  const key = sel.absent?.key ?? sel.item?.id;
+  const go = (delta: number) => {
+    const at = order.units.findIndex((u) => u.key === key);
+    const to = order.units[Math.max(0, Math.min(order.units.length - 1, at + delta))];
+    if (at >= 0 && to && to.key !== key) open(to);
+  };
+  const first = order.units[0];
+  return { open, key, go, first: first && (() => open(first)) };
 }
 
 /** The keys of the viewer plan. While the guide is open only its own keys work: next and back,
     `?` and Escape to close. */
-function useScreenKeys({ model, sel, work, links, layers, prefs, setPrefs, guide, wake, compare, zoom }: ScreenState) {
+function useScreenKeys(state: ScreenState, go: (delta: number) => void) {
+  const { model, sel, work, links, layers, prefs, setPrefs, guide, wake, compare, zoom } = state;
   const [, goScreen] = useScreen();
   const cycle = (axis: 'skin' | 'viewport') => () => {
     const next = sel.shot && cycleShot(model, sel.shot, axis);
@@ -81,13 +103,12 @@ function useScreenKeys({ model, sel, work, links, layers, prefs, setPrefs, guide
     links.clearField();
   };
   const keys: KeyMap = {
-    j: () => sel.go(1),
-    k: () => sel.go(-1),
-    l: () => layers.setList(),
-    i: () => layers.setDetails((open) => !open),
+    j: () => go(1),
+    k: () => go(-1),
+    l: () => layers.setNeeds((needs) => !needs),
     f: () => layers.setFocus((on) => !on),
-    t: () => layers.setComments(),
-    h: () => layers.setFindings(),
+    t: () => layers.togglePanel('comments'),
+    h: () => layers.togglePanel('findings'),
     c: () => work.compose(),
     a: () => work.approve(),
     s: cycle('skin'),
@@ -114,25 +135,6 @@ function useScreenKeys({ model, sel, work, links, layers, prefs, setPrefs, guide
   return closeAll;
 }
 
-/** Every case reviewed after the last decision, and All cases opened on the first case. */
-function useStageCards(
-  model: ReviewModel,
-  order: ReturnType<typeof useReviewOrder>,
-  sel: Selection,
-  layers: ReturnType<typeof useLayers>,
-) {
-  const finished = useFinished(model, order.file, order.queue, sel.item?.id);
-  const first = order.queue[0]?.item.id;
-  const openAll = first
-    ? () => {
-        finished?.dismiss();
-        sel.open(first);
-        layers.setList(true);
-      }
-    : undefined;
-  return { finished, openAll };
-}
-
 /** The case on screen, or the case of a removed capture on show (which After may not have). */
 function shownCase(sel: Selection, compare: ReturnType<typeof useComparing>) {
   const removed = compare.active && compare.link.removed;
@@ -145,13 +147,14 @@ function lockedBy(model: ReviewModel, sel: Selection, removed: boolean): string 
   return sel.item && sel.uncaptured ? 'Not captured: open one of its screenshots first' : undefined;
 }
 
-/** Everything Review's screen holds: the view, the queue and case, the layers, the guide, the
+/** Everything Review's screen holds: the view, the screens and case, the layers, the guide, the
     comparison, the commenting and the zoom. */
 function useReviewScreen(model: ReviewModel, project: string) {
   const [prefs, setStored] = useViewPrefs();
-  const order = useReviewOrder(model, project, prefs.order);
-  const sel = useSelection(model, order.queue, order.settled);
-  const side = useCaseSide(sel);
+  const order = useReviewOrder(model, project);
+  const sel = useSelection(model, order.cases, order.settled);
+  const side = useCaseSide(model, sel);
+  const steps = useSteps(model, sel, order);
   const layers = useLayers();
   const guide = useGuide(sel.item !== undefined);
   const zoom = useStageZoom(sel.item?.id, guide.step === undefined && !layers.exportOpen);
@@ -163,51 +166,48 @@ function useReviewScreen(model: ReviewModel, project: string) {
   const target = shown.removed ? undefined : sel;
   const work = useCommenting(model, project, { item: target?.item, shot: target?.shot, locked });
   useLinkOpensComments(work.readOnly, sel.asked, layers);
-  const links = useCommentLinks(model, work, target?.item, sel.comment, () => layers.setComments(true));
+  const links = useCommentLinks(model, work, target?.item, sel.comment, () => layers.setPanel('comments'));
   const [awake, wake] = useDockWake();
-  const { finished, openAll } = useStageCards(model, order, sel, layers);
+  const finished = useFinished(model, order.file, order.cases, sel.item?.id);
+  const openFirst =
+    steps.first &&
+    (() => {
+      finished?.dismiss();
+      steps.first?.();
+    });
   const state = {
     ...{ model, sel, side, work, links, layers, prefs, setPrefs, guide, wake, compare, zoom },
-    ...{ finished, openAll },
+    ...{ finished, openFirst },
   };
-  const closeAll = useScreenKeys(state);
-  return { state, order, shown, locked, awake, closeAll };
+  const closeAll = useScreenKeys(state, steps.go);
+  return { state, order, steps, shown, locked, awake, closeAll };
 }
 
+type Screen = ReturnType<typeof useReviewScreen>;
+
 /** The review loop at the top right; dimmed while no case is on view. */
-function Loop({ screen }: { screen: ReturnType<typeof useReviewScreen> }) {
-  const { state, order, shown, locked } = screen;
-  const { model, sel, work, layers, prefs, setPrefs } = state;
-  if (shown.current === undefined) return <IdleLoop total={order.queue.length} />;
+function Loop({ screen }: { screen: Screen }) {
+  const { state, order, steps, shown, locked } = screen;
+  const { model, work, layers } = state;
+  const current = shown.current ?? steps.key;
+  if (current === undefined) return <IdleLoop total={order.units.length} />;
   return (
     <ReviewLoop
-      queue={order.queue}
-      reviewOf={order.reviewOf}
-      current={shown.current}
-      order={prefs.order}
-      onOrder={(next) => {
-        // The case on screen stays put: without one in the link, the queue's first would change.
-        if (!sel.asked && sel.item) sel.open(sel.item.id);
-        setPrefs({ order: next });
-      }}
-      listOpen={layers.listOpen}
-      onList={layers.setList}
-      onExport={layers.openExport}
-      onGo={sel.go}
-      onPick={sel.open}
+      units={order.units}
+      current={current}
+      onPick={steps.open}
       before={
         <>
           <CommentsButton
             work={work}
-            open={layers.commentsOpen}
+            open={layers.panel === 'comments'}
             locked={shown.removed ? locked : undefined}
-            onToggle={() => layers.setComments()}
+            onToggle={() => layers.togglePanel('comments')}
           />
           <FindingsButton
-            model={model}
-            shot={shown.removed ? undefined : sel.shot}
-            open={layers.findingsOpen}
-            onToggle={() => layers.setFindings()}
+            count={shown.current ? model.problemsOf(shown.current).findings.length : 0}
+            open={layers.panel === 'findings'}
+            onToggle={() => layers.togglePanel('findings')}
           />
         </>
       }
@@ -216,9 +216,47 @@ function Loop({ screen }: { screen: ReturnType<typeof useReviewScreen> }) {
   );
 }
 
+/** The themes a screenshot of the case can be shown in. */
+function themeOf({ model, sel }: ScreenState): PanelTheme {
+  const { shot } = sel;
+  const to = (skin: string) => shot && shotAt(model, shot, skin, shot.viewport);
+  return {
+    list: model.skins.map(({ id, label }) => ({ id, label, has: to(id) !== undefined })),
+    current: shot?.skin,
+    onPick: (id) => {
+      const next = to(id);
+      if (next) sel.pickShot(next);
+    },
+  };
+}
+
+/** The side panel: theme, screens and states, or what needs you. */
+function Side({ screen }: { screen: Screen }) {
+  const { state, order, steps } = screen;
+  const { model, layers } = state;
+  const gone = goneComments(model, order.file).length;
+  return (
+    <ScreenPanel
+      groups={order.groups}
+      current={steps.key}
+      reviewOf={order.reviewOf}
+      onPick={steps.open}
+      theme={themeOf(state)}
+      needs={layers.needs}
+      onNeeds={layers.setNeeds}
+      gone={gone}
+      goneOpen={layers.panel === 'gone'}
+      onGone={() => layers.togglePanel('gone')}
+      onExport={layers.openExport}
+      open={layers.sheet}
+      onClose={() => layers.setSheet(false)}
+    />
+  );
+}
+
 export function ReviewScreen({ model, project }: { model: ReviewModel; project: string }) {
   const screen = useReviewScreen(model, project);
-  const { state, order, shown, awake, closeAll } = screen;
+  const { state, order, awake, closeAll } = screen;
   const { sel, side, layers, guide, zoom } = state;
   const [, goScreen] = useScreen();
   const guiding = guide.step !== undefined;
@@ -226,12 +264,11 @@ export function ReviewScreen({ model, project }: { model: ReviewModel; project: 
     closeAll();
     guide.open();
   };
-  const onDetails = () => layers.setDetails((open) => !open);
-  const onMatrix = () => goScreen('matrix');
+  const shownSide = layers.side || layers.sheet;
   return (
     <div
       ref={zoom.rootRef}
-      className={`rv ${side ? 'has-sides' : ''} ${layers.focus ? 'is-focus' : ''} ${zoom.className}`}
+      className={`rv ${shownSide ? 'has-sides' : 'no-side'} ${layers.focus ? 'is-focus' : ''} ${zoom.className}`}
       style={zoom.style}
       data-guide={guide.part}
     >
@@ -239,26 +276,20 @@ export function ReviewScreen({ model, project }: { model: ReviewModel; project: 
         <PathBar
           project={project}
           model={model}
-          item={side?.groups ? undefined : sel.item}
-          status={sel.item && order.statusFor(sel.item.id)}
-          detailsOpen={layers.detailsOpen}
-          onDetails={onDetails}
-          screens={<CasePath side={side} onMatrix={onMatrix} />}
+          screens={
+            <>
+              <CaseScreens model={model} sel={sel} groups={order.groups} onMatrix={() => goScreen('matrix')} />
+              {side && <SideToggle narrow place={{ side: 'implementation', view: 'review', at: side.at }} />}
+            </>
+          }
           more={<MoreMenu project={project} model={model} onGuide={openGuide} />}
         />
         <ScreenTabs onGuide={openGuide} at={side?.at}>
           <Loop screen={screen} />
         </ScreenTabs>
       </header>
-      <Main state={state} awake={awake || guiding} />
-      <CaseStates
-        side={shown.removed ? undefined : side}
-        hasCase={sel.item !== undefined}
-        statusOf={order.statusFor}
-        detailsOpen={layers.detailsOpen}
-        onDetails={onDetails}
-        onMatrix={onMatrix}
-      />
+      {shownSide && <Side screen={screen} />}
+      <Main screen={screen} awake={awake || guiding} />
       <Guide guide={guide} />
       {layers.exportOpen && <ExportDialog project={project} revision={model.revision.id} {...layers.exportDialog} />}
     </div>
@@ -293,21 +324,22 @@ function StageDock({ state, removed, awake }: { state: ScreenState; removed: boo
       onFocus={() => layers.setFocus(true)}
       tray={trayOf(compare)}
       zoom={state.zoom.zoom}
-      panel={side?.group && !removed && <CaseSheetButton side={side} />}
+      onPanel={layers.toggleSide}
       withDesign={side && !removed && <CompareWithDesign side={side} sel={sel} />}
     />
   );
 }
 
 /** The screenshot, the dock, and what opens over them. Inert while the guide is open. */
-function Main({ state, awake }: { state: ScreenState; awake: boolean }) {
+function Main({ screen, awake }: { screen: Screen; awake: boolean }) {
+  const { state, order, steps } = screen;
   const { model, sel, work, links, layers, guide, compare } = state;
   const removed = Boolean(compare.active && compare.link.removed);
+  const title = order.units.find((u) => u.key === steps.key)?.name ?? sel.item?.title ?? '';
+  const showFinding = (shot: Parameters<typeof sel.pickShot>[0], key: string) =>
+    sel.show({ case: shot.case, shot: shot.id, finding: key });
   return (
     <>
-      {layers.detailsOpen && sel.item && (
-        <CaseDetails model={model} item={sel.item} onClose={() => layers.setDetails(false)} />
-      )}
       <main id="review-main" className="rv-main" aria-label="Screenshot" inert={guide.step !== undefined}>
         <h1 className="sr-only">{sel.item ? `${model.project.name}: ${sel.item.title}` : model.project.name}</h1>
         <Body state={state} />
@@ -317,20 +349,14 @@ function Main({ state, awake }: { state: ScreenState; awake: boolean }) {
           work={work}
           links={links}
           item={removed ? undefined : sel.item}
+          title={title}
           shot={sel.shot}
-          commentsOpen={layers.commentsOpen}
-          onCloseComments={() => layers.setComments(false)}
+          panel={layers.panel}
+          onPanel={layers.setPanel}
           onShot={sel.pickShot}
+          finding={sel.finding}
+          onFinding={showFinding}
         />
-        {layers.findingsOpen && !removed && (
-          <ShotFindings
-            model={model}
-            shot={sel.shot}
-            selected={sel.finding}
-            onSelect={sel.pickFinding}
-            onClose={() => layers.setFindings(false)}
-          />
-        )}
       </main>
     </>
   );

@@ -16,8 +16,7 @@
   padding: 0 var(--space-8);
 }
 .rv-loop .icon-btn:not(:disabled, .is-approve):hover,
-.rv-loop .pos:hover,
-.rv-loop .pos[aria-expanded='true'] {
+.rv-loop .pos:hover {
   color: var(--ink);
 }
 .rv-loop .ico {
