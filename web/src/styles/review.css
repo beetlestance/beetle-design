@@ -71,6 +71,8 @@
 }
 .thread-head {
   display: flex;
+  /* In a panel that scrolls, a head squeezed shorter runs its tabs into what is below. */
+  flex-shrink: 0;
   align-items: center;
   gap: var(--space-8);
 }
