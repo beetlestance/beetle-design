@@ -13,8 +13,7 @@ Status on 26 Dec 2026. Each one ends with a release.
 
 | Work | Status | Outcome |
 | --- | --- | --- |
-| The app matches its design | Being tried | Review, Matrix, Compare, Directions and Break UI look and work as drawn, on tablets and phones too. Break UI marks on the page what it lists for that size |
-| Organisations | Built, to be released | Organisations hold projects and people, with a role on the organisation or on chosen projects. Whoever signs in first joins with no access and is given a role; invites are not needed |
+| The app matches its design | Mostly released | The small differences that are left are fixed, on tablets and phones too: Directions, Add project, Members and the sheets on a phone first |
 | Directions, part by part | To be drawn and approved | Pick the direction to use for each screen, kept for everyone; comments counted for the screen on view |
 | Fewer old screenshots | To be approved | Keep the newest screenshot revisions, and any with an open comment or an approval, so storage does not grow without end |
 | Prototype and motion | No plan yet | Run becomes a prototype: a press goes to another screen or state, with a start, back, restart and a link to a flow, full screen and on a phone. The design says how one screen or state changes into the next, with durations and easings as tokens. Transitions can be replayed, slowed down and commented on, and checks find links that lead nowhere and motion that ignores "reduce motion" |
