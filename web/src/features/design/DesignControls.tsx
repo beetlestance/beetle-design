@@ -1,4 +1,4 @@
-/* The bottom bar of a design's Review: theme and content, sizes, the scale, Run, and an agent
+/* The bottom bar of a design's Review: theme and content, sizes, zoom, Run, and an agent
    editing now. */
 import { tip } from '../../components/HoverLabel.js';
 import { Icon, viewportIcon } from '../../components/Icon.js';
@@ -7,7 +7,9 @@ import { ShortLabel } from '../../components/ShortLabel.js';
 import { bySize } from '../../components/ViewDock.js';
 import { DesignDock } from './DesignDock.js';
 import type { ReviewView } from './DesignReview.js';
+import { SizeGroup } from './SizeGroup.js';
 import type { Tried } from './trying/link.js';
+import type { BoardZoom } from './useBoardZoom.js';
 import type { ReadyWorkspace } from './workspace.js';
 
 /** Agents editing now (decision 006), read only: on this screen, or on another named. */
@@ -47,6 +49,7 @@ type ControlsProps = {
   workspace: ReadyWorkspace;
   view: ReviewView;
   screen: string;
+  zoom: BoardZoom;
   percent: number;
   onStates: () => void;
 };
@@ -108,7 +111,7 @@ function SizeChoices({ workspace, view }: Pick<ControlsProps, 'workspace' | 'vie
   );
 }
 
-export function DesignControls({ workspace, view, screen, percent, onStates }: ControlsProps) {
+export function DesignControls({ workspace, view, screen, zoom, percent, onStates }: ControlsProps) {
   const locked = workspace.answer.editing.length > 0;
   return (
     <DesignDock
@@ -120,11 +123,7 @@ export function DesignControls({ workspace, view, screen, percent, onStates }: C
         ),
         look: <LookChoices workspace={workspace} view={view} />,
         size: <SizeChoices workspace={workspace} view={view} />,
-        zoom: (
-          <span className="dz-dim" {...tip('The frame is scaled to fit')}>
-            Fit {percent} %
-          </span>
-        ),
+        zoom: <SizeGroup zoom={zoom} scale={percent / 100} />,
         play: (
           <button
             type="button"

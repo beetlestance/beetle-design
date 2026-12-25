@@ -232,3 +232,13 @@
   justify-content: flex-end;
   gap: var(--space-8);
 }
+
+/* A first group shown only where the panel is a sheet leaves no line behind it elsewhere. */
+.rv-dock .dock-btn.dz-narrow + .dock-sep {
+  display: none;
+}
+@media (max-width: 760px) {
+  .rv-dock .dock-btn.dz-narrow + .dock-sep {
+    display: block;
+  }
+}

@@ -162,6 +162,34 @@ function moved() {
   });
 }
 
+/** Safari's pinch: not in the DOM typings. */
+type GestureEvent = Event & { scale: number; clientX: number; clientY: number };
+
+/** A pinch over the page must not zoom the browser: it is cancelled here and told to the viewer,
+    which zooms the board. A plain two-finger scroll is left alone. */
+function pinches() {
+  // Not passive, or the event could not be cancelled.
+  const options = { passive: false } as const;
+  window.addEventListener(
+    'wheel',
+    (event) => {
+      if (!event.ctrlKey && !event.metaKey) return;
+      event.preventDefault();
+      const { deltaY: delta, deltaMode: mode, clientX: x, clientY: y } = event;
+      say({ bd: 1, type: 'wheel', delta, mode, x, y });
+    },
+    options,
+  );
+  const gesture = (event: Event) => {
+    event.preventDefault();
+    const { scale, clientX: x, clientY: y } = event as GestureEvent;
+    say({ bd: 1, type: 'gesture', start: event.type === 'gesturestart', scale, x, y });
+  };
+  document.addEventListener('gesturestart', gesture, options);
+  document.addEventListener('gesturechange', gesture, options);
+  document.addEventListener('gestureend', (event) => event.preventDefault(), options);
+}
+
 /** Starts the runtime; `page` is what the check page adds to it. */
 export function listen(page?: CheckPage) {
   window.addEventListener('message', (event) => {
@@ -169,6 +197,7 @@ export function listen(page?: CheckPage) {
     const message = parseToFrame(event.data);
     if (message) heard(message, page);
   });
+  pinches();
   window.addEventListener('resize', moved);
   document.addEventListener('scroll', moved, true);
   document.addEventListener('transitionend', moved);

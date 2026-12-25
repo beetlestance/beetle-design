@@ -27,7 +27,7 @@ export interface Left {
 /** What a run says of a screen; `fields` are those it would try. */
 export function runText({ run, breaks, sorted }: Left, fields: number): string {
   if (!run) return `${plural(fields, 'field')}, not tried yet`;
-  if (run.state === 'waiting') return 'Waiting for the screen before it';
+  if (run.state === 'waiting') return 'Waiting for the screens before it';
   if (run.state === 'running') return `Trying ${run.now}`;
   if (run.state === 'failed') return `Not tried. ${run.reason ?? ''}`;
   const found = leftText(breaks.length, sorted);
@@ -43,12 +43,14 @@ export function Progress({ run }: { run: Run }) {
   );
 }
 
-export function TryButton({ design, screen, run }: { design: Design; screen: ScreenDef; run: Run | undefined }) {
+/** `quiet` is a line's own button under one that tries every screen. */
+export function TryButton(props: { design: Design; screen: ScreenDef; run: Run | undefined; quiet?: boolean }) {
+  const { design, screen, run, quiet = false } = props;
   const going = isGoing(run);
   const press = () => (going ? stopTrying(design.versionId, screen.id) : tryContent(design, screen));
   return (
-    <button type="button" className="btn ghost" onClick={press}>
-      {going ? 'Stop' : run ? 'Try again' : 'Try content'}
+    <button type="button" className={quiet ? 'btn plain' : 'btn ghost'} onClick={press}>
+      {going ? 'Stop' : quiet ? 'Try' : run ? 'Try again' : 'Try content'}
       <span className="sr-only">: {screen.title}</span>
     </button>
   );

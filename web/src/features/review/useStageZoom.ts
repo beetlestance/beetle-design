@@ -8,29 +8,36 @@ import { usePinch, type Point } from './usePinch.js';
 import type { Size, ViewPrefs } from './useViewPrefs.js';
 import { anchorOf, anchorShift, clampZoom, stepZoom, wheelZoom, type Anchor } from './zoom.js';
 
-const STAGE = '.rv-stage';
-/** Each image's box: its size on screen is the image's, without the caption row. */
-const BOXES = '.rv-fig > .shot-box';
+/** What a screen's pinch zooms: the area a pinch must be over, which also scrolls, and the boards in
+    it. A board's own width is `data-w`, or its figure's `--w`. */
+export interface Boards {
+  stage: string;
+  boxes: string;
+}
+
+/** Screenshots: each image's box, whose size on screen is the image's, without the caption row. */
+const SHOTS: Boards = { stage: '.rv-stage', boxes: '.rv-fig > .shot-box' };
 
 interface Zoomed {
   k: number;
   caseId: string | undefined;
 }
 
-const boxesOf = (stage: Element) => [...stage.querySelectorAll<HTMLElement>(BOXES)];
-
-/** The factor an image is shown at now, so a pinch from Fit starts where Fit left off. */
+/** The factor a board is shown at now, so a pinch from Fit starts where Fit left off. */
 function scaleOf(box: HTMLElement): number {
-  const width = Number.parseFloat(box.parentElement?.style.getPropertyValue('--w') ?? '');
+  const width = Number.parseFloat(box.dataset.w ?? box.parentElement?.style.getPropertyValue('--w') ?? '');
   return width > 0 ? box.getBoundingClientRect().width / width : 1;
 }
 
+/** How far the point is from the box; 0 inside it. */
+function away(box: HTMLElement, at: Point): number {
+  const r = box.getBoundingClientRect();
+  return Math.hypot(Math.max(r.left - at.x, 0, at.x - r.right), Math.max(r.top - at.y, 0, at.y - r.bottom));
+}
+
+/** The board under the pointer, or the nearest one. */
 function under(boxes: HTMLElement[], at: Point): HTMLElement | undefined {
-  const hit = boxes.find((b) => {
-    const r = b.getBoundingClientRect();
-    return at.x >= r.left && at.x <= r.right && at.y >= r.top && at.y <= r.bottom;
-  });
-  return hit ?? boxes[0];
+  return boxes.map((box) => ({ box, d: away(box, at) })).sort((a, b) => a.d - b.d)[0]?.box;
 }
 
 export interface StageZoom {
@@ -47,7 +54,7 @@ export interface StageZoom {
 
 /** `enabled` is false while something covers the stage (the guide, a dialog): the page still
     does not zoom, and neither does the stage. */
-export function useStageZoom(caseId: string | undefined, enabled: boolean): StageZoom {
+export function useStageZoom(caseId: string | undefined, enabled: boolean, boards: Boards = SHOTS): StageZoom {
   const [root, setRoot] = useState<HTMLElement | null>(null);
   const [zoomed, setZoomed] = useState<Zoomed>();
   const live = useRef<Zoomed | undefined>(undefined);
@@ -57,10 +64,12 @@ export function useStageZoom(caseId: string | undefined, enabled: boolean): Stag
   /** The factor of the latest event, before React has drawn it; undefined at a preset size. */
   const liveK = () => (live.current && live.current.caseId === caseId ? live.current.k : undefined);
 
+  const stageNow = () => root?.ownerDocument.querySelector<HTMLElement>(boards.stage) ?? null;
+  const boxesNow = () => [...(stageNow()?.querySelectorAll<HTMLElement>(boards.boxes) ?? [])];
+
   /** Zooms to `to(factor now)`, keeping the image point under `at` where it is. */
   const zoomAt = (at: Point, to: (k: number) => number) => {
-    const stage = root?.querySelector(STAGE);
-    const boxes = stage ? boxesOf(stage) : [];
+    const boxes = boxesNow();
     const target = under(boxes, at);
     if (!target) return;
     const now = liveK() ?? scaleOf(target);
@@ -73,22 +82,23 @@ export function useStageZoom(caseId: string | undefined, enabled: boolean): Stag
   useLayoutEffect(() => {
     const p = pending.current;
     pending.current = null;
-    const stage = root?.querySelector<HTMLElement>(STAGE);
-    const box = p && stage ? boxesOf(stage)[p.index] : undefined;
+    const stage = root?.ownerDocument.querySelector<HTMLElement>(boards.stage);
+    const box = p ? stage?.querySelectorAll<HTMLElement>(boards.boxes)[p.index] : undefined;
     if (!p || !stage || !box) return;
     const { dx, dy } = anchorShift(p.anchor, box.getBoundingClientRect());
     stage.scrollLeft += dx;
     stage.scrollTop += dy;
-  }, [zoomed, root]);
+  }, [zoomed, root, boards]);
 
-  const onStage = (target: Element) => enabled && target.closest(STAGE) !== null;
+  // A panel or dialog drawn inside the stage is not the stage.
+  const onStage = (target: Element) =>
+    enabled && target.closest(boards.stage) !== null && target.closest('aside, dialog, [role="dialog"]') === null;
   usePinch(root, {
     onWheel: (delta, at, target) => {
       if (onStage(target)) zoomAt(at, (k) => wheelZoom(k, delta));
     },
     onGestureStart: (at, target) => {
-      const stage = root?.querySelector(STAGE);
-      const box = stage && onStage(target) ? under(boxesOf(stage), at) : undefined;
+      const box = onStage(target) ? under(boxesNow(), at) : undefined;
       if (!box) gesture.current = null;
       else gesture.current = { at, base: liveK() ?? scaleOf(box) };
     },
@@ -103,7 +113,7 @@ export function useStageZoom(caseId: string | undefined, enabled: boolean): Stag
     setZoomed(undefined);
   }, []);
   const step = (dir: 1 | -1) => {
-    const r = root?.querySelector(STAGE)?.getBoundingClientRect();
+    const r = stageNow()?.getBoundingClientRect();
     if (r) zoomAt({ x: r.left + r.width / 2, y: r.top + r.height / 2 }, (k) => stepZoom(k, dir));
   };
   const style = zoom === undefined ? undefined : ({ '--zoom': zoom } as CSSProperties);

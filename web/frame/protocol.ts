@@ -125,7 +125,15 @@ export type FromFrame =
   /** `reason` says why the checks did not finish; `dropped`, how many findings were over the limit. */
   | { bd: 1; type: 'checked'; key: number; reason: string | null; findings: FrameFinding[]; dropped: number }
   /** `subject` shows the changed value; null when nothing on screen does. */
-  | { bd: 1; type: 'tried'; key: number; reason: string | null; subject: Anchor | null; findings: FrameFinding[] };
+  | { bd: 1; type: 'tried'; key: number; reason: string | null; subject: Anchor | null; findings: FrameFinding[] }
+  | Pinched;
+
+/** A pinch over the page, which the frame cancelled: the viewer zooms its board instead. `x` and
+    `y` are the pointer in the frame's own pixels. A `wheel` is a Ctrl/⌘ wheel event; a `gesture` is
+    Safari's, `scale` being relative to its start. */
+export type Pinched =
+  | { bd: 1; type: 'wheel'; delta: number; mode: number; x: number; y: number }
+  | { bd: 1; type: 'gesture'; start: boolean; scale: number; x: number; y: number };
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const isStrings = (v: unknown): v is string[] => Array.isArray(v) && v.every((s) => typeof s === 'string');
@@ -138,6 +146,9 @@ type Shape = Record<string, (v: unknown) => boolean>;
 const matches = (v: Record<string, unknown>, shape: Shape) => Object.entries(shape).every(([k, is]) => is(v[k]));
 
 const isText = (v: unknown) => typeof v === 'string';
+/** Far past any real pointer or wheel: a number beyond it is not from a hand. */
+const PINCH_MAX = 100_000;
+const isWithin = (v: unknown) => typeof v === 'number' && Number.isFinite(v) && Math.abs(v) <= PINCH_MAX;
 const isTokens = (v: unknown) =>
   isRecord(v) && isStringMap(v.all) && isRecord(v.skins) && Object.values(v.skins).every(isStringMap);
 
@@ -230,6 +241,13 @@ const ANSWERS: Record<FromFrame['type'], Shape> = {
     elements: (v) => Array.isArray(v) && v.length <= MEASURED_MAX && v.every(isMeasured),
   },
   moved: { key: Number.isInteger },
+  wheel: { delta: isWithin, mode: (v) => v === 0 || v === 1 || v === 2, x: isWithin, y: isWithin },
+  gesture: {
+    start: (v) => typeof v === 'boolean',
+    scale: (v) => isWithin(v) && Number(v) > 0,
+    x: isWithin,
+    y: isWithin,
+  },
   checked: { key: Number.isInteger, reason: isStringOrNull, findings: isFindings, dropped: Number.isInteger },
   tried: {
     key: Number.isInteger,

@@ -11,7 +11,9 @@ export const CELL_HEIGHT = 150;
 
 type Viewport = Design['file']['viewports'][number];
 
-export const cellWidth = (v: Viewport) => (v.width * CELL_HEIGHT) / v.height;
+/** A cell's size: as tall as the Matrix says (`--cell-h`), and as wide as its viewport makes it. */
+export const cellWidth = (v: Viewport) => `calc(var(--cell-h, ${CELL_HEIGHT}px) * ${v.width / v.height})`;
+export const cellSize = (v: Viewport) => ({ width: cellWidth(v), height: `var(--cell-h, ${CELL_HEIGHT}px)` });
 
 export interface CellProps {
   design: Design;
@@ -20,6 +22,9 @@ export interface CellProps {
   profile: string;
   skin: string;
   viewport: Viewport;
+  /** The height the page is drawn at, and the tallest viewport's height, which a zoom is a share of. */
+  height: number;
+  reference: number;
   /** Where Review opens this cell. */
   to: string;
   label: string;
@@ -30,6 +35,7 @@ export interface CellProps {
 
 function Cell(props: CellProps) {
   const { design, screen, state, profile, skin, viewport, to, label, root, kept, onLive } = props;
+  const { height, reference } = props;
   const { ref, seen } = useOnScreen(root);
   const claimed = screen.profiles.includes(profile);
   // A cell the profile does not claim has no frame, and takes none of the places kept.
@@ -43,23 +49,24 @@ function Cell(props: CellProps) {
     () => (live ? drawingOf(design, { screen, state, profile, skin }) : undefined),
     [live, design, screen, state, profile, skin],
   );
-  const width = cellWidth(viewport);
-  const style = { width, height: CELL_HEIGHT };
+  const style = cellSize(viewport);
+  // What `height / reference` of the page's own width would be, so a pinch starts at that factor.
+  const pageWidth = (viewport.width * reference) / viewport.height;
   if (!claimed)
     return (
-      <div ref={ref} className="dz-cell is-idle" style={style}>
+      <div ref={ref} className="dz-cell is-idle" data-w={pageWidth} style={style}>
         <span className="dz-ph">Not claimed</span>
       </div>
     );
   return (
-    <div ref={ref} className={live ? 'dz-cell' : 'dz-cell is-idle'} style={style}>
+    <div ref={ref} className={live ? 'dz-cell' : 'dz-cell is-idle'} data-w={pageWidth} style={style}>
       {!live && <span className="dz-ph">Not rendered</span>}
       {drawing?.ok && (
         <LiveFrame
           payload={drawing.payload}
           width={viewport.width}
           height={viewport.height}
-          scale={CELL_HEIGHT / viewport.height}
+          scale={height / viewport.height}
           title={label}
           inert
           still

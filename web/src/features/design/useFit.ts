@@ -1,4 +1,5 @@
-/* The scale that shows a whole viewport in the space the stage leaves it, never above 1. */
+/* The scales that show a whole viewport, or its width, in the space the stage leaves it, never above
+   1 when the whole is shown. */
 import { useCallback, useEffect, useState } from 'react';
 
 const CAPTION = 30;
@@ -9,10 +10,12 @@ export function useFit(width: number, height: number) {
   const ref = useCallback((el: HTMLElement | null) => setElement(el), []);
   useEffect(() => {
     if (!element) return undefined;
-    const watch = new ResizeObserver(() => setSpace({ width: element.clientWidth, height: element.clientHeight }));
-    watch.observe(element);
+    // The stage's room, not the element's: a zoomed board makes the element larger than it.
+    const stage = element.parentElement ?? element;
+    const watch = new ResizeObserver(([entry]) => entry && setSpace(entry.contentRect));
+    watch.observe(stage);
     return () => watch.disconnect();
   }, [element]);
   const scale = Math.min(1, space.width / width, (space.height - CAPTION) / height);
-  return { ref, scale: Math.max(0.05, scale) };
+  return { ref, scale: Math.max(0.05, scale), wide: Math.max(0.05, space.width / width) };
 }

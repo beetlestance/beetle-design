@@ -8,7 +8,7 @@ import { toImplementation } from '../sides/links.js';
 import { Nothing } from '../sides/Nothing.js';
 import { unmatched, type Group, type Unit } from '../sides/pairing.js';
 import { DesignTop } from './DesignTop.js';
-import { CELL_HEIGHT, cellWidth } from './MatrixCell.js';
+import { cellSize } from './MatrixCell.js';
 import type { Design } from './model.js';
 import { StatesRail } from './StatesRail.js';
 import { carried, lookOf, screenPath } from './view.js';
@@ -69,11 +69,7 @@ function Absent(props: { project: string; group: Group; unit: Unit; columns: Col
       <div className="dz-mxcells">
         {columns.skins.flatMap((skin) =>
           columns.viewports.map((viewport) => (
-            <div
-              key={`${skin.id}/${viewport.id}`}
-              className="dz-cell is-idle"
-              style={{ width: cellWidth(viewport), height: CELL_HEIGHT }}
-            >
+            <div key={`${skin.id}/${viewport.id}`} className="dz-cell is-idle" style={cellSize(viewport)}>
               <span className="dz-ph">Not in the design</span>
               <Link
                 className="dz-open"

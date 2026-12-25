@@ -46,8 +46,9 @@ each skin.
 
 ## Break it with content
 
-A design is drawn with content that fits. **Try content**, in Findings under **Content** or in Review's
-Checks panel, shows what happens when it does not. For one screen, it gives one field at a time what
+A design is drawn with content that fits. **Try content**, at the end of Findings or in Review's
+Checks panel, shows what happens when it does not. In Findings, **Try all screens** does it for every screen,
+two at once, and lists the worst first; the results stay in your browser until the design changes. For each screen, it gives one field at a time what
 `content.schema.json` allows: nothing, one letter, the longest text, one long word, accented letters,
 right-to-left text, Chinese, emoji, no rows, many rows. It does this at the narrowest and the widest
 viewport and finds the smallest value that breaks the page.
