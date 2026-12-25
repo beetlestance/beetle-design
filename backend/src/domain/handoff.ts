@@ -10,7 +10,7 @@ import {
   type DesignSorted,
   type DesignStates,
 } from '@beetle-design/contracts';
-import { fieldSchema, spotOf } from './design-review.js';
+import { fieldSchema, onScreen, spotOf } from './design-review.js';
 import { changedFor, partsOf, whyNotLoading, type Files, type Parts } from './handoff-parts.js';
 import { isOwnProjectId } from './project.js';
 import { reviewStatus } from './review-status.js';
@@ -56,7 +56,7 @@ type Status = Pick<HandoffScreen, 'status' | 'at' | 'changed'>;
 
 function statusOf(source: HandoffSource, screen: string, parts: Parts): Status {
   const decision = source.decisions.find((d) => d.screen === screen);
-  const said = source.comments.filter((c) => spotOf(c).screen === screen);
+  const said = source.comments.filter((c) => onScreen(c, screen));
   const status = reviewStatus(decision, said);
   if (status !== 'approved') return { status };
   const decided = decision && source.names.get(decision.version);

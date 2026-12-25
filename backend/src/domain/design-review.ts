@@ -107,7 +107,12 @@ export function missingIn(
   return elements(element.file).has(element.id) ? undefined : 'element';
 }
 
-/** Each screen's status, from its decision and the comments that are on it now. */
+/** Whether a comment counts on a screen: it was made there, or its fix says the answer is there now.
+    Both, so that an agent naming another place never brings an approval back. */
+export const onScreen = (comment: DesignComment, screen: string): boolean =>
+  comment.screen === screen || spotOf(comment).screen === screen;
+
+/** Each screen's status, from its decision and the comments that count on it. */
 export function screenStatuses(
   screens: Iterable<string>,
   comments: readonly DesignComment[],
@@ -118,7 +123,7 @@ export function screenStatuses(
       screen,
       reviewStatus(
         decisions.find((d) => d.screen === screen),
-        comments.filter((c) => spotOf(c).screen === screen),
+        comments.filter((c) => onScreen(c, screen)),
       ),
     ]),
   );

@@ -19,7 +19,7 @@ import {
   reviewActors,
   screenStatuses,
   sortProblems,
-  spotOf,
+  onScreen,
   statesOf,
   stepComment,
   type CommentStep,
@@ -115,7 +115,7 @@ export async function readDesignReview(
   if (!head.ok) return head;
   const here = <T extends { screen: string }>(list: T[]) =>
     screen === undefined ? list : list.filter((x) => x.screen === screen);
-  const comments = screen === undefined ? review.comments : review.comments.filter((c) => spotOf(c).screen === screen);
+  const comments = screen === undefined ? review.comments : review.comments.filter((c) => onScreen(c, screen));
   const decisions = here(review.decisions);
   const sorted = here(review.sorted);
   const shown = new Set(comments.map((c) => c.id));

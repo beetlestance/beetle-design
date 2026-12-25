@@ -320,7 +320,8 @@ Rules:
 
 - `statuses` is each screen's [status](review.md#status) at the head; `gone` lists the comments
   whose screen or element the head lacks, as `{ comment, missing: "screen" | "element" }`. A
-  fixed comment with a `place` is judged, listed and filtered there.
+  fixed comment with a `place` is listed there, and counts and is filtered on both screens: the one it
+  was made on and that one.
 - The installation makes the id and stamps `at`, `by` and the other stamps. A comment is edited
   or deleted only by its author (403 `not_author`) and only while `open` or `reopened`; a
   deletion also removes sorted content breaks that name it and writes the audit row
