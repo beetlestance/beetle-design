@@ -21,17 +21,23 @@ import { nextOf, SURROUNDS, useViewPrefs, type ViewPrefs } from './useViewPrefs.
 import { nextMode } from './compare/modes.js';
 import { useComparing } from './compare/useComparing.js';
 import { useCompareLink } from './compare/link.js';
-import { Dock, IdleDock, nextCompare, useDockWake, type Tray } from './Dock.js';
-import { sizeEndsZoom, useStageZoom, zoomKeys } from './useStageZoom.js';
+import { Dock, IdleDock, nextCompare, useDockWake } from './Dock.js';
+import { useWithDesign } from './against/useWithDesign.js';
+import { comparingOf } from './comparingDock.js';
+import { sizeEndsZoom, useStageZoom, zoomKeys, type Boards } from './useStageZoom.js';
 import { ExportDialog } from './export/ExportDialog.js';
 import { useLayers } from './useLayers.js';
 import { ReadOnly, ReviewerChip } from '../../components/ReadOnly.js';
-import { CaseScreens, CompareWithDesign, useCaseSide } from './CaseSide.js';
+import { CaseScreens, useCaseSide } from './CaseSide.js';
 import { goneComments } from './gone.js';
 import { ScreenPanel, type PanelTheme } from './ScreenPanel.js';
 import { casesOf, unitsOf, useOpenUnit, useScreenGroups } from './screens.js';
 import { useSides } from '../sides/context.js';
+import { WITH_PARAM } from '../sides/links.js';
 import { SideToggle } from '../sides/SideToggle.js';
+
+/** What a pinch zooms while comparing with the design: the pages on the stage. */
+const PAGES: Boards = { stage: '.rv-stage', boxes: '.dz-fw' };
 
 /** The screens and their states, and each case's review. */
 function useReviewOrder(model: ReviewModel, project: string) {
@@ -87,7 +93,7 @@ function useSteps(model: ReviewModel, sel: Selection, order: ReturnType<typeof u
 /** The keys of the viewer plan. While the guide is open only its own keys work: next and back,
     `?` and Escape to close. */
 function useScreenKeys(state: ScreenState, go: (delta: number) => void) {
-  const { model, sel, work, links, layers, prefs, setPrefs, guide, wake, compare, zoom } = state;
+  const { model, sel, work, links, layers, prefs, setPrefs, guide, wake, compare, zoom, against } = state;
   const [, goScreen] = useScreen();
   const cycle = (axis: 'skin' | 'viewport') => () => {
     const next = sel.shot && cycleShot(model, sel.shot, axis);
@@ -104,6 +110,9 @@ function useScreenKeys(state: ScreenState, go: (delta: number) => void) {
     work.cancelApprove();
     links.clearField();
   };
+  // Escape closes what is open over the comparison first, then stops comparing with the design.
+  const open = layers.panel || layers.sheet || layers.focus || work.composer;
+  const stop = against.on && !open ? () => against.pick(undefined) : closeAll;
   const keys: KeyMap = {
     j: () => go(1),
     k: () => go(-1),
@@ -117,7 +126,8 @@ function useScreenKeys(state: ScreenState, go: (delta: number) => void) {
     v: cycle('viewport'),
     b: () => {
       const cmp = compare.active;
-      if (cmp?.state === 'ready') compare.link.setMode(nextMode(cmp.options, cmp.mode));
+      if (against.on) against.pick(against.next);
+      else if (cmp?.state === 'ready') compare.link.setMode(nextMode(cmp.options, cmp.mode));
       else if (sel.shot) setPrefs({ compare: nextCompare(model, sel.shot, prefs.compare) });
       wake();
     },
@@ -128,7 +138,7 @@ function useScreenKeys(state: ScreenState, go: (delta: number) => void) {
       guide.open();
     },
     e: layers.openExport,
-    Escape: closeAll,
+    Escape: stop,
     ...screenKeys('review', goScreen),
     ...zoomKeys(zoom, (size) => view({ size })()),
   };
@@ -149,6 +159,16 @@ function lockedBy(name: string, sel: Selection, removed: boolean): string | unde
   return sel.item && sel.uncaptured ? 'Not captured: open one of its screenshots first' : undefined;
 }
 
+/** Leaves the "all reviewed" card for the first case. */
+const afterFinished = (finished: ReturnType<typeof useFinished>, open: () => void) => () => {
+  finished?.dismiss();
+  open();
+};
+
+/** The case's name with its screen's. */
+const titleOf = (units: ReturnType<typeof useReviewOrder>['units'], key: string | undefined, sel: Selection) =>
+  units.find((u) => u.key === key)?.name ?? sel.item?.title ?? '';
+
 /** Everything Review's screen holds: the view, the screens and case, the layers, the guide, the
     comparison, the commenting and the zoom. */
 function useReviewScreen(model: ReviewModel, project: string) {
@@ -157,29 +177,26 @@ function useReviewScreen(model: ReviewModel, project: string) {
   const sel = useSelection(model, order.cases, order.settled);
   const side = useCaseSide(model, sel);
   const steps = useSteps(model, sel, order);
-  const layers = useLayers(useCompareLink().before !== undefined);
+  const against = useWithDesign();
+  const layers = useLayers(useCompareLink().before !== undefined || against.on);
   const guide = useGuide(sel.item !== undefined);
-  const zoom = useStageZoom(sel.item?.id, guide.step === undefined && !layers.exportOpen);
+  const enabled = guide.step === undefined && !layers.exportOpen;
+  const zoom = useStageZoom(sel.item?.id, enabled, against.on ? PAGES : undefined);
   const setPrefs = sizeEndsZoom(zoom, setStored);
   const compare = useComparing(model, project, sel.shot, () => setPrefs({ size: 'actual' }));
   const shown = shownCase(sel, compare);
   const name = useRevisionName(project)(model.revision.id, model.revision.label);
   const locked = lockedBy(name, sel, shown.removed);
   // A removed capture belongs to Before: nothing on it can be commented on or decided.
-  const target = shown.removed ? undefined : sel;
-  const work = useCommenting(model, project, { item: target?.item, shot: target?.shot, locked });
+  const target = shown.removed ? { item: undefined, shot: undefined } : sel;
+  const work = useCommenting(model, project, { item: target.item, shot: target.shot, locked });
   useLinkOpensComments(work.readOnly, sel.asked, layers);
-  const links = useCommentLinks(model, work, target?.item, sel.comment, () => layers.setPanel('comments'));
+  const links = useCommentLinks(model, work, target.item, sel.comment, () => layers.setPanel('comments'));
   const [awake, wake] = useDockWake();
   const finished = useFinished(model, order.file, order.cases, sel.item?.id);
-  const openFirst =
-    steps.first &&
-    (() => {
-      finished?.dismiss();
-      steps.first?.();
-    });
+  const openFirst = steps.first && afterFinished(finished, steps.first);
   const state = {
-    ...{ model, sel, side, work, links, layers, prefs, setPrefs, guide, wake, compare, zoom },
+    ...{ model, sel, side, work, links, layers, prefs, setPrefs, guide, wake, compare, zoom, against },
     ...{ finished, openFirst },
   };
   const closeAll = useScreenKeys(state, steps.go);
@@ -299,21 +316,9 @@ export function ReviewScreen({ model, project }: { model: ReviewModel; project: 
   );
 }
 
-/** While comparing, the dock's tray compares with Before. */
-function trayOf(compare: ReturnType<typeof useComparing>): Tray | undefined {
-  const cmp = compare.active;
-  if (!cmp || cmp.state !== 'ready') return undefined;
-  return {
-    label: `Comparison with Before ${cmp.labels.before} (b)`,
-    options: cmp.options,
-    shown: cmp.mode,
-    onPick: compare.link.setMode,
-  };
-}
-
 /** The dock for the case, or for a state that no case implements; idle with neither. */
 function StageDock({ state, removed, awake }: { state: ScreenState; removed: boolean; awake: boolean }) {
-  const { model, sel, side, layers, prefs, setPrefs, compare } = state;
+  const { model, sel, layers, prefs, setPrefs } = state;
   if (!sel.item && !sel.absent && !removed) return <IdleDock prefs={prefs} />;
   return (
     <Dock
@@ -325,10 +330,10 @@ function StageDock({ state, removed, awake }: { state: ScreenState; removed: boo
       onPrefs={setPrefs}
       onShot={sel.pickShot}
       onFocus={() => layers.setFocus(true)}
-      tray={trayOf(compare)}
       zoom={state.zoom.zoom}
+      scale={state.zoom.shown}
       onPanel={layers.toggleSide}
-      withDesign={side && !removed && <CompareWithDesign side={side} sel={sel} />}
+      {...comparingOf(state, removed)}
     />
   );
 }
@@ -336,15 +341,24 @@ function StageDock({ state, removed, awake }: { state: ScreenState; removed: boo
 /** The screenshot, the dock, and what opens over them. Inert while the guide is open. */
 function Main({ screen, awake }: { screen: Screen; awake: boolean }) {
   const { state, order, steps } = screen;
-  const { model, sel, work, links, layers, guide, compare } = state;
-  const removed = Boolean(compare.active && compare.link.removed);
-  const title = order.units.find((u) => u.key === steps.key)?.name ?? sel.item?.title ?? '';
+  const { model, sel, work, links, layers, guide, compare, against } = state;
+  const removed = Boolean(!against.on && compare.active && compare.link.removed);
+  const title = titleOf(order.units, steps.key, sel);
+  // A finding is outlined on the screenshot alone, so showing one stops comparing with the design.
   const showFinding = (shot: Parameters<typeof sel.pickShot>[0], key: string) =>
-    sel.show({ case: shot.case, shot: shot.id, finding: key });
+    sel.show({ case: shot.case, shot: shot.id, finding: key, [WITH_PARAM]: undefined });
   return (
     <>
-      <main id="review-main" className="rv-main" aria-label="Screenshot" inert={guide.step !== undefined}>
-        <h1 className="sr-only">{sel.item ? `${model.project.name}: ${sel.item.title}` : model.project.name}</h1>
+      <main
+        id="review-main"
+        className="rv-main"
+        aria-label={against.on ? 'Compare with design' : 'Screenshot'}
+        inert={guide.step !== undefined}
+      >
+        <h1 className="sr-only">
+          {sel.item ? `${model.project.name}: ${sel.item.title}` : model.project.name}
+          {against.on && ', compared with the design'}
+        </h1>
         <Body state={state} />
         <StageDock state={state} removed={removed} awake={awake} />
         <ReviewOverlays

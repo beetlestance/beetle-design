@@ -1,0 +1,78 @@
+/* Compare with design in Review (`with=beside`, `alone`, `swipe` or `opacity` in the link): whether
+   it is on, the way of comparing and the dock's choices for it. */
+import { useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { useSides } from '../../sides/context.js';
+import { WITH_PARAM } from '../../sides/links.js';
+import type { Tray } from '../Dock.js';
+import { withChange } from '../ScreenTabs.js';
+
+export type AgainstMode = 'beside' | 'alone' | 'swipe' | 'opacity';
+
+/** In the drawn order. Difference cannot be: the design is a live page, not a picture. */
+const MODES: Tray['options'] = [
+  { key: 'beside', label: 'Beside', icon: 'board', title: 'Beside (b): one next to the other', disabled: false },
+  { key: 'alone', label: 'Alone', icon: 'alone', title: 'Alone (b): the implementation alone', disabled: false },
+  {
+    key: 'swipe',
+    label: 'Swipe',
+    icon: 'swipe',
+    title: 'Swipe (b): the design left of a line, the implementation right of it',
+    disabled: false,
+  },
+  {
+    key: 'opacity',
+    label: 'Opacity',
+    icon: 'skins',
+    title: 'Opacity (b): the implementation fading over the design',
+    disabled: false,
+  },
+  {
+    key: 'diff',
+    label: 'Diff',
+    icon: 'diff',
+    title: 'Diff: the design is a live page, not a picture, so its pixels cannot be compared',
+    disabled: true,
+  },
+];
+
+const ON = MODES.filter((m) => !m.disabled).map((m) => m.key as AgainstMode);
+
+export function useWithDesign() {
+  const [params, setParams] = useSearchParams();
+  const sides = useSides();
+  const [opacity, setOpacity] = useState(0.5);
+  const value = params.get(WITH_PARAM);
+  const mode = ON.find((id) => id === value) ?? 'beside';
+  const pick = (next: AgainstMode | undefined) =>
+    setParams(withChange(params, { [WITH_PARAM]: next }), { replace: next !== undefined });
+  const tray: Tray = {
+    label: 'Comparison with design (b)',
+    options: MODES,
+    shown: mode,
+    onPick: (key) => pick(key as AgainstMode),
+  };
+  // A project with one side has nothing to compare with, whatever the link says.
+  const on = value !== null && sides.both;
+  return { on, mode, pick, next: ON[(ON.indexOf(mode) + 1) % ON.length], tray, opacity, setOpacity };
+}
+
+export type WithDesign = ReturnType<typeof useWithDesign>;
+
+/** How strongly the implementation shows over the design. */
+export function OpacityRange({ value, onChange }: { value: number; onChange: (share: number) => void }) {
+  return (
+    <label className="sd-range">
+      Design
+      <input
+        type="range"
+        min={0}
+        max={100}
+        value={Math.round(value * 100)}
+        aria-label="Implementation over the design"
+        onChange={(event) => onChange(Number(event.target.value) / 100)}
+      />
+      Implementation
+    </label>
+  );
+}

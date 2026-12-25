@@ -9,7 +9,7 @@ import { ShotImage } from '../ShotImage.js';
 import { Figure } from '../Figure.js';
 import { withChange } from '../ScreenTabs.js';
 import type { ViewPrefs } from '../useViewPrefs.js';
-import { KindChip, slotName } from './CompareStatus.js';
+import { slotName } from './CompareStatus.js';
 import type { RevisionItem } from './data.js';
 import { STOP } from './link.js';
 import { capturePicture, type ChangeEntry } from './matching.js';
@@ -119,10 +119,6 @@ export function RemovedStage(props: {
   const common = { width: capture.width, height: capture.height };
   return (
     <div className={`rv-stage surround-${prefs.surround} size-${prefs.size} is-comparing`}>
-      <div className="cmp-status" role="status">
-        <KindChip kind="removed" />
-        <span>no After capture</span>
-      </div>
       <div className="rv-pair">
         <Figure box={picture} common={common} caption={`Before · ${B}`}>
           <ShotImage key={picture.src} picture={picture} alt={`Before, ${B}: ${title}, ${slot}`} size={prefs.size} />

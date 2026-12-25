@@ -10,7 +10,7 @@ import { labelOf } from './selection.js';
 export function Figure(props: {
   box: { width: number; height: number };
   common?: { width: number; height: number } | undefined;
-  caption?: string | undefined;
+  caption?: ReactNode;
   aside?: string | undefined;
   children: ReactNode;
 }) {

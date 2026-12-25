@@ -69,21 +69,27 @@ The side panel, Matrix and Checks say what one side lacks:
 
 ## Compare with design
 
-In the implementation's Review, choose **Compare with design**. The live page and the screenshot
+In the implementation's Review, choose the **Compare with design** icon in the bar at the bottom;
+choose it again to stop. The live page and the screenshot
 show at the same size, one above the other in a window narrower than a desktop's:
 
 - **Beside**: one next to the other.
+- **Alone**: the screenshot by itself.
 - **Swipe**: drag the line, press where it should go, or use the arrow keys.
-- **Opacity**: fade the screenshot over the design.
+- **Opacity**: fade the screenshot over the design, with the slider in the bar.
+
+**Diff** is off here: the design is a live page, not a picture, so its pixels cannot be compared.
+The skin is the **Theme** menu of the left panel, and both sides follow it.
 
 To compare another state, choose it in the menu above the design. Both sides go to it, at the same
 skin and viewport. A state with no screenshot is marked **not implemented**: the design still shows,
 with **Not implemented yet** beside it where the screenshot would be, also in Swipe and Opacity. A
-skin or viewport with no screenshot says **Not captured** the same way. Previous and next, at
-the top right, step through the states that have both a design and a screenshot; so do `k` and `j`,
-and the left and right arrow keys (on the swipe line, the arrows move the line).
+skin or viewport with no screenshot says **Not captured** the same way. The bar at the top is
+Review's own: previous and next (`k` and `j`, or the left and right arrow keys; on the swipe line,
+the arrows move the line) go through every state and keep comparing, and comments, findings and
+**Approve** work as usual.
 
-`b` changes between them, `s` and `v` change the skin and viewport, and Escape goes back. The version
+`b` changes between the modes, `s` and `v` change the skin and viewport, and Escape goes back. The version
 of the design is the one the screenshots were built from, if their upload said so, and the caption tells you when a
 newer one was approved since. Otherwise it is the one approved for the screen, or the newest named one. Choose another
 above the page.

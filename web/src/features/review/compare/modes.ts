@@ -1,5 +1,5 @@
-/* The dock's Comparison tray (comparison plan, step 4): Beside, Alone, Swipe, Diff and Both
-   skins. Not comparing, they compare the screenshot with its board; comparing, After with
+/* The dock's Comparison tray (comparison plan, step 4): Beside, Alone, Swipe, Both skins and
+   Diff, in the drawn order. Not comparing, they compare the screenshot with its board; comparing, After with
    Before. Each choice's hover label names what it compares with, and a choice that cannot
    show the capture on screen is disabled with the reason. Nothing here stops comparing. */
 import type { IconName } from '../../../components/Icon.js';
@@ -30,7 +30,7 @@ const NAMES: Record<CompareMode, string> = {
   diff: 'Diff',
   skins: 'Both skins',
 };
-export const MODE_ORDER: CompareMode[] = ['beside', 'alone', 'swipe', 'diff', 'skins'];
+export const MODE_ORDER: CompareMode[] = ['beside', 'alone', 'swipe', 'skins', 'diff'];
 
 /** The stored board comparison and the tray's keys name the same five choices. */
 export const BOARD_PREF: Record<CompareMode, Compare> = {
@@ -57,8 +57,8 @@ export function boardModes(hasBoard: boolean, hasOther: boolean): ModeOption[] {
     option('beside', noBoard, 'beside its board', 'With board'),
     option('alone', '', 'the screenshot alone'),
     option('swipe', noBoard, 'the board on the left of the handle, the screenshot on its right'),
-    option('diff', noBoard, 'the screenshot dimmed, pixels that differ from its board lit'),
     option('skins', hasOther ? '' : 'no other skin for this shot', 'beside the other skin'),
+    option('diff', noBoard, 'the screenshot dimmed, pixels that differ from its board lit'),
   ];
 }
 
@@ -69,12 +69,12 @@ export function evidenceModes(hasDiff: boolean, skin: string): ModeOption[] {
     option('beside', '', 'the baseline and this run’s Actual'),
     option('alone', '', 'this run’s Actual, changed regions outlined'),
     option('swipe', '', 'the baseline against this run’s Actual'),
+    option('skins', `this run’s comparison is for ${skin} only`, ''),
     option(
       'diff',
       '',
       hasDiff ? 'the diff image from this run' : 'this run’s Actual dimmed, pixels that differ from the baseline lit',
     ),
-    option('skins', `this run’s comparison is for ${skin} only`, ''),
   ];
 }
 

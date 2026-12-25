@@ -27,19 +27,12 @@ interface FigureProps {
   pins?: ((place: boolean) => ReactNode) | undefined;
 }
 
-/** What the screenshot's caption row says beyond the path and the dock: the linked finding, and
-    "not scanned" (never left out: an unscanned shot is not a clean one). */
-function shotAside(model: ReviewModel, shot: Shot, highlight: string | undefined): string | undefined {
-  const parts = [highlightNote(model, shot, highlight), model.scanned(shot.id) ? undefined : 'not scanned'];
-  return parts.filter(Boolean).join(' · ') || undefined;
-}
-
-/** The screenshot alone has no caption row unless there is something to note; in a pair,
-    `caption` names the panel. */
+/** The screenshot alone has no caption row unless a finding is linked; in a pair, `caption` names
+    the panel. That a screenshot was not scanned is said in Findings. */
 function ShotFigure({ model, item, shot, prefs, highlight, pins, caption }: FigureProps & { caption?: string }) {
   const picture = model.picture(shot);
   return (
-    <Figure box={picture} caption={caption} aside={shotAside(model, shot, highlight)}>
+    <Figure box={picture} caption={caption} aside={highlightNote(model, shot, highlight)}>
       <ShotImage
         key={picture.src}
         picture={picture}

@@ -1,14 +1,13 @@
 /* Compare with design: the design's page, live, and the implementation's screenshot at the same
-   width; beside each other, under a slider, or one fading over the other. Without a screenshot the
-   design stays, and what is missing is said beside it. */
+   width; beside each other, the screenshot alone, under a slider, or one fading over the other.
+   Without a screenshot the design stays, and what is missing is said beside it. */
 import { useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
 import { Icon } from '../../../components/Icon.js';
 import { LiveFrame, type FrameResult } from '../../design/LiveFrame.js';
 import { drawingOf, type Design } from '../../design/model.js';
 import type { Picture } from '../model.js';
 import type { DesignSide } from './useAgainst.js';
-
-export type AgainstMode = 'beside' | 'swipe' | 'opacity';
+import type { AgainstMode } from './useWithDesign.js';
 
 export interface Drawn {
   design: Design;
@@ -161,6 +160,20 @@ export function AgainstStage(props: {
           </div>
         </figure>
       </div>
+    );
+  if (mode === 'alone')
+    return (
+      <figure className="dz-fig sd-one" style={{ width: size.width }}>
+        <figcaption>
+          {implementationCaption}
+          <span className="sd-look">
+            <span className="dz-live">{look}</span>
+          </span>
+        </figcaption>
+        <div className="dz-fw" data-w={drawn.width} style={size}>
+          <Shot drawn={drawn} />
+        </div>
+      </figure>
     );
   return (
     <figure className="dz-fig sd-one" style={{ width: size.width }}>
