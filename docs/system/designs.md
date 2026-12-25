@@ -54,7 +54,7 @@ names each file, and the line when one is to blame (up to 50):
 What fills a screen to break it. The idea and most of the values are Emil Kowalski's
 [break-ui skill](https://aiforui.dev/skills/break-ui) (MIT). Code: `contracts/src/content-*.ts`
 (kinds, fields and notes, for the browser and the server) and
-`web/src/features/design/breaking/` (values, sets and rounds; the screens use the sets; the rounds wait for Break UI's run).
+`web/src/features/design/breaking/` (values, sets and rounds; the screens use the sets and Break UI's run the rounds).
 
 **Kinds**: `person-name`, `email`, `link`, `file-name`, `id`, `job-title`, `label`, `message`,
 `count`, `money`, `percentage`, `date`, `status`, `list`. A field's kind is `x-kind` in its
