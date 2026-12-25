@@ -48,6 +48,8 @@ export function kindProblems(schema: unknown, at = '', depth = 0): string[] {
   const here =
     kind === undefined || isContentKind(kind)
       ? []
-      : [`${at || '/'}: x-kind ${JSON.stringify(kind)} is not a kind; use one of ${contentKinds.join(', ')}`];
+      : [
+          `${at || '/'}: x-kind ${JSON.stringify(kind).slice(0, 60)} is not a kind; use one of ${contentKinds.join(', ')}`,
+        ];
   return [...here, ...childrenOf(schema).flatMap(([key, child]) => kindProblems(child, `${at}/${key}`, depth + 1))];
 }
