@@ -137,6 +137,14 @@ function placesOrder(places: readonly Place[], first: string, found: ReadonlySet
 /** The row the value was put in to see it break, which is the row its page draws it in. */
 const rowOf = (one: Observed) => one.uses.find((u) => u.field === one.field && u.row !== null)?.row ?? one.row;
 
+/** The other parts the fault breaks: in the same way, or in others. */
+function alsoSaid(members: readonly Observed[], others: number): string {
+  if (others === 0) return '';
+  const parts = others === 1 ? '1 other part' : `${others} other parts`;
+  if (members.some((m) => m.rule !== members[0]?.rule)) return ` It breaks ${parts} too.`;
+  return ` So ${others === 1 ? 'does' : 'do'} ${parts} like it.`;
+}
+
 function findingOf(content: ScreenContent, { kind, members, also: left }: Group, places: readonly Place[]): Finding {
   const one = members[0] as Observed;
   const field = content.fields.find((f) => f.name === one.field) as ScreenContent['fields'][number];
@@ -144,7 +152,6 @@ function findingOf(content: ScreenContent, { kind, members, also: left }: Group,
   const found = new Set(members.flatMap((m) => m.places));
   const others = new Set(members.map((m) => anchorKey(m.anchors[0] ?? { file: '', id: '' }))).size - 1;
   const { message, happens } = wordsFor(content, one);
-  const also = others === 0 ? '' : ` So ${others === 1 ? 'does 1 other part' : `do ${others} other parts`} like it.`;
   const problem = one.rule;
   const row = rowOf(one);
   return {
@@ -158,7 +165,7 @@ function findingOf(content: ScreenContent, { kind, members, also: left }: Group,
     // Those at this level: an answer to a lesser rule does not cover what breaks worse.
     rules: [...new Set(members.filter((m) => levelOf(m) === levelOf(one)).map((m) => m.rule))],
     message,
-    happens: `${happens}${also}`,
+    happens: `${happens}${alsoSaid(members, others)}`,
     places: placesOrder(places, one.places[0] as string, found),
     ids: [...new Set([...members.map((m) => m.id), ...left])],
     worst: [...new Set(members.flatMap((m) => m.worst))],
