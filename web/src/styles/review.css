@@ -295,7 +295,6 @@
   flex: none;
   width: 1px;
   height: 20px;
-  margin: 0 var(--space-2);
   background: var(--ring-strong);
 }
 .swatches {
@@ -327,6 +326,36 @@
 }
 .sw-light {
   background: var(--stage-light);
+}
+
+/* The bar's trays are 30 × 28 a button, its surround dots 24. */
+.rv-dock .seg.tray button {
+  height: 28px;
+  min-width: 30px;
+  padding: 0 var(--space-6);
+  font-size: var(--font-size-12);
+}
+.rv-dock .sw {
+  width: 24px;
+  height: 24px;
+}
+/* A phone: tighter, so that every group up to Run shows without scrolling. */
+@media (max-width: 760px) {
+  .rv-dock-zone .dock-scroll {
+    gap: var(--space-4);
+  }
+}
+/* The top bar's icons are the light ones of the bars, the theme and Help in the body colour. */
+.rv-bar .ico {
+  width: 16px;
+  height: 16px;
+  stroke-width: 1.75;
+}
+.rv-bar .rv-end .icon-btn {
+  color: var(--body);
+}
+.rv-bar .rv-end .icon-btn:not(:disabled):hover {
+  color: var(--ink);
 }
 
 /* Focus mode: the screenshot only; Escape or f leaves it. */

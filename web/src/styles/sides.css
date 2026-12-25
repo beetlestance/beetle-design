@@ -11,6 +11,9 @@
 .rv-tabs .sd-toggle .seg button {
   height: 30px;
 }
+.sd-toggle .seg.tray button.is-icon {
+  width: 34px;
+}
 .rv-top:has(.sd-toggle) .pos {
   white-space: nowrap;
 }

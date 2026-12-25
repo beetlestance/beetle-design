@@ -19,18 +19,30 @@
   font-size: 12px;
 }
 .cm-was {
-  margin-left: auto;
   color: var(--body);
   font-size: 12px;
 }
-.cm-own {
-  display: flex;
-  gap: 2px;
+/* "from v1" stays beside the status; the card's icons stand together at the end. */
+.cm-head .cm-status {
+  margin-right: 0;
+}
+.cm-tools {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
   margin-left: auto;
 }
-/* In Review the comment's status already pushes what follows to the end. */
-.rv-comments .cm-own {
-  margin-left: 0;
+.cm-own {
+  display: flex;
+  gap: var(--space-2);
+}
+.btn.ghost.cm-resolve {
+  font-weight: var(--weight-strong);
+}
+.cm-where .avatar.is-xs {
+  width: 26px;
+  height: 26px;
+  box-shadow: 0 0 0 1px var(--ring-strong);
 }
 .cm-own .icon-btn {
   width: 26px;

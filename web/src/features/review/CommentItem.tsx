@@ -74,10 +74,10 @@ function Resolution({
       {fixer && (
         <>
           {' by '}
-          <b>{fixer}</b>
+          <b>{fixer}:</b>
         </>
       )}
-      : {c.resolution.note}
+      {!fixer && ':'} {c.resolution.note}
       {resolved && ` ${resolved}`}
     </p>
   );
@@ -110,18 +110,20 @@ function CommentHead(props: {
           Show {shotLabel(model, shot)}
         </button>
       )}
-      {own}
-      {onCopy && (
-        <button
-          type="button"
-          className="icon-btn cm-copy"
-          aria-label={`Copy link to comment ${n}`}
-          {...tip('Copy link')}
-          onClick={() => onCopy(c)}
-        >
-          <Icon name="link" />
-        </button>
-      )}
+      <span className="cm-tools">
+        {own}
+        {onCopy && (
+          <button
+            type="button"
+            className="icon-btn cm-copy"
+            aria-label={`Copy link to comment ${n}`}
+            {...tip('Copy link')}
+            onClick={() => onCopy(c)}
+          >
+            <Icon name="link" />
+          </button>
+        )}
+      </span>
     </div>
   );
 }
@@ -188,7 +190,12 @@ function Was({ model, comment, revision }: { model: ReviewModel; comment: Review
 function Verdict({ comment, saving, onMove }: Pick<Actions, 'saving' | 'onMove'> & { comment: ReviewComment }) {
   return (
     <div className="cm-acts">
-      <button type="button" className="btn" disabled={saving} onClick={() => onMove(comment, 'resolved')}>
+      <button
+        type="button"
+        className="btn ghost cm-resolve"
+        disabled={saving}
+        onClick={() => onMove(comment, 'resolved')}
+      >
         Resolve
       </button>
       <button type="button" className="btn ghost" disabled={saving} onClick={() => onMove(comment, 'reopened')}>
