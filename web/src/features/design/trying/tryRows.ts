@@ -42,22 +42,31 @@ export function rowsToShow(rows: Row[]): { shown: Row[]; folded: Row[]; label: s
   return { shown, folded, label: `${folded.length} more screens` };
 }
 
-/** The section's heading, the line under it and its button. */
+const counted = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+
+/** "3 of 16 screens done", of those asked for in this run. */
+function doneOf(rows: Row[]): string {
+  const done = rows.filter((r) => r.run?.state === 'done' || r.run?.state === 'failed').length;
+  const asked = rows.filter((r) => r.run && r.run.state !== 'stopped').length;
+  return `${done} of ${counted(asked, 'screen', 'screens')} done`;
+}
+
+/** The section's heading, the line under it, its button, and what a screen reader is told: the start
+    and the end, not every step between. */
 export function sectionOf(rows: Row[]) {
   const going = goingIn(rows);
-  const tried = rows.some((r) => r.run);
   const broken = rows.reduce((n, r) => n + r.breaks.length, 0);
-  const done = rows.filter((r) => r.run?.state === 'done' || r.run?.state === 'failed').length;
-  const heading =
-    tried && !going && broken > 0
-      ? `Try content · ${broken} ${broken === 1 ? 'field breaks' : 'fields break'}`
-      : 'Try content';
-  const screens = `${rows.length} ${rows.length === 1 ? 'screen' : 'screens'}`;
-  const asked = rows.filter((r) => r.run).length;
-  const sofar = `${done} of ${asked} ${asked === 1 ? 'screen' : 'screens'} done`;
-  if (going) return { going, tried, heading, line: sofar, button: 'Stop' };
-  if (tried)
-    return { going, tried, heading, line: 'Kept in this browser until the design changes.', button: 'Try again' };
+  const breakage = broken > 0 ? counted(broken, 'field breaks', 'fields break') : 'nothing breaks';
+  if (going) return { going, heading: 'Try content', said: 'Trying content', line: doneOf(rows), button: 'Stop' };
+  if (rows.some((r) => r.run))
+    return {
+      going,
+      heading: broken > 0 ? `Try content · ${breakage}` : 'Try content',
+      said: `Tried: ${breakage}`,
+      line: 'Kept in this browser until the design changes.',
+      button: 'Try again',
+    };
   const line = rows.length > 0 ? 'Finds the content that breaks a screen.' : 'No screen has content to try.';
-  return { going, tried, heading, line, button: `Try all ${screens}` };
+  const button = `Try all ${counted(rows.length, 'screen', 'screens')}`;
+  return { going, heading: 'Try content', said: '', line, button };
 }

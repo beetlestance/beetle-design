@@ -87,7 +87,9 @@ function foundBy(run: Run, { breaks, sorted, fields }: Row): string {
 /** What a line says of its screen. */
 function saidOf(row: Row): string {
   const { run, fields } = row;
-  if (!run) return `${fields} ${fields === 1 ? 'field' : 'fields'}, not tried yet`;
+  // One stopped before its first value is as good as not tried.
+  if (!run || (run.state === 'stopped' && run.done === 0))
+    return `${fields} ${fields === 1 ? 'field' : 'fields'}, not tried yet`;
   if (run.state === 'waiting') return 'waiting';
   if (run.state === 'failed') return `Not tried. ${run.reason ?? ''}`;
   return foundBy(run, row);
@@ -156,7 +158,7 @@ function ScreenRow({ workspace, row }: { workspace: ReadyWorkspace; row: Row }) 
 
 function Head({ workspace, rows }: { workspace: ReadyWorkspace; rows: Row[] }) {
   const { design } = workspace;
-  const { going, tried, heading, line, button } = sectionOf(rows);
+  const { going, said, heading, line, button } = sectionOf(rows);
   const press = () => {
     if (going) stopAll(design.versionId);
     else tryContent(design, ...design.screens.filter((screen) => rows.some((r) => r.screen.id === screen.id)));
@@ -173,7 +175,7 @@ function Head({ workspace, rows }: { workspace: ReadyWorkspace; rows: Row[] }) {
       </div>
       <p className="dz-trylead">{line}</p>
       <p className="sr-only" role="status">
-        {going ? 'Trying content' : tried ? heading : ''}
+        {said}
       </p>
     </>
   );
