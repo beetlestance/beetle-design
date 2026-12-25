@@ -17,6 +17,7 @@ import { DesignTop } from './DesignTop.js';
 import { stateName, type Design, type ScreenDef } from './model.js';
 import { useDesignChanges } from './reviewData.js';
 import { useFit } from './useFit.js';
+import { useSheet } from './useSheet.js';
 import { SizeGroup } from './SizeGroup.js';
 import { useBoardZoom, type BoardZoom } from './useBoardZoom.js';
 import { useLooks } from './useLooks.js';
@@ -121,10 +122,23 @@ function LooksList({ changes }: { changes: Changes }) {
   );
 }
 
-function Rail({ changes, select: theme, open }: { changes: Changes; select: ReactNode; open: boolean }) {
-  const { files, before, index, select, failed } = changes;
+/** The changes beside the pages; on a phone a sheet, which picking a change closes. */
+function Rail(props: { changes: Changes; select: ReactNode; open: boolean; onClose: () => void }) {
+  const { changes, select: theme, open, onClose } = props;
+  const { files, before, index, failed } = changes;
+  const sheet = useSheet(open, onClose);
+  const select = (to: number) => {
+    changes.select(to);
+    onClose();
+  };
   return (
-    <aside className={open ? 'dz-rail dz-changes is-open' : 'dz-rail dz-changes'} aria-label="Changes">
+    <aside ref={sheet} className={open ? 'dz-rail dz-changes is-open' : 'dz-rail dz-changes'} aria-label="Changes">
+      <div className="dz-rail-head dz-narrow">
+        <span>Changes</span>
+        <button type="button" className="btn ghost" onClick={onClose}>
+          Close
+        </button>
+      </div>
       {theme}
       <section aria-label="Changed in the files">
         <h2>{files ? `Changed in the files · ${files.length}` : 'Changed in the files'}</h2>
@@ -136,7 +150,7 @@ function Rail({ changes, select: theme, open }: { changes: Changes; select: Reac
           ))}
         </ul>
       </section>
-      {before && <LooksList changes={changes} />}
+      {before && <LooksList changes={{ ...changes, select }} />}
     </aside>
   );
 }
@@ -207,11 +221,11 @@ function CompareDock(props: {
         away={chrome.away}
         onWake={chrome.wake}
         groups={{
-          panel: wide && <PanelButton chrome={chrome} />,
+          panel: <PanelButton chrome={chrome} />,
           size: <SizeChoices workspace={workspace} current={viewport} />,
           zoom: wide && <SizeGroup zoom={zoom} scale={scale} />,
           surround: wide && <Surrounds value={prefs.surround} onPick={(surround) => setPrefs({ surround })} />,
-          view: wide && (
+          view: (
             <FocusAndPin pinned={prefs.dock === 'pinned'} onFocus={() => chrome.setFocus(true)} onPrefs={setPrefs} />
           ),
           compare: <CompareButton workspace={workspace} against={against} />,
@@ -265,6 +279,7 @@ export function DesignCompare(props: { workspace: ReadyWorkspace; screen: Screen
         <Rail
           changes={changes}
           open={chrome.sheet}
+          onClose={chrome.closeSheet}
           select={
             <TreeSelect
               label="Theme"

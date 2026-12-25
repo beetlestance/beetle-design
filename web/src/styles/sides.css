@@ -118,7 +118,8 @@ button.dz-back {
 
 /* The implementation's Review: the screenshot stands beside the states. */
 .has-sides .rv-stage {
-  padding-left: 280px;
+  padding-right: var(--edge);
+  padding-left: 264px;
 }
 .has-sides.is-focus .rv-stage {
   padding-left: var(--space-24);
@@ -149,27 +150,25 @@ button.dz-back {
 .has-sides.is-focus .dz-rail {
   display: none;
 }
-.rv-dock .sd-compare {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  gap: var(--space-8);
-  height: 34px;
-  white-space: nowrap;
-}
-.sd-compare .ico {
-  width: 16px;
-  height: 16px;
-}
-.sd-compare[aria-disabled='true'] {
-  opacity: 0.45;
-  cursor: not-allowed;
-}
-
 /* Compare with design. */
-.dz-stage.is-against {
-  padding: var(--stage-top) var(--space-24) 84px;
-  overflow: auto;
+.rv-stage.is-against {
+  display: flex;
+}
+.rv-stage.is-against.surround-mid {
+  --cap-dark: var(--cap-mid);
+  --cap-dark-strong: var(--cap-mid-strong);
+}
+.rv-stage.is-against.surround-light {
+  --cap-dark: var(--cap-light);
+  --cap-dark-strong: var(--cap-light-strong);
+}
+/* Larger than the stage: it scrolls, and stays as wide as what it holds. */
+.rv-stage.is-against.is-panned {
+  display: block;
+}
+.rv-stage.is-panned .dz-fit {
+  width: max-content;
+  min-width: 100%;
 }
 .sd-pairs {
   display: flex;
@@ -248,19 +247,6 @@ button.dz-back {
 }
 .sd-right {
   margin-left: auto;
-}
-.sd-steps span.pos {
-  display: inline-flex;
-  align-items: center;
-  white-space: nowrap;
-  cursor: default;
-}
-.sd-steps span.pos:hover {
-  background: none;
-}
-.sd-steps .btn {
-  flex: none;
-  white-space: nowrap;
 }
 .sd-menu-note {
   margin: var(--space-6) var(--space-10) var(--space-8);
@@ -360,8 +346,7 @@ button.dz-back {
   font-size: var(--font-size-13);
 }
 
-/* Compare's Previous, Next and Stop comparing need more room than the bar has beside the screens:
-   up to a small desktop they stand at the path's end, and the screens take the row below. */
+/* The screen pickers of a phone's path and sheet. */
 @media (min-width: 761px) {
   .sd-screens,
   .sd-narrow {
@@ -406,9 +391,6 @@ button.dz-back {
     width: 100%;
     min-width: 0;
   }
-  .dz-stage.is-against {
-    padding: var(--stage-top) var(--space-16) 84px;
-  }
   .dz-fig figcaption:has(.sd-pair) {
     height: auto;
     min-height: 24px;
@@ -416,17 +398,5 @@ button.dz-back {
   .sd-cap:has(.sd-pair) {
     flex-wrap: wrap;
     row-gap: var(--space-4);
-  }
-}
-
-/* Below a desktop the bar has room for the icon only; its name stays for a screen reader. */
-@media (max-width: 1239px) {
-  .sd-compare-words {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
   }
 }

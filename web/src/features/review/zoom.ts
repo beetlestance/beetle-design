@@ -37,7 +37,7 @@ export function stepZoom(k: number, dir: 1 | -1): number {
 }
 
 /** "175%". */
-export const zoomPercent = (k: number): string => `${Math.round(k * 100)}%`;
+export const zoomPercent = (k: number): string => `${Math.round(k * 100)} %`;
 
 export interface Rect {
   left: number;

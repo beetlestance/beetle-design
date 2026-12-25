@@ -54,13 +54,15 @@ project's revisions name (else 404 `image_not_found`) and is cached by the pair.
   marked previous, **More revisions**, **Stop comparing**. Keyboard: Enter, Space, ↓ open;
   arrows, Home, End; Escape returns. The comments panel closes, and below 1240 px Before stands
   above After.
-- **Review** (`useComparing.ts`, `CompareBody.tsx`): a status line with the kind and one fact
-  (region count, "most of the image differs", "no visible difference", size change, refusal).
+- **Review** (`useComparing.ts`, `CompareBody.tsx`): a chip at the end of the dock
+  (`CompareStatus.tsx`) with the kind and one fact (region count, "most of the image differs", "no
+  visible difference", size change). What needs a sentence or an action (regions refused, failed or
+  busy, with **Retry**; which capture of an ambiguous pair) stands with the pictures.
   Numbered outlines on After in Beside and Alone; a number opens Swipe at 1:1 there. Added and
   removed captures show "No capture" on the missing side; ambiguous ones offer which capture.
   Not-here, failed, same-revision and slow states have their own cards. Comments, pins and
   decisions act on After.
-- **Dock** (`modes.ts`): `b` steps through the modes that can show the capture. Swipe
+- **Dock** (`modes.ts`; Beside, Alone, Swipe, Both skins, Diff): `b` steps through the modes that can show the capture. Swipe
   (`Swipe.tsx`, an ARIA slider, ←/→ 5 %) and Diff (`Diff.tsx`, `diffPixels.ts`: After at 30 %
   brightness, differing pixels amber; sizes aligned top, the missing part hatched).
 - **Matrix** (`ChangedSince.tsx`, `changes.ts`): **Changed since** keeps cases with a changed,

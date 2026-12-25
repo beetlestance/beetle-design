@@ -97,6 +97,14 @@
   overflow: auto;
 }
 /* The versions' rows draw their own check mark. */
+.rv-path .cmp-picker .cmp-menu {
+  width: max-content;
+  min-width: 300px;
+  max-width: calc(100vw - 2 * var(--edge));
+}
+.cmp-menu button > span {
+  white-space: nowrap;
+}
 .rv-versions .cmp-menu {
   width: 330px;
 }
@@ -124,57 +132,85 @@
   background: var(--ring);
 }
 
-/* Review: the status line, Before | After at one scale. */
-.rv-stage.is-comparing {
-  --avail: calc(100dvh - var(--stage-top) - 88px - 22px - 40px);
+/* Review: the chip at the end of the dock says what the comparison says. */
+.cmp-chip {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-6);
+  height: 28px;
+  padding: 0 var(--space-10);
+  border-radius: var(--pill);
+  box-shadow: inset 0 0 0 1px var(--ring-strong);
+  color: var(--ink);
+  font-size: var(--font-size-12);
+  white-space: nowrap;
 }
-.rv.is-focus .rv-stage.is-comparing {
-  padding-top: var(--space-24);
-  --avail: calc(100dvh - 48px - 22px - 40px);
+.cmp-chip b {
+  font-weight: var(--weight-strong);
 }
-.cmp-status {
+/* Below a desktop the chip says the number alone; a screen reader still hears the word. */
+@media (max-width: 1239px) {
+  .cmp-long {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+/* A tablet's dock is as wide as the window: its groups stand closer, so the chip is not cut off. */
+@media (min-width: 761px) and (max-width: 900px) {
+  .rv-dock:has(.cmp-chip) {
+    gap: var(--space-2);
+  }
+  .rv-dock .cmp-chip {
+    padding: 0 var(--space-8);
+  }
+}
+/* A sentence about the comparison stays above the dock while the pictures scroll. */
+.cmp-note {
+  position: sticky;
+  left: 0;
+  bottom: 0;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: var(--space-4) var(--space-8);
-  min-height: 28px;
-  margin: 0 0 var(--space-12);
+  gap: var(--space-8);
+  width: fit-content;
+  max-width: 100%;
+  margin: var(--space-12) auto 0;
+  padding: var(--space-6) var(--space-12);
+  border-radius: var(--r);
+  background: var(--float);
+  box-shadow: 0 0 0 1px var(--ring-strong);
+  color: var(--ink);
   font-size: var(--font-size-13);
-  color: var(--cap);
-}
-.cmp-status b {
-  color: var(--cap-strong);
-  font-weight: var(--weight-strong);
-}
-.cmp-status .dim {
-  color: var(--cap);
 }
 .cmp-kind {
   display: inline-flex;
   align-items: center;
   gap: var(--space-6);
-  height: 24px;
-  padding: 0 var(--space-10);
-  border-radius: var(--pill);
-  background: var(--float);
-  box-shadow: 0 0 0 1px var(--ring-strong);
-  color: var(--ink);
-  font-weight: var(--weight-strong);
 }
-.cmp-status .seg {
+/* The choice of an ambiguous slot's capture, in the caption above its picture. */
+.cmp-capture {
+  margin-left: var(--space-8);
   padding: var(--space-2);
   border-radius: var(--pill);
   background: rgba(128, 128, 128, 0.25);
 }
-.cmp-status .seg button,
+.cmp-capture button,
 .cmp-mini {
   height: 24px;
   padding: 0 var(--space-10);
-  color: var(--cap-strong);
   font-size: var(--font-size-12);
 }
-.cmp-status .seg button[aria-pressed='true'] {
+.cmp-capture button {
+  color: var(--cap-strong);
+}
+.cmp-capture button[aria-pressed='true'] {
   background: var(--float);
   color: var(--ink);
 }

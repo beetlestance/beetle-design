@@ -111,15 +111,18 @@ revision unless named, one case at a time. Nginx serves `index.html` for any pat
 - **Side panel** (`ScreenPanel.tsx`): theme menu, **All** / **Needs you** (`l`), screens (the
   design's where there is one, else from case ids; `screens.ts`) with their states, each with a
   status mark and open count; a line for comments on screens that are gone; **Export comments**.
-  On a narrow window it is a sheet. It also stands beside Compare with design.
+  On a narrow window it is a sheet. It stays, Theme menu and all, while comparing with the design.
 - **Comments** say "from v1" when made on an earlier version, then who and when. A line is added
   only when the screenshot is gone, or a fix did not change it.
-- **Right panel** (`t`, `h`; open on a wide window, closed while comparing with a revision): **Comments** (status line with **Undo**,
+- **Right panel** (`t`, `h`; open on a wide window, closed while comparing with a revision or the design): **Comments** (status line with **Undo**,
   the list, and folded at the end those whose screenshot is gone, with a small picture) and
   **Findings** (the case's facts, failed or missing shots, every finding; "Outlined on the
   screenshot" shows one). Gone screens' comments have their own view of it.
-- **Dock**: side panel, viewports, variant, comparison modes (Beside, Alone, Swipe, Diff, Both
-  skins), size, surround, Focus and pin, each with a hover label (on rest or focus, hoverable,
+- **Dock** (`Dock.tsx`, one for Review and both comparisons): side panel, viewports and width,
+  variant, size and the scale in percent, surround, Focus and pin, then **Compare with design** (an
+  icon; while comparing revisions, **Stop comparing** stands there pressed) and the modes (Beside,
+  Alone, Swipe, Both skins, Diff; `comparingDock.tsx`). A comparison of revisions ends it with the
+  status chip. On a phone the surround is left out, and the sizes until zoomed. Each has a hover label (on rest or focus, hoverable,
   Escape hides). Unpinned it hides until pointed at or focused; on touch the first tap only shows it.
 - **Findings on the shot**: `finding=` is a stable key (rule, shot, selector, else the box on a
   16 px grid; nearest box within 16 px). Boxes are buttons opening the finding's details. A shot
@@ -201,19 +204,21 @@ side, nothing here is drawn. The design is `/projects/{p}/design…`, the implem
   the browser (`pairing.ts`); a project with one side asks only `/sides`. The implementation is held
   against the version it was built from, else the newest named one, else the head; the design's head is not polled there.
 - On a phone the path gives its room to the toggle: the screens are in the side panel's sheet.
-- **Compare with design** (`?with=beside|swipe|opacity`, `review/against`; `b` changes it, Escape
+- **Compare with design** (`?with=beside|alone|swipe|opacity`, `review/against`; a mode of Review,
+  so its top bar, panels and dock are Review's; `b` changes the mode, Escape or the pressed icon
   stops) shows the live page and the screenshot at one scale, below 1240 px one above the other. The design's version is the one
   its upload says it was built from, else the one approved for the screen, else the newest named, else the
-  head (`version=`), drawn with the `ideal` profile. The caption names the version built from, and a newer one
+  head (`version=`), drawn with the `ideal` profile. **Alone** is the screenshot by itself. **Diff**
+  is off: the design is a live page, so there are no pixels to compare. Opacity adds its slider to
+  the dock. The caption names the version built from, and a newer one
   approved since. The swipe divider drags, jumps to a press and moves with the arrow keys. There is no
   pixel verdict.
 - The state menu in the design's caption goes to another state on both sides, at the same skin and
   viewport, and writes nothing; one with no screenshot says "not implemented". There, and for a
   skin and viewport that were not captured, the design stays drawn with its menu, and the
   screenshot's place says which it is, in every mode beside it (stacked on a phone).
-  Previous, position and next (`j`/`k`, arrows) in the top right step through the states that have
-  both, in the design's order; from any other state they go to the nearest before or after. From
-  761 to 1200 px they take the path's row and the screens the one below.
+  Previous, position and next (`j`/`k`, arrows) are Review's, through every state, and keep
+  comparing.
 - Pairs are by id only; nothing in the app sets or changes one. A case that matches no state says so
   with its id: in Compare in the design's place, on the Compare button, in Checks and in the
   design Review's frame.
@@ -288,7 +293,8 @@ Review. The link carries `version`, `profile`, `content`, `skin`, `vp`, `at` and
   the two versions live side by side with a rail. **Changed in the files** lists elements (from
   [`changes`](designs.md#editing-api-agents)), token values and files. **Looks different** lists what
   the two pages on view draw differently, whatever changed it: size, place, colours, border, radius,
-  text size and weight, shadow and opacity, and elements only one of them has. A list's rows are one
+  text size and weight, shadow and opacity, and elements only one of them has. Below 1240 px the
+  rail is a sheet, opened by the dock's panel button. A list's rows are one
   line. Left out is what only follows: an element moved by its parent or a neighbour, a text style
   taken from its parent. Choosing a line (`sel`: a number in the files, `file#id` in the second list; `j`/`k`) outlines the element in both; one from the
   files also shows its screen and state. Escape, or the dock's Compare again, returns.

@@ -4,6 +4,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { useRevisionName } from './revisions.js';
 import { tip } from '../../components/HoverLabel.js';
 import { Icon } from '../../components/Icon.js';
+import { ShortLabel } from '../../components/ShortLabel.js';
 import { useSides, type Sides } from '../sides/context.js';
 import { toDesign, WITH_PARAM, type CasePlace } from '../sides/links.js';
 import { Nothing } from '../sides/Nothing.js';
@@ -124,23 +125,30 @@ function whyNot(side: CaseSide, sel: Selection): string | undefined {
     : `no state of the design is named “${sel.item.id}”`;
 }
 
-/** Compare with design, or why this case cannot be. */
-export function CompareWithDesign({ side, sel }: { side: CaseSide; sel: Selection }) {
+/** Compare with design: the dock's icon before the ways of comparing, pressed while comparing.
+    Off, it says why this case cannot be. */
+export function CompareWithDesign(props: { side: CaseSide; sel: Selection; on: boolean }) {
+  const { side, sel, on } = props;
   const [params, setParams] = useSearchParams();
-  const reason = whyNot(side, sel);
-  const compare = () =>
-    reason === undefined &&
+  const reason = on ? undefined : whyNot(side, sel);
+  const toggle = () => {
+    if (on) return setParams(withChange(params, { [WITH_PARAM]: undefined }));
+    if (reason !== undefined) return;
     setParams(withChange(params, { case: sel.item?.id, shot: sel.shot?.id, [WITH_PARAM]: 'beside' }));
+  };
+  const why = reason ? `Compare with design: ${reason}` : 'Compare with design';
   return (
     <button
       type="button"
-      className="btn ghost sd-compare"
+      className="icon-btn dock-compare"
+      aria-label="Compare with design"
+      aria-pressed={on}
       aria-disabled={reason !== undefined}
-      {...tip(reason ? `Compare with design: ${reason}` : 'Compare with design: beside, swipe or opacity')}
-      onClick={compare}
+      {...tip(on ? 'Compare with design: press again to stop (Escape)' : why)}
+      onClick={toggle}
     >
       <Icon name="board" />
-      <span className="sd-compare-words">Compare with design</span>
+      <ShortLabel text="Design" />
     </button>
   );
 }

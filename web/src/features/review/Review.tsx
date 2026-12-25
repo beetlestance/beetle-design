@@ -24,7 +24,6 @@ import { formerSampleId } from '../home/projectGroups.js';
 import { SidesProvider, useSides } from '../sides/context.js';
 import { WITH_PARAM } from '../sides/links.js';
 import { SidesUnknown } from '../sides/SidesUnknown.js';
-import { AgainstScreen } from './against/AgainstScreen.js';
 
 const codeOf = (error: unknown) => (error instanceof ApiError ? error.code : 'unreachable');
 
@@ -97,14 +96,14 @@ export function Review() {
   );
 }
 
-/** The link's screen; Compare with design once both sides are known. */
+/** The link's screen. Compare with design, a mode of Review, waits until both sides are known. */
 function useOpen(params: URLSearchParams) {
   const [screen] = useScreen();
   const sides = useSides();
   const comparing = screen === 'review' && params.has(WITH_PARAM);
   return {
     screen,
-    Screen: comparing && sides.both ? AgainstScreen : SCREENS[screen],
+    Screen: SCREENS[screen],
     // Until then, neither the case nor the comparison: one would jump to the other.
     waiting: comparing && !sides.both && sides.pending,
   };

@@ -2,6 +2,8 @@
    in their place. */
 import type { ReactNode } from 'react';
 import { useDelayed } from '../../components/useDelayed.js';
+import { AgainstBody } from './against/AgainstBody.js';
+import type { WithDesign } from './against/useWithDesign.js';
 import { CaseMissing, type CaseSide } from './CaseSide.js';
 import { CompareBody } from './compare/CompareBody.js';
 import type { useComparing } from './compare/useComparing.js';
@@ -30,6 +32,8 @@ export interface ScreenState {
   wake: () => void;
   compare: ReturnType<typeof useComparing>;
   zoom: StageZoom;
+  /** Compare with design. */
+  against: WithDesign;
   /** The place in the design too, in a project that has both sides. */
   side: CaseSide | undefined;
   /** Every case reviewed, right after the last decision. */
@@ -55,10 +59,12 @@ export function Body({ state }: { state: ScreenState }) {
         <AllReviewed finished={finished} onFirst={() => state.openFirst?.()} />
       </StageNote>
     );
-  if (state.side && (sel.absent || sel.uncaptured))
+  const { side, against, zoom } = state;
+  if (side && against.on) return <AgainstBody {...{ model, side, sel, prefs, zoom, against }} />;
+  if (side && (sel.absent || sel.uncaptured))
     return (
       <div className={`rv-stage surround-${prefs.surround}`}>
-        <CaseMissing side={state.side} sel={sel} model={model} />
+        <CaseMissing side={side} sel={sel} model={model} />
       </div>
     );
   const plain = <Plain model={model} sel={sel} prefs={prefs} pins={pins} openFirst={state.openFirst} />;

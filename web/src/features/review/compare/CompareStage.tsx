@@ -1,6 +1,6 @@
 /* Review's stage while comparing (comparison plan, steps 3 and 4): Before and After at one
-   scale, After alone with its regions, Swipe, Diff, or After in both skins, under the status
-   line. After is always the revision under review; comments and pins act on it. */
+   scale, After alone with its regions, Swipe, Diff, or After in both skins. What the comparison
+   says is in the dock; an ambiguous slot's choice of capture is above its picture. After is always the revision under review; comments and pins act on it. */
 import type { ReactNode } from 'react';
 import { FindingMarks } from '../FindingMarks.js';
 import type { Case, ReviewModel, Shot } from '../model.js';
@@ -8,7 +8,7 @@ import { labelOf, otherSkin } from '../selection.js';
 import { ShotImage } from '../ShotImage.js';
 import { Figure, shotName } from '../Figure.js';
 import type { ViewPrefs } from '../useViewPrefs.js';
-import { CompareStatus, slotName } from './CompareStatus.js';
+import { capturePick, RegionsNote, slotName } from './CompareStatus.js';
 import { Diff } from './Diff.js';
 import { capturePicture, dims, type Pair } from './matching.js';
 import { drawnRegions, RegionMarks } from './Regions.js';
@@ -51,6 +51,17 @@ function sizeIf(p: { width: number; height: number }, other: { width: number; he
   return other && dims(p) !== dims(other) ? dims(p) : undefined;
 }
 
+/** A caption with the ambiguous slot's choice of capture after it. */
+function withPick(caption: string | undefined, pick: ReactNode): ReactNode {
+  if (!pick) return caption;
+  return (
+    <>
+      {caption}
+      {pick}
+    </>
+  );
+}
+
 /** After's figure, with its findings, the region outlines and the pins. Beside names it "After ·
     <revision>"; alone it has no caption row. */
 function AfterFigure(props: StageProps & { common?: { width: number; height: number }; outlines: boolean }) {
@@ -58,11 +69,12 @@ function AfterFigure(props: StageProps & { common?: { width: number; height: num
   const side = sides(props).after;
   const regions = outlines ? drawnRegions(cmp.regions.data) : [];
   const beside = cmp.mode !== 'alone';
+  const pick = capturePick('After', cmp, pair, props.onShot);
   return (
     <Figure
       box={side.picture}
       common={common}
-      caption={beside ? side.label : undefined}
+      caption={withPick(beside ? side.label : undefined, pick)}
       aside={beside ? sizeIf(pair.after, pair.before) : undefined}
     >
       <ShotImage key={side.picture.src} picture={side.picture} alt={side.alt} size={prefs.size}>
@@ -78,7 +90,7 @@ function AfterFigure(props: StageProps & { common?: { width: number; height: num
 function BeforeFigure(props: StageProps & { common: { width: number; height: number } }) {
   const { cmp, pair, prefs, common } = props;
   const { before } = sides(props);
-  const caption = `Before · ${cmp.labels.before}`;
+  const caption = withPick(`Before · ${cmp.labels.before}`, capturePick('Before', cmp, pair, props.onShot));
   if (!before)
     return (
       <Figure box={pair.after} common={common} caption={caption}>
@@ -106,7 +118,7 @@ function BothSkins(props: StageProps & { other: Shot }) {
       key="a"
       box={after.picture}
       common={common}
-      caption={labelOf(model.skins, pair.after.skin)}
+      caption={withPick(labelOf(model.skins, pair.after.skin), capturePick('After', props.cmp, pair, props.onShot))}
       aside={sizeIf(pair.after, other)}
     >
       <ShotImage key={after.picture.src} picture={after.picture} alt={after.alt} size={prefs.size}>
@@ -157,14 +169,14 @@ function Shown(props: StageProps) {
 
 /** The stage while comparing a capture After has. */
 export function CompareStage(props: StageProps) {
-  const { cmp, pair, prefs, onShot } = props;
+  const { cmp, pair, prefs } = props;
   const single = cmp.mode === 'alone' || ((cmp.mode === 'swipe' || cmp.mode === 'diff') && pair.before);
   return (
     <div className={`rv-stage surround-${prefs.surround} size-${prefs.size} is-comparing`}>
-      <CompareStatus cmp={cmp} pair={pair} onShot={onShot} />
       <div className={single ? 'rv-single' : 'rv-pair'}>
         <Shown {...props} />
       </div>
+      {pair.kind === 'changed' && <RegionsNote regions={cmp.regions} />}
     </div>
   );
 }

@@ -23,6 +23,8 @@ export interface CellProps {
 
 /** Narrower than this the words do not fit; the row's name says them. */
 const NOTE_WIDTH = 104;
+/** Narrower than this even single words break apart, so a slot shows its outline only. */
+const WORD_WIDTH = 56;
 
 const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
 
@@ -39,6 +41,8 @@ interface Described {
   className: string;
   thumbnail?: string | undefined;
   note?: string | undefined;
+  /** A note the cell is too narrow to draw. */
+  title?: string | undefined;
   findings: number;
   scanned: boolean;
   kind?: ChangeKind | undefined;
@@ -86,7 +90,10 @@ function describe({ model, layout, row, col, width, changes }: CellProps): Descr
       findings: 0,
       scanned: true,
     };
-  if (!shot) return describeEmpty(model, layout.missingAt(row, col), where);
+  if (!shot) {
+    const empty = describeEmpty(model, layout.missingAt(row, col), where);
+    return width < WORD_WIDTH ? { ...empty, note: undefined, title: empty.note } : empty;
+  }
   return describeShot(model, shot, where, changes);
 }
 
@@ -127,6 +134,7 @@ export function MatrixCell(props: CellProps) {
       role="gridcell"
       aria-colindex={colIndex + 2}
       aria-label={cell.label}
+      title={cell.title}
       tabIndex={tabbable ? 0 : -1}
       data-cell={id}
       className={`mx-cell ${cell.className}`}

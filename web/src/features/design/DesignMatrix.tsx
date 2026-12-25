@@ -154,16 +154,25 @@ function Head({ columns, fitted, screens }: { columns: Columns; fitted: boolean;
   );
 }
 
-function Counts({ screens, live }: { screens: ScreenDef[]; live: number }) {
+function Counts({ screens, live, columns }: { screens: ScreenDef[]; live: number; columns: Columns }) {
   const states = screens.reduce((n, s) => n + s.states.length, 0);
+  const { skins, viewports } = columns;
   return (
     <p className="dz-counts" role="status">
+      <span className="dz-livechip dz-wide">
+        <span className="live-dot" aria-hidden="true" />
+        Live cells
+      </span>
       <span>
         <b>{screens.length}</b> {screens.length === 1 ? 'screen' : 'screens'} · <b>{states}</b>{' '}
         {states === 1 ? 'state' : 'states'}
       </span>
       <span className="dz-wide">
-        <b>{live}</b> live cells
+        <b>{skins.length}</b> {skins.length === 1 ? 'skin' : 'skins'} × <b>{viewports.length}</b>{' '}
+        {viewports.length === 1 ? 'viewport' : 'viewports'}
+      </span>
+      <span className="dz-wide">
+        <b>{live}</b> of {states * skins.length * viewports.length} cells rendered
       </span>
     </p>
   );
@@ -247,6 +256,7 @@ function Toolbar(props: {
   return (
     <div className="dz-mxbar" role="toolbar" aria-label="View">
       <button type="button" className="btn ghost dz-narrow" onClick={onFilters}>
+        <Icon name="sidebar" />
         Filters
       </button>
       <MatrixSize zoom={zoom} />
@@ -308,7 +318,7 @@ export function DesignMatrix({ workspace }: { workspace: ReadyWorkspace }) {
       >
         <h1 className="sr-only">{`${workspace.answer.project.name}: Matrix`}</h1>
         <Toolbar zoom={zoom} chrome={chrome} loupe={loupe} onFilters={chrome.togglePanel}>
-          <Counts screens={rows} live={live} />
+          <Counts screens={rows} live={live} columns={columns} />
         </Toolbar>
         <Head columns={columns} fitted={fitted} screens={rows} />
         {rows.length === 0 && <p className="dz-mxnone">No state matches these filters.</p>}
