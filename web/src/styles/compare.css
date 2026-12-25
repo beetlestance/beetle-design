@@ -96,6 +96,10 @@
   max-height: min(420px, calc(100dvh - 120px));
   overflow: auto;
 }
+/* The versions' rows draw their own check mark. */
+.rv-versions .cmp-menu {
+  width: 330px;
+}
 .cmp-menu-head,
 .cmp-menu-note {
   margin: var(--space-4) var(--space-10) var(--space-6);
@@ -540,4 +544,16 @@ button.cmp-region-n:hover {
 .mx-cell[class*='chg-']:hover::after,
 .mx-cell[class*='chg-']:focus-visible::after {
   box-shadow: inset 0 0 0 2px var(--focus);
+}
+
+/* Below a desktop Before stands above After, each at the full width. */
+@media (max-width: 1239px) {
+  .rv-stage.is-comparing .rv-pair {
+    flex-direction: column;
+    align-items: center;
+    min-width: 0;
+  }
+  .rv-stage.is-comparing .rv-pair .rv-fig {
+    --share: 100%;
+  }
 }

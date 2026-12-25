@@ -20,7 +20,7 @@ React Router 7, TanStack Query 5, Geist from `@fontsource-variable/geist`. No No
   status only. Components use tokens, never hex.
 - Review (`features/review`): `model.ts` is built once per revision; case and shot live in the
   URL, view choices in `localStorage`. Pure modules: `zoom.ts`, `reviewState.ts`,
-  `reviewEdits.ts`, `findingKeys.ts`, `commentLink.ts`, `components/shortcuts.ts`.
+  `reviewEdits.ts`, `revisions.ts` (the names v1, v2, …; `VersionPicker.tsx` lists them), `findingKeys.ts`, `commentLink.ts`, `components/shortcuts.ts`.
   `useReview.ts` holds the query and save; `useSelection.ts` the link's selection.
   Subfolders: `matrix/` (windowed grid: `windowing.ts`, `filters.ts`, `scale.ts`,
   `magnify.ts`), `lists/` (Coverage, Findings), `compare/` (`link.ts`, `data.ts`,
@@ -35,6 +35,7 @@ React Router 7, TanStack Query 5, Geist from `@fontsource-variable/geist`. No No
 - Designs (`features/design`): `model.ts` parses one version's files; `data.ts` polls the head and
   keeps files by version id; `view.ts` is the link; `LiveFrame.tsx` hosts the frame
   (`sharing.ts` sends a frame a version's styles, components, tokens and schema once);
+  the Matrix sizes its cells in `matrixSize.ts` and magnifies one in `DesignLoupe.tsx`;
   `useCoverage.tsx` loads each combination once; `DesignScreen.tsx` draws Matrix, Review, Findings
   or Coverage under `DesignTop.tsx`. Review's comments and decisions: `reviewData.ts`,
   `useReviewing.ts`, `DesignComments.tsx`, `DesignComposer.tsx`, `ReviewActions.tsx`, and

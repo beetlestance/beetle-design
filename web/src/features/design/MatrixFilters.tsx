@@ -1,6 +1,7 @@
 /* The Matrix's side panel: search, which states, the review status, the content, then the skins,
    viewports and screens shown. */
 import type { Design } from './model.js';
+import { byWidth } from './matrixSize.js';
 import { chosen, wantedOf, type Filter } from './matrixFilter.js';
 import { STANDING_WORDS, type Standing } from './standing.js';
 import { useSheet } from './useSheet.js';
@@ -113,7 +114,7 @@ export function MatrixFilters(props: Props) {
         )}
       />
       <Group title="Skins" chips={several(props, 'skins', design.file.skins)} />
-      <Group title="Viewports" chips={several(props, 'vps', design.file.viewports)} />
+      <Group title="Viewports" chips={several(props, 'vps', byWidth(design.file.viewports))} />
       <Group
         title="Screens"
         chips={several(

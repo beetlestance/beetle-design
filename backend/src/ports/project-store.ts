@@ -39,7 +39,7 @@ export interface ProjectStore {
     projectId: string,
     cursor: string | undefined,
     limit: number,
-  ): Promise<{ revisions: RevisionInfo[]; total: number } | undefined>;
+  ): Promise<{ revisions: RevisionDetail['revision'][]; total: number } | undefined>;
   /** True when a revision of this project names the blob as an image (a shot or a board) that was decoded. */
   projectImage(projectId: string, sha256: string): Promise<boolean>;
   /** The projects with a published revision naming this blob as an image or its thumbnail. */

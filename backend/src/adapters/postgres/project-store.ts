@@ -34,8 +34,6 @@ interface RevisionRow extends PageRow {
   projectId: string;
   projectName: string;
   manifest: string;
-  designId: string | null;
-  designName: string | null;
 }
 
 interface PageRow {
@@ -43,12 +41,15 @@ interface PageRow {
   label: string;
   createdAt: string;
   summary: string;
+  designId: string | null;
+  designName: string | null;
 }
 
 const revisionColumns = `p.id AS "projectId", p.name AS "projectName", r.id, r.label, r.created_at AS "createdAt",
   r.summary, r.manifest_sha256 AS manifest, v.id AS "designId", v.name AS "designName"
   FROM revisions r JOIN projects p ON p.id = r.project_id LEFT JOIN design_versions v ON v.id = r.design_version`;
-const pageColumns = 'id, label, created_at AS "createdAt", summary FROM revisions';
+const pageColumns = `r.id, r.label, r.created_at AS "createdAt", r.summary, v.id AS "designId", v.name AS "designName"
+  FROM revisions r LEFT JOIN design_versions v ON v.id = r.design_version`;
 
 const q = {
   byId: `SELECT ${revisionColumns} WHERE r.project_id = $1 AND r.id = $2`,
@@ -61,10 +62,10 @@ const q = {
   owner: 'SELECT project_id AS project FROM revisions WHERE id = $1',
   count: 'SELECT count(*) AS n FROM revisions WHERE project_id = $1',
   cursor: 'SELECT created_at AS "createdAt", id FROM revisions WHERE project_id = $1 AND id = $2',
-  first: `SELECT ${pageColumns} WHERE project_id = $1 ORDER BY created_at DESC, id DESC LIMIT $2`,
+  first: `SELECT ${pageColumns} WHERE r.project_id = $1 ORDER BY r.created_at DESC, r.id DESC LIMIT $2`,
   after: `SELECT ${pageColumns}
-          WHERE project_id = $1 AND (created_at < $2 OR (created_at = $2 AND id < $3))
-          ORDER BY created_at DESC, id DESC LIMIT $4`,
+          WHERE r.project_id = $1 AND (r.created_at < $2 OR (r.created_at = $2 AND r.id < $3))
+          ORDER BY r.created_at DESC, r.id DESC LIMIT $4`,
   // Decoded images (shots and boards) of this project's revisions; never the manifest.
   projectImage: `SELECT 1 FROM revision_files f JOIN revisions r ON r.id = f.revision_id JOIN images i ON i.sha256 = f.sha256
                  WHERE r.project_id = $1 AND f.sha256 = $2 AND f.path <> 'manifest.json' LIMIT 1`,
@@ -109,11 +110,11 @@ const info = (row: PageRow): RevisionInfo => ({
 async function revisionPage(pool: pg.Pool, projectId: string, cursor: string | undefined, limit: number) {
   const total = (await one<{ n: number }>(pool, q.count, [projectId]))?.n ?? 0;
   if (cursor === undefined)
-    return { revisions: (await rows<PageRow>(pool, q.first, [projectId, limit])).map(info), total };
+    return { revisions: (await rows<PageRow>(pool, q.first, [projectId, limit])).map(listed), total };
   const at = await one<{ createdAt: string; id: string }>(pool, q.cursor, [projectId, cursor]);
   if (!at) return undefined;
   const page = await rows<PageRow>(pool, q.after, [projectId, at.createdAt, at.id, limit]);
-  return { revisions: page.map(info), total };
+  return { revisions: page.map(listed), total };
 }
 
 const revisionRow = (pool: pg.Pool, projectId: string, revisionId: string) =>
@@ -122,8 +123,10 @@ const revisionRow = (pool: pg.Pool, projectId: string, revisionId: string) =>
     : one<RevisionRow>(pool, q.byId, [projectId, revisionId]);
 
 /** The design's version the upload named, while the design has it. */
-const builtFrom = ({ designId, designName }: RevisionRow) =>
+const builtFrom = ({ designId, designName }: PageRow) =>
   designId !== null && designName !== null ? { design: { id: designId, name: designName } } : {};
+
+const listed = (row: PageRow): RevisionDetail['revision'] => ({ ...info(row), ...builtFrom(row) });
 
 const listing = (row: Row): ProjectListing => ({
   id: row.id,

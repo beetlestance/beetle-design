@@ -202,12 +202,14 @@ function SaveBanner({ work }: { work: Commenting }) {
     from the keyboard has its point said there too, unseen: the hint by the point shows it. */
 export function SaveStatus({ work, links }: { work: Commenting; links: CommentLinks }) {
   const ok = sentenceOf(work, links);
+  // Said but not shown: an approval, which its button says.
+  const unseen = !ok || (ok === work.saver.note?.text && work.saver.note.quiet === true);
   const point = work.placing.point;
   return (
     <>
       <SaveBanner work={work} />
       <div className="rv-saved">
-        <p role="status" className={ok ? 'saved-ok' : 'sr-only'}>
+        <p role="status" className={unseen ? 'sr-only' : 'saved-ok'}>
           {ok ?? (point && pointSentence(point))}
         </p>
         {links.field && <LinkField link={links.field} onClose={links.clearField} />}

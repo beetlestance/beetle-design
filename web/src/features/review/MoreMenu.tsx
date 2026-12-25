@@ -9,10 +9,11 @@ import { setLabels, useLabels, useShortcutSettings } from '../../components/sett
 import { ariaKey, keyCaps } from '../../components/shortcuts.js';
 import { chooseTheme, useTheme, type Theme } from '../../components/Theme.js';
 import { usePopup } from '../../components/usePopup.js';
-import { CompareChoices, offReason, useBeforeLabel } from './compare/ComparePicker.js';
+import { CompareChoices, useBeforeLabel } from './compare/ComparePicker.js';
 import { ShortcutsDialog } from './help/ShortcutsDialog.js';
 import type { ReviewModel } from './model.js';
 import { SCREENS, useScreen, type Screen } from './ScreenTabs.js';
+import { VersionChoices } from './VersionPicker.js';
 
 type Popup = ReturnType<typeof usePopup>;
 
@@ -127,19 +128,21 @@ interface ItemsProps {
   onShortcuts: () => void;
 }
 
-/** With a revision loaded: the project and revision, and Compare with, which swaps the menu's
+/** With a revision loaded: the project, its versions, and Compare with, which swaps the menu's
     items for the earlier revisions. */
 function ModelItems(props: { popup: Popup; model: ReviewModel; project: string; children: ReactNode }) {
   const { popup, model, project, children } = props;
   const { link, earlier } = useBeforeLabel(project, model);
   const [comparing, setComparing] = useState(false);
-  const off = link.before ? '' : offReason(earlier);
+  // The versions' own item compares with the one before; this is for any other, and to stop.
+  const other = link.before !== undefined || earlier.earlier.length > 1;
   useEffect(() => {
     if (comparing) popup.menu.current?.querySelector<HTMLElement>('[role^="menuitem"]:not(:disabled)')?.focus();
   }, [comparing, popup.menu]);
   if (comparing)
     return (
       <CompareChoices
+        project={project}
         earlier={earlier}
         before={link.before}
         popup={popup}
@@ -149,17 +152,14 @@ function ModelItems(props: { popup: Popup; model: ReviewModel; project: string; 
   return (
     <>
       <p className="more-proj">
-        <b>{model.project.name}</b> <span>· revision {model.revision.label}</span>
+        <b>{model.project.name}</b>
       </p>
-      <button
-        type="button"
-        role="menuitem"
-        disabled={off !== ''}
-        title={off || undefined}
-        onClick={() => setComparing(true)}
-      >
-        {off ? off.split(':')[0] : 'Compare with a revision…'}
-      </button>
+      <VersionChoices model={model} project={project} onDone={popup.close} />
+      {other && (
+        <button type="button" role="menuitem" onClick={() => setComparing(true)}>
+          {link.before ? 'Change or stop comparing…' : 'Compare with another…'}
+        </button>
+      )}
       <span className="more-sep" role="separator" />
       {children}
     </>

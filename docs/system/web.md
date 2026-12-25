@@ -20,7 +20,7 @@ it. Review state, comparison and export screens are in [review](review.md),
   the status where there is no menu). The menu has **Remove**, for the project's Admin.
 - Search is by name. The chips' counts do not follow the search (`tally.ts`): **Needs you** is a fix
   to check or something not decided; **Changes requested**; **Approved** (everything is);
-  **Examples**. Nothing to show says why in the middle, with one way out.
+  **Examples**. Examples are counted in **All** and **Examples** only, and no other chip lists them. Nothing to show says why in the middle, with one way out.
 - With no project at all: "No projects yet." and **Add project**. Its dialog has three cards: With
   your agent (the MCP address, the Claude Code command, a first request), Command line (install,
   sign in, push; Create a token) and Upload a .zip (read by `home/upload` and sent like a push;
@@ -96,17 +96,25 @@ Text fields (the invite and import fields, the Matrix search, the comment box an
 `/projects/{p}/review?case=&shot=&finding=&comment=&revision=&before=&mode=` opens the latest
 revision unless named, one case at a time. Nginx serves `index.html` for any path.
 
+- **Versions**: revisions are named v1, v2, … in the order they were uploaded (`revisions.ts`),
+  on every screenshot screen; the bundle's label (a commit, or other words) is in the version's
+  menu and hover label. The name in the path (`VersionPicker.tsx`; the "⋯" menu on a phone) opens
+  **Implementation versions**: each with its commit or label, the design version it was built from
+  and its date; choosing an older one opens it (`revision=`); **Compare v2 with v1** at the end. A
+  revision older than the first 50 keeps its label until the list is read that far.
 - **Stage**: the shot beside its board or other skin, at Fit, Width, 1:1 or zoomed 10–800 %
   (pinch or Ctrl/⌘ + wheel around the pointer, not stored), on the chosen surround; images
   by hash, thumbnail first. Captions name only what path and dock do not.
-- **Top**: the path (home icon, project, revision, **Compare with**, screen) and one pill (side
+- **Top**: the path (home icon, project, version, while comparing **vs v1**, screen) and one pill (side
   panel and screens; the review loop: comments, findings, previous, place among all states, next,
   Approve; theme and Help).
 - **Side panel** (`ScreenPanel.tsx`): theme menu, **All** / **Needs you** (`l`), screens (the
   design's where there is one, else from case ids; `screens.ts`) with their states, each with a
   status mark and open count; a line for comments on screens that are gone; **Export comments**.
   On a narrow window it is a sheet. It also stands beside Compare with design.
-- **Right panel** (`t`, `h`; open on a wide window): **Comments** (status line with **Undo**,
+- **Comments** say "from v1" when made on an earlier version, then who and when. A line is added
+  only when the screenshot is gone, or a fix did not change it.
+- **Right panel** (`t`, `h`; open on a wide window, closed while comparing with a revision): **Comments** (status line with **Undo**,
   the list, and folded at the end those whose screenshot is gone, with a small picture) and
   **Findings** (the case's facts, failed or missing shots, every finding; "Outlined on the
   screenshot" shows one). Gone screens' comments have their own view of it.
@@ -149,7 +157,7 @@ At 760 px and under (`styles/narrow.css`; wide windows are unchanged, see the
 - **Dock**: spans the window and scrolls sideways inside its pill, faded at the edge with more.
 - **Comments and the comment box**: a full-width bottom sheet, at most 62 % of the height, never
   over the review loop. At 560 px and under a first visit shows one image (Alone); a saved
-  comparison choice wins. A single image sits in the middle of the height it may use.
+  comparison choice wins. A single image stands at the top, under the bars.
 - **Matrix**: no name column; each case's name is on its own line above its row and stays at
   the left while the columns, side by side without gaps, scroll together. Fit keeps tiles at
   least 120 px (150 px at 560 px and under) high, so columns scroll rather than shrink. The
@@ -194,7 +202,7 @@ side, nothing here is drawn. The design is `/projects/{p}/design…`, the implem
   against the version it was built from, else the newest named one, else the head; the design's head is not polled there.
 - On a phone the path gives its room to the toggle: the screens are in the side panel's sheet.
 - **Compare with design** (`?with=beside|swipe|opacity`, `review/against`; `b` changes it, Escape
-  stops) shows the live page and the screenshot at one scale. The design's version is the one
+  stops) shows the live page and the screenshot at one scale, below 1240 px one above the other. The design's version is the one
   its upload says it was built from, else the one approved for the screen, else the newest named, else the
   head (`version=`), drawn with the `ideal` profile. The caption names the version built from, and a newer one
   approved since. The swipe divider drags, jumps to a press and moves with the arrow keys. There is no
@@ -222,8 +230,11 @@ it is among the last cards that were (a ninth of the Matrix's cell limit). It op
 a design (agents do, through the [API](designs.md#editing-api-agents)); they comment and decide in
 Review. The link carries `version`, `profile`, `content`, `skin`, `vp`, `at` and each view's choices.
 
-- **Matrix** (entry): a section per screen with its state rows, skins × viewports across for one
-  content profile. A cell is drawn when it is on screen or within 240 px above or below, and stays
+- **Matrix** (entry): a section per screen with its state rows, skins × viewports (Desktop,
+  Tablet, Phone) across for one content profile. At Fit the columns share the width in their
+  viewports' shapes, and below 1240 px each skin takes a line; **Crop** or **Whole** says how a page
+  stands in its cell, and the magnifier (`z`, ⌥) shows one cell's page at its own size. Zoomed, each
+  cell has its viewport's shape and the grid scrolls. A cell is drawn when it is on screen or within 240 px above or below, and stays
   drawn after it leaves: up to 90 cells away from the screen, or 30 at 760 px and under or on a
   touch-only device (`pointer: coarse`), chosen when the Matrix opens; those gone longest are let go
   first (`kept.ts`; each is a page in memory). A tab hidden for 5 minutes lets go of all of them (on
@@ -241,7 +252,8 @@ Review. The link carries `version`, `profile`, `content`, `skin`, `vp`, `at` and
   `data-opens` trigger moves between the states by their start condition; Escape or a press outside
   goes back to the default state. While an agent holds a screen's lock, the dock ends with a
   pulsing mark and "{agent} editing", naming the screen when it is another one (read only).
-  `?` opens the guide. From 761 to 1239 px the right panel sits under the picture.
+  `?` opens the guide. From 761 to 1239 px the right panel sits under the picture,
+  starting below a desktop-shaped page at that width and keeping at least 260 px.
 - **Comments** ([stored per item](designs.md#comments-and-decisions)): the right panel (`t`; its
   button counts the open ones) has the tabs Comments and Findings. Comments lists the screen's,
   numbered as their pins are. The selected one (`?comment=`) shows its element and tag, offset,
@@ -253,7 +265,8 @@ Review. The link carries `version`, `profile`, `content`, `skin`, `vp`, `at` and
   Resolve and Reopen. The review is read again every 5 s while the tab is visible.
 - **Status and Approve**: the panel says the screen's [status](review.md#status). **Approve** (`a`)
   approves the version on screen, asking first ("Approve with 2 open comments?") when comments are
-  open; the toast's Undo, or pressing it again, removes it. On a draft it is disabled and says why.
+  open; **Undo** in the panel, or pressing it again, removes it. No message pops up: the button says it,
+  and a screen reader hears it. On a draft it is disabled and says why.
   A Viewer has no write controls. When the screen was approved at an earlier version and has changed
   since, the panel names the files.
 - **Own comments**: Edit, Delete and Resolve on the reader's open ones; an Admin has Resolve on everyone's.
@@ -293,7 +306,8 @@ Review. The link carries `version`, `profile`, `content`, `skin`, `vp`, `at` and
   reason, [Break UI](#break-ui) for every screen and not in the design.
 - **Versions**: the picker lists named versions and the head checkpoint ("v12 draft"; the status
   line says "v12 checkpoint 2"). An older version is read only. The head is asked every 2 s while
-  the tab is visible, and files only for a new version id.
+  the tab is visible, and files only for a new version id. A row says "Live", "Approved by …" (a screen's approval names it) or its author, and the date;
+  the version's message is its hover label.
 - **Invalid files**: `design.json`, `tokens.json`, `states.json`, `content.schema.json` or a
   fixture that fails its check is named on the page instead of a frame.
 - Keys: `j`/`k` or arrows (state), `s`, `v`, `t`, `h`, `c`, `a`, `r`, `f`, `g`, `p`, `?`, `1`–`5`
