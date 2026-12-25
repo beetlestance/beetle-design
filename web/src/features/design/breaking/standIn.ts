@@ -87,21 +87,29 @@ function triedLine(design: Design): string {
   return `Tried long, empty and unusual values, one at a time, at ${widths.join(' and ')} px.`;
 }
 
-export function resultOf(design: Design, screen: ScreenDef, run: Run | undefined): ScreenResult {
-  const all = fields(design, screen);
-  const stopped = run?.state === 'stopped' && run.done === 0;
-  const breaks = run && !stopped ? run.breaks : [];
-  const ended = run?.state === 'done';
+/** A run stopped before its first value is as good as none. */
+const ran = (run: Run | undefined) => (run && !(run.state === 'stopped' && run.done === 0) ? run : undefined);
+
+function fromRun(design: Design, screen: ScreenDef, run: Run) {
   return {
-    state: run && !stopped ? run.state : 'none',
-    fields: all.length,
-    done: run?.fieldsDone ?? 0,
-    findings: breaks.flatMap((b) => b.stages.map((stage) => findingOf(design, screen, stage))),
-    held: ended ? heldOf(all, breaks, run.unseen) : [],
+    state: run.state,
+    done: run.fieldsDone,
+    findings: run.breaks.flatMap((b) => b.stages.map((stage) => findingOf(design, screen, stage))),
+    held: run.state === 'done' ? heldOf(fields(design, screen), run.breaks, run.unseen) : [],
+    unseen: run.unseen,
+    unknown: run.unknown,
+    reason: run.reason,
+  };
+}
+
+const NOT_RUN = { state: 'none', done: 0, findings: [], held: [], unseen: [], unknown: [], reason: null } as const;
+
+export function resultOf(design: Design, screen: ScreenDef, last: Run | undefined): ScreenResult {
+  const run = ran(last);
+  return {
+    ...(run ? fromRun(design, screen, run) : { ...NOT_RUN, findings: [], held: [], unseen: [], unknown: [] }),
+    fields: fields(design, screen).length,
     tried: triedLine(design),
     looked: lookedAt(design).map((v) => v.id),
-    unseen: run?.unseen ?? [],
-    unknown: run?.unknown ?? [],
-    reason: run?.reason ?? null,
   };
 }

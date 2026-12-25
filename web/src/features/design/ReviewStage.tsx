@@ -7,17 +7,19 @@ import { LiveFrame, type FrameResult } from './LiveFrame.js';
 import { drawingOf, stateName, type Design, type Look } from './model.js';
 import { useFit } from './useFit.js';
 import type { BoardZoom } from './useBoardZoom.js';
-import type { Tried } from './trying/link.js';
 import { statusLabel } from './versions.js';
 import type { ReadyWorkspace } from './workspace.js';
 
 type Viewport = Design['file']['viewports'][number];
 
-function captionOf(design: Design, look: Look, viewport: Viewport, tried: Tried | undefined): string {
-  if (tried) return `${look.screen.title} · ${stateName(look.state.id)} · ${tried.field.name} · ${tried.label}`;
+/** `said` names content that is not the design's own; the plain state then goes without saying. */
+function captionOf(design: Design, look: Look, viewport: Viewport, said: string | undefined): string {
   const skin = design.file.skins.find((s) => s.id === look.skin)?.label ?? look.skin;
   const running = look.run ? ' · Running' : '';
-  return `${look.screen.title} · ${stateName(look.state.id)} · ${skin} · ${viewport.label} ${viewport.width}${running}`;
+  const size = viewport.label.endsWith('px') ? viewport.label : `${viewport.label} ${viewport.width}`;
+  const state = said !== undefined && look.state.open === null ? [] : [stateName(look.state.id)];
+  const parts = [look.screen.title, ...state, ...(said === undefined ? [] : [said]), skin, size];
+  return `${parts.join(' · ')}${running}`;
 }
 
 function Status({ workspace }: { workspace: ReadyWorkspace }) {
@@ -43,8 +45,8 @@ export function ReviewStage(props: {
   workspace: ReadyWorkspace;
   look: Look;
   viewport: Viewport;
-  /** The content value on the page instead of the profile's. */
-  tried: Tried | undefined;
+  /** What the content is, when it is not the design's own. */
+  said?: string | undefined;
   zoom: BoardZoom;
   onScale: (scale: number) => void;
   onOpened: (id: string | null) => void;
@@ -55,7 +57,7 @@ export function ReviewStage(props: {
   /** Asks for the elements a comment can name, while one is being written. */
   onElements: ((anchors: Anchor[]) => void) | undefined;
 }) {
-  const { workspace, look, viewport, tried, zoom, onScale, onOpened, marks, onPick, onSelect, onElements } = props;
+  const { workspace, look, viewport, said, zoom, onScale, onOpened, marks, onPick, onSelect, onElements } = props;
   const { ref, ...fit } = useFit(viewport.width, viewport.height);
   const scale = zoom.scaleOf(fit);
   const [result, setResult] = useState<FrameResult>();
@@ -68,7 +70,7 @@ export function ReviewStage(props: {
     <div className="dz-fit" ref={ref}>
       <figure className="dz-fig" style={{ width: viewport.width * scale }}>
         <figcaption>
-          <span className="dz-cap">{captionOf(workspace.design, look, viewport, tried)}</span>
+          <span className="dz-cap">{captionOf(workspace.design, look, viewport, said)}</span>
           {failed !== undefined && <span className="dz-badge is-fail">This state does not load</span>}
           <Status workspace={workspace} />
         </figcaption>

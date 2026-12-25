@@ -169,7 +169,7 @@ function usePanel() {
     panel,
     setPanel: (next: Panel) => change({ panel: next }),
     finding: params.get('finding') ?? undefined,
-    selectFinding: (finding: string | undefined) => change({ finding, panel: 'checks', try: undefined }),
+    selectFinding: (finding: string | undefined) => change({ finding, panel: 'checks', break: undefined }),
   };
 }
 

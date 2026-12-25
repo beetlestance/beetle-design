@@ -30,9 +30,9 @@ function Talk({ reviewing }: { reviewing: Reviewing }) {
   );
 }
 
-function Checks({ reviewing, checked }: { reviewing: Reviewing; checked: CheckedHere }) {
+function Checks({ reviewing, checked, broke }: { reviewing: Reviewing; checked: CheckedHere; broke: number }) {
   const { result, findings } = checked;
-  const n = findings.length;
+  const n = findings.length + broke;
   const said = !result ? 'checking' : result.reason === null ? `${n} found` : 'not checked';
   return (
     <button
@@ -75,14 +75,16 @@ export function ReviewActions(props: {
   reviewing: Reviewing;
   checked: CheckedHere;
   view: ReviewView;
+  /** Break UI's findings on the screen. */
+  broke: number;
   /** In place of the decisions. */
   actions?: ReactNode;
 }) {
-  const { reviewing, checked, view, actions } = props;
+  const { reviewing, checked, view, broke, actions } = props;
   return (
     <nav className="rv-loop" aria-label="Review">
       <Talk reviewing={reviewing} />
-      <Checks reviewing={reviewing} checked={checked} />
+      <Checks reviewing={reviewing} checked={checked} broke={broke} />
       <span className="vsep" aria-hidden="true" />
       <button
         type="button"

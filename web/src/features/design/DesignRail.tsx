@@ -9,8 +9,7 @@ import type { Group } from '../sides/pairing.js';
 import { stateName, type ScreenDef, type StateDef } from './model.js';
 import { useDesignReview } from './reviewData.js';
 import { needsYou, standingsOf } from './standing.js';
-import { TriedValue } from './TriedValue.js';
-import type { Tried } from './trying/link.js';
+import { ContentSelect } from './breakUi/ContentSelect.js';
 import { comboKey } from './useCoverage.js';
 import { useSheet } from './useSheet.js';
 import { carried, lookOf, screenPath, useQueryChange } from './view.js';
@@ -24,8 +23,6 @@ export interface RailProps {
   current: string;
   /** The states a direction added or changed. */
   changed?: Set<string> | undefined;
-  /** The content value on the page instead of the profile's. */
-  tried?: Tried | undefined;
   /** The panel of comments on gone screens is open. */
   goneOpen?: boolean;
   onGone?: () => void;
@@ -34,23 +31,14 @@ export interface RailProps {
   onClose: () => void;
 }
 
-function Selects({ workspace, tried }: Pick<RailProps, 'workspace' | 'tried'>) {
+function Selects({ workspace }: Pick<RailProps, 'workspace'>) {
   const [params, change] = useQueryChange();
   const { file } = workspace.design;
   const look = lookOf(workspace.design, params, useTheme());
   return (
     <>
       <TreeSelect label="Theme" value={look.skin.id} choices={file.skins} onPick={(skin) => change({ skin })} />
-      {tried ? (
-        <TriedValue tried={tried} onClose={() => change({ try: undefined })} />
-      ) : (
-        <TreeSelect
-          label="Content"
-          value={look.profile.id}
-          choices={file.profiles}
-          onPick={(profile) => change({ profile })}
-        />
-      )}
+      <ContentSelect profiles={file.profiles} profile={look.profile.id} />
     </>
   );
 }
