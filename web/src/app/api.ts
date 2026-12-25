@@ -4,6 +4,7 @@ import {
   type Check,
   type SessionResponse,
 } from '@beetle-design/contracts';
+import { checkVersion } from './upgrade.js';
 
 /** A failed call, with the API's own error code when it sent one. */
 export class ApiError extends Error {
@@ -48,7 +49,10 @@ function retryAfterOf(response: Response): number | undefined {
 
 function failure(response: Response, body: unknown): ApiError {
   const parsed = isError(body);
-  if (!parsed.ok) return unreachable(response.status);
+  if (!parsed.ok) {
+    void checkVersion();
+    return unreachable(response.status);
+  }
   const { error, message, reason, problems } = parsed.value;
   const failed = new ApiError(error, message, response.status, retryAfterOf(response), reason);
   if (problems) failed.problems = problems;
@@ -57,8 +61,11 @@ function failure(response: Response, body: unknown): ApiError {
 
 function checked<T>(body: unknown, check: Check<T>): T {
   const result = check(body);
-  if (!result.ok)
+  if (!result.ok) {
+    // An installation upgraded under an open tab answers in a new shape.
+    void checkVersion();
     throw new ApiError('bad_response', `The installation sent an unexpected answer: ${result.errors[0] ?? ''}`);
+  }
   return result.value;
 }
 

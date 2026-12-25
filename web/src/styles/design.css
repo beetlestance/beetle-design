@@ -552,13 +552,13 @@
   }
 }
 /* A phone: a tall board is sized to the window, not to the room above the dock, and the stage
-   scrolls its end clear of the dock. */
+   scrolls its end clear of the dock. A sheet covers the board and leaves its size. */
 @media (max-width: 760px) {
-  .dz-stage:not(.is-compare, .is-talk, .is-focus):has(> .dz-fit) {
+  .dz-stage:not(.is-compare, .is-focus):has(> .dz-fit) {
     padding-top: calc(var(--stage-top) - 16px);
     padding-bottom: 40px;
   }
-  .dz-stage:not(.is-compare, .is-talk, .is-focus) > .dz-fit > .dz-fig {
+  .dz-stage:not(.is-compare, .is-focus) > .dz-fit > .dz-fig {
     margin-bottom: 44px;
   }
 }
@@ -786,8 +786,9 @@
   text-overflow: ellipsis;
 }
 
-/* The surround the reader chose, shared with screenshot Review. The page behind takes it too, for
-   what a zoomed board's clip leaves out. */
+/* The surround the reader chose, shared with screenshot Review. The canvas behind takes it too, for
+   what a zoomed board's clip leaves out: the root element, since `html` has a background of its own
+   and `body` is no taller than nothing behind a fixed stage. */
 .dz-stage.surround-mid {
   background: var(--stage-mid);
   --cap-dark: var(--cap-mid);
@@ -798,13 +799,13 @@
   --cap-dark: var(--cap-light);
   --cap-dark-strong: var(--cap-light-strong);
 }
-body:has(.dz-stage.surround-dark) {
+html:has(.dz-stage.surround-dark) {
   background: var(--stage-dark);
 }
-body:has(.dz-stage.surround-mid) {
+html:has(.dz-stage.surround-mid) {
   background: var(--stage-mid);
 }
-body:has(.dz-stage.surround-light) {
+html:has(.dz-stage.surround-light) {
   background: var(--stage-light);
 }
 .dz-stage.is-norail {
