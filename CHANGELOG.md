@@ -3,6 +3,26 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
+## Unreleased
+
+The app matches its approved design more closely, on tablets and phones above all. No database migration.
+
+- Matrix is readable on tablets and phones: names above their pictures, a line per theme, no sideways scrolling at Fit,
+  and column names wrap instead of being cut.
+- Compare's region numbers no longer overlap each other or cover the change.
+- The guide no longer closes the panel, resizes the picture or dims the bars.
+- On a 390 px phone, Run is in the bottom bar without scrolling. Directions has its screen pager and a compact bottom
+  bar there, and the design's board is larger.
+- Break UI also looks at a size between the narrowest and widest, such as tablet. Its marks stay on the page when the
+  side panel is closed.
+- A link to a finding no longer changes the size when the finding shows at the one you are on.
+- Checks no longer call a field "not tried" when the screen shows it only with content in it, and What held up is
+  shorter and plainer.
+- A suggested fix uses the design's classes where they pick out the part.
+- An approved screen's states read approved in the side panel and Matrix; a state that does not load no longer does.
+- The design's Matrix shows how many findings each state has where this browser has already checked it.
+- Previous and Next are named for states, and the dock pin is now "Pin the bar".
+
 ## 0.33.1
 
 Break UI finds more and shows it on the page. No database migration.
