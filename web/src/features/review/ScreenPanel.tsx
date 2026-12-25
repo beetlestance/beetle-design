@@ -188,16 +188,16 @@ export function ScreenPanel(
     needs: boolean;
     onNeeds: (needs: boolean) => void;
     /** Open comments on screens the revision no longer has. */
-    gone: number;
-    goneOpen: boolean;
-    onGone: () => void;
-    onExport: () => void;
+    gone?: number;
+    goneOpen?: boolean;
+    onGone?: () => void;
+    onExport?: () => void;
     /** The narrow layout's sheet. */
     open: boolean;
     onClose: () => void;
   },
 ) {
-  const { theme, needs, onNeeds, gone, goneOpen, onGone, onExport, open, onClose, ...rows } = props;
+  const { theme, needs, onNeeds, gone = 0, goneOpen, onGone, onExport, open, onClose, ...rows } = props;
   const sheet = useSheet(open, onClose);
   const pick = (unit: Unit) => {
     rows.onPick(unit);
@@ -227,9 +227,11 @@ export function ScreenPanel(
           {gone === 1 ? '1 comment on a screen that is gone' : `${gone} comments on screens that are gone`}
         </button>
       )}
-      <button type="button" className="btn ghost pn-export" onClick={onExport}>
-        Export comments
-      </button>
+      {onExport && (
+        <button type="button" className="btn ghost pn-export" onClick={onExport}>
+          Export comments
+        </button>
+      )}
     </aside>
   );
 }

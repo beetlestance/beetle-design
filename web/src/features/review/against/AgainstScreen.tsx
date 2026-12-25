@@ -21,6 +21,7 @@ import { cycleShot, labelOf, shotAt } from '../selection.js';
 import { UnknownCase } from '../StageCards.js';
 import { useReviewKeys } from '../useReviewKeys.js';
 import { useSelection, type Selection } from '../useSelection.js';
+import { AgainstPanel } from './AgainstPanel.js';
 import { AgainstStage, type AgainstMode } from './AgainstStage.js';
 import { StatePick } from './StatePick.js';
 import { StateSteps, stepsOf } from './StateSteps.js';
@@ -298,6 +299,7 @@ function Compare({ model, project, side, sel }: Props & { side: CaseSide; sel: S
           <StateSteps steps={steps} side={side} onStop={() => mode.pick(undefined)} />
         </ScreenTabs>
       </header>
+      <AgainstPanel model={model} side={side} sel={sel} />
       <main id="review-main" ref={zoom.rootRef} className={stageClass(zoom)} aria-label="Compare with design">
         <h1 className="sr-only">{`${model.project.name}: ${sel.item?.title ?? sel.absent?.name ?? ''}, compared with the design`}</h1>
         <Stage {...{ model, side, sel, opacity, stage, fit }} scale={zoom.scaleOf(fit)} mode={mode.mode} />

@@ -201,3 +201,10 @@
     max-height: 62%;
   }
 }
+
+/* Compare with design stands beside the side panel too. */
+@media (min-width: 761px) {
+  .rv.has-sides .rv-main.dz-stage.is-against {
+    padding-left: 280px;
+  }
+}
