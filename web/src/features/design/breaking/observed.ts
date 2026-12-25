@@ -1,5 +1,5 @@
 /* One break as the run met it, before it is grouped into findings. */
-import type { Anchor, Level, Rule } from '../../../../frame/protocol.js';
+import type { Anchor, Level, Part, Rule } from '../../../../frame/protocol.js';
 import type { Use } from './rounds.js';
 
 export interface Observed {
@@ -9,6 +9,8 @@ export interface Observed {
   level: Level;
   anchors: Anchor[];
   row: number | null;
+  /** What a reader sees of the first element, on the page it was last looked at on. */
+  part: Part | null;
   /** The field whose value does it, or for the design's own content the field on the broken part. */
   field: string;
   /** The value's id; `demo` for what breaks with the design's own content. */

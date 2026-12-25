@@ -23,6 +23,7 @@ const FAMILY: Record<Rule, string> = {
   'unformatted-value': 'format',
   squashed: 'shape',
   'badge-wraps': 'wrap',
+  'word-broken': 'wrap',
   'letters-cut': 'letters',
   'cut-no-way-to-read': 'ellipsis',
 };
@@ -37,6 +38,8 @@ interface Group {
   kind: Kind;
   /** The one that speaks for the others first. */
   members: Observed[];
+  /** Ids of breaks left out as adding nothing: the same elements show them on other content. */
+  also: string[];
 }
 
 const touches = (a: Group, b: Group) => {
@@ -55,7 +58,7 @@ function grouped(content: ScreenContent, observed: readonly Observed[]): Group[]
   for (const one of [...observed].sort(best)) {
     const kind = kindOf(one);
     const key = `${one.field}|${FAMILY[one.rule]}|${kind}`;
-    const group = all.get(key) ?? { kind, members: [] };
+    const group = all.get(key) ?? { kind, members: [], also: [] };
     group.members.push(one);
     all.set(key, group);
   }
@@ -63,7 +66,9 @@ function grouped(content: ScreenContent, observed: readonly Observed[]): Group[]
   for (const [key, group] of all) {
     if (group.kind === 'data') continue;
     const data = all.get(key.replace(/[^|]+$/, 'data'));
-    if (data && touches(data, group)) all.delete(key);
+    if (!data || !touches(data, group)) continue;
+    data.also.push(...group.members.map((m) => m.id));
+    all.delete(key);
   }
   return merged(content, folded(content, all), best);
 }
@@ -78,9 +83,18 @@ function folded(content: ScreenContent, groups: Map<string, Group>): Group[] {
     const room = groups.get(`${first.field}|room|${group.kind}`);
     if (!room || (isOwn(content, first.field, first.anchors) && !touches(room, group))) continue;
     room.members.push(...group.members);
+    room.also.push(...group.also);
     groups.delete(key);
   }
   return [...groups.values()];
+}
+
+/** What two breaks of different fields share when they are one fault: elements alike, or the same
+    word cut in the same place, as down a column of dates. */
+function sameFault(content: ScreenContent, { id, rule, anchors, part }: Observed): string {
+  const class_ = anchors[0] && content.alike.get(anchorKey(anchors[0]));
+  if (class_ !== undefined) return `${FAMILY[rule]}|${class_}`;
+  return rule === 'word-broken' && part?.split ? `${rule}|${part.split.join('|')}` : id;
 }
 
 /** Fields that break elements alike in the same way are one fault of the design. */
@@ -88,14 +102,12 @@ function merged(content: ScreenContent, groups: Group[], best: (a: Observed, b: 
   const out = new Map<string, Group>();
   for (const group of groups) {
     const [first] = group.members as [Observed];
-    const anchor = first.anchors[0];
-    const class_ = anchor && content.alike.get(anchorKey(anchor));
-    const key = class_ === undefined ? first.id : `${FAMILY[first.rule]}|${class_}`;
+    const key = sameFault(content, first);
     const known = out.get(key);
     if (!known) out.set(key, group);
     else {
       const members = [...known.members, ...group.members].sort(best);
-      out.set(key, { kind: kindOf(members[0] as Observed), members });
+      out.set(key, { kind: kindOf(members[0] as Observed), members, also: [...known.also, ...group.also] });
     }
   }
   return [...out.values()];
@@ -125,7 +137,7 @@ function placesOrder(places: readonly Place[], first: string, found: ReadonlySet
 /** The row the value was put in to see it break, which is the row its page draws it in. */
 const rowOf = (one: Observed) => one.uses.find((u) => u.field === one.field && u.row !== null)?.row ?? one.row;
 
-function findingOf(content: ScreenContent, { kind, members }: Group, places: readonly Place[]): Finding {
+function findingOf(content: ScreenContent, { kind, members, also: left }: Group, places: readonly Place[]): Finding {
   const one = members[0] as Observed;
   const field = content.fields.find((f) => f.name === one.field) as ScreenContent['fields'][number];
   const size = sizeOf(content, one);
@@ -148,6 +160,7 @@ function findingOf(content: ScreenContent, { kind, members }: Group, places: rea
     message,
     happens: `${happens}${also}`,
     places: placesOrder(places, one.places[0] as string, found),
+    ids: [...new Set([...members.map((m) => m.id), ...left])],
     worst: [...new Set(members.flatMap((m) => m.worst))],
     from: one.from === undefined || !size ? undefined : { size: one.from, unit: size.unit },
     fits: one.fits,
@@ -180,7 +193,7 @@ function noLimits(design: Design, content: ScreenContent, taken: ReadonlySet<str
         ...{ problem: 'no-limit', rules: ['no-limit'] },
         message: 'The schema sets no limit',
         happens: `Nothing in content.schema.json stops ${unit === 'row' ? 'this list' : 'this text'} from growing longer than the page can hold.`,
-        ...{ places: widths, worst: [], from: undefined, fits: undefined, cause: undefined, fix: undefined },
+        ...{ places: widths, ids: [], worst: [], from: undefined, fits: undefined, cause: undefined, fix: undefined },
         ...{ anchors: anchor ? [anchor] : [], uses: [], state: state.id, schema: field.schema, limit: undefined },
       },
     ];

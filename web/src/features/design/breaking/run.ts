@@ -86,6 +86,7 @@ function showing(going: Going, state: StateDef, place: Place, wanted: string): S
 
 const observedOf = (found: LookFinding, state: StateDef, place: Place) => ({
   ...{ id: lookKey(found), rule: found.rule, level: found.level, anchors: found.anchors, row: found.row },
+  part: found.part,
   ...{ state: state.id, places: [place.id], worst: [] },
   ...{ cause: undefined, fix: undefined, explained: false },
 });
@@ -187,6 +188,8 @@ async function ask(going: Going, group: Observed[]) {
     for (const one of wanted) {
       const answer = answers.get(one.id);
       if (!answer) continue;
+      // What the finding's own page shows, not the page of many values it was first seen on.
+      one.part = answer.part;
       one.cause = answer.cause ?? undefined;
       one.fix = answer.fix ?? undefined;
     }

@@ -126,6 +126,7 @@ export const RULES = [
   'touches-neighbour',
   'squashed',
   'badge-wraps',
+  'word-broken',
   'letters-cut',
   'cut-no-way-to-read',
 ] as const;
@@ -146,8 +147,25 @@ export interface LookFinding extends Wanted {
   happens: string;
   /** Which copy of a list's row the first one is; null outside a list. */
   row: number | null;
+  /** Which of the first anchor's copies on screen it is, in the order `rects` gives them. */
+  copy: number;
+  /** What a reader sees of it; null when it shows no text. */
+  part: Part | null;
   /** Equal ones on the page. */
   count: number;
+}
+
+/** What may hold a text: a painted circle, a small painted box, or something to press. */
+export const BOXES = ['round badge', 'badge', 'button'] as const;
+
+export interface Part {
+  /** Its text, the start of it. */
+  text: string;
+  box: (typeof BOXES)[number] | null;
+  /** Lines its text is on. */
+  lines: number;
+  /** The pieces of a word cut in two, one for each line; null when none is. */
+  split: string[] | null;
 }
 
 export interface Explained extends LookFinding {
@@ -263,12 +281,16 @@ const isFindings = (v: unknown) =>
 const isCount = (v: unknown) => Number.isInteger(v) && Number(v) >= 0;
 const isFew = (v: unknown) => Array.isArray(v) && v.length <= 2 && v.every(isAnchor);
 const WANTED: Shape = { rule: oneOf(RULES), anchors: isFew };
+const isSplit = (v: unknown) => v === null || (isStrings(v) && v.length <= TEXT_MAX && v.every(isShort));
+const PART: Shape = { text: isShort, box: (v) => v === null || oneOf(BOXES)(v), lines: isCount, split: isSplit };
 const LOOKED: Shape = {
   ...WANTED,
   level: oneOf(LEVELS),
   message: isShort,
   happens: isShort,
   row: (v) => v === null || isCount(v),
+  copy: isCount,
+  part: (v) => v === null || (isRecord(v) && matches(v, PART)),
   count: isCount,
 };
 const EXPLAINED: Shape = {

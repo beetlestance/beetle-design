@@ -30,6 +30,20 @@ export function rectsOf(screenPath: string, anchors: Anchor[]): Record<string, R
   );
 }
 
+/** Which of its anchor's copies on screen holds the element, counted as `rectsOf` counts them. */
+export function copyOf(element: Element, screenPath: string): number {
+  const named = element.closest('[data-id]');
+  if (!named) return 0;
+  const base = (el: Element) => (el.getAttribute('data-id') ?? '').split('.')[0];
+  const copies = [...document.body.querySelectorAll('[data-id]')].filter(
+    (el) =>
+      base(el) === base(named) &&
+      fileOf(el, screenPath) === fileOf(named, screenPath) &&
+      visible(el.getBoundingClientRect()),
+  );
+  return Math.max(0, copies.indexOf(named));
+}
+
 export function reveal(screenPath: string, anchor: Revealed) {
   const copies = shown(screenPath).get(anchorKey(anchor)) ?? [];
   // Counted as `rectsOf` counts them, so the one scrolled to is the one marked.
