@@ -10,7 +10,7 @@ import { ReadOnly, ReviewerChip } from '../../components/ReadOnly.js';
 import type { ReviewView } from './useReviewView.js';
 
 function Talk({ reviewing }: { reviewing: Reviewing }) {
-  const open = reviewing.mine.filter((p) => isUnfixed(p.comment)).length;
+  const open = [...reviewing.mine, ...reviewing.earlier].filter((p) => isUnfixed(p.comment)).length;
   return (
     <button
       type="button"
