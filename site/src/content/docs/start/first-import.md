@@ -62,9 +62,9 @@ curl -fsS -H "Authorization: Bearer $BEETLE_DESIGN_TOKEN" http://127.0.0.1:4570/
 
 Open [http://127.0.0.1:4570](http://127.0.0.1:4570). The project is listed with three
 thumbnails, its revision, when it was imported, and the review so far: cases approved,
-changes requested, fixed, open comments, a bar, and how many cases are not reviewed. Click the row
+changes requested, fixed, open comments, a bar, and how many cases are not decided. Click the row
 to review it case by case: see [Review cases](/guides/review-cases/). The bundle's own counts
-(shots, missing, scanned, findings) are in Review's **All cases**. While an import is under way,
+(shots, missing, scanned, findings) are on the **Checks** screen. While an import is under way,
 Home shows it under **Uploads** with the images checked so far.
 
 To delete a project, use **Remove** in its card's menu. A dialog names the project and what goes:

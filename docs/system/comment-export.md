@@ -46,7 +46,7 @@ The links open Beetle Design and need access to it.
 
 ## Dialog
 
-**Export comments** at the foot of **All cases**, or `e`. `ExportDialog.tsx` (shared
+**Export comments** at the foot of the side panel, or `e`. `ExportDialog.tsx` (shared
 `components/Dialog.tsx`): **Comments to export** (`ExportPick.tsx`; comments on the revision
 on screen chosen at first, earlier ones collapsed and chosen only by hand), **Preview**
 (`ExportPreview.tsx`: Markdown, or "As a pull request shows it" rendered by

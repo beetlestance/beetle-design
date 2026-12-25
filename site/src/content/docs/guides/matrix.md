@@ -35,7 +35,7 @@ opens Matrix again.
   shots, and findings. A count the bundle cannot have is left out: a run has no known
   issues or unlisted cases unless it says so, and a case list has no run. The problem
   counts are links: findings open [Findings](/guides/coverage-findings/), the others
-  Coverage.
+  Checks.
 
 Only the rows and columns on screen are drawn, so a revision with 20,000 shots scrolls
 as smoothly as a small one, with or without filters.
@@ -51,7 +51,7 @@ toolbar. `/` puts you in the search box, opening the panel if it is closed.
   names. Problems only also shows a chip for each kind the revision has (findings,
   changed in this run, known issues, not captured, missing shots, not in case list, not
   scanned), with how many cases it would show; choose some to see only those kinds.
-- **Review**: **Any**, or one of: not reviewed yet, approved, with changes requested, fixed
+- **Review**: **Any**, or one of: not decided, approved, with changes requested, fixed
   and waiting for you, or with open comments. Choosing one replaces the last; **Any** clears it.
 - **Skins** and **Viewports** choose the columns; all are on at first. Press one to turn
   it off and again to turn it back on; the last one stays on. Problems are counted only
@@ -63,7 +63,7 @@ toolbar. `/` puts you in the search box, opening the panel if it is closed.
   the grid to it; focus moves to its first case.
 
 Kinds of problem add to each other (findings *or* missing); groups narrow each other
-(findings *and* not reviewed). The top-left corner of the grid says "12 of 2,500 cases".
+(findings *and* not decided). The top-left corner of the grid says "12 of 2,500 cases".
 
 Filters are part of the link, so a reload keeps them and a pasted link shows the same
 cases. To see everything again, choose **All cases** and **Any**, and turn every skin and
@@ -108,5 +108,5 @@ See [Review cases](/guides/review-cases/) for that screen. Press `2` in Review t
 | `Escape` | Close the magnifier; in the filter panel, back to the grid |
 | `g` | Next surround: dark, mid grey, light |
 | `1` | Back to Review |
-| `3` / `4` | [Findings / Coverage](/guides/coverage-findings/) |
+| `3` / `4` | [Findings / Checks](/guides/coverage-findings/) |
 | `?` | The guide, from the screens step; also the help button beside the screens |

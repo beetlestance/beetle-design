@@ -99,17 +99,24 @@ revision unless named, one case at a time. Nginx serves `index.html` for any pat
 - **Stage**: the shot beside its board or other skin, at Fit, Width, 1:1 or zoomed 10–800 %
   (pinch or Ctrl/⌘ + wheel around the pointer, not stored), on the chosen surround; images
   by hash, thumbnail first. Captions name only what path and dock do not.
-- **Top**: the path (home icon, project, revision, **Compare with**, case) and one pill (side
-  panel and screens; the review loop: comments with open count, previous, position, next,
-  comment, approve; theme and Help).
-- **Dock**: skins, viewports, comparison modes (Beside, Alone, Swipe, Diff, Both skins), size,
-  surround, Focus and pin, each with a hover label (on rest or focus, hoverable, Escape hides).
-  Unpinned it hides until pointed at or focused; on touch the first tap only shows it.
-- **Findings**: a button beside Comments counts the shot's findings; its panel lists them,
-  worst first, and says when the shot was not scanned. `finding=` is a stable key (rule, shot, selector, else the box on a 16 px
-  grid; nearest box within 16 px). Boxes are buttons opening the finding's details; `i` lists
-  the case's status and problems. A shot with run `evidence` shows baseline and **Actual · this
-  run** in Beside, Alone, Swipe and Diff. A `known-issue` case with no shot is "Not captured".
+- **Top**: the path (home icon, project, revision, **Compare with**, screen) and one pill (side
+  panel and screens; the review loop: comments, findings, previous, place among all states, next,
+  Approve; theme and Help).
+- **Side panel** (`ScreenPanel.tsx`): theme menu, **All** / **Needs you** (`l`), screens (the
+  design's where there is one, else from case ids; `screens.ts`) with their states, each with a
+  status mark and open count; a line for comments on screens that are gone; **Export comments**.
+  On a narrow window it is a sheet. It also stands beside Compare with design.
+- **Right panel** (`t`, `h`; open on a wide window): **Comments** (status line with **Undo**,
+  the list, and folded at the end those whose screenshot is gone, with a small picture) and
+  **Findings** (the case's facts, failed or missing shots, every finding; "Outlined on the
+  screenshot" shows one). Gone screens' comments have their own view of it.
+- **Dock**: side panel, viewports, variant, comparison modes (Beside, Alone, Swipe, Diff, Both
+  skins), size, surround, Focus and pin, each with a hover label (on rest or focus, hoverable,
+  Escape hides). Unpinned it hides until pointed at or focused; on touch the first tap only shows it.
+- **Findings on the shot**: `finding=` is a stable key (rule, shot, selector, else the box on a
+  16 px grid; nearest box within 16 px). Boxes are buttons opening the finding's details. A shot
+  with run `evidence` shows baseline and **Actual · this run** in Beside, Alone, Swipe and Diff.
+  A `known-issue` case with no shot is "Not captured".
 - **Pins**: by click, or **Place pin** in the comment box (arrows 10 px, Shift 1 px in image
   pixels, Enter places, Escape returns; `pinPlace.ts`, `PinPlacer.tsx`), in Beside and Alone only.
   Each saved comment's pin is a button ("Show comment N", every skin): it opens the comments
@@ -117,8 +124,8 @@ revision unless named, one case at a time. Nginx serves `index.html` for any pat
 - **Accessibility**: opening another case is announced ("Case 2 of 6: title"); Escape on a
   panel returns focus to its button. A five-step guide opens on the first Review in a browser
   and on `?`.
-- **Keys**: `j`/`k`/arrows, `s`, `v`, `b`, `g`, `l`, `i`, `f`, `t`, `c`, `r`, `a`, `p`, `e`, `?`,
-  `h` (the shot's findings), Escape, `1`–`4` (Review, Matrix, Findings, Coverage), `0` (Fit), Shift+`0` (1:1), `+`/`=`/`-`. None act in a field, with Ctrl/⌘ or
+- **Keys**: `j`/`k`/arrows, `s`, `v`, `b`, `g`, `l`, `f`, `t`, `c`, `a`, `p`, `e`, `?`,
+  `h` (findings), Escape, `1`–`3` (Review, Matrix, Checks), `0` (Fit), Shift+`0` (1:1), `+`/`=`/`-`. None act in a field, with Ctrl/⌘ or
   while a dialog is open. **Keyboard shortcuts** (Help menu; `components/shortcuts.ts`,
   `localStorage` `beetle-design.shortcuts`) turns each off or remaps it to a free letter; with
   single keys off, Alt+Shift+key works by `event.code`. **Show labels** (`beetle-design.labels`,
@@ -131,14 +138,14 @@ At 760 px and under (`styles/narrow.css`; wide windows are unchanged, see the
 
 - **Top bar**: one pill, home / case (the project where no case is open), with a "⋯" button
   (`MoreMenu.tsx`). Its menu holds the project and revision, **Compare with a revision**
-  (swaps the menu for the earlier revisions), the four screens, a Dark/Light switch, **Guide**,
+  (swaps the menu for the earlier revisions), the screens, a Dark/Light switch, **Guide**,
   **Keyboard shortcuts** and the **Show labels** switch (the same `beetle-design.labels` setting as
   in the Help menu; the menu stays open as it is flipped). It is a menu button like Compare with: Enter, Space or ↓ open
   it, ↑ ↓ Home End move, Escape closes it back on the button. The screens pill is hidden, so the
   guide's screens step points at the "⋯" button instead ("Screens are in this menu") and its
   card sits at the end of the bar.
 - **Review loop**: its own pill beside the bar from 561 px; its own full-width row at 560 px and
-  under. Panels that open from the top (All cases, case details) start below it.
+  under.
 - **Dock**: spans the window and scrolls sideways inside its pill, faded at the edge with more.
 - **Comments and the comment box**: a full-width bottom sheet, at most 62 % of the height, never
   over the review loop. At 560 px and under a first visit shows one image (Alone); a saved
@@ -150,7 +157,7 @@ At 760 px and under (`styles/narrow.css`; wide windows are unchanged, see the
 - **Home** at 480 px and under: the wordmark and the account name show only their marks, and
   Add project spans the width; project rows stack.
 
-## Matrix, Coverage, Findings
+## Matrix and Checks
 
 - **Matrix** (`?view=matrix`, `review/matrix`): cases by section, a row per variant, skin ×
   viewport across; thumbnails at Fit or a step (rows just beyond the screen are loaded ahead,
@@ -161,10 +168,13 @@ At 760 px and under (`styles/narrow.css`; wide windows are unchanged, see the
   kind), **Changed since**, review state, skins, viewports and sections, all in the link. The
   toolbar has Fit and steps (pinch steps too), Crop or Whole, magnifier (`z`), more viewports
   (`more=1`), surround and the bundle counts.
-- **Coverage** (`?view=coverage`): changed in run, missing, not captured, known issues,
-  unlisted, no board, and unscanned shots per case.
-- **Findings** (`?view=findings`): by rule, worst first, then case.
-- Coverage and Findings rows have a fixed height and scroll inside the table after 12 rows.
+- **Checks** (`?view=checks`; `features/checks`, `review/lists`): totals that filter (`show=`),
+  then one table grouped by screen, a row per state and a column per theme and size: errors,
+  warnings and notices, nothing found, not scanned, missing or not captured. A cell opens its
+  findings under its row (`cell=`) and closes on a second press or Escape. Under it: changed in
+  run, known issues, not in the case list, no board and not in the design. `view=findings` and
+  `view=coverage`, and `/design/findings` and `/design/coverage`, lead here; a `finding=` link
+  opens its cell.
 
 ## Design and implementation
 
@@ -176,13 +186,13 @@ side, nothing here is drawn. The design is `/projects/{p}/design…`, the implem
 - Switching keeps the view and, in Review, the state, skin and viewport. `case=` also takes a
   design's `screen/state`; `wanted=<skin>,<viewport>` (the design's ids) names a combination that
   has no screenshot.
-- The states list, Matrix and Coverage follow the design's screens on both sides and name what one
-  lacks: "not implemented", "not captured", "not in the design". Coverage of the implementation
-  counts them. Review's frame says it and links to the other side.
+- The side panel, Matrix and Checks follow the design's screens on both sides and name what one
+  lacks: "not implemented", "not captured", "not in the design". Checks of the implementation
+  lists them. Review's frame says it and links to the other side.
 - `SidesProvider` reads `GET /sides`, then the design's version and the revision, and pairs them in
   the browser (`pairing.ts`); a project with one side asks only `/sides`. The implementation is held
   against the version it was built from, else the newest named one, else the head; the design's head is not polled there.
-- On a phone the path gives its room to the toggle: the other screens are listed in **States**.
+- On a phone the path gives its room to the toggle: the screens are in the side panel's sheet.
 - **Compare with design** (`?with=beside|swipe|opacity`, `review/against`; `b` changes it, Escape
   stops) shows the live page and the screenshot at one scale. The design's version is the one
   its upload says it was built from, else the one approved for the screen, else the newest named, else the
@@ -197,7 +207,7 @@ side, nothing here is drawn. The design is `/projects/{p}/design…`, the implem
   both, in the design's order; from any other state they go to the nearest before or after. From
   761 to 1200 px they take the path's row and the screens the one below.
 - Pairs are by id only; nothing in the app sets or changes one. A case that matches no state says so
-  with its id: in Compare in the design's place, on the Compare button, in Coverage and in the
+  with its id: in Compare in the design's place, on the Compare button, in Checks and in the
   design Review's frame.
 - The caption keeps to one line: what does not fit is left out whole, the skin and viewport first,
   then built-from, then the revision. On a phone, Swipe and Opacity give each side's caption a line.
@@ -261,7 +271,7 @@ Review. The link carries `version`, `profile`, `skin`, `vp` and each view's choi
   line. Left out is what only follows: an element moved by its parent or a neighbour, a text style
   taken from its parent. Choosing a line (`sel`: a number in the files, `file#id` in the second list; `j`/`k`) outlines the element in both; one from the
   files also shows its screen and state. Escape, or the dock's Compare again, returns.
-- **Checks** (`?panel=checks`, `h`; its button counts what was found): what this browser found on
+- **Findings** (the right panel's second tab; `?panel=checks`, `h`; its button counts what was found): what this browser found on
   the combination on view ([below](#checks)), by check, each finding outlined on the live page in
   its severity's colour. The selected one (`?finding=`) is scrolled to, outlined strongly and shows
   its severity, measurement, rule and file. The panel shares its place with Comments; `?panel=`
@@ -269,13 +279,12 @@ Review. The link carries `version`, `profile`, `skin`, `vp` and each view's choi
 - **A tried value** (`?try=field~value~size`, for example `inbox.count~word~11`): the page is drawn
   with that value in that field; the caption and the dock say so, and the dock's × or going to another
   state clears it. The link needs no run: the value is made again from its name and size.
-- **Findings** (`/design/findings`): every finding of the version, by check, worst first, with the
-  profiles, skins and viewports it was seen in. A row opens Review where it was first seen. Last,
-  **Try content** for every screen ([below](#trying-content)).
-- **Coverage** (`/design/coverage`): screen × state × profile. Each claimed combination is loaded
-  once per version, one after another in one hidden frame (a new one after a failure), in this browser, then checked; a cell counts its errors and
-  other findings, or says "does not load" (the runtime's reason is listed below), "not checked" or
-  "nothing found".
+- **Checks** (`/design/checks`): the same table as the screenshots', a row per state (and per
+  other content profile the screen claims) and a column per skin and viewport. Each claimed
+  combination is loaded once per version, one after another in one hidden frame (a new one after a
+  failure), in this browser, then checked; a cell counts its errors, warnings and notices, or says
+  "does not load", "checking", "not checked" or "nothing found". Under it: does not load with the
+  reason, **Try content** for every screen ([below](#trying-content)) and not in the design.
 - **Versions**: the picker lists named versions and the head checkpoint ("v12 draft"; the status
   line says "v12 checkpoint 2"). An older version is read only. The head is asked every 2 s while
   the tab is visible, and files only for a new version id.
@@ -378,7 +387,7 @@ sorted break keep the name.
 | Clipping | Text partly hidden by a box around it, with no ellipsis or line limit (text hidden whole, or reached by scrolling, is not reported); text that spills out of its box or the one around it, when that is drawn (a background, or borders on two sides) |
 | Overlap | Text or a control over another, when neither is positioned, moved, pulled by a negative margin or in the other's grid cell |
 
-- Review checks the combination on view. Findings and Coverage, while open, check every
+- Review checks the combination on view. Checks, while open, checks every
   combination that loads: at each viewport in the first skin, and colours only (contrast, tones,
   colour tokens) in each other skin at the widest viewport.
 - One line per rule and element of a screen; a value no token gives is one line for all its
@@ -387,7 +396,7 @@ sorted break keep the name.
 
 ### Trying content
 
-`features/design/trying`. Findings' **Try content** section has **Try all N screens** (**Stop** while
+`features/design/trying`. Checks' **Try content** section has **Try all N screens** (**Stop** while
 it goes, then **Try again**) and a line for each screen that has content fields, with a quiet **Try**:
 "waiting", "trying, 6 of 11 fields" with a bar, "2 of 18 fields break" or "nothing breaks". A line that
 broke opens under itself, each break with **Open in Review**. Once nothing is going the lines are
@@ -444,7 +453,7 @@ A sorted break is left out of the counts and lists (`sorting.ts`) while it holds
 or a larger size; for **Can't happen**, any rule at that size or larger. It is listed again when a smaller
 size breaks, when the field's schema differs (`fingerprint`, without titles, descriptions, examples and
 defaults), or when a bug's comment is resolved. A value without a size is
-sorted alone. Findings' **Sorted** (`?sorted=1`) lists every answer, says
+sorted alone. Checks' **Sorted** (`?sorted=1`) lists every answer, says
 which no longer hold, links a bug's comment, and has **Undo**. A link to a sorted value says how it was sorted.
 
 ## Nginx

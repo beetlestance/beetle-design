@@ -5,7 +5,7 @@ sidebar:
   order: 6
 ---
 
-Review, Matrix, Coverage and Findings work with a keyboard as well as a mouse or touch. Every
+Review, Matrix and Checks work with a keyboard as well as a mouse or touch. Every
 control can be reached with `Tab`, and pointing at a control, or tabbing to it, shows its name
 and its keys.
 
@@ -25,7 +25,7 @@ Open the menu with a click, or with `Enter` or `↓` on the button. `↑` and `�
 
 The icons in the top bars and the view dock have no words beside them, to keep the screenshot
 clear. Turn on **Show labels** in the Help menu to show a short name under each one: Projects,
-Compare, Theme, Help, Comments, Previous, Next, Changes, Approve, the viewport and comparison
+Compare, Theme, Help, Comments, Findings, Previous, Next, Approve, Screens, the viewport and comparison
 names, Fit, Width, Actual, Surround, Focus and Pin, and in the Matrix, Filters and Magnifier.
 
 Use it on a touchscreen, where there is no pointer to rest on a control, or whenever the names
@@ -40,7 +40,7 @@ Matrix.
 - **Change** a shortcut, then press the letter you want instead. A letter another shortcut
   already has is refused and the list says which shortcut has it; press another, or `Escape` to
   keep the old one. Only letters `a` to `z` can be chosen.
-- Each shortcut's switch turns it off. The screen keys (`1` to `4`) and the zoom keys (`+`, `−`,
+- Each shortcut's switch turns it off. The screen keys (`1` to `4`, three of them on screenshots) and the zoom keys (`+`, `−`,
   `0`) turn on and off together.
 - **Single-key shortcuts**, at the top, turns all of them off. The buttons still do everything,
   and each shortcut then works with `Alt` and `Shift` held (`Option` and `Shift` on a Mac):
@@ -77,13 +77,13 @@ The default keys in Review:
 | --- | --- |
 | `j` or `→` | Next case |
 | `k` or `←` | Previous case |
-| `s` / `v` | Next skin / next viewport of this shot |
+| `s` / `v` | Next theme / next viewport of this shot |
 | `b` | Next comparison |
 | `g` | Next surround: dark, mid grey, light |
-| `l` | All cases; `↑` `↓` `Home` `End` move in the list |
-| `i` | Case details |
+| `l` | All screens, or only what needs you |
 | `f` | Focus mode: the screenshot only |
 | `t` | Comments on this case |
+| `h` | Findings on this case |
 | `c` | New comment |
 | `a` | Approve |
 | `p` | Pin or unpin the view dock |
@@ -92,7 +92,7 @@ The default keys in Review:
 | `e` | Export comments |
 | `?` | The guide |
 | `2` | Matrix: every case at once |
-| `3` / `4` | Findings / Coverage |
+| `3` | Checks |
 | `Escape` | Close panels and the comment box, and leave focus mode |
 
 In the [Matrix](/guides/matrix/), `-` and `=` change the thumbnail size, `/` opens the filters
