@@ -42,13 +42,12 @@ React Router 7, TanStack Query 5, Geist from `@fontsource-variable/geist`. No No
   `FrameMarks.tsx` for pins and outlines over a frame (`frame/marks.ts` finds the elements);
   Checks: `checkStore.ts` (jobs and results), `CheckRunner.tsx` (the hidden frame), `useChecks.tsx`,
   `findings.ts` (merging), `DesignChecks.tsx` (the panel), `DesignFindings.tsx`, `DesignCoverage.tsx`;
-  The earlier content engine: `trying/` (`fields.ts`, `values.ts`, `TryFrame.ts`, `engine.ts`,
-  `breaks.ts`, `store.ts`, `kept.ts`, `../workers.ts`; `frame/tried.ts` answers), behind Break UI's
-  store until its own run replaces it;
+  Remembered results: `stamp.ts` (what a result came from), `styles.ts`, `remembered.ts`;
   Content meant to break a screen: `breaking/` (pure: `catalog.ts` and `values.ts` say what a
   field is given, `sets.ts` and `rounds.ts` make whole fixtures, `limits.ts` names what has no limit, `screen.ts` and `bound.ts` say
-  what a screen shows; `findings.ts` what a run says, `store.ts` the run as the screens see it,
-  `standIn.ts`);
+  what a screen shows; `store.ts` the run as the screens see it, `run.ts` one screen's run in
+  `bench.ts`, `places.ts`, `attribute.ts` which field and how long, `group.ts` and `say.ts` what a
+  finding is and says, `findings.ts`, `held.ts`);
   Break UI's screens: `breakUi/` (`useBreakLook.ts` what Review's board shows, `link.ts`,
   `ContentSelect.tsx`, `ConditionMenu.tsx`, `BreakPart.tsx` and `FindingView.tsx` in Findings,
   `BreakMarks.tsx` over the page, `BreakAll.tsx` and `rows.ts` on Checks, `sorting.ts`,

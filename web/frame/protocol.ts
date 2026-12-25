@@ -161,12 +161,6 @@ export const lookKey = ({ rule, anchors }: Wanted) => [rule, ...anchors.map(anch
 export const WANTED_MAX = 50;
 export const CSS_MAX = 1000;
 
-/** A content key whose value was changed; `list` is the list whose rows hold it. */
-export interface TriedKey {
-  list: string | null;
-  key: string;
-}
-
 /** Rows one list draws; a longer one is a problem in the design. */
 export const ROWS_MAX = 1000;
 export const FINDINGS_MAX = 500;
@@ -182,8 +176,6 @@ export type ToFrame =
   | { bd: 1; type: 'measure'; key: number; width: number; look: string }
   /** The check page only: check what is drawn, once the frame is this wide. */
   | { bd: 1; type: 'check'; key: number; width: number; colourOnly: boolean }
-  /** The check page only: what depends on content, with this key's value changed. */
-  | { bd: 1; type: 'try'; key: number; width: number; field: TriedKey }
   /** The check page only: everything Break UI finds on what is drawn. */
   | { bd: 1; type: 'look'; key: number; width: number }
   /** The check page only: the cause and a tried fix of some of what `look` found. */
@@ -205,8 +197,6 @@ export type FromFrame =
   | { bd: 1; type: 'moved'; key: number }
   /** `reason` says why the checks did not finish; `dropped`, how many findings were over the limit. */
   | { bd: 1; type: 'checked'; key: number; reason: string | null; findings: FrameFinding[]; dropped: number }
-  /** `subject` shows the changed value; null when nothing on screen does. */
-  | { bd: 1; type: 'tried'; key: number; reason: string | null; subject: Anchor | null; findings: FrameFinding[] }
   | { bd: 1; type: 'looked'; key: number; reason: string | null; findings: LookFinding[]; dropped: number }
   /** Those asked for that are on the page and were reached in time: ask again for the others. */
   | { bd: 1; type: 'explained'; key: number; reason: string | null; findings: Explained[] }
@@ -319,11 +309,6 @@ const COMMANDS: Record<ToFrame['type'], Shape> = {
   reveal: { key: Number.isInteger, anchor: isAnchor },
   measure: { key: Number.isInteger, width: Number.isInteger, look: (v) => typeof v === 'string' },
   check: { key: Number.isInteger, width: Number.isInteger, colourOnly: (v) => typeof v === 'boolean' },
-  try: {
-    key: Number.isInteger,
-    width: Number.isInteger,
-    field: (v) => isRecord(v) && isStringOrNull(v.list) && typeof v.key === 'string',
-  },
   look: { key: Number.isInteger, width: Number.isInteger },
   explain: { key: Number.isInteger, width: Number.isInteger, wanted: isListOf(WANTED, WANTED_MAX) },
 };
@@ -364,12 +349,6 @@ const ANSWERS: Record<FromFrame['type'], Shape> = {
     y: isWithin,
   },
   checked: { key: Number.isInteger, reason: isStringOrNull, findings: isFindings, dropped: Number.isInteger },
-  tried: {
-    key: Number.isInteger,
-    reason: isStringOrNull,
-    subject: (v) => v === null || isAnchor(v),
-    findings: isFindings,
-  },
   looked: {
     key: Number.isInteger,
     reason: isStringOrNull,

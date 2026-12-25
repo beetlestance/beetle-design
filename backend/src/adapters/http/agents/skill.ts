@@ -84,7 +84,7 @@ const content = `## Content that holds up
 
 People run **Break UI** on the live screens: it fills every bound field with believable worst-case content (long,
 missing, one-letter, empty, one and many rows) at the design's widths, at 320 px and with text at 200 %, and says what
-broke. What it tries comes from the content schema, so write that as the product really is:
+broke. Interface labels are tried as longer translations; what only those break is Fragile. What it tries comes from the content schema, so write that as the product really is:
 
 - Set \`x-kind\` on a field whose name does not say what it is, such as \`contact\` for an email. The kinds are
   ${kinds.join(', ')}; any other value is refused.

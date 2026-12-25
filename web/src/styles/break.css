@@ -405,6 +405,8 @@ button.st-select strong {
   overflow-wrap: anywhere;
 }
 .bk-code code {
+  padding: 0;
+  background: none;
   font: inherit;
 }
 .bk-sort,

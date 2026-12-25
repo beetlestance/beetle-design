@@ -18,13 +18,14 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
 - A design can say what a content field is with `x-kind` in `content.schema.json`; an unknown
   kind is refused when the design is saved.
 - `design.json` takes `rtl: true` for a design that supports right-to-left languages.
-- Groundwork for Break UI, not yet on any screen: field kinds, the content meant to break a
-  screen (Worst case, Empty, One, Many; the interface's own words stay) and notes for the builder. The idea and most of the
-  values are Emil Kowalski's break-ui skill (MIT).
-- Try content is now Break UI. Every live screen has Worst case, Empty, One and Many content and a
-  320 px look; the Findings tab and Checks list what breaks as Broken, Ugly and Fragile, numbered on
-  the page. Old `?try=` links open the screen as designed.
-- Trying content and checking a design are faster, with the same findings: a page's styles, components, tokens and
+- **Break UI** replaces Try content. Every live screen has Worst case, Empty, One and Many content and can be looked
+  at 320 px wide, with text at 200 % and right to left. **Break it** fills every field at once with worst-case content
+  made from the content schema and lists what breaks as Broken, Ugly and Fragile, numbered on the page, with how long
+  a value still fits, the cause and a CSS fix that was tried. Answers given in Try content keep holding. Old `?try=`
+  links open the screen as designed. The idea and most of the values are Emil Kowalski's break-ui skill (MIT).
+- Break UI and Checks remember their results in the browser, for each screen, so a new version checks again only the
+  screens that changed.
+- Checking a design is faster, with the same findings: a page's styles, components, tokens and
   schema are sent to it once for a design version, only the text that changed is redrawn where nothing else
   differs, and the checks measure each element once.
 - A list in a design can draw 1,000 rows (it was 500).
@@ -35,9 +36,6 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
   and what the builder's notes mean. The guide on checks describes Break UI.
 - Checks also report letters cut at the top or bottom (under Clipping), and wait for a page's fonts before measuring,
   so the same page gives the same sizes from run to run.
-- Groundwork for Break UI, not yet on any screen: the design frame can draw a page with text at 200 % or right to
-  left, find squashed avatars, wrapped badges, controls out of reach, cut letters and other breaks, and say the
-  cause with CSS it has tried on the page.
 
 ## 0.32.0
 

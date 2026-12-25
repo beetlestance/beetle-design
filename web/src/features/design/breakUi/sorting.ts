@@ -23,12 +23,22 @@ export function endedBy(
   return comment?.status === 'resolved' ? 'Listed again if it still breaks: its comment is resolved.' : undefined;
 }
 
-function covers(entry: DesignSorted, { from, problem }: Finding): boolean {
-  const size = from?.size;
+/** Whether the kept rule and the finding's are the same, or the kept value and its own. */
+function same({ problem }: DesignSorted, finding: Finding): boolean {
+  const [rule = '', kind] = problem.split(':');
+  if (kind !== undefined && finding.value !== kind) return false;
+  return finding.problem === problem || finding.rules.includes(rule);
+}
+
+/** The same problem at the same length or longer. An answer kept before Break UI of a value
+    that has no length names the value too: `touches-neighbour:missing`. */
+function covers(entry: DesignSorted, finding: Finding): boolean {
+  const size = finding.from?.size;
   const large = entry.size !== undefined && size !== undefined && size >= entry.size;
   // What cannot happen at one size cannot at a larger one either, whatever it breaks there.
   if (entry.choice === 'never' && large) return true;
-  return entry.problem === problem && (large || (entry.size === undefined && size === undefined));
+  if (!same(entry, finding)) return false;
+  return large || entry.problem.includes(':') || (entry.size === undefined && size === undefined);
 }
 
 export interface Sorting {

@@ -74,8 +74,8 @@ interface Links {
   measure: () => void;
 }
 
-/** `checked`, `tried`, `looked` and `explained` are the check page's answers; a pinch answers nothing. */
-type OfChecks = 'checked' | 'tried' | 'looked' | 'explained';
+/** `checked`, `looked` and `explained` are the check page's answers; a pinch answers nothing. */
+type OfChecks = 'checked' | 'looked' | 'explained';
 type Answer = Exclude<FromFrame, { type: 'ready' | 'unshared' | OfChecks | 'wheel' | 'gesture' }>;
 type Pass = Extract<Answer, { type: 'rects' | 'elements' | 'picked' | 'measured' | 'moved' }>;
 
@@ -104,7 +104,7 @@ function answered(message: Answer, links: Links) {
   ask();
 }
 
-const OF_CHECKS: readonly string[] = ['checked', 'tried', 'looked', 'explained'] satisfies OfChecks[];
+const OF_CHECKS: readonly string[] = ['checked', 'looked', 'explained'] satisfies OfChecks[];
 const isAnswer = (message: FromFrame & { key: number }): message is Answer => !OF_CHECKS.includes(message.type);
 
 interface Heard {

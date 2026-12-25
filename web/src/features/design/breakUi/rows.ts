@@ -66,7 +66,7 @@ export function sectionOf(rows: Row[]) {
       going,
       heading: all.length > 0 ? `Break UI · ${found}` : 'Break UI',
       said: `Done: ${found}`,
-      line: 'Kept in this browser until the design changes.',
+      line: 'Kept in this browser until a screen changes.',
       button: 'Break again',
     };
   const line = rows.length > 0 ? 'Finds the content that breaks a screen.' : 'No screen has content to try.';

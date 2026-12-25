@@ -77,11 +77,11 @@ It looks at each screen in these conditions:
 
 - the design's narrowest and widest size
 - 320 px
-- text at 200 %: the text itself is twice as large, not the whole page
-- right to left, when `design.json` says `"rtl": true`
+- text at 200 %, at the widest size: the text itself is twice as large, not the whole page
+- right to left, at the widest size, when `design.json` says `"rtl": true`
 
 To look at a live screen in one of them yourself, open the width beside the size buttons and choose under **Look at
-it**: **As picked**, **320 px wide** or **Text at 200 %**.
+it**: **As picked**, **320 px wide**, **Text at 200 %** or, for a design that supports it, **Right to left**.
 
 ### What broke
 
@@ -126,13 +126,14 @@ Break UI finds for the first time are asked about once. Viewers can read the ans
 
 ### What held up
 
-**What held up** lists the fields that were tried and did not break, with what was seen, such as "A missing title leaves
-a dash, not a gap". When nothing broke, the panel says what was tried.
+**What held up** lists the fields that were tried and did not break: how many values were tried, up to what length, and
+what the schema allows. When nothing broke, the panel says what was tried.
 
 ### Remembered results
 
-Results are kept in your browser, for each screen. A screen is checked again when its page, a component on it, its
-content, the tokens or a style that can apply to it changes, or when Beetle Design's own checks change.
+Results are kept in your browser, for each screen, so a new version shows them at once for the screens that did not
+change. A screen is checked again when its page, a component on it, its content or schema, the tokens or a style that
+can apply to it changes, or when Beetle Design's own checks change. **Checks** remembers its results the same way.
 
 ### What the content comes from
 

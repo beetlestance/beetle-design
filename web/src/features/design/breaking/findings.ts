@@ -3,6 +3,7 @@
 import { singular, wordsOf, type Schema } from '@beetle-design/contracts';
 import type { DesignSortRequest } from '@beetle-design/contracts';
 import type { Anchor } from '../../../../frame/protocol.js';
+import type { Use } from './rounds.js';
 import type { SetId } from './sets.js';
 import type { Fixture } from './fixture.js';
 
@@ -26,12 +27,18 @@ export interface Finding {
   text: string;
   /** The rule it breaks. A person's stored answer holds for the same field and rule. */
   problem: string;
+  /** Every rule the one fault breaks, `problem` among them. */
+  rules: string[];
   /** A few words for a line: "Runs off the screen". */
   message: string;
   /** A sentence or two. */
   happens: string;
   /** Where it shows: viewport ids and condition ids, the one it breaks at first first. */
   places: string[];
+  /** The places where the Worst case content shows it too. */
+  worst: string[];
+  /** What its own page is drawn with, over the Demo content. */
+  uses: Use[];
   /** The size it breaks from, for a text or a list. */
   from: { size: number; unit: 'character' | 'row' } | undefined;
   /** The longest that fits. */
@@ -42,7 +49,7 @@ export interface Finding {
   /** What to outline, the first one numbered. */
   anchors: Anchor[];
   /** The row of a list it is drawn in; left out, the widest copy is marked. */
-  row?: number;
+  row?: number | undefined;
   /** It counts only for a product that is translated. */
   if?: 'translated';
   /** It breaks only next to other long content. */
@@ -92,7 +99,7 @@ export const worstFirst = (findings: readonly Finding[]) =>
   [...findings].sort((a, b) => LEVELS.indexOf(a.level) - LEVELS.indexOf(b.level));
 
 /** Words that say little by themselves: what holds them is named too. */
-const GENERIC = new Set('title name email id count date status avatar label text url link type value'.split(' '));
+const GENERIC = new Set('title name email id count date due status avatar label text url link type value'.split(' '));
 
 /** "Assignee email" for `tasks.assignee.email`, "Task title" for `tasks.title`. */
 export function plainName(field: string, list: string | null): string {

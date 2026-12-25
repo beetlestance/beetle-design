@@ -8,14 +8,12 @@ import { elementsShown, hitAt, rectsOf, reveal } from './marks.js';
 import { measure } from './measure.js';
 import {
   parseToFrame,
-  type Anchor,
   type Explained,
   type FrameFinding,
   type FromFrame,
   type LoadPayload,
   type LookFinding,
   type ToFrame,
-  type TriedKey,
   type Shared,
   type Wanted,
 } from './protocol.js';
@@ -114,7 +112,6 @@ function redrawn(payload: LoadPayload, shared: number): string | null {
 /** What the check page adds to the runtime. */
 export interface CheckPage {
   check: (payload: LoadPayload, colourOnly: boolean) => Promise<{ findings: FrameFinding[]; dropped: number }>;
-  tried: (screenPath: string, field: TriedKey) => { subject: Anchor | null; findings: FrameFinding[] };
   looked: (screenPath: string) => { findings: LookFinding[]; dropped: number };
   explain: (screenPath: string, wanted: Wanted[]) => Explained[];
 }
@@ -138,7 +135,7 @@ async function ready(width: number): Promise<LoadPayload> {
   return shown;
 }
 
-type Asked = Extract<ToFrame, { type: 'check' | 'try' | 'look' | 'explain' }>;
+type Asked = Extract<ToFrame, { type: 'check' | 'look' | 'explain' }>;
 
 /** The answer to one question about the drawn page; a failure is said, not thrown. */
 async function answer(page: CheckPage, message: Asked): Promise<FromFrame> {
@@ -149,13 +146,6 @@ async function answer(page: CheckPage, message: Asked): Promise<FromFrame> {
       .then((at) => page.check(at, message.colourOnly))
       .then((found): FromFrame => ({ bd: 1, type: 'checked', key, reason: null, ...found }))
       .catch((e) => ({ bd: 1, type: 'checked', key, reason: failed(e), findings: [], dropped: 0 }));
-  if (message.type === 'try')
-    return ready(width)
-      .then((at): FromFrame => {
-        const { subject, findings } = page.tried(at.screenPath, message.field);
-        return { bd: 1, type: 'tried', key, reason: null, subject, findings };
-      })
-      .catch((e) => ({ bd: 1, type: 'tried', key, reason: failed(e), subject: null, findings: [] }));
   if (message.type === 'look')
     return ready(width)
       .then((at): FromFrame => ({ bd: 1, type: 'looked', key, reason: null, ...page.looked(at.screenPath) }))
@@ -183,7 +173,7 @@ let checking: Promise<void> | undefined;
 function heard(message: ToFrame, page: CheckPage | undefined): void {
   if (checking) return void checking.then(() => heard(message, page));
   if (message.type === 'load') return load(message);
-  if (message.type === 'check' || message.type === 'try' || message.type === 'look' || message.type === 'explain') {
+  if (message.type === 'check' || message.type === 'look' || message.type === 'explain') {
     if (page)
       checking = answer(page, message)
         .then(say)

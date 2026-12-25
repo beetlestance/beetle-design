@@ -1,4 +1,5 @@
 /* Shapes that long content pushes out of form: a picture or avatar squeezed, a badge on two lines. */
+import { declared, designRules } from '../fix/declared.js';
 import { rectOf, styleOf } from './measures.js';
 import { shownElements } from './problem.js';
 import { textNodes } from './visible.js';
@@ -56,7 +57,15 @@ function isSquashed(el: Element): boolean {
   if (height < 8 || height > SMALL || width > SMALL || styleOf(el).visibility !== 'visible') return false;
   const shape = ownShape(el);
   if (shape !== undefined && width / height < shape * SQUEEZED) return true;
-  return isRound(el) && isPainted(el) && width < height * SQUEEZED;
+  return isRound(el) && isPainted(el) && width < height * SQUEEZED && !hugs(el);
+}
+
+/** A round-cornered chip sized by its words is narrow because they are short, not because it is
+    squeezed: nobody gave it a width to lose. */
+function hugs(el: Element): boolean {
+  if (!text(el)) return false;
+  const rules = designRules();
+  return ['width', 'min-width', 'flex-basis'].every((property) => declared(rules, el, property) === undefined);
 }
 
 /** Pictures squeezed to nothing are not among what is shown, so they are looked for apart. */
@@ -95,12 +104,12 @@ function isChip(el: Element): boolean {
   return el.querySelector('div, p, ul, li, table') === null && !fills(el);
 }
 
-/** A small painted or bordered round-cornered box with a few words, or a button: one piece of text
-    in either, so not a row of a menu. */
+/** A small painted or bordered round-cornered box with a few words, or a button drawn as one (not a
+    button that reads as a link): one piece of text in either, so not a row of a menu. */
 function isBadge(el: Element): boolean {
   const words = text(el);
   if (!words || words.length > BADGE_TEXT || el.matches('pre, code') || textsIn(el).length !== 1) return false;
-  return el.matches('button, [role="button"]') || isChip(el);
+  return (el.matches('button, [role="button"]') && isPainted(el)) || isChip(el);
 }
 
 export function wrappedBadges(): Found[] {
