@@ -456,7 +456,9 @@ them. An old `?try=` link opens the screen as designed.
 
 - **In Findings**: "11 fields, not tried yet" with **Break it**; while it runs, the fields done, a bar
   and **Stop**; then the findings as **Broken**, **Ugly** and **Fragile**, each with the field, what
-  happens and the sizes, numbered; **What held up**, folded (open when nothing broke); **Break again**.
+  happens and the sizes, numbered; **What held up**, folded (open when nothing broke): a line for each
+  field of data with what fits, and one each for the navigation's words and the other labels (`held.ts`);
+  **Break again**.
   It is above the checks once it has run, below them before. Under a condition a line says how many
   findings show there.
 - **One finding** (`?break=field~problem`): the value, what happens, where, from what length and the
@@ -464,8 +466,8 @@ them. An old `?try=` link opens the screen as designed.
   Escape goes back. Opening one shows the state that has the field, the content it breaks with and a
   size or condition it shows at (the current one when it does). A link to a finding opens it only in
   a browser that has the screen's result.
-- **Marks** (`marks.ts`, drawn by `BreakMarks.tsx`): while Findings is open over a page that does not
-  run, with **Worst case** or one finding on the board, a hidden check page draws the same view and
+- **Marks** (`marks.ts`, drawn by `BreakMarks.tsx`): while Findings is open, or no panel is, over a
+  page that does not run, with **Worst case** or one finding on the board, a hidden check page draws the same view and
   looks at it (`useBoardLook.ts`). Every finding with one of its `ids` (`lookKey`s) there is marked, and
   no other: its parts outlined in red, amber or grey, and a number, a button that opens it, at the top
   right of the first: outside the text where the page has room. A finding the run looked for from this
@@ -473,7 +475,8 @@ them. An old `?try=` link opens the screen as designed.
   its field only while it is open. An element with several findings has one mark, the worst, or the open
   one. A finding opened over Worst case stays on Worst case when it shows there. Comment pins and
   unchosen check outlines are not drawn then.
-- **Checks**: **Break all N screens** (**Stop**, then **Break again**) and a line for each screen with
+- **Checks**: headed **Break UI** with the number of screens until a run is done, then the counts by
+  level. **Break all N screens** (**Stop**, then **Break again**) and a line for each screen with
   content fields and **Break it**: "waiting", "breaking, 6 of 11 fields" with a bar, its counts by
   level or "nothing broke". Counts open the findings, each with **Open in Review**. Once nothing is
   going the lines are worst first; with more than 8 screens those where nothing broke are folded.
@@ -487,10 +490,13 @@ them. An old `?try=` link opens the screen as designed.
 tab is hidden, **Stop** keeps what was found, a screen that fails does not stop the others, and
 leaving the design ends it.
 
-1. **Places** (`places.ts`): the narrowest and widest viewport, 320 px, and at the widest viewport
-   text at 200 % and, for an `rtl` design, right to left.
+1. **Places** (`places.ts`): the narrowest and widest viewport, 320 px, one viewport between them
+   when the design has three or more, and at the widest viewport text at 200 % and, for an `rtl`
+   design, right to left. The one between adds at most a quarter to the looks at a design with a phone
+   wider than 320 px.
 2. **Baseline**: the page as designed in each state at each place. Only what it does not have is
-   news (`lookKey`). What a condition alone breaks is a finding of the design's own content.
+   news (`lookKey`). A field counts as shown when its element is on this page or on a set's page that
+   fills it; only fields never shown, with no finding, are said to be not tried. What a condition alone breaks is a finding of the design's own content.
 3. **Sets**: whole fixtures (`rounds.ts`), every field at once. The conditions take sets without the
    interface's own words, so a translation and a condition are not mixed.
 4. **Field** (`attribute.ts`): each new problem is tried with one value alone, the nearest fields
@@ -569,8 +575,8 @@ with its own content has too (`lookKey`).
 CSS is added to the page one candidate at a time, the fewest declarations first, at most 60 for a
 finding. One is offered only when the finding is gone, nothing new is found and no text is left in a
 column a few letters wide; then it is taken out and scroll positions are put back. The selector is the
-design's rule that sets the property when it names only that part, else a class of the part or its
-`data-id`. With no CSS that works, `fix` is null, and `cause` is said only where the style itself shows
+design's rule that sets the property when it names only that part, else the design's classes that pick
+it out (its own, or a holder's before them), else its `data-id` (`selector.ts`). With no CSS that works, `fix` is null, and `cause` is said only where the style itself shows
 it. After 10 s the rest are left out, to be asked again.
 
 ### Sorting what breaks
