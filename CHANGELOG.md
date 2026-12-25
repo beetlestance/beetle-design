@@ -49,6 +49,7 @@ The review rules and the look of design v7. No database migration.
   or states that are gone are listed with how they looked, and can still be resolved or reopened.
 - The bottom bar of a direction's Review, or of a design with one named version, no longer draws two lines where Compare
   would be.
+- The screenshot Matrix on a tablet in portrait gives its counts a second row instead of cutting them.
 - Checks no longer fills the browser console with refused inline styles when a design's templates have them.
 
 
