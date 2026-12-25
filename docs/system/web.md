@@ -20,8 +20,9 @@ neither.
   menu of your organisations with their project counts, **Members and settings** for its Admin and
   **New organisation** for the Owner and installation Admins; with one organisation and none of
   those, the name alone. The browser remembers the one open (`app/organisations.ts`).
-- No answer for 400 ms: "Opening projects". No answer or a contract break: "Beetle Design is
-  not answering" with **Retry**, never an empty list.
+- No answer for 400 ms: "Opening projects". No answer: "Beetle Design is not
+  answering"; an answer that breaks its contract: what is wrong with it. Both with **Retry**, never
+  an empty list.
 - One row of title, search, chips and **Add project**, then **Uploads** not yet published (open with
   bytes and files sent, checking with images checked, polled every 2 s; refused with **Remove** and
   **Details** at `/uploads/{id}`), then a grid of cards: four in a row, two under 1240 px, one at

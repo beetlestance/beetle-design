@@ -7,6 +7,7 @@ import { OrgSwitcher } from '../../components/OrgSwitcher.js';
 import { useDelayed } from '../../components/useDelayed.js';
 import { addsProjects, roleOn, signInCode, useAccount, type Organisation } from '../../app/account.js';
 import { useOpenOrganisation } from '../../app/organisations.js';
+import { ApiError } from '../../app/api.js';
 import { ReadOnly } from '../../components/ReadOnly.js';
 import { Activity } from './Activity.js';
 import { AddProjectButton, AddProjectDialog } from './AddProject.js';
@@ -22,6 +23,10 @@ type Uploads = ReturnType<typeof useActivity>;
 type List = ProjectsResponse['projects'];
 
 const needsSignIn = (error: unknown) => signInCode(error) !== undefined;
+
+/** Silence is told as such; an answer that arrived and is wrong says what is wrong with it. */
+const saidOf = (error: unknown) =>
+  error instanceof ApiError && error.code !== 'unreachable' ? error.message : 'Beetle Design is not answering';
 
 /** When an upload in progress finishes or a new one starts, the project list may have changed. */
 function useProjectsFollowUploads(activity: Uploads) {
@@ -106,7 +111,7 @@ export function Home() {
   const activity = useActivity(addsProjects(session));
   const upload = useBundleUpload(open?.id);
   useProjectsFollowUploads(activity);
-  const failed = [projects, activity].filter((q) => q.isError && !needsSignIn(q.error));
+  const failed = [account, projects, activity].filter((q) => q.isError && !needsSignIn(q.error));
   const fetching = failed.some((q) => q.isFetching);
   const signedOut = needsSignIn(projects.error);
   return (
@@ -128,7 +133,7 @@ export function Home() {
             </button>
           }
         >
-          Beetle Design is not answering
+          {saidOf(failed[0]?.error)}
         </Banner>
       )}
     </Chrome>

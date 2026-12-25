@@ -13,7 +13,7 @@ const edited = new Set<HTMLInputElement>();
 
 /** A comment box or a dialog is open, or a field someone changed still holds something. */
 function holdsWork(): boolean {
-  if (document.querySelector('textarea, [contenteditable="true"], [aria-modal="true"]')) return true;
+  if (document.querySelector('textarea, [contenteditable="true"], .dialog[aria-modal="true"]')) return true;
   return [...edited].some((field) => field.isConnected && field.value !== '');
 }
 
