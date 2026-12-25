@@ -9,7 +9,7 @@ import type { Design, ScreenDef } from './model.js';
 import { stylesFor, type Names } from './styles.js';
 
 /** Raised when what a run makes of a page changes. The check page's own changes are in its name. */
-const RUN = 3;
+const RUN = 4;
 
 const KEYS = /^data-(k|v|each|when|bind-.+)$/;
 

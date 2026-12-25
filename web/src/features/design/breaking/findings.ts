@@ -14,6 +14,17 @@ export const LEVELS: readonly Level[] = ['broken', 'ugly', 'fragile'];
 export type ConditionId = '320' | 'text200' | 'rtl';
 export const CONDITION_IDS: readonly ConditionId[] = ['320', 'text200', 'rtl'];
 
+/** What a finding's page at one place has on it. */
+export interface Shown {
+  uses: Use[];
+  /** The field whose value does it there, in plain words. */
+  name: string;
+  text: string;
+  happens: string;
+  from: { size: number; unit: 'character' | 'row' } | undefined;
+  fits: number | undefined;
+}
+
 export interface Finding {
   /** Names it on its screen, in the link too; the same from run to run. */
   key: string;
@@ -35,14 +46,16 @@ export interface Finding {
   happens: string;
   /** Where it shows: viewport ids and condition ids, the one it breaks at first first. */
   places: string[];
+  /** By place: the page seen to show it there. A finding of the schema alone has none. */
+  at: Partial<Record<string, Shown>>;
   /** The `lookKey` of every problem that is part of this one: how a drawn page is asked whether
       it shows the finding. None for "no limit", which is not on any page. */
   ids: string[];
   /** The places where the Worst case content shows it too. */
   worst: string[];
-  /** What its own page is drawn with, over the Demo content. */
+  /** What its own page is drawn with where it breaks at the smallest size, over the Demo content. */
   uses: Use[];
-  /** The size it breaks from, for a text or a list. */
+  /** The smallest size it breaks from anywhere, for a text or a list. */
   from: { size: number; unit: 'character' | 'row' } | undefined;
   /** The longest that fits. */
   fits: number | undefined;
@@ -84,6 +97,8 @@ export interface ScreenResult {
   tried: string;
   /** The places looked at. */
   looked: string[];
+  /** By place: what the run put into the Worst case set there. */
+  worst: Partial<Record<string, Use[]>>;
   /** Fields the screen never showed, so nothing is known of them. */
   unseen: string[];
   /** Limits in the schema that are not understood. */

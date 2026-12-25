@@ -3,11 +3,14 @@
 import { useMemo } from 'react';
 import { useDesignReview } from '../reviewData.js';
 import type { ScreenDef, StateDef } from '../model.js';
+import type { Design } from '../model.js';
 import type { ReadyWorkspace } from '../workspace.js';
 import { useQueryChange } from '../view.js';
 import { screenContent } from '../breaking/screen.js';
-import { setOf } from '../breaking/sets.js';
-import { worstFirst, type Finding, type FindingPage, type ScreenResult } from '../breaking/findings.js';
+import { setOf, type SetId } from '../breaking/sets.js';
+import { worstWith } from '../breaking/worst.js';
+import { worstFirst, type Finding, type FindingPage, type ScreenResult, type Shown } from '../breaking/findings.js';
+import type { Use } from '../breaking/rounds.js';
 import { pageOf, useBreakResults } from '../breaking/store.js';
 import { CONTENT_SETS, conditionIn, drawnAt, setIn } from './link.js';
 import { unsorted, type Sorting } from './sorting.js';
@@ -28,20 +31,38 @@ export function useBreakLeft(project: string, workspace: ReadyWorkspace, screen:
 
 export type BreakLeft = ReturnType<typeof useBreakLeft>;
 
+/** A content set's page. After a run, Worst case has in it what broke at this size. */
+function useMade(
+  design: Design,
+  of: { screen: ScreenDef; profile: string; set: SetId | undefined; worst: Use[] | undefined },
+) {
+  const { screen, profile, set } = of;
+  const broke = set === 'worst' ? of.worst : undefined;
+  return useMemo(() => {
+    if (!set) return undefined;
+    const content = screenContent(design, screen, profile);
+    return broke ? worstWith(content, broke) : setOf(content, set);
+  }, [design, screen, profile, set, broke]);
+}
+
+/** An opened finding as it is at the size on the board: its page there, and what that has on it. */
+function useHere(design: Design, screen: ScreenDef, opened: Finding | undefined, place: string) {
+  const page = useMemo(() => opened && pageOf(design, screen, opened, place), [design, screen, opened?.at, place]);
+  const shown = opened?.at[place];
+  return { page, shown, openedHere: opened && { ...opened, ...shown } };
+}
+
 /** The content drawn instead of the profile's: a finding's own, else the chosen set's. One that
     Worst case shows too is left on it when it is on the board, with the others' marks. */
 function useContent(workspace: ReadyWorkspace, screen: ScreenDef, profile: string, on: On) {
   const [params] = useQueryChange();
   const { design } = workspace;
-  const { opened, page, place } = on;
+  const { opened, page, place, worst } = on;
   const chosen = setIn(params);
-  const kept = chosen === 'worst' && opened?.worst.includes(place) === true;
+  const kept = chosen === 'worst' && opened?.worst.includes(place) === true && opened.places.includes(place);
   const set = page && 'set' in page ? page.set : chosen;
   const own = page && 'fixture' in page && !kept ? page.fixture : undefined;
-  const made = useMemo(
-    () => (set ? setOf(screenContent(design, screen, profile), set) : undefined),
-    [design, screen, profile, set],
-  );
+  const made = useMade(design, { screen, profile, set, worst });
   return { set, own, fixture: own ?? made };
 }
 
@@ -50,13 +71,14 @@ interface On {
   opened: Finding | undefined;
   page: FindingPage | undefined;
   place: string;
+  worst: Use[] | undefined;
 }
 
 /** What the caption says of the content; undefined for the design's own. */
-function saidOf({ set, own }: ReturnType<typeof useContent>, opened: Finding | undefined): string | undefined {
+function saidOf({ set, own }: ReturnType<typeof useContent>, shown: Shown | Finding | undefined): string | undefined {
   if (!own) return CONTENT_SETS.find((s) => s.id === set)?.label;
-  const size = opened?.from && `${opened.from.size} ${opened.from.unit}${opened.from.size === 1 ? '' : 's'}`;
-  return [opened?.name, size].filter(Boolean).join(', ');
+  const size = shown?.from && `${shown.from.size} ${shown.from.unit}${shown.from.size === 1 ? '' : 's'}`;
+  return [shown?.name, size].filter(Boolean).join(', ');
 }
 
 export interface Board {
@@ -75,10 +97,11 @@ export function useBreakLook(workspace: ReadyWorkspace, screen: ScreenDef, board
   // Findings are the design's own: a direction has none.
   const key = direction ? null : params.get('break');
   const opened = breaks.all.find((f) => f.key === key);
-  const page = useMemo(() => opened && pageOf(design, screen, opened), [design, screen, opened?.key]);
   const condition = conditionIn(design, params);
   const place = condition ?? board.viewport.id;
-  const content = useContent(workspace, screen, board.profile.id, { opened, page, place });
+  const { page, shown, openedHere } = useHere(design, screen, opened, place);
+  const worst = breaks.result.worst[place];
+  const content = useContent(workspace, screen, board.profile.id, { opened, page, place, worst });
   const drawn = drawnAt(design, board.viewport, condition);
   const asks = !direction && board.marked && (opened !== undefined || content.set === 'worst');
   const view = asks
@@ -91,11 +114,15 @@ export function useBreakLook(workspace: ReadyWorkspace, screen: ScreenDef, board
   return {
     ...breaks,
     opened,
+    openedHere,
     condition,
+    place,
+    /** The page is asked what to mark. */
+    asks,
     fixture: content.fixture,
     viewport: drawn.viewport,
     conditions: drawn.conditions,
-    said: saidOf(content, opened),
+    said: saidOf(content, shown ?? opened),
     marks: seen ? marksOf(breaks, { opened, seen, place }) : [],
     /** The board is still being looked at. */
     looking: asks && !seen,

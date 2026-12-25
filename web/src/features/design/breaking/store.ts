@@ -18,7 +18,8 @@ import { profileOf, screenContent, type ScreenContent } from './screen.js';
 const isRun = (v: unknown): v is Run =>
   typeof v === 'object' &&
   v !== null &&
-  ['findings', 'held', 'unseen', 'unknown'].every((k) => Array.isArray(Reflect.get(v, k)));
+  ['findings', 'held', 'unseen', 'unknown'].every((k) => Array.isArray(Reflect.get(v, k))) &&
+  typeof Reflect.get(v, 'worst') === 'object';
 
 const shelf = shelfOf<Run>('beetle-design.break.1', isRun);
 
@@ -106,6 +107,7 @@ const NEW: Run = {
   held: [],
   unseen: [],
   unknown: [],
+  worst: {},
   reason: null,
 };
 
@@ -169,7 +171,7 @@ function lookedAt(design: Design) {
 function resultOf(design: Design, screen: ScreenDef): ScreenResult {
   const run = runFor(stampFor(design, screen));
   const fields = contentOf(design, screen).fields.length;
-  const none = { done: 0, findings: [], held: [], unseen: [], unknown: [], reason: null };
+  const none = { done: 0, findings: [], held: [], unseen: [], unknown: [], worst: {}, reason: null };
   return { ...(run ?? { state: 'none' as const, ...none }), fields, ...lookedAt(design) };
 }
 
@@ -199,9 +201,10 @@ export function useBreakResults(design: Design): ReadonlyMap<string, ScreenResul
   return useMemo(() => new Map(design.screens.map((s) => [s.id, resultOf(design, s)] as const)), [design, changed]);
 }
 
-/** What the page of a finding shows: the Demo content with the values that do it. */
-export function pageOf(design: Design, screen: ScreenDef, finding: Finding): FindingPage {
-  return { fixture: withUses(contentOf(design, screen), finding.uses) };
+/** What the page of a finding shows at a place: the Demo content with the values that do it. */
+export function pageOf(design: Design, screen: ScreenDef, finding: Finding, place?: string): FindingPage {
+  const uses = finding.at[place ?? '']?.uses ?? finding.uses;
+  return { fixture: withUses(contentOf(design, screen), uses) };
 }
 
 /** The schema of a field a screen shows now: an answer given of another one has ended. */

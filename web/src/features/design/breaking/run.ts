@@ -4,19 +4,21 @@
 import { lookKey, WANTED_MAX, type Condition, type LookFinding } from '../../../../frame/protocol.js';
 import { drawingOf, type Design, type ScreenDef, type StateDef } from '../model.js';
 import { blame, longestFit, type Shows } from './attribute.js';
+import { worstFirst } from './findings.js';
 import { Bench } from './bench.js';
 import type { Fixture } from './fixture.js';
-import { findingsOf, representatives } from './group.js';
+import { findingsOf, membersOf, representatives } from './group.js';
 import { heldOf } from './held.js';
 import { unknownIn } from './limits.js';
 import { fieldOn } from './near.js';
-import type { Observed } from './observed.js';
+import type { Observed, Page } from './observed.js';
 import { placesOf, type Place } from './places.js';
 import type { Run } from './results.js';
-import { roundsOf, withUses, type Round } from './rounds.js';
+import { roundsOf, withUses, type Round, type Use } from './rounds.js';
 import { profileOf, screenContent, type ScreenContent } from './screen.js';
-import { setOf } from './sets.js';
+import { settle } from './settle.js';
 import { valuesOf } from './values.js';
+import { worstUses, worstWith } from './worst.js';
 
 export interface Control {
   stopped: () => boolean;
@@ -88,6 +90,7 @@ const observedOf = (found: LookFinding, state: StateDef, place: Place) => ({
   ...{ id: lookKey(found), rule: found.rule, level: found.level, anchors: found.anchors, row: found.row },
   part: found.part,
   ...{ state: state.id, places: [place.id], worst: [] },
+  ...{ seenIn: new Map<string, readonly Use[]>(), pages: new Map<string, Page | null>() },
   ...{ cause: undefined, fix: undefined, explained: false },
 });
 
@@ -158,24 +161,32 @@ async function baseline(going: Going, states: Looked[]): Promise<Looked[]> {
   return loads;
 }
 
+/** A break already traced, seen at another size. */
+function alsoAt(known: Observed, place: Place, uses: readonly Use[]): void {
+  if (!known.places.includes(place.id)) known.places.push(place.id);
+  if (!known.seenIn.has(place.id)) known.seenIn.set(place.id, uses);
+}
+
+/** The size one value does it from; several together keep theirs. */
+const fitOf = (content: ScreenContent, { use, together }: { use: Use; together: boolean }, shows: Shows) =>
+  together ? { from: use.size || undefined, fits: undefined } : longestFit(content, use, shows);
+
 /** A problem a set shows that the designed page does not. */
 async function trace(going: Going, found: LookFinding, state: StateDef, place: Place, round: Round) {
   const id = lookKey(found);
   const known = going.seen.get(id);
   // What a condition breaks by itself, and a value breaks without it, is the value's.
-  if (known && !(known.value === 'demo' && place.conditions.length === 0)) {
-    if (!known.places.includes(place.id)) known.places.push(place.id);
-    return;
-  }
+  if (known && !(known.value === 'demo' && place.conditions.length === 0)) return alsoAt(known, place, round.uses);
   const shows = showing(going, state, place, id);
   const blamed = await blame(going.content, found, round.uses, shows);
   if (!blamed) return;
   const { use, uses, together, translated } = blamed;
-  const fit = together ? { from: use.size || undefined, fits: undefined } : await longestFit(going.content, use, shows);
+  const fit = await fitOf(going.content, blamed, shows);
   going.seen.set(id, {
     ...observedOf(found, state, place),
     ...{ field: use.field, value: use.value, uses, together, translated, ...fit },
     places: [...new Set([place.id, ...(known?.places ?? [])])],
+    seenIn: new Map([...(known?.seenIn ?? []), [place.id, round.uses]]),
   });
 }
 
@@ -229,15 +240,31 @@ async function explain(going: Going, states: Looked[]) {
   }
 }
 
-/** Which problems the Worst case content shows too, for its marks on the board. */
+/** A page for each place of each finding so far, looked at where not yet known. */
+async function confirm(going: Going, states: Looked[]) {
+  const findings = membersOf(going.content, [...going.seen.values()]);
+  await settle(going.content, findings, going.places, (one, id, place) => {
+    const state = states.find((s) => s.state.id === id)?.state;
+    return state && showing(going, state, place, one.id);
+  });
+}
+
+/** Worst case at each place with what broke there put in, and which problems it shows, for its
+    marks on the board. */
 async function worstCase(going: Going, states: Looked[]) {
-  const fixture = setOf(going.content, 'worst');
-  for (const { state } of states)
-    for (const place of going.places) {
+  const findings = worstFirst(findingsOf(going.design, going.content, [...going.seen.values()], going.places));
+  const pages: Run['worst'] = {};
+  for (const place of going.places) {
+    const uses = worstUses(going.content, findings, place.id);
+    const fixture = worstWith(going.content, uses);
+    pages[place.id] = uses;
+    for (const { state } of states) {
       const keys = new Set((await lookAt(going, state, place, fixture)).map(lookKey));
       for (const one of going.seen.values())
         if (keys.has(one.id) && !one.worst.includes(place.id)) one.worst.push(place.id);
     }
+  }
+  going.control.update({ worst: pages });
 }
 
 /** The plain state first, then each other one that shows a field, with sets of its own fields. */
@@ -277,6 +304,7 @@ async function sets(going: Going, states: Looked[]) {
         if (round) await trySet(going, state, place, round);
       }
     await explain(going, states);
+    await confirm(going, states);
     tell(going, { done: fieldsDone(going, states, r) });
   }
 }
@@ -296,7 +324,6 @@ export async function runScreen(design: Design, screen: ScreenDef, control: Cont
     tell(going, {});
     await sets(going, states);
     await worstCase(going, states);
-    await explain(going, states);
     const findings = findingsOf(design, content, [...going.seen.values()], places);
     // One finding may speak for several fields that break alike.
     const broken = new Set([...findings, ...going.seen.values()].map((f) => f.field));

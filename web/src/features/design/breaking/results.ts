@@ -1,5 +1,6 @@
 /* One screen's run, as it goes and as it is remembered. */
 import type { Finding, Held, RunState } from './findings.js';
+import type { Use } from './rounds.js';
 
 export interface Run {
   state: Exclude<RunState, 'none'>;
@@ -9,5 +10,6 @@ export interface Run {
   held: Held[];
   unseen: string[];
   unknown: string[];
+  worst: Partial<Record<string, Use[]>>;
   reason: string | null;
 }

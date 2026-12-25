@@ -28,10 +28,10 @@ interface View {
 const spotKey = ({ anchor, copy }: Spot) => `${anchorKey(anchor)}|${copy}`;
 
 /** The parts of a finding the page has, the one it is told by first. */
-function spotsOf(finding: Finding, { seen, place }: View, result: ScreenResult): Spot[] {
-  // A run that looked from here and did not see it there: the page as designed has it.
-  const elsewhere = result.looked.includes(place) && !finding.places.includes(place) && !finding.worst.includes(place);
-  if (elsewhere) return [];
+function spotsOf(finding: Finding, { seen, place, opened }: View, result: ScreenResult): Spot[] {
+  // A run that looked from here lists what shows here; only those, and the open one, are marked.
+  const elsewhere = result.looked.includes(place) && !finding.places.includes(place);
+  if (elsewhere && finding !== opened) return [];
   const found = finding.ids.flatMap((id) => seen.get(id) ?? []);
   const told = (rule: string) => Number(rule !== finding.problem);
   return [...found]

@@ -61,14 +61,26 @@ export interface Fit {
   fits: number | undefined;
 }
 
-/** The smallest size that breaks, halved down from the one that did. */
-export async function longestFit(content: ScreenContent, use: Use, shows: Shows): Promise<Fit> {
+/** The two sizes to halve between, after looking at one that is likely the edge. */
+async function around(
+  at: (size: number) => Promise<boolean>,
+  [fine, breaks]: [number, number],
+  near: number | undefined,
+): Promise<[number, number]> {
+  if (near === undefined || near <= fine || near > breaks) return [fine, breaks];
+  if (!(await at(near))) return [near, breaks];
+  return (await at(near - 1)) ? [fine, near - 1] : [near - 1, near];
+}
+
+/** The smallest size that breaks, halved down from the one that did. `near` is where it broke
+    elsewhere, looked at first: often it is the same here. */
+export async function longestFit(content: ScreenContent, use: Use, shows: Shows, near?: number): Promise<Fit> {
   const field = content.fields.find((f) => f.name === use.field);
   const size = field && valuesOf(field).find((v) => v.id === use.value)?.size;
   if (!size) return { from: undefined, fits: undefined };
   const at = (n: number) => shows([{ ...use, size: n }]);
   if (use.size <= size.min || (await at(size.min))) return { from: Math.min(use.size, size.min), fits: undefined };
-  let [fine, breaks] = [size.min, use.size];
+  let [fine, breaks] = await around(at, [size.min, use.size], near);
   while (breaks - fine > 1) {
     const middle = Math.floor((fine + breaks) / 2);
     if (await at(middle)) breaks = middle;
