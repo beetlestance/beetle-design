@@ -130,9 +130,27 @@ button.dz-back {
 .has-sides.is-focus .rv-stage {
   padding-left: var(--space-24);
 }
-@media (min-width: 1101px) {
-  .has-sides:has(.rv-comments) .rv-stage {
+@media (min-width: 1240px) {
+  .rv:has(.rv-comments) .rv-stage {
     padding-right: 392px;
+  }
+}
+/* Below that the right panel stands under the screenshot, as on a design, so the picture keeps its
+   width. */
+@media (min-width: 761px) and (max-width: 1239px) {
+  .rv:not(.is-focus):has(.rv-comments) .rv-stage {
+    padding-bottom: calc(44dvh + 12px);
+    --avail: calc(56dvh - var(--stage-top) - 30px);
+  }
+  .rv:has(.rv-stage) .rv-comments {
+    top: 56dvh;
+    width: auto;
+  }
+  .rv.has-sides:has(.rv-stage) .rv-comments {
+    left: 264px;
+  }
+  .rv.no-side:has(.rv-stage) .rv-comments {
+    left: var(--edge);
   }
 }
 .has-sides.is-focus .dz-rail {

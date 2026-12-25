@@ -45,7 +45,7 @@ The review rules and the look of design v7. No database migration.
   that filter, and a cell that opens its findings under its row. Old links lead to it.
 - Review of screenshots has a side panel with the theme, every screen and state, and what needs you. It replaces the
   All cases list and case details. Previous and next step through the states in its order.
-- Comments and findings are two tabs of one right panel. An approval can be undone. Comments on screenshots, screens
+- Comments and findings are two tabs of one right panel, under the screenshot on a tablet. An approval can be undone. Comments on screenshots, screens
   or states that are gone are listed with how they looked, and can still be resolved or reopened.
 
 
