@@ -16,7 +16,7 @@
 }
 /* A phone has no second pill where the screen has no review loop. */
 @media (max-width: 760px) {
-  .rv:not(:has(.rv-bar > .rv-loop)) {
+  .rv:not(:has(.rv-bar > .rv-loop:not(.dr-step))) {
     --row2: calc(var(--edge) + 60px);
     --stage-top: 80px;
   }
@@ -122,7 +122,7 @@
   .rv-bar > .rv-tabs,
   .rv-bar > .rv-end,
   .rv-bar > * + *::before,
-  .rv-bar:not(:has(> .rv-loop, > .read-only-pill)) {
+  .rv-bar:not(:has(> .rv-loop:not(.dr-step), > .read-only-pill)) {
     display: none;
   }
   .rv-bar > .rv-loop {
