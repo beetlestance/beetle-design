@@ -6,7 +6,8 @@ React Router 7, TanStack Query 5, Geist from `@fontsource-variable/geist`. No No
 - Three pages (`vite.config.ts`): the app, and in `frame/` the design runtime in its sandbox
   (`runtime.ts`, `listen.ts`, `render.ts`, `protocol.ts`, the only module the app shares with it, and `patch.ts`, which changes only the text where a
   load allows it)
-  and the same with the checks (`check.ts`, `checks/`, axe-core); `measure.ts` says how each element is drawn, for Compare. The build inlines them into
+  and the same with the checks (`check.ts`, `checks/`, axe-core; `checks/look.ts` is Break UI's,
+  `fix/` finds a cause and tries CSS; `conditions.ts` is text at 200 % and right to left); `measure.ts` says how each element is drawn, for Compare. The build inlines them into
   `frame/index.html` and `frame/check.html` and writes their CSP to `dist/frame-headers.conf`.
 - `preview/` is a handoff's `preview.html`, one file that opens from disk; `build/` inlines it and the frame's pages.
 - Layout: `src/app` (router, query client, API client, `people.ts`, `account.ts`),
@@ -44,7 +45,7 @@ React Router 7, TanStack Query 5, Geist from `@fontsource-variable/geist`. No No
   `breaks.ts`, `store.ts`, `kept.ts`, `../workers.ts`; `frame/tried.ts` answers), behind Break UI's
   store until its own run replaces it;
   Content meant to break a screen: `breaking/` (pure: `catalog.ts` and `values.ts` say what a
-  field is given, `sets.ts` and `rounds.ts` make whole fixtures, `screen.ts` and `bound.ts` say
+  field is given, `sets.ts` and `rounds.ts` make whole fixtures, `limits.ts` names what has no limit, `screen.ts` and `bound.ts` say
   what a screen shows; `findings.ts` what a run says, `store.ts` the run as the screens see it,
   `standIn.ts`);
   Break UI's screens: `breakUi/` (`useBreakLook.ts` what Review's board shows, `link.ts`,

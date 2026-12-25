@@ -3,21 +3,25 @@
    the runtime draws it and answers. A new load re-renders in place.
    In Run mode a [data-opens="id"] element toggles the element with that data-id, Escape or a
    click outside closes it, and the viewer is told so it can follow the state. */
+import { applyConditions, clearConditions, refreshConditions } from './conditions.js';
 import { elementsShown, hitAt, rectsOf, reveal } from './marks.js';
 import { measure } from './measure.js';
 import {
   parseToFrame,
   type Anchor,
+  type Explained,
   type FrameFinding,
   type FromFrame,
   type LoadPayload,
+  type LookFinding,
   type ToFrame,
   type TriedKey,
   type Shared,
+  type Wanted,
 } from './protocol.js';
 import { drawnAnew, patch, watchHands } from './patch.js';
 import { byId, draw, type Read } from './render.js';
-import { settle, still } from './still.js';
+import { fontsReady, settle, still } from './still.js';
 
 let shown: LoadPayload | undefined;
 /** The shared content this frame holds (protocol.ts). */
@@ -82,6 +86,7 @@ function load({ payload: page, shared }: Extract<ToFrame, { type: 'load' }>) {
 function unheld(key: number) {
   shown = undefined;
   drawn = undefined;
+  clearConditions();
   document.body.replaceChildren();
   say({ bd: 1, type: 'unshared', key });
 }
@@ -94,7 +99,10 @@ function changed(payload: LoadPayload, shared: number): boolean {
 function redrawn(payload: LoadPayload, shared: number): string | null {
   const scroll = shown?.screenPath === payload.screenPath ? window.scrollY : 0;
   const motion = still(payload.still === true);
+  // Before the page is drawn again: the body outlives a drawing.
+  clearConditions();
   const { reason, reads } = draw(payload);
+  applyConditions(payload.conditions);
   motion.held();
   drawnAnew();
   drawn = reason === null ? { shared, reads } : undefined;
@@ -107,6 +115,8 @@ function redrawn(payload: LoadPayload, shared: number): string | null {
 export interface CheckPage {
   check: (payload: LoadPayload, colourOnly: boolean) => Promise<{ findings: FrameFinding[]; dropped: number }>;
   tried: (screenPath: string, field: TriedKey) => { subject: Anchor | null; findings: FrameFinding[] };
+  looked: (screenPath: string) => { findings: LookFinding[]; dropped: number };
+  explain: (screenPath: string, wanted: Wanted[]) => Explained[];
 }
 
 /** The viewer resizes the frame and asks at once; the new size arrives here a moment later. */
@@ -118,29 +128,44 @@ async function sized(width: number) {
   }
 }
 
-async function checked({ check }: CheckPage, message: Extract<ToFrame, { type: 'check' }>) {
-  const { key, width, colourOnly } = message;
-  try {
-    if (!shown) throw new Error('nothing is drawn');
-    await sized(width);
-    settle();
-    say({ bd: 1, type: 'checked', key, reason: null, ...(await check(shown, colourOnly)) });
-  } catch (error) {
-    say({ bd: 1, type: 'checked', key, reason: `The checks failed: ${String(error)}`, findings: [], dropped: 0 });
-  }
+/** The page on screen at the width asked for, with its fonts and with nothing still moving in. */
+async function ready(width: number): Promise<LoadPayload> {
+  if (!shown) throw new Error('nothing is drawn');
+  await sized(width);
+  await fontsReady();
+  refreshConditions();
+  settle();
+  return shown;
 }
 
-async function tryOut({ tried }: CheckPage, message: Extract<ToFrame, { type: 'try' }>) {
-  const { key, width, field } = message;
-  try {
-    if (!shown) throw new Error('nothing is drawn');
-    await sized(width);
-    settle();
-    const { subject, findings } = tried(shown.screenPath, field);
-    say({ bd: 1, type: 'tried', key, reason: null, subject, findings });
-  } catch (error) {
-    say({ bd: 1, type: 'tried', key, reason: `The checks failed: ${String(error)}`, subject: null, findings: [] });
-  }
+type Asked = Extract<ToFrame, { type: 'check' | 'try' | 'look' | 'explain' }>;
+
+/** The answer to one question about the drawn page; a failure is said, not thrown. */
+async function answer(page: CheckPage, message: Asked): Promise<FromFrame> {
+  const { key, width } = message;
+  const failed = (error: unknown) => `The checks failed: ${String(error)}`;
+  if (message.type === 'check')
+    return ready(width)
+      .then((at) => page.check(at, message.colourOnly))
+      .then((found): FromFrame => ({ bd: 1, type: 'checked', key, reason: null, ...found }))
+      .catch((e) => ({ bd: 1, type: 'checked', key, reason: failed(e), findings: [], dropped: 0 }));
+  if (message.type === 'try')
+    return ready(width)
+      .then((at): FromFrame => {
+        const { subject, findings } = page.tried(at.screenPath, message.field);
+        return { bd: 1, type: 'tried', key, reason: null, subject, findings };
+      })
+      .catch((e) => ({ bd: 1, type: 'tried', key, reason: failed(e), subject: null, findings: [] }));
+  if (message.type === 'look')
+    return ready(width)
+      .then((at): FromFrame => ({ bd: 1, type: 'looked', key, reason: null, ...page.looked(at.screenPath) }))
+      .catch((e) => ({ bd: 1, type: 'looked', key, reason: failed(e), findings: [], dropped: 0 }));
+  return ready(width)
+    .then((at): FromFrame => {
+      const findings = page.explain(at.screenPath, message.wanted);
+      return { bd: 1, type: 'explained', key, reason: null, findings };
+    })
+    .catch((e) => ({ bd: 1, type: 'explained', key, reason: failed(e), findings: [] }));
 }
 
 /** Nothing is answered for a page that could not be drawn, or when the frame never gets the width
@@ -158,10 +183,11 @@ let checking: Promise<void> | undefined;
 function heard(message: ToFrame, page: CheckPage | undefined): void {
   if (checking) return void checking.then(() => heard(message, page));
   if (message.type === 'load') return load(message);
-  if (message.type === 'check' || message.type === 'try') {
-    if (!page) return;
-    const answer = message.type === 'check' ? checked(page, message) : tryOut(page, message);
-    checking = answer.finally(() => (checking = undefined));
+  if (message.type === 'check' || message.type === 'try' || message.type === 'look' || message.type === 'explain') {
+    if (page)
+      checking = answer(page, message)
+        .then(say)
+        .finally(() => (checking = undefined));
     return;
   }
   if (message.type === 'measure') return void measured(message).catch(() => undefined);
@@ -226,6 +252,7 @@ export function listen(page?: CheckPage) {
   pinches();
   watchHands();
   window.addEventListener('resize', moved);
+  window.addEventListener('resize', () => checking ?? refreshConditions());
   document.addEventListener('scroll', moved, true);
   document.addEventListener('transitionend', moved);
   document.addEventListener('click', onClick);

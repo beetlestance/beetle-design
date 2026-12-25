@@ -23,6 +23,11 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
   README and in `handoff.json` (`notes`, optional).
 - The agent skill and the guides say how to describe content for Break UI (`x-kind`, real limits, `required`, `rtl`)
   and what the builder's notes mean. The guide on checks describes Break UI.
+- Checks also report letters cut at the top or bottom (under Clipping), and wait for a page's fonts before measuring,
+  so the same page gives the same sizes from run to run.
+- Groundwork for Break UI, not yet on any screen: the design frame can draw a page with text at 200 % or right to
+  left, find squashed avatars, wrapped badges, controls out of reach, cut letters and other breaks, and say the
+  cause with CSS it has tried on the page.
 
 ## 0.32.0
 

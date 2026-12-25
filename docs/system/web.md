@@ -390,7 +390,8 @@ frame, closed 10 s after nothing is left to check (`CheckRunner.tsx`) draws a co
 `checked`: rule, severity, element (`data-id` and file), message, measurement. Within one look the checks share
 what they measure (boxes, computed styles, which elements show, lines of text; `checks/measures.ts`),
 and nothing is kept for the next look. Two frames draw at once
-(one on a small machine, `workers.ts`), each its share of the combinations. Results stay in the
+(one on a small machine, `workers.ts`), each its share of the combinations.
+Before it measures, a look waits up to 3 s for the fonts the page uses. Results stay in the
 page's memory for the last four versions; nothing is sent to the server. Findings never hold back
 a decision. The browser and system are named beside the results (`app/browser.ts`, from the User-Agent; the parser
 is `contracts/src/browser.ts`, shared with sessions), because fonts and engines lay a page out differently; a comment and a
@@ -403,7 +404,7 @@ sorted break keep the name.
 | Status tones | An element with `data-tone="x"` that paints with none of the tokens `color.x`, `color.x-*`, itself or in its parts, or a tone without tokens |
 | Token drift | A colour, font size, radius or spacing that no token of the skin gives, judged where it is set |
 | Overflow | The page scrolls sideways (names what reaches past the edge, or whose text does), or an element scrolls both down and sideways |
-| Clipping | Text partly hidden by a box around it, with no ellipsis or line limit (text hidden whole, or reached by scrolling, is not reported); text that spills out of its box or the one around it, when that is drawn (a background, or borders on two sides) |
+| Clipping | Text partly hidden by a box around it, with no ellipsis or line limit (text hidden whole, or reached by scrolling, is not reported); letters whose ink is cut at the top or bottom by more than a pixel (measured from the font's glyphs, so a tight line height counts only when the letters really reach); text that spills out of its box or the one around it, when that is drawn (a background, or borders on two sides) |
 | Overlap | Text or a control over another, when neither is positioned, moved, pulled by a negative margin or in the other's grid cell |
 
 - Review checks the combination on view. Checks, while open, checks every
@@ -488,6 +489,44 @@ time: Try content's looks took 39 and 40 s before and 13 and 13 s after, Checks'
 before and 12 and 13 s after, with peak memory within 100 MB. One list screen of 1,000 rows (5,000 elements)
 drawn in the check frame at 390 px took about 0.7 s to check, 0.4 s for colours only and up to 0.5 s for a
 look of Try content; the check frame grew by about 250 MB while checking it, against 170 MB at 500 rows.
+
+### Break UI in the check page
+
+Three things the Break UI run and the live screens ask of the frame; no screen uses them yet.
+
+**Conditions.** A load may name `conditions`: `text200` (every element's computed font size doubled,
+and a line height given in `px` or `rem`; boxes stay, as with a browser's text-only zoom; `conditions.ts`)
+and `rtl` (`dir="rtl"` on the document). Both pages apply them, so a live screen can be looked at in
+them. They are undone exactly before the next drawing, and a load with other conditions draws again.
+`rtl` turns the direction only; a design that places things with `left` and `right` shows that.
+
+**`look`** answers `looked`: every finding on the page (`checks/look.ts`), with rule, level, message,
+what happens, anchors and the list row. It is not compared with anything in the frame: most designs
+have cut text, touching parts or wrapped buttons on purpose, so the caller leaves out what the page
+with its own content has too (`lookKey`).
+
+| Rule | Level | Finds |
+| --- | --- | --- |
+| `page-scrolls-sideways`, `scrolls-both-ways`, `text-spills-out`, `lies-over-another`, `unformatted-value` | broken (`scrolls-both-ways` ugly) | As Checks do; right to left is measured from the right |
+| `text-cut-off` | broken | As Checks do, and lines hidden whole below a box's fixed height |
+| `out-of-reach` | broken | A button, link or field cut away by what is around it, outside a page that does not scroll there, or squeezed to nothing |
+| `squashed` | ugly | A picture, icon or round avatar narrower than its shape |
+| `badge-wraps` | ugly | A button, or a small painted box with one piece of text, on more than one line |
+| `touches-neighbour` | ugly | Two elements with ids side by side with less than 1 px between them |
+| `letters-cut` | ugly | As Checks do |
+| `cut-no-way-to-read` | fragile | Cut with an ellipsis or a line limit, with no `title`, link or `data-opens` around it |
+
+"No limit in the schema" is of the content, not the page: `breaking/limits.ts`.
+
+**`explain`** takes findings (rule and anchors, up to 50) and answers each with a cause and a fix
+(`frame/fix/`). The usual reasons are read from the computed and written styles (a minimum width of
+`auto`, a fixed width or height, `nowrap`, a `1fr` grid column, shrinking, a tight line height). Their
+CSS is added to the page one candidate at a time, the fewest declarations first, at most 60 for a
+finding. One is offered only when the finding is gone, nothing new is found and no text is left in a
+column a few letters wide; then it is taken out and scroll positions are put back. The selector is the
+design's rule that sets the property when it names only that part, else a class of the part or its
+`data-id`. With no CSS that works, `fix` is null, and `cause` is said only where the style itself shows
+it. After 10 s the rest are left out, to be asked again.
 
 ### Sorting what breaks
 
