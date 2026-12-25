@@ -28,7 +28,10 @@ export interface ProjectSummary {
   name: string;
   kind: ProjectKind;
   createdAt: string;
-  latest: (RevisionInfo & { review: ReviewProgress }) | null;
+  /** `number` counts the project's revisions, so the newest one reads as "v3". */
+  latest: (RevisionInfo & { number: number; review: ReviewProgress }) | null;
+  /** A design's review, read against the screens of its newest version; null for screenshots. */
+  design: (ReviewProgress & { screens: number }) | null;
 }
 
 /** The installation's own projects (the shipped sample, `_sample`) have ids that start with `_`:

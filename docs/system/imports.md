@@ -62,5 +62,5 @@ A dry run with `keep=true` answers `staged: { id, expiresAt }` and keeps its fol
 `POST /api/v1/imports/staged/{id}` (owner, no body) publishes it through steps 5 and 6 and
 answers 202. The id is single use (then 410 `staged_import_gone`), expires after 15 minutes,
 at most three are kept (a fourth drops the oldest), and lives in memory only: after a restart
-404 `staged_import_not_found`. The page's **Upload screenshots** uses this for Playwright
+404 `staged_import_not_found`. The page's **Upload a .zip** uses this for Playwright
 output: check once, then publish.

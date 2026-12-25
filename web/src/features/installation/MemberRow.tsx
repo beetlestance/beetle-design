@@ -89,14 +89,17 @@ export function MemberRow(props: Props) {
   return (
     <li className="ac-row ac-members">
       <Person member={member} />
-      <div>
+      <div className="ac-role">
         <Role {...props} />
       </div>
-      <div>
+      <div className="ac-proj">
         <Projects {...props} />
       </div>
-      <div className="dim">{member.you ? 'Now' : when(member.lastSeenAt)}</div>
-      <div>
+      <div className="dim ac-seenat">
+        <span className="ac-narrow">{member.you || !member.lastSeenAt ? '' : 'Last seen '}</span>
+        {member.you ? 'Now' : when(member.lastSeenAt)}
+      </div>
+      <div className="ac-acts">
         {!locked(props) && member.status !== 'blocked' && (
           <button
             type="button"

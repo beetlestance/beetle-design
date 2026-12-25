@@ -542,20 +542,6 @@
   box-shadow: none;
 }
 
-/* Home: a design's thumbnails and badge. */
-.hp-thumb.dz-thumb .dz-iframe {
-  position: absolute;
-  top: 0;
-  left: 0;
-}
-.hp-body a.hp-name:has(+ .dz-kind) {
-  display: inline;
-}
-.hp-body .dz-kind {
-  margin-left: var(--space-8);
-  vertical-align: 1px;
-}
-
 /* Narrow (docs/system/web.md): the version moves into the "⋯" menu, the rails become a bottom
    sheet opened from the dock, and the stage starts below the loop. */
 @media (max-width: 760px) {

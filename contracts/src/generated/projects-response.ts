@@ -23,7 +23,8 @@ export const projectsResponseSchema = {
           "name",
           "kind",
           "createdAt",
-          "latest"
+          "latest",
+          "design"
         ],
         "properties": {
           "id": {
@@ -59,6 +60,7 @@ export const projectsResponseSchema = {
                   "id",
                   "label",
                   "createdAt",
+                  "number",
                   "summary",
                   "review"
                 ],
@@ -76,6 +78,11 @@ export const projectsResponseSchema = {
                   "createdAt": {
                     "type": "string",
                     "format": "date-time"
+                  },
+                  "number": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "description": "How many revisions the project has: this newest one's number."
                   },
                   "summary": {
                     "type": "object",
@@ -126,14 +133,15 @@ export const projectsResponseSchema = {
                     }
                   },
                   "review": {
-                    "description": "The project's review read against this revision: its cases by status (approved, changes requested, fixed and to be checked), and the open or reopened comments on its cases. The rest of summary.cases is undecided.",
+                    "description": "The project's review read against this revision: its cases by status (approved, changes requested, fixed and to be checked), and the open or reopened comments and the fixed ones on its cases. The rest of summary.cases is undecided.",
                     "type": "object",
                     "additionalProperties": false,
                     "required": [
                       "approved",
                       "changes",
                       "fixed",
-                      "openComments"
+                      "openComments",
+                      "fixedComments"
                     ],
                     "properties": {
                       "approved": {
@@ -151,8 +159,58 @@ export const projectsResponseSchema = {
                       "openComments": {
                         "type": "integer",
                         "minimum": 0
+                      },
+                      "fixedComments": {
+                        "type": "integer",
+                        "minimum": 0
                       }
                     }
+                  }
+                }
+              }
+            ]
+          },
+          "design": {
+            "description": "A design's screens at its newest version by status (approved, changes requested, fixed and to be checked; the rest is undecided), and its open or reopened and its fixed comments. Null for screenshots.",
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "screens",
+                  "approved",
+                  "changes",
+                  "fixed",
+                  "openComments",
+                  "fixedComments"
+                ],
+                "properties": {
+                  "screens": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "approved": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "changes": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "fixed": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "openComments": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "fixedComments": {
+                    "type": "integer",
+                    "minimum": 0
                   }
                 }
               }

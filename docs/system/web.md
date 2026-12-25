@@ -9,13 +9,22 @@ it. Review state, comparison and export screens are in [review](review.md),
 
 - No answer for 400 ms: "Opening projects". No answer or a contract break: "Beetle Design is
   not answering" with **Retry**, never an empty list.
-- **Uploads** first (open with bytes and files sent, checking with images checked, polled
-  every 2 s; refused with **Remove** and **Details** at `/uploads/{id}`), then **Projects**
-  (three thumbnails, name, "Revision … · imported …", review progress, **Remove** behind a
-  confirm dialog), then **Examples**: ids starting with `_`, not counted in Projects.
-- With no project of one's own: cards **Push from a project** and **Upload screenshots** (a
-  bundle .zip read by `home/upload` and sent like a push; Playwright output opens the
-  [import dialog](imports.md#staged-imports)). **Add project** opens the same cards in a modal.
+- One row of title, search, chips and **Add project**, then **Uploads** not yet published (open with
+  bytes and files sent, checking with images checked, polled every 2 s; refused with **Remove** and
+  **Details** at `/uploads/{id}`), then a grid of cards: four in a row, two under 1240 px, one at
+  600 px and under. Examples (ids starting with `_`) are cards marked **Example**.
+- A card (`ProjectCard.tsx`): one picture (a design's first screen live, else a thumbnail of the
+  newest revision), the name, a dot for a design, one status line and the progress bar. A design
+  counts screens and names the states that do not load, checked in this browser; screenshots count
+  states. Its version and date show on hover and focus, and on touch are in the card's menu (under
+  the status where there is no menu). The menu has **Remove**, for the project's Admin.
+- Search is by name. The chips' counts do not follow the search (`tally.ts`): **Needs you** is a fix
+  to check or something not decided; **Changes requested**; **Approved** (everything is);
+  **Examples**. Nothing to show says why in the middle, with one way out.
+- With no project at all: "No projects yet." and **Add project**. Its dialog has three cards: With
+  your agent (the MCP address, the Claude Code command, a first request), Command line (install,
+  sign in, push; Create a token) and Upload a .zip (read by `home/upload` and sent like a push;
+  Playwright output opens the [import dialog](imports.md#staged-imports)).
 - An unknown `/projects/sample/...` link points to `_sample` with the same query.
 
 ## Shared look
@@ -62,7 +71,9 @@ Installation (`/installation`, `features/installation`, Owner and Admins), tabs 
   shows once in a second dialog that Escape does not close. Others than the Owner and Admins
   have the same list of their own at `/tokens`; **Your tokens** in the account menu opens it, with
   the **Connect an agent** row (`components/ConnectAgent.tsx`) below the list.
-- **Audit:** filters by kind, actor, project and window; **Load more**.
+- **Audit:** filters by kind, actor, project and window in one row, with **Clear filters** once one
+  is set; **Load more**. At 760 px and under a row is what happened and when, then one muted
+  sentence; Members rows do the same.
 
 Consent (`/consent?request=`, `features/consent`): where an MCP client's sign-in asks. Signed
 out, the sign-in card comes first and returns here. It shows the client's name (unverified), who
@@ -195,10 +206,9 @@ side, nothing here is drawn. The design is `/projects/{p}/design…`, the implem
 
 ## Designs (`features/design`)
 
-A design project shows on Home with a **Design · live** badge, three screens drawn live, its
-version (and the implementation's revision) and how many claimed combinations load. Its files are
-read once its row is on or within 240 px of the screen, and its screens drawn while it is, or while
-it is among the last rows that were (a ninth of the Matrix's cell limit, per list). It opens `/projects/{p}/design`. People do not edit
+A design project's card on [Home](#home-featureshome) draws its first screen live. Its files are
+read once the card is on or within 240 px of the screen, and the screen drawn while it is, or while
+it is among the last cards that were (a ninth of the Matrix's cell limit). It opens `/projects/{p}/design`. People do not edit
 a design (agents do, through the [API](designs.md#editing-api-agents)); they comment and decide in
 Review. The link carries `version`, `profile`, `skin`, `vp` and each view's choices.
 

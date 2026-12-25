@@ -7,7 +7,7 @@ sidebar:
 
 CI, scripts and agents call the installation with a personal access token. A token acts as the
 person who made it, on every project, and never does more than that person's role allows there.
-**Upload screenshots** in the browser uses your session and needs no token.
+**Upload a .zip** in the browser uses your session and needs no token.
 
 ## Create one
 

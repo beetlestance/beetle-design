@@ -1,6 +1,6 @@
 # Uploads, sample and removal
 
-Every client (the page's **Upload screenshots**, imports, the sample, `curl`) publishes a
+Every client (the page's **Upload a .zip**, imports, the sample, `curl`) publishes a
 bundle through the same steps. Code: `backend/src/application/` (`create-upload.ts`,
 `receive-chunk.ts`, `receive-batch.ts`, `seal-upload.ts`), `domain/limits.ts`,
 `domain/batch.ts`, `adapters/http/upload-routes.ts`; clients share `contracts/src/batch.ts`.

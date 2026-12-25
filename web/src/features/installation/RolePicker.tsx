@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
+import { Icon } from '../../components/Icon.js';
 import { choiceOf, choices, memberLabel, type Choice, type Member } from './member-data.js';
 
 interface Props {
@@ -77,7 +78,8 @@ export function RolePicker({ member, owner, onPick }: Props) {
         aria-label={`Role of ${memberLabel(member)}: ${current}`}
         onClick={() => setOpen(!open)}
       >
-        {current}
+        <span>{current}</span>
+        <Icon name="down" />
       </button>
       {open && <Menu member={member} owner={owner} id={id} pick={pick} />}
     </div>
