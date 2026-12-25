@@ -99,7 +99,7 @@ export const worstFirst = (findings: readonly Finding[]) =>
   [...findings].sort((a, b) => LEVELS.indexOf(a.level) - LEVELS.indexOf(b.level));
 
 /** Words that say little by themselves: what holds them is named too. */
-const GENERIC = new Set('title name email id count date status avatar label text url link type value'.split(' '));
+const GENERIC = new Set('title name email id count date due status avatar label text url link type value'.split(' '));
 
 /** "Assignee email" for `tasks.assignee.email`, "Task title" for `tasks.title`. */
 export function plainName(field: string, list: string | null): string {

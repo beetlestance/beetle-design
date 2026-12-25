@@ -23,25 +23,15 @@ export function endedBy(
   return comment?.status === 'resolved' ? 'Listed again if it still breaks: its comment is resolved.' : undefined;
 }
 
-/** The run's names for what was called otherwise before Break UI; a name kept since is its own. */
-const WAS: Record<string, string[]> = {
-  'sideways-scroll': ['page-scrolls', 'scrolls-both'],
-  'off-screen': ['out-of-reach'],
-  'clipped-text': ['text-cut-off', 'cut-no-way'],
-  'spilled-text': ['spills'],
-  overlap: ['lies-over', 'touches'],
-  squashed: ['squashed'],
-};
-
 /** Whether the kept rule and the finding's are the same, or the kept value and its own. */
 function same({ problem }: DesignSorted, finding: Finding): boolean {
   const [rule = '', kind] = problem.split(':');
   if (kind !== undefined && finding.value !== kind) return false;
-  return finding.problem === problem || (WAS[rule] ?? [rule]).some((r) => finding.rules.includes(r));
+  return finding.problem === problem || finding.rules.includes(rule);
 }
 
-/** The same problem at the same length or longer. An answer kept before Break UI may name the old
-    rule, and one of a value that has no length names the value: `overlap:missing`. */
+/** The same problem at the same length or longer. An answer kept before Break UI of a value
+    that has no length names the value too: `touches-neighbour:missing`. */
 function covers(entry: DesignSorted, finding: Finding): boolean {
   const size = finding.from?.size;
   const large = entry.size !== undefined && size !== undefined && size >= entry.size;

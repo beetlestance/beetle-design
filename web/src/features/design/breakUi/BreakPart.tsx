@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { thisBrowser } from '../../../app/browser.js';
 import { plural } from '../findings.js';
 import type { Design, ScreenDef } from '../model.js';
-import { isGoing, LEVELS, type Finding, type ScreenResult } from '../breaking/findings.js';
+import { isGoing, LEVELS, type ConditionId, type Finding, type ScreenResult } from '../breaking/findings.js';
 import { startBreak, stopBreak } from '../breaking/store.js';
 import type { Focus } from './FindingView.js';
 import type { BreakLook } from './useBreakLook.js';
@@ -143,6 +143,12 @@ function Unknown({ result }: { result: ScreenResult }) {
   );
 }
 
+const AT: Record<ConditionId, string> = {
+  '320': 'At 320 px',
+  text200: 'With text at 200 %',
+  rtl: 'Read right to left',
+};
+
 /** Under a condition: how many of the findings show there. */
 function AtCondition({ design, breaks }: { design: Design; breaks: BreakLook }) {
   const { condition, result, left } = breaks;
@@ -152,7 +158,7 @@ function AtCondition({ design, breaks }: { design: Design; breaks: BreakLook }) 
   return (
     <p className="bk-say">
       {result.looked.includes(condition)
-        ? `At ${name}: ${shown} of the ${left.length} show here.`
+        ? `${AT[condition]}: ${shown} of the ${left.length} show here.`
         : `Break UI has not looked at ${name}.`}
     </p>
   );
