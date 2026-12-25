@@ -1,6 +1,6 @@
 /* SKILL.md (the Agent Skills format) for agents, written from the tool list, operations.json and
    the request schemas, all built into the backend; only the installation's addresses are filled in. */
-import { designOperationsRequestSchema, type DesignOperationsRequest } from '@beetle-design/contracts';
+import { contentKinds, designOperationsRequestSchema, type DesignOperationsRequest } from '@beetle-design/contracts';
 import { accessOf, agentTools, routeOf, type AgentTool } from './tools.js';
 import { permissionWords } from '../../../domain/tokens.js';
 
@@ -78,6 +78,26 @@ again. Upload them with \`beetle-design push FOLDER_OR_ZIP --project PROJECT --d
 they were built from. Comments and decisions stay with their side.
 `;
 
+const kinds = contentKinds.filter((kind) => kind !== 'list').map((kind) => `\`${kind}\``);
+
+const content = `## Content that holds up
+
+People run **Break UI** on the live screens: it fills every bound field with believable worst-case content (long,
+missing, one-letter, empty, one and many rows) at the design's widths, at 320 px and with text at 200 %, and says what
+broke. What it tries comes from the content schema, so write that as the product really is:
+
+- Set \`x-kind\` on a field whose name does not say what it is, such as \`contact\` for an email. The kinds are
+  ${kinds.join(', ')}; any other value is refused.
+- Give \`maxLength\`, \`maxItems\`, \`minimum\` and \`maximum\` only where the product really has that limit, and do give
+  them there. A made-up low limit hides breaks.
+- List in each object's \`required\` what is always there. What it leaves out is also tried missing.
+- Set \`"rtl": true\` in \`design.json\` when the design supports right-to-left languages; it is then checked that way too.
+
+Lay the screens out to hold that content. A bug a person confirms from Break UI arrives as an ordinary comment that
+says the value, the cause and, when one was found, the CSS that fixes it. Fix it in the design's styles, then
+\`mark_fixed\` as for any comment.
+`;
+
 const building = (mcpOrigin: string) => `## Building what a design shows
 
 A handoff is one named version for whoever builds it: only its approved screens, with the tokens, content schema,
@@ -92,7 +112,10 @@ states, fixtures and markup behind them. It is a specification: build it in the 
    network. The \`preview\` address in \`handoff.json\` shows one page alone, for a screenshot.
 4. Build with the design's tokens and the content of its fixtures. Hold fields to the schema's longest lengths, and
    compare with the preview in the same browser at the same window size.
-5. Send screenshots back only when the person asks: name them by the ids in the README and upload them with its
+5. Handle the **notes for the builder** (\`notes\` in \`handoff.json\`, also in the README) in your own code: each names the
+   fields it is about, for things the design's styles cannot do, such as initials, the wording for one and for many,
+   number, money and date formats, and leaving out what is missing.
+6. Send screenshots back only when the person asks: name them by the ids in the README and upload them with its
    version, so each is compared with the version you built: \`beetle-design push FOLDER_OR_ZIP --project PROJECT --design v3\`.
    The person ticks **Upload** when they sign the command in.
 `;
@@ -154,6 +177,7 @@ ${connecting(origin, mcpOrigin)}
 ${agentTools.map(row).join('\n')}
 
 ${creating}
+${content}
 ${building(mcpOrigin)}
 ## Editing a design
 
@@ -166,8 +190,7 @@ ${building(mcpOrigin)}
 
 The person sees checks on the rendered page: WCAG 2.2 AA (contrast included), text such as \`NaN\` or
 \`undefined\`, a page that scrolls sideways, text cut off or lying over something else, and colours,
-sizes and spacing no token gives. They can also try the longest, emptiest and most content each field's
-schema allows, so set \`maxLength\` and \`maxItems\` to what is real and lay out for it. Mark an
+sizes and spacing no token gives, and Break UI says what worst-case content breaks (above). Mark an
 element that shows a status with \`data-tone="<name>"\` and use that tone's tokens (\`color.<name>\`,
 \`color.<name>-…\`), so its colours are checked too.
 

@@ -61,6 +61,20 @@ no longer needs it. A machine identity from your sign-in provider
 ([service accounts](/guides/oidc-operations/#let-a-machine-in-with-the-provider-service-accounts))
 works the same way, without comments and decisions.
 
+## Content that can be broken
+
+[Break UI](/guides/design-checks/#break-ui) fills a design's screens with worst-case content made from its schema. Ask
+an agent that makes or edits a design to describe the content as your product has it:
+
+- `x-kind` in `content.schema.json` where a field's name does not say what it is: `person-name`, `email`, `link`,
+  `file-name`, `id`, `job-title`, `label`, `message`, `count`, `money`, `percentage`, `date` or `status`.
+- `maxLength`, `maxItems` and the other limits your product really has.
+- `required` for what is always there.
+- `"rtl": true` in `design.json` when the design supports right-to-left languages.
+
+A break you answer with **Bug** reaches the agent as an ordinary comment, with the value, the cause and the fix. The
+downloaded skill says all of this to the agent.
+
 ## Ask for directions
 
 Say, for example, "Show me three directions for Home". The agent starts each one as a named

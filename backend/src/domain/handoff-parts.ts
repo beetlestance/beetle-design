@@ -11,6 +11,8 @@ export interface Parts {
   components: Set<string>;
   /** The `data-id`s a state may open. Elements in a list's rows have none: each row numbers its own. */
   ids: Set<string>;
+  /** The content keys it binds, each with the list whose rows it is in. */
+  bound: { list: string | null; key: string }[];
   /** Why no state of it can be drawn. */
   problem?: string;
 }
@@ -18,13 +20,16 @@ export interface Parts {
 const deepest = 8;
 const mostPlaced = 2000;
 
+/** What binds content: the runtime's `data-k`, `data-v`, `data-bind-*` and `data-each`. */
+const binds = /^data-(k|v|each|bind-.+)$/;
+
 interface At {
-  inList: boolean;
+  list: string | null;
   depth: number;
 }
 
 function readerOf(files: Files) {
-  const parts: Parts = { components: new Set(), ids: new Set() };
+  const parts: Parts = { components: new Set(), ids: new Set(), bound: [] };
   let placed = 0;
 
   const place = (use: Element, at: At): void => {
@@ -49,8 +54,10 @@ function readerOf(files: Files) {
   const visit = (el: Element, at: At): void => {
     if (el.tag === 'bd-use') return place(el, at);
     if (el.tag === 'template') return undefined;
-    if (el.id !== undefined && !at.inList) parts.ids.add(el.id);
-    const inside = { ...at, inList: at.inList || el.attrs.has('data-each') };
+    if (el.id !== undefined && at.list === null) parts.ids.add(el.id);
+    for (const [name, key] of el.attrs)
+      if (binds.test(name)) parts.bound.push({ list: name === 'data-each' ? null : at.list, key });
+    const inside = { ...at, list: el.attrs.get('data-each') ?? at.list };
     for (const child of el.children) visit(child, inside);
     return undefined;
   };
@@ -61,7 +68,7 @@ function readerOf(files: Files) {
 export function partsOf(files: Files, screen: string): Parts {
   const { parts, visit } = readerOf(files);
   for (const el of elementsOf(files.get(`screens/${screen}.html`) ?? ''))
-    if (!el.parent) visit(el, { inList: false, depth: 0 });
+    if (!el.parent) visit(el, { list: null, depth: 0 });
   return parts;
 }
 
