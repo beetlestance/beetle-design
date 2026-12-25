@@ -25,7 +25,7 @@ const SAID: Record<Rule, [Level, string]> = {
   squashed: ['ugly', 'Squashed out of shape'],
   'badge-wraps': ['ugly', 'Wraps inside its badge'],
   'letters-cut': ['ugly', 'Letters are cut'],
-  'cut-no-way-to-read': ['ugly', 'Cut off, with no way to read it'],
+  'cut-no-way-to-read': ['fragile', 'Cut off, with no way to read it'],
 };
 
 /** A finding with the elements it is on. */
