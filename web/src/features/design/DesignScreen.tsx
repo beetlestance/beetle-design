@@ -1,5 +1,5 @@
 /* A design's route: asks for its versions and the files of the one shown, then draws Matrix,
-   Review, Findings or Coverage. */
+   Review or Checks. */
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { signInCode } from '../../app/account.js';
 import { ApiError } from '../../app/api.js';
@@ -8,8 +8,7 @@ import { Chrome } from '../../components/Chrome.js';
 import { HoverLabel } from '../../components/HoverLabel.js';
 import { SignIn } from '../../components/SignIn.js';
 import { useDelayed } from '../../components/useDelayed.js';
-import { DesignCoverage } from './DesignCoverage.js';
-import { DesignFindings } from './DesignFindings.js';
+import { DesignChecksScreen } from './DesignChecksScreen.js';
 import { DesignMatrix } from './DesignMatrix.js';
 import { DesignReview } from './DesignReview.js';
 import { DirectionReview } from '../directions/DirectionReview.js';
@@ -94,8 +93,7 @@ export function Problems({ workspace }: { workspace: Workspace }) {
 const VIEW = {
   matrix: DesignMatrix,
   review: DesignReview,
-  findings: DesignFindings,
-  coverage: DesignCoverage,
+  checks: DesignChecksScreen,
   directions: DirectionsScreen,
 };
 

@@ -1,6 +1,8 @@
 import type { Case, ReviewModel } from '../model.js';
 import { labelOf, orderedShots } from '../selection.js';
 
+/* What a bundle claims against what it holds, as Checks lists it. */
+
 /** One line of a coverage group: a case, or a shot of it, that Review can open. */
 export interface CoverageEntry {
   key: string;
@@ -127,7 +129,7 @@ function leftGroups(model: ReviewModel): GroupSpec[] {
   ];
 }
 
-/** The Coverage screen's groups, in the reference's order (Not scanned is its right column). Every case and shot is counted;
+/** The groups, in order. Every case and shot is counted;
     none is hidden, and a shot without a scan record is never counted as clean. */
 export function coverageOf(model: ReviewModel): CoverageGroup[] {
   const groups = leftGroups(model)

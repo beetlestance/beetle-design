@@ -128,34 +128,6 @@ button.dz-back {
   --cap-strong: var(--cap-light-strong);
 }
 
-/* Coverage against the design. */
-.sd-coverage {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-16);
-  max-width: 1240px;
-  margin-bottom: var(--space-32);
-}
-.sd-coverage .dz-cvscroll {
-  border-radius: var(--r);
-}
-.sd-coverage th[scope='row'] {
-  font-weight: var(--weight-strong);
-}
-.sd-coverage small {
-  display: block;
-  color: var(--mute);
-  font-size: var(--font-size-12);
-  font-weight: var(--weight-regular);
-}
-.sd-coverage .dz-badge {
-  text-decoration: none;
-}
-.sd-coverage .dz-badge:hover {
-  background: var(--hover);
-  color: var(--ink);
-}
-
 /* The implementation's Review: the screenshot stands beside the states. */
 .has-sides .rv-stage {
   padding-left: 280px;

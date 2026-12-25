@@ -2,14 +2,14 @@
    message, whether it is outlined on the screenshot (or why not), its selector with a copy
    button, and its HTML, folded. */
 import { useEffect, useState } from 'react';
-import { Chip, type Tone } from './lists/ListScreen.js';
+import { Chip, type Tone } from '../checks/Chip.js';
 import type { Finding, ReviewModel } from './model.js';
 import { labelOf } from './selection.js';
 
 const TONES: Record<Finding['impact'], Tone> = { critical: 'fail', serious: 'fail', moderate: 'warn', minor: 'mute' };
 
 /** Copies the selector; the button says so for two seconds, or that the browser refused. */
-function CopySelector({ selector }: { selector: string }) {
+export function CopySelector({ selector }: { selector: string }) {
   const [said, setSaid] = useState<string>();
   useEffect(() => {
     if (!said) return;
@@ -28,8 +28,17 @@ function CopySelector({ selector }: { selector: string }) {
   );
 }
 
-/** Where the finding is on the screenshot: outlined, or not measured with the reason. */
-function Measured({ finding }: { finding: Finding }) {
+/** Where the finding is on the screenshot: outlined, or not measured with the reason. With
+    `onShow`, pressing it draws the box on its screenshot. */
+function Measured(props: { finding: Finding; current: boolean; onShow: (() => void) | undefined }) {
+  const { finding, current, onShow } = props;
+  if (finding.box && onShow)
+    return (
+      <button type="button" className="fd-boxed fd-show" aria-pressed={current} onClick={onShow}>
+        <span className="fd-square" aria-hidden="true" />
+        Outlined on the screenshot
+      </button>
+    );
   if (finding.box)
     return (
       <p className="fd-boxed">
@@ -75,13 +84,14 @@ export function FindingDetails(props: {
   where?: boolean;
   current?: boolean;
   onClose?: (() => void) | undefined;
+  onShow?: (() => void) | undefined;
 }) {
-  const { model, finding, where = true, current = false, onClose } = props;
+  const { model, finding, where = true, current = false, onClose, onShow } = props;
   return (
     <div className={`fd ${current ? 'is-current' : ''}`}>
       <FindingHead model={model} finding={finding} where={where} onClose={onClose} />
       <p className="fd-msg">{finding.message}</p>
-      <Measured finding={finding} />
+      <Measured finding={finding} current={current} onShow={onShow} />
       {finding.selector && (
         <div className="fd-where">
           <code>{finding.selector}</code>

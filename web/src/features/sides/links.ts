@@ -1,12 +1,12 @@
 /* Links between the two sides, keeping the place: the same view, and in Review the same state,
    skin and viewport. `wanted=<skin>,<viewport>` names a combination, in the design's ids, that
    has no screenshot. */
-import { findingsPath, coveragePath, designPath, screenPath, withQuery, type Change } from '../design/view.js';
+import { checksPath, designPath, screenPath, withQuery, type Change } from '../design/view.js';
 import { shotAt } from '../review/selection.js';
 import type { Shot } from '../review/model.js';
 import type { Sides } from './context.js';
 
-export type SideView = 'review' | 'matrix' | 'findings' | 'coverage';
+export type SideView = 'review' | 'matrix' | 'checks';
 
 export const WANTED_PARAM = 'wanted';
 /** Compare with design: `with=beside`, `swipe` or `opacity`. */
@@ -57,7 +57,7 @@ export function toImplementation(sides: Sides, view: SideView, params: URLSearch
   return reviewPath(sides.project) + kept(params, { ...at, view: view === 'review' ? undefined : view });
 }
 
-const PATHS = { matrix: designPath, findings: findingsPath, coverage: coveragePath };
+const PATHS = { matrix: designPath, checks: checksPath };
 
 /** What the implementation's Review shows: a case (or an absent `screen/state`) and its screenshot. */
 export interface CasePlace {

@@ -48,7 +48,7 @@ function some(all: readonly { id: string; label: string }[], seen: Set<string>, 
   return all.every((x) => seen.has(x.id)) ? every : list.format(all.filter((x) => seen.has(x.id)).map((x) => x.label));
 }
 
-const byColour = (f: Finding) =>
+export const byColour = (f: Finding) =>
   f.rule === 'color-contrast' || f.check === 'Status tones' || /colour|background/.test(f.rule);
 
 /** Where it was seen, leaving out what a design has only one of. */

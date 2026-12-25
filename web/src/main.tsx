@@ -7,7 +7,7 @@ import './styles/controls.css';
 import './styles/frame.css';
 import './styles/review.css';
 import './styles/matrix.css';
-import './styles/lists.css';
+import './styles/checks.css';
 import './styles/comments.css';
 import './styles/guide.css';
 import './styles/compare.css';
