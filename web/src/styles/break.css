@@ -545,3 +545,10 @@ button.bk-said {
     grid-column: 2;
   }
 }
+
+/* On a phone the side panel is a short sheet: taller while the content menu is open, to hold it. */
+@media (max-width: 760px) {
+  .dz-rail.is-open:has(.bk-content .bk-menu) {
+    min-height: 70dvh;
+  }
+}
