@@ -258,9 +258,6 @@
 .dialog.dr-dialog {
   background: var(--panel);
 }
-.dr-dialog h2 {
-  font-weight: bold;
-}
 .dr-dialog .dr-ask-line {
   margin-top: var(--space-4);
 }

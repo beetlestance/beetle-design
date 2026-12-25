@@ -248,8 +248,9 @@ Review. The link carries `version`, `profile`, `content`, `skin`, `vp`, `at` and
   viewport chips filter; a cell or screen name opens Review. The filters are a panel at the left
   (search, all or problems only, review status, content, skins, viewports, screens; a button opens
   it on a narrow window). Fit, − and +, the surrounds and the counts are above the grid, and there
-  is no dock. Each state's row says what the checks found in it (the open Matrix checks the version,
-  as Checks does; the count shows once every size and skin of the state is checked), where it
+  is no dock. Each state's row says what the checks found in it (the Matrix checks
+  nothing; the count shows only where this browser has a result for every size and skin of the
+  state, from [Checks](#checks) or remembered), where it
   stands, its open comments and whether it does not load. Below 1240 px the counts above the grid
   are the screens and states alone.
 - **Review** (`/design/screens/{screen}?state=&run=1`): at the left (`s`; `components/ScreenTree`)

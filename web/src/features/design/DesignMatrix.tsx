@@ -54,7 +54,7 @@ interface SectionProps {
 
 interface RowSaid extends Stood {
   fails: boolean;
-  /** What the checks found; 0 until every size and skin of the state is checked. */
+  /** What the checks found; 0 unless this browser has a result for every size and skin of it. */
   findings: number;
 }
 
@@ -183,8 +183,8 @@ function Counts({ screens, live, columns }: { screens: ScreenDef[]; live: number
   );
 }
 
-/** What the grid shows of the design, and what it says of each state. The open Matrix checks the
-    version, as Checks does; put `runner` on the page. */
+/** What the grid shows of the design, and what it says of each state. The Matrix checks nothing:
+    findings are those this browser already has. */
 function useShownRows(workspace: ReadyWorkspace, params: URLSearchParams, screens: ScreenDef[], profile: string) {
   const review = useDesignReview(workspace.project).data;
   const standings = standingsOf(workspace.design, review);
@@ -195,14 +195,15 @@ function useShownRows(workspace: ReadyWorkspace, params: URLSearchParams, screen
   const status = (screen: ScreenDef, state: StateDef) => stoodAt(screen, state).status;
   const findings = (screen: ScreenDef, state: StateDef) => {
     const jobs = plan.byCombo.get(comboKey(screen.id, state.id, profile)) ?? [];
-    return jobs.every((job) => resultOf(plan.results, job)) ? findingsOf(jobs, plan.results).length : 0;
+    const complete = jobs.every((job) => resultOf(plan.results, job)?.reason === null);
+    return complete ? findingsOf(jobs, plan.results).length : 0;
   };
   const said = (screen: ScreenDef, state: StateDef): RowSaid => ({
     ...stoodAt(screen, state),
     fails: fails(screen, state),
     findings: findings(screen, state),
   });
-  return { rows: wantedScreens(screens, wantedOf(params), { status, fails }), said, runner: plan.runner };
+  return { rows: wantedScreens(screens, wantedOf(params), { status, fails }), said };
 }
 
 function useMatrixView(workspace: ReadyWorkspace) {
@@ -308,7 +309,7 @@ export function DesignMatrix({ workspace }: { workspace: ReadyWorkspace }) {
   const chrome = useStageChrome();
   const onLive = useCallback((by: number) => setLive((n) => n + by), []);
   const { params, columns, screens, profile } = view;
-  const { rows, said, runner } = useShownRows(workspace, params, screens, profile);
+  const { rows, said } = useShownRows(workspace, params, screens, profile);
   const { zoom, fitted, size, style } = useMatrixZoom(workspace.design);
   const loupe = useLoupe(root);
   const frame = fitted ? chrome.prefs.frame : undefined;
@@ -345,7 +346,6 @@ export function DesignMatrix({ workspace }: { workspace: ReadyWorkspace }) {
           <AbsentScreens project={workspace.project} columns={columns} params={params} fitted={fitted} />
         )}
       </main>
-      {runner}
       <DesignLoupe design={workspace.design} profile={profile} frame={chrome.prefs.frame} root={root} loupe={loupe} />
       <MatrixFilters
         design={workspace.design}
