@@ -400,8 +400,8 @@ Rules:
 
 ## Sorted breaks
 
-[Break UI](web.md#break-ui) finds what content breaks a screen in the reader's browser; what a
-person says of one is kept here, one row each (`design_sorted`), beside the comments and through the same
+[Break UI](web.md#break-ui) finds what content breaks a screen in the reader's browser, a word cut
+in the middle by a narrow box among it; what a person says of one is kept here, one row each (`design_sorted`), beside the comments and through the same
 code. `{ id, screen, field, problem, value, size?, choice, comment?, limit?, schema, says, version, browser?, at, by }`:
 `problem` is the rule that broke (`rule:value` for a value without a size), `size` the smallest that breaks it, `says` the problem in words, `browser` where it was seen.
 

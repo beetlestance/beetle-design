@@ -6,6 +6,10 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
 ## Unreleased
 
 - Checks no longer say that letters are cut in a part that is drawn smaller than its real size.
+- Break UI marks on the page every finding that shows in the view drawn, not only the open one, with the
+  open one larger. A finding that does not show there is not marked.
+- Break UI finds a word broken in the middle because its box is too narrow.
+- Break UI says what you see, such as "“999” does not fit its round badge and breaks over three lines".
 
 ## 0.33.0
 
