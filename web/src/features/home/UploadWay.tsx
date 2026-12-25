@@ -50,10 +50,10 @@ function Status({ state }: { state: UploadState }) {
   );
 }
 
-/** "Upload screenshots": drop one .zip on the card, or choose it from the drop zone. A bundle is
+/** "Upload a .zip": drop one .zip on the card, or choose it from the drop zone. A bundle is
     read and checked in this page, then sent through the same steps and checks as a push (decision
     017); Playwright output opens the import dialog, which the installation converts. */
-export function UploadWay({ upload, heading: H = 'h2' }: { upload: BundleUpload; heading?: 'h2' | 'h3' }) {
+export function UploadWay({ upload }: { upload: BundleUpload }) {
   const input = useRef<HTMLInputElement>(null);
   const zone = useRef<HTMLDivElement>(null);
   const [problem, setProblem] = useState('');
@@ -71,7 +71,7 @@ export function UploadWay({ upload, heading: H = 'h2' }: { upload: BundleUpload;
   const over = useFileDrop(zone, !working, take);
   return (
     <div ref={zone} className={`way upload-way${over ? ' is-over' : ''}`}>
-      <H>Upload screenshots</H>
+      <h3>Upload a .zip</h3>
       <p>A Beetle Design bundle, or a zipped Playwright output folder (report.json and results/).</p>
       <input
         ref={input}

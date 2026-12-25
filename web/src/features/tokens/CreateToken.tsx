@@ -67,8 +67,8 @@ function Permissions({ may, chosen, onChosen }: PermissionsProps) {
         );
       })}
       <span className="dim">
-        The token acts as you on every project, within your role there. A Reviewer’s token cannot upload or edit
-        designs, whatever is ticked.
+        The token acts as you on the projects you can reach, within your role there. A Reviewer’s token cannot upload or
+        edit designs, whatever is ticked.
       </span>
     </fieldset>
   );

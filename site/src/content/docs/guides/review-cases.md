@@ -17,7 +17,7 @@ reviewing** close it (on Matrix, Coverage and Findings, the last button is **Bac
 that screen). Press `?`, or choose **Guide** in the help button's menu (a question mark in a
 circle, beside the screens), to see it again. Matrix, Coverage and Findings have the same button and `?`
 key; there the guide starts at the
-screens, and steps about parts only Review has say so. The sample under **Examples** on Home
+screens, and steps about parts only Review has say so. The sample on Home, marked **Example**,
 is a good place to try it.
 
 ## What you see

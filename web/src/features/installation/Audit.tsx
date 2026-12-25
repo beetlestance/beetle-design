@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { keepPreviousData, useInfiniteQuery } from '@tanstack/react-query';
 import { checkAuditResponse, type AuditResponse } from '@beetle-design/contracts';
 import { getJson } from '../../app/api.js';
+import { Icon } from '../../components/Icon.js';
 import { useProjects } from '../home/useProjects.js';
 import { problemOf, when } from './member-data.js';
 
@@ -85,6 +86,7 @@ function Select({ label, value, options, onChange }: SelectProps) {
           </option>
         ))}
       </select>
+      <Icon name="down" />
     </label>
   );
 }
@@ -93,9 +95,13 @@ interface FiltersProps {
   filters: Filters;
   page: AuditResponse | undefined;
   onChange: (change: Partial<Filters>) => void;
+  onClear: () => void;
 }
 
-function FilterBar({ filters, page, onChange }: FiltersProps) {
+const isFiltered = (filters: Filters) =>
+  Object.entries(filters).some(([key, value]) => value !== everything[key as keyof Filters]);
+
+function FilterBar({ filters, page, onChange, onClear }: FiltersProps) {
   const projects = useProjects().data?.projects ?? [];
   const kinds = [
     ['', 'All'],
@@ -134,6 +140,11 @@ function FilterBar({ filters, page, onChange }: FiltersProps) {
         ]}
         onChange={(days) => onChange({ days })}
       />
+      {isFiltered(filters) && (
+        <button type="button" className="btn plain ac-clear" onClick={onClear}>
+          Clear filters
+        </button>
+      )}
     </div>
   );
 }
@@ -163,12 +174,16 @@ export function Audit() {
   const page = query.data?.pages[0];
   return (
     <>
-      <div className="ac-bar">
-        <button type="button" className="btn plain" onClick={() => setFilters(everything)}>
-          Clear filters
-        </button>
-      </div>
-      <FilterBar filters={filters} page={page} onChange={(change) => setFilters({ ...filters, ...change })} />
+      <FilterBar
+        filters={filters}
+        page={page}
+        onChange={(change) => setFilters({ ...filters, ...change })}
+        onClear={() => {
+          // The button goes with the filters: focus moves to the first of them.
+          document.querySelector<HTMLElement>('.ac-sub .seg button')?.focus();
+          setFilters(everything);
+        }}
+      />
       {query.isError && (
         <p className="up-problem" role="alert">
           {problemOf(query.error)}

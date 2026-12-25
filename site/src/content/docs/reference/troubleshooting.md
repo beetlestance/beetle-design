@@ -28,12 +28,12 @@ See [access tokens](/guides/push-token/).
 **Sending `review.json` answers `review_changed`.** Someone changed the review after you
 read it. Read it again (it replaces your file), redo your changes, and send it again.
 
-**Upload screenshots says the archive is refused.** The page names the entry and the reason
+**The browser says the archive is refused.** The page names the entry and the reason
 (see [Bundles](/concepts/bundles/#upload-a-zip)). Make a plain .zip of the bundle folder
 with UTF-8 names and no links, for example `cd my-bundle && zip -r ../my-bundle.zip .`, and
 upload it again.
 
-**Upload screenshots stops with `csrf_invalid` or `session_required`.** The browser session
+**An upload in the browser stops with `csrf_invalid` or `session_required`.** The browser session
 ended. Reload the page and upload again.
 
 **Remove on Home says an upload for the project is open (`project_busy`).** An import or an
@@ -46,7 +46,7 @@ next start. The line gives the reason; please report it. `BEETLE_DESIGN_SAMPLE=o
 attempt.
 
 **A link to `/projects/sample/...` says "Nothing to review".** The sample's project id is
-`_sample` now, and it is listed under **Examples** on Home. The page links to the same place in
+`_sample` now, and it is marked **Example** on Home. The page links to the same place in
 the example. A project of your own may be called `sample`; pushes to it never touch the example.
 
 **The backend logs "Warning: the sample could not move".** Startup moves a sample installed by
