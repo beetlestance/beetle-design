@@ -267,8 +267,10 @@ Review. The link carries `version`, `profile`, `skin`, `vp` and each view's choi
   away above the resolved ones, each with a small still picture of the old version; one that moved says where it is from, with **See it as it was**. Comments on screens
   the version no longer has are behind a line at the foot of the states.
 - **Hand off vN** (`handoff/`), under a named version in the picker, in "⋯" on a phone: a dialog with each screen's
-  [status](designs.md#handoff), what is still open, states that do not load, the words for an agent, and
+  [status](designs.md#handoff), what is still open, states that do not load, the **Notes for the builder** in one line
+  (those of the chosen screens, or of all while none is chosen), the words for an agent, and
   **Download .zip**. **Include the N screens not approved** asks for `screens=all`. Every role has it.
+  Above 600 px what follows the list has its heading beside it, so the dialog keeps its height.
 - **Compare** (`?against=<version>`): from "Compare with vN" under a named version in the picker,
   the two versions live side by side with a rail. **Changed in the files** lists elements (from
   [`changes`](designs.md#editing-api-agents)), token values and files. **Looks different** lists what
