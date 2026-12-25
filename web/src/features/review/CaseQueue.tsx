@@ -2,7 +2,7 @@ import { useEffect, useRef, type KeyboardEvent, type ReactNode } from 'react';
 import { tip } from '../../components/HoverLabel.js';
 import { Segment } from '../../components/Segment.js';
 import type { QueueEntry } from './model.js';
-import type { CaseReview, Decision } from './reviewState.js';
+import { markOf, type CaseReview, type Status } from './reviewState.js';
 import type { QueueOrder } from './useViewPrefs.js';
 
 const GROUPS: Record<QueueEntry['group'], string> = {
@@ -45,10 +45,11 @@ interface RowsProps {
   onPick: (id: string) => void;
 }
 
-const MARK: Record<Decision | 'none', string> = {
+const MARK: Record<Status, string> = {
   approved: 'Approved',
   changes: 'Changes requested',
-  none: 'Not reviewed',
+  fixed: 'Fixed, check it',
+  undecided: 'Not reviewed',
 };
 
 /** The counts at a row's end: fixed comments waiting for the reviewer, then open ones. */
@@ -76,7 +77,6 @@ function Rows({ queue, reviewOf, current, order, onPick }: RowsProps) {
       );
     }
     const review = reviewOf(item.id);
-    const mark = review.decision ?? 'none';
     rows.push(
       <li key={item.id}>
         <button
@@ -86,9 +86,10 @@ function Rows({ queue, reviewOf, current, order, onPick }: RowsProps) {
           title={item.title}
           onClick={() => onPick(item.id)}
         >
-          <span className={`qi-mark is-${mark}`} aria-hidden="true" />
+          <span className={`qi-mark is-${markOf(review.status)}`} aria-hidden="true" />
           <span className="qi-id">{item.id}</span>
-          <span className="sr-only">{`, ${MARK[mark]}`}</span> <span className="qi-n">{rowCounts(review)}</span>
+          <span className="sr-only">{`, ${MARK[review.status]}`}</span>{' '}
+          <span className="qi-n">{rowCounts(review)}</span>
         </button>
       </li>,
     );
@@ -104,8 +105,8 @@ function progressOf(queue: QueueEntry[], reviewOf: ReviewOf): string {
   let waiting = 0;
   for (const { item } of queue) {
     const r = reviewOf(item.id);
-    if (r.decision === 'approved') approved++;
-    if (r.decision === 'changes') changes++;
+    if (r.status === 'approved') approved++;
+    if (r.status === 'changes') changes++;
     open += r.open;
     waiting += r.fixed;
   }

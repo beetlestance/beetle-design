@@ -38,9 +38,10 @@ function tally(model: ReviewModel, file: ReviewFile | undefined, queue: QueueEnt
   const reviews = queue.map((e) => caseReview(model, file, e.item.id));
   return {
     cases: queue.length,
-    decided: reviews.filter((r) => r.decision !== undefined).length,
-    approved: reviews.filter((r) => r.decision === 'approved').length,
-    changes: reviews.filter((r) => r.decision === 'changes').length,
+    // Reviewed: approved, or waiting for changes. A fixed case waits for the reviewer again.
+    decided: reviews.filter((r) => r.status === 'approved' || r.status === 'changes').length,
+    approved: reviews.filter((r) => r.status === 'approved').length,
+    changes: reviews.filter((r) => r.status === 'changes').length,
     open: reviews.reduce((n, r) => n + r.open, 0),
   };
 }

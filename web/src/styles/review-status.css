@@ -1,0 +1,99 @@
+/* The review's four statuses, and what a comment's author does with it. */
+.is-fixed > .cm-dot,
+.dz-gone > .cm-dot {
+  background: var(--warn);
+  box-shadow: none;
+}
+.cm-decision .btn {
+  margin-left: auto;
+  align-self: center;
+}
+.cm-head .dz-cm-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: auto;
+}
+.cm-head .cm-from {
+  color: var(--body);
+  font-size: 12px;
+}
+.cm-was {
+  margin-left: auto;
+  color: var(--body);
+  font-size: 12px;
+}
+.cm-own {
+  display: flex;
+  gap: 2px;
+  margin-left: auto;
+}
+/* In Review the comment's status already pushes what follows to the end. */
+.rv-comments .cm-own {
+  margin-left: 0;
+}
+.cm-own .icon-btn {
+  width: 26px;
+  height: 26px;
+  color: var(--mute);
+}
+.cm-own .icon-btn:hover {
+  color: var(--ink);
+}
+.cm-own .ico {
+  width: 14px;
+  height: 14px;
+}
+.cm-edit {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.cm-edit textarea {
+  resize: vertical;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: var(--float);
+  box-shadow: inset 0 0 0 1px var(--field-line);
+  color: var(--ink);
+  font: inherit;
+}
+.cm-edit .cm-acts {
+  justify-content: flex-end;
+}
+.cm-earlier summary {
+  cursor: pointer;
+  color: var(--body);
+  font-size: 12px;
+}
+.cm-earlier .cm-list {
+  margin-top: 6px;
+}
+.dz-gone {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 8px;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: none;
+  color: var(--body);
+  font: 400 12px var(--sans);
+  text-align: left;
+  cursor: pointer;
+}
+.dz-gone:hover,
+.dz-gone[aria-expanded='true'] {
+  background: var(--track);
+  color: var(--ink);
+}
+.pb-fixed {
+  background: var(--warn);
+}
+.crumb-mark.is-fixed,
+.qi-mark.is-fixed {
+  background: var(--warn);
+  box-shadow: none;
+}

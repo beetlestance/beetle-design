@@ -3,7 +3,7 @@ import { shortcutSettings, useShortcutSettings } from './settings.js';
 import { ariaKey, keyCaps } from './shortcuts.js';
 
 /** A control's hover label, written "Label (keys): hint", for example
-    "Previous case (k or ←)" or "Request changes (r): needs a comment". */
+    "Previous case (k or ←)" or "Approve (a)". */
 export interface Tip {
   label: string;
   keys: string[];

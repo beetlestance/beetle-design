@@ -1,13 +1,13 @@
-/* Commenting and deciding on the screen under review: the panel, the selected comment (in the
-   link), the comment being written, and the screen's decision. */
+/* Commenting and approving on the screen under review: the panel, the selected comment (in the
+   link), the comment being written, and the screen's status. */
 import { useState } from 'react';
-import type { DesignComment } from '@beetle-design/contracts';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import type { Anchor, Hit } from '../../../frame/protocol.js';
 import { useReadOnly } from '../../app/account.js';
 import { thisBrowser } from '../../app/browser.js';
 import type { Marks } from './FrameMarks.js';
 import type { ScreenDef, StateDef } from './model.js';
+import { isUnfixed, placedIn, type Placed } from './places.js';
 import { useDesignReview, useReviewWrites } from './reviewData.js';
 import { carried, screenPath, useQueryChange, type Change } from './view.js';
 import { undecidable } from './versions.js';
@@ -15,8 +15,6 @@ import type { ReadyWorkspace } from './workspace.js';
 
 export interface Draft {
   screen: string;
-  /** Request changes with this comment once it is made. */
-  changes: boolean;
   /** Undefined until a press on the frame or the element list says which. */
   hit: Hit | undefined;
 }
@@ -28,10 +26,8 @@ export interface Looked {
   look: { skin: { id: string }; viewport: { id: string }; profile: { id: string } };
 }
 
-/** The side panel, in the link: comments and checks share its place. */
-export type Panel = 'comments' | 'checks' | 'none';
-
-export const isOpen = (c: DesignComment) => c.status === 'open' || c.status === 'reopened';
+/** The side panel, in the link: comments, checks and the comments on gone screens share its place. */
+export type Panel = 'comments' | 'checks' | 'gone' | 'none';
 
 /** Where the comments are shown when it is not Review: which panel is open, and how to get to a
     comment of another screen. */
@@ -41,40 +37,48 @@ export interface Host {
   goTo: (screen: string, change: Change) => void;
 }
 
-/** This screen's comments, numbered in the order made, and those of other screens. */
+/** The comments by where they are in the version on screen: this screen's, numbered in the order
+    made; those of it whose element is gone; those on screens that are gone; and other screens'. */
 function useComments(workspace: ReadyWorkspace, screen: string, enabled: boolean) {
   const review = useDesignReview(workspace.project, workspace.direction?.id, enabled);
-  const all = review.data?.comments ?? [];
+  const all = (review.data?.comments ?? []).map((c) => placedIn(workspace.design, c));
+  const here = all.filter((p) => p.lacks !== 'screen' && p.spot.screen === screen);
   return {
     people: review.data?.people,
-    mine: all.filter((c) => c.screen === screen),
-    others: all.filter((c) => c.screen !== screen),
+    you: review.data?.you,
+    mine: here.filter((p) => !p.lacks),
+    earlier: here.filter((p) => p.lacks === 'element'),
+    gone: all.filter((p) => p.lacks === 'screen' && p.comment.status !== 'resolved'),
+    others: all.filter((p) => p.lacks !== 'screen' && p.spot.screen !== screen),
+    status: review.data?.statuses[screen] ?? 'undecided',
     decision: review.data?.decisions.find((d) => d.screen === screen),
     failed: review.isError && !review.data,
   };
 }
+
+type Comments = ReturnType<typeof useComments>;
 
 /** The selected comment lives in the link; choosing one shows its state, on its screen. */
 function useSelected(project: string, at: Looked, host: Host | undefined) {
   const [params, change] = useQueryChange();
   const [search] = useSearchParams();
   const navigate = useNavigate();
-  const select = (comment: DesignComment, panel: Panel = 'comments') => {
-    const next: Change = { comment: comment.id, state: comment.state, panel };
-    if (comment.screen === at.screen.id) return change(next);
-    if (host) return host.goTo(comment.screen, next);
-    void navigate(screenPath(project, comment.screen) + carried(search, next));
+  const select = ({ comment, spot, lacks }: Placed, panel: Panel = 'comments') => {
+    const next: Change = { comment: comment.id, state: spot.state, panel: lacks === 'screen' ? 'gone' : panel };
+    if (lacks === 'screen' || spot.screen === at.screen.id) return change(lacks ? { ...next, state: undefined } : next);
+    if (host) return host.goTo(spot.screen, next);
+    void navigate(screenPath(project, spot.screen) + carried(search, next));
   };
   return { selected: params.get('comment') ?? undefined, select };
 }
 
-const marksOf = (mine: DesignComment[], selected: string | undefined, draft: Draft | undefined): Marks => ({
-  pins: mine.map((c, i) => ({
-    ...c.element,
-    comment: c.id,
+const marksOf = (mine: Placed[], selected: string | undefined, draft: Draft | undefined): Marks => ({
+  pins: mine.map(({ comment, spot }, i) => ({
+    ...spot.element,
+    comment: comment.id,
     n: i + 1,
-    status: c.status,
-    selected: c.id === selected,
+    status: comment.status,
+    selected: comment.id === selected,
   })),
   draft: draft?.hit,
   boxes: [],
@@ -88,50 +92,48 @@ function useDraft(screen: string, run: boolean) {
   return {
     draft: current,
     missed,
-    start: (changes: boolean, hit?: Hit) => {
+    start: (hit?: Hit) => {
       setMissed(false);
-      setDraft({ screen, changes, hit });
+      setDraft({ screen, hit });
     },
     close: () => setDraft(undefined),
     pick: (hit: Hit | null) => {
       setMissed(hit === null);
-      if (hit) setDraft({ screen, changes: current?.changes ?? false, hit });
+      if (hit) setDraft({ screen, hit });
     },
     choose: (anchor: Anchor) => current && setDraft({ ...current, hit: { ...anchor, fx: 0.5, fy: 0.5 } }),
   };
 }
 
-type Verdict = 'approved' | 'changes';
-
-/** The screen's decision at the version on screen: only a named version takes one. */
-function useDecisions(workspace: ReadyWorkspace, screen: string, shown: ReturnType<typeof useComments>) {
-  const { answer, version, design, project } = workspace;
+/** Approving the screen at the version on screen: only a named version takes it, and open comments
+    are asked about first. */
+function useApproval(workspace: ReadyWorkspace, screen: string, shown: Comments) {
+  const { answer, version, design, project, direction } = workspace;
   const viewer = useReadOnly();
-  const { direction } = workspace;
   // A used or closed direction is read, never written.
   const readOnly = viewer || (direction !== undefined && direction.state !== 'open');
   const writes = useReviewWrites(project, direction?.id);
   const draftReason = undecidable(answer.versions, version);
+  const [asking, setAsking] = useState(false);
+  const open = [...shown.mine, ...shown.earlier].filter((p) => isUnfixed(p.comment)).length;
+  const approved = shown.status === 'approved' && shown.decision?.version === design.versionId;
 
-  const decide = (decision: Verdict, comment?: string) =>
-    writes.decide.mutateAsync({
-      screen,
-      request: { decision, version: design.versionId, ...(comment ? { comment } : {}) },
-    });
-
-  const isDecided = (decision: Verdict) =>
-    shown.decision?.decision === decision && shown.decision.version === design.versionId;
-
-  /** False when nothing may be decided; a decision already made at this version is removed. */
-  const press = (decision: Verdict) => {
+  const save = () => {
+    setAsking(false);
+    writes.decide.mutate({ screen, request: { decision: 'approved', version: design.versionId } });
+  };
+  /** Withdraws the approval, whichever version it was made at. */
+  const undo = () => !readOnly && !writes.saving && writes.decide.mutate({ screen, request: null });
+  const approve = () => {
     // A direction takes no decision: it is used or it is not.
-    if (direction || readOnly || draftReason || writes.saving) return false;
-    if (!isDecided(decision)) return true;
-    writes.decide.mutate({ screen, request: null });
-    return false;
+    if (direction || readOnly || draftReason || writes.saving) return;
+    if (approved) return undo();
+    if (open > 0) setAsking(true);
+    else save();
   };
 
-  return { readOnly, writes, draftReason, decide, isDecided, press };
+  const confirm = { open: asking ? open : 0, save, cancel: () => setAsking(false) };
+  return { readOnly, writes, draftReason, approved, approve, undo, confirm };
 }
 
 /** How the screen on view was drawn, kept with a comment on it. */
@@ -149,7 +151,11 @@ function usePanel() {
   const [params, change] = useQueryChange();
   const asked = params.get('panel');
   const panel: Panel =
-    asked === 'comments' || asked === 'checks' || asked === 'none' ? asked : narrow() ? 'none' : 'comments';
+    asked === 'comments' || asked === 'checks' || asked === 'gone' || asked === 'none'
+      ? asked
+      : narrow()
+        ? 'none'
+        : 'comments';
   return {
     panel,
     setPanel: (next: Panel) => change({ panel: next }),
@@ -164,37 +170,22 @@ export function useReviewing(workspace: ReadyWorkspace, at: Looked, host?: Host,
   const comments = useComments(workspace, screen, enabled);
   const { selected, select } = useSelected(project, at, host);
   const writing = useDraft(screen, at.run);
-  const { press, decide, ...decisions } = useDecisions(workspace, screen, comments);
-  const { readOnly, writes } = decisions;
+  const approval = useApproval(workspace, screen, comments);
+  const { readOnly, writes } = approval;
   const own = usePanel();
   const shown = host ? { ...own, panel: host.panel, setPanel: host.setPanel } : own;
-  const [choosing, setChoosing] = useState(false);
 
   const close = () => {
     writing.close();
-    setChoosing(false);
     writes.reset();
-  };
-
-  const approve = () => {
-    if (press('approved')) void decide('approved').catch(() => undefined);
-  };
-
-  /** Request changes needs a comment: one of the open ones, or a new one. */
-  const requestChanges = () => {
-    if (!press('changes')) return;
-    close();
-    if (comments.mine.some(isOpen)) setChoosing(true);
-    else writing.start(true);
   };
 
   const newComment = () => {
     if (readOnly || at.run) return;
-    setChoosing(false);
-    writing.start(false);
+    writing.start();
   };
 
-  const send = async (text: string, changes: boolean) => {
+  const send = async (text: string) => {
     const hit = writing.draft?.hit;
     if (!hit) return;
     try {
@@ -207,32 +198,22 @@ export function useReviewing(workspace: ReadyWorkspace, at: Looked, host?: Host,
         text,
       });
       writing.close();
-      select(comment, shown.panel === 'none' ? 'none' : 'comments');
-      if (changes) await decide('changes', comment.id);
+      select(placedIn(design, comment), shown.panel === 'none' ? 'none' : 'comments');
     } catch {
       // The mutation keeps the error, which the panel or the comment box shows.
     }
   };
 
-  const changesWith = (comment: string) => {
-    setChoosing(false);
-    void decide('changes', comment).catch(() => undefined);
-  };
-
   return {
     ...comments,
-    ...decisions,
+    ...approval,
     selected,
     select,
     writing,
     ...shown,
-    choosing,
     close,
-    approve,
-    requestChanges,
     newComment,
     send,
-    changesWith,
     pin: !readOnly && !at.run,
     marks: at.run ? undefined : marksOf(comments.mine, selected, writing.draft),
   };

@@ -7,12 +7,18 @@ import { hasProblems } from './model.js';
 export type ReviewCase = ReviewFile['cases'][string];
 export type ReviewComment = ReviewCase['comments'][number];
 export type CommentStatus = ReviewComment['status'];
-export type Decision = NonNullable<ReviewCase['decision']>;
+export type Status = NonNullable<ReviewFile['statuses']>[string];
 
 const EMPTY: ReviewCase = { comments: [] };
 
 export function caseOf(file: ReviewFile | undefined, caseId: string): ReviewCase {
   return file && Object.hasOwn(file.cases, caseId) ? (file.cases[caseId] ?? EMPTY) : EMPTY;
+}
+
+/** The case's status as the installation says it (docs/system/review.md#status). */
+export function statusOf(file: ReviewFile | undefined, caseId: string): Status {
+  const statuses = file?.statuses;
+  return (statuses && Object.hasOwn(statuses, caseId) ? statuses[caseId] : undefined) ?? 'undecided';
 }
 
 /** How a comment relates to the shot on screen: the plan's "Checks on load". */
@@ -51,7 +57,7 @@ export const isOpen = (c: ReviewComment) => c.status === 'open' || c.status === 
 
 /** What a case's review says, in a few words for the queue and the Matrix row. */
 export interface CaseReview {
-  decision: Decision | undefined;
+  status: Status;
   open: number;
   /** Fixed comments the reviewer has to resolve or reopen. */
   fixed: number;
@@ -71,15 +77,25 @@ export function caseReview(model: ReviewModel, file: ReviewFile | undefined, cas
       if (checkComment(model, c) === 'changed') changed++;
     }
   }
-  return { decision: entry.decision, open, fixed, changed };
+  return { status: statusOf(file, caseId), open, fixed, changed };
 }
 
-export const DECISION_LABEL: Record<Decision, string> = { approved: 'approved', changes: 'changes requested' };
+export const STATUS_LABEL: Record<Status, string> = {
+  approved: 'approved',
+  changes: 'changes requested',
+  fixed: 'fixed, check it',
+  undecided: 'not reviewed',
+};
 
-/** Short marks for a case, with the status tone each is shown in; empty when nothing is recorded. */
+/** The class of a case's status mark: a case nothing is recorded for has the empty one. */
+export const markOf = (status: Status | undefined) => (status && status !== 'undecided' ? status : 'none');
+
+/** Short marks for a case, with the status tone each is shown in; empty when nothing is recorded.
+    A fixed case is said by its count of fixed comments. */
 export function reviewMarks(r: CaseReview): [tone: string, text: string][] {
   const marks: [string, string][] = [];
-  if (r.decision) marks.push([r.decision === 'approved' ? 'is-ok' : 'is-warn', DECISION_LABEL[r.decision]]);
+  if (r.status === 'approved') marks.push(['is-ok', STATUS_LABEL.approved]);
+  if (r.status === 'changes') marks.push(['is-warn', STATUS_LABEL.changes]);
   if (r.fixed) marks.push(['is-warn', `${r.fixed} fixed`]);
   if (r.open) marks.push(['', `${r.open} open`]);
   return marks;
@@ -117,10 +133,10 @@ export interface ShotChange {
   kind: 'changed' | 'new' | 'removed';
 }
 
-/** The case's shots that differ from those recorded with its decision (decision 016). */
+/** The case's shots that differ from those recorded with its approval (decision 016). */
 export function decisionChanges(model: ReviewModel, caseId: string, entry: ReviewCase): ShotChange[] {
   const recorded = entry.decidedOn?.shots;
-  if (!entry.decision || !recorded) return [];
+  if (entry.decision !== 'approved' || !recorded) return [];
   const now = model.shotsOf(caseId);
   const changes: ShotChange[] = [];
   for (const shot of now) {
@@ -132,9 +148,7 @@ export function decisionChanges(model: ReviewModel, caseId: string, entry: Revie
   return changes;
 }
 
-const SINCE: Record<Decision, string> = { approved: 'since you approved', changes: 'since you requested changes' };
-
-/** One sentence saying which shots changed since the decision, or nothing when none did. */
+/** One sentence saying which shots changed since the approval, or nothing when none did. */
 export function decisionNote(
   model: ReviewModel,
   caseId: string,
@@ -142,10 +156,10 @@ export function decisionNote(
   label: (shot: Shot) => string,
 ): string | undefined {
   const changes = decisionChanges(model, caseId, entry);
-  if (!entry.decision || changes.length === 0) return undefined;
+  if (changes.length === 0) return undefined;
   const names = changes.map((c) => {
     if (c.kind === 'removed' || !c.shot) return `${c.id} (removed)`;
     return c.kind === 'new' ? `${label(c.shot)} (new)` : label(c.shot);
   });
-  return `The screenshot changed ${SINCE[entry.decision]}: ${names.join(', ')}.`;
+  return `The screenshot changed since you approved: ${names.join(', ')}.`;
 }

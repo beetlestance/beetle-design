@@ -34,12 +34,11 @@ export const STEPS: Step[] = [
   {
     part: 'loop',
     title: 'What to do next',
-    text: 'Comments, then previous, the position (which opens All cases) and next. Request changes needs a comment; Approve does not.',
+    text: 'Comments, then previous, the position (which opens All cases) and next. A comment asks for changes; Approve asks first when comments are open.',
     keys: [
       ['j k', 'next, previous'],
       ['l', 'all cases'],
       ['t', 'comments'],
-      ['r', 'request changes'],
       ['a', 'approve'],
     ],
   },

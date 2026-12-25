@@ -6,8 +6,10 @@ import { resolvePress } from '../../components/shortcuts.js';
     reviewer's settings (`components/shortcuts.ts`) say which key now does each, or none. */
 export type KeyMap = Partial<Record<string, () => void>>;
 
+/** A field being typed into, or anything in a modal dialog, which owns the keyboard. */
 const typing = (target: EventTarget | null) =>
-  target instanceof Element && target.closest('input, textarea, select, [contenteditable="true"]') != null;
+  target instanceof Element &&
+  target.closest('input, textarea, select, [contenteditable="true"], [aria-modal="true"]') != null;
 
 /** What a key press asks for, by default key names, most likely first. Nothing while the press
     is typed into a field, was handled already, or the Keyboard shortcuts dialog is open. */

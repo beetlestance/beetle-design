@@ -10,7 +10,7 @@ interface LoopProps extends QueueProps {
   onList: (open: boolean) => void;
   onGo: (delta: number) => void;
   onPick: (id: string) => void;
-  /** Comments, before previous; Request changes and Approve, after next. */
+  /** Comments, before previous; Approve, after next. */
   before?: ReactNode;
   after?: ReactNode;
 }
@@ -129,9 +129,6 @@ export function IdleLoop({ total }: { total?: number | undefined }) {
         <Icon name="next" />
       </button>
       <span className="vsep" aria-hidden="true" />
-      <button type="button" className="icon-btn decide" aria-label="Request changes" disabled>
-        <Icon name="changes" />
-      </button>
       <button type="button" className="icon-btn decide is-approve" aria-label="Approve" disabled>
         <Icon name="approve" />
       </button>

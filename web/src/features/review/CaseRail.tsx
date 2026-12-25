@@ -5,14 +5,12 @@ import { useSheet } from '../design/useSheet.js';
 import type { Group, Unit } from '../sides/pairing.js';
 import { RailScreens } from '../sides/RailScreens.js';
 import { StateRow } from '../sides/StateRow.js';
-import type { Decision } from './reviewState.js';
-
-const DECIDED: Record<Decision, string> = { approved: ', approved', changes: ', changes requested' };
+import { markOf, STATUS_LABEL, type Status } from './reviewState.js';
 
 export function CaseRail(props: {
   group: Group;
   current: string | undefined;
-  decisionOf: (caseId: string) => Decision | undefined;
+  statusOf: (caseId: string) => Status | undefined;
   onPick: (unit: Unit) => void;
   onScreen: (group: Group) => void;
   onMatrix: () => void;
@@ -23,7 +21,7 @@ export function CaseRail(props: {
   open: boolean;
   onClose: () => void;
 }) {
-  const { group, current, decisionOf, onPick, onScreen, onMatrix, onDetails, detailsOpen, open, onClose } = props;
+  const { group, current, statusOf, onPick, onScreen, onMatrix, onDetails, detailsOpen, open, onClose } = props;
   const sheet = useSheet(open, onClose);
   return (
     <aside ref={sheet} className={open ? 'dz-rail dz-states is-open' : 'dz-rail dz-states'} aria-label="States">
@@ -39,15 +37,15 @@ export function CaseRail(props: {
       <h2>{group.title}</h2>
       <ul>
         {group.units.map((unit) => {
-          const decision = unit.item && decisionOf(unit.item.id);
+          const status = unit.item && statusOf(unit.item.id);
           return (
             <StateRow
               key={unit.key}
               title={unit.title}
               current={unit.key === current}
-              mark={unit.item ? `crumb-mark is-${decision ?? 'none'}` : 'dz-mark is-none'}
+              mark={unit.item ? `crumb-mark is-${markOf(status)}` : 'dz-mark is-none'}
               note={unit.item ? undefined : 'not implemented'}
-              spoken={decision && DECIDED[decision]}
+              spoken={status && status !== 'undecided' ? `, ${STATUS_LABEL[status]}` : undefined}
               onPick={() => onPick(unit)}
             />
           );
