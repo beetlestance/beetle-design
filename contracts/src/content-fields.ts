@@ -1,6 +1,6 @@
 /* Every field content.schema.json describes: its kind, whether it may be missing, and which list a
    count is of. The Demo fixture's values help the guess. */
-import { guessKind, singular, wordsOf } from './content-guess.js';
+import { guessKind, isThingName, singular, wordsOf } from './content-guess.js';
 import type { ContentKind } from './content-kinds.js';
 import { isRecord, own, readPath, typeOf, type Schema } from './content-schema.js';
 
@@ -20,6 +20,8 @@ export interface ContentField {
   demo: unknown;
   /** The list this count is of, when its name or its words make that plain. */
   countOf: string | null;
+  /** The interface's own word (a menu entry, a heading, a button), not data. */
+  copy: boolean;
 }
 
 /** A schema holds no more fields than this; the rest are left out. */
@@ -66,7 +68,7 @@ function fieldOf(group: Group, path: string, schema: Schema, siblings: string[])
   const kind = guessKind({ name, schema, demo, inList: group.list !== null, siblings, near });
   const key = group.list === null ? name : path;
   const optional = optionalIn(group, path.split('.').at(-1) ?? path, schema, kind);
-  return { name, key, list: group.list, schema, kind, optional, demo, countOf: null };
+  return { name, key, list: group.list, schema, kind, optional, demo, countOf: null, copy: false };
 }
 
 /** The Demo values of an object's members that have no fixture of their own: the schema's defaults. */
@@ -147,10 +149,24 @@ function listOf(field: ContentField, lists: readonly ContentField[]): string | n
   return named.length === 0 ? onlyBeside(field, lists) : null;
 }
 
+/** A label outside a list is the interface's own word, unless it names a thing ("workspace.name")
+    or is the title of something a list also shows. */
+function isCopy(field: ContentField, rows: ReadonlySet<unknown>): boolean {
+  if (field.kind !== 'label' || field.list !== null || isThingName(field.name)) return false;
+  return !(/(^|[.-])(title|subject)$/i.test(field.name) && rows.has(field.demo));
+}
+
+/** Every text the Demo rows of the lists hold. */
+function rowTexts(lists: readonly ContentField[], fixture: unknown): Set<unknown> {
+  const rows = lists.flatMap((l) => [readPath(fixture, l.name) ?? own(l.schema, 'default')].flat());
+  return new Set(rows.flatMap((row) => (isRecord(row) ? Object.values(row) : [])));
+}
+
 export function contentFields(schema: unknown, fixture: unknown): ContentField[] {
   const out: ContentField[] = [];
   const root = isRecord(schema) ? schema : {};
   walk({ schema: root, prefix: '', list: null, demos: [withDefaults(root, fixture)] }, fixture, out);
   const lists = out.filter((f) => f.kind === 'list' && f.list === null);
-  return out.map((f) => ({ ...f, countOf: listOf(f, lists) }));
+  const rows = rowTexts(lists, fixture);
+  return out.map((f) => ({ ...f, countOf: listOf(f, lists), copy: isCopy(f, rows) }));
 }

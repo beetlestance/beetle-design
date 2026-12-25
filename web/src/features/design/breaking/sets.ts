@@ -39,6 +39,7 @@ const rank = (f: ContentField) => ORDER.indexOf(f.kind ?? '') + 1 || ORDER.lengt
 /** A row field's value in row `i`, or undefined to leave the Demo one. `k` is its place among the
     other fields, so that each has its worst in another row. */
 function inRow(field: ContentField, i: number, k: number, lead: boolean): Value | undefined {
+  if (field.kind === null) return undefined;
   const values = valuesOf(field);
   if (Array.isArray(own(field.schema, 'enum'))) return values[i % values.length];
   const byId = (id: string | null | undefined) => values.find((v) => v.id === id);
@@ -81,8 +82,11 @@ function rowsIn(content: Content, list: ContentField, set: SetId): unknown[] {
   return rows.map((row) => changes.reduce((out, c) => write(out, c.key, c.value), row as Fixture));
 }
 
-/** A field of its own in a set, or undefined to leave the Demo value. */
+/** A field of its own in a set, or undefined to leave the Demo value: the interface's own words
+    stay as the design has them. */
 function ownValue(field: ContentField, set: SetId, was: unknown): { value: unknown } | undefined {
+  // Switches and symbols are the design's own too.
+  if (field.copy || field.kind === null) return undefined;
   if (set === 'empty') return emptied(field) ? { value: '' } : undefined;
   if (set === 'one') {
     const value = one(field);

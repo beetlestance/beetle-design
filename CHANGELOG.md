@@ -9,7 +9,7 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
   kind is refused when the design is saved.
 - `design.json` takes `rtl: true` for a design that supports right-to-left languages.
 - Groundwork for Break UI, not yet on any screen: field kinds, the content meant to break a
-  screen (Worst case, Empty, One, Many) and notes for the builder. The idea and most of the
+  screen (Worst case, Empty, One, Many; the interface's own words stay) and notes for the builder. The idea and most of the
   values are Emil Kowalski's break-ui skill (MIT).
 
 ## 0.32.0

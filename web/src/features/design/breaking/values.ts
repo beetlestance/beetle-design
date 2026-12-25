@@ -12,6 +12,9 @@ export interface Value {
   /** The size it is used at: characters or rows; 0 for what has none. */
   at: number;
   size?: { min: number; max: number; unit: 'character' | 'row' };
+  /** A break it causes counts only on this condition, so it is Fragile at most: "if this is
+      translated". */
+  if?: 'translated';
   /** The field's new value, at a size, from the one it had. */
   make: (size: number, was: unknown) => unknown;
 }
@@ -53,20 +56,14 @@ function atLimit(first: Sample | undefined, max: number | undefined, kind: strin
 
 const named = (field: ContentField) => field.kind === 'label' && isThingName(field.name);
 
-/** UI copy is a label of its own that nobody named, not one of a list's rows. */
-const isCopy = (field: ContentField) => field.kind === 'label' && field.list === null && !named(field);
-
-/** A kind's values for one field: copy as other languages make it longer, a name as a long name. */
+/** A kind's values for one field. The interface's own words are only tried as a translation would
+    lengthen them; a thing's name gets a long name. */
 function samplesFor(field: ContentField, demo: string, max: number): Sample[] {
+  if (field.copy)
+    return demo === '' ? [] : [{ id: 'translated', label: 'a longer translation', text: translated(demo, max) }];
   const kind = field.kind ?? 'label';
   const samples = samplesOf(kind, own(field.schema, 'format'), demo);
-  if (named(field)) return [NAMED, ...samples.filter((v) => v.id !== NAMED.id)];
-  if (!isCopy(field)) return samples;
-  // A button's own words are not one letter.
-  const words = samples.filter((v) => v.id !== 'one');
-  return demo === ''
-    ? words
-    : [{ id: 'translated', label: 'a longer translation', text: translated(demo, max) }, ...words];
+  return named(field) ? [NAMED, ...samples.filter((v) => v.id !== NAMED.id)] : samples;
 }
 
 /** The texts the schema allows: cut to its limit, each different, matching its pattern. */
@@ -77,16 +74,16 @@ function allowedTexts(field: ContentField, demo: string, max: number): Value[] {
   const min = Math.max(0, numberIn(schema, 'minLength') ?? 0);
   if (max < Math.max(min, LEAST[kind] ?? 0)) return [];
   const samples = samplesFor(field, demo, max);
-  const first = samples.find((v) => v.id !== 'translated');
   const seen = new Set<string>();
-  return [...samples, ...atLimit(first, limit, kind)].flatMap((sample) => {
+  const grown = field.copy ? [] : atLimit(samples[0], limit, kind);
+  return [...samples, ...grown].flatMap((sample) => {
     const fit = fitted(sample, kind, max);
     if (!fit) return [];
     const value = textValue(fit, Math.max(min, 1), max);
     const text = String(value.make(value.at, demo));
     if (seen.has(text) || !allowed(own(schema, 'pattern'), text)) return [];
     seen.add(text);
-    return [value];
+    return [field.copy ? { ...value, if: 'translated' as const } : value];
   });
 }
 
@@ -95,7 +92,7 @@ function texts(field: ContentField): Value[] {
   const was = typeof demo === 'string' || typeof demo === 'number' ? String(demo) : '';
   const max = Math.min(numberIn(schema, 'maxLength') ?? MOST_CHARACTERS, MOST_CHARACTERS);
   const made = allowedTexts(field, was, max);
-  return optional && !numberIn(schema, 'minLength') ? [...made, fixed('empty', 'nothing', '')] : made;
+  return optional && !field.copy && !numberIn(schema, 'minLength') ? [...made, fixed('empty', 'nothing', '')] : made;
 }
 
 const FIXED: Partial<Record<string, [number, string][]>> = {

@@ -69,8 +69,12 @@ image or avatar kind.
 `maxLength`, `minimum`, `maximum`, `maxItems`, and `pattern` when running it cannot take long
 (else it is not checked). A text over the limit is cut at a word, or left out when a cut one would
 be nonsense (dates, numbers). A field with an `enum` only gets values of the enum. Addresses use
-example domains. A label that is not a list's and names nothing is UI copy, and gets a German
-word or a French sentence about 40 % longer, as a translation would be.
+example domains.
+
+**Interface copy** (a field's `copy`): a label outside a list, unless it is a thing's name
+(`workspace.name`) or a `title` or `subject` that a list's rows also show. The four sets keep its
+Demo text. In rounds its one value is `translated`, a German word or French sentence about 40 %
+longer, marked `if: 'translated'`: a break it causes counts only for a product that is translated.
 
 **Optional**: a field that may be `null`, or that its object's `required` leaves out. Where no
 `required` is declared, only a list row's job title, message, date, status and link are.
