@@ -85,7 +85,10 @@ it**: **As picked**, **320 px wide**, **Text at 200 %** or, for a design that su
 
 ### What broke
 
-Findings are listed worst first, and numbered on the picture.
+Findings are listed worst first, and numbered on the picture. Every finding that shows in what is on the board, with
+that content, at that size and condition, is marked; the open one is larger. One that shows only elsewhere is not
+marked there: its line says where it shows. A word broken in the middle because its box is too narrow is a finding
+too.
 
 | Level | Means |
 | --- | --- |

@@ -2,7 +2,8 @@
    comment pins, which follow their element through skins, viewports and content. */
 import { anchorKey } from '../../../frame/protocol.js';
 import type { Anchor, Hit, Rect, Revealed, Severity } from '../../../frame/protocol.js';
-import { BreakMarks, type NumberedMark } from './breakUi/BreakMarks.js';
+import { BreakMarks } from './breakUi/BreakMarks.js';
+import type { NumberedMark } from './breakUi/marks.js';
 import type { Finding } from './breaking/findings.js';
 
 export interface Pin extends Hit {
@@ -36,7 +37,7 @@ const allOf = ({ pins, draft, boxes, found = [], numbered = [] }: Marks): Anchor
     ...(draft ? [draft] : []),
     ...boxes,
     ...found.flatMap((f) => f.anchors),
-    ...numbered.flatMap((m) => m.finding.anchors),
+    ...numbered.flatMap((m) => m.spots.map((s) => s.anchor)),
   ].map(({ file, id }) => ({ file, id }));
 
 /** The elements to ask the frame for. */
@@ -44,9 +45,8 @@ export const anchorsOf = (marks: Marks | undefined) => marks && allOf(marks);
 
 /** The chosen finding's element, to scroll to. */
 export function revealOf({ numbered = [], found = [] }: Partial<Marks> = {}): Revealed | undefined {
-  const finding = numbered.find((m) => m.selected)?.finding;
-  const anchor = finding?.anchors[0];
-  return anchor ? { ...anchor, row: finding.row } : found.find((f) => f.selected)?.anchors[0];
+  const spot = numbered.find((m) => m.selected)?.spots[0];
+  return spot ? { ...spot.anchor, row: spot.copy } : found.find((f) => f.selected)?.anchors[0];
 }
 
 interface Frame {

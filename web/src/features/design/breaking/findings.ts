@@ -35,6 +35,9 @@ export interface Finding {
   happens: string;
   /** Where it shows: viewport ids and condition ids, the one it breaks at first first. */
   places: string[];
+  /** The `lookKey` of every problem that is part of this one: how a drawn page is asked whether
+      it shows the finding. None for "no limit", which is not on any page. */
+  ids: string[];
   /** The places where the Worst case content shows it too. */
   worst: string[];
   /** What its own page is drawn with, over the Demo content. */

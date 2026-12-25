@@ -11,7 +11,9 @@ import { outOfReach } from './reach.js';
 import { squashed, wrappedBadges, type Found } from './shape.js';
 import { spill } from './spill.js';
 import { touching } from './touching.js';
-import { hiddenLines, lettersCut, unread } from './words.js';
+import { brokenWords, hiddenLines, lettersCut, unread } from './words.js';
+import { copyOf } from '../marks.js';
+import { partOf } from './part.js';
 
 const SAID: Record<Rule, [Level, string]> = {
   'page-scrolls-sideways': ['broken', 'The page scrolls sideways'],
@@ -24,14 +26,16 @@ const SAID: Record<Rule, [Level, string]> = {
   'touches-neighbour': ['ugly', 'Touches what is beside it'],
   squashed: ['ugly', 'Squashed out of shape'],
   'badge-wraps': ['ugly', 'Wraps inside its badge'],
+  'word-broken': ['ugly', 'Broken inside a word'],
   'letters-cut': ['ugly', 'Letters are cut'],
   'cut-no-way-to-read': ['fragile', 'Cut off, with no way to read it'],
 };
 
-/** A finding with the elements it is on. */
-export interface Seen extends LookFinding {
+/** A problem with the elements it is on. */
+export interface Seen extends Omit<LookFinding, 'copy' | 'part'> {
   element: Element;
   other: Element | undefined;
+  screenPath: string;
 }
 
 type Raw = Found & { rule: Rule };
@@ -50,6 +54,7 @@ function everything(): Raw[] {
     ...named('out-of-reach', outOfReach()),
     ...named('squashed', squashed()),
     ...named('badge-wraps', wrappedBadges()),
+    ...named('word-broken', brokenWords()),
     ...named('cut-no-way-to-read', unread()),
     ...named('touches-neighbour', touching()),
   ];
@@ -60,11 +65,12 @@ const rowOf = (el: Element) => {
   return at === undefined ? null : Number(at);
 };
 
-function seenAs({ rule, element, other, happens }: Raw, screenPath: string): Seen {
+function seenAs({ rule, element, other, happens, level: own }: Raw, screenPath: string): Seen {
   const anchors = [element, other].flatMap((el) => (el ? (anchorOf(el, screenPath) ?? []) : []));
-  const [level, message] = SAID[rule];
+  const [usual, message] = SAID[rule];
   const said = happens.length > TEXT_MAX ? `${happens.slice(0, TEXT_MAX - 1)}…` : happens;
-  return { rule, level, message, happens: said, anchors, row: rowOf(element), count: 1, element, other };
+  const where = { anchors, row: rowOf(element), element, other, screenPath };
+  return { rule, level: own ?? usual, message, happens: said, count: 1, ...where };
 }
 
 const rank = ({ level }: Seen) => ['broken', 'ugly', 'fragile'].indexOf(level);
@@ -85,14 +91,19 @@ export function lookOver(screenPath: string): Seen[] {
   });
 }
 
-const told = ({ rule, level, message, happens, anchors, row, count }: Seen): LookFinding => ({
-  ...{ rule, level, message, happens },
-  ...{ anchors, row, count },
+/** Read only for what is told: a fix is tried over many looks. */
+const told = ({ rule, level, message, happens, anchors, row, count, element, screenPath }: Seen): LookFinding => ({
+  ...{ rule, level, message, happens, anchors, row, count },
+  copy: copyOf(element, screenPath),
+  part: partOf(element),
 });
 
 export function looked(screenPath: string): { findings: LookFinding[]; dropped: number } {
   const all = lookOver(screenPath);
-  return { findings: all.slice(0, FINDINGS_MAX).map(told), dropped: Math.max(0, all.length - FINDINGS_MAX) };
+  return {
+    findings: once(() => all.slice(0, FINDINGS_MAX).map(told)),
+    dropped: Math.max(0, all.length - FINDINGS_MAX),
+  };
 }
 
 export { told };
