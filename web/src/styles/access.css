@@ -363,12 +363,13 @@
   .ac-row.ac-th {
     display: none;
   }
+  /* The indent holds the sentence's later lines under the name, clear of the button. */
   .ac-row.ac-members {
-    padding: var(--space-10) var(--space-12);
+    padding: var(--space-10) 80px var(--space-10) calc(var(--space-12) + var(--space-36));
   }
   .ac-members > .person {
-    margin-bottom: var(--space-2);
-    padding-right: 140px;
+    margin: 0 0 var(--space-2) calc(-1 * var(--space-36));
+    padding-right: 72px;
     color: var(--ink);
     font-size: var(--font-size-13);
   }
@@ -383,10 +384,6 @@
   .ac-members > .ac-proj,
   .ac-members > .ac-seenat {
     display: inline;
-    margin-left: var(--space-36);
-  }
-  .ac-members > .ac-seenat {
-    margin-left: 0;
   }
   .ac-members > .ac-proj::after {
     content: ' · ';

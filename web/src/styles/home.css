@@ -98,6 +98,10 @@
 .home-card:is(:hover, :focus-within) .home-meta {
   opacity: 1;
 }
+/* The open menu says it already. */
+.home-card:has(.home-morebtn[aria-expanded='true']) .home-meta {
+  opacity: 0;
+}
 .home-name {
   display: flex;
   grid-area: 2 / 1;
