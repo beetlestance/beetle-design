@@ -47,54 +47,109 @@ empty or extreme content has a row for each.
 It checks every combination while it is open: the layout at each viewport, and the colours in
 each skin.
 
-## Break it with content
+## Break UI
 
-A design is drawn with content that fits. **Try content**, under the table in Checks or in Review's
-Findings tab, shows what happens when it does not. In Checks, **Try all screens** does it for every screen,
-two at once, and lists the worst first; the results stay in your browser until the design changes. For each screen, it gives one field at a time what
-`content.schema.json` allows: nothing, one letter, the longest text, one long word, accented letters,
-right-to-left text, Chinese, emoji, no rows, many rows. It does this at the narrowest and the widest
-viewport and finds the smallest value that breaks the page.
+A design is drawn with content that fits. Break UI fills a live screen with believable worst-case content, looks at it
+in several conditions, and says what broke, why, and how to fix it. The idea and most of the values come from Emil
+Kowalski's [break-ui skill](https://aiforui.dev/skills/break-ui) (MIT).
 
-What breaks is listed by field:
+### Look at the content
 
-**inbox.count**, whose schema allows 16 characters:
+**Content**, at the left in Review, has the design's own contents under **From the design** and four more under
+**Break UI**. Choose one to look at it; nothing is run.
 
-- From 7 characters: leaves no space beside the next button.
-- From 11 characters in one word: pushes a button off the page, which now scrolls sideways.
+| Content | Shows |
+| --- | --- |
+| **Worst case** | Long, missing and one-letter values |
+| **Empty** | Lists with nothing in them |
+| **One** | One item, every count at 1 |
+| **Many** | 1,000 rows, or the list's `maxItems` if that is lower |
 
-Choose a line to see that value on the live page. Three marks say what happened, because the field you
-changed is often not what breaks:
+The interface's own words, such as menu entries and buttons, stay as they are: only data changes.
 
-- **changed** (dashed): the element that shows the value
-- **breaks** (red or yellow): what went wrong because of it
-- **touches** (yellow): what has no space left beside it
+### Break it
 
-Use the switch, such as **6 fits**, **7 touches**, **11 breaks**, to step between sizes. The link keeps the
-value, so a colleague sees the same page.
+**Break it** checks one screen, and **Break all** every screen, from Checks or from Review's Findings tab. **Stop**
+stops it, and **Break again** runs it once more. All fields are filled at once, a few times over with different values.
+The field behind a break is then tried alone, and its text is shortened until the longest that fits is known.
 
-### Sort what breaks
+It looks at each screen in these conditions:
 
-Under each break, say what it is:
+- the design's narrowest and widest size
+- 320 px
+- text at 200 %: the text itself is twice as large, not the whole page
+- right to left, when `design.json` says `"rtl": true`
 
-- **Bug**: the design should hold this value. A comment is written for you, pinned to what broke, with the
-  field, the size and the viewport; change it if you like, then add it. People and agents work on it like any
-  other comment.
+To look at a live screen in one of them yourself, open the width beside the size buttons and choose under **Look at
+it**: **As picked**, **320 px wide** or **Text at 200 %**.
+
+### What broke
+
+Findings are listed worst first, and numbered on the picture.
+
+| Level | Means |
+| --- | --- |
+| **Broken** | Something cannot be read or reached, or the page scrolls sideways |
+| **Ugly** | It can be read, but is clearly wrong |
+| **Fragile** | Fine now, and one step from breaking |
+
+Choose a finding to read it:
+
+| Line | Says |
+| --- | --- |
+| **Value** | The value that did it |
+| **What happens** | What you see on the screen |
+| **Where** | The sizes and conditions it shows in |
+| **From** | How long the value is when it breaks, and how much fits |
+| **Cause** | Why the page does that |
+| **Fix** | The CSS that fixes it, with **Copy** |
+
+A fix is applied to a hidden copy of the page and checked before it is shown. When no known fix works, the finding gives
+the cause and says that no simple fix was found. A break that shows only next to other long content says so. A
+translated label, longer than the design's own word, is tried too: what only that breaks is Fragile and says "if this is
+translated".
+
+### Answer a finding
+
+Under **What is this?**:
+
+- **Bug**: the design should hold this value. A comment is added with the value, the cause and the fix, pinned to what
+  broke. People and agents work on it like any other comment.
 - **Expected**: the page may look like this.
-- **Can't happen**: the product never sends this value. The answer names the limit that would say so, such as
-  `maxLength 12`; the schema is not changed for you, but an agent can do it.
+- **Can't happen**: the product never sends this value. It needs a limit that says so, such as `maxLength 30`; the schema
+  is not changed for you, but an agent can do it.
 
-The break leaves the list for everyone and the next one is shown. **Checks** keeps them under **Sorted**, with
-who answered and **Undo**. One comes back by itself when a smaller value breaks the page, when the field's schema
-changes, or when a bug's comment is resolved and the page still breaks. Viewers can read the answers but not sort.
+The finding leaves the list for everyone. **Checks** keeps the answers under **Sorted**, with who answered and **Undo**.
+An answer holds while the same problem appears at the same length or longer. It comes back when a shorter value breaks
+the page, when the field's schema changes, or when a bug's comment is resolved and the page still breaks. Problems that
+Break UI finds for the first time are asked about once. Viewers can read the answers but not give them.
 
-### Limits
+### What held up
 
-When the schema sets no limit, text is tried up to 200 characters and lists up to 100 rows. If real
-content is never that long, add `maxLength` or `maxItems` to the schema, and longer values are no longer
-tried.
+**What held up** lists the fields that were tried and did not break, with what was seen, such as "A missing title leaves
+a dash, not a gap". When nothing broke, the panel says what was tried.
 
-It starts only when you press it, takes a few seconds a screen, and can be stopped.
+### Remembered results
+
+Results are kept in your browser, for each screen. A screen is checked again when its page, a component on it, its
+content, the tokens or a style that can apply to it changes, or when Beetle Design's own checks change.
+
+### What the content comes from
+
+What is tried follows `content.schema.json`. Each field has a kind, such as a person's name, an email or a count,
+guessed from its name and schema; `x-kind` sets it where the guess is wrong. A field with a fixed list of values only
+gets those, and `maxLength`, `maxItems` and the other limits are kept to. A text or list with no limit is a finding of
+its own. Say what is required, and set the limits your product really has.
+
+### What it does not cover
+
+- Only content the screens bind from the schema: words written straight into the markup are not changed.
+- No images or pictures. Switches, symbols and initials stay as they are.
+- A list inside a list's row keeps its own rows.
+- Screenshots cannot be filled with other content.
+- A fix is CSS for the design's markup. Your product's code may need the same idea in another place, and formats,
+  plurals and initials are for that code: [Hand off](/guides/design-implementation/#hand-a-version-to-whoever-builds-it)
+  lists them as notes for the builder.
 
 ## What changed between two versions
 
@@ -110,8 +165,8 @@ Press `j` and `k` to go through both lists; the element is outlined in both page
 
 ## Where it runs
 
-The checks, and trying content, run in your browser and nothing is sent to the server, so the result is yours alone:
+The checks, and Break UI, run in your browser and nothing is sent to the server, so the result is yours alone:
 another browser, or a system with other fonts, can lay a page out differently. The page names your browser and
-system beside the result, and a comment or a sorted break keeps the ones it was seen in, so you can tell why
+system beside the result, and a comment or an answer keeps the ones it was seen in, so you can tell why
 someone else sees something different. When a page could not be checked,
 the screen says so and offers **Check again**.
