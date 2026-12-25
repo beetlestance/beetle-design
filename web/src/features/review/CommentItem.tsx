@@ -71,13 +71,15 @@ function Resolution({
   return (
     <p className="cm-res">
       Fixed in {label}
-      {fixer && (
+      {fixer ? (
         <>
           {' by '}
           <b>{fixer}:</b>
         </>
-      )}
-      {!fixer && ':'} {c.resolution.note}
+      ) : (
+        ':'
+      )}{' '}
+      {c.resolution.note}
       {resolved && ` ${resolved}`}
     </p>
   );
