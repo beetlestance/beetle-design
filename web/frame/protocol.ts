@@ -107,6 +107,8 @@ export interface TriedKey {
   key: string;
 }
 
+/** Rows one list draws; a longer one is a problem in the design. */
+export const ROWS_MAX = 1000;
 export const FINDINGS_MAX = 500;
 export const TEXT_MAX = 300;
 

@@ -2,7 +2,7 @@
    keys bound from the fixture, the state's start condition applied. Plain DOM. A problem in the
    design is a `DesignError`, whose message is the reason the viewer shows. */
 import { tokensCss } from '@beetle-design/contracts/tokens-css';
-import type { LoadPayload } from './protocol.js';
+import { ROWS_MAX, type LoadPayload } from './protocol.js';
 
 export class DesignError extends Error {}
 
@@ -126,7 +126,7 @@ function bindList(b: Binding, list: Element) {
   const key = list.getAttribute('data-each') ?? '';
   const items = read(b, list, 'shape', key, undefined) ?? [];
   if (!Array.isArray(items)) throw new DesignError(`data-each="${key}": the value is not a list`);
-  if (items.length > 500) throw new DesignError(`data-each="${key}": more than 500 items`);
+  if (items.length > ROWS_MAX) throw new DesignError(`data-each="${key}": more than ${ROWS_MAX} items`);
   const templates = [...list.children].map((c) => c.cloneNode(true) as Element);
   list.replaceChildren();
   items.forEach((item: unknown, i) => {
