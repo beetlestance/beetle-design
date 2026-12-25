@@ -283,6 +283,7 @@ button.st-select strong {
 }
 .bk-fold.is-row {
   align-self: stretch;
+  width: 100%;
   min-height: 44px;
   padding: 0 var(--space-12);
   border-radius: 0;

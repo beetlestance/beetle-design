@@ -21,9 +21,11 @@ export function fields(design: Design, screen: ScreenDef): Field[] {
   return found;
 }
 
-export function fixtureOf(design: Design, screen: ScreenDef, field: Field, stage: Pick<Stage, 'value' | 'size'>) {
+/** Found by its id: a kept run's values have lost the function that makes them. */
+export function fixtureOf(design: Design, screen: ScreenDef, field: Field, id: string, size: number | undefined) {
   const content: Fixture | undefined = design.fixtures[profileOf(screen)];
-  return content && withValue(design.schema, content, field, stage.value, stage.size);
+  const value = valuesOf(field).find((v) => v.id === id);
+  return content && value && withValue(design.schema, content, field, value, size);
 }
 
 function limitFor({ size, field, value }: Stage): Finding['limit'] {
@@ -32,13 +34,17 @@ function limitFor({ size, field, value }: Stage): Finding['limit'] {
 }
 
 function valueText(design: Design, screen: ScreenDef, field: Field, stage: Stage): string {
-  const fixture = fixtureOf(design, screen, field, stage);
+  const fixture = fixtureOf(design, screen, field, stage.value.id, stage.size);
   const text = fixture ? textOf(field, fixture).replace(/^“|”$/g, '') : stage.value.label;
   return text.length > 400 ? `${text.slice(0, 399)}…` : text;
 }
 
+/** The engine names elements by data-id, which says nothing to a reader. */
+const readable = (message: string) => message.replace(/\bAt el:\S+: /g, '').replace(/\bel:[\w-]+/g, 'another element');
+
 function findingOf(design: Design, screen: ScreenDef, stage: Stage): Finding {
-  const { field, size, value, message, severity } = stage;
+  const { field, size, value, severity } = stage;
+  const message = readable(stage.message);
   const first = stage.viewport.id;
   return {
     key: `${field.name}~${stage.key}`,

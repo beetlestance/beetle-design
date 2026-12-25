@@ -6,7 +6,6 @@ import type { Schema } from '@beetle-design/contracts';
 import type { Design, ScreenDef } from '../model.js';
 import { stopAll, stopTrying, tryContent, useRuns, useTryingEnds } from '../trying/store.js';
 import type { Finding, FindingPage, ScreenResult } from './findings.js';
-import { valuesOf } from '../trying/values.js';
 import { fields, fixtureOf, resultOf } from './standIn.js';
 
 export const startBreak = (design: Design, ...screens: ScreenDef[]) => tryContent(design, ...screens);
@@ -30,9 +29,7 @@ export const useBreakEnds = useTryingEnds;
 /** What the page of a finding shows; undefined when this version cannot show it. */
 export function pageOf(design: Design, screen: ScreenDef, finding: Finding): FindingPage | undefined {
   const field = fields(design, screen).find((f) => f.name === finding.field);
-  const value = field && valuesOf(field).find((v) => v.id === finding.value);
-  if (!field || !value) return undefined;
-  const fixture = fixtureOf(design, screen, field, { value, size: finding.from?.size });
+  const fixture = field && fixtureOf(design, screen, field, finding.value, finding.from?.size);
   return fixture && { fixture };
 }
 
