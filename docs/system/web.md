@@ -161,10 +161,8 @@ At 760 px and under (`styles/narrow.css`; wide windows are unchanged, see the
 - **Comments and the comment box**: a full-width bottom sheet, at most 62 % of the height, never
   over the review loop. At 560 px and under a first visit shows one image (Alone); a saved
   comparison choice wins. A single image stands at the top, under the bars.
-- **Matrix**: no name column; each case's name is on its own line above its row and stays at
-  the left while the columns, side by side without gaps, scroll together. Fit keeps tiles at
-  least 120 px (150 px at 560 px and under) high, so columns scroll rather than shrink. The
-  filter panel is the Filters button's overlay; the bundle counts are hidden.
+- **Matrix**: stacked (see below); the filter panel is the Filters button's overlay and the
+  bundle counts are hidden.
 - **Home** at 480 px and under: the wordmark and the account name show only their marks, and
   Add project spans the width; project rows stack.
 
@@ -178,7 +176,10 @@ At 760 px and under (`styles/narrow.css`; wide windows are unchanged, see the
   under; `/` focuses search) holds search, Show (all, problems only and a chip per problem
   kind), **Changed since**, review state, skins, viewports and sections, all in the link. The
   toolbar has Fit and steps (pinch steps too), Crop or Whole, magnifier (`z`), more viewports
-  (`more=1`), surround and the bundle counts.
+  (`more=1`), surround and the bundle counts. At 1239 px and under the grid is stacked: each
+  case's name, id and marks stand on their own lines above its pictures, each skin takes a line
+  of its own, and Fit fills the width at 130 px high (96 px at 760 px and under), so nothing
+  scrolls sideways until a larger step is chosen.
 - **Checks** (`?view=checks`; `features/checks`, `review/lists`): totals that filter (`show=`),
   then one table grouped by screen, a row per state and a column per theme and size: errors,
   warnings and notices, nothing found, not scanned, missing or not captured. A cell opens its
