@@ -26,7 +26,7 @@ import { useWithDesign } from './against/useWithDesign.js';
 import { comparingOf } from './comparingDock.js';
 import { sizeEndsZoom, useStageZoom, zoomKeys, type Boards } from './useStageZoom.js';
 import { ExportDialog } from './export/ExportDialog.js';
-import { useLayers } from './useLayers.js';
+import { narrow, useLayers } from './useLayers.js';
 import { ReadOnly, ReviewerChip } from '../../components/ReadOnly.js';
 import { CaseScreens, useCaseSide } from './CaseSide.js';
 import { goneComments } from './gone.js';
@@ -227,6 +227,7 @@ function Loop({ screen }: { screen: Screen }) {
           <CommentsButton
             work={work}
             open={layers.panel === 'comments'}
+            gone={layers.panel === 'gone'}
             locked={shown.removed ? locked : undefined}
             onToggle={() => layers.togglePanel('comments')}
           />
@@ -335,6 +336,7 @@ function StageDock({ state, removed, awake }: { state: ScreenState; removed: boo
       zoom={state.zoom.zoom}
       scale={state.zoom.shown}
       onPanel={layers.toggleSide}
+      panelShown={narrow() ? layers.sheet : layers.side}
       {...comparingOf(state, removed)}
     />
   );

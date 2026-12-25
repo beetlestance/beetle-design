@@ -53,9 +53,9 @@ export function GonePanel(props: PanelProps) {
         <button
           type="button"
           className="icon-btn panel-x"
-          aria-label="Hide comments"
+          aria-label="Close the panel"
           onClick={onClose}
-          {...tip('Hide comments (Escape)')}
+          {...tip('Close the panel (Escape)')}
         >
           <span aria-hidden="true">×</span>
         </button>

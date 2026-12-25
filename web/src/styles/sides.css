@@ -207,6 +207,10 @@ button.dz-back {
   height: 24px;
   background: var(--float);
 }
+/* The combination on view, at the end of a pair's captions. */
+.sd-look .dz-live {
+  font-weight: var(--weight-strong);
+}
 .sd-built {
   font-weight: var(--weight-regular);
   white-space: nowrap;

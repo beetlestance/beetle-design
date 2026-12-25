@@ -14,7 +14,7 @@ function Talk({ reviewing }: { reviewing: Reviewing }) {
   return (
     <button
       type="button"
-      className="icon-btn talk"
+      className={`icon-btn talk is-comments${reviewing.panel === 'gone' ? ' is-lit' : ''}`}
       aria-label={`Comments, ${open} open`}
       aria-expanded={reviewing.panel === 'comments'}
       {...tip('Comments (t)')}

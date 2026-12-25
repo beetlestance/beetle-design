@@ -364,6 +364,19 @@
   color: var(--ink);
 }
 
+/* Comments are docked open on a wide window, so their button is not lit for them there; it is for
+   the comments on screens that are gone. */
+@media (min-width: 761px) {
+  .rv-bar .talk.is-comments[aria-expanded='true']:not(:hover) {
+    background: none;
+    color: var(--body);
+  }
+}
+.rv-bar .talk.is-comments.is-lit {
+  background: var(--press);
+  color: var(--ink);
+}
+
 /* Focus mode: the screenshot only; Escape or f leaves it. */
 .rv.is-focus .rv-top,
 .rv.is-focus .rv-dock,

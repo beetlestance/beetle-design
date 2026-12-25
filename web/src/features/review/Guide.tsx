@@ -55,14 +55,14 @@ export const STEPS: Step[] = [
   {
     part: 'dock',
     title: 'How you see it',
-    text: 'Viewport, size, the surround and comparison. Pinch the screenshot, or scroll with Ctrl or ⌘ held, to zoom it. Unpin the dock to let it hide.',
+    text: 'Viewport, size, the surround and comparison. Pinch the screenshot, or scroll with Ctrl or ⌘ held, to zoom it. Unpin the bar to let it hide.',
     keys: [
       ['s v', 'theme, viewport'],
       ['b', 'comparison'],
       ['+ −', 'zoom in, out'],
       ['0 ⇧0', 'fit, 1:1'],
       ['g', 'surround'],
-      ['p', 'pin the dock'],
+      ['p', 'pin the bar'],
     ],
   },
 ];
