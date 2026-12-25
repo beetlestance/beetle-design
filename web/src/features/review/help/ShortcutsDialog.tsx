@@ -161,7 +161,7 @@ function Groups(props: { settings: ShortcutSettings; edit: string | undefined; s
     if (!on) setTimeout(() => document.querySelector<HTMLElement>(`[data-change="${s.id}"]`)?.focus(), 0);
   };
   return (
-    <div className="sc-cols">
+    <div className="sc-cols dialog-list">
       {COLUMNS.map((groups) => (
         <div key={groups[0]}>
           {groups.map((group) => (

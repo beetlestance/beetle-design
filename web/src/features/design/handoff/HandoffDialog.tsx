@@ -1,6 +1,7 @@
 /* Hand off a named version (D6): which screens are approved there, what is still open, and the .zip or
    the words for an agent. Nothing is stored or sent; closing it leaves the review as it was. */
 import { useId, useRef, useState } from 'react';
+import { DialogList } from '../../../components/DialogList.js';
 import { copyText } from '../../../app/files.js';
 import { Dialog } from '../../../components/Dialog.js';
 import { tip } from '../../../components/HoverLabel.js';
@@ -43,12 +44,14 @@ function Screens({ choice, version, onChange }: { choice: Choice; version: strin
   const { screens, chosen, rest, all, setIncluded } = choice;
   return (
     <section>
-      <h3>Screens</h3>
-      <ul className="ho-list">
+      <h3>
+        Screens <span className="ho-count">{screens.length}</span>
+      </h3>
+      <DialogList className="ho-list" label="Screens">
         {screens.map((s) => (
           <Screen key={s.id} screen={s} version={version} out={!chosen.includes(s)} />
         ))}
-      </ul>
+      </DialogList>
       {rest > 0 && (
         <label className="ho-check">
           <input

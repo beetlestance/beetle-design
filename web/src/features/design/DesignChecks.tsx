@@ -137,7 +137,7 @@ export function DesignChecks(props: {
             {result.loads ? 'Not checked.' : 'This state does not load, so it was not checked.'} {result.reason}
           </p>
           {result.loads && (
-            <button type="button" className="btn dz-others" onClick={() => retry(version)}>
+            <button type="button" className="btn ghost dz-others" onClick={() => retry(version)}>
               Check again
             </button>
           )}

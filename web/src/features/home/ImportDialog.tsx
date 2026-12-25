@@ -1,4 +1,5 @@
 import { useId, useRef, type ReactNode, type RefObject } from 'react';
+import { DialogList } from '../../components/DialogList.js';
 import type { ImportResponse } from '@beetle-design/contracts';
 import { Dialog } from '../../components/Dialog.js';
 import { tip } from '../../components/HoverLabel.js';
@@ -108,11 +109,11 @@ function Preview({ result }: { result: ImportResponse }) {
     <div className="im-result">
       <p className="im-sum">{counts.join(' · ')}</p>
       {result.notes.length > 0 && (
-        <ul className="im-notes">
+        <DialogList className="im-notes" label="Notes">
           {result.notes.map((note, n) => (
             <li key={n}>{note}</li>
           ))}
-        </ul>
+        </DialogList>
       )}
     </div>
   );

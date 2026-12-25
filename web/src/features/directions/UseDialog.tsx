@@ -1,6 +1,7 @@
 /* "Use this direction": what it does, and why it could not be done. The head sent is the one the
    person was looking at when they pressed the button. */
 import { useEffect, useId, useRef } from 'react';
+import { DialogList } from '../../components/DialogList.js';
 import { ApiError } from '../../app/api.js';
 import { Dialog } from '../../components/Dialog.js';
 import { CopyLine } from './CopyLine.js';
@@ -51,13 +52,13 @@ function Refused({ error, name }: { error: ApiError; name: string }) {
       <>
         <p role="alert">{said(error, name)}</p>
         {error.code === 'design_invalid' && (
-          <ul className="dr-files">
+          <DialogList className="dr-files" label="Problems">
             {error.problems?.map((p) => (
               <li key={`${p.path}:${p.message}`}>
                 <code>{p.path}</code> {p.message}
               </li>
             ))}
-          </ul>
+          </DialogList>
         )}
       </>
     );
@@ -66,13 +67,13 @@ function Refused({ error, name }: { error: ApiError; name: string }) {
       <p role="alert">
         These files changed both here and in the design since it started. Beetle Design never merges inside a file.
       </p>
-      <ul className="dr-files">
+      <DialogList className="dr-files" label="Files changed on both sides">
         {files.map((file) => (
           <li key={file}>
             <code>{file}</code>
           </li>
         ))}
-      </ul>
+      </DialogList>
       <p className="quiet">Nothing has changed. Ask your agent to redo them:</p>
       <CopyLine words={redo(name, files)} />
     </>
@@ -110,11 +111,11 @@ export function UseDialog({ project, asked, others, next, onUsed, onClose }: Pro
             {others.length > 0 && (
               <>
                 <p>These are closed, and kept until someone removes them:</p>
-                <ul className="dr-others">
+                <DialogList className="dr-others" label="Directions that are closed">
                   {others.map((other) => (
                     <li key={other.id}>{other.name}</li>
                   ))}
-                </ul>
+                </DialogList>
               </>
             )}
           </>
