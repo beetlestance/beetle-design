@@ -9,6 +9,7 @@ import { fieldsOf, type Field } from './fields.js';
 import { useRun } from './store.js';
 import type { Tried } from './link.js';
 import { limitOf } from './values.js';
+import type { Run } from './engine.js';
 
 export type Answer = DesignSorted['choice'];
 
@@ -56,15 +57,20 @@ export const unsorted = (breaks: Break[], screen: string, sorting: Sorting): Bre
 
 const NONE: never[] = [];
 
+/** What a screen's run has left to sort. */
+export function leftOf(run: Run | undefined, screen: string, sorting: Sorting) {
+  const all = run?.breaks ?? NONE;
+  const breaks = unsorted(all, screen, sorting);
+  const count = (list: Break[]) => list.reduce((n, b) => n + b.stages.length, 0);
+  return { run, breaks, sorted: count(all) - count(breaks) };
+}
+
 /** A screen's run with what is left to sort. */
 export function useLeft(project: string, design: Design, screen: ScreenDef) {
   const run = useRun(design.versionId, screen.id);
   const { data } = useDesignReview(project);
   const sorting: Sorting = { entries: data?.sorted ?? NONE, comments: data?.comments ?? NONE };
-  const all = run?.breaks ?? NONE;
-  const breaks = unsorted(all, screen.id, sorting);
-  const count = (list: Break[]) => list.reduce((n, b) => n + b.stages.length, 0);
-  return { run, breaks, sorted: count(all) - count(breaks), sorting };
+  return { ...leftOf(run, screen.id, sorting), sorting };
 }
 
 /** What to look at after a break is sorted: the field's next one, else the next field's. */

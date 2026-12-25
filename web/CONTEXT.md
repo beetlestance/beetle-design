@@ -39,7 +39,8 @@ React Router 7, TanStack Query 5, Geist from `@fontsource-variable/geist`. No No
   Checks: `checkStore.ts` (jobs and results), `CheckRunner.tsx` (the hidden frame), `useChecks.tsx`,
   `findings.ts` (merging), `DesignChecks.tsx` (the panel), `DesignFindings.tsx`, `DesignCoverage.tsx`;
   Trying content: `trying/` (`fields.ts` and `values.ts` say what is tried, `TryFrame.ts` and
-  `engine.ts` run it, `breaks.ts` groups it, `store.ts`, `link.ts`, `ContentFindings.tsx`,
+  `engine.ts` run it, `breaks.ts` groups it, `store.ts`, `link.ts`, `TryContent.tsx` and `tryRows.ts`
+  (every screen), `kept.ts` (results kept in the browser), `../workers.ts` (how many at once),
   `ContentPanel.tsx`, `TriedMarks.tsx`; `frame/tried.ts` answers; `sorting.ts`, `SortChoice.tsx`,
   `SortedList.tsx` sort what breaks);
   Hand off: `handoff/` (`data.ts`, `words.ts`, `HandoffDialog.tsx`);

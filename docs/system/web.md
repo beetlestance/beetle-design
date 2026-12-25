@@ -251,8 +251,8 @@ Review. The link carries `version`, `profile`, `skin`, `vp` and each view's choi
   with that value in that field; the caption and the dock say so, and the dock's × or going to another
   state clears it. The link needs no run: the value is made again from its name and size.
 - **Findings** (`/design/findings`): every finding of the version, by check, worst first, with the
-  profiles, skins and viewports it was seen in. A row opens Review where it was first seen. Last, **Content**:
-  each screen with **Try content**, its progress and what broke.
+  profiles, skins and viewports it was seen in. A row opens Review where it was first seen. Last,
+  **Try content** for every screen ([below](#trying-content)).
 - **Coverage** (`/design/coverage`): screen × state × profile. Each claimed combination is loaded
   once per version, one after another in one hidden frame (a new one after a failure), in this browser, then checked; a cell counts its errors and
   other findings, or says "does not load" (the runtime's reason is listed below), "not checked" or
@@ -341,7 +341,8 @@ alone. Its colours are tokens of its own (`page.css`), as it cannot load the app
 The check page is the same runtime with the checks (`frame/check.ts`, `frame/checks/`) and
 axe-core (its licence notice kept in the page), so the 680 KB load only where checks run. One hidden
 frame, closed 10 s after nothing is left to check (`CheckRunner.tsx`) draws a combination, waits for its width, ends its animations and answers
-`checked`: rule, severity, element (`data-id` and file), message, measurement. Results stay in the
+`checked`: rule, severity, element (`data-id` and file), message, measurement. Two frames draw at once
+(one on a small machine, `workers.ts`), each its share of the combinations. Results stay in the
 page's memory for the last four versions; nothing is sent to the server. Findings never hold back
 a decision. The browser and system are named beside the results (`app/browser.ts`, from the User-Agent; the parser
 is `contracts/src/browser.ts`, shared with sessions), because fonts and engines lay a page out differently; a comment and a
@@ -366,11 +367,31 @@ sorted break keep the name.
 
 ### Trying content
 
-`features/design/trying`. **Try content** gives each content field a screen binds a fixed list of values
+`features/design/trying`. Findings' **Try content** section has **Try all N screens** (**Stop** while
+it goes, then **Try again**) and a line for each screen that has content fields, with a quiet **Try**:
+"waiting", "trying, 6 of 11 fields" with a bar, "2 of 18 fields break" or "nothing breaks". A line that
+broke opens under itself, each break with **Open in Review**. Once nothing is going the lines are
+worst first; with more than 8 screens those with nothing broken are folded. Trying gives each content field a screen binds a fixed list of values
 from its type and limits in `content.schema.json` (`values.ts`), one field at a time over the `ideal`
-profile (else the screen's first), in the first skin. It runs in the browser that asked, one screen at a
-time, in two hidden check frames (`TryFrame.ts`: the narrowest and the widest viewport), and ends when
-the design is left. Results stay in the page's memory; the server stores nothing.
+profile (else the screen's first), in the first skin. It runs in the browser that asked, two screens
+at once (one with fewer than 4 cores or 8 GB, or on a touch-only device; `workers.ts`), each in two
+hidden check frames (`TryFrame.ts`: the narrowest and the widest viewport). It waits while the tab is
+hidden and ends when the design is left. A screen whose page stops answering fails alone. Screens that
+finished or were stopped are kept in `localStorage` (`beetle-design.tried.1`, the last four versions
+tried) until the design changes; the server stores nothing.
+
+All sandboxed frames of one site share one browser process, so screens tried side by side mostly take
+turns on one processor. Measured in headless Chrome 159 on a 14-core Mac whose load average was 6 to 8, two runs a setting:
+a design of 16 screens, 213 fields and 288 combinations to check. Memory is the peak resident size of
+all of Chrome's processes; the app's page had no long task in any run.
+
+| Screens or pages at once | 1 | 2 | 3 | 4 |
+| --- | --- | --- | --- | --- |
+| Try content, seconds | 40, 38 | 37, 36 | 37, 36 | 37, 38 |
+| Try content, peak MB | 1220, 1340 | 1620, 1730 | 1830, 1780 | 1860, 1810 |
+| Checks' pass, seconds | 16.7, 15.9 | 13.1, 13.0 | 12.6, 11.7 | 11.4, 11.7 |
+| Checks' pass, peak MB | 1210, 1240 | 1410, 1380 | 1620, 1650 | 1770, 1550 |
+
 
 - Text: empty, one letter, the longest allowed as words and as one word (200 characters without
   `maxLength`), accented, right-to-left, Chinese, emoji. Rows: none, one, the most allowed (100 without

@@ -6,6 +6,7 @@ import { parseFromFrame, type FromFrame, type ToFrame } from '../../../frame/pro
 import { record, resultOf, useResults, type CheckJob } from './checkStore.js';
 import { FRAMES } from './frames.js';
 import { drawingOf, type Design } from './model.js';
+import { workers } from './workers.js';
 
 const START_MS = 15_000;
 const JOB_MS = 30_000;
@@ -128,7 +129,7 @@ function useLinger(on: boolean, ms: number) {
 
 /** Checks `jobs` in order. Put it on the page while its results are looked at. */
 export function CheckRunner({ design, jobs }: { design: Design; jobs: CheckJob[] }) {
-  const [life, setLife] = useState(0);
+  const [lives, setLives] = useState<number[]>(() => Array.from({ length: workers() }, () => 0));
   const results = useResults(design.versionId);
   const open = useLinger(
     jobs.some((job) => !resultOf(results, job)),
@@ -137,7 +138,14 @@ export function CheckRunner({ design, jobs }: { design: Design; jobs: CheckJob[]
   if (!open || jobs.length === 0) return null;
   return (
     <div className="dz-hidden" aria-hidden="true">
-      <CheckFrame key={life} design={design} jobs={jobs} onLost={() => setLife((n) => n + 1)} />
+      {lives.map((life, n) => (
+        <CheckFrame
+          key={`${n} ${life}`}
+          design={design}
+          jobs={jobs.filter((_, i) => i % lives.length === n)}
+          onLost={() => setLives((all) => all.map((l, i) => (i === n ? l + 1 : l)))}
+        />
+      ))}
     </div>
   );
 }

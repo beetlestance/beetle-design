@@ -24,7 +24,7 @@
 }
 .dz-tryhead {
   display: grid;
-  grid-template-columns: 190px minmax(0, 1fr) auto auto;
+  grid-template-columns: 190px minmax(0, 1fr) auto;
   align-items: center;
   gap: var(--space-16);
   min-height: 52px;
@@ -38,7 +38,7 @@
   font-weight: var(--weight-strong);
 }
 .dz-tryhead .btn {
-  grid-column: 4;
+  grid-column: 3;
 }
 .dz-tryfield {
   display: grid;
@@ -59,7 +59,7 @@
 }
 .dz-trystage {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto 84px;
+  grid-template-columns: minmax(0, 1fr) auto 84px auto;
   align-items: center;
   gap: var(--space-16);
   min-height: 44px;
@@ -352,8 +352,10 @@
   overflow-anchor: none;
   scrollbar-gutter: stable;
 }
+/* As wide as what it holds, so that the stage's padding stays after it. */
 .dz-stage.is-panned .dz-fit {
-  justify-content: safe center;
+  width: max-content;
+  min-width: 100%;
   min-height: 100%;
 }
 .dz-mx {
@@ -365,6 +367,8 @@
 .dr-main.is-zoomed .dr-cols {
   grid-template-columns: repeat(var(--n), max(240px, calc(var(--zoom) * var(--vw) * 1px)));
   justify-content: safe center;
+  width: max-content;
+  min-width: 100%;
 }
 .dr-main.is-zoomed .dr-page {
   justify-self: center;
@@ -375,4 +379,91 @@
 }
 .dr-main.is-wide .dr-cols {
   grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+}
+
+/* Checks' Try content: every screen. */
+.dz-trytitle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 24px;
+}
+.dz-trytitle h2 {
+  margin: 0;
+}
+.dz-tryall .dz-trylead {
+  margin: 0 0 8px;
+  color: var(--mute);
+  font-size: 12px;
+}
+.dz-tryall .dz-tryscreen + .dz-tryscreen {
+  margin-top: 4px;
+}
+.dz-trysaid {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 28px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--body);
+  font: inherit;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+button.dz-trysaid {
+  cursor: pointer;
+}
+.dz-sev.is-idle {
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--mute);
+}
+.dz-tryhead .dz-trybar {
+  display: block;
+  width: 100%;
+  height: 3px;
+}
+.dz-trychevron {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-right: 1.5px solid currentcolor;
+  border-bottom: 1.5px solid currentcolor;
+  rotate: -45deg;
+}
+[aria-expanded='true'] > .dz-trychevron {
+  rotate: 45deg;
+}
+.btn.ghost.dz-tryquiet {
+  box-shadow: none;
+}
+.btn.ghost.dz-tryquiet:focus-visible {
+  box-shadow: inset 0 0 0 1px var(--ring-strong);
+}
+.dz-tryfold {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  margin-top: 4px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--r);
+  background: none;
+  box-shadow: inset 0 0 0 1px var(--ring);
+  color: var(--body);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.dz-tryfold:hover {
+  background: var(--hover);
+}
+.dz-tryopen {
+  font-size: 12px;
+  text-decoration: underline;
+  white-space: nowrap;
 }

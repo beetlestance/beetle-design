@@ -13,6 +13,8 @@ export interface Run {
   fields: number;
   total: number;
   done: number;
+  /** Fields whose every value was tried. */
+  fieldsDone: number;
   /** What is tried now. */
   now: string;
   breaks: Break[];
@@ -26,6 +28,8 @@ export interface Run {
 export interface Control {
   stopped: () => boolean;
   update: (change: Partial<Run>) => void;
+  /** `close` is called if the run is stopped, so a page that is not answering is not waited for. */
+  onStop: (close: () => void) => void;
 }
 
 /** The content a screen is tried over: `ideal`, else its first profile. */
@@ -131,6 +135,7 @@ export async function tryScreen(design: Design, screen: ScreenDef, control: Cont
   control.update({ state: 'running', fields: fields.length, total, unknown });
   const seen = new Set<Field>();
   const benches = endsOf(design.file.viewports).map((v) => ({ design, screen, control, seen, frame: new TryFrame(v) }));
+  control.onStop(() => benches.forEach((bench) => bench.frame.close()));
   let breaks: Break[] = [];
   const unseen: string[] = [];
   let done = 0;
@@ -150,7 +155,7 @@ export async function tryScreen(design: Design, screen: ScreenDef, control: Cont
         control.update({ done, breaks });
       }
       if (values.length > 0 && !seen.has(field)) unseen.push(field.name);
-      control.update({ unseen: [...unseen] });
+      control.update({ unseen: [...unseen], fieldsDone: plan.findIndex((p) => p.field === field) + 1 });
     }
   } finally {
     for (const { frame } of benches) frame.close();
