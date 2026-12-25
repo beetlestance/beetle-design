@@ -3,7 +3,9 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
-## Unreleased
+## 0.33.1
+
+Break UI finds more and shows it on the page. No database migration.
 
 - Checks no longer say that letters are cut in a part that is drawn smaller than its real size.
 - Break UI marks on the page every finding that shows in the view drawn, not only the open one, with the
