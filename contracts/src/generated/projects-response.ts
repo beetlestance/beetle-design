@@ -126,12 +126,13 @@ export const projectsResponseSchema = {
                     }
                   },
                   "review": {
-                    "description": "The project's review read against this revision: its cases decided approved or changes, and the open or reopened comments on its cases. The rest of summary.cases is not reviewed.",
+                    "description": "The project's review read against this revision: its cases by status (approved, changes requested, fixed and to be checked), and the open or reopened comments on its cases. The rest of summary.cases is undecided.",
                     "type": "object",
                     "additionalProperties": false,
                     "required": [
                       "approved",
                       "changes",
+                      "fixed",
                       "openComments"
                     ],
                     "properties": {
@@ -140,6 +141,10 @@ export const projectsResponseSchema = {
                         "minimum": 0
                       },
                       "changes": {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      "fixed": {
                         "type": "integer",
                         "minimum": 0
                       },

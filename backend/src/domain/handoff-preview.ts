@@ -18,8 +18,9 @@ function noteOf({ status, at, changed = [] }: HandoffScreen, version: string): s
   if (status === 'changed')
     return `Not approved at ${version}: approved at ${at}, and changed since: ${listOf(changed)}.`;
   if (status === 'later') return `Not approved at ${version}: approved at ${at}, a later version.`;
+  if (status === 'fixed') return 'Not approved: comments are marked fixed and not yet checked.';
   return status === 'changes'
-    ? `Not approved: changes were requested at ${at}.`
+    ? 'Not approved: changes are requested in open comments.'
     : 'Not approved: nobody has decided on it.';
 }
 

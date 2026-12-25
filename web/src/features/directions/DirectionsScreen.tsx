@@ -10,7 +10,7 @@ import { useKept, type Kept } from '../design/kept.js';
 import { useReviewKeys } from '../review/useReviewKeys.js';
 import { DesignTop } from '../design/DesignTop.js';
 import { useDesignReview } from '../design/reviewData.js';
-import { isOpen } from '../design/useReviewing.js';
+import { isUnfixed } from '../design/places.js';
 import { carried, screenPath } from '../design/view.js';
 import { versionLabel } from '../design/versions.js';
 import type { ReadyWorkspace } from '../design/workspace.js';
@@ -39,7 +39,7 @@ const talkOf = (view: DirectionsView, id: string) => ({
 
 function TodayColumn({ workspace, common }: { workspace: ReadyWorkspace; common: Common }) {
   const review = useDesignReview(workspace.project).data;
-  const count = review?.comments.filter((c) => isOpen(c) || c.status === 'fixed').length ?? 0;
+  const count = review?.comments.filter((c) => isUnfixed(c) || c.status === 'fixed').length ?? 0;
   const editing = workspace.answer.editing[0]?.agent;
   return (
     <Column

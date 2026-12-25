@@ -34,8 +34,8 @@ is a good place to try it.
   one) and the help button: the guide, keyboard shortcuts and **Show labels**
   ([keyboard and accessibility](/guides/keyboard-accessibility/)).
 - **Top right:** the comments button (a speech bubble, with the number still open
-  beside it), previous case, the position ("1 / 205"), next case, then **Request
-  changes** (the pen) and **Approve** (the check). Click the position, or press `l`, for
+  beside it), previous case, the position ("1 / 205"), next case, then **Approve**
+  (the check). Click the position, or press `l`, for
   **All cases**, with how many cases are approved, have changes requested and have open
   comments.
 - **Bottom:** the view dock, in groups. Pick the skin and the viewport (an icon for
@@ -51,8 +51,8 @@ puts a short name under every icon instead.
 **All cases** comes in this order: comments an agent marked fixed, waiting for you;
 comments whose screenshot changed since; cases with problems (findings, failed
 comparisons, known issues, cases not captured, missing shots, cases not in the case list); cases with open comments; the rest. Each
-group is in section order. Each case shows a circle for its decision (filled green when
-approved, red when changes were requested, empty when not reviewed), its id and its
+group is in section order. Each case shows a circle for its status (filled when approved,
+when changes are requested or when a fix waits, empty when not reviewed), its id and its
 comment counts. **Section order** at the top of the list shows the cases in the case
 list's own order instead, under their section names; **Problems first** goes back. Close
 the list with × or `Escape`.
@@ -83,23 +83,32 @@ as they are. Scroll with two fingers to move around. Beside a board, a revision 
 skin, both panels zoom together. The dock's size group shows the percentage; **Fit**,
 **Width** and **1:1** snap back, and the next case opens at your size.
 
-## Comments and decisions
+## Comments and approval
 
 Click a point on the screenshot to write a comment pinned there, or press `c` for one
 without a pin. To pin it from the keyboard, choose **Place pin** in the comment box and move the
-point with the arrow keys ([keyboard guide](/guides/keyboard-accessibility/#place-a-pin-from-the-keyboard)). **Comment** saves it; **Comment and request changes** also sets the
-decision. Press `t` for the case's comments: each shows who wrote it, open, fixed, resolved
+point with the arrow keys ([keyboard guide](/guides/keyboard-accessibility/#place-a-pin-from-the-keyboard)). **Comment** saves it. Press `t` for the case's comments: each shows who wrote it, open, fixed, resolved
 or reopened, the revision label it was made on, the agent's note when fixed, and **Image
 changed since this comment** when the screenshot is no longer the one you commented on. Fixed comments have **Resolve** and
 **Reopen**.
 
-**Approve** (`a`) asks first when the case still has open comments. **Request changes**
-(`r`) needs a comment; with none yet, it opens the comment box. A decision records the
-revision and the case's screenshots it was made on. It stays on the case in later
-revisions, and when a screenshot differs the comments panel says **The screenshot changed
-since you approved** (or **since you requested changes**) and names the shots. Approve or
-request changes again to decide on the revision you see. Fixes, resolutions and decisions
-name who made them ([who did what](/guides/installation/#who-did-what)).
+A case's status follows from what is said:
+
+- **Approved**: you approved it, and nobody has commented or reopened a comment since.
+- **Changes requested**: a person's comment is open or reopened. To ask for changes, comment.
+- **Fixed, check it**: the fixes are in; resolve each or reopen it.
+- **Not reviewed**: nothing of these.
+
+A comment an agent writes does not change the status. While your comment is open you can
+**Edit** it, **Delete** it or **Resolve** it; nobody else can edit or delete it, and a deletion is
+listed in the audit log without the words.
+
+**Approve** (`a`) asks first when the case still has open comments; they stay open. An approval
+records the revision and the case's screenshots it was made on. It stays on the case in later
+revisions, and when a screenshot differs the comments panel says **The screenshot changed since
+you approved** and names the shots. Approve again to approve the revision you see. Fixes,
+resolutions and approvals name who made them
+([who did what](/guides/installation/#who-did-what)).
 
 ### Share a comment
 

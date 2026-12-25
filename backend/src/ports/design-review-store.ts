@@ -1,7 +1,18 @@
 import type { DesignComment, DesignDecision, DesignSorted } from '@beetle-design/contracts';
+import type { AuditEvent } from '../domain/audit.js';
 
 export type CommentChange =
   { kind: 'missing' } | { kind: 'refused'; comment: DesignComment } | { kind: 'changed'; comment: DesignComment };
+
+export type CommentRemoval =
+  { kind: 'missing' } | { kind: 'closed' } | { kind: 'refused'; comment: DesignComment } | { kind: 'removed' };
+
+/** What a deletion must satisfy and leaves behind. */
+export interface Removing {
+  allowed: (comment: DesignComment) => boolean;
+  /** The audit row, written with the deletion. */
+  record: (comment: DesignComment) => AuditEvent;
+}
 
 /** Comments by status; `open` counts the reopened ones too. */
 export interface CommentCounts {
@@ -16,11 +27,10 @@ export interface CommentCounts {
     A comment is the design's (`direction` left out) or one direction's, and never both: each read,
     change and limit is of one of them. */
 export interface DesignReviewStore {
-  /** Comments oldest first, decisions by screen and breaks by screen and field; only one screen's when
-      named. A direction has no decisions or sorted breaks. */
+  /** Comments oldest first, decisions by screen and breaks by screen and field. A direction has no
+      decisions or sorted breaks. */
   read(
     projectId: string,
-    screen?: string,
     direction?: string,
   ): Promise<{ comments: DesignComment[]; decisions: DesignDecision[]; sorted: DesignSorted[] }>;
   comment(projectId: string, id: string, direction?: string): Promise<DesignComment | undefined>;
@@ -41,6 +51,8 @@ export interface DesignReviewStore {
     change: (comment: DesignComment) => DesignComment | undefined,
     direction?: string,
   ): Promise<CommentChange | { kind: 'closed' }>;
+  /** Deletes one comment if `allowed`, with any sorted break that names it, and records the row. */
+  remove(projectId: string, id: string, removing: Removing, direction?: string): Promise<CommentRemoval>;
   /** Sets a screen's decision, replacing any; `missing` when the design is gone. */
   decide(projectId: string, decision: DesignDecision): Promise<'done' | 'missing'>;
   clear(projectId: string, screen: string): Promise<void>;

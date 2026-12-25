@@ -4,7 +4,8 @@
 import type pg from 'pg';
 import type { ReviewFile } from '../../domain/review.js';
 import type { ReviewStore } from '../../ports/review-store.js';
-import { changed, one } from './sql.js';
+import { insertAuditEvent } from './access-store.js';
+import { changed, one, transaction } from './sql.js';
 
 const insert = `INSERT INTO reviews (project_id, version, body, updated_at) VALUES ($1, 1, $2, $3)
                 ON CONFLICT (project_id) DO NOTHING`;
@@ -21,13 +22,16 @@ export function postgresReviewStore(pool: pg.Pool): ReviewStore {
       );
       return row && { version: row.version, file: JSON.parse(row.body) as ReviewFile };
     },
-    write: async (projectId, expected, file, at) => {
-      const body = JSON.stringify(file);
-      const count =
-        expected === 0
-          ? await changed(pool, insert, [projectId, body, at])
-          : await changed(pool, update, [body, at, projectId, expected]);
-      return count === 1;
-    },
+    write: (projectId, expected, file, at, records = []) =>
+      transaction(pool, async (sql) => {
+        const body = JSON.stringify(file);
+        const count =
+          expected === 0
+            ? await changed(sql, insert, [projectId, body, at])
+            : await changed(sql, update, [body, at, projectId, expected]);
+        if (count !== 1) return false;
+        for (const record of records) await insertAuditEvent(sql, record);
+        return true;
+      }),
   };
 }

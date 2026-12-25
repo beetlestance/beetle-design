@@ -25,7 +25,7 @@ export interface GridProps {
   start: Cell;
   /** Opens Review on a cell's shot, or on a removed capture (its Before shot id). */
   onOpen: (row: CaseRow, col: Column, shotId: string | undefined, removed?: string) => void;
-  /** Each case's review status (decision, fixed and open comments). */
+  /** Each case's review status (its status, fixed and open comments). */
   marksOf: Marks;
   loupe: { open: LoupeState | null; pointer: PointerAt | null };
   /** The grid's scroll box, for the magnifier's pointer tracking. */

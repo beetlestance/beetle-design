@@ -86,7 +86,7 @@ export function namedRevisions(stored: ReviewFile, sent: ReviewFile, current: st
     for (const comment of entry.comments) if (!known.has(comment.id)) named.add(comment.revision);
     if (entry.decidedOn) named.add(entry.decidedOn.revision);
     const before = Object.hasOwn(stored.cases, caseId) ? stored.cases[caseId]?.decision : undefined;
-    if (entry.decision !== before) named.add(current);
+    if (entry.decision !== before || (entry.decision && !entry.decidedAt)) named.add(current);
   }
   return named;
 }

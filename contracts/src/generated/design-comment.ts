@@ -7,7 +7,7 @@ export const designCommentSchema = {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://raw.githubusercontent.com/beetlestance/beetle-design/main/contracts/schemas/design-comment.schema.json",
   "title": "DesignComment",
-  "description": "One comment on a design, pinned to an element of a version; the installation sets id, status, at, by, resolution stamps, resolvedAt and resolvedBy.",
+  "description": "One comment on a design, pinned to an element of a version; the installation sets id, status, at, by, resolution stamps, reopenedAt, reopenedBy, resolvedAt and resolvedBy.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -144,6 +144,44 @@ export const designCommentSchema = {
         "by": {
           "type": "string",
           "pattern": "^(local|user:[0-9a-f]{16}|token:[a-z0-9-]{1,40})$"
+        },
+        "place": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "screen",
+            "state",
+            "element"
+          ],
+          "description": "Where the answer is now, in the version named: a screen, one of its states and an element of it or of a component.",
+          "properties": {
+            "screen": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"
+            },
+            "state": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"
+            },
+            "element": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "file",
+                "id"
+              ],
+              "properties": {
+                "file": {
+                  "type": "string",
+                  "pattern": "^(screens|components)/[a-z0-9][a-z0-9-]{0,39}\\.html$"
+                },
+                "id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_-]{1,32}$"
+                }
+              }
+            }
+          }
         }
       }
     },
@@ -152,6 +190,14 @@ export const designCommentSchema = {
       "format": "date-time"
     },
     "resolvedBy": {
+      "type": "string",
+      "pattern": "^(local|user:[0-9a-f]{16}|token:[a-z0-9-]{1,40})$"
+    },
+    "reopenedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "reopenedBy": {
       "type": "string",
       "pattern": "^(local|user:[0-9a-f]{16}|token:[a-z0-9-]{1,40})$"
     }

@@ -1,14 +1,15 @@
-/* The review loop at the top right: comments, checks, the screen's states, then Request changes and
-   Approve, which only a named version takes. A direction has its own actions in their place. */
+/* The review loop at the top right: comments, checks, the screen's states, then Approve, which only
+   a named version takes. A direction has its own actions in their place. */
 import type { ReactNode } from 'react';
 import { tip } from '../../components/HoverLabel.js';
 import { Icon } from '../../components/Icon.js';
 import type { CheckedHere } from './useChecks.js';
-import { isOpen, type Reviewing } from './useReviewing.js';
+import { isUnfixed } from './places.js';
+import type { Reviewing } from './useReviewing.js';
 import { ReadOnly, ReviewerChip } from '../../components/ReadOnly.js';
 
 function Talk({ reviewing }: { reviewing: Reviewing }) {
-  const open = reviewing.mine.filter(isOpen).length;
+  const open = reviewing.mine.filter((p) => isUnfixed(p.comment)).length;
   return (
     <button
       type="button"
@@ -51,29 +52,20 @@ function Checks({ reviewing, checked }: { reviewing: Reviewing; checked: Checked
   );
 }
 
-interface DecideProps {
-  reviewing: Reviewing;
-  decision: 'approved' | 'changes';
-  onClick: () => void;
-}
-
 /** Disabled on a draft with the reason, still in the tab order so the reason can be reached. */
-function Decide({ reviewing, decision, onClick }: DecideProps) {
-  const approve = decision === 'approved';
-  const name = approve ? 'Approve' : 'Request changes';
+function Approve({ reviewing }: { reviewing: Reviewing }) {
   const reason = reviewing.draftReason;
-  const key = approve ? 'a' : 'r';
   return (
     <button
       type="button"
-      className={approve ? 'icon-btn decide is-approve' : 'icon-btn decide'}
-      aria-label={reason ? `${name}. ${reason}` : name}
+      className="icon-btn decide is-approve"
+      aria-label={reason ? `Approve. ${reason}` : 'Approve'}
       aria-disabled={reason !== undefined}
-      aria-pressed={reviewing.isDecided(decision)}
-      {...tip(reason ? `${name} (${key}): ${reason}` : `${name} (${key})`)}
-      onClick={onClick}
+      aria-pressed={reviewing.approved}
+      {...tip(reason ? `Approve (a): ${reason}` : 'Approve (a)')}
+      onClick={reviewing.approve}
     >
-      <Icon name={approve ? 'approve' : 'changes'} />
+      <Icon name="approve" />
     </button>
   );
 }
@@ -124,8 +116,7 @@ export function ReviewActions(props: {
       ) : (
         <>
           <span className="vsep" aria-hidden="true" />
-          <Decide reviewing={reviewing} decision="changes" onClick={reviewing.requestChanges} />
-          <Decide reviewing={reviewing} decision="approved" onClick={reviewing.approve} />
+          <Approve reviewing={reviewing} />
           <ReviewerChip />
         </>
       )}

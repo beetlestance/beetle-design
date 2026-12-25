@@ -93,6 +93,7 @@ export function actorsOf(file: ReviewFile): Set<string> {
     for (const comment of entry.comments) {
       add(comment.by);
       add(comment.resolution?.by);
+      add(comment.reopenedBy);
       add(comment.resolvedBy);
     }
   }

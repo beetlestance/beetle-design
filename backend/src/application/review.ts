@@ -12,7 +12,9 @@ import {
 } from '../domain/review-anchors.js';
 import { hasLabelledResolutions, isLegacy, legacyDecisionRevisions } from '../domain/review-legacy.js';
 import { upgradeLegacy, upgradeResolutions } from '../domain/review-legacy.js';
-import { mergeReview } from '../domain/review-merge.js';
+import { mergeReview, type Merged } from '../domain/review-merge.js';
+import { reviewStatus } from '../domain/review-status.js';
+import type { AuditEvent } from '../domain/audit.js';
 import { actorsOf, peopleOf, type Directory } from '../domain/people.js';
 import { fail, type Outcome } from '../domain/upload.js';
 import type { BlobStore } from '../ports/blob-store.js';
@@ -24,14 +26,23 @@ export interface ReviewDeps {
   reviews: ReviewStore;
   blobs: Pick<BlobStore, 'read'>;
   now: () => Date;
+  newId: () => string;
   /** The provider accounts known here: who each actor is, and who `admin` is. */
   directory: (actors: Iterable<string>) => Promise<Directory>;
 }
 
-/** A review as the installation answers it: with `people`, each actor it names as a display name. */
-export async function withPeople(deps: Pick<ReviewDeps, 'directory'>, file: ReviewFile): Promise<ReviewFile> {
+/** A review as the installation answers it: with each case's status, who is reading, and `people`,
+    each actor it names as a display name. */
+export async function asAnswered(
+  deps: Pick<ReviewDeps, 'directory'>,
+  file: ReviewFile,
+  you: string,
+): Promise<ReviewFile> {
   const actors = actorsOf(file);
-  return { ...file, people: peopleOf(actors, await deps.directory(actors)) };
+  const statuses = Object.fromEntries(
+    Object.entries(file.cases).map(([id, entry]) => [id, reviewStatus(entry, entry.comments)]),
+  );
+  return { ...file, statuses, you, people: peopleOf(actors, await deps.directory(actors)) };
 }
 
 export interface ReviewWrite {
@@ -41,6 +52,8 @@ export interface ReviewWrite {
   ifMatch: string | undefined;
   file: ReviewFile;
   actor: Actor;
+  /** The audit row of one of the writer's comments deleted by this write. */
+  record: (deleted: Merged['deleted'][number]) => AuditEvent;
 }
 
 const changed = () =>
@@ -127,13 +140,15 @@ export async function writeReview(deps: ReviewDeps, request: ReviewWrite): Promi
   };
   const merged = mergeReview(current.file, request.file, request.actor, deps.now().toISOString(), anchors);
   if (!merged.ok) return merged;
-  const text = JSON.stringify(merged.value);
+  const { file, deleted } = merged.value;
+  const text = JSON.stringify(file);
   if (text === JSON.stringify(current.file)) return { ok: true, value: current };
   if (new TextEncoder().encode(text).length > reviewLimits.bytes)
     return fail(413, 'review_too_large', 'The review would be larger than 8 MiB.');
   // The store checks the version and writes in one statement: a write that landed since `load`
   // read the review makes this one fail, never overwrite it.
-  if (!(await deps.reviews.write(request.projectId, expected, merged.value, deps.now().toISOString())))
+  const records = deleted.map(request.record);
+  if (!(await deps.reviews.write(request.projectId, expected, file, deps.now().toISOString(), records)))
     return changed();
-  return { ok: true, value: { version: expected + 1, file: merged.value } };
+  return { ok: true, value: { version: expected + 1, file } };
 }

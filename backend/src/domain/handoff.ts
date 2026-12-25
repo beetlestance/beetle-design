@@ -10,9 +10,10 @@ import {
   type DesignSorted,
   type DesignStates,
 } from '@beetle-design/contracts';
-import { fieldSchema } from './design-review.js';
+import { fieldSchema, onScreen, spotOf } from './design-review.js';
 import { changedFor, partsOf, whyNotLoading, type Files, type Parts } from './handoff-parts.js';
 import { isOwnProjectId } from './project.js';
+import { reviewStatus } from './review-status.js';
 
 export type HandoffData = DesignHandoffResponse;
 export type HandoffScreen = HandoffData['screens'][number];
@@ -55,10 +56,12 @@ type Status = Pick<HandoffScreen, 'status' | 'at' | 'changed'>;
 
 function statusOf(source: HandoffSource, screen: string, parts: Parts): Status {
   const decision = source.decisions.find((d) => d.screen === screen);
+  const said = source.comments.filter((c) => onScreen(c, screen));
+  const status = reviewStatus(decision, said);
+  if (status !== 'approved') return { status };
   const decided = decision && source.names.get(decision.version);
   if (!decided) return { status: 'undecided' };
   const at = decided.name;
-  if (decision.decision === 'changes') return { status: 'changes', at };
   if (decided.seq > source.version.seq) return { status: 'later', at };
   if (decided.id === source.version.id) return { status: 'approved', at };
   const before = source.approved.get(decided.id);
@@ -98,27 +101,32 @@ function screensOf(source: HandoffSource) {
 const enc = encodeURIComponent;
 const pageOf = ({ viewer, project }: HandoffSource) => `${viewer}/projects/${enc(project.id)}/design/screens`;
 
+/** A comment as the handoff lists it: where it is now, with a link that opens it there. */
+function listedComment(source: HandoffSource, c: DesignComment, n: number): HandoffData['comments'][number] {
+  const nameOf = (id: string) => source.names.get(id)?.name ?? null;
+  const { skin, viewport, profile, browser } = c.look;
+  const { screen, state, element } = spotOf(c);
+  const version = c.resolution?.place ? c.resolution.version : c.version;
+  const at = { version, state, skin, vp: viewport, profile, panel: 'comments', comment: c.id };
+  return {
+    n,
+    id: c.id,
+    screen,
+    state,
+    madeOn: nameOf(c.version),
+    element: { file: element.file, id: element.id },
+    look: { skin, viewport, profile, ...(browser !== undefined && { browser }) },
+    status: c.status as 'open' | 'reopened' | 'fixed',
+    ...(c.status === 'fixed' && c.resolution && { fixedIn: nameOf(c.resolution.version) }),
+    text: c.text,
+    link: `${pageOf(source)}/${screen}?${new URLSearchParams(at).toString()}`,
+  };
+}
+
 /** What is not resolved on these screens, oldest first, without who wrote it. */
 function commentsOf(source: HandoffSource, screens: ReadonlySet<string>) {
-  const nameOf = (id: string) => source.names.get(id)?.name ?? null;
-  const left = source.comments.filter((c) => c.status !== 'resolved' && screens.has(c.screen));
-  const listed = left.slice(0, handoffLimits.comments).map((c, i): HandoffData['comments'][number] => {
-    const { skin, viewport, profile, browser } = c.look;
-    const at = { version: c.version, state: c.state, skin, vp: viewport, profile, panel: 'comments', comment: c.id };
-    return {
-      n: i + 1,
-      id: c.id,
-      screen: c.screen,
-      state: c.state,
-      madeOn: nameOf(c.version),
-      element: { file: c.element.file, id: c.element.id },
-      look: { skin, viewport, profile, ...(browser !== undefined && { browser }) },
-      status: c.status as 'open' | 'reopened' | 'fixed',
-      ...(c.status === 'fixed' && c.resolution && { fixedIn: nameOf(c.resolution.version) }),
-      text: c.text,
-      link: `${pageOf(source)}/${c.screen}?${new URLSearchParams(at).toString()}`,
-    };
-  });
+  const left = source.comments.filter((c) => c.status !== 'resolved' && screens.has(spotOf(c).screen));
+  const listed = left.slice(0, handoffLimits.comments).map((c, i) => listedComment(source, c, i + 1));
   return { comments: listed, moreComments: left.length - listed.length };
 }
 

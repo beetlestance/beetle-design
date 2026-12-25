@@ -20,7 +20,8 @@ const approvals: Record<HandoffScreen['status'], (screen: Decided, version: stri
     at === version ? `Approved at ${at}` : `Approved at ${at}; nothing it uses changed since`,
   changed: ({ at, changed = [] }) => `**Changed since approved** at ${at}: ${codes(changed)}`,
   later: ({ at }) => `**Not approved here**: approved at ${at}, a later version`,
-  changes: ({ at }) => `**Not approved**: changes requested at ${at}`,
+  changes: () => '**Not approved**: changes requested in open comments',
+  fixed: () => '**Not approved**: comments marked fixed, not yet checked',
   undecided: () => '**Not approved**: nobody decided on it',
 };
 

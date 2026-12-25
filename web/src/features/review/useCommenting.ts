@@ -3,87 +3,106 @@ import { useReadOnly } from '../../app/account.js';
 import { READ_ONLY_SAID } from '../../components/ReadOnly.js';
 import type { Pin } from './Composer.js';
 import type { Case, ReviewModel, Shot } from './model.js';
-import { addComment, decide, moveComment, newCommentId } from './reviewEdits.js';
-import { caseOf, DECISION_LABEL, isOpen, type ReviewCase, type ReviewComment } from './reviewState.js';
+import { addComment, approve, moveComment, newCommentId, removeComment, rewriteComment } from './reviewEdits.js';
+import { caseOf, isOpen, STATUS_LABEL, statusOf, type ReviewComment } from './reviewState.js';
 import { useReviewChanged, useReviewFile, useSaveReview } from './useReview.js';
 import { usePinPlacing } from './usePinPlacing.js';
-
-/** What a failed decision leaves: the case's decision before it. */
-const stillDecided = (entry: ReviewCase) =>
-  entry.decision ? `The case is still ${DECISION_LABEL[entry.decision]}.` : 'The case is still not reviewed.';
 
 interface Draft {
   shot: string;
   pin: Pin | undefined;
-  primary: 'comment' | 'changes';
 }
 
-/** The review file for the case on screen, and the reviewer's actions on it: comment, resolve or
-    reopen, approve, request changes. Nothing is written before the review has loaded. */
-function useReviewActions(model: ReviewModel, project: string, item: Case | undefined, shot: Shot | undefined) {
-  const review = useReviewFile(project, model.revision.id);
-  const saver = useSaveReview(project, model.revision.id);
-  const newer = useReviewChanged(project, model.revision.id, review);
-  const [draft, setDraft] = useState<Draft>();
-  const [confirmFor, setConfirmFor] = useState<string>(); // Like the draft, it belongs to its case.
-  const file = review.data?.value;
-  const entry = caseOf(file, item?.id ?? '');
-  const ready = review.isSuccess && item !== undefined;
-  const open = entry.comments.filter(isOpen).length;
-  // A draft belongs to the shot it was started on; moving away drops it.
-  const composer = draft && shot && draft.shot === shot.id ? draft : undefined;
-  const confirming = item !== undefined && confirmFor === item.id;
-
-  const compose = (pin?: Pin, primary: Draft['primary'] = 'comment') => {
-    if (ready && shot) setDraft({ shot: shot.id, pin, primary });
-  };
-  const send = (text: string, requestChanges: boolean) => {
-    if (!item || !shot) return Promise.resolve(false);
-    const input = { caseId: item.id, revision: model.revision.id, shot, text, pin: composer?.pin, requestChanges };
-    return saver.save({
-      edit: addComment(input, newCommentId()),
-      done: requestChanges ? 'Comment saved and changes requested.' : 'Comment saved.',
-      what: 'The comment',
-      after: 'Your text is kept in the comment box.',
-    });
-  };
-  const approve = (confirmed = false) => {
-    if (!ready || !item) return;
-    if (open > 0 && !confirmed) return setConfirmFor(item.id);
-    setConfirmFor(undefined);
-    void saver.save({
-      edit: decide(item.id, 'approved', model.revision.id),
-      done: `Approved ${item.title}.`,
-      what: 'Approve',
-      after: stillDecided(entry),
-      retry: true,
-    });
-  };
-  const requestChanges = () => {
-    if (!ready || !item) return;
-    if (open === 0) return compose(undefined, 'changes');
-    void saver.save({
-      edit: decide(item.id, 'changes', model.revision.id),
-      done: `Changes requested on ${item.title}.`,
-      what: 'Request changes',
-      after: stillDecided(entry),
-      retry: true,
-    });
-  };
+/** What is done with a comment of the case on screen: resolve or reopen, edit, delete. */
+function commentActions(saver: ReturnType<typeof useSaveReview>, item: Case | undefined) {
   const move = (comment: ReviewComment, to: 'resolved' | 'reopened') => {
     if (item)
       void saver.save({
         edit: moveComment(item.id, comment.id, to),
         done: to === 'resolved' ? 'Comment resolved.' : 'Comment reopened.',
         what: to === 'resolved' ? 'Resolve' : 'Reopen',
-        after: 'The comment is still marked fixed.',
+        after: `The comment is still ${comment.status === 'fixed' ? 'marked fixed' : 'open'}.`,
         retry: true,
       });
+  };
+  const rewrite = (comment: ReviewComment, text: string) => {
+    if (!item) return Promise.resolve(false);
+    return saver.save({
+      edit: rewriteComment(item.id, comment.id, text),
+      done: 'Comment saved.',
+      what: 'The change',
+      after: 'The comment is as it was.',
+    });
+  };
+  const remove = (comment: ReviewComment) => {
+    if (!item) return Promise.resolve(false);
+    return saver.save({
+      edit: removeComment(item.id, comment.id),
+      done: 'Comment deleted.',
+      what: 'Delete',
+      after: 'The comment is still there.',
+      retry: true,
+    });
+  };
+  return { move, rewrite, remove };
+}
+
+/** The comment being written. It belongs to the shot it was started on; moving away drops it. */
+function useDraft(shot: Shot | undefined, ready: boolean) {
+  const [draft, setDraft] = useState<Draft>();
+  return {
+    composer: draft && shot && draft.shot === shot.id ? draft : undefined,
+    compose: (pin?: Pin) => {
+      if (ready && shot) setDraft({ shot: shot.id, pin });
+    },
+    closeComposer: () => setDraft(undefined),
+    setPin: (pin: Pin | undefined) => setDraft((d) => d && { ...d, pin }),
+  };
+}
+
+/** The review file for the case on screen, and the reviewer's actions on it: comment, resolve or
+    reopen, edit, delete, approve. Nothing is written before the review has loaded. */
+function useReviewActions(model: ReviewModel, project: string, item: Case | undefined, shot: Shot | undefined) {
+  const review = useReviewFile(project, model.revision.id);
+  const saver = useSaveReview(project, model.revision.id);
+  const newer = useReviewChanged(project, model.revision.id, review);
+  const [confirmFor, setConfirmFor] = useState<string>(); // Like the draft, it belongs to its case.
+  const file = review.data?.value;
+  const entry = caseOf(file, item?.id ?? '');
+  const ready = review.isSuccess && item !== undefined;
+  const { composer, compose, closeComposer, setPin } = useDraft(shot, ready);
+  const open = entry.comments.filter(isOpen).length;
+  const confirming = item !== undefined && confirmFor === item.id;
+  const comments = commentActions(saver, item);
+
+  const send = (text: string) => {
+    if (!item || !shot) return Promise.resolve(false);
+    const input = { caseId: item.id, revision: model.revision.id, shot, text, pin: composer?.pin };
+    return saver.save({
+      edit: addComment(input, newCommentId()),
+      done: 'Comment saved.',
+      what: 'The comment',
+      after: 'Your text is kept in the comment box.',
+    });
+  };
+  const approveCase = (confirmed = false) => {
+    if (!ready || !item) return;
+    if (open > 0 && !confirmed) return setConfirmFor(item.id);
+    setConfirmFor(undefined);
+    void saver.save({
+      edit: approve(item.id, model.revision.id),
+      done: `Approved ${item.title}.`,
+      what: 'Approve',
+      after: `The case is still ${STATUS_LABEL[statusOf(file, item.id)]}.`,
+      retry: true,
+    });
   };
   return {
     review,
     newer,
     entry,
+    status: statusOf(file, item?.id ?? ''),
+    you: file?.you,
     people: file?.people,
     open,
     ready,
@@ -92,11 +111,10 @@ function useReviewActions(model: ReviewModel, project: string, item: Case | unde
     confirming,
     compose,
     send,
-    approve,
-    requestChanges,
-    move,
-    closeComposer: () => setDraft(undefined),
-    setPin: (pin: Pin | undefined) => setDraft((d) => d && { ...d, pin }),
+    approve: approveCase,
+    ...comments,
+    closeComposer,
+    setPin,
     cancelApprove: () => setConfirmFor(undefined),
   };
 }
@@ -127,7 +145,7 @@ type Actions = ReturnType<typeof useReviewActions>;
 
 /** The reviewer's actions, as `useReviewActions`; for a Viewer (decision 022) each one that would
     write says instead that the session is read only, and with `locked` why nothing here can be
-    judged, so `c`, `a` and `r` never fail silently. */
+    judged, so `c` and `a` never fail silently. */
 export function useCommenting(
   model: ReviewModel,
   project: string,
@@ -139,13 +157,15 @@ export function useCommenting(
   const placing = usePinPlacing(readOnly ? undefined : actions.composer, shot, actions.setPin);
   const refuse = () => say(READ_ONLY_SAID);
   const why = () => say(`${locked}.`);
-  const off = locked !== undefined && { compose: why, approve: why, requestChanges: why };
-  const blocked: Pick<Actions, 'compose' | 'send' | 'approve' | 'requestChanges' | 'move'> = {
+  const off = locked !== undefined && { compose: why, approve: why };
+  const none = () => Promise.resolve(false);
+  const blocked: Pick<Actions, 'compose' | 'send' | 'approve' | 'move' | 'rewrite' | 'remove'> = {
     compose: refuse,
-    send: () => Promise.resolve(false),
+    send: none,
     approve: refuse,
-    requestChanges: refuse,
     move: refuse,
+    rewrite: none,
+    remove: none,
   };
   return { ...actions, ...off, ...(readOnly && blocked), readOnly, said, say, placing };
 }

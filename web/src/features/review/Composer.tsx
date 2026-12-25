@@ -73,24 +73,23 @@ function ComposerHead({
   );
 }
 
-/** The comment popover (viewer plan): opened by `c`, `r`, New comment or a click on the
+/** The comment popover (viewer plan): opened by `c`, New comment or a click on the
     screenshot, which pins it there; Place pin pins it from the keyboard. Focus goes to the text
     and returns where it was on close. */
 export function Composer(
   props: PinProps & {
-    primary: 'comment' | 'changes';
     saving: boolean;
-    onSend: (text: string, requestChanges: boolean) => Promise<boolean>;
+    onSend: (text: string) => Promise<boolean>;
     onClose: () => void;
   },
 ) {
-  const { primary, saving, onSend, onClose } = props;
+  const { saving, onSend, onClose } = props;
   const [text, setText] = useState('');
   const { field, button: placeButton } = useFocusAfterPlacing(props.placing, props.pin !== undefined);
   const trimmed = text.trim();
-  const send = async (requestChanges: boolean) => {
+  const send = async () => {
     if (!trimmed || saving) return;
-    if (await onSend(trimmed, requestChanges)) onClose();
+    if (await onSend(trimmed)) onClose();
   };
   const onKey = (event: KeyboardEvent) => {
     if (event.key === 'Escape') {
@@ -99,19 +98,9 @@ export function Composer(
     }
     if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) {
       event.preventDefault();
-      void send(primary === 'changes');
+      void send();
     }
   };
-  const button = (changes: boolean) => (
-    <button
-      type={(primary === 'changes') === changes ? 'submit' : 'button'}
-      className={(primary === 'changes') === changes ? 'btn' : 'btn ghost'}
-      disabled={!trimmed || saving}
-      onClick={(primary === 'changes') === changes ? undefined : () => void send(changes)}
-    >
-      {changes ? 'Comment and request changes' : 'Comment'}
-    </button>
-  );
   return (
     // eslint-disable-next-line jsx-a11y-x/no-noninteractive-element-interactions -- Escape and Ctrl+Enter inside the form
     <form
@@ -120,7 +109,7 @@ export function Composer(
       onKeyDown={onKey}
       onSubmit={(event) => {
         event.preventDefault();
-        void send(primary === 'changes');
+        void send();
       }}
     >
       <ComposerHead {...props} button={placeButton} />
@@ -140,8 +129,9 @@ export function Composer(
         <button type="button" className="btn ghost" onClick={onClose}>
           Cancel
         </button>
-        {button(false)}
-        {button(true)}
+        <button type="submit" className="btn" disabled={!trimmed || saving}>
+          Comment
+        </button>
       </div>
     </form>
   );

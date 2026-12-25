@@ -3,7 +3,8 @@
    `local`; writes need CSRF). Every answer names the people in it (decision 022). */
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { checkReviewFile } from '@beetle-design/contracts';
-import { readReview, withPeople, writeReview, type ReviewDeps } from '../../application/review.js';
+import { auditOf } from '../../application/access-deps.js';
+import { asAnswered, readReview, writeReview, type ReviewDeps, type ReviewWrite } from '../../application/review.js';
 import { etagOf, reviewLimits, type StoredReview } from '../../domain/review.js';
 import type { Outcome } from '../../domain/upload.js';
 import { projectPathPattern, revisionIdPattern } from './params.js';
@@ -23,11 +24,21 @@ interface Params {
 
 const path = '/api/v1/projects/:project/revisions/:revision/review.json';
 const error = (code: string, message: string) => ({ error: code, message });
-async function answer(reply: FastifyReply, deps: ReviewDeps, outcome: Outcome<StoredReview>) {
+async function answer(reply: FastifyReply, deps: ReviewDeps, you: string, outcome: Outcome<StoredReview>) {
   if (!outcome.ok)
     return reply.code(outcome.failure.status).send(error(outcome.failure.error, outcome.failure.message));
-  return reply.header('ETag', etagOf(outcome.value.version)).send(await withPeople(deps, outcome.value.file));
+  return reply.header('ETag', etagOf(outcome.value.version)).send(await asAnswered(deps, outcome.value.file, you));
 }
+
+/** The audit row of a comment its author deleted, without its words. */
+const deletionRecord =
+  (deps: ReviewDeps, { actor, address, standing }: Caller, project: string): ReviewWrite['record'] =>
+  ({ id, caseId }) =>
+    auditOf(
+      { now: deps.now, newId: deps.newId },
+      { actor, address, standing },
+      { action: 'comment_deleted', target: id, project, detail: `on case ${caseId}` },
+    );
 
 const badParams = (params: Params) =>
   !projectPathPattern.test(params.project) || !revisionIdPattern.test(params.revision);
@@ -40,7 +51,8 @@ export function reviewRoutes(app: FastifyInstance, deps: ReviewDeps, session: Se
 
     scope.get<{ Params: Params }>(path, async (request, reply) => {
       if (badParams(request.params)) return paramsRefused(reply);
-      return answer(reply, deps, await readReview(deps, request.params.project, request.params.revision));
+      const { actor } = session.callerOf(request);
+      return answer(reply, deps, actor, await readReview(deps, request.params.project, request.params.revision));
     });
 
     scope.put<{ Params: Params }>(path, { bodyLimit: reviewLimits.bytes }, async (request, reply) => {
@@ -49,15 +61,18 @@ export function reviewRoutes(app: FastifyInstance, deps: ReviewDeps, session: Se
       if (!file.ok)
         return reply.code(400).send(error('invalid_request', file.errors.slice(0, 5).join('; ').slice(0, 1000)));
       const ifMatch = request.headers['if-match'];
+      const caller = session.callerOf(request);
       return answer(
         reply,
         deps,
+        caller.actor,
         await writeReview(deps, {
           projectId: request.params.project,
           revisionId: request.params.revision,
           ifMatch,
           file: file.value,
-          actor: writerOf(session.callerOf(request), request.params.project),
+          actor: writerOf(caller, request.params.project),
+          record: deletionRecord(deps, caller, request.params.project),
         }),
       );
     });

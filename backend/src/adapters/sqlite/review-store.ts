@@ -1,6 +1,8 @@
 import type { DatabaseSync } from 'node:sqlite';
 import type { ReviewFile } from '../../domain/review.js';
 import type { ReviewStore } from '../../ports/review-store.js';
+import { insertAuditEvent } from './access-store.js';
+import { transaction } from './transaction.js';
 
 /** Reviews as one JSON document per project. The version check is in the statement itself. */
 export function sqliteReviewStore(db: DatabaseSync): ReviewStore {
@@ -19,10 +21,13 @@ export function sqliteReviewStore(db: DatabaseSync): ReviewStore {
       const row = q.read.get(projectId) as { version: number; body: string } | undefined;
       return row && { version: row.version, file: JSON.parse(row.body) as ReviewFile };
     },
-    write: async (projectId, expected, file, at) => {
-      const body = JSON.stringify(file);
-      const result = expected === 0 ? q.insert.run(projectId, body, at) : q.update.run(body, at, projectId, expected);
-      return Number(result.changes) === 1;
-    },
+    write: async (projectId, expected, file, at, records = []) =>
+      transaction(db, () => {
+        const body = JSON.stringify(file);
+        const result = expected === 0 ? q.insert.run(projectId, body, at) : q.update.run(body, at, projectId, expected);
+        if (Number(result.changes) !== 1) return false;
+        for (const record of records) insertAuditEvent(db, record);
+        return true;
+      }),
   };
 }

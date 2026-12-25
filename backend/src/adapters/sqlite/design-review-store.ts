@@ -2,20 +2,18 @@
    that checks stored state does so inside its transaction. */
 import type { DatabaseSync } from 'node:sqlite';
 import type { DesignComment, DesignDecision, DesignSorted } from '@beetle-design/contracts';
-import type { DesignReviewStore } from '../../ports/design-review-store.js';
+import type { CommentRemoval, DesignReviewStore, Removing } from '../../ports/design-review-store.js';
 import { countsByDirection } from '../direction-rows.js';
+import { insertAuditEvent } from './access-store.js';
 import { transaction } from './transaction.js';
 
 function statements(db: DatabaseSync) {
   return {
     design: db.prepare("SELECT 1 FROM projects WHERE id = ? AND kind = 'design'"),
     comments: db.prepare(
-      `SELECT body FROM design_comments WHERE project_id = ?1 AND (?2 IS NULL OR screen = ?2) AND direction IS ?3
-       ORDER BY created_at, id`,
+      'SELECT body FROM design_comments WHERE project_id = ? AND direction IS ? ORDER BY created_at, id',
     ),
-    decisions: db.prepare(
-      'SELECT body FROM design_decisions WHERE project_id = ?1 AND (?2 IS NULL OR screen = ?2) ORDER BY screen',
-    ),
+    decisions: db.prepare('SELECT body FROM design_decisions WHERE project_id = ? ORDER BY screen'),
     byId: db.prepare('SELECT body FROM design_comments WHERE project_id = ? AND id = ? AND direction IS ?'),
     directed: db.prepare('SELECT direction, body FROM design_comments WHERE project_id = ? AND direction IS NOT NULL'),
     state: db.prepare('SELECT state FROM directions WHERE project_id = ? AND id = ?'),
@@ -29,10 +27,8 @@ function statements(db: DatabaseSync) {
        ON CONFLICT (project_id, screen) DO UPDATE SET body = excluded.body`,
     ),
     clear: db.prepare('DELETE FROM design_decisions WHERE project_id = ? AND screen = ?'),
-    sorted: db.prepare(
-      `SELECT body FROM design_sorted WHERE project_id = ?1 AND (?2 IS NULL OR screen = ?2)
-       ORDER BY screen, field, problem`,
-    ),
+    remove: db.prepare('DELETE FROM design_comments WHERE project_id = ? AND id = ?'),
+    sorted: db.prepare('SELECT body FROM design_sorted WHERE project_id = ? ORDER BY screen, field, problem'),
     otherSorted: db.prepare(
       `SELECT count(*) AS n FROM design_sorted
        WHERE project_id = ? AND NOT (screen = ? AND field = ? AND problem = ?)`,
@@ -62,7 +58,28 @@ const byId = (q: Statements, projectId: string, id: string, direction: string | 
   return row === undefined ? undefined : item<DesignComment>(row);
 };
 
-type Comments = Pick<DesignReviewStore, 'comment' | 'directionCounts' | 'add' | 'change'>;
+function remove(
+  db: DatabaseSync,
+  q: Statements,
+  { projectId, id, direction }: { projectId: string; id: string; direction: string | undefined },
+  removing: Removing,
+): CommentRemoval {
+  return transaction(db, (): CommentRemoval => {
+    const found = byId(q, projectId, id, direction);
+    if (!found) return { kind: 'missing' };
+    if (shut(q, projectId, direction)) return { kind: 'closed' };
+    if (!removing.allowed(found)) return { kind: 'refused', comment: found };
+    q.remove.run(projectId, id);
+    for (const row of q.sorted.all(projectId)) {
+      const sorted = item<DesignSorted>(row);
+      if (sorted.comment === id) q.unsort.run(projectId, sorted.id);
+    }
+    insertAuditEvent(db, removing.record(found));
+    return { kind: 'removed' };
+  });
+}
+
+type Comments = Pick<DesignReviewStore, 'comment' | 'directionCounts' | 'add' | 'change' | 'remove'>;
 
 function comments(db: DatabaseSync, q: Statements): Comments {
   return {
@@ -89,19 +106,20 @@ function comments(db: DatabaseSync, q: Statements): Comments {
         q.update.run(JSON.stringify(next), projectId, id);
         return { kind: 'changed', comment: next };
       }),
+    remove: async (projectId, id, removing, direction) => remove(db, q, { projectId, id, direction }, removing),
   };
 }
 
 export function sqliteDesignReviewStore(db: DatabaseSync): DesignReviewStore {
   const q = statements(db);
-  const rows = <T>(query: Statements['decisions'], projectId: string, screen: string | undefined) =>
-    query.all(projectId, screen ?? null).map((row) => item<T>(row));
+  const rows = <T>(query: Statements['decisions'], projectId: string) =>
+    query.all(projectId).map((row) => item<T>(row));
   return {
     ...comments(db, q),
-    read: async (projectId, screen, direction) => ({
-      comments: q.comments.all(projectId, screen ?? null, direction ?? null).map((row) => item<DesignComment>(row)),
-      decisions: direction === undefined ? rows<DesignDecision>(q.decisions, projectId, screen) : [],
-      sorted: direction === undefined ? rows<DesignSorted>(q.sorted, projectId, screen) : [],
+    read: async (projectId, direction) => ({
+      comments: q.comments.all(projectId, direction ?? null).map((row) => item<DesignComment>(row)),
+      decisions: direction === undefined ? rows<DesignDecision>(q.decisions, projectId) : [],
+      sorted: direction === undefined ? rows<DesignSorted>(q.sorted, projectId) : [],
     }),
     decide: async (projectId, decision) =>
       transaction(db, () => {

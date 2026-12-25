@@ -1,0 +1,186 @@
+/* One comment of a design: what it says and where it is, with what its reader may do about it. Its
+   author edits, deletes or resolves it while it is open; a fixed one is resolved or reopened. */
+import { useEffect, useId, useRef, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
+import { personOf } from '../../app/people.js';
+import { Who } from '../../components/Avatar.js';
+import { CommentEdit, OwnActions } from '../../components/OwnComment.js';
+import { when } from '../home/when.js';
+import { percent, tagOf } from './elements.js';
+import { titleOf } from './model.js';
+import { isUnfixed, type Placed } from './places.js';
+import type { Reviewing } from './useReviewing.js';
+import { labelOfId } from './versions.js';
+import { carried, screenPath } from './view.js';
+import type { ReadyWorkspace } from './workspace.js';
+
+const STATUS = { open: 'Open', fixed: 'Fixed', resolved: 'Resolved', reopened: 'Reopened' } as const;
+
+interface ItemProps {
+  workspace: ReadyWorkspace;
+  placed: Placed;
+  reviewing: Reviewing;
+  /** Its pin's number; none for a comment with no pin. */
+  n?: number;
+}
+
+function Resolution({ workspace, placed: { comment: c }, reviewing }: ItemProps) {
+  const resolver = c.status === 'resolved' && c.resolvedBy && personOf(reviewing.people, c.resolvedBy).name;
+  if (!c.resolution) return resolver ? <p className="cm-res">Resolved by {resolver}.</p> : null;
+  // A direction's checkpoints have no names to say.
+  const fixedIn = workspace.direction ? '' : ` in ${labelOfId(workspace.answer.versions, c.resolution.version)}`;
+  return (
+    <p className="cm-res">
+      Fixed{fixedIn} by <b>{personOf(reviewing.people, c.resolution.by).name}</b>: {c.resolution.note}
+      {resolver && ` Resolved by ${resolver}.`}
+    </p>
+  );
+}
+
+function Where({ workspace, placed: { spot, comment } }: ItemProps) {
+  const { file, id, fx, fy } = spot.element;
+  const tag = tagOf(workspace.design, spot.element);
+  return (
+    <dl className="dz-where">
+      <dt>Pinned to</dt>
+      <dd>
+        <code>el:{id}</code> {tag ?? 'not in this version'}
+      </dd>
+      <dt>Offset</dt>
+      <dd>
+        {percent(fx)} % across, {percent(fy)} % down the element
+      </dd>
+      <dt>Screen</dt>
+      <dd>
+        {titleOf(spot.screen)} · {file}
+      </dd>
+      {comment.look.browser && (
+        <>
+          <dt>Seen in</dt>
+          <dd>{comment.look.browser}</dd>
+        </>
+      )}
+    </dl>
+  );
+}
+
+/** "from Notes, v1", for a comment made on another version or somewhere else, and the way to see it
+    as it was when it is no longer shown there. A direction's checkpoints have no names. */
+function From({ workspace, placed: { comment: c, moved, lacks } }: ItemProps) {
+  const [search] = useSearchParams();
+  if (workspace.direction || (c.version === workspace.design.versionId && !moved)) return null;
+  const elsewhere = moved || lacks ? `${titleOf(c.screen)}, ` : '';
+  const then = { version: c.version, state: c.state, comment: c.id, panel: 'comments' };
+  return (
+    <>
+      <span className="cm-from">
+        from {elsewhere}
+        {labelOfId(workspace.answer.versions, c.version)}
+      </span>
+      {(moved || lacks) && (
+        <Link className="cm-was" to={screenPath(workspace.project, c.screen) + carried(search, then)}>
+          See it as it was
+        </Link>
+      )}
+    </>
+  );
+}
+
+function Fixed({ placed: { comment: c }, reviewing }: ItemProps) {
+  if (c.status !== 'fixed' || reviewing.readOnly) return null;
+  const { move, saving } = reviewing.writes;
+  return (
+    <div className="cm-acts">
+      <button
+        type="button"
+        className="btn"
+        disabled={saving}
+        onClick={() => move.mutate({ id: c.id, step: 'resolve' })}
+      >
+        Resolve
+      </button>
+      <button
+        type="button"
+        className="btn ghost"
+        disabled={saving}
+        onClick={() => move.mutate({ id: c.id, step: 'reopen' })}
+      >
+        Reopen
+      </button>
+    </div>
+  );
+}
+
+/** Edit, delete and resolve, for the reader's own comment while it is open. */
+function Own(props: ItemProps & { onEdit: () => void }) {
+  const { placed, reviewing, onEdit } = props;
+  const c = placed.comment;
+  if (reviewing.readOnly || c.by !== reviewing.you || !isUnfixed(c)) return null;
+  const { move, remove, saving } = reviewing.writes;
+  return (
+    <OwnActions
+      saving={saving}
+      deleting={remove.isPending}
+      problem={remove.error?.message}
+      onEdit={onEdit}
+      onDelete={(done) => remove.mutate(c.id, { onSuccess: done })}
+      onResolve={() => move.mutate({ id: c.id, step: 'resolve' })}
+      fallback=".dz-comments h2"
+    />
+  );
+}
+
+export function DesignCommentItem(props: ItemProps) {
+  const { workspace, placed, reviewing, n } = props;
+  const c = placed.comment;
+  const selected = reviewing.selected === c.id;
+  const ref = useRef<HTMLLIElement>(null);
+  const textId = useId();
+  const [editing, setEditing] = useState(false);
+  useEffect(() => {
+    if (selected) ref.current?.scrollIntoView?.({ block: 'nearest' });
+  }, [selected]);
+  return (
+    <li ref={ref} className={`cm st-${c.status}${selected ? ' is-linked' : ''}`}>
+      <div className="cm-head">
+        <button
+          type="button"
+          className="dz-cm-head"
+          aria-expanded={selected}
+          aria-describedby={textId}
+          onClick={() => reviewing.select(placed)}
+        >
+          {n !== undefined && (
+            <span className="cm-n">
+              <span className="sr-only">Comment </span>
+              {n}
+            </span>
+          )}
+          <span className="cm-status">{STATUS[c.status]}</span>
+        </button>
+        <From {...props} />
+        <Own {...props} onEdit={() => setEditing(true)} />
+      </div>
+      {editing && isUnfixed(c) ? (
+        <CommentEdit
+          text={c.text}
+          saving={reviewing.writes.saving}
+          onSave={(text, done) => reviewing.writes.edit.mutate({ id: c.id, text }, { onSuccess: done })}
+          onDone={() => setEditing(false)}
+        />
+      ) : (
+        <p className="cm-text" id={textId}>
+          {c.text}
+        </p>
+      )}
+      <p className="cm-where">
+        <Who person={personOf(reviewing.people, c.by)} />
+        {` · ${when.format(new Date(c.at))}`}
+        {!workspace.direction && ` · el:${placed.spot.element.id}`}
+      </p>
+      <Resolution {...props} />
+      {selected && <Where {...props} />}
+      <Fixed {...props} />
+    </li>
+  );
+}

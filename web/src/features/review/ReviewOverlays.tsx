@@ -1,8 +1,9 @@
+import { ApproveDialog } from '../../components/ApproveDialog.js';
 import { CommentsPanel } from './CommentsPanel.js';
 import { Composer, type Pin } from './Composer.js';
 import type { Case, ReviewModel, Shot } from './model.js';
 import { PinLayer } from './PinLayer.js';
-import { ConfirmApprove, SaveStatus } from './ReviewWork.js';
+import { SaveStatus } from './ReviewWork.js';
 import type { Commenting } from './useCommenting.js';
 import type { CommentLinks } from './useCommentLinks.js';
 
@@ -32,7 +33,7 @@ export function ShotPins(props: {
       placing={work.placing}
       onPoint={(pin: Pin | undefined) => {
         work.placing.cancel();
-        work.compose(pin, work.composer?.primary);
+        work.compose(pin);
       }}
     />
   );
@@ -58,6 +59,8 @@ export function ReviewOverlays(props: {
           model={model}
           item={item}
           entry={work.entry}
+          status={work.status}
+          you={work.you}
           people={work.people}
           shot={shot}
           saving={work.saver.saving}
@@ -65,6 +68,8 @@ export function ReviewOverlays(props: {
           onNew={() => work.compose()}
           onClose={onCloseComments}
           onMove={work.move}
+          onRewrite={work.rewrite}
+          onRemove={work.remove}
           onShowShot={onShot}
           links={links}
         />
@@ -73,7 +78,6 @@ export function ReviewOverlays(props: {
         <Composer
           key={work.composer.shot}
           pin={work.composer.pin}
-          primary={work.composer.primary}
           saving={work.saver.saving}
           onClearPin={() => work.setPin(undefined)}
           placing={work.placing.point !== undefined}
@@ -83,7 +87,14 @@ export function ReviewOverlays(props: {
           onClose={work.closeComposer}
         />
       )}
-      {work.confirming && <ConfirmApprove work={work} />}
+      {work.confirming && (
+        <ApproveDialog
+          open={work.open}
+          onApprove={() => work.approve(true)}
+          onCancel={work.cancelApprove}
+          returnFocus={() => document.querySelector<HTMLElement>('.rv-loop .is-approve')}
+        />
+      )}
       <SaveStatus work={work} links={links} />
     </>
   );

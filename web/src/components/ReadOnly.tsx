@@ -3,7 +3,7 @@ import { Avatar } from './Avatar.js';
 import { tip } from './HoverLabel.js';
 import { Icon } from './Icon.js';
 
-/** What a Viewer is told when they try to comment or decide (`c`, `a`, `r`). */
+/** What a Viewer is told when they try to comment or decide (`c`, `a`). */
 export const READ_ONLY_SAID = 'Read only: you are a Viewer on this project.';
 
 const HINT = 'You are a Viewer: you can open what you can see and export comments. Reviewers comment and decide.';

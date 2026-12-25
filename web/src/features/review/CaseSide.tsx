@@ -13,7 +13,7 @@ import { ScreenMenu } from '../sides/ScreenMenu.js';
 import { SideToggle } from '../sides/SideToggle.js';
 import { CaseRail } from './CaseRail.js';
 import type { ReviewModel, Shot } from './model.js';
-import type { Decision } from './reviewState.js';
+import type { Status } from './reviewState.js';
 import { withChange } from './ScreenTabs.js';
 import { labelOf, orderedShots } from './selection.js';
 import type { Selection } from './useSelection.js';
@@ -83,7 +83,7 @@ export function CasePath({ side, onMatrix }: { side: CaseSide | undefined; onMat
 export function CaseStates(props: {
   side: CaseSide | undefined;
   hasCase: boolean;
-  decisionOf: (caseId: string) => Decision | undefined;
+  statusOf: (caseId: string) => Status | undefined;
   detailsOpen: boolean;
   onDetails: () => void;
   onMatrix: () => void;

@@ -1,19 +1,23 @@
 import { personOf, type People } from '../../app/people.js';
 import { Who } from '../../components/Avatar.js';
-import { useEffect, useId, useRef } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { tip } from '../../components/HoverLabel.js';
 import { Icon } from '../../components/Icon.js';
+import { CommentEdit, OwnActions } from '../../components/OwnComment.js';
+import { isOwnOpen } from './reviewEdits.js';
 import type { Case, ReviewModel, Shot } from './model.js';
 import { labelOf } from './selection.js';
 import {
   checkComment,
   checkFix,
-  DECISION_LABEL,
   decisionNote,
   fixNote,
+  markOf,
+  STATUS_LABEL,
   type CommentStatus,
   type ReviewCase,
   type ReviewComment,
+  type Status,
 } from './reviewState.js';
 import { useRevisionInfo, useRevisionLabel, type RevisionInfo } from './useRevisionLabel.js';
 import type { CommentLinks } from './useCommentLinks.js';
@@ -46,15 +50,19 @@ function shotLabel(model: ReviewModel, shot: Shot): string {
 
 interface Actions {
   saving: boolean;
-  /** A Viewer's panel: comments and decisions only, no New comment, Resolve or Reopen. */
+  /** A Viewer's panel: comments and decisions only, nothing that writes. */
   readOnly: boolean;
+  /** The actor reading, whose open comments it edits, deletes and resolves. */
+  you?: string | undefined;
   onMove: (comment: ReviewComment, to: 'resolved' | 'reopened') => void;
+  onRewrite: (comment: ReviewComment, text: string) => Promise<boolean>;
+  onRemove: (comment: ReviewComment) => Promise<boolean>;
   onShowShot: (shot: Shot) => void;
   /** Copy link, and the comment a link opened. */
   links: CommentLinks;
 }
 
-/** The agent's fix, by whom, and when the reviewer resolved it, as far as the review records them. */
+/** The fix, by whom, and when the comment was resolved, as far as the review records them. */
 function Resolution({
   comment: c,
   label,
@@ -64,9 +72,11 @@ function Resolution({
   label: string;
   people?: People | undefined;
 }) {
-  if (!c.resolution) return null;
-  const fixer = c.resolution.by && personOf(people, c.resolution.by).name;
   const resolver = c.status === 'resolved' && c.resolvedBy && personOf(people, c.resolvedBy).name;
+  const resolved = resolver ? `Resolved by ${resolver}${c.resolvedAt ? `, ${at(c.resolvedAt)}` : ''}.` : '';
+  // Its author resolved it while open: there is no fix to say.
+  if (!c.resolution) return resolved ? <p className="cm-res">{resolved}</p> : null;
+  const fixer = c.resolution.by && personOf(people, c.resolution.by).name;
   return (
     <p className="cm-res">
       Fixed in {label}
@@ -77,7 +87,7 @@ function Resolution({
         </>
       )}
       : {c.resolution.note}
-      {resolver && ` Resolved by ${resolver}${c.resolvedAt ? `, ${at(c.resolvedAt)}` : ''}.`}
+      {resolved && ` ${resolved}`}
     </p>
   );
 }
@@ -90,8 +100,10 @@ function CommentHead(props: {
   current: Shot | undefined;
   onShowShot: (shot: Shot) => void;
   onCopy: (comment: ReviewComment) => void;
+  /** The author's actions, when the reader is its author and it is open. */
+  own: ReactNode;
 }) {
-  const { model, comment: c, n, current, onShowShot, onCopy } = props;
+  const { model, comment: c, n, current, onShowShot, onCopy, own } = props;
   const shot = model.shotById(c.shot);
   return (
     <div className="cm-head">
@@ -104,6 +116,7 @@ function CommentHead(props: {
           Show {shotLabel(model, shot)}
         </button>
       )}
+      {own}
       <button
         type="button"
         className="icon-btn cm-copy"
@@ -130,6 +143,42 @@ function useLinkFocus(focus: boolean, onFocused: () => void) {
   return ref;
 }
 
+/** Edit, delete and resolve, for the reader's own comment while it is open. */
+function Own(props: Actions & { comment: ReviewComment; onEdit: () => void }) {
+  const { comment: c, you, saving, readOnly, onMove, onRemove, onEdit } = props;
+  if (readOnly || !isOwnOpen(c, you)) return null;
+  return (
+    <OwnActions
+      saving={saving}
+      deleting={saving}
+      onEdit={onEdit}
+      // A failure is said in the banner above the dock.
+      onDelete={(done) => void onRemove(c).then(done)}
+      onResolve={() => onMove(c, 'resolved')}
+      fallback=".rv-comments h2"
+    />
+  );
+}
+
+/** The comment's words, or the box its author changes them in. */
+function Words(props: Actions & { comment: ReviewComment; textId: string; editing: boolean; onDone: () => void }) {
+  const { comment: c, textId, editing, saving, onRewrite, onDone } = props;
+  if (!editing)
+    return (
+      <p className="cm-text" id={textId}>
+        {c.text}
+      </p>
+    );
+  return (
+    <CommentEdit
+      text={c.text}
+      saving={saving}
+      onSave={(text, done) => void onRewrite(c, text).then((saved) => saved && done())}
+      onDone={onDone}
+    />
+  );
+}
+
 function CommentItem(
   props: {
     model: ReviewModel;
@@ -139,7 +188,8 @@ function CommentItem(
     people?: People | undefined;
   } & Actions,
 ) {
-  const { model, comment: c, n, current, people, saving, readOnly, onMove, onShowShot, links } = props;
+  const { model, comment: c, n, current, people, saving, readOnly, you, onMove, onShowShot, links } = props;
+  const [editing, setEditing] = useState(false);
   const revision = useRevisionLabel(model, c.revision);
   const fix = useRevisionInfo(model, c.resolution?.revision ?? c.revision);
   const line = checkLine(model, c, fix);
@@ -155,11 +205,17 @@ function CommentItem(
       aria-describedby={textId}
       tabIndex={linked ? -1 : undefined}
     >
-      <CommentHead model={model} comment={c} n={n} current={current} onShowShot={onShowShot} onCopy={links.copy} />
+      <CommentHead
+        model={model}
+        comment={c}
+        n={n}
+        current={current}
+        onShowShot={onShowShot}
+        onCopy={links.copy}
+        own={<Own {...props} onEdit={() => setEditing(true)} />}
+      />
       {line && <p className="cm-check">{line}</p>}
-      <p className="cm-text" id={textId}>
-        {c.text}
-      </p>
+      <Words {...props} textId={textId} editing={editing && isOwnOpen(c, you)} onDone={() => setEditing(false)} />
       <p className="cm-where">
         <Who person={personOf(people, c.by)} />
         {` · ${where.join(' · ')}`}
@@ -179,26 +235,26 @@ function CommentItem(
   );
 }
 
-function DecisionLine(props: { model: ReviewModel; item: Case; entry: ReviewCase; people?: People | undefined }) {
-  const { model, item, entry, people } = props;
-  if (!entry.decision)
-    return (
-      <p className="cm-decision is-none">
-        <span className="cm-dot" aria-hidden="true" />
-        <span>Not decided yet.</span>
-      </p>
-    );
+/** The case's status, then who approved and when. */
+function StatusLine(props: {
+  model: ReviewModel;
+  item: Case;
+  entry: ReviewCase;
+  status: Status;
+  people?: People | undefined;
+}) {
+  const { model, item, entry, status, people } = props;
   const note = decisionNote(model, item.id, entry, (shot) => shotLabel(model, shot));
   const by = entry.decidedBy ? ` by ${personOf(people, entry.decidedBy).name}` : '';
+  const approval = entry.decision === 'approved' && `Approved${by}${entry.decidedAt ? `, ${at(entry.decidedAt)}` : ''}`;
+  const label = `${STATUS_LABEL[status][0]?.toUpperCase()}${STATUS_LABEL[status].slice(1)}.`;
   return (
-    <p className={`cm-decision is-${entry.decision}`}>
+    <p className={`cm-decision is-${markOf(status)}`}>
       <span className="cm-dot" aria-hidden="true" />
       <span>
         <span>
-          {DECISION_LABEL[entry.decision][0]?.toUpperCase()}
-          {DECISION_LABEL[entry.decision].slice(1)}
-          {by}
-          {entry.decidedAt && `, ${at(entry.decidedAt)}`}.
+          {status === 'approved' && approval ? `${approval}.` : label}
+          {status !== 'approved' && approval && ` ${approval}, before that.`}
         </span>
         {note && <span className="cm-check"> {note}</span>}
       </span>
@@ -206,20 +262,22 @@ function DecisionLine(props: { model: ReviewModel; item: Case; entry: ReviewCase
   );
 }
 
-/** The comments panel (`t`), a side panel as in the reference: the case's decision and every
-    comment in the order made, numbered as their pins are, with Resolve and Reopen on fixed ones. */
+/** The comments panel (`t`), a side panel as in the reference: the case's status and every
+    comment in the order made, numbered as their pins are, with Resolve and Reopen on fixed ones and
+    the author's actions on open ones. */
 export function CommentsPanel(
   props: {
     model: ReviewModel;
     item: Case;
     entry: ReviewCase;
+    status: Status;
     people?: People | undefined;
     shot: Shot | undefined;
     onNew: () => void;
     onClose: () => void;
   } & Actions,
 ) {
-  const { model, item, entry, people, shot, onNew, onClose, ...actions } = props;
+  const { model, item, entry, status, people, shot, onNew, onClose, ...actions } = props;
   const n = entry.comments.length;
   return (
     <section className="rv-comments" aria-label={`Comments on ${item.title}`}>
@@ -246,7 +304,7 @@ export function CommentsPanel(
           <span aria-hidden="true">×</span>
         </button>
       </div>
-      <DecisionLine model={model} item={item} entry={entry} people={people} />
+      <StatusLine model={model} item={item} entry={entry} status={status} people={people} />
       {n === 0 ? (
         <p className="empty-note">
           {actions.readOnly

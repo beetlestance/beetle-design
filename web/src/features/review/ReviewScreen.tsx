@@ -6,7 +6,7 @@ import { MoreMenu } from './MoreMenu.js';
 import { PathBar } from './PathBar.js';
 import { IdleLoop, ReviewLoop } from './ReviewLoop.js';
 import { useFinished } from './StageCards.js';
-import { caseOf, caseReview, reviewQueue } from './reviewState.js';
+import { caseReview, reviewQueue, statusOf } from './reviewState.js';
 import { CommentsButton, DecideButtons } from './ReviewWork.js';
 import { Body, type ScreenState } from './ReviewBody.js';
 import { ReviewOverlays } from './ReviewOverlays.js';
@@ -34,11 +34,11 @@ function useReviewOrder(model: ReviewModel, project: string, by: QueueOrder) {
   const file = review.data?.value;
   const queue = useMemo(() => reviewQueue(model, file, by), [model, file, by]);
   const reviewOf = (caseId: string) => caseReview(model, file, caseId);
-  const decisionOf = (caseId: string) => caseOf(file, caseId).decision;
-  return { queue, reviewOf, decisionOf, file, settled: !review.isPending };
+  const statusFor = (caseId: string) => statusOf(file, caseId);
+  return { queue, reviewOf, statusFor, file, settled: !review.isPending };
 }
 
-/** The end of the review loop: the decisions, or for a Viewer the Read only note (decision 022). */
+/** The end of the review loop: Approve, or for a Viewer the Read only note (decision 022). */
 function LoopEnd({ work, locked }: { work: Commenting; locked: string | undefined }) {
   if (work.readOnly) return <ReadOnly />;
   return (
@@ -89,7 +89,6 @@ function useScreenKeys({ model, sel, work, links, layers, prefs, setPrefs, guide
     t: () => layers.setComments(),
     h: () => layers.setFindings(),
     c: () => work.compose(),
-    r: work.requestChanges,
     a: () => work.approve(),
     s: cycle('skin'),
     v: cycle('viewport'),
@@ -241,7 +240,7 @@ export function ReviewScreen({ model, project }: { model: ReviewModel; project: 
           project={project}
           model={model}
           item={side?.groups ? undefined : sel.item}
-          decision={sel.item && order.decisionOf(sel.item.id)}
+          status={sel.item && order.statusFor(sel.item.id)}
           detailsOpen={layers.detailsOpen}
           onDetails={onDetails}
           screens={<CasePath side={side} onMatrix={onMatrix} />}
@@ -254,7 +253,7 @@ export function ReviewScreen({ model, project }: { model: ReviewModel; project: 
       <CaseStates
         side={shown.removed ? undefined : side}
         hasCase={sel.item !== undefined}
-        decisionOf={order.decisionOf}
+        statusOf={order.statusFor}
         detailsOpen={layers.detailsOpen}
         onDetails={onDetails}
         onMatrix={onMatrix}
