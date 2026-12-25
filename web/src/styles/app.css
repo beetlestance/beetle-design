@@ -306,7 +306,12 @@ code {
 @media (max-width: 760px) {
   .upgrade-notice .banner {
     top: var(--space-8);
+    right: var(--space-16);
     bottom: auto;
+    left: var(--space-16);
+    width: fit-content;
+    margin-inline: auto;
+    transform: none;
   }
 }
 @media (max-width: 640px) {
