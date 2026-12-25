@@ -4,7 +4,7 @@ import { useMemo } from 'react';
 import { notHere, useBeforeModel, useComparison, useEarlier } from '../compare/data.js';
 import { isRevisionId, useCompareLink, CHANGED_PARAM } from '../compare/link.js';
 import type { ReviewModel } from '../model.js';
-import { shortId } from '../useRevisionLabel.js';
+import { useRevisionName } from '../revisions.js';
 import { changesView } from './changes.js';
 import type { MatrixFilters } from './filters.js';
 
@@ -30,6 +30,7 @@ export function useMatrixCompare(
 ) {
   const link = useCompareLink();
   const after = model.revision.id;
+  const name = useRevisionName(project);
   const earlier = useEarlier(project, after);
   const query = useComparison(project, link.before, after);
   const index = query.data;
@@ -48,8 +49,10 @@ export function useMatrixCompare(
     view,
     beforeModel,
     query,
-    previous: earlier.previous,
-    label: index?.before.label ?? (link.before ? shortId(link.before) : earlier.previous?.label),
+    previous: earlier.previous && { ...earlier.previous, label: name(earlier.previous.id, earlier.previous.label) },
+    label: link.before
+      ? name(link.before, index?.before.label)
+      : earlier.previous && name(earlier.previous.id, earlier.previous.label),
     before: link.before,
     turnOn: () => {
       if (link.before) setFilters({ ...filters, changed: true });

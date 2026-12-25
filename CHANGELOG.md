@@ -5,6 +5,16 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
 
 ## Unreleased
 
+- Revisions are named v1, v2, … The version in the path lists them with their commit, the design
+  version each was built from and its date, opens an older one and compares the last two. The
+  revision list in the API says the design version of each revision (`design`).
+- Screens follow the approved design more closely: comparing closes the comments panel and stacks
+  Before above After below a desktop, Compare with design stacks on a tablet, the design's Matrix
+  fills the width and has Crop, Whole and a magnifier, the phone's review bar spans the width, and
+  comment, version and handoff lines are shorter.
+- Approving says so on its button instead of in a message, example projects are no longer counted
+  under Needs you, Changes requested and Approved, and the directions dialog says which direction
+  becomes the next version.
 - A design can say what a content field is with `x-kind` in `content.schema.json`; an unknown
   kind is refused when the design is saved.
 - `design.json` takes `rtl: true` for a design that supports right-to-left languages.

@@ -56,10 +56,10 @@ export function statusLine(t: Tally | undefined, broken: number): string {
 
 const filterTests = {
   all: () => true,
-  // Waiting for a person: a fix to check, or something not decided.
-  needs: (_: Project, t?: Tally) => !!t && (t.fixed > 0 || t.fixedComments > 0 || t.none > 0),
-  changes: (_: Project, t?: Tally) => !!t && t.changes > 0,
-  approved: (_: Project, t?: Tally) => !!t && isApproved(t),
+  // Waiting for a person: a fix to check, or something not decided. An example waits for nobody.
+  needs: (p: Project, t?: Tally) => !isExample(p) && !!t && (t.fixed > 0 || t.fixedComments > 0 || t.none > 0),
+  changes: (p: Project, t?: Tally) => !isExample(p) && !!t && t.changes > 0,
+  approved: (p: Project, t?: Tally) => !isExample(p) && !!t && isApproved(t),
   examples: (p: Project) => isExample(p),
 } satisfies Record<string, (project: Project, tally?: Tally) => boolean>;
 

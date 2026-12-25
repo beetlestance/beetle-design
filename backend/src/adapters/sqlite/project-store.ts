@@ -42,6 +42,8 @@ interface RevisionRow {
 const revisionColumns = `p.id AS projectId, p.name AS projectName, r.id, r.label, r.created_at AS createdAt,
   r.summary, r.manifest_sha256 AS manifest, v.id AS designId, v.name AS designName
   FROM revisions r JOIN projects p ON p.id = r.project_id LEFT JOIN design_versions v ON v.id = r.design_version`;
+const pageColumns = `r.id, r.label, r.created_at AS createdAt, r.summary, v.id AS designId, v.name AS designName
+  FROM revisions r LEFT JOIN design_versions v ON v.id = r.design_version`;
 
 function statements(db: DatabaseSync) {
   return {
@@ -62,14 +64,11 @@ function statements(db: DatabaseSync) {
     owner: db.prepare('SELECT project_id AS project FROM revisions WHERE id = ?'),
     count: db.prepare('SELECT COUNT(*) AS n FROM revisions WHERE project_id = ?'),
     cursor: db.prepare('SELECT created_at AS createdAt, id FROM revisions WHERE project_id = ? AND id = ?'),
-    first: db.prepare(
-      `SELECT id, label, created_at AS createdAt, summary FROM revisions WHERE project_id = ?
-       ORDER BY created_at DESC, id DESC LIMIT ?`,
-    ),
+    first: db.prepare(`SELECT ${pageColumns} WHERE r.project_id = ? ORDER BY r.created_at DESC, r.id DESC LIMIT ?`),
     after: db.prepare(
-      `SELECT id, label, created_at AS createdAt, summary FROM revisions
-       WHERE project_id = ?1 AND (created_at < ?2 OR (created_at = ?2 AND id < ?3))
-       ORDER BY created_at DESC, id DESC LIMIT ?4`,
+      `SELECT ${pageColumns}
+       WHERE r.project_id = ?1 AND (r.created_at < ?2 OR (r.created_at = ?2 AND r.id < ?3))
+       ORDER BY r.created_at DESC, r.id DESC LIMIT ?4`,
     ),
     // Decoded images (shots and boards) of this project's revisions; never the manifest.
     projectImage: db.prepare(
@@ -107,6 +106,8 @@ interface PageRow {
   label: string;
   createdAt: string;
   summary: string;
+  designId: string | null;
+  designName: string | null;
 }
 
 const info = (row: PageRow): RevisionInfo => ({
@@ -119,10 +120,10 @@ const info = (row: PageRow): RevisionInfo => ({
 function revisionPage(q: ReturnType<typeof statements>, projectId: string, cursor: string | undefined, limit: number) {
   const total = (q.count.get(projectId) as { n: number }).n;
   if (cursor === undefined)
-    return { revisions: (q.first.all(projectId, limit) as unknown as PageRow[]).map(info), total };
+    return { revisions: (q.first.all(projectId, limit) as unknown as PageRow[]).map(listed), total };
   const at = q.cursor.get(projectId, cursor) as { createdAt: string; id: string } | undefined;
   if (!at) return undefined;
-  return { revisions: (q.after.all(projectId, at.createdAt, at.id, limit) as unknown as PageRow[]).map(info), total };
+  return { revisions: (q.after.all(projectId, at.createdAt, at.id, limit) as unknown as PageRow[]).map(listed), total };
 }
 
 function revisionRow(q: ReturnType<typeof statements>, projectId: string, revisionId: string) {
@@ -131,8 +132,10 @@ function revisionRow(q: ReturnType<typeof statements>, projectId: string, revisi
 }
 
 /** The design's version the upload named, while the design has it. */
-const builtFrom = ({ designId, designName }: RevisionRow) =>
+const builtFrom = ({ designId, designName }: Pick<RevisionRow, 'designId' | 'designName'>) =>
   designId !== null && designName !== null ? { design: { id: designId, name: designName } } : {};
+
+const listed = (row: PageRow): RevisionDetail['revision'] => ({ ...info(row), ...builtFrom(row) });
 
 /** Reads run synchronously on `node:sqlite`; each method answers an already settled promise. */
 export function sqliteProjectStore(db: DatabaseSync): ProjectStore {

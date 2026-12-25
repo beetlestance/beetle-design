@@ -3,8 +3,8 @@
 import { useState } from 'react';
 import type { ReviewModel, Shot } from '../model.js';
 import { otherSkin } from '../selection.js';
-import { shortId } from '../useRevisionLabel.js';
-import { notHere, useComparison, useEarlier, useRegions, type RevisionItem } from './data.js';
+import { useRevisionName } from '../revisions.js';
+import { notHere, useComparison, useEarlier, useRegions } from './data.js';
 import { isRevisionId, useCompareLink } from './link.js';
 import { pairOf, type CompareIndex, type Pair } from './matching.js';
 import { beforeModes, shownMode } from './modes.js';
@@ -30,11 +30,6 @@ function modesOf(model: ReviewModel, pair: Pair | undefined, labels: { before: s
   return beforeModes(pair.kind, otherSkin(model, pair.after) !== undefined, labels);
 }
 
-/** The Before's label: from the comparison, else the revision list, else its short id. */
-function beforeLabel(index: CompareIndex | undefined, list: RevisionItem[], before: string): string {
-  return index?.before.label ?? list.find((r) => r.id === before)?.label ?? shortId(before);
-}
-
 /** The pair on screen, unless a removed capture is on show. */
 function pairOn(index: CompareIndex | undefined, shot: Shot | undefined, removed: string | undefined, pick = 0) {
   return index && shot && !removed ? pairOf(index, shot, pick) : undefined;
@@ -52,6 +47,7 @@ const removedOn = (index: CompareIndex | undefined, removed: string | undefined)
 export function useComparing(model: ReviewModel, project: string, shot: Shot | undefined, toActual?: () => void) {
   const link = useCompareLink();
   const after = model.revision.id;
+  const name = useRevisionName(project);
   const earlier = useEarlier(project, after);
   const query = useComparison(project, link.before, after);
   const [zoom, setZoom] = useForShot<Box>(shot?.id);
@@ -60,7 +56,7 @@ export function useComparing(model: ReviewModel, project: string, shot: Shot | u
   const pair = pairOn(index, shot, link.removed, pick);
   const regions = useRegions(project, ...changedHashes(pair));
   if (!link.before) return { link, earlier, active: undefined };
-  const labels = { before: beforeLabel(index, earlier.list.revisions, link.before), after: model.revision.label };
+  const labels = { before: name(link.before, index?.before.label), after: name(after, model.revision.label) };
   const options = modesOf(model, pair, labels);
   const active = {
     before: link.before,

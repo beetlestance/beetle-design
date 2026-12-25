@@ -99,7 +99,7 @@
   color: var(--body);
 }
 /* In the narrow menu as well, so these outrank .more-menu button. */
-:is(.dz-pop, .more-menu) button:is(.dz-vrow, .dz-vact) {
+:is(.dz-pop, .more-menu, .cmp-menu) button:is(.dz-vrow, .dz-vact) {
   display: flex;
   flex: none;
   align-items: center;
@@ -115,22 +115,26 @@
   text-align: left;
   cursor: pointer;
 }
-:is(.dz-pop, .more-menu) button:is(.dz-vrow, .dz-vact):hover {
+:is(.dz-pop, .more-menu, .cmp-menu) button:is(.dz-vrow, .dz-vact):hover {
   background: var(--hover);
 }
-:is(.dz-pop, .more-menu) button.dz-vrow[aria-checked='true'] {
+:is(.dz-pop, .more-menu, .cmp-menu) button.dz-vrow[aria-checked='true'] {
   background: var(--press);
 }
-:is(.dz-pop, .more-menu) button.dz-vrow[aria-checked='true']::after {
+:is(.dz-pop, .more-menu, .cmp-menu) button.dz-vrow[aria-checked='true']::after {
   content: '✓';
   margin-left: auto;
 }
-:is(.dz-pop, .more-menu) button.dz-vrow b {
+:is(.dz-pop, .more-menu, .cmp-menu) button.dz-vrow b {
   flex: none;
   min-width: 26px;
 }
-:is(.dz-pop, .more-menu) button.dz-vact.is-main {
+:is(.dz-pop, .more-menu, .cmp-menu) button.dz-vact.is-main {
   font-weight: var(--weight-strong);
+}
+/* A revision's line says more than a version's: it wraps. */
+:is(.cmp-menu, .more-menu) .rv-vrow .dz-vmeta {
+  white-space: normal;
 }
 .dz-vmeta {
   min-width: 0;
@@ -812,13 +816,13 @@ body:has(.dz-stage.surround-light) {
 @media (min-width: 761px) and (max-width: 1239px) {
   .dz-stage.is-talk {
     padding-right: var(--space-24);
-    padding-bottom: calc(44dvh + 12px);
+    padding-bottom: calc(100dvh - var(--sheet-top) + 12px);
   }
   .dz-stage.is-panned.is-talk {
-    --clip-bottom: 44dvh;
+    --clip-bottom: calc(100dvh - var(--sheet-top));
   }
   .rv.dz:has(> .dz-stage) .rv-comments {
-    top: 56dvh;
+    top: var(--sheet-top);
     left: 264px;
     width: auto;
   }
@@ -965,5 +969,67 @@ body:has(.dz-stage.surround-light) {
   }
   .dz-unfocus {
     bottom: var(--space-8);
+  }
+}
+
+/* Matrix at Fit: the columns share the width in their viewports' shapes, so both skins and every
+   size are on screen; below a desktop each skin takes a line. */
+.dz-cell-page {
+  position: absolute;
+  top: 0;
+}
+.dz-loupe-page {
+  position: absolute;
+}
+.dz-mx.is-fit {
+  --fit-h: 150px;
+}
+.dz-mx.is-fit :is(.dz-mxrow, .dz-mxhead) {
+  display: grid;
+  grid-template-columns: minmax(0, 200px) minmax(0, 1fr);
+  column-gap: var(--space-8);
+  width: auto;
+  min-width: 0;
+}
+.dz-mx.is-fit .dz-mxrow {
+  margin-bottom: var(--space-12);
+}
+.dz-mx.is-fit .dz-mxcells {
+  display: grid;
+  grid-template-columns: repeat(var(--skins), var(--vp));
+  gap: 1px;
+  width: auto;
+}
+.dz-mx.is-fit .dz-mxhead .dz-mxcells {
+  padding-block: 0;
+  background: none;
+}
+.dz-mx.is-fit .dz-cell {
+  height: var(--fit-h);
+  border-radius: 0;
+}
+.dz-mx.is-fit .dz-cell::before {
+  content: none;
+}
+@media (max-width: 1239px) {
+  .dz-mx.is-fit {
+    --fit-h: 130px;
+  }
+  .dz-mx.is-fit :is(.dz-mxrow, .dz-mxhead) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .dz-mx.is-fit .dz-mxstate {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--space-8);
+  }
+  .dz-mx.is-fit .dz-mxcells {
+    grid-template-columns: var(--vp);
+  }
+}
+@media (max-width: 760px) {
+  .dz-mx.is-fit {
+    --fit-h: 96px;
   }
 }

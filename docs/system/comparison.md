@@ -49,10 +49,11 @@ project's revisions name (else 404 `image_not_found`) and is cached by the pair.
   `removed=` for a Before-only capture, `changed=1` in Matrix.
 - **Data** (`compare/data.ts`): revisions 50 a page until After is found; the index per pair;
   regions per hash pair, retried after `Retry-After` up to ten times.
-- **Compare with** (`ComparePicker.tsx`): a menu button after the revision (history icon, or
-  "vs <label>"); earlier revisions newest first, the first marked previous, **More
-  revisions**, **Stop comparing**; off with one revision. Keyboard: Enter, Space, ↓ open;
-  arrows, Home, End; Escape returns.
+- **Compare with**: **Compare v2 with v1** in the version menu (`VersionPicker.tsx`). While
+  comparing, "vs v1" (`ComparePicker.tsx`) stands after it: earlier revisions newest first, the first
+  marked previous, **More revisions**, **Stop comparing**. Keyboard: Enter, Space, ↓ open;
+  arrows, Home, End; Escape returns. The comments panel closes, and below 1240 px Before stands
+  above After.
 - **Review** (`useComparing.ts`, `CompareBody.tsx`): a status line with the kind and one fact
   (region count, "most of the image differs", "no visible difference", size change, refusal).
   Numbered outlines on After in Beside and Alone; a number opens Swipe at 1:1 there. Added and

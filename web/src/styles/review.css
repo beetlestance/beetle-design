@@ -29,17 +29,6 @@
   font-weight: var(--weight-strong);
   white-space: nowrap;
 }
-/* The revision under review: quiet, and the first part of the path to give way when it is narrow. */
-.crumb-rev {
-  flex: 0 100 auto;
-  min-width: 44px;
-  margin: 0 var(--space-2);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: var(--font-size-13);
-  color: var(--body);
-}
 .crumb-name {
   font-weight: var(--weight-strong);
   white-space: nowrap;

@@ -10,6 +10,7 @@ import { useSides } from '../../sides/context.js';
 import type { Group as ScreenGroup, Unit } from '../../sides/pairing.js';
 import { versionLabel } from '../../design/versions.js';
 import { FindingDetails } from '../FindingDetails.js';
+import { useRevisionName } from '../revisions.js';
 import { Guide, useScreenGuide } from '../Guide.js';
 import type { Finding, ReviewModel, Shot } from '../model.js';
 import { reviewSearch, screenKeys, useScreen } from '../ScreenTabs.js';
@@ -145,8 +146,9 @@ function Extras({ model, screens }: { model: ReviewModel; screens: ScreenGroup[]
 
 function useLead(model: ReviewModel): string {
   const { answer, version, pairing } = useSides();
+  const name = useRevisionName(model.project.id)(model.revision.id, model.revision.label);
   const against = answer && version && pairing ? ` against design ${versionLabel(answer.versions, version)}` : '';
-  return `Revision ${model.revision.label}${against}. Scans come with the screenshots.`;
+  return `Revision ${name}${against}. Scans come with the screenshots.`;
 }
 
 /** An old link to Findings or Coverage is rewritten to Checks; a finding it names opens its cell. */
@@ -174,6 +176,7 @@ export function ChecksScreen({ model, project }: { model: ReviewModel; project: 
   const groups = useMemo(() => groupsFor(model, screens, columns), [model, screens, columns]);
   const found = useFound(model, screens, columns);
   const lead = useLead(model);
+  const name = useRevisionName(project)(model.revision.id, model.revision.label);
   useOldAddress(model, screens);
   const guiding = guide.step !== undefined;
   const perLine = model.viewports.length;
@@ -182,10 +185,7 @@ export function ChecksScreen({ model, project }: { model: ReviewModel; project: 
       <ScreenTop project={project} model={model} guiding={guiding} onGuide={open} />
       <main id="review-main" className="rv-main ck-page" aria-label="Checks" inert={guiding}>
         <h1 className="sr-only">{`${model.project.name}: Checks`}</h1>
-        <ChecksTable
-          {...{ columns, groups, found, lead, perLine }}
-          caption={`What was checked in ${model.revision.label}`}
-        />
+        <ChecksTable {...{ columns, groups, found, lead, perLine }} caption={`What was checked in ${name}`} />
         <Extras model={model} screens={screens} />
       </main>
       <Guide guide={guide} screen="checks" />

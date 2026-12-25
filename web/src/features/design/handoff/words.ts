@@ -11,7 +11,8 @@ export function someOf(names: readonly string[]): string {
 
 export const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
 
-type Said = (screen: HandoffScreen, version: string) => string;
+/** `open`: the screen's comments that ask for a change, as far as the handoff lists them. */
+type Said = (screen: HandoffScreen, version: string, open: number) => string;
 
 export const STATUS: Record<HandoffScreen['status'], { tone: string; badge: string; why: Said }> = {
   approved: {
@@ -23,14 +24,18 @@ export const STATUS: Record<HandoffScreen['status'], { tone: string; badge: stri
   changed: {
     tone: '',
     badge: 'Not decided',
-    why: ({ at, changed = [] }) => `Approved at ${at}. Changed since: ${someOf(changed)}.`,
+    why: ({ at }) => `Changed since ${at}`,
   },
   later: {
     tone: '',
     badge: 'Not decided',
     why: ({ at }) => `Approved at ${at}, which replaced any earlier approval.`,
   },
-  changes: { tone: 'is-fail', badge: 'Changes requested', why: () => 'A comment asks for a change.' },
+  changes: {
+    tone: 'is-fail',
+    badge: 'Changes requested',
+    why: (_screen, _version, open) => (open > 0 ? plural(open, 'open comment') : 'A comment asks for a change.'),
+  },
   fixed: { tone: 'is-warn', badge: 'Fixed, check it', why: () => 'Comments are marked fixed and not yet checked.' },
   undecided: { tone: '', badge: 'Not decided', why: () => 'Nobody has approved it yet.' },
 };

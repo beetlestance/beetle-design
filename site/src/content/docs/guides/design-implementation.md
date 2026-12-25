@@ -70,7 +70,7 @@ The side panel, Matrix and Checks say what one side lacks:
 ## Compare with design
 
 In the implementation's Review, choose **Compare with design**. The live page and the screenshot
-show at the same size:
+show at the same size, one above the other in a window narrower than a desktop's:
 
 - **Beside**: one next to the other.
 - **Swipe**: drag the line, press where it should go, or use the arrow keys.
