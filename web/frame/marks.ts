@@ -1,6 +1,6 @@
 /* Elements for comments and changes: where each is shown, which can be named, and which one a
    press landed on. An expanded component's element is named with its component file. */
-import { anchorKey, type Anchor, type Hit, type Rect } from './protocol.js';
+import { anchorKey, type Anchor, type Hit, type Rect, type Revealed } from './protocol.js';
 import { FILE } from './render.js';
 
 /** The file that holds an element: its component's, else the screen's. */
@@ -30,9 +30,11 @@ export function rectsOf(screenPath: string, anchors: Anchor[]): Record<string, R
   );
 }
 
-export function reveal(screenPath: string, anchor: Anchor) {
+export function reveal(screenPath: string, anchor: Revealed) {
   const copies = shown(screenPath).get(anchorKey(anchor)) ?? [];
-  const el = copies.find((e) => visible(e.getBoundingClientRect()));
+  // Counted as `rectsOf` counts them, so the one scrolled to is the one marked.
+  const drawn = copies.filter((e) => visible(e.getBoundingClientRect()));
+  const el = drawn[anchor.row ?? 0] ?? drawn[0];
   if (!el) return;
   const { scrollX: across, innerWidth } = window;
   const { left } = el.getBoundingClientRect();

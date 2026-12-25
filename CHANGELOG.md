@@ -3,11 +3,20 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
-## Unreleased
+## 0.33.0
 
+Break UI, and an app closer to its approved design. No database migration.
+
+- **Break UI** replaces Try content. Every live screen has Worst case, Empty, One and Many content and can be looked
+  at 320 px wide, with text at 200 % and right to left. **Break it** fills every field at once with worst-case content
+  made from the content schema and lists what breaks as Broken, Ugly and Fragile, numbered on the page, with how long
+  a value still fits, the cause and a CSS fix that was tried. Answers given in Try content keep holding. Old `?try=`
+  links open the screen as designed. The idea and most of the values are Emil Kowalski's break-ui skill (MIT).
 - Compare with design and Compare versions use Review's one bottom bar and top bar. What a
   comparison found is a chip at the end of the bar, previous and next keep comparing, and Compare
   with design has Alone too.
+- Break UI and Checks remember their results in the browser, for each screen, so a new version checks again only the
+  screens that changed.
 - Revisions are named v1, v2, … The version in the path lists them with their commit, the design
   version each was built from and its date, opens an older one and compares the last two. The
   revision list in the API says the design version of each revision (`design`).
@@ -21,13 +30,6 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
 - A design can say what a content field is with `x-kind` in `content.schema.json`; an unknown
   kind is refused when the design is saved.
 - `design.json` takes `rtl: true` for a design that supports right-to-left languages.
-- **Break UI** replaces Try content. Every live screen has Worst case, Empty, One and Many content and can be looked
-  at 320 px wide, with text at 200 % and right to left. **Break it** fills every field at once with worst-case content
-  made from the content schema and lists what breaks as Broken, Ugly and Fragile, numbered on the page, with how long
-  a value still fits, the cause and a CSS fix that was tried. Answers given in Try content keep holding. Old `?try=`
-  links open the screen as designed. The idea and most of the values are Emil Kowalski's break-ui skill (MIT).
-- Break UI and Checks remember their results in the browser, for each screen, so a new version checks again only the
-  screens that changed.
 - Checking a design is faster, with the same findings: a page's styles, components, tokens and
   schema are sent to it once for a design version, only the text that changed is redrawn where nothing else
   differs, and the checks measure each element once.

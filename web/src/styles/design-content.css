@@ -27,6 +27,8 @@
   border-radius: var(--r);
   list-style: none;
   box-shadow: inset 0 0 0 1px var(--ring);
+  /* Its rows stack by the list's own width: in Checks it is one column of two or three. */
+  container-type: inline-size;
 }
 .dz-sorted {
   display: grid;
@@ -54,7 +56,7 @@
   justify-self: start;
 }
 
-@media (max-width: 760px) {
+@container (max-width: 760px) {
   .dz-sorted {
     grid-template-columns: minmax(0, 1fr) auto;
     gap: var(--space-4) var(--space-12);

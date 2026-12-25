@@ -1,6 +1,7 @@
 /* What is drawn over a live frame, from the rects the frame reports: outlines of elements and
    comment pins, which follow their element through skins, viewports and content. */
-import { anchorKey, type Anchor, type Hit, type Rect, type Severity } from '../../../frame/protocol.js';
+import { anchorKey } from '../../../frame/protocol.js';
+import type { Anchor, Hit, Rect, Revealed, Severity } from '../../../frame/protocol.js';
 import { BreakMarks, type NumberedMark } from './breakUi/BreakMarks.js';
 import type { Finding } from './breaking/findings.js';
 
@@ -42,8 +43,11 @@ const allOf = ({ pins, draft, boxes, found = [], numbered = [] }: Marks): Anchor
 export const anchorsOf = (marks: Marks | undefined) => marks && allOf(marks);
 
 /** The chosen finding's element, to scroll to. */
-export const revealOf = (marks: Marks | undefined) =>
-  marks?.numbered?.find((m) => m.selected)?.finding.anchors[0] ?? marks?.found?.find((f) => f.selected)?.anchors[0];
+export function revealOf({ numbered = [], found = [] }: Partial<Marks> = {}): Revealed | undefined {
+  const finding = numbered.find((m) => m.selected)?.finding;
+  const anchor = finding?.anchors[0];
+  return anchor ? { ...anchor, row: finding.row } : found.find((f) => f.selected)?.anchors[0];
+}
 
 interface Frame {
   rects: Record<string, Rect[]>;

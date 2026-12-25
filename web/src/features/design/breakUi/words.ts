@@ -17,7 +17,7 @@ export const countsText = (findings: readonly Finding[]) =>
     .map((c) => `${c.n} ${LEVEL_NAMES[c.level].toLowerCase()}`)
     .join(', ');
 
-const CONDITIONS: Record<string, string> = { '320': '320 px', text200: 'text at 200 %', rtl: 'right to left' };
+const CONDITIONS: Record<string, string> = { '320': '320 px', text200: 'text at 200\u00a0%', rtl: 'right to left' };
 
 export const placeName = (design: Design, id: string) =>
   design.file.viewports.find((v) => v.id === id)?.label ?? CONDITIONS[id] ?? id;
