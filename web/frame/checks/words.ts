@@ -23,8 +23,12 @@ function inkOf(text: string, style: CSSStyleDeclaration, height: number) {
   const m = pen.measureText(CASES[style.textTransform]?.(text) ?? text);
   const font = m.fontBoundingBoxAscent + m.fontBoundingBoxDescent;
   if (!font) return undefined;
-  const baseline = (height * m.fontBoundingBoxAscent) / font;
-  return { top: baseline - m.actualBoundingBoxAscent, bottom: baseline + m.actualBoundingBoxDescent };
+  // The pen writes at the font's own size; the line may be drawn smaller or larger (a scaled part).
+  const scale = height / font;
+  return {
+    top: scale * (m.fontBoundingBoxAscent - m.actualBoundingBoxAscent),
+    bottom: scale * (m.fontBoundingBoxAscent + m.actualBoundingBoxDescent),
+  };
 }
 
 /** The first edge around that cuts top and bottom; none when it scrolls first. */
