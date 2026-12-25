@@ -104,7 +104,7 @@ function Said({ row, open, onOpen }: { row: Row; open: boolean; onOpen: () => vo
     );
   const { tone, text } = saidOf(row);
   return (
-    <span className="bk-said">
+    <span className={result.state === 'none' ? 'bk-said is-untried' : 'bk-said'}>
       {tone && <span className={`bk-dot ${tone}`} aria-hidden="true" />}
       <span className="bk-why">{text}</span>
     </span>
@@ -159,7 +159,7 @@ function Head({ design, rows }: { design: Design; rows: Row[] }) {
           </button>
         )}
       </div>
-      <p className="bk-lead">{line}</p>
+      {line && <p className="bk-lead">{line}</p>}
       <p className="sr-only" role="status">
         {said}
       </p>
