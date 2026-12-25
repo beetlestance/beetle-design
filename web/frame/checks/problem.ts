@@ -8,6 +8,8 @@ export interface Problem {
   rule: string;
   severity: Severity;
   element: Element;
+  /** The second of two that meet. */
+  other?: Element;
   message: string;
   found: string;
 }
@@ -36,7 +38,8 @@ const rank = (p: Problem) => SEVERITIES.indexOf(p.severity);
     limit, the least severe are dropped and counted. */
 export function gather(problems: Problem[], screenPath: string): { findings: FrameFinding[]; dropped: number } {
   const out = new Map<string, FrameFinding>();
-  for (const { element, message, found, ...rest } of [...problems].sort((a, b) => rank(a) - rank(b))) {
+  for (const { element, message, found, check, rule, severity } of [...problems].sort((a, b) => rank(a) - rank(b))) {
+    const rest = { check, rule, severity };
     const anchor = anchorOf(element, screenPath);
     const key = JSON.stringify([rest.rule, anchor, message]);
     const seen = out.get(key);

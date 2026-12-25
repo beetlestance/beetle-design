@@ -41,7 +41,5 @@ Open work, one line each. Shipped behaviour is in [system](../system/README.md).
 
 ## Known defects
 
-- The first look of a new check frame can measure text before the design's embedded font is ready, so a size in a
-  finding differs by a few pixels from one run to the next.
 - In Directions, the comments button on a column counts every screen; its panel lists the screen on view.
 - A future swipe handle needs keyboard and single-tap alternatives to dragging.

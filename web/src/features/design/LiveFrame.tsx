@@ -74,8 +74,9 @@ interface Links {
   measure: () => void;
 }
 
-/** `checked` and `tried` are the check page's answers; a pinch answers nothing. */
-type Answer = Exclude<FromFrame, { type: 'ready' | 'unshared' | 'checked' | 'tried' | 'wheel' | 'gesture' }>;
+/** `checked`, `tried`, `looked` and `explained` are the check page's answers; a pinch answers nothing. */
+type OfChecks = 'checked' | 'tried' | 'looked' | 'explained';
+type Answer = Exclude<FromFrame, { type: 'ready' | 'unshared' | OfChecks | 'wheel' | 'gesture' }>;
 type Pass = Extract<Answer, { type: 'rects' | 'elements' | 'picked' | 'measured' | 'moved' }>;
 
 /** Answers about places: passed on, or asked again after the page moved. */
@@ -103,6 +104,9 @@ function answered(message: Answer, links: Links) {
   ask();
 }
 
+const OF_CHECKS: readonly string[] = ['checked', 'tried', 'looked', 'explained'] satisfies OfChecks[];
+const isAnswer = (message: FromFrame & { key: number }): message is Answer => !OF_CHECKS.includes(message.type);
+
 interface Heard {
   frame: HTMLIFrameElement;
   loads: ReturnType<typeof sharing>;
@@ -118,8 +122,7 @@ function heard(message: FromFrame, links: Links, { frame, loads, send }: Heard) 
     send();
   } else if (message.type === 'wheel' || message.type === 'gesture') relayPinch(frame, message);
   else if (message.type === 'unshared') loads.again(message.key);
-  else if (message.type !== 'checked' && message.type !== 'tried' && message.key === state.key)
-    answered(message, links);
+  else if (isAnswer(message) && message.key === state.key) answered(message, links);
 }
 
 /** What the frame shows apart from the open element, which Run mode changes by itself. */

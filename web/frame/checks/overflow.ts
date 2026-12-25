@@ -17,10 +17,15 @@ const px = (n: number) => `${Math.round(n)} px`;
 /** Which of the elements past the edge are named: where the page breaks out, or what is pushed out. */
 export type Which = 'outermost' | 'innermost';
 
-const rightOf = (el: Element) => rectOf(el).right + window.scrollX;
+/** A page read right to left grows past its left edge, so it is measured from the right. */
+const rtl = () => styleOf(document.documentElement).direction === 'rtl';
+const fromStart = (x: number) => (rtl() ? document.documentElement.clientWidth - x : x);
+
+/** How far an element reaches in the direction the page is read. */
+const rightOf = (el: Element) => fromStart(rectOf(el)[rtl() ? 'left' : 'right'] + window.scrollX);
 
 /** How far its content reaches, which can be past its own box: one long word does that. */
-const reachOf = (el: Element) => rectOf(el).left + window.scrollX + el.scrollWidth;
+const reachOf = (el: Element) => fromStart(rectOf(el)[rtl() ? 'right' : 'left'] + window.scrollX) + el.scrollWidth;
 
 const innermost = (all: Element[]) => all.filter((el) => !all.some((other) => other !== el && el.contains(other)));
 const outermost = (all: Element[]) => all.filter((el) => !el.parentElement || !all.includes(el.parentElement));
@@ -51,7 +56,8 @@ function pageScrolls(elements: Element[], which: Which): Problem[] {
   });
   const named = pastEdge(elements, width, which);
   if (named.length === 0) return [at(document.body, 'The page scrolls sideways.')];
-  return named.map(({ el, by }) => at(el, `Reaches ${px(by)} past the right edge, so the page scrolls sideways.`));
+  const side = rtl() ? 'left' : 'right';
+  return named.map(({ el, by }) => at(el, `Reaches ${px(by)} past the ${side} edge, so the page scrolls sideways.`));
 }
 
 function listScrollsBothWays(el: Element): Problem[] {

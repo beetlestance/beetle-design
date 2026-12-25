@@ -78,6 +78,7 @@ export function overlap(): Problem[] {
         rule: 'lies-over-another',
         severity: 'warning',
         element: b.element,
+        other: a.element,
         message: `Lies over ${nameOf(a.element)}, and neither is positioned to.`,
         found: `${w} × ${h} px shared`,
       },
