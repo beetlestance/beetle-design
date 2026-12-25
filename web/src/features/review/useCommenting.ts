@@ -60,6 +60,7 @@ function commentActions(saver: ReturnType<typeof useSaveReview>, item: Case | un
       void saver.save({
         edit: undoApproval(item.id),
         done: 'Approval undone.',
+        quiet: true,
         what: 'Undo',
         after: 'The case is still approved.',
         retry: true,
@@ -113,6 +114,7 @@ function useReviewActions(model: ReviewModel, project: string, item: Case | unde
     void saver.save({
       edit: approve(item.id, model.revision.id),
       done: `Approved ${item.title}.`,
+      quiet: true,
       what: 'Approve',
       after: `The case is still ${STATUS_LABEL[statusOf(file, item.id)]}.`,
       retry: true,

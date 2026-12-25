@@ -22,9 +22,8 @@ is a good place to try it.
 
 ## What you see
 
-- **Top left:** the house (all projects, on Home), the project, its revision label (hover it
-  for when it arrived), the **Compare with** clock icon ([compare revisions](/guides/compare-revisions/)),
-  and the screen on view, which you can change there.
+- **Top left:** the house (all projects, on Home), the project, the version on screen (v1, v2, …; its
+  menu lists them all and [compares](/guides/compare-revisions/) them), and the screen on view, which you can change there.
 - **Left:** the side panel. **Theme** picks light or dark. Under it every screen with its states:
   the current screen is open, and clicking another opens it. A state's mark is grey while not
   decided, green when approved, red when changes are requested and yellow when a fix waits for
@@ -80,9 +79,8 @@ skin, both panels zoom together. The dock's size group shows the percentage; **F
 Click a point on the screenshot to write a comment pinned there, or press `c` for one
 without a pin. To pin it from the keyboard, choose **Place pin** in the comment box and move the
 point with the arrow keys ([keyboard guide](/guides/keyboard-accessibility/#place-a-pin-from-the-keyboard)). **Comment** saves it. Press `t` for the case's comments: each shows who wrote it, open, fixed, resolved
-or reopened, the revision it was made on ("from v1" for an earlier one), the agent's note when
-fixed, and **Image changed since this comment** when the screenshot is no longer the one you
-commented on. Fixed comments have **Resolve** and **Reopen**.
+or reopened, the revision it was made on ("from v1" for an earlier one) and the agent's note when
+fixed. A line says when the screenshot is gone, or a fix did not change it. Fixed comments have **Resolve** and **Reopen**.
 
 A resolved comment leaves the list and its pin leaves the screenshot. It is folded at the end of
 the list behind **N resolved**: open it to read them and to see their pins, close it to hide them.

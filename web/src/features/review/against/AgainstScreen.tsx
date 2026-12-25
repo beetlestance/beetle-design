@@ -12,6 +12,7 @@ import { useBoardZoom, type BoardZoom } from '../../design/useBoardZoom.js';
 import { WITH_PARAM } from '../../sides/links.js';
 import { CaseGap, CaseScreens, useCaseSide, type CaseSide } from '../CaseSide.js';
 import { MoreMenu } from '../MoreMenu.js';
+import { useRevisionName } from '../revisions.js';
 import type { Picture, ReviewModel, Shot } from '../model.js';
 import { PathBar } from '../PathBar.js';
 import { useScreenGroups } from '../screens.js';
@@ -31,7 +32,8 @@ import { VersionPick } from './VersionPick.js';
 const GAP = 16;
 /** The size to fit while nothing is known. */
 const UNKNOWN = { width: 1280, height: 800 };
-const NARROW = '(max-width: 760px)';
+/** Up to a small desktop the two pages stand one above the other, as sides.css does. */
+const STACKED = '(max-width: 1239px)';
 
 const MODES: [AgainstMode, string, string][] = [
   ['beside', 'Beside', 'Beside (b): one next to the other'],
@@ -160,14 +162,15 @@ function lookOn(model: ReviewModel, { design, side, shot }: NonNullable<StageSta
 }
 
 function ImplementationCaption({ model, against }: { model: ReviewModel; against: StageState['against'] }) {
+  const version = useRevisionName(model.project.id)(model.revision.id, model.revision.label);
   return (
     // In order of importance: what does not fit in one line is left out whole, from the end.
     <span className="sd-cap sd-words">
       <b>Implementation</b>
-      <span>{model.revision.label}</span>
+      <span>{version}</span>
       {against.built && (
         <span className="sd-built">
-          built from {against.built.name}
+          built from design {against.built.name}
           {against.newer && `, ${against.newer} approved since`}
         </span>
       )}
@@ -278,8 +281,8 @@ function Compare({ model, project, side, sel }: Props & { side: CaseSide; sel: S
   const groups = useScreenGroups(model);
   const stage = useStage(model, side, sel);
   const { viewport } = stage;
-  // Two pages share the width, as does the note where there is no screenshot; a narrow window stacks them.
-  const beside = (mode.mode === 'beside' || !sel.shot) && !window.matchMedia(NARROW).matches;
+  // Two pages share the width, as does the note where there is no screenshot; below a desktop they stack.
+  const beside = (mode.mode === 'beside' || !sel.shot) && !window.matchMedia(STACKED).matches;
   const fit = useFit(beside ? viewport.width * 2 + GAP * 2 : viewport.width, viewport.height);
   return (
     <div className="rv dz has-sides">

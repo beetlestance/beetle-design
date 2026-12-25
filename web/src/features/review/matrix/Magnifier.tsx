@@ -31,7 +31,7 @@ const sameRect = (a: Rect | null, b: Rect | null) =>
   a === b || (!!a && !!b && a.x === b.x && a.y === b.y && a.width === b.width && a.height === b.height);
 
 /** The tile's place on screen, measured after each render and on scroll. */
-function useCellRect(gridRef: RefObject<HTMLDivElement | null>, id: string | undefined): Rect | null {
+export function useCellRect(gridRef: RefObject<HTMLElement | null>, id: string | undefined): Rect | null {
   const [rect, setRect] = useState<Rect | null>(null);
   const [tick, setTick] = useState(0);
   useEffect(() => {

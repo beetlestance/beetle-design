@@ -4,15 +4,17 @@ import { useEffect, useRef, useState } from 'react';
 import type { ReviewFile } from '@beetle-design/contracts';
 import type { Case, ReviewModel } from './model.js';
 import { caseReview } from './reviewState.js';
+import { useRevisionName } from './revisions.js';
 
 /** A link's case that is not in this revision: say which revision this is, and open the first case. */
 export function UnknownCase(props: { model: ReviewModel; id: string; onFirst?: (() => void) | undefined }) {
   const { model, id, onFirst } = props;
+  const version = useRevisionName(model.project.id)(model.revision.id, model.revision.label);
   return (
     <div className="done-card">
       <h2>No case “{id}” in this revision</h2>
       <p className="quiet">
-        The link may come from another revision. This is {model.project.name}, revision {model.revision.label}.
+        The link may come from another revision. This is {model.project.name}, {version}.
       </p>
       {onFirst && (
         <div className="row-btns">

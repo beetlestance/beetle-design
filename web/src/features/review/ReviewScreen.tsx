@@ -11,6 +11,7 @@ import { Body, type ScreenState } from './ReviewBody.js';
 import { ReviewOverlays } from './ReviewOverlays.js';
 import { useCommenting, type Commenting } from './useCommenting.js';
 import { useReviewFile } from './useReview.js';
+import { useRevisionName } from './revisions.js';
 import { screenKeys, ScreenTabs, useScreen } from './ScreenTabs.js';
 import { cycleShot, shotAt } from './selection.js';
 import { useSelection, type Selection } from './useSelection.js';
@@ -19,6 +20,7 @@ import { useReviewKeys, type KeyMap } from './useReviewKeys.js';
 import { nextOf, SURROUNDS, useViewPrefs, type ViewPrefs } from './useViewPrefs.js';
 import { nextMode } from './compare/modes.js';
 import { useComparing } from './compare/useComparing.js';
+import { useCompareLink } from './compare/link.js';
 import { Dock, IdleDock, nextCompare, useDockWake, type Tray } from './Dock.js';
 import { sizeEndsZoom, useStageZoom, zoomKeys } from './useStageZoom.js';
 import { ExportDialog } from './export/ExportDialog.js';
@@ -142,8 +144,8 @@ function shownCase(sel: Selection, compare: ReturnType<typeof useComparing>) {
 }
 
 /** Why what is on view cannot be commented on or decided. */
-function lockedBy(model: ReviewModel, sel: Selection, removed: boolean): string | undefined {
-  if (removed) return `Not in ${model.revision.label}: comments and decisions belong to the revision under review`;
+function lockedBy(name: string, sel: Selection, removed: boolean): string | undefined {
+  if (removed) return `Not in ${name}: comments and decisions belong to the revision under review`;
   return sel.item && sel.uncaptured ? 'Not captured: open one of its screenshots first' : undefined;
 }
 
@@ -155,13 +157,14 @@ function useReviewScreen(model: ReviewModel, project: string) {
   const sel = useSelection(model, order.cases, order.settled);
   const side = useCaseSide(model, sel);
   const steps = useSteps(model, sel, order);
-  const layers = useLayers();
+  const layers = useLayers(useCompareLink().before !== undefined);
   const guide = useGuide(sel.item !== undefined);
   const zoom = useStageZoom(sel.item?.id, guide.step === undefined && !layers.exportOpen);
   const setPrefs = sizeEndsZoom(zoom, setStored);
   const compare = useComparing(model, project, sel.shot, () => setPrefs({ size: 'actual' }));
   const shown = shownCase(sel, compare);
-  const locked = lockedBy(model, sel, shown.removed);
+  const name = useRevisionName(project)(model.revision.id, model.revision.label);
+  const locked = lockedBy(name, sel, shown.removed);
   // A removed capture belongs to Before: nothing on it can be commented on or decided.
   const target = shown.removed ? undefined : sel;
   const work = useCommenting(model, project, { item: target?.item, shot: target?.shot, locked });

@@ -26,8 +26,8 @@ interface Props {
 }
 
 const heading = (name: string, error: ApiError | null) => {
-  if (!error) return `Use “${name}”?`;
-  return `“${name}” cannot be used yet`;
+  if (!error) return `Make “${name}” the next version?`;
+  return `“${name}” cannot be the next version yet`;
 };
 
 function redo(name: string, files: string[]) {
@@ -38,7 +38,7 @@ function redo(name: string, files: string[]) {
 /** What to do about a refusal that is not a clash of files. */
 function said(error: ApiError, name: string): string {
   if (error.code === 'head_moved')
-    return `${error.message.includes('design') && !error.message.includes('direction') ? 'The design' : `“${name}” or the design`} changed while you were looking. Nothing was changed. Close this, look again, then use it.`;
+    return `${error.message.includes('design') && !error.message.includes('direction') ? 'The design' : `“${name}” or the design`} changed while you were looking. Nothing was changed. Close this, look again, then try again.`;
   if (error.code === 'design_invalid')
     return `The design with “${name}” in it would not be valid, so nothing was changed. Ask your agent to start a new direction from the design and fix this:`;
   if (error.code === 'direction_closed') return `“${name}” is closed already. Nothing was changed.`;
@@ -133,7 +133,7 @@ export function UseDialog({ project, asked, others, next, onUsed, onClose }: Pro
         </button>
         {!error && (
           <button type="button" className="btn" aria-disabled={busy} onClick={confirm}>
-            {busy ? 'Using…' : 'Make next version'}
+            {busy ? 'Making…' : 'Make next version'}
           </button>
         )}
       </div>

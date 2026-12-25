@@ -20,29 +20,34 @@ export type Panel = 'comments' | 'findings' | 'gone';
 
 const narrow = () => window.matchMedia('(max-width: 760px)').matches;
 
+const findingLinked = () => new URLSearchParams(window.location.search).has('finding');
+
 /** A link to a finding opens its tab; else comments stand open, except where they would cover the
     screenshot. */
 function firstPanel(): Panel | undefined {
-  if (new URLSearchParams(window.location.search).has('finding')) return 'findings';
+  if (findingLinked()) return 'findings';
   return narrow() ? undefined : 'comments';
 }
 
-/** The right panel. Closing it gives focus back to what opened it. */
-function useRightPanel() {
-  const [panel, setShown] = useState(firstPanel);
+/** The right panel. While comparing it starts closed, so that both pictures are large; each way of
+    looking keeps its own. Closing it gives focus back to what opened it. */
+function useRightPanel(comparing: boolean) {
+  const [alone, setAlone] = useState(firstPanel);
+  const [beside, setBeside] = useState<Panel | undefined>(() => (findingLinked() ? 'findings' : undefined));
+  const panel = comparing ? beside : alone;
   const back = useRef<HTMLElement | null>(null);
   useFocusBack(panel, back);
   const setPanel = (next: Panel | undefined) => {
     if (next !== undefined && panel === undefined) back.current = focused();
-    setShown(next);
+    (comparing ? setBeside : setAlone)(next);
   };
   const togglePanel = (which: Panel) => setPanel(panel === which ? undefined : which);
   return { panel, setPanel, togglePanel };
 }
 
 /** The side panel, the right panel and focus mode; Export comments is a dialog over them. */
-export function useLayers() {
-  const right = useRightPanel();
+export function useLayers(comparing: boolean) {
+  const right = useRightPanel(comparing);
   const [side, setSide] = useState(true);
   const [sheet, setSheet] = useState(false);
   const [needs, setNeeds] = useState(false);

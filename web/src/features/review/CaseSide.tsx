@@ -1,6 +1,7 @@
 /* The path's screen picker, and what Review adds in a project that also has a design: a frame for
    what is not implemented or not captured, and the way into Compare with design. */
 import { Link, useSearchParams } from 'react-router-dom';
+import { useRevisionName } from './revisions.js';
 import { tip } from '../../components/HoverLabel.js';
 import { Icon } from '../../components/Icon.js';
 import { useSides, type Sides } from '../sides/context.js';
@@ -63,8 +64,10 @@ interface Missing {
   model: ReviewModel;
 }
 
+const useVersionName = ({ project, revision }: ReviewModel) => useRevisionName(project.id)(revision.id, revision.label);
+
 /** What has no screenshot, in words, and the way to one the case does have. */
-function missingOf({ side, sel, model }: Missing) {
+function missingOf({ side, sel, model }: Missing, version: string) {
   const { sides, at } = side;
   const unit = at && sides.pairing?.unitOf(at.key);
   const name = `${unit?.name ?? 'this case'}${sel.absent ? '' : askedFor(sides, sel.uncaptured)}`;
@@ -72,7 +75,7 @@ function missingOf({ side, sel, model }: Missing) {
   return {
     name,
     title: sel.absent ? 'Not implemented yet' : 'Not captured',
-    text: `${model.revision.label} has no screenshot of ${name}.`,
+    text: `${version} has no screenshot of ${name}.`,
     see: first && (
       <button type="button" className="btn ghost" onClick={() => sel.pickShot(first)}>
         See {labelOf(model.skins, first.skin)} · {labelOf(model.viewports, first.viewport)}
@@ -85,7 +88,8 @@ function missingOf({ side, sel, model }: Missing) {
 export function CaseMissing(props: Missing) {
   const [params] = useSearchParams();
   const { sides, at } = props.side;
-  const { name, title, text, see } = missingOf(props);
+  const version = useVersionName(props.model);
+  const { name, title, text, see } = missingOf(props, version);
   return (
     <Nothing caption={name} title={title} text={text}>
       <span className="sd-actions">
@@ -100,7 +104,8 @@ export function CaseMissing(props: Missing) {
 
 /** The same where the screenshot would be in Compare with design, beside the design itself. */
 export function CaseGap(props: Missing) {
-  const { title, text, see } = missingOf(props);
+  const version = useVersionName(props.model);
+  const { title, text, see } = missingOf(props, version);
   return (
     <Nothing title={title} text={text}>
       {see && <span className="sd-actions">{see}</span>}
@@ -135,7 +140,7 @@ export function CompareWithDesign({ side, sel }: { side: CaseSide; sel: Selectio
       onClick={compare}
     >
       <Icon name="board" />
-      Compare with design
+      <span className="sd-compare-words">Compare with design</span>
     </button>
   );
 }

@@ -96,7 +96,7 @@ function Earlier(props: { list: Numbered[] } & Each) {
   if (n === 0) return null;
   return (
     <Fold
-      label={`${n} from earlier revisions, on ${n === 1 ? 'a screenshot that is' : 'screenshots that are'} gone`}
+      label={`${n} from earlier versions, on ${n === 1 ? 'a screenshot that is' : 'screenshots that are'} gone`}
       open={open}
       onToggle={() => setAsked(!open)}
     >
