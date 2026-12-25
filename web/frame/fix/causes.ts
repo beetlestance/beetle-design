@@ -173,6 +173,7 @@ export const PLANS: Partial<Record<Rule, Plan>> = {
   'touches-neighbour': { own: ROOM, around: [...ROOM, gap] },
   squashed: { own: [shrunk], around: [minimum, unbroken, oneLine] },
   'badge-wraps': { own: [badge, width, height], around: [minimum, unbroken] },
+  'word-broken': { own: [badge, shrunk, width], around: [] },
   'letters-cut': { own: [tight, height], around: [tight, height] },
   'cut-no-way-to-read': { own: [shortened], around: [] },
 };

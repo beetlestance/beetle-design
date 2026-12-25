@@ -464,11 +464,15 @@ them. An old `?try=` link opens the screen as designed.
   Escape goes back. Opening one shows the state that has the field, the content it breaks with and a
   size or condition it shows at (the current one when it does). A link to a finding opens it only in
   a browser that has the screen's result.
-- **Marks** (`BreakMarks.tsx`): while Findings is open with **Worst case** or one finding on the board,
-  elements are outlined in red, amber or grey with a number, a button that opens the finding, at the
-  box's top right: outside the text where the page has room. One finding's page marks it and those the
-  same values show; Worst case marks those that show in Worst case. An element with several has one
-  mark, the worst, or the open one. Comment pins and unchosen check outlines are not drawn then.
+- **Marks** (`marks.ts`, drawn by `BreakMarks.tsx`): while Findings is open over a page that does not
+  run, with **Worst case** or one finding on the board, a hidden check page draws the same view and
+  looks at it (`useBoardLook.ts`). Every finding with one of its `ids` (`lookKey`s) there is marked, and
+  no other: its parts outlined in red, amber or grey, and a number, a button that opens it, at the top
+  right of the first: outside the text where the page has room. A finding the run looked for from this
+  size and did not find there is left out. The open one is larger, filled and on top; "no limit" marks
+  its field only while it is open. An element with several findings has one mark, the worst, or the open
+  one. A finding opened over Worst case stays on Worst case when it shows there. Comment pins and
+  unchosen check outlines are not drawn then.
 - **Checks**: **Break all N screens** (**Stop**, then **Break again**) and a line for each screen with
   content fields and **Break it**: "waiting", "breaking, 6 of 11 fields" with a bar, its counts by
   level or "nothing broke". Counts open the findings, each with **Open in Review**. Once nothing is
@@ -495,7 +499,7 @@ leaving the design ends it.
 5. **Cause and fix**: `explain`, once for each finding's problem.
 6. **Findings** (`group.ts`): what one field's one fault does (the page scrolls, text spills, a
    control is out of reach) is one finding at its worst level, and so are fields that break parts
-   alike in the same way. What only a translation breaks is Fragile. A text or list with no limit and
+   alike in the same way, or cut one word in the same place. What only a translation breaks is Fragile. A text or list with no limit and
    nothing else wrong is a finding of its own (`limits.ts`).
 
 #### Remembered results
@@ -539,7 +543,9 @@ them. They are undone exactly before the next drawing, and a load with other con
 `rtl` turns the direction only; a design that places things with `left` and `right` shows that.
 
 **`look`** answers `looked`: every finding on the page (`checks/look.ts`), with rule, level, message,
-what happens, anchors and the list row. It is not compared with anything in the frame: most designs
+what happens, anchors, the list row, which copy of the anchor it is and what a reader sees of it
+(`part`: the text, whether a round badge, badge or button holds it, its lines and a split word's
+pieces; `say.ts` words a finding with these). It is not compared with anything in the frame: most designs
 have cut text, touching parts or wrapped buttons on purpose, so the caller leaves out what the page
 with its own content has too (`lookKey`).
 
@@ -550,6 +556,7 @@ with its own content has too (`lookKey`).
 | `out-of-reach` | broken | A button, link or field cut away by what is around it, outside a page that does not scroll there, or squeezed to nothing |
 | `squashed` | ugly | A picture, icon or round avatar narrower than its shape (not a chip as wide as its text) |
 | `badge-wraps` | ugly | A painted or bordered button, or a small painted box with one piece of text, on more than one line |
+| `word-broken` | ugly; broken for a label of up to 12 characters left with one letter on a line | A run of 2 to 20 letters or figures on more than one line. Not with `hyphens: auto`, in an address, link or file name, or in Chinese, Japanese, Korean, Thai, Lao, Khmer or Burmese |
 | `touches-neighbour` | ugly | Two elements with ids side by side with less than 1 px between them |
 | `letters-cut` | ugly | As Checks do |
 | `cut-no-way-to-read` | fragile | Cut with an ellipsis or a line limit, with no `title`, link or `data-opens` around it |

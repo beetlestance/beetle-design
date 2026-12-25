@@ -23,8 +23,12 @@ function inkOf(text: string, style: CSSStyleDeclaration, height: number) {
   const m = pen.measureText(CASES[style.textTransform]?.(text) ?? text);
   const font = m.fontBoundingBoxAscent + m.fontBoundingBoxDescent;
   if (!font) return undefined;
-  const baseline = (height * m.fontBoundingBoxAscent) / font;
-  return { top: baseline - m.actualBoundingBoxAscent, bottom: baseline + m.actualBoundingBoxDescent };
+  // The pen writes at the font's own size; the line may be drawn smaller or larger (a scaled part).
+  const scale = height / font;
+  return {
+    top: scale * (m.fontBoundingBoxAscent - m.actualBoundingBoxAscent),
+    bottom: scale * (m.fontBoundingBoxAscent + m.actualBoundingBoxDescent),
+  };
 }
 
 /** The first edge around that cuts top and bottom; none when it scrolls first. */
@@ -73,6 +77,65 @@ export function lettersCut(clipped: Problem[]): Problem[] {
       message: happens,
       found: `line height ${styleOf(element).lineHeight} at ${styleOf(element).fontSize}`,
     }));
+}
+
+/** Letters and figures between spaces and punctuation: a line may break at either. */
+const WORD = /[\p{L}\p{M}\p{N}]+/gu;
+/** Written without spaces, so a line may break inside what looks like one word. */
+const UNSPACED = /[\p{sc=Han}\p{sc=Hira}\p{sc=Kana}\p{sc=Hang}\p{sc=Thai}\p{sc=Lao}\p{sc=Khmr}\p{sc=Mymr}]/u;
+/** An address, a link or a file name has to break somewhere. */
+const ADDRESS = /[@/\\_]|\.\p{L}{2,4}$/u;
+const LONG_WORD = 20;
+/** A label this short, left with a single letter on a line, is hard to read. */
+const LABEL = 12;
+
+/** The parts of a word, one for each line it is on. */
+function partsOf(node: Text, from: number, to: number): string[] {
+  const range = document.createRange();
+  range.setStart(node, from);
+  range.setEnd(node, to);
+  if (range.getClientRects().length < 2) return [];
+  const parts: string[] = [];
+  let top = -Infinity;
+  for (let i = from; i < to; i += 1) {
+    range.setStart(node, i);
+    range.setEnd(node, i + 1);
+    const box = range.getClientRects()[0];
+    if (!box) continue;
+    if (box.top - top > box.height / 2) parts.push('');
+    top = box.top;
+    parts.push(`${parts.pop() ?? ''}${node.data.charAt(i)}`);
+  }
+  return parts;
+}
+
+/** The first word of an element's own text that is on more than one line. */
+export function splitWord(element: Element): string[] | undefined {
+  for (const node of textNodes(element))
+    for (const token of node.data.matchAll(/\S+/g)) {
+      if (UNSPACED.test(token[0]) || ADDRESS.test(token[0])) continue;
+      for (const word of token[0].matchAll(WORD)) {
+        const length = word[0].length;
+        if (length < 2 || length > LONG_WORD) continue;
+        const from = token.index + word.index;
+        const parts = partsOf(node, from, from + length);
+        if (parts.length > 1) return parts;
+      }
+    }
+  return undefined;
+}
+
+/** A word cut in two because its box is too narrow. Not one a style hyphenates. */
+export function brokenWords(): Found[] {
+  return shownElements().flatMap((element): Found[] => {
+    const lines = linesOf(element);
+    if (lines.length < 2 || styleOf(element).hyphens === 'auto') return [];
+    const parts = splitWord(element);
+    if (!parts) return [];
+    const short = (element.textContent ?? '').trim().length <= LABEL && parts.some((p) => p.length === 1);
+    const happens = `“${parts.join('')}” is split inside the word: ${parts.map((p) => `“${p}”`).join(', ')}.`;
+    return [{ element, happens, level: short ? 'broken' : 'ugly' }];
+  });
 }
 
 const HIDES = /^(hidden|clip)$/;

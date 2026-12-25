@@ -1,5 +1,6 @@
 /* Shapes that long content pushes out of form: a picture or avatar squeezed, a badge on two lines. */
 import { declared, designRules } from '../fix/declared.js';
+import type { Level } from '../protocol.js';
 import { rectOf, styleOf } from './measures.js';
 import { shownElements } from './problem.js';
 import { textNodes } from './visible.js';
@@ -8,6 +9,8 @@ export interface Found {
   element: Element;
   other?: Element | undefined;
   happens: string;
+  /** Where it is worse, or less bad, than its rule usually is. */
+  level?: Level;
 }
 
 const px = (n: number) => `${Math.round(n)} px`;

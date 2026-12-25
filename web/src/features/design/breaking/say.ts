@@ -23,7 +23,7 @@ const SAID: Record<Rule, Said> = {
   ],
   'scrolls-both-ways': [
     'Makes the list scroll sideways',
-    '{s} makes the list scroll sideways as well as down.',
+    '{s} does not fit across, so the list scrolls sideways as well as down.',
     'Makes the list scroll sideways',
     '{s} makes the list scroll sideways as well as down.',
   ],
@@ -47,7 +47,7 @@ const SAID: Record<Rule, Said> = {
   ],
   'lies-over-another': [
     'Covers what is beside it',
-    '{s} and what is beside it lie over each other.',
+    '{s} lies over what is beside it, or is covered by it.',
     'Makes parts cover each other',
     '{s} makes {o} lie over another part.',
   ],
@@ -71,9 +71,15 @@ const SAID: Record<Rule, Said> = {
   ],
   'badge-wraps': [
     'Wraps inside its badge',
-    '{s} wraps onto a second line inside its badge or button.',
+    '{s} does not fit its badge and breaks onto a second line.',
     'Makes a badge or button wrap',
     '{s} makes {o} wrap onto a second line.',
+  ],
+  'word-broken': [
+    'Broken inside a word',
+    '{s} is broken in the middle of a word, because its box is too narrow.',
+    'Breaks a word beside it',
+    '{s} leaves {o} so narrow that a word is broken in the middle.',
   ],
   'letters-cut': [
     'Letters are cut',
@@ -113,9 +119,12 @@ function textNamed(content: ScreenContent, name: string): string | undefined {
   return same ? demo.slice(0, 40) : undefined;
 }
 
+const isNumber = (text: string) => /^[\d.,]+$/.test(text);
+
 export function nameOf(content: ScreenContent, field: string): string {
   const text = textNamed(content, field);
-  if (text !== undefined) return text;
+  // A heading of "1" over a value of "999" says nothing.
+  if (text !== undefined) return isNumber(text) ? 'Count' : text;
   return plainName(field, content.fields.find((f) => f.name === field)?.list ?? null);
 }
 
@@ -129,7 +138,43 @@ function ownWords(content: ScreenContent, name: string): string | undefined {
 function subjectOf(content: ScreenContent, field: string): string {
   const text = textNamed(content, field) ?? ownWords(content, field);
   if (text === undefined) return named(nameOf(content, field));
-  return /^[\d.,]+$/.test(text) ? `the number “${text}”` : `the “${text}” text`;
+  return isNumber(text) ? `the number “${text}”` : `the “${text}” text`;
+}
+
+/** Text this long is named by its field: quoted whole it would be the sentence. */
+const QUOTED = 24;
+
+/** A broken element of the field's own is said by what a reader sees on it; a long value of a
+    field with a name of its own by that name. */
+function seenSubject(content: ScreenContent, one: Observed): string {
+  const text = one.part?.text;
+  if (text === undefined) return subjectOf(content, one.field);
+  if (text.length <= QUOTED) return `“${text}”`;
+  const designed = textNamed(content, one.field) ?? ownWords(content, one.field);
+  return designed === undefined ? subjectOf(content, one.field) : `“${text.slice(0, QUOTED - 1).trimEnd()}…”`;
+}
+
+const BOXED = new Set<Rule>(['text-spills-out', 'badge-wraps', 'text-cut-off']);
+
+/** For a text in a box a reader sees: what it does not fit, and what becomes of it. */
+function boxed({ rule, part }: Observed): { line: string; sentence: string } | undefined {
+  if (!part?.box || !BOXED.has(rule)) return undefined;
+  const many = ['one line', 'two lines', 'three lines'][part.lines - 1] ?? `${part.lines} lines`;
+  const spills = part.lines > 1 ? `breaks over ${many}` : 'runs out of it';
+  const then = rule === 'text-cut-off' ? 'is cut off' : spills;
+  return { line: `Does not fit its ${part.box}`, sentence: `{s} does not fit its ${part.box} and ${then}.` };
+}
+
+const pieces = new Intl.ListFormat('en', { type: 'conjunction' });
+
+/** A word cut in two is said by its pieces, whatever else the field holds. */
+function splitSaid(content: ScreenContent, one: Observed): string | undefined {
+  const split = one.rule === 'word-broken' ? one.part?.split : undefined;
+  if (!split) return undefined;
+  const parts = pieces.format(split.map((p) => `“${p}”`));
+  const said = `“${split.join('')}” is split into ${parts}`;
+  if (isOwn(content, one.field, one.anchors)) return `${said}, because its box is too narrow.`;
+  return `${said}: ${subjectOf(content, one.field)} leaves it too little room.`;
 }
 
 /** Whether the broken element is the one that shows the field. */
@@ -161,16 +206,23 @@ export function textOf(content: ScreenContent, field: ContentField, one: Pick<Ob
 
 const WHERE: Record<string, string> = { text200: 'With text at 200 %', rtl: 'Read right to left' };
 
-export function wordsFor(content: ScreenContent, one: Observed): { message: string; happens: string } {
+/** The line and the sentence of the break itself, before what content does it. */
+function saidOf(content: ScreenContent, one: Observed): { message: string; said: string } {
   const own = isOwn(content, one.field, one.anchors);
   const [ownLine, ownWhole, otherLine, otherWhole] = SAID[one.rule];
-  const subject = subjectOf(content, one.field);
-  const said = (own ? ownWhole : otherWhole).replace('{s}', subject).replace('{o}', otherName(content, one));
-  const message = own ? ownLine : otherLine;
+  const box = own ? boxed(one) : undefined;
+  const subject = own ? seenSubject(content, one) : subjectOf(content, one.field);
+  const whole = own ? (box?.sentence ?? ownWhole) : otherWhole;
+  const said = splitSaid(content, one) ?? whole.replace('{s}', subject).replace('{o}', otherName(content, one));
+  return { message: own ? (box?.line ?? ownLine) : otherLine, said };
+}
+
+export function wordsFor(content: ScreenContent, one: Observed): { message: string; happens: string } {
+  const { message, said } = saidOf(content, one);
   const demo = () => textOf(content, content.fields.find((f) => f.name === one.field) as ContentField, one);
   if (one.value === 'demo') {
     const where = WHERE[one.places[0] ?? ''] ?? 'At this size';
-    return { message, happens: `${where}, with the design’s own content: ${said}` };
+    return { message, happens: `${where}, ${said}` };
   }
   if (one.translated) return { message, happens: `Translated longer, as “${demo().slice(0, 60)}”: ${said}` };
   return { message, happens: capital(said) };

@@ -44,7 +44,8 @@ function marksFor(reviewing: Reviewing, checked: CheckedHere, breaks: BreakLook,
   const { marks, panel } = reviewing;
   if (!marks || panel !== 'checks') return marks;
   const outlined = found(checked, reviewing);
-  if (breaks.marks.length === 0) return { ...marks, found: outlined };
+  // While the board is looked at, no pin comes and goes.
+  if (breaks.marks.length === 0) return { ...marks, ...(breaks.looking ? { pins: [] } : {}), found: outlined };
   // Over Break UI's marks only the chosen check finding is outlined, and no comment has a pin.
   return { ...marks, pins: [], found: outlined.filter((f) => f.selected), numbered: breaks.marks, onNumber };
 }
@@ -134,7 +135,8 @@ function Screen({ workspace, screen, direction }: ScreenProps) {
   const { look, state, run } = view;
   const reviewing = useReviewing(workspace, { screen, state, run, look });
   useCommentKeys(reviewing);
-  const breaks = useBreakLook(workspace, screen, look);
+  const marked = reviewing.panel === 'checks' && !run;
+  const breaks = useBreakLook(workspace, screen, { ...look, state, marked });
   const zoom = useBoardZoom(`${screen.id}/${breaks.viewport.width}`);
   useReviewKeys(zoom.keys);
   const chrome = useStageChrome();
