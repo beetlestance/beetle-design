@@ -51,12 +51,11 @@ panel with the comments or findings button.
 
 Each image shows its thumbnail until the full image arrives. The path and the dock already
 say which case, skin and viewport you are looking at, so a screenshot on its own has no
-caption. Beside its board or the other skin, a caption names each panel. A shot that was
-not scanned says **not scanned** above it: that is not the same as clean.
+caption. Beside its board or the other skin, a caption names each panel.
 
 The **Findings** tab gives the case's section, status and note, and every finding on its
-screenshots; **Outlined on the screenshot** shows one there. A shot that was not scanned is said
-to be so. A linked finding is outlined on the screenshot, and a note above it names its rule.
+screenshots; **Outlined on the screenshot** shows one there. It also says which
+screenshots were not scanned: that is not the same as clean. A linked finding is outlined on the screenshot, and a note above it names its rule.
 Other findings with a box on the same shot get a fainter outline. Click a box, or Tab to it and press `Enter`, for the finding's details beside it: its impact, rule,
 message, the element's selector with **Copy selector**, and its HTML. `Escape` or a click
 elsewhere closes them. A finding the scan could not place on the image says **Not measured

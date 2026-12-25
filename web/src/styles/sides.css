@@ -118,7 +118,8 @@ button.dz-back {
 
 /* The implementation's Review: the screenshot stands beside the states. */
 .has-sides .rv-stage {
-  padding-left: 280px;
+  padding-right: var(--edge);
+  padding-left: 264px;
 }
 .has-sides.is-focus .rv-stage {
   padding-left: var(--space-24);

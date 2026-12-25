@@ -118,9 +118,11 @@ export interface Tray {
   onPick: (key: string) => void;
 }
 
-/** Not comparing, the tray compares the screenshot with its board (the stored choice). */
-function boardTray(model: ReviewModel, shot: Shot, prefs: ViewPrefs, onPrefs: DockProps['onPrefs']): Tray {
+/** Not comparing, the tray compares the screenshot with its board (the stored choice); without a
+    board there is nothing to choose, so there is no tray. */
+function boardTray(model: ReviewModel, shot: Shot, prefs: ViewPrefs, onPrefs: DockProps['onPrefs']): Tray | undefined {
   const options = stageModes(model, shot);
+  if (options.filter((o) => !o.disabled).length < 2) return undefined;
   return {
     label: 'Comparison (b)',
     options,

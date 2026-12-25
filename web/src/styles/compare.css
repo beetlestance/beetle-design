@@ -160,6 +160,15 @@
     white-space: nowrap;
   }
 }
+/* A tablet's dock is as wide as the window: its groups stand closer, so the chip is not cut off. */
+@media (min-width: 761px) and (max-width: 900px) {
+  .rv-dock:has(.cmp-chip) {
+    gap: var(--space-2);
+  }
+  .rv-dock .cmp-chip {
+    padding: 0 var(--space-8);
+  }
+}
 /* A sentence about the comparison stays above the dock while the pictures scroll. */
 .cmp-note {
   position: sticky;
