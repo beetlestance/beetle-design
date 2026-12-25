@@ -40,6 +40,34 @@ export interface Line {
   text: string;
 }
 
+type NoteId = NonNullable<Handoff['notes']>[number]['id'];
+
+const FORMATS: Partial<Record<NoteId, string>> = { numbers: 'number', money: 'money', dates: 'date' };
+const TOPICS: [NoteId, string][] = [
+  ['initials', 'initials'],
+  ['missing', 'missing values'],
+  ['one', '“1 member”'],
+];
+
+/** The builder's notes on these screens in a line; README.md says each in full. With no screen chosen,
+    those of every screen. Empty when there is none. */
+export function notesLine(handoff: Handoff, screens: readonly HandoffScreen[]): string {
+  const ids = new Set(screens.map((s) => s.id));
+  const on = (handoff.notes ?? []).filter((n) => ids.size === 0 || n.screens.some((s) => ids.has(s)));
+  const has = new Set(on.map((n) => n.id));
+  const formats = Object.entries(FORMATS).flatMap(([id, word]) => (has.has(id as NoteId) ? [word] : []));
+  const last = formats.pop();
+  const said = [
+    ...TOPICS.flatMap(([id, words]) => (has.has(id) ? [words] : [])),
+    ...formats,
+    ...(last === undefined ? [] : [`${last} formats`]),
+  ];
+  if (said.length === 0) return '';
+  const end = said.pop() as string;
+  const line = said.length > 0 ? `${said.join(', ')} and ${end}` : end;
+  return `${line.charAt(0).toUpperCase()}${line.slice(1)}.`;
+}
+
 const shownBroken = 4;
 
 /** What is still open on the screens that would be handed off. */

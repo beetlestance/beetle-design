@@ -18,6 +18,11 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
   schema are sent to it once for a design version, only the text that changed is redrawn where nothing else
   differs, and the checks measure each element once.
 - A list in a design can draw 1,000 rows (it was 500).
+- Hand off has **Notes for the builder**: what the product's own code must handle for the content on the screens
+  handed off (initials, one and many, number, money and date formats, missing values). The .zip says them in its
+  README and in `handoff.json` (`notes`, optional).
+- The agent skill and the guides say how to describe content for Break UI (`x-kind`, real limits, `required`, `rtl`)
+  and what the builder's notes mean. The guide on checks describes Break UI.
 
 ## 0.32.0
 

@@ -297,7 +297,7 @@ origin.
 ## Handoff
 
 One named version for whoever builds it: its approved screens and the files behind them. Made when asked for,
-never stored. Code: `domain/handoff.ts` (what `handoff.json` says), `handoff-parts.ts` (the files a screen
+never stored. Code: `domain/handoff.ts` (what `handoff.json` says), `handoff-notes.ts`, `handoff-parts.ts` (the files a screen
 needs, states that do not load), `handoff-readme.ts`, `handoff-preview.ts`; `application/handoff.ts`; `adapters/http/handoff-routes.ts`, `zip.ts`.
 
 | Route under `/api/v1/projects/{p}/design/versions/{v}` | Answer |
@@ -330,6 +330,10 @@ with **read**. Refusals: 404 `version_not_found`, `file_not_found`; 409 `not_nam
   `doesNotLoad` when the element it opens is not in the screen.
 - `knownLimits` are the [sorted breaks](#sorted-breaks) that still hold; `comments` those not resolved on
   included screens, at most 500 (`moreComments` counts the rest). No name or email is in the file.
+- `notes` are the [builder's notes](#content-kinds-and-sets) on the included screens: `{ id, text, fields, screens }`,
+  worked out from the version's `content.schema.json` and the fields each screen and its components bind, with kinds
+  judged on the screen's own content (its `ideal` profile, else its first). The README lists each under Notes for the
+  builder. Optional in the schema, so a handoff without it still reads; `[]` when there is none.
 - The same version, decisions, comments and sorted breaks give the same bytes, on one release: a later one may draw the preview anew.
 
 Uploads name the version they were built from (`design=v3`, [uploads](uploads.md)); it is kept with the revision, and

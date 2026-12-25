@@ -125,7 +125,18 @@ function limitsPart({ knownLimits }: HandoffData): string {
     const seen = browser === undefined ? '' : ` Seen in ${browser}.`;
     return `- **${answers[choice]}** · ${code(field)} on ${code(screen)}: ${oneLine(says)}${hold}${seen}`;
   });
-  return `## Known limits\n\nWhat people found by trying long, short and unusual content.\n\n${lines.join('\n')}\n`;
+  return `## Known limits\n\nWhat people found by breaking the screens with long, short and unusual content.\n\n${lines.join('\n')}\n`;
+}
+
+const namedFields = 6;
+
+function notesPart({ notes = [] }: HandoffData): string {
+  if (notes.length === 0) return '';
+  const lines = notes.map(({ text, fields }) => {
+    const more = fields.length > namedFields ? ` and ${fields.length - namedFields} more` : '';
+    return `- ${text} Fields: ${codes(fields.slice(0, namedFields))}${more}.`;
+  });
+  return `## Notes for the builder\n\nWhat your own code must handle for this content; the design's styles cannot.\n\n${lines.join('\n')}\n`;
 }
 
 const draft = 'a draft';
@@ -192,6 +203,7 @@ export function readmeOf(data: HandoffData, name: string): string {
     seePart(data),
     filesPart(data),
     markup,
+    notesPart(data),
     limitsPart(data),
     commentsPart(data),
     sendPart(data),
