@@ -1,7 +1,7 @@
 /* The Findings tab of Review's panel (`h`): the case's facts, what is wrong with it, and what the
    uploaded scans found, each outlined on its screenshot when chosen. */
 import { tip } from '../../components/HoverLabel.js';
-import { PanelTabs } from '../../components/PanelTabs.js';
+import { PanelTabs } from '../design/PanelTabs.js';
 import { useRunRegions } from './EvidenceStage.js';
 import { FindingDetails } from './FindingDetails.js';
 import type { Case, Problems, ReviewModel, Shot } from './model.js';

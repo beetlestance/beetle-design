@@ -149,7 +149,7 @@ function Own(props: Actions & { comment: ReviewComment; onEdit: () => void }) {
       // A failure is said in the banner above the dock.
       onDelete={(done) => void onRemove(c).then(done)}
       onResolve={() => onMove(c, 'resolved')}
-      fallback=".rv-comments .pn-tab"
+      fallback=".rv-comments .pt-tab"
     />
   );
 }

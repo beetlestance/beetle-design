@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { personOf, type People } from '../../app/people.js';
 import { tip } from '../../components/HoverLabel.js';
-import { PanelTabs } from '../../components/PanelTabs.js';
+import { PanelTabs } from '../design/PanelTabs.js';
 import { at, CommentItem, shotLabel, type Actions } from './CommentItem.js';
 import type { Case, ReviewModel, Shot } from './model.js';
 import {
