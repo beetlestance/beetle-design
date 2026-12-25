@@ -398,6 +398,7 @@
 .cmp-regions {
   position: absolute;
   inset: 0;
+  container-type: size;
   z-index: 2;
   pointer-events: none;
 }
@@ -410,9 +411,9 @@
 .cmp-region-n {
   position: absolute;
   /* Left of the box, level with its middle: it hides neither the change it points at nor the
-     number of a box above or below. */
+     number of a box above or below. At the picture's left edge it moves in, to stay whole. */
   top: 50%;
-  right: calc(100% + 1.5px);
+  right: min(calc(100% + 1.5px), calc(100% + var(--x) * 1cqw - 24px));
   transform: translateY(-50%);
   /* 24 px: the smallest pointer target (WCAG 2.5.8). */
   min-width: 24px;
