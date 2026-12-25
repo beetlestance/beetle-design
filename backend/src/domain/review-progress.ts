@@ -2,22 +2,25 @@
    the case's, whatever revision it was made on (decision 016); a case the revision does not
    have is left out, so the counts never exceed the revision's own. */
 import type { ReviewFile } from './review.js';
+import { reviewStatus } from './review-status.js';
 
 export interface ReviewProgress {
   approved: number;
   changes: number;
+  /** Fixed, waiting to be checked. */
+  fixed: number;
   /** Open or reopened comments on the revision's cases. */
   openComments: number;
 }
 
-export const noProgress: ReviewProgress = { approved: 0, changes: 0, openComments: 0 };
+export const noProgress: ReviewProgress = { approved: 0, changes: 0, fixed: 0, openComments: 0 };
 
 export function reviewProgress(review: ReviewFile['cases'], cases: ReadonlySet<string>): ReviewProgress {
   const progress = { ...noProgress };
   for (const [caseId, entry] of Object.entries(review)) {
     if (!cases.has(caseId)) continue;
-    if (entry.decision === 'approved') progress.approved++;
-    if (entry.decision === 'changes') progress.changes++;
+    const status = reviewStatus(entry, entry.comments);
+    if (status !== 'undecided') progress[status]++;
     for (const comment of entry.comments)
       if (comment.status === 'open' || comment.status === 'reopened') progress.openComments++;
   }

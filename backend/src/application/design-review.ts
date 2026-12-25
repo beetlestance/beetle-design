@@ -13,17 +13,24 @@ import {
   anchorProblems,
   commentSteps,
   designReviewLimits,
+  isUnfixed,
+  mayRewrite,
+  missingIn,
   reviewActors,
+  screenStatuses,
   sortProblems,
+  spotOf,
   statesOf,
   stepComment,
   type CommentStep,
 } from '../domain/design-review.js';
+import { elementsOf } from '../domain/design-html.js';
 import { describeProblem, type DesignProblem } from '../domain/design.js';
 import { peopleOf, type Directory } from '../domain/people.js';
 import type { Actor } from '../domain/review.js';
 import { fail, type Outcome } from '../domain/upload.js';
-import type { DesignReviewStore } from '../ports/design-review-store.js';
+import type { DesignReviewStore, Removing } from '../ports/design-review-store.js';
+import { boundedCache } from './bounded-cache.js';
 import {
   directionClosed,
   findDirection,
@@ -58,19 +65,67 @@ async function absent(deps: DesignReviewDeps, { project, direction }: Place) {
   return found.ok ? undefined : found;
 }
 
+/* Element ids by a file's hash: a file never changes, and the panel asks every few seconds. */
+const elementIds = boundedCache<string, ReadonlySet<string>>(100_000, (ids) => ids.size + 1);
+
+function idsIn(files: readonly { path: string; sha256: string; text: string }[]) {
+  return (path: string): ReadonlySet<string> => {
+    const file = files.find((f) => f.path === path);
+    if (!file) return new Set();
+    const cached = elementIds.get(file.sha256);
+    if (cached) return cached;
+    const ids = new Set(elementsOf(file.text).flatMap((e) => (e.id === undefined ? [] : [e.id])));
+    elementIds.set(file.sha256, ids);
+    return ids;
+  };
+}
+
+/** What the head version says of the comments: each screen's status, and those no screen shows. */
+async function atHead(
+  deps: DesignReviewDeps,
+  at: Place,
+  review: Pick<DesignReviewResponse, 'comments' | 'decisions'>,
+): Promise<Outcome<Pick<DesignReviewResponse, 'statuses' | 'gone'>>> {
+  const read = await readFiles(deps, at, 'head');
+  if (!read.ok) return read;
+  const { files } = read.value;
+  const texts = new Map(files.map((f) => [f.path, f.text]));
+  const screens = new Set(
+    Object.keys((JSON.parse(texts.get('states.json') ?? '{}') as { screens?: object }).screens ?? {}),
+  );
+  const elements = idsIn(files);
+  const gone = review.comments.flatMap((c) => {
+    const missing = missingIn(screens, elements, c);
+    return missing ? [{ comment: c.id, missing }] : [];
+  });
+  return { ok: true, value: { statuses: screenStatuses(screens, review.comments, review.decisions), gone } };
+}
+
 /** The comments, decisions and sorted breaks of the design, or a direction's comments, optionally one
-    screen's, with the people they name. */
+    screen's, with each screen's status and the people they name. */
 export async function readDesignReview(
   deps: DesignReviewDeps,
   at: Place,
-  screen: string | undefined,
+  { screen, you }: { screen: string | undefined; you: string },
 ): Promise<Outcome<DesignReviewResponse>> {
   const gone = await absent(deps, at);
   if (gone) return gone;
-  const { comments, decisions, sorted } = await deps.designReviews.read(at.project, screen, at.direction);
+  const review = await deps.designReviews.read(at.project, at.direction);
+  const head = await atHead(deps, at, review);
+  if (!head.ok) return head;
+  const here = <T extends { screen: string }>(list: T[]) =>
+    screen === undefined ? list : list.filter((x) => x.screen === screen);
+  const comments = screen === undefined ? review.comments : review.comments.filter((c) => spotOf(c).screen === screen);
+  const decisions = here(review.decisions);
+  const sorted = here(review.sorted);
+  const shown = new Set(comments.map((c) => c.id));
   const actors = reviewActors(comments, decisions, sorted);
   const people = peopleOf(actors, await deps.directory(actors));
-  return { ok: true, value: { comments, decisions, sorted, people } };
+  const statuses = Object.fromEntries(
+    Object.entries(head.value.statuses).filter(([id]) => screen === undefined || id === screen),
+  );
+  const value = { comments, decisions, sorted, statuses, people, you };
+  return { ok: true, value: { ...value, gone: head.value.gone.filter((g) => shown.has(g.comment)) } };
 }
 
 /** The files of a version of the place; undefined when it has no such version. */
@@ -108,7 +163,30 @@ export async function addDesignComment(
   return { ok: true, value: comment };
 }
 
-/** Marks a comment fixed, resolved or reopened. */
+const noComment = () => fail(404, 'comment_not_found', 'No such comment here.');
+const notAuthor = () => fail(403, 'not_author', 'Only its author edits or deletes a comment.');
+const comment422 = (message: string) => refused('comment_refused', [{ path: '/', message }]);
+
+/** Why the step was not this writer's to take on this comment. */
+function stepRefusal(comment: DesignComment, kind: CommentStep['kind'] | 'delete', by: string) {
+  const rewrite = kind === 'edit' || kind === 'delete';
+  if (rewrite && comment.by !== by) return notAuthor();
+  const done = kind === 'delete' ? 'deleted' : commentSteps[kind];
+  if (kind === 'resolve' && isUnfixed(comment))
+    return comment422(`comment ${comment.id} is ${comment.status}; only its author resolves it before it is fixed`);
+  return comment422(`comment ${comment.id} is ${comment.status}; it cannot be ${done}`);
+}
+
+/** Why a fix cannot say this: a version the place does not have, or a spot that version lacks. */
+async function fixRefusal(deps: DesignReviewDeps, at: Place, step: CommentStep) {
+  if (step.kind !== 'fix') return undefined;
+  const files = await versionFiles(deps, at, step.version);
+  if (!files) return refused('comment_refused', [unknownVersion(step.version, at)]);
+  const problems = step.place ? anchorProblems(files, step.place) : [];
+  return problems.length ? refused('comment_refused', problems) : undefined;
+}
+
+/** Marks a comment fixed, resolved or reopened, or rewrites its words. */
 export async function changeDesignComment(
   deps: DesignReviewDeps,
   at: Place,
@@ -116,10 +194,8 @@ export async function changeDesignComment(
   actor: Actor,
 ): Promise<Outcome<DesignComment>> {
   if (step.kind === 'fix' && !actor.fixes) return fail(403, 'agent_only', 'Only an agent does that, with its token.');
-  const gone = await absent(deps, at);
+  const gone = (await absent(deps, at)) ?? (await fixRefusal(deps, at, step));
   if (gone) return gone;
-  if (step.kind === 'fix' && !(await versionFiles(deps, at, step.version)))
-    return refused('comment_refused', [unknownVersion(step.version, at)]);
   const when = deps.runtime.now().toISOString();
   const result = await deps.designReviews.change(
     at.project,
@@ -127,13 +203,27 @@ export async function changeDesignComment(
     (c) => stepComment(c, step, actor.name, when),
     at.direction,
   );
-  if (result.kind === 'missing') return fail(404, 'comment_not_found', 'No such comment here.');
+  if (result.kind === 'missing') return noComment();
   if (result.kind === 'closed') return directionClosed();
-  if (result.kind === 'refused')
-    return refused('comment_refused', [
-      { path: '/', message: `comment ${id} is ${result.comment.status}; it cannot be ${commentSteps[step.kind].to}` },
-    ]);
+  if (result.kind === 'refused') return stepRefusal(result.comment, step.kind, actor.name);
   return { ok: true, value: result.comment };
+}
+
+/** Deletes the writer's own comment while it is not fixed or resolved. */
+export async function deleteDesignComment(
+  deps: DesignReviewDeps,
+  at: Place,
+  { id, record }: { id: string; record: Removing['record'] },
+  actor: Actor,
+): Promise<Outcome<undefined>> {
+  const gone = await absent(deps, at);
+  if (gone) return gone;
+  const removing = { allowed: (c: DesignComment) => mayRewrite(c, actor.name), record };
+  const result = await deps.designReviews.remove(at.project, id, removing, at.direction);
+  if (result.kind === 'missing') return noComment();
+  if (result.kind === 'closed') return directionClosed();
+  if (result.kind === 'refused') return stepRefusal(result.comment, 'delete', actor.name);
+  return { ok: true, value: undefined };
 }
 
 /** Why what is said of a screen cannot name that comment. */
@@ -162,11 +252,6 @@ export async function decideDesignScreen(
   if (version.name === null) return fail(409, 'not_named', 'Decisions are for named versions.');
   if (!statesOf(files, screen))
     return refused('decision_refused', [{ path: 'states.json', message: `has no screen ${screen}` }]);
-  const problem =
-    request.decision === 'changes' && request.comment === undefined
-      ? { path: '/', message: 'changes needs a comment' }
-      : await notOnScreen(deps, project, screen, request.comment);
-  if (problem) return refused('decision_refused', [problem]);
   const decision: DesignDecision = {
     screen,
     ...request,

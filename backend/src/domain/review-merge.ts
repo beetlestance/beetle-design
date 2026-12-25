@@ -18,12 +18,31 @@ interface Context extends DecisionContext {
   /** Stored comments by id, with their case. */
   known: Map<string, { caseId: string; comment: ReviewComment }>;
   seen: Set<string>;
+  /** Own open comments the write leaves out. */
+  deleted: Set<string>;
+}
+
+export interface Merged {
+  file: ReviewFile;
+  deleted: { id: string; caseId: string }[];
+}
+
+/** The writer's own unfixed comments that the written file no longer has. */
+function deletions(known: Context['known'], sent: ReviewFile, actor: Actor): Merged['deleted'] {
+  const kept = new Set(Object.values(sent.cases).flatMap((c) => c.comments.map((comment) => comment.id)));
+  return [...known]
+    .filter(([id, { comment }]) => !kept.has(id) && ownUnfixed(actor, comment))
+    .map(([id, { caseId }]) => ({ id, caseId }));
 }
 
 const noCase: ReviewCase = { comments: [] };
 const own = (cases: ReviewFile['cases'], id: string): ReviewCase =>
   Object.hasOwn(cases, id) ? (cases[id] ?? noCase) : noCase;
-const anchors = ['revision', 'shot', 'sha256', 'text'] as const;
+const anchors = ['revision', 'shot', 'sha256'] as const;
+
+/** The writer's own comment while it is not fixed or resolved: it may rewrite, delete or resolve it. */
+const ownUnfixed = (actor: Actor, c: ReviewComment) =>
+  c.by === actor.name && (c.status === 'open' || c.status === 'reopened');
 const maxProblems = 5;
 
 function refuse(problems: string[]): Outcome<never> {
@@ -61,8 +80,8 @@ function changedAnchor(stored: ReviewComment, sent: ReviewComment): string | und
 
 function refusedMove(actor: Actor, id: string, from: string, to: string): string {
   const rule = actor.fixes
-    ? 'only an open or reopened comment is marked fixed, and only a fixed one resolved or reopened'
-    : 'a reviewer only resolves or reopens a fixed comment';
+    ? 'only an open or reopened comment is marked fixed, a fixed one resolved or reopened, and an open one resolved by its author'
+    : 'a reviewer resolves or reopens a fixed comment, and resolves their own open one';
   return `Comment ${id} cannot go from ${from} to ${to}: ${rule}.`;
 }
 
@@ -79,22 +98,19 @@ function agentFix(ctx: Context, stored: ReviewComment, status: ReviewComment['st
 }
 
 /** A comment sent with its stored status: nothing the installation set may differ. */
-function unchangedStatus(ctx: Context, stored: ReviewComment, sent: ReviewComment): ReviewComment {
+function unchangedStatus(ctx: Context, stored: ReviewComment, sent: ReviewComment, text: string): ReviewComment {
+  const stamps = ['resolvedAt', 'resolvedBy', 'reopenedAt', 'reopenedBy'] as const;
   if (!sameResolution(stored.resolution, sent.resolution))
     ctx.problems.push(`Comment ${stored.id} changes its resolution without moving from open or reopened to fixed.`);
-  else if (!sameStamp(sent.resolvedAt, stored.resolvedAt) || !sameStamp(sent.resolvedBy, stored.resolvedBy))
-    ctx.problems.push(`Comment ${stored.id} changes resolvedAt or resolvedBy; the installation sets them.`);
-  return stored;
+  else if (!stamps.every((key) => sameStamp(sent[key], stored[key])))
+    ctx.problems.push(`Comment ${stored.id} changes ${stamps.join(', ')}; the installation sets them.`);
+  return text === stored.text ? stored : { ...stored, text };
 }
 
-function changedComment(ctx: Context, stored: ReviewComment, sent: ReviewComment): ReviewComment {
-  const field = changedAnchor(stored, sent);
-  if (field) {
-    ctx.problems.push(`Comment ${stored.id} changes ${field}; only status and resolution may change.`);
-    return stored;
-  }
-  if (sent.status === stored.status) return unchangedStatus(ctx, stored, sent);
-  if (!transitions(ctx.actor).includes(`${stored.status}>${sent.status}`)) {
+/** The comment after the status move the writer asks for. */
+function movedComment(ctx: Context, stored: ReviewComment, sent: ReviewComment): ReviewComment {
+  const resolvesOwn = sent.status === 'resolved' && ownUnfixed(ctx.actor, stored);
+  if (!resolvesOwn && !transitions(ctx.actor).includes(`${stored.status}>${sent.status}`)) {
     ctx.problems.push(refusedMove(ctx.actor, stored.id, stored.status, sent.status));
     return stored;
   }
@@ -104,7 +120,21 @@ function changedComment(ctx: Context, stored: ReviewComment, sent: ReviewComment
     ctx.problems.push(`Comment ${stored.id} changes its resolution; only a fix writes one.`);
   if (sent.status === 'resolved')
     return { ...stored, status: sent.status, resolvedAt: ctx.now, resolvedBy: ctx.actor.name };
-  return { ...stored, status: sent.status };
+  return { ...stored, status: sent.status, reopenedAt: ctx.now, reopenedBy: ctx.actor.name };
+}
+
+function changedComment(ctx: Context, stored: ReviewComment, sent: ReviewComment): ReviewComment {
+  const field = changedAnchor(stored, sent);
+  if (field) {
+    ctx.problems.push(`Comment ${stored.id} changes ${field}; it stays where it was pinned.`);
+    return stored;
+  }
+  if (sent.text !== stored.text && !(ownUnfixed(ctx.actor, stored) && sent.status === stored.status)) {
+    ctx.problems.push(`Comment ${stored.id} changes text; only its author does, while it is open.`);
+    return stored;
+  }
+  if (sent.status === stored.status) return unchangedStatus(ctx, stored, sent, sent.text);
+  return movedComment(ctx, stored, sent);
 }
 
 /** Why a new comment does not point at a shot the named revision has, if it does not. */
@@ -149,14 +179,15 @@ function mergeComments(ctx: Context, caseId: string, stored: ReviewCase, sent: R
     }
     ctx.seen.add(comment.id);
   }
-  return [...stored.comments.map((c) => updated.get(c.id) ?? c), ...added];
+  const kept = stored.comments.filter((c) => !ctx.deleted.has(c.id));
+  return [...kept.map((c) => updated.get(c.id) ?? c), ...added];
 }
 
 /**
  * The review after `actor` writes `sent` over `stored`, or a 422 naming up to five problems.
- * Comments are never deleted or moved; what the reviewer saw and wrote never changes; only the
- * status moves the plan allows for the actor's role. New comments and decisions point at shots
- * the named revision has (`anchors`). Cases come out sorted, empty ones dropped.
+ * A comment is left out only by its author, while it is open; its place never changes; only the
+ * author rewrites its words; status moves as the writer may. New comments and decisions point at
+ * shots the named revision has (`anchors`). Cases come out sorted, empty ones dropped.
  */
 export function mergeReview(
   stored: ReviewFile,
@@ -164,23 +195,29 @@ export function mergeReview(
   actor: Actor,
   now: string,
   anchors: Anchors,
-): Outcome<ReviewFile> {
+): Outcome<Merged> {
   if (sent.product !== stored.product)
     return refuse([`This review is for ${JSON.stringify(sent.product)}, not ${JSON.stringify(stored.product)}.`]);
-  const ctx: Context = { actor, now, anchors, problems: [], known: index(stored), seen: new Set() };
+  const known = index(stored);
+  const gone = deletions(known, sent, actor);
+  const deleted = new Set(gone.map((d) => d.id));
+  const ctx: Context = { actor, now, anchors, problems: [], known, seen: new Set(), deleted };
   const cases: ReviewFile['cases'] = {};
   for (const id of [...new Set([...Object.keys(stored.cases), ...Object.keys(sent.cases)])].sort()) {
     const before = own(stored.cases, id);
     const after = own(sent.cases, id);
     const comments = mergeComments(ctx, id, before, after);
-    const decision = mergeDecision(ctx, id, before, after, comments.length);
+    const decision = mergeDecision(ctx, id, before, after);
     if (comments.length > 0 || decision.decision) cases[id] = { ...decision, comments };
   }
   for (const [id, { caseId }] of ctx.known)
-    if (!ctx.seen.has(id)) ctx.problems.push(`Comment ${id} in case ${caseId} is missing; comments are never deleted.`);
+    if (!ctx.seen.has(id) && !deleted.has(id))
+      ctx.problems.push(
+        `Comment ${id} in case ${caseId} is missing; only its author deletes a comment, while it is open.`,
+      );
   const file: ReviewFile = { version: 2, product: stored.product, cases };
   const count = commentCount(file);
   if (count > reviewLimits.comments)
     ctx.problems.push(`The review has ${count.toLocaleString('en')} comments; the limit is 50,000.`);
-  return ctx.problems.length > 0 ? refuse(ctx.problems) : { ok: true, value: file };
+  return ctx.problems.length > 0 ? refuse(ctx.problems) : { ok: true, value: { file, deleted: gone } };
 }

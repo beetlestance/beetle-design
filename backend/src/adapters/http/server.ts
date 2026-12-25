@@ -233,6 +233,11 @@ const handoffSettings = ({ session: { origin, mcpOrigin }, previewPage }: Server
 
 /** The HTTP API under /api/v1, MCP at /mcp and its sign-in under /oauth and /.well-known. Every
     response is `no-store`. */
+const clockOf = ({ runtime }: ServerOptions['uploads']) => ({
+  now: () => runtime.now(),
+  newId: () => runtime.newId(),
+});
+
 /** Answered to anyone: whether it is up, and the command, which is this repository's code. */
 function openRoutes(app: FastifyInstance, { version, schema, cli }: ServerOptions): void {
   app.get('/api/v1/health', async () => ({ status: 'ok' as const, version, schema }));
@@ -284,7 +289,7 @@ export function buildServer(options: ServerOptions): FastifyInstance {
     projects: options.store,
     reviews: options.reviews,
     blobs: options.uploads.blobs,
-    now: () => options.uploads.runtime.now(),
+    ...clockOf(options.uploads),
     directory: async (actors: Iterable<string>) => {
       const named = [...actors];
       return directoryOf(
