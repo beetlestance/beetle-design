@@ -219,16 +219,24 @@ Review. The link carries `version`, `profile`, `skin`, `vp` and each view's choi
   first (`kept.ts`; each is a page in memory). A tab hidden for 5 minutes lets go of all of them (on
   return, if its timer did not run); cells on or near the screen stay. Another profile or version draws a cell again only when it
   is next on screen. A profile the screen does not claim is "Not claimed". Screen, skin and
-  viewport chips filter; a cell or screen name opens Review.
-- **Review** (`/design/screens/{screen}?state=&run=1`): one screen's states at the left, previous
-  and next through them, and the dock's skin, viewport, profile and **Run**. Running, a
+  viewport chips filter; a cell or screen name opens Review. The filters are a panel at the left
+  (search, all or problems only, review status, content, skins, viewports, screens; a button opens
+  it on a narrow window). Fit, − and +, the surrounds and the counts are above the grid, and there
+  is no dock.
+- **Review** (`/design/screens/{screen}?state=&run=1`): at the left (`s`; `components/ScreenTree`)
+  Theme and Content, chips **All** and **Needs you** (changes requested, or fixed to check), and
+  every screen with its states, status marks and open comment counts. Previous and next go through
+  every state of every screen. The dock has the panel, sizes, zoom, surround, Focus (`f`) and Pin
+  (`p`), Compare and **Run**; a phone's has no zoom, surround, Focus or Pin. Running, a
   `data-opens` trigger moves between the states by their start condition; Escape or a press outside
   goes back to the default state. While an agent holds a screen's lock, the dock ends with a
   pulsing mark and "{agent} editing", naming the screen when it is another one (read only).
-- **Comments** ([stored per item](designs.md#comments-and-decisions)): Review's panel (`t`; its
-  button counts the open ones) lists the screen's comments, numbered as their pins are, and "N on
-  other screens". The selected one (`?comment=`) shows its element and tag, offset, screen file and the browser it was seen in.
-  A press on the live page pins the element under it (New comment, `c`, offers the elements on
+  `?` opens the guide. From 761 to 1239 px the right panel sits under the picture.
+- **Comments** ([stored per item](designs.md#comments-and-decisions)): the right panel (`t`; its
+  button counts the open ones) has the tabs Comments and Findings. Comments lists the screen's,
+  numbered as their pins are. The selected one (`?comment=`) shows its element and tag, offset,
+  screen file and the browser it was seen in.
+  A press on the live page pins the element under it (**New**, `c`, offers the elements on
   screen as a list, the keyboard way); pins follow the element through skins, viewports and content
   and are hidden in Run. A list's row or a component placed twice pins to the nearest element whose
   id names it alone, such as the list. A fixed comment shows the agent's note and version, with
@@ -239,8 +247,9 @@ Review. The link carries `version`, `profile`, `skin`, `vp` and each view's choi
   A Viewer has no write controls. When the screen was approved at an earlier version and has changed
   since, the panel names the files.
 - **Own comments**: Edit, Delete and Resolve on the reader's open ones. Fixed and resolved comments
-  from earlier versions fold into **Earlier**; one made elsewhere says where it is from, with **See
-  it as it was**. Comments on screens the version no longer has are behind a line under the states.
+  from earlier versions, on parts that are gone, fold away, each with a small still picture of the
+  old version; one that moved says where it is from, with **See it as it was**. Comments on screens
+  the version no longer has are behind a line at the foot of the states.
 - **Hand off vN** (`handoff/`), under a named version in the picker, in "⋯" on a phone: a dialog with each screen's
   [status](designs.md#handoff), what is still open, states that do not load, the words for an agent, and
   **Download .zip**. **Include the N screens not approved** asks for `screens=all`. Every role has it.
@@ -251,7 +260,7 @@ Review. The link carries `version`, `profile`, `skin`, `vp` and each view's choi
   text size and weight, shadow and opacity, and elements only one of them has. A list's rows are one
   line. Left out is what only follows: an element moved by its parent or a neighbour, a text style
   taken from its parent. Choosing a line (`sel`: a number in the files, `file#id` in the second list; `j`/`k`) outlines the element in both; one from the
-  files also shows its screen and state. Escape or Stop comparing returns.
+  files also shows its screen and state. Escape, or the dock's Compare again, returns.
 - **Checks** (`?panel=checks`, `h`; its button counts what was found): what this browser found on
   the combination on view ([below](#checks)), by check, each finding outlined on the live page in
   its severity's colour. The selected one (`?finding=`) is scrolled to, outlined strongly and shows
@@ -272,8 +281,8 @@ Review. The link carries `version`, `profile`, `skin`, `vp` and each view's choi
   the tab is visible, and files only for a new version id.
 - **Invalid files**: `design.json`, `tokens.json`, `states.json`, `content.schema.json` or a
   fixture that fails its check is named on the page instead of a frame.
-- Keys: `j`/`k` or arrows (state), `s`, `v`, `t`, `h`, `c`, `a`, `r`, `1`–`5` (views), Escape (Run,
-  the comment box, Compare).
+- Keys: `j`/`k` or arrows (state), `s`, `v`, `t`, `h`, `c`, `a`, `r`, `f`, `g`, `p`, `?`, `1`–`5`
+  (views), Escape (Run, the comment box, Compare, Focus).
 
 ### Zoom
 
@@ -299,17 +308,18 @@ screen or state one of them lacks reads "Not in this direction". A desktop windo
 in a grid (one row at a phone's size), a tablet window two and a phone one, with a switcher for
 which (`show`). The size starts at the desktop's in a desktop window and the phone's below it.
 
+- The left panel is Review's: Theme, Content, the screens and states, and **Closed N** at its foot.
 - Each column has its name, sentence, **Review**, its comment count and, for a project Admin,
-  **Use this direction**; others see "Admins choose". The count opens that design's comments
+  **Make next version**; others see "Admins choose". The count opens that design's comments
   (`talk`), which work as the design's do, on the direction's own.
-- **Use this direction** confirms, sends the head the person was looking at and opens the design's
+- **Make next version** confirms, sends the head the person was looking at and opens the design's
   new version. A refusal keeps the dialog open: files changed on both sides, with a sentence for an
   agent to copy; a result that would not be valid; or a head that moved.
 - **Closed N** lists used and closed directions, with Review and, for Admins, Remove.
 - With none open: the sentence to say to an agent, with Copy, and **Closed** if there are any.
 - **A direction in Review** (`/design/screens/{screen}?direction=`) is Review with its name in the
   path, Review and Directions tabs only, its own comments and checks, and states marked "changed"
-  against the version it started from. An Admin has **Close** and **Use this direction** where
+  against the version it started from. An Admin has **Close** and **Make next version** where
   Approve is ("⋯" holds Close on a phone). A used or closed one is read only.
 - One poll of the list; a direction's files are read again only when its head changes. Only the
   columns on view are drawn, each in one frame.

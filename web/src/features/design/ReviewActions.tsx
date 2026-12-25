@@ -7,9 +7,10 @@ import type { CheckedHere } from './useChecks.js';
 import { isUnfixed } from './places.js';
 import type { Reviewing } from './useReviewing.js';
 import { ReadOnly, ReviewerChip } from '../../components/ReadOnly.js';
+import type { ReviewView } from './useReviewView.js';
 
 function Talk({ reviewing }: { reviewing: Reviewing }) {
-  const open = reviewing.mine.filter((p) => isUnfixed(p.comment)).length;
+  const open = [...reviewing.mine, ...reviewing.earlier].filter((p) => isUnfixed(p.comment)).length;
   return (
     <button
       type="button"
@@ -73,13 +74,11 @@ function Approve({ reviewing }: { reviewing: Reviewing }) {
 export function ReviewActions(props: {
   reviewing: Reviewing;
   checked: CheckedHere;
-  index: number;
-  total: number;
-  onStep: (by: number) => void;
+  view: ReviewView;
   /** In place of the decisions. */
   actions?: ReactNode;
 }) {
-  const { reviewing, checked, index, total, onStep, actions } = props;
+  const { reviewing, checked, view, actions } = props;
   return (
     <nav className="rv-loop" aria-label="Review">
       <Talk reviewing={reviewing} />
@@ -89,20 +88,20 @@ export function ReviewActions(props: {
         type="button"
         className="icon-btn"
         aria-label="Previous state"
-        {...tip('Previous state (k or ←)')}
-        onClick={() => onStep(-1)}
+        {...tip(`Previous: ${view.previous} (k or ←)`)}
+        onClick={() => view.step(-1)}
       >
         <Icon name="prev" />
       </button>
       <span className="pos dz-pos">
-        {index + 1} / {total}
+        {view.index + 1} / {view.total}
       </span>
       <button
         type="button"
         className="icon-btn"
         aria-label="Next state"
-        {...tip('Next state (j or →)')}
-        onClick={() => onStep(1)}
+        {...tip(`Next: ${view.next} (j or →)`)}
+        onClick={() => view.step(1)}
       >
         <Icon name="next" />
       </button>

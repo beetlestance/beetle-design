@@ -1,10 +1,8 @@
 /* Compare: an earlier version and the one on screen, live side by side, with a rail of what
    changed. Choosing a change shows its screen and state and outlines the element in both. */
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Segment } from '../../components/Segment.js';
-import { bySize } from '../../components/ViewDock.js';
-import { viewportIcon } from '../../components/Icon.js';
+import { TreeSelect } from '../../components/ScreenTree.js';
 import { useTheme } from '../../components/Theme.js';
 import { useReviewKeys } from '../review/useReviewKeys.js';
 import { anchorKey } from '../../../frame/protocol.js';
@@ -12,6 +10,9 @@ import { changeItems, screenOf, stateOf, type ChangeItem } from './changes.js';
 import { CompareFigure } from './CompareFigure.js';
 import { useDesignFiles } from './data.js';
 import { DesignDock } from './DesignDock.js';
+import { CompareButton, PanelButton, SizeChoices } from './DesignControls.js';
+import { FocusAndPin, Surrounds } from '../review/Dock.js';
+import { isNarrow, useStageChrome, type StageChrome } from './useStageChrome.js';
 import { DesignTop } from './DesignTop.js';
 import { stateName, type Design, type ScreenDef } from './model.js';
 import { useDesignChanges } from './reviewData.js';
@@ -120,10 +121,11 @@ function LooksList({ changes }: { changes: Changes }) {
   );
 }
 
-function Rail({ changes }: { changes: Changes }) {
+function Rail({ changes, select: theme, open }: { changes: Changes; select: ReactNode; open: boolean }) {
   const { files, before, index, select, failed } = changes;
   return (
-    <aside className="dz-rail dz-changes" aria-label="Changes">
+    <aside className={open ? 'dz-rail dz-changes is-open' : 'dz-rail dz-changes'} aria-label="Changes">
+      {theme}
       <section aria-label="Changed in the files">
         <h2>{files ? `Changed in the files · ${files.length}` : 'Changed in the files'}</h2>
         {!files && <p role="status">{failed ? 'The changes could not be read.' : 'Comparing'}</p>}
@@ -147,8 +149,9 @@ function Pair(props: {
   look: ReturnType<typeof lookOf>;
   fit: ReturnType<typeof useFit>;
   zoom: BoardZoom;
+  chrome: StageChrome;
 }) {
-  const { workspace, screen, against, changes, look, fit, zoom } = props;
+  const { workspace, screen, against, changes, look, fit, zoom, chrome } = props;
   const { design, answer } = workspace;
   const { before, selected, state, looks } = changes;
   const side = (label: 'Before' | 'After', at: Design, id: string) => {
@@ -174,7 +177,7 @@ function Pair(props: {
     <main
       id="design-main"
       ref={zoom.rootRef}
-      className={zoom.panned ? 'rv-main dz-stage is-compare is-panned' : 'rv-main dz-stage is-compare'}
+      className={`rv-main dz-stage is-compare ${chrome.classOf(false, zoom.panned)}`}
     >
       <h1 className="sr-only">{`${answer.project.name}: compare ${screen.title}`}</h1>
       <div className="dz-fit" ref={fit.ref}>
@@ -188,50 +191,34 @@ function Pair(props: {
 }
 
 function CompareDock(props: {
-  file: Design['file'];
-  look: ReturnType<typeof lookOf>;
-  change: ReturnType<typeof useQueryChange>[1];
+  workspace: ReadyWorkspace;
+  against: string;
+  viewport: string;
   zoom: BoardZoom;
   scale: number;
+  chrome: StageChrome;
 }) {
-  const { file, look, change, zoom, scale } = props;
-  const { viewport, skin } = look;
+  const { workspace, against, viewport, zoom, scale, chrome } = props;
+  const wide = !isNarrow();
+  const { prefs, setPrefs } = chrome;
   return (
-    <DesignDock
-      groups={{
-        look: (
-          <Segment
-            label="Skin"
-            tray
-            choices={file.skins.map((s) => ({
-              key: s.id,
-              label: s.label,
-              title: `${s.label} skin`,
-              pressed: s.id === skin.id,
-              onPick: () => change({ skin: s.id }),
-            }))}
-          />
-        ),
-        size: (
-          <>
-            <Segment
-              label="Viewport"
-              tray
-              choices={bySize(file.viewports).map((v) => ({
-                key: v.id,
-                label: v.label,
-                icon: viewportIcon(v.width),
-                title: `${v.label}: ${v.width} px`,
-                pressed: v.id === viewport.id,
-                onPick: () => change({ vp: v.id }),
-              }))}
-            />
-            <span className="dz-dim">{viewport.width} px</span>
-          </>
-        ),
-        zoom: <SizeGroup zoom={zoom} scale={scale} />,
-      }}
-    />
+    <>
+      <DesignDock
+        away={chrome.away}
+        onWake={chrome.wake}
+        groups={{
+          panel: wide && <PanelButton chrome={chrome} />,
+          size: <SizeChoices workspace={workspace} current={viewport} />,
+          zoom: wide && <SizeGroup zoom={zoom} scale={scale} />,
+          surround: wide && <Surrounds value={prefs.surround} onPick={(surround) => setPrefs({ surround })} />,
+          view: wide && (
+            <FocusAndPin pinned={prefs.dock === 'pinned'} onFocus={() => chrome.setFocus(true)} onPrefs={setPrefs} />
+          ),
+          compare: <CompareButton workspace={workspace} against={against} />,
+        }}
+      />
+      {chrome.exit}
+    </>
   );
 }
 
@@ -247,13 +234,13 @@ export function DesignCompare(props: { workspace: ReadyWorkspace; screen: Screen
   const fit = useFit(narrow ? viewport.width : viewport.width * 2 + GAP * 2, viewport.height);
   const stop = () => change({ against: undefined, sel: undefined });
   const zoom = useBoardZoom(`${screen.id}/${viewport.id}`);
+  const chrome = useStageChrome();
   useReviewKeys({
     ...zoom.keys,
     j: () => changes.step(1),
     k: () => changes.step(-1),
     Escape: stop,
   });
-  const { file } = workspace.design;
   const { versions } = workspace.answer;
   return (
     <>
@@ -263,13 +250,7 @@ export function DesignCompare(props: { workspace: ReadyWorkspace; screen: Screen
         screen={screen.id}
         at={{ key: `${screen.id}/${changes.state.id}` }}
         versionText={`${labelOfId(versions, against)} → ${labelOfId(versions, workspace.design.versionId)}`}
-      >
-        <div className="rv-loop">
-          <button type="button" className="btn ghost" onClick={stop}>
-            Stop comparing
-          </button>
-        </div>
-      </DesignTop>
+      />
       <Pair
         workspace={workspace}
         screen={screen}
@@ -278,9 +259,23 @@ export function DesignCompare(props: { workspace: ReadyWorkspace; screen: Screen
         look={look}
         fit={fit}
         zoom={zoom}
+        chrome={chrome}
       />
-      <Rail changes={changes} />
-      <CompareDock file={file} look={look} change={change} zoom={zoom} scale={zoom.scaleOf(fit)} />
+      {chrome.rail && (
+        <Rail
+          changes={changes}
+          open={chrome.sheet}
+          select={
+            <TreeSelect
+              label="Theme"
+              value={look.skin.id}
+              choices={workspace.design.file.skins}
+              onPick={(skin) => change({ skin })}
+            />
+          }
+        />
+      )}
+      <CompareDock {...{ workspace, against, zoom, chrome }} viewport={viewport.id} scale={zoom.scaleOf(fit)} />
     </>
   );
 }

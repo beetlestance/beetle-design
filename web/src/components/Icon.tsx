@@ -104,6 +104,19 @@ const PATHS = {
     </>
   ),
   approve: <path d="M5 12.5l4.5 4.5L19 7.5" />,
+  panel: (
+    <>
+      <rect x="3" y="4" width="18" height="16" rx="2" />
+      <path d="M9 4v16" />
+    </>
+  ),
+  'side-design': (
+    <>
+      <path d="M12 3l6 9-6 9-6-9zM12 3v7" />
+      <circle cx="12" cy="12" r="2" />
+    </>
+  ),
+  'side-impl': <path d="M8 7l-5 5 5 5M16 7l5 5-5 5M14 5l-4 14" />,
   eye: (
     <>
       <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" />

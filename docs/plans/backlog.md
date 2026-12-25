@@ -35,11 +35,10 @@ Open work, one line each. Shipped behaviour is in [system](../system/README.md).
 - Directions: mixing parts of two is left to the agent; screenshots of an implementation have none; a
   direction's Review does not run Try content.
 
-- A comment from an earlier version has a link to see it as it was, not the small picture of it.
+- A comment from an earlier version has a small picture only on a design and only when its part is gone; elsewhere it
+  has a link to see it as it was.
+- Directions: no **Pick** that is kept for everyone before the next version is made (it needs a stored field).
 
 ## Known defects
 
-- On a tablet, a design's Review with the states and comments panels both open leaves the design very small.
-- At 820 px the top pill of a design that also has screenshots is wider than the window: the next arrow and what
-  follows it are cut off.
 - A future swipe handle needs keyboard and single-tap alternatives to dragging.

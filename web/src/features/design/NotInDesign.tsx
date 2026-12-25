@@ -10,7 +10,7 @@ import { unmatched, type Group, type Unit } from '../sides/pairing.js';
 import { DesignTop } from './DesignTop.js';
 import { cellSize } from './MatrixCell.js';
 import type { Design } from './model.js';
-import { StatesRail } from './StatesRail.js';
+import { DesignRail } from './DesignRail.js';
 import { carried, lookOf, screenPath } from './view.js';
 import { versionLabel } from './versions.js';
 import type { ReadyWorkspace } from './workspace.js';
@@ -20,7 +20,7 @@ export function NotInDesign({ workspace, unit }: { workspace: ReadyWorkspace; un
   const { screen: id = '' } = useParams();
   const [params] = useSearchParams();
   const [sheet, setSheet] = useState(false);
-  const { design, answer, version, project } = workspace;
+  const { design, answer, version } = workspace;
   const look = lookOf(design, params, useTheme());
   const place = { key: unit.key, skin: look.skin.id, viewport: look.viewport.id };
   const label = versionLabel(answer.versions, version);
@@ -40,18 +40,15 @@ export function NotInDesign({ workspace, unit }: { workspace: ReadyWorkspace; un
               See the implementation
             </Link>
             <button type="button" className="btn ghost sd-narrow" onClick={() => setSheet(true)}>
-              States
+              Screens
             </button>
           </span>
         </Nothing>
       </main>
-      <StatesRail
-        project={project}
-        title={group?.title ?? unit.name}
-        group={group?.id}
-        screen={design.screens.find((s) => s.id === group?.id)}
+      <DesignRail
+        workspace={workspace}
+        screen={group?.id ?? id}
         current={unit.key}
-        coverage={workspace.coverage}
         open={sheet}
         onClose={() => setSheet(false)}
       />

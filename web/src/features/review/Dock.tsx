@@ -253,7 +253,7 @@ const noop = () => undefined;
 
 /** A touch has no hover, so the first touch on the hidden dock shows it and does nothing else: the
     control under the finger, which could not be seen, is not pressed. Every touch keeps it awake. */
-function useTouchWake(away: boolean, onWake: (() => void) | undefined) {
+export function useTouchWake(away: boolean, onWake: (() => void) | undefined) {
   const zone = useRef<HTMLDivElement>(null);
   const state = useRef({ away, onWake, swallow: false });
   state.current.away = away;
@@ -293,7 +293,7 @@ export function IdleDock({ prefs }: { prefs: ViewPrefs }) {
   );
 }
 
-function FocusAndPin({
+export function FocusAndPin({
   pinned,
   onFocus,
   onPrefs,

@@ -25,6 +25,15 @@ The review rules and the look of design v7. No database migration.
 - A pinch or Ctrl/⌘ + wheel now zooms only the boards on every screen that has them (Review, Compare, Compare with
   design, Directions, Matrix), from 10 to 800 %, around the pointer. The browser page stays still. The docks have Fit,
   Width and 1:1, and `+`, `-`, `0` and Shift+`0` work there as over screenshots.
+- A design's Review has one panel at the left: Theme and Content, then every screen with its states, what each one's
+  status is and how many comments are open, with All and Needs you. Comments on a screen that is gone are behind a
+  line at its foot, with a picture of how the screen was. Directions use the same panel.
+- Previous and next in a design's Review go through every state of every screen. Comments and Findings share the right
+  panel as two tabs, under the design on a tablet. The bar has Surrounds, Focus and Pin, as screenshot Review does,
+  and the guide and `?` work on design screens.
+- The design's Matrix has its filters in a panel at the left and its zoom above the grid.
+- **Use this direction** is now called **Make next version**.
+- A design's version menu lists its versions, then Compare and Hand off.
 - Home is a grid of project cards with search and the chips All, Needs you, Changes requested, Approved and Examples.
   Examples are cards marked Example. A design's card counts its screens' review.
 - **Add project** offers three ways: with your agent, the command line, and a .zip. An installation with no project

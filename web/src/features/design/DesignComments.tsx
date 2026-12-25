@@ -1,5 +1,6 @@
 /* The comments panel of a design's Review (`t`): the screen's status and why, its comments numbered
-   as their pins are, those whose element is gone, and the way to the other screens'. */
+   as their pins are, and those whose element is gone. */
+import type { ReactNode } from 'react';
 import { tip } from '../../components/HoverLabel.js';
 import { approvalLine } from './decision.js';
 import { DesignCommentItem } from './DesignCommentItem.js';
@@ -58,18 +59,6 @@ function ScreenStatus(props: PanelProps) {
   );
 }
 
-/** Where the other screens' comments start: an open one if there is one. */
-function Others({ reviewing }: { reviewing: Reviewing }) {
-  const { others } = reviewing;
-  const first = others.find((p) => isUnfixed(p.comment)) ?? others[0];
-  if (!first) return null;
-  return (
-    <button type="button" className="btn ghost dz-others" onClick={() => reviewing.select(first)}>
-      {others.length} on other screens
-    </button>
-  );
-}
-
 /** Comments on parts of this screen that are gone: no pin, so folded under the list. */
 function Earlier({ workspace, reviewing }: PanelProps) {
   const { earlier, selected } = reviewing;
@@ -113,18 +102,26 @@ export function DesignComments(
   props: PanelProps & {
     /** Said under the head in place of the screen's status: whose comments these are. */
     on?: string | undefined;
+    /** In place of the title: the panel's tabs. */
+    tabs?: ReactNode;
   },
 ) {
-  const { workspace, reviewing, on } = props;
+  const { workspace, reviewing, on, tabs } = props;
   const { writes, writing } = reviewing;
   const n = reviewing.mine.length;
   return (
     <section className="rv-comments dz-comments" aria-label="Comments">
       <div className="thread-head">
-        <h2>{n > 0 ? `Comments · ${n}` : 'Comments'}</h2>
+        {tabs ?? <h2>{n > 0 ? `Comments · ${n}` : 'Comments'}</h2>}
         {reviewing.pin && (
-          <button type="button" className="btn ghost" onClick={reviewing.newComment} {...tip('New comment (c)')}>
-            New comment
+          <button
+            type="button"
+            className="btn ghost cm-new"
+            aria-label="New comment"
+            onClick={reviewing.newComment}
+            {...tip('New comment (c)')}
+          >
+            New
           </button>
         )}
         <button
@@ -147,7 +144,6 @@ export function DesignComments(
       )}
       <List {...{ workspace, reviewing }} />
       <Earlier {...{ workspace, reviewing }} />
-      <Others reviewing={reviewing} />
     </section>
   );
 }
