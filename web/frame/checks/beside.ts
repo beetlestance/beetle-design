@@ -1,12 +1,13 @@
 /* What stands right beside one element with no space left between them. Said only when trying
    content, and only when the page as designed leaves some: many things touch on purpose. */
+import { rectOf, styleOf } from './measures.js';
 import { shownElements, type Problem } from './problem.js';
 import { isDrawn } from './spill.js';
 import { across, branch, commonOf, down, layered, textNodes } from './visible.js';
 
 const CONTROL = 'button, a[href], input, select, textarea, [role="switch"], [role="checkbox"]';
 
-const isThing = (el: Element) => el.matches(CONTROL) || textNodes(el).length > 0 || isDrawn(getComputedStyle(el));
+const isThing = (el: Element) => el.matches(CONTROL) || textNodes(el).length > 0 || isDrawn(styleOf(el));
 
 /** The element and what holds it: a title that grows moves the edge of the group it is in. */
 function holders(el: Element): Element[] {
@@ -25,7 +26,7 @@ function apart(at: Element, other: Element, subject: Element): boolean {
 
 /** The space between two things side by side; undefined for two that are not. */
 function gapOf(a: Element, b: Element): number | undefined {
-  const [mine, other] = [a.getBoundingClientRect(), b.getBoundingClientRect()];
+  const [mine, other] = [rectOf(a), rectOf(b)];
   // Further over each other is Overlap's to say.
   return down(mine, other) < 4 || across(mine, other) > 3 ? undefined : -across(mine, other);
 }

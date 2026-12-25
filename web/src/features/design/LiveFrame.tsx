@@ -2,7 +2,7 @@
    runtime its only script (frame/). The viewer posts what to draw once the runtime says it is
    ready, and again when that changes. Only messages from this frame, well formed and answering
    the latest load, are heard. */
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from 'react';
 import {
   anchorKey,
   parseFromFrame,
@@ -15,6 +15,7 @@ import {
   type ToFrame,
 } from '../../../frame/protocol.js';
 import { FRAMES } from './frames.js';
+import { sharing } from './sharing.js';
 import { relayPinch } from '../review/usePinch.js';
 
 const ANSWER_MS = 5000;
@@ -74,7 +75,7 @@ interface Links {
 }
 
 /** `checked` and `tried` are the check page's answers; a pinch answers nothing. */
-type Answer = Exclude<FromFrame, { type: 'ready' | 'checked' | 'tried' | 'wheel' | 'gesture' }>;
+type Answer = Exclude<FromFrame, { type: 'ready' | 'unshared' | 'checked' | 'tried' | 'wheel' | 'gesture' }>;
 type Pass = Extract<Answer, { type: 'rects' | 'elements' | 'picked' | 'measured' | 'moved' }>;
 
 /** Answers about places: passed on, or asked again after the page moved. */
@@ -102,8 +103,34 @@ function answered(message: Answer, links: Links) {
   ask();
 }
 
+interface Heard {
+  frame: HTMLIFrameElement;
+  loads: ReturnType<typeof sharing>;
+  send: () => void;
+}
+
+/** A message from the frame: it is ready, it lacks something, a pinch, or an answer. */
+function heard(message: FromFrame, links: Links, { frame, loads, send }: Heard) {
+  const { state } = links;
+  if (message.type === 'ready') {
+    Object.assign(state, { ready: true, look: '' });
+    loads.forget();
+    send();
+  } else if (message.type === 'wheel' || message.type === 'gesture') relayPinch(frame, message);
+  else if (message.type === 'unshared') loads.again(message.key);
+  else if (message.type !== 'checked' && message.type !== 'tried' && message.key === state.key)
+    answered(message, links);
+}
+
 /** What the frame shows apart from the open element, which Run mode changes by itself. */
 const lookOf = (payload: Omit<LoadPayload, 'key'>) => JSON.stringify({ ...payload, open: null });
+
+/** Posts to the frame, and keeps what it has been sent (sharing.ts). */
+function useSender(frame: RefObject<HTMLIFrameElement | null>) {
+  const post = useRef((message: ToFrame) => frame.current?.contentWindow?.postMessage(message, '*'));
+  const [loads] = useState(() => sharing((message) => post.current(message)));
+  return { post, loads };
+}
 
 function useFrameLink(props: LiveFrameProps) {
   const frame = useRef<HTMLIFrameElement>(null);
@@ -115,7 +142,7 @@ function useFrameLink(props: LiveFrameProps) {
     latest.current = props;
   });
 
-  const post = useRef((message: ToFrame) => frame.current?.contentWindow?.postMessage(message, '*'));
+  const { post, loads } = useSender(frame);
 
   const ask = useRef(() => {
     const { anchors, onElements } = latest.current;
@@ -144,7 +171,7 @@ function useFrameLink(props: LiveFrameProps) {
     // A state Run mode reached by itself is already on screen: redrawing would lose what was typed.
     if (!state.ready || (look === state.look && payload.open === state.open)) return;
     Object.assign(state, { look, open: payload.open, key: state.key + 1 });
-    post.current({ bd: 1, type: 'load', payload: { ...payload, still, key: state.key } });
+    loads.load({ ...payload, still, key: state.key });
     clearTimeout(timer.current);
     timer.current = setTimeout(() => latest.current.onResult?.(silent), ANSWER_MS);
   });
@@ -153,19 +180,10 @@ function useFrameLink(props: LiveFrameProps) {
     const state = link.current;
     const does = { ask: ask.current, reveal: reveal.current, measure: measure.current };
     const links: Links = { state, to: latest, timer, ...does };
-    const heard = (message: FromFrame) => {
-      if (message.type === 'ready') {
-        Object.assign(state, { ready: true, look: '' });
-        send.current();
-      } else if (message.type === 'wheel' || message.type === 'gesture') {
-        if (frame.current) relayPinch(frame.current, message);
-      } else if (message.type !== 'checked' && message.type !== 'tried' && message.key === state.key)
-        answered(message, links);
-    };
     const onMessage = (event: MessageEvent) => {
       if (!frame.current || event.source !== frame.current.contentWindow) return;
       const message = parseFromFrame(event.data);
-      if (message) heard(message);
+      if (message) heard(message, links, { frame: frame.current, loads, send: send.current });
     };
     window.addEventListener('message', onMessage);
     // A runtime that never starts (blocked or missing) is said, not left blank.
@@ -174,7 +192,7 @@ function useFrameLink(props: LiveFrameProps) {
       window.removeEventListener('message', onMessage);
       clearTimeout(timer.current);
     };
-  }, []);
+  }, [loads]);
 
   useEffect(() => send.current(), [props.payload]);
   const asked = JSON.stringify([props.anchors, props.onElements !== undefined]);

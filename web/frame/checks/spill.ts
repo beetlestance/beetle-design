@@ -1,5 +1,6 @@
 /* Text past the box a reader sees around it (a background, or a border): the box did not grow with
    it. Where something cuts or scrolls the text instead, Clipping's other rule speaks. */
+import { rectOf, styleOf } from './measures.js';
 import { shownElements, type Problem } from './problem.js';
 import { lifted, linesOf, sizeOf, type Box } from './visible.js';
 
@@ -19,14 +20,14 @@ export function isDrawn(style: CSSStyleDeclaration): boolean {
 
 /** What paints the page itself, as tall as the window: text further down is not out of it. */
 function isPage(el: Element): boolean {
-  const { width, height } = el.getBoundingClientRect();
+  const { width, height } = rectOf(el);
   return width >= document.documentElement.clientWidth - 1 && height >= window.innerHeight - 1;
 }
 
 /** The nearest box drawn around the text; none when it is lifted out of it, cut or scrolled first. */
 function boxAround(el: Element): Element | undefined {
   for (let at: Element | null = el; at && at !== document.body; at = at.parentElement) {
-    const style = getComputedStyle(at);
+    const style = styleOf(at);
     if (style.overflowX !== 'visible' || style.overflowY !== 'visible') return undefined;
     if (isDrawn(style)) return isPage(at) ? undefined : at;
     if (lifted(at)) return undefined;
@@ -42,7 +43,7 @@ export function spill(): Problem[] {
     const lines = linesOf(element);
     const around = lines.length > 0 ? boxAround(element) : undefined;
     if (!around) return [];
-    const box = around.getBoundingClientRect();
+    const box = rectOf(around);
     const by = Math.max(...lines.map((line) => past(line, box)));
     if (by <= SLACK) return [];
     const { width, height } = sizeOf(box);

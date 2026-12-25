@@ -3,6 +3,7 @@
 import { beside } from './checks/beside.js';
 import { clipping } from './checks/clipping.js';
 import { formatting } from './checks/formatting.js';
+import { once } from './checks/measures.js';
 import { overflow } from './checks/overflow.js';
 import { overlap } from './checks/overlap.js';
 import { anchorOf, gather, isShown } from './checks/problem.js';
@@ -21,12 +22,14 @@ function subjectOf({ list, key }: TriedKey): Element | undefined {
     .find(isShown);
 }
 
-export function tried(
-  screenPath: string,
-  key: TriedKey,
-): { subject: Anchor | null; findings: FrameFinding[]; dropped: number } {
+type Tried = { subject: Anchor | null; findings: FrameFinding[]; dropped: number };
+
+function changedPage(screenPath: string, key: TriedKey): Tried {
   const subject = subjectOf(key);
   const problems = [...spill(), ...overflow('innermost'), ...clipping(), ...overlap(), ...formatting()];
   if (subject) problems.push(...beside(subject));
   return { subject: subject ? anchorOf(subject, screenPath) : null, ...gather(problems, screenPath) };
 }
+
+/** Every check of one look shares what it measures. */
+export const tried = (screenPath: string, key: TriedKey): Tried => once(() => changedPage(screenPath, key));

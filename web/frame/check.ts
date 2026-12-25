@@ -3,20 +3,25 @@
 import { accessibility } from './checks/accessibility.js';
 import { clipping } from './checks/clipping.js';
 import { formatting } from './checks/formatting.js';
+import { once } from './checks/measures.js';
 import { overflow } from './checks/overflow.js';
 import { overlap } from './checks/overlap.js';
 import { gather, type Problem } from './checks/problem.js';
 import { spill } from './checks/spill.js';
-import { statusTones, tokenDrift } from './checks/tokens.js';
+import { computedTokens, statusTones, tokenDrift } from './checks/tokens.js';
 import { listen } from './listen.js';
 import type { LoadPayload } from './protocol.js';
 import { tried } from './tried.js';
 
 async function check(payload: LoadPayload, colourOnly: boolean) {
   const problems: Problem[] = await accessibility(colourOnly);
-  problems.push(...statusTones(payload), ...tokenDrift(colourOnly, payload));
-  if (!colourOnly) problems.push(...formatting(), ...overflow(), ...clipping(), ...spill(), ...overlap());
-  return gather(problems, payload.screenPath);
+  // It puts an element on the page for a moment, so it comes before anything is measured.
+  const tokens = computedTokens(payload);
+  return once(() => {
+    problems.push(...statusTones(tokens), ...tokenDrift(colourOnly, tokens));
+    if (!colourOnly) problems.push(...formatting(), ...overflow(), ...clipping(), ...spill(), ...overlap());
+    return gather(problems, payload.screenPath);
+  });
 }
 
 listen({ check, tried });

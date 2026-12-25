@@ -1,5 +1,6 @@
 /* Text and controls that lie over each other when nothing asked them to: neither is positioned,
    transformed, pulled by a negative margin or placed in the other's grid cell. */
+import { styleOf } from './measures.js';
 import { shownElements, type Problem } from './problem.js';
 import { across, branch, commonOf, down, edgesOf, lifted, linesOf, seen, textNodes, type Box } from './visible.js';
 
@@ -32,9 +33,9 @@ function things(): Thing[] {
 
 /** Both given the same place in one grid. */
 function stacked(top: Element, a: Element | undefined, b: Element | undefined): boolean {
-  if (!a || !b || !/grid/.test(getComputedStyle(top).display)) return false;
+  if (!a || !b || !/grid/.test(styleOf(top).display)) return false;
   const place = ({ gridRowStart, gridColumnStart }: CSSStyleDeclaration) => [gridRowStart, gridColumnStart];
-  const [mine, other] = [place(getComputedStyle(a)), place(getComputedStyle(b))];
+  const [mine, other] = [place(styleOf(a)), place(styleOf(b))];
   return !mine.includes('auto') && mine.join() === other.join();
 }
 
