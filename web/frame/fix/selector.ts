@@ -23,14 +23,37 @@ const kind = (at: Element) => baseId(at) ?? at.tagName;
 export const namesOnly = (selector: string, el: Element) =>
   [...document.querySelectorAll(selector)].every((at) => kind(at) === kind(el));
 
-/** A class that names this part and no other, else its id, else a class it shares. */
+/** How far up a class is looked for to tell a part from others like it. */
+const HOLDERS = 3;
+
+const classesOf = (el: Element) => [...el.classList].map((c) => `.${CSS.escape(c)}`);
+
+/** A selector of the design's classes that matches this part and no other: one of its own, all of
+    them together, or one of a holder's before them. */
+function byClass(el: Element): string | undefined {
+  const classes = classesOf(el);
+  const own = [...classes, ...(classes.length > 1 ? [classes.join('')] : [])].find((c) => namesOnly(c, el));
+  if (own) return own;
+  const inner = classes.join('') || el.tagName.toLowerCase();
+  let holder = el.parentElement;
+  for (let up = 0; holder && up < HOLDERS; up += 1, holder = holder.parentElement) {
+    const joint = up === 0 ? ' > ' : ' ';
+    const found = classesOf(holder)
+      .map((c) => `${c}${joint}${inner}`)
+      .find((s) => namesOnly(s, el));
+    if (found) return found;
+  }
+  return undefined;
+}
+
+/** The design's classes when they pick out this part, else its id, else a class it shares. */
 export function selectorOf(el: Element): Selector | undefined {
-  const classes = [...el.classList].map((c) => `.${CSS.escape(c)}`);
-  const own = classes.find((c) => namesOnly(c, el));
-  if (own) return same(own);
+  const named = byClass(el);
+  if (named) return same(named);
   const id = baseId(el);
   if (id) return byId(id);
-  if (classes[0]) return same(classes[0]);
-  const holder = el.parentElement?.classList[0];
-  return holder ? same(`.${CSS.escape(holder)} > ${el.tagName.toLowerCase()}`) : undefined;
+  const [first] = classesOf(el);
+  if (first) return same(first);
+  const holder = el.parentElement && classesOf(el.parentElement)[0];
+  return holder ? same(`${holder} > ${el.tagName.toLowerCase()}`) : undefined;
 }
