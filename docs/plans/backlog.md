@@ -33,7 +33,7 @@ Open work, one line each. Shipped behaviour is in [system](../system/README.md).
   have no types, so each value's would have to be guessed.
 
 - Directions: mixing parts of two is left to the agent; screenshots of an implementation have none; a
-  direction's Review does not run Try content.
+  direction's Review does not run Break UI.
 
 - A comment from an earlier version has a small picture only on a design and only when its part is gone; elsewhere it
   has a link to see it as it was.

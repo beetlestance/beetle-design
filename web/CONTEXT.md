@@ -40,14 +40,17 @@ React Router 7, TanStack Query 5, Geist from `@fontsource-variable/geist`. No No
   `FrameMarks.tsx` for pins and outlines over a frame (`frame/marks.ts` finds the elements);
   Checks: `checkStore.ts` (jobs and results), `CheckRunner.tsx` (the hidden frame), `useChecks.tsx`,
   `findings.ts` (merging), `DesignChecks.tsx` (the panel), `DesignFindings.tsx`, `DesignCoverage.tsx`;
-  Trying content: `trying/` (`fields.ts` and `values.ts` say what is tried, `TryFrame.ts` and
-  `engine.ts` run it, `breaks.ts` groups it, `store.ts`, `link.ts`, `TryContent.tsx` and `tryRows.ts`
-  (every screen), `kept.ts` (results kept in the browser), `../workers.ts` (how many at once),
-  `ContentPanel.tsx`, `TriedMarks.tsx`; `frame/tried.ts` answers; `sorting.ts`, `SortChoice.tsx`,
-  `SortedList.tsx` sort what breaks);
+  The earlier content engine: `trying/` (`fields.ts`, `values.ts`, `TryFrame.ts`, `engine.ts`,
+  `breaks.ts`, `store.ts`, `kept.ts`, `../workers.ts`; `frame/tried.ts` answers), behind Break UI's
+  store until its own run replaces it;
   Content meant to break a screen: `breaking/` (pure: `catalog.ts` and `values.ts` say what a
   field is given, `sets.ts` and `rounds.ts` make whole fixtures, `screen.ts` and `bound.ts` say
-  what a screen shows);
+  what a screen shows; `findings.ts` what a run says, `store.ts` the run as the screens see it,
+  `standIn.ts`);
+  Break UI's screens: `breakUi/` (`useBreakLook.ts` what Review's board shows, `link.ts`,
+  `ContentSelect.tsx`, `ConditionMenu.tsx`, `BreakPart.tsx` and `FindingView.tsx` in Findings,
+  `BreakMarks.tsx` over the page, `BreakAll.tsx` and `rows.ts` on Checks, `sorting.ts`,
+  `SortChoice.tsx`, `SortedList.tsx`);
   Hand off: `handoff/` (`data.ts`, `words.ts`, `HandoffDialog.tsx`);
   Compare: `DesignCompare.tsx`, `changes.ts` (from the files), `useLooks.ts` and `differences.ts` (as
   drawn); `DesignRow.tsx` is Home's row. `DesignControls.tsx` is Review's

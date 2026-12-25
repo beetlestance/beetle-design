@@ -1,6 +1,6 @@
 /* Checks of a design: every screen and state, its empty and extreme content as rows under it, a
    column per skin and width, what this browser's checks found in each. Under the table what does
-   not load, Try content and what was sorted. A profile a screen does not claim has no row. */
+   not load, Break UI and what was sorted. A profile a screen does not claim has no row. */
 import { useSearchParams } from 'react-router-dom';
 import { thisBrowser } from '../../app/browser.js';
 import { cellOf, type Cell, type Column, type Group } from '../checks/cells.js';
@@ -13,8 +13,8 @@ import { resultOf, retry, type CheckJob, type Viewport } from './checkStore.js';
 import { DesignTop } from './DesignTop.js';
 import { byColour, elementOf, findingsOf, plural, type Finding } from './findings.js';
 import { stateName } from './model.js';
-import { SortedList } from './trying/SortedList.js';
-import { TryContent } from './trying/TryContent.js';
+import { BreakAll } from './breakUi/BreakAll.js';
+import { SortedList } from './breakUi/SortedList.js';
 import { useCheckPlan, type CheckedPlan } from './useChecks.js';
 import { comboKey, type Combination } from './useCoverage.js';
 import { carried, screenPath } from './view.js';
@@ -195,7 +195,7 @@ function Extras({ workspace }: { workspace: ReadyWorkspace }) {
     <div className="ck-extras">
       <Lines title="Does not load" lines={failed} />
       <div className="ck-extra">
-        <TryContent workspace={workspace} />
+        <BreakAll workspace={workspace} />
         <SortedList workspace={workspace} />
       </div>
       <Lines title="Not in the design" lines={others} />

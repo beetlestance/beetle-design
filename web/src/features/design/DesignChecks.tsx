@@ -101,19 +101,16 @@ function Found(props: { findings: Finding[]; dropped: number; reviewing: Reviewi
   );
 }
 
-export function DesignChecks(props: {
-  /** The screen and state on view. */
-  title: string;
-  version: string;
-  checked: CheckedHere;
-  reviewing: Reviewing;
-  /** The panel's tabs. */
+/** The panel's frame: its tabs, the way to hide it and what is on view. */
+export function FindingsPanel({
+  tabs,
+  onHide,
+  children,
+}: {
   tabs: ReactNode;
-  /** Under the checks. */
+  onHide: () => void;
   children: ReactNode;
 }) {
-  const { title, version, checked, reviewing, tabs, children } = props;
-  const { result, findings } = checked;
   return (
     <section className="rv-comments dz-comments dz-checks" aria-label="Findings">
       <div className="thread-head">
@@ -122,35 +119,63 @@ export function DesignChecks(props: {
           type="button"
           className="icon-btn panel-x"
           aria-label="Hide findings"
-          onClick={() => reviewing.setPanel('none')}
+          onClick={onHide}
           {...tip('Hide findings (h)')}
         >
           <span aria-hidden="true">×</span>
         </button>
       </div>
+      {children}
+    </section>
+  );
+}
+
+function Checked({ checked, version, reviewing }: { checked: CheckedHere; version: string; reviewing: Reviewing }) {
+  const { result, findings } = checked;
+  if (!result)
+    return (
+      <p className="empty-note" role="status">
+        Checking…
+      </p>
+    );
+  if (result.reason === null) return <Found findings={findings} dropped={result.dropped} reviewing={reviewing} />;
+  return (
+    <>
+      <p className="empty-note" role="alert">
+        {result.loads ? 'Not checked.' : 'This state does not load, so it was not checked.'} {result.reason}
+      </p>
+      {result.loads && (
+        <button type="button" className="btn ghost dz-others" onClick={() => retry(version)}>
+          Check again
+        </button>
+      )}
+    </>
+  );
+}
+
+export function DesignChecks(props: {
+  /** The screen and state on view. */
+  title: string;
+  version: string;
+  checked: CheckedHere;
+  reviewing: Reviewing;
+  /** The panel's tabs. */
+  tabs: ReactNode;
+  /** Break UI: before the checks once it has run, else after them. */
+  children: ReactNode;
+  ran: boolean;
+}) {
+  const { title, version, checked, reviewing, tabs, children, ran } = props;
+  const checks = <Checked checked={checked} version={version} reviewing={reviewing} />;
+  return (
+    <FindingsPanel tabs={tabs} onHide={() => reviewing.setPanel('none')}>
       <div className="pn-case">
         <h2>{title}</h2>
       </div>
-      {!result && (
-        <p className="empty-note" role="status">
-          Checking…
-        </p>
-      )}
-      {result && result.reason !== null && (
-        <>
-          <p className="empty-note" role="alert">
-            {result.loads ? 'Not checked.' : 'This state does not load, so it was not checked.'} {result.reason}
-          </p>
-          {result.loads && (
-            <button type="button" className="btn ghost dz-others" onClick={() => retry(version)}>
-              Check again
-            </button>
-          )}
-        </>
-      )}
-      {result?.reason === null && <Found findings={findings} dropped={result.dropped} reviewing={reviewing} />}
-      {children}
-      <p className="pn-where">Checked in {thisBrowser}</p>
-    </section>
+      {ran && children}
+      {checks}
+      {!ran && children}
+      {!ran && <p className="pn-where">Checked in {thisBrowser}</p>}
+    </FindingsPanel>
   );
 }
