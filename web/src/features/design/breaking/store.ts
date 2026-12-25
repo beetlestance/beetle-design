@@ -150,15 +150,20 @@ function contentOf(design: Design, screen: ScreenDef): ScreenContent {
   return found;
 }
 
-const SAID: Record<string, string> = { '320': '320 px', text200: 'text at 200 %', rtl: 'right to left' };
+const SAID: Partial<Record<string, string>> = { text200: 'text at 200\u00a0%', rtl: 'right to left' };
+const list = new Intl.ListFormat('en-GB', { type: 'conjunction' });
 
 /** One line of what is tried, and the places looked at. */
 function lookedAt(design: Design) {
   const places = placesOf(design);
-  const sizes = places.filter((p) => !SAID[p.id]).map((p) => p.width);
-  const also = places.flatMap((p) => SAID[p.id] ?? []);
-  const said = new Intl.ListFormat('en', { type: 'conjunction' }).format([`${sizes.join(' and ')} px`, ...also]);
-  return { tried: `Tried worst-case content at ${said}.`, looked: places.map((p) => p.id) };
+  // The design's widths, smallest first, then 320 px.
+  const sizes = places
+    .filter((p) => p.conditions.length === 0)
+    .sort((a, b) => Number(a.id === '320') - Number(b.id === '320') || a.width - b.width);
+  const under = places.flatMap((p) => SAID[p.id] ?? []);
+  const also = under.length > 0 ? `, and with ${list.format(under)}` : '';
+  const tried = `Tried worst case, empty, one and many at ${list.format(sizes.map((p) => String(p.width)))} px${also}.`;
+  return { tried, looked: places.map((p) => p.id) };
 }
 
 function resultOf(design: Design, screen: ScreenDef): ScreenResult {
