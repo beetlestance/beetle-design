@@ -41,4 +41,5 @@ Open work, one line each. Shipped behaviour is in [system](../system/README.md).
 
 ## Known defects
 
+- In Directions, the comments button on a column counts every screen; its panel lists the screen on view.
 - A future swipe handle needs keyboard and single-tap alternatives to dragging.

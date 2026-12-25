@@ -40,9 +40,10 @@ const own = (cases: ReviewFile['cases'], id: string): ReviewCase =>
   Object.hasOwn(cases, id) ? (cases[id] ?? noCase) : noCase;
 const anchors = ['revision', 'shot', 'sha256'] as const;
 
+const unfixed = (c: ReviewComment) => c.status === 'open' || c.status === 'reopened';
+
 /** The writer's own comment while it is not fixed or resolved: it may rewrite, delete or resolve it. */
-const ownUnfixed = (actor: Actor, c: ReviewComment) =>
-  c.by === actor.name && (c.status === 'open' || c.status === 'reopened');
+const ownUnfixed = (actor: Actor, c: ReviewComment) => c.by === actor.name && unfixed(c);
 const maxProblems = 5;
 
 function refuse(problems: string[]): Outcome<never> {
@@ -80,8 +81,8 @@ function changedAnchor(stored: ReviewComment, sent: ReviewComment): string | und
 
 function refusedMove(actor: Actor, id: string, from: string, to: string): string {
   const rule = actor.fixes
-    ? 'only an open or reopened comment is marked fixed, a fixed one resolved or reopened, and an open one resolved by its author'
-    : 'a reviewer resolves or reopens a fixed comment, and resolves their own open one';
+    ? 'only an open or reopened comment is marked fixed, a fixed one resolved or reopened, and an open one resolved by its author or, signed in, an Admin'
+    : 'a reviewer resolves or reopens a fixed comment, and resolves their own open one; an Admin resolves any';
   return `Comment ${id} cannot go from ${from} to ${to}: ${rule}.`;
 }
 
@@ -107,10 +108,14 @@ function unchangedStatus(ctx: Context, stored: ReviewComment, sent: ReviewCommen
   return text === stored.text ? stored : { ...stored, text };
 }
 
+/** A writer's ordinary moves, and resolving an open comment: its author's, or a signed-in Admin's. */
+const mayMove = (actor: Actor, stored: ReviewComment, to: ReviewComment['status']) =>
+  transitions(actor).includes(`${stored.status}>${to}`) ||
+  (to === 'resolved' && unfixed(stored) && (actor.settles || stored.by === actor.name));
+
 /** The comment after the status move the writer asks for. */
 function movedComment(ctx: Context, stored: ReviewComment, sent: ReviewComment): ReviewComment {
-  const resolvesOwn = sent.status === 'resolved' && ownUnfixed(ctx.actor, stored);
-  if (!resolvesOwn && !transitions(ctx.actor).includes(`${stored.status}>${sent.status}`)) {
+  if (!mayMove(ctx.actor, stored, sent.status)) {
     ctx.problems.push(refusedMove(ctx.actor, stored.id, stored.status, sent.status));
     return stored;
   }

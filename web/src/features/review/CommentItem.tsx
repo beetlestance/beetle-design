@@ -1,6 +1,7 @@
 /* One comment of screenshots: its number and status, its words, whom it is from, and what can be
    done with it. */
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { useProjectRole } from '../../app/account.js';
 import { personOf, type People } from '../../app/people.js';
 import { Who } from '../../components/Avatar.js';
 import { tip } from '../../components/HoverLabel.js';
@@ -8,7 +9,7 @@ import { Icon } from '../../components/Icon.js';
 import { CommentEdit, OwnActions } from '../../components/OwnComment.js';
 import { blobUrl, type ReviewModel, type Shot } from './model.js';
 import { isOwnOpen } from './reviewEdits.js';
-import { checkComment, checkFix, fixNote, type CommentStatus, type ReviewComment } from './reviewState.js';
+import { checkComment, checkFix, fixNote, isOpen, type CommentStatus, type ReviewComment } from './reviewState.js';
 import { labelOf } from './selection.js';
 import type { CommentLinks } from './useCommentLinks.js';
 import { useRevisionInfo, useRevisionLabel, type RevisionInfo } from './useRevisionLabel.js';
@@ -66,7 +67,7 @@ function Resolution({
 }) {
   const resolver = c.status === 'resolved' && c.resolvedBy && personOf(people, c.resolvedBy).name;
   const resolved = resolver ? `Resolved by ${resolver}${c.resolvedAt ? `, ${at(c.resolvedAt)}` : ''}.` : '';
-  // Its author resolved it while open: there is no fix to say.
+  // Resolved while open: there is no fix to say.
   if (!c.resolution) return resolved ? <p className="cm-res">{resolved}</p> : null;
   const fixer = c.resolution.by && personOf(people, c.resolution.by).name;
   return (
@@ -137,12 +138,15 @@ function useLinkFocus(focus: boolean, onFocused: () => void) {
   return ref;
 }
 
-/** Edit, delete and resolve, for the reader's own comment while it is open. */
+/** Edit, delete and resolve, for the reader's own comment while it is open; an Admin resolves anyone's. */
 function Own(props: Actions & { comment: ReviewComment; onEdit: () => void }) {
   const { comment: c, you, saving, readOnly, onMove, onRemove, onEdit } = props;
-  if (readOnly || !isOwnOpen(c, you)) return null;
+  const admin = useProjectRole() === 'admin';
+  const own = isOwnOpen(c, you);
+  if (readOnly || !(own || (admin && isOpen(c)))) return null;
   return (
     <OwnActions
+      own={own}
       saving={saving}
       deleting={saving}
       onEdit={onEdit}

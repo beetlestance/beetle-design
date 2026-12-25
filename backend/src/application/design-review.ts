@@ -48,7 +48,9 @@ export interface DesignReviewDeps extends WorkspaceDeps {
 const missing = () => fail(404, 'project_not_found', 'No such design.');
 
 const refused = (error: 'comment_refused' | 'decision_refused' | 'sort_refused', problems: DesignProblem[]) => {
-  const failure = fail(422, error, `Nothing was changed: ${problems.map(describeProblem).join('; ')}`);
+  // A problem with no place in the request says only its message.
+  const said = problems.map((p) => (p.path === '/' ? p.message : describeProblem(p)));
+  const failure = fail(422, error, `Nothing was changed: ${said.join('; ')}`);
   failure.failure.problems = problems;
   return failure;
 };
@@ -173,7 +175,9 @@ function stepRefusal(comment: DesignComment, kind: CommentStep['kind'] | 'delete
   if (rewrite && comment.by !== by) return notAuthor();
   const done = kind === 'delete' ? 'deleted' : commentSteps[kind];
   if (kind === 'resolve' && isUnfixed(comment))
-    return comment422(`comment ${comment.id} is ${comment.status}; only its author resolves it before it is fixed`);
+    return comment422(
+      `comment ${comment.id} is ${comment.status}; only its author or an Admin, signed in, resolves it before it is fixed`,
+    );
   return comment422(`comment ${comment.id} is ${comment.status}; it cannot be ${done}`);
 }
 
@@ -200,7 +204,7 @@ export async function changeDesignComment(
   const result = await deps.designReviews.change(
     at.project,
     id,
-    (c) => stepComment(c, step, actor.name, when),
+    (c) => stepComment(c, step, actor, when),
     at.direction,
   );
   if (result.kind === 'missing') return noComment();
@@ -218,7 +222,7 @@ export async function deleteDesignComment(
 ): Promise<Outcome<undefined>> {
   const gone = await absent(deps, at);
   if (gone) return gone;
-  const removing = { allowed: (c: DesignComment) => mayRewrite(c, actor.name), record };
+  const removing = { allowed: (c: DesignComment) => mayRewrite(c, actor), record };
   const result = await deps.designReviews.remove(at.project, id, removing, at.direction);
   if (result.kind === 'missing') return noComment();
   if (result.kind === 'closed') return directionClosed();

@@ -17,9 +17,11 @@ export interface Actor {
   name: string;
   /** Whether it may mark comments fixed. */
   fixes: boolean;
+  /** Whether it may resolve open comments others wrote: a signed-in Admin of the project, never a token. */
+  settles: boolean;
 }
 
-export const reviewer = (account: string): Actor => ({ name: account, fixes: false });
+export const reviewer = (account: string, settles = false): Actor => ({ name: account, fixes: false, settles });
 
 /** Viewer plan, Limits: the review file. Comments are also capped at 4,000 characters by the schema. */
 export const reviewLimits = { bytes: 8 * 1024 * 1024, comments: 50_000 } as const;

@@ -56,7 +56,8 @@ comment made after an approval brings the approval back.
 - Comments are never moved between cases; ids are unique; `revision`, `shot`, `sha256`, `pin`,
   `at` and `by` never change.
 - A comment's author, while it is `open` or `reopened`, may change `text`, leave the comment out
-  (delete it) or move it to `resolved` (no `resolution`). Nobody else may, an Admin included. Each
+  (delete it) or move it to `resolved` (no `resolution`). An Admin signed in may resolve anyone's,
+  not change or delete it; an Admin's token may not. Each
   deletion writes an [audit](security.md#audit) row `comment_deleted`, without the text.
 - Status: the agent moves `open`/`reopened` → `fixed` with a `resolution`; the reviewer moves
   `fixed` → `resolved` or `reopened` (stamping `reopenedAt`, `reopenedBy`).
