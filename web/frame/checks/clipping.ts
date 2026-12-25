@@ -1,5 +1,6 @@
 /* Text a reader sees only part of: something around it hides what does not fit, and no ellipsis
    says so. Text hidden whole is taken as meant (a closed panel), and what scrolls can be reached. */
+import { styleOf } from './measures.js';
 import { shownElements, type Problem } from './problem.js';
 import { edgesOf, linesOf, sizeOf, type Box, type Edge } from './visible.js';
 
@@ -8,7 +9,7 @@ const SLACK = 2;
 
 /** An ellipsis sideways, or after a number of lines, says that there is more. */
 function saysSo(el: Element): boolean {
-  const style = getComputedStyle(el);
+  const style = styleOf(el);
   return style.textOverflow !== 'clip' || !/^(none|)$/.test(style.webkitLineClamp);
 }
 
