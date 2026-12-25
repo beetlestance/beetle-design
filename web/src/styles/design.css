@@ -24,6 +24,10 @@
 .dz-kind {
   margin-left: var(--space-4);
 }
+/* The live badge is a neutral word beside its green dot. */
+.rv-path .dz-kind.is-ok {
+  color: var(--body);
+}
 .dz-dot {
   flex: none;
   display: inline-block;

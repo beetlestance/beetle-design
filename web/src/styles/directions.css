@@ -340,10 +340,6 @@
     width: auto;
   }
 }
-/* The live badge is a neutral word beside its green dot. */
-.rv:has(> .dr-main) .rv-path .dz-badge.is-ok {
-  color: var(--body);
-}
 /* The closed list and who chooses share the side panel's last row. */
 .st-foot.is-end.dr-foot {
   flex-flow: row wrap;
