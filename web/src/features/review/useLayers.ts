@@ -18,7 +18,7 @@ function useFocusBack(layer: string | undefined, back: { current: HTMLElement | 
     are gone. */
 export type Panel = 'comments' | 'findings' | 'gone';
 
-const narrow = () => window.matchMedia('(max-width: 760px)').matches;
+export const narrow = () => window.matchMedia('(max-width: 760px)').matches;
 
 const findingLinked = () => new URLSearchParams(window.location.search).has('finding');
 

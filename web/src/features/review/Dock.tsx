@@ -9,6 +9,7 @@ import { BOARD_PREF, modeOfPref, nextMode, shownMode, type ModeOption } from './
 import { stageModes } from './stageModes.js';
 import type { CompareMode } from './compare/link.js';
 import { shotAt, shotOfVariant, variantsOf } from './selection.js';
+import { narrow } from './useLayers.js';
 import type { Compare, Size, Surround, ViewPrefs } from './useViewPrefs.js';
 import { zoomPercent } from './zoom.js';
 
@@ -23,13 +24,17 @@ interface DockProps {
   awake: boolean;
   /** Shows the hidden dock for a moment: a touch on it, which has no hover. */
   onWake?: (() => void) | undefined;
-  /** While comparing: the tray compares with Before. */
+  /** While comparing: the tray compares with Before, or with the design. */
   tray?: Tray | undefined;
   onPanel?: (() => void) | undefined;
-  /** The group the project's design side adds. */
-  withDesign?: ReactNode;
-  /** A free zoom (pinch, ⌘ + scroll, + and −): its percentage stands in for the pressed size. */
+  /** The icon before the ways of comparing: Compare with design, or stop comparing revisions. */
+  lead?: ReactNode;
+  /** After them: what the comparison says, or its own control. */
+  status?: ReactNode;
+  /** A free zoom (pinch, ⌘ + scroll, + and −): while it applies no size is pressed. */
   zoom?: number | undefined;
+  /** The scale the pictures are drawn at, said after the sizes. */
+  scale?: number | undefined;
 }
 
 type ShotProps = { model: ReviewModel; shot: Shot; onShot: (s: Shot) => void };
@@ -108,9 +113,9 @@ function SizeChoices(props: ShotProps) {
 /** The Comparison tray: its group label, the five choices and the one shown. */
 export interface Tray {
   label: string;
-  options: ModeOption[];
-  shown: CompareMode;
-  onPick: (mode: CompareMode) => void;
+  options: (Omit<ModeOption, 'key'> & { key: string })[];
+  shown: string;
+  onPick: (key: string) => void;
 }
 
 /** Not comparing, the tray compares the screenshot with its board (the stored choice). */
@@ -120,7 +125,7 @@ function boardTray(model: ReviewModel, shot: Shot, prefs: ViewPrefs, onPrefs: Do
     label: 'Comparison (b)',
     options,
     shown: shownMode(options, modeOfPref(prefs.compare)),
-    onPick: (mode) => onPrefs({ compare: BOARD_PREF[mode] }),
+    onPick: (mode) => onPrefs({ compare: BOARD_PREF[mode as CompareMode] }),
   };
 }
 
@@ -147,29 +152,36 @@ export const SIZE_CHOICES: [Size, string, string, IconName | undefined][] = [
   ['actual', '1:1', 'Actual size, 1:1 (Shift+0)', undefined],
 ];
 
-/** The dock's Size group: Fit, Width and 1:1, and while zoomed freely its percentage, with no
-    size pressed. A size snaps back. */
-function SizeChoice({ prefs, onPrefs, zoom }: Pick<DockProps, 'prefs' | 'onPrefs' | 'zoom'>) {
+/** The dock's Size group: Fit, Width and 1:1, none pressed while zoomed freely (a size snaps back),
+    then the scale the pictures are drawn at. */
+function SizeChoice({ prefs, onPrefs, zoom, scale }: Pick<DockProps, 'prefs' | 'onPrefs' | 'zoom' | 'scale'>) {
+  const free = zoom !== undefined;
+  const shown = zoom ?? scale;
   return (
-    <Segment
-      label="Size"
-      tray
-      choices={SIZE_CHOICES.map(([key, label, title, icon]) => ({
-        key,
-        label,
-        title,
-        ...(icon ? { icon } : { short: 'Actual' }),
-        pressed: zoom === undefined && prefs.size === key,
-        onPick: () => onPrefs({ size: key }),
-      }))}
-      extra={
-        zoom !== undefined && (
-          <span className="dock-zoom" role="status" aria-label={`Zoom ${zoomPercent(zoom)}`}>
-            {zoomPercent(zoom)}
-          </span>
-        )
-      }
-    />
+    <>
+      <Segment
+        label="Size"
+        tray
+        choices={SIZE_CHOICES.map(([key, label, title, icon]) => ({
+          key,
+          label,
+          title,
+          ...(icon ? { icon } : { short: 'Actual' }),
+          pressed: !free && prefs.size === key,
+          onPick: () => onPrefs({ size: key }),
+        }))}
+      />
+      {shown !== undefined && (
+        <span
+          className={free ? 'dz-dim is-free' : 'dz-dim'}
+          role={free ? 'status' : undefined}
+          data-tip="The scale of the picture"
+        >
+          <span className="sr-only">Zoom </span>
+          {zoomPercent(shown)}
+        </span>
+      )}
+    </>
   );
 }
 
@@ -314,17 +326,46 @@ export function FocusAndPin({
   );
 }
 
-/** The comparison with the board or Before, and Compare with design. */
-const compareGroup = (tray: Tray | undefined, withDesign: ReactNode) =>
-  (tray || withDesign) && (
+/** The icon, the ways of comparing and what the comparison says: the bar's last group. */
+const compareGroup = (tray: Tray | undefined, { lead, status }: Pick<DockProps, 'lead' | 'status'>) =>
+  (tray || lead || status) && (
     <>
+      {lead}
       {tray && <Segment label={tray.label} tray choices={choicesOf(tray)} />}
-      {withDesign}
+      {status}
     </>
   );
 
+/** Stops comparing revisions: the pressed icon before the ways of comparing. */
+export function StopComparing({ before, onStop }: { before: string; onStop: () => void }) {
+  return (
+    <button
+      type="button"
+      className="icon-btn dock-compare"
+      aria-label={`Compare with ${before}`}
+      aria-pressed
+      {...tip('Stop comparing')}
+      onClick={onStop}
+    >
+      <Icon name="board" />
+      <ShortLabel text="Compare" />
+    </button>
+  );
+}
+
+/** Zoom and surround. A phone's bar has neither, except the sizes while something else than Fit is
+    on view, so that there is a way back. */
+function lookGroups({ prefs, onPrefs, zoom, scale }: Pick<DockProps, 'prefs' | 'onPrefs' | 'zoom' | 'scale'>) {
+  const phone = narrow();
+  const sizes = !phone || zoom !== undefined || prefs.size !== 'fit';
+  return {
+    zoom: sizes && <SizeChoice prefs={prefs} onPrefs={onPrefs} zoom={zoom} scale={scale} />,
+    surround: !phone && <Surrounds value={prefs.surround} onPick={(surround) => onPrefs({ surround })} />,
+  };
+}
+
 function DockControls(props: Omit<DockProps, 'model' | 'awake'> & { model: ReviewModel | undefined }) {
-  const { model, shot, prefs, onPrefs, onShot, onFocus, tray, withDesign } = props;
+  const { model, shot, prefs, onPrefs, onShot, onFocus, tray } = props;
   const compare = tray ?? (shot && model && boardTray(model, shot, prefs, onPrefs));
   const on = shot && model ? { model, shot, onShot } : undefined;
   return (
@@ -333,10 +374,9 @@ function DockControls(props: Omit<DockProps, 'model' | 'awake'> & { model: Revie
         panel: props.onPanel && <PanelButton onToggle={props.onPanel} />,
         look: on && variantsOf(on.model, on.shot.case).length > 1 && <VariantChoice {...on} />,
         size: on && <SizeChoices {...on} />,
-        zoom: <SizeChoice prefs={prefs} onPrefs={onPrefs} zoom={props.zoom} />,
-        surround: <Surrounds value={prefs.surround} onPick={(surround) => onPrefs({ surround })} />,
+        ...lookGroups(props),
         view: <FocusAndPin pinned={prefs.dock === 'pinned'} onFocus={onFocus} onPrefs={onPrefs} />,
-        compare: compareGroup(compare, withDesign),
+        compare: compareGroup(compare, props),
       }}
     />
   );

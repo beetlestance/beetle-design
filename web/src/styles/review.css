@@ -264,20 +264,27 @@
   color: var(--ink);
 }
 /* A tray: one group of the Review dock on a subtle grey, the pressed control raised. */
-/* While zoomed freely, the percentage stands raised in the Size tray in place of a pressed size. */
-.dock-zoom {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 52px;
-  height: 28px;
-  padding: 0 var(--space-10);
-  border-radius: var(--pill);
-  background: var(--thumb);
-  box-shadow: var(--shadow-thumb);
-  color: var(--ink);
-  font: var(--weight-strong) var(--font-size-13)/1 var(--sans);
+/* The scale of the picture and the viewport's width, in words beside the sizes. */
+.rv-dock .dz-dim {
+  flex: none;
+  color: var(--body);
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+/* Below a desktop they are left out; a free zoom still says its scale. */
+@media (max-width: 1239px) {
+  .rv-dock .dz-dim:not(.is-free) {
+    display: none;
+  }
+}
+/* The icon before the ways of comparing: ringed while comparing, dimmed where it cannot. */
+.rv-dock-zone .dock-compare[aria-pressed='true'] {
+  background: var(--press);
+  box-shadow: var(--edge-field);
+}
+.rv-dock-zone .dock-compare[aria-disabled='true'] {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 .dock-sep {
   flex: none;

@@ -51,13 +51,6 @@
   font-weight: var(--weight-strong);
 }
 
-/* Compare with design stands beside the side panel too. */
-@media (min-width: 761px) {
-  .rv.has-sides .rv-main.dz-stage.is-against {
-    padding-left: 280px;
-  }
-}
-
 /* The position between Previous and Next is words, not a button. */
 .rv-loop span.pos {
   display: inline-flex;

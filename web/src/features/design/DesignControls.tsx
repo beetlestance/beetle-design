@@ -154,7 +154,7 @@ export function DesignControls(props: {
           ),
           zoom: wide && <SizeGroup zoom={zoom} scale={percent / 100} />,
           surround: wide && <Surrounds value={prefs.surround} onPick={(surround) => setPrefs({ surround })} />,
-          view: wide && (
+          view: (
             <FocusAndPin pinned={prefs.dock === 'pinned'} onFocus={() => chrome.setFocus(true)} onPrefs={setPrefs} />
           ),
           compare: before(workspace) && <CompareButton workspace={workspace} against={undefined} />,

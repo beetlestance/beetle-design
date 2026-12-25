@@ -1,7 +1,7 @@
-/* The line above the pair while comparing: the capture's kind and one short fact (where it
-   changed, which side has no capture, sizes that differ), and for an ambiguous slot the choice
-   of capture. It names nothing the path ("vs <revision>" is Before) or the dock (skin, viewport,
-   mode) already shows. */
+/* What the comparison says: the dock's last chip has the capture's kind and one short fact (where
+   it changed, which side has no capture, sizes that differ); why regions are missing is said on
+   the stage, with Retry; an ambiguous slot's choice of capture stands above its picture. None of
+   it names what the path ("vs <revision>" is Before) or the dock (skin, viewport, mode) shows. */
 import type { ReactNode } from 'react';
 import { ApiError } from '../../../app/api.js';
 import type { ReviewModel } from '../model.js';
@@ -29,90 +29,101 @@ function busyFor(error: unknown): number | undefined {
 }
 
 function compared(r: Regions): ReactNode {
-  if (r.outcome === 'refused') return <span>Its regions were not found: {r.reason?.message ?? 'refused'}</span>;
-  if (r.visible === false) return <span>no visible difference</span>;
-  if (r.mostDiffers) return <span>most of the image differs</span>;
+  if (r.outcome === 'refused') return 'regions unknown';
+  if (r.visible === false) return 'no visible difference';
+  if (r.mostDiffers) return 'most of the image differs';
   const n = r.regions.length;
-  if (n === 0) return <span>only the size differs</span>;
-  return <b>{`${n} region${n === 1 ? '' : 's'}`}</b>;
+  if (n === 0) return 'only the size differs';
+  return (
+    <>
+      {n} <span className="cmp-long">{n === 1 ? 'region' : 'regions'}</span>
+    </>
+  );
 }
 
-/** Where a changed capture differs, as the installation found it. */
-function RegionsText({ regions }: { regions: Comparing['regions'] }) {
-  if (regions.data) return compared(regions.data);
-  if (regions.isError)
-    return (
-      <>
-        <span>Its regions could not be found: {(regions.error as Error).message}</span>
+function regionsSaid({ data, isError }: Comparing['regions']): ReactNode {
+  if (data) return compared(data);
+  return isError ? 'regions unknown' : 'finding regions';
+}
+
+function whyNoRegions({ data, isError, error, failureReason }: Comparing['regions']): string | undefined {
+  if (data)
+    return data.outcome === 'refused' ? `Its regions were not found: ${data.reason?.message ?? 'refused'}` : undefined;
+  if (isError) return `Its regions could not be found: ${(error as Error).message}`;
+  const wait = busyFor(failureReason);
+  return wait === undefined ? undefined : `The installation is busy; asking again in ${wait} s`;
+}
+
+/** Why there are no regions to outline, or not yet: a full sentence, on the stage. */
+export function RegionsNote({ regions }: { regions: Comparing['regions'] }) {
+  const { isError } = regions;
+  const text = whyNoRegions(regions);
+  if (text === undefined) return null;
+  return (
+    <div className="cmp-note" role="status">
+      <span>{text}</span>
+      {isError && (
         <button type="button" className="btn ghost cmp-mini" onClick={() => void regions.refetch()}>
           Retry
         </button>
-      </>
-    );
-  const wait = busyFor(regions.failureReason);
-  if (wait !== undefined) return <span>The installation is busy; asking again in {wait} s</span>;
-  return <span>finding where it changed</span>;
-}
-
-function ChangedLine({ cmp, pair }: { cmp: Comparing; pair: Pair }) {
-  const before = pair.before;
-  // Beside puts each size on its own panel.
-  const sized = before && dims(before) !== dims(pair.after) && cmp.mode !== 'beside';
-  return (
-    <>
-      <RegionsText regions={cmp.regions} />
-      {sized && <b>{`${dims(before)} → ${dims(pair.after)}`}</b>}
-    </>
+      )}
+    </div>
   );
 }
 
 /** Buttons that pick one of an ambiguous slot's captures. */
 function Pick(props: { label: string; count: number; at: number; onPick: (i: number) => void }) {
   return (
-    <div className="seg cmp-pick" role="group" aria-label={props.label}>
+    <span className="seg cmp-capture" role="group" aria-label={props.label}>
       {Array.from({ length: props.count }, (_, i) => (
         <button key={i} type="button" aria-pressed={i === props.at} onClick={() => props.onPick(i)}>
           Capture {i + 1}
         </button>
       ))}
-    </div>
+    </span>
+  );
+}
+
+/** The choice of capture for one side of the pair, when that side has more than one. */
+export function capturePick(side: 'Before' | 'After', cmp: Comparing, pair: Pair, onShot: (id: string) => void) {
+  const count = side === 'After' ? pair.afters.length : pair.befores.length;
+  if (pair.kind !== 'ambiguous' || count < 2) return null;
+  if (side === 'Before') return <Pick label="Which Before capture" count={count} at={cmp.pick} onPick={cmp.setPick} />;
+  const at = Math.max(0, pair.afters.indexOf(pair.after.id));
+  return <Pick label="Which After capture" count={count} at={at} onPick={(i) => onShot(pair.afters[i] ?? '')} />;
+}
+
+/** The changed line: the regions, then sizes that differ (Beside puts each on its own panel). */
+function changedSaid(cmp: Comparing, pair: Pair): ReactNode {
+  const { before, after } = pair;
+  const sized = before && dims(before) !== dims(after) && cmp.mode !== 'beside';
+  return (
+    <>
+      {regionsSaid(cmp.regions)}
+      {sized && ` · ${dims(before)} → ${dims(after)}`}
+    </>
   );
 }
 
 const captures = (n: number) => `${n} capture${n === 1 ? '' : 's'}`;
 
-function AmbiguousLine({ cmp, pair, onShot }: { cmp: Comparing; pair: Pair; onShot: (id: string) => void }) {
-  const at = Math.max(0, pair.afters.indexOf(pair.after.id));
-  return (
-    <>
-      <span>{`${captures(pair.befores.length)} in Before, ${pair.afters.length} in After`}</span>
-      {pair.afters.length > 1 && (
-        <Pick
-          label="Which After capture"
-          count={pair.afters.length}
-          at={at}
-          onPick={(i) => onShot(pair.afters[i] ?? '')}
-        />
-      )}
-      {pair.befores.length > 1 && (
-        <Pick label="Which Before capture" count={pair.befores.length} at={cmp.pick} onPick={cmp.setPick} />
-      )}
-    </>
-  );
-}
-
-function Detail({ cmp, pair, onShot }: { cmp: Comparing; pair: Pair; onShot: (id: string) => void }) {
-  if (pair.kind === 'changed') return <ChangedLine cmp={cmp} pair={pair} />;
+function detailOf(cmp: Comparing, pair: Pair): ReactNode {
+  if (pair.kind === 'changed') return changedSaid(cmp, pair);
   if (pair.kind === 'unchanged') return null;
-  if (pair.kind === 'added') return <span>no Before capture</span>;
-  return <AmbiguousLine cmp={cmp} pair={pair} onShot={onShot} />;
+  if (pair.kind === 'added') return 'no Before capture';
+  return `${captures(pair.befores.length)} in Before, ${pair.afters.length} in After`;
 }
 
-export function CompareStatus(props: { cmp: Comparing; pair: Pair; onShot: (id: string) => void }) {
+/** The dock's chip: the pair on view, or the removed capture. Nothing without either. */
+export function CompareChip({ cmp, removed }: { cmp: Comparing; removed: boolean }) {
+  const pair = removed ? undefined : cmp.pair;
+  const kind = removed ? (cmp.removed ? 'removed' : undefined) : pair?.kind;
+  if (!kind) return null;
+  const detail = pair ? detailOf(cmp, pair) : 'no After capture';
   return (
-    <div className="cmp-status" role="status">
-      <KindChip kind={props.pair.kind} />
-      <Detail {...props} />
-    </div>
+    <span className="cmp-chip" role="status">
+      <KindChip kind={kind} />
+      {detail && <b>· {detail}</b>}
+    </span>
   );
 }

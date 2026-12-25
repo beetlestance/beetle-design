@@ -2,7 +2,7 @@
    stage, from 10 % to 800 %, around the pointer; the bars and the dock keep their size. Both
    panels of a pair share the factor, so they keep one scale. A free zoom is not remembered: Fit,
    Width and 1:1 (the stored size) snap back, and another case opens at the stored size. */
-import { useCallback, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import type { KeyMap } from './useReviewKeys.js';
 import { usePinch, type Point } from './usePinch.js';
 import type { Size, ViewPrefs } from './useViewPrefs.js';
@@ -40,9 +40,38 @@ function under(boxes: HTMLElement[], at: Point): HTMLElement | undefined {
   return boxes.map((box) => ({ box, d: away(box, at) })).sort((a, b) => a.d - b.d)[0]?.box;
 }
 
+/** The scale the first picture on the stage is drawn at, followed as it or the stage changes. */
+function useShownScale(root: HTMLElement | null, { stage, boxes }: Boards): number | undefined {
+  const [shown, setShown] = useState<number>();
+  useEffect(() => {
+    if (!root) return undefined;
+    let box: HTMLElement | null = null;
+    const sized = new ResizeObserver(() => box && setShown(scaleOf(box)));
+    const look = () => {
+      const first = root.querySelector<HTMLElement>(`${stage} ${boxes}`);
+      if (first !== box) {
+        sized.disconnect();
+        box = first;
+        if (box) sized.observe(box);
+      }
+      setShown(box ? scaleOf(box) : undefined);
+    };
+    const drawn = new MutationObserver(look);
+    drawn.observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: ['style'] });
+    look();
+    return () => {
+      drawn.disconnect();
+      sized.disconnect();
+    };
+  }, [root, stage, boxes]);
+  return shown;
+}
+
 export interface StageZoom {
   /** The free zoom factor, or undefined while a preset size applies. */
   zoom: number | undefined;
+  /** The scale the pictures are drawn at now, free or preset; undefined without a picture. */
+  shown: number | undefined;
   /** The screen's root: the pinch is caught anywhere in it, and zooms over the stage. */
   rootRef: (element: HTMLElement | null) => void;
   step: (dir: 1 | -1) => void;
@@ -117,7 +146,8 @@ export function useStageZoom(caseId: string | undefined, enabled: boolean, board
     if (r) zoomAt({ x: r.left + r.width / 2, y: r.top + r.height / 2 }, (k) => stepZoom(k, dir));
   };
   const style = zoom === undefined ? undefined : ({ '--zoom': zoom } as CSSProperties);
-  return { zoom, rootRef: setRoot, step, reset, style, className: style ? 'is-zoomed' : '' };
+  const shown = useShownScale(root, boards);
+  return { zoom, shown, rootRef: setRoot, step, reset, style, className: style ? 'is-zoomed' : '' };
 }
 
 /** The view setter Review hands out: choosing a size (Fit, Width, 1:1) ends a free zoom. */

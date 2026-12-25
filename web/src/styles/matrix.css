@@ -205,11 +205,18 @@
 .mx-cell.is-missing::before {
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--warn) 70%, transparent);
 }
+/* Wraps inside the cell, however narrow; the cell's name says it whole. */
 .mx-note {
   position: absolute;
   inset: 0;
-  display: grid;
-  place-items: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-2);
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  text-align: center;
+  line-height: 1.3;
   font-size: var(--font-size-12);
   color: var(--mute);
 }
