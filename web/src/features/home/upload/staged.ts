@@ -13,6 +13,8 @@ import { untilChecked } from './send.js';
 export interface ImportFields {
   project: string;
   revision: string;
+  /** Where a new project goes. */
+  organisation?: string;
 }
 
 /** Sends the .zip for a kept dry run: counts, notes and a `staged` id, nothing published. */

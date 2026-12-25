@@ -11,6 +11,7 @@ interface Row {
   name: string;
   kind: ProjectKind;
   createdAt: string;
+  organisation: string;
   revisionId: string | null;
   label: string | null;
   revisionAt: string | null;
@@ -20,7 +21,7 @@ interface Row {
 
 // Projects ordered by their most recent activity: the later of the latest revision and design version, else creation.
 const query = `
-  SELECT p.id, p.name, p.kind, p.created_at AS createdAt,
+  SELECT p.id, p.name, p.kind, p.created_at AS createdAt, p.organisation_id AS organisation,
          r.id AS revisionId, r.label, r.created_at AS revisionAt, r.summary, r.manifest_sha256 AS manifest
   FROM projects p
   LEFT JOIN revisions r ON r.id = (
@@ -170,6 +171,7 @@ export function sqliteProjectStore(db: DatabaseSync): ProjectStore {
         name: row.name,
         kind: row.kind,
         createdAt: row.createdAt,
+        organisation: row.organisation,
         latest:
           row.revisionId === null
             ? null

@@ -6,15 +6,15 @@
    that show only what the caller sees, and uploads and imports, whose project is in the request).
    A token is checked against its person's role like a session, and a service account against the
    same token permissions (it has read, upload and edit designs at most, and no role); neither
-   reaches members, rules, tokens, service accounts, settings, sessions, removal or the audit
+   reaches members, organisations, tokens, service accounts, settings, sessions, removal or the audit
    list. */
 import type { FastifyInstance } from 'fastify';
-import { allows, roleOn, runsInstallation, type Need, type Standing } from '../../domain/access.js';
+import { administers, allows, roleOn, runsInstallation, sees, type Need, type Standing } from '../../domain/access.js';
 import type { TokenPermission } from '../../domain/tokens.js';
 
 export interface Declaration {
   permission: 'public' | 'signed-in' | Need;
-  scope: 'none' | 'installation' | 'project' | 'route';
+  scope: 'none' | 'installation' | 'organisation' | 'project' | 'route';
   /** The token permission that admits a token; false: sessions only. */
   token: TokenPermission | false;
 }
@@ -34,11 +34,13 @@ const edit = declare('write', 'project', 'edit_designs');
 // Marking a comment fixed: a comment's step, for someone who may edit there.
 const fix = declare('write', 'project', 'comment');
 const manage = declare('manage', 'project');
+const lead = declare('manage', 'organisation');
 const upload = declare('write', 'route', 'upload');
 
 const project = '/api/v1/projects/:project';
 const design = `${project}/design`;
 const uploads = '/api/v1/uploads/:upload';
+const organisation = '/api/v1/organisations/:organisation';
 
 /** `METHOD path`, with the path as Fastify registers it. A HEAD route is its GET's. */
 export const routeAccess: Readonly<Record<string, Declaration>> = {
@@ -78,10 +80,20 @@ export const routeAccess: Readonly<Record<string, Declaration>> = {
   'GET /api/v1/installation': admin,
   'GET /api/v1/members': admin,
   'PATCH /api/v1/members/:id': admin,
-  'DELETE /api/v1/members/:id': admin,
-  'GET /api/v1/access-rules': admin,
-  'POST /api/v1/access-rules': admin,
-  'DELETE /api/v1/access-rules/:id': admin,
+  // Organisations: everyone lists the ones they see; the installation's Owner and Admins make and
+  // delete them; each one's Admins name it and manage its members.
+  'GET /api/v1/organisations': declare('signed-in', 'none', 'read'),
+  'POST /api/v1/organisations': admin,
+  [`PATCH ${organisation}`]: lead,
+  [`DELETE ${organisation}`]: admin,
+  [`GET ${organisation}/members`]: lead,
+  [`POST ${organisation}/members/lookup`]: lead,
+  [`POST ${organisation}/members`]: lead,
+  [`PUT ${organisation}/members/:id`]: lead,
+  [`DELETE ${organisation}/members/:id`]: lead,
+  // Moving needs Admin of both organisations, which the handler checks.
+  [`GET ${project}/move`]: manage,
+  [`POST ${project}/move`]: manage,
   // Everyone manages their own tokens; the handler keeps everyone's to the Owner and Admins.
   'GET /api/v1/tokens': signedIn,
   'POST /api/v1/tokens': signedIn,
@@ -180,6 +192,13 @@ export const forbiddenRole: AccessRefusal = {
 /** A project the caller has no role on reads exactly as one that does not exist. */
 export const noProject: AccessRefusal = { status: 404, error: 'project_not_found', message: 'No such project.' };
 
+/** An organisation the caller has no role in reads exactly as one that does not exist. */
+export const noOrganisation: AccessRefusal = {
+  status: 404,
+  error: 'organisation_not_found',
+  message: 'No such organisation.',
+};
+
 /** Why the caller's role does not reach this need on the project; undefined when it does. */
 export function projectRefusal(standing: Standing, project: string, need: Need): AccessRefusal | undefined {
   const role = roleOn(standing, project);
@@ -187,17 +206,30 @@ export function projectRefusal(standing: Standing, project: string, need: Need):
   return allows(role, need) ? undefined : forbiddenRole;
 }
 
+/** Why the caller may not manage the organisation. */
+function organisationRefusal(standing: Standing, organisation: string): AccessRefusal | undefined {
+  if (!sees(standing, organisation)) return noOrganisation;
+  return administers(standing, organisation) ? undefined : forbiddenRole;
+}
+
+/** What the path names. */
+export interface Named {
+  project?: string;
+  organisation?: string;
+}
+
 /** Why a session may not use the route; `route` scopes are checked by the route itself. */
 export function refusalOf(
   declaration: Declaration | undefined,
   standing: Standing,
-  project: string | undefined,
+  { project, organisation }: Named,
 ): AccessRefusal | undefined {
   if (!declaration) return forbiddenRole;
   const { permission, scope } = declaration;
   if (permission === 'public' || permission === 'signed-in' || scope === 'route') return undefined;
   if (scope === 'installation') return runsInstallation(standing) ? undefined : forbiddenRole;
-  return projectRefusal(standing, project ?? '', permission);
+  if (scope === 'project') return projectRefusal(standing, project ?? '', permission);
+  return organisationRefusal(standing, organisation ?? '');
 }
 
 /** Refuses, at registration, any route without a declaration. Add it before any route. */

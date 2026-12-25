@@ -19,8 +19,7 @@ each sign-in. From then on the owner is matched by issuer and subject only:
 - The provider account can change its email, and it stays the owner.
 - Changing `BEETLE_DESIGN_OIDC_OWNER_EMAIL` does not move ownership once an owner exists.
 - A new account at the provider, even with the same email, is a different subject: it is
-  not the owner. If an access rule admits its email it signs in with that role, otherwise it
-  is refused.
+  not the owner: it signs in with no access until an Admin gives it a role.
 - Nothing in the app moves ownership, and nothing removes it.
 
 Tokens do not depend on sessions, so CI and agents keep working through everything on this
@@ -124,10 +123,9 @@ the new one. Plan it as an owner reset:
    `BEETLE_DESIGN_OIDC_CLIENT_SECRET` and `BEETLE_DESIGN_OIDC_OWNER_EMAIL` in `.env`, start
    Design, and sign in as the owner first.
 
-The issuer must be the provider's `issuer` exactly, as its discovery document gives it. Access
-rules admit by email, so they keep working; each person is a new account at the new issuer, so
-**Members** may list them once for each issuer, and roles given to a person must be given
-again.
+The issuer must be the provider's `issuer` exactly, as its discovery document gives it. Each person is
+a new account at the new issuer, with no access, so **Members** may list them once for each
+issuer, and roles must be given again.
 `BEETLE_DESIGN_OIDC_BACKCHANNEL_ORIGIN` only changes where the backend reaches the provider: it
 affects neither sessions nor the owner.
 
@@ -195,7 +193,8 @@ machine, and registering it would let that token in. The same holds for someone 
 in. Before registering, check that the client ID shown (the token's `azp` or `client_id`) is one
 you created for a machine, and keep it on the account so no other client's token matches.
 
-The permissions apply on every project that exists. A machine creates no project: create it
+Choose **Every organisation** or **Chosen organisations**; the permissions apply on every
+project the account covers. A machine creates no project: create it
 first, then name it, as in `/api/v1/imports/bundle?project=shop-app`. **Disable** or **Delete**
 stops the machine on its next request; also remove or rotate the client at the provider. If
 the answer stays 401 `token_invalid`, decode the access token and check `typ` (if any),

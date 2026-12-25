@@ -3,7 +3,7 @@
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import type { Standing } from '../../../domain/access.js';
 import { permissionWords, type TokenPermission } from '../../../domain/tokens.js';
-import { declarationOf, refusalOf, type AccessRefusal } from '../route-access.js';
+import { declarationOf, refusalOf, type AccessRefusal, type Named } from '../route-access.js';
 import type { Caller } from './accounts.js';
 
 /** The requests the token path let through. */
@@ -33,7 +33,6 @@ export function routeRefusal(
     const message = `This token does not have the ${words} permission.`;
     return { answer: refusal(403, 'token_permission', message), reason: `no ${words} permission` };
   }
-  const { project } = (request.params ?? {}) as { project?: string };
-  const answer = refusalOf(declaration, standing, project);
+  const answer = refusalOf(declaration, standing, (request.params ?? {}) as Named);
   return answer && { answer, reason: outside };
 }

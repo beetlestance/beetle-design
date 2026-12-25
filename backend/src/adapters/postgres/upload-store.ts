@@ -5,6 +5,9 @@ import type { FileEntry, RevisionSummary } from '../../domain/bundle.js';
 import type { RevisionInfo } from '../../domain/project.js';
 import type { Upload, UploadState } from '../../domain/upload.js';
 import type { NewRevision, StoredOutcome, UploadStore } from '../../ports/upload-store.js';
+import type { FullState } from '../../ports/access.js';
+import { postgresAccessIn } from './access-store.js';
+import { postgresElsewhere } from './elsewhere.js';
 import { imagesOf } from './project-store.js';
 import { changed, one, rows, transaction, type Sql } from './sql.js';
 import { postgresUploadActivity } from './upload-activity.js';
@@ -22,12 +25,13 @@ interface UploadRow {
   state: UploadState;
   project: string | null;
   designVersion: string | null;
+  organisation: string | null;
   createdAt: string;
 }
 
 const q = {
-  upload: `SELECT id, state, project, design_version AS "designVersion", created_at AS "createdAt"
-           FROM uploads WHERE id = $1`,
+  upload: `SELECT id, state, project, design_version AS "designVersion", organisation_id AS organisation,
+             created_at AS "createdAt" FROM uploads WHERE id = $1`,
   files: 'SELECT path, size, sha256 FROM upload_files WHERE upload_id = $1 ORDER BY path',
   fileOf: 'SELECT path, size, sha256 FROM upload_files WHERE upload_id = $1 AND sha256 = $2 LIMIT 1',
   known: 'SELECT sha256 FROM blobs WHERE sha256 = ANY($1::text[])',
@@ -45,7 +49,9 @@ const q = {
                    p.id AS "projectId", p.name AS "projectName"
             FROM uploads u LEFT JOIN revisions r ON r.id = u.revision_id LEFT JOIN projects p ON p.id = r.project_id
             WHERE u.id = $1`,
-  project: 'INSERT INTO projects (id, name, created_at) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING',
+  project: `INSERT INTO projects (id, name, created_at, organisation_id)
+            VALUES ($1, $2, $3, COALESCE($4, (SELECT id FROM organisations ORDER BY created_at, id LIMIT 1)))
+            ON CONFLICT DO NOTHING`,
   revision: `INSERT INTO revisions (id, project_id, upload_id, label, design_version, manifest_sha256, summary, created_at)
              VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
   rebuilt: 'UPDATE revisions SET design_version = $1 WHERE id = $2',
@@ -64,13 +70,11 @@ async function create(sql: Sql, u: Upload): Promise<Set<string>> {
     sql,
     u.files.map((f) => f.sha256),
   );
-  await sql.query('INSERT INTO uploads (id, state, project, design_version, created_at) VALUES ($1, $2, $3, $4, $5)', [
-    u.id,
-    u.state,
-    u.project,
-    u.designVersion,
-    u.createdAt,
-  ]);
+  await sql.query(
+    `INSERT INTO uploads (id, state, project, design_version, organisation_id, created_at)
+     VALUES ($1, $2, $3, $4, $5, $6)`,
+    [u.id, u.state, u.project, u.designVersion, u.organisation, u.createdAt],
+  );
   const { files } = u;
   await sql.query(q.insertFiles, [
     u.id,
@@ -81,12 +85,34 @@ async function create(sql: Sql, u: Upload): Promise<Set<string>> {
   return known;
 }
 
-async function publish(sql: Sql, r: NewRevision): Promise<RevisionInfo> {
+/** The revision the upload became: the latest one when it was the same manifest. */
+const published = (r: NewRevision, same: RevisionRow | undefined): RevisionInfo =>
+  same
+    ? {
+        id: same.id,
+        label: same.label,
+        createdAt: same.createdAt,
+        summary: JSON.parse(same.summary) as RevisionSummary,
+      }
+    : { id: r.revisionId, label: r.label, createdAt: r.createdAt, summary: r.summary };
+
+async function refused(sql: Sql, r: NewRevision, admits: ((state: FullState) => boolean) | undefined) {
+  if (await postgresElsewhere(sql, r.projectId, r.organisation)) return 'elsewhere';
+  return admits && !admits(await postgresAccessIn(sql).state(r.createdAt)) ? 'forbidden' : undefined;
+}
+
+async function publish(
+  sql: Sql,
+  r: NewRevision,
+  admits: ((state: FullState) => boolean) | undefined,
+): Promise<RevisionInfo | 'elsewhere' | 'forbidden'> {
+  const refusal = await refused(sql, r, admits);
+  if (refusal) return refusal;
   // Pushing the same manifest again is a no-op: the latest revision is returned unchanged.
   const latest = await one<RevisionRow>(sql, q.latest, [r.projectId]);
   const same = latest?.manifest === r.manifestSha256 ? latest : undefined;
   if (!same) {
-    await sql.query(q.project, [r.projectId, r.projectName, r.createdAt]);
+    await sql.query(q.project, [r.projectId, r.projectName, r.createdAt, r.organisation]);
     const summary = JSON.stringify(r.summary);
     await sql.query(q.revision, [
       r.revisionId,
@@ -103,14 +129,7 @@ async function publish(sql: Sql, r: NewRevision): Promise<RevisionInfo> {
   if (same && r.designVersion !== null) await sql.query(q.rebuilt, [r.designVersion, same.id]);
   if ((await changed(sql, q.seal, [same?.id ?? r.revisionId, r.uploadId])) !== 1)
     throw new Error(`upload ${r.uploadId} is not open`);
-  return same
-    ? {
-        id: same.id,
-        label: same.label,
-        createdAt: same.createdAt,
-        summary: JSON.parse(same.summary) as RevisionSummary,
-      }
-    : { id: r.revisionId, label: r.label, createdAt: r.createdAt, summary: r.summary };
+  return published(r, same);
 }
 
 interface OutcomeRow {
@@ -177,7 +196,7 @@ export function postgresUploadStore(pool: pg.Pool): UploadStore {
     knownBlobs: (hashes) => knownBlobs(pool, hashes),
     recordBlob: async (sha256, size, at) => void (await pool.query(q.insertBlob, [sha256, size, at])),
     refuse: async (id, reason) => void (await pool.query(q.refuse, [reason, id])),
-    publish: (revision) => transaction(pool, (sql) => publish(sql, revision)),
+    publish: (revision, admits) => transaction(pool, (sql) => publish(sql, revision, admits)),
     images: (hashes) => imagesOf(pool, hashes),
     recordImage: (image, thumbnailSize, at) =>
       transaction(pool, async (sql) => {

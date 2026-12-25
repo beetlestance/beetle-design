@@ -2,6 +2,7 @@ import type { FileEntry, RevisionSummary } from '../domain/bundle.js';
 import type { RevisionInfo } from '../domain/project.js';
 import type { ImageRecord, Upload } from '../domain/upload.js';
 import type { UploadActivity } from '../domain/activity.js';
+import type { FullState } from './access.js';
 
 export interface NewRevision {
   uploadId: string;
@@ -11,6 +12,8 @@ export interface NewRevision {
   label: string;
   /** The design's named version it was built from, by id. */
   designVersion: string | null;
+  /** As the upload says; a new project goes there, or into the oldest when null. */
+  organisation: string | null;
   manifestSha256: string;
   summary: RevisionSummary;
   files: readonly FileEntry[];
@@ -74,6 +77,12 @@ export interface UploadStore {
   remove(id: string): Promise<Removal>;
   /** Creates the project if new, adds the revision and its files, and seals the upload; throws,
       changing nothing, when the upload is no longer open. The newest manifest sent again adds no
-      revision; the design's version it names then replaces the one that revision had. */
-  publish(revision: NewRevision): Promise<RevisionInfo>;
+      revision; the design's version it names then replaces the one that revision had. `elsewhere`,
+      changing nothing, when the project is in another organisation than the upload names (moved
+      meanwhile) or that organisation is gone. `forbidden`, changing nothing, when `admits` says
+      no to the access state read in the same transaction. */
+  publish(
+    revision: NewRevision,
+    admits?: (state: FullState) => boolean,
+  ): Promise<RevisionInfo | 'elsewhere' | 'forbidden'>;
 }

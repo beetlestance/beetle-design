@@ -33,6 +33,7 @@ export async function createUpload(deps: UploadDeps, request: UploadRequest): Pr
     state: 'open',
     project: request.project ?? null,
     designVersion: design.value,
+    organisation: request.organisation ?? null,
     files,
     createdAt: now.toISOString(),
   });

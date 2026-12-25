@@ -10,7 +10,7 @@ import { sealUpload, uploadStatus } from '../../application/seal-upload.js';
 import type { UploadDeps } from '../../application/deps.js';
 import { limits } from '../../domain/limits.js';
 import type { Outcome } from '../../domain/upload.js';
-import { allowUpload, type UploadSession } from './upload-access.js';
+import { allowUpload, organisationFor, publisherOf, type UploadSession } from './upload-access.js';
 
 const error = (code: string, message: string) => ({ error: code, message });
 
@@ -31,6 +31,15 @@ export function uploadCredentials(session: UploadSession['guard']) {
   };
 }
 
+/** Where an upload already started goes. One that named no project has its manifest's once sealed. */
+async function startedFor(deps: UploadDeps, id: string) {
+  const stored = /^[0-9a-f]{32}$/.test(id) ? await deps.uploads.get(id) : undefined;
+  if (!stored) return { project: null, organisation: null, upload: true };
+  const { organisation } = stored;
+  const project = stored.project ?? (await deps.uploads.outcome(id))?.project?.id ?? null;
+  return { project, organisation: organisation ?? null, upload: true };
+}
+
 export function uploadRoutes(app: FastifyInstance, deps: UploadDeps, session: UploadSession): void {
   const credentials = uploadCredentials(session.guard);
   app.register(async (scope) => {
@@ -44,18 +53,20 @@ export function uploadRoutes(app: FastifyInstance, deps: UploadDeps, session: Up
     scope.addHook('preHandler', async (request, reply) => {
       const { upload } = request.params as { upload?: string };
       if (upload === undefined) {
-        const body = request.body as { project?: unknown } | null;
+        const body = request.body as { project?: unknown; organisation?: unknown } | null;
         const project = typeof body?.project === 'string' ? body.project : null;
-        return allowUpload(session, request, reply, { project });
+        const organisation = typeof body?.organisation === 'string' ? body.organisation : null;
+        return allowUpload(session, request, reply, { project, organisation });
       }
-      const stored = /^[0-9a-f]{32}$/.test(upload) ? await deps.uploads.get(upload) : undefined;
-      return allowUpload(session, request, reply, { project: stored?.project ?? null, upload: true });
+      return allowUpload(session, request, reply, await startedFor(deps, upload));
     });
 
     scope.post('/api/v1/uploads', { bodyLimit: 9 * 1024 * 1024 }, async (request, reply) => {
       const body = checkUploadRequest(request.body);
       if (!body.ok) return reply.code(400).send(error('invalid_request', body.errors.slice(0, 5).join('; ')));
-      return send(reply, await createUpload(deps, body.value), 201);
+      const organisation = organisationFor(request);
+      const to = { ...body.value, ...(organisation !== null && { organisation }) };
+      return send(reply, await createUpload(deps, to), 201);
     });
 
     scope.put<{ Params: { upload: string; sha256: string }; Querystring: { offset?: string } }>(
@@ -87,7 +98,8 @@ export function uploadRoutes(app: FastifyInstance, deps: UploadDeps, session: Up
     scope.post<{ Params: { upload: string } }>('/api/v1/uploads/:upload/seal', async (request, reply) => {
       if (!/^[0-9a-f]{32}$/.test(request.params.upload))
         return reply.code(400).send(error('invalid_request', 'Need an upload id.'));
-      return send(reply, await sealUpload(deps, request.params.upload), 202);
+      const by = publisherOf(session.callerOf(request));
+      return send(reply, await sealUpload(deps, request.params.upload, by), 202);
     });
 
     scope.get<{ Params: { upload: string } }>('/api/v1/uploads/:upload', async (request, reply) => {

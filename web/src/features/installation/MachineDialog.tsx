@@ -1,6 +1,8 @@
 /* Registering a machine, by hand or from one seen, and editing a service account
-   (docs/design/reference/access-services-register-*). Permissions apply on every project. */
+   (docs/design/reference/access-services-register-*). Permissions apply on every project of the
+   organisations an account covers. */
 import { useRef, useState } from 'react';
+import { useAccount } from '../../app/account.js';
 import { AccessSheet } from '../../components/AccessSheet.js';
 import { problemOf } from './member-data.js';
 import {
@@ -79,9 +81,61 @@ function Permissions({ chosen, onChosen }: PermissionsProps) {
           </label>
         ))}
       </div>
-      <span className="dim">They apply on every project. A machine never comments or decides.</span>
+      <span className="dim">They apply on every project it covers. A machine never comments or decides.</span>
     </fieldset>
   );
+}
+
+interface CoverProps {
+  /** Null: every organisation. */
+  chosen: ReadonlySet<string> | null;
+  onChosen: (chosen: ReadonlySet<string> | null) => void;
+}
+
+function Organisations({ chosen, onChosen }: CoverProps) {
+  const organisations = useAccount().data?.organisations ?? [];
+  const toggle = (id: string) => {
+    const next = new Set(chosen);
+    if (!next.delete(id)) next.add(id);
+    onChosen(next);
+  };
+  return (
+    <fieldset className="ac-field">
+      <legend>Organisations</legend>
+      <div className="seg tray" role="group" aria-label="Organisations">
+        <button type="button" aria-pressed={!chosen} onClick={() => onChosen(null)}>
+          Every organisation
+        </button>
+        <button type="button" aria-pressed={!!chosen} onClick={() => onChosen(chosen ?? new Set())}>
+          Chosen organisations
+        </button>
+      </div>
+      {chosen && (
+        <div className="ac-grid dialog-list">
+          {organisations.map((organisation) => (
+            <label key={organisation.id} className="ac-check">
+              <input type="checkbox" checked={chosen.has(organisation.id)} onChange={() => toggle(organisation.id)} />
+              <span>{organisation.name}</span>
+            </label>
+          ))}
+        </div>
+      )}
+    </fieldset>
+  );
+}
+
+/** What the dialog covers, asked only where there is something to choose. */
+function useCover(account: Account | undefined) {
+  const several = (useAccount().data?.organisations.length ?? 0) > 1;
+  const [chosen, setChosen] = useState<ReadonlySet<string> | null>(() =>
+    account?.organisations ? new Set(account.organisations) : null,
+  );
+  const asked = several || !!account?.organisations;
+  return {
+    field: asked ? <Organisations chosen={chosen} onChosen={setChosen} /> : null,
+    sent: asked ? { organisations: chosen && [...chosen] } : {},
+    empty: chosen?.size === 0,
+  };
 }
 
 /** The permissions as sent: read always, then those ticked. */
@@ -138,15 +192,16 @@ export function MachineDialog({ target, returnFocus, onClose }: Props) {
   const [fields, setFields] = useState(() => startOf(target));
   const [chosen, setChosen] = useState<ReadonlySet<MachinePermission>>(new Set(account?.permissions));
   const set = (key: keyof typeof fields) => (value: string) => setFields({ ...fields, [key]: value });
+  const cover = useCover(account);
   const { busy, problem, submit } = useSubmit(() => {
-    const sent = { ...fields, name: fields.name.trim(), permissions: chosenOf(chosen) };
+    const sent = { ...fields, ...cover.sent, name: fields.name.trim(), permissions: chosenOf(chosen) };
     return account ? save(account, sent) : register(sent);
   }, onClose);
   return (
     <AccessSheet
       {...wordsOf(target)}
       busy={busy}
-      incomplete={!fields.name.trim() || !fields.subject}
+      incomplete={!fields.name.trim() || !fields.subject || cover.empty}
       problem={problem}
       initialFocus={first}
       returnFocus={returnFocus}
@@ -169,6 +224,7 @@ export function MachineDialog({ target, returnFocus, onClose }: Props) {
         readOnly={account !== undefined}
         hint={subjectHint(target)}
       />
+      {cover.field}
       <Permissions chosen={chosen} onChosen={setChosen} />
     </AccessSheet>
   );

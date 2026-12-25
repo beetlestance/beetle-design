@@ -2,6 +2,9 @@ import type { DatabaseSync } from 'node:sqlite';
 import type { FileEntry, RevisionSummary } from '../../domain/bundle.js';
 import type { ImageRecord, Upload, UploadState } from '../../domain/upload.js';
 import type { NewRevision, StoredOutcome, UploadStore } from '../../ports/upload-store.js';
+import type { FullState } from '../../ports/access.js';
+import { sqliteAccessIn } from './access-store.js';
+import { sqliteElsewhere } from './elsewhere.js';
 import { transaction } from './transaction.js';
 import { sqliteUploadActivity } from './upload-activity.js';
 
@@ -17,17 +20,20 @@ interface UploadRow {
   state: UploadState;
   project: string | null;
   designVersion: string | null;
+  organisation: string | null;
   createdAt: string;
 }
 
 function statements(db: DatabaseSync) {
   return {
     insertUpload: db.prepare(
-      'INSERT INTO uploads (id, state, project, design_version, created_at) VALUES (?, ?, ?, ?, ?)',
+      `INSERT INTO uploads (id, state, project, design_version, organisation_id, created_at)
+       VALUES (?, ?, ?, ?, ?, ?)`,
     ),
     insertFile: db.prepare('INSERT INTO upload_files (upload_id, path, size, sha256) VALUES (?, ?, ?, ?)'),
     upload: db.prepare(
-      'SELECT id, state, project, design_version AS designVersion, created_at AS createdAt FROM uploads WHERE id = ?',
+      `SELECT id, state, project, design_version AS designVersion, organisation_id AS organisation,
+         created_at AS createdAt FROM uploads WHERE id = ?`,
     ),
     files: db.prepare('SELECT path, size, sha256 FROM upload_files WHERE upload_id = ? ORDER BY path'),
     fileOf: db.prepare('SELECT path, size, sha256 FROM upload_files WHERE upload_id = ? AND sha256 = ? LIMIT 1'),
@@ -60,7 +66,10 @@ function statements(db: DatabaseSync) {
        FROM uploads u LEFT JOIN revisions r ON r.id = u.revision_id LEFT JOIN projects p ON p.id = r.project_id
        WHERE u.id = ?`,
     ),
-    project: db.prepare('INSERT OR IGNORE INTO projects (id, name, created_at) VALUES (?, ?, ?)'),
+    project: db.prepare(
+      `INSERT OR IGNORE INTO projects (id, name, created_at, organisation_id)
+       VALUES (?, ?, ?, COALESCE(?, (SELECT id FROM organisations ORDER BY created_at, id LIMIT 1)))`,
+    ),
     revision: db.prepare(
       `INSERT INTO revisions (id, project_id, upload_id, label, design_version, manifest_sha256, summary, created_at)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
@@ -90,7 +99,7 @@ function uploadReads(q: ReturnType<typeof statements>): Pick<UploadStore, 'get' 
 
 /** A new revision with its files, in its project, which is made when new. */
 function insertRevision(q: ReturnType<typeof statements>, r: NewRevision): void {
-  q.project.run(r.projectId, r.projectName, r.createdAt);
+  q.project.run(r.projectId, r.projectName, r.createdAt, r.organisation);
   q.revision.run(
     r.revisionId,
     r.projectId,
@@ -104,11 +113,30 @@ function insertRevision(q: ReturnType<typeof statements>, r: NewRevision): void 
   for (const file of r.files) q.revisionFile.run(r.revisionId, file.path, file.sha256);
 }
 
+/** The revision the upload became: the latest one when it was the same manifest. */
+const published = (r: NewRevision, same: RevisionRow | undefined) =>
+  same
+    ? {
+        id: same.id,
+        label: same.label,
+        createdAt: same.createdAt,
+        summary: JSON.parse(same.summary) as RevisionSummary,
+      }
+    : { id: r.revisionId, label: r.label, createdAt: r.createdAt, summary: r.summary };
+
 export function sqliteUploadStore(db: DatabaseSync): UploadStore {
   const q = statements(db);
+  const elsewhere = sqliteElsewhere(db);
+  const access = sqliteAccessIn(db);
   const knownBlobs = (hashes: readonly string[]) => new Set(hashes.filter((h) => q.blob.get(h) !== undefined));
-  const publish = async (r: NewRevision) =>
+  const refused = (r: NewRevision, admits: ((state: FullState) => boolean) | undefined) => {
+    if (elsewhere(r.projectId, r.organisation)) return 'elsewhere';
+    return admits && !admits(access.state(r.createdAt)) ? 'forbidden' : undefined;
+  };
+  const publish = async (r: NewRevision, admits?: (state: FullState) => boolean) =>
     transaction(db, () => {
+      const refusal = refused(r, admits);
+      if (refusal) return refusal;
       // Pushing the same manifest again is a no-op: the latest revision is returned unchanged.
       const latest = q.latest.get(r.projectId) as (RevisionRow & { manifest: string }) | undefined;
       const same = latest?.manifest === r.manifestSha256 ? latest : undefined;
@@ -116,14 +144,7 @@ export function sqliteUploadStore(db: DatabaseSync): UploadStore {
       if (same && r.designVersion !== null) q.rebuilt.run(r.designVersion, same.id);
       const id = same?.id ?? r.revisionId;
       if (Number(q.seal.run(id, r.uploadId).changes) !== 1) throw new Error(`upload ${r.uploadId} is not open`);
-      return same
-        ? {
-            id: same.id,
-            label: same.label,
-            createdAt: same.createdAt,
-            summary: JSON.parse(same.summary) as RevisionSummary,
-          }
-        : { id: r.revisionId, label: r.label, createdAt: r.createdAt, summary: r.summary };
+      return published(r, same);
     });
   return {
     ...sqliteUploadActivity(db),
@@ -131,7 +152,7 @@ export function sqliteUploadStore(db: DatabaseSync): UploadStore {
       transaction(db, () => {
         // Read in the same transaction: once the upload names its blobs, no removal deletes them.
         const known = knownBlobs(u.files.map((f) => f.sha256));
-        q.insertUpload.run(u.id, u.state, u.project, u.designVersion, u.createdAt);
+        q.insertUpload.run(u.id, u.state, u.project, u.designVersion, u.organisation, u.createdAt);
         for (const f of u.files) q.insertFile.run(u.id, f.path, f.size, f.sha256);
         return known;
       }),

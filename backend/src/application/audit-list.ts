@@ -1,5 +1,6 @@
 /* Reading the audit list (decision 022, stage 3): the Owner and Admins see every row; anyone else
    only their own sign-ins and token use. Rows past the retention are never read and are purged daily. */
+import { roleOn, type Standing } from '../domain/access.js';
 import type { AuditEvent, AuditKind, AuditQuery } from '../domain/audit.js';
 import { serviceIdsIn } from '../domain/machines.js';
 import { directoryOf, personOf, tokenIdsIn } from '../domain/people.js';
@@ -43,16 +44,26 @@ function queryOf(deps: AuditDeps, request: AuditRequest, own: string | undefined
   };
 }
 
-/** An event as shown: without the key that only counts repeats or the owner it is filtered by.
-    Someone else's address is not shown to a person reading their own rows. */
-function row(found: AuditEvent, who: string, own: string | undefined) {
-  const { repeatKey, owner, ...event } = found;
-  void repeatKey;
-  const another = own !== undefined && owner === own && event.actor !== own;
-  return { ...event, ...(another ? { address: null } : {}), who };
+/** A person who does not run the installation, reading their own rows. */
+export interface OwnReader {
+  actor: string;
+  standing: Standing;
 }
 
-export async function listAudit(deps: AuditDeps, request: AuditRequest, own: string | undefined) {
+/** An event as shown: without the key that only counts repeats or the owner it is filtered by.
+    A person reading their own rows sees neither someone else's address nor a project they have no
+    role on now. */
+function row(found: AuditEvent, who: string, reader: OwnReader | undefined) {
+  const { repeatKey, owner, ...event } = found;
+  void repeatKey;
+  if (!reader) return { ...event, who };
+  const another = owner === reader.actor && event.actor !== reader.actor;
+  const hidden = event.project !== null && roleOn(reader.standing, event.project) === null;
+  return { ...event, ...(another ? { address: null } : {}), ...(hidden ? { project: null } : {}), who };
+}
+
+export async function listAudit(deps: AuditDeps, request: AuditRequest, reader: OwnReader | undefined) {
+  const own = reader?.actor;
   const query = queryOf(deps, request, own);
   const found = await deps.access.audit(query);
   const events = found.slice(0, pageSize);
@@ -71,7 +82,7 @@ export async function listAudit(deps: AuditDeps, request: AuditRequest, own: str
   const last = events.at(-1);
   return {
     days: deps.auditDays,
-    events: events.map((event) => row(event, whoOf(event), own)),
+    events: events.map((event) => row(event, whoOf(event), reader)),
     next: found.length > pageSize && last ? `${last.at},${last.id}` : null,
     actors: actors.map((id) => ({ id, name: nameOf(id) })),
   };

@@ -230,6 +230,12 @@
     padding: 0 7px;
     font-size: 0;
   }
+  /* Alone, with no organisation beside it, the mark sits in a circle. */
+  .chrome > .brand.pill {
+    justify-content: center;
+    width: 48px;
+    padding: 0;
+  }
   .account-btn {
     gap: 0;
     padding: 0 var(--space-4);

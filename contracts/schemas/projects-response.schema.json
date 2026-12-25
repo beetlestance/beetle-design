@@ -11,7 +11,7 @@
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["id", "name", "kind", "createdAt", "latest", "design"],
+        "required": ["id", "name", "organisation", "kind", "createdAt", "latest", "design"],
         "properties": {
           "id": {
             "type": "string",
@@ -178,6 +178,10 @@
                 }
               }
             ]
+          },
+          "organisation": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,64}$"
           }
         }
       }

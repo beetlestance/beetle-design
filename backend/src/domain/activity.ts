@@ -6,6 +6,8 @@ export interface UploadActivity {
   createdAt: string;
   /** The project id the client asked for, if any. */
   project: string | null;
+  /** The organisation the project is in, or the upload was for. */
+  organisation: string | null;
   /** The manifest's product name and revision, once the manifest was read at seal. */
   product: { name: string; revision: string } | null;
   /** Files and bytes the installation holds, of those the upload declared. */

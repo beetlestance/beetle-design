@@ -5,7 +5,8 @@
 import type pg from 'pg';
 import type { PendingUpload, ProjectRemoval, ProjectRemovalResult } from '../../ports/project-removal.js';
 import type { AuditEvent } from '../../domain/audit.js';
-import { insertAuditEvent } from './access-store.js';
+import type { FullState, Write } from '../../ports/access.js';
+import { insertAuditEvent, postgresAccessIn } from './access-store.js';
 import { blobOrphans } from './orphans.js';
 import { changed, one, rows, transaction, type Sql } from './sql.js';
 
@@ -56,16 +57,21 @@ async function dropUpload(sql: Sql, id: string, drop: string): Promise<string[]>
 
 type Belongs = (upload: PendingUpload) => boolean;
 
-async function remove(
-  sql: Sql,
-  projectId: string,
-  belongs: Belongs,
-  record: AuditEvent,
-): Promise<ProjectRemovalResult> {
+interface Removing {
+  projectId: string;
+  belongs: Belongs;
+  record: AuditEvent;
+  lost: (state: FullState) => Write[];
+}
+
+async function remove(sql: Sql, removing: Removing): Promise<ProjectRemovalResult> {
+  const { projectId, belongs, record, lost } = removing;
+  const access = postgresAccessIn(sql);
   const mine = (await rows<PendingUpload>(sql, q.pending)).filter(belongs);
   if (mine.some((upload) => upload.state === 'open')) return { kind: 'busy' };
   if ((await one(sql, q.exists, [projectId])) === undefined) return { kind: 'missing' };
   const refused = mine.map((upload) => upload.id);
+  const revocations = lost(await access.state(record.at));
   const sealed = await column(sql, q.uploads, projectId, 'id');
   const hashes = await column(sql, q.revisionHashes, projectId, 'sha256');
   // uploads.revision_id and revisions.upload_id name each other: unlink before deleting.
@@ -88,11 +94,13 @@ async function remove(
   ];
   for (const step of [...designSteps, q.dropGrants, q.dropProject]) await sql.query(step, [projectId]);
   await insertAuditEvent(sql, record);
+  await access.apply(revocations);
   return { kind: 'removed', refused, orphans: await blobOrphans(sql, hashes) };
 }
 
 export function postgresProjectRemoval(pool: pg.Pool): ProjectRemoval {
   return {
-    remove: (projectId, belongs, record) => transaction(pool, (sql) => remove(sql, projectId, belongs, record)),
+    remove: (projectId, belongs, record, lost) =>
+      transaction(pool, (sql) => remove(sql, { projectId, belongs, record, lost })),
   };
 }

@@ -83,15 +83,14 @@ again at the next start, and the sample is not installed meanwhile; the line giv
 | `project_not_found`        | 404    | No such project, or you have no role on it.                              |
 | `session_ended`            | 401    | This browser's session ended: signed out, expired or access removed.     |
 | `owner_only`               | 403    | Only the Owner changes an Admin, and nobody changes the Owner's role.    |
-| `invalid_access_rule`      | 400    | Not an email or `@domain`, a wildcard, or the owner's own (`reason`).    |
-| `access_rule_exists`       | 409    | That email or domain is already allowed.                                 |
-| `access_rules_full`        | 409    | The installation holds 1,000 rules. Remove one first.                    |
-| `access_rules_need_network`| 409    | Invitations need a network installation.                                 |
-| `already_member`           | 409    | They are a member already. Change their role in **Members**.             |
-| `not_signed_in`            | 409    | Admin is given only to a person who has signed in.                       |
-| `no_access_left`           | 409    | That change leaves the person no access. Remove them instead. |
-| `installation_admin`       | 409    | An installation Admin already holds every project. |
-| `member_not_found`         | 404    | That member was removed already. Reload Installation.                    |
+| `already_member` | 409 | They are in the organisation already. Change their role there. |
+| `no_access_left` | 409 | That change leaves the person no role there. Remove them instead. |
+| `installation_admin` | 409 | The Owner and installation Admins already hold every project. |
+| `member_not_found` | 404 | No one to change or add. Adding by email: they must have signed in. |
+| `organisation_not_found` | 404 | No such organisation, or you have no role in it. |
+| `organisation_not_empty` | 409 | It still holds projects. Move or remove them first. |
+| `last_organisation` | 409 | The last organisation cannot be deleted. |
+| `same_organisation` | 409 | The project is already there. |
 | `exchange_refused`       | 403    | A session was asked for from outside the installation's own page.        |
 | `csrf_invalid`           | 403    | A browser write lacked the CSRF token or the exact `Origin`. Reload.     |
 | `cross_site`             | 403    | The request came from another site.                                      |

@@ -7,7 +7,7 @@ export const projectMembersResponseSchema = {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://raw.githubusercontent.com/beetlestance/beetle-design/main/contracts/schemas/project-members-response.schema.json",
   "title": "ProjectMembersResponse",
-  "description": "Everyone with a role on the project, and the role that applies. For its Admins.",
+  "description": "Everyone with a role on the project. For its Admins.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -22,22 +22,19 @@ export const projectMembersResponseSchema = {
         "additionalProperties": false,
         "required": [
           "id",
-          "status",
           "name",
           "email",
-          "role"
+          "emailVerified",
+          "installation",
+          "organisationRole",
+          "projectRole",
+          "role",
+          "you"
         ],
         "properties": {
           "id": {
             "type": "string",
-            "pattern": "^(user:[0-9a-f]{16}|[A-Za-z0-9_-]{1,64})$"
-          },
-          "status": {
-            "enum": [
-              "active",
-              "invited",
-              "blocked"
-            ]
+            "pattern": "^user:[0-9a-f]{16}$"
           },
           "name": {
             "oneOf": [
@@ -63,15 +60,63 @@ export const projectMembersResponseSchema = {
               }
             ]
           },
+          "emailVerified": {
+            "type": "boolean"
+          },
+          "installation": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "enum": [
+                  "owner",
+                  "admin"
+                ]
+              }
+            ]
+          },
+          "organisationRole": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "enum": [
+                  "admin",
+                  "reviewer",
+                  "viewer"
+                ]
+              }
+            ],
+            "description": "The role on the project's organisation; it cannot be changed here."
+          },
+          "projectRole": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "enum": [
+                  "admin",
+                  "reviewer",
+                  "viewer"
+                ]
+              }
+            ],
+            "description": "The role on this project alone, which PUT and DELETE change."
+          },
           "role": {
             "enum": [
               "owner",
               "admin",
               "reviewer",
-              "viewer",
-              "none"
+              "viewer"
             ],
-            "description": "`none`: the role on the project was taken away and nothing else gives one."
+            "description": "What applies: the highest."
+          },
+          "you": {
+            "type": "boolean"
           }
         }
       }

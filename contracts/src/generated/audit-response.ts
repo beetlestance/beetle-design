@@ -87,7 +87,13 @@ export const auditResponseSchema = {
               "client_registered",
               "consent_given",
               "consent_refused",
-              "token_issued"
+              "token_issued",
+              "joined",
+              "member_added",
+              "organisation_created",
+              "organisation_renamed",
+              "organisation_deleted",
+              "project_moved"
             ]
           },
           "actor": {

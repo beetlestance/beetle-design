@@ -10,6 +10,8 @@ import type { Settings } from './settings.js';
 export interface Push {
   design?: string | undefined;
   revision?: string | undefined;
+  /** Where a new project goes. */
+  organisation?: string | undefined;
   format: string;
   dryRun: boolean;
   keep: boolean;
@@ -40,7 +42,8 @@ export async function settled(at: Settings, id: string): Promise<Status> {
 
 async function sendZip(at: Settings, file: string, push: Push) {
   const query = new URLSearchParams();
-  const asked = { project: at.project, design: push.design, revision: push.revision };
+  const { design, revision, organisation } = push;
+  const asked = { project: at.project, organisation, design, revision };
   for (const [name, value] of Object.entries(asked)) if (value !== undefined) query.set(name, value);
   if (push.dryRun) query.set('dryRun', 'true');
   if (push.keep) query.set('keep', 'true');
@@ -69,7 +72,8 @@ export async function push(at: Settings, path: string | undefined, options: Push
   const problem = misuse(at, found.isDirectory(), options);
   if (problem) throw wrong(problem);
   if (found.isDirectory()) {
-    const id = await sendFolder(at, path, { project: at.project, design: options.design });
+    const { design, organisation } = options;
+    const id = await sendFolder(at, path, { project: at.project, organisation, design });
     return options.noWait ? sendJson(at, 'GET', `/uploads/${id}`) : settled(at, id);
   }
   const answer = await sendZip(at, path, options);

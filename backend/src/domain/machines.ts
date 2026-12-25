@@ -1,7 +1,8 @@
 /* Service accounts (decision 022, stage 3): machines whose identity belongs to the sign-in
    provider. No secret is stored. A service account holds no role: its permissions alone grant
-   read, upload and design edits on every project that exists, and never a comment or decision. */
-import type { ProjectRole, Standing } from './access.js';
+   read, upload and design edits on every project of the organisations it reaches, and never a
+   comment or decision. */
+import type { ProjectRef, ProjectRole, Standing } from './access.js';
 
 export const machinePermissions = ['read', 'upload', 'edit_designs'] as const;
 export type MachinePermission = (typeof machinePermissions)[number];
@@ -27,6 +28,8 @@ export interface ServiceAccount {
   clientId: string | null;
   name: string;
   permissions: MachinePermission[];
+  /** The organisations whose projects it reaches; null: every one, later ones too. */
+  organisations: string[] | null;
   disabled: boolean;
   createdAt: string;
   lastUsedAt: string | null;
@@ -55,11 +58,21 @@ export const serviceIdsIn = (actors: Iterable<string | null>): string[] =>
 export const orderedPermissions = (chosen: readonly string[]): MachinePermission[] =>
   machinePermissions.filter((permission) => permission === 'read' || chosen.includes(permission));
 
-/** What the route checks see for a machine: a role on each project that exists and nothing on the
-    installation, so it creates no project. Which routes it reaches is its permissions. */
-export function machineStanding(permissions: readonly MachinePermission[], projects: readonly string[]): Standing {
+/** What the route checks see for a machine: a role on each project it reaches and nothing on the
+    installation or an organisation, so it creates no project. Which routes it reaches is its
+    permissions. */
+export function machineStanding(
+  { permissions, organisations }: Pick<ServiceAccount, 'permissions' | 'organisations'>,
+  projects: readonly Pick<ProjectRef, 'id' | 'organisation'>[],
+): Standing {
   const role: ProjectRole = permissions.some((permission) => permission !== 'read') ? 'admin' : 'viewer';
-  return { installation: null, every: null, projects: new Map(projects.map((project) => [project, role])) };
+  const reached = projects.filter((p) => organisations === null || organisations.includes(p.organisation));
+  return {
+    installation: null,
+    organisations: new Map(),
+    projects: new Map(reached.map((project) => [project.id, role])),
+    seen: new Set(organisations ?? projects.map((project) => project.organisation)),
+  };
 }
 
 /** Whether two issuer strings name the same issuer URL (a bare origin may end in a slash). */

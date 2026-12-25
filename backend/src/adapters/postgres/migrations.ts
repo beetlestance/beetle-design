@@ -3,10 +3,11 @@
    applied. Step 1 is SQLite's schema 10 (adapters/sqlite/migrations.ts) in one step; each later step
    mirrors one of SQLite's, so the import (`import-sqlite.ts`) copies table for table. Text columns use the "C" collation, ordering bytes
    as SQLite does, whatever the database's locale; times stay ISO 8601 text, as in SQLite. */
+import { organisationsStep, type Step } from './organisations-step.js';
 
 const t = 'text COLLATE "C"';
 
-export const migrations: readonly string[] = [
+export const migrations: readonly Step[] = [
   `CREATE TABLE projects (
      id ${t} PRIMARY KEY,
      name ${t} NOT NULL CHECK (char_length(name) BETWEEN 1 AND 120),
@@ -350,12 +351,15 @@ export const migrations: readonly string[] = [
    CREATE INDEX direction_files_by_sha256 ON direction_files(sha256);
    ALTER TABLE design_comments ADD COLUMN direction ${t};
    DROP TABLE pairs;`,
+  // 12: organisations, and joining without invites.
+  organisationsStep,
 ];
 
 export const schemaVersion = migrations.length;
 
 /** Every table still used, parents before children: the import's copy order. */
 export const tables = [
+  'organisations',
   'projects',
   'tokens',
   'blobs',
@@ -368,7 +372,7 @@ export const tables = [
   'pairing_codes',
   'reviews',
   'users',
-  'access_rules',
+  'organisation_grants',
   'grants',
   'audit_events',
   'design_versions',

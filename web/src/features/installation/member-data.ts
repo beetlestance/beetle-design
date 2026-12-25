@@ -1,47 +1,28 @@
-/* The Members tab's reads, writes and wording (decision 022, stage 3): people and invited emails,
-   and the access rules that say who else may sign in. */
+/* People and their roles: the reads and wording that Installation's Members and an organisation's
+   screen share, and one change to who may do what. */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import {
-  checkAccessRuleRemovalResponse,
-  checkAccessRulesResponse,
-  checkMemberRemovalResponse,
-  checkMembersResponse,
-  type AccessRulesResponse,
-  type MembersResponse,
-  type ProjectsResponse,
-} from '@beetle-design/contracts';
-import { ApiError, csrfToken, getJson, write } from '../../app/api.js';
+import { checkMembersResponse, type MembersResponse } from '@beetle-design/contracts';
+import { ApiError, getJson } from '../../app/api.js';
 
 export type Member = MembersResponse['members'][number];
-export type Rule = AccessRulesResponse['rules'][number];
-export type Project = ProjectsResponse['projects'][number];
-export type ProjectRole = Exclude<NonNullable<Member['role']>, 'owner'>;
-/** What the role picker offers: a role on every project, or only chosen projects. */
+export type ProjectRole = NonNullable<Member['organisations'][number]['role']>;
+/** A role on every project of an organisation, or only chosen projects. */
 export type Choice = ProjectRole | 'chosen';
 
 export const useMembers = () =>
   useQuery({ queryKey: ['members'], queryFn: () => getJson('/members', checkMembersResponse) });
 
-export const useRules = () =>
-  useQuery({ queryKey: ['access-rules'], queryFn: () => getJson('/access-rules', checkAccessRulesResponse) });
-
 export const roleNames: Record<ProjectRole, string> = { admin: 'Admin', reviewer: 'Reviewer', viewer: 'Viewer' };
 
-export const choices: { value: Choice; name: string; help: string }[] = [
-  { value: 'admin', name: 'Admin', help: 'Judge, upload, import and edit designs; settings, members and audit' },
-  { value: 'reviewer', name: 'Reviewer', help: 'Comment, resolve, reopen and decide' },
-  { value: 'viewer', name: 'Viewer', help: 'Read and export comments' },
-  { value: 'chosen', name: 'Chosen projects', help: 'No access except the projects you pick' },
-];
+export const roleHelp: Record<ProjectRole, string> = {
+  admin: 'Also projects, uploads and this organisation’s people',
+  reviewer: 'Comment, resolve, reopen and decide',
+  viewer: 'Read and export comments',
+};
 
-export const choiceOf = (member: Member): Choice => (member.role && member.role !== 'owner' ? member.role : 'chosen');
-
-/** An Admin of the installation or of any project: only the Owner changes them. */
-export const holdsAdmin = (member: Member) =>
-  member.role === 'admin' || member.projects.some((project) => project.role === 'admin');
-
-export const memberLabel = (member: Member) => member.name ?? member.email ?? 'Member';
+export const memberLabel = (member: { name: string | null; email: string | null }) =>
+  member.name ?? member.email ?? 'Member';
 
 export const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
@@ -58,21 +39,14 @@ export function when(at: string | null): string {
   return day.format(date);
 }
 
-export const nameOfProject = (projects: readonly Project[], id: string) =>
-  projects.find((project) => project.id === id)?.name ?? id;
-
-/** The Projects cell: "All projects", with any higher role on a project, or each chosen project. */
-export function projectsText(member: Member, projects: readonly Project[]): string {
-  const own = member.projects.map(
-    (p) => `${nameOfProject(projects, p.id)}: ${p.role === 'none' ? 'no access' : roleNames[p.role]}`,
-  );
-  if (member.role === 'owner' || member.role === 'admin') return 'All projects';
-  if (member.role) return ['All projects', ...own].join(' · ');
-  return own.length > 0 ? own.join(' · ') : 'No projects';
-}
+/** A person's roles, organisation by organisation. */
+export const organisationsText = (member: Pick<Member, 'organisations'>) =>
+  member.organisations.map((o) => `${o.name}: ${o.role ? roleNames[o.role] : 'chosen projects'}`).join(' · ');
 
 export const problemOf = (error: unknown): string =>
   error instanceof ApiError ? error.message : 'Beetle Design is not answering.';
+
+const stale = ['members', 'organisation-members', 'organisations', 'audit', 'session'];
 
 /** One change to who may do what: every list that shows access is read again after it. */
 export function useAccessChange<Input>(change: (input: Input) => Promise<string>) {
@@ -82,10 +56,7 @@ export function useAccessChange<Input>(change: (input: Input) => Promise<string>
     mutationFn: change,
     onMutate: () => setDone(''),
     onSuccess: setDone,
-    onSettled: () =>
-      Promise.all(
-        ['members', 'access-rules', 'audit', 'session'].map((key) => client.invalidateQueries({ queryKey: [key] })),
-      ),
+    onSettled: () => Promise.all(stale.map((key) => client.invalidateQueries({ queryKey: [key] }))),
   });
   return {
     run: mutation.mutateAsync,
@@ -94,21 +65,4 @@ export function useAccessChange<Input>(change: (input: Input) => Promise<string>
     problem: mutation.error ? problemOf(mutation.error) : '',
     reset: mutation.reset,
   };
-}
-
-const signedOut = (n: number) => (n > 0 ? ` ${plural(n, 'browser was', 'browsers were')} signed out.` : '');
-
-export async function removeMember(member: Member): Promise<string> {
-  const init = { method: 'DELETE', csrf: await csrfToken() };
-  const path = `/members/${encodeURIComponent(member.id)}`;
-  const { sessionsEnded, blocked } = await write(path, init, checkMemberRemovalResponse);
-  const note = blocked ? ' A domain still admits them, so they are blocked until allowed again.' : '';
-  return `Removed ${memberLabel(member)}.${signedOut(sessionsEnded)}${note}`;
-}
-
-export async function removeRule(rule: Rule): Promise<string> {
-  const init = { method: 'DELETE', csrf: await csrfToken() };
-  const path = `/access-rules/${encodeURIComponent(rule.id)}`;
-  const { sessionsEnded } = await write(path, init, checkAccessRuleRemovalResponse);
-  return `Removed @${rule.value}.${signedOut(sessionsEnded)}`;
 }

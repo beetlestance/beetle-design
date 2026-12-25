@@ -7,7 +7,7 @@ setting its variable; an empty value is unset, so Compose passes every name thro
 
 | Data | Default | With the service |
 | --- | --- | --- |
-| Metadata (projects, revisions, uploads, blobs and images, reviews, token hashes, session hashes, people, access rules, roles, audit) | `backend/design.sqlite` on the volume | `BEETLE_DESIGN_POSTGRES_URL` |
+| Metadata (projects, revisions, uploads, blobs and images, reviews, token hashes, session hashes, organisations, people, roles, audit) | `backend/design.sqlite` on the volume | `BEETLE_DESIGN_POSTGRES_URL` |
 | Committed files and thumbnails | `blobs/sha256/ab/cd/<hash>` on the volume | `<prefix>/blobs/<hash>` with `BEETLE_DESIGN_S3_BUCKET` |
 | Pending sign-ins, session-start rate limit | Process memory | `BEETLE_DESIGN_REDIS_URL` |
 | Upload and import staging, sample markers | Volume (`staging/`, `backend/`) | Volume, always |
@@ -26,12 +26,12 @@ Code: `adapters/sqlite/`, `adapters/postgres/`, `bootstrap/database.ts`, `stores
 is asynchronous and has one adapter for each.
 
 - **SQLite**: `node:sqlite`, WAL, `synchronous = FULL`, schema version `PRAGMA user_version`,
-  now 20 (`migrations.ts`). Runs on the backend's main thread.
+  now 21 (`migrations.ts`). Runs on the backend's main thread.
 - **PostgreSQL**: `postgres://` or `postgresql://` URL, at most one query parameter `sslmode`.
   Any `sslmode` other than `disable` uses TLS and checks certificate and host name (private CA
   via `NODE_EXTRA_CA_CERTS`). `BEETLE_DESIGN_POSTGRES_SCHEMA` (default `public`) gives one
   schema per installation; the backend creates a missing one. Schema version in
-  `beetle_design_migrations`, now 11 (= SQLite 20). Text columns use `"C"` collation; times are
+  `beetle_design_migrations`, now 12 (= SQLite 21). Text columns use `"C"` collation; times are
   ISO 8601 text. Pool of 10, idle 30 s, 5 s wait; an unreachable database answers 500.
 - **Migrations**: all missing steps in one transaction (SQLite `BEGIN IMMEDIATE`, PostgreSQL
   under a session advisory lock). A failure leaves the previous release's schema; a newer

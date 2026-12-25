@@ -87,6 +87,11 @@ const direction: Parameter = {
 
 const reads: AgentTool[] = [
   { name: 'list_projects', operation: 'listProjects', description: 'The projects you can see, each with its kind.' },
+  {
+    name: 'list_organisations',
+    operation: 'listOrganisations',
+    description: 'The organisations you can see; a new project goes into one of them.',
+  },
   { name: 'read_design', operation: 'readDesign', description: 'A design’s versions and who is editing it.' },
   {
     name: 'read_outline',

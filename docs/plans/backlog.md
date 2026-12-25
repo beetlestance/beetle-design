@@ -15,9 +15,9 @@ Open work that is not on the [roadmap](roadmap.md), one line each. Shipped behav
   fields covers only the field it names; findings cannot be grouped by condition.
 - A pinned browser on the server (about 1 GB of memory) that runs the same checks for agents with nobody
   watching, and gives everyone one reference result. Left out of D3 until it is needed.
-- Access: a project Admin who is not an installation Admin manages that project's people through
-  the API only (no screen); removing a project leaves a rule that covered only it empty; a
-  service account cannot create a project (a CI's first upload needs it to exist).
+- Access: a project Admin who is not an organisation Admin manages that project's people through
+  the API only (no screen); a service account cannot create a project (a CI's first upload needs
+  it to exist); organisations and members have no command or MCP tool (browser only).
 - MCP sign-in: Client ID Metadata Documents (a client named by a URL the server fetches), which
   the MCP specification prefers to open registration.
 - Behind a TLS proxy every visitor shares one address, so per-address limits (sign-in exchanges,

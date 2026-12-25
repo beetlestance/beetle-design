@@ -12,6 +12,8 @@ export interface Upload {
   designVersion: string | null;
   files: FileEntry[];
   createdAt: string;
+  /** The organisation the project is in, or goes into when new; null takes the oldest. */
+  organisation: string | null;
 }
 
 /** A refusal the client can act on: a stable code, a sentence and the HTTP status. */

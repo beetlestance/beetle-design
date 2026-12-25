@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/beetlestance/beetle-design/main/contracts/schemas/member-lookup-response.schema.json",
+  "title": "MemberLookupResponse",
+  "description": "Whether the person with this email can be added. Nothing else is said.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["addable"],
+  "properties": {
+    "addable": {
+      "type": "boolean"
+    }
+  }
+}

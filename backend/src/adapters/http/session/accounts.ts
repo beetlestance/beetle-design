@@ -4,7 +4,7 @@
    do is read from the database on every request. */
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { browserSummary } from '@beetle-design/contracts';
-import { accessIndex, ownerStanding, standingOf, type Standing, type User } from '../../../domain/access.js';
+import { ownerStanding, standingOf, type ProjectRef, type Standing, type User } from '../../../domain/access.js';
 import type { Token, TokenPermission } from '../../../domain/tokens.js';
 import type { MachineStore } from '../../../ports/machines.js';
 import type { MachineVerifier } from '../../../ports/machine-tokens.js';
@@ -25,12 +25,12 @@ export interface SessionOptions {
   access: 'local' | 'network';
   now: () => Date;
   newId: () => string;
-  /** People, access rules, grants and the audit list. */
+  /** People, organisations, grants and the audit list. */
   people: AccessStore;
   /** Personal access tokens. */
   tokens: TokenStore;
-  /** Every project's id and name, for the audit rows of access changes. */
-  projects: () => Promise<{ id: string; name: string }[]>;
+  /** Every project with its organisation. */
+  projects: () => Promise<ProjectRef[]>;
   /** Service accounts and the machines seen. */
   machines: MachineStore;
   /** Set when service accounts are on: a network installation with an API audience. */
@@ -110,7 +110,7 @@ export function accounts(options: SessionOptions) {
   const personFor = async (actor: string) => {
     const state = await options.people.stateFor(actor);
     const user = state.users[0];
-    return { user, standing: user && standingOf(accessIndex(state), user) };
+    return { user, standing: user && standingOf(state, user) };
   };
 
   /** The caller of a live session, or undefined when nothing admits its account any more. */

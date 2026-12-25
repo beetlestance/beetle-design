@@ -68,6 +68,9 @@ beetle-design push ./my-bundle --design v3        # built from version v3 of the
 
 It waits until the screenshots are published, and says why when they are refused.
 
+A new project goes into the oldest organisation you are an Admin of. `--organisation <id>` on
+`push` or `design create` chooses another; `beetle-design organisations` lists the ids.
+
 ## Work with a design's files
 
 ```sh

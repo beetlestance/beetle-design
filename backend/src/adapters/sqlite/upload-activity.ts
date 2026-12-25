@@ -9,6 +9,7 @@ interface ActivityRow {
   id: string;
   state: 'open' | 'refused';
   project: string | null;
+  organisation: string | null;
   reason: string | null;
   createdAt: string;
   productName: string | null;
@@ -21,7 +22,7 @@ interface ActivityRow {
 
 // A file has arrived when its blob is stored, whether this upload sent it or an earlier one did.
 const listQuery = `
-  SELECT u.id, u.state, u.project, u.reason, u.created_at AS createdAt,
+  SELECT u.id, u.state, u.project, u.organisation_id AS organisation, u.reason, u.created_at AS createdAt,
          u.product_name AS productName, u.revision_label AS revisionLabel,
          COUNT(f.path) AS files, COALESCE(SUM(f.size), 0) AS bytes,
          COUNT(b.sha256) AS filesReceived,
@@ -52,6 +53,7 @@ const activityOf = (row: ActivityRow): StoredActivity => ({
   state: row.state,
   createdAt: row.createdAt,
   project: row.project,
+  organisation: row.organisation,
   product:
     row.productName !== null && row.revisionLabel !== null
       ? { name: row.productName, revision: row.revisionLabel }

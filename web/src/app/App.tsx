@@ -1,15 +1,17 @@
 import { QueryCache, QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { createBrowserRouter, Navigate, RouterProvider, useLocation, type RouteObject } from 'react-router-dom';
+import { createBrowserRouter, Navigate, Outlet, RouterProvider, useLocation, type RouteObject } from 'react-router-dom';
+import { NoAccess } from '../components/NoAccess.js';
 import { ConsentPage } from '../features/consent/ConsentPage.js';
 import { DesignScreen } from '../features/design/DesignScreen.js';
 import { Home } from '../features/home/Home.js';
 import { Installation } from '../features/installation/Installation.js';
+import { OrganisationPage } from '../features/organisation/OrganisationPage.js';
 import { RefusedUpload } from '../features/home/RefusedUpload.js';
 import { SignInUnavailable } from '../features/home/SignInUnavailable.js';
 import { Review } from '../features/review/Review.js';
 import { TokensPage } from '../features/tokens/TokensPage.js';
 import { NotFound } from './NotFound.js';
-import { onSessionEnded } from './account.js';
+import { onSessionEnded, useAccount } from './account.js';
 
 /** Findings and Coverage became Checks; their addresses keep what the link says. */
 function ToChecks() {
@@ -17,7 +19,13 @@ function ToChecks() {
   return <Navigate replace to={{ pathname: '../checks', search }} relative="path" />;
 }
 
-export const routes: RouteObject[] = [
+/** Whoever has no role yet sees that and nothing else, at any address. */
+function Gate() {
+  const session = useAccount().data;
+  return session?.role === 'none' ? <NoAccess account={session.account} /> : <Outlet />;
+}
+
+const pages: RouteObject[] = [
   { path: '/', element: <Home /> },
   { path: '/projects/:project/review', element: <Review /> },
   { path: '/projects/:project/design', element: <DesignScreen view="matrix" /> },
@@ -29,10 +37,13 @@ export const routes: RouteObject[] = [
   { path: '/uploads/:upload', element: <RefusedUpload /> },
   { path: '/sign-in/unavailable', element: <SignInUnavailable /> },
   { path: '/installation', element: <Installation /> },
+  { path: '/organisations/:organisation', element: <OrganisationPage /> },
   { path: '/tokens', element: <TokensPage /> },
   { path: '/consent', element: <ConsentPage /> },
   { path: '*', element: <NotFound /> },
 ];
+
+export const routes: RouteObject[] = [{ element: <Gate />, children: pages }];
 
 export function makeQueryClient(): QueryClient {
   // One retry, then the page says the installation is not answering and offers Retry.

@@ -36,7 +36,7 @@ function settled(name: string, status: UploadStatus): UploadState {
 /** Upload screenshots: one .zip at a time. Its central directory says what it is: a bundle is read
     and sent from this page; Playwright output opens the import dialog; anything else is refused
     there, with nothing sent. Home's activity lists the upload once it has started. */
-export function useBundleUpload() {
+export function useBundleUpload(organisation?: string) {
   const client = useQueryClient();
   const [state, setState] = useState<UploadState>({ step: 'idle' });
   const refresh = useCallback(() => {
@@ -56,7 +56,7 @@ export function useBundleUpload() {
     },
     [refresh],
   );
-  const dialog = useImportDialog(follow);
+  const dialog = useImportDialog(follow, organisation);
 
   const send = useCallback(
     async (file: File) => {
@@ -65,11 +65,12 @@ export function useBundleUpload() {
       try {
         const source = fileSource(file);
         const files = await readBundle(source, (done, total) => setState({ step: 'reading', name, done, total }));
-        const status = await sendBundle(source, files, {
+        const on = {
           started: refresh,
-          sent: (sent, total) =>
+          sent: (sent: number, total: number) =>
             setState(sent === total ? { step: 'checking', name } : { step: 'sending', name, sent, total }),
-        });
+        };
+        const status = await sendBundle(source, files, on, organisation);
         setState(settled(name, status));
       } catch (error) {
         setState({ step: 'failed', name, message: messageOf(error) });
@@ -77,7 +78,7 @@ export function useBundleUpload() {
         refresh();
       }
     },
-    [refresh],
+    [refresh, organisation],
   );
 
   const { open, refuse } = dialog;

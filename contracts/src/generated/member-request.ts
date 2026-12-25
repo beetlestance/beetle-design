@@ -7,49 +7,27 @@ export const memberRequestSchema = {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://raw.githubusercontent.com/beetlestance/beetle-design/main/contracts/schemas/member-request.schema.json",
   "title": "MemberRequest",
-  "description": "Changes a member: their role on every project (chosen: none), their roles on chosen projects (replacing them), or allows a blocked person again.",
+  "description": "One change: the installation role (the Owner only; null takes Admin away) or blocking or allowing again.",
   "type": "object",
   "additionalProperties": false,
-  "minProperties": 1,
+  "required": [],
   "properties": {
-    "role": {
-      "enum": [
-        "admin",
-        "reviewer",
-        "viewer",
-        "chosen"
+    "installation": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "const": "admin"
+        }
       ]
     },
-    "projects": {
-      "type": "array",
-      "maxItems": 1000,
-      "items": {
-        "type": "object",
-        "additionalProperties": false,
-        "required": [
-          "id",
-          "role"
-        ],
-        "properties": {
-          "id": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 200
-          },
-          "role": {
-            "enum": [
-              "admin",
-              "reviewer",
-              "viewer"
-            ]
-          }
-        }
-      }
-    },
     "blocked": {
-      "const": false
+      "type": "boolean"
     }
-  }
+  },
+  "minProperties": 1,
+  "maxProperties": 1
 } as const;
 
 export type MemberRequest = FromSchema<typeof memberRequestSchema>;

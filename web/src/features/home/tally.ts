@@ -39,10 +39,11 @@ function headline(t: Tally): string | undefined {
 }
 
 function rest(t: Tally): string[] {
-  const parts = t.openComments > 0 ? [counted(t.openComments, 'open comment')] : [];
-  if (t.fixedComments > 0) parts.push(`${counted(t.fixedComments, 'fixed comment')} to check`);
+  const parts: string[] = [];
   if (t.none > 0 && !(t.none === t.total && t.openComments === 0))
     parts.push(`${t.none.toLocaleString()} of ${t.total.toLocaleString()} not decided`);
+  if (t.openComments > 0) parts.push(counted(t.openComments, 'open comment'));
+  if (t.fixedComments > 0) parts.push(`${counted(t.fixedComments, 'fixed comment')} to check`);
   return parts;
 }
 

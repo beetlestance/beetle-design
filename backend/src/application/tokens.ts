@@ -1,7 +1,14 @@
 /* Listing, creating and revoking personal access tokens (decision 022, stage 3). A person manages
    their own; the installation's Admins see and revoke everyone's and never see a secret. Each
    change and its audit row are planned from the state and applied in one transaction. */
-import { accessIndex, runsInstallation, standingOf, type AccessState, type Standing } from '../domain/access.js';
+import {
+  hasAccess,
+  noStanding,
+  runsInstallation,
+  standingOf,
+  type AccessState,
+  type Standing,
+} from '../domain/access.js';
 import { directoryOf, personOf } from '../domain/people.js';
 import {
   grantable,
@@ -68,8 +75,16 @@ export async function listTokens(deps: TokenDeps, editor: Editor, request: Token
 export function standingNow(state: AccessState, editor: Editor): Standing | undefined {
   if (editor.standing.installation === 'owner') return editor.standing;
   const user = state.users.find((found) => found.actor === editor.actor);
-  return user && standingOf(accessIndex(state), user);
+  const standing = user && standingOf(state, user);
+  return standing && hasAccess(standing) ? standing : undefined;
 }
+
+/** The editor as this transaction finds them. A request's body may be held for minutes, so no
+    change is judged on what they held when it began. */
+export const editorNow = (state: AccessState, editor: Editor): Editor => ({
+  ...editor,
+  standing: standingNow(state, editor) ?? noStanding,
+});
 
 export interface TokenRequest {
   name: string;
@@ -145,9 +160,10 @@ export async function createToken(
 }
 
 /** Revokes a token of one's own, or, for the installation's Admins, anyone's but the Owner's. */
-export function revokeToken(deps: TokenDeps, editor: Editor, id: string) {
+export function revokeToken(deps: TokenDeps, asked: Editor, id: string) {
   const at = deps.now().toISOString();
   return deps.access.change<Outcome<null>>(at, (state) => {
+    const editor = editorNow(state, asked);
     const token = state.tokens.find((found) => found.id === id);
     const mine = token?.owner === ownerKey(editor);
     if (!token || (!mine && !runsInstallation(editor.standing)))

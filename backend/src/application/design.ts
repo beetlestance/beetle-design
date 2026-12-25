@@ -131,10 +131,15 @@ export interface NewDesign {
   files: readonly DesignText[];
   message: string | null;
   by: string;
+  /** The organisation a new project goes into; null takes the oldest. */
+  organisation: string | null;
 }
 
 /** Creates a design from checked files as its first named version, v1. */
-export async function createDesign(deps: DesignDeps, design: NewDesign): Promise<Outcome<'created' | 'taken'>> {
+export async function createDesign(
+  deps: DesignDeps,
+  design: NewDesign,
+): Promise<Outcome<'created' | 'taken' | 'elsewhere'>> {
   const problems = designProblems(design.files);
   if (problems.length)
     return fail(422, 'design_invalid', `The design's files were refused: ${problems.map(describeProblem).join('; ')}`);
@@ -142,7 +147,7 @@ export async function createDesign(deps: DesignDeps, design: NewDesign): Promise
   const at = deps.runtime.now().toISOString();
   const id = deps.runtime.newId();
   const result = await deps.designs.create(
-    { id: design.id, name: design.name },
+    { id: design.id, name: design.name, organisation: design.organisation },
     { id, named: true, message: design.message, by: design.by, at, files: refs(files) },
   );
   if (result === 'created') await ensureStored(deps, files);
@@ -153,7 +158,7 @@ export async function createDesign(deps: DesignDeps, design: NewDesign): Promise
 export async function nameNewVersion(
   deps: DesignDeps,
   projectId: string,
-  next: Omit<NewDesign, 'id' | 'name'>,
+  next: Omit<NewDesign, 'id' | 'name' | 'organisation'>,
 ): Promise<Outcome<'appended' | 'current' | 'stale' | 'missing'>> {
   const problems = designProblems(next.files);
   if (problems.length)
