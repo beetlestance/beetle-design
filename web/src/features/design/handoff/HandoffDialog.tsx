@@ -153,13 +153,14 @@ function Body({ choice, version, onChange }: { choice: Choice; version: string; 
 }
 
 function footLine(choice: Choice, download: ReturnType<typeof useDownload>, version: string): string {
-  const { query, screens, chosen } = choice;
+  const { query, screens, chosen, all } = choice;
   if (!query.data) return '';
   if (download.isError) return `Not downloaded. ${download.error.message}`;
   if (download.isPending) return 'Making the .zip';
   if (download.isSuccess) return `Downloaded ${download.data}.`;
   if (chosen.length === 0) return `No screen is approved at ${version}. Approve one, or include them.`;
-  return `${chosen.length} of ${plural(screens.length, 'screen')}`;
+  const of = `${chosen.length} of ${plural(screens.length, 'screen')}`;
+  return all ? `${of}, approved or not.` : `${of} ${chosen.length === 1 ? 'is' : 'are'} approved at ${version}.`;
 }
 
 export function HandoffDialog({ project, version, onClose, returnFocus }: HandoffDialogProps) {

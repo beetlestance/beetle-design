@@ -99,45 +99,46 @@
   color: var(--body);
 }
 /* In the narrow menu as well, so these outrank .more-menu button. */
-:is(.dz-pop, .more-menu) button.dz-vrow {
+:is(.dz-pop, .more-menu) button:is(.dz-vrow, .dz-vact) {
   display: flex;
   flex: none;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--space-4);
+  align-items: center;
+  gap: var(--space-14);
   width: 100%;
-  padding: var(--space-10);
+  min-height: 34px;
+  padding: var(--space-6) var(--space-10);
   border: 0;
   border-radius: var(--r-sm);
   background: none;
-  color: var(--body);
+  color: var(--ink);
   font: var(--weight-regular) var(--font-size-13)/1.35 var(--sans);
   text-align: left;
   cursor: pointer;
 }
-:is(.dz-pop, .more-menu) button.dz-vrow:hover {
+:is(.dz-pop, .more-menu) button:is(.dz-vrow, .dz-vact):hover {
   background: var(--hover);
 }
 :is(.dz-pop, .more-menu) button.dz-vrow[aria-checked='true'] {
   background: var(--press);
-  box-shadow: inset 0 0 0 1px var(--ring-strong);
 }
-.more-menu button.dz-vrow[aria-checked='true']::after {
-  content: none;
+:is(.dz-pop, .more-menu) button.dz-vrow[aria-checked='true']::after {
+  content: '✓';
+  margin-left: auto;
 }
-.dz-vhead {
-  display: flex;
-  align-items: center;
-  gap: var(--space-8);
-  color: var(--ink);
-  font-size: var(--font-size-14);
+:is(.dz-pop, .more-menu) button.dz-vrow b {
+  flex: none;
+  min-width: 26px;
 }
-.dz-vmsg {
-  color: var(--ink);
+:is(.dz-pop, .more-menu) button.dz-vact.is-main {
+  font-weight: var(--weight-strong);
 }
 .dz-vmeta {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-size: var(--font-size-12);
-  color: var(--mute);
+  color: var(--body);
 }
 /* Run is a mode: pressed, it is as strong as a chosen tab. */
 .dz-pos {
@@ -159,7 +160,7 @@
 .dz-fit {
   flex: 1;
   display: flex;
-  justify-content: center;
+  justify-content: safe center;
   align-items: flex-start;
   min-width: 0;
   min-height: 0;
@@ -718,20 +719,6 @@
 }
 
 /* Compare. */
-:is(.dz-pop, .more-menu) button.dz-vcompare {
-  width: 100%;
-  padding: var(--space-2) var(--space-10) var(--space-8);
-  border: 0;
-  background: none;
-  color: var(--body);
-  font: var(--weight-regular) var(--font-size-12) var(--sans);
-  text-align: left;
-  text-decoration: underline;
-  cursor: pointer;
-}
-:is(.dz-pop, .more-menu) button.dz-vcompare:hover {
-  color: var(--ink);
-}
 .dz-stage.is-compare {
   padding-left: 340px;
 }
@@ -742,6 +729,10 @@
 .dz-rail.dz-changes {
   width: 308px;
   overflow: auto;
+}
+/* The rail scrolls to the change on screen; the Theme select keeps its height. */
+.dz-changes > .st-select {
+  flex: none;
 }
 .dz-changes p {
   margin: 0 var(--space-2) var(--space-8);
@@ -827,4 +818,210 @@
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+/* The surround the reader chose, shared with screenshot Review. The page behind takes it too, for
+   what a zoomed board's clip leaves out. */
+.dz-stage.surround-mid {
+  background: var(--stage-mid);
+  --cap-dark: var(--cap-mid);
+  --cap-dark-strong: var(--cap-mid-strong);
+}
+.dz-stage.surround-light {
+  background: var(--stage-light);
+  --cap-dark: var(--cap-light);
+  --cap-dark-strong: var(--cap-light-strong);
+}
+body:has(.dz-stage.surround-dark) {
+  background: var(--stage-dark);
+}
+body:has(.dz-stage.surround-mid) {
+  background: var(--stage-mid);
+}
+body:has(.dz-stage.surround-light) {
+  background: var(--stage-light);
+}
+.dz-stage.is-norail {
+  padding-left: var(--space-24);
+}
+
+/* A zoomed board stops at the panels instead of running under them. */
+@media (min-width: 761px) {
+  .dz-stage.is-panned {
+    --clip-left: 264px;
+    --clip-right: 0px;
+    --clip-bottom: 76px;
+    clip-path: inset(calc(var(--stage-top) - 6px) var(--clip-right) var(--clip-bottom) var(--clip-left));
+  }
+  .dz-stage.is-panned.is-norail {
+    --clip-left: 0px;
+  }
+  .dz-stage.is-panned.is-compare:not(.is-norail) {
+    --clip-left: 332px;
+  }
+}
+@media (min-width: 1240px) {
+  .dz-stage.is-panned.is-talk {
+    --clip-right: 384px;
+  }
+}
+
+/* Below 1240 px the right panel stands under the picture, so the picture keeps its width. */
+@media (min-width: 761px) and (max-width: 1239px) {
+  .dz-stage.is-talk {
+    padding-right: var(--space-24);
+    padding-bottom: calc(44dvh + 12px);
+  }
+  .dz-stage.is-panned.is-talk {
+    --clip-bottom: 44dvh;
+  }
+  .rv.dz:has(> .dz-stage) .rv-comments {
+    top: 56dvh;
+    left: 264px;
+    width: auto;
+  }
+  .rv.dz:has(> .dz-stage.is-norail) .rv-comments {
+    left: var(--edge);
+  }
+}
+
+/* The right panel's head: Comments and Findings. */
+.rv-comments h2.pt-head {
+  min-width: 0;
+}
+.pt-tabs {
+  display: flex;
+  gap: var(--space-2);
+}
+.tab.pt-tab {
+  height: 32px;
+  padding: 0 var(--space-10);
+  white-space: nowrap;
+}
+.tab.pt-tab[aria-current='true'] {
+  background: var(--press);
+  box-shadow: var(--edge-field);
+  color: var(--ink);
+  font-weight: var(--weight-strong);
+}
+.cm-tools {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-left: auto;
+}
+.cm-was + .cm-tools {
+  margin-left: 0;
+}
+.cm-tools .cm-own {
+  margin-left: 0;
+}
+.cm-link {
+  flex-basis: 100%;
+  color: var(--body);
+  font-size: var(--font-size-12);
+  overflow-wrap: anywhere;
+}
+/* How a gone screen or element was: the old page, small and still. */
+.dz-then {
+  position: relative;
+  flex: none;
+  overflow: hidden;
+  border-radius: var(--r-sm);
+  background: var(--float);
+  box-shadow: inset 0 0 0 1px var(--ring);
+}
+.dz-then .dz-iframe {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
+/* Focus mode: the page only; Escape or f leaves it. */
+.rv:has(> .dz-stage.is-focus) > :is(.rv-top, .dz-rail, .rv-comments, .rv-dock-zone) {
+  display: none;
+}
+.dz-stage.is-focus {
+  padding: var(--space-24);
+  clip-path: none;
+}
+.dz-unfocus {
+  position: fixed;
+  z-index: 9;
+  right: var(--edge);
+  bottom: var(--edge);
+  opacity: 0.6;
+}
+.dz-unfocus:hover,
+.dz-unfocus:focus-visible {
+  opacity: 1;
+}
+
+/* Matrix: its sizes and surround stand above the grid, which has no bottom bar. */
+.dz-mx {
+  --surround: var(--stage-dark);
+  padding-bottom: var(--space-24);
+}
+.dz-mx.surround-mid {
+  --surround: var(--stage-mid);
+}
+.dz-mx.surround-light {
+  --surround: var(--stage-light);
+}
+.dz-mxbar {
+  position: sticky;
+  left: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-8) var(--space-14);
+  padding: var(--space-4) var(--space-2);
+}
+.dz-mxbar .dz-narrow {
+  display: none;
+}
+.dz-mx .dz-mxcells {
+  padding: var(--space-6);
+  border-radius: var(--r);
+  background: var(--surround);
+}
+.dz-mxnote {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4) var(--space-10);
+  margin: 0 0 var(--space-6);
+  color: var(--body);
+  font-size: var(--font-size-12);
+}
+.dz-mxnote .is-changes {
+  color: var(--fail);
+}
+.dz-mxnote .is-fixed {
+  color: var(--warn);
+}
+.dz-mxnote .is-approved {
+  color: var(--ok);
+}
+.dz-mxnone {
+  color: var(--body);
+  font-size: var(--font-size-13);
+}
+.dz-search {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  color: var(--body);
+  font-size: var(--font-size-12);
+  font-weight: var(--weight-strong);
+}
+.dz-search input {
+  width: 100%;
+}
+@media (max-width: 760px) {
+  .dz-mxbar .dz-narrow {
+    display: inline-block;
+  }
+  .dz-unfocus {
+    bottom: var(--space-8);
+  }
 }

@@ -38,7 +38,7 @@ export interface Host {
 }
 
 /** The comments by where they are in the version on screen: this screen's, numbered in the order
-    made; those of it whose element is gone; those on screens that are gone; and other screens'. */
+    made; those of it whose element is gone; and those on screens that are gone. */
 function useComments(workspace: ReadyWorkspace, screen: string, enabled: boolean) {
   const review = useDesignReview(workspace.project, workspace.direction?.id, enabled);
   const all = (review.data?.comments ?? []).map((c) => placedIn(workspace.design, c));
@@ -49,7 +49,6 @@ function useComments(workspace: ReadyWorkspace, screen: string, enabled: boolean
     mine: here.filter((p) => !p.lacks),
     earlier: here.filter((p) => p.lacks === 'element'),
     gone: all.filter((p) => p.lacks === 'screen' && p.comment.status !== 'resolved'),
-    others: all.filter((p) => p.lacks !== 'screen' && p.spot.screen !== screen),
     status: review.data?.statuses[screen] ?? 'undecided',
     decision: review.data?.decisions.find((d) => d.screen === screen),
     failed: review.isError && !review.data,

@@ -21,13 +21,13 @@ export const STATUS: Record<HandoffScreen['status'], { tone: string; badge: stri
       at === version ? `Approved at ${at}.` : `Approved at ${at}; nothing it uses has changed since.`,
   },
   changed: {
-    tone: 'is-warn',
-    badge: 'Changed since',
+    tone: '',
+    badge: 'Not decided',
     why: ({ at, changed = [] }) => `Approved at ${at}. Changed since: ${someOf(changed)}.`,
   },
   later: {
-    tone: 'is-warn',
-    badge: 'Approved later',
+    tone: '',
+    badge: 'Not decided',
     why: ({ at }) => `Approved at ${at}, which replaced any earlier approval.`,
   },
   changes: { tone: 'is-fail', badge: 'Changes requested', why: () => 'A comment asks for a change.' },

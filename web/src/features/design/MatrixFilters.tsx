@@ -1,45 +1,68 @@
-/* The Matrix's screen, skin and viewport filters, kept in the link. One of each stays chosen. */
+/* The Matrix's side panel: search, which states, the review status, the content, then the skins,
+   viewports and screens shown. */
 import type { Design } from './model.js';
+import { chosen, wantedOf, type Filter } from './matrixFilter.js';
+import { STANDING_WORDS, type Standing } from './standing.js';
 import { useSheet } from './useSheet.js';
+import type { Change } from './view.js';
 
-export type Filter = 'screens' | 'skins' | 'vps';
+const REVIEW: Standing[] = ['undecided', 'approved', 'changes', 'fixed'];
 
-export interface Choices {
-  screens: string[];
-  skins: string[];
-  vps: string[];
+interface Chip {
+  key: string;
+  label: string;
+  pressed: boolean;
+  onPick: () => void;
 }
 
-/** The ids the link chooses, in the design's order; none or only unknown ids is all of them. */
-export function chosen(params: URLSearchParams, key: Filter, all: readonly { id: string }[]): string[] {
-  const named = new Set(params.get(key)?.split(',') ?? []);
-  const some = all.filter((x) => named.has(x.id));
-  return (some.length ? some : all).map((x) => x.id);
+function Group({ title, chips }: { title: string; chips: Chip[] }) {
+  return (
+    <div role="group" aria-label={title}>
+      <h2>{title}</h2>
+      <div className="dz-chips">
+        {chips.map((c) => (
+          <button key={c.key} type="button" className="dz-chip" aria-pressed={c.pressed} onClick={c.onPick}>
+            {c.label}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
 }
 
-export function MatrixFilters(props: {
+interface Props {
   design: Design;
-  choices: Choices;
-  onChange: (key: Filter, ids: string[]) => void;
+  params: URLSearchParams;
+  profile: string;
+  onChange: (change: Change) => void;
   open: boolean;
   onClose: () => void;
-}) {
-  const { design, choices, onChange, open, onClose } = props;
+}
+
+/** The chips that choose several of the design's screens, skins or viewports. */
+function several(props: Props, key: Filter, all: { id: string; label: string }[]): Chip[] {
+  const now = chosen(props.params, key, all);
+  return all.map(({ id, label }) => ({
+    key: id,
+    label,
+    pressed: now.includes(id),
+    onPick: () => {
+      const next = now.includes(id) ? now.filter((x) => x !== id) : [...now, id];
+      if (next.length === 0) return;
+      const kept = all.map((x) => x.id).filter((x) => next.includes(x));
+      props.onChange({ [key]: kept.join(',') });
+    },
+  }));
+}
+
+/** One of a few, each named. */
+const one = (choices: [key: string, label: string][], now: string, pick: (key: string) => void): Chip[] =>
+  choices.map(([key, label]) => ({ key, label, pressed: key === now, onPick: () => pick(key) }));
+
+export function MatrixFilters(props: Props) {
+  const { design, params, profile, onChange, open, onClose } = props;
   const sheet = useSheet(open, onClose);
-  const groups: [Filter, string, { id: string; label: string }[]][] = [
-    ['screens', 'Screens', design.screens.map((s) => ({ id: s.id, label: s.title }))],
-    ['skins', 'Skins', design.file.skins],
-    ['vps', 'Viewports', design.file.viewports],
-  ];
-  const toggle = (key: Filter, id: string, all: { id: string }[]) => {
-    const now = choices[key];
-    const next = now.includes(id) ? now.filter((x) => x !== id) : [...now, id];
-    if (next.length)
-      onChange(
-        key,
-        all.map((x) => x.id).filter((x) => next.includes(x)),
-      );
-  };
+  const wanted = wantedOf(params);
   return (
     <aside
       ref={sheet}
@@ -52,24 +75,53 @@ export function MatrixFilters(props: {
           Close
         </button>
       </div>
-      {groups.map(([key, title, items]) => (
-        <div key={key} role="group" aria-label={title}>
-          <h2>{title}</h2>
-          <div className="dz-chips">
-            {items.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                className="dz-chip"
-                aria-pressed={choices[key].includes(item.id)}
-                onClick={() => toggle(key, item.id, items)}
-              >
-                {item.label}
-              </button>
-            ))}
-          </div>
-        </div>
-      ))}
+      <label className="dz-search">
+        <span>Search</span>
+        <input
+          type="search"
+          className="vw-input"
+          placeholder="Screen or state"
+          value={wanted.search}
+          onChange={(event) => onChange({ find: event.target.value || undefined })}
+        />
+      </label>
+      <Group
+        title="Show"
+        chips={one(
+          [
+            ['all', 'All states'],
+            ['problems', 'Problems only'],
+          ],
+          wanted.problems ? 'problems' : 'all',
+          (key) => onChange({ only: key === 'all' ? undefined : key }),
+        )}
+      />
+      <Group
+        title="Review"
+        chips={one(
+          [['any', 'Any'], ...REVIEW.map((s): [string, string] => [s, STANDING_WORDS[s]])],
+          wanted.review ?? 'any',
+          (key) => onChange({ stands: key === 'any' ? undefined : key }),
+        )}
+      />
+      <Group
+        title="Content"
+        chips={one(
+          design.file.profiles.map((p): [string, string] => [p.id, p.label]),
+          profile,
+          (key) => onChange({ profile: key }),
+        )}
+      />
+      <Group title="Skins" chips={several(props, 'skins', design.file.skins)} />
+      <Group title="Viewports" chips={several(props, 'vps', design.file.viewports)} />
+      <Group
+        title="Screens"
+        chips={several(
+          props,
+          'screens',
+          design.screens.map((s) => ({ id: s.id, label: s.title })),
+        )}
+      />
     </aside>
   );
 }

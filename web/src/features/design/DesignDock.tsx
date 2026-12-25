@@ -1,9 +1,20 @@
-/* The bottom bar of a design's views, in the zone the screenshot dock stands in. */
+/* The bottom bar of a design's views, in the zone the screenshot dock stands in. Unpinned, it hides
+   until pointed at, focused or woken. */
 import { ViewDock, type DockGroups } from '../../components/ViewDock.js';
+import { useTouchWake } from '../review/Dock.js';
 
-export function DesignDock({ groups }: { groups: DockGroups }) {
+export function DesignDock({
+  groups,
+  away = false,
+  onWake,
+}: {
+  groups: DockGroups;
+  away?: boolean;
+  onWake?: () => void;
+}) {
+  const zone = useTouchWake(away, onWake);
   return (
-    <div className="rv-dock-zone">
+    <div ref={zone} className={away ? 'rv-dock-zone is-away' : 'rv-dock-zone'}>
       <ViewDock groups={groups} />
     </div>
   );

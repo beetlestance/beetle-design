@@ -1,14 +1,5 @@
-/* Hand off a named version: its way in from the versions, its dialog, and what a decision says of it
+/* Hand off a named version: its dialog, and what a decision says of it
    (the D6 prototype). Tokens only; colour only on small status marks. */
-.ho-links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 var(--space-4);
-}
-:is(.dz-pop, .more-menu) .ho-links button.dz-vcompare {
-  width: auto;
-  min-height: 24px;
-}
 .ho-since {
   display: block;
   margin-top: var(--space-2);
