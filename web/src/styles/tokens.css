@@ -19,6 +19,7 @@
   --warn: #d6b46a;
   --info: #84a9d8;
   --ok: #82c294;
+  --cmp-ambiguous: #b7a3d9;
   --focus: #ededed;
   --brand: #f2a541;
   --brand-ink: #161412;
@@ -29,8 +30,42 @@
   --r: 10px;
   --r-sm: 8px;
   --r-lg: 16px;
+  --radius-4: 4px;
+  --radius-6: 6px;
   --pill: 999px;
   --edge: 16px;
+  /* Type: six sizes and two weights (design v7). */
+  --font-size-12: 12px;
+  --font-size-13: 13px;
+  --font-size-14: 14px;
+  --font-size-16: 16px;
+  --font-size-20: 20px;
+  --font-size-24: 24px;
+  --weight-regular: 400;
+  --weight-strong: 600;
+  /* Spacing steps, named by their pixels. */
+  --space-2: 2px;
+  --space-4: 4px;
+  --space-6: 6px;
+  --space-8: 8px;
+  --space-10: 10px;
+  --space-12: 12px;
+  --space-14: 14px;
+  --space-16: 16px;
+  --space-18: 18px;
+  --space-20: 20px;
+  --space-24: 24px;
+  --space-28: 28px;
+  --space-32: 32px;
+  --space-36: 36px;
+  --space-40: 40px;
+  --space-48: 48px;
+  /* Edges, drawn as shadows so they take no room. A part has an edge or a fill, not both; only
+     what floats has a shadow. */
+  --edge-quiet: inset 0 0 0 1px var(--ring);
+  --edge-strong: inset 0 0 0 1px var(--ring-strong);
+  --edge-field: inset 0 0 0 1px var(--field-line);
+  --edge-menu: 0 0 0 1px var(--ring-strong), var(--shadow-float);
 }
 /* Light: the reviewer's choice (data-theme, set by public/theme.js and the theme button), else
    the system's. The two blocks hold the same values. */
@@ -55,6 +90,7 @@
     --warn: #8a6311;
     --info: #2f63a3;
     --ok: #2e7d4a;
+    --cmp-ambiguous: #6b4fa0;
     --focus: #171717;
     --shadow-float: 0 1px 2px rgba(0, 0, 0, 0.05), 0 12px 32px -8px rgba(0, 0, 0, 0.14);
     --shadow-thumb: 0 1px 2px rgba(0, 0, 0, 0.12), 0 0 0 0.5px rgba(0, 0, 0, 0.06);
@@ -80,6 +116,7 @@
   --warn: #8a6311;
   --info: #2f63a3;
   --ok: #2e7d4a;
+  --cmp-ambiguous: #6b4fa0;
   --focus: #171717;
   --shadow-float: 0 1px 2px rgba(0, 0, 0, 0.05), 0 12px 32px -8px rgba(0, 0, 0, 0.14);
   --shadow-thumb: 0 1px 2px rgba(0, 0, 0, 0.12), 0 0 0 0.5px rgba(0, 0, 0, 0.06);

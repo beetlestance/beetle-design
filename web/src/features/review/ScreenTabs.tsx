@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { tip } from '../../components/HoverLabel.js';
 import { ThemeButton } from '../../components/Theme.js';
 import { useSearchParams } from 'react-router-dom';
@@ -59,19 +60,31 @@ export function screenKeys(current: Screen, go: (screen: Screen) => void): KeyMa
   return Object.fromEntries(SCREENS.map(([id], i) => [String(i + 1), id === current ? () => undefined : () => go(id)]));
 }
 
-/** The middle pill: the four screens, the theme, then Help (the guide, `?`), on every screen so the
-    pill keeps its width. A project with a design too has the side first, which opens `at` there. Without `onGuide` (while the revision loads) Help is there but disabled. */
-export function ScreenTabs({ onGuide, at }: { onGuide?: (() => void) | undefined; at?: CasePlace | undefined }) {
+interface TabsProps {
+  onGuide?: (() => void) | undefined;
+  at?: CasePlace | undefined;
+  /** The view's review loop or note, between the screens and the theme. */
+  children?: ReactNode;
+}
+
+/** The top bar's second pill: the four screens, the view's own controls, then the theme and Help
+    (the guide, `?`). A project with a design too has the side first, which opens `at` there.
+    Without `onGuide` (while the revision loads) Help is there but disabled. */
+export function ScreenTabs({ onGuide, at, children }: TabsProps) {
   const [screen, go] = useScreen();
   return (
-    <div className="rv-tabs" data-part="tabs">
-      <SideToggle place={{ side: 'implementation', view: screen, at }} />
-      <div className="tab-list" role="tablist" aria-label="Screens">
-        <Tabs screen={screen} go={go} />
+    <div className="rv-bar">
+      <div className="rv-tabs" data-part="tabs">
+        <SideToggle place={{ side: 'implementation', view: screen, at }} />
+        <div className="tab-list" role="tablist" aria-label="Screens">
+          <Tabs screen={screen} go={go} />
+        </div>
       </div>
-      <span className="vsep" aria-hidden="true" />
-      <ThemeButton />
-      <HelpMenu onGuide={onGuide} />
+      {children}
+      <div className="rv-end" data-part="tabs">
+        <ThemeButton />
+        <HelpMenu onGuide={onGuide} />
+      </div>
     </div>
   );
 }

@@ -21,39 +21,6 @@
   width: min(300px, calc(100% - 2 * var(--edge)));
   max-height: calc(100dvh - var(--edge) - 56px - var(--edge));
   overflow: auto;
-  padding: 6px;
-  border-radius: var(--r-lg);
-  background: var(--float);
-  box-shadow:
-    0 0 0 1px var(--ring-strong),
-    var(--shadow-float);
-}
-.more-menu button {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  width: 100%;
-  min-height: 36px;
-  padding: 0 10px;
-  border: 0;
-  border-radius: var(--r-sm);
-  background: none;
-  color: var(--ink);
-  font: 400 13px/1 var(--sans);
-  text-align: left;
-  cursor: pointer;
-}
-.more-menu button:not(:disabled):hover,
-.more-menu button:focus-visible {
-  background: var(--hover);
-}
-.more-menu button:disabled {
-  color: var(--mute);
-  cursor: default;
-}
-.more-menu button[aria-checked='true']:not(.help-labels)::after {
-  content: '✓';
-  margin-left: auto;
 }
 .more-menu button[aria-checked='true'] .more-keys {
   display: none;
@@ -61,24 +28,24 @@
 .more-menu .help-labels {
   justify-content: space-between;
   min-height: 48px;
-  padding: 6px 10px;
+  padding: var(--space-6) var(--space-10);
 }
 .more-proj {
   margin: 0;
-  padding: 8px 10px 6px;
-  font-size: 13px;
+  padding: var(--space-8) var(--space-10) var(--space-6);
+  font-size: var(--font-size-13);
 }
 .more-proj b {
-  font-weight: 600;
+  font-weight: var(--weight-strong);
 }
 .more-proj span {
   color: var(--body);
 }
 .more-head {
   margin: 0;
-  padding: 8px 10px 4px;
-  font-size: 12px;
-  font-weight: 600;
+  padding: var(--space-8) var(--space-10) var(--space-4);
+  font-size: var(--font-size-12);
+  font-weight: var(--weight-strong);
   color: var(--mute);
 }
 .more-keys {
@@ -88,7 +55,7 @@
 }
 .more-sep {
   height: 1px;
-  margin: 6px 4px;
+  margin: var(--space-6) var(--space-4);
   background: var(--ring);
 }
 .more-row {
@@ -96,13 +63,13 @@
   align-items: center;
   justify-content: space-between;
   min-height: 40px;
-  padding: 0 4px 0 10px;
-  font-size: 13px;
+  padding: 0 var(--space-4) 0 var(--space-10);
+  font-size: var(--font-size-13);
   color: var(--body);
 }
 .more-seg {
   display: inline-flex;
-  gap: 2px;
+  gap: var(--space-2);
   padding: 3px;
   border-radius: var(--pill);
   background: var(--track);
@@ -111,7 +78,7 @@
   width: auto;
   min-height: 0;
   height: 28px;
-  padding: 0 12px;
+  padding: 0 var(--space-12);
   border-radius: var(--pill);
   color: var(--body);
 }
@@ -127,16 +94,9 @@
 @media (max-width: 760px) {
   /* One bar: home / case (the project on screens without a case), then the More button. The
      review loop keeps its own pill beside it. */
-  .rv-top {
-    grid-template-columns: minmax(0, 1fr) auto;
-  }
   /* An open menu of the bar covers the comments, which are a sheet over the page here. */
-  .rv-top:has([aria-expanded='true']) {
-    z-index: 13;
-  }
   .rv-path {
-    justify-self: stretch;
-    padding-right: 6px;
+    padding-right: var(--space-6);
   }
   .rv-path:has(.crumb-case) :is(.crumb-project, .crumb-rev, .cmp-picker, .crumb-sep-case),
   .rv-path :is(.crumb-rev, .cmp-picker) {
@@ -177,7 +137,7 @@
   .dock-scroll {
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: var(--space-6);
     min-width: 0;
     overflow-x: auto;
     scrollbar-width: none;
@@ -203,8 +163,8 @@
 
   .rv-stage,
   :root[data-labels='on'] .rv-stage {
-    padding: 72px 16px 84px;
-    --avail: calc(100dvh - 72px - 84px - 22px);
+    padding: var(--stage-top) var(--space-16) 84px;
+    --avail: calc(100dvh - var(--stage-top) - 84px - 22px);
   }
   /* A single image sits in the middle of the height it may use. */
   .rv-single {
@@ -223,13 +183,13 @@
     width: auto;
     transform: none;
     border-radius: var(--r-lg) var(--r-lg) 0 0;
-    padding-top: 10px;
+    padding-top: var(--space-10);
   }
   .rv-comments {
-    height: min(62%, calc(100% - 72px - 8px));
+    height: min(62%, calc(100% - var(--stage-top)));
   }
   .rv-composer {
-    max-height: calc(100% - 72px - 8px);
+    max-height: calc(100% - var(--stage-top));
     overflow: auto;
   }
   .rv-comments::before,
@@ -239,8 +199,8 @@
     align-self: center;
     width: 36px;
     height: 4px;
-    margin: -2px 0 2px;
-    border-radius: 4px;
+    margin: -2px 0 var(--space-2);
+    border-radius: var(--radius-4);
     background: var(--ring-strong);
   }
 
@@ -249,13 +209,13 @@
     display: inline-flex;
     flex-direction: row;
     width: auto;
-    gap: 6px;
-    padding: 0 12px 0 10px;
+    gap: var(--space-6);
+    padding: 0 var(--space-12) 0 var(--space-10);
     box-shadow: inset 0 0 0 1px var(--ring-strong);
   }
   .mx-panel-btn .short-label {
     display: inline;
-    font: 500 13px/1 var(--sans);
+    font: var(--weight-regular) var(--font-size-13)/1 var(--sans);
   }
   .mx-tools .mx-counts {
     display: none;
@@ -269,10 +229,10 @@
     width: min(calc(100vw - 24px), 420px);
     height: 20px;
     align-items: center;
-    padding: 4px 12px 0;
+    padding: var(--space-4) var(--space-12) 0;
     box-shadow: none;
     background: transparent;
-    font-size: 12px;
+    font-size: var(--font-size-12);
   }
   .mx-narrow .mx-colhead {
     padding-top: 38px;
@@ -284,10 +244,10 @@
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);
     align-content: center;
-    gap: 0 10px;
+    gap: 0 var(--space-10);
     width: min(calc(100vw - 24px), 420px);
     height: var(--mx-line);
-    padding: 4px 12px;
+    padding: var(--space-4) var(--space-12);
   }
   .mx-narrow .mx-title {
     grid-column: 1 / -1;
@@ -303,39 +263,6 @@
   }
 }
 
-/* A phone: the review loop takes its own row under the bar, across the width. */
-@media (max-width: 560px) {
-  .rv-top {
-    grid-template-columns: minmax(0, 1fr);
-    row-gap: 8px;
-  }
-  .rv-top > .rv-loop,
-  .rv-top > .read-only-pill {
-    justify-self: stretch;
-  }
-  .rv-loop {
-    justify-content: space-between;
-  }
-  .rv-loop .vsep {
-    margin: 0;
-  }
-  .rv-stage,
-  :root[data-labels='on'] .rv-stage {
-    padding-top: 136px;
-    --avail: calc(100dvh - 136px - 84px - 22px);
-  }
-  .rv-comments {
-    height: min(62%, calc(100% - 136px));
-  }
-  .rv-composer {
-    max-height: calc(100% - 136px);
-  }
-  .rv-queue,
-  .rv-case {
-    top: 128px;
-  }
-}
-
 /* A small phone: the wordmark and the account name shrink to their marks, so the theme switch fits. */
 @media (max-width: 480px) {
   .brand.pill {
@@ -345,7 +272,7 @@
   }
   .account-btn {
     gap: 0;
-    padding: 0 4px;
+    padding: 0 var(--space-4);
     font-size: 0;
   }
   .account-menu {
@@ -353,7 +280,7 @@
   }
   .home-head {
     flex-wrap: wrap;
-    row-gap: 12px;
+    row-gap: var(--space-12);
   }
   .home-head .add-project {
     flex: 1 0 100%;

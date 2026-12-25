@@ -21,8 +21,7 @@ export function ScreenTop(props: { project: string; model: ReviewModel; guiding:
         screens={<SideToggle narrow place={{ side: 'implementation', view }} />}
         more={<MoreMenu project={props.project} model={props.model} onGuide={props.onGuide} />}
       />
-      <ScreenTabs onGuide={props.onGuide} />
-      {readOnly && <ReadOnlyPill />}
+      <ScreenTabs onGuide={props.onGuide}>{readOnly && <ReadOnlyPill />}</ScreenTabs>
     </header>
   );
 }

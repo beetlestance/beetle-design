@@ -137,7 +137,7 @@ export function FindingsScreen({ model, project }: { model: ReviewModel; project
         />
       ))}
       {groups.length > shown && (
-        <button type="button" className="btn ls-more" onClick={() => setShown((n) => n + RULES_PER_PAGE)}>
+        <button type="button" className="btn ghost ls-more" onClick={() => setShown((n) => n + RULES_PER_PAGE)}>
           {`Show ${Math.min(RULES_PER_PAGE, groups.length - shown)} more rules of ${groups.length - shown}`}
         </button>
       )}

@@ -5,16 +5,20 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
 
 ## Unreleased
 
-The review rules. No database migration.
+The review rules and the look of design v7. No database migration.
 
 - Request changes is gone: a comment asks for changes. Approve asks first when comments are open. Writing a `changes`
   decision is refused; stored ones are still read and count for nothing.
 - A screen or case has one status everywhere: approved (until a person comments or reopens a comment), changes
-  requested, fixed (check it) or not reviewed. An agent's comment does not change it.
+  requested, fixed (check it) or not decided. An agent's comment does not change it.
 - Edit, delete and resolve your own comments while they are open, on designs and on screenshots. A deletion is in the
   audit log without the words.
 - Marking a design comment fixed can say where the answer is now, and the review lists comments whose screen or element
   is gone.
+- A new look on every screen: fewer type sizes, one way of showing what is selected, one filled button in a view,
+  and Approve is outlined until you have pressed it.
+- A project's top bar is now the path and one pill. The bar at the bottom keeps one order on every review screen.
+- Long dialogs, Hand off among them, have an ordinary height: only the list in them scrolls.
 
 ## 0.31.0
 

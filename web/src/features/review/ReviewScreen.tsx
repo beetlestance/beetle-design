@@ -25,7 +25,7 @@ import { sizeEndsZoom, useStageZoom, zoomKeys } from './useStageZoom.js';
 import { ExportDialog } from './export/ExportDialog.js';
 import { useLayers } from './useLayers.js';
 import { ReadOnly, ReviewerChip } from '../../components/ReadOnly.js';
-import { CaseDockEnd, CasePath, CaseStates, useCaseSide } from './CaseSide.js';
+import { CasePath, CaseSheetButton, CaseStates, CompareWithDesign, useCaseSide } from './CaseSide.js';
 import { FindingsButton, ShotFindings } from './ShotFindings.js';
 
 /** The project's review: the queue in the chosen order, and each case's review marks. */
@@ -246,8 +246,9 @@ export function ReviewScreen({ model, project }: { model: ReviewModel; project: 
           screens={<CasePath side={side} onMatrix={onMatrix} />}
           more={<MoreMenu project={project} model={model} onGuide={openGuide} />}
         />
-        <ScreenTabs onGuide={openGuide} at={side?.at} />
-        <Loop screen={screen} />
+        <ScreenTabs onGuide={openGuide} at={side?.at}>
+          <Loop screen={screen} />
+        </ScreenTabs>
       </header>
       <Main state={state} awake={awake || guiding} />
       <CaseStates
@@ -292,7 +293,8 @@ function StageDock({ state, removed, awake }: { state: ScreenState; removed: boo
       onFocus={() => layers.setFocus(true)}
       tray={trayOf(compare)}
       zoom={state.zoom.zoom}
-      extra={side && !removed && <CaseDockEnd side={side} sel={sel} />}
+      panel={side?.group && !removed && <CaseSheetButton side={side} />}
+      withDesign={side && !removed && <CompareWithDesign side={side} sel={sel} />}
     />
   );
 }

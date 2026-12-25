@@ -1,6 +1,6 @@
-/* The top row of a design's views: home / design / version / screen at the left, the views and the
-   theme in the middle, and at the right the view's own controls. At 760 px and under the middle
-   pill and the version move into the "⋯" menu. A direction has its name in the path, and only
+/* The top bar of a design's views: home / design / version / screen at the left, then one pill
+   with the views, the view's own controls and the theme. At 760 px and under the views and the
+   version move into the "⋯" menu. A direction has its name in the path, and only
    Review and Directions. */
 import { useState, type ReactNode } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
@@ -188,8 +188,6 @@ function Tabs(props: { view: View; go: (view: View) => void; at: DesignPlace | u
           </button>
         ))}
       </div>
-      <span className="vsep" aria-hidden="true" />
-      <ThemeButton />
     </div>
   );
 }
@@ -320,8 +318,13 @@ export function DesignTop(props: {
           items={props.more}
         />
       </nav>
-      <Tabs view={view} go={go} at={at} direction={direction} />
-      {children ?? (readOnly ? <ReadOnlyPill /> : null)}
+      <div className="rv-bar">
+        <Tabs view={view} go={go} at={at} direction={direction} />
+        {children ?? (readOnly ? <ReadOnlyPill /> : null)}
+        <div className="rv-end">
+          <ThemeButton />
+        </div>
+      </div>
       {handoff.dialog}
     </header>
   );

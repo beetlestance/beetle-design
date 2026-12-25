@@ -4,14 +4,10 @@
 import { useState, type ReactNode } from 'react';
 import { Navigate, useParams } from 'react-router-dom';
 import type { Anchor } from '../../../frame/protocol.js';
-import { tip } from '../../components/HoverLabel.js';
-import { Icon, viewportIcon } from '../../components/Icon.js';
-import { Segment, Sep } from '../../components/Segment.js';
-import { ShortLabel } from '../../components/ShortLabel.js';
 import { useTheme } from '../../components/Theme.js';
 import { useReviewKeys } from '../review/useReviewKeys.js';
 import { DesignCompare } from './DesignCompare.js';
-import { DesignDock } from './DesignDock.js';
+import { DesignControls } from './DesignControls.js';
 import { DesignPanels } from './DesignPanels.js';
 import { DesignTop } from './DesignTop.js';
 import { ReviewActions } from './ReviewActions.js';
@@ -65,119 +61,6 @@ function useReviewView(workspace: ReadyWorkspace, screen: ScreenDef) {
 }
 
 export type ReviewView = ReturnType<typeof useReviewView>;
-
-/** Agents editing now (decision 006), read only: on this screen, or on another named. */
-function AgentActivity({ workspace, screen }: { workspace: ReadyWorkspace; screen: string }) {
-  const locks = workspace.answer.editing;
-  const lock = locks.find((l) => l.screen === screen) ?? locks[0];
-  if (!lock) return null;
-  const other = workspace.design.screens.find((s) => s.id === lock.screen);
-  return (
-    <>
-      <Sep />
-      <span className="agent-seg" role="status">
-        <span className="live-dot pulse" aria-hidden="true" />
-        {lock.agent} editing
-        {lock.screen !== screen ? <b>{other?.title ?? lock.screen}</b> : null}
-      </span>
-    </>
-  );
-}
-
-/** In place of the content profiles while one value is changed. */
-function TriedValue({ tried, onClose }: { tried: Tried; onClose: () => void }) {
-  return (
-    <span className="dz-triedvalue">
-      {tried.field.name} · {tried.label}
-      <button
-        type="button"
-        className="icon-btn"
-        aria-label="Back to the content as designed"
-        {...tip('Back to the content as designed')}
-        onClick={onClose}
-      >
-        <span aria-hidden="true">×</span>
-      </button>
-    </span>
-  );
-}
-
-function Controls(props: {
-  workspace: ReadyWorkspace;
-  view: ReviewView;
-  screen: string;
-  percent: number;
-  onStates: () => void;
-}) {
-  const { workspace, view, screen, percent, onStates } = props;
-  const { file } = workspace.design;
-  const { skin, viewport, profile } = view.look;
-  return (
-    <DesignDock>
-      <Segment
-        label="Skin (s)"
-        tray
-        choices={file.skins.map((s) => ({
-          key: s.id,
-          label: s.label,
-          title: `${s.label} skin (s)`,
-          pressed: s.id === skin.id,
-          onPick: () => view.change({ skin: s.id }),
-        }))}
-      />
-      <Sep />
-      <Segment
-        label="Viewport (v)"
-        tray
-        choices={file.viewports.map((v) => ({
-          key: v.id,
-          label: v.label,
-          icon: viewportIcon(v.width),
-          title: `${v.label} (v): ${v.width} px`,
-          pressed: v.id === viewport.id,
-          onPick: () => view.change({ vp: v.id }),
-        }))}
-      />
-      <span className="dz-dim">{viewport.width} px</span>
-      <Sep />
-      {view.tried ? (
-        <TriedValue tried={view.tried} onClose={() => view.change({ try: undefined })} />
-      ) : (
-        <Segment
-          label="Content profile"
-          tray
-          choices={file.profiles.map((p) => ({
-            key: p.id,
-            label: p.label,
-            title: `${p.label} content`,
-            pressed: p.id === profile.id,
-            onPick: () => view.change({ profile: p.id }),
-          }))}
-        />
-      )}
-      <Sep />
-      <button type="button" className="dock-btn dz-narrow" onClick={onStates}>
-        States
-      </button>
-      <span className="dz-dim" {...tip('The frame is scaled to fit')}>
-        Fit {percent} %
-      </span>
-      <Sep />
-      <button
-        type="button"
-        className="icon-btn dz-run"
-        aria-label="Run the prototype"
-        aria-pressed={view.run}
-        {...tip(view.run ? 'Stop running: Escape goes back to the default state' : 'Run the prototype')}
-        onClick={() => view.change({ run: view.run ? undefined : '1' })}
-      >
-        <Icon name="play" />
-        <ShortLabel text="Run" />
-      </button>
-      <AgentActivity workspace={workspace} screen={screen} />
-    </DesignDock>
-  );
-}
 
 type Drawn = Parameters<typeof ReviewStage>[0]['look'];
 
@@ -332,7 +215,7 @@ function Screen({ workspace, screen, direction }: ScreenProps) {
         }}
       />
       <DesignPanels {...{ workspace, view, screen, checked, reviewing, elements }} />
-      <Controls
+      <DesignControls
         workspace={workspace}
         view={view}
         screen={screen.id}

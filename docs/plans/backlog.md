@@ -39,4 +39,5 @@ Open work, one line each. Shipped behaviour is in [system](../system/README.md).
 
 ## Known defects
 
+- On a tablet, a design's Review with the states and comments panels both open leaves the design very small.
 - A future swipe handle needs keyboard and single-tap alternatives to dragging.

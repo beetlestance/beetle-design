@@ -9,16 +9,16 @@ body {
   min-height: 100%;
   background: var(--bg);
   color: var(--ink);
-  font: 400 14px/1.5 var(--sans);
+  font: var(--weight-regular) var(--font-size-14)/1.5 var(--sans);
   -webkit-font-smoothing: antialiased;
 }
 a {
   color: inherit;
 }
 code {
-  font: 500 12px/1.4 var(--mono);
-  padding: 1px 6px;
-  border-radius: 6px;
+  font: var(--weight-regular) var(--font-size-12)/1.4 var(--mono);
+  padding: 1px var(--space-6);
+  border-radius: var(--radius-6);
   background: var(--track);
 }
 :focus-visible {
@@ -48,14 +48,10 @@ code {
 .chrome-tools {
   display: flex;
   align-items: center;
-  gap: 2px;
+  gap: var(--space-2);
   height: 48px;
-  padding: 6px;
+  padding: var(--space-6);
   border-radius: var(--pill);
-  background: var(--float);
-  box-shadow:
-    0 0 0 1px var(--ring-strong),
-    var(--shadow-float);
 }
 .chrome-tools .icon-btn {
   color: var(--body);
@@ -67,11 +63,11 @@ code {
   display: inline-flex;
   align-items: center;
   height: 36px;
-  padding: 0 14px;
+  padding: 0 var(--space-14);
   border-radius: var(--pill);
   color: var(--body);
-  font-size: 13px;
-  font-weight: 500;
+  font-size: var(--font-size-13);
+  font-weight: var(--weight-strong);
   text-decoration: none;
 }
 .docs-link:hover {
@@ -81,32 +77,28 @@ code {
 .pill {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-8);
   height: 48px;
-  padding: 0 18px 0 14px;
+  padding: 0 var(--space-18) 0 var(--space-14);
   border-radius: var(--pill);
-  background: var(--float);
-  box-shadow:
-    0 0 0 1px var(--ring-strong),
-    var(--shadow-float);
 }
 .brand {
-  font-weight: 600;
+  font-weight: var(--weight-strong);
   text-decoration: none;
 }
 
 .page {
   max-width: 1180px;
   margin: 0 auto;
-  padding: 108px 32px 96px;
+  padding: 108px var(--space-32) 96px;
 }
 .page.narrow {
   max-width: 640px;
 }
 .page h1 {
   margin: 0;
-  font-size: 22px;
-  font-weight: 600;
+  font-size: var(--font-size-24);
+  font-weight: var(--weight-strong);
   letter-spacing: -0.02em;
 }
 .lead {
@@ -114,21 +106,21 @@ code {
 }
 .quiet {
   color: var(--body);
-  font-size: 13px;
+  font-size: var(--font-size-13);
 }
 
 .home-head {
   display: flex;
   align-items: baseline;
-  gap: 12px;
-  margin-bottom: 16px;
+  gap: var(--space-12);
+  margin-bottom: var(--space-16);
 }
 .hp-list {
   list-style: none;
   margin: 0;
   padding: 0;
   border-radius: var(--r-lg);
-  box-shadow: inset 0 0 0 1px var(--ring);
+  background: var(--float);
   overflow: hidden;
 }
 .hp-row {
@@ -136,8 +128,8 @@ code {
   display: grid;
   grid-template-columns: auto minmax(200px, 1fr) minmax(320px, 1.3fr) auto;
   align-items: center;
-  gap: 24px;
-  padding: 16px 20px;
+  gap: var(--space-24);
+  padding: var(--space-16) var(--space-20);
   box-shadow: inset 0 -1px 0 var(--ring);
 }
 .hp-row:has(.hp-open):hover {
@@ -150,23 +142,23 @@ code {
   inset: 0;
 }
 .hp-meta {
-  margin-top: 2px;
-  font-size: 13px;
+  margin-top: var(--space-2);
+  font-size: var(--font-size-13);
   color: var(--body);
 }
 .hp-status {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--space-8);
   min-width: 0;
-  font-size: 13px;
+  font-size: var(--font-size-13);
   color: var(--body);
 }
 .hp-end {
   position: relative;
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--space-12);
 }
 .hp-go {
   display: grid;
@@ -175,7 +167,7 @@ code {
   color: var(--mute);
 }
 .hp-error {
-  padding-left: 10px;
+  padding-left: var(--space-10);
   box-shadow: inset 2px 0 0 var(--fail);
   overflow-wrap: anywhere;
 }
@@ -184,9 +176,9 @@ code {
 }
 .pb {
   display: flex;
-  gap: 2px;
+  gap: var(--space-2);
   height: 6px;
-  border-radius: 6px;
+  border-radius: var(--radius-6);
   overflow: hidden;
   background: var(--track);
 }
@@ -207,57 +199,56 @@ code {
   box-shadow: none;
 }
 .hp-name {
-  font-weight: 600;
-  font-size: 15px;
+  font-weight: var(--weight-strong);
+  font-size: var(--font-size-14);
 }
 
 .first-run {
   max-width: 980px;
-  margin: 40px auto 0;
+  margin: var(--space-40) auto 0;
   display: flex;
   flex-direction: column;
   align-items: center;
   text-align: center;
-  gap: 12px;
+  gap: var(--space-12);
 }
 .first-run h1 {
-  margin-top: 12px;
-  font-size: 28px;
+  margin-top: var(--space-12);
+  font-size: var(--font-size-24);
   letter-spacing: -0.025em;
 }
 .first-run .lead {
-  margin: 0 0 20px;
+  margin: 0 0 var(--space-20);
   max-width: 60ch;
 }
 /* Sign-in: one centred card, as in the prototype's sign-in pages. */
 .sign-in {
   max-width: 496px;
-  margin: 32px auto 0;
-  padding: 36px 32px 28px;
+  margin: var(--space-32) auto 0;
+  padding: var(--space-36) var(--space-32) var(--space-28);
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 12px;
+  gap: var(--space-12);
   text-align: center;
   border-radius: var(--r-lg);
-  box-shadow: inset 0 0 0 1px var(--ring);
 }
 .page .sign-in h1 {
-  margin: 8px 0 0;
-  font-size: 24px;
+  margin: var(--space-8) 0 0;
+  font-size: var(--font-size-24);
 }
 .sign-in .lead {
   margin: 0;
   max-width: 46ch;
-  font-size: 14px;
+  font-size: var(--font-size-14);
 }
 .sign-in .lead b {
   color: var(--ink);
-  font-weight: 600;
+  font-weight: var(--weight-strong);
 }
 .sign-in .lead code {
   padding: 1px 5px;
-  border-radius: 4px;
+  border-radius: var(--radius-4);
   background: var(--track);
   color: var(--ink);
   font:
@@ -271,7 +262,7 @@ code {
   display: inline-block;
   width: 7px;
   height: 7px;
-  margin-right: 8px;
+  margin-right: var(--space-8);
   border-radius: 50%;
   background: var(--fail);
   transform: translateY(-1px);
@@ -279,22 +270,22 @@ code {
 .sign-in .quiet {
   margin: 0;
   max-width: 46ch;
-  font-size: 12px;
+  font-size: var(--font-size-12);
   color: var(--mute);
 }
 .sign-in .sign-in-btn {
   align-self: center;
   height: 40px;
-  margin-top: 8px;
-  padding: 0 20px;
-  font-size: 14px;
+  margin-top: var(--space-8);
+  padding: 0 var(--space-20);
+  font-size: var(--font-size-14);
 }
 /* The sign-in page when the session store does not answer: the detail line with a status dot. */
 .sign-in .sign-in-detail {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  margin-top: 4px;
+  gap: var(--space-8);
+  margin-top: var(--space-4);
   font-variant-numeric: tabular-nums;
 }
 .sign-in-status {
@@ -307,47 +298,30 @@ code {
 .ways {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-  gap: 16px;
+  gap: var(--space-16);
   width: 100%;
   text-align: left;
 }
 .way {
-  padding: 18px;
+  padding: var(--space-18);
   border-radius: var(--r-lg);
-  box-shadow: inset 0 0 0 1px var(--ring);
+  background: var(--track);
+}
+.way .cmd {
+  background: var(--float);
 }
 .way h2,
 .way h3 {
   margin: 0;
-  font-size: 14px;
-  font-weight: 600;
+  font-size: var(--font-size-14);
+  font-weight: var(--weight-strong);
 }
 .way p {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--font-size-13);
   color: var(--body);
 }
 
-.btn {
-  height: 28px;
-  padding: 0 12px;
-  border: 0;
-  border-radius: var(--pill);
-  background: var(--ink);
-  color: var(--bg);
-  font: 500 13px/1 var(--sans);
-  cursor: pointer;
-}
-a.btn {
-  display: inline-flex;
-  align-items: center;
-  align-self: flex-start;
-  text-decoration: none;
-}
-.btn:disabled {
-  opacity: 0.6;
-  cursor: default;
-}
 .banner {
   position: fixed;
   z-index: 20;
@@ -357,11 +331,11 @@ a.btn {
   max-width: min(760px, calc(100% - 32px));
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 8px 8px 8px 14px;
+  gap: var(--space-10);
+  padding: var(--space-8) var(--space-8) var(--space-8) var(--space-14);
   border-radius: var(--pill);
   background: var(--float);
-  font-size: 13px;
+  font-size: var(--font-size-13);
   box-shadow:
     0 0 0 1px var(--ring-strong),
     var(--shadow-float);
@@ -377,8 +351,8 @@ a.btn {
   background: var(--fail);
 }
 .banner-text ul {
-  margin: 4px 0 0;
-  padding-left: 18px;
+  margin: var(--space-4) 0 0;
+  padding-left: var(--space-18);
 }
 .banner .btn {
   flex: none;
@@ -391,20 +365,20 @@ a.btn {
 }
 @media (max-width: 640px) {
   .page {
-    padding: 88px 16px 96px;
+    padding: 88px var(--space-16) 96px;
   }
 }
 .hp-nums {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 14px;
-  font-size: 13px;
+  gap: var(--space-8) var(--space-14);
+  font-size: var(--font-size-13);
   color: var(--body);
 }
 .hp-nums b {
   color: var(--ink);
-  font-weight: 600;
+  font-weight: var(--weight-strong);
 }
 .is-warn {
   color: var(--warn);
@@ -413,7 +387,7 @@ a.btn {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 10px;
+  gap: var(--space-10);
 }
 .way .cmd {
   align-self: stretch;
@@ -427,7 +401,7 @@ a.btn {
   background: none;
   box-shadow: inset 0 0 0 1.5px var(--ring-strong);
   color: var(--body);
-  font: 13px var(--sans);
+  font: var(--font-size-13) var(--sans);
   cursor: pointer;
 }
 .drop:hover:not(:disabled) {
@@ -440,8 +414,8 @@ a.btn {
 .cmd {
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 4px 4px 4px 12px;
+  gap: var(--space-6);
+  padding: var(--space-4) var(--space-4) var(--space-4) var(--space-12);
   border-radius: var(--r-sm);
   background: var(--track);
 }
@@ -453,20 +427,11 @@ a.btn {
   overflow-wrap: anywhere;
   color: var(--ink);
 }
-.btn.ghost {
-  flex: none;
-  background: transparent;
-  color: var(--ink);
-  box-shadow: inset 0 0 0 1px var(--ring-strong);
-}
-.btn.ghost:hover {
-  background: var(--hover);
-}
 /* Narrower windows: the status moves under the name, beside the thumbnails. */
 @media (max-width: 1080px) {
   .hp-row {
     grid-template-columns: auto minmax(0, 1fr) auto;
-    row-gap: 12px;
+    row-gap: var(--space-12);
   }
   .hp-thumbs {
     grid-row: span 2;
@@ -479,7 +444,7 @@ a.btn {
 @media (max-width: 640px) {
   .hp-row {
     grid-template-columns: minmax(0, 1fr) auto;
-    gap: 8px;
+    gap: var(--space-8);
   }
   .hp-thumbs {
     grid-column: 1 / -1;
@@ -496,31 +461,31 @@ a.btn {
 
 .page h2 {
   margin: 0;
-  font-size: 15px;
-  font-weight: 600;
+  font-size: var(--font-size-16);
+  font-weight: var(--weight-strong);
 }
 .home-title {
   flex-wrap: wrap;
   justify-content: space-between;
-  margin-bottom: 24px;
+  margin-bottom: var(--space-24);
 }
 .home-section + .home-section {
-  margin-top: 32px;
+  margin-top: var(--space-32);
 }
 /* Examples under Projects (the sample), and under the first-run card on a fresh installation. */
 .home-section.examples {
-  margin-top: 48px;
+  margin-top: var(--space-48);
 }
 .first-run + .examples {
   margin-top: 56px;
 }
 .examples-head {
-  margin-bottom: 4px;
+  margin-bottom: var(--space-4);
 }
 .examples-lead {
-  margin: 0 0 14px;
+  margin: 0 0 var(--space-14);
   max-width: 80ch;
-  font-size: 13px;
+  font-size: var(--font-size-13);
   color: var(--body);
 }
 .hp-body {
@@ -533,13 +498,13 @@ a.btn {
   border-radius: var(--r-sm);
   overflow: hidden;
   box-shadow: 0 0 0 1px var(--ring-strong);
-  font-size: 12px;
+  font-size: var(--font-size-12);
   color: var(--body);
 }
 .hp-thumbs.is-failed {
   align-items: center;
   height: 60px;
-  padding: 0 8px;
+  padding: 0 var(--space-8);
 }
 .hp-thumb {
   position: relative;
@@ -547,7 +512,7 @@ a.btn {
   height: 60px;
   overflow: hidden;
   background: var(--track);
-  font-size: 11px;
+  font-size: var(--font-size-12);
   line-height: 1.3;
   color: var(--body);
 }
@@ -570,7 +535,7 @@ a.btn {
   background: none;
 }
 .hp-thumb.is-broken {
-  padding: 6px;
+  padding: var(--space-6);
 }
 /* A refused upload's page (Details on its Uploads row). */
 .page.refused {
@@ -578,7 +543,7 @@ a.btn {
   padding-top: 120px;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--space-12);
 }
 .refused .lead,
 .refused .quiet {
@@ -587,12 +552,12 @@ a.btn {
 .refused dl {
   display: grid;
   grid-template-columns: 120px 1fr;
-  gap: 8px 16px;
-  margin: 8px 0;
-  padding: 16px;
+  gap: var(--space-8) var(--space-16);
+  margin: var(--space-8) 0;
+  padding: var(--space-16);
   border-radius: var(--r-lg);
   box-shadow: inset 0 0 0 1px var(--ring);
-  font-size: 13px;
+  font-size: var(--font-size-13);
 }
 .refused dt {
   grid-column: 1;
@@ -602,18 +567,18 @@ a.btn {
   grid-column: 2;
   margin: 0;
   color: var(--ink);
-  font-weight: 500;
+  font-weight: var(--weight-strong);
   overflow-wrap: anywhere;
 }
 .row-btns {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 6px;
+  gap: var(--space-8);
+  margin-top: var(--space-6);
 }
 .up-problem {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--font-size-13);
   color: var(--fail);
 }
 @media (max-width: 640px) {
@@ -635,46 +600,6 @@ a.btn {
 .hp-remove {
   position: relative;
 }
-.btn.danger {
-  background: var(--fail);
-  color: var(--bg);
-}
-.btn[aria-disabled='true'] {
-  opacity: 0.6;
-  cursor: default;
-}
-.dialog-scrim {
-  position: fixed;
-  z-index: 30;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  padding: 16px;
-  background: rgba(0, 0, 0, 0.5);
-}
-.dialog {
-  width: min(480px, 100%);
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  padding: 20px;
-  border-radius: var(--r-lg);
-  background: var(--panel);
-  box-shadow:
-    inset 0 0 0 1px var(--ring),
-    var(--shadow-float);
-}
-.dialog h2 {
-  margin: 0;
-  font-size: 16px;
-  overflow-wrap: anywhere;
-}
-.dialog-body p {
-  margin: 0 0 8px;
-  font-size: 14px;
-  color: var(--body);
-  overflow-wrap: anywhere;
-}
 /* Add project: a wide sheet near the top of the window, over a dimmed Home. */
 .dialog-scrim.is-sheet {
   place-items: start center;
@@ -683,30 +608,7 @@ a.btn {
 }
 .dialog.is-wide {
   width: min(1040px, 100%);
-  max-height: calc(100vh - 112px);
-  overflow: auto;
-  gap: 14px;
-  padding: 16px 20px 20px;
-  background: var(--float);
-  box-shadow:
-    0 0 0 1px var(--ring-strong),
-    var(--shadow-float);
-}
-.sheet-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-.sheet-head h2 {
-  font-size: 15px;
-  font-weight: 600;
-}
-.sheet-close {
-  font-size: 18px;
-  line-height: 1;
-}
-.dialog-foot {
-  display: flex;
-  justify-content: flex-end;
-  gap: 8px;
+  max-height: calc(100dvh - 112px);
+  gap: var(--space-14);
+  padding: var(--space-16) var(--space-20) var(--space-20);
 }

@@ -1,0 +1,373 @@
+/* The parts every screen shares (design v7): buttons, icon buttons, tabs, segmented controls,
+   chips, fields, menus, badges, status marks and the one selected look. A screen's stylesheet
+   places them and may size them; it does not restyle them. */
+
+/* Buttons. One filled button a view or dialog; the rest are ghost (outlined) or plain. */
+.btn {
+  height: 28px;
+  padding: 0 var(--space-12);
+  border: 0;
+  border-radius: var(--pill);
+  background: var(--ink);
+  color: var(--bg);
+  font: var(--weight-strong) var(--font-size-13)/1 var(--sans);
+  cursor: pointer;
+}
+a.btn {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  text-decoration: none;
+}
+/* A comment's Resolve is one of many on a panel, so it is quiet. */
+.btn.ghost,
+.btn.plain,
+.cm .btn {
+  background: transparent;
+  color: var(--ink);
+  font-weight: var(--weight-regular);
+}
+.btn.ghost,
+.cm .btn {
+  box-shadow: var(--edge-strong);
+}
+.btn.ghost:hover,
+.btn.plain:hover,
+.cm .btn:hover {
+  background: var(--hover);
+}
+.btn.danger {
+  background: var(--fail);
+  color: var(--bg);
+}
+.btn:disabled,
+.btn[aria-disabled='true'] {
+  opacity: 0.45;
+  cursor: default;
+}
+
+/* Icon buttons, tabs, the position and the segments share a height and a hover. */
+.tab,
+.pos,
+.icon-btn,
+.seg button,
+.dock-btn {
+  height: 36px;
+  border: 0;
+  border-radius: var(--pill);
+  background: none;
+  color: var(--body);
+  font: var(--weight-regular) var(--font-size-13)/1 var(--sans);
+  cursor: pointer;
+}
+.tab:not(:disabled):hover,
+.icon-btn:not(:disabled):hover,
+.pos:hover,
+.seg button:not(:disabled):hover,
+.dock-btn:hover {
+  background: var(--hover);
+  color: var(--ink);
+}
+.tab:disabled,
+.icon-btn:disabled,
+.seg button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.tab {
+  padding: 0 var(--space-12);
+}
+.dock-btn {
+  padding: 0 var(--space-12);
+  white-space: nowrap;
+}
+.icon-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 36px;
+  color: var(--ink);
+}
+.icon-btn.panel-x,
+.icon-btn.sheet-close {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  margin-left: auto;
+  color: var(--body);
+  font-size: var(--font-size-16);
+  line-height: 1;
+}
+.ico {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Segments: one choice. In a tray the pressed one is raised. */
+.seg {
+  display: inline-flex;
+  flex: none;
+  gap: var(--space-2);
+}
+.seg button {
+  padding: 0 var(--space-12);
+  white-space: nowrap;
+}
+.seg.tray {
+  padding: 3px;
+  border-radius: var(--pill);
+  background: var(--track);
+}
+.seg.tray button {
+  height: 30px;
+}
+.seg.tray button.is-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 30px;
+  padding: 0;
+}
+.seg.tray button:not(:disabled):hover {
+  background: none;
+}
+
+/* Chips: filters and other toggles that stand alone. */
+.dz-chip,
+.mx .chip,
+.dr-switch button {
+  height: 28px;
+  padding: 0 var(--space-10);
+  border: 0;
+  border-radius: var(--pill);
+  background: none;
+  box-shadow: var(--edge-strong);
+  color: var(--body);
+  font: var(--weight-regular) var(--font-size-13)/1 var(--sans);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.dz-chip:hover,
+.mx .chip:hover,
+.dr-switch button:hover {
+  background: var(--hover);
+  color: var(--ink);
+}
+
+/* The one selected look: a tint, an outline that reads at 3:1, ink and the heavier weight. */
+.tab[aria-selected='true'],
+.tab[aria-selected='true']:hover,
+.seg button[aria-pressed='true'],
+.seg button[aria-pressed='true']:not(:disabled):hover,
+.dz-chip[aria-pressed='true'],
+.mx .chip[aria-pressed='true'],
+.dr-switch button[aria-pressed='true'],
+.dz-st[aria-current='true'],
+.dz-ch[aria-current='true'],
+.qi[aria-current='true'],
+.cmp-pick.is-on,
+.rv-dock .icon-btn.dz-run[aria-pressed='true'] {
+  background: var(--press);
+  box-shadow: var(--edge-field);
+  color: var(--ink);
+  font-weight: var(--weight-strong);
+}
+.seg.tray button[aria-pressed='true'],
+.seg.tray button[aria-pressed='true']:not(:disabled):hover {
+  background: var(--thumb);
+}
+
+/* Fields keep a visible edge of 3:1. */
+.vw-input,
+.mx-search,
+.im-input,
+.saved-link input,
+.sc-capture,
+.rv-composer textarea,
+.dz-sortform textarea,
+.dz-el select,
+.dr-state select,
+.dock-select,
+.ac-select select,
+.ac-plist select {
+  border: 0;
+  border-radius: var(--radius-6);
+  background: var(--float);
+  box-shadow: var(--edge-field);
+  color: var(--ink);
+  font: var(--weight-regular) var(--font-size-13)/1.4 var(--sans);
+}
+.vw-input,
+.mx-search,
+.im-input {
+  height: 32px;
+  padding: 0 var(--space-14);
+  border-radius: var(--pill);
+}
+.rv-composer textarea,
+.dz-sortform textarea {
+  width: 100%;
+  padding: var(--space-8);
+  border-radius: var(--r-sm);
+  resize: vertical;
+}
+.rv-composer textarea {
+  font-size: var(--font-size-14);
+}
+.dz-el select,
+.dr-state select,
+.dock-select,
+.ac-select select,
+.ac-plist select {
+  height: 32px;
+  padding: 0 var(--space-8);
+  border-radius: var(--r-sm);
+}
+:is(.vw-input, .mx-search, .im-input, .saved-link input, .rv-composer textarea, .dz-sortform textarea):hover {
+  box-shadow: inset 0 0 0 1px var(--field-line-hover);
+}
+:is(.vw-input, .mx-search, .im-input, .saved-link input, .rv-composer textarea, .dz-sortform textarea):focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 1.5px var(--ink);
+}
+:is(.vw-input, .mx-search)::placeholder {
+  color: var(--mute);
+}
+.vw-input[aria-invalid='true'],
+.vw-input[aria-invalid='true']:hover {
+  box-shadow: inset 0 0 0 1px var(--fail);
+}
+input:is([type='checkbox'], [type='radio'], [type='range']) {
+  accent-color: var(--ink);
+}
+
+/* Menus and other small parts that float over the screen: a ring as well as a shadow, since they
+   lie over filled parts. */
+.dz-pop,
+.more-menu,
+.help-menu,
+.cmp-menu,
+.account-menu {
+  padding: var(--space-6);
+  border-radius: var(--r-lg);
+  background: var(--float);
+  box-shadow: var(--edge-menu);
+}
+.dz-pop.is-screens button,
+.more-menu button,
+.help-menu button,
+.cmp-menu button,
+.menu-item {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-10);
+  min-height: 34px;
+  padding: 0 var(--space-10);
+  border: 0;
+  border-radius: var(--r-sm);
+  background: none;
+  color: var(--ink);
+  font: var(--weight-regular) var(--font-size-13)/1.2 var(--sans);
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+.dz-pop.is-screens button:hover,
+.dz-pop button:focus-visible,
+.more-menu button:not(:disabled):hover,
+.more-menu button:focus-visible,
+.help-menu button:hover,
+.help-menu button:focus-visible,
+.cmp-menu button:hover,
+.cmp-menu button:focus-visible,
+.menu-item:hover {
+  background: var(--hover);
+}
+.more-menu button:disabled {
+  color: var(--mute);
+  cursor: default;
+}
+.dz-pop.is-screens button[aria-checked='true'],
+.cmp-menu button[aria-checked='true'] {
+  background: var(--press);
+}
+.dz-pop.is-screens button[aria-checked='true']::after,
+.more-menu button[aria-checked='true']:not(.help-labels)::after,
+.cmp-menu button[aria-checked='true']::after {
+  content: '✓';
+  margin-left: auto;
+}
+
+/* Badges: a status dot, then the word. */
+.dz-badge,
+.ls-chip,
+.tag,
+.read-only {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-6);
+  height: 22px;
+  padding: 0 var(--space-8);
+  border-radius: var(--pill);
+  box-shadow: var(--edge-strong);
+  color: var(--body);
+  font: var(--weight-strong) var(--font-size-12)/1 var(--sans);
+  white-space: nowrap;
+}
+.dz-badge::before,
+.tag::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--mute);
+}
+.tag::before,
+.dz-badge.is-ok::before {
+  background: var(--ok);
+}
+.dz-badge.is-warn::before {
+  background: var(--warn);
+}
+.dz-badge.is-fail::before {
+  background: var(--fail);
+}
+.dz-badge.is-info::before {
+  background: var(--info);
+}
+
+/* A review mark: hollow while not decided, then the status colour. */
+.cm-dot,
+.qi-mark,
+.crumb-mark,
+.dz-mark {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1.5px var(--mute);
+}
+.qi-mark.is-approved,
+.crumb-mark.is-approved,
+.is-approved > .cm-dot {
+  background: var(--ok);
+  box-shadow: none;
+}
+.qi-mark.is-changes,
+.crumb-mark.is-changes,
+.is-changes > .cm-dot,
+.dz-mark.is-fail {
+  background: var(--fail);
+  box-shadow: none;
+}
+.qi-mark.is-fixed,
+.crumb-mark.is-fixed,
+.is-fixed > .cm-dot {
+  background: var(--warn);
+  box-shadow: none;
+}

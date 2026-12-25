@@ -77,7 +77,7 @@ function Scope({ projects, chosen, onChosen }: ScopeProps) {
         </button>
       </div>
       {chosen && (
-        <div className="ac-grid">
+        <div className="ac-grid dialog-list">
           {projects.map((project) => (
             <label key={project.id} className="ac-check">
               <input type="checkbox" checked={chosen.has(project.id)} onChange={() => toggle(project.id)} />

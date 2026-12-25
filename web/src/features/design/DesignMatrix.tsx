@@ -168,22 +168,28 @@ export function DesignMatrix({ workspace }: { workspace: ReadyWorkspace }) {
         open={sheet}
         onClose={() => setSheet(false)}
       />
-      <DesignDock>
-        <Segment
-          label="Content profile"
-          tray
-          choices={workspace.design.file.profiles.map((p) => ({
-            key: p.id,
-            label: p.label,
-            title: `${p.label} content`,
-            pressed: p.id === profile,
-            onPick: () => view.change({ profile: p.id }),
-          }))}
-        />
-        <button type="button" className="dock-btn dz-narrow" onClick={() => setSheet(!sheet)}>
-          Filters
-        </button>
-      </DesignDock>
+      <DesignDock
+        groups={{
+          panel: (
+            <button type="button" className="dock-btn dz-narrow" onClick={() => setSheet(!sheet)}>
+              Filters
+            </button>
+          ),
+          look: (
+            <Segment
+              label="Content profile"
+              tray
+              choices={workspace.design.file.profiles.map((p) => ({
+                key: p.id,
+                label: p.label,
+                title: `${p.label} content`,
+                pressed: p.id === profile,
+                onPick: () => view.change({ profile: p.id }),
+              }))}
+            />
+          ),
+        }}
+      />
     </>
   );
 }
