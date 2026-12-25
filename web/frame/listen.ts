@@ -13,13 +13,17 @@ import {
   type LoadPayload,
   type ToFrame,
   type TriedKey,
+  type Shared,
 } from './protocol.js';
-import { byId, render } from './render.js';
+import { drawnAnew, patch, watchHands } from './patch.js';
+import { byId, draw, type Read } from './render.js';
 import { settle, still } from './still.js';
 
 let shown: LoadPayload | undefined;
-/** The page on screen was drawn whole. */
-let whole = false;
+/** The shared content this frame holds (protocol.ts). */
+let held: { id: number; content: Shared } | undefined;
+/** The page on screen, when it was drawn whole: from which shared content, and what it read. */
+let drawn: { shared: number; reads: Read[] } | undefined;
 
 const say = (message: FromFrame) => window.parent.postMessage(message, window.location.origin);
 
@@ -63,18 +67,40 @@ function picked(at: LoadPayload, target: Element, event: MouseEvent) {
   say({ bd: 1, type: 'picked', key: at.key, hit });
 }
 
-function load(payload: LoadPayload) {
+function load({ payload: page, shared }: Extract<ToFrame, { type: 'load' }>) {
+  if (shared.content) held = { id: shared.id, content: shared.content };
+  if (held?.id !== shared.id) return unheld(page.key);
   const began = performance.now();
-  const scroll = shown?.screenPath === payload.screenPath ? window.scrollY : 0;
+  const payload: LoadPayload = { ...held.content, ...page };
+  const reason = changed(payload, shared.id) ? null : redrawn(payload, shared.id);
   shown = payload;
-  const motion = still(payload.still === true);
-  const reason = render(payload);
-  motion.held();
-  whole = reason === null;
-  window.scrollTo(0, scroll);
-  document.documentElement.style.cursor = payload.pin ? 'crosshair' : '';
   const ms = Math.round(performance.now() - began);
   say({ bd: 1, type: 'result', key: payload.key, ok: reason === null, reason, ms });
+}
+
+/** Nothing of an earlier page may stand in for the one asked for. */
+function unheld(key: number) {
+  shown = undefined;
+  drawn = undefined;
+  document.body.replaceChildren();
+  say({ bd: 1, type: 'unshared', key });
+}
+
+/** The page on screen was made into the one asked for by changing text alone. */
+function changed(payload: LoadPayload, shared: number): boolean {
+  return drawn?.shared === shared && shown !== undefined && patch(shown, payload, drawn.reads);
+}
+
+function redrawn(payload: LoadPayload, shared: number): string | null {
+  const scroll = shown?.screenPath === payload.screenPath ? window.scrollY : 0;
+  const motion = still(payload.still === true);
+  const { reason, reads } = draw(payload);
+  motion.held();
+  drawnAnew();
+  drawn = reason === null ? { shared, reads } : undefined;
+  window.scrollTo(0, scroll);
+  document.documentElement.style.cursor = payload.pin ? 'crosshair' : '';
+  return reason;
 }
 
 /** What the check page adds to the runtime. */
@@ -121,7 +147,7 @@ async function tryOut({ tried }: CheckPage, message: Extract<ToFrame, { type: 't
     asked for: a newer question is on its way. */
 async function measured({ key, width, look }: Extract<ToFrame, { type: 'measure' }>) {
   await sized(width);
-  if (!shown || !whole) return;
+  if (!shown || !drawn) return;
   settle();
   say({ bd: 1, type: 'measured', key, look, elements: measure(shown.screenPath) });
 }
@@ -131,7 +157,7 @@ let checking: Promise<void> | undefined;
 
 function heard(message: ToFrame, page: CheckPage | undefined): void {
   if (checking) return void checking.then(() => heard(message, page));
-  if (message.type === 'load') return load(message.payload);
+  if (message.type === 'load') return load(message);
   if (message.type === 'check' || message.type === 'try') {
     if (!page) return;
     const answer = message.type === 'check' ? checked(page, message) : tryOut(page, message);
@@ -198,6 +224,7 @@ export function listen(page?: CheckPage) {
     if (message) heard(message, page);
   });
   pinches();
+  watchHands();
   window.addEventListener('resize', moved);
   document.addEventListener('scroll', moved, true);
   document.addEventListener('transitionend', moved);

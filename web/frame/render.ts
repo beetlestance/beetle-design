@@ -26,6 +26,19 @@ function valueOf(p: LoadPayload, key: string, scope: unknown): unknown {
   return set ?? get(p.schema, `properties.${key.replaceAll('.', '.properties.')}.default`);
 }
 
+/** One time the drawing read the content: for what, which key, in which list item, and what it
+    got. Text and field values can be changed where they are (patch.ts); the rest shapes the page. */
+export interface Read {
+  el: Element;
+  how: 'text' | 'value' | 'shape';
+  key: string;
+  scope: unknown;
+  value: unknown;
+}
+
+/** A content key's value, as `valueOf` reads it, for patch.ts. */
+export const contentOf = (p: LoadPayload, key: string, scope: unknown) => valueOf(p, key, scope);
+
 /** The attribute that says which component file an expanded element came from. */
 export const FILE = 'data-bd-file';
 
@@ -62,8 +75,21 @@ function expand(p: LoadPayload, root: Element) {
   throw new DesignError('components nest more than 8 deep');
 }
 
-function bindText(p: LoadPayload, el: Element, key: string, scope: unknown) {
-  const v = valueOf(p, key, scope);
+/** One drawing: what it draws, the elements already bound and what was read of the content. */
+interface Binding {
+  p: LoadPayload;
+  done: WeakSet<Element>;
+  reads: Read[];
+}
+
+function read({ p, reads }: Binding, el: Element, how: Read['how'], key: string, scope: unknown): unknown {
+  const value = valueOf(p, key, scope);
+  reads.push({ el, how, key, scope, value });
+  return value;
+}
+
+function bindText(b: Binding, el: Element, key: string, scope: unknown) {
+  const v = read(b, el, 'text', key, scope);
   if (v === undefined)
     throw new DesignError(
       `content key "${key}" is not in content.schema.json (el:${el.getAttribute('data-id') ?? '?'})`,
@@ -72,33 +98,33 @@ function bindText(p: LoadPayload, el: Element, key: string, scope: unknown) {
 }
 
 /** `data-when="empty:<key>"` shows the element while that list is empty. */
-function bindWhen(p: LoadPayload, el: Element, condition: string) {
+function bindWhen(b: Binding, el: Element, condition: string) {
   if (!condition.startsWith('empty:'))
-    throw new DesignError(`data-when="${condition}" in ${p.screenPath} is not a condition the runtime knows`);
-  const list = valueOf(p, condition.slice('empty:'.length), undefined);
+    throw new DesignError(`data-when="${condition}" in ${b.p.screenPath} is not a condition the runtime knows`);
+  const list = read(b, el, 'shape', condition.slice('empty:'.length), undefined);
   (el as HTMLElement).hidden = Array.isArray(list) && list.length > 0;
 }
 
-function bindAttribute(p: LoadPayload, el: Element, a: Attr, scope: unknown) {
-  if (a.name === 'data-k') bindText(p, el, a.value, scope);
-  else if (a.name === 'data-v') (el as HTMLInputElement).value = String(valueOf(p, a.value, scope) ?? '');
-  else if (a.name === 'data-when') bindWhen(p, el, a.value);
+function bindAttribute(b: Binding, el: Element, a: Attr, scope: unknown) {
+  if (a.name === 'data-k') bindText(b, el, a.value, scope);
+  else if (a.name === 'data-v') (el as HTMLInputElement).value = String(read(b, el, 'value', a.value, scope) ?? '');
+  else if (a.name === 'data-when') bindWhen(b, el, a.value);
   else if (a.name.startsWith('data-bind-'))
-    el.setAttribute(`data-${a.name.slice('data-bind-'.length)}`, String(Boolean(valueOf(p, a.value, scope))));
+    el.setAttribute(`data-${a.name.slice('data-bind-'.length)}`, String(Boolean(read(b, el, 'shape', a.value, scope))));
 }
 
-function bindNode(p: LoadPayload, done: WeakSet<Element>, root: Element, scope: unknown) {
+function bindNode(b: Binding, root: Element, scope: unknown) {
   for (const el of [root, ...root.querySelectorAll('*')]) {
-    if (done.has(el)) continue;
-    done.add(el);
-    for (const a of [...el.attributes]) bindAttribute(p, el, a, scope);
+    if (b.done.has(el)) continue;
+    b.done.add(el);
+    for (const a of [...el.attributes]) bindAttribute(b, el, a, scope);
   }
 }
 
 /** One copy of a list's markup per item; element ids get the item's index so they stay unique. */
-function bindList(p: LoadPayload, done: WeakSet<Element>, list: Element) {
+function bindList(b: Binding, list: Element) {
   const key = list.getAttribute('data-each') ?? '';
-  const items = valueOf(p, key, undefined) ?? [];
+  const items = read(b, list, 'shape', key, undefined) ?? [];
   if (!Array.isArray(items)) throw new DesignError(`data-each="${key}": the value is not a list`);
   if (items.length > 500) throw new DesignError(`data-each="${key}": more than 500 items`);
   const templates = [...list.children].map((c) => c.cloneNode(true) as Element);
@@ -110,17 +136,17 @@ function bindList(p: LoadPayload, done: WeakSet<Element>, list: Element) {
         const id = el.getAttribute('data-id');
         if (id !== null) el.setAttribute('data-id', `${id}.${i}`);
       }
-      bindNode(p, done, copy, item);
+      bindNode(b, copy, item);
       list.append(copy);
     }
   });
-  done.add(list);
+  b.done.add(list);
 }
 
-function bind(p: LoadPayload, root: Element) {
-  const done = new WeakSet<Element>();
-  for (const list of root.querySelectorAll('[data-each]')) bindList(p, done, list);
-  bindNode(p, done, root, undefined);
+function bind(p: LoadPayload, root: Element, reads: Read[]) {
+  const b: Binding = { p, done: new WeakSet<Element>(), reads };
+  for (const list of root.querySelectorAll('[data-each]')) bindList(b, list);
+  bindNode(b, root, undefined);
 }
 
 export const byId = (id: string) => document.querySelector(`[data-id="${CSS.escape(id)}"]`);
@@ -155,18 +181,27 @@ function styleSheet(): HTMLStyleElement {
   return style;
 }
 
-/** Draws the screen in place and answers the reason it failed, or null. What could be drawn
-    before a failure stays on screen. */
-export function render(p: LoadPayload): string | null {
+/** Styles that are the same as before are left alone, so they are not parsed again. */
+function setStyles(css: string) {
+  const style = styleSheet();
+  if (style.textContent !== css) style.textContent = css;
+}
+
+/** Draws the screen in place; answers the reason it failed, or null, and what it read of the
+    content. What could be drawn before a failure stays on screen. */
+export function draw(p: LoadPayload): { reason: string | null; reads: Read[] } {
   document.documentElement.setAttribute('data-skin', p.skin);
-  styleSheet().textContent = tokensCss(p.tokens) + p.css;
+  setStyles(tokensCss(p.tokens) + p.css);
+  const reads: Read[] = [];
   const root = new DOMParser().parseFromString(`<body>${p.screen}</body>`, 'text/html').body;
   unstamp(root);
   const drawn = attempt(() => {
     expand(p, root);
     for (const el of root.querySelectorAll(BANNED)) el.remove();
-    bind(p, root);
+    bind(p, root, reads);
   });
   document.body.replaceChildren(...root.childNodes);
-  return drawn ?? attempt(() => start(p));
+  return { reason: drawn ?? attempt(() => start(p)), reads };
 }
+
+export const render = (p: LoadPayload): string | null => draw(p).reason;
