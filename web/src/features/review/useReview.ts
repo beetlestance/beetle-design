@@ -74,6 +74,8 @@ export interface SaveJob {
   what: string;
   after: string;
   retry?: boolean;
+  /** The control's own state says it: the sentence is for screen readers alone. */
+  quiet?: boolean;
 }
 
 /** What the last save said: a sentence and, when refused, each problem; Try again when it may help. */
@@ -82,6 +84,7 @@ export interface SaveNote {
   text: string;
   problems?: string[] | undefined;
   retry?: boolean;
+  quiet?: boolean | undefined;
 }
 
 /** The installation's 422 message names up to five problems as sentences; list them one each. */
@@ -154,9 +157,9 @@ export function useSaveReview(project: string, revision: string) {
   const mutation = useMutation({
     mutationFn: (job: SaveJob) => commit(client, project, revision, job.edit),
     onMutate: () => setNote(undefined),
-    onSuccess: (saved, { done }) => {
+    onSuccess: (saved, { done, quiet }) => {
       client.setQueryData(reviewKey(project), saved);
-      setNote({ tone: 'ok', text: done });
+      setNote({ tone: 'ok', text: done, quiet });
     },
     onError: (error, job) => setNote(noteOf(error, job)),
   });

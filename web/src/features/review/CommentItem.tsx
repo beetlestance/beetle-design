@@ -198,6 +198,17 @@ function Verdict({ comment, saving, onMove }: Pick<Actions, 'saving' | 'onMove'>
   );
 }
 
+/** The versions a comment names: the one it was made on, the one with its fix, and what is off. */
+function useVersionsOf(model: ReviewModel, c: ReviewComment) {
+  const nameOf = useRevisionName(model.project.id);
+  const made = useRevisionLabel(model, c.revision);
+  const fixed = c.resolution?.revision ?? c.revision;
+  const fix = useRevisionInfo(model, fixed);
+  const fixName = nameOf(fixed, fix.label);
+  const from = { earlier: c.revision !== model.revision.id, name: nameOf(c.revision, made) };
+  return { from, fixName, line: checkLine(model, c, fix, fixName) };
+}
+
 export function CommentItem(
   props: {
     model: ReviewModel;
@@ -209,11 +220,7 @@ export function CommentItem(
 ) {
   const { model, comment: c, n, current, people, saving, readOnly, you, onMove, onShowShot, links } = props;
   const [editing, setEditing] = useState(false);
-  const nameOf = useRevisionName(model.project.id);
-  const revision = nameOf(c.revision, useRevisionLabel(model, c.revision));
-  const fix = useRevisionInfo(model, c.resolution?.revision ?? c.revision);
-  const fixName = nameOf(c.resolution?.revision ?? c.revision, fix.label);
-  const line = checkLine(model, c, fix, fixName);
+  const { from, fixName, line } = useVersionsOf(model, c);
   const linked = links.target === c.id;
   const ref = useLinkFocus(links.focusId === c.id, links.onFocused);
   const textId = useId();
@@ -230,14 +237,14 @@ export function CommentItem(
         comment={c}
         n={n}
         current={current}
-        from={c.revision === model.revision.id ? undefined : revision}
+        from={from.earlier ? from.name : undefined}
         onShowShot={onShowShot}
         onCopy={links.copy}
         own={<Own {...props} onEdit={() => setEditing(true)} />}
       />
       {line && <p className="cm-check">{line}</p>}
       <Words {...props} textId={textId} editing={editing && isOwnOpen(c, you)} onDone={() => setEditing(false)} />
-      <Was model={model} comment={c} revision={revision} />
+      <Was model={model} comment={c} revision={from.name} />
       <p className="cm-where">
         <Who person={personOf(people, c.by)} />
         {` · ${at(c.at) ?? ''}`}

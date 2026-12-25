@@ -6,7 +6,7 @@ import { copyText } from '../../../app/files.js';
 import { Dialog } from '../../../components/Dialog.js';
 import { tip } from '../../../components/HoverLabel.js';
 import { useDownload, useHandoff, type Handoff, type HandoffScreen } from './data.js';
-import { notesLine, openOn, plural, promptOf, STATUS } from './words.js';
+import { notesLine, openOn, plural, promptOf, someOf, STATUS } from './words.js';
 
 export interface HandoffDialogProps {
   project: { id: string; name: string };
@@ -29,19 +29,23 @@ function useChoice(project: string, version: string) {
 
 type Choice = ReturnType<typeof useChoice>;
 
-function Screen({ screen, version, out }: { screen: HandoffScreen; version: string; out: boolean }) {
+function Screen(props: { screen: HandoffScreen; version: string; out: boolean; open: number }) {
+  const { screen, version, out, open } = props;
   const { tone, badge, why } = STATUS[screen.status];
   return (
     <li className={out ? 'is-out' : undefined}>
       <b>{screen.title}</b>
       <span className={`dz-badge ${tone}`}>{badge}</span>
-      <small>{why(screen, version)}</small>
+      {/* Which files changed is a hover away: the line stays short. */}
+      <small title={screen.changed && someOf(screen.changed)}>{why(screen, version, open)}</small>
     </li>
   );
 }
 
 function Screens({ choice, version, onChange }: { choice: Choice; version: string; onChange: () => void }) {
-  const { screens, chosen, rest, all, setIncluded } = choice;
+  const { query, screens, chosen, rest, all, setIncluded } = choice;
+  const unresolved = (query.data?.comments ?? []).filter((c) => c.status === 'open' || c.status === 'reopened');
+  const openOf = (screen: string) => unresolved.filter((c) => c.screen === screen).length;
   return (
     <section>
       <h3>
@@ -49,7 +53,7 @@ function Screens({ choice, version, onChange }: { choice: Choice; version: strin
       </h3>
       <DialogList className="ho-list" label="Screens">
         {screens.map((s) => (
-          <Screen key={s.id} screen={s} version={version} out={!chosen.includes(s)} />
+          <Screen key={s.id} screen={s} version={version} out={!chosen.includes(s)} open={openOf(s.id)} />
         ))}
       </DialogList>
       {rest > 0 && (
