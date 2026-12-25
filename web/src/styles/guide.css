@@ -52,7 +52,7 @@
   left: 50%;
   transform: translateX(-50%);
   max-width: calc(100% - 2 * var(--edge));
-  padding-bottom: var(--edge);
+  padding-bottom: var(--space-32);
   pointer-events: none;
 }
 /* In the zone the dock is placed by it; Matrix's dock stands alone. */

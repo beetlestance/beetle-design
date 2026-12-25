@@ -15,6 +15,7 @@ import {
   type ToFrame,
 } from '../../../frame/protocol.js';
 import { FRAMES } from './frames.js';
+import { relayPinch } from '../review/usePinch.js';
 
 const ANSWER_MS = 5000;
 
@@ -72,8 +73,8 @@ interface Links {
   measure: () => void;
 }
 
-/** `checked` and `tried` are the check page's answers. */
-type Answer = Exclude<FromFrame, { type: 'ready' | 'checked' | 'tried' }>;
+/** `checked` and `tried` are the check page's answers; a pinch answers nothing. */
+type Answer = Exclude<FromFrame, { type: 'ready' | 'checked' | 'tried' | 'wheel' | 'gesture' }>;
 type Pass = Extract<Answer, { type: 'rects' | 'elements' | 'picked' | 'measured' | 'moved' }>;
 
 /** Answers about places: passed on, or asked again after the page moved. */
@@ -156,6 +157,8 @@ function useFrameLink(props: LiveFrameProps) {
       if (message.type === 'ready') {
         Object.assign(state, { ready: true, look: '' });
         send.current();
+      } else if (message.type === 'wheel' || message.type === 'gesture') {
+        if (frame.current) relayPinch(frame.current, message);
       } else if (message.type !== 'checked' && message.type !== 'tried' && message.key === state.key)
         answered(message, links);
     };

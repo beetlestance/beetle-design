@@ -24,7 +24,7 @@
 }
 .dz-tryhead {
   display: grid;
-  grid-template-columns: 190px minmax(0, 1fr) auto auto;
+  grid-template-columns: 190px minmax(0, 1fr) auto;
   align-items: center;
   gap: var(--space-16);
   min-height: 52px;
@@ -38,7 +38,7 @@
   font-weight: var(--weight-strong);
 }
 .dz-tryhead .btn {
-  grid-column: 4;
+  grid-column: 3;
 }
 .dz-tryfield {
   display: grid;
@@ -59,7 +59,7 @@
 }
 .dz-trystage {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto 84px;
+  grid-template-columns: minmax(0, 1fr) auto 84px auto;
   align-items: center;
   gap: var(--space-16);
   min-height: 44px;
@@ -342,4 +342,122 @@
     grid-column: 2;
     justify-self: end;
   }
+}
+
+/* A zoomed board (features/design/useBoardZoom) is larger than the stage: the stage scrolls, and
+   centring gives way at the edges. */
+.dz-stage.is-panned {
+  display: block;
+  overflow: auto;
+  overflow-anchor: none;
+  scrollbar-gutter: stable;
+}
+/* As wide as what it holds, so that the stage's padding stays after it. */
+.dz-stage.is-panned .dz-fit {
+  width: max-content;
+  min-width: 100%;
+  min-height: 100%;
+}
+.dz-mx {
+  overflow-anchor: none;
+}
+.dr-main.is-zoomed {
+  overflow-anchor: none;
+}
+.dr-main.is-zoomed .dr-cols {
+  grid-template-columns: repeat(var(--n), max(240px, calc(var(--zoom) * var(--vw) * 1px)));
+  justify-content: safe center;
+  width: max-content;
+  min-width: 100%;
+}
+.dr-main.is-zoomed .dr-page {
+  justify-self: center;
+  width: calc(var(--zoom) * var(--vw) * 1px);
+}
+.dr-main.is-zoomed .dr-top {
+  max-width: 560px;
+}
+.dr-main.is-wide .dr-cols {
+  grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+}
+
+/* Checks' Try content: every screen. */
+.dz-trytitle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-16);
+  margin-top: var(--space-24);
+}
+.dz-trytitle h2 {
+  margin: 0;
+}
+.dz-tryall .dz-trylead {
+  margin: 0 0 var(--space-8);
+  color: var(--mute);
+  font-size: var(--font-size-12);
+}
+.dz-tryall .dz-tryscreen + .dz-tryscreen {
+  margin-top: var(--space-4);
+}
+.dz-trysaid {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-8);
+  min-height: 28px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--body);
+  font: inherit;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+button.dz-trysaid {
+  cursor: pointer;
+}
+.dz-sev.is-idle {
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--mute);
+}
+.dz-tryhead .dz-trybar {
+  display: block;
+  width: 100%;
+  height: 3px;
+}
+.dz-trychevron {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-right: 1.5px solid currentcolor;
+  border-bottom: 1.5px solid currentcolor;
+  rotate: -45deg;
+}
+[aria-expanded='true'] > .dz-trychevron {
+  rotate: 45deg;
+}
+.dz-tryfold {
+  display: flex;
+  align-items: center;
+  gap: var(--space-10);
+  width: 100%;
+  min-height: 44px;
+  margin-top: var(--space-4);
+  padding: 0 var(--space-14);
+  border: 0;
+  border-radius: var(--r);
+  background: none;
+  box-shadow: inset 0 0 0 1px var(--ring);
+  color: var(--body);
+  font: inherit;
+  font-size: var(--font-size-13);
+  cursor: pointer;
+}
+.dz-tryfold:hover {
+  background: var(--hover);
+}
+.dz-tryopen {
+  font-size: var(--font-size-12);
+  text-decoration: underline;
+  white-space: nowrap;
 }

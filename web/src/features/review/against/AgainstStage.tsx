@@ -85,7 +85,7 @@ function Swipe({ drawn }: { drawn: Drawn }) {
     setAt((now) => within(step(now)));
   };
   return (
-    <div ref={box} className="dz-fw" style={sizeOf(drawn)}>
+    <div ref={box} className="dz-fw" data-w={drawn.width} style={sizeOf(drawn)}>
       <Page drawn={drawn} inert />
       <div className="sd-over" style={{ clipPath: `inset(0 0 0 ${at}%)` }}>
         <Shot drawn={drawn} />
@@ -144,7 +144,7 @@ export function AgainstStage(props: {
       <div className="sd-pairs">
         <figure className="dz-fig" style={{ width: size.width }}>
           <figcaption>{designCaption}</figcaption>
-          <div className="dz-fw" style={size}>
+          <div className="dz-fw" data-w={drawn.width} style={size}>
             <Page key={key} drawn={drawn} />
           </div>
         </figure>
@@ -156,7 +156,7 @@ export function AgainstStage(props: {
               <span className="dz-live">{look}</span>
             </span>
           </figcaption>
-          <div className={drawn.picture ? 'dz-fw' : 'dz-fw sd-gap'} style={size}>
+          <div className={drawn.picture ? 'dz-fw' : 'dz-fw sd-gap'} data-w={drawn.width} style={size}>
             {drawn.picture ? <Shot drawn={drawn} /> : missing}
           </div>
         </figure>
@@ -171,7 +171,7 @@ export function AgainstStage(props: {
       {mode === 'swipe' ? (
         <Swipe key={key} drawn={drawn} />
       ) : (
-        <div className="dz-fw" style={size}>
+        <div className="dz-fw" data-w={drawn.width} style={size}>
           <Page key={key} drawn={drawn} inert />
           <div className="sd-over" style={{ opacity }}>
             <Shot drawn={drawn} />

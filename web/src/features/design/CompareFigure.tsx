@@ -34,7 +34,7 @@ export function CompareFigure(props: {
         <span className="dz-cap">{label}</span>
         <span className="dz-live">{note}</span>
       </figcaption>
-      <div className="dz-fw" style={size}>
+      <div className="dz-fw" data-w={viewport.width} style={size}>
         {drawing.ok && (
           <LiveFrame
             payload={drawing.payload}

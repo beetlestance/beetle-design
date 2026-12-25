@@ -40,4 +40,6 @@ Open work, one line each. Shipped behaviour is in [system](../system/README.md).
 ## Known defects
 
 - On a tablet, a design's Review with the states and comments panels both open leaves the design very small.
+- At 820 px the top pill of a design that also has screenshots is wider than the window: the next arrow and what
+  follows it are cut off.
 - A future swipe handle needs keyboard and single-tap alternatives to dragging.

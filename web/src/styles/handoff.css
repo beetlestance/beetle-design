@@ -37,7 +37,18 @@
   padding: var(--space-4) var(--space-20) var(--space-12);
 }
 .ho-body > section {
+  flex: none;
   width: 100%;
+}
+/* A long list of screens gives up its own height before the dialog's body has to scroll. */
+.ho-body > section:has(.ho-list li:nth-child(4)) {
+  display: flex;
+  flex: 0 1 auto;
+  flex-direction: column;
+  min-height: 190px;
+}
+.ho-body .ho-list {
+  min-height: 88px;
 }
 .ho h3 {
   margin: 0 0 var(--space-6);

@@ -142,8 +142,8 @@ const choicesOf = (tray: Tray): Choice[] =>
     onPick: () => tray.onPick(o.key),
   }));
 
-const SIZE_CHOICES: [Size, string, string, IconName | undefined][] = [
-  ['fit', 'Fit', 'Fit (0): the whole screenshot', 'fit'],
+export const SIZE_CHOICES: [Size, string, string, IconName | undefined][] = [
+  ['fit', 'Fit', 'Fit (0): the whole board', 'fit'],
   ['width', 'Width', 'Width: fit to the width', 'width'],
   ['actual', '1:1', 'Actual size, 1:1 (Shift+0)', undefined],
 ];
