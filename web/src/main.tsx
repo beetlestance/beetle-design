@@ -28,6 +28,7 @@ import './styles/sides.css';
 import './styles/consent.css';
 import './styles/review-status.css';
 import './styles/home.css';
+import './styles/tree.css';
 import { App } from './app/App.js';
 
 const root = document.getElementById('root');
