@@ -2,7 +2,7 @@
    holds while the field's schema is the same: the viewer and the handoff both ask that. */
 
 /** What says nothing of the values a field takes. */
-const PROSE = new Set(['title', 'description', '$comment', 'examples', 'default']);
+const PROSE = new Set(['title', 'description', '$comment', 'examples', 'default', 'x-kind']);
 
 /** A schema as text: its keys in order, without its prose. A field may itself be named "title". */
 function plainText(v: unknown, names = false): string {

@@ -74,6 +74,10 @@ export const designFileSchema = {
       "items": {
         "$ref": "#/$defs/choice"
       }
+    },
+    "rtl": {
+      "type": "boolean",
+      "description": "The design supports right-to-left languages, so screens are checked that way too."
     }
   },
   "$defs": {
