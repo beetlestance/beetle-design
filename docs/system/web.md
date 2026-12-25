@@ -350,9 +350,20 @@ server no longer has, and draws again after a reload. In development the dev ser
 `/frame/index.html` and `/frame/check.html` as modules instead. A thumbnail (a Matrix cell, a
 Home row) is drawn `still`: finite animations are shown ended, endless ones held where they begin,
 and there are no transitions (`still.ts`). Review, Compare and Compare with design move. The viewer posts files,
-skin, state and profile (`protocol.ts`, checked on both sides, only from the frame's own window);
-the runtime writes token custom properties, expands `<bd-use>` (marking each element with its
-component file), binds content keys, opens the state's element and answers `ready`, `result`,
+skin, state and profile (`protocol.ts`, checked on both sides, only from the frame's own window).
+A `load` carries the screen, its content and what is opened. Styles, components, tokens and schema go
+with the first `load` of a design version under a number (`shared`), and later loads name the number
+(`features/design/sharing.ts`). A frame that does not hold it, because its page is new, draws nothing,
+answers `unshared` and is sent them again. The frame parses its styles again only when they change.
+
+When a `load` differs from the page on screen only in text a `data-k`, or a text field's `data-v`,
+shows, the frame changes that text where it is (`patch.ts`). It draws the whole page again when anything
+else differs: the screen, state, skin or version, a list or its rows, `data-when`, `data-bind-*`, a text
+inside a `select`, any other kind of field, a key that is gone. It also does so when the page is no
+longer as it was drawn (clicked, typed in, focused or scrolled) or anything on it animates.
+
+The runtime writes token custom properties, expands `<bd-use>` (marking each element with its
+component file), binds content keys (a list draws at most 1000 rows, `ROWS_MAX`; a longer one does not load), opens the state's element and answers `ready`, `result`,
 `opened`, `rects`, `elements`, `picked` (a press, when the viewer asks for pins), `wheel` and
 `gesture` (a pinch, [above](#zoom)) and `moved`
 (scrolled or resized, so rects are asked again); `reveal` scrolls to an element. It removes `script`, `iframe`,
@@ -374,7 +385,9 @@ alone. Its colours are tokens of its own (`page.css`), as it cannot load the app
 The check page is the same runtime with the checks (`frame/check.ts`, `frame/checks/`) and
 axe-core (its licence notice kept in the page), so the 680 KB load only where checks run. One hidden
 frame, closed 10 s after nothing is left to check (`CheckRunner.tsx`) draws a combination, waits for its width, ends its animations and answers
-`checked`: rule, severity, element (`data-id` and file), message, measurement. Two frames draw at once
+`checked`: rule, severity, element (`data-id` and file), message, measurement. Within one look the checks share
+what they measure (boxes, computed styles, which elements show, lines of text; `checks/measures.ts`),
+and nothing is kept for the next look. Two frames draw at once
 (one on a small machine, `workers.ts`), each its share of the combinations. Results stay in the
 page's memory for the last four versions; nothing is sent to the server. Findings never hold back
 a decision. The browser and system are named beside the results (`app/browser.ts`, from the User-Agent; the parser
@@ -455,7 +468,7 @@ plus "leaves no space beside". A size that breaks is halved to the smallest that
 Broken, a warning Ugly, a notice Fragile.
 
 All sandboxed frames of one site share one browser process, so screens tried side by side mostly take
-turns on one processor. Measured in headless Chrome 159 on a 14-core Mac whose load average was 6 to 8, two runs a setting:
+turns on one processor. Measured, before the frame reused what it holds (below), in headless Chrome 159 on a 14-core Mac whose load average was 6 to 8, two runs a setting:
 a design of 16 screens, 213 fields and 288 combinations to check. Memory is the peak resident size of
 all of Chrome's processes; the app's page had no long task in any run.
 
@@ -465,6 +478,14 @@ all of Chrome's processes; the app's page had no long task in any run.
 | One-value run, peak MB | 1220, 1340 | 1620, 1730 | 1830, 1780 | 1860, 1810 |
 | Checks' pass, seconds | 16.7, 15.9 | 13.1, 13.0 | 12.6, 11.7 | 11.4, 11.7 |
 | Checks' pass, peak MB | 1210, 1240 | 1410, 1380 | 1620, 1650 | 1770, 1550 |
+
+Sending a version's shared parts once, keeping parsed styles, changing text in place and sharing one look's
+measurements give the same findings for less time. Measured in headless Chrome on the same Mac (load average
+7 to 9), two runs each, on a design of 16 screens, 1,704 values and 288 combinations to check, one screen at a
+time: Try content's looks took 39 and 40 s before and 13 and 13 s after, Checks' 288 combinations 13 and 14 s
+before and 12 and 13 s after, with peak memory within 100 MB. One list screen of 1,000 rows (5,000 elements)
+drawn in the check frame at 390 px took about 0.7 s to check, 0.4 s for colours only and up to 0.5 s for a
+look of Try content; the check frame grew by about 250 MB while checking it, against 170 MB at 500 rows.
 
 ### Sorting what breaks
 

@@ -14,6 +14,10 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
 - Try content is now Break UI. Every live screen has Worst case, Empty, One and Many content and a
   320 px look; the Findings tab and Checks list what breaks as Broken, Ugly and Fragile, numbered on
   the page. Old `?try=` links open the screen as designed.
+- Trying content and checking a design are faster, with the same findings: a page's styles, components, tokens and
+  schema are sent to it once for a design version, only the text that changed is redrawn where nothing else
+  differs, and the checks measure each element once.
+- A list in a design can draw 1,000 rows (it was 500).
 
 ## 0.32.0
 

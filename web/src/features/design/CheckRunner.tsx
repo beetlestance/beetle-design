@@ -6,6 +6,7 @@ import { parseFromFrame, type FromFrame, type ToFrame } from '../../../frame/pro
 import { record, resultOf, useResults, type CheckJob } from './checkStore.js';
 import { FRAMES } from './frames.js';
 import { drawingOf, type Design } from './model.js';
+import { sharing } from './sharing.js';
 import { workers } from './workers.js';
 
 const START_MS = 15_000;
@@ -54,11 +55,16 @@ function CheckFrame({ design, jobs, onLost }: FrameProps) {
   const loads = useRef(0);
 
   const post = (message: ToFrame) => frame.current?.contentWindow?.postMessage(message, '*');
+  const [sent] = useState(() => sharing(post));
   const failed = (which: CheckJob[], reason: string, loads = true) =>
     record(design.versionId, which, { loads, reason, findings: [], dropped: 0 });
 
   useHeard(frame, (message) => {
-    if (message.type === 'ready') return setReady(true);
+    if (message.type === 'ready') {
+      sent.forget();
+      return setReady(true);
+    }
+    if (message.type === 'unshared') return sent.again(message.key);
     const { key, job: at } = asked.current;
     if (!at || !('key' in message) || message.key !== key) return;
     if (message.type === 'checked') {
@@ -75,7 +81,7 @@ function CheckFrame({ design, jobs, onLost }: FrameProps) {
     if (!drawing.ok) return failed([job], drawing.reason, false);
     if (ready) {
       asked.current = { key: asked.current.key + 1, job };
-      post({ bd: 1, type: 'load', payload: { ...drawing.payload, key: asked.current.key } });
+      sent.load({ ...drawing.payload, key: asked.current.key });
     }
     // A page that never starts (blocked or missing) fails every job at once, not one by one.
     const timer = setTimeout(

@@ -2,6 +2,7 @@
    marks that do not use their tone. Tokens are compared as the browser computes them, so any
    notation a token uses (hex, oklch, rem) counts. */
 import type { LoadPayload } from '../protocol.js';
+import { styleOf } from './measures.js';
 import { shownElements, type Problem } from './problem.js';
 
 interface Tokens {
@@ -28,7 +29,7 @@ function resolved(tokens: Record<string, string>): [string, string][] {
 }
 
 /** Every token of the skin as a colour or a length, through an element that takes it as a style. */
-function computedTokens({ tokens, skin }: LoadPayload): Tokens {
+export function computedTokens({ tokens, skin }: LoadPayload): Tokens {
   const out: Tokens = {
     colours: new Map([[CLEAR, 'transparent']]),
     lengths: new Set(['0px', 'normal']),
@@ -73,8 +74,7 @@ const paintedIn = (element: Element) =>
     .flatMap((el) => [undefined, '::before', '::after'].map((part) => painted(getComputedStyle(el, part))))
     .join(' ');
 
-export function statusTones(payload: LoadPayload): Problem[] {
-  const { colours, named } = computedTokens(payload);
+export function statusTones({ colours, named }: Tokens): Problem[] {
   return shownElements().flatMap((element): Problem[] => {
     const tone = element.getAttribute('data-tone');
     if (!tone) return [];
@@ -84,7 +84,7 @@ export function statusTones(payload: LoadPayload): Problem[] {
     ];
     if (own.length === 0)
       return problem('tone-unknown', `Marked “${tone}”, but there is no token color.${tone}.`, `data-tone="${tone}"`);
-    const s = getComputedStyle(element);
+    const s = styleOf(element);
     const used = paintedIn(element);
     if (own.some(([, colour]) => used.includes(colour))) return [];
     const instead = colours.get(s.color) ?? hex(s.color);
@@ -98,8 +98,8 @@ export function statusTones(payload: LoadPayload): Problem[] {
 
 /** Colours are judged where they are set, not on everything that inherits them. */
 function colourDrift(el: Element, { colours }: Tokens): [string, string][] {
-  const s = getComputedStyle(el);
-  const inherited = el.parentElement && getComputedStyle(el.parentElement).color === s.color;
+  const s = styleOf(el);
+  const inherited = el.parentElement && styleOf(el.parentElement).color === s.color;
   const used: [string, string][] = [
     ['text colour', inherited ? CLEAR : s.color],
     ['background', s.backgroundColor],
@@ -109,8 +109,8 @@ function colourDrift(el: Element, { colours }: Tokens): [string, string][] {
 }
 
 function sizeDrift(el: Element, { lengths }: Tokens): [string, string][] {
-  const s = getComputedStyle(el);
-  const inherited = el.parentElement && getComputedStyle(el.parentElement).fontSize === s.fontSize;
+  const s = styleOf(el);
+  const inherited = el.parentElement && styleOf(el.parentElement).fontSize === s.fontSize;
   const ok = (value: string) => value.endsWith('%') || value.split(' ').every((v) => lengths.has(v));
   const spacing = [s.paddingTop, s.paddingRight, s.paddingBottom, s.paddingLeft, s.rowGap, s.columnGap].find(
     (v) => !ok(v),
@@ -123,8 +123,7 @@ function sizeDrift(el: Element, { lengths }: Tokens): [string, string][] {
   return used.flatMap(([what, value]) => (value === undefined ? [] : [[what, value]]));
 }
 
-export function tokenDrift(colourOnly: boolean, payload: LoadPayload): Problem[] {
-  const tokens = computedTokens(payload);
+export function tokenDrift(colourOnly: boolean, tokens: Tokens): Problem[] {
   return shownElements().flatMap((element) =>
     [...colourDrift(element, tokens), ...(colourOnly ? [] : sizeDrift(element, tokens))].map(([what, value]) => ({
       check: 'Token drift' as const,

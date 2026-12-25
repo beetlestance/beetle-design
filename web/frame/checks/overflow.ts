@@ -1,4 +1,5 @@
 /* What does not fit sideways: the page itself, or a list that should only scroll down. */
+import { rectOf, styleOf } from './measures.js';
 import { shownElements, type Problem } from './problem.js';
 
 const SCROLLS = /^(auto|scroll)$/;
@@ -7,7 +8,7 @@ const HOLDS = /^(auto|scroll|hidden|clip)$/;
 /** Inside something that scrolls or cuts sideways, an element cannot widen the page. */
 function held(el: Element): boolean {
   for (let at = el.parentElement; at && at !== document.body; at = at.parentElement)
-    if (HOLDS.test(getComputedStyle(at).overflowX)) return true;
+    if (HOLDS.test(styleOf(at).overflowX)) return true;
   return false;
 }
 
@@ -16,10 +17,10 @@ const px = (n: number) => `${Math.round(n)} px`;
 /** Which of the elements past the edge are named: where the page breaks out, or what is pushed out. */
 export type Which = 'outermost' | 'innermost';
 
-const rightOf = (el: Element) => el.getBoundingClientRect().right + window.scrollX;
+const rightOf = (el: Element) => rectOf(el).right + window.scrollX;
 
 /** How far its content reaches, which can be past its own box: one long word does that. */
-const reachOf = (el: Element) => el.getBoundingClientRect().left + window.scrollX + el.scrollWidth;
+const reachOf = (el: Element) => rectOf(el).left + window.scrollX + el.scrollWidth;
 
 const innermost = (all: Element[]) => all.filter((el) => !all.some((other) => other !== el && el.contains(other)));
 const outermost = (all: Element[]) => all.filter((el) => !el.parentElement || !all.includes(el.parentElement));
@@ -30,7 +31,7 @@ function pastEdge(elements: Element[], width: number, which: Which): { el: Eleme
   const boxes = past(rightOf);
   if (boxes.length > 0)
     return (which === 'outermost' ? outermost : innermost)(boxes).map((el) => ({ el, by: rightOf(el) - width }));
-  const cuts = (el: Element) => HOLDS.test(getComputedStyle(el).overflowX);
+  const cuts = (el: Element) => HOLDS.test(styleOf(el).overflowX);
   return innermost(past(reachOf).filter((el) => !cuts(el))).map((el) => ({ el, by: reachOf(el) - width }));
 }
 
@@ -39,7 +40,7 @@ function pageScrolls(elements: Element[], which: Which): Problem[] {
   const width = root.clientWidth;
   if (root.scrollWidth <= width) return [];
   // What is cut off sideways cannot be scrolled to.
-  if ([root, document.body].some((el) => /^(hidden|clip)$/.test(getComputedStyle(el).overflowX))) return [];
+  if ([root, document.body].some((el) => /^(hidden|clip)$/.test(styleOf(el).overflowX))) return [];
   const at = (element: Element, message: string): Problem => ({
     check: 'Overflow',
     rule: 'page-scrolls-sideways',
@@ -55,7 +56,7 @@ function pageScrolls(elements: Element[], which: Which): Problem[] {
 
 function listScrollsBothWays(el: Element): Problem[] {
   if (el.scrollHeight <= el.clientHeight + 1 || el.scrollWidth <= el.clientWidth + 1) return [];
-  const { overflowX, overflowY } = getComputedStyle(el);
+  const { overflowX, overflowY } = styleOf(el);
   if (!SCROLLS.test(overflowX) || !SCROLLS.test(overflowY)) return [];
   return [
     {
