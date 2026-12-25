@@ -1,6 +1,6 @@
 # Backlog
 
-Open work, one line each. Shipped behaviour is in [system](../system/README.md).
+Open work that is not on the [roadmap](roadmap.md), one line each. Shipped behaviour is in [system](../system/README.md).
 
 ## Work
 
@@ -12,7 +12,7 @@ Open work, one line each. Shipped behaviour is in [system](../system/README.md).
   element id); Compare's changes rail covers the second page at phone width; `GET …/design/review`
   is not paginated.
 - Break UI: conditions are looked at only at the widest viewport; an answer to a finding that stands for several
-  fields covers only the field it names.
+  fields covers only the field it names; findings cannot be grouped by condition.
 - A pinned browser on the server (about 1 GB of memory) that runs the same checks for agents with nobody
   watching, and gives everyone one reference result. Left out of D3 until it is needed.
 - Access: a project Admin who is not an installation Admin manages that project's people through
@@ -24,21 +24,13 @@ Open work, one line each. Shipped behaviour is in [system](../system/README.md).
   MCP sign-in registration and pending requests) apply to the whole installation; trust the
   proxy's forwarded address (nginx `set_real_ip_from`) as an option.
 - Contracts generator: `uniqueItems` on items without a `type` emits a broken import.
-- Retention of old screenshot revisions (keep the last N, and any a comment or decision
-  names) so storage does not grow without end.
-- Recorded multi-step flows as design states.
-- Combined decisions and direct publishing of comment reports: see the [roadmap](roadmap.md).
 - A handoff's tokens in other formats, such as the Design Tokens Community Group's, once someone needs one: tokens here
   have no types, so each value's would have to be guessed.
-
 - Directions: mixing parts of two is left to the agent; screenshots of an implementation have none; a
   direction's Review does not run Break UI.
-
 - A comment from an earlier version has a small picture only on a design and only when its part is gone; elsewhere it
   has a link to see it as it was.
-- Directions: no **Pick** that is kept for everyone before the next version is made (it needs a stored field).
 
 ## Known defects
 
-- In Directions, the comments button on a column counts every screen; its panel lists the screen on view.
-- A future swipe handle needs keyboard and single-tap alternatives to dragging.
+- Long names in the Matrix filter panel make it scroll sideways.
