@@ -3,7 +3,8 @@
 import { useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { viewportIcon } from '../../../components/Icon.js';
-import { Segment, Sep } from '../../../components/Segment.js';
+import { Segment } from '../../../components/Segment.js';
+import { bySize } from '../../../components/ViewDock.js';
 import { DesignDock } from '../../design/DesignDock.js';
 import { useFit } from '../../design/useFit.js';
 import { WITH_PARAM } from '../../sides/links.js';
@@ -59,9 +60,9 @@ function Controls(props: {
   const pick = (to: Shot | undefined) => () => to && onShot(to);
   const viewport = model.viewports.find((v) => v.id === shot?.viewport);
   return (
-    <DesignDock>
-      {shot && (
-        <>
+    <DesignDock
+      groups={{
+        look: shot && (
           <Segment
             label="Skin (s)"
             tray
@@ -71,46 +72,56 @@ function Controls(props: {
               return { key: s.id, label: s.label, title, pressed: s.id === shot.skin, disabled: !to, onPick: pick(to) };
             })}
           />
-          <Sep />
-          <Segment
-            label="Viewport (v)"
-            tray
-            choices={model.viewports.map((v) => {
-              const to = shotAt(model, shot, shot.skin, v.id);
-              const look = { label: v.label, icon: viewportIcon(v.width), title: `${v.label} (v): ${v.width} px` };
-              return { key: v.id, ...look, pressed: v.id === shot.viewport, disabled: !to, onPick: pick(to) };
-            })}
-          />
-          {viewport && <span className="dz-dim">{viewport.width} px</span>}
-          <Sep />
-        </>
-      )}
-      <Segment
-        label="Comparison (b)"
-        tray
-        choices={MODES.map(([key, label, title]) => ({
-          ...{ key, label, title },
-          pressed: key === mode.mode,
-          onPick: () => mode.pick(key),
-        }))}
+        ),
+        size: shot && (
+          <>
+            <Segment
+              label="Viewport (v)"
+              tray
+              choices={bySize(model.viewports).map((v) => {
+                const to = shotAt(model, shot, shot.skin, v.id);
+                const look = { label: v.label, icon: viewportIcon(v.width), title: `${v.label} (v): ${v.width} px` };
+                return { key: v.id, ...look, pressed: v.id === shot.viewport, disabled: !to, onPick: pick(to) };
+              })}
+            />
+            {viewport && <span className="dz-dim">{viewport.width} px</span>}
+          </>
+        ),
+        zoom: <span className="dz-dim">Fit {Math.round(scale * 100)} %</span>,
+        compare: (
+          <>
+            <Segment
+              label="Comparison (b)"
+              tray
+              choices={MODES.map(([key, label, title]) => ({
+                ...{ key, label, title },
+                pressed: key === mode.mode,
+                onPick: () => mode.pick(key),
+              }))}
+            />
+            {mode.mode === 'opacity' && shot && <OpacityRange value={opacity} onChange={onOpacity} />}
+          </>
+        ),
+      }}
+    />
+  );
+}
+
+/** How strongly the implementation shows over the design. */
+function OpacityRange({ value, onChange }: { value: number; onChange: (share: number) => void }) {
+  return (
+    <label className="sd-range">
+      Design
+      <input
+        type="range"
+        min={0}
+        max={100}
+        value={Math.round(value * 100)}
+        aria-label="Implementation over the design"
+        onChange={(event) => onChange(Number(event.target.value) / 100)}
       />
-      {mode.mode === 'opacity' && shot && (
-        <label className="sd-range">
-          Design
-          <input
-            type="range"
-            min={0}
-            max={100}
-            value={Math.round(opacity * 100)}
-            aria-label="Implementation over the design"
-            onChange={(event) => onOpacity(Number(event.target.value) / 100)}
-          />
-          Implementation
-        </label>
-      )}
-      <Sep />
-      <span className="dz-dim">Fit {Math.round(scale * 100)} %</span>
-    </DesignDock>
+      Implementation
+    </label>
   );
 }
 
@@ -270,8 +281,9 @@ function Compare({ model, project, side, sel }: Props & { side: CaseSide; sel: S
           screens={<CasePath side={side} onMatrix={() => go('matrix')} />}
           more={<MoreMenu project={project} model={model} />}
         />
-        <ScreenTabs at={side.at} />
-        <StateSteps steps={steps} side={side} onStop={() => mode.pick(undefined)} />
+        <ScreenTabs at={side.at}>
+          <StateSteps steps={steps} side={side} onStop={() => mode.pick(undefined)} />
+        </ScreenTabs>
       </header>
       <main id="review-main" className="rv-main dz-stage is-against" aria-label="Compare with design">
         <h1 className="sr-only">{`${model.project.name}: ${sel.item?.title ?? sel.absent?.name ?? ''}, compared with the design`}</h1>

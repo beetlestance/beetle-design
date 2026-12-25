@@ -2,7 +2,8 @@
    changed. Choosing a change shows its screen and state and outlines the element in both. */
 import { useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Segment, Sep } from '../../components/Segment.js';
+import { Segment } from '../../components/Segment.js';
+import { bySize } from '../../components/ViewDock.js';
 import { viewportIcon } from '../../components/Icon.js';
 import { useTheme } from '../../components/Theme.js';
 import { useReviewKeys } from '../review/useReviewKeys.js';
@@ -207,42 +208,48 @@ export function DesignCompare(props: { workspace: ReadyWorkspace; screen: Screen
         versionText={`${labelOfId(versions, against)} → ${labelOfId(versions, workspace.design.versionId)}`}
       >
         <div className="rv-loop">
-          <button type="button" className="btn" onClick={stop}>
+          <button type="button" className="btn ghost" onClick={stop}>
             Stop comparing
           </button>
         </div>
       </DesignTop>
       <Pair workspace={workspace} screen={screen} against={against} changes={changes} look={look} fit={fit} />
       <Rail changes={changes} />
-      <DesignDock>
-        <Segment
-          label="Skin"
-          tray
-          choices={file.skins.map((s) => ({
-            key: s.id,
-            label: s.label,
-            title: `${s.label} skin`,
-            pressed: s.id === skin.id,
-            onPick: () => change({ skin: s.id }),
-          }))}
-        />
-        <Sep />
-        <Segment
-          label="Viewport"
-          tray
-          choices={file.viewports.map((v) => ({
-            key: v.id,
-            label: v.label,
-            icon: viewportIcon(v.width),
-            title: `${v.label}: ${v.width} px`,
-            pressed: v.id === viewport.id,
-            onPick: () => change({ vp: v.id }),
-          }))}
-        />
-        <span className="dz-dim">{viewport.width} px</span>
-        <Sep />
-        <span className="dz-dim">Fit {Math.round(fit.scale * 100)} %</span>
-      </DesignDock>
+      <DesignDock
+        groups={{
+          look: (
+            <Segment
+              label="Skin"
+              tray
+              choices={file.skins.map((s) => ({
+                key: s.id,
+                label: s.label,
+                title: `${s.label} skin`,
+                pressed: s.id === skin.id,
+                onPick: () => change({ skin: s.id }),
+              }))}
+            />
+          ),
+          size: (
+            <>
+              <Segment
+                label="Viewport"
+                tray
+                choices={bySize(file.viewports).map((v) => ({
+                  key: v.id,
+                  label: v.label,
+                  icon: viewportIcon(v.width),
+                  title: `${v.label}: ${v.width} px`,
+                  pressed: v.id === viewport.id,
+                  onPick: () => change({ vp: v.id }),
+                }))}
+              />
+              <span className="dz-dim">{viewport.width} px</span>
+            </>
+          ),
+          zoom: <span className="dz-dim">Fit {Math.round(fit.scale * 100)} %</span>,
+        }}
+      />
     </>
   );
 }

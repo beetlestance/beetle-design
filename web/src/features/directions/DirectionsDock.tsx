@@ -1,6 +1,7 @@
 /* The Directions screen's dock: the state, skin and size every design is drawn in, and the closed
    ones. */
-import { Segment, Sep } from '../../components/Segment.js';
+import { Segment } from '../../components/Segment.js';
+import { bySize } from '../../components/ViewDock.js';
 import { viewportIcon } from '../../components/Icon.js';
 import { DesignDock } from '../design/DesignDock.js';
 import { stateName, type Design, type StateDef } from '../design/model.js';
@@ -40,7 +41,6 @@ function StateChoice({ view, states }: { view: DirectionsView; states: StateDef[
           </select>
         </label>
       )}
-      <Sep />
     </>
   );
 }
@@ -54,47 +54,53 @@ export function DirectionsDock({ view, design, states, closed, onClosed, admin }
     s: () => view.change({ skin: after(skins, skin.id) }),
     v: () => view.change({ vp: after(viewports, viewport.id) }),
   });
+  const more = view.size !== 'phone';
+  const chosen = more && closed > 0;
+  const note = more && !admin;
   return (
-    <DesignDock>
-      <StateChoice view={view} states={states} />
-      <Segment
-        label="Skin (s)"
-        tray
-        choices={skins.map((s) => ({
-          key: s.id,
-          label: s.label,
-          title: `${s.label} skin (s)`,
-          pressed: s.id === skin.id,
-          onPick: () => view.change({ skin: s.id }),
-        }))}
-      />
-      <Sep />
-      <Segment
-        label="Size (v)"
-        tray
-        choices={viewports.map((v) => ({
-          key: v.id,
-          label: v.label,
-          icon: viewportIcon(v.width),
-          title: `${v.label} (v): ${v.width} px`,
-          pressed: v.id === viewport.id,
-          onPick: () => view.change({ vp: v.id }),
-        }))}
-      />
-      {view.size !== 'phone' && closed > 0 && (
-        <>
-          <Sep />
-          <button type="button" className="dock-btn" aria-label={`Closed directions, ${closed}`} onClick={onClosed}>
-            Closed {closed}
-          </button>
-        </>
-      )}
-      {view.size !== 'phone' && !admin && (
-        <>
-          <Sep />
-          <span className="dr-admins">Admins choose</span>
-        </>
-      )}
-    </DesignDock>
+    <DesignDock
+      groups={{
+        look: (
+          <>
+            <StateChoice view={view} states={states} />
+            <Segment
+              label="Skin (s)"
+              tray
+              choices={skins.map((s) => ({
+                key: s.id,
+                label: s.label,
+                title: `${s.label} skin (s)`,
+                pressed: s.id === skin.id,
+                onPick: () => view.change({ skin: s.id }),
+              }))}
+            />
+          </>
+        ),
+        size: (
+          <Segment
+            label="Size (v)"
+            tray
+            choices={bySize(viewports).map((v) => ({
+              key: v.id,
+              label: v.label,
+              icon: viewportIcon(v.width),
+              title: `${v.label} (v): ${v.width} px`,
+              pressed: v.id === viewport.id,
+              onPick: () => view.change({ vp: v.id }),
+            }))}
+          />
+        ),
+        note: (chosen || note) && (
+          <>
+            {chosen && (
+              <button type="button" className="dock-btn" aria-label={`Closed directions, ${closed}`} onClick={onClosed}>
+                Closed {closed}
+              </button>
+            )}
+            {note && <span className="dr-admins">Admins choose</span>}
+          </>
+        ),
+      }}
+    />
   );
 }
