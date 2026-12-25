@@ -25,6 +25,12 @@
 .crumb-sep {
   color: var(--mute);
 }
+/* The version is in the "⋯" menu on a phone, and its "/" goes with it. */
+@media (max-width: 760px) {
+  .rv-path .crumb-vsep {
+    display: none;
+  }
+}
 .crumb-project {
   font-weight: var(--weight-strong);
   white-space: nowrap;

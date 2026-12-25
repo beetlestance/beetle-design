@@ -31,6 +31,9 @@ export function PathBar(props: {
       {model ? (
         <>
           <span className="crumb-project">{model.project.name}</span>
+          <span className="crumb-sep crumb-vsep" aria-hidden="true">
+            /
+          </span>
           <VersionPicker model={model} project={project} />
           {comparing && <ComparePicker model={model} project={project} />}
         </>

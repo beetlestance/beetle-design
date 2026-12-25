@@ -93,6 +93,9 @@ a.btn {
   font-size: var(--font-size-16);
   line-height: 1;
 }
+.dialog.is-approve {
+  width: min(420px, 100%);
+}
 .ico {
   width: 18px;
   height: 18px;
