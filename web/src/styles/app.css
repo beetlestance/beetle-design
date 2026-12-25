@@ -303,15 +303,18 @@ code {
 .upgrade-notice .banner {
   z-index: 21;
 }
+/* A phone: a banner takes the width it needs, not the half that centring from the middle leaves. */
 @media (max-width: 760px) {
-  .upgrade-notice .banner {
-    top: var(--space-8);
+  .banner {
     right: var(--space-16);
-    bottom: auto;
     left: var(--space-16);
     width: fit-content;
     margin-inline: auto;
     transform: none;
+  }
+  .upgrade-notice .banner {
+    top: var(--space-8);
+    bottom: auto;
   }
 }
 @media (max-width: 640px) {
