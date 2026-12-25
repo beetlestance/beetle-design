@@ -184,8 +184,7 @@ a.btn {
 .bk-bug textarea,
 .dz-el select,
 .dock-select,
-.ac-select select,
-.ac-plist select {
+.ac-select select {
   border: 0;
   border-radius: var(--radius-6);
   background: var(--float);
@@ -212,8 +211,7 @@ a.btn {
 }
 .dz-el select,
 .dock-select,
-.ac-select select,
-.ac-plist select {
+.ac-select select {
   height: 32px;
   padding: 0 var(--space-8);
   border-radius: var(--r-sm);

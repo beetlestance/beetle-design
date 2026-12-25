@@ -40,7 +40,11 @@ const inDirection = (direction: string | undefined) =>
 const versionFiles = (at: Settings, version: string, direction: string | undefined) =>
   sendJson<Files>(at, 'GET', `${projectOf(at)}/versions/${encodeURIComponent(version)}/files${inDirection(direction)}`);
 
-export async function createDesign(at: Settings, folder: string | undefined, message: string | undefined) {
+export async function createDesign(
+  at: Settings,
+  folder: string | undefined,
+  { message, organisation }: { message?: string | undefined; organisation?: string | undefined },
+) {
   if (!folder) throw wrong('design create needs the folder that holds design.json.');
   const path = projectOf(at);
   const entries = await readdir(folder, { recursive: true, withFileTypes: true }).catch(() => {
@@ -52,7 +56,7 @@ export async function createDesign(at: Settings, folder: string | undefined, mes
     const inside = file.slice(join(folder, sep).length).split(sep).join('/');
     files.push({ path: inside, text: textOf(await readFile(file), file) });
   }
-  return sendJson(at, 'POST', path, { files, ...(message && { message }) });
+  return sendJson(at, 'POST', path, { files, ...(message && { message }), ...(organisation && { organisation }) });
 }
 
 export async function pullDesign(

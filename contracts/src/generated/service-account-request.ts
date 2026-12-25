@@ -47,6 +47,23 @@ export const serviceAccountRequestSchema = {
           "edit_designs"
         ]
       }
+    },
+    "organisations": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "array",
+          "maxItems": 1000,
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,64}$"
+          },
+          "uniqueItems": true
+        }
+      ],
+      "description": "The organisations whose projects it reaches; null: every organisation, later ones too."
     }
   }
 } as const;

@@ -3,7 +3,7 @@
 import { Link } from 'react-router-dom';
 import { versionLabel } from '../design/versions.js';
 import type { Kept } from '../design/kept.js';
-import { CardMenu } from './CardMenu.js';
+import { CardMenu, type CardAction } from './CardMenu.js';
 import { useDesignShot } from './DesignShot.js';
 import { isExample, type Project } from './projectGroups.js';
 import { ScreenshotShot } from './ScreenshotShot.js';
@@ -40,16 +40,18 @@ function Bar({ tally }: { tally: Tally }) {
 interface Props {
   project: Project;
   kept: Kept;
-  onRemove?: ((opener: HTMLElement) => void) | undefined;
+  onMove?: CardAction;
+  onRemove?: CardAction;
 }
 
-export function ProjectCard({ project, kept, onRemove }: Props) {
+export function ProjectCard({ project, kept, onMove, onRemove }: Props) {
+  const menu = !!(onMove || onRemove);
   const design = project.kind === 'design';
   const shot = useDesignShot(project.id, kept, design);
   const tally = tallyOf(project);
   const meta = metaOf(project, shot.answer);
   return (
-    <li className={`home-card${onRemove ? ' has-menu' : ''}`} ref={shot.seenRef}>
+    <li className={`home-card${menu ? ' has-menu' : ''}`} ref={shot.seenRef}>
       <div className="home-shot" ref={shot.widthRef}>
         {design ? shot.picture : <ScreenshotShot project={project.id} revision={project.latest?.id} />}
       </div>
@@ -74,7 +76,7 @@ export function ProjectCard({ project, kept, onRemove }: Props) {
         {tally && <Bar tally={tally} />}
       </div>
       {shot.runner}
-      {onRemove && <CardMenu name={project.name} meta={meta} onRemove={onRemove} />}
+      {menu && <CardMenu name={project.name} meta={meta} onMove={onMove} onRemove={onRemove} />}
     </li>
   );
 }

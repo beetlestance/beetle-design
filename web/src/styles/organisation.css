@@ -1,0 +1,332 @@
+/* Organisations (design v8): the switcher beside the home link, the screen for a person with no
+   role, an organisation's own screen, and the dialogs about who may see what. */
+
+/* The home link and the organisation share one pill. */
+.chrome-lead {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  height: 48px;
+  padding-right: var(--space-6);
+  border-radius: var(--pill);
+  background: var(--float);
+  box-shadow: var(--shadow-float);
+}
+.chrome-lead .brand.pill {
+  padding-right: 0;
+  background: none;
+  box-shadow: none;
+}
+.org-scope {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+.org-scope .crumb-sep {
+  margin-inline: var(--space-8) var(--space-2);
+  color: var(--mute);
+}
+.org-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-6);
+  min-width: 0;
+  height: 36px;
+  padding: 0 var(--space-10);
+  border: 0;
+  border-radius: var(--pill);
+  background: none;
+  color: var(--ink);
+  cursor: pointer;
+}
+.org-btn:hover {
+  background: var(--hover);
+}
+.org-btn[aria-expanded='true'] {
+  background: var(--press);
+}
+.org-btn b,
+.org-name {
+  min-width: 0;
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--font-size-14);
+  font-weight: var(--weight-strong);
+}
+.org-name {
+  padding: 0 var(--space-10) 0 var(--space-6);
+}
+.org-btn .ico {
+  flex: none;
+  width: 14px;
+  height: 14px;
+}
+.org-menu {
+  position: fixed;
+  z-index: 30;
+  top: calc(var(--edge) + 52px);
+  left: calc(var(--edge) + 148px);
+  display: flex;
+  flex-direction: column;
+  width: min(300px, calc(100vw - 2 * var(--edge)));
+  max-height: calc(100dvh - 100px);
+  overflow: auto;
+}
+.org-menu-head {
+  margin: var(--space-4) var(--space-10) var(--space-6);
+  color: var(--body);
+  font-size: var(--font-size-12);
+  font-weight: var(--weight-strong);
+}
+.org-menu button,
+.org-menu .menu-item {
+  min-height: 36px;
+}
+.org-menu .menu-item {
+  text-decoration: none;
+}
+.org-menu .org-row b {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+.org-menu .org-row span {
+  margin-left: auto;
+  color: var(--body);
+  font-size: var(--font-size-12);
+  white-space: nowrap;
+}
+.org-menu .org-row::after {
+  content: '';
+  flex: none;
+  width: 14px;
+  margin-left: 0;
+  text-align: right;
+}
+.org-menu .org-row[aria-checked='true'] {
+  background: var(--press);
+}
+/* The count takes the free space, not the tick as in the other menus. */
+.org-menu.more-menu button.org-row[aria-checked='true']::after {
+  content: '✓';
+  margin-left: 0;
+}
+.org-sep {
+  height: 1px;
+  margin: var(--space-6) var(--space-4);
+  background: var(--ring-strong);
+}
+@media (max-width: 600px) {
+  .chrome-lead {
+    flex: 0 1 auto;
+    margin-right: var(--space-8);
+  }
+  .chrome-lead .brand.pill {
+    gap: 0;
+    padding: 0 7px;
+    font-size: 0;
+  }
+  .chrome-lead ~ .chrome-tools {
+    flex: none;
+  }
+  .chrome-lead ~ .chrome-tools .account-btn {
+    gap: 0;
+    padding: 0 var(--space-4);
+    font-size: 0;
+  }
+  .org-btn {
+    padding-inline: var(--space-6);
+  }
+  .org-btn b,
+  .org-name {
+    max-width: 132px;
+  }
+  .org-menu {
+    left: var(--edge);
+  }
+}
+
+/* No role yet: who you are, in the middle. */
+.no-access {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-12);
+  min-height: calc(100dvh - 240px);
+  text-align: center;
+}
+.no-access p {
+  margin: 0;
+  color: var(--body);
+  font-size: var(--font-size-14);
+}
+.page .no-access h1 {
+  font-size: var(--font-size-20);
+  overflow-wrap: anywhere;
+}
+.no-access .no-access-mail {
+  margin-top: calc(-1 * var(--space-8));
+  font-size: var(--font-size-13);
+  overflow-wrap: anywhere;
+}
+
+/* An organisation's screen: its tabs, with Add person at the end of the row. */
+.org-tabs {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  margin-bottom: var(--space-16);
+}
+.org-tabs > .btn {
+  margin-left: auto;
+}
+.org-settings {
+  list-style: none;
+}
+.org-set {
+  display: grid;
+  gap: var(--space-8);
+  padding: var(--space-16) var(--space-20);
+  font-size: var(--font-size-13);
+  box-shadow: inset 0 -1px 0 var(--ring);
+}
+.org-set:last-child {
+  box-shadow: none;
+}
+.org-set > b {
+  font-weight: var(--weight-strong);
+}
+.org-setline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-12);
+}
+.org-setline .vw-input {
+  flex: 0 1 360px;
+  min-width: 0;
+}
+.org-setline p {
+  flex: 1 1 240px;
+  margin: 0;
+}
+
+/* Lists inside the dialogs. */
+.ac-sheet .ac-form {
+  grid-template-columns: minmax(0, 1fr);
+}
+.ac-sheet fieldset.ac-field {
+  min-width: 0;
+}
+.ac-picklist,
+.ac-projlist,
+.ac-who ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ac-picklist.dialog-list {
+  --list-rest: 340px;
+  --list-max: 260px;
+}
+.ac-projlist.dialog-list {
+  --list-rest: 240px;
+  --list-max: 300px;
+}
+.ac-pickrow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-10);
+  padding: var(--space-6) var(--space-8);
+  border-radius: var(--r-sm);
+  cursor: pointer;
+}
+.ac-pickrow:has(input:checked) {
+  background: var(--press);
+  box-shadow: var(--edge-field);
+}
+.ac-pickrow input {
+  flex: none;
+  margin: 0;
+  accent-color: var(--ink);
+}
+.ac-pickrow .person {
+  flex: 1;
+  min-width: 0;
+}
+.ac-pickrow .person > div {
+  min-width: 0;
+}
+.ac-tag {
+  color: var(--body);
+  font-size: var(--font-size-12);
+  text-align: right;
+}
+.ac-projrow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-12);
+  min-height: 40px;
+  box-shadow: inset 0 -1px 0 var(--ring);
+}
+.ac-projrow > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ac-projrow .btn {
+  height: 28px;
+}
+.ac-ok {
+  color: var(--ok);
+}
+.ac-no {
+  color: var(--fail);
+}
+/* Who gains, changes and loses access on a move: one list that scrolls in its own box. */
+.ac-wholist {
+  display: grid;
+  gap: var(--space-14);
+  --list-rest: 340px;
+  --list-max: 260px;
+}
+.ac-who h3 {
+  margin: 0 0 var(--space-4);
+  color: var(--body);
+  font-size: var(--font-size-12);
+  font-weight: var(--weight-strong);
+}
+.ac-who li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-12);
+}
+.ac-who li b {
+  font-weight: var(--weight-regular);
+}
+.ac-who li span {
+  color: var(--body);
+}
+/* A tag after a name: Blocked, Email not verified. */
+.ac-flag {
+  display: inline-block;
+  margin-left: var(--space-8);
+  padding: 0 var(--space-6);
+  border-radius: var(--pill);
+  box-shadow: inset 0 0 0 1px var(--ring-strong);
+  color: var(--body);
+  font-size: var(--font-size-12);
+  font-weight: var(--weight-strong);
+}
+@media (max-width: 400px) {
+  .ac-pickrow .ac-tag {
+    max-width: 88px;
+  }
+  .ac-sheet .ac-field .seg button {
+    padding-inline: var(--space-8);
+  }
+}

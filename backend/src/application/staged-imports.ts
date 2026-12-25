@@ -20,6 +20,8 @@ export interface Staged {
   archive: { size: number; sha256: string };
   /** Where it goes, as the request said. */
   to: Destination;
+  /** The actor who checked it. */
+  by: string | undefined;
 }
 
 interface Entry {
@@ -37,7 +39,8 @@ export interface StagedImports {
   take(id: string): void;
 }
 
-const unknown = () => fail(404, 'staged_import_not_found', 'No checked import has this id; check the archive again.');
+export const unknownStaged = () =>
+  fail(404, 'staged_import_not_found', 'No checked import has this id; check the archive again.');
 const gone = () =>
   fail(410, 'staged_import_gone', 'This check has expired or was already imported; check the archive again.');
 
@@ -80,7 +83,7 @@ export function stagedImports(report: (context: string, error: unknown) => void)
     },
     async find(id, now) {
       const entry = entries.get(id);
-      if (!entry) return unknown();
+      if (!entry) return unknownStaged();
       if (entry.staged && now.getTime() >= entry.expiresAt) await drop(entry);
       return entry.staged ? { ok: true, value: entry.staged } : gone();
     },

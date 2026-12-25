@@ -6,8 +6,9 @@ import type { UploadDeps } from './deps.js';
 import { uploadProject } from './remove-project.js';
 
 /** The stored state, with `checking` and its count while the backend decodes this upload's images. */
-function withJob(deps: UploadDeps, stored: StoredActivity): UploadActivity {
-  const { reason, ...rest } = stored;
+function withJob(deps: UploadDeps, stored: StoredActivity, organisation: string | null): UploadActivity {
+  const { reason, ...from } = stored;
+  const rest = { ...from, organisation };
   const job = deps.jobs.get(stored.id);
   if (stored.state === 'open' && job && !job.failed)
     return { ...rest, state: 'checking', images: { checked: job.checked, total: job.total } };
@@ -15,17 +16,29 @@ function withJob(deps: UploadDeps, stored: StoredActivity): UploadActivity {
   return { ...rest, state: stored.state, ...(why ? { reason: why } : {}) };
 }
 
+/** What one caller, who does not run the installation, may be told. */
+export interface ActivityReader {
+  lists: (project: string | null, organisation: string | null) => boolean;
+  sees: (organisation: string) => boolean;
+}
+
 /** Uploads that have not become revisions, newest first: open, checking or refused with the reason.
-    `visible` keeps the caller's own projects' among them; left out, all are listed. */
+    `places` gives each project's organisation; `reader` keeps the caller's own among them, and
+    left out, all are listed. */
 export async function uploadActivity(
   deps: UploadDeps,
-  visible?: (project: string | null) => boolean,
+  places: ReadonlyMap<string, string>,
+  reader?: ActivityReader,
 ): Promise<Activity> {
   const { uploads, total } = await deps.uploads.activity(activityListed);
-  const listed = visible
-    ? uploads.filter((u) => visible(uploadProject({ project: u.project, product: u.product?.name ?? null })))
-    : uploads;
-  return { uploads: listed.map((stored) => withJob(deps, stored)), total: visible ? listed.length : total };
+  const projectOf = (u: StoredActivity) => uploadProject({ project: u.project, product: u.product?.name ?? null });
+  const listed = reader ? uploads.filter((u) => reader.lists(projectOf(u), u.organisation)) : uploads;
+  const shown = listed.map((u) => {
+    const organisation = places.get(projectOf(u) ?? '') ?? u.organisation;
+    const told = !reader || (organisation !== null && reader.sees(organisation));
+    return withJob(deps, u, told ? organisation : null);
+  });
+  return { uploads: shown, total: reader ? listed.length : total };
 }
 
 /** Removes a refused upload: its records, its staging, and the blobs nothing else names. An open

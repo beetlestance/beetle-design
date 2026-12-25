@@ -9,6 +9,7 @@ interface ActivityRow {
   id: string;
   state: 'open' | 'refused';
   project: string | null;
+  organisation: string | null;
   reason: string | null;
   createdAt: string;
   productName: string | null;
@@ -21,7 +22,7 @@ interface ActivityRow {
 
 // A file has arrived when its blob is stored, whether this upload sent it or an earlier one did.
 const listQuery = `
-  SELECT u.id, u.state, u.project, u.reason, u.created_at AS "createdAt",
+  SELECT u.id, u.state, u.project, u.organisation_id AS organisation, u.reason, u.created_at AS "createdAt",
          u.product_name AS "productName", u.revision_label AS "revisionLabel",
          count(f.path) AS files, COALESCE(sum(f.size), 0)::bigint AS bytes,
          count(b.sha256) AS "filesReceived",
@@ -29,7 +30,7 @@ const listQuery = `
   FROM (SELECT * FROM uploads WHERE state IN ('open', 'refused') ORDER BY created_at DESC, id DESC LIMIT $1) u
   LEFT JOIN upload_files f ON f.upload_id = u.id
   LEFT JOIN blobs b ON b.sha256 = f.sha256
-  GROUP BY u.id, u.state, u.project, u.reason, u.created_at, u.product_name, u.revision_label
+  GROUP BY u.id, u.state, u.project, u.organisation_id, u.reason, u.created_at, u.product_name, u.revision_label
   ORDER BY u.created_at DESC, u.id DESC`;
 
 const activityOf = (row: ActivityRow): StoredActivity => ({
@@ -37,6 +38,7 @@ const activityOf = (row: ActivityRow): StoredActivity => ({
   state: row.state,
   createdAt: row.createdAt,
   project: row.project,
+  organisation: row.organisation,
   product:
     row.productName !== null && row.revisionLabel !== null
       ? { name: row.productName, revision: row.revisionLabel }

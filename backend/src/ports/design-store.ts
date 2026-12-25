@@ -27,6 +27,13 @@ export interface NewDesignVersion {
   files: (DesignFileRef & { size: number })[];
 }
 
+/** The project a design is made in; a null organisation is the oldest. */
+export interface NewDesignProject {
+  id: string;
+  name: string;
+  organisation: string | null;
+}
+
 /** Designs' internal versions (decision 008): each version lists every path with its blob hash.
     Implemented by the SQLite and PostgreSQL adapters. */
 export interface DesignStore {
@@ -39,8 +46,9 @@ export interface DesignStore {
   /** Every named version, oldest first. */
   named(projectId: string): Promise<{ id: string; seq: number; name: string }[]>;
   /** Creates a design with its first version: as a new project, or inside an existing one that
-      holds only screenshots, which keeps its name. `taken` when the project has a design already. */
-  create(project: { id: string; name: string }, version: NewDesignVersion): Promise<'created' | 'taken'>;
+      holds only screenshots, which keeps its name. `taken` when the project has a design already;
+      `elsewhere` when it is in another organisation than named, or that organisation is gone. */
+  create(project: NewDesignProject, version: NewDesignVersion): Promise<'created' | 'taken' | 'elsewhere'>;
   /** Adds a version after `base`, which must be the head; `stale` when it is not. */
   append(projectId: string, base: string, version: NewDesignVersion): Promise<'appended' | 'stale' | 'missing'>;
   /** Names the head checkpoint `base` as the next named version with its message. `stale` when

@@ -24,20 +24,29 @@ export function useProgramOrigin(origin: string): string {
 
 export type ProjectRole = SessionResponse['projects'][number]['role'];
 
-const rank: Record<ProjectRole, number> = { viewer: 1, reviewer: 2, admin: 3 };
-
 /** Whether the session is the Owner's or an Admin's: the installation's own pages and every project. */
 export const runsInstallation = (session: SessionResponse | undefined): boolean =>
   session?.role === 'owner' || session?.role === 'admin';
 
-/** The role that applies on a project: the highest of the installation's and the project's own. */
+/** The role that applies on a project: the installation's, else the effective one the session names. */
 export function roleOn(session: SessionResponse | undefined, project: string): ProjectRole | undefined {
   if (!session) return undefined;
   if (runsInstallation(session)) return 'admin';
-  const own = session.projects.find((found) => found.id === project)?.role;
-  const held = [session.every ?? undefined, own].filter((role) => role !== undefined);
-  return held.sort((a, b) => rank[b] - rank[a])[0];
+  return session.projects.find((found) => found.id === project)?.role;
 }
+
+export type Organisation = SessionResponse['organisations'][number];
+
+/** Whether this person may add a project somewhere: the installation, or an organisation's Admin. */
+export const addsProjects = (session: SessionResponse | undefined): boolean =>
+  runsInstallation(session) || (session?.organisations.some((o) => o.role === 'admin') ?? false);
+
+/** A member whose every role is Viewer: nothing they see can be written to. */
+export const readsOnly = (session: SessionResponse): boolean => {
+  if (session.role !== 'member') return false;
+  const held = [...session.organisations, ...session.projects].map((found) => found.role);
+  return held.some((role) => role === 'viewer') && held.every((role) => role === 'viewer' || role === null);
+};
 
 /** The signed-in person's role on the route's project. Unknown while the session loads. */
 export function useProjectRole(): ProjectRole | undefined {

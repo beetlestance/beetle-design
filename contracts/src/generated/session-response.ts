@@ -15,7 +15,7 @@ export const sessionResponseSchema = {
     "expiresAt",
     "access",
     "role",
-    "every",
+    "organisations",
     "projects",
     "account"
   ],
@@ -41,13 +41,12 @@ export const sessionResponseSchema = {
       "maxLength": 2048
     },
     "role": {
-      "description": "owner or admin of the installation; else reviewer or viewer on every project; member: roles on chosen projects only.",
+      "description": "owner or admin of the installation; member: a role somewhere; none: signed in with no access yet.",
       "enum": [
         "owner",
         "admin",
-        "reviewer",
-        "viewer",
-        "member"
+        "member",
+        "none"
       ]
     },
     "account": {
@@ -99,21 +98,6 @@ export const sessionResponseSchema = {
         }
       }
     },
-    "every": {
-      "description": "The role on every project from reviewer and viewer grants.",
-      "oneOf": [
-        {
-          "type": "null"
-        },
-        {
-          "enum": [
-            "admin",
-            "reviewer",
-            "viewer"
-          ]
-        }
-      ]
-    },
     "projects": {
       "type": "array",
       "maxItems": 10000,
@@ -122,6 +106,7 @@ export const sessionResponseSchema = {
         "additionalProperties": false,
         "required": [
           "id",
+          "organisation",
           "role"
         ],
         "properties": {
@@ -129,6 +114,10 @@ export const sessionResponseSchema = {
             "type": "string",
             "minLength": 1,
             "maxLength": 200
+          },
+          "organisation": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,64}$"
           },
           "role": {
             "enum": [
@@ -138,7 +127,48 @@ export const sessionResponseSchema = {
             ]
           }
         }
-      }
+      },
+      "description": "The role that applies on each project the account has one on, from its organisation or the project. Empty for the Owner and installation Admins, who hold every project."
+    },
+    "organisations": {
+      "type": "array",
+      "maxItems": 1000,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "role"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,64}$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "role": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "enum": [
+                  "admin",
+                  "reviewer",
+                  "viewer"
+                ]
+              }
+            ],
+            "description": "On the whole organisation (admin for the Owner and installation Admins); null: chosen projects only."
+          }
+        }
+      },
+      "description": "The organisations the account sees, oldest first."
     }
   }
 } as const;

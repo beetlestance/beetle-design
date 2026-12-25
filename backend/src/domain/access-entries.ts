@@ -1,26 +1,6 @@
-/* Who may sign in besides the owner (decision 022): access rules, each an exact email or `@domain`.
-   Both sides are normalised the same way before they are compared: trimmed, ASCII lower case, the
-   domain as IDNA A-labels. An email rule matches that address only (no `+tag` or dot folding); a
-   domain rule matches when the part after the last `@` equals it exactly, so `@example.com` admits
-   neither `eu.example.com` nor `example.community`. No wildcards. */
-
-export type EntryKind = 'email' | 'domain';
-
-export interface EntryValue {
-  kind: EntryKind;
-  /** Normalised: `name@example.com` for an email, `example.com` for a domain (no `@`). */
-  value: string;
-}
-
-/** Why a typed entry is refused before anything is stored. */
-export type EntryRefusal = 'format' | 'wildcard';
-
-export type ParsedEntry = ({ ok: true } & EntryValue) | { ok: false; reason: EntryRefusal };
-
-/** The most access rules an installation keeps. */
-export const maxAccessRules = 1000;
-/** The longest entry accepted as typed, before it is trimmed. */
-export const maxEntryInput = 300;
+/* Emails as they are compared: trimmed, ASCII lower case, the domain as IDNA A-labels. No `+tag`
+   or dot folding. Used to find a person by their exact email, and by the upgrade that turned the
+   former access rules (an exact email or `@domain`) into roles. */
 
 const emailLimit = 254;
 const localLimit = 64;
@@ -37,7 +17,7 @@ const badLocal = /[\s@\u0000-\u001f\u007f]/;
 const asciiLower = (text: string) => text.replace(/[A-Z]/g, (c) => c.toLowerCase());
 
 /** A domain as IDNA A-labels in lower case, or undefined when it is not a host name with a dot. */
-export function normaliseDomain(raw: string): string | undefined {
+function normaliseDomain(raw: string): string | undefined {
   if (raw.length === 0 || raw.length > 253 || notHost.test(raw)) return undefined;
   let host: string;
   try {
@@ -57,28 +37,6 @@ export function normaliseEmail(raw: string): string | undefined {
   const domain = normaliseDomain(text.slice(at + 1));
   if (!domain || [...local].length > localLimit || badLocal.test(local)) return undefined;
   return `${asciiLower(local)}@${domain}`;
-}
-
-/** An entry as the owner typed it: `name@example.com`, or `@example.com` for a domain. */
-export function parseEntry(raw: string): ParsedEntry {
-  const text = raw.trim();
-  if (text.includes('*')) return { ok: false, reason: 'wildcard' };
-  if (text.startsWith('@')) {
-    const value = normaliseDomain(text.slice(1));
-    return value ? { ok: true, kind: 'domain', value } : { ok: false, reason: 'format' };
-  }
-  const value = normaliseEmail(text);
-  return value ? { ok: true, kind: 'email', value } : { ok: false, reason: 'format' };
-}
-
-/** How an entry reads: the email, or `@` and the domain. */
-export const entryLabel = (entry: EntryValue): string => (entry.kind === 'domain' ? `@${entry.value}` : entry.value);
-
-/** Whether one entry admits a verified email. */
-export function entryMatches(entry: EntryValue, email: string): boolean {
-  const normal = normaliseEmail(email);
-  if (!normal) return false;
-  return entry.kind === 'email' ? normal === entry.value : normal.slice(normal.lastIndexOf('@') + 1) === entry.value;
 }
 
 /** Whether two emails are the same address once both are normalised. */

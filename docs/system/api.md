@@ -4,8 +4,8 @@ Operations: `contracts/operations.json`; bodies: `contracts/schemas/`; routes:
 `backend/src/adapters/http/`. Every route declares its permission and scope in
 `route-access.ts` (an undeclared route fails at startup). A session whose role does not reach
 answers 403 `forbidden_role`; a project the caller has no role on answers 404
-`project_not_found`. Below, "Admin" means the Owner or an Admin of the installation, "project
-Admin" also the Admin of that project, and "Reviewer" any role that may judge
+`project_not_found`, and an organisation likewise 404 `organisation_not_found`. Below, "Admin" means the Owner or an Admin of the installation, "project
+Admin" also an Admin of that project or its organisation, and "Reviewer" any role that may judge
 ([roles](security.md#roles-decision-022-stage-3)). Browser writes need CSRF and the exact
 `Origin` ([security](security.md)). "Session" means a browser session only; a token is admitted
 where "Token" is written and on every other read of a project, and on `GET /activity` with
@@ -14,24 +14,28 @@ where "Token" is written and on every other read of a project, and on `GET /acti
 | Operation | Access | Answer |
 | --- | --- | --- |
 | `GET /api/v1/health` | Public | `{ status, version, schema }` |
-| `POST`, `GET`, `DELETE /api/v1/session` | Exchange / session | `{ csrf, expiresAt, access, role, every, projects, account, mcpOrigin? }` (`mcpOrigin` only when [set](security.md#two-addresses-decision-028)); `GET` repeats it, never mints; `DELETE` signs out this browser |
+| `POST`, `GET`, `DELETE /api/v1/session` | Exchange / session | `{ csrf, expiresAt, access, role, organisations, projects, account, mcpOrigin? }`: `role` `owner`, `admin`, `member` or `none` (`mcpOrigin` only when [set](security.md#two-addresses-decision-028)); `GET` repeats it, never mints; `DELETE` signs out this browser |
 | `GET /api/v1/auth/oidc`, `/start`, `/callback` | Public | Network sign-in ([security](security.md)) |
 | `GET /api/v1/installation` | Admin | Access, origin, provider, owner |
 | `GET`, `DELETE /api/v1/sessions[/{id}]` | Session | This account's sessions (at most 200 with total); end one or all |
-| `GET /api/v1/members`, `PATCH`, `DELETE /api/v1/members/{id}` | Admin | People and invited emails; change a role or chosen projects, or allow a blocked person again (`blocked` alone, else 400); remove. 400 for a project named twice; 409 `installation_admin` (projects for an installation Admin), `no_access_left` (remove instead) |
-| `GET`, `POST /api/v1/access-rules`, `DELETE /api/v1/access-rules/{id}` | Admin | [Access rules](security.md#members-and-access-rules-decision-024); `DELETE` answers `{ sessionsEnded }` |
-| `GET /api/v1/projects/{p}/members`, `PUT`, `DELETE /members/{id}` | Project Admin | Who has a role on the project; set or take it (204). A project Admin's changes apply to that project only: taking a role writes `none` (listed as such), and never withdraws an invite, blocks or removes anyone, which the installation's Admins do through `/members` and `/access-rules` |
+| `GET /api/v1/members`, `PATCH /api/v1/members/{id}` | Admin | Everyone who has signed in, those with no access first; `{ installation: "admin" \| null }` (Owner only) or `{ blocked }` |
+| `GET /api/v1/organisations` | Token or session | The organisations the caller sees, with their role, project count and, for its Admin, people; `create` |
+| `POST /api/v1/organisations`, `DELETE …/{o}` | Admin | Create; delete an empty one (409 `organisation_not_empty`, `last_organisation`) |
+| `PATCH /api/v1/organisations/{o}` | Organisation Admin | Rename |
+| `GET`, `POST /api/v1/organisations/{o}/members`, `PUT`, `DELETE …/{id}`, `POST …/members/lookup` | Organisation Admin | [Members](security.md#joining-and-members): `role` `admin`, `reviewer`, `viewer` or `chosen`, `projects` replacing single roles there; add by `email` (installation Admin also by `id`); lookup answers `{ addable }` (429 past 30 a minute). 409 `already_member`, `installation_admin`, `no_access_left`; 403 `owner_only` |
+| `GET`, `POST /api/v1/projects/{p}/move` | Admin of both organisations | `?organisation=` previews `{ from, to, gain, change, lose, needsOwner }`; `POST { organisation }` moves (204), dropping roles on the project alone; 403 `owner_only` while `needsOwner` is not empty (another's Admin role on the project alone, and you are not the Owner); 409 `same_organisation` |
+| `GET /api/v1/projects/{p}/members`, `PUT`, `DELETE /members/{id}` | Project Admin | Who has a role on the project, with `organisationRole` and `projectRole`; set or take a role on this project alone (204), for someone already in its organisation (else 404 `member_not_found`) |
 | `GET /api/v1/audit` | Session | `?actor&kind&project&days&cursor` (`days` 1, 7, 180 or the retention): 100 rows a page; others than Admins get their own sign-ins and token rows |
 | `GET`, `POST /api/v1/tokens`, `DELETE /api/v1/tokens/{id}` | Session | Own [tokens](#tokens); `?all=1` (Admin) everyone's; each lists `revocable`; the Owner's tokens are the Owner's to revoke (403 `owner_token`) |
 | `GET`, `POST /api/v1/service-accounts`, `PATCH`, `DELETE …/{id}`, `GET …/seen` | Admin, session | [Service accounts](#service-accounts) |
-| `GET /api/v1/projects` | Session | The projects the caller sees, most recent activity first, each with its `kind` (`screenshots` or `design`); `latest`, the newest revision with its `number`, counts and review progress by state (`null` without screenshots); and `design`, a design's screens by status with its open and fixed comments (`null` for screenshots) |
+| `GET /api/v1/projects` | Session | The projects the caller sees, most recent activity first, each with its `organisation`, `kind` (`screenshots` or `design`); `latest`, the newest revision with its `number`, counts and review progress by state (`null` without screenshots); and `design`, a design's screens by status with its open and fixed comments (`null` for screenshots) |
 | `DELETE /api/v1/projects/{p}` | Project Admin | Removes the project ([uploads](uploads.md#removal)); 409 `project_busy` while an upload for it is open |
 | `GET /api/v1/projects/{p}/revisions/{r}` | Session | `r` an id or `latest`: manifest, path → SHA-256, image sizes and thumbnails |
 | `GET /api/v1/projects/{p}/revisions`, `/compare`, `/compare/regions` | Session | [Comparison](comparison.md) |
 | `GET`, `PUT /api/v1/projects/{p}/revisions/{r}/review.json` | Token or session (`PUT` Reviewer) | [Review](review.md) |
 | `GET`, `POST /api/v1/projects/{p}/comment-export` | Session | [Comment export](comment-export.md) |
 | `GET /api/v1/projects/{p}/design`, `/design/versions/{v}/files` | Session | A design's versions and who is editing; one version's files as text ([designs](designs.md)) |
-| `POST /api/v1/projects/{p}/design` | Token or session + CSRF: Admin, or the project's Admin for an existing project | Creates a design from its files ([designs](designs.md#api)) |
+| `POST /api/v1/projects/{p}/design` | Token or session + CSRF: Admin, the project's Admin for an existing project, or an organisation's Admin (`organisation` optional) | Creates a design from its files ([designs](designs.md#api)) |
 | `GET /api/v1/projects/{p}/sides` | Token or session | Which sides a project has ([designs](designs.md#design-and-implementation)) |
 | `GET /api/v1/projects/{p}/design/outline`, `/elements`, `/search`, `/versions/{v}/changes` | Token or session | A design read small ([designs](designs.md#editing-api-agents)) |
 | `POST /api/v1/projects/{p}/design/operations`, `/versions`; `PUT`, `DELETE /design/locks/{screen}` | Token or project Admin session + CSRF | Edit by operations, name the head, screen locks |
@@ -42,7 +46,7 @@ where "Token" is written and on every other read of a project, and on `GET /acti
 | `GET /api/v1/projects/{p}/design/review` | Token or session | A design's comments, decisions, sorted content breaks and people ([designs](designs.md#comments-and-decisions)) |
 | `POST /api/v1/projects/{p}/design/comments[/{id}/fix\|resolve\|reopen]`; `PATCH`, `DELETE /design/comments/{id}`; `PUT`, `DELETE /design/decisions/{screen}` | Token or session + CSRF (`fix` project Admin, the rest Reviewer; `PATCH` and `DELETE` of a comment its author only) | [Comments and decisions](designs.md#comments-and-decisions) |
 | `POST /api/v1/projects/{p}/design/sorted`, `DELETE /design/sorted/{id}` | Token or session + CSRF (Reviewer) | [Sorted breaks](designs.md#sorted-breaks) |
-| `GET /api/v1/activity`, `DELETE /api/v1/activity/uploads/{id}` | Session | Of the newest 50 open, checking or refused uploads, those of projects the caller administers; remove a refused one (409 `upload_open`, `upload_checking`, `upload_closed`) |
+| `GET /api/v1/activity`, `DELETE /api/v1/activity/uploads/{id}` | Session | Of the newest 50 open, checking or refused uploads, those of projects the caller administers or organisations they are Admin of, each with its `organisation` (null when it is one you do not see); remove a refused one (409 `upload_open`, `upload_checking`, `upload_closed`) |
 | `GET /api/v1/cli` | Public | The [`beetle-design` command](cli.md), one file for Node |
 | `GET /api/v1/agent-skill` | Token (**read**) or session | A .zip with `beetle-design/SKILL.md` for [agents](designs.md#agents-mcp-and-the-skill) |
 | `POST /mcp` | Token (not a session) | MCP, one JSON-RPC message ([MCP](#mcp)); `GET`, `DELETE` 405 |
@@ -50,8 +54,8 @@ where "Token" is written and on every other read of a project, and on `GET /acti
 | `POST /oauth/register`, `GET /oauth/authorize`, `POST /oauth/token` | Public | [MCP sign-in](#mcp-sign-in) |
 | `GET`, `POST /api/v1/oauth/requests/{id}` | Session | The consent screen's pending request, and its answer (`consent-request`) |
 | `GET /api/v1/blobs/{sha256}` | Session | A shot, board or thumbnail a published revision names; `immutable`, `nosniff`, `sandbox` CSP; anything else 404 |
-| `/api/v1/uploads…` | Token or project Admin session | [Uploads](uploads.md) |
-| `POST /api/v1/imports/{format}`, `/imports/staged/{id}` | Token or project Admin session | [Imports](imports.md) |
+| `/api/v1/uploads…` | Token or project Admin session | [Uploads](uploads.md); a new project takes an optional `organisation`, else the oldest the caller may create in |
+| `POST /api/v1/imports/{format}`, `/imports/staged/{id}` | Token or project Admin session | [Imports](imports.md); `?organisation=` for a new project |
 
 A design's file reads and edits, its locks, review and comments also take `?direction=<id>`
 ([directions](designs.md#directions)).

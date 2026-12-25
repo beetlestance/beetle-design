@@ -9,6 +9,8 @@ interface Props {
   /** The fields are not filled in yet: nothing to confirm. */
   incomplete?: boolean;
   problem: string;
+  /** A dialog of one short field. */
+  small?: boolean;
   initialFocus: RefObject<HTMLElement | null>;
   returnFocus: () => HTMLElement | null;
   onSubmit: () => void;
@@ -27,7 +29,7 @@ export function AccessSheet(props: Props) {
   return (
     <Dialog
       labelledBy={titleId}
-      className="ac-sheet"
+      className={props.small ? 'ac-sheet is-small' : 'ac-sheet'}
       canClose={!props.busy}
       onClose={props.onClose}
       initialFocus={props.initialFocus}

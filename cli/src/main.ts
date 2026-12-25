@@ -26,6 +26,7 @@ const values = [
   'lines',
   'message',
   'agent',
+  'organisation',
 ];
 
 /** Every option of every command; one the command does not take is refused in `unused`. */
@@ -43,8 +44,8 @@ function optionTypes() {
 const everywhere = ['server', 'project', 'out', 'help'];
 const ownOptions: Readonly<Record<string, readonly string[]>> = {
   login: ['token', 'no-browser'],
-  push: ['design', 'revision', 'format', 'dry-run', 'keep', 'no-wait'],
-  'design create': ['message'],
+  push: ['design', 'revision', 'format', 'organisation', 'dry-run', 'keep', 'no-wait'],
+  'design create': ['message', 'organisation'],
   'design pull': ['version', 'direction'],
   'design cat': ['version', 'lines', 'direction'],
   'design put': ['message', 'agent', 'direction'],
@@ -136,12 +137,14 @@ const own: Readonly<Record<string, Own>> = {
     push(at, path, {
       design: textOf(options, 'design'),
       revision: textOf(options, 'revision'),
+      organisation: textOf(options, 'organisation'),
       format: textOf(options, 'format') ?? 'bundle',
       dryRun: options['dry-run'] === true,
       keep: options.keep === true,
       noWait: options['no-wait'] === true,
     }),
-  'design create': (at, [folder], options) => createDesign(at, folder, textOf(options, 'message')),
+  'design create': (at, [folder], options) =>
+    createDesign(at, folder, { message: textOf(options, 'message'), organisation: textOf(options, 'organisation') }),
   'design pull': (at, [folder], options) =>
     pullDesign(at, folder, { version: textOf(options, 'version') ?? 'head', direction: textOf(options, 'direction') }),
   'design cat': (at, [path], options) =>

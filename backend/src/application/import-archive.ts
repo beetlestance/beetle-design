@@ -2,11 +2,12 @@
    bundle, which then takes the push path (start, chunks, seal) like any upload. A dry run with
    keep=true is kept (staged-imports.ts) and published later by id. */
 import { fail, type Outcome, type UploadStatus } from '../domain/upload.js';
-import type { ConvertedBundle, Importer, ImportFormat, ImportWorkspace } from '../ports/importer.js';
+import type { ConvertedBundle, Importer, ImportFormat } from '../ports/importer.js';
 import type { UploadDeps } from './deps.js';
 import { builtFrom } from './built-from.js';
 import { startBundle, type Destination } from './install-bundle.js';
-import type { StagedImports } from './staged-imports.js';
+import type { Publisher } from './publisher.js';
+import { unknownStaged, type Staged, type StagedImports } from './staged-imports.js';
 
 export interface ImportDeps extends UploadDeps {
   importer: Importer;
@@ -19,12 +20,16 @@ export interface ImportDeps extends UploadDeps {
 export interface ImportRequest {
   format: ImportFormat;
   project?: string;
+  /** Where a new project goes. */
+  organisation?: string;
   /** The design's named version it was built from, by name or id; needs `project`. */
   design?: string;
   revision?: string;
   dryRun: boolean;
   /** With dryRun: keep the unpacked archive so it can be published by id, once, within 15 minutes. */
   keep?: boolean;
+  /** Who asked; only they publish a kept check. */
+  by?: Publisher;
 }
 
 export interface ImportResult {
@@ -63,8 +68,9 @@ export function requestProblem(request: ImportRequest): string | undefined {
 
 type Archive = ImportResult['archive'];
 
-const toOf = ({ project, design }: ImportRequest): Destination => ({
+const toOf = ({ project, organisation, design }: ImportRequest): Destination => ({
   ...(project !== undefined && { project }),
+  ...(organisation !== undefined && { organisation }),
   ...(design !== undefined && { design }),
 });
 
@@ -82,27 +88,18 @@ function report(converted: ConvertedBundle, archive: Archive, upload?: UploadSta
 
 /** Sends the converted bundle through the upload path. A refusal after the upload started leaves
     it refused with the reason, under Uploads on Home, never open. */
-async function publish(deps: ImportDeps, converted: ConvertedBundle, to: Destination) {
-  const { uploadId, outcome } = await startBundle(deps, converted.files, to);
+async function publish(deps: ImportDeps, converted: ConvertedBundle, to: Destination, by?: Publisher) {
+  const { uploadId, outcome } = await startBundle(deps, converted.files, to, by);
   if (!outcome.ok && uploadId && (await deps.uploads.get(uploadId))?.state === 'open')
     await deps.uploads.refuse(uploadId, outcome.failure.message);
   return outcome;
 }
 
 /** Keeps a checked workspace for a later publish; answers the dry run's report with its id. */
-async function keep(
-  deps: ImportDeps,
-  workspace: ImportWorkspace,
-  converted: ConvertedBundle,
-  archive: Archive,
-  to: Destination,
-): Promise<ImportResult> {
-  const staged = await deps.staged.keep(
-    deps.runtime.newId(),
-    { workspace, converted, archive, to },
-    deps.runtime.now(),
-  );
-  return { ...report(converted, archive), staged };
+async function keep(deps: ImportDeps, checked: Omit<Staged, 'to' | 'by'>, request: ImportRequest) {
+  const kept = { ...checked, to: toOf(request), by: request.by?.actor };
+  const staged = await deps.staged.keep(deps.runtime.newId(), kept, deps.runtime.now());
+  return { ...report(checked.converted, checked.archive), staged };
 }
 
 async function run(
@@ -124,10 +121,11 @@ async function run(
     if (!converted.ok) return converted;
     if (request.dryRun && request.keep) {
       kept = true;
-      return { ok: true, value: await keep(deps, workspace, converted.value, archive.value, toOf(request)) };
+      const checked = { workspace, converted: converted.value, archive: archive.value };
+      return { ok: true, value: await keep(deps, checked, request) };
     }
     if (request.dryRun) return { ok: true, value: report(converted.value, archive.value) };
-    const sealed = await publish(deps, converted.value, toOf(request));
+    const sealed = await publish(deps, converted.value, toOf(request), request.by);
     if (!sealed.ok) return sealed;
     return { ok: true, value: report(converted.value, archive.value, sealed.value) };
   } finally {
@@ -158,17 +156,24 @@ export async function importArchive(
   }
 }
 
-/** Publishes a kept dry run once, without the archive: 404 unknown, 410 expired or used, 409
-    while another import runs. The check is used up as soon as publishing starts. */
-export async function publishStaged(deps: ImportDeps, id: string): Promise<Outcome<ImportResult>> {
+/** Publishes a kept dry run once, without the archive, for whoever made it: 404 unknown or
+    another's, 410 expired or used, 409 while another import runs. The check is used up as soon as
+    publishing starts. `organisation` is the one this request was admitted for. */
+export async function publishStaged(
+  deps: ImportDeps,
+  id: string,
+  { by, organisation }: { by: Publisher; organisation: string | null },
+): Promise<Outcome<ImportResult>> {
   const found = await deps.staged.find(id, deps.runtime.now());
   if (!found.ok) return found;
+  if (found.value.by !== by.actor) return unknownStaged();
   if (deps.importing.busy) return busy();
   deps.importing.busy = true;
   deps.staged.take(id);
   const { workspace, converted, archive, to } = found.value;
   try {
-    const sealed = await publish(deps, converted, to);
+    const destination = { ...to, ...(organisation !== null && { organisation }) };
+    const sealed = await publish(deps, converted, destination, by);
     if (!sealed.ok) return sealed;
     return { ok: true, value: report(converted, archive, sealed.value) };
   } finally {

@@ -3,6 +3,34 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
+## 0.34.0
+
+Organisations, and joining without an invite. **Database migration to schema 21 (PostgreSQL 12): back up first.**
+
+- **Organisations.** Projects belong to an organisation, and Admin, Reviewer and Viewer are given on
+  a whole organisation or on chosen projects. Organisations can be created, renamed and, when
+  empty, deleted. Home shows one organisation at a time, and each organisation has a page for its
+  people and settings. A project can be moved to another organisation after saying who gains,
+  changes and loses access, which drops the roles given on it alone. Only the Owner moves a project
+  on which someone else is Admin by a role on it alone.
+- **Joining needs no invite.** Anyone your sign-in provider lets through is added with no access,
+  sees **No access yet**, and is given a role in **Members** or on an organisation's page. Invites
+  and domain access rules are gone, with their API (`/access-rules`, `DELETE /members/{id}`) and the
+  `every` field of the session answer.
+- **If anyone can register with your sign-in provider** (Google or GitHub with no restriction, or
+  open self-registration), every person it lets in now appears in **Members** with no access. Expect
+  rows for strangers; restrict who the provider lets in, or block them.
+- **Upgrading**: every project moves into "My organisation" (rename it) and everyone keeps at most
+  the access they had. Someone who had every project except some now holds chosen projects, and
+  no longer gets new ones by itself. Unused invites are dropped. Service accounts reach the first
+  organisation only. Anyone left with no role has their tokens revoked. **Back up the database
+  first**: going back to an older release needs that backup, because an older release cannot open the
+  upgraded database.
+- **Add project** stands in the middle of the window, and gives the command for Claude Code or
+  Codex.
+- `beetle-design organisations`, `--organisation` on `push` and `design create`, and the
+  `list_organisations` MCP tool.
+
 ## 0.33.2
 
 The app matches its approved design more closely, on tablets and phones above all. No database migration.

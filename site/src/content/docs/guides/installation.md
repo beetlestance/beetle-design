@@ -29,23 +29,44 @@ screens. [Comment export](/guides/review-cases/#export-comments) names each auth
 
 Home shows your account at the top right. Select it to see your email, the provider you signed
 in with, **Installation**, and **Sign out**, which ends this browser's session. A loopback
-installation shows **Owner** and has no sign-out. The menu names your role; only the Owner
-and Admins have **Installation**.
+installation shows **Owner** and has no sign-out. Only the Owner and installation Admins have
+**Installation** in the menu.
+
+## Organisations
+
+Every project belongs to one organisation. Home shows the projects of one organisation at a
+time; the name at the top left says which, and switches when you have more than one. **New
+organisation** is in that menu, for the Owner and installation Admins.
+
+Select **Members and settings** there, as an Admin of the organisation, to open it:
+
+- **Members:** its people. **Add person** gives someone a role on the whole organisation or on
+  chosen projects. The Owner and installation Admins pick from everyone who has signed in; an
+  organisation Admin types the exact email of someone who has.
+- **General:** rename it. The Owner and installation Admins can also delete it once it holds no
+  project; the last organisation cannot be deleted.
+
+To move a project, open its card's menu and select **Move to another organisation**. You must be
+an Admin of both. The dialog says who will gain access, have another role or lose access before
+anything changes. Links to the project stay the same. If someone is Admin of that project alone,
+only the Owner can move it.
 
 ## Roles
 
-On a network installation everyone besides the owner has a role, on every project or on chosen
-ones. The highest that applies counts.
+Signing in gives no access by itself. Until an Admin gives a role, a person sees **No access
+yet**. A role is given on a whole organisation or on chosen projects, and the highest that
+applies counts.
 
-| Role     | May                                                                            |
-| -------- | ------------------------------------------------------------------------------ |
-| Owner    | Everything, and alone gives, changes or removes the Admin role                 |
-| Admin    | Upload, import, edit designs, remove projects, manage Reviewers and Viewers    |
-| Reviewer | Comment, resolve fixed comments and their own, reopen and decide              |
-| Viewer   | Open the projects, shared links and cases, and export comments                 |
+| Role     | May                                                                           |
+| -------- | ----------------------------------------------------------------------------- |
+| Owner    | Everything, and alone gives, changes or removes the installation Admin role   |
+| Admin    | Upload, import, edit designs, remove and move projects, and manage its people |
+| Reviewer | Comment, resolve fixed comments and their own, reopen and decide             |
+| Viewer   | Open the projects, shared links and cases, and export comments                |
 
-An Admin of the installation also sees **Installation**; an Admin of one project does these
-things there only. A project you have no role on does not show for you.
+An installation Admin is an Admin of every organisation and also sees **Installation**. An
+organisation Admin does these things in that organisation only; only the Owner can take the
+Admin role from someone who holds it. A project you have no role on does not show for you.
 
 ## The Installation page
 
@@ -60,21 +81,21 @@ things there only. A project you have no role on does not show for you.
   including this browser, which then shows the sign-in page. On a loopback installation it
   closes the sessions and this browser starts a new one.
 
-**Members** lists people and invited emails with their role, projects and when they were last
-seen. **Invite by email** takes an email or `@domain` (that domain only, not
-`team.example.com`), a role and the projects; no mail is sent, so send them the sign-in address
-it copies. **Remove** asks first and signs the person out at once; someone a domain still admits
-stays blocked until **Allow again**. A loopback installation says **Network only**.
+**Members** lists everyone who has signed in, those with no access yet first. **Give access**
+chooses the organisation, the role and the projects. A person's menu makes them an installation
+Admin (the Owner only) or blocks them, which signs them out and refuses them until you unblock
+them. Removing someone from one organisation is done on that organisation's page. A loopback
+installation says **Network only**.
 
 **Service accounts** lists the machines that sign in with the provider's client credentials
-and those seen but not registered; see
+and those seen but not registered, and which organisations each covers; see
 [service accounts](/guides/oidc-operations/#let-a-machine-in-with-the-provider-service-accounts).
 It needs network access.
 
 **Tokens** lists your [access tokens](/guides/push-token/) and, under **Everyone's**, everyone's,
 with **Revoke**.
 
-**Audit** lists sign-ins, refused sign-ins (without the email), access changes, and token and service account events,
-newest first. They are kept for 180 days (`BEETLE_DESIGN_AUDIT_DAYS`).
+**Audit** lists sign-ins, refused sign-ins (without the email), access, organisation and project
+move changes, and token and service account events, newest first. They are kept for 180 days (`BEETLE_DESIGN_AUDIT_DAYS`).
 
-The database is at schema 15 (PostgreSQL: 6). Before an upgrade, [back up](/guides/backup-restore/) the installation.
+The database is at schema 21 (PostgreSQL: 12). Before an upgrade, [back up](/guides/backup-restore/) the installation.

@@ -1,307 +1,358 @@
-/* Changing what a person, or an invited email, holds (decision 022, stage 3): their role on every
-   project, their roles on chosen ones, removal and allowing again. Only the Owner gives, changes
-   or removes the Admin role; an Admin manages Reviewers and Viewers and never the Owner or another
-   Admin. Each change and its audit row are planned here and applied in one transaction. */
+/* Changing what a person holds: their role on an organisation, their roles on single projects, the
+   installation's Admin role and blocking. Only the Owner gives or removes Admin, anywhere; an
+   organisation's Admin manages its Reviewers and Viewers and never the Owner or another Admin. Each
+   change and its audit row are planned here and applied in one transaction. */
 import {
-  accessIndex,
-  everyProject,
-  heldBy,
+  administers,
+  allows,
   holdsAdmin,
-  realGrants,
-  standingOf,
-  type AccessIndex,
+  isMember,
+  roleOn,
+  rolesIn,
+  runsInstallation,
   type AccessState,
-  type Grant,
-  type Held,
   type ProjectRole,
-  type Rule,
-  type RuleRole,
   type User,
 } from '../domain/access.js';
-import { entryLabel } from '../domain/access-entries.js';
+import { normaliseEmail } from '../domain/access-entries.js';
 import { fail, type Outcome } from '../domain/upload.js';
 import type { Change, Write } from '../ports/access.js';
 import {
   auditOf,
   browsers,
-  describeGrants,
-  namesOf,
+  labelOf,
   revocation,
+  revocationOfLost,
+  roleWord,
   type AccessDeps,
   type Editor,
-  type Names,
 } from './access-deps.js';
+import { editorNow } from './tokens.js';
 
-export interface MemberPatch {
-  /** The every-project or installation role; `chosen` leaves only the chosen projects. */
-  role?: ProjectRole | 'chosen';
-  /** Replaces the roles on chosen projects. */
-  projects?: { id: string; role: ProjectRole }[];
-  /** `false` allows a blocked person again. */
-  blocked?: false;
+export type OrganisationChoice = ProjectRole | 'chosen';
+
+export interface SingleRole {
+  id: string;
+  role: ProjectRole;
 }
 
-/** A member as named by the API: a person, or an email invited and not yet signed in. */
-export type Target = { user: User } | { rule: Rule };
-
-type Grants = Omit<Grant, 'holder'>[];
-
-/** An email rule nobody has signed in with is an invited member. */
-export function pendingInvites(state: AccessState, index: AccessIndex): Rule[] {
-  const taken = new Set(state.users.map((user) => index.emailOf(user.email)));
-  return state.rules.filter((rule) => rule.kind === 'email' && !taken.has(rule.value));
+export interface OrganisationAccess {
+  role: OrganisationChoice;
+  /** Replaces the roles on single projects of the organisation; left as they are when not given. */
+  projects?: SingleRole[];
 }
 
-export function targetOf(state: AccessState, index: AccessIndex, id: string): Target | undefined {
-  const user = state.users.find((found) => found.actor === id);
-  if (user) return { user };
-  const rule = pendingInvites(state, index).find((found) => found.id === id);
-  return rule && { rule };
-}
+/** Who to add: by id (the installation's Admins) or by their exact email. */
+export type NewMember = OrganisationAccess & { id?: string; email?: string };
 
-export const labelOf = (target: Target): string =>
-  'user' in target ? (target.user.name ?? target.user.email ?? 'Member') : entryLabel(target.rule);
-
-/** The grants that count for the target now. */
-export const targetHolds = (index: AccessIndex, target: Target): Held[] =>
-  'user' in target ? heldBy(index, target.user) : realGrants(index.grantsOf(target.rule.id));
+export const done = <T>(value: T, writes: Write[] = []): Change<Outcome<T>> => ({
+  writes,
+  result: { ok: true, value },
+});
+export const refused = <T>(result: Outcome<T>): Change<Outcome<T>> => ({ writes: [], result });
 
 const noMember = () => fail(404, 'member_not_found', 'No such member; they may be removed already.');
+const notAddable = () => fail(404, 'member_not_found', 'That person cannot be added.');
+export const noOrganisation = () => fail(404, 'organisation_not_found', 'No such organisation.');
+export const forbidden = () => fail(403, 'forbidden_role', 'Your role cannot do that here.');
 const ownerFixed = () => fail(403, 'owner_only', 'The Owner’s role cannot be changed.');
 const ownerOnly = () => fail(403, 'owner_only', 'Only the Owner gives, changes or removes the Admin role.');
-const notSignedIn = () => fail(409, 'not_signed_in', 'Admin can only be given to a person who has signed in.');
-
-/** Why the editor may not touch this target; `project` narrows the question to one project. */
-function refusal(index: AccessIndex, editor: Editor, target: Target, project?: string) {
-  if (!('user' in target)) return undefined;
-  if (target.user.role === 'owner') return ownerFixed();
-  if (editor.standing.installation === 'owner') return undefined;
-  const admin =
-    project === undefined
-      ? holdsAdmin(index, target.user)
-      : target.user.role === 'admin' ||
-        heldBy(index, target.user).some((grant) => grant.project === project && grant.role === 'admin');
-  return admin ? ownerOnly() : undefined;
-}
-
-const done = <T>(value: T, writes: Write[] = []): Change<Outcome<T>> => ({ writes, result: { ok: true, value } });
-const refused = <T>(result: Outcome<T>): Change<Outcome<T>> => ({ writes: [], result });
-
-/** The exact-email rule for the person, which only they are admitted by. */
-const inviteOf = (index: AccessIndex, user: User): Write[] => {
-  const invite = index.exactRule(user.email);
-  return invite ? [{ dropRule: invite.id }] : [];
-};
-
-/** A person's grants become their own; the exact-email rule that invited them goes. */
-const ownWrites = (index: AccessIndex, user: User, role: User['role'], grants: Grants): Write[] => [
-  { putUser: { ...user, role, own: true } },
-  { setGrants: { holder: user.actor, grants } },
-  ...inviteOf(index, user),
-];
-
-function ruleWrites(rule: Rule, grants: Grants): Write[] {
-  // The rule keeps the higher of its roles; rules never hold Admin.
-  const role: RuleRole = grants.some((grant) => grant.role === 'reviewer') ? 'reviewer' : 'viewer';
-  return [{ dropRule: rule.id }, { addRule: { ...rule, role } }, { setGrants: { holder: rule.id, grants } }];
-}
-
-/** The grants after a patch: the role first, then the chosen projects. */
-function patched(current: Held[], patch: MemberPatch): Grants {
-  let grants: Grants = current;
-  if (patch.role !== undefined) {
-    const chosen = grants.filter((grant) => grant.project !== everyProject);
-    if (patch.role === 'admin') return [];
-    grants = patch.role === 'chosen' ? chosen : [{ project: everyProject, role: patch.role }, ...chosen];
-  }
-  if (patch.projects === undefined) return grants;
-  const every = grants.filter((grant) => grant.project === everyProject);
-  return [...every, ...patch.projects.map((p) => ({ project: p.id, role: p.role }))];
-}
-
-const givesAdmin = (patch: MemberPatch) => patch.role === 'admin' || patch.projects?.some((p) => p.role === 'admin');
-
-interface PatchInput {
-  state: AccessState;
-  index: AccessIndex;
-  editor: Editor;
-  target: Target;
-  patch: MemberPatch;
-  names: Names;
-}
-
-const invalid = (message: string) => fail(400, 'invalid_request', message);
-const noSuchProject = () => fail(404, 'project_not_found', 'No such project.');
 const installationAdmin = () => fail(409, 'installation_admin', 'An installation Admin holds every project.');
 const noAccessLeft = () => fail(409, 'no_access_left', 'That leaves no access. Remove the member instead.');
+const noSuchProject = () => fail(404, 'project_not_found', 'No such project in this organisation.');
+const invalid = (message: string) => fail(400, 'invalid_request', message);
 
-/** Why the patch contradicts itself. */
-function malformed(patch: MemberPatch) {
-  if (patch.blocked === false && (patch.role !== undefined || patch.projects !== undefined))
-    return invalid('Send blocked on its own.');
-  const ids = patch.projects?.map((project) => project.id) ?? [];
-  return new Set(ids).size === ids.length ? undefined : invalid('Name each project once.');
-}
-
-/** Projects named for a person who is, or is made, an installation Admin would change nothing. */
-const namesAdminProjects = ({ patch, target }: PatchInput) =>
-  patch.projects !== undefined &&
-  (patch.role === 'admin' || (patch.role === undefined && 'user' in target && target.user.role === 'admin'));
-
-function allowAgain(deps: AccessDeps, input: PatchInput): Change<Outcome<null>> {
-  const { editor, target } = input;
-  if (!('user' in target) || !target.user.blocked) return done(null);
-  const label = labelOf(target);
-  const event = auditOf(deps, editor, { action: 'member_allowed', target: label, detail: label });
-  return done(null, [{ putUser: { ...target.user, blocked: false } }, { audit: event }]);
-}
-
-function rolePlan(deps: AccessDeps, input: PatchInput): Change<Outcome<null>> {
-  const { index, target, patch, names, editor } = input;
-  if (namesAdminProjects(input)) return refused(installationAdmin());
-  const grants = patched(targetHolds(index, target), patch);
-  const role = patch.role === 'admin' ? 'admin' : null;
-  if (!role && grants.length === 0) return refused(noAccessLeft());
-  const summary = role ? 'Admin' : describeGrants(grants, names);
-  const event = auditOf(deps, editor, {
-    action: 'role_changed',
-    target: labelOf(target),
-    project: patch.projects?.length === 1 ? patch.projects[0]?.id : null,
-    detail: `${labelOf(target)}: ${summary}`,
+/** The person with this verified email who can be added: not blocked, not an installation Admin and
+    holding nothing in the organisation. When more than one account that is not blocked holds the
+    address, none is picked: the installation adds one of them by id. Every person is looked at
+    whatever the answer, so it takes about the same time for any email. */
+export function addableByEmail(state: AccessState, organisation: string, email: string): User | undefined {
+  const wanted = normaliseEmail(email);
+  const [found, ...others] = state.users.filter((user) => {
+    const theirs = user.email === null ? undefined : normaliseEmail(user.email);
+    return theirs !== undefined && theirs === wanted && user.verified && !user.blocked;
   });
-  if ('rule' in target) return done(null, [...ruleWrites(target.rule, grants), { audit: event }]);
-  return done(null, [...ownWrites(index, target.user, role, grants), { audit: event }]);
+  if (!found || others.length > 0 || found.role !== null) return undefined;
+  return isMember(state, found.actor, organisation) ? undefined : found;
 }
 
-type Planning = Omit<PatchInput, 'target' | 'index' | 'names'>;
-
-/** Why this editor may not make this change to this member. */
-function patchRefusal({ index, editor, patch, names, target }: PatchInput) {
-  const no = refusal(index, editor, target);
-  if (no) return no;
-  if (givesAdmin(patch) && editor.standing.installation !== 'owner') return ownerOnly();
-  if (givesAdmin(patch) && 'rule' in target) return notSignedIn();
-  return patch.projects?.some((project) => !names.has(project.id)) ? noSuchProject() : undefined;
-}
-
-function patchPlan(deps: AccessDeps, input: Planning, id: string): Change<Outcome<null>> {
-  const { state, patch } = input;
-  const index = accessIndex(state);
-  const target = targetOf(state, index, id);
-  if (!target) return refused(noMember());
-  const full = { ...input, index, names: namesOf(state.projects), target };
-  const no = patchRefusal(full) ?? malformed(patch);
-  if (no) return refused(no);
-  return patch.blocked === false ? allowAgain(deps, full) : rolePlan(deps, full);
-}
-
-export const changeMember = (deps: AccessDeps, editor: Editor, id: string, patch: MemberPatch) =>
-  deps.access.change(deps.now().toISOString(), (state) => patchPlan(deps, { state, editor, patch }, id));
-
-export interface Removed {
-  sessionsEnded: number;
-  /** A domain rule still admits them: refused until allowed again. */
-  blocked: boolean;
-}
-
-interface Removal {
+interface Planned {
   state: AccessState;
-  index: AccessIndex;
   editor: Editor;
-  user: User;
+  organisation: string;
+  target: User;
 }
+
+const inOrganisation = (state: AccessState, organisation: string) =>
+  new Set(state.projects.filter((p) => p.organisation === organisation).map((p) => p.id));
+
+/** The state with the person's roles in the organisation replaced. */
+function withRoles(
+  { state, organisation, target }: Planned,
+  role: ProjectRole | null,
+  projects: readonly SingleRole[],
+): AccessState {
+  const holder = target.actor;
+  const inside = inOrganisation(state, organisation);
+  return {
+    ...state,
+    grants: [
+      ...state.grants.filter((g) => g.holder !== holder || !inside.has(g.project)),
+      ...projects.map((p) => ({ holder, project: p.id, role: p.role })),
+    ],
+    organisationGrants: [
+      ...state.organisationGrants.filter((g) => g.holder !== holder || g.organisation !== organisation),
+      ...(role ? [{ holder, organisation, role }] : []),
+    ],
+  };
+}
+
+function rolesWrites({ organisation, target }: Planned, after: AccessState): Write[] {
+  const holder = target.actor;
+  const grants = after.grants.filter((g) => g.holder === holder).map(({ project, role }) => ({ project, role }));
+  const role = rolesIn(after, holder, organisation).role;
+  return [{ setGrants: { holder, grants } }, { setOrganisationGrant: { holder, organisation, role } }];
+}
+
+/** "Reviewer in Juniper Works · Viewer on Mossy". */
+function describe({ state, organisation }: Planned, role: ProjectRole | null, projects: readonly SingleRole[]): string {
+  const organisationName = state.organisations.find((o) => o.id === organisation)?.name ?? organisation;
+  const names = new Map(state.projects.map((p) => [p.id, p.name]));
+  const whole = role ? [`${roleWord[role]} in ${organisationName}`] : [];
+  return [...whole, ...projects.map((p) => `${roleWord[p.role]} on ${names.get(p.id) ?? p.id}`)].join(' · ');
+}
+
+/** Why the editor may not touch this person in this organisation. */
+function targetRefusal({ state, editor, organisation, target }: Planned) {
+  if (target.role === 'owner') return ownerFixed();
+  if (target.role === 'admin') return installationAdmin();
+  if (editor.standing.installation === 'owner') return undefined;
+  const { role, projects } = rolesIn(state, target.actor, organisation);
+  return role === 'admin' || projects.some((p) => p.role === 'admin') ? ownerOnly() : undefined;
+}
+
+/** Why the access asked for cannot be given. */
+function accessRefusal({ state, editor, organisation }: Planned, access: OrganisationAccess) {
+  const ids = access.projects?.map((p) => p.id) ?? [];
+  if (new Set(ids).size !== ids.length) return invalid('Name each project once.');
+  const givesAdmin = access.role === 'admin' || access.projects?.some((p) => p.role === 'admin');
+  if (givesAdmin && editor.standing.installation !== 'owner') return ownerOnly();
+  const inside = inOrganisation(state, organisation);
+  return ids.every((id) => inside.has(id)) ? undefined : noSuchProject();
+}
+
+/** The audit row of a first grant in an organisation, or of a change to one. */
+function rolesEvent(
+  deps: AccessDeps,
+  planned: Planned,
+  { role, projects }: { role: ProjectRole | null; projects: readonly SingleRole[] },
+) {
+  const { state, editor, organisation, target } = planned;
+  const label = labelOf(target);
+  return auditOf(deps, editor, {
+    action: isMember(state, target.actor, organisation) ? 'role_changed' : 'member_added',
+    target: label,
+    project: projects.length === 1 && !role ? projects[0]?.id : null,
+    detail: `${label}: ${describe(planned, role, projects)}`,
+  });
+}
+
+function setPlan(deps: AccessDeps, planned: Planned, access: OrganisationAccess): Change<Outcome<string>> {
+  const { state, editor, organisation, target } = planned;
+  const no = targetRefusal(planned) ?? accessRefusal(planned, access);
+  if (no) return refused(no);
+  const role = access.role === 'chosen' ? null : access.role;
+  const projects = access.projects ?? rolesIn(state, target.actor, organisation).projects;
+  if (!role && projects.length === 0) return refused(noAccessLeft());
+  const after = withRoles(planned, role, projects);
+  return done(target.actor, [
+    ...rolesWrites(planned, after),
+    { audit: rolesEvent(deps, planned, { role, projects }) },
+    ...revocationOfLost(deps, { state, after, editor, label: labelOf(target) }),
+  ]);
+}
+
+/** Why the editor may not manage this organisation's members, asked again inside the change. */
+export function organisationRefusal(state: AccessState, editor: Editor, organisation: string) {
+  if (!state.organisations.some((o) => o.id === organisation)) return noOrganisation();
+  return administers(editor.standing, organisation) ? undefined : forbidden();
+}
+
+/** Why the person found cannot be added: an email says nothing more than "cannot". */
+function addRefusal({ state, organisation, target }: Planned) {
+  if (target.role === null && isMember(state, target.actor, organisation))
+    return fail(409, 'already_member', 'They are a member already; change their role instead.');
+  return undefined;
+}
+
+/** Adds a person who has signed in; answers their id. */
+export function addMember(deps: AccessDeps, asked: Editor, organisation: string, member: NewMember) {
+  return deps.access.change<Outcome<string>>(deps.now().toISOString(), (state) => {
+    const editor = editorNow(state, asked);
+    const no = organisationRefusal(state, editor, organisation);
+    if (no) return refused(no);
+    const { id, email } = member;
+    if ((id === undefined) === (email === undefined)) return refused(invalid('Name the person by id or by email.'));
+    if (id !== undefined && !runsInstallation(editor.standing)) return refused(forbidden());
+    const target =
+      id === undefined
+        ? addableByEmail(state, organisation, email ?? '')
+        : state.users.find((user) => user.actor === id && !user.blocked);
+    if (!target) return refused(notAddable());
+    const planned = { state, editor, organisation, target };
+    const already = addRefusal(planned);
+    return already ? refused(already) : setPlan(deps, planned, member);
+  });
+}
+
+interface MemberId {
+  organisation: string;
+  id: string;
+}
+
+/** Finds a member of the organisation for a change to them. */
+function memberPlan(state: AccessState, editor: Editor, { organisation, id }: MemberId): Outcome<Planned> {
+  const no = organisationRefusal(state, editor, organisation);
+  if (no) return no;
+  const target = state.users.find((user) => user.actor === id && !user.blocked);
+  if (!target || (target.role === null && !isMember(state, id, organisation))) return noMember();
+  return { ok: true, value: { state, editor, organisation, target } };
+}
+
+export function setMember(deps: AccessDeps, editor: Editor, at: MemberId, access: OrganisationAccess) {
+  return deps.access.change<Outcome<string>>(deps.now().toISOString(), (state) => {
+    const found = memberPlan(state, editorNow(state, editor), at);
+    return found.ok ? setPlan(deps, found.value, access) : refused(found);
+  });
+}
+
+/** Takes everything the person holds in the organisation; they stay signed in. */
+export function removeFromOrganisation(deps: AccessDeps, asked: Editor, at: MemberId) {
+  return deps.access.change<Outcome<null>>(deps.now().toISOString(), (state) => {
+    const editor = editorNow(state, asked);
+    const found = memberPlan(state, editor, at);
+    if (!found.ok) return refused(found);
+    const planned = found.value;
+    const no = targetRefusal(planned);
+    if (no) return refused(no);
+    const after = withRoles(planned, null, []);
+    const label = labelOf(planned.target);
+    const name = state.organisations.find((o) => o.id === at.organisation)?.name ?? at.organisation;
+    const event = auditOf(deps, editor, { action: 'member_removed', target: label, detail: `${label}: ${name}` });
+    return done(null, [
+      ...rolesWrites(planned, after),
+      { audit: event },
+      ...revocationOfLost(deps, { state, after, editor, label }),
+    ]);
+  });
+}
+
+/** One change to a person across the installation. */
+export interface MemberPatch {
+  /** Null takes the installation's Admin role away. */
+  installation?: 'admin' | null;
+  blocked?: boolean;
+}
+
+interface Patching {
+  state: AccessState;
+  editor: Editor;
+  target: User;
+}
+
+const withoutGrants = (state: AccessState, user: User): AccessState => ({
+  ...state,
+  users: state.users.map((found) => (found.actor === user.actor ? user : found)),
+  grants: state.grants.filter((g) => g.holder !== user.actor),
+  organisationGrants: state.organisationGrants.filter((g) => g.holder !== user.actor),
+});
 
 /** Ends the person's sessions, with the audit row when there were any. */
-function signOutWrites(deps: AccessDeps, { state, editor, user }: Omit<Removal, 'index'>): Write[] {
-  const ended = state.sessions[user.actor] ?? 0;
-  const writes: Write[] = [{ endSessions: [user.actor] }];
+function signOutWrites(deps: AccessDeps, { state, editor, target }: Patching): Write[] {
+  const ended = state.sessions[target.actor] ?? 0;
+  const writes: Write[] = [{ endSessions: [target.actor] }];
   if (ended === 0) return writes;
-  const target = labelOf({ user });
-  const detail = `${target}: ${browsers(ended)} signed out`;
-  return [...writes, { audit: auditOf(deps, editor, { action: 'session_ended', target, detail }) }];
+  const label = labelOf(target);
+  const detail = `${label}: ${browsers(ended)} signed out`;
+  return [...writes, { audit: auditOf(deps, editor, { action: 'session_ended', target: label, detail }) }];
 }
 
-/** Takes everything a person holds and ends their sessions. While a domain rule matches their
-    email they are blocked, so that the rule does not let them back. */
-function removeUser(deps: AccessDeps, { state, index, editor, user }: Removal): Change<Outcome<Removed>> {
-  const blocked = index.domainRule(user.email) !== undefined;
-  const target = labelOf({ user });
-  const writes: Write[] = [
-    { putUser: { ...user, role: null, own: false, blocked } },
-    { setGrants: { holder: user.actor, grants: [] } },
-    ...inviteOf(index, user),
-    {
-      audit: auditOf(deps, editor, {
-        action: blocked ? 'member_blocked' : 'member_removed',
-        target,
-        detail: blocked ? `${target}: a domain still admits them, so they are blocked` : target,
-      }),
-    },
-    ...signOutWrites(deps, { state, editor, user }),
-    ...revocation(deps, { state, editor, owners: [user.actor], label: target }),
-  ];
-  return done({ sessionsEnded: state.sessions[user.actor] ?? 0, blocked }, writes);
+/** The Owner alone makes and unmakes Admins. Either way the person's other roles go: an Admin holds
+    everything, and one no longer Admin is given access again. */
+function adminPlan(deps: AccessDeps, input: Patching, role: 'admin' | null): Change<Outcome<string>> {
+  const { state, editor, target } = input;
+  if (editor.standing.installation !== 'owner') return refused(ownerOnly());
+  if (target.blocked) return refused(noMember());
+  if (target.role === role) return done(target.actor);
+  const user = { ...target, role };
+  const label = labelOf(target);
+  const detail = `${label}: ${role ? 'installation Admin' : 'no longer installation Admin, no access'}`;
+  const event = auditOf(deps, editor, { action: 'role_changed', target: label, detail });
+  return done(target.actor, [
+    { putUser: user },
+    { dropGrantsOf: target.actor },
+    { audit: event },
+    ...revocationOfLost(deps, { state, after: withoutGrants(state, user), editor, label }),
+  ]);
 }
 
-export function removeMember(deps: AccessDeps, editor: Editor, id: string) {
-  return deps.access.change<Outcome<Removed>>(deps.now().toISOString(), (state) => {
-    const index = accessIndex(state);
-    const target = targetOf(state, index, id);
+/** Blocking takes every role, signs the person out and revokes their tokens. */
+function blockPlan(deps: AccessDeps, input: Patching, blocked: boolean): Change<Outcome<string>> {
+  const { state, editor, target } = input;
+  if (editor.standing.installation !== 'owner' && holdsAdmin(state, target)) return refused(ownerOnly());
+  if (target.blocked === blocked) return done(target.actor);
+  const label = labelOf(target);
+  const action = blocked ? 'member_blocked' : 'member_allowed';
+  const event = auditOf(deps, editor, { action, target: label, detail: label });
+  const writes: Write[] = [{ putUser: { ...target, role: null, blocked } }, { audit: event }];
+  if (!blocked) return done(target.actor, writes);
+  return done(target.actor, [
+    ...writes,
+    { dropGrantsOf: target.actor },
+    ...signOutWrites(deps, input),
+    ...revocation(deps, { state, editor, owners: [target.actor], label }),
+  ]);
+}
+
+export function changeMember(deps: AccessDeps, asked: Editor, id: string, patch: MemberPatch) {
+  return deps.access.change<Outcome<string>>(deps.now().toISOString(), (state) => {
+    const editor = editorNow(state, asked);
+    if (!runsInstallation(editor.standing)) return refused(forbidden());
+    const target = state.users.find((user) => user.actor === id);
     if (!target) return refused(noMember());
-    const no = refusal(index, editor, target);
-    if (no) return refused(no);
-    if ('user' in target) return removeUser(deps, { state, index, editor, user: target.user });
-    const label = labelOf(target);
-    const event = auditOf(deps, editor, { action: 'member_removed', target: label, detail: label });
-    return done({ sessionsEnded: 0, blocked: false }, [{ dropRule: target.rule.id }, { audit: event }]);
+    if (target.role === 'owner') return refused(ownerFixed());
+    const input = { state, editor, target };
+    return patch.blocked === undefined
+      ? adminPlan(deps, input, patch.installation ?? null)
+      : blockPlan(deps, input, patch.blocked);
   });
 }
 
-interface ProjectChange {
+export interface ProjectChange {
   project: string;
   id: string;
-  /** Null takes the person's role on this project away. */
+  /** Null takes the person's role on this project alone away. */
   role: ProjectRole | null;
 }
 
-interface ProjectInput {
-  state: AccessState;
-  index: AccessIndex;
-  editor: Editor;
-  target: Target;
-  change: ProjectChange;
+/** Why this project role cannot be set on this person. */
+function projectRefusal(state: AccessState, editor: Editor, target: User, change: ProjectChange) {
+  if (target.role === 'owner') return ownerFixed();
+  if (target.role === 'admin') return installationAdmin();
+  if (editor.standing.installation === 'owner') return undefined;
+  const organisation = state.projects.find((p) => p.id === change.project)?.organisation;
+  const holds = [
+    ...state.grants.filter((g) => g.holder === target.actor && g.project === change.project),
+    ...state.organisationGrants.filter((g) => g.holder === target.actor && g.organisation === organisation),
+  ];
+  return change.role === 'admin' || holds.some((g) => g.role === 'admin') ? ownerOnly() : undefined;
 }
 
-/** Why this project role cannot be set on this target. */
-function projectRefusal({ index, editor, target, change }: ProjectInput) {
-  const no = refusal(index, editor, target, change.project);
-  if (no) return no;
-  if (change.role === 'admin' && editor.standing.installation !== 'owner') return ownerOnly();
-  if ('rule' in target) {
-    if (change.role === 'admin') return notSignedIn();
-  } else {
-    if (target.user.role === 'admin') return installationAdmin();
-    // Only someone with access now: a project role never brings a removed person back.
-    if (!standingOf(index, target.user)) return noMember();
-  }
-  if (change.role || targetHolds(index, target).some((grant) => grant.project === change.project)) return undefined;
-  return fail(404, 'member_not_found', 'They have no role of their own on this project.');
-}
-
-/** Writes one row: this person's on this project, a role or `none`. An invite's rows are its
-    rule's; the rule itself, the person's other roles and whether they may sign in are left to the
-    installation's Admins. A person left with no role anywhere is signed out. */
-function projectWrites(deps: AccessDeps, input: ProjectInput): Write[] {
-  const { state, index, target, change } = input;
-  const holder = 'rule' in target ? target.rule.id : target.user.actor;
-  const others = index.grantsOf(holder).filter((grant) => grant.project !== change.project);
-  const grants: Grants = [...others, { project: change.project, role: change.role ?? 'none' }];
-  const writes: Write[] = [{ setGrants: { holder, grants } }];
-  if ('rule' in target || change.role) return writes;
-  const rows = state.grants.filter((grant) => grant.holder !== holder);
-  const after = accessIndex({ rules: state.rules, grants: [...rows, ...grants.map((g) => ({ ...g, holder }))] });
-  if (heldBy(after, target.user).length > 0) return writes;
-  return [...writes, ...signOutWrites(deps, { ...input, user: target.user })];
+/** The project, when the editor still manages it: asked again inside the change. */
+function managedProject({ state, editor }: { state: AccessState; editor: Editor }, id: string) {
+  const project = state.projects.find((p) => p.id === id);
+  if (!project) return noSuchProject();
+  return allows(roleOn(editor.standing, id), 'manage') ? { ok: true as const, value: project } : forbidden();
 }
 
 function projectPlan(
@@ -310,24 +361,38 @@ function projectPlan(
   change: ProjectChange,
 ): Change<Outcome<null>> {
   const { state, editor } = input;
-  const names = namesOf(state.projects);
-  if (!names.has(change.project)) return refused(noSuchProject());
-  const index = accessIndex(state);
-  const target = targetOf(state, index, change.id);
-  if (!target) return refused(noMember());
-  const full = { state, index, editor, target, change };
-  const no = projectRefusal(full);
+  const managed = managedProject(input, change.project);
+  if (!managed.ok) return refused(managed);
+  const project = managed.value;
+  const target = state.users.find((user) => user.actor === change.id && !user.blocked);
+  // Only someone with a role in the project's organisation already: new people are added there.
+  if (!target || (target.role === null && !isMember(state, target.actor, project.organisation)))
+    return refused(noMember());
+  const no = projectRefusal(state, editor, target, change);
   if (no) return refused(no);
-  const name = names.get(change.project) ?? change.project;
-  const role = change.role ? describeGrants([{ project: change.project, role: change.role }], names) : null;
+  const mine = state.grants.filter((g) => g.holder === target.actor);
+  const others = mine.filter((g) => g.project !== change.project);
+  if (!change.role && others.length === mine.length)
+    return refused(fail(404, 'member_not_found', 'They have no role of their own on this project.'));
+  const added = change.role ? [{ holder: target.actor, project: project.id, role: change.role }] : [];
+  const grants = [...others, ...added];
+  const after = { ...state, grants: [...state.grants.filter((g) => g.holder !== target.actor), ...grants] };
+  const label = labelOf(target);
+  const words = change.role ? roleWord[change.role] : 'No role of their own';
   const event = auditOf(deps, editor, {
     action: 'role_changed',
-    target: labelOf(target),
-    project: change.project,
-    detail: `${labelOf(target)}: ${role ?? `no role of their own on ${name}`}`,
+    target: label,
+    project: project.id,
+    detail: `${label}: ${words} on ${project.name}`,
   });
-  return done(null, [...projectWrites(deps, full), { audit: event }]);
+  return done(null, [
+    { setGrants: { holder: target.actor, grants: grants.map(({ project: id, role }) => ({ project: id, role })) } },
+    { audit: event },
+    ...revocationOfLost(deps, { state, after, editor, label }),
+  ]);
 }
 
 export const changeProjectMember = (deps: AccessDeps, editor: Editor, change: ProjectChange) =>
-  deps.access.change(deps.now().toISOString(), (state) => projectPlan(deps, { state, editor }, change));
+  deps.access.change(deps.now().toISOString(), (state) =>
+    projectPlan(deps, { state, editor: editorNow(state, editor) }, change),
+  );

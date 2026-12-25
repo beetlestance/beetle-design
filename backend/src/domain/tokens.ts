@@ -1,7 +1,7 @@
 /* Personal access tokens (decision 022, stage 3). A token acts as its person, with the powers of
    its permissions and the person's role on the project, whichever is less. Only its SHA-256 is
    stored. */
-import { allows, everyProject, highest, type ProjectRole, type Role, type Standing } from './access.js';
+import { allows, highest, type Role, type Standing } from './access.js';
 
 export const tokenPermissions = ['read', 'comment', 'upload', 'edit_designs'] as const;
 export type TokenPermission = (typeof tokenPermissions)[number];
@@ -47,11 +47,7 @@ export const tokenActor = (id: string): string => `token:${id}`;
 
 /** The highest role the person holds anywhere: what their tokens can ever do. */
 export const bestRole = (standing: Standing): Role | null =>
-  highest<Role>([
-    standing.installation,
-    standing.every,
-    ...[...standing.projects].filter(([project]) => project !== everyProject).map(([, role]): ProjectRole => role),
-  ]);
+  highest<Role>([standing.installation, ...standing.organisations.values(), ...standing.projects.values()]);
 
 /** The permissions this person's role can use somewhere. */
 export function grantable(standing: Standing): TokenPermission[] {

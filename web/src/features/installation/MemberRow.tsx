@@ -1,115 +1,131 @@
 import { Avatar } from '../../components/Avatar.js';
-import { RolePicker } from './RolePicker.js';
-import {
-  day,
-  holdsAdmin,
-  memberLabel,
-  projectsText,
-  roleNames,
-  when,
-  type Choice,
-  type Member,
-  type Project,
-} from './member-data.js';
+import { Picker, type Option } from '../../components/Picker.js';
+import { memberLabel, organisationsText, when, type Member } from './member-data.js';
 
 export interface MemberActions {
-  pick: (member: Member, choice: Choice, opener: HTMLElement) => void;
-  projects: (member: Member, opener: HTMLElement) => void;
-  remove: (member: Member, opener: HTMLElement) => void;
+  give: (member: Member, opener: HTMLElement) => void;
+  role: (member: Member, admin: boolean) => void;
+  block: (member: Member, opener: HTMLElement) => void;
   allow: (member: Member) => void;
 }
 
-function note(member: Member): string {
-  if (member.status === 'invited') {
-    return `Invited ${member.invitedAt ? day.format(new Date(member.invitedAt)) : ''} · has not signed in`;
-  }
-  if (member.status === 'blocked') return 'Blocked: a domain admits them, their removal does not';
-  return member.name ? (member.email ?? '') : '';
-}
-
 function Person({ member }: { member: Member }) {
-  const mark = member.status === 'invited' ? '?' : memberLabel(member);
   return (
     <div className="person">
-      <Avatar person={{ name: mark, kind: 'member' }} size="sm" />
+      <Avatar person={{ name: memberLabel(member), kind: 'member' }} size="sm" />
       <div>
         <b>
           {memberLabel(member)}
           {member.you ? ' (you)' : ''}
         </b>
-        <div className="dim">{note(member)}</div>
+        {member.status === 'blocked' && <span className="ac-flag">Blocked</span>}
+        {!member.emailVerified && member.email && <span className="ac-flag">Email not verified</span>}
+        <div className="dim ac-mail">{member.name ? member.email : ''}</div>
       </div>
     </div>
+  );
+}
+
+/** "today, 09:12" inside a sentence. */
+const since = (at: string) => when(at).replace(/^(Today|Yesterday)/, (day) => day.toLowerCase());
+
+export function WaitingRow({ member, actions }: { member: Member; actions: MemberActions }) {
+  return (
+    <li className="ac-row ac-wait">
+      <Person member={member} />
+      <div className="dim">First signed in {since(member.firstSeenAt)}</div>
+      <div className="ac-acts">
+        <button
+          type="button"
+          className="btn ghost"
+          aria-haspopup="dialog"
+          aria-label={`Give access to ${memberLabel(member)}`}
+          onClick={(event) => actions.give(member, event.currentTarget)}
+        >
+          Give access
+        </button>
+      </div>
+    </li>
   );
 }
 
 interface Props {
   member: Member;
   owner: boolean;
-  projects: readonly Project[];
   actions: MemberActions;
 }
 
-/** The Owner is fixed for everyone; an Admin is fixed for anyone but the Owner. */
-const locked = ({ member, owner }: Props) => member.role === 'owner' || (!owner && holdsAdmin(member));
+const roles: Option<'admin' | 'none'>[] = [
+  { value: 'admin', name: 'Admin', help: 'Every organisation. Their organisation and project roles are cleared.' },
+  { value: 'none', name: 'None', help: 'Only organisation and project roles. A former Admin has none left.' },
+];
 
-function Role(props: Props) {
-  const { member, owner, actions } = props;
+/** The installation role: the Owner's to give; fixed text for everyone else. */
+function InstallationRole({ member, owner, actions }: Props) {
+  if (member.status === 'blocked') return null;
+  if (member.installation === 'owner') return <span className="ac-fixed">Owner</span>;
+  return (
+    <>
+      <span className="ac-narrow">Installation</span>
+      {owner ? (
+        <Picker
+          label={`Installation role of ${memberLabel(member)}`}
+          value={member.installation ?? 'none'}
+          options={roles}
+          onPick={(role) => actions.role(member, role === 'admin')}
+        />
+      ) : (
+        <span className="ac-fixed" title="Only the Owner changes an Admin">
+          {member.installation ? 'Admin' : 'None'}
+        </span>
+      )}
+    </>
+  );
+}
+
+function Organisations({ member }: { member: Member }) {
+  if (member.status === 'blocked') return <span className="dim">No access, at the next sign-in too</span>;
+  return <span>{member.installation ? 'Every organisation' : organisationsText(member)}</span>;
+}
+
+/** Allow again for the blocked; Block for whoever this person may block, never themselves. */
+function Action({ member, owner, actions }: Props) {
   if (member.status === 'blocked')
     return (
-      <button type="button" className="btn ghost" onClick={() => actions.allow(member)}>
+      <button
+        type="button"
+        className="btn ghost"
+        aria-label={`Allow again: ${memberLabel(member)}`}
+        onClick={() => actions.allow(member)}
+      >
         Allow again
       </button>
     );
-  if (locked(props)) {
-    const fixed = member.role === 'owner' ? 'Owner' : member.role ? roleNames[member.role] : 'Chosen projects';
-    return (
-      <span className="ac-fixed" title={member.role === 'owner' ? undefined : 'Only the Owner changes an Admin'}>
-        {fixed}
-      </span>
-    );
-  }
-  return <RolePicker member={member} owner={owner} onPick={(choice, opener) => actions.pick(member, choice, opener)} />;
-}
-
-function Projects(props: Props) {
-  const { member, projects, actions } = props;
-  if (member.status === 'blocked') return <span className="dim">No access</span>;
-  const text = projectsText(member, projects);
-  if (locked(props) || member.role === 'admin') return <span className="dim">{text}</span>;
+  if (member.you || member.installation === 'owner' || (!owner && member.installation)) return null;
   return (
-    <button type="button" className="ac-link" onClick={(event) => actions.projects(member, event.currentTarget)}>
-      {text}
+    <button
+      type="button"
+      className="btn plain"
+      aria-label={`Block ${memberLabel(member)}`}
+      onClick={(event) => actions.block(member, event.currentTarget)}
+    >
+      Block
     </button>
   );
 }
 
 export function MemberRow(props: Props) {
-  const { member, actions } = props;
+  const { member } = props;
   return (
-    <li className="ac-row ac-members">
+    <li className="ac-row ac-all">
       <Person member={member} />
-      <div className="ac-role">
-        <Role {...props} />
-      </div>
+      <div className="ac-role">{member.status !== 'blocked' && <InstallationRole {...props} />}</div>
       <div className="ac-proj">
-        <Projects {...props} />
+        <Organisations member={member} />
       </div>
-      <div className="dim ac-seenat">
-        <span className="ac-narrow">{member.you || !member.lastSeenAt ? '' : 'Last seen '}</span>
-        {member.you ? 'Now' : when(member.lastSeenAt)}
-      </div>
+      <div className="dim ac-seenat">{member.you ? 'Now' : when(member.lastSeenAt)}</div>
       <div className="ac-acts">
-        {!locked(props) && member.status !== 'blocked' && (
-          <button
-            type="button"
-            className="btn plain"
-            aria-label={`Remove ${memberLabel(member)}`}
-            onClick={(event) => actions.remove(member, event.currentTarget)}
-          >
-            Remove
-          </button>
-        )}
+        <Action {...props} />
       </div>
     </li>
   );

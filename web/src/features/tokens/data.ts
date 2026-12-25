@@ -30,7 +30,7 @@ export const permissionName = (value: Permission) => permissions.find((p) => p.v
 export function allowed(session: SessionResponse | undefined): ReadonlySet<Permission> {
   const found = new Set<Permission>(['read']);
   if (!session) return found;
-  const roles = [session.every, ...session.projects.map((project) => project.role)];
+  const roles = [...session.organisations, ...session.projects].map((found) => found.role);
   const writes = runsInstallation(session) || roles.includes('admin');
   if (writes || roles.includes('reviewer')) found.add('comment');
   if (writes) found.add('upload').add('edit_designs');

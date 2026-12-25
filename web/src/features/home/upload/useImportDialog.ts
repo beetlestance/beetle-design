@@ -32,16 +32,22 @@ export const isCurrent = (form: Form): form is Form & { checked: Checked } =>
   form.checked.fields.project === form.fields.project &&
   form.checked.fields.revision === form.fields.revision;
 
-const messageOf = (error: unknown) =>
-  error instanceof ApiError ? error.message : 'The import stopped for an unexpected reason; try again.';
+/** A new project is made by its import, so one that "is not there" belongs to another organisation. */
+const ELSEWHERE = 'This project is not in this organisation. Open the organisation it is in and import again.';
+
+function messageOf(error: unknown) {
+  if (!(error instanceof ApiError)) return 'The import stopped for an unexpected reason; try again.';
+  return error.code === 'project_not_found' ? ELSEWHERE : error.message;
+}
 
 /** A used or expired check (410) and an unknown one (404) both need a new Check. */
 const needsNewCheck = (error: unknown) => error instanceof ApiError && (error.status === 410 || error.status === 404);
 
 const clock = () => new Date();
 
-/** `follow` takes over once the installation has the upload: Home's upload row and status line. */
-export function useImportDialog(follow: (name: string, uploadId: string) => void, now = clock) {
+/** `follow` takes over once the installation has the upload: Home's upload row and status line.
+    A new project goes into `organisation`. */
+export function useImportDialog(follow: (name: string, uploadId: string) => void, organisation?: string, now = clock) {
   const [state, setState] = useState<ImportDialogState | null>(null);
   const abort = useRef<AbortController | null>(null);
   const form = state?.step === 'form' ? state : undefined;
@@ -70,13 +76,14 @@ export function useImportDialog(follow: (name: string, uploadId: string) => void
     abort.current = controller;
     update({ working: 'checking', problem: '' });
     try {
-      const result = await checkPlaywright(form.file, form.fields, controller.signal);
+      const sent = { ...form.fields, ...(organisation ? { organisation } : {}) };
+      const result = await checkPlaywright(form.file, sent, controller.signal);
       if (!controller.signal.aborted)
         update({ working: undefined, checked: { fields: form.fields, result, at: now() } });
     } catch (error) {
       if (!controller.signal.aborted) update({ working: undefined, problem: messageOf(error) });
     }
-  }, [form, update, now]);
+  }, [form, update, now, organisation]);
 
   const publish = useCallback(async () => {
     if (!form || form.working || !isCurrent(form) || !form.checked.result.staged) return;

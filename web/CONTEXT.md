@@ -61,17 +61,21 @@ React Router 7, TanStack Query 5, Geist from `@fontsource-variable/geist`. No No
   `Column.tsx`, `DirectionsDock.tsx`, `UseDialog.tsx`, `ClosedPanel.tsx`; `DirectionReview.tsx` draws
   `DesignReview` for one direction; `data.ts` (one list poll, files by head) and `model.ts`.
 - Home (`features/home`): the card grid with search and chips (`tally.ts`), upload activity, Add project, Remove
-  (`components/ConfirmDialog.tsx`). `home/upload` is the .zip reader (`zip.ts`, `unpack.ts`),
+  (`components/ConfirmDialog.tsx`),
+  Move to another organisation (`MoveProject.tsx`). `home/upload` is the .zip reader (`zip.ts`, `unpack.ts`),
   `send.ts` the push protocol (decisions 017, 018), `sniff.ts` routes Playwright output to
   `ImportDialog.tsx` and `staged.ts`.
 - `features/installation`: Installation's General, Members, Service accounts, Tokens and
   Audit tabs (`member-data.ts` holds the members' reads, writes and wording,
   `machine-data.ts` the service accounts').
+- `features/organisation`: `/organisations/:id`, its Members and General tabs (`data.ts` holds its reads
+  and writes). `app/organisations.ts` keeps the organisation open on Home; `components/OrgSwitcher.tsx`
+  is the switcher in the top bar, `components/NoAccess.tsx` what a person with no role sees.
 - `features/tokens`: the token list and dialogs, on Installation's Tokens tab and at `/tokens`;
   `components/AccessSheet.tsx` is the form dialog they share with members, and
   `components/ConnectAgent.tsx` the agent row `/tokens` shares with Installation's General.
 - `features/consent`: `/consent`, the MCP sign-in's consent screen.
-- Roles (`app/account.ts`: `roleOn`, `runsInstallation`, `useReadOnly`): a Viewer of the
+- Roles (`app/account.ts`: `roleOn`, `runsInstallation`, `addsProjects`, `readsOnly`, `useReadOnly`): a Viewer of the
   route's project draws no write control; `components/ReadOnly.tsx` has the role chips.
 - Theme (`components/Theme.tsx`, `public/theme.js` before first paint; the CSP allows no inline
   script).

@@ -17,12 +17,13 @@ export const ownHelp: Readonly<Record<string, { use: string; about: string; more
     about: 'Upload screenshots, then wait until they are published',
     more: [
       '--design    the named version of the design they were built from',
+      '--organisation <id>  where a new project goes (ids: beetle-design organisations)',
       '--dry-run   check a .zip and publish nothing; with --keep, publish <id> publishes it',
       '--no-wait   answer once it is sent',
     ],
   },
   'design create': {
-    use: 'design create <folder> [--message <text>]',
+    use: 'design create <folder> [--message <text>] [--organisation <id>]',
     about: 'Create a design from the files in a folder',
   },
   'design pull': {

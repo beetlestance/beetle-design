@@ -1,12 +1,13 @@
 /* Who a verified ID token lets in (decisions 019 and 022): the owner by issuer and subject; before
-   there is an owner only the owner's email, which claims the installation; then anyone whose
-   verified email a rule admits, or who holds a role of their own, and is not blocked. The person,
-   their session and the audit row are written in the transaction that checks, so access removed
-   while a sign-in finishes leaves no session. A refusal stores only its audit row. */
-import { accessIndex, standingOf, type AccessState, type User } from '../domain/access.js';
+   there is an owner only the owner's verified email, which claims the installation; then everyone
+   the provider lets through who is not blocked. A first sign-in adds the person with no access. An
+   unverified email is kept but never matched to anyone. The person, their session and the audit
+   rows are written in the transaction that checks, so a block while a sign-in finishes leaves no
+   session. A refusal stores only its audit row. */
+import type { AccessState, User } from '../domain/access.js';
 import { normaliseEmail, sameEmail } from '../domain/access-entries.js';
 import type { AuditEvent } from '../domain/audit.js';
-import type { Change } from '../ports/access.js';
+import type { Change, Write } from '../ports/access.js';
 import type { NewSession } from '../ports/sessions.js';
 import type { AccessDeps } from './access-deps.js';
 
@@ -33,8 +34,8 @@ export interface SignInRules {
 export type SignInOutcome = { refused: SignInProblem } | { refused?: never };
 
 const refusalDetail = {
-  not_allowed: 'No rule admits the email',
-  blocked: 'Removed; blocked until allowed again',
+  not_allowed: 'No owner yet, and this is not the owner’s email',
+  blocked: 'Blocked until allowed again',
   email_unverified: 'The provider reports the email as unverified',
 };
 
@@ -63,64 +64,71 @@ function refusal(
   return { writes: [{ audit }], result: { refused: problem } };
 }
 
-function admit(deps: AccessDeps, attempt: SignInAttempt, user: User): Change<SignInOutcome> {
+function admit(deps: AccessDeps, attempt: SignInAttempt, user: User, first: boolean): Change<SignInOutcome> {
   const at = deps.now().toISOString();
-  const audit: AuditEvent = {
-    id: deps.newId(),
-    at,
-    kind: 'sign-in',
-    action: 'signed_in',
-    actor: user.actor,
-    target: null,
-    project: null,
-    address: attempt.session.address,
-    outcome: 'ok',
-    detail: attempt.session.browser,
-    repeatKey: null,
-    count: 1,
-  };
+  const row = (action: 'signed_in' | 'joined', detail: string | null): Write => ({
+    audit: {
+      id: deps.newId(),
+      at,
+      kind: 'sign-in',
+      action,
+      actor: user.actor,
+      target: null,
+      project: null,
+      address: attempt.session.address,
+      outcome: 'ok',
+      detail,
+      repeatKey: null,
+      count: 1,
+    },
+  });
+  const joined = first ? [row('joined', user.role === 'owner' ? null : 'No access yet')] : [];
   return {
-    writes: [{ putUser: { ...user, signedInAt: at } }, { addSession: attempt.session }, { audit }],
+    writes: [
+      { putUser: { ...user, signedInAt: at } },
+      { addSession: attempt.session },
+      row('signed_in', attempt.session.browser),
+      ...joined,
+    ],
     result: {},
   };
 }
 
 /** The person as this sign-in describes them; a claim left out keeps its value. */
-function described(deps: AccessDeps, state: AccessState, attempt: SignInAttempt): User {
-  const stored = state.users.find((user) => user.actor === attempt.actor);
+function described(deps: AccessDeps, stored: User | undefined, attempt: SignInAttempt): User {
   const fresh: User = {
     actor: attempt.actor,
     issuer: attempt.issuer,
     subject: attempt.subject,
     name: null,
     email: null,
+    verified: false,
     role: null,
-    own: false,
     blocked: false,
     createdAt: deps.now().toISOString(),
     signedInAt: null,
   };
   const user = stored ?? fresh;
-  return { ...user, name: attempt.name ?? user.name, email: attempt.email ?? user.email };
-}
-
-/** Before anyone owns the installation only the owner's email may sign in, and it must be verified. */
-function claimPlan(deps: AccessDeps, rules: SignInRules, attempt: SignInAttempt, user: User) {
-  const owners = attempt.email !== undefined && sameEmail(attempt.email, rules.ownerEmail);
-  if (owners && attempt.verified) return admit(deps, attempt, { ...user, role: 'owner', blocked: false });
-  return refusal(deps, rules, attempt, owners ? 'email_unverified' : 'not_allowed');
+  return {
+    ...user,
+    name: attempt.name ?? user.name,
+    email: attempt.email ?? user.email,
+    verified: attempt.email === undefined ? user.verified && attempt.verified : attempt.verified,
+  };
 }
 
 function plan(deps: AccessDeps, rules: SignInRules, state: AccessState, attempt: SignInAttempt): Change<SignInOutcome> {
-  const user = described(deps, state, attempt);
-  if (!state.users.some((other) => other.role === 'owner')) return claimPlan(deps, rules, attempt, user);
-  if (user.role === 'owner') return admit(deps, attempt, user);
-  // Said before the rules are read, so a refusal tells nobody what they hold.
-  if (!attempt.verified || !attempt.email) return refusal(deps, rules, attempt, 'email_unverified');
+  const stored = state.users.find((other) => other.actor === attempt.actor);
+  const user = described(deps, stored, attempt);
+  const first = stored === undefined;
+  // Before anyone owns the installation only the owner's email may sign in, and it must be verified.
+  if (!state.users.some((other) => other.role === 'owner')) {
+    const owners = attempt.email !== undefined && sameEmail(attempt.email, rules.ownerEmail);
+    if (owners && attempt.verified) return admit(deps, attempt, { ...user, role: 'owner', blocked: false }, first);
+    return refusal(deps, rules, attempt, owners ? 'email_unverified' : 'not_allowed');
+  }
   if (user.blocked) return refusal(deps, rules, attempt, 'blocked');
-  return standingOf(accessIndex(state), user)
-    ? admit(deps, attempt, user)
-    : refusal(deps, rules, attempt, 'not_allowed');
+  return admit(deps, attempt, user, first);
 }
 
 export const signIn = (deps: AccessDeps, rules: SignInRules, attempt: SignInAttempt): Promise<SignInOutcome> =>

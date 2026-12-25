@@ -2,12 +2,12 @@ import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate } from 'react-router-dom';
 import type { SessionResponse } from '@beetle-design/contracts';
-import { runsInstallation, useAccount, type Account, type Role } from '../app/account.js';
+import { readsOnly, runsInstallation, useAccount, type Account, type Role } from '../app/account.js';
 import { ApiError, deletePath } from '../app/api.js';
 import { Avatar } from './Avatar.js';
 
 /** Ends this browser's session, then Home again: on a network installation that is the sign-in page. */
-function useSignOut() {
+export function useSignOut() {
   const client = useQueryClient();
   const navigate = useNavigate();
   const [problem, setProblem] = useState('');
@@ -31,9 +31,8 @@ function useSignOut() {
 const roleNames: Record<Role, string> = {
   owner: 'Owner of this installation',
   admin: 'Admin',
-  reviewer: 'Reviewer',
-  viewer: 'Viewer',
   member: 'Member',
+  none: 'No access yet',
 };
 
 function roleLine(account: Account, role: Role): string {
@@ -55,7 +54,7 @@ function AccountMenu({ session, id, onGo }: { session: SessionResponse; id: stri
           <b>{account.name}</b>
           {account.email && <div className="dim">{account.email}</div>}
           <div className="dim">{roleLine(account, role)}</div>
-          {role === 'viewer' && (
+          {readsOnly(session) && (
             <div className="dim account-note">
               Read only. You can open the projects you see and their links, and export comments.
             </div>

@@ -1,14 +1,21 @@
-/* What the access changes share: who is changing, the audit row each change writes, and how a set
-   of grants reads in it. */
-import { everyProject, type Grant, type ProjectRole, type Standing } from '../domain/access.js';
+/* What the access changes share: who is changing, the audit row each change writes, how roles read
+   in it, and revoking the tokens of someone left with no access. */
+import {
+  hasAccess,
+  standingOf,
+  type AccessState,
+  type ProjectRef,
+  type ProjectRole,
+  type Standing,
+  type User,
+} from '../domain/access.js';
 import type { AuditAction, AuditEvent, AuditKind } from '../domain/audit.js';
-import type { AccessState } from '../domain/access.js';
 import type { AccessStore, Write } from '../ports/access.js';
 
 export interface AccessDeps {
   access: AccessStore;
-  /** Every project's id and name. */
-  projects: () => Promise<{ id: string; name: string }[]>;
+  /** Every project with its organisation. */
+  projects: () => Promise<ProjectRef[]>;
   now: () => Date;
   newId: () => string;
 }
@@ -19,11 +26,6 @@ export interface Editor {
   standing: Standing;
   address: string | null;
 }
-
-export type Names = ReadonlyMap<string, string>;
-
-export const namesOf = (projects: readonly { id: string; name: string }[]): Names =>
-  new Map(projects.map((project) => [project.id, project.name]));
 
 interface EventFields {
   action: AuditAction;
@@ -51,27 +53,16 @@ export function auditOf(deps: Pick<AccessDeps, 'now' | 'newId'>, editor: Editor,
   };
 }
 
-const roleWord: Record<ProjectRole, string> = { admin: 'Admin', reviewer: 'Reviewer', viewer: 'Viewer' };
+export const roleWord: Record<ProjectRole, string> = { admin: 'Admin', reviewer: 'Reviewer', viewer: 'Viewer' };
 
-/** "Viewer on every project · Billing portal: Reviewer", or "No project". */
-export function describeGrants(grants: readonly Omit<Grant, 'holder'>[], names: Names): string {
-  const parts = grants
-    .flatMap(({ project, role }) => (role === 'none' ? [] : [{ project, role }]))
-    .sort((a, b) => a.project.localeCompare(b.project))
-    .map(({ project, role }) =>
-      project === everyProject
-        ? `${roleWord[role]} on every project`
-        : `${names.get(project) ?? project}: ${roleWord[role]}`,
-    );
-  return parts.join(' · ') || 'No project';
-}
+export const labelOf = (user: Pick<User, 'name' | 'email'>): string => user.name ?? user.email ?? 'Member';
 
 export const browsers = (n: number) => `${n} ${n === 1 ? 'browser' : 'browsers'}`;
 
 interface Revocation {
   state: AccessState;
   editor: Editor;
-  /** Whose tokens go: people who lose their access. */
+  /** Whose tokens go. */
   owners: readonly string[];
   /** Who the audit row names. */
   label: string;
@@ -89,4 +80,19 @@ export function revocation(deps: Pick<AccessDeps, 'now' | 'newId'>, { state, edi
     const audit = auditOf(deps, editor, { kind: 'token', action: 'token_revoked', target: label, detail });
     return [{ revokeTokens: { ids, at: deps.now().toISOString() } }, { audit: { ...audit, owner } }] satisfies Write[];
   });
+}
+
+/** Revokes the tokens of everyone who holds something in `state` and nothing in `after`: a token
+    does not come back to life when access is given again. */
+export function revocationOfLost(
+  deps: Pick<AccessDeps, 'now' | 'newId'>,
+  { state, after, editor, label }: { state: AccessState; after: AccessState; editor: Editor; label: string },
+) {
+  const holds = (at: AccessState, actor: string) => {
+    const user = at.users.find((found) => found.actor === actor);
+    const standing = user && standingOf(at, user);
+    return standing !== undefined && hasAccess(standing);
+  };
+  const owners = state.users.map((user) => user.actor).filter((id) => holds(state, id) && !holds(after, id));
+  return revocation(deps, { state, editor, owners, label });
 }

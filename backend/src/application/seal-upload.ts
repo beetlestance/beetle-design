@@ -13,6 +13,7 @@ import { fail, type ImageRecord, type Outcome, type Upload, type UploadStatus } 
 import type { StoredOutcome } from '../ports/upload-store.js';
 import { blobLock } from './blob-lock.js';
 import type { SealJob, UploadDeps } from './deps.js';
+import { mayPublish, type Publisher } from './publisher.js';
 
 interface Image {
   sha256: string;
@@ -106,6 +107,11 @@ async function decodeOne(deps: UploadDeps, image: Image): Promise<string | undef
   return undefined;
 }
 
+const notPublished = {
+  elsewhere: 'This project is not in this organisation. Open the organisation it is in and upload again.',
+  forbidden: 'Your access changed while this upload was checked, so it was not published.',
+};
+
 /** Decodes the images not seen before, then publishes the revision in one transaction, which also
     checks the upload is still open: one expired or refused meanwhile is not published. */
 async function check(deps: UploadDeps, upload: Upload, manifest: BundleManifest, images: Image[], job: SealJob) {
@@ -119,24 +125,33 @@ async function check(deps: UploadDeps, upload: Upload, manifest: BundleManifest,
     job.checked++;
   }
   const manifestFile = upload.files.find((f) => f.path === manifestPath) as FileEntry;
-  await deps.uploads.publish({
+  const projectId = upload.project ?? projectIdFrom(manifest.product.name);
+  const { by } = job;
+  const revision = {
     uploadId: upload.id,
-    projectId: upload.project ?? projectIdFrom(manifest.product.name),
+    projectId,
     projectName: manifest.product.name,
     revisionId: deps.runtime.newId(),
     label: manifest.product.revision,
     designVersion: upload.designVersion,
+    organisation: upload.organisation,
     manifestSha256: manifestFile.sha256,
     summary: summarize(manifest),
     files: upload.files,
     createdAt: deps.runtime.now().toISOString(),
-  });
+  };
+  const destination = { project: projectId, organisation: upload.organisation };
+  const published = await deps.uploads.publish(revision, by && ((state) => mayPublish(state, by, destination)));
+  if (typeof published === 'string') {
+    await deps.uploads.refuse(upload.id, notPublished[published]);
+    return;
+  }
   await deps.blobs.discard(upload.id);
 }
 
-function start(deps: UploadDeps, upload: Upload, manifest: BundleManifest): SealJob {
+function start(deps: UploadDeps, upload: Upload, manifest: BundleManifest, by: Publisher | undefined): SealJob {
   const images = imagesOf(manifest, upload.files);
-  const job: SealJob = { checked: 0, total: images.length };
+  const job: SealJob = { checked: 0, total: images.length, ...(by && { by }) };
   deps.jobs.set(upload.id, job);
   job.done = check(deps, upload, manifest, images, job).then(
     () => void deps.jobs.delete(upload.id),
@@ -160,7 +175,7 @@ const checking = (id: string, job: SealJob): UploadStatus => ({
 });
 
 /** Checks the bundle; quick problems refuse it at once, then images are decoded in the background. */
-export async function sealUpload(deps: UploadDeps, uploadId: string): Promise<Outcome<UploadStatus>> {
+export async function sealUpload(deps: UploadDeps, uploadId: string, by?: Publisher): Promise<Outcome<UploadStatus>> {
   const running = deps.jobs.get(uploadId);
   if (running && !running.failed) return { ok: true, value: checking(uploadId, running) };
   const upload = await deps.uploads.get(uploadId);
@@ -174,7 +189,7 @@ export async function sealUpload(deps: UploadDeps, uploadId: string): Promise<Ou
   // Marked in the database before checking starts: from here on, expiry leaves the upload open.
   if (!(await deps.uploads.markChecking(upload.id)))
     return fail(409, 'upload_closed', 'This upload is no longer open; start a new one.');
-  return { ok: true, value: checking(uploadId, start(deps, upload, verified.value)) };
+  return { ok: true, value: checking(uploadId, start(deps, upload, verified.value, by)) };
 }
 
 function fromStore(id: string, stored: StoredOutcome, failed: string | undefined): UploadStatus {

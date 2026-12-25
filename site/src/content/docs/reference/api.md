@@ -104,27 +104,53 @@ On a loopback installation, the page starts a session itself: `POST /api/v1/sess
 `Sec-Fetch-Site: same-origin`. Each browser gets its own session in the `bd_session`
 cookie (`HttpOnly`, `SameSite=Strict`, 8 hours). The installation stores only a hash of it.
 `GET /api/v1/session` gives a reloaded page its CSRF token again; it never starts a session.
-Both answers carry `role` (`owner`, `admin`, `reviewer`, `viewer`, or `member` for someone with
-roles on chosen projects only), `every` (the role on every project, or `null`), `projects`
-(`{ id, role }` for each chosen project) and `account`: `{ kind, name, email, provider }`,
-`kind` being `local` (named `Owner`, no email), `owner` or `member` (the name and email from
-that person's own sign-in). Roles are read on every request.
+Both answers carry `role` (`owner` or `admin` of the installation, `member` for someone with a
+role somewhere, `none` for someone with no access yet), `organisations` (`{ id, name, role }`,
+`role` `null` for chosen projects only), `projects` (`{ id, organisation, role }`, empty for the
+installation's Owner and Admins) and `account`: `{ kind, name, email, provider }`, `kind` being
+`local` (named `Owner`, no email), `owner` or `member` (the name and email from that person's own
+sign-in). Roles are read on every request.
 
-| Role     | A session may                                                             |
-| -------- | ------------------------------------------------------------------------- |
-| Viewer   | Read projects, revisions, review files, comment exports and images        |
-| Reviewer | Also comment, resolve, reopen and decide                                  |
-| Admin    | Also upload, import, edit designs and remove the project                  |
+| Role     | A session may                                                           |
+| -------- | ----------------------------------------------------------------------- |
+| Viewer   | Read projects, revisions, review files, comment exports and images      |
+| Reviewer | Also comment, resolve, reopen and decide                                |
+| Admin    | Also upload, import, edit designs, remove and move the project          |
 
 A session whose role does not reach answers 403 `forbidden_role`; a project it has no role on
 answers 404 `project_not_found`. On a network installation, a request whose session has ended
-(signed out, expired, or its access removed) answers 401 `session_ended`. A token is held to its
+(signed out, expired, or its account blocked) answers 401 `session_ended`. A token is held to its
 person's role in the same way.
+
+## Organisations
+
+Every project belongs to one organisation; `GET /api/v1/projects` names each project's. An upload
+(`organisation` in the body) or an import (`?organisation=`) may say where a new project goes;
+left out, it is the oldest organisation the caller may create in.
+
+- `GET /api/v1/organisations`: those the caller sees, oldest first
+  ([`organisations-response.schema.json`](https://github.com/beetlestance/beetle-design/blob/main/contracts/schemas/organisations-response.schema.json)).
+- `POST /api/v1/organisations` (`{ "name": "Field Studio" }`) and `DELETE …/{organisation}`, for
+  the installation's Owner and Admins; `PATCH` renames, for its Admin. 409
+  `organisation_not_empty` or `last_organisation`.
+- `GET …/{organisation}/members`, for its Admin, and `POST` to add one: `role` (`admin`,
+  `reviewer`, `viewer` or `chosen`), `projects`, and exactly one of `email` or `id` (the
+  installation only). `POST …/members/lookup` (`{ "email": … }`) answers only `addable`; lookups
+  and adds by email share a limit of 30 a minute.
+- `PUT …/{organisation}/members/{id}` changes a role; `DELETE` takes the person out of that
+  organisation.
+- `GET /api/v1/projects/{project}/move?organisation={id}` says who would `gain`, `change` and
+  `lose` access; `POST …/move` (`{ "organisation": … }`) moves it, dropping roles given on the
+  project alone. An Admin of both organisations; 409 `same_organisation`. `needsOwner` lists those
+  who are Admin of the project alone when the caller is not the Owner: the move then answers 403
+  `owner_only`.
+
+Changes to members and moves need a browser session; no token makes them.
 
 ## Installation and sessions
 
-The installation, members and rules need the Owner's or an Admin's browser session; sessions are
-anyone's own. Writes need the CSRF header and the exact `Origin`.
+The installation and its members need the Owner's or an installation Admin's browser session;
+sessions are anyone's own. Writes need the CSRF header and the exact `Origin`.
 
 - `GET /api/v1/installation`
   ([`installation-response.schema.json`](https://github.com/beetlestance/beetle-design/blob/main/contracts/schemas/installation-response.schema.json)):
@@ -139,29 +165,15 @@ anyone's own. Writes need the CSRF header and the exact `Origin`.
   ended one or another account's); `DELETE /api/v1/sessions` signs out all of them. Both need
   the CSRF header and the exact `Origin`; signing out this browser clears its cookie.
 - `GET /api/v1/members`
-  ([`members-response.schema.json`](https://github.com/beetlestance/beetle-design/blob/main/contracts/schemas/members-response.schema.json)): people and invited
-  emails with `status` (`active`, `invited`, `blocked`), `role`, chosen `projects`,
-  `lastSeenAt` and live `sessions`.
+  ([`members-response.schema.json`](https://github.com/beetlestance/beetle-design/blob/main/contracts/schemas/members-response.schema.json)): everyone who has signed
+  in, those with no access yet first, with `status` (`active`, `blocked`), `installation`,
+  `organisations`, `firstSeenAt`, `lastSeenAt` and live `sessions`.
 - `PATCH /api/v1/members/{id}`
-  ([`member-request.schema.json`](https://github.com/beetlestance/beetle-design/blob/main/contracts/schemas/member-request.schema.json)): `role` (`admin`,
-  `reviewer`, `viewer`, or `chosen` for chosen projects only), `projects`, or
-  `{ "blocked": false }`. 403 `owner_only` where only the Owner may; 409 `not_signed_in` for
-  Admin to someone who has not signed in; 409 `installation_admin` for `projects` on an
-  installation Admin and `no_access_left` when nothing would be left; 400 for a project named
-  twice or `blocked` sent with another field. `DELETE` removes the member:
-  `{ "sessionsEnded": 1, "blocked": false }`.
-- `GET`, `POST /api/v1/access-rules`
-  ([`access-rule-request.schema.json`](https://github.com/beetlestance/beetle-design/blob/main/contracts/schemas/access-rule-request.schema.json)):
-  `{ "entry": "ada@example.com", "role": "reviewer" }`, optionally with `projects`. 400
-  `invalid_access_rule` with `reason` `format`, `wildcard` or `owner`; 409
-  `access_rule_exists`, `access_rules_full`, `already_member` or
-  `access_rules_need_network`. `DELETE /api/v1/access-rules/{id}` answers
-  `{ "sessionsEnded": 1 }`.
-- `GET /api/v1/projects/{project}/members`, `PUT` (`{ "role": "viewer" }`) and
-  `DELETE …/members/{id}`: a project's roles, for its Admin. A project Admin's changes apply to that project only: taking a role leaves
-  `none` there, and a person with no role anywhere is signed out. Withdrawing invites, blocking
-  and removing people are installation Admin actions. An installation Admin's cannot be
-  set per project (409 `installation_admin`).
+  ([`member-request.schema.json`](https://github.com/beetlestance/beetle-design/blob/main/contracts/schemas/member-request.schema.json)): one field,
+  `{ "installation": "admin" }` or `null` (the Owner only), or `{ "blocked": true }` or `false`.
+- `GET /api/v1/projects/{project}/members`, `PUT …/members/{id}` (`{ "role": "viewer" }`) and
+  `DELETE`: the roles on one project, for its Admin. A person is given one only when they already
+  have a role in the project's organisation or on one of its projects.
 - `GET /api/v1/audit?actor=&kind=&project=&days=&cursor=`
   ([`audit-response.schema.json`](https://github.com/beetlestance/beetle-design/blob/main/contracts/schemas/audit-response.schema.json)): `days` is 1, 7 (default),
   180 or the retention set; `next` is the cursor of the next page. Others than the Owner and Admins see their own

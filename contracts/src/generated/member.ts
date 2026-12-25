@@ -7,7 +7,7 @@ export const memberSchema = {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://raw.githubusercontent.com/beetlestance/beetle-design/main/contracts/schemas/member.schema.json",
   "title": "Member",
-  "description": "A person, or an email invited and not yet signed in, with their roles. For the Owner and Admins only.",
+  "description": "A person who has signed in, with their access. For the Owner and installation Admins only. No access yet: status active, installation null and organisations empty.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -15,23 +15,22 @@ export const memberSchema = {
     "status",
     "name",
     "email",
-    "role",
-    "projects",
+    "emailVerified",
+    "installation",
+    "organisations",
     "you",
+    "firstSeenAt",
     "lastSeenAt",
-    "invitedAt",
     "sessions"
   ],
   "properties": {
     "id": {
       "type": "string",
-      "pattern": "^(user:[0-9a-f]{16}|[A-Za-z0-9_-]{1,64})$",
-      "description": "The person's actor id, or an invite's rule id."
+      "pattern": "^user:[0-9a-f]{16}$"
     },
     "status": {
       "enum": [
         "active",
-        "invited",
         "blocked"
       ]
     },
@@ -59,7 +58,10 @@ export const memberSchema = {
         }
       ]
     },
-    "role": {
+    "emailVerified": {
+      "type": "boolean"
+    },
+    "installation": {
       "oneOf": [
         {
           "type": "null"
@@ -67,57 +69,65 @@ export const memberSchema = {
         {
           "enum": [
             "owner",
-            "admin",
-            "reviewer",
-            "viewer"
-          ],
-          "description": "owner or admin: the installation role; reviewer or viewer: on every project. null: chosen projects only."
+            "admin"
+          ]
         }
       ]
     },
-    "projects": {
+    "organisations": {
       "type": "array",
-      "maxItems": 10000,
+      "maxItems": 1000,
       "items": {
         "type": "object",
         "additionalProperties": false,
         "required": [
           "id",
-          "role"
+          "name",
+          "role",
+          "projects"
         ],
         "properties": {
           "id": {
             "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,64}$"
+          },
+          "name": {
+            "type": "string",
             "minLength": 1,
-            "maxLength": 200
+            "maxLength": 120
           },
           "role": {
-            "enum": [
-              "admin",
-              "reviewer",
-              "viewer",
-              "none"
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "enum": [
+                  "admin",
+                  "reviewer",
+                  "viewer"
+                ]
+              }
             ],
-            "description": "`none`: the role on the project was taken away and nothing else gives one."
+            "description": "null: chosen projects only."
+          },
+          "projects": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Projects of it with a role of their own."
           }
         }
-      }
+      },
+      "description": "Empty for the Owner and installation Admins (every organisation), for the blocked, and for those with no access yet."
     },
     "you": {
       "type": "boolean"
     },
-    "lastSeenAt": {
-      "oneOf": [
-        {
-          "type": "null"
-        },
-        {
-          "type": "string",
-          "format": "date-time"
-        }
-      ]
+    "firstSeenAt": {
+      "type": "string",
+      "format": "date-time"
     },
-    "invitedAt": {
+    "lastSeenAt": {
       "oneOf": [
         {
           "type": "null"

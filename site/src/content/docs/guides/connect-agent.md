@@ -21,6 +21,13 @@ claude mcp add --transport http beetle-design https://design.example.com/mcp
 Then, in Claude Code, run `/mcp`, choose **beetle-design** and authenticate. Your browser opens
 the installation: sign in if asked, check the request and select **Approve**.
 
+For Codex:
+
+```sh
+codex mcp add beetle-design --url https://design.example.com/mcp
+codex mcp login beetle-design
+```
+
 - The app's name is what the app calls itself; Beetle Design cannot verify it. Approve only a
   sign-in you just started yourself, and check where it says it returns to.
 - An app that is a website, not a program on your computer, gets a warning naming the host the
