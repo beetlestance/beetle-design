@@ -248,11 +248,16 @@ Review. The link carries `version`, `profile`, `content`, `skin`, `vp`, `at` and
   viewport chips filter; a cell or screen name opens Review. The filters are a panel at the left
   (search, all or problems only, review status, content, skins, viewports, screens; a button opens
   it on a narrow window). Fit, − and +, the surrounds and the counts are above the grid, and there
-  is no dock.
+  is no dock. Each state's row says what the checks found in it (the Matrix checks
+  nothing; the count shows only where this browser has a result for every size and skin of the
+  state, from [Checks](#checks) or remembered), where it
+  stands, its open comments and whether it does not load. Below 1240 px the counts above the grid
+  are the screens and states alone.
 - **Review** (`/design/screens/{screen}?state=&run=1`): at the left (`s`; `components/ScreenTree`)
   Theme and Content ([below](#content-and-conditions)), chips **All** and **Needs you** (changes requested, or fixed to check), and
   every screen with its states, status marks and open comment counts. Previous and next go through
-  every state of every screen. The dock has the panel, sizes, zoom, surround, Focus (`f`) and Pin
+  every state of every screen. Every state of an approved screen is marked approved, with its open
+  comment count; one that does not load is not decided. The dock has the panel, sizes, zoom, surround, Focus (`f`) and Pin
   (`p`), Compare and **Run**; a phone's has no zoom, surround, Focus or Pin. Running, a
   `data-opens` trigger moves between the states by their start condition; Escape or a press outside
   goes back to the default state. While an agent holds a screen's lock, the dock ends with a
@@ -342,6 +347,8 @@ on the first screen that differs in any of them; the screen menu says which scre
 screen or state one of them lacks reads "Not in this direction". A desktop window shows them all
 in a grid (one row at a phone's size), a tablet window two and a phone one, with a switcher for
 which (`show`). The size starts at the desktop's in a desktop window and the phone's below it.
+At 760 px and under the screen pager has the second row of the top bar, and the bottom bar is only
+as wide as its buttons.
 
 - The left panel is Review's: Theme, Content, the screens and states, and **Closed N** at its foot.
 - Each column has its name, sentence, **Review**, its comment count and, for a project Admin,

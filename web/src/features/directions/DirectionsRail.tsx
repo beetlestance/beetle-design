@@ -24,7 +24,7 @@ const after = (list: readonly { id: string }[], current: string) =>
 function Foot({ closed, onClosed, admin }: Pick<Props, 'closed' | 'onClosed' | 'admin'>) {
   if (closed === 0 && admin) return null;
   return (
-    <div className="st-foot is-end">
+    <div className="st-foot is-end dr-foot">
       {closed > 0 && (
         <button type="button" className="btn ghost" aria-label={`Closed directions, ${closed}`} onClick={onClosed}>
           Closed {closed}

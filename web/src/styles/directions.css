@@ -255,6 +255,9 @@
   font-weight: var(--weight-strong);
   font-size: var(--font-size-14);
 }
+.dialog.dr-dialog {
+  background: var(--panel);
+}
 .dr-dialog .dr-ask-line {
   margin-top: var(--space-4);
 }
@@ -299,7 +302,6 @@
     margin: 0 -16px;
     padding: var(--space-2) var(--space-16) var(--space-12);
   }
-  .dr-step,
   .rv-loop .dr-close,
   .rv-loop .dr-admins {
     display: none;
@@ -320,6 +322,33 @@
   .dr-ask-line .btn {
     align-self: center;
   }
+}
+/* A phone: the screen pager takes the second row, and the bottom bar is only as wide as it
+   holds. */
+@media (max-width: 760px) {
+  .rv.dz:has(.rv-bar > .dr-step) {
+    --stage-top: 120px;
+  }
+  .rv .rv-top .rv-bar:has(> .dr-step) {
+    display: flex;
+  }
+  .rv.dz:has(> .dr-main) .rv-dock-zone {
+    display: flex;
+    justify-content: center;
+  }
+  .rv.dz:has(> .dr-main) .rv-dock-zone > .rv-dock {
+    width: auto;
+  }
+}
+/* The live badge is a neutral word beside its green dot. */
+.rv:has(> .dr-main) .rv-path .dz-badge.is-ok {
+  color: var(--body);
+}
+/* The closed list and who chooses share the side panel's last row. */
+.st-foot.is-end.dr-foot {
+  flex-flow: row wrap;
+  align-items: center;
+  gap: var(--space-8);
 }
 /* A direction's path keeps its name: the project's gives way where the two do not fit. */
 @media (max-width: 1000px) {

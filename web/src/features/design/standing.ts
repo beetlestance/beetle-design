@@ -15,11 +15,13 @@ export interface Stood {
   open: number;
 }
 
-const stood = (comments: Placed[], approved: boolean): Stood => {
-  const open = comments.filter((p) => isUnfixed(p.comment)).length;
+const openIn = (comments: Placed[]) => comments.filter((p) => isUnfixed(p.comment)).length;
+
+/** A state of a screen that is not approved, from its comments. */
+const stood = (comments: Placed[]): Stood => {
+  const open = openIn(comments);
   if (open > 0) return { status: 'changes', open };
-  if (comments.some((p) => p.comment.status === 'fixed')) return { status: 'fixed', open };
-  return { status: approved ? 'approved' : 'undecided', open };
+  return { status: comments.some((p) => p.comment.status === 'fixed') ? 'fixed' : 'undecided', open };
 };
 
 export function standingsOf(design: Design, review: DesignReviewResponse | undefined) {
@@ -27,13 +29,15 @@ export function standingsOf(design: Design, review: DesignReviewResponse | undef
   const here = all.filter((p) => p.lacks !== 'screen');
   const screen = (id: string): Stood => ({
     status: review?.statuses[id] ?? 'undecided',
-    open: here.filter((p) => p.spot.screen === id && isUnfixed(p.comment)).length,
+    open: openIn(here.filter((p) => p.spot.screen === id)),
   });
-  const state = (id: string, stateId: string): Stood =>
-    stood(
-      here.filter((p) => p.spot.screen === id && p.spot.state === stateId),
-      screen(id).status === 'approved',
-    );
+  /** An approved screen's states are approved, older open comments and all; one that does not load
+      was not there to approve. */
+  const state = (id: string, stateId: string, fails: boolean): Stood => {
+    const comments = here.filter((p) => p.spot.screen === id && p.spot.state === stateId);
+    if (screen(id).status !== 'approved') return stood(comments);
+    return { status: fails ? 'undecided' : 'approved', open: openIn(comments) };
+  };
   /** Comments not resolved on screens this version no longer has. */
   const gone = all.filter((p) => p.lacks === 'screen' && p.comment.status !== 'resolved');
   return { screen, state, gone };

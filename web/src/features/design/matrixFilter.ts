@@ -33,7 +33,7 @@ export const wantedOf = (params: URLSearchParams): Wanted => ({
 });
 
 export interface Sorted {
-  status: (screen: string, state: string) => Standing;
+  status: (screen: ScreenDef, state: StateDef) => Standing;
   fails: (screen: ScreenDef, state: StateDef) => boolean;
 }
 
@@ -43,7 +43,7 @@ export function wantedScreens(screens: Design['screens'], wanted: Wanted, { stat
   const found = (screen: ScreenDef, state: StateDef) =>
     (!text || `${screen.title} ${stateName(state.id)}`.toLowerCase().includes(text)) &&
     (!wanted.problems || fails(screen, state)) &&
-    (!wanted.review || status(screen.id, state.id) === wanted.review);
+    (!wanted.review || status(screen, state) === wanted.review);
   return screens
     .map((screen) => ({ ...screen, states: screen.states.filter((state) => found(screen, state)) }))
     .filter((screen) => screen.states.length > 0);

@@ -159,7 +159,7 @@ export function DesignComments(
             onClick={reviewing.newComment}
             {...tip('New comment (c)')}
           >
-            New
+            {on === undefined ? 'New' : 'New comment'}
           </button>
         )}
         <button
