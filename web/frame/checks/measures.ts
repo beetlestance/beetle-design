@@ -7,6 +7,7 @@ let kepts: Kept | undefined;
 
 /** Runs one look's checks. `run` must not change the page, and must not wait for anything. */
 export function once<T>(run: () => T): T {
+  if (kepts) return run();
   kepts = new Map();
   try {
     return run();

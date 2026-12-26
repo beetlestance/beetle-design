@@ -7,7 +7,8 @@ import { drawingOf, type Design } from './model.js';
 import { quiet } from './quiet.js';
 import { background } from './background.js';
 import { Bench } from './breaking/bench.js';
-import type { Coverage } from './useCoverage.js';
+import { cleanText, type Coverage } from './useCoverage.js';
+import { checking, startCheck } from './sharedChecks.js';
 import { workers } from './workers.js';
 
 const onVisible = (changed: () => void) => {
@@ -33,7 +34,7 @@ async function check(design: Design, job: CheckJob, signal: AbortSignal, still?:
       const reason = await page.load(drawing.payload, job.viewport);
       if (reason !== null) return failure(reason);
       await quiet(still, signal);
-      const result = await page.check(job.colourOnly);
+      const result = await page.check(job.colourOnly, false, cleanText(design, job.combo));
       return { loads: true, reason: result.reason, findings: result.findings, dropped: result.dropped };
     },
     signal,
@@ -51,9 +52,15 @@ function Lane({ design, jobs, loaded, still }: Props) {
     if (!job) return;
     const controller = new AbortController();
     const { signal } = controller;
-    void check(design, job, signal, still)
-      .then((result) => {
-        if (!signal.aborted) record(design, [job], result);
+    void startCheck(design, job, signal)
+      .then(async (done) => {
+        if (!done) return;
+        try {
+          const result = await check(design, job, signal, still);
+          if (!signal.aborted) record(design, [job], result);
+        } finally {
+          done();
+        }
       })
       .catch((error: Error) => {
         if (signal.aborted) return;
@@ -66,7 +73,8 @@ function Lane({ design, jobs, loaded, still }: Props) {
 }
 
 export function CheckRunner(props: Props) {
-  const { jobs } = props;
+  const { jobs, design, loaded } = props;
+  useEffect(() => checking(design, loaded), [design, loaded]);
   const lanes = useMemo(() => {
     const n = Math.min(workers(), jobs.length);
     return Array.from({ length: n }, (_, i) => jobs.filter((_, j) => j % n === i));

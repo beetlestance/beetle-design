@@ -859,10 +859,12 @@ in those is not changed and its approval carries, unless a style selects on thos
 direction's checkpoint and `against` the design's version.
 
 With `&states=1` the response can also include `fingerprints` for states present in both
-versions. Each covers the screen's shared inputs, the state's start and its private text.
-Literal text with a static `data-when="state:…"` ancestor can be private, including in
-simple templates placed only under such gates. Structure, style, bindings and shared or
-indirect component inputs stay shared. Uncertain dependencies such as `:has()`, direction,
+versions. Each covers the shared inputs, the state's start and the values used by that state.
+Static `data-when="state:…"` gates can isolate literal text, including in nested components
+when all placements are known. A direct `data-k` binding can isolate nonempty fixture text
+when there are no lists, relative paths or other binding consumers. A single class selector
+can isolate a colour declaration and its hex token when every use is gated. Structure, rule
+order and ambiguous dependencies stay shared. Relational selectors such as `:has()`, direction,
 accessible name references and oversized signatures fall back to screen comparison.
 A matching pair lets both Review and the approval reader skip the drawing. Moved states
 use the existing candidate comparisons. Saved verdict names still use both original screen

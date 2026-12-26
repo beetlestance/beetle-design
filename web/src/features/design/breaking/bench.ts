@@ -136,10 +136,10 @@ export class Bench {
     return answer;
   }
 
-  async check(colourOnly: boolean) {
+  async check(colourOnly: boolean, baseline = false, cleanText = false) {
     this.open();
     const done = this.answer('checked', ANSWER_MS, LATE);
-    this.post({ bd: 1, type: 'check', key: this.key, width: this.width, colourOnly });
+    this.post({ bd: 1, type: 'check', key: this.key, width: this.width, colourOnly, baseline, cleanText });
     return done;
   }
 

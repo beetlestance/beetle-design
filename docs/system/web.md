@@ -478,12 +478,17 @@ Break UI trims its in-memory run list to 200 entries when possible, keeping acti
   add Break UI's findings to the checks'.
 - **Checks** (`/design/checks`): [the same list as the screenshots'](#the-checks-list). Each claimed
   combination is loaded once per version, one after another, in this browser, then checked. Loading
-  needs no frame. For plain screens a single on-demand worker streams markup through the parse5
-  tokenizer. It accepts a restricted set of ordinary elements with literal IDs and state gates.
-  Components, bindings, ambiguous syntax and worker errors use the normal DOM expansion and
-  binding path (`reasonOf`, `frame/render.ts`). Both paths index opening targets once, so the
-  expanded tree can be released before the other states are checked. The worker stops after five
-  seconds idle. A failed load prevents a visual check of that combination.
+  needs no frame. One on-demand worker feeds parse5 chunks of 8,192 characters and builds a
+  temporary element tree. It runs the frame's component, slot, list and fixture rules
+  (`reasonOf`, `frame/render.ts`) once per screen and profile. The worker can also index
+  stylesheet rules as they are read for Matrix. The complete source strings are still
+  supplied to the worker. It accepts a screen up to 1 Mi characters and components up to
+  2 Mi characters in total. Unsupported operations, large expansions and a three-second
+  timeout fall back to DOM expansion. Both paths index opening targets and release the tree.
+  The worker stops after five seconds idle. A failed load prevents a visual check of that
+  combination. The worker screens decoded and bound text for Formatting. A clean answer
+  skips the frame's scan for this design and combination. Possible matches, form fields,
+  foreign elements and results from storage still get the browser's visibility-aware scan.
   The pass works in short batches and publishes its answers together, at most ten
   times a second, and a failure or the last answer at once (`useCoverage.tsx`); whether a
   combination loads is [kept](#kept-results), so a later visit draws nothing. A check's errors are errors, its warnings and notices
@@ -759,7 +764,10 @@ combination, waits for its width, ends its animations and answers
 `checked`: rule, severity, element (`data-id` and file, the screen and an
 [address](designs.md#addresses) for a component's element), message, measurement. Within one look the checks share
 what they measure (boxes, computed styles, which elements show, lines of text; `checks/measures.ts`),
-and nothing is kept for the next look. Two frames draw at once
+and nothing is kept for the next look. When Break UI draws an unmodified baseline with
+a pending full check for the same design, state, profile, skin and viewport, it can claim
+the job and report both sets of findings from one measurement pass. Simulated conditions,
+modified fixtures and comparison drawings stay separate. Up to two frames draw at once
 (one on a small machine, `workers.ts`, or where there is one combination, as in Review), each its share of the combinations.
 Checks and Break UI keep measurement frames clipped, transparent and inert inside the viewport
 to avoid offscreen timer throttling. A resize event wakes a waiting frame, with a timer as fallback.

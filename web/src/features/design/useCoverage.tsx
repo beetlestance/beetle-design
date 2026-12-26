@@ -131,27 +131,30 @@ const toDraw = (design: Design, answers: Answers, combo: Combination) =>
 
 /** Answers why a combination does not load, or null. A screen is put together once for a profile:
     what a state adds is only the element it opens. Only one screen's pages are held. */
+// Kept locally for this exact parsed design only. Older saved Coverage
+// results and the DOM fallback still get a full Formatting scan.
+const clean = new WeakMap<Design, Set<string>>();
+export const cleanText = (design: Design, key: string) => clean.get(design)?.has(key) === true;
 interface PageIndex {
+  cleanText?: boolean;
   targets: ReadonlySet<string>;
   reason: string | null;
 }
 const loadFailure = (page: PageIndex, open: string | null) =>
   page.reason ?? (open === null || page.targets.has(open) ? null : NO_TARGET(open));
 function loadReasons(design: Design) {
-  let held: { screen: string; pages: Map<string, PageIndex>; plain: Set<string> | null } | undefined;
-  return async ({ screen, state, profile }: Combination, signal: AbortSignal) => {
+  let held: { screen: string; pages: Map<string, PageIndex> } | undefined;
+  return async ({ screen, state, profile, key }: Combination, signal: AbortSignal) => {
     const drawing = drawingOf(design, { screen, state, profile, skin: design.file.skins[0]?.id ?? '' });
     if (!drawing.ok) return drawing.reason;
     const { payload } = drawing;
-    if (held?.screen !== screen.id) {
-      const plain = await analyse(payload.screen, signal);
-      signal.throwIfAborted();
-      held = { screen: screen.id, pages: new Map(), plain };
-    }
+    if (held?.screen !== screen.id) held = { screen: screen.id, pages: new Map() };
     let page = held.pages.get(profile);
     if (!page) {
-      if (held.plain) {
-        page = { targets: held.plain, reason: null };
+      const report = await analyse(payload, signal);
+      signal.throwIfAborted();
+      if (report) {
+        page = report;
         count('coverage worker');
       } else {
         const start = performance.now();
@@ -162,6 +165,11 @@ function loadReasons(design: Design) {
         count('coverage DOM', performance.now() - start);
       }
       held.pages.set(profile, page);
+    }
+    if (page.cleanText) {
+      const keys = clean.get(design) ?? new Set<string>();
+      keys.add(key);
+      clean.set(design, keys);
     }
     return loadFailure(page, payload.open);
   };

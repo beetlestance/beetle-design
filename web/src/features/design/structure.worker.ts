@@ -1,73 +1,60 @@
-/* Static Coverage pass. Accept only a small HTML subset whose elements
-   survive body parsing intact. Any construction, binding, parse recovery
-   or browser-specific context falls through to the actual runtime. */
-import { Tokenizer, type Token } from 'parse5';
-const plain = new Set([
-  'div',
-  'span',
-  'section',
-  'article',
-  'main',
-  'aside',
-  'header',
-  'footer',
-  'nav',
-  'strong',
-  'em',
-  'small',
-  'b',
-  'i',
-  'h1',
-  'h2',
-  'h3',
-  'p',
-  'ul',
-  'ol',
-  'li',
-  'label',
-  'button',
-  'input',
-  'br',
-  'img',
-]);
-const single = new Set(['br', 'input', 'img']);
-const allowed = (name: string, value: string) =>
-  !name.startsWith('data-') || name === 'data-id' || (name === 'data-when' && value.startsWith('state:'));
+/* One shared copy of the current schema and component sources. Expansion and
+   binding use the same rules as the frame and never need a layout engine. */
+import { openTargets } from '../../../frame/address.js';
+import { unstamp } from '../../../frame/expand.js';
+import { reasonOf } from '../../../frame/render.js';
+import type { LoadPayload } from '../../../frame/protocol.js';
+import { reader } from './structure-tree.js';
+import { sorted } from './styles.js';
 
-function targets(html: string) {
-  const stack: string[] = [];
-  const ids: string[] = [];
-  let safe = true;
-  const reject = () => {
-    safe = false;
-  };
-  function start({ tagName, attrs, selfClosing }: Token.TagToken) {
-    if (!plain.has(tagName) || stack.length > 128 || !attrs.every((a) => allowed(a.name, a.value))) return reject();
-    if (!single.has(tagName)) {
-      if (selfClosing) return reject();
-      stack.push(tagName);
-    }
-    const id = attrs.find((a) => a.name === 'data-id')?.value;
-    if (id && !id.includes('.')) ids.push(id);
-  }
-  const skip = () => undefined;
-  const parser = new Tokenizer(
-    {},
-    {
-      onStartTag: start,
-      onEndTag: ({ tagName }) => {
-        if (stack.pop() !== tagName) reject();
-      },
-      onNullCharacter: reject,
-      onParseError: reject,
-      onDoctype: reject,
-      onCharacter: skip,
-      onWhitespaceCharacter: skip,
-      onComment: skip,
-      onEof: skip,
-    },
-  );
-  for (let i = 0; safe && i < html.length; i += 8192) parser.write(html.slice(i, i + 8192), i + 8192 >= html.length);
-  return safe && !stack.length ? ids : null;
+export type Library = Pick<LoadPayload, 'components' | 'schema'>;
+export interface Request {
+  shared?: Library;
+  page: Pick<LoadPayload, 'screen' | 'screenPath' | 'fixture' | 'state'>;
+  css?: string;
 }
-self.onmessage = ({ data }: MessageEvent<string>) => self.postMessage(targets(data));
+export interface Report {
+  cleanText: boolean;
+  targets: ReadonlySet<string>;
+  reason: string | null;
+}
+export interface Answer {
+  page: Report | null;
+  rules?: ReturnType<typeof sorted>;
+}
+let library: Library | undefined;
+function inspect({ page, shared }: Request): Report | null {
+  if (shared) library = shared;
+  if (!library) return null;
+  const { parse, component, budget } = reader();
+  const root = parse(page.screen);
+  unstamp(root);
+  const payload = {
+    ...page,
+    ...library,
+    key: 0,
+    open: null,
+    run: false,
+    opens: [],
+    skin: '',
+    tokens: { all: {}, skins: {} },
+    css: '',
+  };
+  const reason = reasonOf(payload, root, component);
+  if (reason?.startsWith('the runtime failed')) return null;
+  return {
+    reason,
+    cleanText: reason === null && !budget.candidate,
+    targets: reason ? new Set() : openTargets(root, page.screenPath),
+  };
+}
+self.onmessage = ({ data }: MessageEvent<Request>) => {
+  const answer: Answer = { page: null };
+  try {
+    answer.page = inspect(data);
+    if (data.css) answer.rules = sorted(data.css);
+  } catch {
+    /* Let the browser handle an unsupported operation. */
+  }
+  self.postMessage(answer);
+};

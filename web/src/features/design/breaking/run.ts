@@ -5,6 +5,7 @@ import { lookKey, WANTED_MAX, type Condition, type LookFinding } from '../../../
 import { drawingOf, type Design, type ScreenDef, type StateDef } from '../model.js';
 import { blame, longestFit, type Shows } from './attribute.js';
 import { worstFirst } from './findings.js';
+import { baselineLook } from '../sharedChecks.js';
 import { borrow } from '../background.js';
 import { Bench } from './bench.js';
 import type { Fixture } from './fixture.js';
@@ -139,7 +140,7 @@ async function baselineOf(going: Going, state: StateDef): Promise<string | null>
     const size = `${place.width}x${place.height}`;
     const reason = await draw(going, state, place);
     if (reason !== null) return reason;
-    const found = await going.bench.look();
+    const found = await baselineLook(going, state, place);
     const keys = new Set(found.map(lookKey));
     if (place.conditions.length === 0) {
       sizes.set(size, keys);
