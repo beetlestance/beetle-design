@@ -15,7 +15,7 @@ export interface Steps {
   next?: string | undefined;
   onStep: (by: 1 | -1) => void;
   /** What is walked through; states, unless said. */
-  noun?: 'state' | 'component' | 'page' | undefined;
+  noun?: 'state' | 'component' | 'page' | 'row' | undefined;
 }
 
 function Step(props: { way: 'Previous' | 'Next'; to: string | undefined; onStep: Steps['onStep']; noun: string }) {

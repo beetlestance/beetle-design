@@ -8,17 +8,22 @@ import { tip } from './HoverLabel.js';
 import { Icon } from './Icon.js';
 import { Message } from './Message.js';
 import {
+  byPart,
   filtered,
   MARK_WORDS,
   NOTHING_SAID,
   pickChoice,
   searched,
+  searchedParts,
   type Choice,
+  type PartGroup,
+  type PartRow,
   type Since,
   type TreeMark,
   type TreeScreen,
   type TreeState,
 } from './screenRows.js';
+import { PartGroups } from './PartGroups.js';
 import { RailSections, type RailSection } from './RailSections.js';
 import { ScreenGroups } from './ScreenGroups.js';
 import { FilterButton, ScreensLine, ScreensName, type LineProps } from './ScreensLine.js';
@@ -134,15 +139,20 @@ function useFolds(all: TreeScreen[], choice: Choice, query: string) {
 
 type Folds = ReturnType<typeof useFolds>;
 
-function List(props: { screens: TreeScreen[]; folds: Folds; empty: string | undefined; of: string; cut: string }) {
-  const { screens, folds, empty, of, cut } = props;
+function List(props: {
+  screens: TreeScreen[];
+  parts: PartGroup[];
+  folds: Folds;
+  empty: string | undefined;
+  of: string;
+  cut: string;
+}) {
+  const { screens, parts, folds, empty, of, cut } = props;
+  const row = (s: TreeScreen) => <Screen key={s.id} screen={folds.rowOf(s)} onPress={() => folds.press(s)} />;
   return (
     <>
-      <ScreenGroups
-        {...{ of, screens, cut }}
-        row={(s) => <Screen key={s.id} screen={folds.rowOf(s)} onPress={() => folds.press(s)} />}
-      />
-      {screens.length === 0 && empty && (
+      <ScreenGroups {...{ of, screens, cut, row }} lead={<PartGroups groups={parts} row={row} />} />
+      {screens.length === 0 && parts.length === 0 && empty && (
         <Message small>
           <p>{empty}</p>
         </Message>
@@ -199,6 +209,8 @@ export interface Folding {
 export function ScreenTree(
   props: LineProps & {
     sections?: Folding | undefined;
+    /** Rows above the screens, for states one part alone changed. */
+    parts?: PartRow[] | undefined;
     /** Whose folded groups are kept: the project. */
     of?: string | undefined;
     /** Above the Screens line. */
@@ -209,11 +221,13 @@ export function ScreenTree(
     steps?: Steps | undefined;
   },
 ) {
-  const { screens, choice, since, selects, foot, steps, onChoice, sections, of = '' } = props;
+  const { screens, choice, since, selects, foot, steps, onChoice, sections, of = '', parts = [] } = props;
   const [query, setQuery] = useState('');
   const folds = useFolds(screens, choice, query);
   const listed = filtered(screens, choice);
-  const found = searched(listed, query);
+  const { groups, rest } = byPart(listed, parts);
+  const found = searched(rest, query);
+  const foundParts = searchedParts(groups, query);
   const line = {
     ...props,
     onChoice: (to: Choice) => {
@@ -227,11 +241,11 @@ export function ScreenTree(
       <Search
         query={query}
         onQuery={setQuery}
-        first={(found[0]?.states[0] ?? found[0])?.onPick}
+        first={foundParts[0]?.onPick ?? (found[0]?.states[0] ?? found[0])?.onPick}
         label="Search screens and states"
         placeholder="Screen or state"
       />
-      <List screens={found} folds={folds} empty={emptySaid(query, choice, since)} of={of} cut={`${choice} ${query}`} />
+      <List screens={found} parts={foundParts} folds={folds} empty={emptySaid(query, choice, since)} of={of} cut={`${choice} ${query}`} />
       {foot}
     </>
   );

@@ -22,7 +22,7 @@ import type { ReadyWorkspace } from './workspace.js';
 const GAP = 16;
 
 /** Two versions side by side are only looked at. */
-const COMPARING = {
+export const COMPARING = {
   comment: { name: 'Comment: not in Compare', why: 'Stop comparing to comment' },
   inspect: { name: 'Inspect: not in Compare', why: 'Stop comparing to inspect' },
   play: { name: 'Play: not in Compare', why: 'Stop comparing to play' },
@@ -163,7 +163,7 @@ export function DesignCompare(props: { workspace: ReadyWorkspace; screen: Screen
   const stop = () => {
     // The Changes tab goes with the comparison; another tab stays.
     const panel = params.get('panel') === 'changes' ? { panel: undefined } : {};
-    change({ against: undefined, sel: undefined, way: undefined, ...panel });
+    change({ against: undefined, part: undefined, sel: undefined, way: undefined, ...panel });
   };
   const side = useCompareSide(workspace, screen, changes);
   const zoom = useBoardZoom(`${screen.id}/${viewport.id}`);

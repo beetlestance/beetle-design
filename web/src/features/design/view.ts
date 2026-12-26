@@ -40,6 +40,7 @@ export const showsVariants = (params: URLSearchParams) =>
 /** What leaving any Compare takes out of the link. */
 export const NO_COMPARE: Change = {
   against: undefined,
+  part: undefined,
   sel: undefined,
   compare: undefined,
   direction: undefined,

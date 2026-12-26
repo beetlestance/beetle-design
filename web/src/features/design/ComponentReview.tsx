@@ -44,7 +44,7 @@ interface Props {
 }
 
 /** The pins of the page's comments, each on the kind of its component it was made on. */
-function marksOn({ kinds }: Staged, reviewing: Reviewing, drafted: number): Marks {
+export function marksOn({ kinds }: Staged, reviewing: Reviewing, drafted: number): Marks {
   const { pins = [], draft } = reviewing.marks ?? {};
   const firstOf = (component: string | undefined) => kinds.findIndex((k) => k.component === component);
   const kindOf = (id: string) => {
@@ -68,7 +68,12 @@ function marksOn({ kinds }: Staged, reviewing: Reviewing, drafted: number): Mark
 
 /** What the comments are told is on view: the component last pressed, the use its kind is drawn from,
     and the sheet. */
-function lookedAt(props: Props & { page: ComponentPage }, view: ReviewView, staged: Staged, kind: number) {
+export function lookedAt(
+  props: Props & { page: ComponentPage },
+  view: ReviewView,
+  staged: Pick<Staged, 'kinds'>,
+  kind: number,
+) {
   const { workspace, screen, name, page } = props;
   const drawn = staged.kinds[kind];
   const from = workspace.design.screens.find((s) => s.id === drawn?.sample.screen) ?? screen;

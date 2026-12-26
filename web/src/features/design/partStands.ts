@@ -40,7 +40,7 @@ export function settledByApproving(review: DesignReviewResponse | undefined, par
   ).length;
 }
 
-const listed = (words: string[]) =>
+export const listed = (words: string[]) =>
   words.length < 2 ? words.join('') : `${words.slice(0, -1).join(', ')} and ${words.at(-1)}`;
 
 /** "changed by Button and Colours" for a state whose approval holds although they changed it. */

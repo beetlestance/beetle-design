@@ -80,11 +80,14 @@ export function ScreenGroups(props: {
   /** The filter and search in force. */
   cut: string;
   row: (screen: TreeScreen) => ReactNode;
+  /** Rows before the screens, in the same list. */
+  lead?: ReactNode;
 }) {
-  const { of, screens, cut, row } = props;
+  const { of, screens, cut, row, lead } = props;
   const { folded, toggle } = useGroupFolds(of, screens, cut);
   return (
     <ul className="st-list">
+      {lead}
       {partsOf(screens).map(({ group, screens: inside }) => {
         if (group === undefined) return inside.map(row);
         const open = !folded.has(group);

@@ -8,6 +8,8 @@ import { useReviewKeys } from '../review/useReviewKeys.js';
 import { VariantsScreen } from '../directions/VariantsScreen.js';
 import { ComponentReview } from './ComponentReview.js';
 import { DesignCompare } from './DesignCompare.js';
+import { PartCompare } from './PartCompare.js';
+import { partOf } from './partRows.js';
 import { DesignControls } from './DesignControls.js';
 import { DesignPanels } from './DesignPanels.js';
 import { DesignTop } from './DesignTop.js';
@@ -295,6 +297,9 @@ function OfDesign({ workspace, id }: { workspace: ReadyWorkspace; id: string }) 
   const unit = pairing?.unitOf(params.get('case') ?? '');
   if (unit?.ref) return <ToState workspace={workspace} place={unit.ref} />;
   if (unit) return <NotInDesign workspace={workspace} unit={unit} />;
+  const part = partOf(params);
+  if (screen && against && part)
+    return <PartCompare key={`${part.kind}/${part.name}`} {...{ workspace, screen, against, part }} />;
   if (screen && against) return <DesignCompare workspace={workspace} screen={screen} against={against} />;
   const other = inPlaceOf(workspace, screen, params);
   if (other) return other;

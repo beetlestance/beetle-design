@@ -24,6 +24,7 @@ import { useSides } from '../sides/context.js';
 import type { Group } from '../sides/pairing.js';
 import { stateName, type ScreenDef, type StateDef } from './model.js';
 import { changedBy } from './partStands.js';
+import { underParts, usePartRows } from './partRows.js';
 import { useDesignReview } from './reviewData.js';
 import { standingsOf, type Standing, type Stood } from './standing.js';
 import { ContentSelect } from './breakUi/ContentSelect.js';
@@ -125,11 +126,13 @@ function comparingIn(params: URLSearchParams) {
   return against === undefined ? {} : { against, way: params.get('way') ?? undefined, sel: 'none' };
 }
 
-/** The rows of the tree: the design's screens, then those only the implementation has. */
+/** The rows of the tree: the design's screens, then those only the implementation has. With
+    `grouping`, states that parts changed are marked so. */
 function useRows(
   props: RailProps,
   standings: ReturnType<typeof standingsOf>,
   review: DesignReviewResponse | undefined,
+  grouping: boolean,
 ) {
   const { workspace, screen, current, onPick } = props;
   const [params] = useSearchParams();
@@ -142,7 +145,9 @@ function useRows(
   const seen = useSeen(workspace.project, workspace.answer.head.id);
   const go = (id: string, change: Record<string, string>) => {
     // The panel and Inspect go along to the next screen.
-    const kept = { panel: params.get('panel') ?? undefined, inspect: params.get('inspect') ?? undefined };
+    // A part's uses are its own tab.
+    const panel = params.get('panel') === 'uses' ? undefined : (params.get('panel') ?? undefined);
+    const kept = { panel, inspect: params.get('inspect') ?? undefined };
     void navigate(screenPath(workspace.project, id) + carried(params, { ...kept, ...comparingIn(params), ...change }));
   };
   const fails = (at: ScreenDef, state: StateDef) =>
@@ -161,11 +166,12 @@ function useRows(
     const unread = since?.unread.has(`${at.id}/${s.id}`);
     const { differs, lapsed, by } = heldOf(changed, review, { screen: at.id, state: s.id });
     const facts = factsOf(stood, differs, lapsed);
-    return {
+    const fault = failed ? 'fails' : unread ? 'not compared' : undefined;
+    const row: TreeState = {
       key: s.id,
       title: stateName(s.id),
       current: at.id === screen && s.id === current,
-      ...shownAs(stood.status, facts, failed ? 'fails' : unread ? 'not compared' : by),
+      ...shownAs(stood.status, facts, fault ?? by),
       count: stood.open,
       unread,
       onPick: () => {
@@ -173,6 +179,7 @@ function useRows(
         onPick(s);
       },
     };
+    return grouping ? underParts(row, review, { screen: at.id, fault }) : row;
   };
   const own = workspace.design.screens.map((at): TreeScreen => {
     const whole = standings.screen(at.id);
@@ -224,18 +231,23 @@ const choices = new Map<string, Choice>();
 /** The panel's rows, filter and way through them, held by the view so that the keys have them with
     the panel away. Unfiltered, previous and next are the view's own. */
 export function useDesignList(props: RailProps) {
-  const [choice, setChoice] = useHeld<Choice>(choices, props.workspace.project, 'all');
+  const [params] = useSearchParams();
+  // A link to a part's comparison opens on the list that has it.
+  const [choice, setChoice] = useHeld<Choice>(choices, props.workspace.project, params.has('part') ? 'changed' : 'all');
   const review = useDesignReview(props.workspace.project).data;
   const { since } = useChangedHere();
   const standings = standingsOf(props.workspace.design, review);
-  const screens = useRows(props, standings, review);
+  // While comparing, Changed lists by part the states that one part alone changed.
+  const grouping = params.has('against') && choice === 'changed';
+  const screens = useRows(props, standings, review, grouping);
+  const parts = usePartRows(props.workspace, props.screen, screens, grouping ? review : undefined);
   const held = since && { ...since, unread: since.unread.size > 0 };
   const shown = choiceIn(screens, choice, held);
-  const own = shown === 'all' || !props.steps ? props.steps : stepsThrough(screens, shown, true);
+  const own = shown === 'all' || !props.steps ? props.steps : stepsThrough(screens, shown, true, parts);
   const { sections, steps = own } = useSections(props.workspace);
-  const list = { screens, since: held, choice: shown, onChoice: setChoice, steps, sections };
-  const parts = standings.gone.some((p) => !onAScreen(p.comment));
-  return { ...list, gone: standings.gone.length, goneParts: parts };
+  const list = { screens, parts, since: held, choice: shown, onChoice: setChoice, steps, sections };
+  const goneParts = standings.gone.some((p) => !onAScreen(p.comment));
+  return { ...list, gone: standings.gone.length, goneParts };
 }
 
 type ListProps = Pick<RailProps, 'workspace' | 'goneOpen' | 'onGone'> & { list: ReturnType<typeof useDesignList> };
