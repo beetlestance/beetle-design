@@ -3,7 +3,7 @@
    show at once, at most two of them drawing at a time, the middle of the grid first. */
 import type { Frame } from '../review/useViewPrefs.js';
 import { ANSWER_MS, type FrameResult } from './LiveFrame.js';
-import { capacityOf, orderOf, placeOf, scrollSpeed } from './poolGeometry.js';
+import { capacityOf, inView, orderOf, placeOf, scrollSpeed } from './poolGeometry.js';
 import { emptySlot, holds, rankOf, samePlace, type CellSpec, type Slot } from './poolSlots.js';
 
 /** Cells this near above or below the grid's view may be drawn before they are scrolled to. */
@@ -12,11 +12,16 @@ const NEAR = '160px 0px';
 const AT_ONCE = 2;
 /** A grid scrolled no further for this long has stopped. */
 const STILL_MS = 120;
+/** Drawings after which a frame is replaced. A page's process does not give back all it grew by
+    while one document is drawn in again and again. */
+const WORN = 12;
 
 interface Pool {
   cells: Map<Element, CellSpec>;
   near: Set<Element>;
   slots: Slot[];
+  /** A new frame being drawn in, to take the place of a worn one. */
+  spare?: number | undefined;
   /** The slots as the view was last told of them. */
   told: readonly Slot[];
   listeners: Set<() => void>;
@@ -77,7 +82,7 @@ function reveal(pool: Pool, { id, cell, held }: Slot) {
 function resize(pool: Pool, sample: Element) {
   const need = pool.grid && capacityOf(pool.grid, sample as HTMLElement);
   if (!need) return;
-  const have = pool.slots.length;
+  const have = pool.slots.length - (pool.spare === undefined ? 0 : 1);
   if (need > have) pool.slots = [...pool.slots, ...Array.from({ length: need - have }, emptySlot)];
   if (need >= have * 0.7) return;
   const worth = (s: Slot) => (s.cell ? (pool.near.has(s.cell) ? 3 : 2) : s.held ? 1 : 0);
@@ -86,13 +91,17 @@ function resize(pool: Pool, sample: Element) {
   pool.slots = pool.slots.filter((s) => !gone.has(s));
 }
 
+/** Drawing, being made ready to take another's place, or on a cell that keeps it. */
+const busy = (pool: Pool, { id, state, cell }: Slot, keep: ReadonlySet<Element>) =>
+  state === 'drawing' || id === pool.spare || (cell !== null && keep.has(cell));
+
 /** The slot for a cell: one holding its drawing, then one of its size, screen and theme, then of its
     size; among equals an unused one, and none that another cell in `keep` has. */
 function choose(pool: Pool, spec: CellSpec, keep: ReadonlySet<Element>) {
   const far = (s: Slot) => (s.cell ? Math.abs((s.place?.y ?? 0) - (pool.grid?.scrollTop ?? 0)) : Infinity);
   let best: { slot: Slot; rank: number } | undefined;
   for (const slot of pool.slots) {
-    if (slot.state === 'drawing' || (slot.cell && keep.has(slot.cell))) continue;
+    if (busy(pool, slot, keep)) continue;
     const rank = rankOf(slot, spec);
     if (!best || rank < best.rank || (rank === best.rank && far(slot) > far(best.slot))) best = { slot, rank };
   }
@@ -132,12 +141,47 @@ function place(pool: Pool) {
   }
 }
 
+/** Drawn in often enough to be replaced, and nothing of it seen. */
+const isWorn = ({ state, held, cell }: Slot, view: DOMRect) =>
+  state === 'drawn' && (held?.turn ?? 0) >= WORN && (!cell || !inView(view, cell.getBoundingClientRect()));
+
+/** Puts the new frame where the worn one was. The cell goes over with it when both hold the same
+    drawing; else it is matched anew. */
+function swap(pool: Pool, next: Slot, worn: Slot) {
+  pool.spare = undefined;
+  pool.slots = pool.slots.filter((s) => s.id !== worn.id);
+  // The next worn one has its turn at once.
+  later(pool);
+  if (!worn.cell || !worn.held || !holds(next, worn.held)) return;
+  const { cell, place, shown } = worn;
+  const taken = set(pool, next, { cell, shown, ...(place && { place }) });
+  if (!shown) reveal(pool, taken);
+}
+
+/** Replaces worn frames, one at a time: a new one draws first and takes over only while the worn one
+    is unseen, so nothing on screen goes blank. */
+function renew(pool: Pool, view: DOMRect, mayDraw: boolean) {
+  const worn = pool.slots.find((s) => isWorn(s, view));
+  const next = pool.slots.find((s) => s.id === pool.spare);
+  if (!next) {
+    pool.spare = undefined;
+    if (!worn?.held || !mayDraw) return;
+    const fresh: Slot = { ...emptySlot(), held: { ...worn.held, turn: 1 }, state: 'drawing' };
+    pool.slots = [...pool.slots, fresh];
+    pool.spare = fresh.id;
+  } else if (next.state === 'silent') {
+    pool.spare = undefined;
+    pool.slots = pool.slots.filter((s) => s.id !== next.id);
+  } else if (next.state === 'drawn' && worn) swap(pool, next, worn);
+}
+
 /** Matches the slots to the cells near the view. What is asked for is chosen only now, so a cell
     that has left is never drawn. */
 function pump(pool: Pool) {
   pool.queued = false;
   if (!pool.grid) return;
-  const near = wanting(pool, pool.grid.getBoundingClientRect());
+  const view = pool.grid.getBoundingClientRect();
+  const near = wanting(pool, view);
   if (near[0]) resize(pool, near[0].cell);
   const wanted = near.slice(0, pool.slots.length);
   const keep = new Set(wanted.map((w) => w.cell));
@@ -147,6 +191,7 @@ function pump(pool: Pool) {
     const drawing = pool.slots.filter((s) => s.state === 'drawing').length;
     give(pool, want, keep, still && drawing < AT_ONCE);
   }
+  renew(pool, view, still && pool.slots.filter((s) => s.state === 'drawing').length < AT_ONCE);
   place(pool);
   tell(pool);
 }
@@ -252,6 +297,7 @@ export function createPool() {
     /** Lets go of every page not near the view. */
     release: () => {
       pool.slots = pool.slots.filter((s) => s.cell && pool.near.has(s.cell));
+      pool.spare = undefined;
       tell(pool);
     },
     subscribe: (listener: () => void) => {

@@ -23,9 +23,13 @@ export function placeOf(grid: HTMLElement, cell: Element, viewport: Viewport, fr
 /** Far past any distance on a screen: a cell in view comes before every cell out of it. */
 const OUT_OF_VIEW = 1e7;
 
+/** Whether any of a cell is in the grid's view. */
+export const inView = (view: DOMRect, cell: DOMRect) =>
+  cell.bottom > view.top && cell.top < view.bottom && cell.right > view.left && cell.left < view.right;
+
 /** The smaller, the sooner: the cells in view first, the middle of the grid before its edges. */
 export function orderOf(view: DOMRect, cell: DOMRect): number {
-  const seen = cell.bottom > view.top && cell.top < view.bottom && cell.right > view.left && cell.left < view.right;
+  const seen = inView(view, cell);
   const x = cell.left + cell.width / 2 - (view.left + view.width / 2);
   const y = cell.top + cell.height / 2 - (view.top + view.height / 2);
   return (seen ? 0 : OUT_OF_VIEW) + Math.hypot(x, y);
