@@ -120,8 +120,8 @@ const pointed = (ids: string) =>
 
 /** Roles, names and states, and what can be operated; undefined for an element with none. */
 export function semanticsOf(el: Element): string | undefined {
-  const told = [...el.attributes]
-    .map((a) => a.name)
+  const told = el
+    .getAttributeNames()
     .filter((name) => name.startsWith('aria-') || PLAIN.includes(name))
     .sort()
     .map((name) => {

@@ -1,5 +1,6 @@
 /* What a screen's markup asks of its design: the components it places, through `<bd-use>` and theirs,
    and every class, id and content key on them. */
+import { attributesOf } from '../../../frame/attrs.js';
 import { under } from './drawn.js';
 import { parseComponent } from './markup.js';
 import type { Names } from './styles.js';
@@ -21,7 +22,7 @@ export interface Page extends Names {
 function note(page: Page, el: Element, chain: readonly string[]) {
   for (const name of el.classList) page.classes.add(name);
   if (el.id) page.ids.add(el.id);
-  for (const a of el.attributes) if (KEYS.test(a.name)) page.keys.add(under(chain, a.value.replace(/^empty:/, '')));
+  for (const a of attributesOf(el)) if (KEYS.test(a.name)) page.keys.add(under(chain, a.value.replace(/^empty:/, '')));
 }
 
 /** As many components as the runtime places (frame/expand.ts), so that one which places itself ends. */

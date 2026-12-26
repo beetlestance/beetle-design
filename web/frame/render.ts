@@ -2,6 +2,7 @@
    (expand.ts), the components' own styles (scoped.ts), content keys bound from the fixture, the
    state's start condition applied. Plain DOM. A problem in the
    design is a `DesignError`, whose message is the reason the viewer shows. */
+import { attributesOf, type Written } from './attrs.js';
 import { statesNamed } from '@beetle-design/contracts/address';
 import {
   ATTR_PREFIX,
@@ -120,7 +121,7 @@ function bindText(b: Binding, el: Element, key: string, at: At) {
 }
 
 /** `data-attr-<name>="key"`; one that reads the use was filled as the component was placed. */
-function bindFill(b: Binding, el: Element, { name, value: key }: Attr, at: At) {
+function bindFill(b: Binding, el: Element, { name, value: key }: Written, at: At) {
   if (key.startsWith(PROP_PREFIX)) return;
   const value = found(b, el, 'shape', key, at);
   // No text is no flag; a use's `disabled=""` is one.
@@ -146,7 +147,7 @@ function byState(b: Binding, el: Element, names: readonly string[], apply: Effec
 }
 
 /** `data-mark-busy="state:loading"` sets `data-busy="true"` in those states. */
-function bindMark(b: Binding, el: Element, { name, value }: Attr) {
+function bindMark(b: Binding, el: Element, { name, value }: Written) {
   const mark = name.slice(MARK_PREFIX.length);
   const states = statesNamed(value);
   if (!states || !isMarkName(mark))
@@ -180,14 +181,14 @@ function bindWhen(b: Binding, el: Element, condition: string) {
 }
 
 /** The attributes that say a kind of thing by the start of their name. */
-function bindNamed(b: Binding, el: Element, a: Attr, at: At) {
+function bindNamed(b: Binding, el: Element, a: Written, at: At) {
   if (a.name.startsWith(ATTR_PREFIX)) bindFill(b, el, a, at);
   else if (a.name.startsWith(MARK_PREFIX)) bindMark(b, el, a);
   else if (a.name.startsWith('data-bind-'))
     el.setAttribute(`data-${a.name.slice('data-bind-'.length)}`, String(Boolean(read(b, el, 'shape', a.value, at))));
 }
 
-function bindAttribute(b: Binding, el: Element, a: Attr, at: At) {
+function bindAttribute(b: Binding, el: Element, a: Written, at: At) {
   if (a.name === 'data-k') bindText(b, el, a.value, at);
   else if (a.name === 'data-v') (el as HTMLInputElement).value = String(read(b, el, 'value', a.value, at) ?? '');
   else if (a.name === 'data-when') bindWhen(b, el, a.value);
@@ -199,7 +200,7 @@ function bindNode(b: Binding, root: Element, row?: Row) {
     if (b.done.has(el)) continue;
     b.done.add(el);
     const at = atOf(el, row);
-    for (const a of [...el.attributes]) bindAttribute(b, el, a, at);
+    for (const a of attributesOf(el)) bindAttribute(b, el, a, at);
   }
 }
 

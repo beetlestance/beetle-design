@@ -1,6 +1,7 @@
 /* What differs per use of a component: an attribute filled from the content or from the use
    (`data-attr-*`), and ids the component's own elements refer to, which each further use gets as
    its own. Plain DOM. */
+import { attributesOf } from './attrs.js';
 import {
   ATTR_PREFIX,
   isBooleanAttribute,
@@ -30,7 +31,7 @@ const LINKS = ['data-go', 'data-move'];
 
 /** The attributes that read a property of the use; a property not given leaves what is written. */
 export function fillFromUse(el: Element, use: Element) {
-  for (const { name, value } of [...el.attributes]) {
+  for (const { name, value } of attributesOf(el)) {
     const link = LINKS.includes(name);
     if (!(link || name.startsWith(ATTR_PREFIX)) || !value.startsWith(PROP_PREFIX)) continue;
     const given = use.getAttribute(value.slice(PROP_PREFIX.length));

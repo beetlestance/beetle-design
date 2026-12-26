@@ -2,6 +2,7 @@
    the state that shows it and the elements it is in: what a state opens is looked at with it open.
    Keys are read as the frame reads them: under the `data` of the uses around them, and what fills a
    slot where it is written (frame/render.ts). */
+import { attributesOf } from '../../../../frame/attrs.js';
 import { statesNamed } from '@beetle-design/contracts/address';
 import { textKeyOf } from '@beetle-design/contracts/attributes';
 import type { Anchor } from '../../../../frame/protocol.js';
@@ -23,7 +24,7 @@ export interface Bound {
 }
 
 const keysOf = (el: Element) =>
-  [...el.attributes].flatMap((a) =>
+  attributesOf(el).flatMap((a) =>
     /^data-(k|v|bind-.+)$/.test(a.name) ? [a.value] : (textKeyOf(a.name, a.value) ?? []),
   );
 

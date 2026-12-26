@@ -1,4 +1,5 @@
 /* Text a program left behind: a value that was never formatted, or a placeholder never filled. */
+import { attributesOf } from '../attrs.js';
 import { ATTR_PREFIX, textKeyOf } from '@beetle-design/contracts/attributes';
 import { shownElements, type Problem } from './problem.js';
 
@@ -6,7 +7,7 @@ const LEFT_BEHIND = /\bNaN\b|\bundefined\b|\bnull\b|\[object \w+\]|\bInfinity\b|
 
 /** What `data-attr-*` gave the element for people to read. */
 const filled = (el: Element) =>
-  [...el.attributes].flatMap((a) =>
+  attributesOf(el).flatMap((a) =>
     textKeyOf(a.name, a.value) === undefined ? [] : (el.getAttribute(a.name.slice(ATTR_PREFIX.length)) ?? []),
   );
 
