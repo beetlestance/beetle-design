@@ -18,7 +18,7 @@ export function watchHands() {
 const TEXT_INPUTS = /^(text|search|email|url|tel|password)$/;
 
 const samePage = (a: LoadPayload, b: LoadPayload) =>
-  (['screen', 'screenPath', 'run', 'pin', 'still', 'glance'] as const).every((k) => a[k] === b[k]) &&
+  (['screen', 'screenPath', 'run', 'pin', 'still'] as const).every((k) => a[k] === b[k]) &&
   a.opens.join('\n') === b.opens.join('\n') &&
   String(a.conditions ?? '') === String(b.conditions ?? '');
 
@@ -90,7 +90,6 @@ const same = (next: LoadPayload, { key, at, value }: Read) =>
 export function rebind(last: LoadPayload, next: LoadPayload, drawn: { reads: Read[]; byState: ByState | null }) {
   const { reads, byState } = drawn;
   if (!byState || !thumbnail(next) || !samePage(last, next) || !untouched()) return false;
-  if (byState.partial && (next.state !== last.state || next.open !== last.open)) return false;
   if (!reads.every((read) => same(next, read))) return false;
   document.documentElement.setAttribute('data-skin', next.skin);
   if (!restate(next, byState)) return false;

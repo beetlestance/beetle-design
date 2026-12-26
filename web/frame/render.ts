@@ -16,7 +16,6 @@ import { chainOf, DesignError, expand, FILE, unstamp } from './expand.js';
 import { ownIds, setFilled } from './fill.js';
 import { componentBody, keepFor, parseBody } from './parsed.js';
 import { ROWS_MAX, type LoadPayload } from './protocol.js';
-import { pruner } from './prune.js';
 import { adoptStyles } from './scoped.js';
 
 export { DesignError, FILE } from './expand.js';
@@ -89,8 +88,6 @@ export interface Effect {
 export interface ByState {
   effects: Effect[];
   close: () => void;
-  /** Something the state hides was not built, so another state needs a new drawing. */
-  partial: boolean;
 }
 
 /** One drawing: what it draws, the elements already bound and what was read of the content. */
@@ -282,6 +279,15 @@ function setStyles(css: string) {
   if (style.textContent !== css) style.textContent = css;
 }
 
+/** Puts the new page in place of the old. A thumbnail's old page is then taken apart: whatever in
+    the browser still holds one of its elements holds that element alone, not the whole page. */
+function replacePage(nodes: NodeListOf<ChildNode>, still: boolean) {
+  const old = still ? [...document.body.querySelectorAll('*')] : [];
+  document.body.replaceChildren(...nodes);
+  // Children before their parents, and out of the document, where no style is worked out again.
+  for (let i = old.length - 1; i >= 0; i -= 1) old[i]?.replaceChildren();
+}
+
 /** Draws the screen in place; answers the reason it failed, or null, what it read of the content
     and what it did for its state. What could be drawn before a failure stays on screen. */
 export function draw(p: LoadPayload): { reason: string | null; reads: Read[]; byState: ByState | null } {
@@ -292,19 +298,17 @@ export function draw(p: LoadPayload): { reason: string | null; reads: Read[]; by
   const b: Binding = { p, done: new WeakSet<Element>(), reads: [], effects: [], unsure: false };
   const root = parseBody(p.screen);
   unstamp(root);
-  const { prune, pruned } = pruner(p);
   const drawn = attempt(() => {
-    expand({ components: p.components, screenPath: p.screenPath, parse: componentBody, before: prune }, root);
+    expand({ components: p.components, screenPath: p.screenPath, parse: componentBody }, root);
     for (const el of root.querySelectorAll(BANNED)) el.remove();
     bind(b, root);
   });
-  document.body.replaceChildren(...root.childNodes);
+  replacePage(root.childNodes, p.still === true);
   let close: () => void = () => undefined;
   const reason = drawn ?? attempt(() => (close = start(p)));
   // What a list's own markup was bound to is not on the page.
   const effects = b.effects.filter((effect) => effect.el.isConnected);
-  const byState = b.unsure ? null : { effects, close, partial: pruned.count > 0 };
-  return { reason, reads: b.reads, byState };
+  return { reason, reads: b.reads, byState: b.unsure ? null : { effects, close } };
 }
 
 export const render = (p: LoadPayload): string | null => draw(p).reason;

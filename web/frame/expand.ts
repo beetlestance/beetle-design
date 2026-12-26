@@ -32,8 +32,6 @@ export interface Source {
   parse: (html: string) => ParentNode;
   /** Reading rather than drawing: what cannot be placed is left out. */
   lenient?: boolean;
-  /** Run before each pass, over what is placed so far. */
-  before?: (root: Element) => void;
 }
 
 const DEEPEST = 8;
@@ -133,7 +131,6 @@ function place(source: Source, use: Element, ids: Set<string>) {
 export function expand(source: Source, root: Element) {
   const ids = new Set([...root.querySelectorAll('[id]')].map((el) => el.id));
   for (let pass = 0; pass < DEEPEST; pass += 1) {
-    source.before?.(root);
     const uses = root.querySelectorAll('bd-use');
     if (uses.length === 0) return;
     if (uses.length > MOST) {
