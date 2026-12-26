@@ -38,10 +38,20 @@ you use its page.
 
 ## Choose
 
-A project Admin selects **Make next version**. It becomes the design's next version, and the other
-open variants are closed. Changes made to the design in the meantime are kept when they are in other
-files. If the same file changed on both sides, nothing is changed; copy the sentence shown and give
-it to your agent.
+A project Admin selects **Pick** under a variant, screen by screen: one variant for Inbox, another
+for Task detail. A screen with no pick keeps today's design. To take one variant whole, pick it on
+every screen it changes. Picks stay in your browser until you use them or remove them.
+
+**Make next version** in the bottom bar shows what will happen before it does it. The picks become
+the design's next version, and the open variants are closed. A file that only one screen uses comes
+from that screen's variant. A file that screens share, such as a stylesheet or the colours, comes
+from whichever picked variant changed it, and then changes every screen that uses it; the question
+names those you did not pick.
+
+Nothing inside a file is ever merged. If two picked variants changed one shared file differently,
+unpick one. Changes made to the design in the meantime are kept when they are in other files; if the
+same file changed on both sides, nothing is changed, and you can copy the sentence shown and give it
+to your agent.
 
 Approvals and handoff belong to the design: approve the screens after choosing.
 

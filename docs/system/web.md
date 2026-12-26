@@ -452,14 +452,22 @@ they scroll above the right panel, two across, one where a page of two would be 
 - The left panel is Review's: Theme, Content, the screens and states, previous and next. A screen
   says how many open variants change it ("3 variants"), in Review too.
 - Each has its name, sentence, comment count for the screen (which puts it in focus) and, for a
-  project Admin, **Make next version**. A press on the page in focus comments on it; a press on any
+  project Admin, **Pick** where it changes the screen. A press on the page in focus comments on it; a press on any
   other page, or on a name, shows that one alone, with **All variants** to go back.
 - The right panel is Review's Comments and Findings for the one in focus, on this screen. Its foot
   Approve is off there: a screen is approved in Review.
 - Alone, a variant also has **Close** (Admins) and Play (`r`).
-- **Make next version** confirms, sends the head the person was looking at and opens the design's
-  new version. A refusal keeps the dialog open: files changed on both sides, with a sentence for an
-  agent to copy; a result that would not be valid; or a head that moved.
+- **Picks** (`usePicks.ts`): one variant per screen; a screen without one keeps today's design. They
+  are kept in this browser per design until used or removed, and one whose variant is closed, or no
+  longer changes the screen, is left out. A picked screen has a tick in the left panel, and the
+  bottom bar says "N picked" (a menu that removes one) beside **Make next version** (inside that menu
+  under 600 px).
+- **Make next version** first asks what the picks would do (`dryRun`), then confirms: the version's
+  name, each screen and its variant, the screens that keep today's layout, shared files that also
+  change screens nobody picked, and that every open variant closes. It sends the heads the person
+  was looking at and opens the design's new version. A refusal keeps the dialog open: picks that
+  change one file differently; files changed on both sides, with a sentence for an agent to copy; a
+  result that would not be valid; or a head that moved.
 - **Closed N** lists used and closed ones, with Show and, for Admins, Remove. One shown this way is
   read only.
 - The old `/design/directions?screen=&talk=` opens the same screen with `talk=`'s variant in focus,

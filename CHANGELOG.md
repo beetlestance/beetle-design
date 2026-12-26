@@ -21,6 +21,8 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
   Today's design and the variants stand side by side, with the comments and findings of the one in
   focus beside them. Old links open there.
 - A screen with variants says how many in the left panel.
+- A project Admin can **Pick** a variant for each screen and make the next version from the picks,
+  in place of **Make next version** on one variant.
 
 ## 0.38.0
 

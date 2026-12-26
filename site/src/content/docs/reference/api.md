@@ -40,6 +40,7 @@ and the operations in
 | `GET /api/v1/projects/{p}/design/directions`, `…/{d}` | Token or session | 200 the design's directions, named alternatives to it; one of them |
 | `POST /api/v1/projects/{p}/design/directions`, `…/{d}/close` | Token, or session and CSRF (project Admins) | 201 a new direction from the design; 200 closed. At most 4 open |
 | `POST …/directions/{d}/use`, `DELETE …/directions/{d}` | Session and CSRF (project Admins) | 201 it is the design's next version; 204 removed. No token |
+| `POST …/directions/picks` | Session and CSRF (project Admins) | `{ base, picks: { screen: direction }, heads?, dryRun? }`: 201 the next version from those picks; 200 for a dry run. No token |
 | `GET /api/v1/projects/{p}/design/versions/{v}/handoff` | Token or session | 200 a named version for whoever builds it, as data; `?screens=all` includes screens not approved |
 | `GET …/handoff/files?path=`, `GET …/handoff.zip`   | Token or session | 200 one of its files; all of them; 409 `nothing_approved` |
 | `POST /api/v1/uploads`                             | Token, or session and CSRF | 201 `{ id, missing, chunkSize, batch }`               |
