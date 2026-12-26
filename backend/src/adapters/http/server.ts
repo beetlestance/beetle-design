@@ -331,7 +331,7 @@ export function buildServer(options: ServerOptions): FastifyInstance {
       );
     },
   };
-  const designDeps = { ...designDepsOf(options), random: Math.random };
+  const designDeps = { ...designDepsOf(options), random: Math.random, viewer: options.session.origin.origin };
   const exportDeps = { ...reviewDeps, reference: exportReference, origin: options.session.origin.origin };
   app.register(async (scope) => session.routes(scope));
   app.register(async (scope) => browserRoutes(scope, options, session, { compareDeps, exportDeps, designDeps }));

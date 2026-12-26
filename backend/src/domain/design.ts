@@ -13,10 +13,11 @@ import {
 import { styleLineRules } from './css-rules.js';
 import { markupProblems as parsedMarkupProblems } from './design-html.js';
 import { partProblems } from './design-parts.js';
+import { linkProblems } from './links.js';
 
 /** The paths a design may hold, as `design-files-response` names them. */
 export const designPathPattern =
-  /^(design\.json|tokens\.json|states\.json|content\.schema\.json|fixtures\/[a-z0-9][a-z0-9-]{0,39}\.json|styles\/[a-z0-9][a-z0-9-]{0,39}\.css|components\/[a-z0-9][a-z0-9-]{0,39}\.html|screens\/[a-z0-9][a-z0-9-]{0,39}\.html)$/;
+  /^(design\.json|tokens\.json|states\.json|flows\.json|content\.schema\.json|fixtures\/[a-z0-9][a-z0-9-]{0,39}\.json|styles\/[a-z0-9][a-z0-9-]{0,39}\.css|components\/[a-z0-9][a-z0-9-]{0,39}\.html|screens\/[a-z0-9][a-z0-9-]{0,39}\.html)$/;
 
 export const designLimits = {
   files: 600,
@@ -166,6 +167,7 @@ export function designProblems(files: readonly DesignText[]): DesignProblem[] {
   if (design && tokens && states) referenceProblems(files, { design, tokens, states }, problems);
   // Read only when every file parses.
   if (problems.length === 0) partProblems(files, problems);
+  if (problems.length === 0) linkProblems(files, problems);
   return problems.slice(0, 50);
 }
 

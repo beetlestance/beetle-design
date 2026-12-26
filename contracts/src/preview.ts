@@ -25,6 +25,8 @@ export interface PreviewData {
   viewports: (Named & { width: number; height: number })[];
   profiles: Named[];
   screens: PreviewScreen[];
+  /** The motion a screen arrives with where a link names none. */
+  move?: string;
   /** The version's own files, by name. */
   html: Record<string, string>;
   components: Record<string, string>;

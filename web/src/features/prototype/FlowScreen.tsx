@@ -1,0 +1,134 @@
+/* The address of a flow, `…/design/flows/<id>`: a tablet or computer opens its start in Play; a
+   window too small for the app shows the prototype alone, filling it. Signing in and who may see
+   the project are as everywhere. */
+import { useState, useSyncExternalStore } from 'react';
+import { Navigate, useParams } from 'react-router-dom';
+import { signInCode } from '../../app/account.js';
+import { Message } from '../../components/Message.js';
+import { SignIn } from '../../components/SignIn.js';
+import { useTheme } from '../../components/Theme.js';
+import { useTooSmall } from '../../components/TooSmall.js';
+import { useDesign, useDesignFiles } from '../design/data.js';
+import { LiveFrame, type FrameResult } from '../design/LiveFrame.js';
+import { drawingOf, type Design, type Flow, type ParsedDesign } from '../design/model.js';
+import { defaultState, placeOf, usePlay, type Place } from '../design/usePlay.js';
+import { carried, lookOf, screenPath, useQueryChange } from '../design/view.js';
+
+const subscribe = (changed: () => void) => {
+  window.addEventListener('resize', changed);
+  return () => window.removeEventListener('resize', changed);
+};
+const useWidth = () => useSyncExternalStore(subscribe, () => window.innerWidth);
+const useHeight = () => useSyncExternalStore(subscribe, () => window.innerHeight);
+
+export const flowPath = (project: string, flow: string) =>
+  `/projects/${encodeURIComponent(project)}/design/flows/${encodeURIComponent(flow)}`;
+
+/** Why there is nothing to play. */
+function Nothing({ title, said }: { title: string; said?: string | undefined }) {
+  return (
+    <main id="design-main" className="too-small">
+      <Message art="quiet" level={1} title={title}>
+        {said !== undefined && <p>{said}</p>}
+      </Message>
+    </main>
+  );
+}
+
+interface PlayingProps {
+  project: string;
+  design: Design;
+  flow: Flow;
+  place: Place;
+}
+
+/** The prototype and nothing else. */
+function Playing({ project, design, flow, place }: PlayingProps) {
+  const [params, change] = useQueryChange();
+  const theme = useTheme();
+  const [width, height] = [useWidth(), useHeight()];
+  const [result, setResult] = useState<FrameResult>();
+  const { screen, state } = place;
+  const look = lookOf(design, params, theme);
+  const play = usePlay(design, (to) => {
+    const at = { screen: to.screen.id, state: to.state.id };
+    return flowPath(project, flow.id) + carried(params, at);
+  });
+  // A press opened or closed something: the address says the state whose start that is.
+  const opened = (id: string | null) => {
+    const match = id === null ? defaultState(screen) : screen.states.find((s) => s.open === id);
+    if (match) change({ screen: screen.id, state: match.id });
+  };
+  const drawing = drawingOf(design, { screen, state, profile: look.profile.id, skin: look.skin.id, run: true });
+  const failed = drawing.ok ? (result?.ok === false ? result.reason : undefined) : drawing.reason;
+  return (
+    <main id="design-main" className="proto">
+      <h1 className="sr-only">{`${flow.name}: ${screen.title}`}</h1>
+      {drawing.ok && (
+        <LiveFrame
+          payload={drawing.payload}
+          width={width}
+          height={height}
+          scale={1}
+          title={`${screen.title}, prototype`}
+          onResult={setResult}
+          onOpened={opened}
+          play={play}
+        />
+      )}
+      {failed !== undefined && <Nothing title="This screen does not load" said={failed ?? undefined} />}
+    </main>
+  );
+}
+
+/** The flow and the place the address names in this design, its start where it names none. */
+function namedIn(design: Design, id: string, params: URLSearchParams) {
+  const flow = design.flows.find((f) => f.id === id);
+  const screen = params.get('screen');
+  const written = screen === null ? flow?.start : [screen, params.get('state')].filter(Boolean).join('.');
+  const place = written === undefined ? undefined : placeOf(design, written);
+  return flow && place && { flow, place };
+}
+
+function Loaded({ project, id, design }: { project: string; id: string; design: Design }) {
+  const [params] = useQueryChange();
+  const small = useTooSmall();
+  const named = namedIn(design, id, params);
+  if (!named) return <Nothing title="No such flow" said={`This design has no flow “${id}”, or not that screen.`} />;
+  const { flow, place } = named;
+  if (small) return <Playing {...{ project, design, flow, place }} />;
+  const kept = { run: '1', state: place.state.id, flow: flow.id };
+  return <Navigate replace to={screenPath(project, place.screen.id) + carried(params, kept)} />;
+}
+
+const drawnOf = (parsed: ParsedDesign | undefined) => (parsed?.ok ? parsed.design : undefined);
+
+/** The version the link names, else the head, as far as it has arrived. */
+function useFlowDesign(project: string) {
+  const [params] = useQueryChange();
+  const { data, error: unread } = useDesign(project);
+  const files = useDesignFiles(project, params.get('version') ?? data?.head?.id);
+  const parsed = files.data?.parsed;
+  const error = unread ?? files.error;
+  // No head is a project without a design.
+  const none = [data?.head === null, parsed?.ok === false, Boolean(error)];
+  return { design: drawnOf(parsed), failed: none.includes(true), error };
+}
+
+function Flowing({ project, id }: { project: string; id: string }) {
+  const { design, failed, error } = useFlowDesign(project);
+  const signIn = signInCode(error);
+  if (signIn)
+    return (
+      <main className="page">
+        <SignIn link ended={signIn === 'session_ended'} />
+      </main>
+    );
+  if (design) return <Loaded {...{ project, id, design }} />;
+  return <Nothing title={failed ? 'This prototype could not be opened' : 'Opening the prototype'} />;
+}
+
+export function FlowScreen() {
+  const { project = '', flow = '' } = useParams();
+  return <Flowing key={`${project}/${flow}`} project={project} id={flow} />;
+}

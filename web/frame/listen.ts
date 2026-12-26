@@ -22,6 +22,7 @@ import {
 import { drawnAnew, patch, watchHands } from './patch.js';
 import { draw, type Read } from './render.js';
 import { calm, fontsReady, hold, settle, still } from './still.js';
+import { moveIn } from './transition.js';
 
 let shown: LoadPayload | undefined;
 /** The shared content this frame holds (protocol.ts). */
@@ -48,9 +49,15 @@ function toggle({ element, name }: { element: Element; name: string }) {
   told(on ? name : null);
 }
 
-/** Run mode's click: a trigger toggles its element, a press outside what is open closes it. */
+/** Run mode's click: a link goes, a trigger toggles its element, a press outside what is open closes
+    it. The nearer of a link and a trigger counts. */
 function follow(target: Element, at: LoadPayload) {
-  const trigger = target.closest('[data-opens]');
+  const trigger = target.closest('[data-go], [data-opens]');
+  const to = trigger?.getAttribute('data-go');
+  if (trigger && to != null) {
+    const move = trigger.getAttribute('data-move');
+    return say({ bd: 1, type: 'went', key: at.key, to, move });
+  }
   const found = trigger && triggered(document.body, at.screenPath, trigger, at.opens);
   if (found) toggle(found);
   else if (!target.closest('[data-open]') && closeAll()) told(null);
@@ -107,12 +114,26 @@ function picked(at: LoadPayload, target: Element, event: MouseEvent) {
   say({ bd: 1, type: 'picked', key: at.key, hit });
 }
 
+/** The latest page asked for: one that waits to move in is not drawn once another is asked for. */
+let wanted = 0;
+
+/** Another screen or state than the one shown, asked for with a motion. */
+const movesTo = (next: LoadPayload) =>
+  shown && (shown.screenPath !== next.screenPath || shown.open !== next.open || shown.state !== next.state)
+    ? next.move
+    : undefined;
+
 function load({ payload: page, shared }: Extract<ToFrame, { type: 'load' }>) {
   if (shared.content) held = { id: shared.id, content: shared.content };
   if (held?.id !== shared.id) return unheld(page.key);
-  const began = performance.now();
   const payload: LoadPayload = { ...held.content, ...page };
-  const reason = changed(payload, shared.id) ? null : redrawn(payload, shared.id);
+  wanted = payload.key;
+  moveIn(movesTo(payload), () => wanted === payload.key && show(payload, shared.id));
+}
+
+function show(payload: LoadPayload, shared: number) {
+  const began = performance.now();
+  const reason = changed(payload, shared) ? null : redrawn(payload, shared);
   shown = payload;
   const ms = Math.round(performance.now() - began);
   say({ bd: 1, type: 'result', key: payload.key, ok: reason === null, reason, ms });

@@ -25,6 +25,8 @@ import {
 export interface EditDeps extends WorkspaceDeps {
   locks: DesignLocks;
   random: () => number;
+  /** The address people open, for the links an outline gives. */
+  viewer: string;
 }
 
 type Files = { version: DesignVersion; files: Map<string, string> };
@@ -48,7 +50,8 @@ export async function readOutline(deps: EditDeps, at: Place, version: string) {
   const read = await filesOf(deps, at, version);
   if (!read.ok) return read;
   const editing = deps.locks.held(lockKey(at.project, at.direction), deps.runtime.now());
-  return { ok: true as const, value: outline(read.value.version.id, read.value.files, editing) };
+  const flowsAt = `${deps.viewer}/projects/${encodeURIComponent(at.project)}/design/flows`;
+  return { ok: true as const, value: outline(read.value.version.id, read.value.files, editing, flowsAt) };
 }
 
 /** Where an address of a screen is written: its component's file and id. */

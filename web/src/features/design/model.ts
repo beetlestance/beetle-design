@@ -2,6 +2,7 @@
    checked against their contracts; an invalid file is named, never drawn around. */
 import {
   checkDesignFile,
+  checkDesignFlows,
   checkDesignStates,
   checkDesignTokens,
   type Check,
@@ -24,6 +25,14 @@ export interface ScreenDef {
   states: StateDef[];
 }
 
+/** A way through the screens worth playing: flows.json. */
+export interface Flow {
+  id: string;
+  name: string;
+  /** A screen, or screen.state. */
+  start: string;
+}
+
 export interface Design {
   versionId: string;
   file: DesignFile;
@@ -34,6 +43,7 @@ export interface Design {
   components: Record<string, string>;
   html: Record<string, string>;
   fixtures: Record<string, Record<string, unknown>>;
+  flows: Flow[];
 }
 
 export interface FileProblem {
@@ -109,6 +119,12 @@ function fixturesOf(files: Files, problems: FileProblem[]): Design['fixtures'] {
   );
 }
 
+/** A design need not have any. */
+function flowsOf(files: Files, problems: FileProblem[]): Flow[] {
+  if (!files.has('flows.json')) return [];
+  return [...(read(files, 'flows.json', checkDesignFlows, problems)?.flows ?? [])];
+}
+
 export function parseDesign(answer: DesignFilesResponse): ParsedDesign {
   const files: Files = new Map(answer.files.map((f) => [f.path, f.text]));
   const problems: FileProblem[] = [];
@@ -130,6 +146,7 @@ export function parseDesign(answer: DesignFilesResponse): ParsedDesign {
     components: folder(files, 'components/', '.html'),
     html: folder(files, 'screens/', '.html'),
     fixtures,
+    flows: flowsOf(files, problems),
   };
   return { ok: true, design };
 }

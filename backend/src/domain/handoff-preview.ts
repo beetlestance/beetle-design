@@ -2,6 +2,7 @@
    into it. Design text cannot end the element it is in, and the page's own policy admits no other script. */
 import {
   previewSlots,
+  type DesignFile,
   type DesignTokens,
   type PreviewData,
   type PreviewScreen,
@@ -39,12 +40,18 @@ function folder(files: Files, prefix: string, extension: string): Record<string,
   return Object.fromEntries(paths.map((p) => [p.slice(prefix.length, -extension.length), files.get(p) ?? '']));
 }
 
+const moveOf = (files: Files) => {
+  const { move } = parsed<DesignFile>(files, 'design/design.json');
+  return move === undefined ? {} : { move };
+};
+
 function dataOf(data: HandoffParts['data'], name: string, files: Files): PreviewData {
   const { all, skins } = parsed<DesignTokens>(files, 'design/tokens.json');
   const fixtures = Object.keys(folder(files, 'design/fixtures/', '.json'));
   return {
     name,
     version: data.version.name,
+    ...moveOf(files),
     skins: data.skins,
     viewports: data.viewports,
     profiles: data.profiles,

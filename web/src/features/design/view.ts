@@ -76,7 +76,11 @@ export function useQueryChange() {
   const change = useCallback(
     // From the address itself: the router's own copy is a render behind during quick presses.
     (next: Change, replace = true) =>
-      setParams(withQuery(new URLSearchParams(window.location.search), next), { replace }),
+      // The entry's own state stays, such as how far Play has come (usePlay.ts).
+      setParams(withQuery(new URLSearchParams(window.location.search), next), {
+        replace,
+        state: (window.history.state as { usr?: unknown } | null)?.usr,
+      }),
     [setParams],
   );
   return [params, change] as const;

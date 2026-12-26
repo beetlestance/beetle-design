@@ -2,7 +2,7 @@
    of its states cannot be drawn. It follows the live frame (web/frame/render.ts) without content: a
    component that is missing, or a state that opens an element the page does not have. */
 import type { DesignStates } from '@beetle-design/contracts';
-import { textKeyOf } from '@beetle-design/contracts/attributes';
+import { PROP_PREFIX, textKeyOf } from '@beetle-design/contracts/attributes';
 import { elementsOf, type Element } from './design-html.js';
 
 export type Files = ReadonlyMap<string, string>;
@@ -21,6 +21,8 @@ export interface Parts {
   bound: { list: string | null; key: string; full?: string }[];
   /** The objects `data` reads from, as whole keys; in a list's rows also as the row names them. */
   data: { path: string; row: { list: string; path: string } | null; file: string; line: number }[];
+  /** The `data-go` and `data-move` that read a property of a use, as it gives them. */
+  links: { file: string; line: number; name: string; value: string }[];
   /** Why no state of it can be drawn. */
   problem?: string;
 }
@@ -48,6 +50,8 @@ interface At {
   stands: string[];
   /** What the use of this component gives its slots. */
   given: Map<string, { slot: Element; from: At }>;
+  /** The use that placed this component, and the file it is written in. */
+  placedBy?: { use: Element; file: string };
 }
 
 const within = (outer: readonly string[], chain: readonly string[]) => outer.every((step, i) => chain[i] === step);
@@ -71,6 +75,16 @@ function dataAt(use: Element, at: At, data: string): Parts['data'][number] {
   };
 }
 
+/** A link of a component that its use fills. */
+function linked(parts: Parts, el: Element, { placedBy }: At) {
+  for (const name of ['data-go', 'data-move']) {
+    const written = el.attrs.get(name);
+    if (!placedBy || !written?.startsWith(PROP_PREFIX)) continue;
+    const value = placedBy.use.attrs.get(written.slice(PROP_PREFIX.length));
+    if (value !== undefined) parts.links.push({ file: placedBy.file, line: placedBy.use.line, name, value });
+  }
+}
+
 const slotsOf = (use: Element, from: At) =>
   new Map(
     use.children.filter((c) => c.tag === 'bd-slot').map((slot) => [slot.attrs.get('name') ?? '', { slot, from }]),
@@ -85,7 +99,7 @@ function addressed(parts: Parts, el: Element, { file, use, stands, row }: At) {
 }
 
 function readerOf(files: Files) {
-  const parts: Parts = { components: new Set(), ids: new Set(), addresses: new Map(), bound: [], data: [] };
+  const parts: Parts = { components: new Set(), ids: new Set(), addresses: new Map(), bound: [], data: [], links: [] };
   let placed = 0;
   const parsed = new Map<string, Element[]>();
   const elementsIn = (path: string, text: string) => {
@@ -124,14 +138,14 @@ function readerOf(files: Files) {
     const address = at.use === null || use.id === undefined ? null : `${at.use}${use.id}`;
     const inside = address === null ? null : `${address}/`;
     const stands = address === null ? at.stands : [...at.stands, address];
-    visit(root, { ...at, file, chain, depth: at.depth + 1, use: inside, stands, given: slotsOf(use, at) });
+    const placedBy = { use, file: at.file };
+    visit(root, { ...at, file, chain, depth: at.depth + 1, use: inside, stands, given: slotsOf(use, at), placedBy });
   };
 
-  /** A slot's place in a component: what the use gives it, else its own content. */
+  /** A slot: what the use gives it, else its own content; a list around it stays, within its `data`. */
   const slot = (el: Element, at: At): void => {
     const found = at.given.get(el.attrs.get('name') ?? '');
     if (!found) return el.children.forEach((child) => visit(child, at));
-    // A list around the slot is around what fills it, unless that is written outside its `data`.
     const row = at.row && within(at.row.chain, found.from.chain) ? at.row : found.from.row;
     return found.slot.children.forEach((child) => visit(child, { ...found.from, stands: [], row }));
   };
@@ -139,6 +153,7 @@ function readerOf(files: Files) {
   /** What an element binds; answers where what is inside it is read. */
   const note = (el: Element, at: At): At => {
     addressed(parts, el, at);
+    linked(parts, el, at);
     let inside = { ...at, stands: [] as string[] };
     for (const [name, key] of el.attrs) {
       if (!binds(name, key)) continue;

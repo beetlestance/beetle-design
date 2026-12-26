@@ -34,6 +34,7 @@ import './styles/tree.css';
 import './styles/menu.css';
 import './styles/message.css';
 import './styles/uploads.css';
+import './styles/prototype.css';
 import { App } from './app/App.js';
 
 const root = document.getElementById('root');

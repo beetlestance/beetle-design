@@ -1,5 +1,13 @@
 import { QueryCache, QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { createBrowserRouter, Navigate, Outlet, RouterProvider, useLocation, type RouteObject } from 'react-router-dom';
+import {
+  createBrowserRouter,
+  matchPath,
+  Navigate,
+  Outlet,
+  RouterProvider,
+  useLocation,
+  type RouteObject,
+} from 'react-router-dom';
 import { NoAccess } from '../components/NoAccess.js';
 import { TooSmall, useTooSmall } from '../components/TooSmall.js';
 import { UpgradeNotice } from '../components/UpgradeNotice.js';
@@ -7,6 +15,7 @@ import { ConsentPage } from '../features/consent/ConsentPage.js';
 import { OldDirections } from '../features/directions/OldDirections.js';
 import { DesignScreen } from '../features/design/DesignScreen.js';
 import { Home } from '../features/home/Home.js';
+import { FlowScreen, flowPath } from '../features/prototype/FlowScreen.js';
 import { Installation } from '../features/installation/Installation.js';
 import { OrganisationPage } from '../features/organisation/OrganisationPage.js';
 import { RefusedUpload } from '../features/home/RefusedUpload.js';
@@ -23,14 +32,31 @@ function ToChecks() {
   return <Navigate replace to={{ pathname: '../checks', search }} relative="path" />;
 }
 
+const FLOWS = '/projects/:project/design/flows/:flow';
+
+/** Play that came from a flow's link, at its flow's address: what a small window may show. */
+function flowOf(pathname: string, search: string): string | undefined {
+  const playing = matchPath('/projects/:project/design/screens/:screen', pathname)?.params;
+  const params = new URLSearchParams(search);
+  const flow = params.get('flow');
+  if (!playing?.project || !playing.screen || flow === null || params.get('run') !== '1') return undefined;
+  const at = new URLSearchParams({ screen: playing.screen });
+  const state = params.get('state');
+  if (state !== null) at.set('state', state);
+  return `${flowPath(playing.project, flow)}?${at.toString()}`;
+}
+
 /** Whoever has no role yet sees that and nothing else, at any address. A window too small for the
-    app says so instead of it, but for consent: and whoever is not signed in gets the sign-in card. */
+    app says so instead of it, but for consent and a flow's prototype: and whoever is not signed in
+    gets the sign-in card. */
 function Gate() {
   const session = useAccount().data;
   const small = useTooSmall();
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
   if (session?.role === 'none') return <NoAccess account={session.account} />;
-  const held = small && session !== undefined && pathname !== '/consent';
+  const flow = small && session !== undefined ? flowOf(pathname, search) : undefined;
+  if (flow !== undefined) return <Navigate replace to={flow} />;
+  const held = small && session !== undefined && pathname !== '/consent' && !matchPath(FLOWS, pathname);
   // The page is kept, so that what was typed is there when the window is wider again.
   return (
     <>
@@ -53,6 +79,7 @@ const pages: RouteObject[] = [
   { path: '/projects/:project/design/coverage', element: <ToChecks /> },
   { path: '/projects/:project/design/directions', element: <OldDirections /> },
   { path: '/projects/:project/design/screens/:screen', element: <DesignScreen view="review" /> },
+  { path: FLOWS, element: <FlowScreen /> },
   { path: '/uploads/:upload', element: <RefusedUpload /> },
   { path: '/sign-in/unavailable', element: <SignInUnavailable /> },
   { path: '/installation', element: <Installation /> },

@@ -583,6 +583,31 @@ export const designHandoffResponseSchema = {
       },
       "description": "Notes for the builder: what the product's own code must handle for the content these screens show, which the design's styles cannot."
     },
+    "flows": {
+      "type": "array",
+      "maxItems": 50,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "start"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "start": {
+            "type": "string"
+          }
+        }
+      },
+      "description": "The flows of flows.json that start on a screen of this handoff."
+    },
     "motions": {
       "type": "array",
       "maxItems": 100,
