@@ -308,8 +308,16 @@
   gap: var(--space-8);
   height: 34px;
 }
+/* A long note ("changed by Menu and Nav") is cut before the state's name is. */
+.st-tree .dz-stname {
+  flex: 1 0 auto;
+  max-width: 70%;
+}
 .st-tree .dz-fails {
-  flex: none;
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
   color: var(--body);
   font-weight: var(--weight-regular);
   white-space: nowrap;

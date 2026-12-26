@@ -58,11 +58,12 @@ function onlyPart(review: DesignReviewResponse, { by }: DesignReviewResponse['pa
   return only && !only.approval?.alone ? partKey(only) : undefined;
 }
 
-/** How many states each part alone changed, by `partKey`. */
+/** How many states each part alone changed and are still to be looked at there, by `partKey`: one
+    that keeps its approval through the part's is not. */
 export function statesUnder(review: DesignReviewResponse | undefined): Map<string, number> {
   const counts = new Map<string, number>();
   for (const change of review?.partChanges ?? []) {
-    const key = review && onlyPart(review, change);
+    const key = review && change.needs.length > 0 ? onlyPart(review, change) : undefined;
     if (key) counts.set(key, (counts.get(key) ?? 0) + 1);
   }
   return counts;

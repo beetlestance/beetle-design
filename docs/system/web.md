@@ -1108,7 +1108,9 @@ A state whose approval does not carry and that one component or Stylesheet page 
 Under **Changed**, Screens does not list it; a link at the end of the list, "5 more changed only by
 Button", opens the part in its section, where its row says "5 states" (`partStands.ts`). A state the
 screen itself changed, or that two or more parts did ("changed by Button and Tag"), stays listed. So
-does one never approved, and each state of a part approved alone ("changed by Button").
+does one never approved, and each state of a part approved alone ("changed by Button"). The row's count
+and the link leave out states whose approval stands again, so both go once the part is approved with
+them; those states stay off Screens.
 
 While comparing, a component or Stylesheet page is drawn as both versions have it
 (`PartCompare.tsx`): the component or its sheet at one scale, side by side, alone, swipe or
@@ -1137,8 +1139,8 @@ not the comments on screens that are gone. The choice is not in the link.
 
 Under that line, as in the one field, a search leaves the screens and states whose names hold every word typed, within the
 choice: a screen's name brings all its states, and "home add" its state. Enter goes to the first and
-Escape clears. Previous and next among screens still go through the choice, not the search. Under
-the line the search is not kept.
+Escape clears. Under the line, previous and next go through the choice, not the search, and the
+search is not kept.
 Pointing at the place between previous and next says what it counts: "over every screen", or "in this
 list" where the filter is on.
 
