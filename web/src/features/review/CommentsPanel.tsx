@@ -7,19 +7,9 @@ import { tip } from '../../components/HoverLabel.js';
 import { PanelTabs } from '../design/PanelTabs.js';
 import { at, CommentItem, shotLabel, type Actions } from './CommentItem.js';
 import type { Case, ReviewModel, Shot } from './model.js';
-import {
-  decisionNote,
-  isOpen,
-  markOf,
-  STATUS_LABEL,
-  type ReviewCase,
-  type ReviewComment,
-  type Status,
-} from './reviewState.js';
+import { decisionNote, isOpen, markOf, type ReviewCase, type ReviewComment, type Status } from './reviewState.js';
 import { Message } from '../../components/Message.js';
-import { PRESS_TO_COMMENT } from '../../components/words.js';
-
-const counted = (n: number, what: string) => `${n} ${what} ${n === 1 ? 'comment' : 'comments'}`;
+import { PRESS_TO_COMMENT, standingSaid } from '../../components/words.js';
 
 /** "Changes requested · 2 open comments", "Approved · Owner · 3 May", and so on. */
 function said({ entry, status, people }: StatusProps): string {
@@ -27,9 +17,7 @@ function said({ entry, status, people }: StatusProps): string {
     const by = entry.decidedBy && personOf(people, entry.decidedBy).name;
     return ['Approved', by, at(entry.decidedAt)].filter(Boolean).join(' · ');
   }
-  const label = `${STATUS_LABEL[status][0]?.toUpperCase()}${STATUS_LABEL[status].slice(1)}`;
-  const n = entry.comments.filter(status === 'fixed' ? (c) => c.status === 'fixed' : isOpen).length;
-  return n && status !== 'undecided' ? `${label} · ${counted(n, status === 'fixed' ? 'fixed' : 'open')}` : label;
+  return standingSaid(status, entry.comments.filter(status === 'fixed' ? (c) => c.status === 'fixed' : isOpen).length);
 }
 
 /** The approval that a comment has ended since. */

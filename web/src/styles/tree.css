@@ -56,7 +56,11 @@
   text-align: left;
   cursor: pointer;
 }
-.st-pick:hover,
+.st-pick[aria-disabled='true'] {
+  opacity: 0.4;
+  cursor: default;
+}
+.st-pick:not([aria-disabled='true']):hover,
 .st-pick[aria-expanded='true'] {
   background: var(--hover);
 }

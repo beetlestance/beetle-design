@@ -115,9 +115,9 @@ export function FindingsPanel({
         <button
           type="button"
           className="icon-btn panel-x"
-          aria-label="Hide findings"
+          aria-label="Close the panel"
           onClick={onHide}
-          {...tip('Hide findings (h)')}
+          {...tip('Close the panel (h)')}
         >
           <span aria-hidden="true">×</span>
         </button>

@@ -26,7 +26,7 @@ export function GoneComments({ workspace, reviewing }: { workspace: ReadyWorkspa
   return (
     <section className="rv-comments dz-comments" aria-label="Comments on screens that are gone">
       <div className="thread-head">
-        <h2>On a screen that is gone</h2>
+        <h2>Gone screens</h2>
         <button
           type="button"
           className="icon-btn panel-x"

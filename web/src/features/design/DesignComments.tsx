@@ -12,7 +12,7 @@ import { isResolved, isUnfixed } from './places.js';
 import { unresolvedHere, type Reviewing } from './useReviewing.js';
 import type { ReadyWorkspace } from './workspace.js';
 import { Message } from '../../components/Message.js';
-import { PRESS_TO_COMMENT } from '../../components/words.js';
+import { PRESS_TO_COMMENT, standingSaid } from '../../components/words.js';
 
 interface PanelProps {
   workspace: ReadyWorkspace;
@@ -43,23 +43,17 @@ function Approval({ workspace, reviewing }: PanelProps) {
   );
 }
 
-const counted = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
-
 function ScreenStatus(props: PanelProps) {
   const { reviewing } = props;
   const { status, mine, earlier } = reviewing;
   // Approved at the version on view is said at the panel's foot; an earlier approval stays here.
   if (status === 'approved') return reviewing.approved ? null : <Approval {...props} />;
   const here = [...mine, ...earlier].map((p) => p.comment);
-  const said = {
-    changes: `Changes requested · ${counted(here.filter(isUnfixed).length, 'open comment')}`,
-    fixed: `Fixed, check it · ${here.filter((c) => c.status === 'fixed').length} to check`,
-    undecided: 'Not decided yet.',
-  }[status];
+  const n = here.filter(status === 'fixed' ? (c) => c.status === 'fixed' : isUnfixed).length;
   return (
     <p className={`cm-decision is-${status}`}>
       <span className="cm-dot" aria-hidden="true" />
-      <span>{said}</span>
+      <span>{standingSaid(status, n)}</span>
     </p>
   );
 }
