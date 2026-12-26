@@ -202,7 +202,8 @@ revision unless named, one case at a time. Nginx serves `index.html` for any pat
   Each saved comment's pin is a button ("Show comment N", every skin): it opens the comments
   panel on that comment, which takes focus, and the pin pulses once (`useCommentLinks.show`).
   A pin stands up and right of its point, its lower left edge touching it, kept on the picture.
-- **Comment box**: on a design, one field names the element, its id in grey beside it, and opens the
+- **Comment box**: 300 px wide, and what is wrong (a press with no element id, a failed save) is
+  said under its title. On a design, one field names the element, its id in grey beside it, and opens the
   menu of the others; on a screenshot the pin itself shows the place, so the box says nothing of it.
   It is at the bottom middle until something is chosen. Then it stands 8 px from it
   (right, else left, above, below) between the top and bottom bars, clear of the side panels
@@ -367,7 +368,8 @@ them, and let go five minutes after nothing does (`data.ts`).
 - **Comments** ([stored per item](designs.md#comments-and-decisions)): the right panel (`t`; its
   button counts the open ones) has the tabs Comments and Findings. Comments lists the screen's,
   numbered as their pins are. The selected one (`?comment=`) shows its element and tag, offset,
-  screen file and the browser it was seen in.
+  screen file and the browser it was seen in. Each comment, here and in Review of screenshots, shows
+  its [history](review.md#history), with **Reply** and, on a fixed one, Resolve and Reopen.
   A press on the live page pins the element under it (`c` offers the elements on
   screen as a list, the keyboard way; an empty list says both); pins follow the element through skins, viewports and content
   and are hidden in Inspect and Play. A pin sits on the top right corner of its element, half outside it and
@@ -404,15 +406,19 @@ them, and let go five minutes after nothing does (`data.ts`).
   **Download .zip**. **Include the N screens not approved** asks for `screens=all`. Every role has it.
   Above 600 px what follows the list has its heading beside it, so the dialog keeps its height.
 - **Compare** (`?against=<version>`): from the dock's Compare, or "Compare with vN" under a named version in the picker,
-  the two versions live side by side with a rail. After's caption ends with what the pages draw differently
-  (**Changed · N regions**). **Changed in the files** lists elements (from
+  the two versions live side by side, between Review's [screens list](#the-screens-line) and its right
+  panel. After's caption ends with what the pages draw differently (**Changed · N regions**). The right
+  panel has a third tab, **Changes** (`panel=changes`), only while comparing and on view when
+  comparing starts, counting what its two lists hold. Comments and Findings are Review's, for the
+  state on view, and the panel's foot approves it; nothing is commented on, inspected or played.
+  Content offers the design's own alone: Break UI's sets and the conditions are not for two versions.
+  **Changed in the files** lists elements (from
   [`changes`](designs.md#editing-api-agents)), token values and files. **Looks different** lists what
   the two pages on view draw differently, whatever changed it: size, place, colours, border, radius,
-  text size and weight, shadow and opacity, and elements only one of them has. Below 1240 px the
-  rail is a sheet, opened by the dock's panel button. A list's rows are one
-  line. Left out is what only follows: an element moved by its parent or a neighbour, a text style
+  text size and weight, shadow and opacity, and elements only one of them has. Left out is what only follows: an element moved by its parent or a neighbour, a text style
   taken from its parent. Choosing a line (`sel`: a number in the files, `file#id` in the second list; `j`/`k`) outlines the element in both; one from the
-  files also shows its screen and state. Escape, or the dock's Compare again, returns. The dock has
+  files also shows its screen and state; a state picked in the screens list, or a comment, clears the
+  choice. Escape, or the dock's Compare again, returns. The dock has
   the [ways of comparing](#ways-of-comparing-live-pages): Alone is After only, and Before is still
   drawn out of sight so that what looks different is measured.
 - **Variants**: the dock's Compare again, [above](#compare-on-variants).
@@ -420,7 +426,7 @@ them, and let go five minutes after nothing does (`data.ts`).
   the combination on view ([below](#checks)), by check, each finding outlined on the live page in
   its severity's colour. The selected one (`?finding=`) is scrolled to, outlined strongly and shows
   its severity, measurement, rule and file. The panel shares its place with Comments; `?panel=`
-  is `comments`, `checks` or `none`. It also has [Break UI](#break-ui), and its count and the button's
+  is `comments`, `checks`, `changes` while comparing, or `none`. It also has [Break UI](#break-ui), and its count and the button's
   add Break UI's findings to the checks'.
 - **Checks** (`/design/checks`): [the same list as the screenshots'](#the-checks-list). Each claimed
   combination is loaded once per version, one after another in one hidden frame (a new one after a
@@ -556,7 +562,8 @@ design is the newest version.
   opens that state.
 - Each has its name, sentence, comment count for the screen (which puts it in focus) and, for a
   project Admin, **Pick** where it changes the screen. **Open**, or a press on its page or name, shows it alone,
-  with **All variants** to go back. A press on a page comments only there, or beside the others once
+  with **All variants** to go back. A variant without the screen on view says so, with **Open all screens**,
+  which shows it alone. A press on a page comments only there, or beside the others once
   `c` has started a comment on the one in focus.
 - The right panel is Review's Comments and Findings for the one in focus, on this screen. Its foot
   Approve is off there: a screen is approved in Review.
@@ -699,6 +706,11 @@ sorted break keep the name.
 - Review checks the combination on view. Checks, while open, checks every
   combination that loads: at each viewport in the first skin, and colours only (contrast, tones,
   colour tokens) in each other skin at the widest viewport.
+- Two warnings are read from the files, not the page (`componentProblems.ts`): a component no
+  screen uses, listed under a **Components** row, and a screen's markup that copies a component
+  instead of using it. A copy is said only where the elements, their classes and their order are the
+  template's, the template's outermost element has a class, it has at least three elements or is a
+  control, it has no slot, and no second component fits.
 - One line per rule and element of a screen; a value no token gives is one line for all its
   elements. An element without a `data-id` counts for the nearest one around it.
 - A tab in the background waits. A check that does not answer in 30 s is "not checked" with **Check again**, never clean.
@@ -926,10 +938,60 @@ descriptions, examples and defaults), or when a bug's comment is resolved. A fin
 is sorted alone. Checks' **Sorted** (`?sorted=1`) lists every answer, says which no longer hold,
 links a bug's comment, and has **Undo**. A link to a sorted finding says how it was sorted.
 
+### Components in Review
+
+A design with components has two [folding sections](#folding-sections) in its Review's side panel,
+**Screens** and **Components**. The Components list (`features/design/componentSection.tsx`) has
+a row for each component, the same row as a state's (`componentRows.ts`): a mark, red for an open
+comment, amber for a fix to check, blue for changed, hollow for nothing; at the end the word
+("fixed", "changed") or the number of open comments, and only where there is neither the screens that
+use it ("3 screens" or "unused"), which are else in the row's hover label. **Changed** is a component
+whose own file, or the file of one it places, differs from the last named version's, the version the
+screens are held against (`changed/components.ts`); styles and tokens do not mark it. Over the list a
+search, and in the heading the screens' filter (**All**, **Open comments**, **Fixed, check it**,
+**Changed**; no approval) and a sort by **Name** or **Most used** (`?sort=uses`). Previous, next, `j`
+and `k` go through what the filter and the search list: from a component not listed they go to the
+nearest, and only how many are listed is said. Opening the section changes nothing on the stage.
+
+A component picked (`?component=<name>`; a state picked takes the stage back) stands alone on the
+stage (`ComponentReview.tsx`, `componentBoard.ts`), live, in the theme, size and content chosen:
+each kind the design's screens use, with its label and number of uses, at most 12, and how many
+more. A kind is what a use's properties change of the look: those that a style selects on
+(`[data-prop-…]`, by the values it names), and those the template writes into a state attribute
+such as `disabled`; `hidden` only hides, so it is no kind and a kind is drawn without it. A label is
+in words where the property and value read as words, else as written (`v5=13`). Other properties are
+content. A kind is drawn from one of its uses, resolved where it stands (`componentResolve.ts`):
+its `data`, its list row, what the component around it says and what its slots are given. A use that
+does not draw by itself gives way to the next; a kind none of whose uses draws is left out and
+counted in the caption. A state that opens it opens it. Comments are the
+component's ([designs](designs.md#comments-on-a-component)). It has no status, **Approve**,
+findings, Inspect, Play or Compare.
+
+A kind's cell is at least as wide as its label, and cells wrap to rows. The frame keeps the chosen
+size's width, so the design is the one of that size; **Fit** scales to what is drawn, not to the page
+(`useDrawingSize.ts`): 1:1 or more unless it does not fit, up to 2x. Width, 1:1 and zoom keep their
+meaning.
+
+The uses are read from the screens' markup as the frame expands it (`componentUses.ts`), a list's
+rows counted from the profile's fixture, once for a version and profile, after the page has drawn.
+
+In Inspect a part a component draws names the component (press it to open it) and **Used on N
+screens**, which folds open to each screen with how often, a press opening it. The other uses on the
+page are outlined with a dashed line, and the chosen part is named "Button · used on 3 screens".
+
+### Folding sections
+
+`components/RailSections.tsx`: any number of sections in a fixed order, one open. Those after it
+stand at the bottom of the panel above previous and next, those before it at the top, and only the
+open one's list scrolls. A heading has a chevron, the name and a count, and its control only while
+open; Screens keeps its waiting badge when folded. The open one is in the link (`?list=`). A design
+without components, screenshot Review and Compare on variants have no sections.
+
 ### The Screens line
 
 The side panel of a design's Review, a screenshot Review and Compare on variants has one line over
-its list: **Screens** and a filter icon (`components/ScreensLine.tsx`). Its menu, **Show**, opens
+its list: **Screens** and a filter icon (`components/ScreensLine.tsx`), which in a design with
+components is that [section's heading](#folding-sections). Its menu, **Show**, opens
 beside the panel as Theme's does, by resting on the icon too: **All**, then **Open comments**,
 **Fixed, check it**, **Changed**, **Approve again** and **Not decided**, each with its number of
 states. A choice with none is left out unless it is chosen. Filtered, the line reads
@@ -939,6 +1001,8 @@ not the comments on screens that are gone. The choice is not in the link.
 Under the line a search leaves the screens and states whose names hold every word typed, within the
 choice: a screen's name brings all its states, and "home add" its state. Enter goes to the first and
 Escape clears. Previous and next still go through the choice, not the search. The search is not kept.
+Pointing at the place between previous and next says what it counts: "over every screen", or "in this
+list" where the filter is on.
 
 A press on a screen whose states show folds them, and its row then stands for the state on view;
 another press, going to another state or choosing another filter or search opens them again.

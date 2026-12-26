@@ -13,8 +13,9 @@ import { askFor, useKeptChanges } from '../results.js';
 import { useDesignReview } from '../reviewData.js';
 import { labelOfId } from '../versions.js';
 import type { Workspace } from '../workspace.js';
+import { useChangedComponents } from './components.js';
 import { planOf, type Plan, type Unit } from './plan.js';
-import { changesSoFar, compareAll, sameState, subscribe, type Asker } from './run.js';
+import { changesSoFar, compareAll, sameAmong, subscribe, takenIn, type Asker } from './run.js';
 
 export interface Changed {
   /** Undefined when there is no earlier named version. */
@@ -28,6 +29,8 @@ export interface Changed {
         unread: Set<string>;
         /** Something is still being drawn or read. */
         settling: boolean;
+        /** The components that differ; undefined while the versions are being read. */
+        components: ReadonlySet<string> | undefined;
       }
     | undefined;
   /** What this browser knows of each `screen/state` approved at an earlier version, held against
@@ -103,7 +106,7 @@ function usePlans(workspace: Workspace, pairs: [string, Set<string> | null][]) {
 }
 
 const unitsOf = (plan: Plan) =>
-  [...plan.screens].flatMap(([screen, s]) => [...s.states.values()].map((units) => ({ screen, units })));
+  [...plan.screens].flatMap(([screen, s]) => [...s.states.values()].flat().map((units) => ({ screen, units })));
 
 /** The state on view first where it is said, then its screen, then those approved earlier, then the
     rest. */
@@ -160,10 +163,12 @@ function sinceOf(project: string, plan: Plan) {
   let settling = false;
   const add = (screen: string, state: string) => screens.set(screen, (screens.get(screen) ?? new Set()).add(state));
   for (const place of plan.outright) add(...(place.split('/') as [string, string]));
-  for (const [screen, { changed, states }] of plan.screens) {
+  const taken = takenIn(project, plan);
+  for (const [screen, { reshaped, lost, states }] of plan.screens) {
+    const changed = reshaped || lost.some((place) => !taken.has(place));
     if (changed && !screens.has(screen)) screens.set(screen, new Set());
-    for (const [state, units] of states) {
-      const same = sameState(project, units);
+    for (const [state, against] of states) {
+      const same = sameAmong(project, against);
       if (same === false) add(screen, state);
       if (same === null) unread.add(`${screen}/${state}`);
       settling ||= same === undefined;
@@ -177,7 +182,9 @@ function verdictOf(project: string, plan: Plan | undefined, screen: string, stat
   const found = plan.screens.get(screen);
   if (!found) return 'same';
   if (found.reshaped || plan.outright.has(`${screen}/${state}`)) return 'differs';
-  const same = sameState(project, found.states.get(state) ?? []);
+  const against = found.states.get(state);
+  if (!against) return 'same';
+  const same = sameAmong(project, against);
   if (same === false) return 'differs';
   if (same === undefined) return 'comparing';
   return same === null ? 'unread' : 'same';
@@ -211,6 +218,7 @@ export function useChanged(workspace: Workspace): Changed {
   const ready = loaded(coverage);
   const earlier = direction ? [] : approvedEarlier(workspace, review);
   useDrawing('design', { project, plans, ready, approved: earlier.map((d) => d.screen).join('/') });
+  const components = useChangedComponents(workspace, previous);
   const drawn = useSyncExternalStore(subscribe, changesSoFar);
   const kept = useKeptChanges();
   // Every state is gone through, so only when what is known of them may have changed.
@@ -223,6 +231,6 @@ export function useChanged(workspace: Workspace): Changed {
     if (previous === undefined) return { since: undefined, approvals, moved };
     const plan = planFor(previous);
     const found = plan ? sinceOf(project, plan) : { screens: new Map(), unread: new Set<string>(), settling: true };
-    return { since: { label: labelOfId(answer.versions, previous), ...found }, approvals, moved };
-  }, [project, plans, previous, review, answer, version.id, direction, drawn, kept]);
+    return { since: { label: labelOfId(answer.versions, previous), ...found, components }, approvals, moved };
+  }, [project, plans, previous, review, answer, version.id, direction, drawn, kept, components]);
 }

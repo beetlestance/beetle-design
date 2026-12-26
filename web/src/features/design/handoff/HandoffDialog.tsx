@@ -45,7 +45,7 @@ function Screen(props: { screen: HandoffScreen; version: string; out: boolean; o
 function Screens({ choice, version, onChange }: { choice: Choice; version: string; onChange: () => void }) {
   const { query, screens, chosen, rest, all, setIncluded } = choice;
   const unresolved = (query.data?.comments ?? []).filter((c) => c.status === 'open' || c.status === 'reopened');
-  const openOf = (screen: string) => unresolved.filter((c) => c.screen === screen).length;
+  const openOf = (screen: string) => unresolved.filter((c) => c.screen === screen && !c.component).length;
   return (
     <section>
       <h3>

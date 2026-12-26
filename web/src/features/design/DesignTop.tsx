@@ -130,14 +130,16 @@ function Screens({ workspace, screen, go }: { workspace: Workspace; screen: stri
 
 /** Screens named by the view, with what it says of each. One screen is only named. */
 export interface Choices {
+  /** What the menu lists; screens, unless said. */
+  heading?: string;
   current: string;
   list: ScreenChoice[];
   onPick: (id: string) => void;
 }
 
 function Chosen({ choices }: { choices: Choices }) {
-  const { current, list, onPick } = choices;
-  if (list.length > 1) return <ScreenMenu screens={list} current={current} label={current} onPick={onPick} />;
+  const { current, list, onPick, heading } = choices;
+  if (list.length > 1) return <ScreenMenu {...{ current, onPick, heading }} screens={list} label={current} />;
   return (
     <>
       <span className="crumb-sep" aria-hidden="true">
@@ -184,7 +186,7 @@ export function DesignTop(props: {
 }) {
   const { workspace, view, screen, at, children, screens } = props;
   const state = at?.key.split('/')[1];
-  const go = useGo(workspace, screens?.current ?? screen, state);
+  const go = useGo(workspace, screen ?? screens?.current, state);
   const compare = useCompare(workspace, screen);
   const handoff = useHandOff(workspace);
   const guide = useGuide(false, 0, DESIGN_STEPS);

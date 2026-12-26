@@ -42,7 +42,8 @@ const groupedBy = (comments: Placed[], key: (p: Placed) => string) => {
 /** Every comment is placed and indexed by screen and state once. */
 function standings(design: Design, review: DesignReviewResponse | undefined) {
   const all = (review?.comments ?? []).map((c) => placedIn(design, c));
-  const here = all.filter((p) => p.lacks !== 'screen');
+  // One on a component counts on no screen.
+  const here = all.filter((p) => p.lacks !== 'screen' && p.comment.component === undefined);
   const onScreen = groupedBy(here, (p) => p.spot.screen);
   const inState = groupedBy(here, (p) => `${p.spot.screen}/${p.spot.state}`);
   const screen = (id: string): Stood => ({

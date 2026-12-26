@@ -66,8 +66,20 @@ export const isOwnOpen = (comment: ReviewComment, you: string | undefined) => co
 const ownOpen = (to: string) => (comment: ReviewComment, file: ReviewFile) =>
   isOwnOpen(comment, file.you) ? undefined : `That comment is now ${comment.status}, so it can no longer be ${to}.`;
 
-/** Resolve or reopen a fixed comment, or resolve an open one: the author or an Admin, as the panel offers it. */
-export function moveComment(caseId: string, commentId: string, to: 'resolved' | 'reopened'): ReviewEdit {
+/** The history with one more step of the writer's; the installation stamps it. */
+const said = (comment: ReviewComment, kind: 'replied' | 'reopened', text: string) => [
+  ...(comment.history ?? []),
+  { kind, text },
+];
+
+/** Resolve or reopen a fixed comment, or resolve an open one: the author or an Admin, as the panel offers it.
+    `reason` is what is still wrong. */
+export function moveComment(
+  caseId: string,
+  commentId: string,
+  to: 'resolved' | 'reopened',
+  reason?: string,
+): ReviewEdit {
   return changed(
     caseId,
     commentId,
@@ -75,9 +87,17 @@ export function moveComment(caseId: string, commentId: string, to: 'resolved' | 
       comment.status === 'fixed' || (to === 'resolved' && isOpen(comment))
         ? undefined
         : `That comment is now ${comment.status}, so it can no longer be ${to}.`,
-    (comment) => ({ ...comment, status: to }),
+    (comment) => ({ ...comment, status: to, ...(reason && { history: said(comment, 'reopened', reason) }) }),
   );
 }
+
+export const replyComment = (caseId: string, commentId: string, text: string): ReviewEdit =>
+  changed(
+    caseId,
+    commentId,
+    (comment) => (comment.status === 'resolved' ? 'That comment is now resolved, so it takes no reply.' : undefined),
+    (comment) => ({ ...comment, history: said(comment, 'replied', text) }),
+  );
 
 export const rewriteComment = (caseId: string, commentId: string, text: string): ReviewEdit =>
   changed(caseId, commentId, ownOpen('edited'), (comment) => ({ ...comment, text }));

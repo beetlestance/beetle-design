@@ -6,7 +6,7 @@ at `GET /api/v1/cli` with the installation's address written in, and each releas
 
 - `main.ts`: reads the arguments, runs a command, prints the answer; every failure ends here.
 - `commands.ts`: one entry per API operation. `coverage.ts` fails the build when an operation of
-  `contracts/operations.json` has no entry.
+  `contracts/operations.json` has no entry. `comment-commands.ts` holds those on a design's comments.
 - `call.ts`: an entry's arguments as one HTTP request. `http.ts`: sends it with the token.
 - `settings.ts`: which installation, project and token; where they are kept.
 - `update.ts`: replacing itself with the installation's version, or naming Homebrew's way.

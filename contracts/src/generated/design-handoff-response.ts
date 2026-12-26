@@ -489,6 +489,17 @@ export const designHandoffResponseSchema = {
               }
             }
           },
+          "component": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{0,39}$",
+            "description": "For a comment on a component, the component: screen and state say only where its content came from."
+          },
+          "variant": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "Which kind of the component was looked at: the properties that tell it apart, such as kind=quiet."
+          },
           "madeOn": {
             "oneOf": [
               {
@@ -565,6 +576,54 @@ export const designHandoffResponseSchema = {
               }
             ],
             "description": "For a fixed one, the named version with the fix; null for a checkpoint. Not confirmed yet."
+          },
+          "history": {
+            "type": "array",
+            "maxItems": 200,
+            "description": "What was done with the comment since it was made, oldest first, without who did it.",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "kind"
+              ],
+              "properties": {
+                "kind": {
+                  "enum": [
+                    "fixed",
+                    "reopened",
+                    "replied",
+                    "resolved"
+                  ]
+                },
+                "from": {
+                  "enum": [
+                    "person",
+                    "agent"
+                  ]
+                },
+                "at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "text": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 4000
+                },
+                "fixedIn": {
+                  "oneOf": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "string",
+                      "pattern": "^v[1-9][0-9]{0,5}$"
+                    }
+                  ]
+                }
+              }
+            }
           },
           "text": {
             "type": "string",

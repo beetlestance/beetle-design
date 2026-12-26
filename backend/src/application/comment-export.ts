@@ -9,6 +9,7 @@ import {
   type ExportList,
   type ExportReport,
 } from '../domain/comment-export.js';
+import { historyOf } from '@beetle-design/contracts';
 import { exportPlaces, type ExportPlaces, type ShotPlace } from '../domain/export-places.js';
 import { hasMarkup } from '../domain/export-text.js';
 import { legacyOwner, peopleOf } from '../domain/people.js';
@@ -56,6 +57,16 @@ interface Context {
 /** The shot's skin and viewport labels: from the revision the comment was made on, else the one under review. */
 const labelsOf = (place: ShotPlace | undefined) => ({ skin: place?.skin ?? null, viewport: place?.viewport ?? null });
 
+/** What was done with the comment since it was made. */
+function historyListed(comment: Found['comment']) {
+  const history = historyOf<NonNullable<ReviewComment['history']>[number]>(comment).map(({ kind, by, text }) => ({
+    kind,
+    ...(by !== undefined && { by }),
+    ...(text !== undefined && { text }),
+  }));
+  return history.length > 0 ? { history } : {};
+}
+
 /** A comment as export lists it: where it was made, and what its link can and cannot open. */
 function itemOf({ caseId, comment }: Found, context: Context): ExportItem {
   const label = context.labels.get(comment.revision);
@@ -72,9 +83,10 @@ function itemOf({ caseId, comment }: Found, context: Context): ExportItem {
     status: comment.status,
     by: comment.by ?? legacyOwner,
     text: comment.text,
+    ...historyListed(comment),
     removedRevision: removed,
     missingCapture: !removed && own?.case !== caseId,
-    plainText: hasMarkup(comment.text),
+    plainText: [comment.text, ...historyOf(comment).map((step) => step.text ?? '')].some(hasMarkup),
   };
 }
 
@@ -118,16 +130,14 @@ async function exportSource(deps: ExportDeps, projectId: string, revisionId: str
   const byCase = caseRank(context.current.caseOrder);
   // A stable sort: within a case, comments keep the review's own order.
   const ordered = found.sort((a, b) => byCase(a.caseId, b.caseId)).map((f) => itemOf(f, context));
+  const actors = ordered.flatMap((item) => [item.by, ...(item.history ?? []).flatMap((step) => step.by ?? [])]);
   const list: ExportList = {
     project,
     revision: { id: revision.id, label: revision.label },
     current: ordered.filter((item) => item.revision.id === revision.id),
     earlier: ordered.filter((item) => item.revision.id !== revision.id),
     excluded,
-    people: peopleOf(
-      ordered.map((item) => item.by),
-      await deps.directory(ordered.map((item) => item.by)),
-    ),
+    people: peopleOf(actors, await deps.directory(actors)),
   };
   return { ok: true, value: { list, ordered } };
 }

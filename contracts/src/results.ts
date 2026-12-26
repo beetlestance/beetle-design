@@ -16,7 +16,11 @@ export interface Compared {
   profile: string;
   skin: string;
   viewport: string;
+  /** The state's id in the earlier version, for one that moved there from another place. */
+  was?: string;
 }
 
-export const comparisonName = ({ before, after, screen, state, profile, skin, viewport }: Compared): string =>
-  ['s', COMPARE_RUN, before, after, screen, state, profile, skin, viewport].join('|');
+export const comparisonName = ({ before, after, screen, state, profile, skin, viewport, was }: Compared): string =>
+  ['s', COMPARE_RUN, before, after, screen, state, profile, skin, viewport, ...(was === undefined ? [] : [was])].join(
+    '|',
+  );

@@ -32,6 +32,10 @@ are a good place to try it.
   filter icon beside **Screens** lists only the open comments, the fixes to check, what changed or
   what is not decided, and its badge counts the comments and fixes to look at. **Export comments** is at its foot. The first button of the dock hides
   and shows the panel.
+  In a design with components the panel has two headings, **Screens** and **Components**; one is
+  open at a time, and the other stands as one line above or below it. A component picked stands
+  alone on the page in each kind the screens use, and takes comments of its own, which no screen's
+  status counts. It has no Approve.
 - **Top right:** in a project with a design, the Design / Implementation switch; then the screens:
   Review, [Matrix](/guides/matrix/) and [Checks](/guides/coverage-findings/) (`1` to `3`); the
   comments button (with the number still open), the findings button (with the number found), the

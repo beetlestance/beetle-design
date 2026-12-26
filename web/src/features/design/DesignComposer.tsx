@@ -37,7 +37,7 @@ function ElementPick({ design, reviewing, elements }: { design: Design; reviewin
     <MenuButton
       className="dz-on"
       aria-label={`Element: ${nameOf(hit)}, el:${hit.id}`}
-      menu={{ heading: 'Element', entries, place: 'below' }}
+      menu={{ heading: '', label: 'Element', entries, place: 'below' }}
     >
       <span className="dz-on-name">{nameOf(hit)}</span>
       <span className="dz-on-id">el:{hit.id}</span>
@@ -106,6 +106,7 @@ export function DesignComposer(props: { design: Design; reviewing: Reviewing; el
       }}
     >
       <h2>New comment</h2>
+      <Problems reviewing={reviewing} />
       {draft?.move && <MoveLine design={props.design} move={draft.move} play={reviewing.play} />}
       <ElementPick design={props.design} reviewing={reviewing} elements={elements} />
       <label htmlFor="design-comment">What should change here?</label>
@@ -117,7 +118,6 @@ export function DesignComposer(props: { design: Design; reviewing: Reviewing; el
         rows={4}
         onChange={(event) => setText(event.target.value)}
       />
-      <Problems reviewing={reviewing} />
       <div className="composer-foot">
         <button type="button" className="btn ghost" onClick={reviewing.close}>
           Cancel

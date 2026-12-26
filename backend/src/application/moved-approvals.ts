@@ -1,0 +1,211 @@
+/* A state that moved to another screen, or was renamed, and is drawn the same takes its approval
+   along (docs/system/designs.md#states-that-moved). Nothing is stored for the new place: it is
+   worked out from the kept comparisons each time it is asked for, so withdrawing it withdraws the
+   approval at the place it came from. */
+import { comparisonsFor, movedCarry, type Found } from '../domain/approval-carry.js';
+import { onState, stateKey, type ScreenStates, type StateDecision } from '../domain/design-review.js';
+import type { Place } from '../domain/moved-states.js';
+import { reviewStatus, type StatusComment } from '../domain/review-status.js';
+import type { DesignComment } from '@beetle-design/contracts';
+import {
+  carriedOver,
+  findings,
+  hashOf,
+  lapsedApprovals,
+  reader,
+  type CarryDeps,
+  type Lapsed,
+} from './carried-approvals.js';
+import { boundedCache } from './bounded-cache.js';
+import { comparisonOf } from './screen-comparison.js';
+import { screenStatesOf } from './state-decisions.js';
+
+type Deps = CarryDeps & Parameters<typeof screenStatesOf>[0];
+type Version = Parameters<typeof carriedOver>[2];
+
+interface Source {
+  decision: StateDecision;
+  place: Place;
+}
+
+/** One state at a new place, held against the states approved at one version. */
+interface Claim {
+  to: Place;
+  /** The states it could be; `names` are their comparisons, undefined when it cannot be one. */
+  could: { approved: Source | undefined; names: string[] | undefined }[];
+}
+
+/** A state approved and not since spoken against. */
+const stands = (decision: StateDecision, comments: readonly DesignComment[]) =>
+  reviewStatus(
+    decision,
+    comments.filter((c): c is DesignComment & StatusComment => onState(c, decision.screen, decision.state)),
+  ) === 'approved';
+
+interface Pair {
+  project: string;
+  from: string;
+  shown: string;
+}
+
+/** One state new since `from`: what each it could be was made of there, and the comparisons of it. */
+interface Move {
+  to: Place;
+  could: { place: Place; before: string; names: string[] | undefined }[];
+}
+
+/* A version's files never change, so neither do the moves between two. */
+const kept = boundedCache<string, Move[]>(10_000, (moves) => moves.length * 4 + 1);
+
+async function movesBetween(deps: Deps, { project, from, shown }: Pair): Promise<Move[]> {
+  const key = `${project}|${from}|${shown}`;
+  const known = kept.get(key);
+  if (known) return known;
+  const read = reader(deps, project);
+  const files = { before: await read(from), after: await read(shown) };
+  const found = await comparisonOf(key, async () => ({ ok: true, value: [files.before, files.after] as const }));
+  if (!found.ok) return [];
+  const moves = found.value.screens.flatMap(({ screen, after, moved = [] }) =>
+    moved.map(({ state, from: places }) => ({
+      to: { screen, state },
+      could: places.map(({ before, ...place }) => ({
+        place,
+        before,
+        names: comparisonsFor(files, { screen, state, from: place }, { before, after }),
+      })),
+    })),
+  );
+  kept.set(key, moves);
+  return moves;
+}
+
+/** What the states new since `from` could have been, with those of them approved there. */
+async function claimsFrom(deps: Deps, pair: Pair, approved: ReadonlyMap<string, StateDecision>): Promise<Claim[]> {
+  const read = reader(deps, pair.project);
+  const claims: Claim[] = [];
+  for (const { to, could } of await movesBetween(deps, pair)) {
+    const judged: Claim['could'] = [];
+    for (const { place, before, names } of could) {
+      const decision = approved.get(stateKey(place.screen, place.state));
+      // One approved at another version counts where its screen is the same in both.
+      const holds =
+        decision !== undefined &&
+        (decision.version === pair.from || (await hashOf(read, decision.version, place.screen)) === before);
+      judged.push({ approved: holds ? { decision, place } : undefined, names });
+    }
+    if (judged.some((c) => c.approved?.decision.version === pair.from)) claims.push({ to, could: judged });
+  }
+  return claims;
+}
+
+/** Every state new at `shown` that an approved state gone from its place may be. */
+async function claimsAt(
+  deps: Deps,
+  project: string,
+  shown: Version,
+  { decisions, comments }: Stored,
+): Promise<Claim[]> {
+  const has: ScreenStates = await screenStatesOf(deps, await deps.designs.version(project, shown.id));
+  const earlier = await carriedOver(deps, project, shown, decisions);
+  const approved = new Map(
+    earlier.filter((d) => stands(d, comments)).map((d) => [stateKey(d.screen, d.state), d] as const),
+  );
+  const gone = [...approved.values()].filter((d) => !has.get(d.screen)?.includes(d.state));
+  const claims: Claim[] = [];
+  for (const from of new Set(gone.map((d) => d.version)))
+    claims.push(...(await claimsFrom(deps, { project, from, shown: shown.id }, approved)));
+  return claims;
+}
+
+function foundOf(names: string[] | undefined, same: ReadonlyMap<string, boolean>): Found {
+  if (!names || names.some((name) => same.get(name) === false)) return 'differs';
+  return names.every((name) => same.get(name) === true) ? 'same' : 'unknown';
+}
+
+/** The approval a claim gives its new place; undefined when it gives none. `from` are the places
+    found to be drawn the same: what a withdrawal takes with it. */
+function carried({ to, could }: Claim, same: ReadonlyMap<string, boolean>) {
+  const judged = could.map((c) => ({ ...c, found: foundOf(c.names, same) }));
+  const verdict = movedCarry(judged.map(({ approved, found }) => ({ approved: approved !== undefined, found })));
+  if (verdict === 'none') return undefined;
+  const sources = judged.flatMap(({ approved, found }) =>
+    approved && found !== 'differs' ? [{ ...approved, found }] : [],
+  );
+  const found = sources.filter((s) => s.found === 'same');
+  // Nothing is said to wait for a comparison while only a less likely one is approved.
+  if (found.length === 0 && !judged[0]?.approved) return undefined;
+  // One drawn the same before one not compared yet, then the newest.
+  const [best] = (found.length > 0 ? found : sources).sort((a, b) =>
+    b.decision.decidedAt.localeCompare(a.decision.decidedAt),
+  );
+  if (!best) return undefined;
+  const decision: StateDecision = { ...best.decision, ...to };
+  return { decision, verdict, from: found.map((s) => s.place) };
+}
+
+export interface Stored {
+  /** One for each decided state (stateDecisions). */
+  decisions: readonly StateDecision[];
+  comments: readonly DesignComment[];
+}
+
+export interface Approvals extends Lapsed {
+  /** One for each decided state at the version: the stored ones, and those that came along with a
+      state that moved. */
+  decisions: StateDecision[];
+  /** Those that came along. */
+  moved: StateDecision[];
+}
+
+/** The approvals as they are at a version. */
+export async function approvalsAt(deps: Deps, project: string, shown: Version, stored: Stored): Promise<Approvals> {
+  const { lapsed, pending } = await lapsedApprovals(deps, project, shown, stored.decisions);
+  const claims = await claimsAt(deps, project, shown, stored);
+  const same = await findings(
+    deps,
+    project,
+    claims.flatMap((c) => c.could.flatMap((x) => x.names ?? [])),
+  );
+  const at = new Map(stored.decisions.map((d) => [stateKey(d.screen, d.state), d]));
+  const moved = new Map<string, StateDecision>();
+  for (const claim of claims) {
+    const found = carried(claim, same);
+    if (!found) continue;
+    const key = stateKey(claim.to.screen, claim.to.state);
+    const own = at.get(key);
+    // The place's own approval stands while it holds, and when it is the later one.
+    if (own && !moved.has(key) && (!lapsed.has(key) || own.decidedAt >= found.decision.decidedAt)) continue;
+    if (moved.has(key) && found.verdict !== 'holds') continue;
+    moved.set(key, found.decision);
+    at.set(key, found.decision);
+    lapsed.delete(key);
+    pending.delete(key);
+    if (found.verdict === 'pending') {
+      lapsed.add(key);
+      pending.add(key);
+    }
+  }
+  return { decisions: [...at.values()], moved: [...moved.values()], lapsed, pending };
+}
+
+/** The places the approvals of these states of a screen came from, at any of the versions. */
+export async function movedFrom(
+  deps: Deps,
+  project: string,
+  shown: readonly Version[],
+  { screen, state, ...stored }: Stored & { screen: string; state?: string | undefined },
+): Promise<Place[]> {
+  const places: Place[] = [];
+  for (const version of shown) {
+    const claims = (await claimsAt(deps, project, version, stored)).filter(
+      (c) => c.to.screen === screen && (state === undefined || c.to.state === state),
+    );
+    const same = await findings(
+      deps,
+      project,
+      claims.flatMap((c) => c.could.flatMap((x) => x.names ?? [])),
+    );
+    places.push(...claims.flatMap((claim) => carried(claim, same)?.from ?? []));
+  }
+  return [...new Map(places.map((p) => [stateKey(p.screen, p.state), p])).values()];
+}

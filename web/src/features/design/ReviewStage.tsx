@@ -6,6 +6,7 @@ import { PageCaption, sizeSaid } from '../../components/PageCaption.js';
 import { useSides } from '../sides/context.js';
 import type { Anchor, Condition, Hit, Rect } from '../../../frame/protocol.js';
 import { anchorsOf, FrameMarks, revealOf, type Marks } from './FrameMarks.js';
+import { useOtherUses, type OtherUses } from './otherUses.js';
 import { LiveFrame, type FrameResult } from './LiveFrame.js';
 import { InspectOverlay } from './InspectOverlay.js';
 import type { Inspecting } from './useInspect.js';
@@ -41,7 +42,7 @@ function captionOf(design: Design, look: Look, viewport: Viewport, { said, condi
 
 /** What the caption says of the version on screen; a project with no screenshots says which side
     this is here, having none to switch to. */
-function liveWords({ answer, version, older, updated, direction }: ReadyWorkspace, both: boolean): string {
+export function liveWords({ answer, version, older, updated, direction }: ReadyWorkspace, both: boolean): string {
   if (direction && direction.state !== 'open') return `${direction.state === 'used' ? 'Used' : 'Closed'} · read only`;
   const label = statusLabel(answer.versions, version);
   if (older) return `${label} · read only`;
@@ -52,7 +53,7 @@ function liveWords({ answer, version, older, updated, direction }: ReadyWorkspac
 
 /** In the page's place: why there is none. Only a page that was drawn and failed is worth another
     try; what the version's files lack stays lacking. */
-function NotLoading({ reason, onRetry }: { reason: string | null; onRetry: (() => void) | undefined }) {
+export function NotLoading({ reason, onRetry }: { reason: string | null; onRetry: (() => void) | undefined }) {
   return (
     <div className="dz-failed stage-note">
       <Message
@@ -100,9 +101,14 @@ const failureOf = (drawing: Drawing, result: FrameResult | undefined) => {
 const sizeOf = ({ width, height }: Viewport) => ({ width, height });
 
 /** The elements to ask the frame for: the marks', or the one inspected. */
-function anchorsIn(marks: Marks | undefined, inspect: Inspecting | undefined): Anchor[] | undefined {
+function anchorsIn(
+  marks: Marks | undefined,
+  inspect: Inspecting | undefined,
+  others: OtherUses | undefined,
+): Anchor[] | undefined {
   if (!inspect) return anchorsOf(marks);
-  return inspect.chosen ? [{ file: inspect.chosen.file, id: inspect.chosen.id }] : [];
+  if (!inspect.chosen) return [];
+  return [{ file: inspect.chosen.file, id: inspect.chosen.id }, ...(others?.anchors ?? [])];
 }
 
 const inspectLinks = (inspect: Inspecting | undefined) =>
@@ -176,6 +182,7 @@ export function ReviewStage(props: {
   const { result, setResult, rects, setRects, attempt, again } = useAnswer();
   const drawing = drawingOf(workspace.design, look);
   const failed = failureOf(drawing, result);
+  const others = useOtherUses(workspace.design, look, inspect?.chosen);
   return (
     <div className="dz-fit" ref={ref}>
       <figure className="dz-fig" style={{ width: viewport.width * scale }}>
@@ -200,7 +207,7 @@ export function ReviewStage(props: {
               onResult={setResult}
               onOpened={onOpened}
               {...playLinks(props, workspace.design)}
-              anchors={anchorsIn(marks, inspect)}
+              anchors={anchorsIn(marks, inspect, others)}
               reveal={revealOf(marks)}
               {...inspectLinks(inspect)}
               onRects={setRects}
@@ -211,7 +218,7 @@ export function ReviewStage(props: {
           {drawing.ok && marks && <FrameMarks {...{ marks, rects, scale, onSelect }} {...sizeOf(viewport)} />}
           {drawing.ok && inspect && (
             <InspectOverlay
-              {...{ inspect, rects, scale }}
+              {...{ inspect, rects, scale, others }}
               design={workspace.design}
               profile={look.profile}
               screen={look.screen.id}

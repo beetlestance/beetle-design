@@ -26,6 +26,7 @@ import { stateName, type ScreenDef, type StateDef } from './model.js';
 import { useDesignReview } from './reviewData.js';
 import { standingsOf, type Standing, type Stood } from './standing.js';
 import { ContentSelect } from './breakUi/ContentSelect.js';
+import { useComponentSection } from './componentSection.js';
 import { comboKey } from './useCoverage.js';
 import { carried, lookOf, screenPath, useQueryChange } from './view.js';
 import type { ReadyWorkspace } from './workspace.js';
@@ -112,6 +113,12 @@ function ownOf({ open, fixed }: Stood, differing: Set<string> | undefined): Reas
   ];
 }
 
+/** Comparing goes along too, with no change in the files chosen over the state picked. */
+function comparingIn(params: URLSearchParams) {
+  const against = params.get('against') ?? undefined;
+  return against === undefined ? {} : { against, way: params.get('way') ?? undefined, sel: 'none' };
+}
+
 /** The rows of the tree: the design's screens, then those only the implementation has. */
 function useRows(
   props: RailProps,
@@ -130,7 +137,7 @@ function useRows(
   const go = (id: string, change: Record<string, string>) => {
     // The panel and Inspect go along to the next screen.
     const kept = { panel: params.get('panel') ?? undefined, inspect: params.get('inspect') ?? undefined };
-    void navigate(screenPath(workspace.project, id) + carried(params, { ...kept, ...change }));
+    void navigate(screenPath(workspace.project, id) + carried(params, { ...kept, ...comparingIn(params), ...change }));
   };
   const fails = (at: ScreenDef, state: StateDef) =>
     at.profiles.some((p) => workspace.coverage.results.get(comboKey(at.id, state.id, p))?.ok === false);
@@ -190,13 +197,15 @@ function useRows(
   return [...own, ...others];
 }
 
-export function GoneLine(props: { count: number; open: boolean; onOpen: () => void }) {
-  const { count, open, onOpen } = props;
+export function GoneLine(props: { count: number; open: boolean; onOpen: () => void; parts?: boolean }) {
+  const { count, open, onOpen, parts = false } = props;
   return (
     <div className="st-foot">
       <button type="button" className="dz-gone st-row" aria-expanded={open} onClick={onOpen}>
         <span className="cm-dot" aria-hidden="true" />
-        {count === 1 ? '1 comment on a screen that is gone' : `${count} comments on screens that are gone`}
+        {count === 1
+          ? `1 comment on a ${parts ? 'component' : 'screen'} that is gone`
+          : `${count} comments on ${parts ? 'screens or components' : 'screens'} that are gone`}
       </button>
     </div>
   );
@@ -212,21 +221,25 @@ export function useDesignList(props: RailProps) {
   const screens = useRows(props, standings, review?.lapsedStates);
   const held = since && { ...since, unread: since.unread.size > 0 };
   const shown = choiceIn(screens, choice, held);
-  const steps = shown === 'all' || !props.steps ? props.steps : stepsThrough(screens, shown, true);
-  return { screens, since: held, choice: shown, onChoice: setChoice, steps, gone: standings.gone.length };
+  const own = shown === 'all' || !props.steps ? props.steps : stepsThrough(screens, shown, true);
+  const components = useComponentSection(props.workspace);
+  const steps = components.steps ?? own;
+  const list = { screens, since: held, choice: shown, onChoice: setChoice, steps, sections: components.sections };
+  const parts = standings.gone.some((p) => p.comment.component !== undefined);
+  return { ...list, gone: standings.gone.length, goneParts: parts };
 }
 
 type ListProps = Pick<RailProps, 'workspace' | 'goneOpen' | 'onGone'> & { list: ReturnType<typeof useDesignList> };
 
 export function DesignRailOf({ workspace, goneOpen = false, onGone, list }: ListProps) {
-  const { gone, ...tree } = list;
+  const { gone, goneParts, ...tree } = list;
   return (
     <ScreenTree
       {...tree}
       choices={CHOICES}
       badge
       selects={<Selects workspace={workspace} />}
-      foot={gone > 0 && onGone && <GoneLine count={gone} open={goneOpen} onOpen={onGone} />}
+      foot={gone > 0 && onGone && <GoneLine count={gone} open={goneOpen} onOpen={onGone} parts={goneParts} />}
     />
   );
 }

@@ -21,6 +21,8 @@ export function useFit(width: number, height: number) {
   const filled = Math.min(space.width / width, space.height / height);
   return {
     ref,
+    /** The room there is, under the caption. */
+    room: { width: space.width, height: Math.max(0, space.height - CAPTION) },
     scale: Math.max(0.05, scale),
     wide: Math.max(0.05, space.width / width),
     filled: Math.max(0.05, filled),

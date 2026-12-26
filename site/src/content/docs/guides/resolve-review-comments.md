@@ -34,8 +34,9 @@ The ETag records which version of the review you read; sending changes back need
 > the `revision` id, `shot` and `sha256` the reviewer saw, an optional `pin` in screenshot
 > pixels, and the `text`. Fix it. Then set `status` to `fixed` and add
 > `"resolution": { "revision": "<the label of the import with the fix>", "note": "<one line>" }`.
-> Change nothing else: do not add, delete or reword comments, and do not touch decisions,
-> `statuses` or `you`.
+> A comment's `history` says what was done with it: read it first. To ask or explain, append
+> `{ "kind": "replied", "text": "<your words>" }` to it. Change nothing else: do not add, delete or
+> reword comments or earlier steps, and do not touch decisions, `statuses` or `you`.
 
 A comment's `revision` is the installation's id for the revision the reviewer saw (32 hex
 characters). For the resolution's `revision`, write the label of the import that has the fix,
@@ -60,7 +61,12 @@ curl -fsS -X PUT -H "Authorization: Bearer $BEETLE_DESIGN_TOKEN" \
 The installation records the token and the time on every resolution. The Review screen
 compares each fixed comment's screenshot with the same shot in the revision you named, and
 says when it is still the one the reviewer commented on. The reviewer then resolves each
-fixed comment or reopens it.
+fixed comment or reopens it, saying what is still wrong.
+
+A reply never changes a comment's status and starts no agent. While an agent's reply is the last
+thing on a comment, the reviewer sees that it asks and waits for an answer. On a live design, reply
+with `reply_comment` (the command line: `design reply <id> --text "…"`), and reopen with what is
+still wrong with `reopen_comment` (`design reopen <id> --text "…"`).
 
 ## When the review is refused
 

@@ -8,22 +8,27 @@ export interface Steps {
       there are is said. */
   at: number;
   total: number;
+  /** The filter leaves only some of the states to walk. */
+  narrowed?: boolean | undefined;
   /** The names of the states before and after; without one that way is off. */
   previous?: string | undefined;
   next?: string | undefined;
   onStep: (by: 1 | -1) => void;
+  /** What is walked through; states, unless said. */
+  noun?: 'state' | 'component' | undefined;
 }
 
-function Step({ way, to, onStep }: { way: 'Previous' | 'Next'; to: string | undefined; onStep: Steps['onStep'] }) {
+function Step(props: { way: 'Previous' | 'Next'; to: string | undefined; onStep: Steps['onStep']; noun: string }) {
+  const { way, to, onStep, noun } = props;
   const next = way === 'Next';
   const key = next ? 'j or →' : 'k or ←';
   return (
     <button
       type="button"
       className="icon-btn"
-      aria-label={`${way} state`}
+      aria-label={`${way} ${noun}`}
       // The hover label's hint cannot hold brackets, so they are dropped from the name.
-      {...tip(to ? `${way}: ${to.replace(/[()]/g, '')} (${key})` : `${way} state (${key})`)}
+      {...tip(to ? `${way}: ${to.replace(/[()]/g, '')} (${key})` : `${way} ${noun} (${key})`)}
       disabled={to === undefined}
       onClick={() => onStep(next ? 1 : -1)}
     >
@@ -32,21 +37,25 @@ function Step({ way, to, onStep }: { way: 'Previous' | 'Next'; to: string | unde
   );
 }
 
-export function StateSteps({ at, total, previous, next, onStep }: Steps) {
+export function StateSteps({ at, total, narrowed, previous, next, onStep, noun = 'state' }: Steps) {
+  const among = narrowed ? 'in this list' : noun === 'state' ? 'over every screen' : 'in all';
   return (
     <div className="st-steps">
-      <Step way="Previous" to={previous} onStep={onStep} />
-      <span className="pos">
+      <Step way="Previous" to={previous} onStep={onStep} noun={noun} />
+      <span
+        className="pos"
+        {...(at < 0 ? {} : tip(`${at + 1} of ${total} ${total === 1 ? noun : `${noun}s`} ${among}`))}
+      >
         {at < 0 ? (
-          `${total} ${total === 1 ? 'state' : 'states'}`
+          `${total} ${total === 1 ? noun : `${noun}s`}`
         ) : (
           <>
-            <span className="sr-only">State </span>
+            <span className="sr-only">{noun === 'state' ? 'State ' : 'Component '}</span>
             {at + 1} / {total}
           </>
         )}
       </span>
-      <Step way="Next" to={next} onStep={onStep} />
+      <Step way="Next" to={next} onStep={onStep} noun={noun} />
     </div>
   );
 }

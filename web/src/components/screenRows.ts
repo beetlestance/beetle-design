@@ -63,6 +63,10 @@ export interface TreeState {
   count?: number | undefined;
   /** Said at the right: "fixed", "changed", "fails", "not in the design". */
   note?: string | undefined;
+  /** The mark is not said in words: the note and the count say all there is. */
+  unsaid?: boolean | undefined;
+  /** The row's hover label. */
+  hint?: string | undefined;
   /** What it is listed under, besides All. */
   facts?: readonly Reason[] | undefined;
   /** Could not be compared: listed under Changed, not counted. */
@@ -193,6 +197,7 @@ export function stepsThrough(screens: TreeScreen[], choice: Choice, wrap: boolea
   return {
     at: listed.findIndex((e) => e.current),
     total: listed.length,
+    narrowed: choice !== 'all',
     previous: previous?.name,
     next: next?.name,
     onStep: (by) => (by > 0 ? next : previous)?.onPick(),

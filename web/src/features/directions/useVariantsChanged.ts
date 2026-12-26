@@ -7,7 +7,7 @@ import { useQueries } from '@tanstack/react-query';
 import { checkDesignDiffersResponse, type DesignDiffersResponse } from '@beetle-design/contracts';
 import { getJson } from '../../app/api.js';
 import { planOf, type Plan } from '../design/changed/plan.js';
-import { changesSoFar, sameState, subscribe } from '../design/changed/run.js';
+import { changesSoFar, sameAmong, subscribe, takenIn } from '../design/changed/run.js';
 import { loaded, useDrawing } from '../design/changed/useChanged.js';
 import { filesQuery, pathOf } from '../design/data.js';
 import type { Design, ScreenDef } from '../design/model.js';
@@ -107,42 +107,48 @@ const looksOf = (screens: Map<string, ScreenLooks>, screen: string) => {
   return found;
 };
 
-/** What only one side has differs without drawing: a new state, or one the variant no longer has. */
-function outright(screens: Map<string, ScreenLooks>, { direction, design, base, plan }: Read) {
+/** What only one side has differs without drawing: a new state, or one the variant no longer has
+    anywhere. */
+function outright(screens: Map<string, ScreenLooks>, { direction, design, base, plan }: Read, taken: Taken) {
   for (const place of plan?.outright ?? []) {
     const [screen = '', state = ''] = place.split('/');
     looksOf(screens, screen).differs.add(state);
   }
   for (const was of base?.screens.filter((s) => direction.differs.includes(s.id)) ?? [])
-    removed(
-      screens,
-      was,
-      design?.screens.find((s) => s.id === was.id),
-    );
+    removed(screens, was, { is: design?.screens.find((s) => s.id === was.id), taken });
 }
 
-function removed(screens: Map<string, ScreenLooks>, was: ScreenDef, is: ScreenDef | undefined) {
+type Taken = ReadonlySet<string>;
+
+function removed(
+  screens: Map<string, ScreenLooks>,
+  was: ScreenDef,
+  { is, taken }: { is: ScreenDef | undefined; taken: Taken },
+) {
   if (!is) looksOf(screens, was.id).changed = true;
-  for (const { id } of was.states) if (!is?.states.some((s) => s.id === id)) looksOf(screens, was.id).differs.add(id);
+  for (const { id } of was.states)
+    if (!is?.states.some((s) => s.id === id) && !taken.has(`${was.id}/${id}`)) looksOf(screens, was.id).differs.add(id);
 }
+
+/** Which of a screen's sets a state that is not the same goes into, by what `sameAmong` found. */
+const WHERE = { false: 'differs', null: 'unread', undefined: 'comparing' } as const;
 
 function comparedOf(project: string, read: Read): Compared | undefined {
   const { plan, failed, design } = read;
   if (failed) return { settling: false, failed, design, screens: new Map() };
   if (!plan) return undefined;
   const screens = new Map<string, ScreenLooks>();
+  const taken = takenIn(project, plan);
   let settling = false;
-  for (const [screen, { changed, states }] of plan.screens) {
-    if (changed) looksOf(screens, screen).changed = true;
-    for (const [state, units] of states) {
-      const same = sameState(project, units);
-      if (same === false) looksOf(screens, screen).differs.add(state);
-      if (same === null) looksOf(screens, screen).unread.add(state);
-      if (same === undefined) looksOf(screens, screen).comparing.add(state);
+  for (const [screen, { reshaped, lost, states }] of plan.screens) {
+    if (reshaped || lost.some((place) => !taken.has(place))) looksOf(screens, screen).changed = true;
+    for (const [state, against] of states) {
+      const same = sameAmong(project, against);
       settling ||= same === undefined;
+      if (same !== true) looksOf(screens, screen)[WHERE[String(same) as keyof typeof WHERE]].add(state);
     }
   }
-  outright(screens, read);
+  outright(screens, read, taken);
   return { settling, failed, design, screens };
 }
 

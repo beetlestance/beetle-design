@@ -289,6 +289,17 @@ function replacePage(nodes: NodeListOf<ChildNode>, still: boolean) {
   for (let i = old.length - 1; i >= 0; i -= 1) old[i]?.replaceChildren();
 }
 
+/** Why a page would not draw, tried on a copy that is never shown; null when it would. */
+export function reasonOf(p: LoadPayload, root: Element, parse: (source: string) => ParentNode): string | null {
+  const b: Binding = { p, done: new WeakSet<Element>(), reads: [], effects: [], unsure: false };
+  return attempt(() => {
+    expand({ components: p.components, screenPath: p.screenPath, parse }, root);
+    bind(b, root);
+    if (p.open !== null && !openTarget(root, p.screenPath, p.open))
+      throw new DesignError(`states.json opens an element with data-id ${p.open}, and the screen has none.`);
+  });
+}
+
 /** Draws the screen in place; answers the reason it failed, or null, what it read of the content
     and what it did for its state. What could be drawn before a failure stays on screen. */
 export function draw(p: LoadPayload): { reason: string | null; reads: Read[]; byState: ByState | null } {

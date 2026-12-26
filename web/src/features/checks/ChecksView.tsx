@@ -28,6 +28,8 @@ export interface ChecksProps<P extends Problem> {
   problems: P[];
   /** States there are, for "4 problems in 5 states". */
   states: number;
+  /** And components with a problem of their own, for "… and 1 component". */
+  components?: number | undefined;
   /** Not everything was looked at yet. */
   pending?: boolean | undefined;
   /** Break UI's run, above the list. */
@@ -54,7 +56,7 @@ function useFormer(former: Former) {
 }
 
 export function ChecksView<P extends Problem>(props: ChecksProps<P>) {
-  const { screens, problems, states, pending, run, notes, foot, nothing, onScreen, show, former } = props;
+  const { screens, problems, states, components, pending, run, notes, foot, nothing, onScreen, show, former } = props;
   const [params, change] = useQueryChange();
   useFormer(former);
   const of = screens.find((s) => s.id === params.get('of'));
@@ -81,7 +83,7 @@ export function ChecksView<P extends Problem>(props: ChecksProps<P>) {
         onPick={(id) => change({ of: id, problem: undefined })}
       />
       <ProblemList
-        {...{ here, list, states, pending, run, notes, foot, shown }}
+        {...{ here, list, states, components, pending, run, notes, foot, shown }}
         screen={of?.title}
         chosen={chosen?.key}
         onShow={(severity) => change({ show: severity, problem: undefined })}

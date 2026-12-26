@@ -16,7 +16,7 @@ import type { ReadyWorkspace } from './workspace.js';
 
 export function ChecksPanel(props: {
   workspace: ReadyWorkspace;
-  view: ReviewView;
+  view: Pick<ReviewView, 'look' | 'state' | 'change'>;
   screen: ScreenDef;
   checked: CheckedHere;
   breaks: BreakLook;

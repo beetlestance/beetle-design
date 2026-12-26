@@ -10,6 +10,11 @@ export const designCommentRequestSchema = {
   "description": "A reviewer’s new comment: what they saw and said.",
   "type": "object",
   "additionalProperties": false,
+  "dependentRequired": {
+    "variant": [
+      "component"
+    ]
+  },
   "required": [
     "screen",
     "state",
@@ -26,6 +31,17 @@ export const designCommentRequestSchema = {
     "state": {
       "type": "string",
       "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"
+    },
+    "component": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{0,39}$",
+      "description": "Set for a comment on a component: element.file is then components/<component>.html, and screen and state say only where the drawing it was made on took its content from. It counts on no screen and ends no approval."
+    },
+    "variant": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200,
+      "description": "Which kind of the component was looked at: the properties that tell it apart, such as kind=quiet."
     },
     "version": {
       "type": "string",
