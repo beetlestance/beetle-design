@@ -103,6 +103,21 @@ Speeds and easings are tokens in `tokens.json`; one written as a plain value is 
 play motions, except for a reader who asks for reduced motion. Thumbnails, comparisons, checks and Break UI show where
 a motion ends, so let it end where the part rests. The outline and the handoff list the motions and where they are used.
 
+## A prototype to click through
+
+Ask your agent to link the screens. `data-go="task-detail"` on an element goes to that screen in **Play** (`r`),
+`data-go="back"` returns, and `data-move="slide-in"` moves between them by one of the design's motions. The agent
+names where to start in `flows.json`:
+
+```json
+{ "flows": [{ "id": "open-a-task", "name": "Open a task", "start": "inbox" }] }
+```
+
+A flow's address is your installation's address followed by `/projects/PROJECT/design/flows/ID`, such as
+`/projects/mossy/design/flows/open-a-task`; `beetle-design design outline --project PROJECT` prints each. It opens Play
+on a computer. On a phone it shows only the prototype. Whoever opens it signs in and must be able to see the project;
+there are no public links.
+
 ## Content that can be broken
 
 [Break UI](/guides/design-checks/#break-ui) fills a design's screens with worst-case content made from its schema. Ask

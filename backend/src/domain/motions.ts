@@ -181,21 +181,42 @@ export interface Motion {
 
 const MOTIONS_MAX = 100;
 
+/** Where a move between screens takes a motion: `data-move`, and design.json's `move`. */
+function movedBy(files: Files): (Motion['used'][number] & { name: string })[] {
+  const written = [...files]
+    .filter(([path]) => path.endsWith('.html'))
+    .flatMap(([file, text]) =>
+      elementsOf(text).flatMap(({ attrs, line }) => {
+        const name = attrs.get('data-move');
+        return name === undefined ? [] : [{ name, file, line, selector: `[data-move="${name}"]`, speeds: [] }];
+      }),
+    );
+  const fallback = /"move"\s*:\s*"([^"]+)"/.exec(files.get('design.json') ?? '');
+  if (!fallback?.[1]) return written;
+  const line = (files.get('design.json') ?? '').slice(0, fallback.index).split('\n').length;
+  return [...written, { name: fallback[1], file: 'design.json', line, selector: 'move', speeds: [] }];
+}
+
 /** The motions styles/motion.css names, with where each is used and at what speeds. */
 export function motionsOf(files: Files): Motion[] {
   const names = motionNames(files).slice(0, MOTIONS_MAX);
   const uses = allUses(sheetsOf(files));
   const tokens = tokenNames(files);
+  const moves = movedBy(files);
   return names.map((name) => ({
     name,
-    used: uses
-      .filter((use) => use.name === name)
-      .slice(0, MOTIONS_MAX)
-      .map(({ path, line, selector, block }) => ({
-        file: path,
-        line,
-        selector: selector.slice(0, 200),
-        speeds: speedsOf(block, tokens),
-      })),
+    used: [
+      ...uses
+        .filter((use) => use.name === name)
+        .map(({ path, line, selector, block }) => ({
+          file: path,
+          line,
+          selector: selector.slice(0, 200),
+          speeds: speedsOf(block, tokens),
+        })),
+      ...moves
+        .filter((move) => move.name === name)
+        .map(({ file, line, selector, speeds }) => ({ file, line, selector, speeds })),
+    ].slice(0, MOTIONS_MAX),
   }));
 }

@@ -216,7 +216,9 @@ revision unless named, one case at a time. Nginx serves `index.html` for any pat
 
 Below 768 px (`components/TooSmall.tsx`) the app shows only "Open this on a tablet or computer"
 with **Copy link**; the page behind stays mounted. Sign-in, consent and the no-access page show at
-any width. Other projects' phone designs and screenshots, and the Phone size, are unchanged.
+any width. A [flow's address](designs.md#prototype) shows the prototype alone, filling the window,
+with none of the app around it (`features/prototype/FlowScreen.tsx`); from 768 px it opens Play at
+the flow's start instead. Other projects' phone designs and screenshots, and the Phone size, are unchanged.
 
 From 768 px, screens are arranged by their own width with CSS container queries, three ways: wide
 (1240 px and more), medium (1000 to 1239 px: the right panel stands under the picture, the Matrix
@@ -427,7 +429,11 @@ are off; a variant alone has no Inspect.
   one no token gives says so. A press on a line copies it. **Comment on this** pins a comment to it.
   The panel's **Part** list and the parts around it are the keyboard's way. Escape clears, then goes
   back to Comment. Nothing of it is stored.
-- **Play** (`r`, `?run=1`): the page works like the product.
+- **Play** (`r`, `?run=1`): the page works like the product. A press on a
+  [`data-go`](designs.md#prototype) goes there, moving by its motion; the address names the screen and
+  state, so the browser's Back returns. `data-go="back"` goes to the place before in this play, and
+  does nothing on the first. There are no Play buttons of its own. Comment and Inspect press as before;
+  Inspect says **Goes to** under Behaviour.
 
 ### Zoom
 

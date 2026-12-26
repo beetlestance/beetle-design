@@ -3,6 +3,18 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
+## Unreleased
+
+- A design can be a prototype: `data-go="screen"`, `"screen.state"` or `"back"` on an element goes there
+  in Play, and `data-move="name"` (or `"move"` in `design.json`) moves between the screens by a motion.
+  The browser's Back works.
+- `flows.json` names flows. A flow's address, `/projects/<project>/design/flows/<id>`, opens its start
+  in Play; on a phone it shows only the prototype. Only people who can see the project can open it.
+- Saving refuses a link, motion or flow start that is not there. A design that already used `data-go`
+  or `data-move` for something else is now judged by these rules.
+- The handoff's `preview.html` follows links, and the outline, handoff and Inspect name them.
+- The sample design has one flow: open a task and go back.
+
 ## 0.46.0
 
 - In the left panel the highlight of the first and last row fills the space up to the panel's edge.
