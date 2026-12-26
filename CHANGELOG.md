@@ -3,6 +3,15 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
+## Unreleased
+
+- A design's Matrix takes much less memory. Finding the states that do not load no longer draws
+  every state in a hidden frame, and the grid keeps only as many live pages as it can show.
+- In a design's Review, stepping to another screen draws in the page already there instead of
+  loading a new one.
+- The first project list after a restart parses a design's files once for all the versions its
+  approvals name, not once for each.
+
 ## 0.54.0
 
 - **Stylesheet**, a third section of a design's Review panel: pages for its colours, type, spacing,
@@ -36,12 +45,6 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
 - Comparing with an earlier version, the Changes tab lists what concerns the screen on view; a press shows the rest.
 - Compare variants with Play keeps the bottom bar in one row in narrower windows.
 - `beetle-design design create .` works, and files in hidden folders are left out.
-- A design's Matrix takes much less memory. Finding the states that do not load no longer draws
-  every state in a hidden frame, and the grid keeps only as many live pages as it can show.
-- In a design's Review, stepping to another screen draws in the page already there instead of
-  loading a new one.
-- The first project list after a restart parses a design's files once for all the versions its
-  approvals name, not once for each.
 
 ## 0.53.1
 
