@@ -2,7 +2,7 @@
 title: Import a bundle folder
 description: Write a manifest.json for screenshots from any tool, then import the folder as a .zip.
 sidebar:
-  order: 2
+  order: 14
 ---
 
 Any tool can make a bundle. A bundle is a folder with a `manifest.json` and the image
@@ -59,8 +59,8 @@ my-bundle/
 }
 ```
 
-This case expects a phone shot that is not in the bundle, so Review's side panel
-counts one expected shot missing. Every field is described in the [manifest reference](/reference/manifest/).
+This case expects a phone shot that is not in the bundle, so Matrix and Checks show it as
+missing. Every field is described in the [manifest reference](/reference/manifest/).
 
 ## Import it
 

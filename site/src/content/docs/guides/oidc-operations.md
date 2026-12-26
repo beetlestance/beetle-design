@@ -2,7 +2,7 @@
 title: Recover the owner or change the provider
 description: What ties a network installation to its owner, how to give it a new owner, what changing the issuer, client or secret does, and how to let a machine in.
 sidebar:
-  order: 5
+  order: 19
 ---
 
 This page is for a network installation ([Open from other machines](/guides/network-access/)).
@@ -221,6 +221,3 @@ After `docker compose up -d`:
       (`?dryRun=true`, see the [API](/reference/api/#import-a-zip)) with the existing token
       succeeds; nothing is stored by the dry run.
 - [ ] A Viewer, if you have any, can sign in and open the same link read-only.
-
-No recorded run of this check against a production installation exists yet: it needs the owner
-to sign in.

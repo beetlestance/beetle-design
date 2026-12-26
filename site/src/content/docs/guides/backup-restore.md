@@ -2,7 +2,7 @@
 title: Back up, restore and upgrade
 description: Back up an installation to one file, restore it onto an empty volume, and go back to the previous release after an upgrade.
 sidebar:
-  order: 9
+  order: 20
 ---
 
 The backend image carries two tools: `backup.js` writes the installation to one file, and
@@ -26,15 +26,16 @@ The file is an uncompressed tar. It holds:
 - `manifest.json`: the release and schema that made it, the time, counts and sizes, and the
   database's SHA-256;
 - `backend/design.sqlite`, a consistent copy of the database;
-- every screenshot and thumbnail the database names, each checked against its SHA-256;
+- every screenshot, thumbnail and design file the database names, each checked against its
+  SHA-256;
 - the sample's markers, so a restore does not bring back a sample you removed.
 
 It leaves out uploads still being sent (a client sends them again), Redis and the `.env`,
 which holds your sign-in secret. Other files you put on the volume yourself, such as a
 `design.sqlite.bak`, are not included.
 
-The archive holds every review, members' emails, the audit list, and the hashes of the push
-token and browser sessions. Keep it as private as the data volume.
+The archive holds every review, members' emails, the audit list, and the hashes of access
+tokens and browser sessions. Keep it as private as the data volume.
 
 **Old screenshots.** A backup holds the pictures there are when it is taken. Take one before
 turning on the clearing of [old screenshots](/guides/installation/#old-screenshots).

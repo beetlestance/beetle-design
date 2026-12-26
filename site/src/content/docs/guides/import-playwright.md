@@ -2,7 +2,7 @@
 title: Import a Playwright run
 description: Build a bundle from what a Playwright run already writes, its JSON report and attachments, with axe-core findings.
 sidebar:
-  order: 2
+  order: 15
 ---
 
 The `playwright` adapter builds a bundle from a Playwright run's own output: the JSON report and
@@ -80,8 +80,8 @@ bundle; anything else is refused at once and nothing is sent.
    the project with its revision.
 
 A refusal keeps the dialog open with its sentence. A check can be imported once, within 15
-minutes; after that, or after a restart, **Import** says to check again. Viewers do not see
-**Upload a .zip**.
+minutes; after that, or after a restart, **Import** says to check again. Only an organisation's
+Admins see **Add project**.
 
 ## Import with curl
 

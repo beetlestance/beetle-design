@@ -2,7 +2,7 @@
 title: Use the command line
 description: Sign in from a terminal, push screenshots and work with a design's files using the beetle-design command.
 sidebar:
-  order: 12
+  order: 11
 ---
 
 `beetle-design` does from a terminal what the HTTP API does: push screenshots, create and edit designs, read reviews and

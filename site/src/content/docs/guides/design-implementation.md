@@ -2,7 +2,7 @@
 title: Compare a design with what was built
 description: Keep a live design and screenshots of its implementation in one project, and review one against the other.
 sidebar:
-  order: 10
+  order: 6
 ---
 
 A project can hold both a live design and screenshots of the product built from it. A

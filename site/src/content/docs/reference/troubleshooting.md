@@ -14,13 +14,16 @@ Run `docker compose ps`, then `docker compose logs backend`. Press **Retry** onc
 address other than `BEETLE_DESIGN_ORIGIN`. Set it in `.env` to exactly the address you
 open, then run `docker compose up -d`.
 
-**Setup or the backend stops with `network_access_required`.** `BEETLE_DESIGN_ORIGIN` or
+**The backend stops with `network_access_required`.** `BEETLE_DESIGN_ORIGIN` or
 `BEETLE_DESIGN_BIND` is not a loopback address. Either keep both on `127.0.0.1`, or set
 `BEETLE_DESIGN_ACCESS=network` with an `https://` origin. See
 [Open from other machines](/guides/network-access/).
 
-**Home asks you to sign in.** Use the account configured as the installation owner.
-On the first sign-in, the provider must return the configured email as verified.
+**Home asks you to sign in.** Sign in with the account your installation's provider knows.
+Before anyone has signed in, only the configured owner can, with that email verified.
+
+**You see "No access yet".** You are signed in but have no role. Ask an Admin for one; see
+[roles](/guides/installation/#roles).
 
 **An import answers `token_required`.** Send `Authorization: Bearer <token>`.
 See [access tokens](/guides/push-token/).
@@ -75,9 +78,9 @@ again at the next start, and the sample is not installed meanwhile; the line giv
 | `service_account_limit`  | 409    | There are 100 service accounts. Delete one first.                        |
 | `token_not_found`        | 404    | No such token, or it is not yours to revoke.                             |
 | `token_limit`            | 409    | You hold 50 live tokens. Revoke one first.                               |
-| `too_many_attempts`      | 429    | Too many refused or too many new tokens; wait a minute.                  |
+| `too_many_attempts`      | 429    | Too many refused requests, sign-ins, new tokens or member lookups; wait a minute. |
 | `host_not_allowed`       | 403    | The `Host` is not the configured origin. Set `BEETLE_DESIGN_ORIGIN`.     |
-| `session_required`       | 401    | No browser session. The page starts one by itself; reload it.            |
+| `session_required`       | 401    | No browser session. Reload the page.                                     |
 | `oidc_required`          | 401    | Sign in through the installation’s OIDC provider.                       |
 | `forbidden_role`           | 403    | Your role does not reach. Ask an Admin for the role the action needs.    |
 | `project_not_found`        | 404    | No such project, or you have no role on it.                              |
@@ -94,7 +97,6 @@ again at the next start, and the sample is not installed meanwhile; the line giv
 | `exchange_refused`       | 403    | A session was asked for from outside the installation's own page.        |
 | `csrf_invalid`           | 403    | A browser write lacked the CSRF token or the exact `Origin`. Reload.     |
 | `cross_site`             | 403    | The request came from another site.                                      |
-| `too_many_attempts`      | 429    | More than 10 session exchanges in a minute from one address. Wait.       |
 | `upload_not_found`       | 404    | No such upload. Start a new one.                                         |
 | `blob_not_in_upload`     | 404    | That SHA-256 is not in the upload's file list.                           |
 | `upload_closed`          | 409    | The upload is already checking, sealed or refused. Start a new one.      |
@@ -116,7 +118,20 @@ again at the next start, and the sample is not installed meanwhile; the line giv
 | `comments_not_exportable` | 400  | A comment export named a comment that is fixed, resolved or not in the project. Read the list again and choose from it. |
 | `body_too_large`         | 413    | The request body is too large.                                           |
 | `unsupported_media_type` | 415    | Wrong `Content-Type`.                                                    |
-| `invalid_request`        | 400, 415 | The request does not match the API's schema. The message says where.   |
+| `invalid_request`        | 400, 414, 415 | The request does not match the API's schema. The message says where.   |
+| `pictures_cleared`       | 409    | This version's screenshots were cleared. Comment on a newer one.         |
+| `design_invalid`         | 422    | The design's files break a rule. The answer names each file.             |
+| `design_exists`          | 409    | The project already has a design.                                        |
+| `design_version_unknown` | 422    | `design=` names no version of the project's design.                      |
+| `head_moved`             | 409    | The design changed since you read it. Read it again and redo the edit.   |
+| `operation_refused`      | 422    | An edit cannot apply. The answer names why.                              |
+| `screen_locked`          | 423    | Another agent is editing that screen. Its lock lasts 45 seconds unless renewed. |
+| `not_named`              | 409    | Decisions and handoffs need a named version.                             |
+| `nothing_approved`       | 409    | No screen of that version is approved, so there is nothing to hand off.  |
+| `comment_refused`        | 422    | The design comment or its status change does not fit. See the message.   |
+| `too_many_directions`    | 409    | Four directions are open. Close one first.                               |
+| `merge_conflict`         | 409    | A file changed in both the design and the direction.                     |
+| `state_unavailable`      | 503    | Redis is not answering; sign-in waits for it.                            |
 | `not_found`              | 404    | No such API operation.                                                   |
 | `internal_error`         | 500    | The backend failed. Its log has the details: `docker compose logs backend`. |
 

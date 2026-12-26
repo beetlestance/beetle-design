@@ -2,7 +2,7 @@
 title: Build from a handoff
 description: See, build and send back a design version that was handed off to you, with or without access to Beetle Design.
 sidebar:
-  order: 11
+  order: 7
 ---
 
 A handoff is one version of a design as a .zip, for the person or agent who builds it. Someone downloads it with

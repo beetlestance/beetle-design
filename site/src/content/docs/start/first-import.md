@@ -7,10 +7,12 @@ sidebar:
 
 A bundle is a folder of screenshots with a `manifest.json` that lists every case, skin
 and viewport. Each bundle you import becomes a revision of a project, and Home lists it.
-Everything goes through the HTTP API, so any CI system can import with `curl`.
+You can import in the browser, with `curl` from any CI system, or with the
+[`beetle-design` command](/guides/command-line/). To start with a design instead,
+[connect an agent](/guides/connect-agent/).
 
 Before importing your own, you can open the sample from Home: among your projects,
-**Sample: Mossy**, marked **Example**, is a small made-up app with each state the viewer has. It is not one
+**Sample: Mossy**, marked **Example**, is a small made-up app to learn the viewer on. It is not one
 of your projects: pushes never land in it.
 
 Have a bundle or a Playwright output folder as a .zip and a browser at hand? Skip the token:
@@ -60,11 +62,10 @@ curl -fsS -H "Authorization: Bearer $BEETLE_DESIGN_TOKEN" http://127.0.0.1:4570/
 
 ## 4. See it on Home
 
-Open [http://127.0.0.1:4570](http://127.0.0.1:4570). The project is listed with three
-thumbnails, its revision, when it was imported, and the review so far: cases approved,
-changes requested, fixed, open comments, a bar, and how many cases are not decided. Click the row
-to review it case by case: see [Review cases](/guides/review-cases/). The bundle's own counts
-(shots, missing, scanned, findings) are on the **Checks** screen. While an import is under way,
+Open [http://127.0.0.1:4570](http://127.0.0.1:4570). The project's card shows a picture, its
+name, where its review stands and a progress bar. Select it to
+[review it](/guides/review-cases/). Its counts (shots, missing, scanned, findings) are at the top
+of [Matrix](/guides/matrix/). While an import is under way,
 Home shows it under **Uploads** with the images checked so far.
 
 To delete a project, use **Remove** in its card's menu. A dialog names the project and what goes:

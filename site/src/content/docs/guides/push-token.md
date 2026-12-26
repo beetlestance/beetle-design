@@ -2,11 +2,12 @@
 title: Personal access tokens
 description: Give CI, scripts and agents their own token with only the permissions they need.
 sidebar:
-  order: 4
+  order: 12
 ---
 
 CI, scripts and agents call the installation with a personal access token. A token acts as the
-person who made it, on every project, and never does more than that person's role allows there.
+person who made it, on every project that person can reach, and never does more than their role
+allows there.
 **Upload a .zip** in the browser uses your session and needs no token.
 
 ## Create one
@@ -22,8 +23,8 @@ installation Admins find it as the **Tokens** tab of **Installation**). Select *
 | ---------------------- | -------------------------------------------------------- |
 | **Read**               | Read projects, screenshots, designs and review comments  |
 | **Comment and decide** | Comment, resolve, reopen and decide, under your name     |
-| **Upload**             | Upload and import bundles                                |
-| **Edit designs**       | Change design files and take screen locks                |
+| **Upload**             | Upload and import bundles (Admins)                       |
+| **Edit designs**       | Create and change designs and directions (Admins)        |
 
 Copy the token before closing the dialog: it is shown once, and the installation keeps only a
 hash of it. A lost token is revoked and made again.
@@ -47,8 +48,8 @@ curl -fsS -H @auth.header -H 'Content-Type: application/zip' --data-binary @my-b
 - A token stops on its expiry date. The list marks one that has 14 days or less left.
 - Removing a person revokes their tokens. Changing their role changes what their tokens can do
   from the next request: a Reviewer's token cannot upload or edit designs.
-- A token cannot manage members, tokens, sessions or settings, remove a project or read the
-  audit list.
+- A token cannot manage organisations, members, tokens, sessions or settings, move or remove a
+  project, choose a direction or read the audit list.
 - **Installation → Audit** lists tokens created, revoked and expired, the first use of each day
   from an address, and refused uses.
 

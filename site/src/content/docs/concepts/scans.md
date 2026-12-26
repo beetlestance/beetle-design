@@ -15,9 +15,9 @@ The manifest has two lists:
 
 A shot with no `scans` entry is **not scanned**. It is never counted as clean.
 
-Home always shows both numbers, for example "39 scanned, 451 not scanned", next to the
-count of findings. A revision with no scans shows all of its shots as not scanned, even
-when it has no findings.
+[Matrix](/guides/matrix/) shows how many shots were scanned out of all of them, next to the
+count of findings, and [Checks](/guides/coverage-findings/) marks what was not scanned. A
+revision with no scans shows none of its shots as scanned, even when it has no findings.
 
 The same rule applies to missing shots. A case that expects a viewport no shot covers is
 counted as an **expected shot missing**, not left out.

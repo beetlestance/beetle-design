@@ -5,7 +5,7 @@ sidebar:
   order: 3
 ---
 
-The installation stores every file by its SHA-256 hash. A stored file is called a blob.
+The installation stores every screenshot and design file by its SHA-256 hash. A stored file is called a blob.
 
 - **Written once.** A blob is never changed. Its name is its hash, so the same bytes are
   stored once, however many revisions use them.
@@ -20,7 +20,10 @@ The installation stores every file by its SHA-256 hash. A stored file is called 
   shared by later revisions is never decoded again.
 
 Partly sent files wait in a staging folder. An upload left open for 24 hours is refused,
-and its staging is deleted when the next upload starts.
+and its staging is deleted when the next upload starts, or by the daily cleanup.
 
 Removing a refused upload on Home deletes its partly sent files and the files only it used.
-A file that a revision or another upload uses is kept.
+A file that a revision, design or another upload uses is kept.
+
+A daily cleanup deletes stored files that nothing uses once they are older than
+`BEETLE_DESIGN_BLOB_RETENTION_DAYS` (7 days by default).

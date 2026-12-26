@@ -1,8 +1,8 @@
 ---
-title: Manage the installation
-description: See who made each comment and decision, and manage the installation, its access tokens and the browsers signed in.
+title: Organisations, roles and installation
+description: Organisations, roles, who did what, and the Installation page.
 sidebar:
-  order: 9
+  order: 17
 ---
 
 Beetle Design has one owner. On a network installation it is the account that first signed
@@ -21,7 +21,7 @@ Review names who made each comment, fix, resolution and decision:
 
 The name is the one your identity provider sends at sign-in (its `name` claim, else given and
 family name, else the user name, else the part of the email before `@`). It is updated each
-time you sign in. Comments made before this release show the owner. An account that no
+time you sign in. Comments made before names were recorded show the owner. An account that no
 longer owns the installation shows as **Former account**; emails are never shown on review
 screens. [Comment export](/guides/review-cases/#export-comments) names each author the same way.
 
@@ -67,10 +67,12 @@ applies counts.
 An installation Admin is an Admin of every organisation and also sees **Installation**. An
 organisation Admin does these things in that organisation only; only the Owner can take the
 Admin role from someone who holds it. A project you have no role on does not show for you.
+An Admin of one project alone has no screen for its members; the
+[API](/reference/api/#organisations) serves it.
 
 ## The Installation page
 
-**Installation** (`/installation`), for the Owner and Admins, has five tabs. **General** shows:
+**Installation** (`/installation`), for the Owner and installation Admins, has five tabs. **General** shows:
 
 - **Access:** network or local, and the installation's address.
 - **Sign-in provider:** the provider's host, issuer and client ID (never the secret).
@@ -115,4 +117,4 @@ with **Revoke**.
 **Audit** lists sign-ins, refused sign-ins (without the email), access, organisation and project
 move changes, and token and service account events, newest first. They are kept for 180 days (`BEETLE_DESIGN_AUDIT_DAYS`).
 
-The database is at schema 21 (PostgreSQL: 12). Before an upgrade, [back up](/guides/backup-restore/) the installation.
+Before an upgrade, [back up](/guides/backup-restore/) the installation.

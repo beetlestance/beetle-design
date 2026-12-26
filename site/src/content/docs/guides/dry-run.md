@@ -2,7 +2,7 @@
 title: Dry run
 description: Check an archive and see its counts without publishing anything.
 sidebar:
-  order: 3
+  order: 16
 ---
 
 Add `dryRun=true` to any import. The installation unpacks the archive, builds the bundle,

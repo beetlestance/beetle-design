@@ -1,13 +1,14 @@
 ---
 title: Limits
-description: Every fixed size, count and time the installation enforces on a bundle.
+description: The fixed sizes, counts and times the installation enforces.
 sidebar:
   order: 4
 ---
 
-The installation refuses the whole bundle when it breaks a limit. It never keeps part of one.
+The installation refuses the whole bundle, or the whole design change, when it breaks a limit.
+It never keeps part of one.
 
-## Files
+## Bundle files
 
 | Limit                       | Value                          |
 | --------------------------- | ------------------------------ |
@@ -40,4 +41,35 @@ All of the manifest's limits are in the [manifest reference](/reference/manifest
 | Thumbnail box                      | 480 × 4,096 px, WebP |
 
 An open upload older than 24 hours is refused, and its partly sent files are deleted
-when the next upload starts.
+when the next upload starts, or by the daily cleanup.
+
+## Imports
+
+| Limit                                  | Value  |
+| -------------------------------------- | ------ |
+| .zip body                              | 4 GiB, also unpacked |
+| Imports running at once                | 1      |
+| A checked import can be published for  | 15 minutes; at most 3 are kept |
+
+## Designs
+
+| Limit                                     | Value   |
+| ----------------------------------------- | ------- |
+| Files in a design                         | 300     |
+| One file                                  | 256 KiB, UTF-8 |
+| All files together                        | 4 MiB   |
+| Rows a list draws                         | 1,000   |
+| Open directions                           | 4       |
+| Creating a design, request body           | 6 MiB (1 MiB over MCP) |
+
+## Reviews, tokens and retention
+
+| Limit                                   | Value  |
+| --------------------------------------- | ------ |
+| Characters in a comment or fix note     | 4,000  |
+| Comments on a review, design or direction | 50,000 |
+| Live tokens per person                  | 50     |
+| Token lifetime                          | 90 days unless chosen, 365 at most; 30 days from a browser sign-in of an agent |
+| Browser session                         | 8 hours |
+| Versions of screenshots that keep pictures | newest 20 or all; see [old screenshots](/guides/installation/#old-screenshots) |
+| Audit list kept                         | 180 days (30 to 730) |

@@ -1,10 +1,10 @@
 ---
 title: Beetle Design
-description: A self-hosted workbench for reviewing every screen and state of a product before its API is built.
+description: A self-hosted workbench for designing and reviewing every screen and state of a product.
 template: splash
 hero:
   title: Review every screen before it is built
-  tagline: Beetle Design collects the screenshots of a product into one place you run yourself. Import a bundle of screens over HTTP, and see what was captured, what is missing and what was checked.
+  tagline: A self-hosted workbench where people and AI agents design screens as live HTML and CSS, review every state, and compare the design with the app that was built.
   actions:
     - text: Install
       link: start/install/
@@ -13,45 +13,50 @@ hero:
       variant: secondary
 ---
 
-import { Aside, Card, CardGrid } from '@astrojs/starlight/components';
+import { Card, CardGrid } from '@astrojs/starlight/components';
 
-<Aside type="caution" title="Early version">
-The viewer screens are still in development. Today the app has **Home**, which lists
-your projects and how far the review of their latest revision has got, and **Review**, which shows one
-case at a time at full size. Importing bundles,
-checking them and keeping their revisions work now.
-</Aside>
+Beetle Design holds a product's designs as HTML and CSS and draws them live in your browser.
+A project can also hold screenshots of the built app. People comment and approve; AI agents
+make and fix the screens.
 
-## What works today
+## What you can do
 
-- An installation you start with Docker Compose. It listens on your own machine only.
-- An HTTP API that imports a .zip of screenshots with one request, from any CI system.
-  It reads a bundle with a manifest, or builds one from a Playwright run's report, with axe-core findings.
-- Checks on every bundle: the manifest, the files, and every pixel of every image.
-  A bundle that fails a check is refused as a whole, with a sentence that names the problem.
-- Home: a card for each project with its review progress: states or screens approved,
-  changes requested, fixed, open comments, and how many cases are not decided.
+- **Design live and review.** Screens are [HTML and CSS](/guides/review-cases/#review-a-live-design):
+  pin comments to elements, approve screens and name versions.
+- **See everything at once.** [Matrix](/guides/matrix/) shows every state, theme and size.
+- **Check before you look.** [Checks and Break UI](/guides/design-checks/) find problems and
+  stress screens with worst-case content.
+- **Compare.** Hold a [design against screenshots](/guides/design-implementation/) of what was
+  built, or [one version against another](/guides/compare-revisions/).
+- **Try [directions](/guides/directions/)** before you settle on one.
+- **[Hand off](/guides/build-from-handoff/)** an approved version to whoever builds it.
+- **Use agents** over [MCP](/guides/connect-agent/), the [command line](/guides/command-line/)
+  or the [HTTP API](/reference/api/).
+- **Work as a team** with [organisations, roles](/guides/installation/) and
+  [sign-in](/guides/network-access/) through your OpenID Connect provider.
 
 ## Where to go next
 
 <CardGrid>
   <Card title="Start">
-    [Install](/start/install/) the installation, then [import your first bundle](/start/first-import/).
+    [Install](/start/install/), then [import your first bundle](/start/first-import/) or
+    [connect an agent](/guides/connect-agent/).
   </Card>
   <Card title="Guides">
-    Import a [Playwright run](/guides/import-playwright/) or a [bundle folder](/guides/import-bundle/),
-    try a [dry run](/guides/dry-run/), and make [access tokens](/guides/push-token/).
+    [Review and approve](/guides/review-cases/), import a
+    [Playwright run](/guides/import-playwright/) or a [bundle folder](/guides/import-bundle/), and
+    [open to other machines](/guides/network-access/).
   </Card>
   <Card title="Concepts">
-    [Bundles](/concepts/bundles/), [revisions](/concepts/revisions/),
-    [content-addressed blobs](/concepts/blobs/) and why [not scanned is not clean](/concepts/scans/).
+    [Bundles](/concepts/bundles/), [projects and revisions](/concepts/revisions/),
+    [stored files](/concepts/blobs/) and why [not scanned is not clean](/concepts/scans/).
   </Card>
   <Card title="Reference">
-    The [HTTP API](/reference/api/), the
-    [bundle manifest](/reference/manifest/), [limits](/reference/limits/) and
-    [troubleshooting](/reference/troubleshooting/).
+    The [HTTP API](/reference/api/), the [bundle manifest](/reference/manifest/),
+    [limits](/reference/limits/) and [troubleshooting](/reference/troubleshooting/).
   </Card>
 </CardGrid>
 
 Beetle Design is open source under the MIT licence. The source is on
-[GitHub](https://github.com/beetlestance/beetle-design).
+[GitHub](https://github.com/beetlestance/beetle-design), with what is planned in the
+[roadmap](https://github.com/beetlestance/beetle-design/blob/main/docs/plans/roadmap.md).
