@@ -44,13 +44,21 @@ export function sameAmong(project: string, against: readonly Unit[][]): boolean 
   return found.includes(null) ? null : false;
 }
 
-/** The `screen/state` of the earlier version that some state may still be: not found to differ. */
+/** The new state's name says it is that one: moved there, even where it now looks different. */
+const namedAfter = (state: string, was: { screen: string; state: string }) =>
+  state === `${was.screen}-${was.state}` || state === (was.state === 'default' ? was.screen : was.state);
+
+/** The `screen/state` of the earlier version that some state still is, or may be: not found to
+    differ, or named after it. */
 export function takenIn(project: string, plan: Plan): Set<string> {
   const all = [...plan.screens.values()].flatMap((screen) => [...screen.states.values()].flat());
   return new Set(
     all.flatMap((units) => {
-      const from = units[0]?.from;
-      return from && sameState(project, units) !== false ? [`${from.screen.id}/${from.state.id}`] : [];
+      const [unit] = units;
+      if (!unit) return [];
+      const was = { screen: unit.from.screen.id, state: unit.from.state.id };
+      const taken = namedAfter(unit.to.state.id, was) || sameState(project, units) !== false;
+      return taken ? [`${was.screen}/${was.state}`] : [];
     }),
   );
 }

@@ -473,7 +473,10 @@ candidate is not among the four is new.
 theme and size, compared in a browser, under the kept name of a comparison with the old state's id
 added (`…|viewport|was`). The page draws a new state against each of its candidates. It is the same
 when any one is, changed when every one differs, and "not compared" when that cannot be told. A state
-its screen no longer has is not a change of that screen while some new state may still be it.
+its screen no longer has is not a change of that screen while some new state may still be it, or one
+it could be is named after it (the same name, or the old screen's): it moved, and if it looks
+different it is listed where it is now. A state that is gone altogether lists its screen, as
+changed, with no state under it.
 
 ## Agents: MCP and the skill
 
