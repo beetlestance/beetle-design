@@ -18,6 +18,7 @@ by small operations. Code:
 | `content.schema.json` | The content keys (a JSON object) |
 | `fixtures/<profile>.json` | Content for one profile |
 | `styles/<name>.css` | Shared classes; token variables only |
+| `styles/motion.css` | The design's [motions](#motions): `@keyframes`, by name |
 | `components/<name>.html` | One `<template>`, placed with `<bd-use name>`, and optionally its own `<style>` ([components](#components)) |
 | `screens/<id>.html` | A screen |
 
@@ -63,6 +64,24 @@ on its last part; a rule whose selector cannot take it, and any rule that is not
 is never joined as text, so nothing written in it can close the scope, and the frame's content
 security policy holds for it as for every style. Both runtime stamps (`data-bd-file`,
 `data-bd-data`) are removed from a design's own markup first.
+
+## Motions
+
+A motion is written once, as `@keyframes <name>` in `styles/motion.css`, and used by that name with
+`animation` or `animation-name`, in `styles/` or in a component's `<style>`. Transitions have no
+name; they are written where they apply. Speeds and easings are tokens of `tokens.json` (such as
+`motion.fast` and `motion.ease`); a time or an easing no token gives is a Token drift notice on the
+element that moves, not a refusal. Code: `backend/src/domain/motions.ts`.
+
+- A component's own `<style>` may not hold `@keyframes`; the problem names its line and this file.
+- A name nothing defines is a problem with file and line. Keyframes written elsewhere (another file
+  of `styles/`, a `<style>` in a screen or a template) are names too, and reach the page as before.
+  A design without `styles/motion.css` is judged only in its components' own styles. `style="…"`
+  attributes and names in quotes are not judged.
+- With reduced motion, thumbnails, comparisons and checks, the frame shows where a motion ends
+  ([web.md](web.md)). A motion should therefore end where the part rests: give `from`, not `to`.
+- The outline and `handoff.json` list each motion of `styles/motion.css` with the rules that use it
+  and their speeds; the handoff's README lists them too. Inspect names a part's motion.
 
 ## Checks
 

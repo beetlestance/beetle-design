@@ -108,6 +108,22 @@ A screen is then a few lines, and a change to the part is one file.
   as where it is written. Unfilled, the slot shows its own content.
 - Other attributes of \`bd-use\` arrive on the component's element as \`data-prop-…\`, for variants.
 - Ids, comments and edits name an element by its file: \`components/menu.html\`.
+
+## Motions
+
+Write a motion once, in \`styles/motion.css\`, and use it by name in \`styles/\` or a component's \`<style>\`. Never put
+\`@keyframes\` in a component's \`<style>\`. Speeds and easings are tokens, for transitions too.
+
+\`\`\`css
+/* styles/motion.css */
+@keyframes menu-in { from { opacity: 0; } }
+/* components/menu.html, in <style> */
+.menu[data-open] { animation: menu-in var(--motion-fast) var(--motion-ease); }
+\`\`\`
+
+Declare \`motion.fast\` and \`motion.ease\` (or your own names) in \`tokens.json\` under \`all\`. End where the part rests
+(give \`from\`, not \`to\`): thumbnails, checks and readers who ask for reduced motion see only the end. \`read_outline\`
+lists the motions and where each is used.
 `;
 
 const creating = `${creatingGuide}

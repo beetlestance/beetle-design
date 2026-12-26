@@ -3,6 +3,19 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
+## Unreleased
+
+- Named motions. Write `@keyframes` once in `styles/motion.css` and use them by name in `styles/` or a
+  component's `<style>`, with tokens for speeds and easings. A name nothing defines is refused with
+  its file and line, and `@keyframes` in a component's `<style>` with a message that says where to put
+  them. The outline and the handoff list the motions and where they are used; Inspect names a part's
+  motion.
+- A time or an easing that is not a token, on an element that moves, is a Token drift notice.
+- With reduced motion the live page and the preview show no movement, whatever the design's CSS says.
+- Compare pictures, the design beside a screenshot, a preview's page alone, Checks and Break UI now
+  show the end state of a motion, as thumbnails and Matrix do.
+- The sample design has two motions: its menu opening and a row marked done. It looks as before at rest.
+
 ## 0.42.0
 
 - A `<bd-use>` may say where its component reads its content: `data="menus.screens"`. A component may

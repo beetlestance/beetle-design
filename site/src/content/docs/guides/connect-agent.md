@@ -81,6 +81,22 @@ carry its own `<style>`, which styles that part and nothing else, and `<bd-slot 
 differs, such as a dialog's body. Ask an agent to build screens this way; a change to a part is then one small edit,
 and every screen that uses it follows.
 
+## Motions
+
+A design writes each movement once, as `@keyframes` with a name in `styles/motion.css`, and uses it by that name:
+
+```css
+/* styles/motion.css */
+@keyframes menu-in { from { opacity: 0; } }
+
+/* in components/menu.html's <style> */
+.menu[data-open] { animation: menu-in var(--motion-fast) var(--motion-ease); }
+```
+
+Speeds and easings are tokens in `tokens.json`; one written as a plain value is reported as Token drift. Live pages
+play motions, except for a reader who asks for reduced motion. Thumbnails, comparisons, checks and Break UI show where
+a motion ends, so let it end where the part rests. The outline and the handoff list the motions and where they are used.
+
 ## Content that can be broken
 
 [Break UI](/guides/design-checks/#break-ui) fills a design's screens with worst-case content made from its schema. Ask

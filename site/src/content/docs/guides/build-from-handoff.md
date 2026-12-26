@@ -29,13 +29,17 @@ Under **Notes for the builder** it says what your own code has to handle for thi
 design can: initials, "1 member" and "2 members", number, money and date formats, and values that may be missing. Each
 note names its fields. `handoff.json` has the same under `notes`.
 
+Under **Motions** it lists each movement the design names, the rules that use it and their speeds. The pictures and the
+page alone show where a motion ends. `handoff.json` has the same under `motions`.
+
 | Use | For |
 | --- | --- |
 | `tokens.css` | Colours, spacing and type as custom properties, one block for each skin |
 | `design/content.schema.json` | Every text and list, with its type and longest length: a start for your API |
 | `design/fixtures/` | Content to build and test with |
 | `design/components/` | Each shared part: its markup and, when it has one, its own style |
-| `handoff.json` | The screens, states, ids and notes as data |
+| `design/styles/motion.css` | The motions, when the design names any |
+| `handoff.json` | The screens, states, ids, notes and motions as data |
 
 ## Compare what you built
 
