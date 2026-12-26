@@ -1,9 +1,25 @@
 /* Compare on variants (features/directions; a variant is a direction of the design). Neutral, on the
    app's tokens (decision 012). It is Review's stage, so the panels stand where Review's do. */
-.rv .dz-stage.vr-main {
+/* The box itself ends at the panels and the bar, so what scrolls in it never runs under them. */
+.rv.dz > .dz-stage.vr-main {
+  top: var(--stage-top);
+  right: var(--space-24);
+  bottom: 84px;
+  left: 264px;
   flex-direction: column;
   gap: var(--space-8);
   overflow: auto;
+  padding: 0;
+  container: variants / inline-size;
+}
+.rv.dz > .vr-main.is-talk {
+  right: 388px;
+}
+.rv.dz > .vr-main.is-norail {
+  left: var(--space-24);
+}
+.rv.dz > .vr-main.is-focus {
+  inset: var(--space-24);
 }
 .vr-grid {
   display: grid;
@@ -221,11 +237,24 @@
     min-height: 0;
   }
 }
+/* Below 1240 px the right panel stands under the pages: they scroll in what is left above it. */
 @container screen (width < 1240px) {
-  .vr-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
   .vr-grid.is-tall:not(.is-one) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .rv.dz > .vr-main.is-talk {
+    right: var(--space-24);
+    bottom: calc(100dvh - var(--sheet-top) + 12px);
+  }
+}
+@container screen (width < 1000px) {
+  .rv.dz > .vr-main:not(.is-talk, .is-focus) {
+    bottom: 132px;
+  }
+}
+/* One across only where a page of two would be under about 300 px. */
+@container variants (width < 580px) {
+  .vr-grid:not(.is-tall) {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
