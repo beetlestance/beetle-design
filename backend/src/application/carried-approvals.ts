@@ -6,7 +6,7 @@ import type { DesignDiffersResponse } from '@beetle-design/contracts';
 import { comparisonsFor } from '../domain/approval-carry.js';
 import { stateKey, type StateDecision } from '../domain/design-review.js';
 import type { Files } from '../domain/handoff-parts.js';
-import { looksOf, readVersion, type Version as ReadVersion } from '../domain/screen-differs.js';
+import { looksOf, newMemo, readVersion, type Memo, type Version as ReadVersion } from '../domain/screen-differs.js';
 import { fail, type Outcome } from '../domain/upload.js';
 import type { BlobStore } from '../ports/blob-store.js';
 import type { DesignStore, DesignVersion } from '../ports/design-store.js';
@@ -33,19 +33,22 @@ const verdicts = boundedCache<string, Verdict>(200_000, (v) => (Array.isArray(v)
 
 type Version = Pick<DesignVersion, 'id' | 'seq'>;
 
-/** The files of the versions asked for, each read once. */
+/** The files of the versions asked for, each read once, with what has been made of their texts:
+    most files are the same from one version to the next, so each is parsed once for all of them. */
 export function reader(deps: CarryDeps, project: string) {
   const read = new Map<string, Promise<Files>>();
+  const memo = newMemo();
   const load = async (id: string): Promise<Files> => {
     const found = await deps.designs.version(project, id);
     const files = await inParallel(found?.files ?? [], async (f) => [f.path, await textOf(deps, f.sha256)] as const);
     return new Map(files);
   };
-  return (id: string) => {
+  const files = (id: string) => {
     const known = read.get(id) ?? load(id);
     read.set(id, known);
     return known;
   };
+  return Object.assign(files, { memo });
 }
 
 type Read = ReturnType<typeof reader>;
@@ -53,8 +56,8 @@ type Read = ReturnType<typeof reader>;
 /* What is made of a version's files for every screen, for as long as they are held. */
 const readVersions = new WeakMap<Files, ReadVersion>();
 
-function versionOf(files: Files): ReadVersion {
-  const version = readVersions.get(files) ?? readVersion(files);
+function versionOf(files: Files, memo: Memo): ReadVersion {
+  const version = readVersions.get(files) ?? readVersion(files, memo);
   readVersions.set(files, version);
   return version;
 }
@@ -66,7 +69,7 @@ export async function hashOf(read: Read, version: string, screen: string): Promi
   const key = `${version}|${screen}`;
   let found = hashes.get(key);
   if (found === undefined) {
-    found = hashOfLooks(looksOf(versionOf(await read(version)), screen));
+    found = hashOfLooks(looksOf(versionOf(await read(version), read.memo), screen));
     hashes.set(key, found);
   }
   return found;

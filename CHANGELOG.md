@@ -34,6 +34,8 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
   every state in a hidden frame, and the grid keeps only as many live pages as it can show.
 - In a design's Review, stepping to another screen draws in the page already there instead of
   loading a new one.
+- The first project list after a restart parses a design's files once for all the versions its
+  approvals name, not once for each.
 
 ## 0.53.1
 
