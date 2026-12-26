@@ -88,8 +88,8 @@ comment made after an approval brings the approval back.
   says "The screenshot changed since you approved" and lists them.
 - The loop ends in **Approve**, which asks first when comments are open. The reader's own open
   comment has Edit, Delete and Resolve.
-- The side panel lists screens and states; **Needs you** is those with changes requested or a
-  fix to check, plus comments on screens that are gone. When every case is approved or has
+- The side panel lists screens and states, each with why it waits, and filters them by that
+  ([the Screens line](web.md#the-screens-line)). When every case is approved or has
   changes requested: "All N cases reviewed".
 - **Undo** beside an approval writes the case without its decision.
 - Authors show avatar and name (`app/people.ts`, `components/Avatar.tsx`; the token is `›_`).

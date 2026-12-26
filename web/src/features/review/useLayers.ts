@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import type { Choice } from '../../components/screenRows.js';
 
 const focused = () => (document.activeElement instanceof HTMLElement ? document.activeElement : null);
 
@@ -45,7 +46,7 @@ function useRightPanel(comparing: boolean) {
 export function useLayers(comparing: boolean) {
   const right = useRightPanel(comparing);
   const [side, setSide] = useState(true);
-  const [needs, setNeeds] = useState(false);
+  const [filter, setFilter] = useState<Choice>('all');
   const [focus, setFocus] = useState(false);
   const [exportOpen, setExport] = useState(false);
   const opener = useRef<HTMLElement | null>(null);
@@ -53,8 +54,8 @@ export function useLayers(comparing: boolean) {
     ...right,
     side,
     toggleSide: () => setSide((on) => !on),
-    needs,
-    setNeeds,
+    filter,
+    setFilter,
     focus,
     setFocus,
     closeAll: () => {

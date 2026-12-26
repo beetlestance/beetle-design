@@ -31,11 +31,13 @@ export interface Changed {
     | undefined;
   /** What this browser knows of each screen approved at an earlier version, held against that. */
   approvals: Map<string, Verdict>;
+  /** By such a screen, the states found to differ from what was approved. */
+  moved: Map<string, Set<string>>;
 }
 
 export type Verdict = 'comparing' | 'same' | 'differs' | 'unread';
 
-export const NOTHING: Changed = { since: undefined, approvals: new Map() };
+export const NOTHING: Changed = { since: undefined, approvals: new Map(), moved: new Map() };
 
 /** The versions to hold the shown one against, and for which screens; `null` is every screen. */
 function againstOf(workspace: Workspace, review: DesignReviewResponse | undefined) {
@@ -168,6 +170,22 @@ function verdictOf(project: string, plan: Plan | undefined, screen: string): Ver
   return states.includes(null) ? 'unread' : 'same';
 }
 
+/** The states of each screen approved earlier that differ from that version's. */
+function movedSince(
+  project: string,
+  earlier: { screen: string; version: string }[],
+  plans: [string, Plan | undefined][],
+) {
+  const found = new Map<string, Set<string>>();
+  for (const [at, plan] of plans) {
+    const mine = earlier.filter((d) => d.version === at);
+    if (!plan || mine.length === 0) continue;
+    const { screens } = sinceOf(project, plan);
+    for (const { screen } of mine) found.set(screen, screens.get(screen) ?? new Set());
+  }
+  return found;
+}
+
 /** After every state has been loaded once, so that loading and comparing do not share the first
     moments. */
 export const loaded = ({ combos, results }: Workspace['coverage']) => combos.every((c) => results.has(c.key));
@@ -186,9 +204,10 @@ export function useChanged(workspace: Workspace): Changed {
   return useMemo(() => {
     const planFor = (at: string) => plans.find(([id]) => id === at)?.[1];
     const approvals = new Map(earlier.map((d) => [d.screen, verdictOf(project, planFor(d.version), d.screen)]));
-    if (previous === undefined) return { since: undefined, approvals };
+    const moved = movedSince(project, earlier, plans);
+    if (previous === undefined) return { since: undefined, approvals, moved };
     const plan = planFor(previous);
     const found = plan ? sinceOf(project, plan) : { screens: new Map(), unread: new Set<string>(), settling: true };
-    return { since: { label: labelOfId(answer.versions, previous), ...found }, approvals };
+    return { since: { label: labelOfId(answer.versions, previous), ...found }, approvals, moved };
   }, [project, plans, previous, review, answer, version.id, direction, drawn, kept]);
 }

@@ -46,8 +46,6 @@ export function useReviewView(workspace: ReadyWorkspace, screen: ScreenDef) {
   const after = (list: readonly { id: string }[], current: string) =>
     list[(list.findIndex((x) => x.id === current) + 1) % list.length]?.id;
   useReviewKeys({
-    j: () => steps.step(1),
-    k: () => steps.step(-1),
     s: () => change({ skin: after(workspace.design.file.skins, look.skin.id) }),
     v: () => change({ vp: after(workspace.design.file.viewports, look.viewport.id) }),
     Escape: run ? () => void reset() : undefined,

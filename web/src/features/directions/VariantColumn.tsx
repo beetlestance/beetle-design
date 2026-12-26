@@ -1,5 +1,6 @@
 /* One design in Compare on variants: its name and sentence, what can be done with it, and the live
-   page. The one in focus takes the pins; a press on another's page shows it alone. */
+   page. The one in focus shows its pins. Beside others, a press on a page opens it alone; alone, or once a
+   comment is being written, a press on it places the comment. */
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import type { Anchor, Rect } from '../../../frame/protocol.js';
 import { tip } from '../../components/HoverLabel.js';
@@ -91,6 +92,13 @@ const heardBy = (focus: Focused | undefined) =>
     onElements: focus.reviewing.writing.draft ? focus.onElements : undefined,
   };
 
+/** A press on the page opens it alone, unless it runs or a comment is being placed on it. */
+const opensAlone = ({ alone, run, focus }: ColumnProps) =>
+  !alone && !run && !(focus?.reviewing.pin && focus.reviewing.writing.draft);
+
+/** The page takes no press and no focus of its own. */
+const isInert = (props: ColumnProps) => opensAlone(props) || (!props.run && !props.focus?.reviewing.pin);
+
 const selecting = (focus: Focused | undefined) => (comment: string) => {
   const found = focus?.reviewing.mine.find((p) => p.comment.id === comment);
   if (found) focus?.reviewing.select(found);
@@ -117,7 +125,7 @@ function Page(props: PageProps) {
           height={at.viewport.height}
           scale={scale}
           title={`${name}: ${screen.title}, ${stateName(state.id)}, live design`}
-          inert={!pin && !run}
+          inert={isInert(props)}
           onResult={setResult}
           anchors={anchorsOf(marks)}
           reveal={revealOf(marks)}
@@ -154,7 +162,7 @@ export function Same({ onFirst }: NonNullable<ColumnProps['same']>) {
 }
 
 /** Why there is no page, or who is at work on it. */
-function Notes({ variant, id, at, editing, same }: ColumnProps) {
+function Notes({ variant, id, at, same }: ColumnProps) {
   const { workspace, failed, retry } = variant;
   const retrying = (
     <button type="button" className="btn ghost" onClick={retry}>
@@ -168,19 +176,13 @@ function Notes({ variant, id, at, editing, same }: ColumnProps) {
         <Note>{id === 'today' ? 'Not in today’s design' : 'Not in this variant'}</Note>
       )}
       {same && <Same {...same} />}
-      {editing !== undefined && (
-        <p className="vr-note" role="status">
-          <span className="live-dot pulse" aria-hidden="true" />
-          {editing} editing
-        </p>
-      )}
     </>
   );
 }
 
 /** The page's box, sized before its frame is there. */
 function Box(props: ColumnProps) {
-  const { name, at, kept, root, variant, focus, run, alone, onAlone } = props;
+  const { name, at, kept, root, variant, onAlone } = props;
   const { ref: onScreen, seen } = useOnScreen(root);
   const near = useLive(seen, kept, `${at.screen}/${at.state}/${at.viewport.id}`);
   const { ref: sized, width } = useWidth();
@@ -193,8 +195,6 @@ function Box(props: ColumnProps) {
   );
   const { workspace } = variant;
   const place = placeIn(workspace?.design, at);
-  // A press on the page in focus comments on it, and one that runs is used; any other opens alone.
-  const opens = !alone && !run && !focus?.reviewing.pin;
   return (
     <div
       ref={box}
@@ -206,12 +206,13 @@ function Box(props: ColumnProps) {
       {workspace && place && near && (
         <Page key={place.screen.id} {...props} workspace={workspace} {...place} width={width} />
       )}
-      {opens && (
+      {opensAlone(props) && (
         <button
           type="button"
           className="vr-open"
-          aria-label={`Show ${name} alone`}
-          {...tip(`Show ${name} alone`)}
+          tabIndex={-1}
+          aria-label={`Open ${name}`}
+          {...tip(`Open ${name}`)}
           onClick={onAlone}
         />
       )}
@@ -220,7 +221,7 @@ function Box(props: ColumnProps) {
 }
 
 export function VariantColumn(props: ColumnProps) {
-  const { id, name, mute, sentence, count, actions, focus, alone, onFocus, onAlone } = props;
+  const { id, name, mute, sentence, editing, count, actions, focus, alone, onFocus, onAlone } = props;
   const heading = `vr-name-${id}`;
   return (
     <article className={focus && !alone ? 'vr-col is-focus' : 'vr-col'} aria-labelledby={heading}>
@@ -229,13 +230,18 @@ export function VariantColumn(props: ColumnProps) {
           {alone ? (
             name
           ) : (
-            <button type="button" className="vr-name" {...tip('Show alone')} onClick={onAlone}>
+            <button type="button" className="vr-name" {...tip('Open')} onClick={onAlone}>
               {name}
             </button>
           )}
           {mute !== undefined && <span> {mute}</span>}
         </h2>
         <div className="vr-acts">
+          {!alone && (
+            <button type="button" className="btn ghost" aria-label={`Open ${name}`} onClick={onAlone}>
+              Open
+            </button>
+          )}
           {actions}
           <button
             type="button"
@@ -249,7 +255,15 @@ export function VariantColumn(props: ColumnProps) {
           </button>
         </div>
       </div>
-      <p className="vr-line">{sentence}</p>
+      <div className="vr-line">
+        <p>{sentence}</p>
+        {editing !== undefined && (
+          <span className="vr-editing" role="status">
+            <span className="live-dot pulse" aria-hidden="true" />
+            {editing} editing
+          </span>
+        )}
+      </div>
       <Notes {...props} />
       <Box {...props} />
     </article>

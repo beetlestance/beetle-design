@@ -37,7 +37,7 @@ export const STEPS: Step[] = [
     text: 'Press the screenshot to comment. Approve it, or move on to the next.',
     keys: [
       ['j k', 'next, previous'],
-      ['l', 'all or needs you'],
+      ['l', 'all or open comments'],
       ['t', 'comments'],
       ['h', 'findings'],
       ['a', 'approve'],
