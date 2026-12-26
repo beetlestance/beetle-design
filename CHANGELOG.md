@@ -3,6 +3,12 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
+## Unreleased
+
+- Scrolling the Matrix of a large design takes much less memory and processor time: the same pages are
+  used again as cells come into view. A cell may show **Drawn when scrolled to** a moment longer, and
+  while you scroll very fast, new cells are drawn once you slow down.
+
 ## 0.48.2
 
 - A design with thousands of content fields, or with many components, opens Review much faster and

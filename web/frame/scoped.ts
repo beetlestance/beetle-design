@@ -4,7 +4,7 @@
    narrowed is deleted, and only then is the sheet attached. No text of a design is joined into CSS,
    so nothing in one can end the narrowing. The frame's policy holds for it as for any style. */
 import { FILE } from './expand.js';
-import { componentDoc } from './parsed.js';
+import { componentDoc, recall } from './parsed.js';
 
 const QUOTE = /["']/;
 
@@ -79,21 +79,20 @@ function narrow(holder: Holder, only: string) {
 export const componentCss = (parsed: Document): string =>
   [...parsed.querySelectorAll(':is(head, body) > style')].map((s) => s.textContent).join('\n');
 
-const made = new Map<string, { from: string; sheet: CSSStyleSheet | null }>();
+const made = new Map<string, { sheet: CSSStyleSheet | null }>();
 
-function sheetOf(name: string, source: string): CSSStyleSheet | null {
-  const known = made.get(name);
-  if (known?.from === source) return known.sheet;
+function scopedSheet(name: string, source: string): CSSStyleSheet | null {
   const css = /<style/i.test(source) ? componentCss(componentDoc(source)) : '';
-  let sheet: CSSStyleSheet | null = null;
-  if (css.trim()) {
-    sheet = new CSSStyleSheet();
-    sheet.replaceSync(css);
-    narrow(sheet, `:where([${FILE}="${CSS.escape(`components/${name}.html`)}"])`);
-  }
-  made.set(name, { from: source, sheet });
+  if (!css.trim()) return null;
+  const sheet = new CSSStyleSheet();
+  sheet.replaceSync(css);
+  narrow(sheet, `:where([${FILE}="${CSS.escape(`components/${name}.html`)}"])`);
   return sheet;
 }
+
+/** Kept by name and source, as many as the frame keeps components (parsed.ts). */
+const sheetOf = (name: string, source: string): CSSStyleSheet | null =>
+  recall(made, `${name}\n${source}`, () => ({ sheet: scopedSheet(name, source) })).sheet;
 
 /** Attaches the styles of these components, after the design's shared styles, in name order. */
 export function adoptStyles(components: Record<string, string>) {

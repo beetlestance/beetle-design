@@ -14,7 +14,7 @@ import { tokensCss } from '@beetle-design/contracts/tokens-css';
 import { openTarget } from './address.js';
 import { chainOf, DesignError, expand, FILE, unstamp } from './expand.js';
 import { ownIds, setFilled } from './fill.js';
-import { componentDoc } from './parsed.js';
+import { componentDoc, keepFor } from './parsed.js';
 import { ROWS_MAX, type LoadPayload } from './protocol.js';
 import { adoptStyles } from './scoped.js';
 
@@ -234,6 +234,7 @@ function setStyles(css: string) {
 export function draw(p: LoadPayload): { reason: string | null; reads: Read[] } {
   document.documentElement.setAttribute('data-skin', p.skin);
   setStyles(tokensCss(p.tokens) + p.css);
+  keepFor(p);
   adoptStyles(p.components);
   const reads: Read[] = [];
   const root = new DOMParser().parseFromString(`<body>${p.screen}</body>`, 'text/html').body;

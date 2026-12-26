@@ -68,7 +68,7 @@ function Cards({ projects }: { projects: readonly Project[] }) {
   const session = useAccount().data;
   const [removing, setRemoving] = useState<Removing>();
   const [moving, setMoving] = useState<Moving>();
-  // A card's picture is a whole page: far fewer are kept than the Matrix keeps cells.
+  // A card's picture is a whole page: only a few are kept.
   const kept = useKept(Math.ceil(keptAway() / 9));
   return (
     <>

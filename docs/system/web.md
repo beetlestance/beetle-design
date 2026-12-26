@@ -314,7 +314,7 @@ side, the other is off and says why. The design is `/projects/{p}/design…`, th
 
 A design project's card on [Home](#home-featureshome) draws its first screen live. Its files are
 read once the card is on or within 240 px of the screen, and the screen drawn while it is, or while
-it is among the last cards that were (a ninth of the Matrix's cell limit). It opens `/projects/{p}/design`. People do not edit
+it is among the last cards that were (5, or 4 on a touch-only device). It opens `/projects/{p}/design`. People do not edit
 a design (agents do, through the [API](designs.md#editing-api-agents)); they comment and decide in
 Review. The link carries `version`, `profile`, `content`, `skin`, `vp`, `at` and each view's choices.
 
@@ -326,12 +326,21 @@ them, and let go five minutes after nothing does (`data.ts`).
   viewports' shapes, and below 1240 px each skin takes a line; **Crop** or **Whole** says how a page
   stands in its cell, and the magnifier (`z`, ⌥) shows one cell's page at its own size. Zoomed, each
   cell has its viewport's shape and the grid scrolls. A zoom is around the cell under the pointer.
-  A cell is drawn when it is on screen or within 240 px above or below, and stays
-  drawn after it leaves: up to 40 cells away from the screen, or 30 on a
-  touch-only device (`pointer: coarse`), chosen when the Matrix opens; those gone longest are let go
-  first (`kept.ts`; each is a page in memory). A tab hidden for 5 minutes lets go of all of them (on
-  return, if its timer did not run); cells on or near the screen stay. Another profile or version draws a cell again only when it
-  is next on screen. A profile the screen does not claim is "Not claimed". Screen, skin and
+  The pages are a fixed pool of frames (`pool.ts`, `FramePool.tsx`; an `<iframe>` costs far more to
+  make and let go of than to draw in): as many as the grid can show at once and one row more, grown
+  when the window or zoom needs more and cut when it needs far fewer. They stay in one layer inside
+  the scrolling grid, moved by transforms and never to another parent, over their cells and under
+  the links. A cell on screen or within 160 px above or below takes a frame: one still holding its
+  drawing, then one of its viewport's size that had the same screen and theme, then one of its size,
+  then any. A frame is hidden before it is given another cell and shown once it has answered for
+  it; until then the cell says "Drawn when scrolled to". A cell that left keeps its picture until
+  its frame is needed, so scrolling back draws nothing. At most two frames draw at a time, the
+  middle of the grid first; none is asked to while the grid scrolls faster than 2,500 px/s. A tab
+  hidden for 5 minutes lets go of every frame away from the screen (on return, if its timer did not
+  run). Another profile or version draws a cell again only when it
+  is near the screen. A frame that draws thumbnails keeps the parsed components and sheets of about
+  one screen (48, or as many as the screen uses). A profile the screen does not claim is "Not
+  claimed". Screen, skin and
   viewport chips filter; a cell or screen name opens Review. The filters are a panel at the left
   (search, all or problems only, review status, content, skins, viewports, screens). Fit, − and +, the surrounds and the counts are above the grid, and there
   is no dock. Each state's row says what the checks found in it (the Matrix checks

@@ -39,7 +39,8 @@ React Router 7, TanStack Query 5, Geist from `@fontsource-variable/geist`. No No
   keeps files by version id while
   something shows them; `view.ts` is the link; `LiveFrame.tsx` hosts the frame
   (`sharing.ts` sends a frame a version's styles, components, tokens and schema once);
-  the Matrix sizes its cells in `matrixSize.ts` and magnifies one in `DesignLoupe.tsx`;
+  the Matrix sizes its cells in `matrixSize.ts`, draws them in a pool of frames (`pool.ts`,
+  `poolSlots.ts`, `poolGeometry.ts`, `FramePool.tsx`) and magnifies one in `DesignLoupe.tsx`;
   `useCoverage.tsx` loads each combination once;
   `quiet.ts` holds background drawing off while the reader is at work; `fields.ts` the content fields,
   worked out once; `DesignScreen.tsx` draws Matrix, Review, Findings
