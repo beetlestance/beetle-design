@@ -19,7 +19,8 @@ interface Context {
   inspect: Inspecting;
 }
 
-const named = ({ design, profile }: Context, part: PartRef) => partName(design, part, profile) ?? `el:${part.id}`;
+const named = ({ design, screen, profile }: Context, part: PartRef) =>
+  partName(design, part, profile, screen.id) ?? `el:${part.id}`;
 
 /** The way to choose a part with the keyboard. */
 function Pick(context: Context) {
@@ -117,7 +118,7 @@ function Chosen(props: Context & { detail: PartDetail; onComment: (() => void) |
   const loose = rows.filter((r) => r.loose).length;
   const uses = usesOf(design, detail, profile);
   // Only the parts that have a name are worth going to.
-  const around = detail.path.filter((part) => partName(design, part, profile)).slice(-3);
+  const around = detail.path.filter((part) => partName(design, part, profile, screen.id)).slice(-3);
   return (
     <>
       <div className="ins-ident">

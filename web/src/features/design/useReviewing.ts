@@ -95,7 +95,7 @@ const marksOf = (
       ...spot.element,
       comment: comment.id,
       n: i + 1,
-      on: onPart(partName(design, spot.element, comment.look.profile), spot.element.id),
+      on: onPart(partName(design, spot.element, comment.look.profile, spot.screen), spot.element.id),
       status: comment.status,
       selected: comment.id === selected,
     }))

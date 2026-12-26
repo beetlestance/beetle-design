@@ -1,7 +1,9 @@
 /* What Inspect says of a part from the design's files: the limits its content has, what it opens,
    and, for a component, where else it is used. */
+import { chainOf } from '../../../frame/expand.js';
 import type { Anchor } from '../../../frame/protocol.js';
 import type { PartDetail, PartRow } from '../../../frame/parts-protocol.js';
+import { drawnAt, inRow, listAround, under } from './drawn.js';
 import { elementIn } from './elements.js';
 import { parseMarkup } from './markup.js';
 import { titleOf, type Design } from './model.js';
@@ -30,22 +32,27 @@ const content = (label: string, value: string): PartRow => ({
 const limit = (label: string, most: unknown, unit: string) =>
   content(label, typeof most === 'number' ? `${most}${unit}` : 'no limit');
 
+/** An element where the screen draws it, which says the `data` it reads; else as its file has it. */
+const placed = (design: Design, anchor: Anchor, screen: string) =>
+  drawnAt(design, anchor, screen)[0]?.el ?? elementIn(design, anchor);
+
 /** What the schema allows the text or field. */
 function textRows(design: Design, el: Element): PartRow[] {
   const key = el.getAttribute('data-k') ?? el.getAttribute('data-v');
   if (!key) return [];
-  const schema = schemaOf(design, key, el.closest('[data-each]')?.getAttribute('data-each'));
+  const list = listAround(el);
+  const schema = (list && schemaOf(design, inRow(el, key), list)) || schemaOf(design, under(chainOf(el), key), null);
   const allowed = member(schema, 'enum');
   if (Array.isArray(allowed)) return [content('Allowed', allowed.join(', ').slice(0, 200))];
   return [limit('Longest', member(schema, 'maxLength'), ' characters')];
 }
 
-function limitRows(design: Design, anchor: Anchor): PartRow[] {
-  const el = elementIn(design, anchor);
+function limitRows(design: Design, anchor: Anchor, screen: string): PartRow[] {
+  const el = placed(design, anchor, screen);
   if (!el) return [];
   const list = el.getAttribute('data-each');
   if (!list) return textRows(design, el);
-  return [limit('Most rows', member(schemaOf(design, list, undefined), 'maxItems'), '')];
+  return [limit('Most rows', member(schemaOf(design, under(chainOf(el), list), undefined), 'maxItems'), '')];
 }
 
 /** The frame's rows with the content's limits added, and what a press opens named. */
@@ -53,10 +60,10 @@ export function inspectRows(design: Design, detail: PartDetail, screen: string, 
   const { rows: drawn } = detail;
   const named = drawn.map((row) => {
     if (row.label !== 'Opens') return row;
-    const name = partName(design, { file: `screens/${screen}.html`, id: row.value }, profile);
+    const name = partName(design, { file: `screens/${screen}.html`, id: row.value }, profile, screen);
     return { ...row, value: name ?? `el:${row.value}` };
   });
-  return [...named, ...limitRows(design, detail)];
+  return [...named, ...limitRows(design, detail, screen)];
 }
 
 export interface Uses {

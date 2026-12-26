@@ -85,7 +85,7 @@ function About({ finding }: { finding: Finding }) {
 function Part({ asked: { design, screen, finding } }: { asked: Asked }) {
   const [first] = finding.anchors;
   if (!first) return null;
-  return <PartName said={onPart(partName(design, first, profileOf(screen)), first.id)} id={first.id} />;
+  return <PartName said={onPart(partName(design, first, profileOf(screen), screen.id), first.id)} id={first.id} />;
 }
 
 function Answer(props: {
