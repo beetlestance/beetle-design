@@ -23,6 +23,7 @@ import { designPath } from './view.js';
 import type { Workspace } from './workspace.js';
 import { useBreakEnds } from './breaking/store.js';
 import { SidesProvider, useSides } from '../sides/context.js';
+import { OlderVersion } from './OlderVersion.js';
 import { SidesUnknown } from '../sides/SidesUnknown.js';
 
 const codeOf = (error: unknown) => (error instanceof ApiError ? error.code : 'unreachable');
@@ -103,7 +104,7 @@ function Loaded({ workspace, view }: { workspace: Workspace; view: View }) {
     return (
       <>
         <View workspace={{ ...workspace, design: workspace.design }} />
-        {view !== 'directions' && <SidesUnknown />}
+        {view !== 'directions' && (workspace.older ? <OlderVersion workspace={workspace} /> : <SidesUnknown />)}
       </>
     );
   return (

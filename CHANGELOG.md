@@ -3,6 +3,16 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
+## 0.35.5
+
+An older version of a design says that it is one.
+
+- When a link or **See it as it was** shows an older version, a notice at the foot of Review, Matrix
+  and Checks says which, with **Show the latest**. Before, only a small label did, and every screen
+  opened after it stayed on the old version.
+- A comment fixed after the version on view has **See the fix**, which opens the newest version at
+  that comment.
+
 ## 0.35.4
 
 **Needs you** lists only what needs you.
