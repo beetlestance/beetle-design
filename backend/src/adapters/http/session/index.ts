@@ -186,6 +186,23 @@ const recheckOf =
     return undefined;
   };
 
+type LiveOf = (request: FastifyRequest) => Promise<Live | undefined>;
+
+/** For a route that answers for a long while, behind the guard: whether its session is still live
+    and still admitted, asked afresh each time. */
+const heldOf =
+  (live: LiveOf, who: ReturnType<typeof accounts>, sessionOf: (request: FastifyRequest) => Guarded) =>
+  (request: FastifyRequest) => ({
+    id: sessionOf(request).id,
+    still: async () => {
+      const session = await live(request);
+      const caller = session && (await who.resolve(session, client(request)));
+      if (!caller) return false;
+      const declaration = declarationOf(request.method, request.routeOptions.url);
+      return !refusalOf(declaration, caller.standing, (request.params ?? {}) as Named);
+    },
+  });
+
 export function sessions(options: SessionOptions) {
   const secure = options.origin.protocol === 'https:';
   // One limiter for local exchanges and sign-in starts (`session-start`), per client address.
@@ -262,5 +279,6 @@ export function sessions(options: SessionOptions) {
   };
 
   const callerOf = (request: FastifyRequest) => tokenCallers.get(request)?.caller ?? sessionOf(request).caller;
-  return { guard, recheck, routes, callerOf, refused: tokens.refusedByRoute };
+  const held = heldOf(live, who, sessionOf);
+  return { guard, recheck, routes, callerOf, held, refused: tokens.refusedByRoute };
 }

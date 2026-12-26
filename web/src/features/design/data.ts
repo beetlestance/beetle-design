@@ -1,8 +1,10 @@
-/* A design's answers. The head is polled every 2 s while the tab is visible; a version's files
-   never change, so they are kept by version id and asked for once while anything shows them. */
+/* A design's answers. The head is read again when the stream says so (../live), else every 2 s
+   while the tab is visible; a version's files never change, so they are kept by version id and
+   asked for once while anything shows them. */
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { checkDesignFilesResponse, checkDesignResponse, type DesignResponse } from '@beetle-design/contracts';
 import { getJson } from '../../app/api.js';
+import { useLive } from '../live/useLive.js';
 import { historyRead } from './backgroundReads.js';
 import { parseDesign } from './model.js';
 
@@ -10,11 +12,12 @@ export const pathOf = (project: string) => `/projects/${encodeURIComponent(proje
 
 /** `live` polls for a new head; a Home row asks once, and `off` not at all. */
 export function useDesign(project: string, live: boolean | 'off' = true) {
+  const heard = useLive(project, live === true);
   return useQuery({
     queryKey: ['design', live === 'off' ? undefined : project],
     queryFn: ({ signal }) => getJson(pathOf(project), checkDesignResponse, signal),
     enabled: live !== 'off',
-    refetchInterval: live === true ? 2000 : false,
+    refetchInterval: live === true && !heard ? 2000 : false,
     staleTime: live === true ? 0 : 5000,
   });
 }

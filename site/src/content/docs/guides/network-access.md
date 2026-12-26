@@ -16,6 +16,9 @@ OpenID Connect (OIDC) provider and put a TLS reverse proxy in front of Design.
    URLs by default. If the proxy also signs people in, it must let agents'
    [paths](/guides/connect-agent/#behind-a-proxy) through, or give agents a
    [second address](/guides/connect-agent/#when-the-proxy-cannot-let-agents-through).
+   An open design hears of changes over a long request, `/api/v1/projects/…/events`. A proxy that
+   buffers answers or ends long ones should pass that path on as it comes and leave it open for at
+   least a minute and a half. If it does not, pages still work and ask every few seconds instead.
 3. Set these values in `.env` and run `docker compose up -d`.
 
    ```sh

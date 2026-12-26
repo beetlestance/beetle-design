@@ -35,7 +35,7 @@ React Router 7, TanStack Query 5, Geist from `@fontsource-variable/geist`. No No
   by both sides: `ViewBar.tsx` and `TalkButtons.tsx` (top bar), `MatrixPanel.tsx`, `MatrixBar.tsx`. Its
   parts in Review: `CaseSide.tsx`, `CaseRail.tsx`, `against/` (Compare with design),
   `matrix/absent.ts`, `lists/SideCoverage.tsx`; in designs, `NotInDesign.tsx`.
-- Designs (`features/design`): `backgroundReads.ts` limits preview and history reads, `coverageSummary.ts` keeps completed counts for Home, `model.ts` parses one version's files; `data.ts` polls the head and
+- Designs (`features/design`): `backgroundReads.ts` limits preview and history reads, `coverageSummary.ts` keeps completed counts for Home, `model.ts` parses one version's files; `data.ts` reads the head and
   keeps files by version id while
   something shows them; `view.ts` is the link; `LiveFrame.tsx` hosts the frame
   (`sharing.ts` sends a frame a version's styles, components, tokens and schema once);
@@ -78,6 +78,8 @@ React Router 7, TanStack Query 5, Geist from `@fontsource-variable/geist`. No No
   `VariantsRail.tsx`, `VariantsPanels.tsx`, `UseDialog.tsx`, `ClosedDialog.tsx`, `OldDirections.tsx`;
   `data.ts` (one list poll, files by head), `useVariant.ts` and `model.ts`. They are opened from
   `features/design/CompareButton.tsx`.
+- Live updates (`features/live`): `useLive.ts` says whether a project's changes are being told, and
+  reads again what is; `stream.ts` holds one stream for a browser's tabs.
 - Home (`features/home`): the card grid with search and chips (`tally.ts`), upload activity, Add project, Remove
   (`components/ConfirmDialog.tsx`),
   Move to another organisation (`MoveProject.tsx`). `home/upload` is the .zip reader (`zip.ts`, `unpack.ts`),

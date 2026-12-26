@@ -736,7 +736,8 @@ Rules:
 
 ## Asking again
 
-An open Review asks for `GET /design/review` every few seconds. The answer has an `ETag` and
+An open Review asks for `GET /design/review` when the [live stream](services.md#live-updates) says
+something changed, and every few seconds while it is down. The answer has an `ETag` and
 `Cache-Control: private, no-cache`: the browser keeps it, sends the tag back before using it again,
 and gets 304 with no body while nothing changed. The page sees a 200 either way.
 `application/review-stamp.ts` makes the tag without making the answer, from: the server's start,

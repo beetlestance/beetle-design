@@ -579,6 +579,14 @@
       "auth": "token or session"
     },
     {
+      "name": "watchProject",
+      "method": "GET",
+      "path": "/projects/{project}/events",
+      "response": "text/event-stream of what changed in the design, one word to a message",
+      "status": 200,
+      "auth": "session; 404 not a design; 429 too_many_streams"
+    },
+    {
       "name": "readCli",
       "method": "GET",
       "path": "/cli",
