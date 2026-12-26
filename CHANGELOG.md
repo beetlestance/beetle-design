@@ -8,6 +8,8 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
 - Changed: an answer to a Break UI finding that stands for several fields now covers each of them.
   When another field joins the finding, it is listed again and says which fields are not answered for.
   Answers given before hold as they did. Screens are looked at again.
+- Changed: every comment from an earlier version, on designs and implementations, has a small picture
+  of how it was and **See it as it was**, not only one that moved or whose part or screenshot is gone.
 
 ## 0.56.0
 

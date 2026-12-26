@@ -1,5 +1,6 @@
-/* A small still picture of how a comment's screen was, for one whose screen or element is gone: the
-   old version's page, drawn live but still, with the element outlined. It opens that version. */
+/* A small still picture of how a comment's screen was, for one made on another version or whose part
+   is gone: that version's page, drawn live but still, with the element outlined. It opens that
+   version. */
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import type { DesignComment } from '@beetle-design/contracts';

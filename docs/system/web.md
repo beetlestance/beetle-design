@@ -177,8 +177,10 @@ revision unless named, one case at a time. Nginx serves `index.html` for any pat
   status mark and open count; **Changed** ([below](#changed-since-the-version-before)) is the states whose
   screenshots differ from the revision before, by the [comparison](comparison.md); a line for comments on screens that are gone; **Export comments**.
   It stays, theme row and all, while comparing with the design.
-- **Comments** say "from v1" when made on an earlier version, then who and when. A line is added
-  only when the screenshot is gone, or a fix did not change it.
+- **Comments** say "from v1" when made on an earlier version, with **See it as it was** beside it
+  (the comment on that version's review; left out once its pictures are cleared) and a small picture
+  of the screenshot as it was, then who and when. A line is added only when the screenshot is gone,
+  or a fix did not change it.
 - **Right panel** (`t`, `h`; open on a wide window, closed while comparing with a revision or the
   design): **Comments** (status line,
   the list, and folded at the end those whose screenshot is gone, with a small picture) and
@@ -403,8 +405,11 @@ them, and let go five minutes after nothing does (`data.ts`).
   change, the Comments tab counts comments that are not resolved, and a list with only resolved ones
   says "No open comments."
 - **Gone parts**: comments from earlier versions, on parts that are gone, that are not resolved fold
-  away above the resolved ones, each with a small still picture of the old version; one that moved says where it is from, with **See it as it was**. Comments on screens
-  the version no longer has are behind a line at the foot of the states.
+  away above the resolved ones. Comments on screens the version no longer has are behind a line at
+  the foot of the states.
+- **Comments from earlier versions**, still in place, moved or gone, say where they are from, with
+  **See it as it was** beside it and a small still picture of that version with the part outlined. A
+  direction's checkpoints have no names, and a comment on the Stylesheet has no picture.
 - **Hand off vN** (`handoff/`), under a named version in the picker: a dialog with each screen's
   [status](designs.md#handoff) (an approved screen that changed later reads **Changed since approval**), what is still open, states that do not load, the **Notes for the builder** in one line
   (those of the chosen screens, or of all while none is chosen), the words for an agent, and

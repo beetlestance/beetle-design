@@ -127,7 +127,7 @@ function Where({ workspace, placed: { spot, comment } }: ItemProps) {
 }
 
 /** "from Notes, v1", for a comment made on another version or somewhere else, and the way to see it
-    as it was when it is no longer shown there. A direction's checkpoints have no names. */
+    as it was. A direction's checkpoints have no names. */
 function From({ workspace, placed: { comment: c, moved, lacks } }: ItemProps) {
   const [search] = useSearchParams();
   if (workspace.direction || (c.version === workspace.design.versionId && !moved)) return null;
@@ -139,11 +139,9 @@ function From({ workspace, placed: { comment: c, moved, lacks } }: ItemProps) {
         from {elsewhere}
         {labelOfId(workspace.answer.versions, c.version)}
       </span>
-      {moved && (
-        <Link className="cm-was" to={commentRoute(workspace, search, { comment: c, screen: c.screen }, then)}>
-          See it as it was
-        </Link>
-      )}
+      <Link className="cm-was" to={commentRoute(workspace, search, { comment: c, screen: c.screen }, then)}>
+        See it as it was
+      </Link>
     </>
   );
 }
@@ -261,17 +259,19 @@ function OnPart({ workspace, placed: { comment: c, spot, lacks } }: ItemProps) {
   return <PartName said={said} id={spot.element.id} />;
 }
 
-/** What it is on: a token or motion of the Stylesheet, or a part, shown as it was once it is gone. */
+/** What it is on: a token or motion of the Stylesheet, or a part, shown as it was when it was said of
+    another version or the part is gone. */
 function Subject(props: ItemProps) {
   const {
     workspace,
     placed: { comment: c, lacks },
   } = props;
   if (c.style) return <p className="part-on">{styleSaid(workspace.design, c.style)}</p>;
+  const past = c.version !== workspace.design.versionId || lacks !== undefined;
   return (
     <>
       <OnPart {...props} />
-      {lacks && !workspace.direction && <ThenPicture project={workspace.project} comment={c} />}
+      {past && !workspace.direction && <ThenPicture project={workspace.project} comment={c} />}
     </>
   );
 }
