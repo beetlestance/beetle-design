@@ -16,20 +16,17 @@ const PAGE_FILE = `screens/${PAGE}.html`;
 /** Kinds of a component drawn at once; the rest are only counted. */
 export const MOST_KINDS = 12;
 
-/** Room under each kind for its label, in the page's pixels. */
-export const LABEL_ROOM = 56;
-
 /** Space around the kinds, and between them. */
 export const EDGE = 32;
 const GAP = 24;
-/** Room over each component of a sheet for its heading, and between two of them. */
-export const HEAD_ROOM = 32;
-const BETWEEN = 32;
+/** Between two components of a sheet, across and down. */
+const BETWEEN = '40px 32px';
 
-/** The narrowest a kind's cell is, and a label's width by its letters, with clear space. */
+/** The narrowest a kind's cell is: alone, and on a sheet, where it starts its column. */
 const NARROWEST = 120;
-const LETTER = 7.5;
-const AROUND = 32;
+const NARROWEST_ON_SHEET = 64;
+/** The narrowest a sheet's column is, as it is seen. */
+const COLUMN = 220;
 
 /** Parts asked for, to see how far the drawings reach: of each kind, and of the whole page, so that
     a big sheet stays light. */
@@ -191,55 +188,74 @@ export interface Layout {
   /** The width the kinds wrap at, and the widest one of them may be, in the page's pixels. */
   wrap?: number;
   widest?: number;
-  /** How much larger the room for a label is, where the page is drawn below 1:1. */
+  /** The page's pixels to one that is seen, where it is drawn below 1:1: names keep their size. */
   room: number;
+  /** What each heading of a sheet says after the name. */
+  notes?: string[] | undefined;
 }
 
 type Boarded = Pick<Staged, 'kinds' | 'markup' | 'groups' | 'sheet'>;
 
-/** A label's width in the page's pixels. */
-const widthOf = (label: string, room: number) => Math.ceil((label.length * LETTER + AROUND) * room);
+const ESCAPED: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' };
+const escaped = (text: string) => text.replace(/[&<>"]/g, (c) => ESCAPED[c] ?? c);
 
-/** A kind's cell, at least as wide as its label. One kind has no label and no room under it. */
-function cell(staged: Boarded, k: number, under: number, { widest, room }: Layout): string {
-  // A sheet's cell holds what its component would put over the page (frame/shown.ts).
-  const [mark, holds] = staged.sheet === undefined ? ['', ''] : [' data-bd-cell', 'contain:layout;'];
+/** A name on the page, in the page's own ink: `size` and `line` as they are seen. */
+const type = (size: number, line: number, room: number) =>
+  `font:${size * room}px/${line * room}px system-ui,sans-serif;letter-spacing:normal;text-transform:none;` +
+  `white-space:nowrap`;
+
+/** A kind's cell: the drawing, and its name under it where there is more than one. */
+function cell(staged: Boarded, k: number, { widest, room }: Layout): string {
   const label = labelOf(staged, k);
-  const least = Math.max(label ? widthOf(label, room) : 0, Math.ceil(NARROWEST * (label ? room : 1)));
+  // A sheet's cell holds what its component would put over the page (frame/shown.ts).
+  const alone = staged.sheet === undefined;
+  const [mark, holds] = alone ? ['', ''] : [' data-bd-cell', 'contain:layout;'];
+  const least = alone ? NARROWEST : NARROWEST_ON_SHEET;
   const style =
     `position:relative;display:flex;flex-direction:column;align-items:center;flex:none;${holds}` +
-    `min-width:${least}px;max-width:${widest ? `${Math.max(least, widest)}px` : '100%'};padding-bottom:${under}px`;
-  return `<div data-id="bdw${k}"${mark} style="${style}">${staged.markup[k] ?? ''}</div>`;
+    `min-width:${least}px;max-width:${widest ? `${Math.max(least, widest)}px` : '100%'}`;
+  const name = label
+    ? `<div style="margin-top:${10 * room}px;opacity:0.7;${type(12, 16, room)}">${escaped(label)}</div>`
+    : '';
+  return `<div data-id="bdw${k}"${mark} style="${style}">${staged.markup[k] ?? ''}${name}</div>`;
 }
 
-function cellsOf(staged: Boarded, { from, count, several }: Group, layout: Layout): string {
-  const under = several ? Math.ceil(LABEL_ROOM * layout.room) : 0;
-  return Array.from({ length: count }, (_, i) => cell(staged, from + i, under, layout)).join('');
-}
+const cellsOf = (staged: Boarded, { from, count }: Group, layout: Layout): string =>
+  Array.from({ length: count }, (_, i) => cell(staged, from + i, layout)).join('');
 
-/** One component of a sheet: its kinds in rows, under room for its heading. */
+/** One component of a sheet: its name over a thin rule, and its kinds in rows under them. The page
+    says the name for a reader in `SheetHeads.tsx`. */
 function section(staged: Boarded, group: Group, n: number, layout: Layout): string {
+  const { room, notes } = layout;
+  const head =
+    `box-sizing:border-box;min-width:${COLUMN * room}px;margin-bottom:${16 * room}px;padding-bottom:${6 * room}px;` +
+    `border-bottom:${room}px solid color-mix(in srgb,currentColor 18%,transparent);` +
+    `${type(13, 18, room)};font-weight:600`;
+  const rows = `display:flex;flex-wrap:wrap;align-items:flex-start;gap:${GAP}px`;
   const style =
-    `position:relative;display:flex;flex-wrap:wrap;align-items:flex-start;gap:${GAP}px;max-width:100%;` +
-    `min-width:${widthOf(titleOf(group.name), layout.room)}px;padding-top:${Math.ceil(HEAD_ROOM * layout.room)}px`;
-  return `<div data-id="bdg${n}" style="${style}">${cellsOf(staged, group, layout)}</div>`;
+    'position:relative;display:flex;flex-direction:column;align-items:stretch;' +
+    'width:max-content;max-width:100%;min-width:min-content';
+  return (
+    `<div data-id="bdg${n}" style="${style}">` +
+    `<div aria-hidden="true" style="${head}">${escaped(titleOf(group.name) + (notes?.[n] ?? ''))}</div>` +
+    `<div style="${rows}">${cellsOf(staged, group, layout)}</div></div>`
+  );
 }
 
 /** The page that draws the kinds, wrapping to rows: a component alone in the middle of the frame, a
-    sheet's one under another from the left. */
+    sheet's side by side from its top left, where the stage starts it. */
 export function boardOf(staged: Boarded, layout: Layout): string {
   const { wrap } = layout;
   const page =
-    `box-sizing:border-box;display:flex;width:${wrap ? `${wrap}px` : '100%'};min-height:100vh;margin:0 auto;` +
-    `padding:${EDGE}px`;
+    `box-sizing:border-box;display:flex;flex-wrap:wrap;align-items:flex-start;min-height:100vh;` +
+    `width:${wrap ? `${wrap}px` : '100%'};padding:${EDGE}px`;
   const [only] = staged.groups;
   if (staged.sheet === undefined) {
-    const rows = `flex-wrap:wrap;align-content:safe center;justify-content:safe center;align-items:flex-start;gap:${GAP}px`;
-    return `<div style="${page};${rows}">${only ? cellsOf(staged, only, layout) : ''}</div>`;
+    const middle = `margin:0 auto;align-content:safe center;justify-content:safe center;gap:${GAP}px`;
+    return `<div style="${page};${middle}">${only ? cellsOf(staged, only, layout) : ''}</div>`;
   }
-  const column = `flex-direction:column;justify-content:safe center;align-items:flex-start;gap:${BETWEEN}px`;
   const sections = staged.groups.map((group, n) => section(staged, group, n, layout));
-  return `<div style="${page};${column}">${sections.join('')}</div>`;
+  return `<div style="${page};margin:0;align-content:flex-start;gap:${BETWEEN}">${sections.join('')}</div>`;
 }
 
 export const withBoard = (design: Design, html: string): Design => ({

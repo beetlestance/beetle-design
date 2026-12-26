@@ -2,7 +2,7 @@
    components/icon.html and the components marked as artwork. Only pages that hold something are
    listed. Pure. */
 import { iconKinds, stylePageOf, type StylePage } from '@beetle-design/contracts';
-import { isPiece } from '../componentUses.js';
+import { isPiece, kindsNamed } from '../componentUses.js';
 import { parseComponent } from '../markup.js';
 import type { Design } from '../model.js';
 
@@ -49,6 +49,20 @@ const PAGES: [PageId, string, string][] = [
 export const variableOf = (token: string) => `--${token.replaceAll('.', '-')}`;
 
 const comments = /\/\*[\s\S]*?\*\/|<!--[\s\S]*?-->/g;
+
+const iconSource = (design: Design): string =>
+  Object.hasOwn(design.components, ICON) ? (design.components[ICON] as string) : '';
+
+/** Each icon with what is written for it alone, by which its change is told. */
+function iconItems(design: Design, icons: string[]): Item[] {
+  const content = parseComponent(iconSource(design)).querySelector('template')?.content;
+  const marked = [...(content?.querySelectorAll('[data-kind]') ?? [])];
+  return icons.map((name) => {
+    const own = marked.filter((el) => el.getAttribute('data-kind')?.split(/\s+/).includes(name));
+    return { name, said: own.map((el) => el.outerHTML).join('') };
+  });
+}
+
 function isArtwork(source: string): boolean {
   if (!source.includes('data-piece')) return false;
   const template = parseComponent(source).querySelector('template');
@@ -61,7 +75,7 @@ const sorted = new WeakMap<Design, { artwork: string[]; icons: string[] }>();
 function piecesOf(design: Design) {
   const found = sorted.get(design) ?? {
     artwork: Object.keys(design.components).filter((name) => isArtwork(design.components[name] as string)),
-    icons: iconKinds(Object.hasOwn(design.components, ICON) ? (design.components[ICON] as string) : ''),
+    icons: iconKinds(iconSource(design), kindsNamed(iconSource(design))),
   };
   sorted.set(design, found);
   return found;
@@ -154,10 +168,7 @@ function read(design: Design, skin: string): Page[] {
   const items = tokenItems(design, skin);
   const { artwork, icons } = piecesOf(design);
   items.set('motion', [...(items.get('motion') ?? []), ...motionItems(design, design.motion)]);
-  items.set(
-    'icons',
-    icons.map((name) => ({ name, said: '' })),
-  );
+  items.set('icons', iconItems(design, icons));
   items.set(
     'artwork',
     artwork.map((name) => ({ name, said: design.components[name] as string })),

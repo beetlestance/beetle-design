@@ -2,7 +2,9 @@
    (docs/system/designs.md#approving-components-and-pages). Here: what each covers in a version, and a
    version with some of them put back as another has them. Pure. */
 import { iconComponent, iconKinds, stylePageOf, stylesheetPages, type DesignPartRef } from '@beetle-design/contracts';
+import { KIND_ATTR } from '@beetle-design/contracts/attributes';
 import { rulesOf } from './css-rules.js';
+import type { Element } from './design-html.js';
 import type { Files } from './handoff-parts.js';
 import type { Memo } from './screen-differs.js';
 
@@ -15,8 +17,23 @@ export const partKey = ({ kind, name }: PartRef): string => `${kind}/${name}`;
 const componentPath = /^components\/([a-z0-9][a-z0-9-]*)\.html$/;
 export const componentFile = (name: string) => `components/${name}.html`;
 
+/** What the elements of a component's template say in `data-kind`, in the order written. */
+function kindsSaid(source: string, memo: Memo): string[] {
+  const template = memo.elements(source).find((el) => el.tag === 'template');
+  const inside = (el: Element): string[] =>
+    el.children.flatMap((child) => [
+      child.attrs.get(KIND_ATTR) ?? '',
+      // A template inside it is not drawn, so what it holds names nothing.
+      ...(child.tag === 'template' ? [] : inside(child)),
+    ]);
+  return template ? inside(template) : [];
+}
+
 /** Whether the Icons page shows `icon`, which then is not a component to approve. */
-export const hasIcons = (files: Files): boolean => iconKinds(files.get(componentFile(iconComponent)) ?? '').length > 0;
+export function hasIcons(files: Files, memo: Memo): boolean {
+  const source = files.get(componentFile(iconComponent)) ?? '';
+  return iconKinds(source, kindsSaid(source, memo)).length > 0;
+}
 
 /** `artwork` or `piece` for a component whose template says `data-piece` (artwork also on the
     element in it); undefined for one that is a component. */
@@ -78,10 +95,11 @@ export function coverOf(files: Files, { kind, name }: PartRef, memo: Memo): Map<
   const paths = (list: string[]) => new Map(list.flatMap((p) => (files.has(p) ? [[p, files.get(p) ?? '']] : [])));
   if (kind === 'component') {
     const own = componentFile(name);
-    if ((name === iconComponent && hasIcons(files)) || !files.has(own) || pieceOf(files, own, memo)) return new Map();
+    if ((name === iconComponent && hasIcons(files, memo)) || !files.has(own) || pieceOf(files, own, memo))
+      return new Map();
     return paths([own, ...[...piecesIn(files, own, memo, new Set())].sort()]);
   }
-  if (name === 'icons') return paths(hasIcons(files) ? [componentFile(iconComponent)] : []);
+  if (name === 'icons') return paths(hasIcons(files, memo) ? [componentFile(iconComponent)] : []);
   if (name === 'artwork') return paths(artworkIn(files, memo));
   const tokens = tokenValues(files, name);
   if (name !== 'motion') return tokens;

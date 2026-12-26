@@ -26,7 +26,7 @@ function lacking(files: Files, ref: PartRef, memo: Memo): DesignProblem | undefi
   const path = kind === 'component' ? '/components' : '/pages';
   const say = (message: string) => ({ path, message });
   if (kind === 'component') {
-    if (name === iconComponent && hasIcons(files)) return say(`${name} is approved as the icons page`);
+    if (name === iconComponent && hasIcons(files, memo)) return say(`${name} is approved as the icons page`);
     if (!files.has(componentFile(name))) return say(`component ${name} is not in this version`);
     if (pieceOf(files, componentFile(name), memo)) return say(`${name} is a piece, which is not approved by itself`);
     return undefined;

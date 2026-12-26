@@ -3,7 +3,7 @@
    shared by the runtime (render.ts) and the viewer, which reads a design the same way
    (features/design/drawn.ts). */
 import { attributesOf } from './attrs.js';
-import { ATTR_PREFIX } from '@beetle-design/contracts/attributes';
+import { ATTR_PREFIX, drawnForKind, KIND_ATTR } from '@beetle-design/contracts/attributes';
 import { isDataPath } from '@beetle-design/contracts/data-path';
 import { DesignError } from './error.js';
 import { fillFromUse, ownIds } from './fill.js';
@@ -104,12 +104,22 @@ function stamp(node: Element, use: Element, file: string) {
 /** What a use says to the component, not to the runtime. */
 const isProperty = (name: string) => !['name', 'data', ...STAMPS].includes(name) && !name.startsWith(ATTR_PREFIX);
 
+/** Takes out what is for another kind than the use's (`data-kind`), and the attribute itself. */
+function ofKind(node: Element, use: Element) {
+  const kind = use.getAttribute('kind');
+  for (const el of node.querySelectorAll(`[${KIND_ATTR}]`))
+    if (drawnForKind(el.getAttribute(KIND_ATTR), kind)) el.removeAttribute(KIND_ATTR);
+    else el.remove();
+  node.removeAttribute(KIND_ATTR);
+}
+
 /** The element a component's template holds, with the use's attributes as `data-prop-*`, its own
     ids, and what its `data-attr-*` take from the use. */
 function component(source: Source, use: Element, ids: Set<string>): Element {
   const name = use.getAttribute('name') ?? '';
   const node = templateRoot(source, name).cloneNode(true) as Element;
   unstamp(node);
+  ofKind(node, use);
   // Its template as written, before anything is put into its slots.
   const own = [node, ...node.querySelectorAll('*')];
   ownIds(own, ids);

@@ -65,8 +65,8 @@ const creatingGuide = `## Creating a design
 - \`content.schema.json\` and \`fixtures/<profile>.json\` for each profile: the text, bound with \`data-k\`.
 - \`styles/<name>.css\`, using tokens only, and \`screens/<id>.html\`, without scripts, forms or links.
 - \`components/<name>.html\` for the parts screens share ([Components](#components)).
-- Icons are one component, \`components/icon.html\`, whose kinds its \`<style>\` selects with \`[data-prop-kind="name"]\`
-  (\`<bd-use name="icon" kind="back">\`). A picture or sample drawing is a component with
+- Icons are one component, \`components/icon.html\`: mark each icon's shapes \`data-kind="back"\`, and
+  \`<bd-use name="icon" kind="back">\` puts only those on the page (any component may do this; hide nothing by CSS). A picture or sample drawing is a component with
   \`<template data-piece="artwork">\`.
 
 Read the installation's sample, project \`_design\`, for a complete example when it is there

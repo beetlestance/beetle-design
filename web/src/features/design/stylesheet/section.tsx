@@ -122,7 +122,6 @@ export function useStyleSection(workspace: ReadyWorkspace): StyleSection {
   ];
   const choice = choiceIn(screens, chosen, since);
   const listed = filtered(screens, choice)[0]?.states ?? [];
-  const holds = new Map(pages.map((p) => [p.id as string, p.items.length]));
   const filter = {
     screens,
     choice,
@@ -137,7 +136,7 @@ export function useStyleSection(workspace: ReadyWorkspace): StyleSection {
   const section: RailSection = {
     id: 'stylesheet',
     name: <SectionName name="Stylesheet" choice={choice} />,
-    count: listed.reduce((n, row) => n + (holds.get(row.key) ?? 0), 0),
+    count: listed.length,
     action: (
       <span className="st-acts">
         <FilterButton {...filter} />
