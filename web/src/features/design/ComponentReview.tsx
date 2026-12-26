@@ -24,6 +24,7 @@ import { StageBar } from './StageBar.js';
 import { useBoardZoom } from './useBoardZoom.js';
 import { useReviewing, type Reviewing } from './useReviewing.js';
 import { useReviewView, type ReviewView } from './useReviewView.js';
+import { defaultState } from './usePlay.js';
 import { useStageChrome } from './useStageChrome.js';
 import { useQueryChange } from './view.js';
 import type { ReadyWorkspace } from './workspace.js';
@@ -63,7 +64,7 @@ function lookedAt({ workspace, screen, name }: Props, view: ReviewView, staged: 
   const from = workspace.design.screens.find((s) => s.id === drawn?.sample.screen) ?? screen;
   return {
     screen: from,
-    state: from.states[0] as ScreenDef['states'][number],
+    state: defaultState(from),
     component: { name, variant: drawn?.variant ?? '' },
     run: false,
     look: view.look,

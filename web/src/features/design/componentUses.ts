@@ -119,7 +119,7 @@ function propsOf(use: Element, around: ReadonlyMap<string, string>): Map<string,
     if (name.startsWith(ATTR_PREFIX)) {
       const from = value.startsWith(PROP_PREFIX) ? around.get(value.slice(PROP_PREFIX.length)) : undefined;
       if (from !== undefined) props.set(name.slice(ATTR_PREFIX.length), from);
-    } else if (name !== 'name' && !name.startsWith('data')) props.set(name, value);
+    } else if (name !== 'name' && name !== 'data' && !name.startsWith('data-')) props.set(name, value);
   }
   return props;
 }
@@ -171,8 +171,13 @@ function record(b: Building, name: string, read: Read) {
   if (address !== null) on.addresses.add(address);
   const variant = variantOf(b.rules, name, props);
   const known = entry.kinds.get(variant);
-  if (known) known.uses += at.times;
-  else entry.kinds.set(variant, { variant, uses: at.times, sample: sampleOf(read) });
+  if (!known) {
+    entry.kinds.set(variant, { variant, uses: at.times, sample: sampleOf(read) });
+    return;
+  }
+  known.uses += at.times;
+  // A row of an empty list has nothing to draw: a later use may have.
+  if (known.sample.row && known.sample.row.item === undefined) known.sample = sampleOf(read);
 }
 
 /** The template's element of a component. */

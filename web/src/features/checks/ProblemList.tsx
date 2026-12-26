@@ -17,6 +17,7 @@ interface ListProps {
   here: Problem[];
   list: Problem[];
   states: number;
+  components?: number | undefined;
   /** The one screen on view. */
   screen: string | undefined;
   pending?: boolean | undefined;
@@ -29,11 +30,12 @@ interface ListProps {
   foot?: ReactNode;
 }
 
-function headingOf({ here, states, screen, pending }: ListProps): string {
+function headingOf({ here, states, components, screen, pending }: ListProps): string {
   if (here.length === 0 && pending) return `Checking ${screen ?? counted(states, 'state')}`;
   const found = here.length === 0 ? 'No problems' : counted(here.length, 'problem');
   if (screen !== undefined) return `${found} on ${screen}`;
-  return `${found} in ${counted(states, 'state')}`;
+  const besides = components ? ` and ${counted(components, 'component')}` : '';
+  return `${found} in ${counted(states, 'state')}${besides}`;
 }
 
 function Chips({ here, shown, onShow }: ListProps) {

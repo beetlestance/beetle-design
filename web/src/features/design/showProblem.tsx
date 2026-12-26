@@ -8,15 +8,18 @@ import { NoPicture, type Shown } from '../checks/Detail.js';
 import { PartName } from '../../components/PartName.js';
 import type { Anchor } from '../../../frame/protocol.js';
 import type { CheckProblem, Unloaded } from './checkProblems.js';
+import { stageOf } from './componentBoard.js';
+import type { ComponentProblem } from './componentProblems.js';
 import { resultOf, type Results } from './checkStore.js';
 import type { Finding } from './findings.js';
 import { LivePicture } from './LivePicture.js';
-import { drawingOf, stateName, type Design } from './model.js';
+import { drawingOf, stateName, titleOf, type Design } from './model.js';
+import { defaultState } from './usePlay.js';
 import { onPart, partName } from './partName.js';
 import { carried, screenPath } from './view.js';
 import type { ReadyWorkspace } from './workspace.js';
 
-export type DesignProblem = CheckProblem | BreakProblem;
+export type DesignProblem = CheckProblem | BreakProblem | ComponentProblem;
 
 export interface At {
   workspace: ReadyWorkspace;
@@ -130,7 +133,51 @@ function showBreak(at: At, problem: BreakProblem, asked: string): Shown {
   };
 }
 
+/** The component alone, and the way to it in Review. */
+function showUnused({ workspace, params }: At, component: string): Shown {
+  const { design, project } = workspace;
+  const staged = stageOf(design, component, { total: 0, screens: [], kinds: [] }, {});
+  const profile = staged.screen.profiles[0] ?? design.file.profiles[0]?.id ?? '';
+  const widest = [...design.file.viewports].sort((a, b) => b.width - a.width)[0] as Design['file']['viewports'][number];
+  const drawing = drawingOf(staged.design, {
+    screen: staged.screen,
+    state: staged.state,
+    profile,
+    skin: design.file.skins[0]?.id ?? '',
+    fixture: design.fixtures[profile],
+  });
+  const title = titleOf(component);
+  return {
+    at: `${title} · on no screen`,
+    picture: <LivePicture drawing={drawing} viewport={widest} anchor={undefined} title={`${title} component`} />,
+    to: screenPath(project, design.file.entry) + carried(params, { list: 'components', component }),
+  };
+}
+
+function showCopy(at: At, { at: screen, anchor }: Extract<ComponentProblem, { source: 'copy' }>): Shown {
+  const { design } = at.workspace;
+  const state = defaultState(screen);
+  const profile = screen.profiles[0] ?? '';
+  const widest = [...design.file.viewports].sort((a, b) => b.width - a.width)[0] as Design['file']['viewports'][number];
+  const title = `${screen.title} · ${stateName(state.id)}`;
+  return {
+    at: title,
+    picture: (
+      <LivePicture
+        drawing={drawingOf(design, { screen, state, profile, skin: design.file.skins[0]?.id ?? '' })}
+        viewport={widest}
+        anchor={anchor}
+        title={`${title}, with the copy marked`}
+      />
+    ),
+    on: <Part design={design} anchor={anchor} profile={profile} screen={screen.id} />,
+    to: reviewAt(at, screen.id, { state: state.id, profile }),
+  };
+}
+
 export function showProblem(at: At, problem: DesignProblem, place: string): Shown {
+  if (problem.source === 'unused') return showUnused(at, problem.component);
+  if (problem.source === 'copy') return showCopy(at, problem);
   if (problem.source === 'load') return showLoad(at, problem.load);
   if (problem.source === 'check') return showCheck(at, problem.finding, place);
   return showBreak(at, problem, place);
