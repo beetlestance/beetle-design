@@ -10,6 +10,7 @@ import { ApprovingContext, type Approving } from '../../components/ApproveFoot.j
 import { when } from '../home/when.js';
 import { useReviewKeys } from '../review/useReviewKeys.js';
 import { isUnfixed } from './places.js';
+import { titleOf } from './model.js';
 import { allApproved, settledByApproving, standsOf } from './partStands.js';
 import { useApproveParts, useDesignReview } from './reviewData.js';
 import { closedTo } from './versions.js';
@@ -46,10 +47,11 @@ function saidAbove(
 ): string[] | undefined {
   const lapsed = stands.filter((s) => s.approval && s.changed);
   const [first] = lapsed;
-  const changed = [...new Set(lapsed.flatMap((s) => s.changed ?? []))].join(', ');
+  // Which of a sheet's components; one alone, or a page, is what the panel is already about.
+  const changed = stands.length > 1 ? `: ${lapsed.map((s) => titleOf(s.name)).join(', ')}` : '';
   const lines = [
     first?.approval &&
-      `Approved · ${by(first.approval.decidedBy)} · ${when.format(new Date(first.approval.decidedAt))}. Changed since: ${changed}. Approve again to hand it off.`,
+      `Approved · ${by(first.approval.decidedBy)} · ${when.format(new Date(first.approval.decidedAt))}. Changed since${changed}. Approve again to hand it off.`,
     settles > 0
       ? `Also settles ${settles} ${settles === 1 ? 'state' : 'states'} that changed only by this.`
       : undefined,
