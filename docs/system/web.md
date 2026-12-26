@@ -225,11 +225,13 @@ stacks) and upright tablet (below 1000 px: the bottom bar wraps). The limits are
   toolbar has Fit and steps (pinch steps too), Crop or Whole, magnifier (`z`), more viewports
   (`more=1`), surround and the bundle counts, which take a second row below 1240 px. Below
   1240 px the grid is stacked: each
-  case's name, id and marks stand on their own lines above its pictures, each skin takes a line
+  case's name and marks stand on their own lines above its pictures, each skin takes a line
   of its own, and Fit fills the width at 130 px high, so nothing
   scrolls sideways until a larger step is chosen.
 - Both sides' Matrix use one filter panel and one set of tools (`sides/MatrixPanel.tsx`,
-  `sides/MatrixBar.tsx`); Screens are chips on both.
+  `sides/MatrixBar.tsx`); Screens are chips on both. In a project with a design the implementation's
+  grid takes the design's sizes, shapes and Fit (a size with no screenshot is an empty column, its
+  chip off) and shows Content, off; the column, section and state names stand alike on both.
 - **Checks** (`?view=checks`; `features/checks`, `review/lists`): totals that filter (`show=`),
   then one table grouped by screen, a row per state and a column per theme and size: errors,
   warnings and notices, nothing found, not scanned, missing or not captured. A cell opens its

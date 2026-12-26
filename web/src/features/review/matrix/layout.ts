@@ -26,6 +26,9 @@ export const COLUMNS_LINE = 30;
     filling the width. */
 export interface Metrics {
   headWidth: number;
+  /** Wide, in a project with a design, at Fit: the width the columns share in proportion to their
+      shapes, at a set height, as the design's do. */
+  share?: number | undefined;
   /** Stacked only: the width one skin's columns fill, and the thumbnail height of Fit. */
   stack?: { width: number; fitHeight: number } | undefined;
 }
@@ -71,8 +74,17 @@ export interface LayoutOptions {
   skins: string[];
   viewports: string[];
   unfolded: boolean;
+  /** In a project with a design: its sizes, which are columns here too, at its shapes, whether or
+      not a screenshot has them. */
+  beside?: readonly Beside[] | undefined;
   /** Captures only the Before revision has, by case, shown as outlined rows in a last section. */
   removed?: RemovedSection | undefined;
+}
+
+/** A design's size: under the implementation's id where it has one. */
+export interface Beside {
+  viewport: Viewport;
+  aspect: number;
 }
 
 /** Removed captures (revision comparison): a section after every other, one row per case and variant. */
@@ -104,9 +116,11 @@ interface Present {
   own: Shot[];
   /** Cases with a shot here or expecting one. */
   cases: number;
+  /** The design's shape for it, where the design has the size. */
+  shape?: number | undefined;
 }
 
-function presentViewports(model: ReviewModel, cases: Case[]): Present[] {
+function presentViewports(model: ReviewModel, cases: Case[], beside: LayoutOptions['beside']): Present[] {
   const byViewport = new Map<string, { own: Shot[]; cases: Set<string> }>(
     model.viewports.map((v) => [v.id, { own: [], cases: new Set() }]),
   );
@@ -118,16 +132,28 @@ function presentViewports(model: ReviewModel, cases: Case[]): Present[] {
       entry?.cases.add(c.id);
     }
   }
-  return model.viewports.flatMap((viewport) => {
+  const found = model.viewports.flatMap((viewport): Present[] => {
     const entry = byViewport.get(viewport.id);
     return entry && entry.cases.size > 0 ? [{ viewport, own: entry.own, cases: entry.cases.size }] : [];
   });
+  return beside ? withBeside(found, beside) : found;
+}
+
+/** Every size of the design's in its place, never folded, then the screenshots' own; widest first,
+    as on the design. */
+function withBeside(found: Present[], beside: readonly Beside[]): Present[] {
+  const theirs = beside.map(({ viewport, aspect }): Present => {
+    const own = found.find((p) => p.viewport.id === viewport.id)?.own ?? [];
+    return { viewport, own, cases: Infinity, shape: aspect };
+  });
+  const rest = found.filter((p) => !beside.some((b) => b.viewport.id === p.viewport.id));
+  return [...theirs, ...rest].sort((a, b) => b.viewport.width - a.viewport.width);
 }
 
 /** The viewports to show and those folded, among the viewports turned on (none chosen is all).
     Nothing folds when every viewport shown is rare. */
 function splitViewports(model: ReviewModel, opts: LayoutOptions) {
-  const present = presentViewports(model, opts.cases).filter(
+  const present = presentViewports(model, opts.cases, opts.beside).filter(
     (p) => opts.viewports.length === 0 || opts.viewports.includes(p.viewport.id),
   );
   const real = opts.cases.filter((c) => !model.absent?.has(c.id)).length;
@@ -141,7 +167,9 @@ function columnsOf(model: ReviewModel, opts: LayoutOptions) {
   const skins = opts.skins.length > 0 ? model.skins.filter((s) => opts.skins.includes(s.id)) : model.skins;
   const { main, rare } = splitViewports(model, opts);
   const across = (list: Present[]) =>
-    skins.flatMap((skin) => list.map(({ viewport, own }) => ({ skin, viewport, aspect: aspectOf(viewport, own) })));
+    skins.flatMap((skin) =>
+      list.map(({ viewport, own, shape }) => ({ skin, viewport, aspect: shape ?? aspectOf(viewport, own) })),
+    );
   const columns: Column[] = [...across(main), ...(opts.unfolded ? across(rare) : [])];
   return { columns, folded: rare.map((p) => p.viewport) };
 }
@@ -251,6 +279,15 @@ function unitOf(layout: MatrixLayout, tile: number, stack: Metrics['stack']): nu
   return widest > 0 ? ((stack.width / widest) * tile) / stack.fitHeight : tile;
 }
 
+/** A column's width: its shape at the thumbnail height, or its part of a shared width. */
+function widthsOf(layout: MatrixLayout, tile: number, { stack, share }: Metrics) {
+  const total = layout.columns.reduce((sum, c) => sum + c.aspect, 0);
+  if (share !== undefined && total > 0) return (c: Column) => Math.floor((share * c.aspect) / total);
+  const unit = unitOf(layout, tile, stack);
+  const round = stack ? Math.floor : Math.round;
+  return (c: Column) => round(unit * c.aspect);
+}
+
 /** Pixel sizes for one thumbnail height. `flagLines` says how many lines a case's marks take,
     for the stacked name block. */
 export function sizesOf(
@@ -260,11 +297,9 @@ export function sizesOf(
   flagLines: (row: CaseRow) => number,
 ): Sizes {
   const stacked = metrics.stack !== undefined;
-  const unit = unitOf(layout, tile, metrics.stack);
-  const round = stacked ? Math.floor : Math.round;
-  const placed = placeColumns(layout, stacked, (c) => round(unit * c.aspect));
+  const placed = placeColumns(layout, stacked, widthsOf(layout, tile, metrics));
   const caseHeads = layout.rows.map((r) =>
-    stacked && r.kind === 'case' ? CASE_PAD + CASE_LINE * (2 + flagLines(r)) : 0,
+    stacked && r.kind === 'case' ? CASE_PAD + CASE_LINE * (1 + flagLines(r)) : 0,
   );
   const rows = layout.rows.map((r, i) => {
     if (r.kind === 'section') return SECTION_HEIGHT;

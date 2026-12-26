@@ -185,55 +185,65 @@
 .dz-mx {
   padding: 0 var(--space-16) 0 0;
 }
+/* The column names, section names and state names stand, measure and weigh what the
+   implementation's Matrix gives its own (styles/matrix.css), so that switching sides moves nothing. */
 .dz-mxhead {
   position: sticky;
   z-index: 3;
   top: 0;
   display: flex;
+  align-items: flex-end;
   width: max-content;
   min-width: 100%;
-  padding: var(--space-8) 0 var(--space-6);
+  height: 52px;
   background: var(--bg);
   box-shadow: inset 0 -1px 0 var(--ring);
   color: var(--body);
   font-size: var(--font-size-12);
 }
-.dz-mxhead b {
-  color: var(--ink);
-  font-weight: var(--weight-strong);
-}
-.dz-mxvps {
-  display: flex;
-  margin-top: var(--space-2);
-}
-.dz-mxvps span {
+.dz-mxcorner,
+.dz-mxhead .dz-mxcells span {
   overflow: hidden;
+  padding: 0 var(--space-8) var(--space-8);
+  line-height: 1.4;
   white-space: nowrap;
+  text-overflow: ellipsis;
 }
-.dz-mxscreen {
-  margin-top: 26px;
+.dz-mxcorner,
+.dz-mxstate {
+  flex: none;
+  width: 272px;
 }
 .dz-mxscreen h2 {
-  margin: 0 0 var(--space-4);
+  display: flex;
+  align-items: flex-end;
+  height: 56px;
+  margin: 0;
+  padding: 0 var(--space-16) var(--space-14);
 }
 .dz-mxtitle {
   display: inline-flex;
-  align-items: center;
-  gap: var(--space-6);
-  height: 30px;
-  padding: 0 var(--space-8) 0 0;
+  align-items: flex-end;
+  gap: var(--space-8);
   border-radius: var(--pill);
   color: var(--ink);
-  font-size: var(--font-size-14);
+  font-size: var(--font-size-13);
   font-weight: var(--weight-strong);
   text-decoration: none;
 }
 .dz-mxtitle span {
   color: var(--mute);
-  font-size: var(--font-size-12);
+  font-weight: var(--weight-regular);
+}
+.dz-mxstate {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  padding: var(--space-12) var(--space-12) var(--space-12) var(--space-16);
+  background: var(--bg);
 }
 .dz-mxlabel {
-  margin: var(--space-4) 0;
+  margin: 0;
   color: var(--ink);
   font-size: var(--font-size-13);
   font-weight: var(--weight-strong);
@@ -655,7 +665,8 @@ html:has(.dz-stage.surround-light) {
 }
 /* Plain rows with a thin line round each page; the surround shows where a page leaves its cell bare. */
 .dz-mx .dz-mxrow {
-  margin-bottom: var(--space-12);
+  display: flex;
+  margin-bottom: var(--space-16);
 }
 .dz-mx .dz-mxrow .dz-mxcells {
   background: var(--ring-strong);
@@ -668,7 +679,7 @@ html:has(.dz-stage.surround-light) {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-4) var(--space-10);
-  margin: 0 0 var(--space-6);
+  margin: var(--space-2) 0 0;
   color: var(--body);
   font-size: var(--font-size-12);
 }
@@ -695,8 +706,7 @@ html:has(.dz-stage.surround-light) {
 }
 .dz-mx.is-fit :is(.dz-mxrow, .dz-mxhead) {
   display: grid;
-  grid-template-columns: minmax(0, 200px) minmax(0, 1fr);
-  column-gap: var(--space-8);
+  grid-template-columns: 272px minmax(0, 1fr);
   width: auto;
   min-width: 0;
 }
@@ -704,6 +714,10 @@ html:has(.dz-stage.surround-light) {
   display: grid;
   grid-template-columns: repeat(var(--skins), var(--vp));
   gap: 1px;
+  width: auto;
+}
+.dz-mx.is-fit .dz-mxstate,
+.dz-mx.is-fit .dz-mxcorner {
   width: auto;
 }
 .dz-mx.is-fit .dz-mxhead .dz-mxcells {
@@ -724,11 +738,31 @@ html:has(.dz-stage.surround-light) {
   .dz-mx.is-fit :is(.dz-mxrow, .dz-mxhead) {
     grid-template-columns: minmax(0, 1fr);
   }
+  .dz-mx.is-fit .dz-mxhead {
+    height: auto;
+  }
+  .dz-mx.is-fit .dz-mxcorner {
+    height: 30px;
+    padding-bottom: 0;
+    line-height: 30px;
+  }
+  .dz-mx.is-fit .dz-mxhead .dz-mxcells {
+    grid-auto-rows: 30px;
+  }
+  .dz-mx.is-fit .dz-mxhead .dz-mxcells span {
+    padding-bottom: 0;
+    line-height: 30px;
+  }
   .dz-mx.is-fit .dz-mxstate {
     display: flex;
     flex-wrap: wrap;
     align-items: baseline;
-    gap: var(--space-8);
+    gap: 0 var(--space-8);
+    padding: var(--space-4) var(--space-8);
+    line-height: 20px;
+  }
+  .dz-mx.is-fit .dz-mxrow {
+    margin-bottom: var(--space-12);
   }
   .dz-mx.is-fit .dz-mxcells {
     grid-template-columns: var(--vp);

@@ -108,7 +108,7 @@ function linesOf(marks: [string, string][], width: number): number {
   return Math.ceil(across / Math.max(1, width - 16));
 }
 
-/** The case, its variant, every problem it has and its review status, as short marks in the
+/** The case's name, its variant, every problem it has and its review status, as short marks in the
     status colours. */
 function RowHead(props: {
   row: CaseRow;
@@ -124,9 +124,8 @@ function RowHead(props: {
       className={`mx-rowhead${row.removed ? ' is-removed' : ''}`}
       style={{ width, height }}
     >
-      <span className="mx-title">{row.item.title}</span>
-      <span className="mx-id">
-        {row.item.id}
+      <span className="mx-title">
+        {row.item.title}
         {row.variant && ` / ${row.variant}`}
       </span>
       {marks.length > 0 && (

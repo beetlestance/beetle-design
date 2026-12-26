@@ -122,8 +122,7 @@
   overflow: hidden;
   background: var(--bg);
 }
-.mx-title,
-.mx-id {
+.mx-title {
   /* A short row grows; its names are never squeezed away. */
   flex: none;
   white-space: nowrap;
@@ -134,10 +133,6 @@
   font-size: var(--font-size-13);
   font-weight: var(--weight-strong);
   color: var(--ink);
-}
-.mx-id {
-  font: var(--font-size-12) var(--mono);
-  color: var(--mute);
 }
 .mx-flags {
   display: flex;
@@ -150,7 +145,7 @@
 }
 
 /* Stacked (1239 px and under): the count of cases, then a line of column names per skin; each
-   case's name, id and marks on lines of their own above its pictures, which take a line per
+   case's name and marks on lines of their own above its pictures, which take a line per
    skin. The line heights are those the layout counts with. */
 .mx-stacked .mx-corner {
   width: 100%;

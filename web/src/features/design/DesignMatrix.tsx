@@ -119,36 +119,20 @@ function Section(props: SectionProps) {
   );
 }
 
+/** The column names, one per theme and size, as the implementation's Matrix writes them. */
 function Head({ columns, fitted }: { columns: Columns; fitted: boolean }) {
-  if (fitted)
-    return (
-      <div className="dz-mxhead" aria-hidden="true">
-        <span>Screen and state</span>
-        <div className="dz-mxcells">
-          {columns.skins.flatMap((skin) =>
-            columns.viewports.map((v) => (
-              <span key={`${skin.id}/${v.id}`}>
-                <b>{skin.label}</b> · {v.label}
-              </span>
-            )),
-          )}
-        </div>
-      </div>
-    );
   return (
     <div className="dz-mxhead" aria-hidden="true">
-      {columns.skins.map((skin) => (
-        <div key={skin.id}>
-          <b>{skin.label}</b>
-          <div className="dz-mxvps">
-            {columns.viewports.map((v) => (
-              <span key={v.id} style={{ width: cellWidth(v) }}>
-                {v.label} {v.width}
-              </span>
-            ))}
-          </div>
-        </div>
-      ))}
+      <span className="dz-mxcorner">Screen and state</span>
+      <div className="dz-mxcells">
+        {columns.skins.flatMap((skin) =>
+          columns.viewports.map((v) => (
+            <span key={`${skin.id}/${v.id}`} style={fitted ? undefined : { width: cellWidth(v) }}>
+              {skin.label} · {v.label}
+            </span>
+          )),
+        )}
+      </div>
     </div>
   );
 }
