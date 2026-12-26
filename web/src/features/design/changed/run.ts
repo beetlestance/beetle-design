@@ -4,7 +4,7 @@
 import { thisBrowser } from '../../../app/browser.js';
 import { drawingOf } from '../model.js';
 import { quiet } from '../quiet.js';
-import { isKnown, keep, keptUnder } from '../results.js';
+import { isKnown, keep, keptUnder, sendWaiting } from '../results.js';
 import { background, count, yieldWork } from '../background.js';
 import { coordinated, drawingKey, recalled, remember } from './fingerprints.js';
 import { Eyes } from './eyes.js';
@@ -261,12 +261,16 @@ async function pump() {
       current = undefined;
       continue;
     }
+    const { job } = current;
     await attempt(current);
     tellSoon();
+    // The state on view is waited for: its approval carries once the installation has these.
+    if (job.priority < 0 && sameState(job.project, job.state) !== undefined) sendWaiting();
   }
   going = false;
-  // The last is said at once.
+  // The last is said, and sent, at once.
   if (telling !== undefined) tell();
+  sendWaiting();
 }
 
 /** Who asks: the variants on view, or the design's Changed. Variants are on view, so go first. */
