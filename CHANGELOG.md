@@ -23,6 +23,7 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
 - An open page no longer asks for the list of uploads every 2 seconds for as long as an unfinished
   upload exists. It asks that often only on Home or for this tab's own upload, and once a minute when
   nothing has moved for three minutes.
+- Saving no longer costs a second request: the page asks for its session check token once.
 
 ## 0.62.0
 
