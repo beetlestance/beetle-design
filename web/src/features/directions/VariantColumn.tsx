@@ -154,7 +154,7 @@ export function Same({ onFirst }: NonNullable<ColumnProps['same']>) {
 }
 
 /** Why there is no page, or who is at work on it. */
-function Notes({ variant, id, at, editing, same }: ColumnProps) {
+function Notes({ variant, id, at, same }: ColumnProps) {
   const { workspace, failed, retry } = variant;
   const retrying = (
     <button type="button" className="btn ghost" onClick={retry}>
@@ -168,12 +168,6 @@ function Notes({ variant, id, at, editing, same }: ColumnProps) {
         <Note>{id === 'today' ? 'Not in today’s design' : 'Not in this variant'}</Note>
       )}
       {same && <Same {...same} />}
-      {editing !== undefined && (
-        <p className="vr-note" role="status">
-          <span className="live-dot pulse" aria-hidden="true" />
-          {editing} editing
-        </p>
-      )}
     </>
   );
 }
@@ -220,7 +214,7 @@ function Box(props: ColumnProps) {
 }
 
 export function VariantColumn(props: ColumnProps) {
-  const { id, name, mute, sentence, count, actions, focus, alone, onFocus, onAlone } = props;
+  const { id, name, mute, sentence, editing, count, actions, focus, alone, onFocus, onAlone } = props;
   const heading = `vr-name-${id}`;
   return (
     <article className={focus && !alone ? 'vr-col is-focus' : 'vr-col'} aria-labelledby={heading}>
@@ -249,7 +243,15 @@ export function VariantColumn(props: ColumnProps) {
           </button>
         </div>
       </div>
-      <p className="vr-line">{sentence}</p>
+      <div className="vr-line">
+        <p>{sentence}</p>
+        {editing !== undefined && (
+          <span className="vr-editing" role="status">
+            <span className="live-dot pulse" aria-hidden="true" />
+            {editing} editing
+          </span>
+        )}
+      </div>
       <Notes {...props} />
       <Box {...props} />
     </article>
