@@ -62,7 +62,7 @@ A case named only `inbox` is the screen's default state.
 
 ## What is missing
 
-The side panel, Matrix and Checks say what one side lacks:
+The side panel, Matrix and Checks (under its list) say what one side lacks:
 
 - **Not implemented**: the design has the state, and the bundle has no case for it.
 - **Not captured**: the case has no screenshot in that skin and viewport.

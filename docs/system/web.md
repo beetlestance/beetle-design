@@ -234,13 +234,28 @@ stacks) and upright tablet (below 1000 px: the bottom bar wraps). The limits are
   `sides/MatrixBar.tsx`); Screens are chips on both. In a project with a design the implementation's
   grid takes the design's sizes, shapes and Fit (a size with no screenshot is an empty column, its
   chip off) and shows Content, off; the column, section and state names stand alike on both.
-- **Checks** (`?view=checks`; `features/checks`, `review/lists`): totals that filter (`show=`),
-  then one table grouped by screen, a row per state and a column per theme and size: errors,
-  warnings and notices, nothing found, not scanned, missing or not captured. A cell opens its
-  findings under its row (`cell=`) and closes on a second press or Escape. Under it: changed in
-  run, known issues, not in the case list, no board and not in the design. `view=findings` and
-  `view=coverage`, and `/design/findings` and `/design/coverage`, lead here; a `finding=` link
-  opens its cell.
+- **Checks** (`?view=checks`; `features/checks`, `review/lists`): one list of problems
+  ([below](#the-checks-list)). Scan findings (critical and serious are errors, moderate and minor
+  warnings) and missing screenshots (broken). Under the list, folded: not scanned, changed in run,
+  not captured, known issues, not in the case list, no board, not implemented and not in the design.
+  `view=findings` and `view=coverage`, and `/design/findings` and `/design/coverage`, lead here; a
+  `finding=` or `cell=` link opens its problem or screen.
+
+### The Checks list
+
+Both sides draw `features/checks` (`ChecksView.tsx`; `problems.ts` is the shape) and give it their
+screens, problems and how to show one, so switching sides moves no shared control. It stands in
+Review's frame, three panels (below 1240 px the list stands over the problem):
+
+- **Screens**: worst first by broken, errors, warnings, then in the product's order, with counts;
+  those with nothing found are one fold. A screen not yet scanned or checked stays listed and says so.
+- **The list**: each distinct problem once, however many states, themes and sizes it is in, with
+  where it occurs, in three severities that are also filters: **Broken**, **Error**, **Warning**.
+  Break UI's run button and progress are at its top.
+- **The problem**: its picture with the part marked (the screenshot, or the live page drawn still),
+  its places to choose between, and **Open in Review**.
+
+The screen (`of=`), severity (`show=`) and problem (`problem=`) are in the link. There is no grid.
 
 ## Design and implementation
 
@@ -366,12 +381,12 @@ Review. The link carries `version`, `profile`, `content`, `skin`, `vp`, `at` and
   its severity, measurement, rule and file. The panel shares its place with Comments; `?panel=`
   is `comments`, `checks` or `none`. It also has [Break UI](#break-ui), and its count and the button's
   add Break UI's findings to the checks'.
-- **Checks** (`/design/checks`): the same table as the screenshots', a row per state (and per
-  other content profile the screen claims) and a column per skin and viewport. Each claimed
+- **Checks** (`/design/checks`): [the same list as the screenshots'](#the-checks-list). Each claimed
   combination is loaded once per version, one after another in one hidden frame (a new one after a
-  failure), in this browser, then checked; a cell counts its errors, warnings and notices, or says
-  "does not load", "checking", "not checked" or "nothing found". Under it: does not load with the
-  reason, [Break UI](#break-ui) for every screen and not in the design.
+  failure), in this browser, then checked. A check's errors are errors, its warnings and notices
+  warnings; a page that does not load is broken, with the reason; Break UI's **Broken** is broken,
+  **Ugly** and **Fragile** warnings. What was not checked says so above the list, with **Check again**.
+  Under the list, folded: sorted Break UI answers and not in the design.
 - **Versions**: the picker lists named versions and the head checkpoint ("v12 draft"; the status
   line says "v12 checkpoint 2"). An older version is read only, and a notice
   says so with **Show the latest** (`OlderVersion.tsx`); a comment fixed after it has **See the fix**. The head is asked every 2 s while
@@ -553,11 +568,10 @@ them. An old `?try=` link opens the screen as designed.
   its field only while it is open. An element with several findings has one mark, the worst, or the open
   one. A finding opened over Worst case stays on Worst case when it shows there. Comment pins and
   unchosen check outlines are not drawn then.
-- **Checks**: headed **Break UI** with the number of screens until a run is done, then the counts by
-  level. **Break all N screens** (**Stop**, then **Break again**) and a line for each screen with
-  content fields and **Break it**: "waiting", "breaking, 6 of 11 fields" with a bar, its counts by
-  level or "nothing broke". Counts open the findings, each with **Open in Review**. Once nothing is
-  going the lines are worst first; with more than 8 screens those where nothing broke are folded.
+- **Checks**: at the top of [the list](#the-checks-list), **Break all N screens** (**Stop**, then
+  **Break again**) with what is being broken and a bar. What breaks is listed with the other
+  problems, one for each finding. A screen that could not be tried is named. One screen is broken
+  from Review's Findings.
 - Results are [remembered](#remembered-results) in this browser; the server stores only what a
   person answers.
 
