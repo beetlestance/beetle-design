@@ -7,7 +7,7 @@ export const reviewFileSchema = {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://raw.githubusercontent.com/beetlestance/beetle-design/main/contracts/schemas/review-file.schema.json",
   "title": "ReviewFile",
-  "description": "review.json: a project's review decisions and comments, keyed by case id. Fields set by the installation (at, by, resolvedAt, resolvedBy, reopenedAt, reopenedBy, decidedAt, decidedBy, decidedOn, people, statuses, you) may be left out when writing; the installation fills them for every new or changed item.",
+  "description": "review.json: a project's review decisions and comments, keyed by case id. Fields set by the installation (at, by, resolvedAt, resolvedBy, reopenedAt, reopenedBy, decidedAt, decidedBy, decidedOn, people, statuses, you, and at and by in a history) may be left out when writing; the installation fills them for every new or changed item.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -187,6 +187,38 @@ export const reviewFileSchema = {
         }
       }
     },
+    "step": {
+      "description": "One step of a comment's history. The installation writes fixed and resolved ones and stamps at and by. A writer adds a reply as { kind: replied, text } at the end, and with a reopening may add { kind: reopened, text } to say what is still wrong.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind"
+      ],
+      "properties": {
+        "kind": {
+          "enum": [
+            "fixed",
+            "reopened",
+            "replied",
+            "resolved"
+          ]
+        },
+        "at": {
+          "$ref": "#/$defs/at"
+        },
+        "by": {
+          "$ref": "#/$defs/actor"
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000
+        },
+        "revision": {
+          "$ref": "#/$defs/revision"
+        }
+      }
+    },
     "comment": {
       "description": "Exactly what the reviewer saw (revision id, shot, sha256) and said. fixed needs a resolution; open has none; only a resolved comment has resolvedAt and resolvedBy. A comment its author resolved while open has no resolution.",
       "type": "object",
@@ -243,6 +275,14 @@ export const reviewFileSchema = {
           "type": "string",
           "minLength": 1,
           "maxLength": 4000
+        },
+        "history": {
+          "description": "What was done with the comment since it was made, oldest first. Send it back as read, or leave it out; only new replies and a reopening's words are added to it.",
+          "type": "array",
+          "maxItems": 200,
+          "items": {
+            "$ref": "#/$defs/step"
+          }
         },
         "status": {
           "enum": [

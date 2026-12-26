@@ -44,6 +44,8 @@ export declare const designOperationsResponse: Validate;
 export declare const designOutlineResponse: Validate;
 export declare const designPicksRequest: Validate;
 export declare const designPicksResponse: Validate;
+export declare const designReopenRequest: Validate;
+export declare const designReplyRequest: Validate;
 export declare const designResponse: Validate;
 export declare const designResults: Validate;
 export declare const designResultsFindRequest: Validate;

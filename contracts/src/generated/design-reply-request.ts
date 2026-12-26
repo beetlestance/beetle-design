@@ -1,0 +1,27 @@
+// Generated from contracts/schemas/design-reply-request.schema.json by contracts/scripts/generate.ts. Do not edit.
+import type { FromSchema } from 'json-schema-to-ts';
+import { checker, type Check } from '../check.js';
+import { designReplyRequest } from './validators.js';
+
+export const designReplyRequestSchema = {
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/beetlestance/beetle-design/main/contracts/schemas/design-reply-request.schema.json",
+  "title": "DesignReplyRequest",
+  "description": "A reply on a comment that is not resolved. It never changes the status.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "text"
+  ],
+  "properties": {
+    "text": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4000
+    }
+  }
+} as const;
+
+export type DesignReplyRequest = FromSchema<typeof designReplyRequestSchema>;
+
+export const checkDesignReplyRequest: Check<DesignReplyRequest> = checker(designReplyRequest);
