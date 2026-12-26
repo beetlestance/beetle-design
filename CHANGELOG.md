@@ -3,7 +3,7 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
-## Unreleased
+## 0.52.0
 
 - While Play is on, the bottom bar has Back, Restart, the design's flows and Full screen; after a
   press moved from one screen or state to another, also Replay and a speed (1×, ½×, ¼×). Keys `u`,
