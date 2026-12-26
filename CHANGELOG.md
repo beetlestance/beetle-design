@@ -3,7 +3,7 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
-## Unreleased
+## 0.55.2
 
 - Fixed: the first opening of a design's Review could take over a minute and hold up every other
   request, after a restart and after each save, where many approved states had changed or moved. It
