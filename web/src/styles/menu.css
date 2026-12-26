@@ -23,6 +23,10 @@
   text-transform: none;
   white-space: nowrap;
 }
+/* Beside a card the mouse opened (hoverOpen.ts). */
+:root[data-menu-hover] iframe {
+  pointer-events: none;
+}
 .menu:popover-open {
   display: flex;
 }

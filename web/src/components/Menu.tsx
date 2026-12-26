@@ -1,8 +1,10 @@
 /* The app's one menu: a button and its card (MenuCard), placed by menuPlace and styled by
    styles/menu.css. Every menu is this part; a screen says only what its rows are.
-   Enter, Space or ↓ open it on the chosen or first row, ↑ on the last; a press elsewhere closes. */
+   Enter, Space or ↓ open it on the chosen or first row, ↑ on the last; a press elsewhere closes.
+   One beside the panel opens as the mouse rests on its row (hoverOpen). */
 import { useEffect, useId, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from 'react';
 import { tip } from './HoverLabel.js';
+import { useHoverOpen } from './hoverOpen.js';
 import { MenuCard, type Start } from './MenuCard.js';
 import type { MenuEntry } from './MenuRows.js';
 import { placeCard, type Place } from './menuPlace.js';
@@ -35,6 +37,7 @@ export function MenuButton({ menu, hover, children, ...rest }: Props) {
   const button = useRef<HTMLButtonElement>(null);
   const card = useRef<HTMLDivElement>(null);
   const id = useId();
+  const hovered = useHoverOpen({ on: menu.place === 'side' && !rest.disabled, open, setOpen, button, card });
   const close = (refocus: boolean) => {
     if (refocus) button.current?.focus();
     setOpen(undefined);
@@ -65,7 +68,11 @@ export function MenuButton({ menu, hover, children, ...rest }: Props) {
         aria-expanded={shown}
         aria-controls={shown ? id : undefined}
         {...(!shown && hover ? tip(hover) : {})}
-        onClick={() => setOpen(open ? undefined : 'first')}
+        {...hovered.row}
+        onClick={() => {
+          hovered.stop();
+          setOpen(open && open !== 'hover' ? undefined : 'first');
+        }}
         onKeyDown={(event) => {
           if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
           event.preventDefault();
@@ -85,6 +92,7 @@ export function MenuButton({ menu, hover, children, ...rest }: Props) {
           top={menu.top}
           start={open}
           opener={button}
+          pointer={hovered.card}
           onClose={close}
           place={() => {
             if (card.current && button.current) placeCard(card.current, button.current, menu.place ?? 'below');

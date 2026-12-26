@@ -143,8 +143,8 @@ function Chosen(props: Context & { detail: PartDetail; onComment: (() => void) |
         </div>
       )}
       {loose > 0 && <p className="quiet">{loose === 1 ? '1 value has no token.' : `${loose} values have no token.`}</p>}
-      {uses && <Used uses={uses} />}
       <Rows key={`${anchorKey(detail)} ${detail.copy}`} rows={rows} />
+      {uses && <Used uses={uses} />}
     </>
   );
 }

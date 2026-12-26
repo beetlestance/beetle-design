@@ -71,7 +71,8 @@ Pieces every screen uses, so a screen only arranges them.
   scrolls inside when long, and is drawn in the browser's top layer so nothing cuts it off. Enter,
   Space or ↓ open on the chosen or first row, ↑ on the last; ↑ ↓ Home End and a letter move; Escape
   closes back on the button, Tab or a press elsewhere closes. `components/PanelChoice.tsx` is the
-  left panel's flat row (Theme, Content), filled from edge to edge.
+  left panel's flat row (Theme, Content), filled from edge to edge; its menu opens as the mouse rests
+  on it and closes as the mouse leaves both (`hoverOpen.ts`), and a press or a key works as elsewhere.
 - `components/ViewDock.tsx`: the bottom bar of every review screen. A screen gives its controls by
   group and the bar keeps one order: panel, look, size, zoom, surround, view, compare, play, note.
   Its left edge stays put, so that Compare grows to the right.
@@ -563,7 +564,7 @@ sorted break keep the name.
 
 | Check | Finds |
 | --- | --- |
-| Accessibility | axe-core's WCAG 2.2 A and AA rules, contrast included |
+| Accessibility | axe-core's WCAG 2.2 A and AA rules, contrast included; a target is not measured against what it scrolls under, such as a list's foot |
 | Formatting | Text or a field with `NaN`, `undefined`, `null`, `[object …]`, `Infinity`, `Invalid Date` or `{{…}}`, except in `code`, `pre`, `kbd` and `samp` |
 | Status tones | An element with `data-tone="x"` that paints with none of the tokens `color.x`, `color.x-*`, itself or in its parts, or a tone without tokens |
 | Token drift | A colour, font size, radius, spacing, motion speed or easing that no token of the skin gives, judged where it is set; times and easings only on what moves |

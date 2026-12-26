@@ -1,5 +1,5 @@
 /* A choice at the top of the left panel: a flat row naming what is chosen there and ▸, its menu at
-   the panel's side. Theme, and on a design Content. */
+   the panel's side as the mouse rests on it. Theme, and on a design Content. */
 import { Icon, type IconName } from './Icon.js';
 import { tip } from './HoverLabel.js';
 import { MenuButton, type MenuEntry } from './Menu.js';
@@ -17,7 +17,6 @@ export function PanelChoice(props: {
     <MenuButton
       className="st-pick st-row"
       aria-label={`${label}: ${chosen}`}
-      hover={label}
       menu={{ heading: label, entries, place: 'side' }}
     >
       <span className="st-pick-ico">
