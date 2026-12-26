@@ -418,7 +418,7 @@ Break UI trims its in-memory run list to 200 entries when possible, keeping acti
   kept on the picture; more pins there stand to its left. A press on a list's row, or in one, pins to that
   [row](designs.md#list-rows), and the comment says which: "On Task row 3". A component placed twice
   outside a list pins to the nearest element whose id names it alone. A fixed comment shows the agent's
-  note and version, with Resolve and Reopen. The review is read again every 5 s while the tab is visible.
+  note and version, with Resolve and Reopen. The review is read again when the [live stream](#live-updates) says, else every 5 s while the tab is visible.
 - **Parts in words**: a comment, a finding, a problem in Checks and a break say which part they are
   on, "On the Mark done button" (`features/design/partName.ts`, the one place a part is named): its
   accessible name or own words, else what its content is called, then its kind. The id shows on
@@ -488,7 +488,7 @@ Break UI trims its in-memory run list to 200 entries when possible, keeping acti
   Under the list, folded: sorted Break UI answers and not in the design.
 - **Versions**: the picker lists named versions and the head checkpoint ("v12 draft"; the status
   line says "v12 checkpoint 2"). An older version is read only, and a notice
-  says so with **Show the latest** (`OlderVersion.tsx`); a comment fixed after it has **See the fix**. The head is asked every 2 s while
+  says so with **Show the latest** (`OlderVersion.tsx`); a comment fixed after it has **See the fix**. The head is asked again as the [live stream](#live-updates) says, else every 2 s while
   the tab is visible, and files only for a new version id. A row says "Live", "Approved by …" (a state's approval names it) or its author, and the date;
   the version's message is its hover label.
 - **Invalid files**: `design.json`, `tokens.json`, `states.json`, `content.schema.json` or a
@@ -1259,6 +1259,24 @@ Choosing opens the first match when what is on view is not one. Previous, next, 
 through the matches; from a state that is not one the foot reads "2 states" and they go to the
 nearest.
 
+## Live updates
+
+`features/live`. While a design's screen is up, the tab listens on
+`GET /api/v1/projects/{p}/events` ([services](services.md#live-updates)), and what a word names is
+read again by the queries that already read it: `design` the head, review and directions; `review`
+and `comparisons` the review; `directions` the list. Their timers (2 s, 5 s, 2 s or 10 s) rest
+while the stream is up.
+
+- One tab of a browser holds a project's stream (a Web Lock) and passes each word to the others
+  (`BroadcastChannel`); when it closes or hides, another takes the lock. Over plain HTTP on
+  another name than this machine's there are no locks and every tab holds its own.
+- When a stream comes up, at first or after a gap, everything it covers is read once, with the
+  `ETag` where there is one, so nothing said in between is missed.
+- The stream is down when it errors, or says nothing for 60 s (a proxy that holds or cuts it):
+  the timers come back. A refused connection (429, 401, a restarting server's 502) is tried again
+  after 10 s.
+- A tab hidden for 30 s lets its stream go, and joins and reads once when it is seen again.
+
 ## Nginx
 
 Strict CSP (`default-src 'self'`, no inline script, no eval), `nosniff`,
@@ -1271,7 +1289,9 @@ scripts' hashes) `; style-src 'unsafe-inline'; img-src data:; font-src data:; ba
 form-action 'none'; frame-ancestors 'self'`. A deployment with its own Nginx config includes that
 snippet in a location with that expression (quoted, for its braces). Schema checks are
 precompiled Ajv code. Gzip for HTML, CSS, JavaScript and the comparison index only (no image,
-no other API answer). `/api/v1/imports/` is passed unbuffered (4 GiB, 30 min). `/api/`, `/mcp`,
+no other API answer). `/api/v1/imports/` is passed unbuffered (4 GiB, 30 min), and
+`/api/v1/projects/{p}/events` unbuffered, uncompressed and left open while it speaks (90 s of
+quiet ends it). `/api/`, `/mcp`,
 `/oauth/` and `/.well-known/oauth-*` go to the backend (in development, Vite's proxy does the
 same); any other path, `/consent` included, is the app's.
 
