@@ -153,7 +153,9 @@ function useMakingIt({ project, asked, onMade }: Props) {
   const error = failed instanceof ApiError ? failed : null;
   const busy = make.isPending;
   const plan = error ? undefined : preview.data;
-  const confirm = () => !busy && plan && make.mutate(asked.request, { onSuccess: onMade });
+  // Not the call's own onSuccess: with every variant closed, this view is gone before it would run.
+  // A refusal is read from `make.error`.
+  const confirm = () => !busy && plan && void make.mutateAsync(asked.request).then(onMade, () => undefined);
   return { error, busy, plan, confirm };
 }
 
