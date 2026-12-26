@@ -21,6 +21,7 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
   their own component, and a link to one opens the sheet at it. A menu or a dialog that a state opens is shown on its sheet,
   in its own place.
 - Fixed: on a component's page, the top bar's Review tab goes back to the screen under it.
+- Fixed: a zoomed design board no longer leaves the surround behind the panels unpainted.
 - The instructions agents follow begin with a way of working: tokens, then components that are reusable parts, then
   screens; edit the design live; check what changed.
 - A component whose `<template>` holds more than one element is refused on save, instead of showing only the first.
