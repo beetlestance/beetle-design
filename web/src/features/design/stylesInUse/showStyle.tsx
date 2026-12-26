@@ -15,9 +15,9 @@ interface At {
   params: URLSearchParams;
 }
 
-function showTwins({ workspace, params }: At, pair: [Value, Value]): Shown {
+function showTwins({ workspace, params }: At, pair: [Value, Value], said: string): Shown {
   return {
-    at: 'They touch here: a person cannot tell them apart.',
+    at: said,
     picture: (
       <div className="su-twins">
         {pair.map((v) => (
@@ -57,4 +57,4 @@ function showState({ workspace, params }: At, states: InState[], place: string):
 }
 
 export const showStyle = (at: At, problem: StyleProblem, place: string): Shown =>
-  problem.what === 'twins' ? showTwins(at, problem.pair) : showState(at, problem.states, place);
+  problem.what === 'twins' ? showTwins(at, problem.pair, problem.where) : showState(at, problem.states, place);
