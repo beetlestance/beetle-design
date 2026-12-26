@@ -1,0 +1,91 @@
+/* Checks' middle panel: Break UI's run at its top, the severities that filter, then each distinct
+   problem once. */
+import type { ReactNode } from 'react';
+import { counted, SEVERITIES, SEVERITY_NAMES, type Problem, type Severity } from './problems.js';
+
+export function Badge({ severity }: { severity: Severity }) {
+  return (
+    <span className="ck-badge">
+      <span className={`ck-sev is-${severity}`} aria-hidden="true" />
+      {SEVERITY_NAMES[severity]}
+    </span>
+  );
+}
+
+interface ListProps {
+  /** The problems of the screens on view, and those the chosen severity leaves of them. */
+  here: Problem[];
+  list: Problem[];
+  states: number;
+  /** The one screen on view. */
+  screen: string | undefined;
+  pending?: boolean | undefined;
+  shown: Severity | undefined;
+  chosen: string | undefined;
+  onShow: (severity: Severity | undefined) => void;
+  onPick: (key: string) => void;
+  run: ReactNode;
+  notes?: ReactNode;
+  foot?: ReactNode;
+}
+
+function headingOf({ here, states, screen, pending }: ListProps): string {
+  const found = here.length === 0 ? (pending ? 'Checking' : 'No problems') : counted(here.length, 'problem');
+  if (screen !== undefined) return `${found} on ${screen}`;
+  return `${found} in ${counted(states, 'state')}`;
+}
+
+function Chips({ here, shown, onShow }: ListProps) {
+  return (
+    <div className="ck-chips" role="group" aria-label="Show">
+      <button type="button" className="dz-chip" aria-pressed={!shown} onClick={() => onShow(undefined)}>
+        All {here.length}
+      </button>
+      {SEVERITIES.map((severity) => (
+        <button
+          key={severity}
+          type="button"
+          className="dz-chip"
+          aria-pressed={shown === severity}
+          onClick={() => onShow(shown === severity ? undefined : severity)}
+        >
+          <span className={`ck-sev is-${severity}`} aria-hidden="true" />
+          {SEVERITY_NAMES[severity]} {here.filter((p) => p.severity === severity).length}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+export function ProblemList(props: ListProps) {
+  const { list, chosen, onPick, run, notes, foot } = props;
+  return (
+    <section className="ck-list" aria-label="Problems">
+      <h2 className="ck-head">{headingOf(props)}</h2>
+      {run}
+      <Chips {...props} />
+      <div className="ck-scroll">
+        {notes}
+        <ol className="ck-probs">
+          {list.map((problem) => (
+            <li key={problem.key}>
+              <button
+                type="button"
+                className="ck-prob"
+                aria-current={problem.key === chosen}
+                onClick={() => onPick(problem.key)}
+              >
+                <Badge severity={problem.severity} />
+                <span className="ck-said">
+                  <b>{problem.title}</b>
+                  <span>{problem.where}</span>
+                </span>
+              </button>
+            </li>
+          ))}
+        </ol>
+        {foot}
+      </div>
+    </section>
+  );
+}
