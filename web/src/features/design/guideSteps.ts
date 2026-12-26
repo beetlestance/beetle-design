@@ -5,13 +5,13 @@ export const DESIGN_STEPS: Step[] = [
   {
     part: 'path',
     title: 'Where you are',
-    text: 'Home, the project, the design version, then the screen. The side panel lists every screen and state.',
+    text: 'Home, the project, its version and the screen. The side panel lists screens and states.',
     keys: [],
   },
   {
     part: 'tabs',
     title: 'What you are looking at',
-    text: 'Review shows one screen at a time. Matrix shows every screen and state.',
+    text: 'Design shows the live page; Implementation shows screenshots. Variants are under Compare.',
     keys: [
       ['1–3', 'switch views'],
       ['?', 'this guide'],
@@ -20,7 +20,7 @@ export const DESIGN_STEPS: Step[] = [
   {
     part: 'loop',
     title: 'What to do next',
-    text: 'Comments and findings. Previous and next, at the foot of the side panel, go through every state of every screen; Approve is at the foot of the comments panel. Findings has what the checks found and Break UI, which fills a screen with worst-case content. A comment asks for changes; Approve asks first when comments are open.',
+    text: 'Press the page to comment. a approves, j and k move on.',
     keys: [
       ['j k', 'next, previous'],
       ['t', 'comments'],
@@ -31,7 +31,7 @@ export const DESIGN_STEPS: Step[] = [
   {
     part: 'stage',
     title: 'The live page',
-    text: 'Press an element to pin a comment to it. At the end of the bottom bar, Inspect shows a part’s details and Play lets you use the page.',
+    text: 'Comment, Inspect or Play: what a press does.',
     keys: [
       ['c', 'comment'],
       ['f', 'focus mode'],
@@ -40,7 +40,7 @@ export const DESIGN_STEPS: Step[] = [
   {
     part: 'dock',
     title: 'How you see it',
-    text: 'Size, with 320 px beside it, zoom and surround; theme and content are at the top of the side panel. Pinch the page, or scroll with Ctrl or ⌘ held, to zoom it.',
+    text: 'Size, zoom and theme change what you see, not the review.',
     keys: [
       ['s v', 'theme, size'],
       ['+ −', 'zoom in, out'],

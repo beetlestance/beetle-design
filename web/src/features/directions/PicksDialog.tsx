@@ -40,6 +40,7 @@ const namedIn = (error: ApiError) => [
 function headingOf(error: ApiError | null, count: number) {
   if (!error) return `Make the next version from ${count === 1 ? '1 pick' : `${count} picks`}?`;
   if (error.code === 'picks_conflict') return 'These picks cannot be put together';
+  if (error.code === 'head_moved') return 'Make the next version';
   const names = namedIn(error);
   const what = names.length === 1 ? `“${names[0]}”` : 'These picks';
   return `${what} cannot be the next version yet`;
@@ -100,12 +101,20 @@ const SAID: Record<string, string> = {
   design_invalid: 'The design with these picks in it would not be valid, so nothing was changed. Fix this:',
 };
 
+/** The installation names the variant that moved; a moved design it names by an id, which is not
+    said. */
+function movedSaid({ message }: ApiError) {
+  const name = /^“[^”]+”/.exec(message)?.[0];
+  if (!name) return SAID.head_moved;
+  return `${name} changed while you were looking. Nothing was changed. Close this, look again, then try again.`;
+}
+
 function Refused({ error }: { error: ApiError }) {
   if (error.code === 'picks_conflict') return <Clash error={error} />;
   if (error.code === 'merge_conflict') return <Since error={error} />;
   return (
     <>
-      <p role="alert">{SAID[error.code] ?? error.message}</p>
+      <p role="alert">{error.code === 'head_moved' ? movedSaid(error) : (SAID[error.code] ?? error.message)}</p>
       {error.code === 'design_invalid' && <Files error={error} why />}
     </>
   );
