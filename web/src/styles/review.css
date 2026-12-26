@@ -25,12 +25,6 @@
 .crumb-sep {
   color: var(--mute);
 }
-/* The version is in the "⋯" menu on a phone, and its "/" goes with it. */
-@media (max-width: 760px) {
-  .rv-path .crumb-vsep {
-    display: none;
-  }
-}
 .crumb-project {
   font-weight: var(--weight-strong);
   white-space: nowrap;
@@ -347,12 +341,6 @@
   width: 24px;
   height: 24px;
 }
-/* A phone: tighter, so that every group up to Run shows without scrolling. */
-@media (max-width: 760px) {
-  .rv-dock-zone .dock-scroll {
-    gap: var(--space-4);
-  }
-}
 /* The top bar's icons are the light ones of the bars, the theme and Help in the body colour. */
 .rv-bar .ico {
   width: 16px;
@@ -368,11 +356,9 @@
 
 /* Comments are docked open on a wide window, so their button is not lit for them there; it is for
    the comments on screens that are gone. */
-@media (min-width: 761px) {
-  .rv-bar .talk.is-comments[aria-expanded='true']:not(:hover) {
-    background: none;
-    color: var(--body);
-  }
+.rv-bar .talk.is-comments[aria-expanded='true']:not(:hover) {
+  background: none;
+  color: var(--body);
 }
 .rv-bar .talk.is-comments.is-lit {
   background: var(--press);

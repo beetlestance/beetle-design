@@ -3,7 +3,6 @@
 import { useCallback, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { tip } from '../../components/HoverLabel.js';
-import { Icon } from '../../components/Icon.js';
 import { Segment } from '../../components/Segment.js';
 import { useTheme } from '../../components/Theme.js';
 import { LoupeIcon } from '../review/matrix/MatrixTools.js';
@@ -263,16 +262,11 @@ function Toolbar(props: {
   zoom: BoardZoom;
   chrome: StageChrome;
   loupe: ReturnType<typeof useLoupe>;
-  onFilters: () => void;
   children: ReactNode;
 }) {
-  const { zoom, chrome, loupe, onFilters, children } = props;
+  const { zoom, chrome, loupe, children } = props;
   return (
     <div className="dz-mxbar" role="toolbar" aria-label="View">
-      <button type="button" className="btn ghost dz-narrow" onClick={onFilters}>
-        <Icon name="sidebar" />
-        Filters
-      </button>
       <MatrixSize zoom={zoom} />
       <Segment
         label="Framing"
@@ -331,7 +325,7 @@ export function DesignMatrix({ workspace }: { workspace: ReadyWorkspace }) {
         }}
       >
         <h1 className="sr-only">{`${workspace.answer.project.name}: Matrix`}</h1>
-        <Toolbar zoom={zoom} chrome={chrome} loupe={loupe} onFilters={chrome.togglePanel}>
+        <Toolbar zoom={zoom} chrome={chrome} loupe={loupe}>
           <Counts screens={rows} live={live} columns={columns} />
         </Toolbar>
         <Head columns={columns} fitted={fitted} screens={rows} />
@@ -347,14 +341,7 @@ export function DesignMatrix({ workspace }: { workspace: ReadyWorkspace }) {
         )}
       </main>
       <DesignLoupe design={workspace.design} profile={profile} frame={chrome.prefs.frame} root={root} loupe={loupe} />
-      <MatrixFilters
-        design={workspace.design}
-        params={params}
-        profile={profile}
-        onChange={view.change}
-        open={chrome.sheet}
-        onClose={chrome.closeSheet}
-      />
+      <MatrixFilters design={workspace.design} params={params} profile={profile} onChange={view.change} />
     </>
   );
 }

@@ -63,32 +63,6 @@
   width: 14px;
   height: 14px;
 }
-@media (max-width: 600px) {
-  .chrome-lead {
-    flex: 0 1 auto;
-    margin-right: var(--space-8);
-  }
-  .chrome-lead .brand.pill {
-    gap: 0;
-    padding: 0 7px;
-    font-size: 0;
-  }
-  .chrome-lead ~ .chrome-tools {
-    flex: none;
-  }
-  .chrome-lead ~ .chrome-tools .account-btn {
-    gap: 0;
-    padding: 0 var(--space-4);
-    font-size: 0;
-  }
-  .org-btn {
-    padding-inline: var(--space-6);
-  }
-  .org-btn b,
-  .org-name {
-    max-width: 132px;
-  }
-}
 
 /* No role yet: who you are, in the middle. */
 .no-access {
@@ -263,12 +237,4 @@
   color: var(--body);
   font-size: var(--font-size-12);
   font-weight: var(--weight-strong);
-}
-@media (max-width: 400px) {
-  .ac-pickrow .ac-tag {
-    max-width: 88px;
-  }
-  .ac-sheet .ac-field .seg button {
-    padding-inline: var(--space-8);
-  }
 }

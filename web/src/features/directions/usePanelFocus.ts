@@ -1,18 +1,18 @@
-/* A narrow window's bottom sheet: opening it moves focus in, Escape closes it, and closing gives
+/* A panel that opens over the page: opening it moves focus in, Escape closes it, and closing gives
    focus back to the button that opened it. */
 import { useEffect, useRef } from 'react';
 
-export function useSheet(open: boolean, onClose: () => void) {
-  const sheet = useRef<HTMLElement>(null);
+export function usePanelFocus(open: boolean, onClose: () => void) {
+  const panel = useRef<HTMLElement>(null);
   const close = useRef(onClose);
   useEffect(() => {
     close.current = onClose;
   });
   useEffect(() => {
-    const el = sheet.current;
+    const el = panel.current;
     if (!open || !el) return undefined;
     const opener = document.activeElement;
-    (el.querySelector<HTMLElement>('.st-close') ?? el.querySelector<HTMLElement>('button, a[href]'))?.focus();
+    el.querySelector<HTMLElement>('button, a[href]')?.focus();
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return;
       event.preventDefault();
@@ -24,5 +24,5 @@ export function useSheet(open: boolean, onClose: () => void) {
       if (opener instanceof HTMLElement) opener.focus();
     };
   }, [open]);
-  return sheet;
+  return panel;
 }

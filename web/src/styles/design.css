@@ -226,11 +226,6 @@
   width: 14px;
   height: 14px;
 }
-.dz-close,
-.dz-rail-head.dz-narrow,
-.dock-btn.dz-narrow {
-  display: none;
-}
 .dz-st {
   display: flex;
   align-items: center;
@@ -434,59 +429,6 @@
   margin-bottom: var(--space-6);
   overflow-wrap: anywhere;
 }
-/* Narrow (docs/system/web.md): the version moves into the "⋯" menu, the rails become a bottom
-   sheet opened from the dock, and the stage starts below the loop. */
-@media (max-width: 760px) {
-  .dz .dz-wide,
-  .dz .dz-kind {
-    display: none;
-  }
-  .dz-stage {
-    padding: var(--stage-top) var(--space-16) 84px;
-  }
-  .dz-fig figcaption {
-    font-size: var(--font-size-12);
-    gap: var(--space-8);
-  }
-  .dz-rail {
-    display: none;
-  }
-  .dz-rail.is-open {
-    display: flex;
-    top: auto;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    width: auto;
-    max-height: 56%;
-    border-radius: var(--r-lg) var(--r-lg) 0 0;
-  }
-  .dz-close,
-  .dock-btn.dz-narrow {
-    display: inline-block;
-  }
-  .dz-rail-head.dz-narrow {
-    display: flex;
-  }
-  .dz-mx {
-    left: 0;
-    padding-left: var(--space-12);
-  }
-  .dz-page {
-    padding: calc(var(--stage-top) + 12px) var(--space-16) 96px;
-  }
-}
-/* A phone: a tall board is sized to the window, not to the room above the dock, and the stage
-   scrolls its end clear of the dock. A sheet covers the board and leaves its size. */
-@media (max-width: 760px) {
-  .dz-stage:not(.is-compare, .is-focus):has(> .dz-fit) {
-    padding-top: calc(var(--stage-top) - 16px);
-    padding-bottom: 40px;
-  }
-  .dz-stage:not(.is-compare, .is-focus) > .dz-fit > .dz-fig {
-    margin-bottom: 44px;
-  }
-}
 /* An agent editing the design (decision 006): a status mark in the dock, read only. */
 .agent-seg {
   display: inline-flex;
@@ -673,27 +615,6 @@
   font-size: var(--font-size-12);
 }
 
-@media (max-width: 760px) {
-  .dz-stage.is-talk {
-    padding-right: var(--space-16);
-  }
-  .dz-comments {
-    bottom: 0;
-    z-index: 12;
-  }
-  .dz-stage.is-compare {
-    padding: var(--stage-top) var(--space-16) 84px;
-    overflow: auto;
-  }
-  .is-compare .dz-pair {
-    flex-direction: column;
-    height: max-content;
-  }
-  .dz-rail.dz-changes.is-open {
-    width: auto;
-  }
-}
-
 /* Compare's captions: the version's name keeps its place, its message gives way. */
 .is-compare .dz-fig figcaption .dz-cap {
   flex: none;
@@ -734,19 +655,17 @@ html:has(.dz-stage.surround-light) {
 }
 
 /* A zoomed board stops at the panels instead of running under them. */
-@media (min-width: 761px) {
-  .dz-stage.is-panned {
-    --clip-left: 264px;
-    --clip-right: 0px;
-    --clip-bottom: 76px;
-    clip-path: inset(calc(var(--stage-top) - 6px) var(--clip-right) var(--clip-bottom) var(--clip-left));
-  }
-  .dz-stage.is-panned.is-norail {
-    --clip-left: 0px;
-  }
-  .dz-stage.is-panned.is-compare:not(.is-norail) {
-    --clip-left: 332px;
-  }
+.dz-stage.is-panned {
+  --clip-left: 264px;
+  --clip-right: 0px;
+  --clip-bottom: 76px;
+  clip-path: inset(calc(var(--stage-top) - 6px) var(--clip-right) var(--clip-bottom) var(--clip-left));
+}
+.dz-stage.is-panned.is-norail {
+  --clip-left: 0px;
+}
+.dz-stage.is-panned.is-compare:not(.is-norail) {
+  --clip-left: 332px;
 }
 @media (min-width: 1240px) {
   .dz-stage.is-panned.is-talk {
@@ -755,7 +674,7 @@ html:has(.dz-stage.surround-light) {
 }
 
 /* Below 1240 px the right panel stands under the picture, so the picture keeps its width. */
-@media (min-width: 761px) and (max-width: 1239px) {
+@media (max-width: 1239px) {
   .dz-stage.is-talk {
     padding-right: var(--space-24);
     padding-bottom: calc(100dvh - var(--sheet-top) + 12px);
@@ -868,9 +787,6 @@ html:has(.dz-stage.surround-light) {
   gap: var(--space-8) var(--space-14);
   padding: var(--space-4) var(--space-2);
 }
-.dz-mxbar .dz-narrow {
-  display: none;
-}
 /* Plain rows with a thin line round each page; the surround shows where a page leaves its cell bare. */
 .dz-mx .dz-mxrow {
   margin-bottom: var(--space-12);
@@ -919,25 +835,6 @@ html:has(.dz-stage.surround-light) {
 }
 .dz-search input {
   width: 100%;
-}
-@media (max-width: 760px) {
-  /* One row that scrolls sideways, as on screenshots' Matrix. */
-  .dz-mxbar {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    scrollbar-width: none;
-  }
-  .dz-mxbar > * {
-    flex: none;
-  }
-  .dz-mxbar .dz-narrow {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-6);
-  }
-  .dz-unfocus {
-    bottom: var(--space-8);
-  }
 }
 
 /* Matrix at Fit: the columns share the width in their viewports' shapes, so both skins and every
@@ -991,10 +888,5 @@ html:has(.dz-stage.surround-light) {
   }
   .dz-mx.is-fit .dz-mxcells {
     grid-template-columns: var(--vp);
-  }
-}
-@media (max-width: 760px) {
-  .dz-mx.is-fit {
-    --fit-h: 96px;
   }
 }

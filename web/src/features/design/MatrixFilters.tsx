@@ -4,7 +4,6 @@ import type { Design } from './model.js';
 import { byWidth } from './matrixSize.js';
 import { chosen, wantedOf, type Filter } from './matrixFilter.js';
 import { STANDING_WORDS, type Standing } from './standing.js';
-import { useSheet } from './useSheet.js';
 import type { Change } from './view.js';
 
 const REVIEW: Standing[] = ['undecided', 'approved', 'changes', 'fixed'];
@@ -36,8 +35,6 @@ interface Props {
   params: URLSearchParams;
   profile: string;
   onChange: (change: Change) => void;
-  open: boolean;
-  onClose: () => void;
 }
 
 /** The chips that choose several of the design's screens, skins or viewports. */
@@ -61,21 +58,10 @@ const one = (choices: [key: string, label: string][], now: string, pick: (key: s
   choices.map(([key, label]) => ({ key, label, pressed: key === now, onPick: () => pick(key) }));
 
 export function MatrixFilters(props: Props) {
-  const { design, params, profile, onChange, open, onClose } = props;
-  const sheet = useSheet(open, onClose);
+  const { design, params, profile, onChange } = props;
   const wanted = wantedOf(params);
   return (
-    <aside
-      ref={sheet}
-      className={open ? 'dz-rail dz-filters is-open' : 'dz-rail dz-filters'}
-      aria-label="Matrix filters"
-    >
-      <div className="dz-rail-head dz-narrow">
-        <span>Filters</span>
-        <button type="button" className="btn ghost" onClick={onClose}>
-          Close
-        </button>
-      </div>
+    <aside className="dz-rail dz-filters" aria-label="Matrix filters">
       <label className="dz-search">
         <span>Search</span>
         <input

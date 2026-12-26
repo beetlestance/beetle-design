@@ -12,12 +12,10 @@ import type { ReviewModel } from './model.js';
 export function PathBar(props: {
   project: string;
   model?: ReviewModel | undefined;
-  /** The screen picker, and in a project with a design too the narrow side toggle. */
+  /** The screen picker. */
   screens?: ReactNode;
-  /** The narrow layout's More menu, at the end of the path. */
-  more?: ReactNode;
 }) {
-  const { project, model, screens, more } = props;
+  const { project, model, screens } = props;
   const comparing = useCompareLink().before !== undefined;
   return (
     <nav className="rv-path" aria-label="Path" data-part="path">
@@ -41,7 +39,6 @@ export function PathBar(props: {
         <span className="crumb-project">{project}</span>
       )}
       {screens}
-      {more}
     </nav>
   );
 }

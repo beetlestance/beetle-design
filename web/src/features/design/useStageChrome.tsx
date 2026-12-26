@@ -7,11 +7,8 @@ import { useDockWake } from '../review/Dock.js';
 import { useReviewKeys } from '../review/useReviewKeys.js';
 import { nextOf, SURROUNDS, useViewPrefs } from '../review/useViewPrefs.js';
 
-export const isNarrow = () => window.matchMedia('(max-width: 760px)').matches;
-
 export function useStageChrome() {
   const [prefs, setPrefs] = useViewPrefs();
-  const [sheet, setSheet] = useState(false);
   const [hidden, setHidden] = useState(false);
   const [focus, setFocus] = useState(false);
   const [awake, wake] = useDockWake();
@@ -33,12 +30,9 @@ export function useStageChrome() {
     setPrefs,
     wake,
     away: !pinned && !awake,
-    /** The side panel is on the page; on a narrow window it is a sheet, `sheet` says whether open. */
-    rail: !hidden || isNarrow(),
-    shown: isNarrow() ? sheet : !hidden,
-    sheet,
-    closeSheet: () => setSheet(false),
-    togglePanel: () => (isNarrow() ? setSheet((on) => !on) : setHidden((on) => !on)),
+    /** The side panel is on the page. */
+    shown: !hidden,
+    togglePanel: () => setHidden((on) => !on),
     setFocus,
     exit: focus && (
       <button type="button" className="btn dz-unfocus" {...tip('Leave focus mode (f)')} onClick={() => setFocus(false)}>

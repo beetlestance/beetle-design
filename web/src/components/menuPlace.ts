@@ -1,6 +1,5 @@
 /* Where a menu's card stands: below a control of the top bar, above one of the bottom bar, beside
-   the left panel, and a second card beside the row that opened it. Always inside the window and
-   never over the bar; a long card scrolls inside. */
+   the left panel. Always inside the window and never over the bar; a long card scrolls inside. */
 
 export type Place = 'below' | 'above' | 'side';
 
@@ -21,8 +20,7 @@ function put(card: HTMLElement, left: number, top: number, maxHeight: number) {
 }
 
 /** The first row's distance from its card's top, so that it can stand level with a control. */
-const firstRowAt = (card: HTMLElement) =>
-  card.querySelector<HTMLElement>(':scope > .menu-row:not(.menu-back)')?.offsetTop ?? 0;
+const firstRowAt = (card: HTMLElement) => card.querySelector<HTMLElement>(':scope > .menu-row')?.offsetTop ?? 0;
 
 /** Where the room under `anchor` ends: the window, or the bottom bar when it lies below. */
 function floorUnder(anchor: DOMRect) {
@@ -61,18 +59,4 @@ function beside(card: HTMLElement, anchor: HTMLElement) {
 export function placeCard(card: HTMLElement, anchor: HTMLElement, place: Place) {
   if (place === 'side') beside(card, anchor);
   else underOrOver(card, anchor, place);
-}
-
-/** A second card: touching its parent, on the right or else the left, its first row level with
-    the row that opened it. With room on neither side it covers the parent and offers a way back. */
-export function placeSecond(card: HTMLElement, parent: HTMLElement, row: HTMLElement) {
-  const from = parent.getBoundingClientRect();
-  const right = from.right + card.offsetWidth <= window.innerWidth - EDGE;
-  const fits = right || from.left - card.offsetWidth >= EDGE;
-  card.toggleAttribute('data-covers', !fits);
-  const left = right ? from.right : fits ? from.left - card.offsetWidth : window.innerWidth - card.offsetWidth - EDGE;
-  const height = Math.min(card.scrollHeight, window.innerHeight - 2 * EDGE);
-  const level = row.getBoundingClientRect().top - firstRowAt(card);
-  const top = within(level, EDGE, window.innerHeight - EDGE - height);
-  put(card, Math.max(EDGE, left), top, window.innerHeight - EDGE - top);
 }

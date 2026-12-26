@@ -17,13 +17,6 @@
     --sheet-top: min(calc(var(--edge) + 156px + (100vw - 276px) * 0.625), calc(100dvh - 344px));
   }
 }
-/* A phone has no second pill where the screen has no review loop. */
-@media (max-width: 760px) {
-  .rv:not(:has(.rv-bar > .rv-loop:not(.dr-step))) {
-    --row2: calc(var(--edge) + 60px);
-    --stage-top: 80px;
-  }
-}
 
 /* What floats is filled and casts a shadow; it has no ring as well. */
 .pill,
@@ -107,38 +100,6 @@
   .rv-bar {
     align-self: flex-end;
     max-width: 100%;
-  }
-}
-/* A phone: the path, then the review loop across the width. The views and the theme are in the
-   path's "⋯" menu. */
-@media (max-width: 760px) {
-  /* An open menu of the path covers the comments, which are a sheet over the page here. */
-  .rv-top:has([aria-expanded='true']) {
-    z-index: 13;
-  }
-  .rv-path,
-  .rv-bar {
-    align-self: stretch;
-  }
-  .rv-bar {
-    margin-left: 0;
-  }
-  .rv-bar > .rv-tabs,
-  .rv-bar > .rv-end,
-  .rv-bar > * + *::before,
-  .rv-bar:not(:has(> .rv-loop:not(.dr-step), > .read-only-pill)) {
-    display: none;
-  }
-  .rv-bar > .rv-loop {
-    flex: 1;
-    justify-content: space-between;
-  }
-  .rv-bar > .rv-loop .vsep {
-    margin: 0;
-  }
-  .rv-bar > .read-only-pill {
-    flex: 1;
-    justify-content: center;
   }
 }
 
@@ -233,14 +194,4 @@
   display: flex;
   justify-content: flex-end;
   gap: var(--space-8);
-}
-
-/* A first group shown only where the panel is a sheet leaves no line behind it elsewhere. */
-.rv-dock .dock-btn.dz-narrow + .dock-sep {
-  display: none;
-}
-@media (max-width: 760px) {
-  .rv-dock .dock-btn.dz-narrow + .dock-sep {
-    display: block;
-  }
 }

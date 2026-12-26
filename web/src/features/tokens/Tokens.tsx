@@ -35,15 +35,11 @@ function Row({ token, everyone, onRevoke }: { token: Token; everyone: boolean; o
         ))}
       </span>
       <span>
-        <span className="ac-narrow">Expires </span>
         {soon && <span className="ac-dot is-warn" aria-hidden="true" />}
         <time dateTime={token.expiresAt}>{day.format(new Date(token.expiresAt))}</time>
         {soon && <span className="sr-only"> (soon)</span>}
       </span>
-      <span className="dim">
-        <span className="ac-narrow">Last used: </span>
-        {when(token.lastUsedAt)}
-      </span>
+      <span className="dim">{when(token.lastUsedAt)}</span>
       {token.revocable ? (
         <button type="button" className="btn plain" aria-label={`Revoke ${token.name}`} onClick={onRevoke}>
           Revoke

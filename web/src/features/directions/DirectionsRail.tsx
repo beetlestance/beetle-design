@@ -3,7 +3,6 @@
 import { ListChoice } from '../../components/PanelChoice.js';
 import { ScreenTree, type TreeScreen } from '../../components/ScreenTree.js';
 import { stateName, type Design, type StateDef } from '../design/model.js';
-import { useSheet } from '../design/useSheet.js';
 import { useReviewKeys } from '../review/useReviewKeys.js';
 import type { DirectionsView } from './useDirectionsView.js';
 
@@ -15,8 +14,6 @@ interface Props {
   closed: number;
   onClosed: () => void;
   admin: boolean;
-  open: boolean;
-  onClose: () => void;
 }
 
 const after = (list: readonly { id: string }[], current: string) =>
@@ -37,9 +34,8 @@ function Foot({ closed, onClosed, admin }: Pick<Props, 'closed' | 'onClosed' | '
 }
 
 export function DirectionsRail(props: Props) {
-  const { view, design, states, closed, onClosed, open, onClose } = props;
+  const { view, design, states, closed, onClosed } = props;
   const { skin, profile } = view.look;
-  const sheet = useSheet(open, onClose);
   useReviewKeys({
     j: () => view.step(1),
     k: () => view.step(-1),
@@ -53,21 +49,16 @@ export function DirectionsRail(props: Props) {
     open: screen.id === view.screen.id,
     onPick: () => {
       if (screen.id !== view.screen.id) view.go(screen.id);
-      onClose();
     },
     states: states.map((s) => ({
       key: s.id,
       title: stateName(s.id),
       current: s.id === current?.id,
-      onPick: () => {
-        view.change({ state: s.id, comment: undefined });
-        onClose();
-      },
+      onPick: () => view.change({ state: s.id, comment: undefined }),
     })),
   }));
   return (
     <ScreenTree
-      sheetRef={sheet}
       screens={screens}
       selects={
         <>
@@ -89,18 +80,7 @@ export function DirectionsRail(props: Props) {
           />
         </>
       }
-      foot={
-        <Foot
-          {...props}
-          closed={closed}
-          onClosed={() => {
-            onClose();
-            onClosed();
-          }}
-        />
-      }
-      open={open}
-      onClose={onClose}
+      foot={<Foot {...props} closed={closed} onClosed={onClosed} />}
     />
   );
 }

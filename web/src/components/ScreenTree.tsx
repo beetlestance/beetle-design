@@ -1,7 +1,7 @@
 /* The side panel of a review screen: its selects, the chips All and Needs you, and every screen with
    its states. The screen on view is open; each other opens in one click. Rows carry a status mark
-   and the number of open comments. Below 761 px it is a sheet. Styles: styles/tree.css. */
-import { useState, type ReactNode, type Ref } from 'react';
+   and the number of open comments. Styles: styles/tree.css. */
+import { useState, type ReactNode } from 'react';
 import { Icon } from './Icon.js';
 
 export type TreeMark = 'approved' | 'changes' | 'fixed' | 'undecided' | 'fail' | 'none';
@@ -141,25 +141,16 @@ export function ScreenTree(props: {
   queue?: ReactNode;
   /** Under the list. */
   foot?: ReactNode;
-  /** The sheet of a narrow window is open. */
-  open: boolean;
-  onClose: () => void;
-  sheetRef?: Ref<HTMLElement>;
 }) {
-  const { screens, selects, needs, foot, open, onClose, sheetRef } = props;
+  const { screens, selects, needs, foot } = props;
   const [own, setOwn] = useState(false);
   const only = props.only ?? own;
   const setOnly = props.onOnly ?? setOwn;
   const queue = only ? props.queue : undefined;
   const shown = only ? waitingOnly(screens) : screens;
   return (
-    <aside ref={sheetRef} className={open ? 'dz-rail st-tree is-open' : 'dz-rail st-tree'} aria-label="Screens">
-      <div className="st-selects">
-        {selects}
-        <button type="button" className="btn ghost st-close" onClick={onClose}>
-          Close
-        </button>
-      </div>
+    <aside className="dz-rail st-tree" aria-label="Screens">
+      <div className="st-selects">{selects}</div>
       {needs !== undefined && <Chips needs={needs} only={only} onOnly={setOnly} />}
       {queue ?? (
         <>

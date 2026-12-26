@@ -2,7 +2,6 @@
    and open comments, and under Needs you the states that wait, each with why. */
 import { ListChoice } from '../../components/PanelChoice.js';
 import { ScreenTree, type TreeScreen, type TreeState } from '../../components/ScreenTree.js';
-import { useSheet } from '../design/useSheet.js';
 import type { Group, Unit } from '../sides/pairing.js';
 import { STATUS_LABEL, type CaseReview, type Status } from './reviewState.js';
 
@@ -122,21 +121,14 @@ interface PanelProps extends RowsProps {
   goneOpen?: boolean;
   onGone?: () => void;
   onExport?: () => void;
-  /** The narrow layout's sheet. */
-  open: boolean;
-  onClose: () => void;
 }
 
 /** The shared screens tree with the screenshots' theme, marks and queue. */
 export function ScreenPanel(props: PanelProps) {
-  const { theme, needs, onNeeds, gone = 0, open, onClose } = props;
-  const sheet = useSheet(open, onClose);
+  const { theme, needs, onNeeds, gone = 0 } = props;
   const rows: RowsProps = {
     ...props,
-    onPick: (unit) => {
-      props.onPick(unit);
-      onClose();
-    },
+    onPick: props.onPick,
   };
   return (
     <ScreenTree
@@ -157,9 +149,6 @@ export function ScreenPanel(props: PanelProps) {
       onOnly={onNeeds}
       queue={<Waiting {...rows} />}
       foot={<Foot {...props} />}
-      open={open}
-      onClose={onClose}
-      sheetRef={sheet}
     />
   );
 }

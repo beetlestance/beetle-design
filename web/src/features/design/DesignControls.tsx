@@ -1,5 +1,5 @@
 /* The bottom bar of a design's Review: the side panel, sizes, zoom, surround, focus and pin,
-   Compare, Run, and an agent editing now. A narrow window drops zoom and surround. */
+   Compare, Run, and an agent editing now. */
 import { tip } from '../../components/HoverLabel.js';
 import { Icon, viewportIcon } from '../../components/Icon.js';
 import { Segment } from '../../components/Segment.js';
@@ -13,7 +13,7 @@ import { DesignDock } from './DesignDock.js';
 import { SizeGroup } from './SizeGroup.js';
 import type { BoardZoom } from './useBoardZoom.js';
 import type { ReviewView } from './useReviewView.js';
-import { isNarrow, type StageChrome } from './useStageChrome.js';
+import type { StageChrome } from './useStageChrome.js';
 import { useQueryChange } from './view.js';
 import { labelOfId, type Version } from './versions.js';
 import type { ReadyWorkspace } from './workspace.js';
@@ -135,7 +135,6 @@ export function DesignControls(props: {
   chrome: StageChrome;
 }) {
   const { workspace, view, screen, zoom, percent, chrome } = props;
-  const wide = !isNarrow();
   const { prefs, setPrefs } = chrome;
   const [params] = useQueryChange();
   const on = conditionsIn(workspace.design, params);
@@ -152,8 +151,8 @@ export function DesignControls(props: {
               <ConditionMenu design={workspace.design} picked={view.look.viewport.width} on={on} />
             </>
           ),
-          zoom: wide && <SizeGroup zoom={zoom} scale={percent / 100} />,
-          surround: wide && <Surrounds value={prefs.surround} onPick={(surround) => setPrefs({ surround })} />,
+          zoom: <SizeGroup zoom={zoom} scale={percent / 100} />,
+          surround: <Surrounds value={prefs.surround} onPick={(surround) => setPrefs({ surround })} />,
           view: (
             <FocusAndPin pinned={prefs.dock === 'pinned'} onFocus={() => chrome.setFocus(true)} onPrefs={setPrefs} />
           ),

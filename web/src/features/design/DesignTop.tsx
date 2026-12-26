@@ -20,7 +20,6 @@ import type { DesignPlace } from '../sides/links.js';
 import { ScreenMenu, type ScreenChoice } from '../sides/ScreenMenu.js';
 import { SideToggle } from '../sides/SideToggle.js';
 import { HandoffDialog } from './handoff/HandoffDialog.js';
-import { DesignMore, type MoreItem } from './DesignMore.js';
 import { useVersionEntries } from './versionMenu.js';
 import { keyOf, viewsOf, type View } from './views.js';
 import { carried, checksPath, designPath, directionsPath, screenPath, useQueryChange } from './view.js';
@@ -226,10 +225,10 @@ function Where(props: {
   return (
     <>
       {!both && <span className="dz-badge is-ok dz-kind">Design · live</span>}
-      <span className="crumb-sep dz-wide" aria-hidden="true">
+      <span className="crumb-sep" aria-hidden="true">
         /
       </span>
-      <span className="dz-wide">{version}</span>
+      {version}
       {screens ? <Chosen choices={screens} /> : screen !== undefined && <Screens {...{ workspace, screen, go }} />}
     </>
   );
@@ -248,14 +247,11 @@ export function DesignTop(props: {
   versionText?: string;
   /** Screens the view names itself, instead of the design's. */
   screens?: Choices;
-  /** The view's own entries of the narrow "⋯" menu. */
-  more?: MoreItem[] | undefined;
 }) {
   const { workspace, view, screen, at, children, screens } = props;
   const direction = workspace.direction !== undefined;
   const state = at?.key.split('/')[1];
   const go = useGo(workspace, screens?.current ?? screen, state);
-  const pick = useVersionPick(workspace, view);
   const compare = useCompare(workspace, screen);
   const readOnly = useReadOnly();
   const handoff = useHandOff(workspace);
@@ -286,16 +282,6 @@ export function DesignTop(props: {
               text={props.versionText}
             />
           }
-        />
-        {view !== 'directions' && !direction && <SideToggle narrow place={{ side: 'design', view, at }} />}
-        <DesignMore
-          workspace={workspace}
-          view={view}
-          onView={go}
-          onVersion={pick}
-          onCompare={compare}
-          onHandOff={handoff.open}
-          items={[...(props.more ?? []), { label: 'Guide', onClick: guide.open }]}
         />
       </nav>
       <div className="rv-bar">

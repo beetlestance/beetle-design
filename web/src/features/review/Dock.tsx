@@ -9,7 +9,6 @@ import { BOARD_PREF, modeOfPref, nextMode, shownMode, type ModeOption } from './
 import { stageModes } from './stageModes.js';
 import type { CompareMode } from './compare/link.js';
 import { shotAt, shotOfVariant, variantsOf } from './selection.js';
-import { narrow } from './useLayers.js';
 import type { Compare, Size, Surround, ViewPrefs } from './useViewPrefs.js';
 import { zoomPercent } from './zoom.js';
 
@@ -72,7 +71,7 @@ function VariantChoice({ model, shot, onShot }: ShotProps) {
   );
 }
 
-/** Shows or hides the side panel; on a narrow window it opens as a sheet. */
+/** Shows or hides the side panel. */
 function PanelButton({ shown, onToggle }: { shown: boolean | undefined; onToggle: () => void }) {
   return (
     <button
@@ -359,14 +358,11 @@ export function StopComparing({ before, onStop }: { before: string; onStop: () =
   );
 }
 
-/** Zoom and surround. A phone's bar has neither, except the sizes while something else than Fit is
-    on view, so that there is a way back. */
+/** Zoom and surround. */
 function lookGroups({ prefs, onPrefs, zoom, scale }: Pick<DockProps, 'prefs' | 'onPrefs' | 'zoom' | 'scale'>) {
-  const phone = narrow();
-  const sizes = !phone || zoom !== undefined || prefs.size !== 'fit';
   return {
-    zoom: sizes && <SizeChoice prefs={prefs} onPrefs={onPrefs} zoom={zoom} scale={scale} />,
-    surround: !phone && <Surrounds value={prefs.surround} onPick={(surround) => onPrefs({ surround })} />,
+    zoom: <SizeChoice prefs={prefs} onPrefs={onPrefs} zoom={zoom} scale={scale} />,
+    surround: <Surrounds value={prefs.surround} onPick={(surround) => onPrefs({ surround })} />,
   };
 }
 

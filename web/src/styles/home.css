@@ -197,11 +197,9 @@
 .dialog.is-wide.add-dialog {
   max-height: calc(100dvh - 64px);
 }
-@media (min-width: 761px) {
-  .dialog-scrim.is-sheet:has(> .add-dialog) {
-    align-items: safe center;
-    padding-block: var(--space-24);
-  }
+.dialog-scrim.is-sheet:has(> .add-dialog) {
+  align-items: safe center;
+  padding-block: var(--space-24);
 }
 .add-dialog .sheet-head {
   align-items: flex-start;
@@ -332,26 +330,6 @@
     grid-template-columns: minmax(0, 1fr);
   }
   .way .drop {
-    flex: none;
-  }
-}
-@media (max-width: 600px) {
-  .home-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .home-title {
-    margin-right: 0;
-  }
-  .home-search {
-    order: 2;
-    flex: 1 1 100%;
-  }
-  .home-chips {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    padding: var(--space-2);
-  }
-  .home-chips .dz-chip {
     flex: none;
   }
 }

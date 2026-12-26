@@ -171,11 +171,6 @@
   grid-template-columns: 1fr 1fr;
   gap: 0 var(--space-28);
 }
-@media (max-width: 720px) {
-  .sc-cols {
-    grid-template-columns: 1fr;
-  }
-}
 .sc-group h3 {
   margin: var(--space-14) 0 var(--space-4);
   font-size: var(--font-size-12);

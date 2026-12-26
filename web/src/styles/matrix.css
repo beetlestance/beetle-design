@@ -312,11 +312,6 @@
   width: 30px;
   padding: 0;
 }
-@media (max-width: 760px) {
-  .mx-tools .seg.tray {
-    padding: 0;
-  }
-}
 .mx-tools .icon-btn[aria-pressed='true'] {
   background: var(--press);
 }
@@ -350,10 +345,8 @@ a.mx-count:hover {
   text-decoration: underline;
 }
 /* The Filters button opens the panel's overlay; on a wide window the panel is always open. */
-@media (min-width: 761px) {
-  .mx-panel-btn {
-    display: none;
-  }
+.mx-panel-btn {
+  display: none;
 }
 
 /* Chips: the panel's choices and the more-viewports toggle; a chosen one is filled. */

@@ -178,34 +178,6 @@
   cursor: not-allowed;
 }
 
-@media (max-width: 760px) {
-  .dialog-scrim:has(> .ho) {
-    align-items: end;
-    padding: 0;
-  }
-  .ho-list {
-    --list-rest: 500px;
-    --list-max: 285px;
-  }
-  .dialog.ho {
-    width: 100%;
-    max-height: calc(100dvh - 60px);
-    border-radius: var(--r-lg) var(--r-lg) 0 0;
-  }
-  .ho-list li {
-    grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-areas:
-      'name badge'
-      'why why';
-  }
-  .ho .ex-foot {
-    flex-wrap: nowrap;
-  }
-  .ho .ex-foot .ex-dim {
-    flex: 1 1 0;
-  }
-}
-
 /* The notes come in without the dialog growing: what follows the list sits beside its heading. */
 @media (min-width: 601px) {
   .dialog.ho .ho-body > section:not(:first-child) {
@@ -219,16 +191,5 @@
   }
   .dialog.ho .ho-body > section:not(:first-child) > :not(h3) {
     grid-column: 2;
-  }
-}
-@media (max-width: 600px) {
-  .dialog.ho .ho-body {
-    gap: var(--space-8);
-  }
-  .dialog.ho .ho-body > section:not(:first-child) > :is(h3, p.ho-p) {
-    display: inline;
-  }
-  .dialog.ho .ho-body > section:not(:first-child) > h3 {
-    margin-right: var(--space-6);
   }
 }

@@ -66,7 +66,6 @@ function InstallationRole({ member, owner, actions }: Props) {
   if (member.installation === 'owner') return <span className="ac-fixed">Owner</span>;
   return (
     <>
-      <span className="ac-narrow">Installation</span>
       {owner ? (
         <Picker
           label={`Installation role of ${memberLabel(member)}`}

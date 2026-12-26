@@ -13,7 +13,6 @@ import { SignIn } from '../../components/SignIn.js';
 import { useDelayed } from '../../components/useDelayed.js';
 import { useDesign, useDesignFiles } from '../design/data.js';
 import { useJustUpdated } from '../design/useJustUpdated.js';
-import type { MoreItem } from '../design/DesignMore.js';
 import { DesignReview } from '../design/DesignReview.js';
 import { Problems } from '../design/DesignScreen.js';
 import type { ParsedDesign, Design } from '../design/model.js';
@@ -76,10 +75,9 @@ interface ActionsProps {
   screen: string;
 }
 
-/** Closing and using it: the dialogs, the loop's buttons and the narrow menu's entry. */
+/** Closing and using it: the dialogs and the loop's buttons. */
 function useActions({ project, answer, direction, design, screen }: ActionsProps) {
   const role = useProjectRole();
-  const may = role === 'admin' && direction.state === 'open';
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const [asked, setAsked] = useState<Asked>();
@@ -119,8 +117,7 @@ function useActions({ project, answer, direction, design, screen }: ActionsProps
       )}
     </>
   );
-  const more: MoreItem[] | undefined = may ? [{ label: 'Close direction', onClick: askClose }] : undefined;
-  return { buttons, dialogs, more };
+  return { buttons, dialogs };
 }
 
 /** In the loop, in place of the decisions: what may be done with the direction. */
@@ -179,10 +176,7 @@ function Review({ workspace, answer }: { workspace: ReadyWorkspace; answer: Desi
   };
   return (
     <>
-      <DesignReview
-        workspace={workspace}
-        direction={{ top: { screens, more: actions.more }, actions: actions.buttons, changed }}
-      />
+      <DesignReview workspace={workspace} direction={{ top: { screens }, actions: actions.buttons, changed }} />
       {actions.dialogs}
     </>
   );

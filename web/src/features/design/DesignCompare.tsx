@@ -12,12 +12,11 @@ import { useDesignFiles } from './data.js';
 import { DesignDock } from './DesignDock.js';
 import { CompareButton, PanelButton, SizeChoices } from './DesignControls.js';
 import { FocusAndPin, Surrounds } from '../review/Dock.js';
-import { isNarrow, useStageChrome, type StageChrome } from './useStageChrome.js';
+import { useStageChrome, type StageChrome } from './useStageChrome.js';
 import { DesignTop } from './DesignTop.js';
 import { stateName, type Design, type ScreenDef } from './model.js';
 import { useDesignChanges } from './reviewData.js';
 import { useFit } from './useFit.js';
-import { useSheet } from './useSheet.js';
 import { SizeGroup } from './SizeGroup.js';
 import { useBoardZoom, type BoardZoom } from './useBoardZoom.js';
 import { useLooks } from './useLooks.js';
@@ -122,23 +121,12 @@ function LooksList({ changes }: { changes: Changes }) {
   );
 }
 
-/** The changes beside the pages; on a phone a sheet, which picking a change closes. */
-function Rail(props: { changes: Changes; select: ReactNode; open: boolean; onClose: () => void }) {
-  const { changes, select: theme, open, onClose } = props;
-  const { files, before, index, failed } = changes;
-  const sheet = useSheet(open, onClose);
-  const select = (to: number) => {
-    changes.select(to);
-    onClose();
-  };
+/** The changes beside the pages. */
+function Rail(props: { changes: Changes; select: ReactNode }) {
+  const { changes, select: theme } = props;
+  const { files, before, index, failed, select } = changes;
   return (
-    <aside ref={sheet} className={open ? 'dz-rail dz-changes is-open' : 'dz-rail dz-changes'} aria-label="Changes">
-      <div className="dz-rail-head dz-narrow">
-        <span>Changes</span>
-        <button type="button" className="btn ghost" onClick={onClose}>
-          Close
-        </button>
-      </div>
+    <aside className="dz-rail dz-changes" aria-label="Changes">
       {theme}
       <section aria-label="Changed in the files">
         <h2>{files ? `Changed in the files · ${files.length}` : 'Changed in the files'}</h2>
@@ -150,7 +138,7 @@ function Rail(props: { changes: Changes; select: ReactNode; open: boolean; onClo
           ))}
         </ul>
       </section>
-      {before && <LooksList changes={{ ...changes, select }} />}
+      {before && <LooksList changes={changes} />}
     </aside>
   );
 }
@@ -213,7 +201,6 @@ function CompareDock(props: {
   chrome: StageChrome;
 }) {
   const { workspace, against, viewport, zoom, scale, chrome } = props;
-  const wide = !isNarrow();
   const { prefs, setPrefs } = chrome;
   return (
     <>
@@ -223,8 +210,8 @@ function CompareDock(props: {
         groups={{
           panel: <PanelButton chrome={chrome} />,
           size: <SizeChoices workspace={workspace} current={viewport} />,
-          zoom: wide && <SizeGroup zoom={zoom} scale={scale} />,
-          surround: wide && <Surrounds value={prefs.surround} onPick={(surround) => setPrefs({ surround })} />,
+          zoom: <SizeGroup zoom={zoom} scale={scale} />,
+          surround: <Surrounds value={prefs.surround} onPick={(surround) => setPrefs({ surround })} />,
           view: (
             <FocusAndPin pinned={prefs.dock === 'pinned'} onFocus={() => chrome.setFocus(true)} onPrefs={setPrefs} />
           ),
@@ -243,9 +230,8 @@ export function DesignCompare(props: { workspace: ReadyWorkspace; screen: Screen
   const look = lookOf(workspace.design, params, theme);
   const { viewport } = look;
   const changes = useChanges(workspace, screen, against);
-  // Two pages share the width; a narrow window stacks them.
-  const narrow = window.matchMedia('(max-width: 760px)').matches;
-  const fit = useFit(narrow ? viewport.width : viewport.width * 2 + GAP * 2, viewport.height);
+  // Two pages share the width.
+  const fit = useFit(viewport.width * 2 + GAP * 2, viewport.height);
   const stop = () => change({ against: undefined, sel: undefined });
   const zoom = useBoardZoom(`${screen.id}/${viewport.id}`);
   const chrome = useStageChrome();
@@ -275,11 +261,9 @@ export function DesignCompare(props: { workspace: ReadyWorkspace; screen: Screen
         zoom={zoom}
         chrome={chrome}
       />
-      {chrome.rail && (
+      {chrome.shown && (
         <Rail
           changes={changes}
-          open={chrome.sheet}
-          onClose={chrome.closeSheet}
           select={
             workspace.design.file.skins.length > 1 && (
               <ListChoice

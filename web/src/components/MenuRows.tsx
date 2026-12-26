@@ -1,6 +1,6 @@
 /* One row of a menu, and what a menu is made of. A row is an action, a link, a choice (one of a
-   set, or a switch), or one that opens a second card. */
-import { useId, type PointerEvent } from 'react';
+   set, or a switch). */
+import { useId } from 'react';
 import { Link } from 'react-router-dom';
 import { plainTip } from './HoverLabel.js';
 import { Icon, type IconName } from './Icon.js';
@@ -28,8 +28,6 @@ export interface MenuRow {
   to?: string | undefined;
   /** `opener` is the menu's button, where focus is by now. */
   onPick?: ((opener: HTMLButtonElement) => void) | undefined;
-  /** A second card, beside this row. */
-  menu?: { heading: string; entries: MenuEntry[] } | undefined;
 }
 
 /** A row, a line between groups, or a grey heading over the rows after it. */
@@ -59,24 +57,12 @@ function RowText({ row, icons }: { row: MenuRow; icons: boolean }) {
           ✓
         </span>
       )}
-      {row.menu && (
-        <span className="menu-arrow">
-          <Icon name="next" />
-        </span>
-      )}
     </>
   );
 }
 
-export function Row(props: {
-  row: MenuRow;
-  icons: boolean;
-  /** Its second card is open. */
-  open: boolean;
-  onPick: (element: HTMLElement) => void;
-  onHover: (element: HTMLElement) => void;
-}) {
-  const { row, icons, open, onPick, onHover } = props;
+export function Row(props: { row: MenuRow; icons: boolean; onPick: (element: HTMLElement) => void }) {
+  const { row, icons, onPick } = props;
   const settings = useShortcutSettings();
   const whyId = useId();
   const why = row.off || row.hint;
@@ -87,12 +73,9 @@ export function Row(props: {
     'data-row': row.id,
     'aria-checked': row.checked,
     'aria-disabled': row.off === undefined ? undefined : true,
-    'aria-haspopup': row.menu ? ('menu' as const) : undefined,
-    'aria-expanded': row.menu ? open : undefined,
     'aria-describedby': why ? whyId : undefined,
     ...(why ? plainTip(why) : {}),
     ...(row.keys ? { 'aria-keyshortcuts': ariaKey(row.keys, settings) } : {}),
-    onPointerEnter: (event: PointerEvent<HTMLElement>) => event.pointerType === 'mouse' && onHover(event.currentTarget),
   };
   const content = (
     <>

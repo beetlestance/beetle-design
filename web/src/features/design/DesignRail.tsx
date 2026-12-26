@@ -12,7 +12,6 @@ import { useDesignReview } from './reviewData.js';
 import { needsYou, standingsOf } from './standing.js';
 import { ContentSelect } from './breakUi/ContentSelect.js';
 import { comboKey } from './useCoverage.js';
-import { useSheet } from './useSheet.js';
 import { carried, lookOf, screenPath, useQueryChange } from './view.js';
 import type { ReadyWorkspace } from './workspace.js';
 
@@ -28,8 +27,6 @@ export interface RailProps {
   goneOpen?: boolean;
   onGone?: () => void;
   onPick?: ((state: StateDef) => void) | undefined;
-  open: boolean;
-  onClose: () => void;
 }
 
 function Selects({ workspace }: Pick<RailProps, 'workspace'>) {
@@ -54,12 +51,11 @@ function Selects({ workspace }: Pick<RailProps, 'workspace'>) {
 
 /** The rows of the tree: the design's screens, then those only the implementation has. */
 function useRows(props: RailProps, standings: ReturnType<typeof standingsOf>) {
-  const { workspace, screen, current, changed, onPick, onClose } = props;
+  const { workspace, screen, current, changed, onPick } = props;
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const sides = useSides();
   const go = (id: string, change: Record<string, string>) => {
-    onClose();
     const panel = params.get('panel');
     void navigate(screenPath(workspace.project, id) + carried(params, panel ? { ...change, panel } : change));
   };
@@ -85,7 +81,6 @@ function useRows(props: RailProps, standings: ReturnType<typeof standingsOf>) {
       note: failed ? 'fails' : changed?.has(s.id) ? 'changed' : undefined,
       onPick: () => {
         if (at.id !== screen || !onPick) return go(at.id, { state: s.id });
-        onClose();
         onPick(s);
       },
     };
@@ -130,33 +125,17 @@ function GoneLine(props: { count: number; open: boolean; onOpen: () => void }) {
 }
 
 export function DesignRail(props: RailProps) {
-  const { workspace, open, onClose, goneOpen = false, onGone } = props;
+  const { workspace, goneOpen = false, onGone } = props;
   const review = useDesignReview(workspace.project, workspace.direction?.id).data;
   const standings = standingsOf(workspace.design, review);
   const rows = useRows(props, standings);
-  const sheet = useSheet(open, onClose);
   const gone = standings.gone.length;
   return (
     <ScreenTree
-      sheetRef={sheet}
       screens={rows}
       selects={<Selects {...props} />}
       needs={countWaiting(rows) + gone}
-      open={open}
-      onClose={onClose}
-      foot={
-        gone > 0 &&
-        onGone && (
-          <GoneLine
-            count={gone}
-            open={goneOpen}
-            onOpen={() => {
-              onClose();
-              onGone();
-            }}
-          />
-        )
-      }
+      foot={gone > 0 && onGone && <GoneLine count={gone} open={goneOpen} onOpen={onGone} />}
     />
   );
 }

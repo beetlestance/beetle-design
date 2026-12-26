@@ -187,9 +187,3 @@
 .set-note.is-fail {
   color: var(--fail);
 }
-@media (max-width: 760px) {
-  .set-row {
-    grid-template-columns: 1fr;
-    gap: var(--space-8);
-  }
-}

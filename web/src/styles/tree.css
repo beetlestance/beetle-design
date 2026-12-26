@@ -38,9 +38,6 @@
 .st-tree > * {
   flex: none;
 }
-.st-close {
-  display: none;
-}
 .st-selects {
   display: flex;
   flex-direction: column;
@@ -164,25 +161,4 @@
   align-items: flex-start;
   margin-top: auto;
   box-shadow: none;
-}
-@media (max-width: 760px) {
-  /* The sheet: the selects and Close in one row. */
-  .dz-rail.st-tree.is-open {
-    height: 62%;
-    max-height: 62%;
-  }
-  .st-selects {
-    flex-direction: row;
-    align-items: center;
-  }
-  .st-selects > * {
-    flex: 1;
-    min-width: 0;
-  }
-  .st-selects > .st-close {
-    display: inline-block;
-    flex: none;
-    height: 32px;
-    margin-left: auto;
-  }
 }

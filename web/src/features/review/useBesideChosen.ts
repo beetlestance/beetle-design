@@ -1,7 +1,7 @@
 /* Keeps the comment box off what is being commented on. What is chosen says so in the page with
    `data-chosen="fx fy"` (the pressed point, as fractions of its own box) and `data-keep` (pixels to
    keep clear around it). Read each frame, so the box follows scroll, zoom, the window and the
-   panels; it moves only when the answer changes. A narrow window keeps the sheet. */
+   panels; it moves only when the answer changes. */
 import { useEffect, useState, type CSSProperties, type RefObject } from 'react';
 import { bandOf, cornerAway, placeBeside, type Edges, type Side, type Size } from './place.js';
 
@@ -69,19 +69,18 @@ function styleFor(card: HTMLElement): CSSProperties | undefined {
   };
 }
 
-/** The comment box's place; undefined leaves it where the stylesheet puts it (nothing chosen, or a
-    narrow window). While the chosen thing is scrolled out of sight the box stays where it was. */
+/** The comment box's place; undefined leaves it where the stylesheet puts it (nothing chosen).
+    While the chosen thing is scrolled out of sight the box stays where it was. */
 export function useBesideChosen(card: RefObject<HTMLElement | null>, chosen: boolean): CSSProperties | undefined {
   const [style, setStyle] = useState<CSSProperties>();
   useEffect(() => {
     let last = '';
     let frame = 0;
     const follow = () => {
-      const narrow = window.matchMedia('(max-width: 760px)').matches;
-      const next = !narrow && card.current ? styleFor(card.current) : undefined;
+      const next = card.current ? styleFor(card.current) : undefined;
       const key = JSON.stringify(next) ?? '';
-      // Kept when the chosen thing is out of sight; dropped on a narrow window.
-      if (key !== last && (next || narrow)) {
+      // Kept when the chosen thing is out of sight.
+      if (key !== last && next) {
         last = key;
         setStyle(next);
       }
