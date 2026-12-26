@@ -1,6 +1,7 @@
 /* Reading a design (D2): its versions, and every file of one version. Session or token required (the
    caller registers these inside the browser scope); Viewers read too. */
 import type { FastifyInstance } from 'fastify';
+import { missingFiles } from '../../application/missing-files.js';
 import { readDesign, readDesignFiles } from '../../application/design.js';
 import { readFiles, type WorkspaceDeps } from '../../application/direction-files.js';
 import { peopleOf, type Directory } from '../../domain/people.js';
@@ -41,6 +42,13 @@ export function designRoutes(
       if (refused) return reply.code(400).send(refused);
       const place = placeOf(request);
       const preview = (request.query as { preview?: unknown }).preview === 'first' && place.direction === undefined;
+      const { since, markup } = request.query as { since?: unknown; markup?: unknown };
+      if (since !== undefined && !preview && place.direction === undefined) {
+        const result = await missingFiles(deps, place.project, request.params.version, since, markup === '1');
+        if (!result.ok)
+          return reply.code(result.failure.status).send(error(result.failure.error, result.failure.message));
+        return result.value;
+      }
       const read = preview
         ? await readDesignFiles(deps, place.project, request.params.version, true)
         : await readFiles(deps, place, request.params.version);

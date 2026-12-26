@@ -5,6 +5,9 @@ import { lookKey, WANTED_MAX, type Condition, type LookFinding } from '../../../
 import { drawingOf, type Design, type ScreenDef, type StateDef } from '../model.js';
 import { blame, longestFit, type Shows } from './attribute.js';
 import { worstFirst } from './findings.js';
+import { batches } from '../checkBatches.js';
+import { baselineLook } from '../sharedChecks.js';
+import { borrow } from '../background.js';
 import { Bench } from './bench.js';
 import type { Fixture } from './fixture.js';
 import { findingsOf, membersOf, representatives } from './group.js';
@@ -40,7 +43,9 @@ interface Going {
   design: Design;
   screen: ScreenDef;
   content: ScreenContent;
-  bench: Bench;
+  current?: { page: Bench; release: (broken?: boolean) => void };
+  signal: AbortSignal;
+  readonly bench: Bench;
   control: Control;
   places: Place[];
   /** By state and place: what the page as designed has, so what is not news. */
@@ -62,6 +67,11 @@ async function draw(going: Going, state: StateDef, place: Place, fixture?: Fixtu
   const drawing = drawingOf(design, { screen, state, profile: profileOf(screen), skin, fixture });
   if (!drawing.ok) return drawing.reason;
   const conditions: Condition[] = place.conditions;
+  // Keep look, explanation and rectangles on the same page. Yield it before
+  // the next fixture so even a one-slot browser can run the selected check.
+  going.current?.release();
+  going.current = await borrow('break', Bench, going.signal);
+  going.signal.throwIfAborted();
   return going.bench.load({ ...drawing.payload, conditions }, place);
 }
 
@@ -122,42 +132,52 @@ async function noteShown(going: Going, state: StateDef, names: Iterable<string>)
   }
 }
 
-/** One state at every place: what the page as designed has at each width, and what a condition
-    alone breaks. The reason it does not load, or null. */
-async function baselineOf(going: Going, state: StateDef): Promise<string | null> {
-  // By size: the plain page a condition's page of the same size is compared with, drawn once.
-  const sizes = new Map<string, Set<string>>();
-  for (const place of going.places) {
-    const size = `${place.width}x${place.height}`;
-    const reason = await draw(going, state, place);
-    if (reason !== null) return reason;
-    const found = await going.bench.look();
-    const keys = new Set(found.map(lookKey));
-    if (place.conditions.length === 0) {
-      sizes.set(size, keys);
-      going.before.set(atPlace(state, place), keys);
-      await noteShown(
-        going,
-        state,
-        going.content.fields.map((f) => f.name),
-      );
-      continue;
-    }
-    const as = sizes.get(size) ?? new Set();
-    for (const f of found) if (!as.has(lookKey(f))) ownBreak(going, f, state, place);
-    going.before.set(atPlace(state, place), new Set([...as, ...keys]));
-  }
-  return null;
+interface Baseline {
+  looked: Looked;
+  failed: string | null;
+  plain: Map<string, Set<string>>;
+  breaks: { found: LookFinding; place: Place }[];
 }
 
-/** The states that load, each looked at as designed. */
+/** Measure each original page once. A condition compares only with the
+    unmodified content at the same dimensions in this state. */
+async function baselineAt(going: Going, row: Baseline, place: Place) {
+  const { state } = row.looked;
+  row.failed = await draw(going, state, place);
+  if (row.failed !== null) return;
+  const found = await baselineLook(going, state, place);
+  const keys = new Set(found.map(lookKey));
+  const size = place.width + 'x' + place.height;
+  if (!place.conditions.length) {
+    row.plain.set(size, keys);
+    going.before.set(atPlace(state, place), keys);
+    await noteShown(
+      going,
+      state,
+      going.content.fields.map((f) => f.name),
+    );
+    return;
+  }
+  const plain = row.plain.get(size) ?? new Set<string>();
+  for (const f of found) if (!plain.has(lookKey(f))) row.breaks.push({ found: f, place });
+  going.before.set(atPlace(state, place), new Set([...plain, ...keys]));
+}
+
+/** Each place visits a batch of states before the frame changes size.
+    Replay findings in state order so the same field gets the first break. */
 async function baseline(going: Going, states: Looked[]): Promise<Looked[]> {
   const loads: Looked[] = [];
   let failed: string | null = null;
-  for (const looked of states) {
-    const reason = await baselineOf(going, looked.state);
-    if (reason === null) loads.push(looked);
-    else failed = reason;
+  for (const batch of batches(states, (s) => s.state.id)) {
+    const rows: Baseline[] = batch.map((looked) => ({ looked, failed: null, plain: new Map(), breaks: [] }));
+    for (const place of going.places) {
+      for (const row of rows) if (row.failed === null) await baselineAt(going, row, place);
+    }
+    for (const row of rows) {
+      for (const { found, place } of row.breaks) ownBreak(going, found, row.looked.state, place);
+      if (row.failed === null) loads.push(row.looked);
+      else failed = row.failed;
+    }
   }
   if (loads.length === 0 && failed !== null) throw new Error(`The screen does not load as it is: ${failed}`);
   return loads;
@@ -319,11 +339,15 @@ export async function runScreen(
   content: ScreenContent,
   control: Control,
 ): Promise<void> {
+  const abort = new AbortController();
+  control.onStop(() => abort.abort());
   const places = placesOf(design);
-  const bench = new Bench();
-  control.onStop(() => bench.close());
   const going: Going = {
-    ...{ design, screen, content, bench, control, places },
+    ...{ design, screen, content, control, places, signal: abort.signal },
+    get bench(): Bench {
+      if (!this.current) throw new Stopped();
+      return this.current.page;
+    },
     ...{ before: new Map(), seen: new Map(), looks: new Map(), shown: new Set() },
   };
   control.update({ state: 'running', fields: content.fields.length, unknown: unknownIn(content.fields) });
@@ -338,8 +362,9 @@ export async function runScreen(
     const unseen = content.fields.filter((f) => !going.shown.has(f.name) && !broken.has(f.name)).map((f) => f.name);
     control.update({ done: content.fields.length, findings, unseen, held: heldOf(content, broken, unseen) });
   } catch (error) {
+    going.current?.release(true);
     if (!(error instanceof Stopped)) throw error;
   } finally {
-    bench.close();
+    going.current?.release();
   }
 }

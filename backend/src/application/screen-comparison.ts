@@ -25,7 +25,7 @@ const comparisonBytes = ({ listed, screens }: Comparison, key: string) =>
     (sum, s) => (s.moved ?? []).reduce((all, m) => all + 150 + 150 * m.from.length, sum + 250),
     entryBytes(key) + 60 * listed.length,
   );
-const kept = boundedCache<string, Comparison>(megabytes(6), comparisonBytes);
+const kept = boundedCache<string, Comparison>(megabytes(4), comparisonBytes);
 const underWay = new Map<string, Promise<Outcome<Comparison>>>();
 
 async function compare(start: Files, latest: Files): Promise<Comparison> {
@@ -92,7 +92,7 @@ export async function comparisonOf(
     const files = await read();
     if (!files.ok) return files;
     const value = await compare(...files.value);
-    kept.set(key, value);
+    if (comparisonBytes(value, key) <= megabytes(4)) kept.set(key, value);
     return { ok: true, value };
   };
   const known = underWay.get(key) ?? make().finally(() => underWay.delete(key));

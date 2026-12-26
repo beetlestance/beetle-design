@@ -2,8 +2,7 @@
 import { attributesOf } from '../attrs.js';
 import { ATTR_PREFIX, textKeyOf } from '@beetle-design/contracts/attributes';
 import { shownElements, type Problem } from './problem.js';
-
-const LEFT_BEHIND = /\bNaN\b|\bundefined\b|\bnull\b|\[object \w+\]|\bInfinity\b|Invalid Date|\{\{[^{}]*\}\}/;
+import { LEFT_BEHIND } from '../format-values.js';
 
 /** What `data-attr-*` gave the element for people to read. */
 const filled = (el: Element) =>

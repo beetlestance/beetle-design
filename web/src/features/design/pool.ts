@@ -109,12 +109,13 @@ function give(pool: Pool, { cell, spec }: Wanting, keep: ReadonlySet<Element>, m
 }
 
 function wanting(pool: Pool, view: DOMRect, boxes: Map<Element, DOMRect>): Wanting[] {
+  const direction = pool.speed.direction();
   return [...pool.near]
     .flatMap((cell) => {
       const spec = pool.cells.get(cell);
       const box = cell.getBoundingClientRect();
       boxes.set(cell, box);
-      return spec ? [{ cell, spec, order: orderOf(view, box) }] : [];
+      return spec ? [{ cell, spec, order: orderOf(view, box, direction) }] : [];
     })
     .sort((a, b) => a.order - b.order);
 }
@@ -222,8 +223,11 @@ function attach(pool: Pool, grid: HTMLElement) {
     pool.sizing?.disconnect();
     Object.assign(pool, { grid: null, seeing: undefined, sizing: undefined });
     pool.near.clear();
-    // Suspended Matrix frames cannot receive replies until their listeners reconnect.
-    pool.slots = pool.slots.filter((slot) => slot.state === 'drawn' && slot.shown);
+    // Pending animation callbacks must not retain the old grid's payloads.
+    pool.slots = [];
+    pool.told = [];
+    for (const cell of pool.marked) cell.removeAttribute('data-drawn');
+    pool.marked.clear();
   };
 }
 

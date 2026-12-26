@@ -2,7 +2,8 @@
    and every class, id and content key on them. */
 import { attributesOf } from '../../../frame/attrs.js';
 import { under } from './drawn.js';
-import { parseComponent } from './markup.js';
+import { hashOf } from '../../../frame/hash.js';
+import { parseMarkup } from './markup.js';
 import type { Names } from './styles.js';
 
 const KEYS = /^data-(k|v|each|when|bind-.+|attr-.+)$/;
@@ -17,12 +18,55 @@ export interface Page extends Names {
   markup: string[];
 }
 
-/** The names and content keys one element asks for, under the `data` of the uses around it. A row's
-    key is noted as the key outside the list too, which the runtime falls back to. */
-function note(page: Page, el: Element, chain: readonly string[]) {
-  for (const name of el.classList) page.classes.add(name);
-  if (el.id) page.ids.add(el.id);
-  for (const a of attributesOf(el)) if (KEYS.test(a.name)) page.keys.add(under(chain, a.value.replace(/^empty:/, '')));
+// Per-file summaries stay independent of the component graph. A new checkpoint
+// follows the current placements and reads only the files whose bytes changed.
+interface Summary {
+  classes: string[];
+  ids: string[];
+  keys: string[];
+  uses: { name: string; data: string | null }[];
+}
+const budget = 512 * 1024;
+const index = new Map<string, { bytes: number; value: Summary }>();
+let total = 0;
+function extract(root: ParentNode): Summary {
+  const classes = new Set<string>(),
+    ids = new Set<string>(),
+    keys = new Set<string>();
+  const uses: Summary['uses'] = [];
+  for (const el of root.querySelectorAll('*')) {
+    for (const name of el.classList) classes.add(name);
+    if (el.id) ids.add(el.id);
+    for (const a of attributesOf(el)) if (KEYS.test(a.name)) keys.add(a.value.replace(/^empty:/, ''));
+    if (el.localName === 'bd-use') uses.push({ name: el.getAttribute('name') ?? '', data: el.getAttribute('data') });
+  }
+  return { classes: [...classes], ids: [...ids], keys: [...keys], uses };
+}
+function summary(html: string, template: boolean) {
+  const key = (template ? 't' : 'b') + hashOf(html);
+  const found = index.get(key);
+  if (found) {
+    index.delete(key);
+    index.set(key, found);
+    return found.value;
+  }
+  const root = parseMarkup(html);
+  const value = extract(template ? templateOf(root) : root);
+  const bytes =
+    256 +
+    JSON.stringify(value).length * 2 +
+    value.uses.length * 80 +
+    48 * (value.classes.length + value.keys.length + value.ids.length);
+  if (bytes > budget) return value;
+  index.set(key, { bytes, value });
+  total += bytes;
+  while (total > budget) {
+    const first = index.entries().next().value;
+    if (!first) break;
+    total -= first[1].bytes;
+    index.delete(first[0]);
+  }
+  return value;
 }
 
 /** As many components as the runtime places (frame/expand.ts), so that one which places itself ends. */
@@ -37,11 +81,11 @@ interface Reading {
 }
 
 /** Reads the component one `<bd-use>` places, unless it was read under this `data` already. */
-function place(reading: Reading, use: Element, chain: readonly string[], depth: number) {
+function place(reading: Reading, use: Summary['uses'][number], chain: readonly string[], depth: number) {
   const { page, components, seen } = reading;
-  const name = use.getAttribute('name') ?? '';
+  const { name, data } = use;
   if (depth >= DEEPEST || seen.size >= MOST || !Object.hasOwn(components, name)) return;
-  const data = use.getAttribute('data');
+
   const inner = data === null ? chain : [...chain, data];
   const as = `${name} ${inner.join(' ')}`;
   if (seen.has(as)) return;
@@ -51,22 +95,23 @@ function place(reading: Reading, use: Element, chain: readonly string[], depth: 
   page.used.add(name);
   // The object read is content of the screen as much as the keys in it.
   if (data !== null) page.keys.add(inner.join('.'));
-  read(reading, templateOf(parseComponent(source)), inner, depth + 1);
+  read(reading, summary(source, true), inner, depth + 1);
 }
 
-function read(reading: Reading, root: ParentNode, chain: readonly string[], depth: number) {
-  for (const el of root.querySelectorAll('*')) {
-    note(reading.page, el, chain);
-    if (el.localName === 'bd-use') place(reading, el, chain, depth);
-  }
+function read(reading: Reading, part: Summary, chain: readonly string[], depth: number) {
+  const { page } = reading;
+  for (const name of part.classes) page.classes.add(name);
+  for (const id of part.ids) page.ids.add(id);
+  for (const key of part.keys) page.keys.add(under(chain, key));
+  for (const use of part.uses) place(reading, use, chain, depth);
 }
 
 /** A component's template; markup without one is read whole. */
 export const templateOf = (parsed: ParentNode): ParentNode => parsed.querySelector('template')?.content ?? parsed;
 
-/** `root` is the screen's parsed markup, `html` the same as written. */
-export function readPage(components: Record<string, string>, root: ParentNode, html: string): Page {
+/** A thumbnail reads the body, a stamp reads the template if present. */
+export function readPage(components: Record<string, string>, html: string, template: boolean): Page {
   const page: Page = { classes: new Set(), ids: new Set(), keys: new Set(), used: new Set(), markup: [html] };
-  read({ page, components, seen: new Set() }, root, [], 0);
+  read({ page, components, seen: new Set() }, summary(html, template), [], 0);
   return page;
 }

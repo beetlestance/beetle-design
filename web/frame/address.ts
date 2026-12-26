@@ -49,6 +49,19 @@ export const answersTo = (el: Element, screenPath: string, id: string) =>
 
 /** The element a state opens: by address; a plain id is the screen's own element, else a use's
     component, else the first element a component draws with it. */
+export function openTargets(root: ParentNode, screenPath: string): ReadonlySet<string> {
+  const ids = new Set<string>();
+  for (const el of root.querySelectorAll('[data-id]')) {
+    const id = el.getAttribute('data-id');
+    if (id === null || id.includes('.')) continue;
+    ids.add(id);
+    const anchor = anchorFor(el, screenPath);
+    if (anchor.file === screenPath) ids.add(anchor.id);
+    for (const use of usesAt(el)) ids.add(use);
+  }
+  return ids;
+}
+
 export function openTarget(root: ParentNode, screenPath: string, id: string): Element | undefined {
   const all = [...root.querySelectorAll('[data-id]')].filter((el) => !el.getAttribute('data-id')?.includes('.'));
   const at = (el: Element) => anchorFor(el, screenPath).id === id && anchorFor(el, screenPath).file === screenPath;
