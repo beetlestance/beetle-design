@@ -21,7 +21,8 @@
 }
 
 /* The bar stays one row while Play is on: a narrow one leaves out what only changes how the page
-   is looked at, the surround (`g`) first, then Fit, Width and 1:1. */
+   is looked at, the surround (`g`) first, then Fit, Width and 1:1. One that compares as well has no
+   room for the sizes (`v`), Focus and Pin, or the flow's name either. */
 .dock-part {
   display: contents;
 }
@@ -33,6 +34,12 @@
 @container screen (width < 1000px) {
   .rv-dock:has(.is-playing) .is-zoom {
     display: none;
+  }
+  .rv-dock:has(.is-playing):has(.cmpbar.is-on) :is(.is-size, .is-view, .play-name) {
+    display: none;
+  }
+  .rv-dock:has(.is-playing):has(.cmpbar.is-on) {
+    gap: var(--space-4);
   }
 }
 .play-name {
