@@ -3,6 +3,17 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
+## Unreleased
+
+- The instructions agents follow begin with a way of working: tokens, then components that are reusable parts, then
+  screens; edit the design live; check what changed.
+- A component whose `<template>` holds more than one element is refused on save, instead of showing only the first.
+  Stored versions still open.
+- The refusal of too many states names the screen, the limit and the installation's version.
+- Comparing with an earlier version, the Changes tab lists what concerns the screen on view; a press shows the rest.
+- Compare variants with Play keeps the bottom bar in one row in narrower windows.
+- `beetle-design design create .` works, and files in hidden folders are left out.
+
 ## 0.53.1
 
 - `<template data-piece>` marks markup that is no component, such as a picture or a page frame: it

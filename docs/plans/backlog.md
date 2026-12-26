@@ -35,6 +35,3 @@ Open work that is not on the [roadmap](roadmap.md), one line each. Shipped behav
 ## Known defects
 
 - Long names in the Matrix filter panel make it scroll sideways.
-- Compare variants with Play on, in a window about 800 px wide: the bottom bar takes two rows.
-- `design create .` is refused; a folder's name or full path works.
-- Comparing with an earlier version, the Changes tab lists the whole design's changes, not those of the screen on view.

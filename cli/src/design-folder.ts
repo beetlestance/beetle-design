@@ -1,7 +1,7 @@
 /* A design's files to and from this computer, byte for byte: create it from a folder, write its
    files to one, print one, or put one in place. */
 import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
-import { dirname, join, sep } from 'node:path';
+import { dirname, join, relative, sep } from 'node:path';
 import { bytesOf } from './call.js';
 import { Failure, wrong } from './failure.js';
 import { sendJson } from './http.js';
@@ -51,9 +51,11 @@ export async function createDesign(
     throw wrong(`${folder} is not a folder.`);
   });
   const files: DesignFile[] = [];
-  for (const entry of entries.filter((e) => e.isFile() && !e.name.startsWith('.'))) {
+  for (const entry of entries.filter((e) => e.isFile())) {
     const file = join(entry.parentPath, entry.name);
-    const inside = file.slice(join(folder, sep).length).split(sep).join('/');
+    const inside = relative(folder, file).split(sep).join('/');
+    // Hidden files, and what stands in hidden folders such as .git, are not the design's.
+    if (inside.split('/').some((part) => part.startsWith('.'))) continue;
     files.push({ path: inside, text: textOf(await readFile(file), file) });
   }
   return sendJson(at, 'POST', path, { files, ...(message && { message }), ...(organisation && { organisation }) });
