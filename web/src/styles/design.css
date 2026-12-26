@@ -80,77 +80,6 @@
   background: var(--hover);
   color: var(--ink);
 }
-.dz-pop {
-  position: fixed;
-  z-index: 30;
-  top: calc(var(--edge) + 56px);
-  left: var(--edge);
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  width: min(380px, calc(100% - 2 * var(--edge)));
-  max-height: calc(100dvh - 56px - 2 * var(--edge));
-  overflow: auto;
-}
-.dz-pop.is-versions {
-  width: min(330px, calc(100% - 2 * var(--edge)));
-}
-.dz-pop.is-screens {
-  left: 340px;
-  width: 260px;
-}
-.dz-menu-head {
-  margin: var(--space-4) var(--space-10) var(--space-6);
-  font-size: var(--font-size-12);
-  font-weight: var(--weight-strong);
-  color: var(--body);
-}
-/* In the narrow menu as well, so these outrank .more-menu button. */
-:is(.dz-pop, .more-menu, .cmp-menu) button:is(.dz-vrow, .dz-vact) {
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: var(--space-14);
-  width: 100%;
-  min-height: 34px;
-  padding: var(--space-6) var(--space-10);
-  border: 0;
-  border-radius: var(--r-sm);
-  background: none;
-  color: var(--ink);
-  font: var(--weight-regular) var(--font-size-13)/1.35 var(--sans);
-  text-align: left;
-  cursor: pointer;
-}
-:is(.dz-pop, .more-menu, .cmp-menu) button:is(.dz-vrow, .dz-vact):hover {
-  background: var(--hover);
-}
-:is(.dz-pop, .more-menu, .cmp-menu) button.dz-vrow[aria-checked='true'] {
-  background: var(--press);
-}
-:is(.dz-pop, .more-menu, .cmp-menu) button.dz-vrow[aria-checked='true']::after {
-  content: '✓';
-  margin-left: auto;
-}
-:is(.dz-pop, .more-menu, .cmp-menu) button.dz-vrow b {
-  flex: none;
-  min-width: 26px;
-}
-:is(.dz-pop, .more-menu, .cmp-menu) button.dz-vact.is-main {
-  font-weight: var(--weight-strong);
-}
-/* A revision's line says more than a version's: it wraps. */
-:is(.cmp-menu, .more-menu) .rv-vrow .dz-vmeta {
-  white-space: normal;
-}
-.dz-vmeta {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: var(--font-size-12);
-  color: var(--body);
-}
 /* Run is a mode: pressed, it is as strong as a chosen tab. */
 .dz-pos {
   display: inline-flex;
@@ -515,10 +444,6 @@
   .dz-stage {
     padding: var(--stage-top) var(--space-16) 84px;
   }
-  .dz-pop.is-screens {
-    left: var(--edge);
-    top: calc(var(--edge) + 56px);
-  }
   .dz-fig figcaption {
     font-size: var(--font-size-12);
     gap: var(--space-8);
@@ -702,10 +627,6 @@
 .dz-rail.dz-changes {
   width: 308px;
   overflow: auto;
-}
-/* The rail scrolls to the change on screen; the Theme select keeps its height. */
-.dz-changes > .st-select {
-  flex: none;
 }
 .dz-changes p {
   margin: 0 var(--space-2) var(--space-8);

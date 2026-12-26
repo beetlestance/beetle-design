@@ -108,29 +108,6 @@ function Screen({ screen }: { screen: TreeScreen }) {
   );
 }
 
-/** A choice at the top of the panel, its name before the value. */
-export function TreeSelect(props: {
-  label: string;
-  value: string;
-  choices: readonly { id: string; label: string }[];
-  onPick: (id: string) => void;
-}) {
-  const { label, value, choices, onPick } = props;
-  return (
-    <label className="st-select">
-      <span>{label}</span>
-      <select value={value} onChange={(event) => onPick(event.target.value)}>
-        {choices.map((c) => (
-          <option key={c.id} value={c.id}>
-            {c.label}
-          </option>
-        ))}
-      </select>
-      <Icon name="down" />
-    </label>
-  );
-}
-
 function Chips(props: { needs: number; only: boolean; onOnly: (only: boolean) => void }) {
   const { needs, only, onOnly } = props;
   return (

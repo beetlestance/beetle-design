@@ -1,84 +1,16 @@
-/* The narrow layout's "⋯" menu: the versions, the views and the theme. */
-import { tip } from '../../components/HoverLabel.js';
-import { chooseTheme, useTheme, type Theme } from '../../components/Theme.js';
-import { usePopup } from '../../components/usePopup.js';
-import { VersionList } from './VersionList.js';
+/* The narrow layout's "⋯" menu: the views, the versions and the theme. */
+import { Icon } from '../../components/Icon.js';
+import { MenuButton, type MenuEntry } from '../../components/Menu.js';
+import { choiceRows } from '../../components/PanelChoice.js';
+import { chooseTheme, THEMES, useTheme, type Theme } from '../../components/Theme.js';
+import { useVersionEntries } from './versionMenu.js';
 import { viewsOf, type View } from './views.js';
 import { versionLabel, type NamedVersion, type Version } from './versions.js';
 import type { Workspace } from './workspace.js';
 
-const THEMES: [Theme, string][] = [
-  ['dark', 'Dark'],
-  ['light', 'Light'],
-];
-
-function ThemeRow() {
-  const theme = useTheme();
-  return (
-    <div className="more-row" role="group" aria-label="Theme">
-      <span aria-hidden="true">Theme</span>
-      <span className="more-seg">
-        {THEMES.map(([id, name]) => (
-          <button
-            key={id}
-            type="button"
-            role="menuitemradio"
-            aria-checked={theme === id}
-            onClick={() => chooseTheme(id)}
-          >
-            {name}
-          </button>
-        ))}
-      </span>
-    </div>
-  );
-}
-
 export interface MoreItem {
   label: string;
   onClick: () => void;
-}
-
-function Items({ items, onDone }: { items: MoreItem[]; onDone: () => void }) {
-  return items.map((item) => (
-    <button
-      key={item.label}
-      type="button"
-      role="menuitem"
-      onClick={() => {
-        onDone();
-        item.onClick();
-      }}
-    >
-      {item.label}
-    </button>
-  ));
-}
-
-function MoreVersions(props: Parameters<typeof DesignMore>[0] & { onDone: () => void }) {
-  const { workspace, onVersion, onCompare, onHandOff, onDone } = props;
-  const { answer, version } = workspace;
-  return (
-    <>
-      <div className="more-sep" role="separator" />
-      <VersionList
-        answer={answer}
-        shown={version}
-        onPick={(v) => {
-          onVersion(v);
-          onDone();
-        }}
-        onCompare={(v, against) => {
-          onDone();
-          onCompare(v, against);
-        }}
-        onHandOff={(v) => {
-          onDone();
-          onHandOff(v);
-        }}
-      />
-    </>
-  );
 }
 
 export function DesignMore(props: {
@@ -90,56 +22,47 @@ export function DesignMore(props: {
   onHandOff: (version: NamedVersion) => void;
   items?: MoreItem[] | undefined;
 }) {
-  const { workspace, view, onView, items = [] } = props;
-  const { direction } = workspace;
+  const { workspace, view, onView, onVersion, onCompare, onHandOff, items = [] } = props;
+  const { answer, version, direction } = workspace;
   // A direction has no versions to choose from.
   const versioned = direction === undefined;
-  const popup = usePopup();
-  const { answer, version } = workspace;
+  const theme = useTheme();
+  const versions = useVersionEntries(answer, version, { onPick: onVersion, onCompare, onHandOff });
+  const views = viewsOf(!versioned).map(([id, label]) => ({ id, label }));
+  const entries: MenuEntry[] = [
+    {
+      id: 'views',
+      name: 'Views',
+      menu: {
+        heading: 'Views',
+        entries: choiceRows({ value: view, choices: views, onPick: (id) => onView(id as View) }),
+      },
+    },
+    ...items.map((item) => ({ id: ` ${item.label}`, name: item.label, onPick: item.onClick })),
+    'line',
+  ];
+  if (versioned)
+    entries.push({ id: 'versions', name: 'Design versions', menu: { heading: 'Design versions', entries: versions } });
+  entries.push({
+    id: 'theme',
+    name: 'Theme',
+    menu: {
+      heading: 'Theme',
+      entries: choiceRows({ value: theme, choices: THEMES, onPick: (id) => chooseTheme(id as Theme) }),
+    },
+  });
+  const label = versioned ? 'More: versions, views and theme' : 'More: views and theme';
+  const heading = `${answer.project.name} · ${direction?.name ?? versionLabel(answer.versions, version)}`;
   return (
     <span className="more-picker">
-      <button
-        ref={popup.button}
-        type="button"
+      <MenuButton
         className="icon-btn more-btn"
-        aria-haspopup="menu"
-        aria-expanded={popup.open}
-        aria-label={versioned ? 'More: versions, views and theme' : 'More: views and theme'}
-        {...tip('More')}
-        onClick={() => popup.setOpen(!popup.open)}
+        aria-label={label}
+        hover="More"
+        menu={{ heading, label: 'More', entries }}
       >
-        <svg viewBox="0 0 24 24" className="ico" aria-hidden="true">
-          <circle cx="5" cy="12" r="1.4" fill="currentColor" stroke="none" />
-          <circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none" />
-          <circle cx="19" cy="12" r="1.4" fill="currentColor" stroke="none" />
-        </svg>
-      </button>
-      {popup.open && (
-        <div
-          ref={popup.menu}
-          className="more-menu"
-          role="menu"
-          tabIndex={-1}
-          aria-label="More"
-          onKeyDown={popup.onKeyDown}
-        >
-          <p className="more-proj">
-            <b>{answer.project.name}</b> <span>· {direction?.name ?? versionLabel(answer.versions, version)}</span>
-          </p>
-          <p className="more-head" aria-hidden="true">
-            Views
-          </p>
-          {viewsOf(direction !== undefined).map(([id, name]) => (
-            <button key={id} type="button" role="menuitemradio" aria-checked={view === id} onClick={() => onView(id)}>
-              {name}
-            </button>
-          ))}
-          <Items items={items} onDone={popup.close} />
-          {versioned && <MoreVersions {...props} onDone={popup.close} />}
-          <div className="more-sep" role="separator" />
-          <ThemeRow />
-        </div>
-      )}
+        <Icon name="more" />
+      </MenuButton>
     </span>
   );
 }

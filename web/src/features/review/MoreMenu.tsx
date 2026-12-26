@@ -1,270 +1,100 @@
 /* The narrow layout's top bar (760 px and under): one "⋯" button at the end of the path, opening a
    menu with what the wide layout keeps in separate pills: the project and revision, Compare with,
-   the screens, the theme, the Guide, Keyboard shortcuts and the Show labels switch. A menu button like Compare with:
-   Enter, Space or ↓ open it on the first item, ↑ ↓ Home End move, Escape closes it back on the
-   button. */
-import { useEffect, useId, useState, type ReactNode } from 'react';
-import { tip } from '../../components/HoverLabel.js';
-import { setLabels, useLabels, useShortcutSettings } from '../../components/settings.js';
-import { ariaKey, keyCaps } from '../../components/shortcuts.js';
-import { chooseTheme, useTheme, type Theme } from '../../components/Theme.js';
-import { usePopup } from '../../components/usePopup.js';
-import { CompareChoices, useBeforeLabel } from './compare/ComparePicker.js';
+   the screens, the theme, the Guide, Keyboard shortcuts and the Show labels switch. */
+import { useState } from 'react';
+import { Icon } from '../../components/Icon.js';
+import { MenuButton, type MenuEntry } from '../../components/Menu.js';
+import { choiceRows } from '../../components/PanelChoice.js';
+import { setLabels, useLabels } from '../../components/settings.js';
+import { chooseTheme, THEMES, useTheme, type Theme } from '../../components/Theme.js';
+import { useBeforeLabel, useCompareEntries } from './compare/ComparePicker.js';
+import { LABELS_HINT } from './help/HelpMenu.js';
 import { ShortcutsDialog } from './help/ShortcutsDialog.js';
 import type { ReviewModel } from './model.js';
 import { SCREENS, useScreen, type Screen } from './ScreenTabs.js';
-import { VersionChoices } from './VersionPicker.js';
+import { useImplementationEntries } from './VersionPicker.js';
 
-type Popup = ReturnType<typeof usePopup>;
-
-const MoreIcon = () => (
-  <svg viewBox="0 0 24 24" className="ico" aria-hidden="true">
-    <circle cx="5" cy="12" r="1.4" fill="currentColor" stroke="none" />
-    <circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none" />
-    <circle cx="19" cy="12" r="1.4" fill="currentColor" stroke="none" />
-  </svg>
-);
-
-const THEMES: [Theme, string][] = [
-  ['dark', 'Dark'],
-  ['light', 'Light'],
-];
-
-/** Key caps for a shortcut, read out as its key shortcut. */
-function Keys({ id }: { id: string }) {
-  const settings = useShortcutSettings();
-  return (
-    <span className="more-keys" aria-hidden="true">
-      {keyCaps(id, settings)?.map((cap) => (
-        <kbd key={cap}>{cap}</kbd>
-      ))}
-    </span>
-  );
-}
-
-function Screens({ popup }: { popup: Popup }) {
-  const [screen, go] = useScreen();
-  const settings = useShortcutSettings();
-  return (
-    <div role="group" aria-label="Screens">
-      <p className="more-head" aria-hidden="true">
-        Screens
-      </p>
-      {SCREENS.map(([id, name], i) => (
-        <button
-          key={id}
-          type="button"
-          role="menuitemradio"
-          aria-checked={screen === id}
-          aria-keyshortcuts={ariaKey(String(i + 1), settings)}
-          onClick={() => {
-            if (screen !== id) go(id as Screen);
-            popup.close();
-          }}
-        >
-          {name}
-          <Keys id={String(i + 1)} />
-        </button>
-      ))}
-    </div>
-  );
-}
-
-function ThemeRow() {
-  const theme = useTheme();
-  return (
-    <div className="more-row" role="group" aria-label="Theme">
-      <span aria-hidden="true">Theme</span>
-      <span className="more-seg">
-        {THEMES.map(([id, name]) => (
-          <button
-            key={id}
-            type="button"
-            role="menuitemradio"
-            aria-checked={theme === id}
-            onClick={() => chooseTheme(id)}
-          >
-            {name}
-          </button>
-        ))}
-      </span>
-    </div>
-  );
-}
-
-/** The Help menu's Show labels switch, the same setting; the menu stays open as it is flipped. */
-function LabelsSwitch() {
-  const labels = useLabels();
-  const nameId = useId();
-  const noteId = useId();
-  return (
-    <button
-      type="button"
-      role="menuitemcheckbox"
-      aria-checked={labels}
-      aria-labelledby={nameId}
-      aria-describedby={noteId}
-      className="help-labels"
-      onClick={() => setLabels(!labels)}
-    >
-      <span className="help-labels-text">
-        <span id={nameId} className="help-labels-name">
-          Show labels
-        </span>
-        <span id={noteId} className="help-note">
-          A name under every icon. Kept in this browser.
-        </span>
-      </span>
-      <span className="switch" aria-hidden="true" />
-    </button>
-  );
-}
-
-interface ItemsProps {
-  popup: Popup;
-  project: string;
-  model: ReviewModel | undefined;
-  onGuide: (() => void) | undefined;
-  onShortcuts: () => void;
-}
-
-/** With a revision loaded: the project, its versions, and Compare with, which swaps the menu's
-    items for the earlier revisions. */
-function ModelItems(props: { popup: Popup; model: ReviewModel; project: string; children: ReactNode }) {
-  const { popup, model, project, children } = props;
-  const { link, earlier } = useBeforeLabel(project, model);
-  const [comparing, setComparing] = useState(false);
-  // The versions' own item compares with the one before; this is for any other, and to stop.
-  const other = link.before !== undefined || earlier.earlier.length > 1;
-  useEffect(() => {
-    if (comparing) popup.menu.current?.querySelector<HTMLElement>('[role^="menuitem"]:not(:disabled)')?.focus();
-  }, [comparing, popup.menu]);
-  if (comparing)
-    return (
-      <CompareChoices
-        project={project}
-        earlier={earlier}
-        before={link.before}
-        popup={popup}
-        onPick={(id) => link.setBefore(id, model.revision.id)}
-      />
-    );
-  return (
-    <>
-      <p className="more-proj">
-        <b>{model.project.name}</b>
-      </p>
-      <VersionChoices model={model} project={project} onDone={popup.close} />
-      {other && (
-        <button type="button" role="menuitem" onClick={() => setComparing(true)}>
-          {link.before ? 'Change or stop comparing…' : 'Compare with another…'}
-        </button>
-      )}
-      <span className="more-sep" role="separator" />
-      {children}
-    </>
-  );
-}
-
-function Rest({ popup, onGuide, onShortcuts }: Pick<ItemsProps, 'popup' | 'onGuide' | 'onShortcuts'>) {
-  return (
-    <>
-      <Screens popup={popup} />
-      <span className="more-sep" role="separator" />
-      <ThemeRow />
-      <span className="more-sep" role="separator" />
-      <button
-        type="button"
-        role="menuitem"
-        disabled={!onGuide}
-        aria-keyshortcuts="?"
-        onClick={() => {
-          popup.close();
-          onGuide?.();
-        }}
-      >
-        Guide
-        <Keys id="?" />
-      </button>
-      <button type="button" role="menuitem" onClick={onShortcuts}>
-        Keyboard shortcuts
-      </button>
-      <span className="more-sep" role="separator" />
-      <LabelsSwitch />
-    </>
-  );
-}
-
-function Items({ popup, project, model, onGuide, onShortcuts }: ItemsProps) {
-  const rest = <Rest popup={popup} onGuide={onGuide} onShortcuts={onShortcuts} />;
-  if (model)
-    return (
-      <ModelItems popup={popup} model={model} project={project}>
-        {rest}
-      </ModelItems>
-    );
-  return (
-    <>
-      <p className="more-proj">
-        <b>{project}</b>
-      </p>
-      {rest}
-    </>
-  );
-}
-
-/** Without `onGuide` (the revision loading) the Guide item is disabled, as Help is. */
-export function MoreMenu(props: {
+interface Props {
   project: string;
   model?: ReviewModel | undefined;
+  /** Without it (the revision loading) the Guide item is disabled, as Help is. */
   onGuide?: (() => void) | undefined;
-}) {
-  const popup = usePopup();
-  const menuId = useId();
-  const [shortcuts, setShortcuts] = useState(false);
+}
+
+/** The screens, the theme, help and Show labels. */
+function useRest(onGuide: Props['onGuide'], onShortcuts: (button: HTMLButtonElement) => void): MenuEntry[] {
+  const [screen, go] = useScreen();
+  const theme = useTheme();
+  const labels = useLabels();
+  const screens: MenuEntry[] = SCREENS.map(([id, name], i) => ({
+    id,
+    name,
+    keys: String(i + 1),
+    checked: screen === id,
+    onPick: () => {
+      if (screen !== id) go(id as Screen);
+    },
+  }));
+  const themes = choiceRows({ value: theme, choices: THEMES, onPick: (id) => chooseTheme(id as Theme) });
+  return [
+    { id: 'screens', name: 'Screens', menu: { heading: 'Screens', entries: screens } },
+    { id: 'theme', name: 'Theme', menu: { heading: 'Theme', entries: themes } },
+    'line',
+    { id: 'guide', name: 'Guide', keys: '?', off: onGuide ? undefined : '', onPick: () => onGuide?.() },
+    { id: 'keys', name: 'Keyboard shortcuts', onPick: onShortcuts },
+    'line',
+    {
+      id: 'labels',
+      name: 'Show labels',
+      hint: LABELS_HINT,
+      checked: labels,
+      toggle: true,
+      stays: true,
+      onPick: () => setLabels(!labels),
+    },
+  ];
+}
+
+function More({ heading, entries }: { heading: string; entries: MenuEntry[] }) {
+  const label = 'More: project, screens, theme and help';
+  return (
+    <MenuButton
+      className="icon-btn more-btn"
+      aria-label={label}
+      hover={label}
+      menu={{ heading, label: 'More', entries }}
+    >
+      <Icon name="more" />
+    </MenuButton>
+  );
+}
+
+/** With a revision loaded: its versions and Compare with, before the rest. */
+function ModelMore({ model, project, rest }: { model: ReviewModel; project: string; rest: MenuEntry[] }) {
+  const { link, earlier } = useBeforeLabel(project, model);
+  const versions = useImplementationEntries(model, project);
+  const compare = useCompareEntries(project, model);
+  const entries: MenuEntry[] = [
+    {
+      id: 'versions',
+      name: 'Implementation versions',
+      menu: { heading: 'Implementation versions', entries: versions },
+    },
+  ];
+  // The versions' own item compares with the one before; this is for any other, and to stop.
+  if (link.before !== undefined || earlier.earlier.length > 1)
+    entries.push({ id: 'compare', name: 'Compare with', menu: { heading: 'Compare with', entries: compare } });
+  entries.push('line', ...rest);
+  return <More heading={model.project.name} entries={entries} />;
+}
+
+export function MoreMenu({ project, model, onGuide }: Props) {
+  const [shortcuts, setShortcuts] = useState<HTMLButtonElement>();
+  const rest = useRest(onGuide, setShortcuts);
   return (
     <span className="more-picker">
-      <button
-        ref={popup.button}
-        type="button"
-        className="icon-btn more-btn"
-        aria-label="More: project, screens, theme and help"
-        aria-haspopup="menu"
-        aria-expanded={popup.open}
-        aria-controls={popup.open ? menuId : undefined}
-        {...tip('More: project, screens, theme and help')}
-        onClick={() => popup.setOpen(!popup.open)}
-        onKeyDown={(event) => {
-          if (event.key !== 'ArrowDown') return;
-          event.preventDefault();
-          popup.setOpen(true);
-        }}
-      >
-        <MoreIcon />
-      </button>
-      {popup.open && (
-        <div
-          id={menuId}
-          ref={popup.menu}
-          className="more-menu"
-          role="menu"
-          tabIndex={-1}
-          aria-label="More"
-          onKeyDown={popup.onKeyDown}
-        >
-          <Items
-            popup={popup}
-            project={props.project}
-            model={props.model}
-            onGuide={props.onGuide}
-            onShortcuts={() => {
-              popup.close();
-              setShortcuts(true);
-            }}
-          />
-        </div>
-      )}
-      {shortcuts && <ShortcutsDialog onClose={() => setShortcuts(false)} returnFocus={() => popup.button.current} />}
+      {model ? <ModelMore model={model} project={project} rest={rest} /> : <More heading={project} entries={rest} />}
+      {shortcuts && <ShortcutsDialog onClose={() => setShortcuts(undefined)} returnFocus={() => shortcuts} />}
     </span>
   );
 }

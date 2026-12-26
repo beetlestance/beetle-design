@@ -2,7 +2,7 @@
    changed. Choosing a change shows its screen and state and outlines the element in both. */
 import { useEffect, useRef, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { TreeSelect } from '../../components/ScreenTree.js';
+import { ListChoice } from '../../components/PanelChoice.js';
 import { useTheme } from '../../components/Theme.js';
 import { useReviewKeys } from '../review/useReviewKeys.js';
 import { anchorKey } from '../../../frame/protocol.js';
@@ -281,12 +281,15 @@ export function DesignCompare(props: { workspace: ReadyWorkspace; screen: Screen
           open={chrome.sheet}
           onClose={chrome.closeSheet}
           select={
-            <TreeSelect
-              label="Theme"
-              value={look.skin.id}
-              choices={workspace.design.file.skins}
-              onPick={(skin) => change({ skin })}
-            />
+            workspace.design.file.skins.length > 1 && (
+              <ListChoice
+                label="Theme"
+                icon="skins"
+                value={look.skin.id}
+                choices={workspace.design.file.skins}
+                onPick={(skin) => change({ skin })}
+              />
+            )
           }
         />
       )}

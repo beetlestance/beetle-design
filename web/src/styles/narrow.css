@@ -10,92 +10,6 @@
   display: contents;
 }
 
-/* The More menu (MoreMenu.tsx). */
-.more-menu {
-  position: fixed;
-  z-index: 30;
-  top: calc(var(--edge) + 56px);
-  right: var(--edge);
-  display: flex;
-  flex-direction: column;
-  width: min(300px, calc(100% - 2 * var(--edge)));
-  max-height: calc(100dvh - var(--edge) - 56px - var(--edge));
-  overflow: auto;
-}
-.more-menu button[aria-checked='true'] .more-keys {
-  display: none;
-}
-/* Each screen's row spans the menu, so its tick or key stands at the end. */
-.more-menu [role='group']:not(.more-row) {
-  display: flex;
-  flex-direction: column;
-}
-.more-menu .help-labels {
-  justify-content: space-between;
-  min-height: 48px;
-  padding: var(--space-6) var(--space-10);
-}
-.more-proj {
-  margin: 0;
-  padding: var(--space-8) var(--space-10) var(--space-6);
-  font-size: var(--font-size-13);
-}
-.more-proj b {
-  font-weight: var(--weight-strong);
-}
-.more-proj span {
-  color: var(--body);
-}
-.more-head {
-  margin: 0;
-  padding: var(--space-8) var(--space-10) var(--space-4);
-  font-size: var(--font-size-12);
-  font-weight: var(--weight-strong);
-  color: var(--mute);
-}
-.more-keys {
-  display: inline-flex;
-  gap: 3px;
-  margin-left: auto;
-}
-.more-sep {
-  height: 1px;
-  margin: var(--space-6) var(--space-4);
-  background: var(--ring);
-}
-.more-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  min-height: 40px;
-  padding: 0 var(--space-4) 0 var(--space-10);
-  font-size: var(--font-size-13);
-  color: var(--body);
-}
-.more-seg {
-  display: inline-flex;
-  gap: var(--space-2);
-  padding: 3px;
-  border-radius: var(--pill);
-  background: var(--track);
-}
-.more-menu .more-seg button {
-  width: auto;
-  min-height: 0;
-  height: 28px;
-  padding: 0 var(--space-12);
-  border-radius: var(--pill);
-  color: var(--body);
-}
-.more-menu .more-seg button::after {
-  content: none;
-}
-.more-menu .more-seg button[aria-checked='true'] {
-  background: var(--press);
-  box-shadow: var(--edge-field);
-  color: var(--ink);
-}
-
 @media (max-width: 760px) {
   /* One bar: home / case (the project on screens without a case), then the More button. The
      review loop keeps its own pill beside it. */
@@ -240,9 +154,6 @@
     gap: 0;
     padding: 0 var(--space-4);
     font-size: 0;
-  }
-  .account-menu {
-    width: min(320px, calc(100% - 2 * var(--edge)));
   }
   .home-head {
     flex-wrap: wrap;

@@ -3,7 +3,8 @@
    that the design does not have follow its states. */
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useTheme } from '../../components/Theme.js';
-import { countWaiting, ScreenTree, TreeSelect, type TreeScreen, type TreeState } from '../../components/ScreenTree.js';
+import { ListChoice } from '../../components/PanelChoice.js';
+import { countWaiting, ScreenTree, type TreeScreen, type TreeState } from '../../components/ScreenTree.js';
 import { useSides } from '../sides/context.js';
 import type { Group } from '../sides/pairing.js';
 import { stateName, type ScreenDef, type StateDef } from './model.js';
@@ -37,7 +38,15 @@ function Selects({ workspace }: Pick<RailProps, 'workspace'>) {
   const look = lookOf(workspace.design, params, useTheme());
   return (
     <>
-      <TreeSelect label="Theme" value={look.skin.id} choices={file.skins} onPick={(skin) => change({ skin })} />
+      {file.skins.length > 1 && (
+        <ListChoice
+          label="Theme"
+          icon="skins"
+          value={look.skin.id}
+          choices={file.skins}
+          onPick={(skin) => change({ skin })}
+        />
+      )}
       <ContentSelect profiles={file.profiles} profile={look.profile.id} />
     </>
   );

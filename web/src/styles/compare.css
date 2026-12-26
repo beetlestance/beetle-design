@@ -85,52 +85,6 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.cmp-menu {
-  position: absolute;
-  z-index: 30;
-  top: calc(100% + 16px);
-  left: 0;
-  display: flex;
-  flex-direction: column;
-  width: 300px;
-  max-height: min(420px, calc(100dvh - 120px));
-  overflow: auto;
-}
-/* The versions' rows draw their own check mark. */
-.rv-path .cmp-picker .cmp-menu {
-  width: max-content;
-  min-width: 300px;
-  max-width: calc(100vw - 2 * var(--edge));
-}
-.cmp-menu button > span {
-  white-space: nowrap;
-}
-.rv-versions .cmp-menu {
-  width: 330px;
-}
-.cmp-menu-head,
-.cmp-menu-note {
-  margin: var(--space-4) var(--space-10) var(--space-6);
-  font-size: var(--font-size-12);
-  color: var(--body);
-}
-.cmp-menu-head {
-  font-weight: var(--weight-strong);
-}
-.cmp-menu .dim {
-  color: var(--mute);
-}
-.cmp-menu-id {
-  min-width: 62px;
-  font-weight: var(--weight-strong);
-  color: var(--ink);
-}
-.cmp-menu-sep {
-  flex: none;
-  height: 1px;
-  margin: var(--space-4) var(--space-6);
-  background: var(--ring);
-}
 
 /* Review: the chip at the end of the dock says what the comparison says. */
 .cmp-chip {

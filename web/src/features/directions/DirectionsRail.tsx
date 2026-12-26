@@ -1,6 +1,7 @@
 /* The side panel of the Directions screen: theme and content for every design drawn, then the
    screens and states they are drawn at, and the closed directions. */
-import { ScreenTree, TreeSelect, type TreeScreen } from '../../components/ScreenTree.js';
+import { ListChoice } from '../../components/PanelChoice.js';
+import { ScreenTree, type TreeScreen } from '../../components/ScreenTree.js';
 import { stateName, type Design, type StateDef } from '../design/model.js';
 import { useSheet } from '../design/useSheet.js';
 import { useReviewKeys } from '../review/useReviewKeys.js';
@@ -70,14 +71,18 @@ export function DirectionsRail(props: Props) {
       screens={screens}
       selects={
         <>
-          <TreeSelect
-            label="Theme"
-            value={skin.id}
-            choices={design.file.skins}
-            onPick={(id) => view.change({ skin: id })}
-          />
-          <TreeSelect
+          {design.file.skins.length > 1 && (
+            <ListChoice
+              label="Theme"
+              icon="skins"
+              value={skin.id}
+              choices={design.file.skins}
+              onPick={(id) => view.change({ skin: id })}
+            />
+          )}
+          <ListChoice
             label="Content"
+            icon="lines"
             value={profile.id}
             choices={design.file.profiles}
             onPick={(id) => view.change({ profile: id })}

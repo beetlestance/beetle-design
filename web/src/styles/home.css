@@ -46,9 +46,6 @@
   border-radius: var(--r);
   background: var(--float);
 }
-.home-card:has(.home-menu) {
-  z-index: 3;
-}
 .home-shot {
   position: relative;
   grid-area: 1 / 1;
@@ -169,23 +166,6 @@
 .home-card:is(:hover, :focus-within) .home-morebtn,
 .home-morebtn[aria-expanded='true'] {
   opacity: 1;
-}
-.home-menu {
-  position: absolute;
-  top: calc(100% + var(--space-4));
-  right: 0;
-  display: flex;
-  flex-direction: column;
-  width: 260px;
-}
-.home-menu button {
-  min-height: 36px;
-}
-.home-menu-head {
-  margin: var(--space-4) var(--space-10) var(--space-6);
-  color: var(--body);
-  font-size: var(--font-size-12);
-  font-weight: var(--weight-strong);
 }
 /* Nothing to show: one message and one way out, in the middle of what is free. */
 .home-none {
