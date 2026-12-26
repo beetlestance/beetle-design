@@ -152,7 +152,8 @@ provider's choice; `TOKEN_ENDPOINT` is its discovery document's `token_endpoint`
 
 ## Rules for every request
 
-- Every response is `no-store`. Unknown routes answer 404 `{ error: "not_found", message }`.
+- Every response is `no-store`, but a picture by its hash (kept for good) and a design's review
+  (`private, no-cache`: [asked again](designs.md#asking-again)). Unknown routes answer 404 `{ error: "not_found", message }`.
 - `Host` must be the configured origin's host (`BEETLE_DESIGN_ORIGIN`, default
   `http://127.0.0.1:4570`), the host of `BEETLE_DESIGN_MCP_ORIGIN` when set, or the internal listen
   address, else 403 `host_not_allowed`. A

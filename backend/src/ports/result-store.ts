@@ -18,6 +18,8 @@ export interface ResultLimits {
 }
 
 export interface ResultStore {
+  /** Differs after anything is kept or dropped for the project, told without reading the results. */
+  stamp(projectId: string): Promise<string>;
   /** Those of these names that are kept; a read counts as a use, noted at most once a day. */
   find(projectId: string, names: readonly string[], now: Date): Promise<StoredResult[]>;
   /** Keeps each under its name, replacing what was there, except that a comparison once said to
