@@ -71,21 +71,62 @@ const cuts = (overflow: string) => overflow === 'hidden' || overflow === 'clip';
 
 type Clip = Around['clip'];
 
-/** Where an element that cuts leaves its insides to be seen. */
-function clippedBy(el: Element, style: CSSStyleDeclaration, was: Clip): Clip {
+const scrolls = (overflow: string) => overflow === 'auto' || overflow === 'scroll';
+
+/** How far before its own edges a box that scrolls can still be scrolled: what is further that way
+    is never brought into view. Asked of the box, as a reversed or right-to-left one scrolls the
+    other way. */
+function reachBack(el: Element): { x: number; y: number } {
+  const was = { left: el.scrollLeft, top: el.scrollTop };
+  el.scrollTo({ left: -1e7, top: -1e7, behavior: 'instant' });
+  const back = { x: was.left - el.scrollLeft, y: was.top - el.scrollTop };
+  el.scrollTo({ ...was, behavior: 'instant' });
+  return back;
+}
+
+/** The page's own scrolling is the window's, whichever of the two names it. */
+const ofPage = (el: Element) => el === document.documentElement || el === document.body;
+
+const EVERYWHERE: Area = { left: -1e6, top: -1e6, right: 1e6, bottom: 1e6 };
+
+/** The edges an element cuts at; undefined where it cuts at none. */
+function cutting(el: Element, style: CSSStyleDeclaration): Area | undefined {
   const [x, y] = [cuts(style.overflowX), cuts(style.overflowY)];
-  if (!x && !y) return was;
+  if (!x && !y) return undefined;
   const r = el.getBoundingClientRect();
-  const out = was ?? { left: -1e6, top: -1e6, right: 1e6, bottom: 1e6 };
   return {
-    left: x ? Math.max(out.left, r.left) : out.left,
-    right: x ? Math.min(out.right, r.right) : out.right,
-    top: y ? Math.max(out.top, r.top) : out.top,
-    bottom: y ? Math.min(out.bottom, r.bottom) : out.bottom,
+    left: x ? r.left : EVERYWHERE.left,
+    right: x ? r.right : EVERYWHERE.right,
+    top: y ? r.top : EVERYWHERE.top,
+    bottom: y ? r.bottom : EVERYWHERE.bottom,
   };
 }
 
-/** What is inside this element is drawn with. A box that scrolls cuts nothing: a reader gets to it. */
+/** For a box that scrolls, how far back it can be scrolled; undefined for any other. */
+function scrolled(el: Element, style: CSSStyleDeclaration): Area | undefined {
+  if (ofPage(el) || !(scrolls(style.overflowX) || scrolls(style.overflowY))) return undefined;
+  const r = el.getBoundingClientRect();
+  const back = reachBack(el);
+  return { ...EVERYWHERE, left: r.left - back.x, top: r.top - back.y };
+}
+
+const bothOf = (a: Area, b: Area): Area => ({
+  left: Math.max(a.left, b.left),
+  right: Math.min(a.right, b.right),
+  top: Math.max(a.top, b.top),
+  bottom: Math.min(a.bottom, b.bottom),
+});
+
+/** Where an element leaves its insides to be seen, within what was so around it. */
+function clippedBy(el: Element, style: CSSStyleDeclaration, was: Clip): Clip {
+  // A box that does both, one each way, has both kinds of edge.
+  return [cutting(el, style), scrolled(el, style)].reduce<Clip>(
+    (out, own) => (own ? bothOf(out ?? EVERYWHERE, own) : out),
+    was,
+  );
+}
+
+/** What is inside this element is drawn with. A box that scrolls cuts nothing a reader can get to. */
 function within(el: Element, style: CSSStyleDeclaration, around: Around): Around {
   // What is placed out of the flow is not cut by the boxes of the flow it left.
   const loose = style.position === 'absolute' || style.position === 'fixed';

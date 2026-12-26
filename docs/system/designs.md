@@ -770,6 +770,8 @@ while nothing its screen is made of changed ([which screens differ](#which-scree
 approved version), or while every drawing of that state was compared in a browser and found the same:
 every content profile, theme and size, under the [kept](#kept-results) name `s|COMPARE_RUN|before|after|screen|state|profile|skin|viewport`
 (`contracts/src/results.ts`; `before` and `after` are hashes of what the screen is made of in each).
+A drawing not compared under today's `COMPARE_RUN` still counts as the same if the run before found it
+so; what that run said differs is compared again.
 It does not hold when the screen's content profiles, themes, sizes or direction differ, when the state
 is gone (unless it [moved](#states-that-moved)), when one comparison said they differ, or while one
 is missing. Other states changing, being

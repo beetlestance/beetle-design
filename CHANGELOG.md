@@ -3,6 +3,13 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
+## Unreleased
+
+- Fixed: **Changed** and lapsed approvals counted states that look exactly as before, where only the
+  grouping inside an icon or drawing differed (`<g>`), or a side panel stopped scrolling sideways.
+  Comparisons are made again on the next visit; approvals that carried because a state was found the
+  same still carry.
+
 ## 0.55.2
 
 - Fixed: the first opening of a design's Review could take over a minute and hold up every other
