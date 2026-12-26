@@ -9,17 +9,22 @@ import { screenList } from './model.js';
 
 export const TODAY = 'today';
 
-export function useVariantsView(today: ReadyWorkspace, directions: readonly Direction[], screen: string) {
-  const [params, change] = useQueryChange();
-  const navigate = useNavigate();
-  const { project, design } = today;
-  const open = directions.filter((d) => d.state === 'open');
+/** The open variants on a screen, and the one the link puts in focus. */
+function focusOf(open: Direction[], params: URLSearchParams, screen: string) {
   const asked = params.get('direction');
   // Those that change this screen, and one a comment's link names.
   const shown = open.filter((d) => d.differs.includes(screen) || (d.id === asked && params.has('comment')));
   // One in focus that does not change the screen gives way, unless it is the one shown alone.
   const passed = params.get('one') !== '1' && open.some((d) => d.id === asked && !shown.includes(d));
-  const focus = (passed ? null : asked) ?? shown[0]?.id ?? TODAY;
+  return { shown, focus: (passed ? null : asked) ?? shown[0]?.id ?? TODAY };
+}
+
+export function useVariantsView(today: ReadyWorkspace, directions: readonly Direction[], screen: string) {
+  const [params, change] = useQueryChange();
+  const navigate = useNavigate();
+  const { project, design } = today;
+  const open = directions.filter((d) => d.state === 'open');
+  const { shown, focus } = focusOf(open, params, screen);
   const direction = directions.find((d) => d.id === focus);
   // A used or closed one is not among the variants: it is shown alone.
   const closed = direction !== undefined && direction.state !== 'open';

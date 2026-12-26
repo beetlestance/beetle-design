@@ -186,6 +186,14 @@ function useDialogs({ today, view, people }: Common, closed: Direction[]) {
   return { asking, dialogs, openClosed: () => setListed(true) };
 }
 
+/** The columns after today's design. A closed one is shown alone, though it is not among the open
+    ones. */
+function columnsOf({ view }: Common) {
+  if (!view.alone) return view.shown;
+  if (view.closed && view.direction) return [view.direction];
+  return view.open.filter((d) => d.id === view.focus);
+}
+
 /** Two across; four of a phone's; one alone, no taller than the window where it is upright. */
 function gridOf({ view, at }: Common) {
   const { width, height } = at.viewport;
@@ -199,9 +207,6 @@ export function VariantsBoard(props: Omit<Common, 'kept'> & { closed: Direction[
   const common = { ...rest, kept };
   const { view } = common;
   const { asking, dialogs, openClosed } = useDialogs(common, closed);
-  const shown = view.alone ? view.open.filter((d) => d.id === view.focus) : view.shown;
-  // A closed one is shown alone though it is not among the open ones.
-  const columns = view.alone && view.closed && view.direction ? [view.direction] : shown;
   return (
     <>
       {view.alone && (
@@ -212,7 +217,7 @@ export function VariantsBoard(props: Omit<Common, 'kept'> & { closed: Direction[
       )}
       <div {...gridOf(common)}>
         {(!view.alone || view.focus === TODAY) && <TodayColumn common={common} />}
-        {columns.map((direction) => (
+        {columnsOf(common).map((direction) => (
           <DirectionColumn key={direction.id} {...{ direction, common, asking }} />
         ))}
       </div>
