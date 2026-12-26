@@ -3,8 +3,12 @@
 /* A control's label, its shortcut keys as key caps, and a hint. */
 .hover-label {
   position: fixed;
+  inset: auto;
   z-index: 50;
   display: flex;
+  margin: 0;
+  border: 0;
+  overflow: visible;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-4) var(--space-6);

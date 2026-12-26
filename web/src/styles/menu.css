@@ -1,0 +1,116 @@
+/* The one menu (components/Menu.tsx): a card, its heading, rows and lines. It is in the browser's
+   top layer; menuPlace.ts puts it where it goes. */
+.menu {
+  position: fixed;
+  inset: auto;
+  box-sizing: border-box;
+  flex-direction: column;
+  gap: var(--space-2);
+  width: max-content;
+  min-width: min(260px, calc(100vw - var(--space-16)));
+  max-width: min(360px, calc(100vw - var(--space-16)));
+  margin: 0;
+  padding: var(--space-6);
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 0;
+  border-radius: var(--r-lg);
+  background: var(--float);
+  color: var(--ink);
+  box-shadow: var(--edge-menu);
+  font: var(--weight-regular) var(--font-size-13)/1.2 var(--sans);
+  text-align: left;
+  text-transform: none;
+  white-space: nowrap;
+}
+.menu:popover-open {
+  display: flex;
+}
+.menu .menu-head {
+  flex: none;
+  margin: var(--space-4) var(--space-10) var(--space-6);
+  overflow-wrap: anywhere;
+  color: var(--body);
+  font-size: var(--font-size-12);
+  font-weight: var(--weight-strong);
+  white-space: normal;
+}
+.menu .menu-row {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-10);
+  box-sizing: border-box;
+  width: 100%;
+  height: auto;
+  min-height: 34px;
+  margin: 0;
+  padding: 0 var(--space-10);
+  border: 0;
+  border-radius: var(--r-sm);
+  background: none;
+  box-shadow: none;
+  color: var(--ink);
+  font: var(--weight-regular) var(--font-size-13)/1.2 var(--sans);
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+.menu .menu-row:hover,
+.menu .menu-row:focus-visible,
+.menu .menu-row[aria-expanded='true'] {
+  background: var(--hover);
+}
+.menu .menu-row[aria-checked='true'] {
+  background: var(--press);
+}
+.menu .menu-row:focus-visible {
+  outline-offset: -2px;
+}
+.menu .menu-row[aria-disabled='true'] {
+  color: var(--mute);
+  cursor: default;
+}
+.menu .menu-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.menu .menu-status {
+  flex: none;
+  color: var(--body);
+  font-size: var(--font-size-12);
+}
+.menu .menu-keys {
+  display: inline-flex;
+  gap: 3px;
+}
+.menu .menu-tick {
+  flex: none;
+}
+.menu .menu-ico,
+.menu .menu-arrow {
+  display: inline-flex;
+  flex: none;
+  width: 16px;
+  color: var(--body);
+}
+.menu .ico {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+.menu .menu-line {
+  flex: none;
+  height: 1px;
+  margin: var(--space-4) var(--space-6);
+  background: var(--ring);
+}
+/* Only where a second card covers the first. */
+.menu .menu-back {
+  display: none;
+}
+.menu[data-covers] > .menu-back {
+  display: flex;
+}

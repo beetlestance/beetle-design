@@ -32,6 +32,7 @@ import './styles/review-panel.css';
 import './styles/home.css';
 import './styles/organisation.css';
 import './styles/tree.css';
+import './styles/menu.css';
 import { App } from './app/App.js';
 
 const root = document.getElementById('root');
