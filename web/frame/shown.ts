@@ -39,6 +39,8 @@ function open(el: HTMLElement) {
 }
 
 export function showCells(root: ParentNode) {
+  // A cell is a column, where a `flex` written for a row (`flex: 1`) would flatten the drawing.
+  for (const el of root.querySelectorAll<HTMLElement>('[data-bd-held] > :first-child')) set(el, { flex: 'none' });
   for (const cell of root.querySelectorAll('[data-bd-cell]')) {
     const el = cell.firstElementChild;
     if (!(el instanceof HTMLElement)) continue;
