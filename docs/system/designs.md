@@ -145,7 +145,7 @@ element that moves, not a refusal. Code: `backend/src/domain/motions.ts`.
 
 In [Play](web.md#comment-inspect-and-play) a press on an element goes where it says. Code:
 `contracts/src/links.ts`, `backend/src/domain/links.ts` (checks), `web/frame/{listen,transition}.ts`,
-`web/src/features/design/usePlay.ts`, `web/src/features/prototype`, `web/preview`.
+`web/src/features/design/{usePlay,moves}.ts`, `web/src/features/prototype`, `web/preview`.
 
 - `data-go="screen"`, `data-go="screen.state"` or `data-go="back"` (the place before, in this play; a
   screen named `back` is written `back.<state>`).
@@ -162,6 +162,11 @@ In [Play](web.md#comment-inspect-and-play) a press on an element goes where it s
   project's newest version and needs what the project needs: there are no public links.
 - Refused on saving, with file and line: an unknown screen, state, motion or flow start, a repeated
   flow id, `data-move` without `data-go`. Checks have no findings about links.
+
+A design comment may keep a move it was made about: `move` with `from` and `to`, each a screen and
+state, and the `motion`, none when the link moved by none. Saving refuses one whose screens or states
+the comment's version lacks, whose motion `styles/motion.css` lacks, or whose `to` is another screen
+than the comment's. Comments without it are unchanged.
 
 What is typed on one screen is not carried to the next. `flows.json` is not a screen's difference
 between versions.

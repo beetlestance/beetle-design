@@ -1,7 +1,7 @@
 /* The side panel of Compare on variants: theme and content for every design drawn, then the
    screens and states of today's design and of every open variant, each screen saying how many
-   variants change it and whether one is picked. Changed lists the states at least one variant looks
-   different at, saying which, and the steps go through them. */
+   variants change it and whether one is picked. Changed lists the states at least one variant
+   changes, saying which, and the steps go through them. */
 import { ScreenTree } from '../../components/ScreenTree.js';
 import {
   choiceIn,
@@ -19,7 +19,7 @@ import { useReviewKeys } from '../review/useReviewKeys.js';
 import { designsOf, looksOfVariant } from './compared.js';
 import type { Direction } from './data.js';
 import { useSeen } from './sameVariants.js';
-import { changing, statesOf, variantsSaid } from './model.js';
+import { changing, movedOn, statesOf, variantsSaid } from './model.js';
 import type { VariantsView } from './useVariantsView.js';
 
 interface Props {
@@ -41,7 +41,7 @@ interface Props {
 const statesIn = ({ workspace, view, variant }: Props, screen: string) =>
   statesOf([...designsOf(workspace.design, view.compared, view.open), variant], screen);
 
-/** The open variants that look different at a place, and whether one could not be compared. */
+/** The open variants that change a place, and whether one could not be compared. */
 function changingAt({ view }: Props, screen: string, state: string | undefined) {
   const looks = view.open.map((d) => [d, looksOfVariant(view.compared, d, screen, state)] as const);
   return {
@@ -50,7 +50,7 @@ function changingAt({ view }: Props, screen: string, state: string | undefined) 
   };
 }
 
-/** A screen's states, each saying which variants look different there. */
+/** A screen's states, each saying which variants change it there. */
 function rowsOf(props: Props, screen: string): TreeState[] {
   const { view, current } = props;
   return statesIn(props, screen).map((s) => {
@@ -79,12 +79,14 @@ function changedRows(props: Props, screen: string) {
 }
 
 /** What Changed says while, and after, the variants are compared. */
-function sinceOf({ compared, open }: VariantsView) {
+function sinceOf({ compared, open }: VariantsView, today: string) {
   if (open.length === 0) return undefined;
   const all = open.map((d) => compared.get(d.id));
   return {
     label: 'today’s design',
-    said: 'Looks different from today’s design in at least one variant',
+    said: open.some((d) => movedOn(d, today))
+      ? 'Changed by at least one variant'
+      : 'Looks different from today’s design in at least one variant',
     settling: all.some((c) => !c || c.settling),
     unread: all.some((c) => c?.failed === true || [...(c?.screens.values() ?? [])].some((s) => s.unread.size > 0)),
   };
@@ -113,7 +115,7 @@ export function VariantsRail(props: Props) {
       ...changedRows(props, screen.id),
     };
   });
-  const since = sinceOf(view);
+  const since = sinceOf(view, workspace.version.id);
   const choice = choiceIn(screens, props.choice, since);
   const steps = stepsThrough(screens, choice, true);
   useReviewKeys({

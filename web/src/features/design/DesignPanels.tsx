@@ -59,6 +59,7 @@ export function DesignPanels(props: {
           inspect={inspect}
           onHide={() => reviewing.setPanel('none')}
           onComment={reviewing.readOnly ? undefined : reviewing.commentOn}
+          onGo={view.visit}
         />
       )}
       {panel === 'comments' && <DesignComments workspace={workspace} reviewing={reviewing} tabs={props.tabs} />}

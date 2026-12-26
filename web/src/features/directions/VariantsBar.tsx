@@ -11,6 +11,8 @@ import type { ReadyWorkspace } from '../design/workspace.js';
 import { liveModes, nextMode, type LiveWay } from '../review/compare/modes.js';
 import { useReviewKeys } from '../review/useReviewKeys.js';
 import type { VariantsView } from './useVariantsView.js';
+import type { Reviewing } from '../design/useReviewing.js';
+import type { Play } from '../design/usePlay.js';
 
 /** The ways of comparing, which `b` steps. Swipe and Difference need a variant to lay over. */
 function useTray(view: VariantsView) {
@@ -31,12 +33,14 @@ function useTray(view: VariantsView) {
 const off = (mode: string, why: string): Off => ({ name: `${mode}: ${why}`, why });
 
 /** What a press on a page does here, and why the other modes are off. */
-function playOf(view: VariantsView): StageBarProps['play'] {
+function playOf(view: VariantsView, reviewing: Reviewing, play: Play): StageBarProps['play'] {
   const only = 'Swipe and Difference only compare';
   const modes: Partial<Record<Mode, Off>> = view.overlay
     ? { comment: off('Comment', only), inspect: off('Inspect', only), play: off('Play', only) }
     : { inspect: off('Inspect', 'Inspect works on today’s design') };
   const onMode = (mode: Mode) => {
+    // Right after a move, a comment starts where Play is, and keeps the move.
+    if (mode === 'comment' && play.last) return reviewing.newComment();
     if (mode !== 'play') return view.run ? view.stopPlay() : view.change(toMode(mode));
     if (!view.run) view.play();
   };
@@ -51,8 +55,10 @@ export function VariantsBar(props: {
   zoom: BoardZoom;
   viewport: string;
   picks: ReactNode;
+  reviewing: Reviewing;
+  play: Play;
 }) {
-  const { workspace, view, chrome, zoom, viewport, picks } = props;
+  const { workspace, view, chrome, zoom, viewport, picks, reviewing, play } = props;
   const ways = useTray(view);
   return (
     <StageBar
@@ -61,7 +67,8 @@ export function VariantsBar(props: {
       size={{ current: viewport }}
       zoom={{ zoom, scale: zoom.shown }}
       compare={<CompareButton workspace={workspace} on onStop={view.stop} ways={ways} />}
-      play={playOf(view)}
+      play={playOf(view, reviewing, play)}
+      playing={view.run ? play : undefined}
       picks={picks}
     />
   );

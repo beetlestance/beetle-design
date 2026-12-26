@@ -6,9 +6,11 @@ import { PageCaption, sizeSaid } from '../../components/PageCaption.js';
 import { useSides } from '../sides/context.js';
 import type { Anchor, Condition, Hit, Rect } from '../../../frame/protocol.js';
 import { anchorsOf, FrameMarks, revealOf, type Marks } from './FrameMarks.js';
-import { LiveFrame, type FrameResult, type LiveFrameProps } from './LiveFrame.js';
+import { LiveFrame, type FrameResult } from './LiveFrame.js';
 import { InspectOverlay } from './InspectOverlay.js';
 import type { Inspecting } from './useInspect.js';
+import type { Play } from './usePlay.js';
+import { replayOf } from './moves.js';
 import { drawingOf, stateName, type Design, type Drawing, type Look } from './model.js';
 import { useFit } from './useFit.js';
 import type { BoardZoom } from './useBoardZoom.js';
@@ -70,10 +72,12 @@ function NotLoading({ reason, onRetry }: { reason: string | null; onRetry: (() =
   );
 }
 
-function Caption(props: { workspace: ReadyWorkspace; what: string }) {
-  const { workspace, what } = props;
+function Caption(props: { workspace: ReadyWorkspace; what: string; hidden: boolean }) {
+  const { workspace, what, hidden } = props;
   const { older, updated } = workspace;
   const { both } = useSides();
+  // In full screen the page is all there is.
+  if (hidden) return null;
   return (
     <PageCaption
       what={what}
@@ -110,14 +114,36 @@ const inspectLinks = (inspect: Inspecting | undefined) =>
     onDetail: inspect.setDetail,
   };
 
-/** Another try draws the page again in a new frame. */
-function useAttempts(onAgain: () => void) {
+/** What the frame is given for Play, before Inspect's own. */
+const playLinks = (props: { play: Play; look: Look; onEscape: (() => void) | undefined }, design: Design) => ({
+  play: props.play,
+  replay: replayOf(design, props.play, props.look),
+  onEscape: props.onEscape,
+});
+
+/** What the frame answered. Another try draws the page again in a new frame. */
+function useAnswer() {
+  const [result, setResult] = useState<FrameResult>();
+  const [rects, setRects] = useState<Record<string, Rect[]>>({});
   const [attempt, setAttempt] = useState(0);
   const again = () => {
-    onAgain();
+    setResult(undefined);
     setAttempt(attempt + 1);
   };
-  return { attempt, again };
+  return { result, setResult, rects, setRects, attempt, again };
+}
+
+/** The scale the page is drawn at, told as a percentage; in full screen it fills the window, whatever
+    the zoom. */
+function useScale(
+  { width, height }: Viewport,
+  { zoom, full, onScale }: { zoom: BoardZoom; full: boolean; onScale: (percent: number) => void },
+) {
+  const { ref, ...fit } = useFit(width, height);
+  const scale = full ? fit.filled : zoom.scaleOf(fit);
+  const percent = Math.round(scale * 100);
+  useEffect(() => onScale(percent), [percent, onScale]);
+  return { ref, scale };
 }
 
 export function ReviewStage(props: {
@@ -131,7 +157,11 @@ export function ReviewStage(props: {
   zoom: BoardZoom;
   onScale: (scale: number) => void;
   onOpened: (id: string | null) => void;
-  play: LiveFrameProps['play'];
+  play: Play;
+  /** Escape pressed in a page that runs, with nothing open in it. */
+  onEscape: (() => void) | undefined;
+  /** The page alone, as large as the window takes it. */
+  full: boolean;
   /** Pins and outlines over the page; undefined while it runs. */
   marks: Marks | undefined;
   onPick: (hit: Hit | null) => void;
@@ -141,21 +171,16 @@ export function ReviewStage(props: {
   /** Inspect, while it is on. */
   inspect?: Inspecting | undefined;
 }) {
-  const { workspace, look, viewport, said, zoom, onScale, onOpened, marks, onPick, onSelect, onElements, inspect } =
-    props;
-  const { ref, ...fit } = useFit(viewport.width, viewport.height);
-  const scale = zoom.scaleOf(fit);
-  const [result, setResult] = useState<FrameResult>();
-  const [rects, setRects] = useState<Record<string, Rect[]>>({});
+  const { workspace, look, viewport, said, onOpened, marks, onPick, onSelect, onElements, inspect } = props;
+  const { ref, scale } = useScale(viewport, props);
+  const { result, setResult, rects, setRects, attempt, again } = useAnswer();
   const drawing = drawingOf(workspace.design, look);
   const failed = failureOf(drawing, result);
-  const percent = Math.round(scale * 100);
-  const { attempt, again } = useAttempts(() => setResult(undefined));
-  useEffect(() => onScale(percent), [percent, onScale]);
   return (
     <div className="dz-fit" ref={ref}>
       <figure className="dz-fig" style={{ width: viewport.width * scale }}>
         <Caption
+          hidden={props.full}
           workspace={workspace}
           what={captionOf(workspace.design, look, viewport, { said, conditions: props.conditions })}
         />
@@ -174,7 +199,7 @@ export function ReviewStage(props: {
               title={`${look.screen.title}, ${stateName(look.state.id)}, live design`}
               onResult={setResult}
               onOpened={onOpened}
-              play={props.play}
+              {...playLinks(props, workspace.design)}
               anchors={anchorsIn(marks, inspect)}
               reveal={revealOf(marks)}
               {...inspectLinks(inspect)}

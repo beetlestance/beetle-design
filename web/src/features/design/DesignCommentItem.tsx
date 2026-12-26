@@ -13,6 +13,7 @@ import { PartName } from '../../components/PartName.js';
 import { resolving } from '../../components/resolved.js';
 import { when } from '../home/when.js';
 import { percent, tagOf } from './elements.js';
+import { MoveLine } from './MoveLine.js';
 import { useDesignFiles } from './data.js';
 import { titleOf } from './model.js';
 import { onPart, partName } from './partName.js';
@@ -248,6 +249,7 @@ export function DesignCommentItem(props: ItemProps) {
           <CopyLink {...props} />
         </span>
       </div>
+      {c.move && <MoveLine design={workspace.design} move={c.move} play={reviewing.play} />}
       <OnPart {...props} />
       {placed.lacks && !workspace.direction && <ThenPicture project={workspace.project} comment={c} />}
       {editing && isUnfixed(c) ? (

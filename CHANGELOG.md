@@ -3,6 +3,26 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
+## 0.52.0
+
+- While Play is on, the bottom bar has Back, Restart, the design's flows and Full screen; after a
+  press moved from one screen or state to another, also Replay and a speed (1×, ½×, ¼×). Keys `u`,
+  `o`, `y` and `m`. Full screen is the page alone with Back and the way out. Escape now leaves full
+  screen, then closes what a press opened, then leaves Play. The same bar plays a variant alone in
+  Compare variants, where links now work.
+- A comment started right after a move keeps it (`move`: from, to and motion) and says it, with a way
+  to see it again. The API, MCP, CLI and handoff answers carry it. No database migration; an earlier
+  release does not understand a comment with a move, so do not go back to one after making such.
+- Single-key shortcuts work in Play with the focus in the page too.
+- In a narrow window the bar leaves out the surround and then the zoom choices while Play is on, to
+  stay in one row.
+- Inspect's **Goes to** row opens the place.
+- From 1240 to 1440 px the bottom bar starts further left, to make room.
+- Compare variants no longer lists as a variant's what only today's design added, removed or changed
+  since the variant began. A variant changes a state when it draws it differently from the version it
+  began from; "N variants" counts the same way. Where today's design has moved on, "Same here" reads
+  "Not changed here".
+
 ## 0.51.0
 
 - Approve in a design's Review approves only the state on view, not every state of its screen. Each

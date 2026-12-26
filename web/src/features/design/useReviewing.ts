@@ -10,6 +10,8 @@ import { useResolvedPin } from '../../components/resolved.js';
 import { decisionFor } from './decision.js';
 import type { Marks } from './FrameMarks.js';
 import type { ScreenDef, StateDef } from './model.js';
+import type { Move } from './moves.js';
+import type { Play } from './usePlay.js';
 import { onPart, partName } from './partName.js';
 import { isResolved, isUnfixed, placedIn, type Placed } from './places.js';
 import { useDesignReview, useReviewWrites } from './reviewData.js';
@@ -22,6 +24,8 @@ export interface Draft {
   screen: string;
   /** Undefined until a press on the frame or the element list says which. */
   hit: Hit | undefined;
+  /** The move it was started after, while playing: it keeps that. */
+  move?: Move | undefined;
 }
 
 export interface Looked {
@@ -29,6 +33,8 @@ export interface Looked {
   state: StateDef;
   run: boolean;
   inspect?: boolean;
+  /** Play, where the view has it: the last move, and showing one again. */
+  play?: Play | undefined;
   look: { skin: { id: string }; viewport: { id: string }; profile: { id: string } };
 }
 
@@ -92,8 +98,13 @@ function useSelected(project: string, at: Looked, host: Host | undefined) {
   const [params, change] = useQueryChange();
   const [search] = useSearchParams();
   const navigate = useNavigate();
-  const select = ({ comment, spot, lacks }: Placed, panel: Panel = 'comments') => {
-    const next: Change = { comment: comment.id, state: spot.state, panel: lacks === 'screen' ? 'gone' : panel };
+  const select = ({ comment, spot, lacks }: Placed, panel: Panel = 'comments', also: Change = {}) => {
+    const next: Change = {
+      ...also,
+      comment: comment.id,
+      state: spot.state,
+      panel: lacks === 'screen' ? 'gone' : panel,
+    };
     if (lacks === 'screen' || spot.screen === at.screen.id) return change(lacks ? { ...next, state: undefined } : next);
     if (host) return host.goTo(spot.screen, next);
     void navigate(screenPath(project, spot.screen) + carried(search, next));
@@ -124,26 +135,30 @@ const marksOf = (
   boxes: [],
 });
 
-function useDraft(screen: string, hidden: boolean) {
+function useDraft(screen: string, { run, inspect }: Pick<Looked, 'run' | 'inspect'>) {
   const [draft, setDraft] = useState<Draft>();
-  // A draft belongs to the screen it was started on; Run and Inspect hide it.
+  // A draft belongs to the screen it was started on; Run and Inspect hide it, but for one that was
+  // started in Run, after a move.
+  const hidden = inspect === true || (run && draft?.move === undefined);
   const current = draft?.screen === screen && !hidden ? draft : undefined;
   const [missed, setMissed] = useState(false);
   return {
     draft: current,
     missed,
-    start: (hit?: Hit) => {
+    start: (hit?: Hit, move?: Move) => {
       setMissed(false);
-      setDraft({ screen, hit });
+      setDraft({ screen, hit, move });
     },
     close: () => setDraft(undefined),
     pick: (hit: Hit | null) => {
       setMissed(hit === null);
-      if (hit) setDraft({ screen, hit });
+      if (hit) setDraft({ screen, hit, move: draft?.move });
     },
     choose: (anchor: Anchor) => current && setDraft({ ...current, hit: { ...anchor, fx: 0.5, fy: 0.5 } }),
   };
 }
+
+const LEFT_PLAY: Change = { run: undefined, back: undefined };
 
 const NOT_LOADING = 'This state does not load, so it cannot be approved.';
 
@@ -234,9 +249,11 @@ export function useReviewing(workspace: ReadyWorkspace, at: Looked, host?: Host,
   const comments = useComments(workspace, { screen, state: at.state.id }, enabled);
   const pinned = useResolvedPin();
   const { selected, select } = useSelected(project, at, host);
+  const writing = useDraft(screen, at);
+  /** A comment being written on a paused move of Play: the page takes it as in Comment. */
+  const composing = at.run && writing.draft !== undefined;
   // In Run the page is live, and in Inspect a press is Inspect's: neither shows pins.
-  const bare = at.run || at.inspect === true;
-  const writing = useDraft(screen, bare);
+  const bare = (at.run && !composing) || at.inspect === true;
   const approval = useApproval(workspace, at, comments);
   const { readOnly, writes } = approval;
   const own = usePanel();
@@ -250,7 +267,11 @@ export function useReviewing(workspace: ReadyWorkspace, at: Looked, host?: Host,
   const [, change] = useQueryChange();
   // From another mode, the comment key goes back to commenting.
   const newComment = () => {
-    if (bare) change({ run: undefined, inspect: undefined });
+    // In full screen there is no box to write in.
+    if (at.play?.full) return;
+    const move = at.run ? at.play?.last : undefined;
+    if (move && !readOnly) writing.start(undefined, move);
+    else if (bare) change({ run: undefined, inspect: undefined });
     else if (!readOnly) writing.start();
   };
 
@@ -263,7 +284,7 @@ export function useReviewing(workspace: ReadyWorkspace, at: Looked, host?: Host,
   const toggle = (panel: Panel) => shown.setPanel(!at.inspect && shown.panel === panel ? 'none' : panel);
 
   const send = async (text: string) => {
-    const hit = writing.draft?.hit;
+    const { hit, move } = writing.draft ?? {};
     if (!hit) return;
     try {
       const comment = await writes.add.mutateAsync({
@@ -273,9 +294,11 @@ export function useReviewing(workspace: ReadyWorkspace, at: Looked, host?: Host,
         element: { file: hit.file, id: hit.id, fx: hit.fx, fy: hit.fy },
         look: seenAt(at),
         text,
+        ...(move && { move }),
       });
       writing.close();
-      select(placedIn(design, comment), shown.panel === 'none' ? 'none' : 'comments');
+      // Sent from Play, the comment is read in Comment.
+      select(placedIn(design, comment), shown.panel === 'none' ? 'none' : 'comments', at.run ? LEFT_PLAY : {});
     } catch {
       // The mutation keeps the error, which the panel or the comment box shows.
     }
@@ -290,6 +313,8 @@ export function useReviewing(workspace: ReadyWorkspace, at: Looked, host?: Host,
     ...shown,
     close,
     newComment,
+    composing,
+    play: at.play,
     commentOn,
     toggle,
     inspecting: at.inspect === true,

@@ -116,6 +116,57 @@ export const designReviewResponseSchema = {
               }
             }
           },
+          "move": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "from",
+              "to"
+            ],
+            "description": "Made while playing, right after a press moved the page: where it came from, where it went and the motion of styles/motion.css it moved by, none when it has none.",
+            "properties": {
+              "from": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "screen",
+                  "state"
+                ],
+                "properties": {
+                  "screen": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"
+                  },
+                  "state": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"
+                  }
+                }
+              },
+              "to": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "screen",
+                  "state"
+                ],
+                "properties": {
+                  "screen": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"
+                  },
+                  "state": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"
+                  }
+                }
+              },
+              "motion": {
+                "type": "string",
+                "pattern": "^-?[A-Za-z_][A-Za-z0-9_-]{0,63}$"
+              }
+            }
+          },
           "text": {
             "type": "string",
             "minLength": 1,
