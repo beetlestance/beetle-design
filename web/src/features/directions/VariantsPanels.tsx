@@ -1,5 +1,5 @@
 /* The right panel of Compare on variants: the comments, or the findings, of the variant in focus on
-   this screen. Approve keeps its place at the foot, off: a screen is approved in Review. */
+   this screen. Approve keeps its place at the foot, off: a variant is not approved. */
 import type { Anchor } from '../../../frame/protocol.js';
 import { useReadOnly } from '../../app/account.js';
 import { ApprovingContext, type Approving } from '../../components/ApproveFoot.js';
@@ -14,7 +14,7 @@ import type { ReadyWorkspace } from '../design/workspace.js';
 
 const nothing = () => undefined;
 
-const OFF: Approving = { why: 'Leave Compare to approve this screen', onApprove: nothing, onUndo: nothing };
+const OFF: Approving = { why: 'Variants are not approved. Pick one first.', onApprove: nothing, onUndo: nothing };
 
 export function VariantsPanels(props: {
   /** The focused variant's. */

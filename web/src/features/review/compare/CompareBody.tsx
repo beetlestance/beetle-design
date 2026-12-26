@@ -3,6 +3,7 @@
 import type { ReactNode } from 'react';
 import type { Case, ReviewModel, Shot } from '../model.js';
 import { StageNote } from '../Stage.js';
+import { Message } from '../../../components/Message.js';
 import type { ViewPrefs } from '../useViewPrefs.js';
 import { CompareNote, RemovedStage } from './CompareNotes.js';
 import { CompareStage } from './CompareStage.js';
@@ -33,12 +34,19 @@ function Removed(props: CompareBodyProps) {
   if (!entry)
     return (
       <StageNote surround={prefs.surround}>
-        <p className="stage-title">
-          No removed capture <code>{compare.link.removed}</code> since {cmp.labels.before}
-        </p>
-        <button type="button" className="btn" onClick={onLeaveRemoved}>
-          Back to the case
-        </button>
+        <Message
+          art="notfound"
+          title={`No removed capture since ${cmp.labels.before}`}
+          actions={
+            <button type="button" className="btn" onClick={onLeaveRemoved}>
+              Back to the case
+            </button>
+          }
+        >
+          <p>
+            <code>{compare.link.removed}</code> is not one this comparison removed.
+          </p>
+        </Message>
       </StageNote>
     );
   const title = before.data?.caseById(entry.case)?.title ?? entry.case;

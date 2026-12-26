@@ -6,8 +6,8 @@ import { Dialog } from '../../components/Dialog.js';
 import { tip } from '../../components/HoverLabel.js';
 import { Picker } from '../../components/Picker.js';
 import { CopyBox } from './CopyBox.js';
-import { UploadWay } from './UploadWay.js';
-import type { BundleUpload } from './upload/useBundleUpload.js';
+import { UploadSent, UploadWay } from './UploadWay.js';
+import { busy, type BundleUpload } from './upload/useBundleUpload.js';
 
 export function AddProjectButton({ onClick }: { onClick: () => void }) {
   return (
@@ -79,8 +79,12 @@ interface Props {
   organisation: Organisation | undefined;
 }
 
-/** Escape or × closes it and puts focus back on Add project; an upload carries on and stays under
-    Uploads. Playwright output picked here replaces it with the import dialog, in the same render, so
+/** Once a file is chosen the dialog is about it alone, until what became of it has been closed. */
+const sent = ({ state, unseen }: BundleUpload) =>
+  busy(state) || (unseen && (state.step === 'published' || state.step === 'failed'));
+
+/** Escape or × closes it and puts focus back on Add project; an upload carries on in the uploads
+    panel. Playwright output picked here replaces it with the import dialog, in the same render, so
     only one dialog holds the page inert at a time. */
 export function AddProjectDialog({ upload, open, onClose, organisation }: Props) {
   const importing = upload.dialog.state !== null;
@@ -90,20 +94,25 @@ export function AddProjectDialog({ upload, open, onClose, organisation }: Props)
   const titleId = useId();
   const close = useRef<HTMLButtonElement>(null);
   if (!open || importing) return null;
+  const one = sent(upload);
+  const shut = () => {
+    if (!busy(upload.state)) upload.acknowledge();
+    onClose();
+  };
   return (
     <Dialog
-      wide
-      className="add-dialog"
+      wide={!one}
+      className={one ? 'add-sent' : 'add-dialog'}
       labelledBy={titleId}
       canClose
-      onClose={onClose}
+      onClose={shut}
       initialFocus={close}
       returnFocus={() => document.querySelector<HTMLElement>('.add-project')}
     >
       <div className="sheet-head">
         <div>
           <h2 id={titleId}>Add project</h2>
-          {organisation && <p className="add-into">Goes into {organisation.name}.</p>}
+          {organisation && !one && <p className="add-into">Goes into {organisation.name}.</p>}
         </div>
         <button
           ref={close}
@@ -111,16 +120,20 @@ export function AddProjectDialog({ upload, open, onClose, organisation }: Props)
           className="icon-btn sheet-close"
           aria-label="Close"
           {...tip('Close (Escape)')}
-          onClick={onClose}
+          onClick={shut}
         >
           <span aria-hidden="true">×</span>
         </button>
       </div>
-      <div className="ways">
-        <AgentWay />
-        <CommandWay organisation={organisation?.id} />
-        <UploadWay upload={upload} />
-      </div>
+      {one ? (
+        <UploadSent upload={upload} onClose={shut} />
+      ) : (
+        <div className="ways">
+          <AgentWay />
+          <CommandWay organisation={organisation?.id} />
+          <UploadWay upload={upload} />
+        </div>
+      )}
     </Dialog>
   );
 }

@@ -16,13 +16,10 @@ export interface Removing {
   opener: HTMLElement;
 }
 
-const REVISIONS =
-  'every revision, its review with all decisions and comments, and its uploads. Screenshots and thumbnails that no other project uses are deleted too.';
-
 function contentsOf({ kind, latest }: Project): string {
-  if (kind !== 'design') return REVISIONS;
-  if (!latest) return 'its design files and every version of them.';
-  return `its design files and every version of them, and its implementation: ${REVISIONS}`;
+  if (kind !== 'design') return 'its revisions, screenshots, comments and decisions.';
+  if (!latest) return 'its designs, comments and decisions.';
+  return 'its revisions, screenshots, designs, comments and decisions.';
 }
 
 export function RemoveProject({ removing, onClose }: { removing: Removing; onClose: () => void }) {

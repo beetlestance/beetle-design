@@ -208,12 +208,16 @@ export function Sort(props: Asked & { onSorted: (entry: DesignSorted, stayed: bo
 /** For a finding that is sorted already, such as one a link opens. */
 export function SortedAs(props: { project: string; entry: DesignSorted; readOnly: boolean; onUndone: () => void }) {
   const { project, entry, readOnly, onUndone } = props;
-  const { people } = useDesignReview(project).data ?? {};
+  const { people, comments = [] } = useDesignReview(project).data ?? {};
+  // A bug's comment, by its number on the screen.
+  const mine = comments.filter((c) => c.screen === entry.screen);
+  const comment = mine.find((c) => c.id === entry.comment);
   const { unsort, undo } = useReviewWrites(project);
   return (
     <div className="bk-sort">
       <p className="bk-say">
-        Sorted by {personOf(people, entry.by).name}: <b>{ANSWERS[entry.choice]}</b>. {entry.says}
+        Sorted by {personOf(people, entry.by).name}: <b>{ANSWERS[entry.choice]}</b>.
+        {comment && ` Comment ${mine.indexOf(comment) + 1}, ${comment.status}.`} {entry.says}
         {entry.browser && ` Seen in ${entry.browser}.`}
       </p>
       {!readOnly && (

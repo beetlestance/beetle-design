@@ -73,18 +73,17 @@ function NeedsOwner({ people }: { people: Owners }) {
   const names = people.map((p) => named(p).name);
   const who = new Intl.ListFormat('en-GB').format(names);
   return (
-    <p>
+    <p className="up-problem">
       Only the Owner can move this project. {who} {names.length === 1 ? 'is' : 'are'} Admin of this project alone, and a
       move removes that.
     </p>
   );
 }
 
-/** What pressing Move will do, or why it cannot be pressed. */
-function Outcome({ move, needsOwner }: { move?: ProjectMoveResponse | undefined; needsOwner: Owners }) {
+/** What pressing Move will do. */
+function Outcome({ move }: { move?: ProjectMoveResponse | undefined }) {
   // With local access there are no people whose access could change.
   const people = useAccount().data?.access !== 'local';
-  if (needsOwner.length > 0) return <NeedsOwner people={needsOwner} />;
   return (
     <>
       {people && move && <Changes move={move} />}
@@ -122,28 +121,38 @@ export function MoveProject({ moving, onClose }: { moving: Moving; onClose: () =
   const { busy, problem, submit } = useConfirm(moving, target, onClose);
   const first = useRef<HTMLDivElement>(null);
   const needsOwner = move.data?.needsOwner ?? [];
+  // A move nobody here may make offers no choice and no Move: it says why, and closes.
+  const blocked = needsOwner.length > 0;
   return (
     <AccessSheet
-      title={`Move ${project.name} to another organisation`}
-      confirm="Move project"
+      title={blocked ? `Move ${project.name}` : `Move ${project.name} to another organisation`}
+      confirm={blocked ? undefined : 'Move project'}
       busy={busy}
-      incomplete={!move.data || needsOwner.length > 0}
+      incomplete={!move.data}
       problem={problem || (move.error ? problemOf(move.error) : '')}
       initialFocus={first}
       returnFocus={() => (opener.isConnected ? opener : document.getElementById('projects-title'))}
       onSubmit={() => void submit()}
       onClose={onClose}
     >
-      <div className="ac-field" ref={first} tabIndex={-1}>
-        <span className="ac-label">Move to</span>
-        <Picker
-          label="Move to"
-          value={target}
-          options={targets.map((o) => ({ value: o.id, name: o.name }))}
-          onPick={setTarget}
-        />
-      </div>
-      <Outcome move={move.data} needsOwner={needsOwner} />
+      {blocked ? (
+        <div ref={first} tabIndex={-1}>
+          <NeedsOwner people={needsOwner} />
+        </div>
+      ) : (
+        <>
+          <div className="ac-field" ref={first} tabIndex={-1}>
+            <span className="ac-label">Move to</span>
+            <Picker
+              label="Move to"
+              value={target}
+              options={targets.map((o) => ({ value: o.id, name: o.name }))}
+              onPick={setTarget}
+            />
+          </div>
+          <Outcome move={move.data} />
+        </>
+      )}
     </AccessSheet>
   );
 }

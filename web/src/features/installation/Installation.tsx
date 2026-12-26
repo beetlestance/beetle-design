@@ -6,6 +6,8 @@ import { Chrome } from '../../components/Chrome.js';
 import { Segment } from '../../components/Segment.js';
 import { SignIn } from '../../components/SignIn.js';
 import { SetRow } from '../../components/SetRow.js';
+import { Message } from '../../components/Message.js';
+import { NetworkOnly, NOBODY_TO_LET_IN } from '../../components/NetworkOnly.js';
 import { ConnectAgent } from '../../components/ConnectAgent.js';
 import { ApiError } from '../../app/api.js';
 import { signInCode, useAccount } from '../../app/account.js';
@@ -31,9 +33,6 @@ function Access({ facts }: { facts: Facts }) {
     <SetRow label="Access">
       <b>Local</b> · this machine only, <code>{facts.origin}</code>
       <p className="dim">
-        No sign-in on this machine: anyone at the machine is the owner. Comments and decisions are signed <b>Owner</b>.
-      </p>
-      <p className="dim">
         To open Beetle Design from other machines, set <code>BEETLE_DESIGN_ACCESS=network</code> and an OpenID Connect
         provider in <code>.env</code>.
       </p>
@@ -48,10 +47,7 @@ function Provider({ provider }: { provider: NonNullable<Facts['provider']> }) {
       <p className="dim">
         <code>{provider.issuer}</code> · client <code>{provider.clientId}</code>
       </p>
-      <p className="dim">
-        Nobody has a password here. Whoever it lets sign in appears in Members, with no access until an Admin gives a
-        role.
-      </p>
+      <p className="dim">Nobody has a password here. Everyone signs in with it; each needs a verified email.</p>
     </SetRow>
   );
 }
@@ -75,8 +71,7 @@ function Owner({ facts }: { facts: Facts }) {
         </div>
       </div>
       <p className="dim">
-        Tied to the provider account, not the email. Changing <code>BEETLE_DESIGN_OIDC_OWNER_EMAIL</code> later does not
-        move ownership. The owner cannot be removed or given another role.
+        Tied to the provider account, not the email. The owner cannot be removed or given another role.
       </p>
     </SetRow>
   );
@@ -117,6 +112,9 @@ function General({ facts }: { facts: Facts }) {
     <div className="hp-list settings">
       <Access facts={facts} />
       {facts.provider && <Provider provider={facts.provider} />}
+      {facts.access !== 'network' && (
+        <SetRow label="Sign-in">No sign-in on this machine: anyone at the machine is the owner.</SetRow>
+      )}
       <Owner facts={facts} />
       <Screenshots facts={facts} />
       <ConnectAgent origin={facts.origin} createToken={<Link to="/installation?tab=tokens">Create a token</Link>} />
@@ -145,33 +143,17 @@ function useTab() {
 
 function MembersTab({ facts }: { facts: Facts }) {
   const owner = useAccount().data?.role === 'owner';
-  if (facts.access !== 'network')
-    return (
-      <div className="hp-list settings">
-        <SetRow label="Members">
-          <b>Network only</b>
-          <p className="dim">
-            On a local installation only this machine opens Beetle Design, so there is nobody to let in. People sign in
-            with the OpenID Connect provider that network access uses.
-          </p>
-        </SetRow>
-      </div>
-    );
+  if (facts.access !== 'network') return <NetworkOnly>{NOBODY_TO_LET_IN}</NetworkOnly>;
   return <Members owner={owner} provider={facts.provider?.host ?? 'the provider'} />;
 }
 
 function ServicesTab({ facts }: { facts: Facts }) {
   if (facts.access !== 'network')
     return (
-      <div className="hp-list settings">
-        <SetRow label="Service accounts">
-          <b>Network only</b>
-          <p className="dim">
-            A service account is a machine identity from the OpenID Connect provider that network access uses. On this
-            machine, give scripts and agents a token.
-          </p>
-        </SetRow>
-      </div>
+      <NetworkOnly>
+        A service account is a machine identity from the OpenID Connect provider that network access uses. On this
+        machine, give scripts and agents a token.
+      </NetworkOnly>
     );
   return <ServiceAccounts />;
 }
@@ -202,9 +184,27 @@ function Tabs({ facts }: { facts: Facts }) {
   );
 }
 
-/** Why the page could not be read: the installation's own refusal (only the owner may), else unreachable. */
-const failureOf = (error: unknown) =>
-  error instanceof ApiError && error.status === 403 ? error.message : 'Beetle Design is not answering';
+const isRefused = (error: unknown) => error instanceof ApiError && error.status === 403;
+
+/** Someone who does not run the installation opened its address. */
+function Refused() {
+  return (
+    <Message
+      art="noaccess"
+      title="No access to this installation"
+      actions={
+        <Link className="btn" to="/">
+          Back to Home
+        </Link>
+      }
+    >
+      <p>Only the Owner and Admins manage it.</p>
+    </Message>
+  );
+}
+
+const whereOf = (facts: Facts) =>
+  facts.access === 'network' ? new URL(facts.origin).host : 'local, this machine only';
 
 /** The Installation page (decision 022), for the Owner and Admins: how people reach it, how agents
     connect and browser sessions; who has which role; the service accounts and access tokens; and the audit list. */
@@ -214,30 +214,32 @@ export function Installation() {
   const signIn = signInCode(query.error);
   if (signIn)
     return (
-      <Chrome>
+      <Chrome docs={false}>
         <main className="page">
           <SignIn ended={signIn === 'session_ended'} />
         </main>
       </Chrome>
     );
-  const where = facts && (facts.access === 'network' ? new URL(facts.origin).host : 'local, this machine only');
+  const where = facts && whereOf(facts);
+  const refused = isRefused(query.error);
   const retry = (
     <button type="button" className="btn ghost" onClick={() => void query.refetch()}>
       Retry
     </button>
   );
   return (
-    <Chrome account={facts?.access === 'network'}>
+    <Chrome account={facts?.access === 'network' || refused}>
       <main className="page installation">
         <div className="home-head">
           <h1>Installation</h1>
           {where && <span className="quiet">{where}</span>}
         </div>
         {facts && <Tabs facts={facts} />}
+        {refused && <Refused />}
       </main>
-      {query.isError && (
+      {query.isError && !refused && (
         <Banner tone="fail" action={retry}>
-          {failureOf(query.error)}
+          Beetle Design is not answering
         </Banner>
       )}
     </Chrome>

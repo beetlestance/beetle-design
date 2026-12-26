@@ -322,15 +322,24 @@
   border-radius: var(--r-lg);
   font-size: var(--font-size-13);
 }
-.composer-head,
 .composer-foot {
   display: flex;
   align-items: center;
   gap: var(--space-8);
 }
-.composer-head label {
+.rv-composer h2 {
+  margin: 0;
+  font-size: var(--font-size-14);
+}
+.composer-at {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  margin: 0;
+  color: var(--body);
+}
+.composer-at span {
   flex: 1;
-  font-weight: var(--weight-strong);
 }
 .composer-foot {
   justify-content: flex-end;

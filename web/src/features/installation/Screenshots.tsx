@@ -59,7 +59,7 @@ function Choices(props: { choice: Keeping; kept: number; onPick: (keep: Keeping)
         <input type="radio" name="keep" checked={choice === 'newest'} onChange={() => onPick('newest')} />
         <span>
           The newest {kept} versions of each project
-          <span className="dim">And always any version that an unresolved comment or an approval refers to.</span>
+          <span className="dim">And always any version that an open comment or an approval refers to.</span>
         </span>
       </label>
       <label className="ac-check">

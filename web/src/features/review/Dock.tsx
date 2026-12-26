@@ -23,6 +23,8 @@ interface DockProps {
   onPrefs: (change: Partial<ViewPrefs>) => void;
   onShot: (shot: Shot) => void;
   onFocus: () => void;
+  /** Focus mode is on: its button is pressed, and pressing it again leaves. */
+  focused?: boolean | undefined;
   /** Unpinned and not wanted: the dock hides, leaving a handle, until hovered, focused or woken. */
   awake: boolean;
   /** Shows the hidden dock for a moment: a touch on it, which has no hover. */
@@ -278,15 +280,17 @@ export function IdleDock({ prefs }: { prefs: ViewPrefs }) {
 export function FocusAndPin({
   pinned,
   onFocus,
+  focused,
   onPrefs,
-}: { pinned: boolean; onFocus: () => void } & Pick<DockProps, 'onPrefs'>) {
+}: { pinned: boolean; onFocus: () => void } & Pick<DockProps, 'onPrefs' | 'focused'>) {
   return (
     <span className="dock-pair">
       <button
         type="button"
         className="icon-btn"
         aria-label="Focus mode"
-        {...tip('Focus mode (f): the screenshot only')}
+        aria-pressed={focused === true}
+        {...tip(focused ? 'Leave focus mode (f or Escape)' : 'Focus mode (f): the screenshot only')}
         onClick={onFocus}
       >
         <Icon name="focus" />
@@ -379,7 +383,9 @@ function DockControls(props: Omit<DockProps, 'model' | 'awake'> & { model: Revie
         panel: props.onPanel && <PanelButton shown={props.panelShown} onToggle={props.onPanel} />,
         size: on && <SizeChoices {...on} />,
         ...lookGroups(props),
-        view: <FocusAndPin pinned={prefs.dock === 'pinned'} onFocus={onFocus} onPrefs={onPrefs} />,
+        view: (
+          <FocusAndPin pinned={prefs.dock === 'pinned'} focused={props.focused} onFocus={onFocus} onPrefs={onPrefs} />
+        ),
         compare: <CompareGroup {...props} boards={boards} />,
         // A press on a screenshot always comments.
         play: <Modes mode="comment" onMode={noop} off={PICTURES} />,

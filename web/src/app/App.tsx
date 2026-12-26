@@ -10,6 +10,7 @@ import { Home } from '../features/home/Home.js';
 import { Installation } from '../features/installation/Installation.js';
 import { OrganisationPage } from '../features/organisation/OrganisationPage.js';
 import { RefusedUpload } from '../features/home/RefusedUpload.js';
+import { Uploads } from '../features/home/upload/Uploads.js';
 import { SignInUnavailable } from '../features/home/SignInUnavailable.js';
 import { Review } from '../features/review/Review.js';
 import { TokensPage } from '../features/tokens/TokensPage.js';
@@ -34,7 +35,9 @@ function Gate() {
   return (
     <>
       <div className="gate" hidden={held}>
-        <Outlet />
+        <Uploads>
+          <Outlet />
+        </Uploads>
       </div>
       {held && <TooSmall />}
     </>

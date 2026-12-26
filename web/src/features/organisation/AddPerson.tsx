@@ -73,6 +73,17 @@ function RoleSeg({ role, owner, onRole }: { role: Choice; owner: boolean; onRole
   );
 }
 
+function RoleFor(props: Parameters<typeof RoleSeg>[0] & Parameters<typeof ProjectRoles>[0]) {
+  return (
+    <>
+      <RoleSeg role={props.role} owner={props.owner} onRole={props.onRole} />
+      {props.role === 'chosen' && (
+        <ProjectRoles projects={props.projects} picks={props.picks} owner={props.owner} onPicks={props.onPicks} />
+      )}
+    </>
+  );
+}
+
 function FromList(props: AddProps) {
   const search = useRef<HTMLInputElement>(null);
   const [wanted, setWanted] = useState('');
@@ -109,8 +120,17 @@ function FromList(props: AddProps) {
       {known && found.length === 0 && (
         <p className="dim">{wanted ? 'Nobody matches.' : 'Everyone who has signed in is here already.'}</p>
       )}
-      <RoleSeg role={role} owner={props.owner} onRole={setRole} />
-      {role === 'chosen' && <ProjectRoles projects={projects} picks={picks} owner={props.owner} onPicks={setPicks} />}
+      {/* A role is asked once there is somebody to give it. */}
+      {picked && (
+        <RoleFor
+          role={role}
+          owner={props.owner}
+          onRole={setRole}
+          projects={projects}
+          picks={picks}
+          onPicks={setPicks}
+        />
+      )}
     </AddSheet>
   );
 }

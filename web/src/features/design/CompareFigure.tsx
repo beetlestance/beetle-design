@@ -1,9 +1,25 @@
 /* One side of Compare: a version's page, live, with the selected element outlined. */
 import { useEffect, useEffectEvent, useState } from 'react';
 import type { Anchor, Measured, Rect } from '../../../frame/protocol.js';
+import { Message } from '../../components/Message.js';
 import { FrameMarks } from './FrameMarks.js';
 import { LiveFrame, type FrameResult } from './LiveFrame.js';
 import { drawingOf, type Design, type Look } from './model.js';
+
+/** Why a side has no page: a screen the version lacks is said in the page's place. */
+function Failed({ reason, absent }: { reason: string | null; absent: boolean }) {
+  if (!absent)
+    return (
+      <p className="dz-failnote" role="alert">
+        {reason}
+      </p>
+    );
+  return (
+    <div className="dz-failed stage-note">
+      <Message small title={reason} />
+    </div>
+  );
+}
 
 export function CompareFigure(props: {
   label: string;
@@ -34,7 +50,7 @@ export function CompareFigure(props: {
         <span className="dz-cap">{label}</span>
         <span className="dz-live">{note}</span>
       </figcaption>
-      <div className="dz-fw" data-w={viewport.width} style={size}>
+      <div className={look ? 'dz-fw' : 'dz-fw is-failed'} data-w={viewport.width} style={size}>
         {drawing.ok && (
           <LiveFrame
             payload={drawing.payload}
@@ -58,11 +74,7 @@ export function CompareFigure(props: {
             height={viewport.height}
           />
         )}
-        {failed !== undefined && (
-          <p className="dz-failnote" role="alert">
-            {failed}
-          </p>
-        )}
+        {failed !== undefined && <Failed reason={failed} absent={!look} />}
       </div>
     </figure>
   );

@@ -23,6 +23,8 @@ import { labelOfId } from './versions.js';
 import { carried, screenPath } from './view.js';
 import type { ReadyWorkspace } from './workspace.js';
 
+const day = new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'long' });
+
 const STATUS = { open: 'Open', fixed: 'Fixed', resolved: 'Resolved', reopened: 'Reopened' } as const;
 
 interface ItemProps {
@@ -53,13 +55,15 @@ function Resolution(props: ItemProps) {
   const { workspace, reviewing } = props;
   const c = props.placed.comment;
   const resolver = c.status === 'resolved' && c.resolvedBy && personOf(reviewing.people, c.resolvedBy).name;
-  if (!c.resolution) return resolver ? <p className="cm-res">Resolved by {resolver}.</p> : null;
+  const on = c.resolvedAt === undefined ? '' : `, ${day.format(new Date(c.resolvedAt))}`;
+  const resolved = resolver ? `Resolved by ${resolver}${on}.` : '';
+  if (!c.resolution) return resolved ? <p className="cm-res">{resolved}</p> : null;
   // A direction's checkpoints have no names to say.
   const fixedIn = workspace.direction ? '' : ` in ${labelOfId(workspace.answer.versions, c.resolution.version)}`;
   return (
     <p className="cm-res">
       Fixed{fixedIn} by <b>{personOf(reviewing.people, c.resolution.by).name}:</b> {c.resolution.note}
-      {resolver && ` Resolved by ${resolver}.`}
+      {resolved && ` ${resolved}`}
       <SeeFix {...props} />
     </p>
   );

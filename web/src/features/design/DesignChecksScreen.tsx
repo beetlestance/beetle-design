@@ -72,11 +72,17 @@ function NotInDesign({ workspace }: { workspace: ReadyWorkspace }) {
       .map((u) => ({
         key: u.key,
         title: u.name,
-        detail: 'The implementation has it; the design does not.',
+        detail: '',
         to: screenPath(workspace.project, g.id) + carried(params, { case: u.key }),
       })),
   );
-  return <LineFold title="Not in the design" lines={lines} />;
+  return (
+    <LineFold
+      title="Not in the design"
+      lines={lines}
+      note={<p className="ck-note">The implementation has it; the design does not.</p>}
+    />
+  );
 }
 
 /** A screen of the table's former link: `screen/state|profile~skin,viewport`. */
@@ -104,6 +110,7 @@ export function DesignChecksScreen({ workspace }: { workspace: ReadyWorkspace })
   const problems: DesignProblem[] = [...checkProblems(design, plan, coverage), ...breakProblems(design, rows)];
   const states = design.screens.reduce((n, s) => n + s.states.length, 0);
   const at = { workspace, params, results: plan.results };
+  const untried = rows.length > 0 && rows.every((r) => r.result.state === 'none');
   return (
     <>
       <DesignTop workspace={workspace} view="checks" />
@@ -128,6 +135,7 @@ export function DesignChecksScreen({ workspace }: { workspace: ReadyWorkspace })
           nothing={
             <Message art="empty" title="Nothing found">
               <p>{`${counted(states, 'state')}, checked in ${thisBrowser}.`}</p>
+              {untried && <p>{`Break all ${counted(rows.length, 'screen')} to try other content.`}</p>}
             </Message>
           }
           onScreen={(screen) => (

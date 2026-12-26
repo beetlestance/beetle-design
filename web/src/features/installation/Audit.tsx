@@ -187,7 +187,7 @@ function NoEvents({ kept, onClear }: { kept: string; onClear: (() => void) | und
       title="Nothing for these filters"
       actions={
         onClear && (
-          <button type="button" className="btn ghost" onClick={onClear}>
+          <button type="button" className="btn" onClick={onClear}>
             Clear filters
           </button>
         )

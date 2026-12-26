@@ -1,7 +1,7 @@
 /* Checks of the screenshots: one list of what the uploaded scans found and what is missing against
    what the bundle claims. */
 import { useMemo } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { Message } from '../../../components/Message.js';
 import { BreakRun } from '../../checks/BreakRun.js';
 import { ChecksView, type Former } from '../../checks/ChecksView.js';
@@ -110,11 +110,24 @@ function Nothing({ model }: { model: ReviewModel }) {
   );
 }
 
-function OneScreen({ screen }: { screen: ScreenRef }) {
+/** A screen chosen with no problem; one not all scanned opens its first such state in Review. */
+function OneScreen(props: { screen: ScreenRef; model: ReviewModel; group: Group | undefined }) {
+  const { screen, model, group } = props;
+  const params = forReview(useSearchParams()[0]);
+  const unscanned = group ? unscannedOf(model, group) : [];
+  const [first] = unscanned;
+  const only = unscanned.length === 1 ? first?.name : undefined;
   return (
     <div className="ck-pane">
-      <h2>{screen.note ? `${screen.title} was not all scanned` : screen.title}</h2>
+      <h2>{screen.note ? `${only ?? screen.title} was not ${only ? '' : 'all '}scanned` : screen.title}</h2>
       <NoPicture>{screen.note ? 'It may still have problems.' : 'Nothing found on this screen.'}</NoPicture>
+      {first?.item && (
+        <div className="ck-go">
+          <Link className="btn" to={reviewSearch(params, { case: first.item.id })}>
+            Open in Review
+          </Link>
+        </div>
+      )}
     </div>
   );
 }
@@ -147,7 +160,9 @@ export function ChecksScreen({ model, project }: { model: ReviewModel; project: 
           }
           foot={<Folds model={model} screens={screens} />}
           nothing={<Nothing model={model} />}
-          onScreen={(screen) => <OneScreen screen={screen} />}
+          onScreen={(screen) => (
+            <OneScreen screen={screen} model={model} group={screens.find((s) => s.id === screen.id)} />
+          )}
           show={(problem, place) => showShot(at, problem, place)}
           former={formerOf(screens, problems, model, pending)}
         />

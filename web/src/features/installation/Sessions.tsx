@@ -7,11 +7,6 @@ type SignOuts = ReturnType<typeof useSignOuts>;
 /** "today, 09:30", "yesterday, 18:02" or the date, inside a sentence. */
 const since = (at: string) => when(at).replace(/^(Today|Yesterday)/, (day) => day.toLowerCase());
 
-function elsewhere(others: number): string {
-  if (others === 0) return 'Nowhere else.';
-  return `Also signed in on ${others} other ${others === 1 ? 'browser' : 'browsers'}.`;
-}
-
 export function Note({ note }: { note: SignOutNote | undefined }) {
   return (
     <p className={`set-note${note?.tone === 'fail' ? ' is-fail' : ''}`} role="status">
@@ -20,37 +15,49 @@ export function Note({ note }: { note: SignOutNote | undefined }) {
   );
 }
 
-function OtherBrowser({ session, signOuts }: { session: SessionItem; signOuts: SignOuts }) {
-  const signedIn = since(session.createdAt);
+const clock = new Intl.DateTimeFormat(undefined, { hour: '2-digit', minute: '2-digit' });
+
+/** A time today by itself; another day with its date. */
+function at(iso: string): string {
+  const date = new Date(iso);
+  return date.toDateString() === new Date().toDateString() ? clock.format(date) : since(iso);
+}
+
+function Browser({ session, signOuts }: { session: SessionItem; signOuts: SignOuts }) {
+  const signedIn = `Signed in ${at(session.createdAt)}${session.address ? ` from ${session.address}` : ''}`;
   return (
     <li>
       <div>
         <b>{session.browser}</b>
-        <div className="dim">{`Signed in ${signedIn}${session.address ? ` from ${session.address}` : ''}`}</div>
+        <div className="dim">{`${signedIn} · ends ${at(session.expiresAt)}`}</div>
       </div>
-      <button
-        type="button"
-        className="btn plain"
-        aria-label={`Sign out ${session.browser}, signed in ${signedIn}`}
-        aria-disabled={signOuts.busy}
-        onClick={() => !signOuts.busy && void signOuts.one(session)}
-      >
-        Sign out
-      </button>
+      {session.current ? (
+        <span className="ac-chip">This browser</span>
+      ) : (
+        <button
+          type="button"
+          className="btn ghost"
+          aria-label={`Sign out ${session.browser}, signed in ${since(session.createdAt)}`}
+          aria-disabled={signOuts.busy}
+          onClick={() => !signOuts.busy && void signOuts.one(session)}
+        >
+          Sign out
+        </button>
+      )}
     </li>
   );
 }
 
-/** The account's other sessions, each with Sign out; nothing when there are none. */
-function Elsewhere({ list, signOuts }: { list: SessionsResponse; signOuts: SignOuts }) {
-  const others = list.sessions.filter((session) => !session.current);
-  if (others.length === 0) return null;
+/** Every browser this account is signed in on, this one among them. */
+function Browsers({ list, network, signOuts }: { list: SessionsResponse; network: boolean; signOuts: SignOuts }) {
   const unlisted = list.total - list.sessions.length;
+  const lasts = network ? `signed in · each lasts ${list.sessionHours} hours` : '· opened on this machine';
   return (
     <>
-      <ul className="sessions" aria-label="Other signed-in browsers">
-        {others.map((session) => (
-          <OtherBrowser key={session.id} session={session} signOuts={signOuts} />
+      <p>{`${list.total} browsers ${lasts}`}</p>
+      <ul className="sessions" aria-label="Signed-in browsers">
+        {list.sessions.map((session) => (
+          <Browser key={session.id} session={session} signOuts={signOuts} />
         ))}
       </ul>
       {unlisted > 0 && <p className="dim">{`And ${unlisted} more, the oldest; Sign out everywhere ends them too.`}</p>}
@@ -58,16 +65,20 @@ function Elsewhere({ list, signOuts }: { list: SessionsResponse; signOuts: SignO
   );
 }
 
-/** This browser's session, and this account's others under it. */
+/** This browser's session alone, or the list once there are others. */
 export function ThisBrowser(props: { list: SessionsResponse; network: boolean; signOuts: SignOuts }) {
   const { list, network, signOuts } = props;
   const own = list.sessions.find((session) => session.current);
-  const others = elsewhere(Math.max(0, list.total - 1));
   return (
     <>
-      <b>This browser</b>
-      <p className="dim">{own ? `Signed in ${since(own.createdAt)}. ${others}` : others}</p>
-      <Elsewhere list={list} signOuts={signOuts} />
+      {list.total > 1 ? (
+        <Browsers list={list} network={network} signOuts={signOuts} />
+      ) : (
+        <>
+          <b>This browser</b>
+          <p className="dim">{own ? `Signed in ${since(own.createdAt)}. Nowhere else.` : 'Nowhere else.'}</p>
+        </>
+      )}
       {!network && (
         <p className="dim">
           {`Local sessions last ${list.sessionHours} hours. Signing out only closes them; opening the page starts a new one.`}

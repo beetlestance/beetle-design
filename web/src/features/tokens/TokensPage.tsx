@@ -11,7 +11,7 @@ export function TokensPage() {
   const account = useAccount();
   const signIn = signInCode(account.error);
   return (
-    <Chrome account>
+    <Chrome account={!signIn} docs={!signIn}>
       <main className="page installation">
         {signIn ? (
           <SignIn ended={signIn === 'session_ended'} />

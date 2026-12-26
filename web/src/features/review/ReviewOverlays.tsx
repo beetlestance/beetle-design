@@ -1,6 +1,6 @@
 import { ApproveDialog } from '../../components/ApproveDialog.js';
 import { useResolvedPin } from '../../components/resolved.js';
-import { CommentsPanel } from './CommentsPanel.js';
+import { CommentsPanel, NoCommentsPanel } from './CommentsPanel.js';
 import { Composer, type Pin } from './Composer.js';
 import { FindingsPanel } from './FindingsPanel.js';
 import { GonePanel } from './GonePanel.js';
@@ -50,6 +50,8 @@ interface PanelProps {
   work: Commenting;
   links: CommentLinks;
   item: Case | undefined;
+  /** The state on view has no case. */
+  absent: boolean;
   /** The case's name with its screen's. */
   title: string;
   shot: Shot | undefined;
@@ -66,6 +68,7 @@ function RightPanel(props: PanelProps) {
   const { model, work, links, item, title, shot, panel, onPanel, onShot, finding, onFinding } = props;
   const onClose = () => onPanel(undefined);
   if (panel === 'gone') return <GonePanel {...{ model, work, links, onClose }} />;
+  if (panel === 'comments' && props.absent) return <NoCommentsPanel title={title} onClose={onClose} />;
   if (!panel || !item) return null;
   if (panel === 'findings')
     return (
@@ -102,13 +105,14 @@ function RightPanel(props: PanelProps) {
 /** What opens over and beside the screenshot: the right panel, the comment popover, the approval
     check, and the save results. */
 export function ReviewOverlays(props: PanelProps) {
-  const { work, links } = props;
+  const { model, work, links } = props;
   return (
     <>
       <RightPanel {...props} />
       {work.composer && (
         <Composer
           key={work.composer.shot}
+          shot={model.shotById(work.composer.shot)}
           pin={work.composer.pin}
           saving={work.saver.saving}
           onClearPin={() => work.setPin(undefined)}

@@ -1,6 +1,6 @@
 /* One organisation's own screen, for its Admins: General and Members. */
 import { useRef, useState } from 'react';
-import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { runsInstallation, signInCode, useAccount, type Organisation } from '../../app/account.js';
 import { NotFound } from '../../app/NotFound.js';
 import { openOrganisation, useOrganisations } from '../../app/organisations.js';
@@ -8,7 +8,8 @@ import { Banner } from '../../components/Banner.js';
 import { Chrome } from '../../components/Chrome.js';
 import { OrgSwitcher } from '../../components/OrgSwitcher.js';
 import { Segment } from '../../components/Segment.js';
-import { SetRow } from '../../components/SetRow.js';
+import { Message } from '../../components/Message.js';
+import { NetworkOnly, NOBODY_TO_LET_IN } from '../../components/NetworkOnly.js';
 import { SignIn } from '../../components/SignIn.js';
 import { counted } from '../home/tally.js';
 import { AddPerson } from './AddPerson.js';
@@ -30,20 +31,6 @@ function useTab() {
   return { tab, open };
 }
 
-function NoMembersHere() {
-  return (
-    <div className="hp-list settings">
-      <SetRow label="Members">
-        <b>Network only</b>
-        <p className="dim">
-          On a local installation only this machine opens Beetle Design, so there is nobody to let in. People sign in
-          with the OpenID Connect provider that network access uses.
-        </p>
-      </SetRow>
-    </div>
-  );
-}
-
 function GeneralTab({ organisation }: { organisation: Organisation }) {
   const installation = runsInstallation(useAccount().data);
   const counts = useOrganisations().data?.organisations;
@@ -63,7 +50,11 @@ function Tabs({ organisation }: { organisation: Organisation }) {
   const button = useRef<HTMLButtonElement>(null);
   const network = session?.access === 'network';
   const owner = session?.role === 'owner';
-  const members = network ? <Members organisation={organisation} owner={owner} /> : <NoMembersHere />;
+  const members = network ? (
+    <Members organisation={organisation} owner={owner} />
+  ) : (
+    <NetworkOnly>{NOBODY_TO_LET_IN}</NetworkOnly>
+  );
   return (
     <>
       <div className="org-tabs">
@@ -122,7 +113,17 @@ function Body({ organisation }: { organisation: Organisation }) {
       {organisation.role === 'admin' ? (
         <Tabs key={organisation.id} organisation={organisation} />
       ) : (
-        <p className="quiet">Only an Admin of {organisation.name} manages it.</p>
+        <Message
+          art="noaccess"
+          title={`Only an Admin manages ${organisation.name}`}
+          actions={
+            <Link className="btn" to="/">
+              Back to Home
+            </Link>
+          }
+        >
+          <p>Ask an Admin of this organisation.</p>
+        </Message>
       )}
     </main>
   );
@@ -137,7 +138,7 @@ export function OrganisationPage() {
   const signIn = signInCode(account.error);
   if (signIn)
     return (
-      <Chrome>
+      <Chrome docs={false}>
         <main className="page">
           <SignIn ended={signIn === 'session_ended'} />
         </main>

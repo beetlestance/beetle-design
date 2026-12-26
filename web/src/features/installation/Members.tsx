@@ -154,15 +154,19 @@ function Everyone(props: { members: readonly Member[]; owner: boolean; actions: 
   );
 }
 
-function Help({ owner, provider }: { owner: boolean; provider: string }) {
+function Help({ provider, unverified }: { provider: string; unverified: boolean }) {
   return (
-    <p className="dim ac-help">
-      Everyone who signs in with {provider} appears here, and sees no project until an Admin gives them a role. Beetle
-      Design stores no passwords and sends no mail.
-      {!owner && ' Only the Owner gives or removes the Admin role.'}
-    </p>
+    <>
+      {unverified && <p className="dim ac-help">The sign-in provider did not confirm this email address.</p>}
+      <p className="dim ac-help">
+        Everyone who signs in with {provider} appears here, and sees no project until an Admin gives them a role. Beetle
+        Design stores no passwords and sends no mail.
+      </p>
+    </>
   );
 }
+
+const isUnverified = (member: Member) => !member.emailVerified && member.email !== null;
 
 /** The lists and their dialogs. `owner`: the viewer of this page is the Owner. */
 export function Members({ owner, provider }: { owner: boolean; provider: string }) {
@@ -170,7 +174,8 @@ export function Members({ owner, provider }: { owner: boolean; provider: string 
   const members = query.data?.members ?? [];
   const [said, setSaid] = useState('');
   const state = useMemberActions(setSaid);
-  const problem = state.problem || (query.error ? problemOf(query.error) : '');
+  const unread = query.error ? problemOf(query.error) : '';
+  const problem = state.problem ? `Not saved: ${state.problem}` : unread;
   return (
     <>
       <p className="sr-only" role="status">
@@ -181,9 +186,10 @@ export function Members({ owner, provider }: { owner: boolean; provider: string 
           {problem}
         </p>
       )}
+      {!owner && <p className="ac-help is-over">Only the Owner gives or removes the Admin role.</p>}
       <Waiting members={members.filter(waits)} actions={state.actions} />
       <Everyone members={members.filter((member) => !waits(member))} owner={owner} actions={state.actions} />
-      <Help owner={owner} provider={provider} />
+      <Help provider={provider} unverified={members.some(isUnverified)} />
       {state.giving && (
         <GiveAccess giving={state.giving} owner={owner} onClose={() => state.setGiving(undefined)} onDone={setSaid} />
       )}

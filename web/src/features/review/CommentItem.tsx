@@ -93,19 +93,21 @@ function CommentHead(props: {
   current: Shot | undefined;
   /** The version it was made on, when that is not the one on screen. */
   from: string | undefined;
+  /** A fix that did not show on the screenshot: the reviewer has to look. */
+  check: boolean;
   onShowShot: (shot: Shot) => void;
   onCopy: ((comment: ReviewComment) => void) | undefined;
   /** The author's actions, when the reader is its author and it is open. */
   own: ReactNode;
 }) {
-  const { model, comment: c, n, current, from, onShowShot, onCopy, own } = props;
+  const { model, comment: c, n, current, from, check, onShowShot, onCopy, own } = props;
   const shot = model.shotById(c.shot);
   return (
     <div className="cm-head">
       <span className="cm-n" aria-hidden="true">
         {n}
       </span>
-      <span className="cm-status">{STATUS[c.status]}</span>
+      <span className="cm-status">{check ? `${STATUS[c.status]} · check it` : STATUS[c.status]}</span>
       {from && <span className="cm-from">from {from}</span>}
       {shot && shot.id !== current?.id && (
         <button type="button" className="btn ghost" onClick={() => onShowShot(shot)}>
@@ -254,6 +256,7 @@ export function CommentItem(
         n={n}
         current={current}
         from={from.earlier ? from.name : undefined}
+        check={c.status === 'fixed' && line !== undefined}
         onShowShot={onShowShot}
         onCopy={links.copy}
         own={<Own {...props} onEdit={() => setEditing(true)} />}

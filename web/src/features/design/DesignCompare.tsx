@@ -230,13 +230,17 @@ function CompareDock(props: {
           zoom: <SizeGroup zoom={zoom} scale={scale} />,
           surround: <Surrounds value={prefs.surround} onPick={(surround) => setPrefs({ surround })} />,
           view: (
-            <FocusAndPin pinned={prefs.dock === 'pinned'} onFocus={() => chrome.setFocus(true)} onPrefs={setPrefs} />
+            <FocusAndPin
+              pinned={prefs.dock === 'pinned'}
+              focused={chrome.focus}
+              onFocus={() => chrome.setFocus(!chrome.focus)}
+              onPrefs={setPrefs}
+            />
           ),
           compare: <CompareButton workspace={workspace} on onStop={onStop} />,
           play: <Modes mode="comment" onMode={() => undefined} off={COMPARING} />,
         }}
       />
-      {chrome.exit}
     </>
   );
 }

@@ -2,6 +2,7 @@
    marked unverified, where it returns to, the permissions within the person's role and how long
    it lasts. */
 import { useState } from 'react';
+import { plainTip } from '../../components/HoverLabel.js';
 import { PanesMark } from '../../components/PanesMark.js';
 import { problemOf } from '../installation/member-data.js';
 import { permissions, type Permission } from '../tokens/data.js';
@@ -60,12 +61,14 @@ function Choices({ consent, chosen, onChosen }: ChoicesProps) {
       <legend className="sr-only">What it may do</legend>
       {permissions.map(({ value, name, help }) => {
         const off = value === 'read' || !may.has(value);
+        const why = may.has(value) ? undefined : `Not available: you are ${roleWords[consent.role]}`;
         return (
-          <label key={value} className={`ac-check${off ? ' is-off' : ''}`}>
+          <label key={value} className={`ac-check${off ? ' is-off' : ''}`} {...(why ? plainTip(why) : {})}>
             <input type="checkbox" checked={chosen.has(value)} disabled={off} onChange={() => toggle(value)} />
             <span>
               {name}
-              <span className="dim">{may.has(value) ? help : `Not available: you are ${roleWords[consent.role]}`}</span>
+              <span className="dim">{help}</span>
+              {why && <span className="sr-only">{why}</span>}
             </span>
           </label>
         );
@@ -74,7 +77,7 @@ function Choices({ consent, chosen, onChosen }: ChoicesProps) {
   );
 }
 
-function Facts({ consent, readOnly }: { consent: Consent; readOnly: boolean }) {
+function Facts({ consent }: { consent: Consent }) {
   const registered = new Date(consent.client.registeredAt);
   const when = Date.now() - registered.getTime() < justNowMs ? 'just now' : `on ${registeredDay.format(registered)}`;
   return (
@@ -86,7 +89,7 @@ function Facts({ consent, readOnly }: { consent: Consent; readOnly: boolean }) {
       <dt>Registered</dt>
       <dd>{when}, by the app itself; its name is not verified</dd>
       <dt>Projects</dt>
-      <dd>{readOnly ? 'All you can see, read only' : `All ${consent.projects} you can see`}</dd>
+      <dd>All {consent.projects} you can see</dd>
       <dt>Lasts</dt>
       <dd>{consent.days} days, or until you revoke the token in Tokens</dd>
     </dl>
@@ -131,7 +134,7 @@ export function ConsentCard({ request, consent, person }: CardProps) {
       </p>
       {host && <Destination host={host} />}
       <Choices consent={consent} chosen={chosen} onChosen={setChosen} />
-      <Facts consent={consent} readOnly={readOnly} />
+      <Facts consent={consent} />
       {problem && (
         <p className="up-problem" role="alert">
           {problem}

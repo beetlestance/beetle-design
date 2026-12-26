@@ -137,6 +137,18 @@ function PanelHead(props: { comments: number; findings: number; onFindings: () =
   );
 }
 
+/** The panel of a state no case implements: nothing to comment on or approve. */
+export function NoCommentsPanel({ title, onClose }: { title: string; onClose: () => void }) {
+  return (
+    <section className="rv-comments" aria-label={`Comments on ${title}`}>
+      <PanelHead comments={0} findings={0} onFindings={() => undefined} onClose={onClose} />
+      <Message small>
+        <p>No comments on this screen state.</p>
+      </Message>
+    </section>
+  );
+}
+
 /** The Comments tab of the right panel (`t`): the case's status and every comment in the order
     made, numbered as their pins are, with Resolve and Reopen on fixed ones and the author's actions
     on open ones. */

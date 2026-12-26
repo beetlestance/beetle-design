@@ -1,5 +1,5 @@
 /* Upload screenshots: the Playwright import dialog and its refusal (ImportDialog.tsx), drawn as
-   the approved upload-* states. Neutral chrome (decision 012); only the refusal dot has a hue. */
+   the approved upload-* states. Neutral chrome (decision 012). */
 .dialog.is-wide.import-dialog {
   width: min(560px, 100%);
   gap: 0;
@@ -90,14 +90,9 @@
   gap: var(--space-8);
   margin-top: var(--space-18);
 }
-.im-foot > .quiet {
-  margin-right: auto;
-  font-size: var(--font-size-13);
-}
 .im-under {
   margin: var(--space-10) 0 0;
   font-size: var(--font-size-12);
-  text-align: right;
 }
 .im-refused {
   display: flex;
@@ -106,7 +101,4 @@
   font-size: var(--font-size-13);
   line-height: 1.6;
   color: var(--ink);
-}
-.im-refused .sign-in-dot {
-  flex: none;
 }

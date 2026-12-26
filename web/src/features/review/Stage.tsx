@@ -106,8 +106,10 @@ function MissingBeside(props: FigureProps & { skin: string }) {
     <div className="rv-pair">
       <ShotFigure {...props} caption={labelOf(model.skins, shot.skin)} />
       <Figure box={shot} caption={labelOf(model.skins, skin)}>
-        <div className="shot-box cmp-missing">
-          <p className="stage-title">{text}</p>
+        <div className="shot-box stage-note">
+          <Message small>
+            <p>{text}</p>
+          </Message>
         </div>
       </Figure>
     </div>
@@ -160,34 +162,44 @@ function WithBoardOrSkin(props: FigureProps) {
   return <Alone {...props} />;
 }
 
-function NoShot({ model, item }: { model: ReviewModel; item: Case }) {
+interface NoShotProps {
+  model: ReviewModel;
+  item: Case;
+  /** Opens the state after this one; left out at the last. */
+  onNext?: (() => void) | undefined;
+}
+
+function NoShot({ model, item, onNext }: NoShotProps) {
   const { missing, notCaptured } = model.problemsOf(item.id);
-  if (notCaptured !== undefined)
-    return (
-      <div className="stage-note">
-        <Message art="empty" title={`Not captured: ${notCaptured}`}>
-          <p>Nothing is expected of this case, so nothing is missing.</p>
-        </Message>
-      </div>
-    );
   const expected = missing
     .map((m) => `${labelOf(model.skins, m.skin)} ${labelOf(model.viewports, m.viewport)}`)
     .join(', ');
+  const none = missing.length > 0 ? `Expected: ${expected}` : 'The case list expects no viewport for it.';
   return (
     <div className="stage-note">
-      <Message art="empty" title="No screenshot for this case">
-        <p>{missing.length > 0 ? `Expected: ${expected}` : 'The case list expects no viewport for it.'}</p>
+      <Message
+        art="empty"
+        title="No screenshot for this case"
+        actions={
+          onNext && (
+            <button type="button" className="btn" onClick={onNext}>
+              Next case
+            </button>
+          )
+        }
+      >
+        <p>{notCaptured !== undefined ? `Not captured: ${notCaptured}` : none}</p>
       </Message>
     </div>
   );
 }
 
 /** The canvas: the chosen surround, and the case's screenshot beside its board or other skin. */
-export function Stage(props: Omit<FigureProps, 'shot'> & { shot: Shot | undefined }) {
+export function Stage(props: Omit<FigureProps, 'shot'> & { shot: Shot | undefined; onNext?: NoShotProps['onNext'] }) {
   const { model, item, shot, prefs } = props;
   return (
     <div className={`rv-stage surround-${prefs.surround} size-${prefs.size}`}>
-      {shot ? <Compared {...props} shot={shot} /> : <NoShot model={model} item={item} />}
+      {shot ? <Compared {...props} shot={shot} /> : <NoShot model={model} item={item} onNext={props.onNext} />}
     </div>
   );
 }

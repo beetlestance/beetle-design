@@ -77,7 +77,8 @@ export function Members({ organisation, owner }: { organisation: Organisation; o
   const projects = useProjectsOf(organisation.id);
   const [said, setSaid] = useState('');
   const state = useRowActions(organisation, setSaid);
-  const problem = state.problem || (query.error ? problemOf(query.error) : '');
+  const unread = query.error ? problemOf(query.error) : '';
+  const problem = state.problem ? `Not saved: ${state.problem}` : unread;
   return (
     <>
       <p className="sr-only" role="status">

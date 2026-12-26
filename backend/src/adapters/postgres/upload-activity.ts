@@ -48,11 +48,11 @@ const activityOf = (row: ActivityRow): StoredActivity => ({
   reason: row.reason,
 });
 
-async function remove(sql: Sql, id: string): Promise<Removal> {
+async function remove(sql: Sql, id: string, cancel: boolean): Promise<Removal> {
   const row = await one<{ state: string }>(sql, 'SELECT state FROM uploads WHERE id = $1', [id]);
   if (!row) return { kind: 'missing' };
   if (row.state === 'sealed') return { kind: 'sealed' };
-  if (row.state === 'open') return { kind: 'open' };
+  if (row.state === 'open' && !cancel) return { kind: 'open' };
   const hashes = (
     await rows<{ sha256: string }>(sql, 'SELECT DISTINCT sha256 FROM upload_files WHERE upload_id = $1', [id])
   ).map((r) => r.sha256);
@@ -75,6 +75,6 @@ export function postgresUploadActivity(pool: pg.Pool): Pick<UploadStore, 'descri
         (await one<{ n: number }>(pool, "SELECT count(*) AS n FROM uploads WHERE state IN ('open', 'refused')"))?.n ??
         0,
     }),
-    remove: (id) => transaction(pool, (sql) => remove(sql, id)),
+    remove: (id, cancel = false) => transaction(pool, (sql) => remove(sql, id, cancel)),
   };
 }

@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import type { Picture } from './model.js';
 import type { Size } from './useViewPrefs.js';
+import { Message } from '../../components/Message.js';
 
 /** One image at review size. The box keeps the image's aspect ratio (`--w` and `--h`, set by the
     figure), so nothing moves when the image arrives; the thumbnail shows until it has loaded.
@@ -11,14 +12,19 @@ export function ShotImage(props: { picture: Picture; alt: string; size: Size; ch
   const [thumbFailed, setThumbFailed] = useState(false);
   if (state === 'failed')
     return (
-      <div className={`shot-box size-${size} is-failed`} role="alert">
-        <p>
-          <b>The image could not be loaded</b>
-          <span>{picture.file}</span>
-          <span className="dim">
-            The image did not load or is not a valid image. The rest of the revision is unaffected.
-          </span>
-        </p>
+      <div className={`shot-box size-${size} stage-note`}>
+        <Message
+          small
+          role="alert"
+          title="The image could not be loaded"
+          actions={
+            <button type="button" className="btn" onClick={() => setState('loading')}>
+              Retry
+            </button>
+          }
+        >
+          <p>The rest of the revision is unaffected.</p>
+        </Message>
       </div>
     );
   return (

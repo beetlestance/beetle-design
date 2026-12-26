@@ -6,7 +6,7 @@ import { useSides } from './context.js';
 export function SidesUnknown() {
   const { side, retry } = useSides();
   if (!retry) return null;
-  const other = side === 'design' ? 'screenshots of its implementation' : 'a design';
+  const other = side === 'design' ? 'implementation screenshots' : 'a design';
   return (
     <Banner
       tone="fail"
@@ -16,7 +16,7 @@ export function SidesUnknown() {
         </button>
       }
     >
-      Could not find out whether this project has {other} too
+      Could not check for {other}
     </Banner>
   );
 }

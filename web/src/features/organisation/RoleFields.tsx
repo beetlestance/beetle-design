@@ -95,6 +95,7 @@ export function ProjectRoles({ projects, picks, owner, every, onPicks }: RolesPr
           <span>{project.name}</span>
           <Picker
             label={`Role on ${project.name}`}
+            heading="Role"
             value={picks[project.id] ?? ''}
             options={options}
             onPick={(role) => onPicks({ ...picks, [project.id]: role })}

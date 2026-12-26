@@ -15,7 +15,7 @@ function retryHref(search: string): string {
 export function SignInUnavailable() {
   const { search } = useLocation();
   return (
-    <Chrome>
+    <Chrome docs={false}>
       <main className="page">
         <Message
           art="mark"
