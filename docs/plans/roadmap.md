@@ -17,7 +17,8 @@ Status on 26 Dec 2026. Each one ends with a release.
 | Inspect | Being drawn | Three modes in Review: Comment, Inspect and Play. Inspect shows a part's text, spacing, look, content limits, tokens and behaviour, and the distance to another part |
 | Prototype and motion | No plan yet | Run becomes a prototype: a press goes to another screen or state, with a start, back, restart and a link to a flow, full screen and on a phone. The design says how one screen or state changes into the next, with durations and easings as tokens. Transitions can be replayed, slowed down and commented on, and checks find links that lead nowhere and motion that ignores "reduce motion" |
 | Looks | To be drawn and approved | A design can have several looks, such as flat, glass or clay, chosen apart from its themes. A look sets only token values, now also for materials (surface, edge, shadow, blur), so no screen changes. Looks are compared side by side, each with its own contrast check, and Checks name the values that no look can change |
-| Direct editing (D7) | No plan yet | Light editing of layout properties on the page, written back to the files |
+| Direct editing (D7) | No plan yet | The values Inspect shows can be changed in the same panel: spacing, size, type and colour, picked from the design's tokens and written back to the files |
+| Token check | No plan yet | The design owns the tokens. The app's token file is uploaded with its screenshots, and Checks list each value that differs from the approved design. Nothing is synced from the app by itself |
 
 ## Later
 
