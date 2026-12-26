@@ -1,6 +1,7 @@
 /* How versions are named. A named version is v1, v2, …; a checkpoint after vN belongs to the draft
    of v(N+1), counted from vN. */
 import type { DesignResponse } from '@beetle-design/contracts';
+import type { ReadyWorkspace } from './workspace.js';
 
 export type Version = DesignResponse['head'];
 export type NamedVersion = Version & { name: string };
@@ -78,4 +79,11 @@ export function authorName(by: string, people?: DesignResponse['people']): strin
   if (by.startsWith('agent:')) return `Agent ${by.slice('agent:'.length)}`;
   const known = people && Object.hasOwn(people, by) ? people[by]?.name : undefined;
   return known ?? (by.startsWith('user:') ? 'A team member' : 'Agent');
+}
+
+/** Why the version on view takes no approval at all: a draft, or an older one. */
+export function closedTo({ answer, version, older }: ReadyWorkspace): string | undefined {
+  const draft = undecidable(answer.versions, version);
+  if (draft) return draft;
+  return older ? `${versionLabel(answer.versions, version)} is read only.` : undefined;
 }

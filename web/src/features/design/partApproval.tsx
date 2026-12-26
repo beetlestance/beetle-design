@@ -12,7 +12,7 @@ import { useReviewKeys } from '../review/useReviewKeys.js';
 import { isUnfixed } from './places.js';
 import { allApproved, settledByApproving, standsOf } from './partStands.js';
 import { useApproveParts, useDesignReview } from './reviewData.js';
-import { closedTo } from './useReviewing.js';
+import { closedTo } from './versions.js';
 import type { ReadyWorkspace } from './workspace.js';
 
 export interface PartsAsked {
@@ -24,8 +24,6 @@ export interface PartsAsked {
   commentsOn?: readonly string[] | undefined;
   /** What a sheet's button and approval are called, such as "Controls". */
   name?: string | undefined;
-  /** Why none of them is approved here, when none is. */
-  none?: string | undefined;
 }
 
 const namesOf = (parts: readonly Pick<DesignPartRef, 'kind' | 'name'>[]) => ({
@@ -88,17 +86,17 @@ function usePartWrites({ workspace }: PartsAsked, stands: readonly DesignPartSta
 }
 
 function usePartApproval(asked: PartsAsked) {
-  const { workspace, parts, commentsOn, name, none } = asked;
+  const { workspace, parts, commentsOn, name } = asked;
   const viewer = useReadOnly();
   const review = useDesignReview(workspace.project).data;
   const [asking, setAsking] = useState(false);
-  // What the version has of them: an empty page or a piece has nothing to approve.
+  // What the version has of them: a piece has nothing to approve, and so no foot.
   const stands = standsOf(review, parts);
   const writes = usePartWrites(asked, stands);
-  const why = closedTo(workspace) ?? (stands.length === 0 ? (none ?? 'Nothing here to approve.') : undefined);
+  const why = closedTo(workspace);
   const openComments = openOn(review, commentsOn ?? namesOf(parts).components);
   // A direction takes no decision.
-  const shown = viewer || workspace.direction ? undefined : review;
+  const shown = viewer || workspace.direction || stands.length === 0 ? undefined : review;
   const usable = shown !== undefined && !writes.saving;
   const save = () => {
     setAsking(false);

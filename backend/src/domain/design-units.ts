@@ -1,22 +1,12 @@
 /* What is approved beside states: a component, and each page of the Stylesheet section
    (docs/system/designs.md#approving-components-and-pages). Here: what each covers in a version, and a
    version with some of them put back as another has them. Pure. */
-import { iconComponent, stylesheetPages, type DesignPartRef } from '@beetle-design/contracts';
+import { iconComponent, iconKinds, pageOfToken, stylesheetPages, type DesignPartRef } from '@beetle-design/contracts';
 import { rulesOf } from './css-rules.js';
 import type { Files } from './handoff-parts.js';
 import type { Memo } from './screen-differs.js';
 
 export type PartRef = DesignPartRef;
-
-/** The token pages, each with the first segment of the names it shows. */
-const tokenPages = {
-  colours: 'color',
-  type: 'font',
-  spacing: 'space',
-  radius: 'radius',
-  shadow: 'shadow',
-  motion: 'motion',
-} as const;
 
 export const pageIds: readonly string[] = stylesheetPages;
 
@@ -25,21 +15,20 @@ export const partKey = ({ kind, name }: PartRef): string => `${kind}/${name}`;
 const componentPath = /^components\/([a-z0-9][a-z0-9-]*)\.html$/;
 export const componentFile = (name: string) => `components/${name}.html`;
 
-/** `artwork` or `piece` for a component whose template says `data-piece`; undefined for one that is
-    a component. */
+/** Whether the Icons page shows `icon`, which then is not a component to approve. */
+export const hasIcons = (files: Files): boolean => iconKinds(files.get(componentFile(iconComponent)) ?? '').length > 0;
+
+/** `artwork` or `piece` for a component whose template says `data-piece` (artwork also on the
+    element in it); undefined for one that is a component. */
 export function pieceOf(files: Files, path: string, memo: Memo): 'artwork' | 'piece' | undefined {
   const text = files.get(path);
   const template = text === undefined ? undefined : memo.elements(text).find((el) => el.tag === 'template');
-  const said = template?.attrs.get('data-piece');
-  if (said === undefined) return undefined;
-  return said === 'artwork' ? 'artwork' : 'piece';
+  if ([template, template?.children[0]].some((el) => el?.attrs.get('data-piece') === 'artwork')) return 'artwork';
+  return template?.attrs.has('data-piece') ? 'piece' : undefined;
 }
 
 const artworkIn = (files: Files, memo: Memo) =>
   [...files.keys()].filter((p) => componentPath.test(p) && pieceOf(files, p, memo) === 'artwork').sort();
-
-const tokenPrefix = (page: string): string | undefined =>
-  Object.hasOwn(tokenPages, page) ? tokenPages[page as keyof typeof tokenPages] : undefined;
 
 type Sets = Record<string, Record<string, string> | undefined>;
 interface TokenFile {
@@ -49,17 +38,16 @@ interface TokenFile {
 
 const tokensIn = (files: Files): TokenFile => JSON.parse(files.get('tokens.json') ?? '{}') as TokenFile;
 
-const named = (set: Record<string, string> | undefined, prefix: string, own: boolean) =>
-  Object.entries(set ?? {}).filter(([name]) => (name.split('.')[0] === prefix) === own);
+/** The set's tokens that are on the page, or those that are not. */
+const named = (set: Record<string, string> | undefined, page: string, on: boolean) =>
+  Object.entries(set ?? {}).filter(([name]) => (pageOfToken(name) === page) === on);
 
 /** The page's tokens as `name in skin` to value. */
-function tokenValues(files: Files, prefix: string): Map<string, string> {
+function tokenValues(files: Files, page: string): Map<string, string> {
   const { all, skins = {} } = tokensIn(files);
   const sets: [string, Record<string, string> | undefined][] = [['all', all], ...Object.entries(skins)];
   return new Map(
-    sets.flatMap(([skin, set]) =>
-      named(set, prefix, true).map(([name, value]) => [`${name} (${skin})`, value] as const),
-    ),
+    sets.flatMap(([skin, set]) => named(set, page, true).map(([name, value]) => [`${name} (${skin})`, value] as const)),
   );
 }
 
@@ -67,9 +55,8 @@ const keyframes = /^@(-\w+-)?keyframes\b/i;
 
 /** The movements the Motion page shows beside its tokens. */
 const motionsIn = (files: Files): [string, string][] =>
-  [...files]
-    .filter(([path]) => path.startsWith('styles/'))
-    .flatMap(([, css]) => rulesOf(css).filter((rule) => keyframes.test(rule.selector)))
+  rulesOf(files.get('styles/motion.css') ?? '')
+    .filter((rule) => keyframes.test(rule.selector))
     .map((rule) => [rule.selector, rule.body]);
 
 /** The pieces a component draws, also through other pieces, without artwork, which its page covers.
@@ -91,14 +78,12 @@ export function coverOf(files: Files, { kind, name }: PartRef, memo: Memo): Map<
   const paths = (list: string[]) => new Map(list.flatMap((p) => (files.has(p) ? [[p, files.get(p) ?? '']] : [])));
   if (kind === 'component') {
     const own = componentFile(name);
-    if (name === iconComponent || !files.has(own) || pieceOf(files, own, memo)) return new Map();
+    if ((name === iconComponent && hasIcons(files)) || !files.has(own) || pieceOf(files, own, memo)) return new Map();
     return paths([own, ...[...piecesIn(files, own, memo, new Set())].sort()]);
   }
-  if (name === 'icons') return paths([componentFile(iconComponent)]);
+  if (name === 'icons') return paths(hasIcons(files) ? [componentFile(iconComponent)] : []);
   if (name === 'artwork') return paths(artworkIn(files, memo));
-  const prefix = tokenPrefix(name);
-  if (prefix === undefined) return new Map();
-  const tokens = tokenValues(files, prefix);
+  const tokens = tokenValues(files, name);
   if (name !== 'motion') return tokens;
   return new Map([...tokens, ...motionsIn(files)]);
 }
@@ -126,9 +111,9 @@ function filesOfPart(before: Files, after: Files, { kind, name }: PartRef, memo:
   return name === 'artwork' ? [...new Set([...artworkIn(before, memo), ...artworkIn(after, memo)])] : [];
 }
 
-function putTokens(target: TokenFile, from: TokenFile, prefix: string): TokenFile {
+function putTokens(target: TokenFile, from: TokenFile, page: string): TokenFile {
   const put = (now: Record<string, string> | undefined, was: Record<string, string> | undefined) =>
-    Object.fromEntries([...named(now, prefix, false), ...named(was, prefix, true)]);
+    Object.fromEntries([...named(now, page, false), ...named(was, page, true)]);
   const skins = Object.fromEntries(
     Object.entries(target.skins ?? {}).map(([skin, set]) => [skin, put(set, from.skins?.[skin])]),
   );
@@ -144,9 +129,8 @@ export function withPartsOf(before: Files, after: Files, parts: readonly PartRef
       if (text === undefined) out.delete(path);
       else out.set(path, text);
     }
-    const prefix = ref.kind === 'page' ? tokenPrefix(ref.name) : undefined;
-    if (prefix === undefined) continue;
-    out.set('tokens.json', JSON.stringify(putTokens(tokensIn(out), tokensIn(before), prefix)));
+    if (ref.kind !== 'page' || ref.name === 'icons' || ref.name === 'artwork') continue;
+    out.set('tokens.json', JSON.stringify(putTokens(tokensIn(out), tokensIn(before), ref.name)));
   }
   return out;
 }

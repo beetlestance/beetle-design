@@ -27,7 +27,8 @@ import { changedBy } from './partStands.js';
 import { useDesignReview } from './reviewData.js';
 import { standingsOf, type Standing, type Stood } from './standing.js';
 import { ContentSelect } from './breakUi/ContentSelect.js';
-import { useComponentSection, useHeld } from './componentSection.js';
+import { useHeld } from './componentSection.js';
+import { useSections } from './stylesheet/section.js';
 import { comboKey } from './useCoverage.js';
 import { carried, lookOf, screenPath, useQueryChange } from './view.js';
 import type { ReadyWorkspace } from './workspace.js';
@@ -179,6 +180,7 @@ function useRows(
     return {
       id: at.id,
       title: at.title,
+      group: at.group,
       tag: differing > 0 ? variantsSaid(differing) : undefined,
       open: at.id === screen,
       mark: whole.status,
@@ -230,9 +232,8 @@ export function useDesignList(props: RailProps) {
   const held = since && { ...since, unread: since.unread.size > 0 };
   const shown = choiceIn(screens, choice, held);
   const own = shown === 'all' || !props.steps ? props.steps : stepsThrough(screens, shown, true);
-  const components = useComponentSection(props.workspace);
-  const steps = components.steps ?? own;
-  const list = { screens, since: held, choice: shown, onChoice: setChoice, steps, sections: components.sections };
+  const { sections, steps = own } = useSections(props.workspace);
+  const list = { screens, since: held, choice: shown, onChoice: setChoice, steps, sections };
   const parts = standings.gone.some((p) => p.comment.component !== undefined);
   return { ...list, gone: standings.gone.length, goneParts: parts };
 }
@@ -244,6 +245,7 @@ export function DesignRailOf({ workspace, goneOpen = false, onGone, list }: List
   return (
     <ScreenTree
       {...tree}
+      of={workspace.project}
       choices={CHOICES}
       badge
       selects={<Selects workspace={workspace} />}

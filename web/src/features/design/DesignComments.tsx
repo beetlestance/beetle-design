@@ -176,7 +176,7 @@ function Nothing(props: { reviewing: Reviewing; all: number; said: boolean; on: 
   );
 }
 
-function List(props: PanelProps & { said: boolean; component: boolean }) {
+function List(props: PanelProps & { said: boolean; component: boolean | 'sheet' }) {
   const { reviewing, said, component } = props;
   if (reviewing.failed)
     return (
@@ -197,7 +197,12 @@ function List(props: PanelProps & { said: boolean; component: boolean }) {
     <>
       {open.length > 0 && <Items {...props} list={open} />}
       {open.length + earlier.length === 0 && (
-        <Nothing reviewing={reviewing} all={resolved.length} said={said} on={component ? 'component' : 'screen'} />
+        <Nothing
+          reviewing={reviewing}
+          all={resolved.length}
+          said={said}
+          on={component === 'sheet' ? 'sheet' : component ? 'component' : 'screen'}
+        />
       )}
       <Earlier {...props} list={earlier} />
       <ResolvedFold ids={resolved.map(({ placed }) => placed.comment.id)} selected={reviewing.selected}>
@@ -219,7 +224,7 @@ export function DesignComments(
     /** Comparing variants: whose comments these are, and of which screen. */
     variant?: { name: string; screen: string; alone: boolean } | undefined;
     /** A component is on the stage: no state is, and its approval is the foot's. */
-    component?: boolean;
+    component?: boolean | 'sheet';
   },
 ) {
   const { workspace, reviewing, tabs, variant, component = false } = props;

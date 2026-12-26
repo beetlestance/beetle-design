@@ -5,21 +5,50 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
 
 ## Unreleased
 
+- **Stylesheet**, a third section of a design's Review panel: pages for its colours, type, spacing,
+  radius, shadow and motion, drawn with the design's own values in the theme chosen, with what changed
+  since the last named version. **Play** runs each motion. Only pages with something in them are
+  listed.
+- **Icons** and **Artwork** pages in the Stylesheet: every kind of a component named `icon`, and every
+  component marked `data-piece="artwork"`. These are no longer listed under Components.
+- Screens can be put in named groups that fold in the side panel: add `group` to a screen in
+  `states.json`. Grouping changes nothing that is drawn, so no approval lapses.
+- Component sheets: components that name the same `<template data-sheet="…">` are one row in
+  Components and one page, each under its own heading with its kinds side by side. Comments stay on
+  their own component, and a link to one opens the sheet at it. A menu or a dialog that a state opens is shown on its sheet,
+  in its own place.
+- Fixed: on a component's page, the top bar's Review tab goes back to the screen under it.
+- The instructions agents follow begin with a way of working: tokens, then components that are reusable parts, then
+  screens; edit the design live; check what changed.
+- A component whose `<template>` holds more than one element is refused on save, instead of showing only the first.
+  Stored versions still open.
+- Fixed: the review and the handoff of a design with more than 100 states on one screen could not be read.
+- The refusal of too many states names the screen, the limit and the installation's version.
+- Comparing with an earlier version, the Changes tab lists what concerns the screen on view; a press shows the rest.
+- Compare variants with Play keeps the bottom bar in one row in narrower windows.
+- `beetle-design design create .` works, and files in hidden folders are left out.
+- Components, sheets and Stylesheet pages are approved as states are: **Approve** and Undo at the foot
+  of the right panel, their marks in the list, and the same filter choices as Screens. A sheet is
+  approved in one go. Approving a changed one keeps the approval of the states that changed only by it; they stay
+  under **Changed**, "changed by Button". A state changed another way too still needs its own.
+- The API, the CLI (`design approve`, `design unapprove`) and MCP (`approve_parts`,
+  `clear_part_approvals`) do the same.
+- The database gets a new table; an earlier release does not open it afterwards, so back up first.
+
+## 0.53.1
+
+- `<template data-piece>` marks markup that is no component, such as a picture or a page frame: it
+  works as before but is not listed or counted as one, and Inspect names the component around it.
+  `<template data-sheet="…">` is accepted for sheets of small components, not shown yet.
+- A component's right panel has a **Uses** tab beside **Comments**, open first: each kind with its
+  number of uses and the screens that use it, a press opening one in Inspect. The stage no longer
+  counts uses under the component, and names kinds only where there is more than one.
 - The headings of **Screens** and **Components** keep their filter and sort icons while folded, and
   choosing there opens the section. A filter chosen for Screens while a component is on the page now
   stays when the page goes to the first screen in the list.
 - Fixed: the side panel of a design's Review could be scrolled past its end, which moved previous and
   next to the middle over an empty area.
 - A screen of a design may have up to 200 states; it was 100.
-- A component is approved as a state is: **Approve** and Undo at the foot of the panel, its mark in
-  the list, and the same filter choices as Screens. Components sharing `data-sheet` are approved in
-  one go. Approving a changed one keeps the approval of the states that changed only by it; they stay
-  under **Changed**, "changed by Button". A state changed another way too still needs its own.
-- The API, the CLI (`design approve`, `design unapprove`) and MCP (`approve_parts`,
-  `clear_part_approvals`) approve components and the pages of the Stylesheet section (colours, type,
-  spacing, radius, shadow, motion, icons, artwork).
-- The database gets a new table; an earlier release does not open it afterwards, so back up first.
-- Fixed: a screen with more than 100 states could not have its review read.
 
 ## 0.53.0
 

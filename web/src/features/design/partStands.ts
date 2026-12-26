@@ -5,6 +5,10 @@ import { titleOf } from './model.js';
 
 export const partKey = ({ kind, name }: DesignPartRef) => `${kind}/${name}`;
 
+/** What approving a component's page or sheet covers. */
+export const partsOfPage = ({ names }: { names: readonly string[] }): DesignPartRef[] =>
+  names.map((name) => ({ kind: 'component', name }));
+
 /** The stands of these parts that the version has, in the order asked. */
 export function standsOf(review: DesignReviewResponse | undefined, parts: readonly DesignPartRef[]): DesignPartStand[] {
   const byKey = new Map((review?.parts ?? []).map((stand) => [partKey(stand), stand]));
@@ -14,6 +18,19 @@ export function standsOf(review: DesignReviewResponse | undefined, parts: readon
 /** Approved only when every one is. */
 export const allApproved = (stands: readonly DesignPartStand[]) =>
   stands.length > 0 && stands.every((s) => s.status === 'approved');
+
+/** The stands of a sheet as one: approved only when every one is, and lapsed where any is. */
+export function standTogether(
+  stands: readonly DesignPartStand[],
+): Pick<DesignPartStand, 'status' | 'changed'> | undefined {
+  if (stands.length === 0) return undefined;
+  const changed = stands.flatMap((s) => s.changed ?? []);
+  const waiting = (['changes', 'fixed'] as const).find((status) => stands.some((s) => s.status === status));
+  return {
+    status: allApproved(stands) ? 'approved' : (waiting ?? 'undecided'),
+    ...(changed.length > 0 && { changed }),
+  };
+}
 
 /** How many states would keep their approval once these parts are approved. */
 export function settledByApproving(review: DesignReviewResponse | undefined, parts: readonly DesignPartRef[]): number {

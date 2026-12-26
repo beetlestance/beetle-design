@@ -7,7 +7,7 @@ import {
   type DesignPartApproval,
   type DesignPartStand,
 } from '@beetle-design/contracts';
-import { stateKey, type StateDecision } from '../domain/design-review.js';
+import type { StateDecision } from '../domain/design-review.js';
 import {
   changedBetween,
   componentFile,
@@ -21,7 +21,7 @@ import {
 import type { Files } from '../domain/handoff-parts.js';
 import { partsOf } from '../domain/handoff-parts.js';
 import { reviewStatus, type StatusComment } from '../domain/review-status.js';
-import { looksOf, readVersion, type Version } from '../domain/screen-differs.js';
+import { looksOf, readVersion, stateEntry, type Version } from '../domain/screen-differs.js';
 import { boundedCache } from './bounded-cache.js';
 import { reader, versionOf, type CarryDeps } from './carried-approvals.js';
 import { hashOfLooks } from './screen-comparison.js';
@@ -30,10 +30,12 @@ type Read = ReturnType<typeof reader>;
 type Cover = Map<string, string>;
 type Covers = Map<string, { ref: PartRef; cover: Cover }>;
 
-/* A version's files never change: what each part covers there, by hashes, and what a state's change
-   between two versions is due to (null: not to parts alone). */
+/* A version's files never change: what each part covers there, by hashes, what a screen's change
+   between two versions is due to (null: not to parts alone), and a version with parts put back. */
 const covers = boundedCache<string, Covers>(2_000, (c) => c.size * 20 + 1);
 const dueTo = boundedCache<string, PartRef[] | null>(100_000, (refs) => (refs?.length ?? 0) + 1);
+const putBack = boundedCache<string, Version>(16);
+const entries = boundedCache<string, boolean>(200_000);
 
 /** The version as a reader sees it, so that where presses lead ends no approval. */
 const seenOf = async (read: Read, id: string): Promise<Version> => versionOf(await read(id)).seen();
@@ -80,17 +82,19 @@ async function heldAt(read: Read, project: string, shown: string, approvals: rea
 }
 
 /** The comments a part counts: its component's, the icons', or the artworks'. */
-function commentsOf(files: Files, version: Version, ref: PartRef, comments: readonly DesignComment[]) {
+function commentsOf(now: Covers, ref: PartRef, comments: readonly DesignComment[]) {
+  const artwork = now.get(partKey({ kind: 'page', name: 'artwork' }))?.cover;
   const on = (c: DesignComment): boolean => {
     if (c.component === undefined) return false;
     if (ref.kind === 'component') return c.component === ref.name;
     if (ref.name === 'icons') return c.component === iconComponent;
-    return ref.name === 'artwork' && pieceOf(files, componentFile(c.component), version.memo) === 'artwork';
+    return ref.name === 'artwork' && artwork?.has(componentFile(c.component)) === true;
   };
   return comments.filter(on) as (DesignComment & StatusComment)[];
 }
 
-/** Every component and page of the version, with where it stands. */
+/** Every component and page of the version, with where it stands. Asked every few seconds, so a
+    version already read is not read again. */
 export async function partStands(
   deps: CarryDeps,
   project: string,
@@ -100,12 +104,11 @@ export async function partStands(
   const read = reader(deps, project);
   const now = await coversAt(read, project, shown);
   const held = await heldAt(read, project, shown, approvals);
-  const version = await seenOf(read, shown);
   return [...now.values()].map(({ ref }) => {
     const found = held.get(partKey(ref));
     const holds = found && found.changed.length === 0;
     const decision = holds ? { decision: 'approved' as const, decidedAt: found.approval.decidedAt } : undefined;
-    const status = reviewStatus(decision, commentsOf(version.files, version, ref, comments));
+    const status = reviewStatus(decision, commentsOf(now, ref, comments));
     if (!found) return { ...ref, status };
     const { version: at, decidedAt, decidedBy } = found.approval;
     return {
@@ -117,16 +120,26 @@ export async function partStands(
   });
 }
 
-/** The version with the screen's entry holding only this state: another state added or changed
-    beside it draws it no differently. */
-function onlyState(files: Files, screen: string, state: string): Files {
-  const all = JSON.parse(files.get('states.json') ?? '{}') as {
-    screens?: Record<string, { states?: { id: string }[] } | undefined>;
+/** The screen's entry in states.json: its profiles and states. */
+function entryOf(version: Version, screen: string) {
+  return stateEntry(version, screen) as { states?: { id: string }[] } | undefined;
+}
+
+/** Whether the state's own entry, with its screen's profiles, is as it was. Another state added or
+    changed beside it draws it no differently. */
+function sameEntry(before: Version, after: Version, screen: string, state: string): boolean {
+  const own = (version: Version) => {
+    const entry = entryOf(version, screen);
+    return JSON.stringify({ ...entry, states: entry?.states?.filter((s) => s.id === state) });
   };
-  const entry = all.screens?.[screen];
-  if (!entry?.states) return files;
-  const states = entry.states.filter((s) => s.id === state);
-  return new Map(files).set('states.json', JSON.stringify({ screens: { [screen]: { ...entry, states } } }));
+  return own(before) === own(after);
+}
+
+/** The files with the screen's entry holding no state, so that its states are judged together. */
+function withoutStates(files: Files, screen: string): Files {
+  const all = JSON.parse(files.get('states.json') ?? '{}') as { screens?: Record<string, object | undefined> };
+  const entry = { ...all.screens?.[screen], states: [] };
+  return new Map(files).set('states.json', JSON.stringify({ screens: { [screen]: entry } }));
 }
 
 /** Whether the part's files can reach the screen; tokens reach any. */
@@ -139,23 +152,39 @@ function reaches(versions: Version[], screen: string, { kind, name }: PartRef): 
 }
 
 interface Judged {
+  /** Names the two versions, for what is kept of them. */
+  pair: string;
   screen: string;
-  state: string;
   before: Version;
   after: Version;
   changed: PartRef[];
 }
 
-/** The parts that alone make the state look different: put back as they were, it is drawn as
-    approved. Null when it also changed some other way, or not by any part. */
-function partsBehind({ screen, state, before, after, changed }: Judged): PartRef[] | null {
+/** `after` with these parts as `before` has them; the screens of a design share it. */
+function revertedTo({ pair, before, after }: Judged, parts: PartRef[]): Version {
+  const key = `${pair}|${parts.map(partKey).join(',')}`;
+  const known = putBack.get(key);
+  if (known) return known;
+  const made = readVersion(withPartsOf(before.files, after.files, parts, after.memo), after.memo);
+  putBack.set(key, made);
+  return made;
+}
+
+/** The parts that alone make the screen look different: put back as they were, it is drawn as it
+    was. Null when it also changed some other way, or not by any part. */
+function partsBehind(judged: Judged): PartRef[] | null {
+  const { screen, before, after, changed } = judged;
   const { memo } = after;
-  const now = onlyState(after.files, screen, state);
-  const then = onlyState(before.files, screen, state);
-  const target = looksOf(readVersion(then, memo), screen);
+  const look = (files: Files) => looksOf(readVersion(withoutStates(files, screen), memo), screen);
+  const target = look(before.files);
+  const tried = new Map<string, boolean>();
+  const same = (parts: PartRef[]) => {
+    const key = parts.map(partKey).join(',');
+    const found = tried.get(key) ?? look(revertedTo(judged, parts).files) === target;
+    tried.set(key, found);
+    return found;
+  };
   const reaching = changed.filter((ref) => reaches([before, after], screen, ref));
-  const same = (parts: PartRef[]) =>
-    looksOf(readVersion(withPartsOf(before.files, now, parts, memo), memo), screen) === target;
   if (reaching.length === 0 || !same(reaching)) return null;
   const needed = reaching.filter((ref) => !same(reaching.filter((other) => other !== ref)));
   if (needed.length === 0) return null;
@@ -166,16 +195,25 @@ async function behind(
   read: Read,
   project: string,
   { from, to }: { from: string; to: string },
-  at: { screen: string; state: string },
+  { screen, state }: { screen: string; state: string },
 ): Promise<PartRef[] | null> {
-  const key = `${project}|${from}|${to}|${stateKey(at.screen, at.state)}`;
+  const pair = `${project}|${from}|${to}`;
+  const versions = async () => ({ before: await seenOf(read, from), after: await seenOf(read, to) });
+  const entry = `${pair}|${screen}/${state}`;
+  let unmoved = entries.get(entry);
+  if (unmoved === undefined) {
+    const { before, after } = await versions();
+    unmoved = sameEntry(before, after, screen, state);
+    entries.set(entry, unmoved);
+  }
+  if (!unmoved) return null;
+  const key = `${pair}|${screen}`;
   let found = dueTo.get(key);
   if (found === undefined) {
     const [then, now] = [await coversAt(read, project, from), await coversAt(read, project, to)];
     const all = new Map([...then, ...now]);
     const changed = [...all].filter(([part]) => differs(then, now, part).length > 0).map(([, { ref }]) => ref);
-    const versions = { before: await seenOf(read, from), after: await seenOf(read, to) };
-    found = changed.length > 0 ? partsBehind({ ...at, ...versions, changed }) : null;
+    found = changed.length > 0 ? partsBehind({ pair, screen, ...(await versions()), changed }) : null;
     dueTo.set(key, found);
   }
   return found;

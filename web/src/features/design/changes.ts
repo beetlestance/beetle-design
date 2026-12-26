@@ -80,13 +80,39 @@ export function changeItems(answer: DesignChangesResponse, from: Design, to: Des
   return [...elements, ...tokens, ...files];
 }
 
-const uses = (design: Design, screen: string, component: string) =>
-  new RegExp(`<bd-use[^>]*\\sname=["']${component}["']`).test(design.html[screen] ?? '');
+const PLACED = /<bd-use[^>]*\sname=["']([^"']+)["']/g;
+
+/** The components a screen places, and those that they place in turn. */
+function placedBy(design: Design, screen: string): Set<string> {
+  const found = new Set<string>();
+  const read = [design.html[screen] ?? ''];
+  for (let text = read.pop(); text !== undefined; text = read.pop())
+    for (const [, name = ''] of text.matchAll(PLACED)) {
+      if (found.has(name)) continue;
+      found.add(name);
+      read.push(design.components[name] ?? '');
+    }
+  return found;
+}
+
+const uses = (design: Design, screen: string, component: string) => placedBy(design, screen).has(component);
+
+/** `screens/inbox.html` as its folder and name. */
+const partsOf = (file: string) => file.replace(/\.html$/, '').split('/');
+
+/** Whether a change can show on a screen: all can but another screen's own, and a component that
+    neither version places on it. */
+export function concerns(item: ChangeItem, from: Design, to: Design, screen: string): boolean {
+  if (!item.file) return true;
+  const [folder, name = ''] = partsOf(item.file);
+  if (folder === 'screens') return name === screen;
+  return folder !== 'components' || uses(from, screen, name) || uses(to, screen, name);
+}
 
 /** The screen that shows a change: its own, one that places its component, else the one on screen. */
 export function screenOf(item: ChangeItem, to: Design, current: ScreenDef): ScreenDef {
   if (item.kind === 'Looks' || !item.file) return current;
-  const [folder, name = ''] = item.file.replace(/\.html$/, '').split('/');
+  const [folder, name = ''] = partsOf(item.file);
   if (folder === 'screens') return to.screens.find((s) => s.id === name) ?? current;
   if (folder !== 'components' || uses(to, current.id, name)) return current;
   return to.screens.find((s) => uses(to, s.id, name)) ?? current;

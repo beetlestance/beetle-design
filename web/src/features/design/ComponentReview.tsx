@@ -1,26 +1,26 @@
-/* A component in Review: it stands alone on the stage in place of a screen, with its own comments.
-   It is approved as a state is, alone or with its sheet, and has neither Inspect, Play nor Compare. */
+/* A component in Review: it stands alone on the stage in place of a screen, or with the others of its
+   sheet, with their comments. It is approved as a state is, a sheet in one go, and has neither
+   Inspect, Play nor Compare. */
 import { useMemo, useState } from 'react';
 import { CompareOff } from '../../components/DockParts.js';
 import type { Off, Mode } from '../../components/Modes.js';
 import { Message } from '../../components/Message.js';
-import type { Anchor } from '../../../frame/protocol.js';
+import { anchorKey, type Anchor, type Hit } from '../../../frame/protocol.js';
 import { useReviewKeys } from '../review/useReviewKeys.js';
 import { TalkButtons } from '../sides/TalkButtons.js';
 import { useBreakLook } from './breakUi/useBreakLook.js';
 import { toComponent } from './componentSection.js';
-import { approvedWith } from './componentSheets.js';
+import { ComponentPanel } from './ComponentPanel.js';
 import { ComponentStage } from './ComponentStage.js';
 import { hitInFile, inFile, onPage, stageOf, type Staged } from './componentBoard.js';
-import { useComponentIndex, type ComponentUses } from './componentUses.js';
-import { DesignComments } from './DesignComments.js';
-import { DesignComposer } from './DesignComposer.js';
+import { componentPages, pageOf, type ComponentPage } from './componentSheets.js';
+import { useComponentIndex, type ComponentIndex } from './componentUses.js';
 import { DesignRailOf, useDesignList } from './DesignRail.js';
 import { DesignTop } from './DesignTop.js';
 import type { Marks } from './FrameMarks.js';
+import type { ScreenDef } from './model.js';
 import { PartApproving } from './partApproval.js';
-import { GoneComments } from './GoneComments.js';
-import { titleOf, type ScreenDef } from './model.js';
+import { partsOfPage } from './partStands.js';
 import { isUnfixed } from './places.js';
 import { StageBar } from './StageBar.js';
 import { useBoardZoom } from './useBoardZoom.js';
@@ -43,40 +43,73 @@ interface Props {
   name: string;
 }
 
-/** The pins of the component's comments, on the kind each was made on. */
-function marksOn(staged: Staged, reviewing: Reviewing, drafted: number): Marks {
+/** The pins of the page's comments, each on the kind of its component it was made on. */
+function marksOn({ kinds }: Staged, reviewing: Reviewing, drafted: number): Marks {
   const { pins = [], draft } = reviewing.marks ?? {};
+  const firstOf = (component: string | undefined) => kinds.findIndex((k) => k.component === component);
   const kindOf = (id: string) => {
-    const variant = reviewing.mine.find((p) => p.comment.id === id)?.comment.variant ?? '';
-    return Math.max(
-      0,
-      staged.kinds.findIndex((k) => k.variant === variant),
-    );
+    const { component, variant = '' } = reviewing.mine.find((p) => p.comment.id === id)?.comment ?? {};
+    const same = kinds.findIndex((k) => k.component === component && k.variant === variant);
+    return same < 0 ? firstOf(component) : same;
   };
+  const draftedOn = (file: string) =>
+    file === `components/${kinds[drafted]?.component}.html`
+      ? drafted
+      : firstOf(/^components\/(.+)\.html$/.exec(file)?.[1]);
   return {
-    pins: pins.map((pin) => ({ ...pin, ...onPage(kindOf(pin.comment), pin.id) })),
-    draft: draft && { ...draft, ...onPage(drafted, draft.id) },
+    pins: pins.flatMap((pin) => {
+      const k = kindOf(pin.comment);
+      return k < 0 ? [] : [{ ...pin, ...onPage(k, pin.id) }];
+    }),
+    draft: draft && { ...draft, ...onPage(draftedOn(draft.file), draft.id) },
     boxes: [],
   };
 }
 
-/** What the comments are told is on view: the component, and the use the kind is drawn from. */
-function lookedAt({ workspace, screen, name }: Props, view: ReviewView, staged: Staged, kind: number) {
-  const drawn = staged.kinds[kind] ?? staged.kinds[0];
+/** What the comments are told is on view: the component last pressed, the use its kind is drawn from,
+    and the sheet. */
+function lookedAt(props: Props & { page: ComponentPage }, view: ReviewView, staged: Staged, kind: number) {
+  const { workspace, screen, name, page } = props;
+  const drawn = staged.kinds[kind];
   const from = workspace.design.screens.find((s) => s.id === drawn?.sample.screen) ?? screen;
   return {
     screen: from,
     state: defaultState(from),
-    component: { name, variant: drawn?.variant ?? '' },
+    component: {
+      name: drawn?.component ?? name,
+      variant: drawn?.variant ?? '',
+      sheet: page.sheet ? page : undefined,
+    },
     run: false,
     look: view.look,
   };
 }
 
-/** The elements a comment can name, each once, as the component's file has them. */
+/** The elements a comment can name, each once, as the components' files have them: those of the
+    component last pressed first. */
 function namedOnce(staged: Staged, name: string, anchors: Anchor[]): Anchor[] {
-  const found = anchors.flatMap((a) => inFile(staged.design, name, a)?.anchor ?? []);
-  return [...new Map(found.map((a) => [a.id, a])).values()];
+  const found = anchors.flatMap((a) => inFile(staged, a)?.anchor ?? []);
+  const own = `components/${name}.html`;
+  return [...new Map(found.map((a) => [anchorKey(a), a])).values()].sort(
+    (a, b) => Number(b.file === own) - Number(a.file === own),
+  );
+}
+
+/** The page's components drawn, and which kind is meant: the one last pressed, else the first of the
+    component the link names. */
+function useStaged(props: Props & { page: ComponentPage; index: ComponentIndex }, base: Record<string, unknown>) {
+  const { workspace, name, page, index } = props;
+  const staged = useMemo(() => {
+    const members = page.names.flatMap((member) => {
+      const uses = index.get(member);
+      return uses ? [{ name: member, uses }] : [];
+    });
+    return stageOf(workspace.design, members, base, { sheet: page.sheet ? page.title : undefined });
+  }, [workspace.design, page, index, base]);
+  const [pressed, setPressed] = useState<{ name: string; kind: number }>();
+  const first = staged.kinds.findIndex((k) => k.component === name);
+  const kind = pressed?.name === name ? pressed.kind : first;
+  return { staged, kind, press: (to: number) => setPressed({ name, kind: to }) };
 }
 
 /** The side panel's list, and j and k through it. */
@@ -94,82 +127,99 @@ function useList(props: Props, view: ReviewView) {
   return list;
 }
 
-function Panel(props: { workspace: ReadyWorkspace; reviewing: Reviewing; elements: Anchor[] }) {
-  const { workspace, reviewing, elements } = props;
-  return (
-    <>
-      {reviewing.panel === 'gone' && <GoneComments workspace={workspace} reviewing={reviewing} />}
-      {reviewing.panel !== 'gone' && reviewing.panel !== 'none' && (
-        <DesignComments workspace={workspace} reviewing={reviewing} component />
-      )}
-      {reviewing.writing.draft && (
-        <DesignComposer design={workspace.design} reviewing={reviewing} elements={elements} />
-      )}
-    </>
-  );
+/** The top bar's menu, of components and sheets in place of screens. */
+function choicesOf({ design }: ReadyWorkspace, page: ComponentPage, under: string, onPick: (name: string) => void) {
+  const pages = componentPages(design);
+  return {
+    heading: 'Components',
+    current: page.key,
+    under,
+    label: page.sheet ? page.title : page.key,
+    list: pages.map(({ key, title }) => ({ id: key, title })),
+    onPick: (id: string) => onPick(pages.find((p) => p.key === id)?.names[0] ?? id),
+  };
 }
 
-/** The top bar's menu, of components in place of screens. */
-const choicesOf = ({ design }: ReadyWorkspace, current: string, onPick: (id: string) => void) => ({
-  heading: 'Components',
-  current,
-  list: Object.keys(design.components).map((id) => ({ id, title: titleOf(id) })),
-  onPick,
-});
+/** What Approve covers: the component or its whole sheet. A piece, which no list has, is not
+    approved. */
+function approvalOf({ design }: ReadyWorkspace, page: ComponentPage) {
+  const parts = componentPages(design).includes(page) ? partsOfPage(page) : [];
+  return { parts, name: page.sheet ? page.title : undefined };
+}
 
-function Shown(props: Props & { uses: ComponentUses }) {
-  const { workspace, screen, name, uses } = props;
+/** What a press on the stage does: it says which component is meant, and places a comment. */
+function presses(at: {
+  staged: Staged;
+  reviewing: Reviewing;
+  press: (kind: number) => void;
+  kind: number;
+  name: string;
+  setElements: (elements: Anchor[]) => void;
+}) {
+  const { staged, reviewing, press, kind, name, setElements } = at;
+  const meant = staged.kinds[kind]?.component ?? name;
+  return {
+    onPick: (hit: Hit | null) => {
+      const found = hit && hitInFile(staged, hit);
+      if (found) press(found.kind);
+      if (!reviewing.readOnly) reviewing.writing.pick(found ? found.hit : null);
+    },
+    onSelect: (id: string) => {
+      const found = reviewing.mine.find((p) => p.comment.id === id);
+      if (found) reviewing.select(found);
+    },
+    onElements: reviewing.writing.draft ? (all: Anchor[]) => setElements(namedOnce(staged, meant, all)) : undefined,
+  };
+}
+
+function Shown(props: Props & { page: ComponentPage; index: ComponentIndex }) {
+  const { workspace, screen, name, page, index } = props;
   const [, change] = useQueryChange();
   const view = useReviewView(workspace, screen, false);
   const { look, state } = view;
   const breaks = useBreakLook(workspace, screen, { ...look, state, marked: false });
   const base = breaks.fixture ?? workspace.design.fixtures[look.profile.id] ?? {};
-  const staged = useMemo(() => stageOf(workspace.design, name, uses, base), [workspace.design, name, uses, base]);
-  const [pressed, setPressed] = useState({ name, kind: 0 });
-  // Another component starts at its first kind.
-  const kind = pressed.name === name ? pressed.kind : 0;
+  const { staged, kind, press } = useStaged(props, base);
   const [elements, setElements] = useState<Anchor[]>([]);
   const reviewing = useReviewing(workspace, lookedAt(props, view, staged, kind));
-  const approval = useMemo(() => approvedWith(workspace.design, name), [workspace.design, name]);
+  const approval = approvalOf(workspace, page);
   useReviewKeys({ t: () => reviewing.toggle('comments'), c: reviewing.newComment });
-  const zoom = useBoardZoom(`component ${name}/${breaks.viewport.width}`);
+  const zoom = useBoardZoom(`component ${page.key}/${breaks.viewport.width}`);
   useReviewKeys(zoom.keys);
   const chrome = useStageChrome();
   const [percent, setPercent] = useState(100);
   const list = useList(props, view);
   const open = reviewing.mine.filter((p) => isUnfixed(p.comment)).length;
   const talking = reviewing.panel !== 'none';
+  const said = `${page.title} ${page.sheet ? 'components' : 'component'}`;
+  // A sheet is as long as it is, and scrolls.
+  const scrolls = zoom.panned || page.sheet;
   return (
     <>
       <DesignTop
         workspace={workspace}
         view="review"
-        screens={choicesOf(workspace, name, (id) => change(toComponent(id)))}
+        screens={choicesOf(workspace, page, screen.id, (to) => change(toComponent(to)))}
         at={{ key: `${screen.id}/${state.id}`, skin: look.skin.id, viewport: look.viewport.id }}
       >
         <TalkButtons
-          comments={{ count: open, expanded: talking, onToggle: () => reviewing.toggle('comments') }}
+          comments={{
+            count: open,
+            expanded: reviewing.panel === 'comments',
+            onToggle: () => reviewing.toggle('comments'),
+          }}
           findings={{ expanded: false, why: 'open a screen to check it', onToggle: () => undefined }}
         />
       </DesignTop>
-      <main id="design-main" ref={zoom.rootRef} className={`rv-main dz-stage ${chrome.classOf(talking, zoom.panned)}`}>
-        <h1 className="sr-only">{`${workspace.answer.project.name}: ${titleOf(name)} component`}</h1>
+      <main id="design-main" ref={zoom.rootRef} className={`rv-main dz-stage ${chrome.classOf(talking, scrolls)}`}>
+        <h1 className="sr-only">{`${workspace.answer.project.name}: ${said}`}</h1>
         <ComponentStage
-          key={name}
+          key={page.key}
           {...{ workspace, staged, name, look, zoom }}
           viewport={breaks.viewport}
           conditions={breaks.conditions}
           marks={marksOn(staged, reviewing, kind)}
-          onPick={(hit) => {
-            const found = hit && hitInFile(staged.design, name, hit);
-            if (found) setPressed({ name, kind: found.kind });
-            if (!reviewing.readOnly) reviewing.writing.pick(found ? found.hit : null);
-          }}
-          onSelect={(id) => {
-            const found = reviewing.mine.find((p) => p.comment.id === id);
-            if (found) reviewing.select(found);
-          }}
-          onElements={reviewing.writing.draft ? (all) => setElements(namedOnce(staged, name, all)) : undefined}
+          {...presses({ staged, reviewing, press, kind, name, setElements })}
           onScale={setPercent}
         />
       </main>
@@ -181,8 +231,8 @@ function Shown(props: Props & { uses: ComponentUses }) {
           onGone={() => reviewing.setPanel(reviewing.panel === 'gone' ? 'comments' : 'gone')}
         />
       )}
-      <PartApproving workspace={workspace} parts={approval.parts} name={approval.sheet} none={approval.none}>
-        <Panel {...{ workspace, reviewing, elements }} />
+      <PartApproving workspace={workspace} {...approval}>
+        <ComponentPanel {...{ workspace, page, name, index, reviewing, elements }} />
       </PartApproving>
       <StageBar
         workspace={workspace}
@@ -202,8 +252,8 @@ export function ComponentReview(props: Props) {
   const [params] = useQueryChange();
   const profiles = workspace.design.file.profiles;
   const profile = profiles.find((p) => p.id === params.get('profile')) ?? profiles[0];
-  const uses = useComponentIndex(workspace.design, profile?.id ?? '')?.get(name);
-  if (uses) return <Shown {...props} uses={uses} />;
+  const index = useComponentIndex(workspace.design, profile?.id ?? '');
+  if (index?.has(name)) return <Shown {...props} page={pageOf(workspace.design, name)} index={index} />;
   return (
     <>
       <DesignTop workspace={workspace} view="review" />

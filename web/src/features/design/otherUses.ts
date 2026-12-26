@@ -2,9 +2,9 @@
    outlined, and what the chosen one is called. */
 import { anchorKey, type Anchor, type Rect } from '../../../frame/protocol.js';
 import type { PartRef } from '../../../frame/parts-protocol.js';
-import { useComponentIndex } from './componentUses.js';
+import { useComponentIndex, type ComponentUses } from './componentUses.js';
 import { usedSaid } from './componentRows.js';
-import { componentOf } from './inspectContent.js';
+import { componentAt } from './inspectContent.js';
 import { titleOf, type Design, type Look } from './model.js';
 
 export interface OtherUses {
@@ -16,21 +16,32 @@ export interface OtherUses {
   said: string;
 }
 
+/** The address of the use a part is in. */
+const aroundOf = (address: string) => address.slice(0, Math.max(0, address.lastIndexOf('/')));
+
 export function useOtherUses(
   design: Design,
   { screen: { id: screen }, profile }: Look,
   chosen: PartRef | undefined,
 ): OtherUses | undefined {
-  const component = chosen && componentOf(design, chosen);
-  const index = useComponentIndex(design, profile, component !== undefined);
-  const screens = component ? index?.get(component)?.screens : undefined;
-  if (!chosen || !component || !screens) return undefined;
+  const at = chosen && componentAt(design, chosen);
+  const index = useComponentIndex(design, profile, at !== undefined);
+  const screens = at && index?.get(at.name)?.screens;
+  if (!chosen || !at || !screens) return undefined;
+  return usesOf(screen, { ...at, part: chosen.id }, screens);
+}
+
+function usesOf(
+  screen: string,
+  { name, use, part }: { name: string; use: string | null; part: string },
+  screens: ComponentUses['screens'],
+): OtherUses {
   const file = `screens/${screen}.html`;
   const addresses = [...(screens.find((s) => s.screen === screen)?.addresses ?? [])];
   return {
     anchors: addresses.map((id) => ({ file, id })),
-    own: anchorKey({ file, id: chosen.id.slice(0, Math.max(0, chosen.id.lastIndexOf('/'))) }),
-    said: `${titleOf(component)} · used on ${usedSaid(screens.length)}`,
+    own: anchorKey({ file, id: use ?? aroundOf(part) }),
+    said: `${titleOf(name)} · used on ${usedSaid(screens.length)}`,
   };
 }
 

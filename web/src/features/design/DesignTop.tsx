@@ -15,6 +15,7 @@ import { ScreenMenu, type ScreenChoice } from '../sides/ScreenMenu.js';
 import { ViewBar } from '../sides/ViewBar.js';
 import { HandoffDialog } from './handoff/HandoffDialog.js';
 import { useVersionEntries } from './versionMenu.js';
+import { titleOf } from './model.js';
 import { keyOf, VIEWS, type View } from './views.js';
 import { carried, checksPath, designPath, screenPath, useQueryChange } from './view.js';
 import { versionLabel, type NamedVersion, type Version } from './versions.js';
@@ -133,19 +134,23 @@ export interface Choices {
   /** What the menu lists; screens, unless said. */
   heading?: string;
   current: string;
+  /** The screen Review returns to, where `current` names no screen. */
+  under?: string;
+  /** Shown on the menu's button; `current`, unless said. */
+  label?: string;
   list: ScreenChoice[];
   onPick: (id: string) => void;
 }
 
 function Chosen({ choices }: { choices: Choices }) {
-  const { current, list, onPick, heading } = choices;
-  if (list.length > 1) return <ScreenMenu {...{ current, onPick, heading }} screens={list} label={current} />;
+  const { current, label = current, list, onPick, heading } = choices;
+  if (list.length > 1) return <ScreenMenu {...{ current, onPick, heading }} screens={list} label={label} />;
   return (
     <>
       <span className="crumb-sep" aria-hidden="true">
         /
       </span>
-      <span className="crumb-name">{list[0]?.title}</span>
+      <span className="crumb-name">{list.find((c) => c.id === current)?.title ?? titleOf(current)}</span>
     </>
   );
 }
@@ -186,7 +191,7 @@ export function DesignTop(props: {
 }) {
   const { workspace, view, screen, at, children, screens } = props;
   const state = at?.key.split('/')[1];
-  const go = useGo(workspace, screen ?? screens?.current, state);
+  const go = useGo(workspace, screen ?? screens?.under ?? screens?.current, state);
   const compare = useCompare(workspace, screen);
   const handoff = useHandOff(workspace);
   const guide = useGuide(false, 0, DESIGN_STEPS);

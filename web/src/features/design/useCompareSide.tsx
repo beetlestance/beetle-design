@@ -15,7 +15,7 @@ import { unresolvedHere, useReviewing, type Panel } from './useReviewing.js';
 import { lookOf, useQueryChange } from './view.js';
 import type { ReadyWorkspace } from './workspace.js';
 
-const PANEL_OF = { comments: 'comments', findings: 'checks', changes: 'changes' } as const;
+const PANEL_OF = { uses: 'uses', comments: 'comments', findings: 'checks', changes: 'changes' } as const;
 
 const tabOf = (panel: Panel) => (panel === 'checks' ? 'findings' : panel === 'changes' ? 'changes' : 'comments');
 
@@ -38,13 +38,13 @@ export function useCompareSide(workspace: ReadyWorkspace, screen: ScreenDef, cha
     look.viewport,
   );
   const counted = findingsCount(checked, breaks.left.length);
-  const { files, looks } = changes;
+  const { files, list, looks } = changes;
   const tabs = (
     <PanelTabs
       tab={tabOf(reviewing.panel)}
       comments={unresolvedHere(reviewing)}
       findings={counted.tab}
-      changes={files ? files.length + (looks.items?.length ?? 0) : 0}
+      changes={files ? list.here + (looks.items?.length ?? 0) : 0}
       onTab={(tab) => reviewing.setPanel(PANEL_OF[tab])}
     />
   );

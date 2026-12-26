@@ -1,5 +1,5 @@
-/* The Components section of a design's Review panel: every component, marked as a state is, filtered
-   and sorted by name or by use; and the way through them. The open section (`list`),
+/* The Components section of a design's Review panel: every component, or the sheet it shares, marked
+   as a state is, filtered and sorted by name or by use; and the way through them. The open section (`list`),
    the component on the stage (`component`) and the order (`sort`) are in the link. */
 import { useEffect, useRef, useState } from 'react';
 import { useTheme } from '../../components/Theme.js';
@@ -21,8 +21,11 @@ import { FilterButton, SectionName } from '../../components/ScreensLine.js';
 import type { Steps } from '../../components/StateSteps.js';
 import { useChangedHere } from './changed/context.js';
 import { componentRow, waitingBy } from './componentRows.js';
+import { componentPages, type ComponentPage } from './componentSheets.js';
 import { useComponentIndex, type ComponentIndex } from './componentUses.js';
+import { partsOfPage, standsOf, standTogether } from './partStands.js';
 import { useDesignReview } from './reviewData.js';
+import { titleOf } from './model.js';
 import { lookOf, useQueryChange, type Change } from './view.js';
 import type { ReadyWorkspace } from './workspace.js';
 
@@ -30,6 +33,7 @@ import type { ReadyWorkspace } from './workspace.js';
 export const toComponent = (name: string): Change => ({
   component: name,
   list: 'components',
+  style: undefined,
   case: undefined,
   comment: undefined,
   finding: undefined,
@@ -38,9 +42,12 @@ export const toComponent = (name: string): Change => ({
   inspect: undefined,
 });
 
-const ordered = (names: string[], index: ComponentIndex | undefined, byUse: boolean) =>
-  [...names].sort((a, b) =>
-    byUse ? (index?.get(b)?.total ?? 0) - (index?.get(a)?.total ?? 0) || a.localeCompare(b) : a.localeCompare(b),
+const totalOf = ({ names }: ComponentPage, index: ComponentIndex | undefined) =>
+  names.reduce((sum, name) => sum + (index?.get(name)?.total ?? 0), 0);
+
+const ordered = (pages: ComponentPage[], index: ComponentIndex | undefined, byUse: boolean) =>
+  [...pages].sort((a, b) =>
+    byUse ? totalOf(b, index) - totalOf(a, index) || a.title.localeCompare(b.title) : a.title.localeCompare(b.title),
   );
 
 function SortButton({ byUse, onSort }: { byUse: boolean; onSort: (sort: string | undefined) => void }) {
@@ -78,10 +85,21 @@ export function useHeld<T>(held: Map<string, T>, project: string, none: T) {
   return [value, set] as const;
 }
 
-const matching = (rows: TreeState[], query: string) => {
+/** A row and the way to one of the components it stands for. */
+type Listed = TreeState & { names: string[]; goTo: (name: string) => void };
+
+const holds = (words: string[], text: string) => words.every((w) => text.toLowerCase().includes(w));
+
+/** What the search finds: a row by its title, and a sheet also by a component's name, which the row
+    then goes to. */
+function matching(rows: Listed[], query: string): Listed[] {
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);
-  return rows.filter((r) => words.every((w) => r.title.toLowerCase().includes(w)));
-};
+  return rows.flatMap((row) => {
+    if (holds(words, row.title)) return [row];
+    const name = row.names.find((n) => holds(words, `${row.title} ${titleOf(n)}`));
+    return name === undefined ? [] : [{ ...row, onPick: () => row.goTo(name) }];
+  });
+}
 
 function useKept() {
   const list = useRef<HTMLUListElement>(null);
@@ -127,7 +145,7 @@ function ComponentList(props: {
 
 /** Previous and next through what is listed, as Screens goes through what its filter lists: from
     one that is not listed they go to the nearest, and only how many there are is said. */
-function stepsOf(rows: TreeState[], found: TreeState[]): Steps {
+function stepsOf(rows: Listed[], found: Listed[]): Steps {
   const here = rows.findIndex((r) => r.current);
   const listed = new Set(found.map((r) => r.key));
   const after = rows.slice(here + 1).filter((r) => listed.has(r.key));
@@ -153,30 +171,35 @@ export interface ComponentSection {
 
 const CHOICES: Reason[] = ['comment', 'fixed', 'changed', 'again', 'undecided'];
 
-/** Every component's row, in the order chosen. */
+/** Every component's or sheet's row, in the order chosen. */
 function useRows({ design, project }: ReadyWorkspace) {
   const [params, change] = useQueryChange();
   const look = lookOf(design, params, useTheme());
-  const names = Object.keys(design.components);
-  const index = useComponentIndex(design, look.profile.id, names.length > 0);
+  const pages = componentPages(design);
+  const index = useComponentIndex(design, look.profile.id, pages.length > 0);
   const review = useDesignReview(project).data;
   const waiting = waitingBy(review);
-  const stands = new Map(review?.parts.flatMap((s) => (s.kind === 'component' ? [[s.name, s] as const] : [])));
   const { since } = useChangedHere();
   const on = params.get('component') ?? undefined;
   const byUse = params.get('sort') === 'uses';
-  const rows = ordered(names, index, byUse).map((name): TreeState => ({
-    ...componentRow(name, {
-      screens: index?.get(name)?.screens.length,
-      waiting: waiting.get(name),
-      changed: since?.components?.has(name) === true,
-      stand: stands.get(name),
+  const goTo = (name: string) => {
+    pressed = on === undefined;
+    // A component opens on its uses, whichever tab the screen was left on; a closed panel stays.
+    const reset = on === undefined && params.get('panel') !== 'none';
+    change({ ...toComponent(name), ...(reset && { panel: undefined }) });
+  };
+  const rows = ordered(pages, index, byUse).map((page): Listed => ({
+    ...componentRow(page, {
+      // Said only of a component alone.
+      screens: index?.get(page.names[0] ?? '')?.screens.length,
+      waiting: page.names.map((name) => waiting.get(name)),
+      changed: page.names.some((name) => since?.components?.has(name) === true),
+      stand: standTogether(standsOf(review, partsOfPage(page))),
     }),
-    current: name === on,
-    onPick: () => {
-      pressed = on === undefined;
-      change(toComponent(name));
-    },
+    names: page.names,
+    goTo,
+    current: on !== undefined && page.names.includes(on),
+    onPick: () => goTo(page.names[0] ?? ''),
   }));
   const held = since && { label: since.label, settling: since.components === undefined };
   return { rows, since: held, on, byUse };
@@ -197,7 +220,8 @@ export function useComponentSection(workspace: ReadyWorkspace): ComponentSection
   const open = params.get('list') ?? (on === undefined ? 'screens' : 'components');
   const screens = grouped(rows);
   const choice = choiceIn(screens, chosen, since);
-  const listed = filtered(screens, choice)[0]?.states ?? [];
+  const kept = new Set((filtered(screens, choice)[0]?.states ?? []).map((r) => r.key));
+  const listed = rows.filter((r) => kept.has(r.key));
   const found = matching(listed, query);
   const filter = {
     screens,

@@ -1,6 +1,7 @@
 /* The head of Review's right panel, on either side: Comments and Findings, and Changes while a
-   design is compared with an earlier version; the one on view selected. */
-export type PanelTab = 'comments' | 'findings' | 'changes';
+   design is compared with an earlier version; on a component, Uses and Comments. The one on view is
+   selected. */
+export type PanelTab = 'uses' | 'comments' | 'findings' | 'changes';
 
 export function PanelTabs(props: {
   tab: PanelTab;
@@ -9,12 +10,15 @@ export function PanelTabs(props: {
   findings: number | undefined;
   /** Only while comparing, which is what gives the tab. */
   changes?: number | undefined;
+  /** A component is on the stage: Uses stands first, and it has no findings. */
+  uses?: boolean;
   onTab: (tab: PanelTab) => void;
 }) {
   const tabs: { id: PanelTab; label: string; count: number | undefined }[] = [
     { id: 'comments', label: 'Comments', count: props.comments },
     { id: 'findings', label: 'Findings', count: props.findings },
   ];
+  if (props.uses) tabs.splice(0, 2, { id: 'uses', label: 'Uses', count: undefined }, ...tabs.slice(0, 1));
   if (props.changes !== undefined) tabs.push({ id: 'changes', label: 'Changes', count: props.changes });
   return (
     <h2 className="pt-head">

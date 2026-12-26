@@ -200,8 +200,15 @@ export const screensPlacing = (files: Files, component: string): number =>
     .flatMap((path) => /^screens\/(.+)\.html$/.exec(path)?.[1] ?? [])
     .filter((screen) => partsOf(files, screen).components.has(component)).length;
 
+/** A screen's entry of states.json as far as it says how the screen is drawn: its `group` only says
+    where the screen is listed, so it changes nothing and lapses no approval. */
+export function drawnEntry(entry: unknown): unknown {
+  if (typeof entry !== 'object' || entry === null || !('group' in entry)) return entry;
+  return Object.fromEntries(Object.entries(entry).filter(([key]) => key !== 'group'));
+}
+
 const stateEntry = (files: Files, screen: string) =>
-  JSON.stringify((JSON.parse(files.get('states.json') ?? 'null') as DesignStates | null)?.screens[screen]);
+  JSON.stringify(drawnEntry((JSON.parse(files.get('states.json') ?? 'null') as DesignStates | null)?.screens[screen]));
 
 /** What every screen is drawn with: any change to one of these may change any screen. */
 const isShared = (path: string) =>

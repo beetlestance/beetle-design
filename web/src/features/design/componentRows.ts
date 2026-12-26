@@ -2,7 +2,7 @@
    and what the filter lists it under. */
 import type { DesignPartStand, DesignReviewResponse } from '@beetle-design/contracts';
 import { REASON_SHOWN, type Reason, type TreeState } from '../../components/screenRows.js';
-import { titleOf } from './model.js';
+import type { ComponentPage } from './componentSheets.js';
 import { isUnfixed } from './places.js';
 
 export const usedSaid = (screens: number | undefined): string | undefined => {
@@ -34,7 +34,7 @@ export function waitingBy(review: DesignReviewResponse | undefined): Map<string,
 /** What the row is listed under, the one it says first: as a state's, so one whose approval lapsed
     without differing from the last named version is to be approved again. Without a stand (a piece,
     the icons) there is nothing to decide. */
-function factsOf({ open, fixed }: Waiting, changed: boolean, stand: DesignPartStand | undefined): Reason[] {
+function factsOf({ open, fixed }: Waiting, changed: boolean, stand: Stand | undefined): Reason[] {
   const lapsed = stand?.changed !== undefined;
   const holds: [Reason, boolean][] = [
     ['comment', open > 0],
@@ -46,36 +46,46 @@ function factsOf({ open, fixed }: Waiting, changed: boolean, stand: DesignPartSt
   return holds.filter(([, held]) => held).map(([fact]) => fact);
 }
 
-/** How a component's or a Stylesheet page's row is said, as a state's: the first that holds, unless it
-    is approved. Nothing to say of it is the hollow mark, without the words a screen's state has for
-    it. */
-export function partSaid(waiting: Waiting, changed: boolean, stand: DesignPartStand | undefined) {
+type Stand = Pick<DesignPartStand, 'status' | 'changed'>;
+
+/** How a component's, sheet's or Stylesheet page's row is said, as a state's: the first that holds,
+    unless it is approved. Nothing to say of it is the hollow mark, without the words a screen's state
+    has for it. */
+export function partSaid(waiting: Waiting, changed: boolean, stand: Stand | undefined) {
   const facts = factsOf(waiting, changed, stand);
   if (stand?.status === 'approved') return { mark: 'approved' as const, shown: undefined, facts };
   const shown = facts[0] && REASON_SHOWN[facts[0]];
   return { mark: shown?.mark ?? ('undecided' as const), shown, facts };
 }
 
+export const together = (all: (Waiting | undefined)[]): Waiting =>
+  all.reduce<Waiting>((sum, w) => ({ open: sum.open + (w?.open ?? 0), fixed: sum.fixed || w?.fixed === true }), {
+    open: 0,
+    fixed: false,
+  });
+
+/** A component's row says how many screens use it; a sheet's how many components are on it, and what
+    waits on any of them. */
 export function componentRow(
-  name: string,
+  { key, title, sheet, names }: ComponentPage,
   said: {
     screens: number | undefined;
-    waiting: Waiting | undefined;
+    waiting: (Waiting | undefined)[];
     changed: boolean;
-    stand: DesignPartStand | undefined;
+    stand: Stand | undefined;
   },
 ): Omit<TreeState, 'current' | 'onPick'> {
-  const waiting = said.waiting ?? { open: 0, fixed: false };
+  const waiting = together(said.waiting);
   const { mark, shown, facts } = partSaid(waiting, said.changed, said.stand);
-  const used = usedSaid(said.screens);
-  const note = shown?.word ?? (waiting.open > 0 ? undefined : used);
+  const size = sheet ? `${names.length} ${names.length === 1 ? 'component' : 'components'}` : usedSaid(said.screens);
+  const note = shown?.word ?? (waiting.open > 0 ? undefined : size);
   return {
-    key: name,
-    title: titleOf(name),
+    key,
+    title,
     mark,
     unsaid: true,
     note,
-    hint: note === used ? undefined : used,
+    hint: note === size ? undefined : size,
     count: waiting.open,
     facts,
   };
