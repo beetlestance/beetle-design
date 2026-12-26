@@ -14,12 +14,14 @@ import { useCheckHere, type CheckedHere } from '../design/useChecks.js';
 import { useReviewing, type Looked, type Reviewing } from '../design/useReviewing.js';
 import { useBoardZoom } from '../design/useBoardZoom.js';
 import { useStageChrome, type StageChrome } from '../design/useStageChrome.js';
-import { carried, screenPath } from '../design/view.js';
+import { carried, screenPath, withQuery } from '../design/view.js';
+import { FullPill, usePlayKeys } from '../design/PlayControls.js';
+import { usePlay, type Play } from '../design/usePlay.js';
 import type { ReadyWorkspace } from '../design/workspace.js';
 import { useReviewKeys } from '../review/useReviewKeys.js';
 import { designsOf, firstDiffering, looksOfVariant } from './compared.js';
 import type { Direction } from './data.js';
-import { columnWorkspace, directionAnswer, nextName } from './model.js';
+import { columnWorkspace, directionAnswer, movedOn, nextName } from './model.js';
 import { PicksBar } from './PicksBar.js';
 import { PicksDialog, type Asked } from './PicksDialog.js';
 import { usePicks, type Picking } from './usePicks.js';
@@ -47,10 +49,29 @@ const NO_STATE: StateDef = { id: '', open: null };
 const VARIANT_BOARDS = { stage: '.vr-main', boxes: ':is(.vr-page[data-w], .dz-fw)' };
 
 /** What is on view, as the comments are told it; a design that lacks the screen has no state. */
-function lookedAt(design: ReadyWorkspace['design'], at: Shown, run: boolean): Looked {
+function lookedAt(design: ReadyWorkspace['design'], at: Shown, run: boolean, play: Play | undefined): Looked {
   const look = { skin: { id: at.skin }, viewport: { id: at.viewport.id }, profile: { id: at.profile } };
   const lacking = { screen: { ...NONE, id: at.screen }, state: NO_STATE };
-  return { ...(placeIn(design, at) ?? lacking), run, look };
+  return { ...(placeIn(design, at) ?? lacking), run, look, play };
+}
+
+/** Play in the variant in focus: its links, its flows and its last move. */
+function useVariantPlay({ workspace, view }: Props, design: ReadyWorkspace['design'], at: Shown) {
+  const state = placeIn(design, at)?.state.id ?? at.state ?? '';
+  const play = usePlay({
+    design,
+    here: { screen: at.screen, state },
+    run: view.run,
+    onState: (id) => view.go(at.screen, id),
+    path: (place, flow) => {
+      const next = { state: place.state.id, comment: undefined, finding: undefined, ...(flow && { flow }) };
+      // From the address itself, as `view.go` does.
+      const query = withQuery(new URLSearchParams(window.location.search), next).toString();
+      return `${screenPath(workspace.project, place.screen.id)}?${query}`;
+    },
+  });
+  usePlayKeys(play, view.run);
+  return play;
 }
 
 /** The state on view, and the look everything is drawn in. */
@@ -74,13 +95,14 @@ function useFocused(props: Props) {
       direction,
     );
   const at = shownOf(props, view.screen?.id ?? '');
+  const play = useVariantPlay(props, reviewed.design, at);
   // Over another, a page takes no pins, as when it runs.
-  const looked = lookedAt(reviewed.design, at, view.run || view.overlay !== undefined);
+  const looked = lookedAt(reviewed.design, at, view.run || view.overlay !== undefined, view.overlay ? undefined : play);
   const reviewing = useReviewing(reviewed, looked);
   const { screen, state } = looked;
   const checked = useCheckHere(reviewed, { screen, state, profile: at.profile, skin: at.skin }, at.viewport);
   const drawn = variant.workspace !== undefined && placeIn(reviewed.design, at) !== undefined;
-  return { variant, reviewed, at, looked, reviewing, checked, drawn };
+  return { variant, reviewed, at, looked, reviewing, checked, drawn, play };
 }
 
 type InFocus = ReturnType<typeof useFocused>;
@@ -99,22 +121,26 @@ function pointAtApprove({ panel, setPanel }: Reviewing) {
   setTimeout(() => document.querySelector<HTMLElement>('.ap-foot .is-approve')?.focus(), 50);
 }
 
-/** Comments, findings, Play, and what Escape leaves: Run, one alone or one over another, then
-    Compare. */
-function useKeys(view: VariantsView, reviewing: Reviewing) {
+/** Comments, findings, Play and Escape. */
+function useKeys(view: VariantsView, reviewing: Reviewing, escape: () => void) {
   useReviewKeys({
     t: () => reviewing.setPanel(reviewing.panel === 'comments' ? 'none' : 'comments'),
     h: () => reviewing.setPanel(reviewing.panel === 'checks' ? 'none' : 'checks'),
     c: view.overlay ? undefined : reviewing.newComment,
     r: view.overlay ? undefined : view.run ? view.stopPlay : view.play,
     a: () => pointAtApprove(reviewing),
-    Escape: () => {
-      if (view.run) return view.stopPlay();
-      if (view.alone || view.overlay) return view.all();
-      view.stop();
-    },
+    Escape: escape,
   });
 }
+
+/** What Escape leaves, the innermost first: full screen, Play, one alone or one over another, then
+    Compare. */
+const escapeOf = (view: VariantsView, play: Play) => () => {
+  if (play.full) return play.setFull(false);
+  if (view.run) return view.stopPlay();
+  if (view.alone || view.overlay) return view.all();
+  view.stop();
+};
 
 /** The zoom of the pages, one scale for all. Fit is the board's own layout; zoomed, `page` is the
     width each is drawn at. */
@@ -138,15 +164,20 @@ function useVariantZoom(view: VariantsView, at: Shown) {
 
 type Sized = ReturnType<typeof useVariantZoom>;
 
-/** What a variant's page says where it looks as today's design does, and the way to where it first
-    does not. */
+/** What a variant's page says where it does not change the state, and the way to the first it
+    does. */
 function sameAt({ workspace, view }: Props, at: Shown, id: string): ColumnProps['same'] {
   const direction = view.open.find((d) => d.id === id);
   if (!direction || looksOfVariant(view.compared, direction, at.screen, at.state) !== 'same') return undefined;
   const designs = designsOf(workspace.design, view.compared, [direction]);
   const first = firstDiffering(view.compared, [direction], { screens: view.screens, designs, from: at.screen });
-  return { onFirst: first && (() => view.go(first.screen, first.state)) };
+  const moved = movedOn(direction, workspace.version.id);
+  return { moved, onFirst: first && (() => view.go(first.screen, first.state)) };
 }
+
+/** The stage's classes; full screen keeps only the surround. */
+const classOf = (chrome: StageChrome, { full }: Play, talk: boolean) =>
+  full ? `surround-${chrome.prefs.surround} is-full` : chrome.classOf(talk, false);
 
 function Stage(props: Props & { focused: InFocus; chrome: StageChrome; picking: Picking; sized: Sized }) {
   const { workspace, view, directions, people, focused, chrome, picking, sized } = props;
@@ -165,7 +196,10 @@ function Stage(props: Props & { focused: InFocus; chrome: StageChrome; picking: 
     const match = id === null ? screen.states.find((s) => s.open === null) : screen.states.find((s) => s.open === id);
     if (match && match.id !== state.id) view.go(screen.id, match.id);
   };
-  const focus = { reviewing, marks: marksOf(reviewing, checked), onElements: setElements, onOpened: opened };
+  const { play } = focused;
+  const onEscape = view.run ? escapeOf(view, play) : undefined;
+  const marks = marksOf(reviewing, checked);
+  const focus = { reviewing, marks, onElements: setElements, onOpened: opened, play, onEscape };
   // A comment half written belongs to the one that was in focus.
   const moving: VariantsView = {
     ...view,
@@ -189,7 +223,7 @@ function Stage(props: Props & { focused: InFocus; chrome: StageChrome; picking: 
       <main
         id="design-main"
         ref={stageRef}
-        className={`rv-main dz-stage vr-main ${chrome.classOf(reviewing.panel !== 'none', false)}`}
+        className={`rv-main dz-stage vr-main ${classOf(chrome, play, reviewing.panel !== 'none')}`}
       >
         <h1 className="sr-only">{`${workspace.answer.project.name}: variants of ${title}`}</h1>
         {view.overlay && view.against ? (
@@ -206,19 +240,21 @@ function Stage(props: Props & { focused: InFocus; chrome: StageChrome; picking: 
             today={workspace}
             view={moving}
             closed={directions.filter((d) => d.state !== 'open')}
-            page={sized.page}
+            page={play.full ? undefined : sized.page}
             sameAt={(id) => sameAt(props, at, id)}
           />
         )}
       </main>
-      <VariantsPanels
-        {...{ reviewing, checked, elements }}
-        workspace={focused.reviewed}
-        drawn={focused.drawn}
-        name={view.direction?.name ?? 'Today’s design'}
-        alone={view.alone}
-        place={{ screen: title, state: at.state }}
-      />
+      {!play.full && (
+        <VariantsPanels
+          {...{ reviewing, checked, elements }}
+          workspace={focused.reviewed}
+          drawn={focused.drawn}
+          name={view.direction?.name ?? 'Today’s design'}
+          alone={view.alone}
+          place={{ screen: title, state: at.state }}
+        />
+      )}
     </>
   );
 }
@@ -268,32 +304,47 @@ export function VariantsReview(props: Props) {
   const chrome = useStageChrome();
   const sized = useVariantZoom(view, at);
   const { picking, bar, dialog } = useMaking(props);
-  useKeys(view, reviewing);
+  const { play } = focused;
+  useKeys(view, reviewing, escapeOf(view, play));
   const [choice, setChoice] = useState<Choice>('changed');
   const { direction } = view;
+  const top = (
+    <DesignTop
+      workspace={workspace}
+      view="review"
+      screen={at.screen}
+      at={{ key: `${at.screen}/${at.state}`, skin: at.skin, viewport: at.viewport.id }}
+      screens={{ current: at.screen, list: view.screens, onPick: (id) => view.go(id) }}
+    >
+      <DesignTalk {...{ reviewing, checked }} broke={0} />
+    </DesignTop>
+  );
   return (
     <>
-      <DesignTop
-        workspace={workspace}
-        view="review"
-        screen={at.screen}
-        at={{ key: `${at.screen}/${at.state}`, skin: at.skin, viewport: at.viewport.id }}
-        screens={{ current: at.screen, list: view.screens, onPick: (id) => view.go(id) }}
-      >
-        <DesignTalk {...{ reviewing, checked }} broke={0} />
-      </DesignTop>
+      {!play.full && top}
       <Stage {...props} {...{ focused, chrome, picking, sized }} />
-      {chrome.shown && (
-        <VariantsRail
-          {...{ workspace, view, directions, reviewing }}
-          variant={view.focus === TODAY ? undefined : variant.workspace?.design}
-          current={at.state}
-          picked={Object.keys(picking.picks)}
-          choice={choice}
-          onChoice={setChoice}
-        />
+      {play.full ? (
+        <FullPill play={play} />
+      ) : (
+        <>
+          {chrome.shown && (
+            <VariantsRail
+              {...{ workspace, view, directions, reviewing }}
+              variant={view.focus === TODAY ? undefined : variant.workspace?.design}
+              current={at.state}
+              picked={Object.keys(picking.picks)}
+              choice={choice}
+              onChoice={setChoice}
+            />
+          )}
+          <VariantsBar
+            {...{ workspace, view, chrome, reviewing, play }}
+            zoom={sized.zoom}
+            viewport={at.viewport.id}
+            picks={bar}
+          />
+        </>
       )}
-      <VariantsBar {...{ workspace, view, chrome }} zoom={sized.zoom} viewport={at.viewport.id} picks={bar} />
       {dialog}
       {view.closed && direction && (
         <Banner tone="warn">{`“${direction.name}” is ${direction.state} · read only.`}</Banner>

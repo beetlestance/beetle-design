@@ -78,6 +78,11 @@ const PATHS = {
   commentMode: <path d="M4 5h16v11H9l-5 4zM12 7.5v6M9 10.5h6" />,
   inspect: <path d="M4 4h4M11 4h4M4 4v4M4 11v4M11 11l9 3.5-4 1.5-1.5 4z" />,
   down: <path d="M6 9l6 6 6-6" />,
+  back: <path d="M9 14L4 9l5-5M4 9h11a5 5 0 010 10h-4" />,
+  restart: <path d="M6 5v14M19 5l-9 7 9 7z" />,
+  replay: <path d="M3 12a9 9 0 109-9 9.7 9.7 0 00-6.7 2.7L3 8M3 3v5h5" />,
+  fullScreen: <path d="M3 5h18v14H3zM13 9h4v4M11 15H7v-4" />,
+  leaveFullScreen: <path d="M9 4v5H4M15 4v5h5M20 15h-5v5M4 15h5v5" />,
   skins: (
     <>
       <circle cx="12" cy="12" r="9" />

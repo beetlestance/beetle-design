@@ -60,8 +60,9 @@
   padding-bottom: var(--space-32);
   pointer-events: none;
 }
-/* Below a desktop it starts further left: a bar with five ways of comparing still fits. */
-@container screen (width < 1240px) {
+/* Below a wide desktop it starts further left: a bar with five ways of comparing, or with Play's
+   controls, still fits. */
+@container screen (width < 1440px) {
   .rv-dock-zone {
     --dock-left: max(var(--edge), calc(50% - 440px));
   }

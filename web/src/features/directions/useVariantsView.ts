@@ -6,6 +6,7 @@ import { useNavigate } from 'react-router-dom';
 import { useTheme } from '../../components/Theme.js';
 import type { LiveWay } from '../review/compare/modes.js';
 import { lookOf, NO_COMPARE, overlayOf, screenPath, useQueryChange, withQuery, type Change } from '../design/view.js';
+import type { Design } from '../design/model.js';
 import type { ReadyWorkspace } from '../design/workspace.js';
 import { designsOf, looksOfVariant, type ComparedBy } from './compared.js';
 import type { Direction } from './data.js';
@@ -26,11 +27,13 @@ interface Place {
     same here. */
 function drawnAt({ today, open, compared, screen, state }: Place, held: (id: string) => boolean) {
   const shown = open.filter((d) => held(d.id) || looksOfVariant(compared, d, screen, state) !== 'same');
-  // Where today's design lacks the state, one not drawn has no such state either.
-  const here =
-    state !== undefined && today.design.screens.find((s) => s.id === screen)?.states.some((s) => s.id === state);
-  const same = here ? open.filter((d) => d.differs.includes(screen) && !shown.includes(d)) : [];
-  /** No open variant changes this state: all are compared, and the same. */
+  const has = (design: Design | undefined) =>
+    design?.screens.find((s) => s.id === screen)?.states.some((s) => s.id === state) === true;
+  // Named where today's design or the variant has the state.
+  const same = open.filter(
+    (d) => d.differs.includes(screen) && !shown.includes(d) && (has(today.design) || has(compared.get(d.id)?.design)),
+  );
+  /** No open variant changes this state: all are compared, and none does. */
   const unchanged = open.every((d) => looksOfVariant(compared, d, screen, state) === 'same');
   return { shown, same, unchanged };
 }

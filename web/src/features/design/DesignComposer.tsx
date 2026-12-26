@@ -10,6 +10,7 @@ import { tagOf } from './elements.js';
 import type { Reviewing } from './useReviewing.js';
 import type { Design } from './model.js';
 import { partName } from './partName.js';
+import { MoveLine } from './MoveLine.js';
 
 /** What the comment is on: the element's name, its id beside it in grey, and the others in a menu. */
 function ElementPick({ design, reviewing, elements }: { design: Design; reviewing: Reviewing; elements: Anchor[] }) {
@@ -105,6 +106,7 @@ export function DesignComposer(props: { design: Design; reviewing: Reviewing; el
       }}
     >
       <h2>New comment</h2>
+      {draft?.move && <MoveLine design={props.design} move={draft.move} play={reviewing.play} />}
       <ElementPick design={props.design} reviewing={reviewing} elements={elements} />
       <label htmlFor="design-comment">What should change here?</label>
       <textarea

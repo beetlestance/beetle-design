@@ -21,6 +21,7 @@ import {
   type Shared,
   type Wanted,
 } from './protocol.js';
+import { VIEWER_KEYS } from './play-protocol.js';
 import { drawnAnew, patch, rebind, watchHands } from './patch.js';
 import { draw, type ByState, type Read } from './render.js';
 import { calm, fontsReady, hold, settle, still } from './still.js';
@@ -134,7 +135,7 @@ function load({ payload: page, shared }: Extract<ToFrame, { type: 'load' }>) {
   if (held?.id !== shared.id) return unheld(page.key);
   const payload: LoadPayload = { ...held.content, ...page };
   wanted = payload.key;
-  moveIn(movesTo(payload), () => wanted === payload.key && show(payload, shared.id));
+  moveIn(movesTo(payload), () => wanted === payload.key && show(payload, shared.id), payload.pace);
 }
 
 function show(payload: LoadPayload, shared: number) {
@@ -335,6 +336,22 @@ function tellsActs() {
     document.addEventListener(type, tell, { capture: true, passive: true });
 }
 
+/** A plain press of a shortcut's key, not one typed into the page. */
+function forViewer(event: KeyboardEvent): boolean {
+  const { repeat, isComposing, ctrlKey, metaKey, altKey, defaultPrevented, key } = event;
+  if (repeat || isComposing || ctrlKey || metaKey || altKey || defaultPrevented) return false;
+  const at = event.composedPath()[0];
+  const typing = at instanceof HTMLElement && (at.isContentEditable || at.matches('input, textarea, select'));
+  return !typing && VIEWER_KEYS.test(key);
+}
+
+/** While Play is on, the viewer's shortcuts work with the focus in the page too. */
+function passesKeys() {
+  document.addEventListener('keydown', (event) => {
+    if (shown?.run && forViewer(event)) say({ bd: 1, type: 'pressed', key: shown.key, press: event.key });
+  });
+}
+
 /** Starts the runtime; `page` is what the check page adds to it. */
 export function listen(page?: CheckPage) {
   window.addEventListener('message', (event) => {
@@ -355,12 +372,14 @@ export function listen(page?: CheckPage) {
   document.addEventListener('auxclick', (event) => event.preventDefault());
   document.addEventListener('submit', (event) => event.preventDefault());
   points();
+  passesKeys();
   document.addEventListener('keydown', (event) => {
     if (event.key !== 'Escape') return;
     if (shown?.inspect) say({ bd: 1, type: 'escaped', key: shown.key });
     if (!shown?.run) return;
-    closeAll();
-    told(null);
+    // With nothing to close, Escape is the viewer's: it leaves full screen, then Play.
+    if (closeAll()) told(null);
+    else say({ bd: 1, type: 'escaped', key: shown.key });
   });
   say({ bd: 1, type: 'ready' });
 }

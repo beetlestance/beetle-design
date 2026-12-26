@@ -255,7 +255,9 @@ while it is open. In screenshot projects the same holds through \`review.json\` 
 open comment out to delete it, or change its \`text\`. A version whose old screenshots were cleared (\`cleared\`)
 takes no new comment or approval (409 \`pictures_cleared\`). Fix a \`bug\` by its comment, while that is open or reopened. A \`never\` may
 name a schema \`limit\` that would rule the value out: set it only when the user asks. \`browser\` (in a comment, \`look.browser\`) is where the
-person saw it: another browser or system can lay the same page out differently. After fixing an open comment, \`mark_fixed\` it with a
+person saw it: another browser or system can lay the same page out differently. A comment with \`move\` was made while
+playing, right after a press moved the page: it is about going \`from\` one screen and state \`to\` another by
+\`motion\` (in \`styles/motion.css\`), so look at the link and the motion, not only the element. After fixing an open comment, \`mark_fixed\` it with a
 note and the version that has the fix; a person resolves or reopens it. Resolve, reopen and decide
 only when the user asks you to.
 `;

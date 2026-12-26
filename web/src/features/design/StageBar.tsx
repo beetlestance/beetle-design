@@ -11,9 +11,11 @@ import type { LiveWay, ModeOption } from '../review/compare/modes.js';
 import { useSizes } from '../sides/sizes.js';
 import type { ConditionId } from './breaking/findings.js';
 import { DesignDock } from './DesignDock.js';
+import { MoveGroup, PlayGroup } from './PlayControls.js';
 import { SizeGroup } from './SizeGroup.js';
 import type { BoardZoom } from './useBoardZoom.js';
 import type { StageChrome } from './useStageChrome.js';
+import type { Play } from './usePlay.js';
 import { useQueryChange } from './view.js';
 import type { ReadyWorkspace } from './workspace.js';
 
@@ -70,6 +72,8 @@ export interface StageBarProps {
     off?: Partial<Record<Mode, Off>> | undefined;
     titles?: Partial<Record<Mode, string>> | undefined;
   };
+  /** Play, while it is on; undefined otherwise. */
+  playing: Play | undefined;
   /** Compare on variants: the screens picked. */
   picks?: ReactNode;
   /** Status, such as an agent editing. */
@@ -77,7 +81,7 @@ export interface StageBarProps {
 }
 
 export function StageBar(props: StageBarProps) {
-  const { workspace, chrome, size, zoom, compare, play, picks, note } = props;
+  const { workspace, chrome, size, zoom, compare, play, playing, picks, note } = props;
   const { prefs, setPrefs } = chrome;
   return (
     <DesignDock
@@ -99,6 +103,8 @@ export function StageBar(props: StageBarProps) {
         picks,
         compare,
         play: <Modes {...play} />,
+        playing: playing && <PlayGroup play={playing} />,
+        moved: playing?.last && <MoveGroup play={playing} />,
         note,
       }}
     />

@@ -148,6 +148,7 @@ function listedComment(source: HandoffSource, c: DesignComment, n: number): Hand
     look: { skin, viewport, profile, ...(browser !== undefined && { browser }) },
     status: c.status as 'open' | 'reopened' | 'fixed',
     ...(c.status === 'fixed' && c.resolution && { fixedIn: nameOf(c.resolution.version) }),
+    ...(c.move && { move: c.move }),
     text: c.text,
     link: `${pageOf(source)}/${screen}?${new URLSearchParams(at).toString()}`,
   };

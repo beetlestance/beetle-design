@@ -13,6 +13,7 @@ import {
 import { elementsOf } from './design-html.js';
 import { partsOf } from './handoff-parts.js';
 import type { DesignProblem } from './design.js';
+import { motionNames, MOTIONS_FILE } from './motions.js';
 import type { Actor } from './review.js';
 import { reviewStatus, screenStatus, type ReviewStatus } from './review-status.js';
 
@@ -57,6 +58,24 @@ export function anchorProblems(files: ReadonlyMap<string, string>, comment: Spot
     problems.push({ path: 'states.json', message: `screen ${comment.screen} has no state ${comment.state}` });
   const element = elementProblem(files, comment);
   if (element) problems.push(element);
+  return problems;
+}
+
+/** Why a comment cannot keep the move it says: each end is a screen and state of the version, the
+    comment is on the screen arrived at, and the motion is one of the design's. */
+export function moveProblems(
+  files: ReadonlyMap<string, string>,
+  { screen, move }: Pick<DesignComment, 'screen' | 'move'>,
+): DesignProblem[] {
+  if (!move) return [];
+  const problems: DesignProblem[] = [];
+  const say = (path: string, message: string) => problems.push({ path, message });
+  for (const at of [move.from, move.to])
+    if (!statesOf(files, at.screen)?.includes(at.state))
+      say('states.json', `has no state ${at.state} of screen ${at.screen}, which the move names`);
+  if (move.to.screen !== screen) say('/', `the move goes to screen ${move.to.screen}, not to ${screen}`);
+  if (move.motion !== undefined && !motionNames(files).includes(move.motion))
+    say(MOTIONS_FILE, `has no motion ${move.motion}, which the move names`);
   return problems;
 }
 

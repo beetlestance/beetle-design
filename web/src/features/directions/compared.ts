@@ -1,4 +1,5 @@
-/* What is known of how the variants look against today's design, state by state. Pure. */
+/* What is known of which states each variant changes: looks different at, from the version it began
+   from. Pure. */
 import type { Design } from '../design/model.js';
 import type { Direction } from './data.js';
 import { statesOf } from './model.js';

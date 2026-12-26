@@ -1,6 +1,7 @@
-/* What a variant has been seen to change on a screen, against today's design (useVariantsChanged.ts):
-   so that nothing counts it as a variant of a screen it draws the same, and Compare on variants
-   opens on a state that differs. By both versions: either moving forgets it. */
+/* What a variant has been seen to change on a screen, from the version it began from
+   (useVariantsChanged.ts): so that nothing counts it as a variant of a screen it draws the same, and
+   Compare on variants opens on a state it changes. By its head and today's version: either moving
+   forgets it. */
 import { useCallback, useSyncExternalStore } from 'react';
 import { shelfOf } from '../design/remembered.js';
 import type { Direction } from './data.js';
@@ -17,7 +18,7 @@ const isSeen = (v: unknown): v is Seen =>
   v !== null &&
   typeof Reflect.get(v, 'same') === 'boolean' &&
   Array.isArray(Reflect.get(v, 'differs'));
-const shelf = shelfOf<Seen>('beetle-design.variant-looks.1', isSeen, 2000);
+const shelf = shelfOf<Seen>('beetle-design.variant-looks.2', isSeen, 2000);
 
 let changes = 0;
 const listeners = new Set<() => void>();

@@ -7,9 +7,11 @@ import { anchorKey } from '../../../frame/protocol.js';
 import { copyText } from '../../app/files.js';
 import { ApproveFoot } from '../../components/ApproveFoot.js';
 import { tip } from '../../components/HoverLabel.js';
+import { Icon } from '../../components/Icon.js';
 import { inspectRows, usesOf, type Uses } from './inspectContent.js';
 import type { Design, ScreenDef } from './model.js';
 import { partName } from './partName.js';
+import { placeOf, type Place } from './usePlay.js';
 import type { Inspecting } from './useInspect.js';
 
 interface Context {
@@ -42,6 +44,24 @@ function Pick(context: Context) {
   );
 }
 
+/** Where the part's link goes, opened by its row. */
+interface Goes {
+  title: string;
+  open: () => void;
+}
+
+function GoesRow({ row, goes }: { row: PartRow; goes: Goes }) {
+  return (
+    <button type="button" className="ins-row ins-goes" onClick={goes.open} {...tip(`Open ${goes.title}`)}>
+      <span className="ins-label">{row.label}</span>
+      <span className="ins-val">
+        <span>{row.value}</span>
+        <Icon name="next" />
+      </span>
+    </button>
+  );
+}
+
 function Row({ row, onCopy, copied }: { row: PartRow; onCopy: () => void; copied: boolean }) {
   const token = row.token !== null;
   return (
@@ -58,7 +78,7 @@ function Row({ row, onCopy, copied }: { row: PartRow; onCopy: () => void; copied
   );
 }
 
-function Rows({ rows }: { rows: PartRow[] }) {
+function Rows({ rows, goes }: { rows: PartRow[]; goes: Goes | undefined }) {
   const [copied, setCopied] = useState<string>();
   return (
     <>
@@ -68,18 +88,22 @@ function Rows({ rows }: { rows: PartRow[] }) {
         return (
           <div key={group} className="ins-group">
             <h3>{group}</h3>
-            {list.map((row) => (
-              <Row
-                key={row.label}
-                row={row}
-                copied={copied === `${group} ${row.label}`}
-                onCopy={() =>
-                  void copyText(row.token ?? row.value).then((ok) =>
-                    setCopied(ok ? `${group} ${row.label}` : undefined),
-                  )
-                }
-              />
-            ))}
+            {list.map((row) =>
+              row.label === 'Goes to' && goes ? (
+                <GoesRow key={row.label} row={row} goes={goes} />
+              ) : (
+                <Row
+                  key={row.label}
+                  row={row}
+                  copied={copied === `${group} ${row.label}`}
+                  onCopy={() =>
+                    void copyText(row.token ?? row.value).then((ok) =>
+                      setCopied(ok ? `${group} ${row.label}` : undefined),
+                    )
+                  }
+                />
+              ),
+            )}
           </div>
         );
       })}
@@ -112,8 +136,21 @@ function Used({ uses }: { uses: Uses }) {
   );
 }
 
-function Chosen(props: Context & { detail: PartDetail; onComment: (() => void) | undefined }) {
-  const { design, screen, profile, inspect, detail, onComment } = props;
+/** The place the part's link names; "back" names none. */
+function goesOf(design: Design, detail: PartDetail, onGo: (place: Place) => void): Goes | undefined {
+  const written = detail.rows.find((r) => r.label === 'Goes to')?.value;
+  const place = written === undefined ? undefined : placeOf(design, written);
+  return place && { title: place.screen.title, open: () => onGo(place) };
+}
+
+type ChosenProps = Context & {
+  detail: PartDetail;
+  onComment: (() => void) | undefined;
+  onGo: (place: Place) => void;
+};
+
+function Chosen(props: ChosenProps) {
+  const { design, screen, profile, inspect, detail, onComment, onGo } = props;
   const rows = inspectRows(design, detail, screen.id, profile);
   const loose = rows.filter((r) => r.loose).length;
   const uses = usesOf(design, detail, profile);
@@ -143,7 +180,7 @@ function Chosen(props: Context & { detail: PartDetail; onComment: (() => void) |
         </div>
       )}
       {loose > 0 && <p className="quiet">{loose === 1 ? '1 value has no token.' : `${loose} values have no token.`}</p>}
-      <Rows key={`${anchorKey(detail)} ${detail.copy}`} rows={rows} />
+      <Rows key={`${anchorKey(detail)} ${detail.copy}`} rows={rows} goes={goesOf(design, detail, onGo)} />
       {uses && <Used uses={uses} />}
     </>
   );
@@ -154,6 +191,7 @@ export function InspectPanel(
     onHide: () => void;
     /** Absent for one who writes nothing. */
     onComment: ((part: PartRef) => void) | undefined;
+    onGo: (place: Place) => void;
   },
 ) {
   const { inspect, onHide, onComment } = props;

@@ -17,5 +17,12 @@ export function useFit(width: number, height: number) {
     return () => watch.disconnect();
   }, [element]);
   const scale = Math.min(1, space.width / width, (space.height - CAPTION) / height);
-  return { ref, scale: Math.max(0.05, scale), wide: Math.max(0.05, space.width / width) };
+  /** As large as fits with nothing else there, however much that is. */
+  const filled = Math.min(space.width / width, space.height / height);
+  return {
+    ref,
+    scale: Math.max(0.05, scale),
+    wide: Math.max(0.05, space.width / width),
+    filled: Math.max(0.05, filled),
+  };
 }

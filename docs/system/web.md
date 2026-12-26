@@ -438,7 +438,7 @@ them, and let go five minutes after nothing does (`data.ts`).
 - **Invalid files**: `design.json`, `tokens.json`, `states.json`, `content.schema.json` or a
   fixture that fails its check is named on the page instead of a frame.
 - Keys: `j`/`k` or arrows (state), `s`, `v`, `t`, `h`, `c`, `a`, `r`, `f`, `g`, `p`, `d`, `?`, `1`–`5`
-  (views), Escape (Inspect, Play, the comment box, Compare, Focus).
+  (views), `u`, `o`, `y`, `m` (in Play), Escape (Inspect, Play, the comment box, Compare, Focus).
 
 ### Comment, Inspect and Play
 
@@ -457,8 +457,34 @@ are off; a variant alone has no Inspect.
 - **Play** (`r`, `?run=1`): the page works like the product. A press on a
   [`data-go`](designs.md#prototype) goes there, moving by its motion; the address names the screen and
   state, so the browser's Back returns. `data-go="back"` goes to the place before in this play, and
-  does nothing on the first. There are no Play buttons of its own. Comment and Inspect press as before;
-  Inspect says **Goes to** under Behaviour.
+  does nothing on the first. Comment and Inspect press as before; Inspect says **Goes to** under
+  Behaviour, and that row opens the place.
+
+While Play is on, the bar has, after the modes (`features/design/{usePlay,PlayControls}.ts*`):
+
+- **Back** (`u`), to the last place of this play; off when there is none. **Restart** (`o`), to the
+  link's flow's start, else to where this play started; off when already there.
+- The design's flows, a menu, only when it has any; choosing one starts it.
+- **Full screen** (`m`): the page alone, at the viewport's size scaled to the window, with a pill of
+  Back and Leave full screen. It is the app's own, not the browser's full screen.
+- Once a press has moved to another screen or state, **Replay** (`y`) and its speed, 1×, ½× or ¼×,
+  which holds for moves and replays. Both are off, saying why, for a move with no motion, with reduced
+  motion, or where the browser has no view transitions.
+
+Escape leaves full screen, then closes what a press opened, then leaves Play.
+
+With the focus in the page, a plain press of a letter, digit, `?`, `/`, `+`, `=` or `-` is passed to
+the viewer (`pressed`, `web/frame/play-protocol.ts`) and acts as the reader's shortcut would, by
+their settings; not with Ctrl, ⌘ or Alt, held down, or typed in a field or editable text. Tab, Enter,
+Space and the arrows stay the page's. Leaving Play gives the focus back to the viewer.
+
+The bar stays in one row: below 1100 px it leaves out the surround while Play is on, and below
+1000 px Fit, Width and 1:1 too.
+
+A comment started (`c` or the Comment button) right after a move stays on the paused page and keeps
+the move: from, to and motion (`move`, [designs](designs.md#prototype)). The box and the card say it,
+such as "Inbox to Task detail, slide left", with a button that shows the move again where the page
+is live. Sending it leaves Play.
 
 ### Zoom
 
@@ -516,15 +542,15 @@ With variants (`/design/screens/{screen}?compare=variants`, then `direction=` fo
 `comment`) today's design and the open variants that look different in the state on view stand side
 by side, two across (four at a phone size), each live at the same screen, state, skin and size
 ([which those are](#what-differs)). Below 1240 px they scroll above the right panel, two across, one
-where a page of two would be under about 300 px. A link with `direction=` alone opens the same. They
-are held against the newest version.
+where a page of two would be under about 300 px. A link with `direction=` alone opens the same. Today's
+design is the newest version.
 
 - The left panel is Review's: Theme, Content, the [Screens line](#the-screens-line), whose filter
   here offers **All** and **Changed** and has no badge, the screens and states, previous and next. The states are those of today's design and of every open variant.
-  **Changed** (on at first) lists the states at least one variant looks different at, each saying
+  **Changed** (on at first) lists the states at least one variant [changes](#what-differs), each saying
   which ("2 variants" when more than one), and previous and next go through them. A screen says how
-  many open variants change it ("3 variants"), in Review too, not counting one found to look the
-  same there.
+  many open variants change it ("3 variants"), in Review too, not counting one found to change
+  nothing that is seen there.
 - Compare on variants, from the Compare menu, keeps the state on view unless it knows that no variant
   changes it and another of the screen's that one does; it then opens there. A link that names a state
   opens that state.
@@ -537,7 +563,8 @@ are held against the newest version.
 - Alone, a variant also has **Close** (Admins).
 - Play (`r`, or the bar's button, whose title names what it plays) plays the one in focus, today's
   design included. From all of them it opens that one alone (`one=1&run=1&back=all`), and leaving
-  Play goes back to all. In Swipe and Difference it is off.
+  Play goes back to all. In Swipe and Difference it is off. Its links, the bar's
+  [Play controls](#comment-inspect-and-play) and comments on a move work there as in Review.
 - **Picks** (`usePicks.ts`): one variant per screen; a screen without one keeps today's design. They
   are kept in this browser per design until used or removed, and one whose variant is closed, or no
   longer changes the screen, is left out. A picked screen has a tick in the left panel, and the
@@ -548,16 +575,21 @@ are held against the newest version.
   was looking at and opens the design's new version. A refusal keeps the dialog open: picks that
   change one file differently; files changed on both sides, with a sentence for an agent to copy; a
   result that would not be valid; or a head that moved.
-- <a id="what-differs"></a>**What differs** (`useVariantsChanged.ts`): found as [Changed](#changed-since-the-version-before)
-  is. The installation lists the screens a variant makes of something else
-  ([differs](designs.md#directions)); this browser draws their states, the one on view first, once the
-  reader is still, and keeps what it finds. Today's side of a state is drawn once for all the
-  variants. A state only one side has differs without drawing. A variant still being compared is
-  drawn; one found the same is not, and stands by name under the pages ("Same here:", a press shows it
-  alone). It stays on the board once the reader has pressed or commented on it there, or a comment's
-  link names it. Where no variant changes the state, today's design stands with "No variant changes
-  this state" and the way to the first that one does. A screen that only today's design changed since
-  a variant began is not listed, so that variant is taken as the same there.
+- <a id="what-differs"></a>**What differs** (`useVariantsChanged.ts`): a variant changes a state that
+  it draws differently from the version it began from (`from`), found as
+  [Changed](#changed-since-the-version-before) is. The installation lists the screens a variant makes
+  of something else than in that version ([differs](designs.md#directions)); this browser draws their
+  states, the one on view first, once the reader is still, and keeps what it finds. That version's
+  side of a state is drawn once for all the variants that began there. A state only one of the two
+  has differs without drawing. A screen or state that only today's design added, removed or changed
+  since a variant began is not the variant's: it is not listed or counted, and the variant is not
+  drawn there; one both changed is. A variant still being compared is drawn; one that does not change
+  the state is not, and stands by name under the pages ("Same here:", a press shows it alone). Where
+  today's design has moved on since it began, so that it may not look like today's, the line reads
+  "Not changed here:" (and "Not changed here" for "Looks the same here" on its page). It stays on the
+  board once the reader has pressed or commented on it there, or a comment's link names it. Where no
+  variant changes the state, today's design stands with "No variant changes this state" and the way
+  to the first that one does.
 - **Closed N** lists used and closed ones, with Show and, for Admins, Remove. One shown this way is
   read only.
 - The old `/design/directions?screen=&talk=` opens the same screen with `talk=`'s variant in focus,

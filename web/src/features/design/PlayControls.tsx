@@ -1,0 +1,175 @@
+/* The bottom bar while Play is on (StageBar.tsx): Back, Restart, the design's flows and Full screen;
+   after a move, Replay and its speed. In full screen, only Back and the way out stay. */
+import { useEffect, useRef } from 'react';
+import { tip } from '../../components/HoverLabel.js';
+import { Icon, type IconName } from '../../components/Icon.js';
+import { MenuButton, type MenuEntry } from '../../components/Menu.js';
+import { useShortcutSettings } from '../../components/settings.js';
+import { ShortLabel } from '../../components/ShortLabel.js';
+import { ariaKey } from '../../components/shortcuts.js';
+import { useReviewKeys } from '../review/useReviewKeys.js';
+import { unshown, useStillness } from './moves.js';
+import type { Play } from './usePlay.js';
+
+const SPEEDS: [number, string][] = [
+  [1, '1×'],
+  [2, '½×'],
+  [4, '¼×'],
+];
+
+interface ButtonProps {
+  label: string;
+  icon: IconName;
+  onPick: () => void;
+  /** Its key's default name. */
+  keys?: string | undefined;
+  /** Why it is off. */
+  off?: string | undefined;
+  /** The hover label, where it says more than the name and key. */
+  hover?: string | undefined;
+  mark?: 'full-screen' | undefined;
+}
+
+function BarButton({ label, icon, onPick, keys, off, hover, mark }: ButtonProps) {
+  const settings = useShortcutSettings();
+  const said = hover ?? (keys ? `${label} (${keys})` : label);
+  return (
+    <button
+      type="button"
+      className="icon-btn"
+      aria-label={label}
+      aria-disabled={off === undefined ? undefined : true}
+      aria-keyshortcuts={keys ? ariaKey(keys, settings) : undefined}
+      data-full-screen={mark === 'full-screen' ? '' : undefined}
+      {...tip(off === undefined ? said : `${label}: ${off}`)}
+      onClick={() => off === undefined && onPick()}
+    >
+      <Icon name={icon} />
+      <ShortLabel text={label} />
+    </button>
+  );
+}
+
+const Back = ({ play, keys }: { play: Play; keys?: string | undefined }) => (
+  <BarButton
+    label="Back"
+    icon="back"
+    keys={keys}
+    off={play.canBack ? undefined : 'nothing to go back to'}
+    onPick={play.back}
+  />
+);
+
+function FlowPick({ play }: { play: Play }) {
+  const { flows, flow, pick } = play;
+  const entries: MenuEntry[] = flows.map((f) => ({
+    id: f.id,
+    name: f.name,
+    checked: f.id === flow?.id,
+    onPick: () => pick(f.id),
+  }));
+  return (
+    <MenuButton
+      className="dock-select play-pick"
+      aria-label={flow ? `Flow: ${flow.name}` : 'Flows'}
+      hover="Flow"
+      menu={{ heading: 'Flows', entries, place: 'above', rests: true }}
+    >
+      <span className="play-name">{flow?.name ?? 'Flows'}</span>
+      <Icon name="down" />
+    </MenuButton>
+  );
+}
+
+export function PlayGroup({ play }: { play: Play }) {
+  return (
+    <>
+      <Back play={play} keys="u" />
+      <BarButton
+        label="Restart"
+        icon="restart"
+        keys="o"
+        off={play.canRestart ? undefined : 'already at the start'}
+        onPick={play.restart}
+      />
+      {play.flows.length > 0 && <FlowPick play={play} />}
+      <BarButton label="Full screen" icon="fullScreen" keys="m" mark="full-screen" onPick={() => play.setFull(true)} />
+    </>
+  );
+}
+
+function Speed({ play, off }: { play: Play; off: string | undefined }) {
+  const said = SPEEDS.find(([pace]) => pace === play.pace)?.[1] ?? '1×';
+  if (off !== undefined)
+    return (
+      <button
+        type="button"
+        className="dock-select play-pick"
+        aria-label={`Replay speed: ${said}`}
+        aria-disabled="true"
+        {...tip(`Replay speed: ${off}`)}
+      >
+        {said}
+        <Icon name="down" />
+      </button>
+    );
+  const entries: MenuEntry[] = SPEEDS.map(([pace, name]) => ({
+    id: String(pace),
+    name,
+    checked: pace === play.pace,
+    onPick: () => play.setPace(pace),
+  }));
+  return (
+    <MenuButton
+      className="dock-select play-pick"
+      aria-label={`Replay speed: ${said}`}
+      hover="Replay speed"
+      menu={{ heading: 'Speed', entries, place: 'above', rests: true }}
+    >
+      {said}
+      <Icon name="down" />
+    </MenuButton>
+  );
+}
+
+/** Replay and speed, for the last move. */
+export function MoveGroup({ play }: { play: Play }) {
+  const still = useStillness();
+  const { last } = play;
+  if (!last) return null;
+  const off = still ?? unshown(play.design, last);
+  return (
+    <>
+      <BarButton label="Replay the last move" icon="replay" keys="y" off={off} onPick={() => play.show(last)} />
+      <Speed play={play} off={off} />
+    </>
+  );
+}
+
+/** Play's keys, while it is on. Escape is its owner's. */
+export function usePlayKeys(play: Play, run: boolean) {
+  const still = useStillness();
+  const { last } = play;
+  const replay = () => last && (still ?? unshown(play.design, last)) === undefined && play.show(last);
+  useReviewKeys(run ? { u: play.back, o: play.restart, y: replay, m: () => play.setFull(!play.full) } : {});
+}
+
+/** The pill over a page in full screen. Focus comes to the way out, and goes back to Full screen. */
+export function FullPill({ play }: { play: Play }) {
+  const pill = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    pill.current?.querySelector<HTMLElement>('[aria-label="Leave full screen"]')?.focus();
+    return () => void setTimeout(() => document.querySelector<HTMLElement>('[data-full-screen]')?.focus());
+  }, []);
+  return (
+    <div ref={pill} className="rv-dock play-pill" role="group" aria-label="Full screen">
+      <Back play={play} keys="u" />
+      <BarButton
+        label="Leave full screen"
+        icon="leaveFullScreen"
+        hover="Leave full screen (Escape)"
+        onPick={() => play.setFull(false)}
+      />
+    </div>
+  );
+}

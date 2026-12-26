@@ -18,6 +18,7 @@ import {
 import type { PartDetail, PartRef, PartsFromFrame, Pointed } from '../../../frame/parts-protocol.js';
 import { FRAMES } from './frames.js';
 import { fitted } from './fitted.js';
+import type { Replay } from './moves.js';
 import { acted } from './quiet.js';
 import { sameDrawing, sharing } from './sharing.js';
 import { relayPinch } from '../review/usePinch.js';
@@ -47,7 +48,10 @@ export interface LiveFrameProps {
   /** Run mode opened this data-id, or closed everything. */
   onOpened?: ((id: string | null) => void) | undefined;
   /** Run mode: a link was pressed, and `takeMove` answers, once, what the next page arrives with. */
-  play?: { go: (to: string, move: string | null) => void; takeMove: () => string | undefined } | undefined;
+  play?:
+    { go: (to: string, move: string | null) => void; takeMove: () => string | undefined; pace: number } | undefined;
+  /** A move to show again: the page it came from, then this one with its motion. */
+  replay?: Replay | undefined;
   /** Elements to report the places of, again after each draw, scroll and resize. */
   anchors?: Anchor[] | undefined;
   /** Scrolled to once drawn, and when it changes. */
@@ -96,7 +100,8 @@ interface Links {
 /** `checked`, `looked` and `explained` are the check page's answers and `seen` the comparer's
     (changed/eyes.ts); a pinch answers nothing. */
 type OfChecks = 'checked' | 'looked' | 'explained' | 'seen';
-type Answer = Exclude<FromFrame, { type: 'ready' | 'acted' | 'unshared' | OfChecks | 'wheel' | 'gesture' }>;
+type ByHand = Extract<FromFrame, { type: 'acted' | 'wheel' | 'gesture' | 'pressed' }>;
+type Answer = Exclude<FromFrame, ByHand | { type: 'ready' | 'unshared' | OfChecks }>;
 type Pass = Exclude<Extract<Answer, { type: 'rects' | 'elements' | 'picked' | 'measured' | 'moved' }>, PartsFromFrame>;
 
 /** What Inspect is told. */
@@ -145,6 +150,23 @@ interface Heard {
   send: () => void;
 }
 
+const BY_HAND: readonly string[] = ['acted', 'wheel', 'gesture', 'pressed'] satisfies ByHand['type'][];
+const isByHand = (message: FromFrame): message is ByHand => BY_HAND.includes(message.type);
+
+/** What the reader's hand did in the page. */
+function handled(message: ByHand, { state, to }: Links, frame: HTMLIFrameElement) {
+  const { inert, play } = to.current;
+  if (message.type === 'acted') {
+    // A thumbnail takes no pointer and no key, so it has nothing to say.
+    if (!inert) acted();
+  } else if (message.type !== 'pressed') relayPinch(frame, message);
+  else if (play && !inert && message.key === state.key) {
+    // As if pressed here: whoever has the shortcut takes it, by the reader's own settings.
+    const init = { key: message.press, bubbles: true, cancelable: true };
+    frame.dispatchEvent(new KeyboardEvent('keydown', init));
+  }
+}
+
 /** A message from the frame: it is ready, it lacks something, the reader's hand, or an answer. */
 function heard(message: FromFrame, links: Links, { frame, loads, send }: Heard) {
   const { state } = links;
@@ -152,10 +174,7 @@ function heard(message: FromFrame, links: Links, { frame, loads, send }: Heard) 
     Object.assign(state, { ready: true, drawn: undefined });
     loads.forget();
     send();
-  } else if (message.type === 'acted') {
-    // A thumbnail takes no pointer and no key, so it has nothing to say.
-    if (!links.to.current.inert) acted();
-  } else if (message.type === 'wheel' || message.type === 'gesture') relayPinch(frame, message);
+  } else if (isByHand(message)) handled(message, links, frame);
   else if (message.type === 'unshared') loads.again(message.key);
   else if (isAnswer(message) && message.key === state.key) answered(message, links);
 }
@@ -165,6 +184,37 @@ function useSender(frame: RefObject<HTMLIFrameElement | null>) {
   const post = useRef((message: ToFrame) => frame.current?.contentWindow?.postMessage(message, '*'));
   const [loads] = useState(() => sharing((message) => post.current(message)));
   return { post, loads };
+}
+
+/** What one drawing sends: the page, arriving by the move pressed; for a replay, the page the move
+    came from first. */
+function postPage(payload: LiveFrameProps['payload'], sent: Sent) {
+  const { state, props, loads, still } = sent;
+  const load = (page: LiveFrameProps['payload'], move?: string) => {
+    state.key += 1;
+    const moved = move === undefined ? {} : { move, pace: props.play?.pace ?? 1 };
+    loads.load({ ...page, still, key: state.key, ...moved });
+  };
+  const move = props.play?.takeMove();
+  const again = props.replay;
+  if (!again) return load(payload, move);
+  load(props.inert ? fitted(again.before) : again.before);
+  load(payload, again.motion);
+  again.done();
+}
+
+interface Sent {
+  state: LinkState;
+  props: LiveFrameProps;
+  loads: ReturnType<typeof sharing>;
+  still: boolean;
+}
+
+/** Play passed the keys on; with it over, the page would keep them, so the focus comes back. */
+function useFocusBack(frame: RefObject<HTMLIFrameElement | null>, running: boolean) {
+  useEffect(() => {
+    if (!running && document.activeElement === frame.current) frame.current?.blur();
+  }, [frame, running]);
 }
 
 function useFrameLink(props: LiveFrameProps) {
@@ -211,10 +261,9 @@ function useFrameLink(props: LiveFrameProps) {
     const before = state.turn === turn && payload.open === state.open ? state.drawn : undefined;
     const same = before && sameDrawing(before, payload);
     Object.assign(state, { drawn: payload, turn });
-    if (same) return;
-    Object.assign(state, { open: payload.open, key: state.key + 1 });
-    const move = latest.current.play?.takeMove();
-    loads.load({ ...payload, still, key: state.key, ...(move !== undefined && { move }) });
+    if (same && !latest.current.replay) return;
+    state.open = payload.open;
+    postPage(payload, { state, props: latest.current, loads, still });
     clearTimeout(timer.current);
     timer.current = setTimeout(() => latest.current.onResult?.(silent), ANSWER_MS);
   });
@@ -237,11 +286,13 @@ function useFrameLink(props: LiveFrameProps) {
     };
   }, [loads]);
 
-  useEffect(() => send.current(), [props.payload, props.turn]);
+  const replaying = props.replay !== undefined;
+  useEffect(() => send.current(), [props.payload, props.turn, replaying]);
   const asked = JSON.stringify([props.anchors, props.onElements !== undefined, props.detailed]);
   useEffect(() => ask.current(), [asked]);
   const shown = props.reveal && `${anchorKey(props.reveal)} ${props.reveal.row ?? ''}`;
   useEffect(() => reveal.current(), [shown]);
+  useFocusBack(frame, props.payload.run);
   const measures = props.onMeasured !== undefined;
   useEffect(() => measure.current(), [props.width, props.look, measures]);
   return { frame, link };
