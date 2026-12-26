@@ -82,7 +82,9 @@ export function CommentHistory({ comment, ...said }: Said & { comment: CommentLi
   const [all, setAll] = useState(false);
   const steps = historyOf(comment);
   const stands = comment.status === 'fixed' || comment.status === 'resolved';
-  const current = stands ? steps.findLastIndex((step) => step.kind === 'fixed') : -1;
+  // A fix reopened since no longer stands, also on a comment resolved afterwards.
+  const judged = steps.findLastIndex((step) => step.kind === 'fixed' || step.kind === 'reopened');
+  const current = stands && steps[judged]?.kind === 'fixed' ? judged : -1;
   const folded = Math.max(0, steps.length - SHOWN);
   return (
     <>

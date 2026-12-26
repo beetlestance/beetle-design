@@ -1,7 +1,7 @@
 /* The history of a screenshot comment in a written review.json: the installation adds each fix,
    reopening and resolution and stamps it; a writer adds replies and, with a reopening, what is
    still wrong (docs/system/review.md#history). */
-import { historyLimit, historyOf, repliesFull, withSteps, type HistoryStep } from '@beetle-design/contracts';
+import { historyLimit, repliesFull, withSteps, type HistoryStep } from '@beetle-design/contracts';
 import { sameStamp } from './review-decision.js';
 import type { ReviewComment } from './review.js';
 
@@ -82,5 +82,5 @@ export function withHistory(
   for (const { kind, text } of entries)
     if (kind === 'replied' && text !== undefined) steps.push({ kind, ...stamp, text });
   if (steps.length === 0) return next;
-  return { ...next, history: withSteps<Entry>({ ...stored, history: historyOf<Entry>(stored) }, ...steps) };
+  return { ...next, history: withSteps<Entry>(stored, ...steps) };
 }

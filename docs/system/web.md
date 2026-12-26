@@ -367,7 +367,8 @@ them, and let go five minutes after nothing does (`data.ts`).
 - **Comments** ([stored per item](designs.md#comments-and-decisions)): the right panel (`t`; its
   button counts the open ones) has the tabs Comments and Findings. Comments lists the screen's,
   numbered as their pins are. The selected one (`?comment=`) shows its element and tag, offset,
-  screen file and the browser it was seen in.
+  screen file and the browser it was seen in. Each comment, here and in Review of screenshots, shows
+  its [history](review.md#history), with **Reply** and, on a fixed one, Resolve and Reopen.
   A press on the live page pins the element under it (`c` offers the elements on
   screen as a list, the keyboard way; an empty list says both); pins follow the element through skins, viewports and content
   and are hidden in Inspect and Play. A pin sits on the top right corner of its element, half outside it and

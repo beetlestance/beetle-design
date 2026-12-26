@@ -16,6 +16,15 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
 - Inspect names the component a part comes from, lists the screens that use it, and outlines its
   other uses on the page.
 - Checks warns of a component that nothing uses, and of markup that copies a component by hand.
+- A comment keeps its history: fixed (by whom, with the note), reopened (with what is still wrong),
+  replies and resolved. With more than two steps the earlier ones fold. On designs and screenshots.
+- **Reply** on any unresolved comment; it never changes the status. While an agent's reply is last,
+  the comment says it asks and waits for your answer. **Reopen** asks "What is still wrong?".
+- API: `POST …/design/comments/{id}/reply`, and `reopen` takes `{ text }`. MCP: `reply_comment`, and
+  `reopen_comment` takes `text`. CLI: `design reply`, and `design reopen --text`. Comments, the
+  handoff and the comment export carry `history`; `review.json` takes appended replies.
+- No database migration. An earlier release cannot show a comment that has a history (its page
+  refuses the whole answer), so back up before upgrading and do not go back after commenting.
 
 ## 0.52.0
 

@@ -464,7 +464,7 @@ query parameters plus the request schema from `contracts/`.
 | --- | --- |
 | read | `list_projects`, `list_directions`, `read_direction`, `read_design`, `read_outline`, `read_element`, `search_design`, `read_changes`, `read_handoff`, `read_review`, `read_comments_report` |
 | edit designs | `create_design`, `edit_design`, `name_version`, `lock_screen`, `unlock_screen`, `start_direction`, `close_direction` |
-| comment and decide | `add_comment`, `edit_comment`, `delete_comment`, `mark_fixed`, `resolve_comment`, `reopen_comment`, `decide`, `clear_decision` |
+| comment and decide | `add_comment`, `reply_comment`, `edit_comment`, `delete_comment`, `mark_fixed`, `resolve_comment`, `reopen_comment`, `decide`, `clear_decision` |
 
 - `read_outline`, `read_element`, `search_design`, `read_changes`, `read_review`, `edit_design`, the lock
   tools and the comment tools take an optional `direction`. There is no tool to use or remove one, and
@@ -541,7 +541,7 @@ file (decision 014). Code: `domain/design-review.ts`, `application/design-review
 fixed, a browser session is the reviewer.
 
 A comment is `{ id, screen, state, version, element: { file, id, fx, fy }, look: { skin,
-viewport, profile, browser? }, component?, variant?, text, status, at, by, resolution?, reopenedAt?, reopenedBy?, resolvedAt?, resolvedBy? }`;
+viewport, profile, browser? }, component?, variant?, text, status, at, by, resolution?, reopenedAt?, reopenedBy?, resolvedAt?, resolvedBy?, history? }`;
 `resolution` is `{ note, version, place?, at, by }`; `version`
 is the version it was made on (a checkpoint is allowed), `fx` and `fy` the 0..1 offset inside
 the element, `browser` what drew it ("Chrome 142 on macOS"; none on comments made before 0.26.0). A decision is `{ screen, state?, decision, version, comment?, decidedAt, decidedBy }`; `decision` is
@@ -572,12 +572,15 @@ Routes under `/api/v1/projects/{p}/design`:
 | `POST /comments` `{ screen, state, version, element, look, text }` | Reviewer | 201 the comment, `open` |
 | `PATCH /comments/{id}` `{ text }`, `DELETE /comments/{id}` | The author, Reviewer or above | The comment; 204 |
 | `POST /comments/{id}/fix` `{ note, version, place? }` | Agent | `open` or `reopened` → `fixed` with `resolution` |
-| `POST /comments/{id}/resolve`, `/reopen` | Reviewer | `fixed` → `resolved` (stamps `resolvedAt`, `resolvedBy`) or `reopened` (stamps `reopenedAt`, `reopenedBy`); `resolve` also takes the caller's own open comment |
+| `POST /comments/{id}/resolve`, `/reopen` `{ text? }` | Reviewer | `fixed` → `resolved` (stamps `resolvedAt`, `resolvedBy`) or `reopened` (stamps `reopenedAt`, `reopenedBy`; `text` is what is still wrong); `resolve` also takes the caller's own open comment |
+| `POST /comments/{id}/reply` `{ text }` | Reviewer | A comment that is not resolved gets a reply; the status stays |
 | `PUT /decisions/{screen}` `{ decision: "approved", version, state? }` | Reviewer | The decision, replacing that state's; without `state`, every one the screen has |
 | `DELETE /decisions/{screen}?state=` | Reviewer | 204, also when there was none; without `state`, every one the screen has. Withdrawing one state of a whole screen's decision turns it into one for each other state it covered (409 `review_changed` if it changed meanwhile) |
 
 Rules:
 
+- Each comment keeps its [history](review.md#history); `handoff.json` and its README list it for the
+  comments not resolved, saying only whether a person or an agent did each step.
 - `statuses` is each screen's [status](review.md#status) at the head, or at `version`, and `stateStatuses` each
   state's by screen; `lapsedStates` the states by screen whose
   [approval does not carry](#approvals-that-carry) there, and `lapsed` the screens with one; `gone` lists the comments

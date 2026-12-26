@@ -72,6 +72,7 @@ against the screen's newest holding approval, so it shows when it is open or fix
   deletion writes an [audit](security.md#audit) row `comment_deleted`, without the text.
 - Status: the agent moves `open`/`reopened` → `fixed` with a `resolution`; the reviewer moves
   `fixed` → `resolved` or `reopened` (stamping `reopenedAt`, `reopenedBy`).
+- Replies and the words of a reopening are appended to [`history`](#history).
 - Only the reviewer adds comments and sets or clears decisions. The one decision to write is
   `approved`; a new `changes` is refused and says to add a comment.
 - A new comment's `revision` is a revision id of the project, and its `shot` and `sha256`
@@ -84,8 +85,38 @@ against the screen's newest holding approval, so it shows when it is open or fix
   `decidedAt`, `decidedBy`, `decidedOn`. At most 20 revisions read per write, 50,000 comments, 4,000 characters each.
   Cases are sorted by id; empty cases are dropped.
 
+## History
+
+A comment of screenshots and of a design keeps what was done with it in `history`, inside the
+stored comment (no migration), oldest first: `{ kind, at, by, text?, revision | version? }`.
+
+| `kind` | Added when | `text` |
+| --- | --- | --- |
+| `fixed` | Marked fixed; with the revision or version of the fix | The note |
+| `reopened` | Reopened | What is still wrong, when said |
+| `replied` | Replied to, while not resolved | The reply, 1 to 4,000 characters |
+| `resolved` | Resolved | |
+
+`at` and `by` of the comment itself say when it was made; editing its words adds no step. A comment
+from before histories has no `history`: its latest `resolution`, `reopenedAt` and `resolvedAt` are
+read as its steps (`contracts/src/history.ts`), and they are written into it with the next step.
+A history holds 200 steps: a reply past that is refused, and a fix, reopening or resolving leaves out
+the oldest. A reply never changes the status, ends no approval and starts no agent. Whoever may
+comment may reply, agents with **comment and decide** included. Deleting a comment deletes its history.
+
+In `review.json` a writer sends `history` back as read, or leaves it out. It may append
+`{ "kind": "replied", "text" }` and, in the write that moves `fixed` to `reopened`, one
+`{ "kind": "reopened", "text" }`; the installation stamps them (`domain/review-history.ts`).
+
+An earlier release does not know `history`: its page refuses a review that has one.
+
 ## Review screen
 
+- A comment shows its history (`components/CommentHistory.tsx`): with more than two steps the
+  earlier ones fold behind **N earlier**. The fix that stands reads "Fixed in v2 by …". While an
+  agent's reply is the last step of an unresolved comment, it reads "… asks, waiting for your answer".
+- **Reply** (`components/CommentAnswer.tsx`) is on every unresolved comment. **Reopen** asks
+  "What is still wrong?", which may be left empty. Escape closes either box; ⌘ or Ctrl+Enter sends.
 - `useReview.ts` reads the review; `reviewEdits.ts` writes one edit at a time and on 409
   rereads and applies it once more or says why it no longer fits. A failed save is a banner
   with **Try again** (a comment's text stays in its box).
