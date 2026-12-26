@@ -40,9 +40,9 @@ are a good place to try it.
 - **Right:** the panel with two tabs, **Comments** (`t`) and **Findings** (`h`). × closes it.
 - **Bottom:** the view dock: the viewport, the variant if there is one, the size (fit and width
   icons, or 1:1) and the scale in percent, the surround, Focus (`f`), the pin (`p`) and **Compare**,
-  which opens the ways to compare: with the design where there is one, else with the board (beside,
-  alone, swipe, both skins and difference; swipe and difference need a board, or a failed
-  comparison as described below).
+  which starts comparing with the design where there is one, else with the version before, else
+  with the board or the other theme, and opens the ways to do it (swipe and difference need a
+  board, or a failed comparison as described below). `b` steps through the board and theme ways.
   The pin unpins it: it then hides, leaving a small handle, and comes back when
   you point at the bottom edge, Tab into it or press a dock key.
 

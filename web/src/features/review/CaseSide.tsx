@@ -115,7 +115,7 @@ export function CaseGap(props: Missing) {
 }
 
 /** Why there is nothing to compare here. */
-function whyNot(side: CaseSide, sel: Selection): string | undefined {
+export function whyNot(side: CaseSide, sel: Selection): string | undefined {
   const { sides } = side;
   if (sel.absent) return 'this state is not implemented yet';
   if (!sel.item || !sel.shot) return 'there is no screenshot here';

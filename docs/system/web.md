@@ -175,8 +175,10 @@ revision unless named, one case at a time. Nginx serves `index.html` for any pat
   size and the scale in percent, surround, Focus and pin, **Compare**, then the variant if there is
   one. Compare (`components/CompareControl.tsx`) is one icon that, while comparing, is filled and
   grows into the ways (Beside, Alone, Swipe, Difference, Both skins or Opacity;
-  `comparingDock.tsx`), against the design, Before or the board; pressing it again stops. With
-  nothing to compare it is off and says why. What a comparison of revisions found is plain text in
+  `comparingDock.tsx`); pressing it again stops. No way shows beside it until something is
+  compared. It starts the first there is of: the design, the version before, the board or the other
+  theme (`b` steps through those two). A board or both themes already on the stage count as
+  compared. With nothing to compare it is off and says why. What a comparison of revisions found is plain text in
   After's caption. Each has a hover label (on rest or focus, hoverable,
   Escape hides). Unpinned it hides until pointed at or focused; on touch the first tap only shows it.
 - **Findings on the shot**: `finding=` is a stable key (rule, shot, selector, else the box on a

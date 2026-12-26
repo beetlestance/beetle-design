@@ -33,6 +33,9 @@ interface DockProps {
   panelShown?: boolean | undefined;
   /** The icon before the ways of comparing: Compare with design, or stop comparing revisions. */
   lead?: ReactNode;
+  /** While nothing is compared: what Compare starts, and, off, why it cannot. */
+  start?: ReactNode;
+  off?: ReactNode;
   /** After them: what the comparison says, or its own control. */
   status?: ReactNode;
   /** A free zoom (pinch, ⌘ + scroll, + and −): while it applies no size is pressed. */
@@ -320,29 +323,24 @@ function BoardCompare({ tray }: { tray: Tray }) {
   );
 }
 
-/** The bar's Compare group: one control that grows to the right with the ways of comparing, against
-    Before, the design or the board. */
-function CompareGroup({
-  boards,
-  tray,
-  lead,
-  status,
-}: Pick<DockProps, 'lead' | 'status' | 'tray'> & { boards: Tray | undefined }) {
-  if (!lead) {
-    if (boards) return <BoardCompare tray={boards} />;
-    return <CompareOff why="there is no board here; the version menu compares versions" />;
+/** The bar's Compare group: one icon until something is compared, then its ways growing to the
+    right, against the design, Before, the board or the other theme. */
+function CompareGroup(
+  props: Pick<DockProps, 'lead' | 'start' | 'off' | 'status' | 'tray'> & { boards: Tray | undefined },
+) {
+  const { boards, tray, lead, start, off, status } = props;
+  if (lead) {
+    const ways = tray && <Segment label={tray.label} tray choices={choicesOf(tray)} />;
+    return (
+      <>
+        <CompareControl on={tray !== undefined} button={lead} ways={ways} />
+        {status}
+      </>
+    );
   }
-  const joined = tray !== undefined;
-  const against = tray ?? boards;
-  const ways = against && <Segment label={against.label} tray choices={choicesOf(against)} />;
-  return (
-    <>
-      <CompareControl on={joined} button={lead} ways={ways} />
-      {/* With a design too, the board's ways stand beside Compare with design. */}
-      {!joined && ways}
-      {status}
-    </>
-  );
+  // A board or both themes on the stage is a comparison already: its ways, and the icon stops it.
+  if (boards && (boards.shown !== 'alone' || !start)) return <BoardCompare tray={boards} />;
+  return start ?? off ?? <CompareOff why="there is nothing to compare this screenshot with" />;
 }
 
 /** Stops comparing revisions: the pressed icon before the ways of comparing. */
@@ -381,7 +379,7 @@ function DockControls(props: Omit<DockProps, 'model' | 'awake'> & { model: Revie
         size: on && <SizeChoices {...on} />,
         ...lookGroups(props),
         view: <FocusAndPin pinned={prefs.dock === 'pinned'} onFocus={onFocus} onPrefs={onPrefs} />,
-        compare: <CompareGroup boards={boards} tray={tray} lead={props.lead} status={props.status} />,
+        compare: <CompareGroup {...props} boards={boards} />,
         // After the controls both sides share, so that they stand where they do on a design.
         note: on && variantsOf(on.model, on.shot.case).length > 1 && <VariantChoice {...on} />,
       }}
