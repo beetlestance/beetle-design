@@ -3,6 +3,18 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
+## Unreleased
+
+- Saving a design no longer holds up every other request: the whole-design check is far quicker (about
+  0.14 s instead of 1.2 s for a design of 360 files) and lets other requests be answered while it runs.
+- A state added since its screen was approved is no longer shown as approved when versions are compared.
+  The review now answers one decision for each state a whole screen's approval covers.
+- A state with no screenshot says **no screenshot**, no longer "not implemented": the app cannot know
+  whether it is built.
+- A few controls no longer show the browser's own font, and headings and bold text are no longer heavier
+  than the rest of the app.
+- On PostgreSQL a save writes its files in two statements, not two for every file.
+
 ## 0.61.0
 
 - Checks warn where screens are not made of their design's components: controls written by hand, list and table rows
@@ -15,15 +27,6 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
 - The server no longer runs out of memory while a design is being saved and reviewed: what it keeps to answer
   faster is bounded by size, and no longer holds versions it has read. Asking for a review again is much quicker.
 - An open Review no longer downloads the whole review every few seconds while nothing changes.
-- Saving a design no longer holds up every other request: the whole-design check is far quicker (about
-  0.14 s instead of 1.2 s for a design of 360 files) and lets other requests be answered while it runs.
-- A state added since its screen was approved is no longer shown as approved when versions are compared.
-  The review now answers one decision for each state a whole screen's approval covers.
-- A state with no screenshot says **no screenshot**, no longer "not implemented": the app cannot know
-  whether it is built.
-- A few controls no longer show the browser's own font, and headings and bold text are no longer heavier
-  than the rest of the app.
-- On PostgreSQL a save writes its files in two statements, not two for every file.
 
 ## 0.60.0
 
