@@ -5,6 +5,14 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
 
 ## Unreleased
 
+- The instructions agents follow begin with a way of working: tokens, then components that are reusable parts, then
+  screens; edit the design live; check what changed.
+- A component whose `<template>` holds more than one element is refused on save, instead of showing only the first.
+  Stored versions still open.
+- The refusal of too many states names the screen, the limit and the installation's version.
+- Comparing with an earlier version, the Changes tab lists what concerns the screen on view; a press shows the rest.
+- Compare variants with Play keeps the bottom bar in one row in narrower windows.
+- `beetle-design design create .` works, and files in hidden folders are left out.
 - The headings of **Screens** and **Components** keep their filter and sort icons while folded, and
   choosing there opens the section. A filter chosen for Screens while a component is on the page now
   stays when the page goes to the first screen in the list.
