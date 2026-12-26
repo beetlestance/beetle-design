@@ -1,0 +1,78 @@
+/* A problem's picture on the design: the page drawn live but still, scaled into the panel, with the
+   part marked. */
+import { useState } from 'react';
+import { anchorKey, type Anchor, type Rect } from '../../../frame/protocol.js';
+import { NoPicture } from '../checks/Detail.js';
+import { LiveFrame, type FrameResult } from './LiveFrame.js';
+import type { Design, Drawing } from './model.js';
+
+const TALLEST = 420;
+
+export interface Picture {
+  drawing: Drawing;
+  viewport: Design['file']['viewports'][number];
+  /** The part to mark; `row` is its copy in a list. */
+  anchor: Anchor | undefined;
+  row?: number | undefined;
+  title: string;
+}
+
+function useWidth() {
+  const [width, setWidth] = useState(0);
+  const measure = (element: HTMLDivElement | null) => {
+    if (!element) return undefined;
+    const observer = new ResizeObserver(() => setWidth(element.clientWidth));
+    observer.observe(element);
+    return () => observer.disconnect();
+  };
+  return [width, measure] as const;
+}
+
+/** The row's copy of the part where the finding names one, else every copy. */
+function Marks({ rects, row, scale }: { rects: Rect[]; row: number | undefined; scale: number }) {
+  const copy = row === undefined ? undefined : rects[row];
+  return (copy ? [copy] : rects).map((r, i) => (
+    <span
+      key={i}
+      className="ck-mark"
+      aria-hidden="true"
+      style={{ left: r.x * scale, top: r.y * scale, width: r.w * scale, height: r.h * scale }}
+    />
+  ));
+}
+
+const failureOf = (drawing: Drawing, result: FrameResult | undefined) => {
+  if (!drawing.ok) return drawing.reason;
+  return result && !result.ok ? result.reason : undefined;
+};
+
+export function LivePicture({ drawing, viewport, anchor, row, title }: Picture) {
+  const [width, measure] = useWidth();
+  const [rects, setRects] = useState<Record<string, Rect[]>>({});
+  const [result, setResult] = useState<FrameResult>();
+  const failed = failureOf(drawing, result);
+  if (failed !== undefined) return <NoPicture>There is no picture: the page does not load. {failed}</NoPicture>;
+  const scale = Math.min(width / viewport.width, TALLEST / viewport.height);
+  return (
+    <div ref={measure} className="ck-shot">
+      {drawing.ok && width > 0 && (
+        <div className="ck-frame" style={{ width: viewport.width * scale, height: viewport.height * scale }}>
+          <LiveFrame
+            payload={drawing.payload}
+            width={viewport.width}
+            height={viewport.height}
+            scale={scale}
+            title={title}
+            inert
+            still
+            anchors={anchor && [anchor]}
+            reveal={anchor && { ...anchor, row }}
+            onRects={setRects}
+            onResult={setResult}
+          />
+          <Marks rects={(anchor && rects[anchorKey(anchor)]) || []} row={row} scale={scale} />
+        </div>
+      )}
+    </div>
+  );
+}

@@ -1,5 +1,5 @@
-/* Checks, on both sides: totals that filter, then one table, a row per state and a column per theme
-   and size. What a cell found opens under its row. Colour is a small status dot only. */
+/* Checks, on both sides: the screens, the distinct problems and the chosen one, as three panels.
+   Below 1240 px the chosen one stands under the list. Colour marks severity only. */
 .ls-chip .ls-dot {
   flex: none;
   width: 6px;
@@ -16,288 +16,319 @@
 .ls-chip .ls-dot.is-info {
   background: var(--info);
 }
-.rv:has(> .ck-page) {
+
+.rv:has(> .ck) {
   background: var(--bg);
 }
-.ck-page {
+.ck {
   position: fixed;
-  /* Under the top bar, so nothing scrolls behind it and the table's head stays in view. */
-  inset: var(--stage-top) 0 0;
+  inset: var(--row2) var(--edge) var(--edge);
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  gap: var(--space-8);
+}
+/* The left panel is the one of Review, placed by the grid. */
+.ck .ck-rail {
+  position: static;
+  width: auto;
+  min-height: 0;
   overflow: auto;
-  padding: 0 var(--edge) var(--space-24);
-  background: var(--bg);
   scrollbar-width: thin;
 }
-.ck-sum {
+.ck-list,
+.ck-detail {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-8);
-  margin-bottom: var(--space-12);
+  flex-direction: column;
+  min-height: 0;
+  border-radius: var(--r-lg);
+  background: var(--float);
+  box-shadow: var(--shadow-float);
+  color: var(--ink);
 }
-.ck-totals {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-6);
-}
-.ck-totals .dz-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-6);
-}
-/* The word "ok" colours text elsewhere; a total is told by its dot. */
-.ck-totals .dz-chip.is-ok:not([aria-pressed='true'], :hover) {
-  color: var(--body);
-}
-.ck-lead {
-  margin: 0;
-  color: var(--body);
-  font-size: var(--font-size-12);
-}
-.ck-dot {
+.ck-sev {
   flex: none;
   width: 8px;
   height: 8px;
-  border-radius: var(--pill);
-  background: var(--mute);
-}
-.is-fail > .ck-dot {
+  border-radius: 50%;
   background: var(--fail);
 }
-.is-warn > .ck-dot {
+.ck-sev.is-broken {
+  border-radius: 1px;
+}
+.ck-sev.is-warning {
   background: var(--warn);
 }
-.is-info > .ck-dot {
-  background: var(--info);
-}
-.is-ok > .ck-dot {
-  background: var(--ok);
-}
-.is-idle > .ck-dot {
-  background: transparent;
-  box-shadow: inset 0 0 0 1px var(--mute);
-}
-.ck-table {
-  width: 100%;
-  border-collapse: collapse;
-  border-radius: var(--radius-4);
-  background: var(--float);
-  color: var(--ink);
-  font-size: var(--font-size-12);
-}
-.ck-table th,
-.ck-table td {
-  padding: var(--space-4) var(--space-8);
-  text-align: left;
-  box-shadow: inset 0 -1px 0 var(--ring);
-}
-.ck-table thead th {
-  position: sticky;
-  top: 0;
-  z-index: 2;
-  padding-block: var(--space-8);
-  background: var(--float);
+.ck-count {
+  flex: none;
   color: var(--body);
-  font-weight: var(--weight-strong);
+  font-variant-numeric: tabular-nums;
 }
-.ck-group th {
-  padding-top: var(--space-12);
-  font-size: var(--font-size-13);
-  font-weight: var(--weight-strong);
-}
-.ck-row > th {
-  font-weight: var(--weight-regular);
+
+.ck-head {
+  margin: 0;
+  padding: var(--space-12) var(--space-14) var(--space-4);
+  font-size: var(--font-size-16);
+  font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
 }
-.ck-cell,
-.ck-none {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-6);
-  min-height: 28px;
-  padding: 0 var(--space-8);
-}
-.ck-cell {
-  border: 0;
-  border-radius: var(--pill);
-  background: none;
-  color: var(--ink);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-.ck-cell.is-ok,
-.ck-cell.is-idle,
-.ck-none {
-  color: var(--body);
-}
-.ck-cell:hover {
-  box-shadow: inset 0 0 0 1px var(--ring-strong);
-}
-/* The open cell is joined to what it opened. */
-.ck-row > td.is-chosen {
-  border-radius: var(--r-sm) var(--r-sm) 0 0;
-  background: var(--track);
-  box-shadow:
-    inset 0 2px 0 var(--ink),
-    inset 2px 0 0 var(--ink),
-    inset -2px 0 0 var(--ink);
-}
-.is-chosen > .ck-cell {
-  font-weight: var(--weight-strong);
-}
-.is-chosen > .ck-cell:hover {
-  box-shadow: none;
-}
-.ck-table .ck-openrow > td {
-  padding: 0 0 var(--space-8);
-}
-.ck-under {
-  padding: var(--space-8) var(--space-12) var(--space-12);
-  border-radius: var(--r-sm);
-  background: var(--track);
-}
-.ck-underhead {
+.ck-run {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-8) var(--space-12);
-  margin-bottom: var(--space-8);
-}
-.ck-underhead h2 {
-  margin: 0;
-  font-size: var(--font-size-13);
-}
-.ck-count {
-  color: var(--body);
-}
-.ck-underhead .panel-x {
-  margin-left: auto;
-}
-.ck-under .fd-list {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
   gap: var(--space-8);
-  margin: 0;
+  min-height: 48px;
+  box-sizing: border-box;
+  margin: var(--space-4) var(--space-10);
+  padding: var(--space-6) var(--space-6) var(--space-6) var(--space-10);
+  border-radius: var(--r);
+  background: var(--hover);
 }
-.ck-under .fd {
-  min-width: 0;
-  background: var(--float);
-}
-.ck-said {
+.ck-run h3 {
   margin: 0;
-  color: var(--body);
   font-size: var(--font-size-13);
 }
-/* Under the table: what has no place in a cell. */
-.ck-extras {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
-  align-items: start;
-  gap: var(--space-16);
-  margin-top: var(--space-20);
-}
-.ck-extra {
+.ck-runline {
+  flex: 1;
   min-width: 0;
+  color: var(--body);
+  font-size: var(--font-size-12);
 }
-.ck-extra h2 {
+.ck-run .bk-bar,
+.ck-run > .ck-note {
+  flex-basis: 100%;
+  margin: 0;
+}
+.ck-chips {
   display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-6);
+  padding: var(--space-4) var(--space-10) var(--space-8);
+  border-bottom: 1px solid var(--ring-strong);
+}
+.ck-chips .dz-chip {
+  display: inline-flex;
   align-items: center;
   gap: var(--space-6);
-  min-height: 28px;
-  margin: 0 0 var(--space-8);
+}
+.ck-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: var(--space-6);
+  scrollbar-width: thin;
+}
+.ck-probs {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ck-prob {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-8);
+  width: 100%;
+  padding: var(--space-8) var(--space-10);
+  border: 0;
+  border-radius: var(--r-sm);
+  background: none;
   color: var(--ink);
+  font: var(--weight-regular) var(--font-size-13) / 1.45 var(--sans);
+  text-align: left;
+  cursor: pointer;
+}
+.ck-prob:hover {
+  background: var(--hover);
+}
+.ck-prob[aria-current='true'] {
+  background: var(--press);
+  box-shadow: var(--edge-field);
+}
+.ck-badge {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-6);
+  width: 70px;
+  font-size: var(--font-size-12);
+  line-height: 19px;
+}
+.ck-said {
+  display: grid;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ck-said b {
+  font-weight: var(--weight-strong);
+}
+.ck-said span {
+  color: var(--body);
+  font-size: var(--font-size-12);
+}
+
+/* Above and under the list: what is no problem of a screen. */
+.ck-note {
+  margin: var(--space-6) var(--space-10);
+  color: var(--body);
   font-size: var(--font-size-13);
 }
-.ck-extra h2 span {
-  color: var(--ink);
+.ck-note .btn {
+  margin-left: var(--space-8);
+}
+.ck-fold {
+  margin-top: var(--space-6);
+}
+.ck-fold > .btn {
+  margin: var(--space-6) var(--space-10);
 }
 .ck-lines {
   margin: 0;
   padding: 0;
-  overflow: hidden;
-  border-radius: var(--radius-4);
-  background: var(--float);
   list-style: none;
 }
 .ck-lines li {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-4) var(--space-12);
-  padding: var(--space-8) var(--space-12);
-  box-shadow: inset 0 -1px 0 var(--ring);
-  color: var(--ink);
+  justify-content: space-between;
+  gap: var(--space-12);
+  padding: var(--space-6) var(--space-10);
   font-size: var(--font-size-12);
   overflow-wrap: anywhere;
 }
-.ck-lines li span {
-  flex: 1;
-  min-width: 160px;
+.ck-lines li > span {
+  display: grid;
+  min-width: 0;
+}
+.ck-lines li > span > span,
+.ck-lines small {
   color: var(--body);
+  font-size: var(--font-size-12);
 }
+.ck-lines a.btn {
+  align-self: center;
+}
+
+.ck-detail {
+  overflow: auto;
+  scrollbar-width: thin;
+}
+/* A message stands free, as on a page. */
+.ck-detail:has(> .msg:not(.is-small)) {
+  background: none;
+  box-shadow: none;
+}
+.ck-pane {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-10);
+  padding: var(--space-12) var(--space-14) var(--space-14);
+}
+.ck-pane > * {
+  flex: none;
+}
+.ck-pane h2 {
+  margin: 0;
+  font-size: var(--font-size-16);
+  overflow-wrap: anywhere;
+}
+.ck-kind {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  min-height: 28px;
+  margin: 0;
+  color: var(--body);
+  font-size: var(--font-size-12);
+}
+.ck-kind .ck-badge {
+  color: var(--ink);
+}
+.ck-at,
+.ck-on,
 .ck-more {
-  margin-top: var(--space-8);
+  margin: 0;
+  color: var(--body);
+  font-size: var(--font-size-13);
+  overflow-wrap: anywhere;
 }
-/* The layout columns of a theme share a line. */
+.ck-on {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-8);
+  font-size: var(--font-size-12);
+}
+.ck-more pre {
+  margin: var(--space-4) 0 0;
+  white-space: pre-wrap;
+}
+.ck-places {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-6);
+}
+.ck-go {
+  display: flex;
+  justify-content: flex-end;
+}
+
+/* The picture: a live page scaled into the panel, or the screenshot, scrolled to its mark. */
+.ck-shot {
+  display: flex;
+  justify-content: center;
+}
+.ck-frame,
+.ck-image {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--r-sm);
+  box-shadow: 0 0 0 1px var(--ring-strong);
+}
+.ck-frame .dz-iframe {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+.ck-image {
+  display: block;
+  width: 100%;
+  max-height: 420px;
+  overflow: auto;
+}
+.ck-image > div {
+  position: relative;
+}
+.ck-image img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.ck-mark {
+  position: absolute;
+  border: 2px solid var(--fail);
+  border-radius: 3px;
+  box-shadow: 0 0 0 3px var(--float);
+  pointer-events: none;
+}
+.ck-nopic {
+  display: grid;
+  place-content: center;
+  min-height: 160px;
+  margin: 0;
+  padding: var(--space-24);
+  border-radius: var(--r-sm);
+  background: var(--hover);
+  color: var(--body);
+  font-size: var(--font-size-13);
+  text-align: center;
+}
+
 @container screen (width < 1240px) {
-  .ck-table,
-  .ck-table tbody {
-    display: block;
+  .ck {
+    grid-template-columns: 180px minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
   }
-  .ck-table thead {
-    display: none;
-  }
-  .ck-table tr {
-    display: grid;
-    grid-template-columns: repeat(var(--per-line), minmax(0, 1fr));
-    column-gap: var(--space-4);
-    padding: var(--space-4) 0;
-    box-shadow: inset 0 -1px 0 var(--ring);
-  }
-  .ck-table tr > th,
-  .ck-table .ck-openrow > td {
-    grid-column: 1 / -1;
-  }
-  .ck-table th,
-  .ck-table td {
-    min-width: 0;
-    box-shadow: none;
-  }
-  .ck-row > th {
-    font-weight: var(--weight-strong);
-  }
-  .ck-col {
-    width: 100%;
-    color: var(--body);
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .ck-cell,
-  .ck-none {
-    flex-wrap: wrap;
-    column-gap: var(--space-4);
-    max-width: 100%;
-    padding: var(--space-2) var(--space-4);
-    border-radius: var(--r-sm);
-  }
-  .ck-table .ck-openrow > td {
-    padding: var(--space-4) var(--space-4) var(--space-8);
-  }
-  .ck-row > td.is-chosen {
-    border-radius: var(--r-sm);
-    box-shadow: inset 0 0 0 2px var(--ink);
-  }
-}
-@container screen (width >= 1240px) {
-  .ck-col {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
+  .ck .ck-rail {
+    grid-row: 1 / 3;
   }
 }

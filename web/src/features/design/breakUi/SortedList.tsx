@@ -1,10 +1,10 @@
-/* Findings' Sorted list: every break a person answered for, by whom, and Undo. */
+/* Checks' Sorted fold: every break a person answered for, by whom, and Undo. */
 import type { DesignComment, DesignSorted } from '@beetle-design/contracts';
 import { useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useReadOnly } from '../../../app/account.js';
 import { personOf } from '../../../app/people.js';
-import { Icon } from '../../../components/Icon.js';
+import { Fold } from '../../../components/Fold.js';
 import { when } from '../../home/when.js';
 import { useDesignReview, useReviewWrites } from '../reviewData.js';
 import { carried, screenPath, useQueryChange } from '../view.js';
@@ -29,9 +29,9 @@ function BugComment({
   const to = carried(params, { panel: 'comments', comment: comment.id, state: comment.state });
   return (
     <>
-      {' '}
+      {' · '}
       <Link to={screenPath(workspace.project, entry.screen) + to}>Comment {mine.indexOf(comment) + 1}</Link>,{' '}
-      {comment.status}.
+      {comment.status}
     </>
   );
 }
@@ -47,28 +47,22 @@ function Row(props: {
   const { design } = workspace;
   const screen = design.screens.find((s) => s.id === entry.screen);
   const ended = endedBy(entry, schemaOf(design, screen, entry.field), comments);
+  const name = `${screen?.title ?? entry.screen} ${entry.field}`;
   return (
-    <li className="dz-sorted">
-      <span className="dz-fmain">
-        {screen?.title ?? entry.screen} <span>{entry.field}</span>
-      </span>
-      <span className="dz-fmsg">
-        {entry.says}
-        {entry.limit && ` ${entry.limit.name} ${entry.limit.value} would rule it out.`}
-        <BugComment workspace={workspace} entry={entry} comments={comments} />
+    <li>
+      <span>
+        <b>{entry.says}</b>
+        <span>
+          {name} · {ANSWERS[entry.choice]} · {by} · {when.format(new Date(entry.at))}
+          <BugComment workspace={workspace} entry={entry} comments={comments} />
+        </span>
+        {entry.limit && <small>{`${entry.limit.name} ${entry.limit.value} would rule it out.`}</small>}
+        {entry.browser && <small>{entry.browser}</small>}
         {ended && <small>{ended}</small>}
       </span>
-      <span className="dz-fwhere">
-        {by} · {when.format(new Date(entry.at))}
-        {entry.browser && <small>{entry.browser}</small>}
-      </span>
-      <span className="dz-badge">{ANSWERS[entry.choice]}</span>
       {undo && (
         <button type="button" className="btn ghost" onClick={undo}>
-          Undo
-          <span className="sr-only">
-            : {screen?.title ?? entry.screen} {entry.field}
-          </span>
+          Undo<span className="sr-only">: {name}</span>
         </button>
       )}
     </li>
@@ -81,12 +75,16 @@ function List({ workspace, onUndone }: { workspace: ReadyWorkspace; onUndone: (f
   const readOnly = useReadOnly();
   return (
     <>
-      <p className="dz-trylead">
+      <p className="ck-note">
         Left out of the findings. One is listed again when a smaller value breaks the page, when its field’s schema
         changes, or when a bug’s comment is resolved and it still breaks.
       </p>
-      {unsort.error && <p role="alert">{unsort.error.message}</p>}
-      <ul className="dz-sortedlist">
+      {unsort.error && (
+        <p className="ck-note" role="alert">
+          {unsort.error.message}
+        </p>
+      )}
+      <ul className="ck-lines">
         {data?.sorted.map((entry) => (
           <Row
             key={entry.id}
@@ -107,7 +105,12 @@ export function SortedList({ workspace }: { workspace: ReadyWorkspace }) {
   const { data, error } = useDesignReview(workspace.project);
   const [said, setSaid] = useState('');
   const box = useRef<HTMLElement>(null);
-  if (error && !data) return <p role="alert">What was sorted could not be read. {error.message}</p>;
+  if (error && !data)
+    return (
+      <p className="ck-note" role="alert">
+        What was sorted could not be read. {error.message}
+      </p>
+    );
   const count = data?.sorted.length ?? 0;
   const open = params.get('sorted') === '1';
   // The pressed Undo is gone with its row, and with the last one the list: the focus stays here.
@@ -116,24 +119,15 @@ export function SortedList({ workspace }: { workspace: ReadyWorkspace }) {
     box.current?.focus();
   };
   return (
-    <section ref={box} aria-label="Sorted" tabIndex={-1}>
+    <section ref={box} className="ck-fold" aria-label="Sorted" tabIndex={-1}>
       <p className="sr-only" role="status">
         {said}
       </p>
       {count > 0 && (
-        <h2>
-          <button
-            type="button"
-            className="dz-fold"
-            aria-expanded={open}
-            onClick={() => change({ sorted: open ? undefined : '1' })}
-          >
-            <Icon name={open ? 'down' : 'next'} />
-            Sorted <span>{count}</span>
-          </button>
-        </h2>
+        <Fold label={`Sorted ${count}`} open={open} onToggle={() => change({ sorted: open ? undefined : '1' })}>
+          <List workspace={workspace} onUndone={undone} />
+        </Fold>
       )}
-      {count > 0 && open && <List workspace={workspace} onUndone={undone} />}
     </section>
   );
 }
