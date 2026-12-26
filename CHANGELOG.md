@@ -3,7 +3,7 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
-## Unreleased
+## 0.54.0
 
 - **Stylesheet**, a third section of a design's Review panel: pages for its colours, type, spacing,
   radius, shadow and motion, drawn with the design's own values in the theme chosen, with what changed
