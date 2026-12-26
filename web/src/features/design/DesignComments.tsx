@@ -218,7 +218,7 @@ export function DesignComments(
     tabs?: ReactNode;
     /** Comparing variants: whose comments these are, and of which screen. */
     variant?: { name: string; screen: string; alone: boolean } | undefined;
-    /** A component is on the stage: it has no status and takes no approval. */
+    /** A component is on the stage: no state is, and its approval is the foot's. */
     component?: boolean;
   },
 ) {

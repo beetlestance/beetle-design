@@ -1,0 +1,142 @@
+/* Approving a component, a sheet of them or a Stylesheet page: the same foot, question and key as a
+   state's. Put `PartApproving` around the right panel that shows the part; its `ApproveFoot` then
+   approves every part given, in one action. */
+import type { DesignPartRef, DesignPartStand, DesignReviewResponse } from '@beetle-design/contracts';
+import { useState, type ReactNode } from 'react';
+import { useReadOnly } from '../../app/account.js';
+import { personOf } from '../../app/people.js';
+import { ApproveDialog } from '../../components/ApproveDialog.js';
+import { ApprovingContext, type Approving } from '../../components/ApproveFoot.js';
+import { when } from '../home/when.js';
+import { useReviewKeys } from '../review/useReviewKeys.js';
+import { isUnfixed } from './places.js';
+import { allApproved, settledByApproving, standsOf } from './partStands.js';
+import { useApproveParts, useDesignReview } from './reviewData.js';
+import { closedTo } from './useReviewing.js';
+import type { ReadyWorkspace } from './workspace.js';
+
+export interface PartsAsked {
+  workspace: ReadyWorkspace;
+  /** Several for a sheet. */
+  parts: readonly DesignPartRef[];
+  /** The components whose open comments Approve asks about first; left out, those approved. A page
+      gives the components it shows. */
+  commentsOn?: readonly string[] | undefined;
+  /** What a sheet's button and approval are called, such as "Controls". */
+  name?: string | undefined;
+  /** Why none of them is approved here, when none is. */
+  none?: string | undefined;
+}
+
+const namesOf = (parts: readonly Pick<DesignPartRef, 'kind' | 'name'>[]) => ({
+  components: parts.filter((p) => p.kind === 'component').map((p) => p.name),
+  pages: parts.filter((p) => p.kind === 'page').map((p) => p.name),
+});
+
+const openOn = (review: DesignReviewResponse | undefined, components: readonly string[]) =>
+  (review?.comments ?? []).filter((c) => c.component !== undefined && components.includes(c.component) && isUnfixed(c))
+    .length;
+
+/** What the foot says above Approve: what was approved and has changed, and what approving settles. */
+function saidAbove(
+  stands: readonly DesignPartStand[],
+  by: (actor: string) => string,
+  settles: number,
+): string[] | undefined {
+  const lapsed = stands.filter((s) => s.approval && s.changed);
+  const [first] = lapsed;
+  const changed = [...new Set(lapsed.flatMap((s) => s.changed ?? []))].join(', ');
+  const lines = [
+    first?.approval &&
+      `Approved · ${by(first.approval.decidedBy)} · ${when.format(new Date(first.approval.decidedAt))}. Changed since: ${changed}. Approve again to hand it off.`,
+    settles > 0
+      ? `Also settles ${settles} ${settles === 1 ? 'state' : 'states'} that changed only by this.`
+      : undefined,
+  ].flatMap((line) => line || []);
+  return lines.length > 0 ? lines : undefined;
+}
+
+/** What the foot shows of parts the version has. */
+function footOf(
+  review: DesignReviewResponse,
+  stands: readonly DesignPartStand[],
+  { name, why, error }: { name: string | undefined; why: string | undefined; error: string | undefined },
+): Omit<Approving, 'off' | 'onApprove' | 'onUndo'> {
+  const by = (actor: string) => personOf(review.people, actor).name;
+  const latest = stands.flatMap((s) => s.approval ?? []).sort((a, b) => b.decidedAt.localeCompare(a.decidedAt))[0];
+  const approved = allApproved(stands) && latest ? { by: by(latest.decidedBy), at: latest.decidedAt } : undefined;
+  const said = approved ? [] : (saidAbove(stands, by, settledByApproving(review, stands)) ?? []);
+  if (error !== undefined) said.push(error);
+  return {
+    approved,
+    why,
+    said: said.length > 0 ? said : undefined,
+    label: name && `Approve ${name} · ${stands.length}`,
+  };
+}
+
+/** What can be done: save or withdraw the approval of all of them. */
+function usePartWrites({ workspace }: PartsAsked, stands: readonly DesignPartStand[]) {
+  const write = useApproveParts(workspace.project);
+  const send = (version: string | null) => write.mutate({ ...namesOf(stands), version });
+  return {
+    saving: write.isPending,
+    error: write.error?.message,
+    save: () => send(workspace.design.versionId),
+    undo: () => send(null),
+  };
+}
+
+function usePartApproval(asked: PartsAsked) {
+  const { workspace, parts, commentsOn, name, none } = asked;
+  const viewer = useReadOnly();
+  const review = useDesignReview(workspace.project).data;
+  const [asking, setAsking] = useState(false);
+  // What the version has of them: an empty page or a piece has nothing to approve.
+  const stands = standsOf(review, parts);
+  const writes = usePartWrites(asked, stands);
+  const why = closedTo(workspace) ?? (stands.length === 0 ? (none ?? 'Nothing here to approve.') : undefined);
+  const openComments = openOn(review, commentsOn ?? namesOf(parts).components);
+  // A direction takes no decision.
+  const shown = viewer || workspace.direction ? undefined : review;
+  const usable = shown !== undefined && !writes.saving;
+  const save = () => {
+    setAsking(false);
+    writes.save();
+  };
+  const undo = () => {
+    if (usable) writes.undo();
+  };
+  const approve = () => {
+    if (!usable || why) return;
+    if (allApproved(stands)) undo();
+    else if (openComments > 0) setAsking(true);
+    else save();
+  };
+  const approving: Approving | undefined = shown && {
+    ...footOf(shown, stands, { name, why, error: writes.error }),
+    off: writes.saving,
+    onApprove: approve,
+    onUndo: undo,
+  };
+  const confirm = { open: asking ? openComments : 0, save, cancel: () => setAsking(false) };
+  return { approving, approve, confirm };
+}
+
+export function PartApproving({ children, ...asked }: PartsAsked & { children: ReactNode }) {
+  const { approving, approve, confirm } = usePartApproval(asked);
+  useReviewKeys({ a: approve });
+  return (
+    <ApprovingContext.Provider value={approving}>
+      {children}
+      {confirm.open > 0 && (
+        <ApproveDialog
+          open={confirm.open}
+          onApprove={confirm.save}
+          onCancel={confirm.cancel}
+          returnFocus={() => document.querySelector<HTMLElement>('.ap-foot .is-approve')}
+        />
+      )}
+    </ApprovingContext.Provider>
+  );
+}

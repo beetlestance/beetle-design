@@ -1,5 +1,5 @@
 /* A component in Review: it stands alone on the stage in place of a screen, with its own comments.
-   It takes no approval, and neither Inspect, Play nor Compare. */
+   It is approved as a state is, alone or with its sheet, and has neither Inspect, Play nor Compare. */
 import { useMemo, useState } from 'react';
 import { CompareOff } from '../../components/DockParts.js';
 import type { Off, Mode } from '../../components/Modes.js';
@@ -9,6 +9,7 @@ import { useReviewKeys } from '../review/useReviewKeys.js';
 import { TalkButtons } from '../sides/TalkButtons.js';
 import { useBreakLook } from './breakUi/useBreakLook.js';
 import { toComponent } from './componentSection.js';
+import { approvedWith } from './componentSheets.js';
 import { ComponentStage } from './ComponentStage.js';
 import { hitInFile, inFile, onPage, stageOf, type Staged } from './componentBoard.js';
 import { useComponentIndex, type ComponentUses } from './componentUses.js';
@@ -17,6 +18,7 @@ import { DesignComposer } from './DesignComposer.js';
 import { DesignRailOf, useDesignList } from './DesignRail.js';
 import { DesignTop } from './DesignTop.js';
 import type { Marks } from './FrameMarks.js';
+import { PartApproving } from './partApproval.js';
 import { GoneComments } from './GoneComments.js';
 import { titleOf, type ScreenDef } from './model.js';
 import { isUnfixed } from './places.js';
@@ -128,6 +130,7 @@ function Shown(props: Props & { uses: ComponentUses }) {
   const kind = pressed.name === name ? pressed.kind : 0;
   const [elements, setElements] = useState<Anchor[]>([]);
   const reviewing = useReviewing(workspace, lookedAt(props, view, staged, kind));
+  const approval = useMemo(() => approvedWith(workspace.design, name), [workspace.design, name]);
   useReviewKeys({ t: () => reviewing.toggle('comments'), c: reviewing.newComment });
   const zoom = useBoardZoom(`component ${name}/${breaks.viewport.width}`);
   useReviewKeys(zoom.keys);
@@ -178,7 +181,9 @@ function Shown(props: Props & { uses: ComponentUses }) {
           onGone={() => reviewing.setPanel(reviewing.panel === 'gone' ? 'comments' : 'gone')}
         />
       )}
-      <Panel {...{ workspace, reviewing, elements }} />
+      <PartApproving workspace={workspace} parts={approval.parts} name={approval.sheet} none={approval.none}>
+        <Panel {...{ workspace, reviewing, elements }} />
+      </PartApproving>
       <StageBar
         workspace={workspace}
         chrome={chrome}

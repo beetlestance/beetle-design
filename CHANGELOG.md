@@ -11,6 +11,15 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
 - Fixed: the side panel of a design's Review could be scrolled past its end, which moved previous and
   next to the middle over an empty area.
 - A screen of a design may have up to 200 states; it was 100.
+- A component is approved as a state is: **Approve** and Undo at the foot of the panel, its mark in
+  the list, and the same filter choices as Screens. Components sharing `data-sheet` are approved in
+  one go. Approving a changed one keeps the approval of the states that changed only by it; they stay
+  under **Changed**, "changed by Button". A state changed another way too still needs its own.
+- The API, the CLI (`design approve`, `design unapprove`) and MCP (`approve_parts`,
+  `clear_part_approvals`) approve components and the pages of the Stylesheet section (colours, type,
+  spacing, radius, shadow, motion, icons, artwork).
+- The database gets a new table; an earlier release does not open it afterwards, so back up first.
+- Fixed: a screen with more than 100 states could not have its review read.
 
 ## 0.53.0
 

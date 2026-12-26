@@ -170,7 +170,8 @@ revision unless named, one case at a time. Nginx serves `index.html` for any pat
 - **Previous, place among all states, next** (`j`/`k`, arrows) stand at the foot of the left panel
   (`components/StateSteps.tsx`). **Approve** (`a`) stands at the foot of the right panel
   (`components/ApproveFoot.tsx`), replaced once approved by who and when, with **Undo**; only the
-  newest revision can be approved. The keys work with both panels closed.
+  newest revision can be approved. A state whose approval holds although components or Stylesheet
+  pages changed it says "Approved, changed by Button.", and its row "changed by Button". The keys work with both panels closed.
 - **Side panel** (`ScreenPanel.tsx`): the theme row (none where the project has one theme), the [Screens line and its filter](#the-screens-line) (`l`: all, or else the open comments, or the fixes to check), screens (the
   design's where there is one, else from case ids; `screens.ts`) with their states, each with a
   status mark and open count; **Changed** ([below](#changed-since-the-version-before)) is the states whose
@@ -943,13 +944,14 @@ links a bug's comment, and has **Undo**. A link to a sorted finding says how it 
 A design with components has two [folding sections](#folding-sections) in its Review's side panel,
 **Screens** and **Components**. The Components list (`features/design/componentSection.tsx`) has
 a row for each component, the same row as a state's (`componentRows.ts`): a mark, red for an open
-comment, amber for a fix to check, blue for changed, hollow for nothing; at the end the word
-("fixed", "changed") or the number of open comments, and only where there is neither the screens that
+comment, amber for a fix to check, blue for changed, the approved mark once approved, else hollow; at the end the word
+("fixed", "changed", "approve again") or the number of open comments, and only where there is neither the screens that
 use it ("3 screens" or "unused"), which are else in the row's hover label. **Changed** is a component
 whose own file, or the file of one it places, differs from the last named version's, the version the
-screens are held against (`changed/components.ts`); styles and tokens do not mark it. Over the list a
+screens are held against (`changed/components.ts`); styles and tokens do not mark it. **Approve
+again** and **Not decided** are as for states. Over the list a
 search, and in the heading the screens' filter (**All**, **Open comments**, **Fixed, check it**,
-**Changed**; no approval) and a sort by **Name** or **Most used** (`?sort=uses`). Previous, next, `j`
+**Changed**, **Approve again**, **Not decided**) and a sort by **Name** or **Most used** (`?sort=uses`). Previous, next, `j`
 and `k` go through what the filter and the search list: from a component not listed they go to the
 nearest, and only how many are listed is said. Opening the section changes nothing on the stage.
 
@@ -964,8 +966,11 @@ content. A kind is drawn from one of its uses, resolved where it stands (`compon
 its `data`, its list row, what the component around it says and what its slots are given. A use that
 does not draw by itself gives way to the next; a kind none of whose uses draws is left out and
 counted in the caption. A state that opens it opens it. Comments are the
-component's ([designs](designs.md#comments-on-a-component)). It has no status, **Approve**,
-findings, Inspect, Play or Compare.
+component's ([designs](designs.md#comments-on-a-component)). **Approve** and Undo stand at the
+foot of the right panel (`partApproval.tsx`; [designs](designs.md#approving-components-and-pages)),
+also with `a`: after a change it says who approved before and which files differ, and how many states
+approving settles. On a component with a `data-sheet` it covers the whole sheet and says so
+("Approve Controls · 4"). It has no findings, Inspect, Play or Compare.
 
 A kind's cell is at least as wide as its label, and cells wrap to rows. The frame keeps the chosen
 size's width, so the design is the one of that size; **Fit** scales to what is drawn, not to the page

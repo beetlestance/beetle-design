@@ -151,7 +151,7 @@ export interface ComponentSection {
   steps: Steps | undefined;
 }
 
-const CHOICES: Reason[] = ['comment', 'fixed', 'changed'];
+const CHOICES: Reason[] = ['comment', 'fixed', 'changed', 'again', 'undecided'];
 
 /** Every component's row, in the order chosen. */
 function useRows({ design, project }: ReadyWorkspace) {
@@ -159,7 +159,9 @@ function useRows({ design, project }: ReadyWorkspace) {
   const look = lookOf(design, params, useTheme());
   const names = Object.keys(design.components);
   const index = useComponentIndex(design, look.profile.id, names.length > 0);
-  const waiting = waitingBy(useDesignReview(project).data);
+  const review = useDesignReview(project).data;
+  const waiting = waitingBy(review);
+  const stands = new Map(review?.parts.flatMap((s) => (s.kind === 'component' ? [[s.name, s] as const] : [])));
   const { since } = useChangedHere();
   const on = params.get('component') ?? undefined;
   const byUse = params.get('sort') === 'uses';
@@ -168,6 +170,7 @@ function useRows({ design, project }: ReadyWorkspace) {
       screens: index?.get(name)?.screens.length,
       waiting: waiting.get(name),
       changed: since?.components?.has(name) === true,
+      stand: stands.get(name),
     }),
     current: name === on,
     onPick: () => {

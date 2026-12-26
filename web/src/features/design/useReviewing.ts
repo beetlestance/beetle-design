@@ -13,6 +13,7 @@ import type { ScreenDef, StateDef } from './model.js';
 import type { Move } from './moves.js';
 import type { Play } from './usePlay.js';
 import { onPart, partName } from './partName.js';
+import { changedBy } from './partStands.js';
 import { isResolved, isUnfixed, placedIn, type Placed } from './places.js';
 import { useDesignReview, useReviewWrites } from './reviewData.js';
 import { carried, screenPath, useQueryChange, type Change } from './view.js';
@@ -60,6 +61,7 @@ const standingAt = (review: DesignReviewResponse | undefined, screen: string, st
   status: review?.stateStatuses[screen]?.[state] ?? 'undecided',
   decision: decisionFor(review?.decisions, screen, state),
   lapsed: review?.lapsedStates[screen]?.includes(state) === true,
+  settled: changedBy(review, screen, state),
 });
 
 /** Whether a comment counts on the state: it was made there, or its fix says the answer is there. */
@@ -189,7 +191,7 @@ const LEFT_PLAY: Change = { run: undefined, back: undefined };
 const NOT_LOADING = 'This state does not load, so it cannot be approved.';
 
 /** Why the version on view takes no approval at all: a draft, or an older one. */
-function closedTo({ answer, version, older }: ReadyWorkspace): string | undefined {
+export function closedTo({ answer, version, older }: ReadyWorkspace): string | undefined {
   const draft = undecidable(answer.versions, version);
   if (draft) return draft;
   return older ? `${versionLabel(answer.versions, version)} is read only.` : undefined;
@@ -217,7 +219,9 @@ function useApproval(workspace: ReadyWorkspace, at: Looked, shown: Comments) {
   const why = whyNot(workspace, at);
   const [asking, setAsking] = useState(false);
   const open = shown.said.filter((p) => isUnfixed(p.comment)).length;
-  const approved = shown.status === 'approved' && shown.decision?.version === design.versionId;
+  // One that holds although components or pages changed it is approved here too.
+  const here = shown.decision?.version === design.versionId || shown.settled !== undefined;
+  const approved = shown.status === 'approved' && here;
 
   const save = () => {
     setAsking(false);
