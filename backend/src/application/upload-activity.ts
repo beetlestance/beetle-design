@@ -42,13 +42,14 @@ export async function uploadActivity(
 }
 
 /** Removes a refused upload: its records, its staging, and the blobs nothing else names. An open
-    upload stays (one nobody finishes expires after 24 hours), and so does a published one. */
-export async function removeUpload(deps: UploadDeps, uploadId: string): Promise<Outcome<null>> {
+    upload goes only when its sender cancels it (else one nobody finishes expires after 24 hours);
+    one being checked and a published one stay. */
+export async function removeUpload(deps: UploadDeps, uploadId: string, cancel = false): Promise<Outcome<null>> {
   const job = deps.jobs.get(uploadId);
   if (job && !job.failed)
     return fail(409, 'upload_checking', 'This upload is being checked; remove it when checking ends.');
-  // The store checks the state and deletes in one transaction: only a refused upload goes.
-  const removal = await deps.uploads.remove(uploadId);
+  // The store checks the state and deletes in one transaction.
+  const removal = await deps.uploads.remove(uploadId, cancel);
   if (removal.kind === 'missing') return fail(404, 'upload_not_found', 'No such upload; start a new one.');
   if (removal.kind === 'open')
     return fail(409, 'upload_open', 'This upload is still open; only a refused upload can be removed.');

@@ -33,6 +33,7 @@ import './styles/organisation.css';
 import './styles/tree.css';
 import './styles/menu.css';
 import './styles/message.css';
+import './styles/uploads.css';
 import { App } from './app/App.js';
 
 const root = document.getElementById('root');

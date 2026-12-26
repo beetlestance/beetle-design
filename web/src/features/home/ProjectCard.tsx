@@ -44,6 +44,22 @@ interface Props {
   onRemove?: CardAction;
 }
 
+/** The card's picture: a design's screen, else the newest revision's, else that there is none. */
+function Shot({ project, shot }: { project: Project; shot: ReturnType<typeof useDesignShot> }) {
+  return (
+    <div className="home-shot" ref={shot.widthRef}>
+      {project.kind === 'design' && shot.picture}
+      {isBare(project) && <span className="home-noshot">No revision yet</span>}
+      {project.kind !== 'design' && !isBare(project) && (
+        <ScreenshotShot project={project.id} revision={project.latest?.id} />
+      )}
+    </div>
+  );
+}
+
+/** Before the first revision the picture's place says so, and nothing is counted. */
+const isBare = (project: Project) => project.kind !== 'design' && !project.latest;
+
 export function ProjectCard({ project, kept, onMove, onRemove }: Props) {
   const menu = !!(onMove || onRemove);
   const design = project.kind === 'design';
@@ -52,9 +68,7 @@ export function ProjectCard({ project, kept, onMove, onRemove }: Props) {
   const meta = metaOf(project, shot.answer);
   return (
     <li className={`home-card${menu ? ' has-menu' : ''}`} ref={shot.seenRef}>
-      <div className="home-shot" ref={shot.widthRef}>
-        {design ? shot.picture : <ScreenshotShot project={project.id} revision={project.latest?.id} />}
-      </div>
+      <Shot project={project} shot={shot} />
       <div className="home-meta">{meta}</div>
       <div className="home-name">
         {/* The name's link covers the card. */}
@@ -66,13 +80,13 @@ export function ProjectCard({ project, kept, onMove, onRemove }: Props) {
         </Link>
         {design && (
           <span className="home-live" data-tip="The design is live">
-            <span className="sr-only">Design, live</span>
+            <span className="sr-only">Design live</span>
           </span>
         )}
         {isExample(project) && <span className="dz-badge">Example</span>}
       </div>
       <div className="home-status">
-        <div>{statusLine(tally, shot.broken)}</div>
+        {!(isBare(project) && !tally) && <div>{statusLine(tally, shot.broken)}</div>}
         {tally && <Bar tally={tally} />}
       </div>
       {shot.runner}

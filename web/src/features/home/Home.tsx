@@ -1,25 +1,22 @@
-import { useCallback, useEffect, useState } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
-import type { ActivityResponse, ProjectsResponse, SessionResponse } from '@beetle-design/contracts';
+import { useCallback, useState, type ReactNode } from 'react';
+import type { ProjectsResponse, SessionResponse } from '@beetle-design/contracts';
 import { Chrome } from '../../components/Chrome.js';
 import { Banner } from '../../components/Banner.js';
 import { OrgSwitcher } from '../../components/OrgSwitcher.js';
 import { useDelayed } from '../../components/useDelayed.js';
-import { addsProjects, signInCode, useAccount, type Organisation } from '../../app/account.js';
+import { signInCode, useAccount, type Organisation } from '../../app/account.js';
 import { useOpenOrganisation } from '../../app/organisations.js';
 import { ApiError } from '../../app/api.js';
-import { Activity } from './Activity.js';
 import { AddProjectButton, AddProjectDialog } from './AddProject.js';
 import { ImportDialog } from './ImportDialog.js';
 import { SignIn } from '../../components/SignIn.js';
 import { ProjectGrid } from './ProjectGrid.js';
 import { useProjects } from './useProjects.js';
-import { inProgress, useActivity } from './useActivity.js';
-import { useBundleUpload, type BundleUpload } from './upload/useBundleUpload.js';
+import { useUploads } from './upload/Uploads.js';
+import type { BundleUpload } from './upload/useBundleUpload.js';
 import { Message } from '../../components/Message.js';
 
 type Projects = ReturnType<typeof useProjects>;
-type Uploads = ReturnType<typeof useActivity>;
 type List = ProjectsResponse['projects'];
 
 const needsSignIn = (error: unknown) => signInCode(error) !== undefined;
@@ -28,37 +25,20 @@ const needsSignIn = (error: unknown) => signInCode(error) !== undefined;
 const saidOf = (error: unknown) =>
   error instanceof ApiError && error.code !== 'unreachable' ? error.message : 'Beetle Design is not answering';
 
-/** When an upload in progress finishes or a new one starts, the project list may have changed. */
-function useProjectsFollowUploads(activity: Uploads) {
-  const client = useQueryClient();
-  const running = inProgress(activity.data?.uploads)
-    .map((u) => u.id)
-    .join(',');
-  useEffect(() => {
-    void client.invalidateQueries({ queryKey: ['projects'] });
-  }, [client, running]);
-}
-
-/** The uploads for the open organisation, and those whose organisation is not told. */
-function uploadsIn(activity: ActivityResponse, organisation: string | undefined): ActivityResponse {
-  const uploads = activity.uploads.filter((u) => u.organisation === null || u.organisation === organisation);
-  return uploads.length === activity.uploads.length ? activity : { ...activity, uploads, total: uploads.length };
-}
-
 /** After the import dialog: Add project, which it replaced. */
 const addButton = () => document.querySelector<HTMLElement>('.add-project');
 
 interface ContentProps {
   projects: Projects;
-  activity: Uploads;
   upload: BundleUpload;
   session: SessionResponse | undefined;
   open: Organisation | undefined;
+  /** What could not be read, while there is nothing to show instead. */
+  failed: ReactNode;
 }
 
-/** The open organisation's projects. Its Admins also get Add project and the uploads not yet
-    published (decision 022). */
-function Listing({ list, activity, upload, open }: ContentProps & { list: List }) {
+/** The open organisation's projects. Its Admins also get Add project (decision 022). */
+function Listing({ list, upload, open }: ContentProps & { list: List }) {
   const [adding, setAdding] = useState(false);
   const close = useCallback(() => setAdding(false), []);
   const admin = open?.role === 'admin';
@@ -69,61 +49,110 @@ function Listing({ list, activity, upload, open }: ContentProps & { list: List }
         projects={list}
         add={admin ? <AddProjectButton onClick={() => setAdding(true)} /> : undefined}
         empty={open ? `No projects in ${open.name} yet` : 'No projects yet'}
-      >
-        {activity.data && <Activity activity={uploadsIn(activity.data, open?.id)} />}
-      </ProjectGrid>
+      />
       {admin && <AddProjectDialog upload={upload} open={adding} onClose={close} organisation={open} />}
       {admin && <ImportDialog model={upload.dialog} returnFocus={addButton} />}
     </>
   );
 }
 
-/** What the page holds: loading line, the sign-in card, or the projects. */
+/** The bar with nothing under it but a message. */
+const Instead = ({ children }: { children: ReactNode }) => <ProjectGrid projects={[]} empty="" instead={children} />;
+
+/** What the page holds: the sign-in card, the projects, or why there are none to show yet. */
 function Content(props: ContentProps) {
-  const { projects, session, open } = props;
+  const { projects, session, open, failed } = props;
   const slow = useDelayed(projects.isPending);
-  if (projects.isPending) return slow ? <Message role="status">Opening projects</Message> : null;
   if (needsSignIn(projects.error)) return <SignIn ended={signInCode(projects.error) === 'session_ended'} />;
-  if (!projects.data || !session) return null;
-  const list = projects.data.projects.filter((project) => !open || project.organisation === open.id);
-  return <Listing {...props} list={list} />;
+  if (projects.data && session) {
+    const list = projects.data.projects.filter((project) => !open || project.organisation === open.id);
+    return <Listing {...props} list={list} />;
+  }
+  if (failed) return <Instead>{failed}</Instead>;
+  if (!projects.isPending || !slow) return null;
+  return (
+    <Instead>
+      <Message role="status" going="Opening projects">
+        <p>Opening projects</p>
+      </Message>
+    </Instead>
+  );
 }
 
-/** Home: the open organisation's projects, and uploads not yet published. */
+interface Failure {
+  error: unknown;
+  retrying: boolean;
+  retry: () => void;
+}
+
+/** Nothing to show and no answer, in the middle of the page. */
+function NotAnswering({ error, retrying, retry }: Failure) {
+  const silent = !(error instanceof ApiError) || error.code === 'unreachable';
+  return (
+    <Message
+      art="quiet"
+      role="alert"
+      title={saidOf(error)}
+      actions={
+        <button type="button" className="btn" onClick={retry} disabled={retrying}>
+          {retrying ? 'Retrying' : 'Retry'}
+        </button>
+      }
+    >
+      {silent && <p>Your projects are safe. Try again in a moment.</p>}
+    </Message>
+  );
+}
+
+/** The same over projects already read: a line at the foot, which leaves them in place. */
+function StillShown({ error, retrying, retry }: Failure) {
+  return (
+    <Banner
+      tone="fail"
+      action={
+        <button type="button" className="btn ghost" onClick={retry} disabled={retrying}>
+          {retrying ? 'Retrying' : 'Retry'}
+        </button>
+      }
+    >
+      {saidOf(error)}
+    </Banner>
+  );
+}
+
+/** What could not be read and how to ask again, if anything. */
+function failureOf(queries: readonly (Projects | ReturnType<typeof useAccount>)[]): Failure | undefined {
+  const failed = queries.filter((q) => q.isError && !needsSignIn(q.error));
+  if (failed.length === 0) return undefined;
+  return {
+    error: failed[0]?.error,
+    retrying: failed.some((q) => q.isFetching),
+    retry: () => failed.forEach((q) => void q.refetch()),
+  };
+}
+
+/** Home: the open organisation's projects. */
 export function Home() {
   const account = useAccount();
   const session = account.data;
   const open = useOpenOrganisation();
   const projects = useProjects();
-  // Uploads not yet published, once it is known this person may add projects somewhere.
-  const activity = useActivity(addsProjects(session));
-  const upload = useBundleUpload(open?.id);
-  useProjectsFollowUploads(activity);
-  const failed = [account, projects, activity].filter((q) => q.isError && !needsSignIn(q.error));
-  const fetching = failed.some((q) => q.isFetching);
+  const upload = useUploads();
+  const failure = failureOf([account, projects]);
+  const listed = projects.data !== undefined && session !== undefined;
   const signedOut = needsSignIn(projects.error);
   return (
-    <Chrome account scope={!signedOut && open && <OrgSwitcher />}>
+    <Chrome account={!signedOut} docs={!signedOut} scope={!signedOut && open && <OrgSwitcher />}>
       <main className="page home">
-        <Content projects={projects} activity={activity} upload={upload} session={session} open={open} />
+        <Content
+          projects={projects}
+          upload={upload}
+          session={session}
+          open={open}
+          failed={!listed && failure && <NotAnswering {...failure} />}
+        />
       </main>
-      {failed.length > 0 && (
-        <Banner
-          tone="fail"
-          action={
-            <button
-              type="button"
-              className="btn ghost"
-              onClick={() => failed.forEach((q) => void q.refetch())}
-              disabled={fetching}
-            >
-              {fetching ? 'Retrying' : 'Retry'}
-            </button>
-          }
-        >
-          {saidOf(failed[0]?.error)}
-        </Banner>
-      )}
+      {listed && failure && <StillShown {...failure} />}
     </Chrome>
   );
 }

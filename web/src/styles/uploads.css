@@ -1,0 +1,85 @@
+/* The floating uploads panel (features/home/upload/UploadPanel.tsx): over every page, at the
+   bottom right. */
+.up-panel {
+  position: fixed;
+  z-index: 18;
+  right: var(--space-16);
+  bottom: var(--space-16);
+  width: 360px;
+  border-radius: var(--r-lg);
+  background: var(--float);
+  color: var(--ink);
+  font-size: var(--font-size-13);
+  box-shadow:
+    0 0 0 1px var(--ring-strong),
+    var(--shadow-float);
+}
+/* Over a review, it stands above the right panel's Approve. */
+body:has(.ap-foot) .up-panel {
+  bottom: 84px;
+}
+.up-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-6) var(--space-8) var(--space-6) var(--space-14);
+}
+.up-panel .up-head h2 {
+  flex: 1;
+  margin: 0;
+  font-size: var(--font-size-14);
+}
+.up-head .icon-btn {
+  width: var(--space-32);
+  height: var(--space-32);
+}
+.up-panel.is-folded .up-fold .ico {
+  transform: rotate(180deg);
+}
+.up-panel ul {
+  max-height: min(50dvh, 360px);
+  margin: 0;
+  padding: 0;
+  overflow: auto;
+  list-style: none;
+}
+.up-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-6) var(--space-12);
+  padding: var(--space-10) var(--space-14);
+  box-shadow: inset 0 1px 0 var(--ring-strong);
+}
+.up-name {
+  display: flex;
+  flex: 1 1 180px;
+  flex-direction: column;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.up-name > span {
+  color: var(--body);
+}
+.up-line.is-failed .up-name > span {
+  color: var(--ink);
+  font-weight: var(--weight-strong);
+}
+.up-prog {
+  order: 3;
+  flex: 1 0 100%;
+  height: 6px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: var(--hover);
+}
+.up-prog > span {
+  display: block;
+  height: 100%;
+  background: var(--ink);
+}
+.up-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-8);
+}

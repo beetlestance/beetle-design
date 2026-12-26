@@ -23,6 +23,8 @@ export interface Sending {
   started: (id: string) => void;
   /** Whole files only: bytes of the files the installation has stored, of the total to send. */
   sent: (bytes: number, total: number) => void;
+  /** Aborted when the person cancels: no further request is made. */
+  signal?: AbortSignal;
   /** Milliseconds between polls while the installation checks images. */
   every?: number;
   /** Milliseconds before the first retry of a request that got no answer or a server error. */
@@ -35,6 +37,7 @@ interface At {
   chunk: number;
   retryAfter: number;
   batch?: BatchLimits | undefined;
+  signal?: AbortSignal | undefined;
 }
 
 const json = (body: unknown) => ({ body: JSON.stringify(body), headers: { 'content-type': 'application/json' } });
@@ -47,6 +50,7 @@ const retryable = (error: unknown) =>
 /** Up to three attempts when there was no answer or a server error, as `push` does. */
 async function attempts<T>(at: At, request: () => Promise<T>): Promise<T> {
   for (let attempt = 1; ; attempt++) {
+    at.signal?.throwIfAborted();
     try {
       return await request();
     } catch (error) {
@@ -110,13 +114,16 @@ export async function sendBundle(
   const body = { files: listing, ...(organisation ? { organisation } : {}) };
   const upload = await write('/uploads', { method: 'POST', csrf, ...json(body) }, checkUploadResponse);
   on.started(upload.id);
+  on.signal?.throwIfAborted();
   const missing = new Set(upload.missing);
   const sending = files.filter((f) => missing.delete(f.sha256));
   const total = sending.reduce((sum, f) => sum + f.size, 0);
   let sent = 0;
   on.sent(0, total);
-  const at = { id: upload.id, csrf, chunk: upload.chunkSize, batch: upload.batch, retryAfter: on.retryAfter ?? 500 };
+  const { id, chunkSize: chunk, batch } = upload;
+  const at = { id, csrf, chunk, batch, retryAfter: on.retryAfter ?? 500, signal: on.signal };
   await sendAll(source, sending, at, (bytes) => on.sent((sent += bytes), total));
+  on.signal?.throwIfAborted();
   const status = await write(`/uploads/${upload.id}/seal`, { method: 'POST', csrf }, checkUploadStatus);
   return untilChecked(status, on.every);
 }

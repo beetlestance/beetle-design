@@ -123,36 +123,6 @@ code {
   background: var(--float);
   overflow: hidden;
 }
-.hp-row {
-  position: relative;
-  display: grid;
-  grid-template-columns: auto minmax(200px, 1fr) minmax(320px, 1.3fr) auto;
-  align-items: center;
-  gap: var(--space-24);
-  padding: var(--space-16) var(--space-20);
-  box-shadow: inset 0 -1px 0 var(--ring);
-}
-.hp-meta {
-  margin-top: var(--space-2);
-  font-size: var(--font-size-13);
-  color: var(--body);
-}
-.hp-status {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-8);
-  min-width: 0;
-  font-size: var(--font-size-13);
-  color: var(--body);
-}
-.hp-error {
-  padding-left: var(--space-10);
-  box-shadow: inset 2px 0 0 var(--fail);
-  overflow-wrap: anywhere;
-}
-.hp-error b {
-  color: var(--ink);
-}
 .pb {
   display: flex;
   gap: var(--space-2);
@@ -169,28 +139,6 @@ code {
 }
 .pb-none {
   background: var(--track);
-}
-.pb-load {
-  background: var(--ink);
-  opacity: 0.7;
-}
-.hp-row:last-child {
-  box-shadow: none;
-}
-.hp-name {
-  font-weight: var(--weight-strong);
-  font-size: var(--font-size-14);
-}
-
-/* The failure dot before a reason. */
-.sign-in-dot {
-  display: inline-block;
-  width: 7px;
-  height: 7px;
-  margin-right: var(--space-8);
-  border-radius: 50%;
-  background: var(--fail);
-  transform: translateY(-1px);
 }
 
 .banner {
@@ -238,23 +186,8 @@ code {
 .banner.upgrade-notice {
   z-index: 21;
 }
-.hp-nums {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-8) var(--space-14);
-  font-size: var(--font-size-13);
-  color: var(--body);
-}
-.hp-nums b {
-  color: var(--ink);
-  font-weight: var(--weight-strong);
-}
 .is-warn {
   color: var(--warn);
-}
-.way .cmd {
-  align-self: stretch;
 }
 /* Upload screenshots' drop zone: the whole card takes a dropped file; the zone also opens the file picker. */
 .drop {
@@ -291,59 +224,10 @@ code {
   overflow-wrap: anywhere;
   color: var(--ink);
 }
-/* Narrower windows: the status moves under the name, beside the thumbnails. */
-@container screen (width < 1240px) {
-  .hp-row {
-    grid-template-columns: auto minmax(0, 1fr) auto;
-    row-gap: var(--space-12);
-  }
-  .hp-thumbs {
-    grid-row: span 2;
-  }
-  .hp-status {
-    grid-column: 2 / -1;
-    grid-row: 2;
-  }
-}
-
 .page h2 {
   margin: 0;
   font-size: var(--font-size-16);
   font-weight: var(--weight-strong);
-}
-.home-section + .home-section {
-  margin-top: var(--space-32);
-}
-.hp-body {
-  min-width: 0;
-}
-.hp-thumbs {
-  display: flex;
-  flex: none;
-  width: 288px;
-  border-radius: var(--r-sm);
-  overflow: hidden;
-  box-shadow: 0 0 0 1px var(--ring-strong);
-  font-size: var(--font-size-12);
-  color: var(--body);
-}
-.hp-thumb {
-  position: relative;
-  width: 96px;
-  height: 60px;
-  overflow: hidden;
-  background: var(--track);
-  font-size: var(--font-size-12);
-  line-height: 1.3;
-  color: var(--body);
-}
-/* Thumbnails touch; a translucent frame drawn over them shows where each one ends. */
-.hp-thumb::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  box-shadow: inset 0 0 0 1px var(--ring-strong);
-  pointer-events: none;
 }
 .up-problem {
   margin: 0;

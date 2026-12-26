@@ -104,10 +104,10 @@ const plural = (n: number, one: string) => `${n.toLocaleString('en')} ${one}${n 
 /** What the check found: the counts, then the adapter's notes. */
 function Preview({ result }: { result: ImportResponse }) {
   const { cases, shots, boards } = result.bundle;
-  const counts = [plural(cases, 'case'), plural(shots, 'shot'), ...(boards ? [plural(boards, 'board')] : [])];
+  const counts = [plural(cases, 'case'), plural(shots, 'shot'), plural(boards, 'board')];
   return (
     <div className="im-result">
-      <p className="im-sum">{counts.join(' · ')}</p>
+      <p className="im-sum">Checked: {counts.join(' · ')}</p>
       {result.notes.length > 0 && (
         <DialogList className="im-notes" label="Notes">
           {result.notes.map((note, n) => (
@@ -161,9 +161,16 @@ function FormBody({ form, model, focus }: { form: Form } & Omit<BodyProps, 'titl
           {form.problem}
         </p>
       )}
+      {current ? (
+        <p className="quiet im-under">
+          Checked at <time dateTime={form.checked.at.toISOString()}>{clock(form.checked.at)}</time>; importing does not
+          send the file again.
+        </p>
+      ) : (
+        <p className="quiet im-under">Nothing is published until you import.</p>
+      )}
       <div className="im-foot">
-        <span className="quiet">Nothing is published until you import.</span>
-        <button type="button" className="btn plain" disabled={form.working === 'importing'} onClick={model.close}>
+        <button type="button" className="btn ghost" disabled={form.working === 'importing'} onClick={model.close}>
           Cancel
         </button>
         <button
@@ -175,12 +182,6 @@ function FormBody({ form, model, focus }: { form: Form } & Omit<BodyProps, 'titl
           {form.working === 'checking' ? 'Checking' : primary}
         </button>
       </div>
-      {current && (
-        <p className="quiet im-under">
-          Checked at <time dateTime={form.checked.at.toISOString()}>{clock(form.checked.at)}</time>; importing does not
-          send the file again.
-        </p>
-      )}
     </>
   );
 }
@@ -192,13 +193,12 @@ function Body({ state, model, titleId, focus }: { state: ImportDialogState } & B
         <Head titleId={titleId} title="Cannot import this archive" close={model.close} />
         <FileLine file={state.file} />
         <p className="im-refused" role="alert">
-          <span className="sign-in-dot" aria-hidden="true" />
           <span>
             <RefusedSentence message={state.message} />
           </span>
         </p>
         <div className="im-foot">
-          <button ref={focus.close} type="button" className="btn ghost" onClick={model.close}>
+          <button ref={focus.close} type="button" className="btn" onClick={model.close}>
             Close
           </button>
         </div>
