@@ -4,6 +4,7 @@ import { openTarget, triggered } from '../frame/address.js';
 import type { LoadPayload } from '../frame/protocol.js';
 import { render } from '../frame/render.js';
 import { calm, still } from '../frame/still.js';
+import { moveIn } from '../frame/transition.js';
 import type { FromPreviewFrame } from './messages.js';
 
 let shown: LoadPayload | undefined;
@@ -13,17 +14,25 @@ calm();
 
 window.addEventListener('message', (event) => {
   if (event.source !== window.parent) return;
-  shown = event.data as LoadPayload;
+  const next = event.data as LoadPayload;
+  const moves = shown && (shown.screenPath !== next.screenPath || shown.state !== next.state);
+  shown = next;
+  moveIn(moves ? next.move : undefined, () => shown === next && draw(next));
+});
+
+function draw(page: LoadPayload) {
   const motion = still(false);
-  const problem = render(shown);
+  const problem = render(page);
   motion.held();
   window.scrollTo(0, 0);
-  say({ type: 'drawn', key: shown.key, problem });
-});
+  say({ type: 'drawn', key: page.key, problem });
+}
 
 /** A trigger opens its element; a press outside what is open closes it. */
 function pressed(target: Element, { open, opens, screenPath }: LoadPayload) {
-  const trigger = target.closest('[data-opens]');
+  const trigger = target.closest('[data-go], [data-opens]');
+  const to = trigger?.getAttribute('data-go');
+  if (trigger && to != null) return say({ type: 'go', to, move: trigger.getAttribute('data-move') });
   const found = trigger && triggered(document.body, screenPath, trigger, opens);
   if (found) say({ type: 'open', id: found.name === open ? null : found.name });
   else if (open !== null && !openTarget(document.body, screenPath, open)?.contains(target))
