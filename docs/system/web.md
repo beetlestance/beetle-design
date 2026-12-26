@@ -269,7 +269,8 @@ stacks) and upright tablet (below 1000 px: the bottom bar wraps). The limits are
   kind), review state, skins, viewports, screens and **Changed since** (not shown with one
   revision), all in the link. The chosen surround fills the window behind the bars and the panel.
   The toolbar, a floating bar, has Fit and steps (pinch steps too), Crop or Whole, magnifier (`z`), more viewports
-  (`more=1`), surround and the bundle counts, which take a second row below 1240 px. Below
+  (`more=1`), surround and the bundle counts, which take a second row where the first is full.
+  The bar is as tall as its rows and the grid starts right under it. Below
   1240 px the grid is stacked: each
   case's name and marks stand on their own lines above its pictures, each skin takes a line
   of its own, and Fit fills the width at 130 px high, so nothing

@@ -17,18 +17,19 @@
   left: var(--edge);
   right: 0;
   bottom: 0;
+  display: flex;
+  flex-direction: column;
 }
 .mx-wrap .rv-main.mx-main,
 .mx.has-panel .mx-main {
   left: calc(var(--mx-panel) + 2 * var(--edge));
 }
+/* The grid takes what the tools above it leave. */
 .mx-grid,
 .mx-empty {
-  position: absolute;
-  top: 48px;
-  left: 0;
-  right: 0;
-  bottom: 0;
+  position: relative;
+  flex: 1 1 0;
+  min-height: 0;
 }
 .mx-empty .rv-stage {
   padding: var(--space-24);
@@ -334,18 +335,21 @@ html:has(.mx-main [class*='surround-']) body {
 }
 
 /* The tools across the top of the grid: scale and framing on tracks, the magnifier, more
-   viewports, the surround, then the bundle's counts (cut off when the row is full). */
+   viewports, the surround, then the bundle's counts (on a row of their own where the first is
+   full). As tall as what is in it. */
 .mx-tools {
-  position: absolute;
-  top: 0;
-  left: 0;
+  position: relative;
+  flex: none;
+  align-self: flex-start;
   width: max-content;
   max-width: calc(100% - var(--edge));
   display: flex;
+  flex-wrap: wrap;
+  align-content: center;
   align-items: center;
-  gap: var(--space-12);
-  height: 48px;
-  padding: 0 var(--space-12);
+  gap: var(--space-6) var(--space-12);
+  min-height: 48px;
+  padding: var(--space-6) var(--space-12);
   overflow-x: auto;
   scrollbar-width: none;
   border-radius: var(--pill);
@@ -369,9 +373,9 @@ html:has(.mx-main [class*='surround-']) body {
   flex: 1 1 auto;
   min-width: 0;
   display: flex;
-  gap: var(--space-14);
+  flex-wrap: wrap;
+  gap: var(--space-6) var(--space-14);
   margin: 0;
-  overflow: hidden;
   font-size: var(--font-size-13);
   color: var(--body);
   white-space: nowrap;
