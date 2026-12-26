@@ -25,8 +25,13 @@ export interface Approving {
 
 export const ApprovingContext = createContext<Approving | undefined>(undefined);
 
-const saidOf = ({ by, at }: NonNullable<Approving['approved']>) =>
-  ['Approved', by, at && when.format(new Date(at))].filter(Boolean).join(' · ');
+/** "Approved" with its time beside it, and who approved under them. */
+const Approved = ({ by, at }: NonNullable<Approving['approved']>) => (
+  <>
+    Approved {at && <time dateTime={at}>{when.format(new Date(at))}</time>}
+    {by && <span className="ap-by">{by}</span>}
+  </>
+);
 
 function Approve({ why, off, label, onApprove }: Approving) {
   const disabled = off === true || why !== undefined;
@@ -66,9 +71,11 @@ export function ApproveFoot() {
         </p>
       ))}
       {approved ? (
-        <p className="ap-approved is-approved">
-          <span className="cm-dot" aria-hidden="true" />
-          <span>{approvedAs ?? saidOf(approved)}</span>
+        <p className="ap-approved">
+          <span className="ap-who is-approved">
+            <span className="cm-dot" aria-hidden="true" />
+            <span>{approvedAs ?? <Approved {...approved} />}</span>
+          </span>
           <button type="button" className="btn ghost" aria-label="Undo the approval" onClick={onUndo}>
             Undo
           </button>

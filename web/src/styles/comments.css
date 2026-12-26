@@ -81,6 +81,28 @@
   font-size: var(--font-size-13);
   font-weight: var(--weight-strong);
 }
+/* The dot stands with the first line, however many there are. */
+.ap-who {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-8);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ap-who > .cm-dot {
+  margin-top: calc((1lh - 7px) / 2);
+}
+.ap-who time {
+  margin-left: var(--space-4);
+  color: var(--body);
+  font-weight: var(--weight-regular);
+  font-size: var(--font-size-12);
+  white-space: nowrap;
+}
+.ap-by {
+  display: block;
+  font-weight: var(--weight-regular);
+}
 .ap-approved .btn {
   margin-left: auto;
 }
