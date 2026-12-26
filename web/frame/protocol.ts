@@ -218,6 +218,8 @@ export type FromFrame =
   | PartsFromFrame
   | PlayFromFrame
   | { bd: 1; type: 'ready' }
+  /** Someone pressed, scrolled or typed in the page. */
+  | { bd: 1; type: 'acted' }
   | { bd: 1; type: 'result'; key: number; ok: boolean; reason: string | null; ms: number }
   /** The load named shared content this frame does not hold: nothing is drawn until it is sent. */
   | { bd: 1; type: 'unshared'; key: number }
@@ -352,6 +354,7 @@ const ANSWERS: Record<FromFrame['type'], Shape> = {
   ...PART_ANSWERS,
   ...PLAY_ANSWERS,
   ready: {},
+  acted: {},
   result: {
     key: Number.isInteger,
     ok: (v) => typeof v === 'boolean',

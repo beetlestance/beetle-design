@@ -18,6 +18,7 @@ import {
 import type { PartDetail, PartRef, PartsFromFrame, Pointed } from '../../../frame/parts-protocol.js';
 import { FRAMES } from './frames.js';
 import { fitted } from './fitted.js';
+import { acted } from './quiet.js';
 import { sameDrawing, sharing } from './sharing.js';
 import { relayPinch } from '../review/usePinch.js';
 
@@ -91,7 +92,7 @@ interface Links {
 /** `checked`, `looked` and `explained` are the check page's answers and `seen` the comparer's
     (changed/eyes.ts); a pinch answers nothing. */
 type OfChecks = 'checked' | 'looked' | 'explained' | 'seen';
-type Answer = Exclude<FromFrame, { type: 'ready' | 'unshared' | OfChecks | 'wheel' | 'gesture' }>;
+type Answer = Exclude<FromFrame, { type: 'ready' | 'acted' | 'unshared' | OfChecks | 'wheel' | 'gesture' }>;
 type Pass = Exclude<Extract<Answer, { type: 'rects' | 'elements' | 'picked' | 'measured' | 'moved' }>, PartsFromFrame>;
 
 /** What Inspect is told. */
@@ -140,13 +141,16 @@ interface Heard {
   send: () => void;
 }
 
-/** A message from the frame: it is ready, it lacks something, a pinch, or an answer. */
+/** A message from the frame: it is ready, it lacks something, the reader's hand, or an answer. */
 function heard(message: FromFrame, links: Links, { frame, loads, send }: Heard) {
   const { state } = links;
   if (message.type === 'ready') {
     Object.assign(state, { ready: true, drawn: undefined });
     loads.forget();
     send();
+  } else if (message.type === 'acted') {
+    // A thumbnail takes no pointer and no key, so it has nothing to say.
+    if (!links.to.current.inert) acted();
   } else if (message.type === 'wheel' || message.type === 'gesture') relayPinch(frame, message);
   else if (message.type === 'unshared') loads.again(message.key);
   else if (isAnswer(message) && message.key === state.key) answered(message, links);

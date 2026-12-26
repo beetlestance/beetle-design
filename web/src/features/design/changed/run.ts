@@ -1,8 +1,9 @@
-/* Draws what is not known yet, one state at a time in idle moments while the tab is looked at: the
-   earlier version in one hidden frame and the later in another. What is found is kept (../results.ts),
+/* Draws what is not known yet, one state at a time in idle moments while the tab is looked at and
+   the reader is still (../quiet.ts): the earlier version in one hidden frame and the later in another. What is found is kept (../results.ts),
    so no version pair is drawn twice. */
 import { thisBrowser } from '../../../app/browser.js';
 import { drawingOf } from '../model.js';
+import { quiet } from '../quiet.js';
 import { isKnown, keep, keptUnder } from '../results.js';
 import { workers } from '../workers.js';
 import { Eyes } from './eyes.js';
@@ -70,18 +71,6 @@ const idle = () =>
     else setTimeout(done);
   });
 
-/** A tab in the background lays out late: it waits until it is looked at. */
-const looked = () =>
-  new Promise<void>((done) => {
-    const check = () => {
-      if (document.visibilityState !== 'visible') return;
-      document.removeEventListener('visibilitychange', check);
-      done();
-    };
-    document.addEventListener('visibilitychange', check);
-    check();
-  });
-
 function frameOf(side: 0 | 1, { viewport }: Drawing): Eyes {
   // A small machine takes turns in one frame for each size.
   const key = `${workers() > 1 ? side : 0}|${viewport.id}|${viewport.width}x${viewport.height}`;
@@ -103,6 +92,8 @@ type Page = ReturnType<typeof drawingOf>;
 /** The reason a page does not load, or what is seen of it at a size. */
 async function lookAt(frame: Eyes, page: Page, { viewport }: Drawing) {
   const size = { width: viewport.width, height: viewport.height };
+  // A tab in the background lays out late, and a drawing competes with the reader.
+  await quiet();
   const reason = page.ok ? await frame.load(page.payload, size) : page.reason;
   return reason === null ? { reason, hash: await frame.see(size) } : { reason, hash: '' };
 }
@@ -120,7 +111,6 @@ async function compareAt(project: string, [before, after]: [Page, Page], drawing
 
 /** Every size of a unit at once: they are drawn in frames of their own. */
 async function compare({ project, unit }: Job) {
-  await looked();
   const pages = [unit.from, unit.to].map(({ design, screen, state }) =>
     drawingOf(design, { screen, state, profile: unit.profile, skin: unit.skin }),
   ) as [Page, Page];
@@ -161,7 +151,7 @@ async function pump() {
   clearTimeout(closing);
   for (;;) {
     await idle();
-    await looked();
+    await quiet();
     queue = queue.filter(wanted);
     const job = queue[0];
     if (!job) break;

@@ -543,7 +543,7 @@ component's own style scoped to it (`scoped.ts`, [components](designs.md#compone
 `opened`, `rects`, `elements`, `picked` (a press, when the viewer asks for pins), Inspect's `pointed`,
 `escaped`, `parts` and `detailed` (`parts-protocol.ts` and `inspect.ts`: a load with `inspect` makes a
 press do nothing but tell), `wheel` and
-`gesture` (a pinch, [above](#zoom)) and `moved`
+`gesture` (a pinch, [above](#zoom)), `acted` (a press, scroll or key in it) and `moved`
 (scrolled or resized, so rects are asked again); `reveal` scrolls to an element. It removes `script`, `iframe`,
 `meta`, `link`, `base` and similar from a design and follows no link. `measure` answers `measured`: up to
 2000 drawn elements with their boxes and styles, which Compare matches by file (a component's too), `data-id` and copy
@@ -721,8 +721,10 @@ reads "?"), and an approval waiting on it says it could not be compared. After t
 the rest are not tried. Nothing is kept of them, so a reload tries again.
 
 The answers are [kept](#kept-results) under both versions' stamps, so a pair is drawn once by one
-browser; a later visit, or another reader, draws nothing. It runs in idle time while the tab is
-visible, after the version's states have loaded. Until it is done the chip reads "…" in place of a
+browser; a later visit, or another reader, draws nothing. It runs in idle time, after the version's
+states have loaded. Neither it nor the pass that loads every state starts a drawing within 400 ms of
+a press, wheel, scroll or key in the app or in a live page (which says so with `acted`), or while
+the tab is hidden (`features/design/quiet.ts`). Until it is done the chip reads "…" in place of a
 number. About 1,100 drawings (275 states, 2 themes, 2 sizes, every screen a candidate) took about
 100 s in Chrome on a 14-core Mac at load average 8. The same is done against the versions that screens
 were approved at, for [approvals that carry](designs.md#approvals-that-carry). A variant of a design

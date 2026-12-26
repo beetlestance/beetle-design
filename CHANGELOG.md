@@ -7,6 +7,7 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
 
 - A design with thousands of content fields, or with many components, opens Review much faster and
   takes less memory while it is drawn and compared.
+- Loading every state and comparing versions wait while you click, scroll or type.
 
 ## 0.48.1
 
