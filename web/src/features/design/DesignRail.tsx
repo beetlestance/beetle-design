@@ -113,6 +113,12 @@ function ownOf({ open, fixed }: Stood, differing: Set<string> | undefined): Reas
   ];
 }
 
+/** Comparing goes along too, with no change in the files chosen over the state picked. */
+function comparingIn(params: URLSearchParams) {
+  const against = params.get('against') ?? undefined;
+  return against === undefined ? {} : { against, way: params.get('way') ?? undefined, sel: 'none' };
+}
+
 /** The rows of the tree: the design's screens, then those only the implementation has. */
 function useRows(
   props: RailProps,
@@ -131,7 +137,7 @@ function useRows(
   const go = (id: string, change: Record<string, string>) => {
     // The panel and Inspect go along to the next screen.
     const kept = { panel: params.get('panel') ?? undefined, inspect: params.get('inspect') ?? undefined };
-    void navigate(screenPath(workspace.project, id) + carried(params, { ...kept, ...change }));
+    void navigate(screenPath(workspace.project, id) + carried(params, { ...kept, ...comparingIn(params), ...change }));
   };
   const fails = (at: ScreenDef, state: StateDef) =>
     at.profiles.some((p) => workspace.coverage.results.get(comboKey(at.id, state.id, p))?.ok === false);

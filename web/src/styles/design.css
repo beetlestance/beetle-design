@@ -457,18 +457,29 @@
 }
 
 /* Compare. */
-.dz-stage.is-compare {
-  padding-left: 340px;
-}
 .dz-pair {
   display: flex;
   align-items: flex-start;
 }
-.dz-rail.dz-changes {
-  width: 308px;
-  overflow: auto;
+.dz-changes h3 {
+  margin: 0 0 var(--space-6) var(--space-2);
+  font-size: var(--font-size-12);
+  font-weight: var(--weight-strong);
+  color: var(--body);
 }
-.dz-changes p {
+.dz-changes ul {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+/* Its rows keep their height; the panel scrolls. */
+.dz-changes > section {
+  flex: none;
+}
+.dz-changes section p {
   margin: 0 var(--space-2) var(--space-8);
   color: var(--mute);
   font-size: var(--font-size-12);
@@ -561,9 +572,6 @@ html:has(.dz-stage.surround-light) {
 }
 .dz-stage.is-panned.is-norail {
   --clip-left: 0px;
-}
-.dz-stage.is-panned.is-compare:not(.is-norail) {
-  --clip-left: 332px;
 }
 @container screen (width >= 1240px) {
   .dz-stage.is-panned.is-talk {

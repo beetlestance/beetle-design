@@ -41,8 +41,9 @@ export interface Looked {
   look: { skin: { id: string }; viewport: { id: string }; profile: { id: string } };
 }
 
-/** The side panel, in the link: comments, checks and the comments on gone screens share its place. */
-export type Panel = 'comments' | 'checks' | 'gone' | 'none';
+/** The side panel, in the link: comments, checks, the comments on gone screens and, while comparing,
+    the changes share its place. */
+export type Panel = 'comments' | 'checks' | 'gone' | 'changes' | 'none';
 
 /** Where the comments are shown when it is not Review: which panel is open, and how to get to a
     comment of another screen. */
@@ -126,6 +127,8 @@ function useSelected(project: string, at: Looked, host: Host | undefined) {
       comment: comment.id,
       state: spot.state,
       panel: lacks === 'screen' ? 'gone' : panel,
+      // While comparing, a change in the files would keep its own state on view.
+      ...(search.has('against') && { sel: 'none' }),
     };
     if (lacks === 'screen' || spot.screen === at.screen.id) return change(lacks ? { ...next, state: undefined } : next);
     if (host) return host.goTo(spot.screen, next);
@@ -274,8 +277,18 @@ function requestOf(version: string, at: Looked, { hit, move }: { hit: Hit; move?
 function usePanel() {
   const [params, change] = useQueryChange();
   const asked = params.get('panel');
+  // Comparing with an earlier version opens on its changes.
+  const comparing = params.has('against');
   const panel: Panel =
-    asked === 'comments' || asked === 'checks' || asked === 'gone' || asked === 'none' ? asked : 'comments';
+    asked === 'comments' ||
+    asked === 'checks' ||
+    asked === 'gone' ||
+    asked === 'none' ||
+    (comparing && asked === 'changes')
+      ? asked
+      : comparing
+        ? 'changes'
+        : 'comments';
   return {
     panel,
     setPanel: (next: Panel) => change(next === 'none' ? { panel: next } : { panel: next, inspect: undefined }),

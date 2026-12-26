@@ -13,6 +13,7 @@ import { useChangedSince } from './handoff/data.js';
 import { someOf } from './handoff/words.js';
 import { isResolved, isUnfixed } from './places.js';
 import { unresolvedHere, type Reviewing } from './useReviewing.js';
+import { useQueryChange } from './view.js';
 import type { ReadyWorkspace } from './workspace.js';
 import { Message } from '../../components/Message.js';
 import { PRESS_TO_COMMENT, standingSaid } from '../../components/words.js';
@@ -157,6 +158,9 @@ function Earlier(props: PanelProps & { list: Part }) {
 
 function Nothing(props: { reviewing: Reviewing; all: number; said: boolean; on: string }) {
   const { reviewing, all, said, on } = props;
+  // Two versions side by side are only looked at, so there is nothing to press.
+  const [params] = useQueryChange();
+  const looking = reviewing.readOnly || params.has('against');
   if (all > 0)
     return (
       <Message small>
@@ -164,10 +168,10 @@ function Nothing(props: { reviewing: Reviewing; all: number; said: boolean; on: 
       </Message>
     );
   // Where the panel says it under the list, it is not said twice.
-  if (said && !reviewing.readOnly) return null;
+  if (said && !looking) return null;
   return (
     <Message small>
-      <p>{reviewing.readOnly ? `No comments on this ${on}.` : PRESS_TO_COMMENT}</p>
+      <p>{looking ? `No comments on this ${on}.` : PRESS_TO_COMMENT}</p>
     </Message>
   );
 }

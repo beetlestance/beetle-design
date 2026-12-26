@@ -75,3 +75,9 @@ export function useCheckPlan({ design, coverage }: ReadyWorkspace) {
 }
 
 export type CheckedPlan = ReturnType<typeof useCheckPlan>;
+
+/** The Findings tab's count: the checks', once they have answered, and Break UI's. */
+export function findingsCount({ result, findings }: CheckedHere, broke: number) {
+  const checks = result?.reason === null ? findings.length : undefined;
+  return { broke, tab: broke > 0 ? (checks ?? 0) + broke : checks };
+}

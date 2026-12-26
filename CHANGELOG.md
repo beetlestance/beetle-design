@@ -29,6 +29,9 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
 - The comment box is narrower (300 px) with a smaller title, and says what is wrong under the title.
 - In Compare variants, a variant without the screen on view has **Open all screens**.
 - Pointing at "1 / 5" under the screens says whether it counts every state or only the filtered list.
+- Comparing a design with an earlier version, the changes are a third tab of the right panel,
+  **Changes**, beside Comments and Findings. The left panel stays the list of screens, and the state
+  on view can be approved there.
 
 ## 0.52.0
 

@@ -13,7 +13,7 @@ import { DesignPanels } from './DesignPanels.js';
 import { DesignTop } from './DesignTop.js';
 import { DesignTalk } from './DesignTalk.js';
 import { ReviewStage } from './ReviewStage.js';
-import { useCheckHere, type CheckedHere } from './useChecks.js';
+import { useCheckHere, findingsCount, type CheckedHere } from './useChecks.js';
 import { DesignRailOf, useDesignList } from './DesignRail.js';
 import { NotInDesign } from './NotInDesign.js';
 import { NoScreen } from './NoScreen.js';
@@ -115,12 +115,6 @@ function Stage(props: {
   );
 }
 
-/** The Findings tab's count: the checks', once they have answered, and Break UI's. */
-function findingsCount({ result, findings }: CheckedHere, broke: number) {
-  const checks = result?.reason === null ? findings.length : undefined;
-  return { broke, tab: broke > 0 ? (checks ?? 0) + broke : checks };
-}
-
 function useCommentKeys(reviewing: Reviewing) {
   // In full screen nothing of the panel is there to show what a key did.
   const keys = {
@@ -152,7 +146,8 @@ interface ScreenProps {
   screen: ScreenDef;
 }
 
-type AroundProps = Omit<Parameters<typeof DesignPanels>[0], 'tabs'> & {
+type AroundProps = Omit<Parameters<typeof DesignPanels>[0], 'tabs' | 'view'> & {
+  view: ReviewView;
   zoom: BoardZoom;
   percent: number;
   chrome: StageChrome;

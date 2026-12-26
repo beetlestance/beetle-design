@@ -406,15 +406,18 @@ them, and let go five minutes after nothing does (`data.ts`).
   **Download .zip**. **Include the N screens not approved** asks for `screens=all`. Every role has it.
   Above 600 px what follows the list has its heading beside it, so the dialog keeps its height.
 - **Compare** (`?against=<version>`): from the dock's Compare, or "Compare with vN" under a named version in the picker,
-  the two versions live side by side with a rail. After's caption ends with what the pages draw differently
-  (**Changed · N regions**). **Changed in the files** lists elements (from
+  the two versions live side by side, between Review's [screens list](#the-screens-line) and its right
+  panel. After's caption ends with what the pages draw differently (**Changed · N regions**). The right
+  panel has a third tab, **Changes** (`panel=changes`), only while comparing and on view when
+  comparing starts, counting what its two lists hold. Comments and Findings are Review's, for the
+  state on view, and the panel's foot approves it; nothing is commented on, inspected or played.
+  **Changed in the files** lists elements (from
   [`changes`](designs.md#editing-api-agents)), token values and files. **Looks different** lists what
   the two pages on view draw differently, whatever changed it: size, place, colours, border, radius,
-  text size and weight, shadow and opacity, and elements only one of them has. Below 1240 px the
-  rail is a sheet, opened by the dock's panel button. A list's rows are one
-  line. Left out is what only follows: an element moved by its parent or a neighbour, a text style
+  text size and weight, shadow and opacity, and elements only one of them has. Left out is what only follows: an element moved by its parent or a neighbour, a text style
   taken from its parent. Choosing a line (`sel`: a number in the files, `file#id` in the second list; `j`/`k`) outlines the element in both; one from the
-  files also shows its screen and state. Escape, or the dock's Compare again, returns. The dock has
+  files also shows its screen and state; a state picked in the screens list, or a comment, clears the
+  choice. Escape, or the dock's Compare again, returns. The dock has
   the [ways of comparing](#ways-of-comparing-live-pages): Alone is After only, and Before is still
   drawn out of sight so that what looks different is measured.
 - **Variants**: the dock's Compare again, [above](#compare-on-variants).
@@ -422,7 +425,7 @@ them, and let go five minutes after nothing does (`data.ts`).
   the combination on view ([below](#checks)), by check, each finding outlined on the live page in
   its severity's colour. The selected one (`?finding=`) is scrolled to, outlined strongly and shows
   its severity, measurement, rule and file. The panel shares its place with Comments; `?panel=`
-  is `comments`, `checks` or `none`. It also has [Break UI](#break-ui), and its count and the button's
+  is `comments`, `checks`, `changes` while comparing, or `none`. It also has [Break UI](#break-ui), and its count and the button's
   add Break UI's findings to the checks'.
 - **Checks** (`/design/checks`): [the same list as the screenshots'](#the-checks-list). Each claimed
   combination is loaded once per version, one after another in one hidden frame (a new one after a
