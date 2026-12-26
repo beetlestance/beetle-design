@@ -3,7 +3,7 @@
    still. One that does not answer is recorded as not checked, and the frame starts again. */
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type RefObject } from 'react';
 import { parseFromFrame, type FromFrame, type ToFrame } from '../../../frame/protocol.js';
-import { known, record, resultOf, useResults, type CheckJob } from './checkStore.js';
+import { known, readsStyles, record, resultOf, useResults, type CheckJob } from './checkStore.js';
 import { useKeptChanges } from './results.js';
 import { FRAMES } from './frames.js';
 import { drawingOf, type Design } from './model.js';
@@ -87,12 +87,14 @@ const unfinished =
 /** An answer about the job asked: drawn, it is checked when the reader is still; checked, it is kept. */
 function answered(message: FromFrame & { key: number }, at: CheckJob, { design, post, step, ...to }: Asked) {
   if (message.type === 'checked') {
-    const { reason, findings, dropped } = message;
-    record(design, [at], { loads: true, reason, findings, dropped });
+    const { reason, findings, dropped, styles } = message;
+    record(design, [at], { loads: true, reason, findings, dropped, ...(styles ? { styles } : {}) });
   } else if (message.type === 'result') {
     if (!message.ok) return to.failed([at], message.reason ?? 'no reason given', false);
     const { key } = message;
-    const check = () => post({ bd: 1, type: 'check', key, width: at.viewport.width, colourOnly: at.colourOnly });
+    const { viewport, colourOnly } = at;
+    const styles = readsStyles(design, at);
+    const check = () => post({ bd: 1, type: 'check', key, width: viewport.width, colourOnly, styles });
     step.next(check, JOB_MS, unfinished(at, to));
   }
 }

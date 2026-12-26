@@ -137,6 +137,136 @@ export const designResultsSchema = {
                     "type": "integer",
                     "minimum": 0,
                     "maximum": 1000000
+                  },
+                  "styles": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "elements",
+                      "values",
+                      "idle"
+                    ],
+                    "properties": {
+                      "elements": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 1000000
+                      },
+                      "values": {
+                        "type": "array",
+                        "maxItems": 500,
+                        "items": {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "required": [
+                            "kind",
+                            "value",
+                            "token",
+                            "count"
+                          ],
+                          "properties": {
+                            "kind": {
+                              "enum": [
+                                "text",
+                                "background",
+                                "border",
+                                "size",
+                                "family",
+                                "weight",
+                                "line",
+                                "space",
+                                "radius",
+                                "shadow"
+                              ]
+                            },
+                            "value": {
+                              "type": "string",
+                              "maxLength": 300,
+                              "pattern": "^[^;{}<>]*$"
+                            },
+                            "token": {
+                              "anyOf": [
+                                {
+                                  "type": "null"
+                                },
+                                {
+                                  "type": "string",
+                                  "maxLength": 300
+                                }
+                              ]
+                            },
+                            "count": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 1000000
+                            },
+                            "anchor": {
+                              "type": "object",
+                              "additionalProperties": false,
+                              "required": [
+                                "file",
+                                "id"
+                              ],
+                              "properties": {
+                                "file": {
+                                  "type": "string",
+                                  "maxLength": 200
+                                },
+                                "id": {
+                                  "type": "string",
+                                  "maxLength": 200
+                                }
+                              }
+                            }
+                          }
+                        }
+                      },
+                      "idle": {
+                        "type": "array",
+                        "maxItems": 20,
+                        "items": {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "required": [
+                            "properties",
+                            "count"
+                          ],
+                          "properties": {
+                            "properties": {
+                              "type": "array",
+                              "maxItems": 4,
+                              "items": {
+                                "type": "string",
+                                "maxLength": 20
+                              }
+                            },
+                            "count": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 1000000
+                            },
+                            "anchor": {
+                              "type": "object",
+                              "additionalProperties": false,
+                              "required": [
+                                "file",
+                                "id"
+                              ],
+                              "properties": {
+                                "file": {
+                                  "type": "string",
+                                  "maxLength": 200
+                                },
+                                "id": {
+                                  "type": "string",
+                                  "maxLength": 200
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
                   }
                 }
               }

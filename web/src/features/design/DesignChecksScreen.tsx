@@ -14,12 +14,15 @@ import { isGoing } from './breaking/findings.js';
 import { SortedList } from './breakUi/SortedList.js';
 import { checkProblems } from './checkProblems.js';
 import { foundIn, resultOf, retry } from './checkStore.js';
-import { COMPONENTS_ROW, useComponentProblems, type ComponentProblem } from './componentProblems.js';
+import { COMPONENTS_ROW, useComponentProblems } from './componentProblems.js';
 import { DesignTop } from './DesignTop.js';
 import { stateName } from './model.js';
 import { showProblem, type DesignProblem } from './showProblem.js';
+import { useInUse } from './stylesInUse/inUse.js';
+import { STYLES_ROW, styleProblems } from './stylesInUse/problems.js';
+import { StylesInUse } from './stylesInUse/StylesInUse.js';
 import { useCheckPlan, type CheckedPlan } from './useChecks.js';
-import { carried, screenPath } from './view.js';
+import { carried, screenPath, useQueryChange } from './view.js';
 import { versionLabel } from './versions.js';
 import type { ReadyWorkspace } from './workspace.js';
 
@@ -105,20 +108,27 @@ function screensOf({ design }: ReadyWorkspace, plan: CheckedPlan): ScreenRef[] {
   });
 }
 
+const OWN_ROWS = [
+  { id: COMPONENTS_ROW, title: 'Components' },
+  { id: STYLES_ROW, title: 'Styles' },
+];
+
 /** A row of its own for what is on no screen, only where there is some. */
-const componentsRow = (problems: ComponentProblem[] | undefined): ScreenRef[] =>
-  problems?.some((p) => p.screen === COMPONENTS_ROW) ? [{ id: COMPONENTS_ROW, title: 'Components' }] : [];
+const ownRows = (problems: readonly DesignProblem[]): ScreenRef[] =>
+  OWN_ROWS.filter((row) => problems.some((p) => p.screen === row.id));
 
 export function DesignChecksScreen({ workspace }: { workspace: ReadyWorkspace }) {
-  const [params] = useSearchParams();
+  const [params, change] = useQueryChange();
   const plan = useCheckPlan(workspace);
   const rows = useRows(workspace);
   const { design } = workspace;
   const ofComponents = useComponentProblems(design);
+  const inUse = useInUse(design, plan);
   const problems: DesignProblem[] = [
     ...checkProblems(design, plan, plan.coverage),
     ...breakProblems(design, rows),
     ...(ofComponents ?? []),
+    ...styleProblems(design, inUse),
   ];
   const states = design.screens.reduce((n, s) => n + s.states.length, 0);
   const at = { workspace, params, results: plan.results };
@@ -132,7 +142,13 @@ export function DesignChecksScreen({ workspace }: { workspace: ReadyWorkspace })
           {plan.finished ? `Checked. ${counted(problems.length, 'problem')}.` : 'Checking this version.'}
         </p>
         <ChecksView
-          screens={[...screensOf(workspace, plan), ...componentsRow(ofComponents)]}
+          screens={[...screensOf(workspace, plan), ...ownRows(problems)]}
+          other={{
+            label: 'Styles in use',
+            shown: params.get('page') === 'styles',
+            onPick: () => change({ page: 'styles', of: undefined, problem: undefined, show: undefined }),
+            page: <StylesInUse workspace={workspace} inUse={inUse} />,
+          }}
           components={ofComponents?.filter((p) => p.source === 'unused').length}
           problems={problems}
           states={states}
