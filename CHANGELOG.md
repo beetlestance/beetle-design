@@ -14,6 +14,11 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
 - A few controls no longer show the browser's own font, and headings and bold text are no longer heavier
   than the rest of the app.
 - On PostgreSQL a save writes its files in two statements, not two for every file.
+- **Styles in use**, first at the left of a design's Checks: the colours, type, spacing, radius and shadows its
+  screens really use, each with how many elements have it, and which of them no token gives. Choose one to see the
+  screens and states that use it. It also shows the widths the styles react to.
+- Checks warn of two colours that look the same, a font the design does not name, and offsets set on an element
+  that is not positioned.
 
 ## 0.61.0
 

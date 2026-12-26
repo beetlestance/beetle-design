@@ -300,6 +300,42 @@ Review's frame, three panels (below 1240 px the list stands over the problem):
 
 The screen (`of=`), severity (`show=`) and problem (`problem=`) are in the link. There is no grid.
 
+### Styles in use
+
+A design's Checks has one more entry, above its screens (`page=styles`; `features/design/stylesInUse`). The board
+takes the list's and the problem's place; choosing a value (`value=text:#555555`) opens the screens and states that
+use it at the right (below 1240 px, under the board), each leading to Review on that state. Review's link form marks
+findings only, so no element is marked there.
+
+**The reading.** No page is drawn for it: the check frame reads it in the run it already makes, on one drawing of
+each state: the first theme, the widest size, the screen's first content (`readsStyles`). It is read from the
+computed styles of the elements a reader sees (`web/frame/checks/styles.ts`): each value once, with how many elements
+have it, never one entry per element. It is kept as part of that drawing's check result, so a version looked at
+before is not read again. Until every state is read, counts say "so far"; a state that did not load or was not
+checked is said and not counted.
+
+| Kind | Counted on |
+| --- | --- |
+| Text colour, size, family, weight, line height | An element with letters of its own, or a field |
+| Background and border colour | Any element that paints one |
+| Spacing | Padding, and gaps of a flex, grid or columns. Not margin, whose computed value hides `auto` |
+| Radius, shadow | Any element that has one |
+
+A value is a token's when a token computes to it (`styleTokens.ts`). A length token named for spacing, radius or
+font size counts for that alone; one of another name counts for any. A kind the design has no token of (often
+weights and line heights) is not judged.
+
+**Its warnings**, once for the design, under **Styles**:
+
+- **Near twins**: two colours of the same use (text, background or border) less than 0.02 apart in OKLab, about the
+  least a person sees, and as see-through as each other. A pair of two tokens is the design's choice and is left.
+- **A font** whose stack no token gives, where the design has font tokens.
+- **Offsets** (`top`, `left`, …) on an element that is not positioned. One that any rule of the page positions, in
+  another size, theme or state, is left out.
+
+**Sizes** are the widths of the `@media` and `@container` rules in the style files and `<style>` elements, with the
+rules under each; `min-width: 761px` and `max-width: 760px` are one.
+
 ## Design and implementation
 
 `features/sides`. A project with a [design and screenshots](designs.md#design-and-implementation)

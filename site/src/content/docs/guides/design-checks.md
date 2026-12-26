@@ -68,6 +68,24 @@ unless it uses a component or holds a control.
 It checks every combination while it is open: the layout at each viewport, and the colours in
 each skin.
 
+## Styles in use
+
+**Styles in use**, first at the left of Checks, shows what the design's screens really use: colours as text,
+background and border, font sizes, families, weights and line heights, spacing, radius, shadows and the widths the
+styles react to. Each value has the number of elements that have it, and a dashed circle means that no token gives
+it. Choose a value to see the screens and states that use it, and choose a state to open it in Review.
+
+It is read while Checks runs, from one theme and the widest size of each state, so the counts say "so far" until the
+run ends.
+
+Checks also warns, once for the design, of:
+
+| Warning | When |
+| --- | --- |
+| Near twins | Two text, background or border colours that a person cannot tell apart, and at least one is no token |
+| A font that is not one of the fonts | Text set in a font none of the design's font tokens names |
+| A style without effect | `top`, `right`, `bottom` or `left` on an element that is not positioned |
+
 ## Break UI
 
 A design is drawn with content that fits. Break UI fills a live screen with believable worst-case content, looks at it
