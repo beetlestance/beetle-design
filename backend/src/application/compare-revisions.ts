@@ -8,7 +8,7 @@ import type { ProjectStore } from '../ports/project-store.js';
 import { boundedCache, type BoundedCache } from './bounded-cache.js';
 
 /** Entries kept across cached indexes: two pairs of 20,000-capture revisions, about 25 MB. */
-export const comparisonCacheEntries = 80_000;
+export const comparisonCacheEntries = 20_000;
 
 export interface CompareDeps {
   projects: Pick<ProjectStore, 'project' | 'revisionInfo' | 'revisionOwner'>;

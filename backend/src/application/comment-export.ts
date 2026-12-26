@@ -32,7 +32,7 @@ interface ExportSource {
 }
 
 /* Manifests never change, so what export reads of them is kept by hash, bounded by shot count. */
-const places = boundedCache<string, ExportPlaces>(80_000, (p) => p.shots.size + p.caseOrder.length + 1);
+const places = boundedCache<string, ExportPlaces>(20_000, (p) => p.shots.size + p.caseOrder.length + 1);
 
 async function placesOf(deps: ExportDeps, manifestSha256: string): Promise<ExportPlaces> {
   const cached = places.get(manifestSha256);

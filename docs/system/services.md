@@ -170,6 +170,15 @@ opening the OIDC start or callback (`GET` asking for `text/html`) gets 303 to
 page in the sign-in chrome that needs no session and no Redis: its **Try again** goes back to
 sign-in start. API clients, and `POST /api/v1/session`, keep the JSON 503.
 
+## Memory
+
+The backend is run with 512 MB, of which Node takes about half for its heap. What it keeps to
+answer faster is bounded so that all of it together stays under about 80 MB. The caches of design
+review are bounded by the estimated bytes of what they hold, and keep only what was concluded from
+a version (hashes, verdicts, names), never a version that was read: that holds every element and
+JSON value parsed from its files, about 10 MB for a design of 360 files. One answer, or one save of
+such a design, needs up to about 100 MB while it is made.
+
 ## Moving to a service
 
 The backend image carries offline tools, run with `docker compose run --rm --no-deps backend

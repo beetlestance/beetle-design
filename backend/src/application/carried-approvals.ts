@@ -13,7 +13,7 @@ import type { BlobStore } from '../ports/blob-store.js';
 import type { DesignStore, DesignVersion } from '../ports/design-store.js';
 import type { ResultStore } from '../ports/result-store.js';
 import type { Runtime } from '../ports/runtime.js';
-import { boundedCache, sharedCache } from './bounded-cache.js';
+import { boundedCache, entryBytes, megabytes, sharedCache } from './bounded-cache.js';
 import { comparisonOf, hashOfLooks } from './screen-comparison.js';
 import { textOf, versionPattern } from './design.js';
 import { findDirection, readFiles, type Place, type WorkspaceDeps } from './direction-files.js';
@@ -27,10 +27,12 @@ export interface CarryDeps {
 }
 
 /* A version's files never change, so what was made of them holds: by version ids, screen and state. */
-const hashes = sharedCache<string>(100_000);
+const hashes = sharedCache<string>(megabytes(4), (_, key) => entryBytes(key) + 50);
 /** What a pair of versions needs for a screen's state: nothing, these comparisons, or nothing will do. */
 type Verdict = 'holds' | 'changed' | string[];
-const verdicts = boundedCache<string, Verdict>(200_000, (v) => (Array.isArray(v) ? v.length + 1 : 1));
+const verdicts = boundedCache<string, Verdict>(megabytes(10), (v, key) =>
+  Array.isArray(v) ? v.reduce((sum, name) => sum + 30 + name.length, entryBytes(key)) : entryBytes(key),
+);
 
 type Version = Pick<DesignVersion, 'id' | 'seq'>;
 

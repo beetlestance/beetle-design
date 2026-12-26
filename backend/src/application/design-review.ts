@@ -37,7 +37,7 @@ import type { DesignVersion } from '../ports/design-store.js';
 import type { DesignReviewStore, Removing } from '../ports/design-review-store.js';
 import type { ResultStore } from '../ports/result-store.js';
 import { partStands } from './part-approvals.js';
-import { boundedCache } from './bounded-cache.js';
+import { boundedCache, entryBytes, megabytes } from './bounded-cache.js';
 import { approvalsAt, type Approvals } from './moved-approvals.js';
 import { stateDecisions } from './state-decisions.js';
 import {
@@ -79,7 +79,10 @@ async function absent(deps: DesignReviewDeps, { project, direction }: Place) {
 }
 
 /* Element ids by a file's hash: a file never changes, and the panel asks every few seconds. */
-const elementIds = boundedCache<string, ReadonlySet<string>>(100_000, (ids) => ids.size + 1);
+const elementIds = boundedCache<string, ReadonlySet<string>>(
+  megabytes(4),
+  (ids, key) => entryBytes(key) + 60 * ids.size,
+);
 
 function idsIn(files: readonly { path: string; sha256: string; text: string }[]) {
   return (path: string): ReadonlySet<string> => {
@@ -87,7 +90,10 @@ function idsIn(files: readonly { path: string; sha256: string; text: string }[])
     if (!file) return new Set();
     const cached = elementIds.get(file.sha256);
     if (cached) return cached;
-    const ids = new Set(elementsOf(file.text).flatMap((e) => (e.id === undefined ? [] : [e.id])));
+    // Copied: an id cut out of the file would keep the file's whole text for as long as it is kept.
+    const ids = new Set(
+      elementsOf(file.text).flatMap((e) => (e.id === undefined ? [] : [Buffer.from(e.id).toString()])),
+    );
     elementIds.set(file.sha256, ids);
     return ids;
   };
