@@ -100,9 +100,13 @@ interface Rules {
   shown: Map<string, Set<string>>;
 }
 
+/** An attribute that only hides is not a kind, and a kind is drawn without it. */
+const HIDES: ReadonlySet<string> = new Set(['hidden']);
+
 /** What tells one use's look from another's: only what a style or an attribute of the look reads. */
 function variantOf({ selected, shown }: Rules, name: string, props: ReadonlyMap<string, string>): string {
   const said = [...props].sort().flatMap(([prop, value]) => {
+    if (HIDES.has(prop)) return [];
     const rule = selected.get(prop);
     if (rule?.values.has(value)) return [`${prop}=${value}`];
     if (rule?.present) return [prop];
@@ -154,7 +158,7 @@ function sampleOf({ use, at, props, chain, address }: Read): Sample {
   return {
     screen: at.screen,
     address,
-    props: [...props],
+    props: [...props].filter(([prop]) => !HIDES.has(prop)),
     slots: slotsSaid(use),
     data: row ? chain.slice(row.chain.length) : chain,
     row: row && { item: row.item },
@@ -279,13 +283,18 @@ export function useComponentIndex(design: Design, profile: string, asked = true)
 
 const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
-/** "Quiet" for "kind=quiet", "Disabled" for "disabled"; empty for a plain one. */
+const WORDS = /^[a-z]+(-[a-z]+)*$/i;
+const inWords = (text: string) => capital(text).replaceAll('-', ' ');
+
+/** "Quiet" for "kind=quiet", "Disabled" for "disabled"; empty for a plain one. What does not read
+    as words stays as written, such as "v5=13". */
 export const variantSaid = (variant: string): string =>
   variant
     .split(', ')
     .filter(Boolean)
     .map((part) => {
       const [name = '', value] = part.split('=');
-      return capital(value === undefined || value === 'true' ? name : value).replaceAll('-', ' ');
+      const said = value === undefined || value === 'true' ? name : value;
+      return WORDS.test(said) ? inWords(said) : part;
     })
     .join(', ');

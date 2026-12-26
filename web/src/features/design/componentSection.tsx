@@ -66,8 +66,21 @@ function SortButton({ byUse, onSort }: { byUse: boolean; onSort: (sort: string |
 const searches = new Map<string, string>();
 let pressed = false;
 
-function useKept(project: string) {
+function useQuery(project: string) {
   const [query, setQuery] = useState(() => searches.get(project) ?? '');
+  const onQuery = (next: string) => {
+    searches.set(project, next);
+    setQuery(next);
+  };
+  return [query, onQuery] as const;
+}
+
+const matching = (rows: TreeState[], query: string) => {
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+  return rows.filter((r) => words.every((w) => r.title.toLowerCase().includes(w)));
+};
+
+function useKept() {
   const list = useRef<HTMLUListElement>(null);
   useEffect(() => {
     const row = list.current?.querySelector<HTMLElement>('[aria-current="true"]');
@@ -75,17 +88,12 @@ function useKept(project: string) {
     if (pressed) row?.focus({ preventScroll: true });
     pressed = false;
   }, []);
-  const onQuery = (next: string) => {
-    searches.set(project, next);
-    setQuery(next);
-  };
-  return { query, onQuery, list };
+  return list;
 }
 
-function ComponentList({ rows, project }: { rows: TreeState[]; project: string }) {
-  const { query, onQuery, list } = useKept(project);
-  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
-  const found = rows.filter((r) => words.every((w) => r.title.toLowerCase().includes(w)));
+function ComponentList(props: { found: TreeState[]; query: string; onQuery: (query: string) => void }) {
+  const { found, query, onQuery } = props;
+  const list = useKept();
   return (
     <>
       <Search
@@ -109,19 +117,22 @@ function ComponentList({ rows, project }: { rows: TreeState[]; project: string }
   );
 }
 
-function stepsOf(names: string[], on: string | undefined, pick: (name: string) => void): Steps {
-  const at = on === undefined ? -1 : names.indexOf(on);
-  const to = (by: 1 | -1) => {
-    const from = at < 0 && by < 0 ? 0 : at;
-    return names[(from + by + names.length) % names.length] as string;
-  };
+/** Previous and next through what the search lists, as Screens goes through what its filter lists:
+    from one that is not listed they go to the nearest, and only how many there are is said. */
+function stepsOf(rows: TreeState[], found: TreeState[]): Steps {
+  const here = rows.findIndex((r) => r.current);
+  const listed = new Set(found.map((r) => r.key));
+  const after = rows.slice(here + 1).filter((r) => listed.has(r.key));
+  const before = rows.slice(0, Math.max(0, here)).filter((r) => listed.has(r.key));
+  const next = after[0] ?? before[0];
+  const previous = before.at(-1) ?? after.at(-1);
   return {
     noun: 'component',
-    at,
-    total: names.length,
-    previous: titleOf(to(-1)),
-    next: titleOf(to(1)),
-    onStep: (by) => pick(to(by)),
+    at: found.findIndex((r) => r.current),
+    total: found.length,
+    previous: previous?.title,
+    next: next?.title,
+    onStep: (by) => (by > 0 ? next : previous)?.onPick(),
   };
 }
 
@@ -144,6 +155,7 @@ export function useComponentSection({ design, project }: ReadyWorkspace): Compon
   const [params, change] = useQueryChange();
   const look = lookOf(design, params, useTheme());
   const names = Object.keys(design.components);
+  const [query, onQuery] = useQuery(project);
   const index = useComponentIndex(design, look.profile.id, names.length > 0);
   const review = useDesignReview(project).data;
   if (names.length === 0) return { sections: undefined, steps: undefined };
@@ -164,15 +176,16 @@ export function useComponentSection({ design, project }: ReadyWorkspace): Compon
       pick(name);
     },
   }));
+  const found = matching(rows, query);
   const section: RailSection = {
     id: 'components',
     name: 'Components',
     count: names.length,
     action: <SortButton byUse={byUse} onSort={(sort) => change({ sort })} />,
-    children: <ComponentList rows={rows} project={project} />,
+    children: <ComponentList {...{ found, query, onQuery }} />,
   };
   return {
     sections: { open, onOpen: (id) => change({ list: id }), others: [section] },
-    steps: open === 'components' ? stepsOf(list, on, pick) : undefined,
+    steps: open === 'components' ? stepsOf(rows, found) : undefined,
   };
 }

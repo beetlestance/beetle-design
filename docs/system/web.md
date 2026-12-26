@@ -937,17 +937,26 @@ A design with components has two [folding sections](#folding-sections) in its Re
 **Screens** and **Components**. The Components list (`features/design/componentSection.tsx`) has
 each component with the screens that use it ("3 screens" or "unused") and its open comments, a
 search, and in its heading a sort by **Name** or **Most used** (`?sort=uses`). Previous, next, `j`
-and `k` go through the list. Opening the section changes nothing on the stage.
+and `k` go through what the search lists, as the screens' go through what its filter lists: from a
+component it does not list they go to the nearest, and only how many are listed is said. Opening the
+section changes nothing on the stage.
 
 A component picked (`?component=<name>`; a state picked takes the stage back) stands alone on the
 stage (`ComponentReview.tsx`, `componentBoard.ts`), live, in the theme, size and content chosen:
 each kind the design's screens use, with its label and number of uses, at most 12, and how many
 more. A kind is what a use's properties change of the look: those that a style selects on
 (`[data-prop-…]`, by the values it names), and those the template writes into a state attribute
-such as `disabled`. Other properties are content. Each kind is drawn from its first use, with that
+such as `disabled`; `hidden` only hides, so it is no kind and a kind is drawn without it. A label is
+in words where the property and value read as words, else as written (`v5=13`). Other properties are
+content. Each kind is drawn from its first use, with that
 use's `data`, list item and slot content; a state that opens it opens it. Comments are the
 component's ([designs](designs.md#comments-on-a-component)). It has no status, **Approve**,
 findings, Inspect, Play or Compare.
+
+A kind's cell is at least as wide as its label, and cells wrap to rows. The frame keeps the chosen
+size's width, so the design is the one of that size; **Fit** scales to what is drawn, not to the page
+(`useDrawingSize.ts`): 1:1 or more unless it does not fit, up to 2x. Width, 1:1 and zoom keep their
+meaning.
 
 The uses are read from the screens' markup as the frame expands it (`componentUses.ts`), a list's
 rows counted from the profile's fixture, once for a version and profile, after the page has drawn.

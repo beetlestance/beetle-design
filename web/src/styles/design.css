@@ -802,6 +802,11 @@ html:has(.dz-stage.surround-light) {
     grid-template-columns: var(--vp);
   }
 }
+/* A component's page in the middle of the stage, wider or narrower than what shows of it. */
+.cp-page {
+  position: absolute;
+  top: 0;
+}
 /* What stands under each kind of a component on the stage (ComponentStage). */
 .cp-labels {
   position: absolute;
