@@ -1,0 +1,13 @@
+<template>
+  <div class="menu card" data-id="mn" role="menu">
+    <a href="#" role="menuitem" data-id="mn1" data-k="rename"></a>
+    <a href="#" role="menuitem" data-id="mn2" data-k="later"></a>
+    <a href="#" role="menuitem" data-id="mn3" data-k="delete"></a>
+  </div>
+</template>
+<style data-id="ms1">
+  .menu { display: none; position: absolute; right: var(--space-5); top: 72px; min-width: 180px; padding: var(--space-2); z-index: 2; }
+  .menu[data-open] { display: flex; flex-direction: column; }
+  .menu a { padding: var(--space-2) var(--space-3); border-radius: var(--radius-sm); }
+  .menu a:hover { background: var(--color-chip); }
+</style>
