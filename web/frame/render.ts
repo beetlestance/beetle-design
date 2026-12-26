@@ -3,9 +3,17 @@
    state's start condition applied. Plain DOM. A problem in the
    design is a `DesignError`, whose message is the reason the viewer shows. */
 import { statesNamed } from '@beetle-design/contracts/address';
+import {
+  ATTR_PREFIX,
+  isBooleanAttribute,
+  isMarkName,
+  MARK_PREFIX,
+  PROP_PREFIX,
+} from '@beetle-design/contracts/attributes';
 import { tokensCss } from '@beetle-design/contracts/tokens-css';
 import { openTarget } from './address.js';
-import { chainOf, DesignError, expand, unstamp } from './expand.js';
+import { chainOf, DesignError, expand, FILE, unstamp } from './expand.js';
+import { ownIds, setFilled } from './fill.js';
 import { ROWS_MAX, type LoadPayload } from './protocol.js';
 import { adoptStyles } from './scoped.js';
 
@@ -81,13 +89,34 @@ function read({ p, reads }: Binding, el: Element, how: Read['how'], key: string,
   return value;
 }
 
-function bindText(b: Binding, el: Element, key: string, at: At) {
-  const v = read(b, el, 'text', key, at);
-  if (v === undefined)
+function found(b: Binding, el: Element, how: Read['how'], key: string, at: At): unknown {
+  const value = read(b, el, how, key, at);
+  if (value === undefined)
     throw new DesignError(
       `content key "${fullKey(key, at)}" is not in content.schema.json (el:${el.getAttribute('data-id') ?? '?'})`,
     );
-  el.textContent = String(v);
+  return value;
+}
+
+function bindText(b: Binding, el: Element, key: string, at: At) {
+  el.textContent = String(found(b, el, 'text', key, at));
+}
+
+/** `data-attr-<name>="key"`; one that reads the use was filled as the component was placed. */
+function bindFill(b: Binding, el: Element, { name, value: key }: Attr, at: At) {
+  if (key.startsWith(PROP_PREFIX)) return;
+  const value = found(b, el, 'shape', key, at);
+  // No text is no flag; a use's `disabled=""` is one.
+  setFilled(el, name, value === '' && isBooleanAttribute(name.slice(ATTR_PREFIX.length)) ? false : value);
+}
+
+/** `data-mark-busy="state:loading"` sets `data-busy="true"` in those states. */
+function bindMark({ p }: Binding, el: Element, { name, value }: Attr) {
+  const mark = name.slice(MARK_PREFIX.length);
+  const states = statesNamed(value);
+  if (!states || !isMarkName(mark))
+    throw new DesignError(`${name}="${value}" in ${p.screenPath} is not a mark by state`);
+  if (states.includes(p.state ?? '')) el.setAttribute(`data-${mark}`, 'true');
 }
 
 /** A list and `data-when` read no row: only the `data` around them. */
@@ -110,12 +139,19 @@ function bindWhen(b: Binding, el: Element, condition: string) {
   (el as HTMLElement).hidden = Array.isArray(list) && list.length > 0;
 }
 
+/** The attributes that say a kind of thing by the start of their name. */
+function bindNamed(b: Binding, el: Element, a: Attr, at: At) {
+  if (a.name.startsWith(ATTR_PREFIX)) bindFill(b, el, a, at);
+  else if (a.name.startsWith(MARK_PREFIX)) bindMark(b, el, a);
+  else if (a.name.startsWith('data-bind-'))
+    el.setAttribute(`data-${a.name.slice('data-bind-'.length)}`, String(Boolean(read(b, el, 'shape', a.value, at))));
+}
+
 function bindAttribute(b: Binding, el: Element, a: Attr, at: At) {
   if (a.name === 'data-k') bindText(b, el, a.value, at);
   else if (a.name === 'data-v') (el as HTMLInputElement).value = String(read(b, el, 'value', a.value, at) ?? '');
   else if (a.name === 'data-when') bindWhen(b, el, a.value);
-  else if (a.name.startsWith('data-bind-'))
-    el.setAttribute(`data-${a.name.slice('data-bind-'.length)}`, String(Boolean(read(b, el, 'shape', a.value, at))));
+  else bindNamed(b, el, a, at);
 }
 
 function bindNode(b: Binding, root: Element, row?: Row) {
@@ -135,6 +171,7 @@ function bindList(b: Binding, list: Element) {
   if (items.length > ROWS_MAX) throw new DesignError(`data-each="${key}": more than ${ROWS_MAX} items`);
   const templates = [...list.children].map((c) => c.cloneNode(true) as Element);
   list.replaceChildren();
+  const ids = new Set<string>();
   items.forEach((item: unknown, i) => {
     for (const template of templates) {
       const copy = template.cloneNode(true) as Element;
@@ -142,6 +179,9 @@ function bindList(b: Binding, list: Element) {
         const id = el.getAttribute('data-id');
         if (id !== null) el.setAttribute('data-id', `${id}.${i}`);
       }
+      // A component's ids in a row are each row's own.
+      const own = [copy, ...copy.querySelectorAll('*')].filter((el) => el.hasAttribute(FILE));
+      ownIds(own, ids);
       bindNode(b, copy, { item, chain: chainOf(list) });
       list.append(copy);
     }
