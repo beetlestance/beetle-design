@@ -13,6 +13,7 @@ import { askFor, useKeptChanges } from '../results.js';
 import { useDesignReview } from '../reviewData.js';
 import { labelOfId } from '../versions.js';
 import type { Workspace } from '../workspace.js';
+import { useChangedComponents } from './components.js';
 import { planOf, type Plan, type Unit } from './plan.js';
 import { changesSoFar, compareAll, sameAmong, subscribe, takenIn, type Asker } from './run.js';
 
@@ -28,6 +29,8 @@ export interface Changed {
         unread: Set<string>;
         /** Something is still being drawn or read. */
         settling: boolean;
+        /** The components that differ; undefined while the versions are being read. */
+        components: ReadonlySet<string> | undefined;
       }
     | undefined;
   /** What this browser knows of each `screen/state` approved at an earlier version, held against
@@ -215,6 +218,7 @@ export function useChanged(workspace: Workspace): Changed {
   const ready = loaded(coverage);
   const earlier = direction ? [] : approvedEarlier(workspace, review);
   useDrawing('design', { project, plans, ready, approved: earlier.map((d) => d.screen).join('/') });
+  const components = useChangedComponents(workspace, previous);
   const drawn = useSyncExternalStore(subscribe, changesSoFar);
   const kept = useKeptChanges();
   // Every state is gone through, so only when what is known of them may have changed.
@@ -227,6 +231,6 @@ export function useChanged(workspace: Workspace): Changed {
     if (previous === undefined) return { since: undefined, approvals, moved };
     const plan = planFor(previous);
     const found = plan ? sinceOf(project, plan) : { screens: new Map(), unread: new Set<string>(), settling: true };
-    return { since: { label: labelOfId(answer.versions, previous), ...found }, approvals, moved };
-  }, [project, plans, previous, review, answer, version.id, direction, drawn, kept]);
+    return { since: { label: labelOfId(answer.versions, previous), ...found, components }, approvals, moved };
+  }, [project, plans, previous, review, answer, version.id, direction, drawn, kept, components]);
 }

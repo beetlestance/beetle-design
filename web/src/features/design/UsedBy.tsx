@@ -3,7 +3,8 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { Icon } from '../../components/Icon.js';
-import { toComponent, usedSaid } from './componentSection.js';
+import { usedSaid } from './componentRows.js';
+import { toComponent } from './componentSection.js';
 import { useComponentIndex } from './componentUses.js';
 import { titleOf, type Design } from './model.js';
 import { carried, screenPath, useQueryChange } from './view.js';

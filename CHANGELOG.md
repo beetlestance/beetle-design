@@ -6,9 +6,10 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
 ## Unreleased
 
 - A design's Review lists its components: **Components** is a section under **Screens** in the side
-  panel, one of the two open at a time. Each says how many screens use it and its open comments;
-  search it, or sort by name or use. A component picked stands alone on the page, live, in each kind
-  the screens use.
+  panel, one of the two open at a time. Its rows are marked as states are (open comment, fixed,
+  changed since the last named version) and say how many screens use it where there is nothing else
+  to say. Filter it, search it, or sort by name or use. A component picked stands alone on the page,
+  live, in each kind the screens use.
 - Comment on a component once, instead of on each screen that uses it. Such a comment has
   `component` (and `variant`, the kind looked at), counts on no screen's status, takes no `move`, and agents see it in
   the review, over MCP, in the CLI and in a handoff. No database migration. An earlier release

@@ -942,11 +942,16 @@ links a bug's comment, and has **Undo**. A link to a sorted finding says how it 
 
 A design with components has two [folding sections](#folding-sections) in its Review's side panel,
 **Screens** and **Components**. The Components list (`features/design/componentSection.tsx`) has
-each component with the screens that use it ("3 screens" or "unused") and its open comments, a
-search, and in its heading a sort by **Name** or **Most used** (`?sort=uses`). Previous, next, `j`
-and `k` go through what the search lists, as the screens' go through what its filter lists: from a
-component it does not list they go to the nearest, and only how many are listed is said. Opening the
-section changes nothing on the stage.
+a row for each component, the same row as a state's (`componentRows.ts`): a mark, red for an open
+comment, amber for a fix to check, blue for changed, hollow for nothing; at the end the word
+("fixed", "changed") or the number of open comments, and only where there is neither the screens that
+use it ("3 screens" or "unused"), which are else in the row's hover label. **Changed** is a component
+whose own file, or the file of one it places, differs from the last named version's, the version the
+screens are held against (`changed/components.ts`); styles and tokens do not mark it. Over the list a
+search, and in the heading the screens' filter (**All**, **Open comments**, **Fixed, check it**,
+**Changed**; no approval) and a sort by **Name** or **Most used** (`?sort=uses`). Previous, next, `j`
+and `k` go through what the filter and the search list: from a component not listed they go to the
+nearest, and only how many are listed is said. Opening the section changes nothing on the stage.
 
 A component picked (`?component=<name>`; a state picked takes the stage back) stands alone on the
 stage (`ComponentReview.tsx`, `componentBoard.ts`), live, in the theme, size and content chosen:

@@ -22,6 +22,8 @@ export interface LineProps {
   since?: Since | undefined;
   /** How many wait for the reader is said on the icon. */
   badge?: boolean;
+  /** What is filtered; screens, unless said. */
+  of?: string | undefined;
 }
 
 /** What Changed reads and what is said of it. No number is shown before it is final, and none that
@@ -63,16 +65,18 @@ export function WaitingBadge(props: LineProps) {
   );
 }
 
-/** "Screens", and what it is filtered by. */
-export const ScreensName = ({ choice }: Pick<LineProps, 'choice'>) => (
+/** A list's name, and what it is filtered by. */
+export const SectionName = ({ name, choice }: Pick<LineProps, 'choice'> & { name: string }) => (
   <>
-    Screens
+    {name}
     {choice !== 'all' && <span> · {CHOICE_NAMES[choice]}</span>}
   </>
 );
 
+export const ScreensName = ({ choice }: Pick<LineProps, 'choice'>) => <SectionName name="Screens" choice={choice} />;
+
 export function FilterButton(props: LineProps) {
-  const { choice, choices } = props;
+  const { choice, choices, of = 'screens' } = props;
   const filtered = choice !== 'all';
   const waiting = waitingOf(props);
   const more = choices.flatMap((id) => rowOf(props, id));
@@ -81,7 +85,7 @@ export function FilterButton(props: LineProps) {
   return (
     <MenuButton
       className={filtered ? 'st-filter is-on' : 'st-filter'}
-      aria-label={`Filter screens: ${CHOICE_NAMES[choice]}${said}`}
+      aria-label={`Filter ${of}: ${CHOICE_NAMES[choice]}${said}`}
       menu={{ heading: 'Show', entries, place: 'side' }}
     >
       <Icon name="filter" />

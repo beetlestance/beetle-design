@@ -1,19 +1,27 @@
-/* The Components section of a design's Review panel: every component with the screens that use it
-   and its open comments, by name or by use; and the way through them. The open section (`list`),
+/* The Components section of a design's Review panel: every component, marked as a state is, filtered
+   and sorted by name or by use; and the way through them. The open section (`list`),
    the component on the stage (`component`) and the order (`sort`) are in the link. */
-import type { DesignReviewResponse } from '@beetle-design/contracts';
 import { useEffect, useRef, useState } from 'react';
 import { useTheme } from '../../components/Theme.js';
 import { Icon } from '../../components/Icon.js';
 import { MenuButton } from '../../components/Menu.js';
 import { Message } from '../../components/Message.js';
 import type { RailSection } from '../../components/RailSections.js';
-import { Search, StateRow, type Folding } from '../../components/ScreenTree.js';
-import type { TreeState } from '../../components/screenRows.js';
+import { emptySaid, Search, StateRow, type Folding } from '../../components/ScreenTree.js';
+import {
+  choiceIn,
+  filtered,
+  pickChoice,
+  type Choice,
+  type Reason,
+  type TreeScreen,
+  type TreeState,
+} from '../../components/screenRows.js';
+import { FilterButton, SectionName } from '../../components/ScreensLine.js';
 import type { Steps } from '../../components/StateSteps.js';
+import { useChangedHere } from './changed/context.js';
+import { componentRow, waitingBy } from './componentRows.js';
 import { useComponentIndex, type ComponentIndex } from './componentUses.js';
-import { titleOf } from './model.js';
-import { isUnfixed } from './places.js';
 import { useDesignReview } from './reviewData.js';
 import { lookOf, useQueryChange, type Change } from './view.js';
 import type { ReadyWorkspace } from './workspace.js';
@@ -29,12 +37,6 @@ export const toComponent = (name: string): Change => ({
   run: undefined,
   inspect: undefined,
 });
-
-export const usedSaid = (screens: number | undefined): string | undefined => {
-  if (screens === undefined) return undefined;
-  if (screens === 0) return 'unused';
-  return screens === 1 ? '1 screen' : `${screens} screens`;
-};
 
 const ordered = (names: string[], index: ComponentIndex | undefined, byUse: boolean) =>
   [...names].sort((a, b) =>
@@ -64,15 +66,16 @@ function SortButton({ byUse, onSort }: { byUse: boolean; onSort: (sort: string |
    searched for is kept, and the chosen row is shown again, with the focus if a press there chose
    it. */
 const searches = new Map<string, string>();
+const choices = new Map<string, Choice>();
 let pressed = false;
 
-function useQuery(project: string) {
-  const [query, setQuery] = useState(() => searches.get(project) ?? '');
-  const onQuery = (next: string) => {
-    searches.set(project, next);
-    setQuery(next);
+function useHeld<T>(held: Map<string, T>, project: string, none: T) {
+  const [value, setValue] = useState(() => held.get(project) ?? none);
+  const set = (next: T) => {
+    held.set(project, next);
+    setValue(next);
   };
-  return [query, onQuery] as const;
+  return [value, set] as const;
 }
 
 const matching = (rows: TreeState[], query: string) => {
@@ -91,8 +94,13 @@ function useKept() {
   return list;
 }
 
-function ComponentList(props: { found: TreeState[]; query: string; onQuery: (query: string) => void }) {
-  const { found, query, onQuery } = props;
+function ComponentList(props: {
+  found: TreeState[];
+  query: string;
+  onQuery: (query: string) => void;
+  empty: string | undefined;
+}) {
+  const { found, query, onQuery, empty } = props;
   const list = useKept();
   return (
     <>
@@ -103,22 +111,22 @@ function ComponentList(props: { found: TreeState[]; query: string; onQuery: (que
         label="Search components"
         placeholder="Component"
       />
-      <ul className="st-list" ref={list}>
+      <ul className="st-list st-states" ref={list}>
         {found.map((row) => (
           <StateRow key={row.key} state={row} />
         ))}
       </ul>
-      {found.length === 0 && (
+      {found.length === 0 && empty && (
         <Message small>
-          <p>{`No component is named “${query.trim()}”.`}</p>
+          <p>{empty}</p>
         </Message>
       )}
     </>
   );
 }
 
-/** Previous and next through what the search lists, as Screens goes through what its filter lists:
-    from one that is not listed they go to the nearest, and only how many there are is said. */
+/** Previous and next through what is listed, as Screens goes through what its filter lists: from
+    one that is not listed they go to the nearest, and only how many there are is said. */
 function stepsOf(rows: TreeState[], found: TreeState[]): Steps {
   const here = rows.findIndex((r) => r.current);
   const listed = new Set(found.map((r) => r.key));
@@ -136,14 +144,6 @@ function stepsOf(rows: TreeState[], found: TreeState[]): Steps {
   };
 }
 
-/** How many comments are open on each component. */
-function openBy(review: DesignReviewResponse | undefined): Map<string, number> {
-  const open = new Map<string, number>();
-  for (const c of review?.comments ?? [])
-    if (c.component !== undefined && isUnfixed(c)) open.set(c.component, (open.get(c.component) ?? 0) + 1);
-  return open;
-}
-
 export interface ComponentSection {
   /** Undefined for a design without components: the panel then has no sections. */
   sections: Folding | undefined;
@@ -151,38 +151,70 @@ export interface ComponentSection {
   steps: Steps | undefined;
 }
 
-export function useComponentSection({ design, project }: ReadyWorkspace): ComponentSection {
+const CHOICES: Reason[] = ['comment', 'fixed', 'changed'];
+
+/** Every component's row, in the order chosen. */
+function useRows({ design, project }: ReadyWorkspace) {
   const [params, change] = useQueryChange();
   const look = lookOf(design, params, useTheme());
   const names = Object.keys(design.components);
-  const [query, onQuery] = useQuery(project);
   const index = useComponentIndex(design, look.profile.id, names.length > 0);
-  const review = useDesignReview(project).data;
-  if (names.length === 0) return { sections: undefined, steps: undefined };
+  const waiting = waitingBy(useDesignReview(project).data);
+  const { since } = useChangedHere();
   const on = params.get('component') ?? undefined;
-  const open = params.get('list') ?? (on === undefined ? 'screens' : 'components');
   const byUse = params.get('sort') === 'uses';
-  const waiting = openBy(review);
-  const list = ordered(names, index, byUse);
-  const pick = (name: string) => change(toComponent(name));
-  const rows = list.map((name): TreeState => ({
-    key: name,
-    title: titleOf(name),
+  const rows = ordered(names, index, byUse).map((name): TreeState => ({
+    ...componentRow(name, {
+      screens: index?.get(name)?.screens.length,
+      waiting: waiting.get(name),
+      changed: since?.components?.has(name) === true,
+    }),
     current: name === on,
-    note: usedSaid(index?.get(name)?.screens.length),
-    count: waiting.get(name),
     onPick: () => {
       pressed = on === undefined;
-      pick(name);
+      change(toComponent(name));
     },
   }));
-  const found = matching(rows, query);
+  const held = since && { label: since.label, settling: since.components === undefined };
+  return { rows, since: held, on, byUse };
+}
+
+/** The rows as the filter reads them: one group of states. */
+const grouped = (rows: TreeState[]): TreeScreen[] => [
+  { id: 'components', title: 'Components', open: true, states: rows, onPick: () => undefined },
+];
+
+export function useComponentSection(workspace: ReadyWorkspace): ComponentSection {
+  const { project } = workspace;
+  const [params, change] = useQueryChange();
+  const [query, onQuery] = useHeld(searches, project, '');
+  const [chosen, onChoice] = useHeld<Choice>(choices, project, 'all');
+  const { rows, since, on, byUse } = useRows(workspace);
+  if (rows.length === 0) return { sections: undefined, steps: undefined };
+  const open = params.get('list') ?? (on === undefined ? 'screens' : 'components');
+  const screens = grouped(rows);
+  const choice = choiceIn(screens, chosen, since);
+  const listed = filtered(screens, choice)[0]?.states ?? [];
+  const found = matching(listed, query);
+  const filter = {
+    screens,
+    choice,
+    since,
+    choices: CHOICES,
+    of: 'components',
+    onChoice: (to: Choice) => pickChoice(screens, to, onChoice),
+  };
   const section: RailSection = {
     id: 'components',
-    name: 'Components',
-    count: names.length,
-    action: <SortButton byUse={byUse} onSort={(sort) => change({ sort })} />,
-    children: <ComponentList {...{ found, query, onQuery }} />,
+    name: <SectionName name="Components" choice={choice} />,
+    count: listed.length,
+    action: (
+      <span className="st-acts">
+        <FilterButton {...filter} />
+        <SortButton byUse={byUse} onSort={(sort) => change({ sort })} />
+      </span>
+    ),
+    children: <ComponentList {...{ found, query, onQuery }} empty={emptySaid(query, choice, since, 'component')} />,
   };
   return {
     sections: { open, onOpen: (id) => change({ list: id }), others: [section] },

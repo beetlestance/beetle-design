@@ -3,7 +3,7 @@
 import { anchorKey, type Anchor, type Rect } from '../../../frame/protocol.js';
 import type { PartRef } from '../../../frame/parts-protocol.js';
 import { useComponentIndex } from './componentUses.js';
-import { usedSaid } from './componentSection.js';
+import { usedSaid } from './componentRows.js';
 import { componentOf } from './inspectContent.js';
 import { titleOf, type Design, type Look } from './model.js';
 

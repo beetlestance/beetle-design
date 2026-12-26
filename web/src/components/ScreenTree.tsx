@@ -4,6 +4,7 @@
    to it. Rows carry a status
    mark, why they are listed and the number of open comments. Styles: styles/tree.css. */
 import { useEffect, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { tip } from './HoverLabel.js';
 import { Icon } from './Icon.js';
 import { Message } from './Message.js';
 import {
@@ -44,8 +45,14 @@ const Count = ({ n }: { n: number | undefined }) =>
 export function StateRow({ state }: { state: TreeState }) {
   return (
     <li>
-      <button type="button" className="dz-st st-row" aria-current={state.current} onClick={state.onPick}>
-        <Mark mark={state.mark ?? 'none'} said={state.note?.startsWith(state.mark ?? 'none')} />
+      <button
+        type="button"
+        className="dz-st st-row"
+        aria-current={state.current}
+        onClick={state.onPick}
+        {...(state.hint && tip(state.hint))}
+      >
+        <Mark mark={state.mark ?? 'none'} said={state.unsaid || state.note?.startsWith(state.mark ?? 'none')} />
         <span className="dz-stname">{state.title}</span>
         {state.note && <span className="dz-fails">{state.note}</span>}
         <Count n={state.count} />
@@ -175,8 +182,8 @@ export function Search(props: {
 }
 
 /** What an empty list says; nothing while All has nothing to list. */
-function emptySaid(query: string, choice: Choice, since: Since | undefined) {
-  if (query.trim()) return `No screen or state is named “${query.trim()}”${choice === 'all' ? '' : ' here'}.`;
+export function emptySaid(query: string, choice: Choice, since: Since | undefined, what = 'screen or state') {
+  if (query.trim()) return `No ${what} is named “${query.trim()}”${choice === 'all' ? '' : ' here'}.`;
   if (choice === 'all') return undefined;
   return choice === 'changed' && since?.settling ? 'Still comparing…' : NOTHING_SAID[choice];
 }

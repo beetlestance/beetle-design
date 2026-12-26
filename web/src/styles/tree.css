@@ -255,7 +255,7 @@
 .st-screen + ul {
   margin: var(--space-2) 0 var(--space-4);
 }
-.dz-rail .st-screen + ul .st-row {
+.dz-rail :is(.st-screen + ul, .st-states) .st-row {
   --row-start: calc(var(--space-14) + var(--space-10));
 }
 .st-tree .dz-st {
@@ -383,6 +383,14 @@
 }
 .st-seccount {
   color: var(--body);
+}
+/* A heading's controls, and the badge a folded one keeps, end where an icon in a button does. */
+.st-acts {
+  display: flex;
+  flex: none;
+}
+.st-sechead > .st-badge {
+  margin-right: var(--space-8);
 }
 .st-secbody {
   display: flex;
