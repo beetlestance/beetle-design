@@ -108,11 +108,12 @@ const markup = `## Read the markup
 | \`data-k="inbox.title"\` | Show this field of the content; without a value, its \`default\` in the schema |
 | \`data-each="tasks"\` | Repeat what is inside for each row; \`data-k\` inside names the row's own field |
 | \`data-when="empty:tasks"\` | Show only while that list is empty |
+| \`data-when="state:loading failed"\` | Show only in those states of the screen |
 | \`data-v="profile.name"\` | Fill an input with this field |
 | \`data-bind-done="done"\` | Set \`data-done\` to true or false from this field; any name can follow \`data-bind-\` |
 | \`data-opens="mn"\` | Pressing it opens the element with \`data-id="mn"\`, which then has \`data-open\`. Pressing it again, pressing outside or Escape closes it |
 | \`data-tone="warn"\` | The element shows this status, in that tone's tokens |
-| \`data-id\` | A name for one element, used by states and comments |
+| \`data-id\` | A name for one element, used by states and comments. An element of a component is named on a screen by its use's id and its own, such as \`m1/title\` |
 
 The markup says how things look and what opens. It does not say what a button, link or menu item does, or which values
 your product works out itself, such as a count. Ask when it is not plain. If the \`extreme\` content breaks a layout here

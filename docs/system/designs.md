@@ -14,7 +14,7 @@ by small operations. Code:
 | --- | --- |
 | `design.json` | Name, entry screen, skins, viewports, content profiles, and `rtl: true` when the design supports right-to-left languages (`design-file`) |
 | `tokens.json` | Values per skin and for every skin; `color.bg` is `--color-bg` (`design-tokens`) |
-| `states.json` | Per screen: the profiles it claims and its states; a state may open one element by `data-id` (`design-states`) |
+| `states.json` | Per screen: the profiles it claims and its states; a state may open one element by `data-id` or [address](#addresses) (`design-states`) |
 | `content.schema.json` | The content keys (a JSON object) |
 | `fixtures/<profile>.json` | Content for one profile |
 | `styles/<name>.css` | Shared classes; token variables only |
@@ -65,6 +65,33 @@ is never joined as text, so nothing written in it can close the scope, and the f
 security policy holds for it as for every style. Both runtime stamps (`data-bd-file`,
 `data-bd-data`) are removed from a design's own markup first.
 
+### Addresses
+
+An element drawn from a component has, on each screen, an address: the `data-id` of its use and its
+own, `m1/title`; a use inside a component adds a step, `panel/menu/row`
+(`contracts/src/address.ts`, at most 9 steps). The anchor is then `screens/<id>.html` and the
+address. It is what a comment, a finding, a Break UI answer, Inspect, part names and a state's
+`open` use. Saving gives a `bd-use` without a `data-id` one, as it does elements.
+
+- What a screen writes, slot content included, keeps its file and its own id.
+- A component's outermost element also answers to its use's address, `m1`. So when an element `m1`
+  of a screen becomes `<bd-use data-id="m1">`, what was said about it stays on the component's root.
+- A list's rows share one address and are told apart by copy, as rows of a screen's own list are.
+- An anchor stored as `components/<name>.html` and an id resolves to the first use on the screen it
+  was made on. Under a use with no `data-id` (a version saved before this) that stays the anchor.
+- In `open`, an address is taken first, then the screen's own id, then a use's address, then the
+  first element with that `data-id`. `data-opens` looks in its own use first, then outwards, then on
+  the screen.
+- The reading is `web/frame/address.ts` in the browser and `handoff-parts.ts` on the server.
+
+### Shown by state
+
+`data-when="state:loading failed"` shows an element only in those states of its screen, in screens,
+slot content and components; a component reads the state of the screen that places it. It takes
+state names only, not `empty:` as well, and not on `bd-use`, `bd-slot` or `template`. A name no
+state has is refused with file and line: a screen's file is judged by that screen's states, a
+component by the states of the screens that place it.
+
 ## Motions
 
 A motion is written once, as `@keyframes <name>` in `styles/motion.css`, and used by that name with
@@ -88,7 +115,7 @@ element that moves, not a refusal. Code: `backend/src/domain/motions.ts`.
 A version's files are checked as a whole before any is stored (`designProblems`); a refusal
 names each file, and the line when one is to blame (up to 50):
 
-- Only the paths above; at most 300 files, 256 KiB each, 4 MiB together, UTF-8.
+- Only the paths above; at most 600 files, 256 KiB each, 4 MiB together, UTF-8.
 - `design.json`, `tokens.json`, `states.json` and `content.schema.json` present and valid;
   fixtures and the content schema are JSON objects.
 - Every `x-kind` in `content.schema.json` names a [content kind](#content-kinds-and-sets); the
@@ -248,6 +275,10 @@ Operations, each an object with one member (`design-operations-request`):
 | `setFixture` | `{ "profile": "empty", "key": "inbox.title", "value": "Nothing yet" }`; digits index lists |
 | `writeFile`, `deleteFile` | Creates a file that does not exist yet; deletes one |
 
+- `file` and `id` name an element where it is written. An address (`m1/title`) is refused: the
+  refusal names the component file and id, on how many screens it is used, and what to edit to
+  change only one use. `read_element` with an address answers that file, id and markup, with
+  `address` and `screens`.
 - Edits splice the source at the parser's positions, so the rest of a file keeps its
   formatting; a JSON file an operation changes is written back with two-space indentation.
 - Every element of a markup file a batch touches gets a `data-id` (three or more hex digits,

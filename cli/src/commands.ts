@@ -115,7 +115,7 @@ export const commands: readonly Command[] = [
     words: 'design element',
     operation: 'readDesignElement',
     query: ['file', 'id', 'version', 'direction'],
-    about: 'One element’s markup',
+    about: 'One element’s markup, by id or address',
   },
   {
     words: 'design search',

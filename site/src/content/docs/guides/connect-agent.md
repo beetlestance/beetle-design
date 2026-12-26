@@ -81,6 +81,9 @@ carry its own `<style>`, which styles that part and nothing else, and `<bd-slot 
 differs, such as a dialog's body. Ask an agent to build screens this way; a change to a part is then one small edit,
 and every screen that uses it follows.
 
+A comment on a part stays with the one use it was made on: two menus on a screen are told apart, as `m1/title` and
+`m2/title`. An element may also be shown only in some states, with `data-when="state:loading failed"`.
+
 ## Motions
 
 A design writes each movement once, as `@keyframes` with a name in `styles/motion.css`, and uses it by that name:
