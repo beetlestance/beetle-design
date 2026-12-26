@@ -69,6 +69,7 @@ function unitsOf(
   { from, to }: Pair,
   [was, is]: [Side, Side],
   hashes: { before: string; after: string },
+  inputs = hashes,
 ): Unit[] | undefined {
   if (is.screen.profiles.some((p) => !was.screen.profiles.includes(p)) || sheetOf(from) !== sheetOf(to))
     return undefined;
@@ -83,8 +84,8 @@ function unitsOf(
       skin: skin.id,
       drawings: to.file.viewports.map((viewport) => ({
         viewport,
-        now: [hashes.after, is.screen.id, is.state.id, profile, skin.id, viewport.id].join('|'),
-        was: [hashes.before, was.screen.id, was.state.id, profile, skin.id, viewport.id].join('|'),
+        now: [inputs.after, is.screen.id, is.state.id, profile, skin.id, viewport.id].join('|'),
+        was: [inputs.before, was.screen.id, was.state.id, profile, skin.id, viewport.id].join('|'),
         name: comparisonName({ ...hashes, ...moved, ...at, profile, skin: skin.id, viewport: viewport.id }),
       })),
     })),
@@ -111,7 +112,12 @@ function movedFrom(pair: Pair, is: Side, { moved = [], after }: Differing): Unit
 function heldAgainst(pair: Pair, is: Side, entry: Differing): Unit[][] {
   const was = sideOf(pair.from, is.screen.id, is.state.id);
   if (!was) return movedFrom(pair, is, entry);
-  const units = entry.before !== null && unitsOf(pair, [was, is], { before: entry.before, after: entry.after });
+  const inputs = entry.fingerprints?.find((f) => f.state === is.state.id);
+  // An existing state with no drawings to settle is already known equal.
+  if (inputs && inputs.before === inputs.after) return [[]];
+  // Persist the verdict under the original screen pair so old clients, approvals
+  // and results from earlier comparison runs still use exactly the same names.
+  const units = entry.before !== null && unitsOf(pair, [was, is], { before: entry.before, after: entry.after }, inputs);
   return units ? [units] : [];
 }
 

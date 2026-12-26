@@ -3,6 +3,12 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
+## Unreleased
+
+- Review skips drawings when a state’s inputs are unchanged and can reuse a previously
+  rendered side of a comparison in the same browser.
+- Opening another version can reuse unchanged files already available in the tab.
+
 ## 0.61.0
 
 - Checks warn where screens are not made of their design's components: controls written by hand, list and table rows

@@ -45,6 +45,34 @@ export const designDiffersResponseSchema = {
             "type": "string",
             "pattern": "^[0-9a-f]{32}$"
           },
+          "fingerprints": {
+            "description": "Optional state-specific input hashes for the same place on both sides. Omitted for uncertain dependencies.",
+            "type": "array",
+            "maxItems": 200,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "state",
+                "before",
+                "after"
+              ],
+              "properties": {
+                "state": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"
+                },
+                "before": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{32}$"
+                },
+                "after": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{32}$"
+                }
+              }
+            }
+          },
           "moved": {
             "description": "Its states that are new here and may be states gone from another place; a browser draws them to find out.",
             "type": "array",

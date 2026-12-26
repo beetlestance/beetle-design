@@ -1,7 +1,7 @@
 /* What differs between two versions, computed once for a pair and kept: a version's files never
    change. Other requests are answered between one screen and the next, and two requests for the
    same pair share one computation. */
-import { createHash } from 'node:crypto';
+import { hashOfLooks, stateHashes } from './state-fingerprints.js';
 import { setImmediate } from 'node:timers/promises';
 import type { DesignDiffersResponse } from '@beetle-design/contracts';
 import type { Files } from '../domain/handoff-parts.js';
@@ -18,14 +18,36 @@ export interface Comparison {
   screens: DesignDiffersResponse['screens'];
 }
 
-export const hashOfLooks = (looks: string) => createHash('sha256').update(looks).digest('hex').slice(0, 32);
+export { hashOfLooks };
+
+function screenEntry(
+  screen: string,
+  looks: { before: string | null; after: string },
+  memo: Memo,
+): Comparison['screens'][number] {
+  const after = hashOfLooks(looks.after);
+  const prior = looks.before;
+  if (prior === null) return { screen, before: null, after };
+  const before = hashOfLooks(prior);
+  const earlier = stateHashes(before, () => prior, memo);
+  const later = stateHashes(after, () => looks.after, memo);
+  const fingerprints = [...later].flatMap(([state, now]) => {
+    const was = earlier.get(state);
+    return was ? [{ state, before: was, after: now }] : [];
+  });
+  return fingerprints.length ? { screen, before, after, fingerprints } : { screen, before, after };
+}
 
 const comparisonBytes = ({ listed, screens }: Comparison, key: string) =>
   screens.reduce(
-    (sum, s) => (s.moved ?? []).reduce((all, m) => all + 150 + 150 * m.from.length, sum + 250),
+    (sum, s) =>
+      (s.moved ?? []).reduce(
+        (all, m) => all + 150 + 150 * m.from.length,
+        sum + 250 + 384 * (s.fingerprints?.length ?? 0),
+      ),
     entryBytes(key) + 60 * listed.length,
   );
-const kept = boundedCache<string, Comparison>(megabytes(6), comparisonBytes);
+const kept = boundedCache<string, Comparison>(megabytes(4), comparisonBytes);
 const underWay = new Map<string, Promise<Outcome<Comparison>>>();
 
 async function compare(start: Files, latest: Files): Promise<Comparison> {
@@ -35,12 +57,7 @@ async function compare(start: Files, latest: Files): Promise<Comparison> {
     await setImmediate();
     const { screen, listed, looks } = judge(name);
     if (listed) out.listed.push(screen);
-    if (looks)
-      out.screens.push({
-        screen,
-        before: looks.before === null ? null : hashOfLooks(looks.before),
-        after: hashOfLooks(looks.after),
-      });
+    if (looks) out.screens.push(screenEntry(screen, looks, memo));
   }
   out.listed.sort();
   await setImmediate();
@@ -92,7 +109,7 @@ export async function comparisonOf(
     const files = await read();
     if (!files.ok) return files;
     const value = await compare(...files.value);
-    kept.set(key, value);
+    if (comparisonBytes(value, key) <= megabytes(4)) kept.set(key, value);
     return { ok: true, value };
   };
   const known = underWay.get(key) ?? make().finally(() => underWay.delete(key));

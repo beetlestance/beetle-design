@@ -1,9 +1,10 @@
 /* A design's answers. The head is polled every 2 s while the tab is visible; a version's files
    never change, so they are kept by version id and asked for once while anything shows them. */
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { checkDesignFilesResponse, checkDesignResponse, type DesignResponse } from '@beetle-design/contracts';
+import { checkDesignResponse, type DesignResponse } from '@beetle-design/contracts';
 import { getJson } from '../../app/api.js';
 import { historyRead } from './backgroundReads.js';
+import { readVersionFiles, rememberFiles } from './missingFiles.js';
 import { parseDesign } from './model.js';
 
 export const pathOf = (project: string) => `/projects/${encodeURIComponent(project)}/design`;
@@ -27,10 +28,13 @@ const FILES_KEPT_MS = 45_000;
 export const filesQuery = (project: string, version: string | undefined, background = true) => ({
   queryKey: ['design-files', project, version],
   queryFn: async ({ signal }: { signal: AbortSignal }) => {
-    const read = () => getJson(`${pathOf(project)}/versions/${version}/files`, checkDesignFilesResponse, signal);
+    const read = () => readVersionFiles(project, `${pathOf(project)}/versions/${version}/files`, signal);
     const answer = await (background ? historyRead(signal, read) : read());
     const parsed = parseDesign(answer);
-    if (parsed.ok) parsed.design.project = project;
+    if (parsed.ok) {
+      parsed.design.project = project;
+      rememberFiles(project, answer, parsed.design);
+    }
     return { version: answer.version, parsed };
   },
   enabled: version !== undefined,

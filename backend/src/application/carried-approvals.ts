@@ -4,6 +4,7 @@
    what a page says of itself. */
 import { setImmediate } from 'node:timers/promises';
 import { heldName, type DesignDiffersResponse } from '@beetle-design/contracts';
+import { stateHashes } from './state-fingerprints.js';
 import { comparisonsFor } from '../domain/approval-carry.js';
 import { stateKey, type StateDecision } from '../domain/design-review.js';
 import type { Files } from '../domain/handoff-parts.js';
@@ -76,7 +77,10 @@ export async function hashOf(read: Read, version: string, screen: string): Promi
   return hashes(`${version}|${screen}`, async () => {
     const files = await read(version);
     await setImmediate();
-    return hashOfLooks(looksOf(versionOf(files, read.memo), screen));
+    const look = looksOf(versionOf(files, read.memo), screen);
+    const hash = hashOfLooks(look);
+    stateHashes(hash, () => look, read.memo);
+    return hash;
   });
 }
 
@@ -90,7 +94,11 @@ async function verdictOf(
   if (found === undefined) {
     const at = { before: await hashOf(read, from, screen), after: await hashOf(read, to, screen) };
     const files = { before: await read(from), after: await read(to) };
-    found = at.before === at.after ? 'holds' : (comparisonsFor(files, { screen, state }, at) ?? 'changed');
+    const fingerprint = (side: 'before' | 'after') =>
+      stateHashes(at[side], () => looksOf(versionOf(files[side], read.memo), screen), read.memo).get(state);
+    const before = at.before === at.after ? undefined : fingerprint('before');
+    const holds = at.before === at.after || (before !== undefined && before === fingerprint('after'));
+    found = holds ? 'holds' : (comparisonsFor(files, { screen, state }, at) ?? 'changed');
     verdicts.set(key, found);
   }
   return found;
@@ -195,7 +203,7 @@ const filesOf = async (files: Promise<Files>): Promise<Outcome<Files>> => ({ ok:
 export async function differingFrom(
   deps: DifferDeps,
   place: Place,
-  { version, against }: { version: string; against: string },
+  { version, against, states }: { version: string; against: string; states?: boolean },
 ): Promise<Outcome<DesignDiffersResponse>> {
   const { project } = place;
   if (!(await deps.designs.design(project))) return fail(404, 'project_not_found', 'No such design.');
@@ -209,5 +217,15 @@ export async function differingFrom(
     const after = await now.value.files();
     return after.ok ? { ok: true, value: [await read(then.id), after.value] as const } : after;
   });
-  return found.ok ? { ok: true, value: { screens: found.value.screens } } : found;
+  if (!found.ok) return found;
+  // Earlier clients validate a closed response schema.
+  const screens = states
+    ? found.value.screens
+    : found.value.screens.map(({ screen, before, after, moved }) => ({
+        screen,
+        before,
+        after,
+        ...(moved ? { moved } : {}),
+      }));
+  return { ok: true, value: { screens } };
 }

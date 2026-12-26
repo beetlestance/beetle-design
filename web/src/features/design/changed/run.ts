@@ -6,6 +6,7 @@ import { drawingOf } from '../model.js';
 import { quiet } from '../quiet.js';
 import { isKnown, keep, keptUnder } from '../results.js';
 import { workers } from '../workers.js';
+import { drawingKey, recalled, remember } from './fingerprints.js';
 import { Eyes } from './eyes.js';
 import type { Drawing, Plan, Unit } from './plan.js';
 
@@ -142,25 +143,22 @@ async function lookAt(frame: Eyes, page: Page, { viewport }: Drawing) {
 
 type Seen = Awaited<ReturnType<typeof lookAt>>;
 
-/** Reuse both sides across approvals, moved states and variants. Only the verdict or hash survives. */
-const sides = new Map<string, Seen>();
-const MOST_SIDES = 5000;
-
-async function readSide(was: string, draw: () => Promise<Seen>): Promise<Seen> {
-  const known = sides.get(was);
-  if (known) return known;
+/** Invalidate a side if the browser changes while its fonts or pictures arrive. */
+async function readSide(project: string, side: string, draw: () => Promise<Seen>): Promise<Seen> {
+  const key = drawingKey(project, side);
+  const hash = recalled(key);
+  if (hash) return { reason: null, hash };
   const seen = await draw();
-  if (sides.size >= MOST_SIDES) sides.clear();
-  sides.set(was, seen);
+  if (seen.reason === null && key === drawingKey(project, side)) remember(key, seen.hash);
   return seen;
 }
 
 /** One drawing of both versions, kept when both were read. */
 async function compareAt(project: string, [before, after]: [Page, Page], drawing: Drawing) {
-  const [first, second] = [frameOf(0, drawing), frameOf(1, drawing)];
-  const was = () => readSide(drawing.was, () => lookAt(first, before, drawing));
-  const is = () => readSide(drawing.now, () => lookAt(second, after, drawing));
-  const [a, b] = first === second ? [await was(), await is()] : await Promise.all([was(), is()]);
+  // Allocate a sandbox only after a cache miss.
+  const was = () => readSide(project, drawing.was, () => lookAt(frameOf(0, drawing), before, drawing));
+  const is = () => readSide(project, drawing.now, () => lookAt(frameOf(1, drawing), after, drawing));
+  const [a, b] = workers() === 1 ? [await was(), await is()] : await Promise.all([was(), is()]);
   // A state that does not load in either is the same nothing.
   const loads = a.reason === null && b.reason === null;
   say(project, drawing.name, loads ? a.hash === b.hash : a.reason === b.reason);

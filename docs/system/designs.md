@@ -375,7 +375,11 @@ project may also hold revisions of screenshots, its [implementation](#design-and
   design.
 - `GET /api/v1/projects/{p}/design/versions/{v}/files`: `v` a version id or `head`; every file
   as text, sorted by path. 404 `version_not_found`. A version never changes; texts are kept in
-  memory by hash (16 MiB).
+  memory by hash (16 MiB). With `?since=<version id>` on the main design the server sends
+  each missing blob once and lists the other target paths and hashes under `reused`. The base
+  belongs to the same project. With `&markup=1` only HTML in the base is considered available.
+  The union is the target manifest, so removed paths disappear and a rename can reuse its blob.
+  A missing base uses an empty manifest. Home previews and directions keep their own reads.
 
 - `POST /api/v1/projects/{p}/design` with `{ message?, files: [{ path, text }] }`
   (`design-create-request`): creates the design as version v1, through the same
@@ -853,6 +857,19 @@ in those is not changed and its approval carries, unless a style selects on thos
 `against`, each with both hashes: what a browser has to compare; and under `moved` the states that may have
 [moved](#states-that-moved) there, each with what it was before. With `direction={d}`, `{v}` is that
 direction's checkpoint and `against` the design's version.
+
+With `&states=1` the response can also include `fingerprints` for states present in both
+versions. Each covers the screen's shared inputs, the state's start and its private text.
+Literal text with a static `data-when="state:…"` ancestor can be private, including in
+simple templates placed only under such gates. Structure, style, bindings and shared or
+indirect component inputs stay shared. Uncertain dependencies such as `:has()`, direction,
+accessible name references and oversized signatures fall back to screen comparison.
+A matching pair lets both Review and the approval reader skip the drawing. Moved states
+use the existing candidate comparisons. Saved verdict names still use both original screen
+hashes, so a deployment preserves prior answers and the earlier approval rule.
+
+State hashes are derived on demand and cached by screen hash (2 MiB estimated). Pair
+summaries use another 4 MiB. Neither cache retains version files or parsed markup.
 
 ## Kept results
 
