@@ -817,7 +817,10 @@ handoff before anybody opened the new version gets `changed` for the screens who
 by the same comparisons, decided in `application/moved-approvals.ts`. Of the states it could be, one
 approved must be drawn the same and each one not approved must be drawn differently; one not compared
 yet leaves it waiting, and while only a candidate other than the closest is approved and none is
-found the same, nothing is said. An old approval spoken against since (a comment on that state) is
+found the same, nothing is said. While it waits, a state with no approval of its own (one added
+since, which may prove to be new) is undecided and is not in `lapsedStates`: nobody is asked to
+approve it "again". A whole screen's approval covers only the states the screen had at its version,
+so such a state takes one only by being drawn the same as a state gone from its place. An old approval spoken against since (a comment on that state) is
 not one. Nothing is stored for the new place: the review answers list the approval there with the
 version it was made at, so it holds, waits and counts like any other. A place's own approval wins
 while it holds, or when it is the later. Withdrawing at the new place also removes the approvals at

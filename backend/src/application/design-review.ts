@@ -146,11 +146,12 @@ async function standing(deps: DesignReviewDeps, at: Place, review: Stored, versi
     at.direction === undefined
       ? await partStands(deps, at.project, version.id, { approvals: review.parts, comments: review.comments })
       : [];
-  const { lapsed, moved } = approvals;
+  const { lapsed, moved, unasked } = approvals;
   const holding = approvals.decisions.filter((d) => !lapsed.has(stateKey(d.screen, d.state)));
   const lapsedStates = Object.fromEntries(
     [...screens].flatMap(([screen, states]) => {
-      const out = states.filter((state) => lapsed.has(stateKey(screen, state)));
+      const again = (key: string) => lapsed.has(key) && !unasked.has(key);
+      const out = states.filter((state) => again(stateKey(screen, state)));
       return out.length ? [[screen, out]] : [];
     }),
   );

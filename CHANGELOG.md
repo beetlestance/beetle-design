@@ -9,6 +9,8 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
   written out one by one, and the same block in three places or more. Each names where it is, and the component to use
   if there is one. They are warnings and stop no approval.
 - A `data-piece` component that uses a component or holds a control is checked too; only pictures are passed over.
+- A state added after its screen was approved is no longer listed to be approved again. It is undecided, unless it is
+  found drawn the same as an approved state that moved there.
 
 ## 0.60.0
 
