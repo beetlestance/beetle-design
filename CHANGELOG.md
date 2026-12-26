@@ -5,6 +5,14 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
 
 ## 0.50.0
 
+- Approve in a design's Review approves only the state on view, not every state of its screen. Each
+  state has its own status, a comment ends only its own state's approval, a screen is approved when
+  every state is, and a change in one state no longer lapses the others' approvals. Approvals made
+  before keep counting for the states their screen had. `PUT` and `DELETE
+  /design/decisions/{screen}`, `design decide` and `undecide` (`--state`) and the MCP tools take an
+  optional state; without it they mean every state. The review answers `stateStatuses` and
+  `lapsedStates`. No database migration.
+  An earlier release does not understand a state's approval, so do not go back to one after approving.
 - In Compare variants, who is editing a variant stands at the end of its description, the dot beside the name.
 - The side panel's All, Needs you and Changed buttons are now one line: **Screens**, with a filter
   icon. Point at or press it to show only open comments, fixes to check, what changed, what to

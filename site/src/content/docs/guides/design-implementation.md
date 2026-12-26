@@ -24,6 +24,11 @@ later one is approved.
 Or start from the screenshots, and let an [agent](/guides/connect-agent/) create the design in their
 project. You need to be an Admin of the project.
 
+## Approve
+
+**Approve** in the design's Review approves the state on view, on a named version. A screen is approved when every one
+of its states is. A later change to one state leaves the others' approvals standing.
+
 ## Hand a version to whoever builds it
 
 In the design's Review, open the version menu and choose **Hand off** under a named version. It shows

@@ -1,4 +1,4 @@
-/* The comments panel of a design's Review (`t`): the screen's status and why, its comments numbered
+/* The comments panel of a design's Review (`t`): the state's status and why, its comments numbered
    as their pins are, and those whose element is gone. */
 import { ApproveFoot } from '../../components/ApproveFoot.js';
 import { useState, type ReactNode } from 'react';
@@ -73,17 +73,17 @@ function Pending({ workspace, reviewing, verdict }: PanelProps & { verdict: Verd
   );
 }
 
-function ScreenStatus(props: PanelProps) {
+function StateStatus(props: PanelProps) {
   const { reviewing } = props;
-  const { status, mine, earlier, decision } = reviewing;
+  const { status, said, decision, place } = reviewing;
   const { approvals } = useChangedHere();
   // Approved at the version on view is said at the panel's foot; an earlier approval stays here.
   if (status === 'approved') return reviewing.approved ? null : <Approval {...props} holds />;
-  const here = [...mine, ...earlier].map((p) => p.comment);
+  const here = said.map((p) => p.comment);
   const n = here.filter(status === 'fixed' ? (c) => c.status === 'fixed' : isUnfixed).length;
   const line = <StandingLine status={status}>{standingSaid(status, n)}</StandingLine>;
   if (!reviewing.lapsed || !decision) return line;
-  const verdict = approvals.get(decision.screen) ?? 'differs';
+  const verdict = approvals.get(place) ?? 'differs';
   return (
     <>
       {verdict === 'differs' || verdict === 'unread' ? (
@@ -228,7 +228,7 @@ export function DesignComments(
         </p>
       )}
       {/* A variant takes no decision. */}
-      {!workspace.direction && <ScreenStatus {...{ workspace, reviewing }} />}
+      {!workspace.direction && <StateStatus {...{ workspace, reviewing }} />}
       {reviewing.closed && <ClosedLine why={reviewing.closed} />}
       {writes.error && !writing.draft && (
         <p className="cm-check" role="alert">

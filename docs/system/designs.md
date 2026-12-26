@@ -472,7 +472,7 @@ origin.
 
 ## Handoff
 
-One named version for whoever builds it: its approved screens and the files behind them. Made when asked for,
+One named version for whoever builds it: its approved screens (every state approved) and the files behind them. Made when asked for,
 never stored. Code: `domain/handoff.ts` (what `handoff.json` says), `handoff-notes.ts`, `handoff-parts.ts` (the files a screen
 needs, states that do not load), `handoff-readme.ts`, `handoff-preview.ts`; `application/handoff.ts`; `adapters/http/handoff-routes.ts`, `zip.ts`.
 
@@ -486,10 +486,10 @@ needs, states that do not load), `handoff-readme.ts`, `handoff-preview.ts`; `app
 with **read**. Refusals: 404 `version_not_found`, `file_not_found`; 409 `not_named` for a checkpoint,
 `nothing_approved` for a file or the .zip with no approved screen (`handoff.json` still answers).
 
-- A screen's `status` at this version: `approved` (here, or earlier and [carried](#approvals-that-carry)), `changed`
-  (approved earlier; `changed` names the files) or `later` (approved at a later version, which replaced any earlier
-  approval), each only while the approval holds ([status](review.md#status)), with `at` the version approved; else
-  `changes`, `fixed` or `undecided`. Only `approved` ones are included unless asked; the others are in `leftOut`.
+- A screen's `status` at this version is the first of: `changes` or `fixed` (its [status](review.md#status)); `changed`
+  (a state was approved earlier and that did not carry; `at` the oldest such version, `changed` the files that differ
+  from it); `later` (a state is approved at a later version, which replaced its earlier approval); `approved` (every
+  state is, here or earlier and [carried](#approvals-that-carry); `at` the newest version approved); else `undecided`. Only `approved` ones are included unless asked; the others are in `leftOut`.
   A comment marked fixed with a new place is listed and linked there.
 - Changed means the screen's file, a component it places (also through another), its entry in `states.json`, or
   any change to `design.json`, the styles, tokens, content schema or fixtures.
@@ -533,25 +533,30 @@ A comment is `{ id, screen, state, version, element: { file, id, fx, fy }, look:
 viewport, profile, browser? }, text, status, at, by, resolution?, reopenedAt?, reopenedBy?, resolvedAt?, resolvedBy? }`;
 `resolution` is `{ note, version, place?, at, by }`; `version`
 is the version it was made on (a checkpoint is allowed), `fx` and `fy` the 0..1 offset inside
-the element, `browser` what drew it ("Chrome 142 on macOS"; none on comments made before 0.26.0). A decision is `{ screen, decision, version, comment?, decidedAt, decidedBy }`; `decision` is
-`approved`, and `changes` with its `comment` only in what was stored before 0.32.0.
+the element, `browser` what drew it ("Chrome 142 on macOS"; none on comments made before 0.26.0). A decision is `{ screen, state?, decision, version, comment?, decidedAt, decidedBy }`; `decision` is
+`approved`, and `changes` with its `comment` only in what was stored before 0.32.0. With `state` it is
+that state's; without, the whole screen's, which covers the states the screen had at `version` (a state
+added since is not covered). Every decision stored before states were approved one by one is such a
+whole screen's. In `design_decisions`, keyed by `(project_id, screen)`, a state's row is under
+`screen/state`.
 
 Routes under `/api/v1/projects/{p}/design`:
 
 | Route | Who | Answer |
 | --- | --- | --- |
-| `GET /review?screen=&version=` | Agent, owner, Viewer | `{ comments, decisions, sorted, people, statuses, lapsed, gone, you }`, comments oldest first, optionally one screen's |
+| `GET /review?screen=&version=` | Agent, owner, Viewer | `{ comments, decisions, sorted, people, statuses, stateStatuses, lapsed, lapsedStates, gone, you }`, comments oldest first, optionally one screen's |
 | `POST /comments` `{ screen, state, version, element, look, text }` | Reviewer | 201 the comment, `open` |
 | `PATCH /comments/{id}` `{ text }`, `DELETE /comments/{id}` | The author, Reviewer or above | The comment; 204 |
 | `POST /comments/{id}/fix` `{ note, version, place? }` | Agent | `open` or `reopened` → `fixed` with `resolution` |
 | `POST /comments/{id}/resolve`, `/reopen` | Reviewer | `fixed` → `resolved` (stamps `resolvedAt`, `resolvedBy`) or `reopened` (stamps `reopenedAt`, `reopenedBy`); `resolve` also takes the caller's own open comment |
-| `PUT /decisions/{screen}` `{ decision: "approved", version }` | Reviewer | The decision, replacing any |
-| `DELETE /decisions/{screen}` | Reviewer | 204, also when there was none |
+| `PUT /decisions/{screen}` `{ decision: "approved", version, state? }` | Reviewer | The decision, replacing that state's; without `state`, every one the screen has |
+| `DELETE /decisions/{screen}?state=` | Reviewer | 204, also when there was none; without `state`, every one the screen has. Withdrawing one state of a whole screen's decision turns it into one for each other state it covered (409 `review_changed` if it changed meanwhile) |
 
 Rules:
 
-- `statuses` is each screen's [status](review.md#status) at the head, or at `version`; `lapsed` the screens whose
-  [approval does not carry](#approvals-that-carry) there; `gone` lists the comments
+- `statuses` is each screen's [status](review.md#status) at the head, or at `version`, and `stateStatuses` each
+  state's by screen; `lapsedStates` the states by screen whose
+  [approval does not carry](#approvals-that-carry) there, and `lapsed` the screens with one; `gone` lists the comments
   whose screen or element the head lacks, as `{ comment, missing: "screen" | "element" }`. A
   fixed comment with a `place` is listed there, and counts and is filtered on both screens: the one it
   was made on and that one.
@@ -570,7 +575,7 @@ Rules:
 - A status step that the status does not allow, or a fix naming another design's version, is
   422 `comment_refused`; an unknown comment 404 `comment_not_found`.
 - A decision needs a named version (409 `not_named`, "Decisions are for named versions.") that
-  has the screen. `changes` is refused (422 `decision_refused`) with the words to add a comment
+  has the screen, and the state when one is named. `changes` is refused (422 `decision_refused`) with the words to add a comment
   instead.
 - The wrong credential for a write is 403 `agent_only` or `reviewer_only`; a Viewer's write is
   403 `forbidden_role`.
@@ -596,22 +601,23 @@ code. `{ id, screen, field, problem, value, size?, choice, comment?, limit?, sch
 
 ## Approvals that carry
 
-An approval is made at a named version. At a later version it holds while nothing the screen is made
-of changed ([which screens differ](#which-screens-differ), from the approved version), or while every
-drawing of the screen was compared in a browser and found the same: every state, content profile,
-theme and size, under the [kept](#kept-results) name `s|COMPARE_RUN|before|after|screen|state|profile|skin|viewport`
+An approval is made at a named version, and carries state by state. At a later version a state's holds
+while nothing its screen is made of changed ([which screens differ](#which-screens-differ), from the
+approved version), or while every drawing of that state was compared in a browser and found the same:
+every content profile, theme and size, under the [kept](#kept-results) name `s|COMPARE_RUN|before|after|screen|state|profile|skin|viewport`
 (`contracts/src/results.ts`; `before` and `after` are hashes of what the screen is made of in each).
-It does not hold when the screen's states, content profiles, themes, sizes or direction differ, when
-one comparison said they differ, or while one is missing. The installation decides
+It does not hold when the screen's content profiles, themes, sizes or direction differ, when the state
+is gone, when one comparison said they differ, or while one is missing. Other states changing, being
+added or being removed does not end it. The installation decides
 (`application/carried-approvals.ts`), from kept comparisons only, which only a signed-in Reviewer
-and above write. The screen's status, Home's counts and the handoff all ask it; where an approval
-does not hold, the screen is as if it had none (`lapsed` in the review). An agent asking for a
+and above write. The statuses, Home's counts and the handoff all ask it; where an approval
+does not hold, the state is as if it had none (`lapsedStates` in the review). An agent asking for a
 handoff before anybody opened the new version gets `changed` for the screens whose files changed.
 
 On the page, the comments panel says a carried approval as before with `· unchanged` after its version.
-One that did not carry lists the screen's states as "changed" where they differ from what was
+A state whose approval did not carry is listed as "changed" where it differs from what was
 approved and "approve again" where not ([the Screens line](web.md#the-screens-line)), and the panel
-says what changed. While its screen is being compared the panel says "Approved at v1, comparing
+says what changed. While its state is being compared the panel says "Approved at v1, comparing
 with v2", and Home counts it apart ("2 approvals not compared yet"; a project's `comparing`), not as
 not decided. Somebody who may approve has to open the design for that comparison to be made.
 

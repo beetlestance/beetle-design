@@ -37,7 +37,7 @@ export const STATUS: Record<HandoffScreen['status'], { tone: string; badge: stri
     why: (_screen, _version, open) => (open > 0 ? plural(open, 'open comment') : 'A comment asks for a change.'),
   },
   fixed: { tone: 'is-warn', badge: 'Fixed, check it', why: () => 'Comments are marked fixed and not yet checked.' },
-  undecided: { tone: '', badge: 'Not decided', why: () => 'Nobody has approved it yet.' },
+  undecided: { tone: '', badge: 'Not decided', why: () => 'Not every state is approved.' },
 };
 
 export interface Line {

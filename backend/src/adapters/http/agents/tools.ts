@@ -150,7 +150,7 @@ const reads: AgentTool[] = [
     name: 'read_review',
     operation: 'readDesignReview',
     description:
-      'A design’s comments and decisions; statuses, each screen’s (approved, changes, fixed or undecided); gone, the comments whose screen or element is not in the head version; and under sorted what people said of content that broke a screen: a bug (see its comment’s status), expected, or never (the product cannot send it; a limit, when there is one, would rule it out). browser is where a person saw it.',
+      'A design’s comments and decisions; statuses, each screen’s (approved, changes, fixed or undecided), and stateStatuses, each state’s; gone, the comments whose screen or element is not in the head version; and under sorted what people said of content that broke a screen: a bug (see its comment’s status), expected, or never (the product cannot send it; a limit, when there is one, would rule it out). browser is where a person saw it.',
     query: { screen: { schema: text('Only this screen’s.'), optional: true }, direction },
   },
   {
@@ -276,10 +276,15 @@ const judging: AgentTool[] = [
     name: 'decide',
     operation: 'decideDesignScreen',
     description:
-      'Approves a screen at a named version. There is no request for changes: add_comment says what to change.',
+      'Approves a screen at a named version: with state one of its states, else every state. There is no request for changes: add_comment says what to change.',
     body: designDecisionRequestSchema,
   },
-  { name: 'clear_decision', operation: 'clearDesignDecision', description: 'Clears a screen’s decision.' },
+  {
+    name: 'clear_decision',
+    operation: 'clearDesignDecision',
+    description: 'Clears a screen’s decision: with state one state’s, else every state’s.',
+    query: { state: { schema: text('Only this state’s.'), optional: true } },
+  },
 ];
 
 export const agentTools: readonly AgentTool[] = [...reads, ...directionReads, ...edits, ...directionEdits, ...judging];

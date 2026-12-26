@@ -21,7 +21,7 @@ const openIn = (comments: Placed[]) => comments.filter((p) => isUnfixed(p.commen
 
 const fixedIn = (comments: Placed[]) => comments.some((p) => p.comment.status === 'fixed');
 
-/** A state of a screen that is not approved, from its comments. */
+/** A state that is not approved, from its comments. */
 const stood = (comments: Placed[]): Stood => {
   const open = openIn(comments);
   const fixed = fixedIn(comments);
@@ -50,11 +50,11 @@ function standings(design: Design, review: DesignReviewResponse | undefined) {
     open: openIn(onScreen.get(id) ?? []),
     fixed: fixedIn(onScreen.get(id) ?? []),
   });
-  /** An approved screen's states are approved, older open comments and all; one that does not load
-      was not there to approve. */
+  /** An approved state stays approved, older open comments and all; one that does not load was not
+      there to approve. */
   const state = (id: string, stateId: string, fails: boolean): Stood => {
     const comments = inState.get(`${id}/${stateId}`) ?? [];
-    if (screen(id).status !== 'approved') return stood(comments);
+    if (review?.stateStatuses[id]?.[stateId] !== 'approved') return stood(comments);
     return { status: fails ? 'undecided' : 'approved', open: openIn(comments), fixed: fixedIn(comments) };
   };
   /** Comments not resolved on screens this version no longer has. */

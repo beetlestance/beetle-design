@@ -14,7 +14,7 @@ import { elementsOf } from './design-html.js';
 import { partsOf } from './handoff-parts.js';
 import type { DesignProblem } from './design.js';
 import type { Actor } from './review.js';
-import { reviewStatus } from './review-status.js';
+import { reviewStatus, screenStatus, type ReviewStatus } from './review-status.js';
 
 export const designReviewLimits = { comments: 50_000, sorted: 5000 } as const;
 
@@ -122,21 +122,79 @@ export function missingIn(
 export const onScreen = (comment: DesignComment, screen: string): boolean =>
   comment.screen === screen || spotOf(comment).screen === screen;
 
-/** Each screen's status, from its decision and the comments that count on it. */
-export function screenStatuses(
-  screens: Iterable<string>,
-  comments: readonly DesignComment[],
+/** Each screen's state ids, as a version's states.json has them. */
+export type ScreenStates = ReadonlyMap<string, readonly string[]>;
+
+export function screenStatesIn(statesJson: string | undefined): ScreenStates {
+  const { screens = {} } = JSON.parse(statesJson ?? '{}') as {
+    screens?: Record<string, { states?: { id: string }[] }>;
+  };
+  return new Map(Object.entries(screens).map(([id, { states = [] }]) => [id, states.map((s) => s.id)]));
+}
+
+export const stateKey = (screen: string, state: string): string => `${screen}/${state}`;
+
+export type StateDecision = DesignDecision & { state: string };
+
+const ofState = (d: DesignDecision): d is StateDecision => d.state !== undefined;
+
+/** One decision for each decided state: its own, else the whole screen's, which covers the states
+    the screen had at the version decided. `had` answers those. */
+export function decisionsByState(
   decisions: readonly DesignDecision[],
-): DesignReviewResponse['statuses'] {
-  return Object.fromEntries(
-    [...screens].map((screen) => [
-      screen,
-      reviewStatus(
-        decisions.find((d) => d.screen === screen),
-        comments.filter((c) => onScreen(c, screen)),
-      ),
-    ]),
+  had: (whole: DesignDecision) => readonly string[],
+): StateDecision[] {
+  const each = decisions.filter(ofState);
+  const taken = new Set(each.map((d) => stateKey(d.screen, d.state)));
+  const covered = decisions
+    .filter((d) => !ofState(d))
+    .flatMap((whole) => had(whole).map((state) => ({ ...whole, state })));
+  return [...each, ...covered.filter((d) => !taken.has(stateKey(d.screen, d.state)))];
+}
+
+/** Whether a comment counts on a state: as for a screen, where it was made and where its fix says
+    the answer is. */
+export const onState = (comment: DesignComment, screen: string, state: string): boolean =>
+  [comment, spotOf(comment)].some((at) => at.screen === screen && at.state === state);
+
+const newestOf = (decisions: readonly StateDecision[]) =>
+  [...decisions].sort((a, b) => b.decidedAt.localeCompare(a.decidedAt))[0];
+
+/** A screen's states, each from its own decision and comments. A comment on a state the screen no
+    longer has ends no state's approval; it is held against the screen's newest one. */
+function standingOf(
+  screen: string,
+  states: readonly string[],
+  comments: readonly DesignComment[],
+  decisions: readonly StateDecision[],
+) {
+  const mine = decisions.filter((d) => d.screen === screen);
+  const said = comments.filter((c) => onScreen(c, screen));
+  const each = states.map((state): [string, ReviewStatus] => [
+    state,
+    reviewStatus(
+      mine.find((d) => d.state === state),
+      said.filter((c) => onState(c, screen, state)),
+    ),
+  ]);
+  const left = said.filter((c) => !states.some((state) => onState(c, screen, state)));
+  const orphaned = left.length ? [reviewStatus(newestOf(mine), left)] : [];
+  return { status: screenStatus([...each.map(([, status]) => status), ...orphaned]), each };
+}
+
+/** Each screen's status and each of its states', from the decisions that hold. */
+export function screenStandings(
+  screens: ScreenStates,
+  comments: readonly DesignComment[],
+  decisions: readonly StateDecision[],
+): Pick<DesignReviewResponse, 'statuses' | 'stateStatuses'> {
+  const all = [...screens].map(
+    ([screen, states]) => [screen, standingOf(screen, states, comments, decisions)] as const,
   );
+  return {
+    statuses: Object.fromEntries(all.map(([screen, { status }]) => [screen, status])),
+    stateStatuses: Object.fromEntries(all.map(([screen, { each }]) => [screen, Object.fromEntries(each)])),
+  };
 }
 
 const own = (o: unknown, key: string): unknown =>

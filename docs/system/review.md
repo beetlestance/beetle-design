@@ -35,7 +35,7 @@ first that holds:
 
 | Status | When |
 | --- | --- |
-| `approved` | Approved, and no person has commented or reopened a comment since; for a design's screen at a later version, only where the approval [carries](designs.md#approvals-that-carry) |
+| `approved` | Approved, and no person has commented or reopened a comment since; for a design's state at a later version, only where the approval [carries](designs.md#approvals-that-carry) |
 | `changes` (Changes requested) | A person's comment is open or reopened |
 | `fixed` (check it) | A person's comment is fixed and waits for them |
 | `undecided` | Anything else |
@@ -47,6 +47,14 @@ access token, an MCP sign-in, the former push token, whoever it acts for) and a 
 comment alone leaves the status as it was. An approval made with a token is still an approval.
 Comments reopened before 0.32.0 carry no `reopenedAt` and do not end an approval. Deleting the
 comment made after an approval brings the approval back.
+
+In a design, each state has its own status, from the decision that covers it (its own, else the whole
+screen's, which covers the states the screen had at the version decided) and the comments on it: those
+made there and those whose fix names it as the `place`. So a comment ends only its own state's
+approval (both states', when its fix moved it). A screen's status comes from its states: `approved`
+only when every one is, else `changes`, then `fixed`, then `undecided`. A comment on a state the
+screen no longer has ends no state's approval: it is one more part of the screen's status, held
+against the screen's newest holding approval, so it shows when it is open or fixed and was said after.
 
 `changes` was a decision before 0.32.0. Stored ones are still read (both databases, old
 `review.json`, exports) and count for nothing; writing one is refused.

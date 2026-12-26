@@ -1,4 +1,4 @@
-/* What a screen's (design) or a case's (screenshots) review says, in one place: the review answers,
+/* What a screen's state (design) or a case's (screenshots) review says, in one place: the review answers,
    Home's counts and the handoff all ask here (docs/system/review.md#status). */
 import { legacyOwner, localActor } from './people.js';
 
@@ -37,6 +37,13 @@ export function reviewStatus(decision: StatusDecision | undefined, comments: rea
   const counted = comments.filter((c) => personMade(c) || personReopened(c));
   if (counted.some((c) => c.status === 'open' || c.status === 'reopened')) return 'changes';
   return counted.some((c) => c.status === 'fixed') ? 'fixed' : 'undecided';
+}
+
+/** A design screen's status from its states' (and from what is said on states it no longer has):
+    approved only when every one is; else changes, then fixed, else undecided. */
+export function screenStatus(states: readonly ReviewStatus[]): ReviewStatus {
+  if (states.length > 0 && states.every((s) => s === 'approved')) return 'approved';
+  return (['changes', 'fixed'] as const).find((s) => states.includes(s)) ?? 'undecided';
 }
 
 /** What a writer of the old decision is told. */

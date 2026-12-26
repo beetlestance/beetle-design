@@ -3,8 +3,6 @@
 import type {
   DesignComment,
   DesignCommentRequest,
-  DesignDecision,
-  DesignDecisionRequest,
   DesignReviewResponse,
   DesignSorted,
   DesignSortRequest,
@@ -17,10 +15,11 @@ import {
   mayRewrite,
   missingIn,
   reviewActors,
-  screenStatuses,
+  screenStandings,
+  screenStatesIn,
   sortProblems,
   onScreen,
-  statesOf,
+  stateKey,
   stepComment,
   type CommentStep,
 } from '../domain/design-review.js';
@@ -34,6 +33,7 @@ import type { DesignReviewStore, Removing } from '../ports/design-review-store.j
 import type { ResultStore } from '../ports/result-store.js';
 import { boundedCache } from './bounded-cache.js';
 import { lapsedApprovals } from './carried-approvals.js';
+import { stateDecisions } from './state-decisions.js';
 import {
   directionClosed,
   findDirection,
@@ -50,9 +50,9 @@ export interface DesignReviewDeps extends WorkspaceDeps {
   directory: (actors: Iterable<string>) => Promise<Directory>;
 }
 
-const missing = () => fail(404, 'project_not_found', 'No such design.');
+export const missing = () => fail(404, 'project_not_found', 'No such design.');
 
-const refused = (error: 'comment_refused' | 'decision_refused' | 'sort_refused', problems: DesignProblem[]) => {
+export const refused = (error: 'comment_refused' | 'decision_refused' | 'sort_refused', problems: DesignProblem[]) => {
   // A problem with no place in the request says only its message.
   const said = problems.map((p) => (p.path === '/' ? p.message : describeProblem(p)));
   const failure = fail(422, error, `Nothing was changed: ${said.join('; ')}`);
@@ -60,7 +60,7 @@ const refused = (error: 'comment_refused' | 'decision_refused' | 'sort_refused',
   return failure;
 };
 
-const unknownVersion = (version: string, { direction }: Place) => ({
+export const unknownVersion = (version: string, { direction }: Place) => ({
   path: '/',
   message: `version ${version} is not a version of this ${direction === undefined ? 'design' : 'direction'}`,
 });
@@ -97,44 +97,51 @@ function addressesIn(files: ReadonlyMap<string, string>) {
   };
 }
 
-/** What the head version says of the comments: each screen's status, and those no screen shows. */
+type Standing = Pick<DesignReviewResponse, 'statuses' | 'stateStatuses' | 'lapsed' | 'lapsedStates'>;
+
+/** What the head version says of the comments: where each screen stands, and those no screen shows. */
 async function atHead(
   deps: DesignReviewDeps,
   at: Place,
   review: Pick<DesignReviewResponse, 'comments' | 'decisions'>,
-): Promise<Outcome<Pick<DesignReviewResponse, 'statuses' | 'gone' | 'lapsed'> & { screens: Set<string> }>> {
+): Promise<Outcome<Standing & Pick<DesignReviewResponse, 'gone'>>> {
   const read = await readFiles(deps, at, 'head');
   if (!read.ok) return read;
   const { files } = read.value;
   const texts = new Map(files.map((f) => [f.path, f.text]));
-  const screens = screensIn(texts);
+  const screens = new Set(screenStatesIn(texts.get('states.json')).keys());
   const places = { elements: idsIn(files), drawn: addressesIn(texts) };
   const gone = review.comments.flatMap((c) => {
     const missing = missingIn(screens, places, c);
     return missing ? [{ comment: c.id, missing }] : [];
   });
-  return { ok: true, value: { screens, gone, ...(await standing(deps, at, review, read.value.version)) } };
+  return { ok: true, value: { gone, ...(await standing(deps, at, review, read.value.version)) } };
 }
 
-const screensIn = (files: ReadonlyMap<string, string>) =>
-  new Set(Object.keys((JSON.parse(files.get('states.json') ?? '{}') as { screens?: object }).screens ?? {}));
-
-/** Each screen's status at a version: an approval that does not carry there counts for nothing. */
+/** Each screen's and state's status at a version: an approval that does not carry there counts for
+    nothing. */
 async function standing(
   deps: DesignReviewDeps,
   at: Place,
   review: Pick<DesignReviewResponse, 'comments' | 'decisions'>,
   version: DesignVersion,
-): Promise<Pick<DesignReviewResponse, 'statuses' | 'lapsed'>> {
+): Promise<Standing> {
   const read = await readFiles(deps, at, version.id);
-  const screens = read.ok ? screensIn(new Map(read.value.files.map((f) => [f.path, f.text]))) : new Set<string>();
+  const screens = screenStatesIn(read.ok ? read.value.files.find((f) => f.path === 'states.json')?.text : undefined);
   // A direction takes no decision.
-  const decisions = at.direction === undefined ? review.decisions : [];
+  const decisions = at.direction === undefined ? await stateDecisions(deps, at.project, review.decisions) : [];
   const { lapsed } = await lapsedApprovals(deps, at.project, version, decisions);
-  const holding = review.decisions.filter((d) => !lapsed.has(d.screen));
+  const holding = decisions.filter((d) => !lapsed.has(stateKey(d.screen, d.state)));
+  const lapsedStates = Object.fromEntries(
+    [...screens].flatMap(([screen, states]) => {
+      const out = states.filter((state) => lapsed.has(stateKey(screen, state)));
+      return out.length ? [[screen, out]] : [];
+    }),
+  );
   return {
-    statuses: screenStatuses(screens, review.comments, holding),
-    lapsed: [...lapsed].filter((id) => screens.has(id)).sort(),
+    ...screenStandings(screens, review.comments, holding),
+    lapsed: Object.keys(lapsedStates).sort(),
+    lapsedStates,
   };
 }
 
@@ -161,16 +168,19 @@ export async function readDesignReview(
   const shown = new Set(comments.map((c) => c.id));
   const actors = reviewActors(comments, decisions, sorted);
   const people = peopleOf(actors, await deps.directory(actors));
-  const statuses = Object.fromEntries(
-    Object.entries(stands.statuses).filter(([id]) => screen === undefined || id === screen),
-  );
+  const only = <T>(byScreen: Record<string, T>) =>
+    Object.fromEntries(Object.entries(byScreen).filter(([id]) => screen === undefined || id === screen));
+  const statuses = only(stands.statuses);
+  const stateStatuses = only(stands.stateStatuses);
   const lapsed = stands.lapsed.filter((id) => screen === undefined || id === screen);
-  const value = { comments, decisions, sorted, statuses, lapsed, people, you };
+  const lapsedStates = only(stands.lapsedStates);
+  const standings = { statuses, stateStatuses, lapsed, lapsedStates };
+  const value = { comments, decisions, sorted, ...standings, people, you };
   return { ok: true, value: { ...value, gone: head.value.gone.filter((g) => shown.has(g.comment)) } };
 }
 
 /** The files of a version of the place; undefined when it has no such version. */
-async function versionFiles(deps: DesignReviewDeps, at: Place, version: string) {
+export async function versionFiles(deps: DesignReviewDeps, at: Place, version: string) {
   const read = await readFiles(deps, at, version);
   return read.ok ? new Map(read.value.files.map((f) => [f.path, f.text])) : undefined;
 }
@@ -279,40 +289,6 @@ async function notOnScreen(
   if (id === undefined) return undefined;
   const comment = await deps.designReviews.comment(project, id);
   return comment?.screen === screen ? undefined : { path: '/', message: `screen ${screen} has no comment ${id}` };
-}
-
-export async function decideDesignScreen(
-  deps: DesignReviewDeps,
-  project: string,
-  screen: string,
-  actor: Actor,
-  request: DesignDecisionRequest,
-): Promise<Outcome<DesignDecision>> {
-  if (!(await deps.designs.design(project))) return missing();
-  const version = await deps.designs.version(project, request.version);
-  const files = version && (await versionFiles(deps, { project }, request.version));
-  if (!files) return refused('decision_refused', [unknownVersion(request.version, { project })]);
-  if (version.name === null) return fail(409, 'not_named', 'Decisions are for named versions.');
-  if (!statesOf(files, screen))
-    return refused('decision_refused', [{ path: 'states.json', message: `has no screen ${screen}` }]);
-  const decision: DesignDecision = {
-    screen,
-    ...request,
-    decidedAt: deps.runtime.now().toISOString(),
-    decidedBy: actor.name,
-  };
-  if ((await deps.designReviews.decide(project, decision)) === 'missing') return missing();
-  return { ok: true, value: decision };
-}
-
-export async function clearDesignDecision(
-  deps: DesignReviewDeps,
-  project: string,
-  screen: string,
-): Promise<Outcome<undefined>> {
-  if (!(await deps.designs.design(project))) return missing();
-  await deps.designReviews.clear(project, screen);
-  return { ok: true, value: undefined };
 }
 
 /** Sorts a content value that breaks a screen, replacing what was said of the same field and problem. */

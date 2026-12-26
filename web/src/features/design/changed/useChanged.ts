@@ -1,5 +1,5 @@
 /* What differs on the version shown: from the named version before it, for the Changed list, and
-   from each version a screen was approved at, so that the installation can say whether the approval
+   from each version a state was approved at, so that the installation can say whether the approval
    carries. */
 import { useEffect, useMemo, useSyncExternalStore } from 'react';
 import { useParams } from 'react-router-dom';
@@ -7,6 +7,7 @@ import { useQueries } from '@tanstack/react-query';
 import { checkDesignDiffersResponse, type DesignReviewResponse } from '@beetle-design/contracts';
 import { getJson } from '../../../app/api.js';
 import { earlierThan } from '../CompareButton.js';
+import { decisionFor } from '../decision.js';
 import { filesQuery, pathOf } from '../data.js';
 import { askFor, useKeptChanges } from '../results.js';
 import { useDesignReview } from '../reviewData.js';
@@ -29,15 +30,16 @@ export interface Changed {
         settling: boolean;
       }
     | undefined;
-  /** What this browser knows of each screen approved at an earlier version, held against that. */
+  /** What this browser knows of each `screen/state` approved at an earlier version, held against
+      that. */
   approvals: Map<string, Verdict>;
-  /** By such a screen, the states found to differ from what was approved. */
-  moved: Map<string, Set<string>>;
+  /** Such states found to differ from what was approved. */
+  moved: Set<string>;
 }
 
 export type Verdict = 'comparing' | 'same' | 'differs' | 'unread';
 
-export const NOTHING: Changed = { since: undefined, approvals: new Map(), moved: new Map() };
+export const NOTHING: Changed = { since: undefined, approvals: new Map(), moved: new Set() };
 
 /** The versions to hold the shown one against, and for which screens; `null` is every screen. */
 function againstOf(workspace: Workspace, review: DesignReviewResponse | undefined) {
@@ -47,7 +49,7 @@ function againstOf(workspace: Workspace, review: DesignReviewResponse | undefine
   const previous = earlierThan(answer.versions, version)?.id;
   const out = new Map<string, Set<string> | null>();
   if (previous !== undefined) out.set(previous, null);
-  for (const d of approvedEarlier(workspace, review)) {
+  for (const d of decidedEarlier(workspace, review)) {
     const screens = out.get(d.version);
     if (screens !== null) out.set(d.version, (screens ?? new Set()).add(d.screen));
   }
@@ -55,11 +57,22 @@ function againstOf(workspace: Workspace, review: DesignReviewResponse | undefine
 }
 
 /** Approvals made at a version before the one shown. */
-const approvedEarlier = ({ answer, version }: Workspace, review: DesignReviewResponse | undefined) =>
+const decidedEarlier = ({ answer, version }: Workspace, review: DesignReviewResponse | undefined) =>
   (review?.decisions ?? []).filter((d) => {
     const at = answer.versions.find((v) => v.id === d.version);
     return d.decision === 'approved' && d.version !== version.id && !(at && at.seq > version.seq);
   });
+
+/** The states on screen whose approval is one of those, each with the version approved. */
+function approvedEarlier(workspace: Workspace, review: DesignReviewResponse | undefined) {
+  const earlier = new Set(decidedEarlier(workspace, review));
+  return (workspace.design?.screens ?? []).flatMap((screen) =>
+    screen.states.flatMap((state) => {
+      const found = decisionFor(review?.decisions, screen.id, state.id);
+      return found && earlier.has(found) ? [{ screen: screen.id, state: state.id, version: found.version }] : [];
+    }),
+  );
+}
 
 function usePlans(workspace: Workspace, pairs: [string, Set<string> | null][]) {
   const { project, version, design } = workspace;
@@ -159,29 +172,29 @@ function sinceOf(project: string, plan: Plan) {
   return { screens, unread, settling };
 }
 
-function verdictOf(project: string, plan: Plan | undefined, screen: string): Verdict {
+function verdictOf(project: string, plan: Plan | undefined, screen: string, state: string): Verdict {
   if (!plan) return 'comparing';
   const found = plan.screens.get(screen);
   if (!found) return 'same';
-  if (found.changed || [...plan.outright].some((place) => place.startsWith(`${screen}/`))) return 'differs';
-  const states = [...found.states.values()].map((units) => sameState(project, units));
-  if (states.includes(false)) return 'differs';
-  if (states.includes(undefined)) return 'comparing';
-  return states.includes(null) ? 'unread' : 'same';
+  if (found.reshaped || plan.outright.has(`${screen}/${state}`)) return 'differs';
+  const same = sameState(project, found.states.get(state) ?? []);
+  if (same === false) return 'differs';
+  if (same === undefined) return 'comparing';
+  return same === null ? 'unread' : 'same';
 }
 
-/** The states of each screen approved earlier that differ from that version's. */
+/** The states approved earlier that differ from that version's. */
 function movedSince(
   project: string,
-  earlier: { screen: string; version: string }[],
+  earlier: { screen: string; state: string; version: string }[],
   plans: [string, Plan | undefined][],
 ) {
-  const found = new Map<string, Set<string>>();
+  const found = new Set<string>();
   for (const [at, plan] of plans) {
     const mine = earlier.filter((d) => d.version === at);
     if (!plan || mine.length === 0) continue;
     const { screens } = sinceOf(project, plan);
-    for (const { screen } of mine) found.set(screen, screens.get(screen) ?? new Set());
+    for (const { screen, state } of mine) if (screens.get(screen)?.has(state)) found.add(`${screen}/${state}`);
   }
   return found;
 }
@@ -203,7 +216,9 @@ export function useChanged(workspace: Workspace): Changed {
   // Every state is gone through, so only when what is known of them may have changed.
   return useMemo(() => {
     const planFor = (at: string) => plans.find(([id]) => id === at)?.[1];
-    const approvals = new Map(earlier.map((d) => [d.screen, verdictOf(project, planFor(d.version), d.screen)]));
+    const approvals = new Map(
+      earlier.map((d) => [`${d.screen}/${d.state}`, verdictOf(project, planFor(d.version), d.screen, d.state)]),
+    );
     const moved = movedSince(project, earlier, plans);
     if (previous === undefined) return { since: undefined, approvals, moved };
     const plan = planFor(previous);

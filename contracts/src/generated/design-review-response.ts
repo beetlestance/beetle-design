@@ -7,7 +7,7 @@ export const designReviewResponseSchema = {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://raw.githubusercontent.com/beetlestance/beetle-design/main/contracts/schemas/design-review-response.schema.json",
   "title": "DesignReviewResponse",
-  "description": "A design’s comments (oldest first), decisions and sorted content breaks, the status of each screen, the comments whose place is not in the head version, and each actor they name as a display name and kind. Never an email.",
+  "description": "A design’s comments (oldest first), decisions and sorted content breaks, the status of each screen and state, the comments whose place is not in the head version, and each actor they name as a display name and kind. Never an email.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -15,10 +15,12 @@ export const designReviewResponseSchema = {
     "decisions",
     "sorted",
     "statuses",
+    "stateStatuses",
     "gone",
     "you",
     "people",
-    "lapsed"
+    "lapsed",
+    "lapsedStates"
   ],
   "properties": {
     "comments": {
@@ -239,6 +241,11 @@ export const designReviewResponseSchema = {
             "type": "string",
             "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"
           },
+          "state": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{0,39}$",
+            "description": "The one state decided; without it, the whole screen: the states it had at the version."
+          },
           "decision": {
             "enum": [
               "approved",
@@ -386,7 +393,7 @@ export const designReviewResponseSchema = {
     "statuses": {
       "type": "object",
       "maxProperties": 1000,
-      "description": "By screen id, for the screens of the head version: approved, changes (requested), fixed (check it) or undecided.",
+      "description": "By screen id, for the screens of the head version: approved (every state is), changes (requested), fixed (check it) or undecided.",
       "propertyNames": {
         "type": "string",
         "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"
@@ -398,6 +405,31 @@ export const designReviewResponseSchema = {
           "fixed",
           "undecided"
         ]
+      }
+    },
+    "stateStatuses": {
+      "type": "object",
+      "maxProperties": 1000,
+      "description": "By screen id and then state id: each state's status, from its own decision and comments.",
+      "propertyNames": {
+        "type": "string",
+        "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "maxProperties": 100,
+        "propertyNames": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"
+        },
+        "additionalProperties": {
+          "enum": [
+            "approved",
+            "changes",
+            "fixed",
+            "undecided"
+          ]
+        }
       }
     },
     "gone": {
@@ -467,7 +499,19 @@ export const designReviewResponseSchema = {
       "items": {
         "type": "string"
       },
-      "description": "The screens approved at an earlier version that look different now, or are not yet known to look the same: their approval does not carry."
+      "description": "The screens with a state in lapsedStates."
+    },
+    "lapsedStates": {
+      "type": "object",
+      "maxProperties": 1000,
+      "description": "By screen id, the states approved at an earlier version that look different now, or are not yet known to look the same: their approval does not carry.",
+      "additionalProperties": {
+        "type": "array",
+        "maxItems": 100,
+        "items": {
+          "type": "string"
+        }
+      }
     }
   }
 } as const;
