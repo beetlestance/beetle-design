@@ -25,7 +25,7 @@ React Router 7, TanStack Query 5, Geist from `@fontsource-variable/geist`. No No
   Subfolders: `matrix/` (windowed grid: `windowing.ts`, `filters.ts`, `scale.ts`,
   `magnify.ts`), `lists/` (Coverage, Findings), `compare/` (`link.ts`, `data.ts`,
   `matching.ts`, `modes.ts`, `useComparing.ts`), `export/`, `help/`. `Guide.tsx` is the
-  first-use guide; hover labels go through `tip()` and `components/HoverLabel.tsx`; icons in
+  first-use guide; every menu is `components/Menu.tsx`; hover labels go through `tip()` and `components/HoverLabel.tsx`; icons in
   `components/Icon.tsx`.
 - Design or Implementation (`features/sides`): `context.tsx` (both sides of the route's project and
   how they pair), `pairing.ts` (pure), `links.ts` (the same place on the other side), `data.ts` (the

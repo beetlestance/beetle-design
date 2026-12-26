@@ -3,6 +3,18 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
+## Unreleased
+
+Every menu looks and works the same.
+
+- One menu everywhere: a small heading, one line a row, the chosen one filled with a tick, anything
+  extra on hover. Menus open below the top bar, above the bottom bar and beside the left panel, and
+  stay inside the window.
+- Arrow keys, Home, End, typing a first letter, Escape and Tab work in all of them.
+- In the left panel, Theme and Content are plain rows that open to the side. Theme is not shown when
+  a project has only one. **Break UI** is one row that opens its choices beside the menu.
+- Longer descriptions (role help, version notes, Show labels) are now hover labels.
+
 ## 0.35.5
 
 An older version of a design says that it is one.

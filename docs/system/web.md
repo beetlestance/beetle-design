@@ -53,10 +53,20 @@ Pieces every screen uses, so a screen only arranges them.
   weights, spacing (`--space-2` to `48`), radii and the edges (`--edge-quiet`, `-strong`,
   `-field`, `-menu`). A thing has a border or a fill, not both; only floating things cast a shadow.
 - `styles/controls.css`: buttons (`.btn`, filled, at most one a view; `.ghost`, `.plain`,
-  `.danger`), `.icon-btn`, `.tab`, `.seg` (`.tray`), chips, fields, menus, badges, status marks and
+  `.danger`), `.icon-btn`, `.tab`, `.seg` (`.tray`), chips, fields, badges, status marks and
   the one selected style (tint, inset outline, heavier weight).
 - `styles/frame.css`: the two top pills (`.rv-path`, `.rv-bar` with `.rv-tabs`, `.rv-loop`,
   `.rv-end`), side panel frames, the bottom bar and the dialog.
+- `components/Menu.tsx` with `styles/menu.css`: the one menu; a screen only says what its rows are.
+  A button (`MenuButton`) opens a card (`MenuCard.tsx`) with a grey heading and one-line rows:
+  action, link, choice (the chosen one filled and ticked), switch, or one that opens a second card
+  beside it (▸: hover, press or →; ← or Escape goes back). Status is grey at the right; what else
+  there is to say, and why a row is off, is its hover label. A card stands below its button (top
+  bar), above it (bottom bar) or beside the left panel (`menuPlace.ts`), stays in the window,
+  scrolls inside when long, and is drawn in the browser's top layer so nothing cuts it off. Enter,
+  Space or ↓ open on the chosen or first row, ↑ on the last; ↑ ↓ Home End and a letter move; Escape
+  closes back on the button, Tab or a press elsewhere closes. `components/PanelChoice.tsx` is the
+  left panel's flat row (Theme, Content).
 - `components/ViewDock.tsx`: the bottom bar of every review screen. A screen gives its controls by
   group and the bar keeps one order: panel, look, size, zoom, surround, view, compare, play, note.
 - A dialog is at most 640 px high. Its one long list takes `.dialog-list`, or is a `DialogList`
@@ -126,8 +136,8 @@ revision unless named, one case at a time. Nginx serves `index.html` for any pat
 - **Versions**: revisions are named v1, v2, … in the order they were uploaded (`revisions.ts`),
   on every screenshot screen; the bundle's label (a commit, or other words) is in the version's
   menu and hover label. The name in the path (`VersionPicker.tsx`; the "⋯" menu on a phone) opens
-  **Implementation versions**: each with its commit or label, the design version it was built from
-  and its date; choosing an older one opens it (`revision=`); **Compare v2 with v1** at the end. A
+  **Implementation versions**: each with its date, and on its hover label its commit or label and
+  the design version it was built from; choosing an older one opens it (`revision=`); **Compare v2 with v1** at the end. A
   revision older than the first 50 keeps its label until the list is read that far.
 - **Stage**: the shot beside its board or other skin, at Fit, Width, 1:1 or zoomed 10–800 %
   (pinch or Ctrl/⌘ + wheel around the pointer, not stored), on the chosen surround; images
@@ -135,10 +145,10 @@ revision unless named, one case at a time. Nginx serves `index.html` for any pat
 - **Top**: the path (home icon, project, version, while comparing **vs v1**, screen) and one pill (side
   panel and screens; the review loop: comments, findings, previous, place among all states, next,
   Approve; theme and Help).
-- **Side panel** (`ScreenPanel.tsx`): theme menu, **All** / **Needs you** (`l`), screens (the
+- **Side panel** (`ScreenPanel.tsx`): the theme row (none where the project has one theme), **All** / **Needs you** (`l`), screens (the
   design's where there is one, else from case ids; `screens.ts`) with their states, each with a
   status mark and open count; a line for comments on screens that are gone; **Export comments**.
-  On a narrow window it is a sheet. It stays, Theme menu and all, while comparing with the design.
+  On a narrow window it is a sheet. It stays, theme row and all, while comparing with the design.
 - **Comments** say "from v1" when made on an earlier version, then who and when. A line is added
   only when the screenshot is gone, or a fix did not change it.
 - **Right panel** (`t`, `h`; open on a wide window, closed while comparing with a revision or the design): **Comments** (status line with **Undo**,
@@ -182,11 +192,10 @@ At 760 px and under (`styles/narrow.css`; wide windows are unchanged, see the
 [design reference](../design/README.md)):
 
 - **Top bar**: one pill, home / case (the project where no case is open), with a "⋯" button
-  (`MoreMenu.tsx`). Its menu holds the project and revision, **Compare with a revision**
-  (swaps the menu for the earlier revisions), the screens, a Dark/Light switch, **Guide**,
+  (`MoreMenu.tsx`). Its menu holds the project and revision, **Compare with**
+  (▸, the earlier revisions), **Screens** ▸, **Theme** ▸, **Guide**,
   **Keyboard shortcuts** and the **Show labels** switch (the same `beetle-design.labels` setting as
-  in the Help menu; the menu stays open as it is flipped). It is a menu button like Compare with: Enter, Space or ↓ open
-  it, ↑ ↓ Home End move, Escape closes it back on the button. The screens pill is hidden, so the
+  in the Help menu; the menu stays open as it is chosen). It is the shared menu. The screens pill is hidden, so the
   guide's screens step points at the "⋯" button instead ("Screens are in this menu") and its
   card sits at the end of the bar.
 - **Review loop**: its own pill beside the bar from 561 px; its own full-width row at 560 px and
@@ -292,7 +301,7 @@ Review. The link carries `version`, `profile`, `content`, `skin`, `vp`, `at` and
   stands, its open comments and whether it does not load. Below 1240 px the counts above the grid
   are the screens and states alone.
 - **Review** (`/design/screens/{screen}?state=&run=1`): at the left (`s`; `components/ScreenTree`)
-  Theme and Content ([below](#content-and-conditions)), chips **All** and **Needs you** (only the
+  the theme and content rows ([below](#content-and-conditions)), chips **All** and **Needs you** (only the
   states with changes requested or a fix to check, under each such screen), and
   every screen with its states, status marks and open comment counts. Previous and next go through
   every state of every screen. Every state of an approved screen is marked approved, with its open
@@ -500,8 +509,8 @@ sorted break keep the name.
 ### Content and conditions
 
 Every live screen in the design's Review and in a direction's can be looked at with other content.
-The side panel's **Content** menu (`breakUi/ContentSelect.tsx`) has the design's profiles, then
-**Worst case**, **Empty**, **One** and **Many** (`?content=worst|empty|one|many`), made from the
+The side panel's content row (`breakUi/ContentSelect.tsx`) opens **Content**: the design's
+profiles, then **Break UI** ▸ with **Worst case**, **Empty**, **One** and **Many** (`?content=worst|empty|one|many`), made from the
 chosen profile's fixture ([sets](designs.md#content-kinds-and-sets)) without running anything.
 `profile` stays the design's own. The caption names the set.
 
