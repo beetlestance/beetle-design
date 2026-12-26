@@ -20,6 +20,14 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
   skip a clean text scan and share a page with Break UI for matching measurements.
 - Review can reuse previously rendered sides of a comparison across tabs in the same browser.
 - Opening another version can reuse unchanged files already available in the tab.
+- An open page no longer asks for the list of uploads every 2 seconds for as long as an unfinished
+  upload exists. It asks that often only on Home or for this tab's own upload, and once a minute when
+  nothing has moved for three minutes.
+- Saving no longer costs a second request: the page asks for its session check token once.
+- Opening a project again no longer downloads its screenshots' revision when it has not changed.
+- The Matrix tools bar is as tall as what is in it, with no empty second row.
+- An open screenshot review no longer downloads the whole review every 30 seconds while it has not
+  changed.
 
 ## 0.62.0
 

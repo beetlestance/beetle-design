@@ -21,6 +21,8 @@ and `you` (the actor reading); none of the three is stored.
 
 - `ETag` is `"v<version>"`. `PUT` needs `If-Match`: missing 428 `precondition_required`,
   malformed 400, another version 409 `review_changed` (checked in the `UPDATE`).
+- `GET` with `If-None-Match` of that `ETag` answers 304, so an open page's question every 30 s
+  downloads nothing. The answer stays `no-store`: it says who is reading, so no cache keeps it.
 - A new comment or decision on a version whose [pictures were cleared](services.md#old-screenshots)
   is 409 `pictures_cleared` (checked in the write's transaction). Changes to what is there,
   resolving included, and withdrawing a decision are accepted.

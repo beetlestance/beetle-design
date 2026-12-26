@@ -7,6 +7,7 @@ import { auditOf } from '../../application/access-deps.js';
 import { asAnswered, readReview, writeReview, type ReviewDeps, type ReviewWrite } from '../../application/review.js';
 import { etagOf, reviewLimits, type StoredReview } from '../../domain/review.js';
 import type { Outcome } from '../../domain/upload.js';
+import { holds } from './holds.js';
 import { projectPathPattern, revisionIdPattern } from './params.js';
 import { writerOf } from './writer.js';
 import type { Caller } from './session/index.js';
@@ -52,7 +53,13 @@ export function reviewRoutes(app: FastifyInstance, deps: ReviewDeps, session: Se
     scope.get<{ Params: Params }>(path, async (request, reply) => {
       if (badParams(request.params)) return paramsRefused(reply);
       const { actor } = session.callerOf(request);
-      return answer(reply, deps, actor, await readReview(deps, request.params.project, request.params.revision));
+      const read = await readReview(deps, request.params.project, request.params.revision);
+      // For an open page that asks every 30 s with the tag of its copy. The answer stays
+      // `no-store`: it says who is reading, which the version does not, so a browser's cache would
+      // hand one account's answer to the next.
+      const tag = read.ok ? etagOf(read.value.version) : undefined;
+      if (tag && holds(request.headers['if-none-match'], tag)) return reply.header('ETag', tag).code(304).send();
+      return answer(reply, deps, actor, read);
     });
 
     scope.put<{ Params: Params }>(path, { bodyLimit: reviewLimits.bytes }, async (request, reply) => {

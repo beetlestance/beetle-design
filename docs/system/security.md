@@ -23,7 +23,9 @@ Sessions, sign-in, roles, MCP sign-in and the supply chain. Code: `backend/src/a
   (`HttpOnly`, `SameSite=Strict`, `Path=/api/`, `Secure` on HTTPS, 8 hours). Only its SHA-256
   is stored; the CSRF token is derived from it.
 - **Writes** need `X-CSRF-Token` and the exact `Origin`; any `Sec-Fetch-Site` other than
-  `same-origin` is refused; a cookie sent twice is ignored.
+  `same-origin` is refused; a cookie sent twice is ignored. The page keeps the CSRF token in
+  memory only and asks for it once; a write refused `csrf_invalid` (another session replaced
+  this one), or `session_required` on loopback, asks again and is sent once more (`app/api.ts`).
 - **Access**: `BEETLE_DESIGN_ACCESS=local` (default) needs a loopback origin and bind;
   `network` needs an HTTPS origin and OIDC, and accepts browser sessions through OIDC only.
 - **Rate limit**: 10 exchanges or sign-in starts per minute per address

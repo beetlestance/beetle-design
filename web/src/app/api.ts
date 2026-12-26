@@ -80,20 +80,27 @@ export async function startSession(): Promise<SessionResponse> {
     body: '{}',
   });
   if (!response.ok) throw failure(response, body);
-  return checked(body, checkSessionResponse);
+  const session = checked(body, checkSessionResponse);
+  kept = Promise.resolve(session.csrf);
+  return session;
 }
 
 /** GETs one /api/v1 path, starting a session on loopback and asking once more when there is none. */
-async function getWithSession(path: string, signal?: AbortSignal): Promise<{ response: Response; body: unknown }> {
-  let answer = await call(path, { signal: signal ?? null });
+async function getWithSession(
+  path: string,
+  signal?: AbortSignal,
+  held?: string,
+): Promise<{ response: Response; body: unknown }> {
+  const init = { signal: signal ?? null, ...(held && { headers: { 'if-none-match': held } }) };
+  let answer = await call(path, init);
   if (answer.response.status === 401 && isError(answer.body).ok) {
     const code = (answer.body as { error: string }).error;
     if (code === 'session_required') {
       await startSession();
-      answer = await call(path, { signal: signal ?? null });
+      answer = await call(path, init);
     }
   }
-  if (!answer.response.ok) throw failure(answer.response, answer.body);
+  if (!answer.response.ok && !(held && answer.response.status === 304)) throw failure(answer.response, answer.body);
   return answer;
 }
 
@@ -134,8 +141,20 @@ export async function getTagged<T>(path: string, check: Check<T>): Promise<Tagge
   return { value: checked(body, check), etag: etagOf(response) };
 }
 
-/** The CSRF token of this browser's session, starting one on loopback if there is none. */
-export async function csrfToken(): Promise<string> {
+/** Like `getTagged` for one who holds the copy tagged `etag`: undefined while that is still the
+    installation's, and nothing is downloaded. */
+export async function getChanged<T>(path: string, check: Check<T>, etag?: string): Promise<Tagged<T> | undefined> {
+  const { response, body } = await getWithSession(path, undefined, etag);
+  if (response.status === 304) return undefined;
+  return { value: checked(body, check), etag: etagOf(response) };
+}
+
+/** This page's copy of the session's CSRF token, in memory only; undefined until it is asked for. */
+let kept: Promise<string> | undefined;
+/** Tokens the installation has refused: a long task may still hold one. */
+const refused = new Set<string>();
+
+async function askToken(): Promise<string> {
   const answer = await call('/session');
   const parsed = isError(answer.body);
   if (answer.response.status === 401 && parsed.ok && parsed.value.error === 'session_required')
@@ -144,12 +163,49 @@ export async function csrfToken(): Promise<string> {
   return checked(answer.body, checkSessionResponse).csrf;
 }
 
+/** The CSRF token of this browser's session, asked for once a page; on loopback a session starts
+    if there is none. */
+export function csrfToken(): Promise<string> {
+  if (kept) return kept;
+  const asked = askToken().catch((error: unknown) => {
+    kept = undefined;
+    throw error;
+  });
+  kept = asked;
+  return asked;
+}
+
+/** The answers that say the token sent no longer goes with this browser's session: another session
+    replaced it (another account signed in), or, on loopback, there is none any more. Neither write
+    was carried out. */
+function tokenRefused({ response, body }: { response: Response; body: unknown }): boolean {
+  const parsed = isError(body);
+  if (!parsed.ok) return false;
+  const { error } = parsed.value;
+  return (
+    (response.status === 403 && error === 'csrf_invalid') || (response.status === 401 && error === 'session_required')
+  );
+}
+
+/** One write with the session's CSRF token. Refused for the token, it asks for the current one and
+    sends the same request once more; `held` is a token the caller asked for earlier. */
+async function signed(path: string, init: RequestInit, held?: string) {
+  const send = (csrf: string) => call(path, { ...init, headers: { ...init.headers, 'x-csrf-token': csrf } });
+  const asked = held === undefined || refused.has(held) ? csrfToken() : undefined;
+  const token = asked ? await asked : (held as string);
+  const answer = await send(token);
+  if (!tokenRefused(answer)) return answer;
+  refused.add(token);
+  // Forgotten once: writes refused together share the one that is asked next.
+  if (kept && (await kept) === token) kept = undefined;
+  return send(await csrfToken());
+}
+
 /** PUTs a JSON body with the session's CSRF token and `If-Match`; the answer is checked like a GET's. */
 export async function putTagged<T>(path: string, value: unknown, etag: string, check: Check<T>): Promise<Tagged<T>> {
-  const csrf = await csrfToken();
-  const { response, body } = await call(path, {
+  const { response, body } = await signed(path, {
     method: 'PUT',
-    headers: { 'content-type': 'application/json', 'x-csrf-token': csrf, 'if-match': etag },
+    headers: { 'content-type': 'application/json', 'if-match': etag },
     body: JSON.stringify(value),
   });
   if (!response.ok) throw failure(response, body);
@@ -158,8 +214,7 @@ export async function putTagged<T>(path: string, value: unknown, etag: string, c
 
 /** DELETEs one /api/v1 path with the session's CSRF token; anything but 204 is an ApiError. */
 export async function deletePath(path: string): Promise<void> {
-  const csrf = await csrfToken();
-  const { response, body } = await call(path, { method: 'DELETE', headers: { 'x-csrf-token': csrf } });
+  const { response, body } = await signed(path, { method: 'DELETE' });
   if (response.status !== 204) throw failure(response, body);
 }
 
@@ -167,7 +222,7 @@ export async function deletePath(path: string): Promise<void> {
     the contract; any status but 2xx is an ApiError. */
 export async function write<T>(path: string, init: RequestInit & { csrf: string }, check: Check<T>): Promise<T> {
   const { csrf, ...rest } = init;
-  const { response, body } = await call(path, { ...rest, headers: { ...rest.headers, 'x-csrf-token': csrf } });
+  const { response, body } = await signed(path, rest, csrf);
   if (!response.ok) throw failure(response, body);
   return checked(body, check);
 }
@@ -175,10 +230,9 @@ export async function write<T>(path: string, init: RequestInit & { csrf: string 
 /** A write with a JSON body and the session's CSRF token, where the page does not read the answer
     (it reads the list again); any status but 2xx is an ApiError. */
 export async function sendJson(method: 'POST' | 'PATCH' | 'PUT', path: string, value: unknown): Promise<void> {
-  const csrf = await csrfToken();
-  const { response, body } = await call(path, {
+  const { response, body } = await signed(path, {
     method,
-    headers: { 'content-type': 'application/json', 'x-csrf-token': csrf },
+    headers: { 'content-type': 'application/json' },
     body: JSON.stringify(value),
   });
   if (!response.ok) throw failure(response, body);
