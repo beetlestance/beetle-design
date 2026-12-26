@@ -69,6 +69,7 @@ function InstallationRole({ member, owner, actions }: Props) {
       {owner ? (
         <Picker
           label={`Installation role of ${memberLabel(member)}`}
+          heading="Role"
           value={member.installation ?? 'none'}
           options={roles}
           onPick={(role, opener) => actions.role(member, role === 'admin', opener)}

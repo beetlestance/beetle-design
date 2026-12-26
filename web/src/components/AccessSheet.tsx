@@ -4,7 +4,8 @@ import { tip } from './HoverLabel.js';
 
 interface Props {
   title: string;
-  confirm: string;
+  /** Left out where nothing can be done: the dialog says why, and only closes. */
+  confirm?: string | undefined;
   busy: boolean;
   /** The fields are not filled in yet: nothing to confirm. */
   incomplete?: boolean;
@@ -56,11 +57,13 @@ export function AccessSheet(props: Props) {
         )}
         <div className="dialog-foot">
           <button type="button" className="btn ghost" onClick={() => !props.busy && props.onClose()}>
-            Cancel
+            {props.confirm === undefined ? 'Close' : 'Cancel'}
           </button>
-          <button type="submit" className="btn primary" aria-disabled={props.busy || !!props.incomplete}>
-            {props.confirm}
-          </button>
+          {props.confirm !== undefined && (
+            <button type="submit" className="btn primary" aria-disabled={props.busy || !!props.incomplete}>
+              {props.confirm}
+            </button>
+          )}
         </div>
       </form>
     </Dialog>
