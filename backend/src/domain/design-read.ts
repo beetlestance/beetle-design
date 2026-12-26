@@ -3,6 +3,7 @@
 import type { DesignOutlineResponse } from '@beetle-design/contracts';
 import { textKeyOf } from '@beetle-design/contracts/attributes';
 import { elementsOf, signatureOf, type Element } from './design-html.js';
+import { flowsOf } from './links.js';
 import { motionsOf } from './motions.js';
 import { unheldStyles } from './unheld-styles.js';
 
@@ -25,6 +26,8 @@ function summary(el: Element): Summary {
     ['data', el.tag === 'bd-use' ? el.attrs.get('data') : undefined, 200],
     ['slot', el.tag === 'bd-slot' ? el.attrs.get('name') : undefined, 40],
     ['opens', el.attrs.get('data-opens'), 300],
+    ['go', el.attrs.get('data-go'), 100],
+    ['move', el.attrs.get('data-move'), 100],
     ['text', el.text, 60],
   ];
   const out: Summary = { id: el.id ?? '', tag: el.tag };
@@ -78,6 +81,7 @@ export function outline(
   version: string,
   files: ReadonlyMap<string, string>,
   editing: DesignOutlineResponse['editing'],
+  flowsAt = '',
 ): DesignOutlineResponse {
   const design = rec(parse(files.get('design.json')));
   const states = rec(rec(parse(files.get('states.json'))).screens);
@@ -117,6 +121,7 @@ export function outline(
     keys: keysOf(parse(files.get('content.schema.json'))),
     motions: motionsOf(files),
     unheld: unheldStyles(files),
+    flows: flowsOf(files).map((flow) => ({ ...flow, link: `${flowsAt}/${flow.id}` })),
     editing,
   };
 }

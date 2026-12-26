@@ -130,6 +130,9 @@ const usesIn = ({ path, css, line, own }: Sheet): Use[] =>
       ),
   );
 
+/** The motions styles/motion.css names. */
+export const motionNames = (files: Files): string[] => [...new Set(namesDefined(files.get(MOTIONS_FILE) ?? ''))];
+
 const allUses = (sheets: readonly Sheet[]) => sheets.filter((s) => s.uses).flatMap(usesIn);
 
 /** A name nothing defines. A design without styles/motion.css is judged only in its components' own
@@ -180,7 +183,7 @@ const MOTIONS_MAX = 100;
 
 /** The motions styles/motion.css names, with where each is used and at what speeds. */
 export function motionsOf(files: Files): Motion[] {
-  const names = [...new Set(namesDefined(files.get(MOTIONS_FILE) ?? ''))].slice(0, MOTIONS_MAX);
+  const names = motionNames(files).slice(0, MOTIONS_MAX);
   const uses = allUses(sheetsOf(files));
   const tokens = tokenNames(files);
   return names.map((name) => ({

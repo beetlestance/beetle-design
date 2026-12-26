@@ -82,6 +82,17 @@ ${view}
 \`\`\`
 `;
 
+/** The ways through the screens worth playing, with the address preview.html shows their start at. */
+function flowsPart({ flows = [] }: HandoffData): string {
+  if (flows.length === 0) return '';
+  const rows = flows.map(({ name, start }) => {
+    const [screen = '', state] = start.split('.');
+    const at = `preview.html#screen=${screen}${state === undefined ? '' : `&state=${state}`}`;
+    return `- ${cell(name)}: starts at ${code(start)}, \`${at}\``;
+  });
+  return `## Flows\n\nPresses lead from screen to screen; \`preview.html\` follows them. These are the ways through:\n\n${rows.join('\n')}\n`;
+}
+
 const filesPart = ({ skins, profiles }: HandoffData) => `## What is here
 
 | Path | Use it for |
@@ -115,6 +126,10 @@ const markup = `## Read the markup
 | \`data-v="profile.name"\` | Fill an input with this field |
 | \`data-bind-done="done"\` | Set \`data-done\` to true or false from this field; any name can follow \`data-bind-\` |
 | \`data-opens="mn"\` | Pressing it opens the element with \`data-id="mn"\`, which then has \`data-open\`. Pressing it again, pressing outside or Escape closes it |
+| \`data-go="task-detail"\` or \`"inbox.menu-open"\` | Pressing it goes to that screen, in that state |
+| \`data-go="back"\` | Pressing it goes back to the last place |
+| \`data-go="prop:to"\` | Goes where the \`to\` attribute of the \`bd-use\` says |
+| \`data-move="slide-in"\` | The screen it goes to arrives with that motion of \`styles/motion.css\` (design.json's \`move\` where none is named) |
 | \`data-tone="warn"\` | The element shows this status, in that tone's tokens |
 | \`data-id\` | A name for one element, used by states and comments. An element of a component is named on a screen by its use's id and its own, such as \`m1/title\` |
 
@@ -222,6 +237,7 @@ export function readmeOf(data: HandoffData, name: string): string {
     seePart(data),
     filesPart(data),
     markup,
+    flowsPart(data),
     motionsPart(data),
     notesPart(data),
     limitsPart(data),

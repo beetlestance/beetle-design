@@ -1,6 +1,7 @@
 /* A handoff (D6): one named version of a design for whoever builds it, as `handoff.json` says it.
    People approve a screen at a version, so each screen says whether that approval still holds here.
    Pure: the caller reads the version, the versions approved, the decisions and the comments. */
+import { targetOf } from '@beetle-design/contracts/links';
 import {
   fingerprint,
   type DesignComment,
@@ -12,6 +13,7 @@ import {
 } from '@beetle-design/contracts';
 import { fieldSchema, onScreen, spotOf } from './design-review.js';
 import { notesOf } from './handoff-notes.js';
+import { flowsOf } from './links.js';
 import { changedFor, partsOf, whyNotLoading, type Files, type Parts } from './handoff-parts.js';
 import { motionsOf } from './motions.js';
 import { isOwnProjectId } from './project.js';
@@ -194,6 +196,7 @@ export function handoffOf(source: HandoffSource): HandoffParts {
       knownLimits: limitsOf(source, ids),
       notes: notesOf(source.files, included),
       motions: motionsOf(source.files),
+      flows: flowsOf(source.files).filter((flow) => ids.has(targetOf(flow.start)?.screen ?? '')),
       ...commentsOf(source, ids),
     },
   };

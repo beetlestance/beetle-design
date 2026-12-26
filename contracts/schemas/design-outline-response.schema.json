@@ -121,6 +121,12 @@
                   "maxLength": 40,
                   "description": "The slot a bd-slot names."
                 },
+                "go": {
+                  "type": "string",
+                  "maxLength": 100,
+                  "description": "Where a press goes: a screen, screen.state, back, or prop:name."
+                },
+                "move": { "type": "string", "maxLength": 100 },
                 "opens": {
                   "type": "string",
                   "maxLength": 300,
@@ -202,6 +208,12 @@
                   "maxLength": 40,
                   "description": "The slot a bd-slot names."
                 },
+                "go": {
+                  "type": "string",
+                  "maxLength": 100,
+                  "description": "Where a press goes: a screen, screen.state, back, or prop:name."
+                },
+                "move": { "type": "string", "maxLength": 100 },
                 "opens": {
                   "type": "string",
                   "maxLength": 300,
@@ -300,6 +312,25 @@
         }
       },
       "description": "The motions styles/motion.css names, and the rules that use each."
+    },
+    "flows": {
+      "type": "array",
+      "maxItems": 50,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "name", "start", "link"],
+        "properties": {
+          "id": { "type": "string" },
+          "name": { "type": "string" },
+          "start": { "type": "string", "description": "A screen, or screen.state." },
+          "link": {
+            "type": "string",
+            "description": "The address that plays it, also on a phone; signing in is needed."
+          }
+        }
+      },
+      "description": "The flows of flows.json."
     },
     "unheld": {
       "type": "array",

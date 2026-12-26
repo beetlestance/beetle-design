@@ -75,6 +75,11 @@ export const designFileSchema = {
         "$ref": "#/$defs/choice"
       }
     },
+    "move": {
+      "type": "string",
+      "pattern": "^-?[A-Za-z_][A-Za-z0-9_-]{0,63}$",
+      "description": "The motion of styles/motion.css a screen arrives with in Play, where a link names none."
+    },
     "rtl": {
       "type": "boolean",
       "description": "The design supports right-to-left languages, so screens are checked that way too."
