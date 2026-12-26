@@ -2,6 +2,7 @@
    another in one hidden frame. A version never changes, so its results are kept for the page's life. */
 import { useCallback, useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
 import { LiveFrame, type FrameResult } from './LiveFrame.js';
+import { sameDrawing } from './sharing.js';
 import { drawingOf, type Design, type ScreenDef, type StateDef } from './model.js';
 
 export interface Combination {
@@ -52,19 +53,21 @@ function Probe({ design, combo }: { design: Design; combo: Combination }) {
       }),
     [design, combo],
   );
-  const look = useMemo(() => (drawing.ok ? JSON.stringify(drawing.payload) : ''), [drawing]);
-  const last = useRef<{ look: string; result: FrameResult }>(undefined);
+  const payload = drawing.ok ? drawing.payload : undefined;
+  const last = useRef<{ payload: typeof payload; result: FrameResult }>(undefined);
   const done = useCallback(
     (result: FrameResult) => {
-      last.current = { look, result };
+      last.current = { payload, result };
       record(design.versionId, combo.key, result);
     },
-    [design.versionId, combo.key, look],
+    [design.versionId, combo.key, payload],
   );
   // The frame does not draw what it already shows again, so the same page has the same answer.
   useEffect(() => {
-    if (look && last.current?.look === look) done(last.current.result);
-  }, [look, done]);
+    const known = last.current;
+    if (payload && known?.payload && payload.open === known.payload.open && sameDrawing(known.payload, payload))
+      done(known.result);
+  }, [payload, done]);
   if (!drawing.ok) return <Refused reason={drawing.reason} onResult={done} />;
   return (
     <LiveFrame

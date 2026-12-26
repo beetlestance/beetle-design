@@ -272,7 +272,7 @@ Review. The link carries `version`, `profile`, `content`, `skin`, `vp`, `at` and
   viewports' shapes, and below 1240 px each skin takes a line; **Crop** or **Whole** says how a page
   stands in its cell, and the magnifier (`z`, ⌥) shows one cell's page at its own size. Zoomed, each
   cell has its viewport's shape and the grid scrolls. A cell is drawn when it is on screen or within 240 px above or below, and stays
-  drawn after it leaves: up to 90 cells away from the screen, or 30 at 760 px and under or on a
+  drawn after it leaves: up to 40 cells away from the screen, or 30 at 760 px and under or on a
   touch-only device (`pointer: coarse`), chosen when the Matrix opens; those gone longest are let go
   first (`kept.ts`; each is a page in memory). A tab hidden for 5 minutes lets go of all of them (on
   return, if its timer did not run); cells on or near the screen stay. Another profile or version draws a cell again only when it
@@ -419,6 +419,17 @@ A `load` carries the screen, its content and what is opened. Styles, components,
 with the first `load` of a design version under a number (`shared`), and later loads name the number
 (`features/design/sharing.ts`). A frame that does not hold it, because its page is new, draws nothing,
 answers `unshared` and is sent them again. The frame parses its styles again only when they change.
+
+A frame keeps its own copy of what it is sent, so one that takes no pointer (`inert`: Matrix cell,
+Home card, magnifier, Directions column, an old version's small picture, the design beside a
+screenshot, the frame that finds states that do not load) is sent only what its screen can use
+(`features/design/fitted.ts`): the components its markup places, nested ones too; the style rules
+that can apply, as written (a rule is left out only when every selector of it names a class or id
+that markup does not have; nested rules and every other at-rule stay); and the schema's defaults for
+the keys bound there. It is made once for a version's screen and draws the same page, with the same
+errors. The runtime adds no class or id to a design; if it ever does, `fitted.ts` must know it.
+Review, Compare, the checks and Break UI get the whole design. A load that draws nothing new is told
+by comparing its parts (`sameDrawing`), not by keeping it as text.
 
 When a `load` differs from the page on screen only in text a `data-k`, or a text field's `data-v`,
 shows, the frame changes that text where it is (`patch.ts`). It draws the whole page again when anything

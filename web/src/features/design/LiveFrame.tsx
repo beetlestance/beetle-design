@@ -16,7 +16,8 @@ import {
   type ToFrame,
 } from '../../../frame/protocol.js';
 import { FRAMES } from './frames.js';
-import { sharing } from './sharing.js';
+import { fitted } from './fitted.js';
+import { sameDrawing, sharing } from './sharing.js';
 import { relayPinch } from '../review/usePinch.js';
 
 const ANSWER_MS = 5000;
@@ -62,7 +63,8 @@ const silent: FrameResult = {
 interface LinkState {
   ready: boolean;
   key: number;
-  look: string;
+  /** What the frame was last asked to draw. */
+  drawn: Omit<LoadPayload, 'key'> | undefined;
   open: string | null;
 }
 
@@ -118,16 +120,13 @@ interface Heard {
 function heard(message: FromFrame, links: Links, { frame, loads, send }: Heard) {
   const { state } = links;
   if (message.type === 'ready') {
-    Object.assign(state, { ready: true, look: '' });
+    Object.assign(state, { ready: true, drawn: undefined });
     loads.forget();
     send();
   } else if (message.type === 'wheel' || message.type === 'gesture') relayPinch(frame, message);
   else if (message.type === 'unshared') loads.again(message.key);
   else if (isAnswer(message) && message.key === state.key) answered(message, links);
 }
-
-/** What the frame shows apart from the open element, which Run mode changes by itself. */
-const lookOf = (payload: Omit<LoadPayload, 'key'>) => JSON.stringify({ ...payload, open: null });
 
 /** Posts to the frame, and keeps what it has been sent (sharing.ts). */
 function useSender(frame: RefObject<HTMLIFrameElement | null>) {
@@ -139,7 +138,7 @@ function useSender(frame: RefObject<HTMLIFrameElement | null>) {
 function useFrameLink(props: LiveFrameProps) {
   const frame = useRef<HTMLIFrameElement>(null);
   const latest = useRef(props);
-  const link = useRef({ ready: false, key: 0, look: '', open: null as string | null });
+  const link = useRef<LinkState>({ ready: false, key: 0, drawn: undefined, open: null });
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   useLayoutEffect(() => {
@@ -169,12 +168,16 @@ function useFrameLink(props: LiveFrameProps) {
   });
 
   const send = useRef(() => {
-    const { payload, still = false } = latest.current;
+    const { payload: whole, inert, still = false } = latest.current;
     const state = link.current;
-    const look = lookOf(payload);
+    if (!state.ready) return;
+    // Thumbnails are many, and each frame keeps a copy of what it is sent.
+    const payload = inert ? fitted(whole) : whole;
     // A state Run mode reached by itself is already on screen: redrawing would lose what was typed.
-    if (!state.ready || (look === state.look && payload.open === state.open)) return;
-    Object.assign(state, { look, open: payload.open, key: state.key + 1 });
+    const same = state.drawn && payload.open === state.open && sameDrawing(state.drawn, payload);
+    state.drawn = payload;
+    if (same) return;
+    Object.assign(state, { open: payload.open, key: state.key + 1 });
     loads.load({ ...payload, still, key: state.key });
     clearTimeout(timer.current);
     timer.current = setTimeout(() => latest.current.onResult?.(silent), ANSWER_MS);
