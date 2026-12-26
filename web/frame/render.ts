@@ -77,11 +77,27 @@ export interface Read {
 /** A content key's value, as `valueOf` reads it, for patch.ts. */
 export const contentOf = (p: LoadPayload, key: string, at: At) => valueOf(p, key, at);
 
+/** What a drawing did to one element for its state, to undo and do again for another (patch.ts). */
+export interface Effect {
+  el: Element;
+  undo: () => void;
+  apply: (state: string) => void;
+}
+
+/** What a drawing did for its state and what it opened. */
+export interface ByState {
+  effects: Effect[];
+  close: () => void;
+}
+
 /** One drawing: what it draws, the elements already bound and what was read of the content. */
 interface Binding {
   p: LoadPayload;
   done: WeakSet<Element>;
   reads: Read[];
+  effects: Effect[];
+  /** Something else writes where a state does, so only a new drawing gives another state. */
+  unsure: boolean;
 }
 
 function read({ p, reads }: Binding, el: Element, how: Read['how'], key: string, at: At): unknown {
@@ -111,22 +127,45 @@ function bindFill(b: Binding, el: Element, { name, value: key }: Attr, at: At) {
   setFilled(el, name, value === '' && isBooleanAttribute(name.slice(ATTR_PREFIX.length)) ? false : value);
 }
 
+/** Puts these attributes of an element back as they are now. */
+function asWas(el: Element, names: readonly string[]): () => void {
+  const was = names.map((name) => el.getAttribute(name));
+  return () =>
+    names.forEach((name, i) => {
+      // Written first: the browser may not yet have made the attribute of what a script set, and
+      // then removing it leaves an empty one behind.
+      el.setAttribute(name, was[i] ?? '');
+      if (was[i] === null) el.removeAttribute(name);
+    });
+}
+
+/** Does `apply` for the state drawn, and notes it. */
+function byState(b: Binding, el: Element, names: readonly string[], apply: Effect['apply']) {
+  b.effects.push({ el, undo: asWas(el, names), apply });
+  apply(b.p.state ?? '');
+}
+
 /** `data-mark-busy="state:loading"` sets `data-busy="true"` in those states. */
-function bindMark({ p }: Binding, el: Element, { name, value }: Attr) {
+function bindMark(b: Binding, el: Element, { name, value }: Attr) {
   const mark = name.slice(MARK_PREFIX.length);
   const states = statesNamed(value);
   if (!states || !isMarkName(mark))
-    throw new DesignError(`${name}="${value}" in ${p.screenPath} is not a mark by state`);
-  if (states.includes(p.state ?? '')) el.setAttribute(`data-${mark}`, 'true');
+    throw new DesignError(`${name}="${value}" in ${b.p.screenPath} is not a mark by state`);
+  if (el.hasAttribute(`data-bind-${mark}`)) b.unsure = true;
+  byState(b, el, [`data-${mark}`], (state) => {
+    if (states.includes(state)) el.setAttribute(`data-${mark}`, 'true');
+  });
 }
 
 /** A list and `data-when` read no row: only the `data` around them. */
 const outOfRows = (el: Element): At => ({ scope: undefined, base: chainOf(el).join('.') });
 
 /** Shown only in the states named; the design's own `display` does not bring it back. */
-function bindStates({ p }: Binding, el: HTMLElement, states: string[]) {
-  el.hidden = !states.includes(p.state ?? '');
-  if (el.hidden) el.style.setProperty('display', 'none', 'important');
+function bindStates(b: Binding, el: HTMLElement, states: string[]) {
+  byState(b, el, ['hidden', 'style'], (state) => {
+    el.hidden = !states.includes(state);
+    if (el.hidden) el.style.setProperty('display', 'none', 'important');
+  });
 }
 
 /** `data-when="empty:<key>"` shows the element while that list is empty, `state:<id> <id>` in those
@@ -190,17 +229,28 @@ function bindList(b: Binding, list: Element) {
   b.done.add(list);
 }
 
-function bind(p: LoadPayload, root: Element, reads: Read[]) {
-  const b: Binding = { p, done: new WeakSet<Element>(), reads };
+function bind(b: Binding, root: Element) {
   for (const list of root.querySelectorAll('[data-each]')) bindList(b, list);
   bindNode(b, root);
 }
 
-function start(p: LoadPayload) {
-  if (p.open === null) return;
+/** Opens what the state opens, and answers how to close it again. */
+function start(p: LoadPayload): () => void {
+  if (p.open === null) return () => undefined;
   const el = openTarget(document.body, p.screenPath, p.open);
   if (!el) throw new DesignError(`states.json opens an element with data-id ${p.open}, and the screen has none.`);
+  const close = asWas(el, ['data-open']);
   el.setAttribute('data-open', '');
+  return close;
+}
+
+/** Shows the page drawn in another state: what the last one did is undone first. False where the
+    screen lacks what that state opens, which a drawing says. */
+export function restate(p: LoadPayload, drawn: ByState): boolean {
+  drawn.close();
+  for (let i = drawn.effects.length - 1; i >= 0; i -= 1) drawn.effects[i]?.undo();
+  for (const effect of drawn.effects) effect.apply(p.state ?? '');
+  return attempt(() => (drawn.close = start(p))) === null;
 }
 
 /** Runs one step, keeping a design's problem as its reason; anything else is a runtime fault. */
@@ -229,23 +279,27 @@ function setStyles(css: string) {
   if (style.textContent !== css) style.textContent = css;
 }
 
-/** Draws the screen in place; answers the reason it failed, or null, and what it read of the
-    content. What could be drawn before a failure stays on screen. */
-export function draw(p: LoadPayload): { reason: string | null; reads: Read[] } {
+/** Draws the screen in place; answers the reason it failed, or null, what it read of the content
+    and what it did for its state. What could be drawn before a failure stays on screen. */
+export function draw(p: LoadPayload): { reason: string | null; reads: Read[]; byState: ByState | null } {
   document.documentElement.setAttribute('data-skin', p.skin);
   setStyles(tokensCss(p.tokens) + p.css);
   keepFor(p);
   adoptStyles(p.components);
-  const reads: Read[] = [];
+  const b: Binding = { p, done: new WeakSet<Element>(), reads: [], effects: [], unsure: false };
   const root = parseBody(p.screen);
   unstamp(root);
   const drawn = attempt(() => {
     expand({ components: p.components, screenPath: p.screenPath, parse: componentBody }, root);
     for (const el of root.querySelectorAll(BANNED)) el.remove();
-    bind(p, root, reads);
+    bind(b, root);
   });
   document.body.replaceChildren(...root.childNodes);
-  return { reason: drawn ?? attempt(() => start(p)), reads };
+  let close: () => void = () => undefined;
+  const reason = drawn ?? attempt(() => (close = start(p)));
+  // What a list's own markup was bound to is not on the page.
+  const effects = b.effects.filter((effect) => effect.el.isConnected);
+  return { reason, reads: b.reads, byState: b.unsure ? null : { effects, close } };
 }
 
 export const render = (p: LoadPayload): string | null => draw(p).reason;

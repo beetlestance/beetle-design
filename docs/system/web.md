@@ -553,6 +553,12 @@ only to a design that shows by state), `data-bind-*`, a text
 inside a `select`, any other kind of field, a key that is gone. It also does so when the page is no
 longer as it was drawn (clicked, typed in, focused or scrolled) or anything on it animates.
 
+A thumbnail (`still`, with no Run mode, pin, Inspect or conditions) is the exception for state,
+what is opened and theme: with the same content, what the drawing did for its state (`data-when`,
+`data-mark-*`, what it opened) is undone and done for the other, and the skin is set, without drawing
+anew. It draws the whole page where a `data-bind-*` writes what a mark does, where the page lacks
+what the state opens, or after the page was used or scrolled.
+
 The runtime writes token custom properties, expands `<bd-use>` and fills `<bd-slot>` (`expand.ts`,
 marking each element with its component file and the `data` it reads under; a component's source is
 parsed once, for every use of it and every drawing, `parsed.ts`, which the viewer's own readers share), attaches each
