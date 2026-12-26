@@ -10,6 +10,7 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
   stays when the page goes to the first screen in the list.
 - Fixed: the side panel of a design's Review could be scrolled past its end, which moved previous and
   next to the middle over an empty area.
+- A screen of a design may have up to 200 states; it was 100.
 
 ## 0.53.0
 

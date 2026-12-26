@@ -14,7 +14,7 @@ by small operations. Code:
 | --- | --- |
 | `design.json` | Name, entry screen, skins, viewports, content profiles, and `rtl: true` when the design supports right-to-left languages, and a default [`move`](#prototype) (`design-file`) |
 | `tokens.json` | Values per skin and for every skin; `color.bg` is `--color-bg` (`design-tokens`) |
-| `states.json` | Per screen: the profiles it claims and its states; a state may open one element by `data-id` or [address](#addresses); at most 100 states a screen (`design-states`) |
+| `states.json` | Per screen: the profiles it claims and its states; a state may open one element by `data-id` or [address](#addresses); at most 200 states a screen (`design-states`) |
 | `content.schema.json` | The content keys (a JSON object) |
 | `fixtures/<profile>.json` | Content for one profile |
 | `styles/<name>.css` | Shared classes; token variables only |
