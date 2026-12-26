@@ -56,7 +56,8 @@ async function designProgressOf(deps: ListDeps, project: string) {
   const head = await deps.designs.version(project, 'head');
   const [screens, review] = await Promise.all([screenStatesOf(deps, head), deps.designReviews.read(project)]);
   const progress = { ...noProgress, screens: screens.size, comparing: 0 };
-  const stored = { decisions: await stateDecisions(deps, project, review.decisions), comments: review.comments };
+  const decided = await stateDecisions(deps, project, review.decisions);
+  const stored = { decisions: decided, comments: review.comments, parts: review.parts };
   const none = { decisions: [], lapsed: new Set<string>(), pending: new Set<string>() };
   const { decisions, lapsed, pending } = head ? await approvalsAt(deps, project, head, stored) : none;
   const holding = decisions.filter((d) => !lapsed.has(stateKey(d.screen, d.state)));

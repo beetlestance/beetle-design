@@ -3,6 +3,7 @@
    become options. An operation only a signed-in browser may use names the page that does it. */
 import {
   commentExportRequestSchema,
+  designApprovalsRequestSchema,
   designDecisionRequestSchema,
   designDirectionRequestSchema,
   designLockRequestSchema,
@@ -178,6 +179,18 @@ export const commands: readonly Command[] = [
     args: ['screen'],
     query: ['state'],
     about: 'Withdraws a decision, or with --state one state’s',
+  },
+  {
+    words: 'design approve',
+    operation: 'approveDesignParts',
+    body: designApprovalsRequestSchema,
+    about: 'Approves components (--components ["button"]) and Stylesheet pages (--pages ["colours"])',
+  },
+  {
+    words: 'design unapprove',
+    operation: 'clearDesignApprovals',
+    query: ['components', 'pages'],
+    about: 'Withdraws those approvals: --components button,chip --pages colours',
   },
   {
     words: 'design sort',

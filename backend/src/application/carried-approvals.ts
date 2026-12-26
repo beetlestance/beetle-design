@@ -53,7 +53,7 @@ type Read = ReturnType<typeof reader>;
 /* What is made of a version's files for every screen, for as long as they are held. */
 const readVersions = new WeakMap<Files, ReadVersion>();
 
-function versionOf(files: Files): ReadVersion {
+export function versionOf(files: Files): ReadVersion {
   const version = readVersions.get(files) ?? readVersion(files);
   readVersions.set(files, version);
   return version;

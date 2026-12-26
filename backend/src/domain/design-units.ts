@@ -1,0 +1,152 @@
+/* What is approved beside states: a component, and each page of the Stylesheet section
+   (docs/system/designs.md#approving-components-and-pages). Here: what each covers in a version, and a
+   version with some of them put back as another has them. Pure. */
+import { iconComponent, stylesheetPages, type DesignPartRef } from '@beetle-design/contracts';
+import { rulesOf } from './css-rules.js';
+import type { Files } from './handoff-parts.js';
+import type { Memo } from './screen-differs.js';
+
+export type PartRef = DesignPartRef;
+
+/** The token pages, each with the first segment of the names it shows. */
+const tokenPages = {
+  colours: 'color',
+  type: 'font',
+  spacing: 'space',
+  radius: 'radius',
+  shadow: 'shadow',
+  motion: 'motion',
+} as const;
+
+export const pageIds: readonly string[] = stylesheetPages;
+
+export const partKey = ({ kind, name }: PartRef): string => `${kind}/${name}`;
+
+const componentPath = /^components\/([a-z0-9][a-z0-9-]*)\.html$/;
+export const componentFile = (name: string) => `components/${name}.html`;
+
+/** `artwork` or `piece` for a component whose template says `data-piece`; undefined for one that is
+    a component. */
+export function pieceOf(files: Files, path: string, memo: Memo): 'artwork' | 'piece' | undefined {
+  const text = files.get(path);
+  const template = text === undefined ? undefined : memo.elements(text).find((el) => el.tag === 'template');
+  const said = template?.attrs.get('data-piece');
+  if (said === undefined) return undefined;
+  return said === 'artwork' ? 'artwork' : 'piece';
+}
+
+const artworkIn = (files: Files, memo: Memo) =>
+  [...files.keys()].filter((p) => componentPath.test(p) && pieceOf(files, p, memo) === 'artwork').sort();
+
+const tokenPrefix = (page: string): string | undefined =>
+  Object.hasOwn(tokenPages, page) ? tokenPages[page as keyof typeof tokenPages] : undefined;
+
+type Sets = Record<string, Record<string, string> | undefined>;
+interface TokenFile {
+  all?: Record<string, string>;
+  skins?: Sets;
+}
+
+const tokensIn = (files: Files): TokenFile => JSON.parse(files.get('tokens.json') ?? '{}') as TokenFile;
+
+const named = (set: Record<string, string> | undefined, prefix: string, own: boolean) =>
+  Object.entries(set ?? {}).filter(([name]) => (name.split('.')[0] === prefix) === own);
+
+/** The page's tokens as `name in skin` to value. */
+function tokenValues(files: Files, prefix: string): Map<string, string> {
+  const { all, skins = {} } = tokensIn(files);
+  const sets: [string, Record<string, string> | undefined][] = [['all', all], ...Object.entries(skins)];
+  return new Map(
+    sets.flatMap(([skin, set]) =>
+      named(set, prefix, true).map(([name, value]) => [`${name} (${skin})`, value] as const),
+    ),
+  );
+}
+
+const keyframes = /^@(-\w+-)?keyframes\b/i;
+
+/** The movements the Motion page shows beside its tokens. */
+const motionsIn = (files: Files): [string, string][] =>
+  [...files]
+    .filter(([path]) => path.startsWith('styles/'))
+    .flatMap(([, css]) => rulesOf(css).filter((rule) => keyframes.test(rule.selector)))
+    .map((rule) => [rule.selector, rule.body]);
+
+/** The pieces a component draws, also through other pieces, without artwork, which its page covers.
+    A component it places is approved by itself. */
+function piecesIn(files: Files, path: string, memo: Memo, found: Set<string>): Set<string> {
+  for (const el of memo.elements(files.get(path) ?? '')) {
+    const name = el.tag === 'bd-use' ? el.attrs.get('name') : undefined;
+    if (name === undefined) continue;
+    const used = componentFile(name);
+    if (found.has(used) || pieceOf(files, used, memo) !== 'piece') continue;
+    found.add(used);
+    piecesIn(files, used, memo, found);
+  }
+  return found;
+}
+
+/** What the part covers in a version, by file or token; empty when there is nothing of it there. */
+export function coverOf(files: Files, { kind, name }: PartRef, memo: Memo): Map<string, string> {
+  const paths = (list: string[]) => new Map(list.flatMap((p) => (files.has(p) ? [[p, files.get(p) ?? '']] : [])));
+  if (kind === 'component') {
+    const own = componentFile(name);
+    if (name === iconComponent || !files.has(own) || pieceOf(files, own, memo)) return new Map();
+    return paths([own, ...[...piecesIn(files, own, memo, new Set())].sort()]);
+  }
+  if (name === 'icons') return paths([componentFile(iconComponent)]);
+  if (name === 'artwork') return paths(artworkIn(files, memo));
+  const prefix = tokenPrefix(name);
+  if (prefix === undefined) return new Map();
+  const tokens = tokenValues(files, prefix);
+  if (name !== 'motion') return tokens;
+  return new Map([...tokens, ...motionsIn(files)]);
+}
+
+/** The files or tokens of the part that differ between two versions of it. */
+export function changedBetween(before: Map<string, string>, after: Map<string, string>): string[] {
+  const keys = new Set([...before.keys(), ...after.keys()]);
+  return [...keys].filter((key) => before.get(key) !== after.get(key)).sort();
+}
+
+/** Everything a version could have approved. */
+export function partsIn(files: Files, memo: Memo): PartRef[] {
+  const components = [...files.keys()]
+    .flatMap((path) => componentPath.exec(path)?.[1] ?? [])
+    .sort()
+    .map((name) => ({ kind: 'component' as const, name }));
+  const pages = pageIds.map((name) => ({ kind: 'page' as const, name }));
+  return [...components, ...pages].filter((ref) => coverOf(files, ref, memo).size > 0);
+}
+
+/** The part's files, to be put back: a component's own file only, since a piece is nobody's. */
+function filesOfPart(before: Files, after: Files, { kind, name }: PartRef, memo: Memo): string[] {
+  if (kind === 'component') return [componentFile(name)];
+  if (name === 'icons') return [componentFile(iconComponent)];
+  return name === 'artwork' ? [...new Set([...artworkIn(before, memo), ...artworkIn(after, memo)])] : [];
+}
+
+function putTokens(target: TokenFile, from: TokenFile, prefix: string): TokenFile {
+  const put = (now: Record<string, string> | undefined, was: Record<string, string> | undefined) =>
+    Object.fromEntries([...named(now, prefix, false), ...named(was, prefix, true)]);
+  const skins = Object.fromEntries(
+    Object.entries(target.skins ?? {}).map(([skin, set]) => [skin, put(set, from.skins?.[skin])]),
+  );
+  return { all: put(target.all, from.all), skins };
+}
+
+/** `after` with these parts as `before` has them: its files, or its tokens of the page. */
+export function withPartsOf(before: Files, after: Files, parts: readonly PartRef[], memo: Memo): Files {
+  const out = new Map(after);
+  for (const ref of parts) {
+    for (const path of filesOfPart(before, after, ref, memo)) {
+      const text = before.get(path);
+      if (text === undefined) out.delete(path);
+      else out.set(path, text);
+    }
+    const prefix = ref.kind === 'page' ? tokenPrefix(ref.name) : undefined;
+    if (prefix === undefined) continue;
+    out.set('tokens.json', JSON.stringify(putTokens(tokensIn(out), tokensIn(before), prefix)));
+  }
+  return out;
+}

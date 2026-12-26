@@ -2,9 +2,10 @@
    adapters/sqlite/design-review-store.ts. A write that checks stored state runs in one
    transaction holding the write lock. */
 import type pg from 'pg';
-import type { DesignComment, DesignDecision, DesignSorted } from '@beetle-design/contracts';
+import type { DesignComment, DesignDecision, DesignPartApproval, DesignSorted } from '@beetle-design/contracts';
 import type { CommentRemoval, DesignReviewStore, Removing } from '../../ports/design-review-store.js';
 import { decisionKey } from '../decision-rows.js';
+import { partKey } from '../../domain/design-units.js';
 import { countsByDirection } from '../direction-rows.js';
 import { insertAuditEvent } from './access-store.js';
 import { one, rows, transaction, type Sql } from './sql.js';
@@ -30,6 +31,10 @@ const q = {
          ON CONFLICT (project_id, screen) DO NOTHING`,
   clear: 'DELETE FROM design_decisions WHERE project_id = $1 AND screen = $2',
   clearStates: "DELETE FROM design_decisions WHERE project_id = $1 AND screen LIKE $2::text || '/%'",
+  parts: 'SELECT body FROM design_part_approvals WHERE project_id = $1 ORDER BY part',
+  approvePart: `INSERT INTO design_part_approvals (project_id, part, body) VALUES ($1, $2, $3)
+                ON CONFLICT (project_id, part) DO UPDATE SET body = excluded.body`,
+  clearPart: 'DELETE FROM design_part_approvals WHERE project_id = $1 AND part = $2',
   remove: 'DELETE FROM design_comments WHERE project_id = $1 AND id = $2',
   sorted: 'SELECT body FROM design_sorted WHERE project_id = $1 ORDER BY screen, field, problem',
   otherSorted: `SELECT count(*) AS n FROM design_sorted
@@ -133,6 +138,23 @@ function decisions(pool: pg.Pool): Decisions {
   };
 }
 
+type Parts = Pick<DesignReviewStore, 'approveParts' | 'clearParts'>;
+
+function parts(pool: pg.Pool): Parts {
+  return {
+    approveParts: (projectId, approvals) =>
+      transaction(pool, async (sql) => {
+        if ((await one(sql, q.design, [projectId])) === undefined) return 'missing';
+        for (const a of approvals) await sql.query(q.approvePart, [projectId, partKey(a), JSON.stringify(a)]);
+        return 'done';
+      }),
+    clearParts: (projectId, keys) =>
+      transaction(pool, async (sql) => {
+        for (const key of keys) await sql.query(q.clearPart, [projectId, key]);
+      }),
+  };
+}
+
 export function postgresDesignReviewStore(pool: pg.Pool): DesignReviewStore {
   const only = <T>(direction: string | undefined, text: string, values: unknown[]) =>
     direction === undefined ? items<T>(pool, text, values) : Promise.resolve<T[]>([]);
@@ -142,7 +164,9 @@ export function postgresDesignReviewStore(pool: pg.Pool): DesignReviewStore {
       comments: await items<DesignComment>(pool, q.comments, [projectId, direction ?? null]),
       decisions: await only<DesignDecision>(direction, q.decisions, [projectId]),
       sorted: await only<DesignSorted>(direction, q.sorted, [projectId]),
+      parts: await only<DesignPartApproval>(direction, q.parts, [projectId]),
     }),
+    ...parts(pool),
     ...decisions(pool),
     sort: (projectId, sorted, limit) =>
       transaction(pool, async (sql) => {

@@ -19,3 +19,4 @@ export * from './preview.js';
 export * from './tokens-css.js';
 export * from './results.js';
 export * from './history.js';
+export * from './parts.js';

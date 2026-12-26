@@ -4,6 +4,7 @@
    agent skill both read this list. */
 import {
   commentExportRequestSchema,
+  designApprovalsRequestSchema,
   designCommentEditRequestSchema,
   designCommentRequestSchema,
   designCreateRequestSchema,
@@ -296,6 +297,23 @@ const judging: AgentTool[] = [
     operation: 'clearDesignDecision',
     description: 'Clears a screen’s decision: with state one state’s, else every state’s.',
     query: { state: { schema: text('Only this state’s.'), optional: true } },
+  },
+  {
+    name: 'approve_parts',
+    operation: 'approveDesignParts',
+    description:
+      'Approves components and Stylesheet pages at a named version, all named or none. A state that changed only by them, all of them approved, keeps its approval. A state never approved stays so.',
+    body: designApprovalsRequestSchema,
+  },
+  {
+    name: 'clear_part_approvals',
+    operation: 'clearDesignApprovals',
+    description:
+      'Withdraws the approvals of components and Stylesheet pages: the states they settled ask for approval again.',
+    query: {
+      components: { schema: text('Component names, with commas between.'), optional: true },
+      pages: { schema: text('Stylesheet pages, with commas between.'), optional: true },
+    },
   },
 ];
 

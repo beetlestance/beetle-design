@@ -489,7 +489,7 @@ query parameters plus the request schema from `contracts/`.
 | --- | --- |
 | read | `list_projects`, `list_directions`, `read_direction`, `read_design`, `read_outline`, `read_element`, `search_design`, `read_changes`, `read_handoff`, `read_review`, `read_comments_report` |
 | edit designs | `create_design`, `edit_design`, `name_version`, `lock_screen`, `unlock_screen`, `start_direction`, `close_direction` |
-| comment and decide | `add_comment`, `reply_comment`, `edit_comment`, `delete_comment`, `mark_fixed`, `resolve_comment`, `reopen_comment`, `decide`, `clear_decision` |
+| comment and decide | `add_comment`, `reply_comment`, `edit_comment`, `delete_comment`, `mark_fixed`, `resolve_comment`, `reopen_comment`, `decide`, `clear_decision`, `approve_parts`, `clear_part_approvals` |
 
 - `read_outline`, `read_element`, `search_design`, `read_changes`, `read_review`, `edit_design`, the lock
   tools and the comment tools take an optional `direction`. There is no tool to use or remove one, and
@@ -593,7 +593,7 @@ Routes under `/api/v1/projects/{p}/design`:
 
 | Route | Who | Answer |
 | --- | --- | --- |
-| `GET /review?screen=&version=` | Agent, owner, Viewer | `{ comments, decisions, sorted, people, statuses, stateStatuses, lapsed, lapsedStates, gone, you }`, comments oldest first, optionally one screen's |
+| `GET /review?screen=&version=` | Agent, owner, Viewer | `{ comments, decisions, sorted, people, statuses, stateStatuses, lapsed, lapsedStates, parts, partChanges, gone, you }`, comments oldest first, optionally one screen's. `parts` and `partChanges`: [approving components and pages](#approving-components-and-pages) |
 | `POST /comments` `{ screen, state, version, element, look, text }` | Reviewer | 201 the comment, `open` |
 | `PATCH /comments/{id}` `{ text }`, `DELETE /comments/{id}` | The author, Reviewer or above | The comment; 204 |
 | `POST /comments/{id}/fix` `{ note, version, place? }` | Agent | `open` or `reopened` → `fixed` with `resolution` |
@@ -631,6 +631,49 @@ Rules:
   instead.
 - The wrong credential for a write is 403 `agent_only` or `reviewer_only`; a Viewer's write is
   403 `forbidden_role`.
+
+## Approving components and pages
+
+A component, and each page of the Stylesheet section, is approved and withdrawn as a state is, at a
+named version. The pages are **Colours** (`color.*` tokens), **Type** (`font.*`), **Spacing**
+(`space.*`), **Radius** (`radius.*`), **Shadow** (`shadow.*`), **Motion** (`motion.*` and the
+`@keyframes` of `styles/`), **Icons** (`components/icon.html`; `icon` is not approved as a
+component) and **Artwork** (the files whose template says `data-piece="artwork"`). Any other
+`<template data-piece>` is never approved by itself.
+
+| Route under `/api/v1/projects/{p}/design` | Who | Answer |
+| --- | --- | --- |
+| `PUT /approvals` `{ version, components?, pages? }` | Reviewer | `{ approvals }`: every one named, or none (422 `decision_refused`, `problems`; 409 `not_named`) |
+| `DELETE /approvals?components=a,b&pages=c` | Reviewer | 204, also where there was none |
+
+**What an approval covers**, and so what ends it: a component's own file and the pieces it draws
+(not the components it places, which have their own, nor tokens or `styles/`); a page's tokens or
+files. Where a press leads (`data-go`, `data-move`) is left out, as for states. No browser
+comparison carries it: any other change to what it covers ends it. Components that share
+`<template data-sheet="…">` are stored one by one; the viewer sends them together, and a sheet reads
+approved only when all are.
+
+The review answers `parts`: every component and page of the version on view with its status
+([status](review.md#status): its approval, and the comments on the component, on `icon` or on the
+artwork), its `approval` and, where that no longer holds, `changed`, the files or tokens that differ.
+An open comment does not block an approval; the viewer asks first.
+
+**States that only they changed.** A state's approval that does not [carry](#approvals-that-carry)
+is held against the version it was made at, on the server (`application/part-approvals.ts`,
+`domain/design-units.ts`): with the changed components and pages put back as they were then, the
+state must be made of the same text as then. Put back are a component's own file, the icon or
+artwork files, or a page's tokens; never a piece. Only the state's own entry in `states.json` is
+compared, so a state added beside it does not count. Those that make the difference are its `by`.
+Once each of them is approved as the version has it (`needs` is empty), the state's approval holds
+there: it counts as approved on Home and in the handoff, and stays listed as Changed, "changed by
+Button". A state changed any other way too needs its own approval, also where that other change
+would by itself have been found the same by comparison. A state never approved stays so. Nothing is
+stored for the states: withdrawing a part's approval, or changing the part again, asks for them
+again. `review` answers these in `partChanges`.
+
+Stored in `design_part_approvals`, one row per `component/<name>` or `page/<id>` (SQLite's step 24,
+PostgreSQL's 15). Decisions on states are unchanged and need no conversion. A release without this
+table refuses the database (`schema_newer`).
 
 ## Sorted breaks
 

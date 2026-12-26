@@ -737,6 +737,22 @@
       "auth": "token, or session + csrf (Reviewer); ?state=<id> for one state"
     },
     {
+      "name": "approveDesignParts",
+      "method": "PUT",
+      "path": "/projects/{project}/design/approvals",
+      "request": "design-approvals-request",
+      "response": "design-approvals-response",
+      "status": 200,
+      "auth": "token, or session + csrf (Reviewer)"
+    },
+    {
+      "name": "clearDesignApprovals",
+      "method": "DELETE",
+      "path": "/projects/{project}/design/approvals?components={components}&pages={pages}",
+      "status": 204,
+      "auth": "token, or session + csrf (Reviewer)"
+    },
+    {
       "name": "sortDesignBreak",
       "method": "POST",
       "path": "/projects/{project}/design/sorted",

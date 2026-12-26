@@ -152,6 +152,8 @@ export const routeAccess: Readonly<Record<string, Declaration>> = {
   [`POST ${design}/comments/:id/reply`]: judge,
   [`PUT ${design}/decisions/:screen`]: judge,
   [`DELETE ${design}/decisions/:screen`]: judge,
+  [`PUT ${design}/approvals`]: judge,
+  [`DELETE ${design}/approvals`]: judge,
   // Sorting a content value that breaks a screen, and undoing it.
   [`POST ${design}/sorted`]: judge,
   [`DELETE ${design}/sorted/:id`]: judge,

@@ -15,7 +15,9 @@
     "you",
     "people",
     "lapsed",
-    "lapsedStates"
+    "lapsedStates",
+    "parts",
+    "partChanges"
   ],
   "properties": {
     "comments": {
@@ -410,7 +412,7 @@
       },
       "additionalProperties": {
         "type": "object",
-        "maxProperties": 100,
+        "maxProperties": 200,
         "propertyNames": {
           "type": "string",
           "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"
@@ -480,9 +482,117 @@
       "description": "By screen id, the states approved at an earlier version that look different now, or are not yet known to look the same: their approval does not carry.",
       "additionalProperties": {
         "type": "array",
-        "maxItems": 100,
+        "maxItems": 200,
         "items": {
           "type": "string"
+        }
+      }
+    },
+    "parts": {
+      "type": "array",
+      "maxItems": 2000,
+      "description": "Every component and Stylesheet page of the version on view, with where it stands. A direction has none.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["kind", "name", "status"],
+        "properties": {
+          "kind": {
+            "enum": ["component", "page"]
+          },
+          "name": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"
+          },
+          "status": {
+            "enum": ["approved", "changes", "fixed", "undecided"]
+          },
+          "approval": {
+            "description": "Its approval, also one that no longer holds.",
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["version", "decidedAt", "decidedBy"],
+            "properties": {
+              "version": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{32}$"
+              },
+              "decidedAt": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "decidedBy": {
+                "type": "string",
+                "pattern": "^(local|user:[0-9a-f]{16}|token:[a-z0-9-]{1,40})$"
+              }
+            }
+          },
+          "changed": {
+            "type": "array",
+            "maxItems": 2000,
+            "items": {
+              "type": "string"
+            },
+            "description": "The files or tokens that differ from what was approved: the approval then does not hold."
+          }
+        }
+      }
+    },
+    "partChanges": {
+      "type": "array",
+      "maxItems": 200000,
+      "description": "States approved at an earlier version that look different only because of components or pages. With nothing in needs the approval holds; they are still changed.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["screen", "state", "by", "needs"],
+        "properties": {
+          "screen": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"
+          },
+          "state": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"
+          },
+          "by": {
+            "type": "array",
+            "maxItems": 600,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["kind", "name"],
+              "properties": {
+                "kind": {
+                  "enum": ["component", "page"]
+                },
+                "name": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"
+                }
+              }
+            },
+            "description": "What changed them."
+          },
+          "needs": {
+            "type": "array",
+            "maxItems": 600,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["kind", "name"],
+              "properties": {
+                "kind": {
+                  "enum": ["component", "page"]
+                },
+                "name": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"
+                }
+              }
+            },
+            "description": "Those of them not approved as they are: approving them all makes the state's approval hold."
+          }
         }
       }
     }
