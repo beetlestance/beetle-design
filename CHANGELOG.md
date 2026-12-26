@@ -10,6 +10,9 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
 - Loading every state and comparing versions wait while you click, scroll or type.
 - A design loads its states without redrawing the page after each one, and which states load is kept:
   opening the same version again does not load them again.
+- While versions are compared, the screen you are looking at is compared first, and the page updates
+  once a second rather than after every state.
+- **Needs you** reads "…" until the earlier approvals are compared, then shows its number.
 
 ## 0.48.1
 

@@ -724,12 +724,15 @@ state is listed under Changed as "not compared", the count does not include it (
 reads "?"), and an approval waiting on it says it could not be compared. After three states in a row
 the rest are not tried. Nothing is kept of them, so a reload tries again.
 
+The screen on view is drawn first, then screens approved earlier, then the rest. Progress is
+published at most once a second, and the end at once.
+
 The answers are [kept](#kept-results) under both versions' stamps, so a pair is drawn once by one
 browser; a later visit, or another reader, draws nothing. It runs in idle time, after the version's
 states have loaded. Neither it nor the pass that loads every state starts a drawing within 400 ms of
 a press, wheel, scroll or key in the app or in a live page (which says so with `acted`), or while
 the tab is hidden (`features/design/quiet.ts`). Until it is done the chip reads "…" in place of a
-number. About 1,100 drawings (275 states, 2 themes, 2 sizes, every screen a candidate) took about
+number; **Needs you** does too while an approval is still being compared. About 1,100 drawings (275 states, 2 themes, 2 sizes, every screen a candidate) took about
 100 s in Chrome on a 14-core Mac at load average 8. The same is done against the versions that screens
 were approved at, for [approvals that carry](designs.md#approvals-that-carry). A variant of a design
 has no Changed. Raise `COMPARE_RUN` (`contracts/src/results.ts`) when `seen.ts` or the runtime would

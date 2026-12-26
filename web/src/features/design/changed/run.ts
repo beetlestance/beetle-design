@@ -43,6 +43,8 @@ interface Job {
 }
 
 let queue: Job[] = [];
+/** Those before it in the queue have nothing left to draw. */
+let at = 0;
 let going = false;
 /** By side and size. A frame keeps one size: a hidden frame is slow to learn that it was resized. */
 const eyes = new Map<string, Eyes>();
@@ -56,9 +58,21 @@ export const subscribe = (changed: () => void) => {
 };
 export const changesSoFar = () => changes;
 
+/** Progress is published at most this often: each time redraws what says it. */
+const TELL_MS = 1000;
+let telling: ReturnType<typeof setTimeout> | undefined;
+let told = -TELL_MS;
+
 const tell = () => {
+  clearTimeout(telling);
+  telling = undefined;
+  told = performance.now();
   changes += 1;
   for (const changed of listeners) changed();
+};
+
+const tellSoon = () => {
+  telling ??= setTimeout(tell, Math.max(0, told + TELL_MS - performance.now()));
 };
 
 const wanted = ({ project, unit, state }: Job) =>
@@ -152,13 +166,15 @@ async function pump() {
   for (;;) {
     await idle();
     await quiet();
-    queue = queue.filter(wanted);
-    const job = queue[0];
+    while (at < queue.length && !wanted(queue[at] as Job)) at += 1;
+    const job = queue[at];
     if (!job) break;
     await attempt(job);
-    tell();
+    tellSoon();
   }
   going = false;
+  // The last is said at once.
+  if (telling !== undefined) tell();
   closing = setTimeout(close, IDLE_MS);
 }
 
@@ -171,5 +187,6 @@ export function compareAll(jobs: Job[]) {
     seen.add(name);
     return true;
   });
+  at = 0;
   if (queue.some(wanted)) void pump();
 }
