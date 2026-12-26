@@ -44,7 +44,7 @@ interface Props {
 }
 
 /** The pins of the page's comments, each on the kind of its component it was made on. */
-function marksOn({ kinds }: Staged, reviewing: Reviewing, drafted: number): Marks {
+export function marksOn({ kinds }: Staged, reviewing: Reviewing, drafted: number): Marks {
   const { pins = [], draft } = reviewing.marks ?? {};
   const firstOf = (component: string | undefined) => kinds.findIndex((k) => k.component === component);
   const kindOf = (id: string) => {
@@ -68,7 +68,12 @@ function marksOn({ kinds }: Staged, reviewing: Reviewing, drafted: number): Mark
 
 /** What the comments are told is on view: the component last pressed, the use its kind is drawn from,
     and the sheet. */
-function lookedAt(props: Props & { page: ComponentPage }, view: ReviewView, staged: Staged, kind: number) {
+export function lookedAt(
+  props: Props & { page: ComponentPage },
+  view: ReviewView,
+  staged: Pick<Staged, 'kinds'>,
+  kind: number,
+) {
   const { workspace, screen, name, page } = props;
   const drawn = staged.kinds[kind];
   const from = workspace.design.screens.find((s) => s.id === drawn?.sample.screen) ?? screen;
@@ -128,7 +133,12 @@ function useList(props: Props, view: ReviewView) {
 }
 
 /** The top bar's menu, of components and sheets in place of screens. */
-function choicesOf({ design }: ReadyWorkspace, page: ComponentPage, under: string, onPick: (name: string) => void) {
+export function choicesOf(
+  { design }: ReadyWorkspace,
+  page: ComponentPage,
+  under: string,
+  onPick: (name: string) => void,
+) {
   const pages = componentPages(design);
   return {
     heading: 'Components',
@@ -142,13 +152,13 @@ function choicesOf({ design }: ReadyWorkspace, page: ComponentPage, under: strin
 
 /** What Approve covers: the component or its whole sheet. A piece, which no list has, is not
     approved. */
-function approvalOf({ design }: ReadyWorkspace, page: ComponentPage) {
+export function approvalOf({ design }: ReadyWorkspace, page: ComponentPage) {
   const parts = componentPages(design).includes(page) ? partsOfPage(page) : [];
   return { parts, name: page.sheet ? page.title : undefined };
 }
 
 /** What a press on the stage does: it says which component is meant, and places a comment. */
-function presses(at: {
+export function presses(at: {
   staged: Staged;
   reviewing: Reviewing;
   press: (kind: number) => void;

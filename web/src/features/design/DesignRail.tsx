@@ -7,10 +7,8 @@ import { useTheme } from '../../components/Theme.js';
 import { ListChoice } from '../../components/PanelChoice.js';
 import { ScreenTree } from '../../components/ScreenTree.js';
 import {
-  choiceIn,
   REASON_SHOWN,
   stepsThrough,
-  type Choice,
   type Reason,
   type TreeScreen,
   type TreeState,
@@ -23,12 +21,11 @@ import { changing, variantsSaid } from '../directions/model.js';
 import { useSides } from '../sides/context.js';
 import type { Group } from '../sides/pairing.js';
 import { stateName, type ScreenDef, type StateDef } from './model.js';
-import { changedBy } from './partStands.js';
+import { byParts, changedBy } from './partStands.js';
 import { useDesignReview } from './reviewData.js';
 import { standingsOf, type Standing, type Stood } from './standing.js';
 import { ContentSelect } from './breakUi/ContentSelect.js';
-import { useHeld } from './componentSection.js';
-import { useSections } from './stylesheet/section.js';
+import { useRail } from './useRail.js';
 import { comboKey } from './useCoverage.js';
 import { carried, lookOf, screenPath, useQueryChange } from './view.js';
 import type { ReadyWorkspace } from './workspace.js';
@@ -125,6 +122,12 @@ function comparingIn(params: URLSearchParams) {
   return against === undefined ? {} : { against, way: params.get('way') ?? undefined, sel: 'none' };
 }
 
+/** The panel and Inspect, which go along to the next screen; a component's uses are its own tab. */
+function keptOf(params: URLSearchParams) {
+  const panel = params.get('panel') === 'uses' ? undefined : (params.get('panel') ?? undefined);
+  return { panel, inspect: params.get('inspect') ?? undefined };
+}
+
 /** The rows of the tree: the design's screens, then those only the implementation has. */
 function useRows(
   props: RailProps,
@@ -141,8 +144,7 @@ function useRows(
   const variants = useDirections(workspace.project, { every: 10_000 }).data?.directions ?? [];
   const seen = useSeen(workspace.project, workspace.answer.head.id);
   const go = (id: string, change: Record<string, string>) => {
-    // The panel and Inspect go along to the next screen.
-    const kept = { panel: params.get('panel') ?? undefined, inspect: params.get('inspect') ?? undefined };
+    const kept = keptOf(params);
     void navigate(screenPath(workspace.project, id) + carried(params, { ...kept, ...comparingIn(params), ...change }));
   };
   const fails = (at: ScreenDef, state: StateDef) =>
@@ -161,11 +163,12 @@ function useRows(
     const unread = since?.unread.has(`${at.id}/${s.id}`);
     const { differs, lapsed, by } = heldOf(changed, review, { screen: at.id, state: s.id });
     const facts = factsOf(stood, differs, lapsed);
-    return {
+    const fault = failed ? 'fails' : unread ? 'not compared' : undefined;
+    const row: TreeState = {
       key: s.id,
       title: stateName(s.id),
       current: at.id === screen && s.id === current,
-      ...shownAs(stood.status, facts, failed ? 'fails' : unread ? 'not compared' : by),
+      ...shownAs(stood.status, facts, fault ?? by),
       count: stood.open,
       unread,
       onPick: () => {
@@ -173,6 +176,7 @@ function useRows(
         onPick(s);
       },
     };
+    return byParts(row, review, { screen: at.id, fault });
   };
   const own = workspace.design.screens.map((at): TreeScreen => {
     const whole = standings.screen(at.id);
@@ -218,24 +222,24 @@ export function GoneLine(props: { count: number; open: boolean; onOpen: () => vo
   );
 }
 
-/** A component is a page of its own: the filter is kept on the way from it to a screen. */
-const choices = new Map<string, Choice>();
-
 /** The panel's rows, filter and way through them, held by the view so that the keys have them with
     the panel away. Unfiltered, previous and next are the view's own. */
 export function useDesignList(props: RailProps) {
-  const [choice, setChoice] = useHeld<Choice>(choices, props.workspace.project, 'all');
   const review = useDesignReview(props.workspace.project).data;
   const { since } = useChangedHere();
   const standings = standingsOf(props.workspace.design, review);
   const screens = useRows(props, standings, review);
-  const held = since && { ...since, unread: since.unread.size > 0 };
-  const shown = choiceIn(screens, choice, held);
-  const own = shown === 'all' || !props.steps ? props.steps : stepsThrough(screens, shown, true);
-  const { sections, steps = own } = useSections(props.workspace);
-  const list = { screens, since: held, choice: shown, onChoice: setChoice, steps, sections };
-  const parts = standings.gone.some((p) => !onAScreen(p.comment));
-  return { ...list, gone: standings.gone.length, goneParts: parts };
+  const rail = useRail(props.workspace, screens, since && { ...since, unread: since.unread.size > 0 });
+  const { choice } = rail;
+  const { query } = rail.find;
+  const whole = choice === 'all' && !query.trim();
+  // Compare picks a state and has no steps of its own, where `j` and `k` walk the changes instead.
+  const walked = !props.steps && props.onPick !== undefined;
+  const through = walked || (!whole && props.steps !== undefined);
+  const own = through ? { ...stepsThrough(screens, choice, true, query), keyless: walked } : props.steps;
+  const list = { ...rail, screens, steps: rail.steps ?? own };
+  const goneParts = standings.gone.some((p) => !onAScreen(p.comment));
+  return { ...list, gone: standings.gone.length, goneParts };
 }
 
 type ListProps = Pick<RailProps, 'workspace' | 'goneOpen' | 'onGone'> & { list: ReturnType<typeof useDesignList> };
@@ -247,7 +251,6 @@ export function DesignRailOf({ workspace, goneOpen = false, onGone, list }: List
       {...tree}
       of={workspace.project}
       choices={CHOICES}
-      badge
       selects={<Selects workspace={workspace} />}
       foot={gone > 0 && onGone && <GoneLine count={gone} open={goneOpen} onOpen={onGone} parts={goneParts} />}
     />

@@ -15,6 +15,7 @@ import { ScreenMenu, type ScreenChoice } from '../sides/ScreenMenu.js';
 import { ViewBar } from '../sides/ViewBar.js';
 import { HandoffDialog } from './handoff/HandoffDialog.js';
 import { useVersionEntries } from './versionMenu.js';
+import { AgainstPick } from './AgainstPick.js';
 import { titleOf } from './model.js';
 import { keyOf, VIEWS, type View } from './views.js';
 import { carried, checksPath, designPath, screenPath, useQueryChange } from './view.js';
@@ -81,14 +82,12 @@ interface VersionPickProps {
   workspace: Workspace;
   onCompare: (version: Version, against: Version) => void;
   onHandOff: (version: NamedVersion) => void;
-  /** Said instead of the version on screen: "v10 → v11". */
-  text?: string | undefined;
 }
 
-function VersionPick({ workspace, onCompare, onHandOff, text }: VersionPickProps) {
+function VersionPick({ workspace, onCompare, onHandOff }: VersionPickProps) {
   const pick = useVersionPick(workspace);
   const { answer, version, older } = workspace;
-  const label = text ?? versionLabel(answer.versions, version);
+  const label = versionLabel(answer.versions, version);
   const entries = useVersionEntries(answer, version, { onPick: pick, onCompare, onHandOff });
   return (
     <span className="dz-pickwrap">
@@ -184,12 +183,12 @@ export function DesignTop(props: {
   at?: DesignPlace;
   /** Review's comments and findings, or a view's own control in their place. */
   children?: ReactNode;
-  /** The version's label while comparing. */
-  versionText?: string;
+  /** The earlier version the one shown is compared with. */
+  against?: string;
   /** Screens the view names itself, instead of the design's. */
   screens?: Choices;
 }) {
-  const { workspace, view, screen, at, children, screens } = props;
+  const { workspace, view, screen, at, children, screens, against } = props;
   const state = at?.key.split('/')[1];
   const go = useGo(workspace, screen ?? screens?.under ?? screens?.current, state);
   const compare = useCompare(workspace, screen);
@@ -213,7 +212,10 @@ export function DesignTop(props: {
         <Where
           {...{ workspace, screen, screens, go }}
           version={
-            <VersionPick workspace={workspace} onCompare={compare} onHandOff={handoff.open} text={props.versionText} />
+            <>
+              <VersionPick workspace={workspace} onCompare={compare} onHandOff={handoff.open} />
+              {against !== undefined && <AgainstPick workspace={workspace} against={against} />}
+            </>
           }
         />
       </nav>

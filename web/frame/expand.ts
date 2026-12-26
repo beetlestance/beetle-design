@@ -102,7 +102,8 @@ function stamp(node: Element, use: Element, file: string) {
 }
 
 /** What a use says to the component, not to the runtime. */
-const isProperty = (name: string) => !['name', 'data', ...STAMPS].includes(name) && !name.startsWith(ATTR_PREFIX);
+export const isProperty = (name: string) =>
+  !['name', 'data', ...STAMPS].includes(name) && !name.startsWith(ATTR_PREFIX);
 
 /** Takes out what is for another kind than the use's (`data-kind`), and the attribute itself. */
 function ofKind(node: Element, use: Element) {

@@ -16,19 +16,22 @@ export interface Steps {
   onStep: (by: 1 | -1) => void;
   /** What is walked through; states, unless said. */
   noun?: 'state' | 'component' | 'page' | undefined;
+  /** `j` and `k` do something else here, so the labels do not name them. */
+  keyless?: boolean | undefined;
 }
 
-function Step(props: { way: 'Previous' | 'Next'; to: string | undefined; onStep: Steps['onStep']; noun: string }) {
-  const { way, to, onStep, noun } = props;
+type StepProps = Pick<Steps, 'onStep' | 'keyless'> & { way: 'Previous' | 'Next'; to: string | undefined; noun: string };
+
+function Step({ way, to, onStep, noun, keyless }: StepProps) {
   const next = way === 'Next';
-  const key = next ? 'j or →' : 'k or ←';
+  const key = keyless ? '' : next ? ' (j or →)' : ' (k or ←)';
   return (
     <button
       type="button"
       className="icon-btn"
       aria-label={`${way} ${noun}`}
       // The hover label's hint cannot hold brackets, so they are dropped from the name.
-      {...tip(to ? `${way}: ${to.replace(/[()]/g, '')} (${key})` : `${way} ${noun} (${key})`)}
+      {...tip(to ? `${way}: ${to.replace(/[()]/g, '')}${key}` : `${way} ${noun}${key}`)}
       disabled={to === undefined}
       onClick={() => onStep(next ? 1 : -1)}
     >
@@ -37,16 +40,19 @@ function Step(props: { way: 'Previous' | 'Next'; to: string | undefined; onStep:
   );
 }
 
-export function StateSteps({ at, total, narrowed, previous, next, onStep, noun = 'state' }: Steps) {
+export function StateSteps(props: Steps) {
+  const { at, total, narrowed, previous, next, onStep, noun = 'state', keyless } = props;
   const among = narrowed ? 'in this list' : noun === 'state' ? 'over every screen' : 'in all';
   return (
     <div className="st-steps">
-      <Step way="Previous" to={previous} onStep={onStep} noun={noun} />
+      <Step way="Previous" to={previous} {...{ onStep, noun, keyless }} />
       <span
         className="pos"
         {...(at < 0 ? {} : tip(`${at + 1} of ${total} ${total === 1 ? noun : `${noun}s`} ${among}`))}
       >
-        {at < 0 ? (
+        {total === 0 ? (
+          '0'
+        ) : at < 0 ? (
           `${total} ${total === 1 ? noun : `${noun}s`}`
         ) : (
           <>
@@ -55,7 +61,7 @@ export function StateSteps({ at, total, narrowed, previous, next, onStep, noun =
           </>
         )}
       </span>
-      <Step way="Next" to={next} onStep={onStep} noun={noun} />
+      <Step way="Next" to={next} {...{ onStep, noun, keyless }} />
     </div>
   );
 }

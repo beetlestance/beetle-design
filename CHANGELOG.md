@@ -3,6 +3,30 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
+## 0.57.0
+
+- Added: a screen's compare view has previous, the place and next at the panel's foot.
+- Changed: a design Review's headings are small capitals, and Screens counts the rows it lists.
+- Changed: while an implementation is compared with its design, the top bar reads the version,
+  "vs", and the design's version, which can be changed there.
+- Fixed: a component's page draws what a use's `data-` attributes ask for, as a screen does, and
+  shows a pressed or disabled use beside a plain one.
+- Changed: while comparing, "vs" stands between the two versions and each has its own picker, for
+  designs and implementations. A design's earlier version can be changed there, or the comparison
+  stopped.
+- Added: while comparing, a component or Stylesheet page is shown before and after, with its uses,
+  comments and Approve.
+- Changed: under **Changed**, states that one component or page alone changed are looked at on it, in
+  Components or Stylesheet ("5 states"), not listed under Screens.
+- Changed: approving a component or page that alone changed states asks whether to approve them with
+  it or the part only; "Also settles N states" above Approve is gone. `alone` on `PUT …/approvals`,
+  `approve_parts` and `beetle-design design approve --alone true` approves a part only. No database
+  migration.
+- Removed: sorting the Components list by use. It lists them by name.
+- Changed: a design's Review has one search and one filter for Screens, Components and Stylesheet,
+  under **Theme** and **Content**, instead of a pair for each section. The number on the filter icon
+  is gone. Implementations are as before.
+
 ## 0.56.0
 
 - Changed: Break UI looks at text at 200 % and right to left at every size of a design, not only the

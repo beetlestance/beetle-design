@@ -57,6 +57,7 @@ export async function approveDesignParts(
     version: request.version,
     decidedAt: deps.runtime.now().toISOString(),
     decidedBy: actor.name,
+    ...(request.alone && { alone: true }),
   }));
   if ((await deps.designReviews.approveParts(project, approvals)) === 'missing') return missing();
   return { ok: true, value: { approvals } };

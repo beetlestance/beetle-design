@@ -297,8 +297,9 @@ There is no request for changes (\`changes\` is refused): add a comment that say
 Components and the pages of the Stylesheet section (\`colours\`, \`type\`, \`spacing\`, \`radius\`, \`shadow\`,
 \`motion\`, \`icons\`, \`artwork\`) are approved too: \`approve_parts\` and \`clear_part_approvals\`, several at once, all or
 none. \`read_review\` has each in \`parts\`, with what changed since its approval, and in \`partChanges\` the states that look
-different only because of some of them (\`by\`): once none is left in \`needs\`, the state's approval holds. A state that
-changed some other way too needs its own, and one never approved stays so.
+different only because of some of them (\`by\`): once none is left in \`needs\`, the state's approval holds. A part
+approved with \`alone\` settles no state, and stays in \`needs\`. A state that changed some other way too needs its own,
+and one never approved stays so.
 A comment with \`component\` is on the component, not on a screen: it is about every use of it (\`variant\`, such as
 \`kind=quiet\`, is the kind that was looked at), so fix \`components/<component>.html\` or its styles. Its \`screen\` and
 \`state\` say only where the drawing took its content from, and it changes no screen's status.
