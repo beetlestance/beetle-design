@@ -504,7 +504,7 @@
 }
 /* Disabled with a reason: it stays in the tab order so the reason can be read. */
 .icon-btn.decide[aria-disabled='true'] {
-  opacity: 0.45;
+  opacity: 0.4;
   cursor: not-allowed;
 }
 .dz-cm-head {

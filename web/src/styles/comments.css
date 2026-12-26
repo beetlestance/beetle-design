@@ -52,19 +52,20 @@
   font: var(--weight-strong) var(--font-size-12)/1 var(--sans);
   font-variant-numeric: tabular-nums;
 }
+/* Approve is the part's one action, so the filled main button; approved, it goes quiet. Where
+   approving is not possible it is the same button, faded. */
 .rv-loop .decide {
   margin-left: var(--space-2);
-  color: var(--ink);
-}
-.icon-btn.decide {
-  box-shadow: inset 0 0 0 1px var(--ring-strong);
-}
-.icon-btn.decide[aria-pressed='true'] {
-  background: var(--press);
-}
-.icon-btn.decide.is-approve[aria-pressed='true'] {
   background: var(--ink);
   color: var(--bg);
+}
+.rv-loop .decide[aria-pressed='true'] {
+  background: var(--press);
+  box-shadow: var(--edge-field);
+  color: var(--ink);
+}
+.rv-loop .decide:disabled {
+  opacity: 0.4;
 }
 
 .rv-composer,
