@@ -5,7 +5,7 @@
 .field { flex: 1; min-width: 0; }
 .avatar { width: 56px; height: 56px; border-radius: var(--radius-pill); background: var(--color-chip); flex: none; }
 .check { width: 20px; height: 20px; border-radius: var(--radius-pill); border: 2px solid var(--color-mute); flex: none; }
-.check[data-done="true"] { background: var(--color-accent); border-color: var(--color-accent); box-shadow: inset 0 0 0 5px var(--color-accent), inset 0 0 0 10px var(--color-accent-ink); }
+.check[data-done="true"] { background: var(--color-accent); border-color: var(--color-accent); box-shadow: inset 0 0 0 5px var(--color-accent), inset 0 0 0 10px var(--color-accent-ink); animation: check-done var(--motion-fast) var(--motion-ease); }
 .task-row { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3) 0; }
 .task-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-transform: uppercase; letter-spacing: .02em; }
 .task-row .check[data-done="true"] ~ .task-title { color: var(--color-mute); }
