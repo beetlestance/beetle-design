@@ -157,6 +157,10 @@
   padding-top: var(--space-6);
   box-shadow: inset 0 1px 0 var(--ring);
 }
+/* A foot's only button fills the panel's width. */
+.st-foot > .btn:only-of-type {
+  align-self: stretch;
+}
 .st-foot.is-end {
   align-items: flex-start;
   margin-top: auto;
