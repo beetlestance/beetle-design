@@ -1,7 +1,7 @@
 /* Reading a design (D2): its versions, and every file of one version. Session or token required (the
    caller registers these inside the browser scope); Viewers read too. */
 import type { FastifyInstance } from 'fastify';
-import { readDesign } from '../../application/design.js';
+import { readDesign, readDesignFiles } from '../../application/design.js';
 import { readFiles, type WorkspaceDeps } from '../../application/direction-files.js';
 import { peopleOf, type Directory } from '../../domain/people.js';
 import { directionRefusal, placeOf } from './design-http.js';
@@ -39,7 +39,11 @@ export function designRoutes(
         return reply.code(400).send(error('invalid_request', 'Need a project id.'));
       const refused = directionRefusal(request);
       if (refused) return reply.code(400).send(refused);
-      const read = await readFiles(deps, placeOf(request), request.params.version);
+      const place = placeOf(request);
+      const preview = (request.query as { preview?: unknown }).preview === 'first' && place.direction === undefined;
+      const read = preview
+        ? await readDesignFiles(deps, place.project, request.params.version, true)
+        : await readFiles(deps, place, request.params.version);
       if (!read.ok) return reply.code(read.failure.status).send(error(read.failure.error, read.failure.message));
       return read.value;
     },

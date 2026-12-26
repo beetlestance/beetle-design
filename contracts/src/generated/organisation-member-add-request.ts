@@ -1,7 +1,7 @@
 // Generated from contracts/schemas/organisation-member-add-request.schema.json by contracts/scripts/generate.ts. Do not edit.
 import type { FromSchema } from 'json-schema-to-ts';
 import { checker, type Check } from '../check.js';
-import { organisationMemberAddRequest } from './validators.js';
+import { organisationMemberAddRequest } from './organisation-member-add-request.validator.js';
 
 export const organisationMemberAddRequestSchema = {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -63,4 +63,4 @@ export const organisationMemberAddRequestSchema = {
 
 export type OrganisationMemberAddRequest = FromSchema<typeof organisationMemberAddRequestSchema>;
 
-export const checkOrganisationMemberAddRequest: Check<OrganisationMemberAddRequest> = checker(organisationMemberAddRequest);
+export const checkOrganisationMemberAddRequest: Check<OrganisationMemberAddRequest> = /* @__PURE__ */ checker(organisationMemberAddRequest);

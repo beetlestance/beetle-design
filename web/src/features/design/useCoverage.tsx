@@ -1,8 +1,9 @@
 /* Which combinations load: every screen × state × claimed profile of a version, one after another. Each
    is put together as the frame's runtime does to draw it (frame/render.ts), without the styles and
    the layout, so it needs no frame and no second copy of the design. A version never changes, so its
-   results are kept for the page's life and by the installation (results.ts). */
-import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+   results are kept with the design and by the installation (results.ts). */
+import { rememberFailures } from './coverageSummary.js';
+import { useEffect, useMemo, useSyncExternalStore } from 'react';
 import { unstamp } from '../../../frame/expand.js';
 import { reasonOf, unopened } from '../../../frame/render.js';
 import { thisBrowser } from '../../app/browser.js';
@@ -30,44 +31,58 @@ export function combinationsOf(design: Design): Combination[] {
   );
 }
 
-type Loaded = ReadonlyMap<string, FrameResult>;
+type Loaded = Pick<ReadonlyMap<string, FrameResult>, 'get' | 'size'>;
 
 const none: Loaded = new Map();
-/** Answers are published together, at most this often: each time redraws the whole view. */
-const PUBLISH_MS = 250;
+/** Answers are published together, at most this often: only Checks needs intermediate successes. */
+const PUBLISH_MS = 100;
 
 /** A version's answers: all there are, and those the views have been told of. */
 interface Answers {
-  all: Map<string, FrameResult>;
+  all: Map<string, { index: number; result: FrameResult }>;
+  listeners: Set<() => void>;
   shown: Loaded;
+  failures: Loaded;
+  failed: boolean;
   timer: ReturnType<typeof setTimeout> | undefined;
 }
 
-const store = new Map<string, Answers>();
-const listeners = new Set<() => void>();
-
-const subscribe = (changed: () => void) => {
-  listeners.add(changed);
-  return () => listeners.delete(changed);
-};
-
-function answersOf(version: string): Answers {
-  const found = store.get(version) ?? { all: new Map(), shown: none, timer: undefined };
-  store.set(version, found);
+// The parsed version owns its answers. Leaving the cache releases both together.
+const store = new WeakMap<Design, Answers>();
+function answersOf(design: Design): Answers {
+  const found = store.get(design) ?? {
+    all: new Map(),
+    shown: none,
+    failures: none,
+    failed: false,
+    timer: undefined,
+    listeners: new Set(),
+  };
+  store.set(design, found);
   return found;
 }
 
 function publish(answers: Answers) {
   clearTimeout(answers.timer);
   answers.timer = undefined;
-  answers.shown = new Map(answers.all);
-  for (const changed of listeners) changed();
+  // Answers are append-only. An older React snapshot must never see a later entry.
+  const { all } = answers;
+  const size = all.size;
+  const get = (key: string) => {
+    const entry = all.get(key);
+    return entry && entry.index < size ? entry.result : undefined;
+  };
+  answers.shown = { size, get };
+  if (answers.failed) answers.failures = answers.shown;
+  answers.failed = false;
+  for (const changed of answers.listeners) changed();
 }
 
 /** Said at once when asked to; a failure closes an approval, so it is not held back either. */
 function record(answers: Answers, key: string, result: FrameResult, now: boolean) {
   if (answers.all.has(key)) return;
-  answers.all.set(key, result);
+  answers.all.set(key, { index: answers.all.size, result });
+  answers.failed ||= !result.ok;
   if (now || !result.ok) publish(answers);
   else answers.timer ??= setTimeout(() => publish(answers), PUBLISH_MS);
 }
@@ -100,7 +115,8 @@ function takeUp(design: Design, answers: Answers, combos: readonly Combination[]
     const kept = keptUnder(project, nameOf(design, combo))?.result as
       { loads: boolean; reason: string | null } | undefined;
     if (!kept) continue;
-    answers.all.set(combo.key, { ok: kept.loads, reason: kept.reason, ms: 0 });
+    answers.all.set(combo.key, { index: answers.all.size, result: { ok: kept.loads, reason: kept.reason, ms: 0 } });
+    answers.failed ||= !kept.loads;
     found = true;
   }
   if (found) publish(answers);
@@ -130,45 +146,105 @@ function loadReasons(design: Design) {
   };
 }
 
-/** The pass: takes one combination after another while the reader is still, each in a task of its
-    own. Only it re-renders between the batches it publishes. */
+// Bound main-thread work per turn. Nearby states can share the parsed page without a
+// React commit and a fresh timer for each one.
 function Pass({ design, combos }: { design: Design; combos: Combination[] }) {
-  const [answers] = useState(() => answersOf(design.versionId));
-  const kept = useKeptChanges();
-  const [answered, setAnswered] = useState(0);
-  const [loadReason] = useState(() => loadReasons(design));
-  useEffect(() => takeUp(design, answers, combos), [design, answers, combos, kept]);
+  const answers = answersOf(design);
+  const kept = useKeptChanges(design.project, 'coverage');
+  const loadReason = useMemo(() => loadReasons(design), [design]);
   useEffect(() => {
+    takeUp(design, answers, combos);
+    const pending = combos.values();
     let wanted = true;
     let timer: ReturnType<typeof setTimeout> | undefined;
-    const next = () => {
-      const combo = wanted ? combos.find((c) => toDraw(design, answers, c)) : undefined;
-      if (!combo) return;
-      const reason = loadReason(combo);
-      const result = { ok: reason === null, reason, ms: 0 };
-      keepLoad(design, combo, result);
-      record(answers, combo.key, result, answers.all.size + 1 >= combos.length);
-      setAnswered((n) => n + 1);
-    };
-    void quiet().then(() => {
-      if (wanted) timer = setTimeout(next);
-    });
+    function schedule() {
+      void quiet().then(() => {
+        if (wanted) timer = setTimeout(next);
+      });
+    }
+    function next() {
+      const until = performance.now() + 5;
+      do {
+        const step = pending.next();
+        if (step.done) return;
+        const combo = step.value;
+        if (!toDraw(design, answers, combo)) continue;
+        const reason = loadReason(combo);
+        const result = { ok: reason === null, reason, ms: 0 };
+        keepLoad(design, combo, result);
+        record(answers, combo.key, result, answers.all.size + 1 >= combos.length);
+      } while (performance.now() < until);
+      schedule();
+    }
+    schedule();
     return () => {
       wanted = false;
       clearTimeout(timer);
     };
-  }, [design, answers, combos, kept, answered, loadReason]);
+  }, [design, answers, combos, kept, loadReason]);
   return null;
 }
 
-/** The results so far and the pass that fills them in; put `runner` on the page. */
-export function useCoverage(design: Design | undefined) {
-  const version = design?.versionId ?? '';
-  const results = useSyncExternalStore(subscribe, () => store.get(version)?.shown ?? none);
-  const combos = useMemo(() => (design ? combinationsOf(design) : []), [design]);
-  const runner =
-    design && combos.some((c) => !results.has(c.key)) ? <Pass key={version} design={design} combos={combos} /> : null;
-  return { results, combos, runner };
+export interface Coverage {
+  results: Loaded;
+  combos: Combination[];
 }
 
-export type Coverage = ReturnType<typeof useCoverage>;
+type Source = ReturnType<typeof sourceOf>;
+
+function sourceOf(design?: Design) {
+  const answers = design && answersOf(design);
+  return {
+    combos: design ? combinationsOf(design) : [],
+    subscribe(changed: () => void) {
+      answers?.listeners.add(changed);
+      return () => {
+        answers?.listeners.delete(changed);
+      };
+    },
+    read: () => answers?.shown ?? none,
+    failures: () => answers?.failures ?? none,
+  };
+}
+
+export const noCoverage = { ...sourceOf(), runner: null };
+
+export const useLoaded = (source: Source) =>
+  useSyncExternalStore(source.subscribe, () => source.read().size === source.combos.length);
+
+export const useFailures = (source: Source) => useSyncExternalStore(source.subscribe, source.failures);
+
+export const useFailed = (source: Source, key: string) =>
+  useSyncExternalStore(source.subscribe, () => source.read().get(key)?.ok === false);
+
+export function useProgress(source: Source): Coverage {
+  const results = useSyncExternalStore(source.subscribe, source.read);
+  return { results, combos: source.combos };
+}
+
+function Run({ design, source }: { design: Design; source: Source }) {
+  const complete = useLoaded(source);
+  useEffect(() => {
+    if (!complete || !design.versionId) return;
+    const results = source.read();
+    const failures = new Set(
+      source.combos.filter((c) => results.get(c.key)?.ok === false).map((c) => `${c.screen.id}/${c.state.id}`),
+    );
+    rememberFailures(design.versionId, failures.size);
+  }, [design, source, complete]);
+  return complete ? null : <Pass design={design} combos={source.combos} />;
+}
+
+/** Views select from a stable source. Publishing progress never re-renders the route. */
+export function useCoverage(design: Design | undefined, painted: boolean) {
+  const source = useMemo(() => sourceOf(design), [design]);
+  return useMemo(
+    () => ({
+      ...source,
+      runner: painted && design ? <Run key={design.versionId} design={design} source={source} /> : null,
+    }),
+    [source, painted, design],
+  );
+}
+
+export type CoverageSource = ReturnType<typeof useCoverage>;

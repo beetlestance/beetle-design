@@ -80,6 +80,7 @@ export * from './project-move-response.js';
 export * from './projects-response.js';
 export * from './review-file.js';
 export * from './revision-list-response.js';
+export * from './revision-preview.js';
 export * from './revision-response.js';
 export * from './screenshots-request.js';
 export * from './screenshots-response.js';

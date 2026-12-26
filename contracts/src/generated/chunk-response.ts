@@ -1,7 +1,7 @@
 // Generated from contracts/schemas/chunk-response.schema.json by contracts/scripts/generate.ts. Do not edit.
 import type { FromSchema } from 'json-schema-to-ts';
 import { checker, type Check } from '../check.js';
-import { chunkResponse } from './validators.js';
+import { chunkResponse } from './chunk-response.validator.js';
 
 export const chunkResponseSchema = {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -36,4 +36,4 @@ export const chunkResponseSchema = {
 
 export type ChunkResponse = FromSchema<typeof chunkResponseSchema>;
 
-export const checkChunkResponse: Check<ChunkResponse> = checker(chunkResponse);
+export const checkChunkResponse: Check<ChunkResponse> = /* @__PURE__ */ checker(chunkResponse);

@@ -5,16 +5,11 @@
 import { readPath } from '@beetle-design/contracts';
 import { hashOf } from '../../../frame/hash.js';
 import { fieldsOf } from './fields.js';
-import { FRAMES } from './frames.js';
+import { FRAMES, RUN } from './frames.js';
 import { parseMarkup } from './markup.js';
 import type { Design, ScreenDef } from './model.js';
 import { readPage, templateOf } from './page.js';
 import { stylesFor } from './styles.js';
-
-/** Raised by hand when what a run makes of a page changes outside the check page, whose own changes
-    are in the name (docs/system/web.md#kept-results): kept results are found again. A browser's
-    update does not raise it. */
-const RUN = 7;
 
 const NO_CONTENT = {};
 

@@ -15,7 +15,7 @@ import type { Observed, Page } from './observed.js';
 import { placesOf, type Place } from './places.js';
 import type { Run } from './results.js';
 import { roundsOf, withUses, type Round, type Use } from './rounds.js';
-import { profileOf, screenContent, type ScreenContent } from './screen.js';
+import { profileOf, type ScreenContent } from './screen.js';
 import { settle } from './settle.js';
 import { valuesOf } from './values.js';
 import { worstUses, worstWith } from './worst.js';
@@ -258,8 +258,10 @@ async function worstCase(going: Going, states: Looked[]) {
   const pages: Run['worst'] = {};
   for (const place of going.places) {
     const uses = worstUses(going.content, findings, place.id);
-    const fixture = worstWith(going.content, uses);
     pages[place.id] = uses;
+    // Still keep the board's fixture, but no marks can be added without a finding.
+    if (going.seen.size === 0) continue;
+    const fixture = worstWith(going.content, uses);
     for (const { state } of states) {
       const keys = new Set((await lookAt(going, state, place, fixture)).map(lookKey));
       for (const one of going.seen.values())
@@ -311,8 +313,12 @@ async function sets(going: Going, states: Looked[]) {
   }
 }
 
-export async function runScreen(design: Design, screen: ScreenDef, control: Control): Promise<void> {
-  const content = screenContent(design, screen, profileOf(screen));
+export async function runScreen(
+  design: Design,
+  screen: ScreenDef,
+  content: ScreenContent,
+  control: Control,
+): Promise<void> {
   const places = placesOf(design);
   const bench = new Bench();
   control.onStop(() => bench.close());

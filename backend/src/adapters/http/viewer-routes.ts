@@ -4,6 +4,7 @@
 import { Readable } from 'node:stream';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { roleOn, type Standing } from '../../domain/access.js';
+import { revisionPreview } from '../../application/revision-preview.js';
 import { openRevision } from '../../application/open-revision.js';
 import type { BlobStore } from '../../ports/blob-store.js';
 import type { ProjectStore } from '../../ports/project-store.js';
@@ -51,6 +52,29 @@ export function viewerRoutes(
   blobs: BlobStore,
   standingOf: (request: FastifyRequest) => Standing,
 ): void {
+  for (const kind of ['preview', 'thumbnail']) {
+    app.get<{ Params: { project: string; revision: string }; Querystring: { skin?: string } }>(
+      `/api/v1/projects/:project/revisions/:revision/${kind}`,
+      async (request, reply) => {
+        const { project, revision } = request.params;
+        if (!projectPathPattern.test(project) || !revisionIdPattern.test(revision))
+          return reply.code(400).send(error('invalid_request', 'Need a project id and a revision id or latest.'));
+        const { skin } = request.query;
+        if (skin !== undefined && !['dark', 'light'].includes(skin))
+          return reply.code(400).send(error('invalid_request', 'Unknown theme.'));
+        const opened = await openRevision(store, blobs, project, revision);
+        if (!opened.ok)
+          return reply.code(opened.failure.status).send(error(opened.failure.error, opened.failure.message));
+        const preview = revisionPreview(opened.value);
+        if (!preview)
+          return reply.code(500).send(error('invalid_manifest', 'The revision manifest could not be read.'));
+        if (kind === 'preview') return reply.send(preview);
+        const tile = preview.tiles.find((t) => t.skin === skin) ?? preview.tiles[0];
+        if (!tile) return reply.code(404).send(error('not_found', 'No thumbnail available.'));
+        return reply.redirect(`/api/v1/blobs/${tile.sha256}`);
+      },
+    );
+  }
   app.get<{ Params: { project: string; revision: string } }>(
     '/api/v1/projects/:project/revisions/:revision',
     async (request, reply) => {

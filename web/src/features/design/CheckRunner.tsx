@@ -9,6 +9,7 @@ import { FRAMES } from './frames.js';
 import { drawingOf, type Design } from './model.js';
 import { quiet } from './quiet.js';
 import { sharing } from './sharing.js';
+import type { Coverage } from './useCoverage.js';
 import { workers } from './workers.js';
 
 const START_MS = 15_000;
@@ -39,8 +40,8 @@ function useHeard(frame: RefObject<HTMLIFrameElement | null>, on: (message: From
 interface FrameProps {
   design: Design;
   jobs: CheckJob[];
-  /** How long the reader must have been still before the next drawing or check; else the usual. */
   still?: number | undefined;
+  loaded?: Coverage['results'] | undefined;
   /** The frame stopped answering, or left its page. */
   onLost: () => void;
 }
@@ -96,7 +97,7 @@ function answered(message: FromFrame & { key: number }, at: CheckJob, { design, 
   }
 }
 
-function CheckFrame({ design, jobs, still, onLost }: FrameProps) {
+function CheckFrame({ design, jobs, onLost, loaded, still }: FrameProps) {
   const step = useStep(still);
   const frame = useRef<HTMLIFrameElement>(null);
   const [ready, setReady] = useState(false);
@@ -104,9 +105,9 @@ function CheckFrame({ design, jobs, still, onLost }: FrameProps) {
   // A tab in the background lays out late and slowly: it waits until it is looked at.
   const visible = useSyncExternalStore(onVisible, () => document.visibilityState === 'visible');
   // What may have been found before is not checked until it is known not to have been.
-  useKeptChanges();
-  const waiting = visible ? jobs.filter((j) => !resultOf(results, j) && known(design, j)) : [];
-  const job = waiting[0];
+  useKeptChanges(design.project, 'checks');
+  const waiting = (j: CheckJob) => (!loaded || loaded.get(j.combo)?.ok) && !resultOf(results, j) && known(design, j);
+  const job = visible ? jobs.find(waiting) : undefined;
   const drawing = useMemo(() => job && drawingOf(design, job), [design, job]);
   /** What was asked of the frame last: only its answer counts, and for this job. */
   const asked = useRef<{ key: number; job: CheckJob | undefined }>({ key: 0, job: undefined });
@@ -143,7 +144,7 @@ function CheckFrame({ design, jobs, still, onLost }: FrameProps) {
     }
     // A page that never starts (blocked or missing) fails every job at once, not one by one.
     const timer = setTimeout(() => {
-      failed(waiting, 'The check page did not start.');
+      failed(jobs.filter(waiting), 'The check page did not start.');
       onLost();
     }, START_MS);
     return () => clearTimeout(timer);
@@ -188,25 +189,34 @@ function useLinger(on: boolean, ms: number) {
 }
 
 /** Checks `jobs` in order. Put it on the page while its results are looked at. */
-export function CheckRunner({ design, jobs, still }: { design: Design; jobs: CheckJob[]; still?: number }) {
+export function CheckRunner({ design, jobs, loaded, still }: Omit<FrameProps, 'onLost'>) {
   const [lives, setLives] = useState<number[]>(() => Array.from({ length: workers() }, () => 0));
   const results = useResults(design.versionId);
-  useKeptChanges();
+  useKeptChanges(design.project, 'checks');
   const open = useLinger(
-    jobs.some((job) => !resultOf(results, job) && known(design, job)),
+    jobs.some((job) => (!loaded || loaded.get(job.combo)?.ok) && !resultOf(results, job) && known(design, job)),
     IDLE_MS,
+  );
+  // Keep a combination on the same worker as more load results arrive.
+  const lanes = useMemo(
+    () =>
+      Array.from({ length: Math.min(lives.length, jobs.length) }, (_, n) =>
+        jobs.filter((_, i) => i % lives.length === n),
+      ),
+    [lives.length, jobs],
   );
   if (!open || jobs.length === 0) return null;
   // Never more pages than there are jobs to share out.
   const pages = lives.slice(0, jobs.length);
   return (
-    <div className="dz-hidden" aria-hidden="true">
+    <div className="dz-hidden dz-probe" inert aria-hidden="true">
       {pages.map((life, n) => (
         <CheckFrame
           key={`${n} ${life}`}
           design={design}
           still={still}
-          jobs={jobs.filter((_, i) => i % pages.length === n)}
+          loaded={loaded}
+          jobs={lanes[n] ?? []}
           onLost={() => setLives((all) => all.map((l, i) => (i === n ? l + 1 : l)))}
         />
       ))}

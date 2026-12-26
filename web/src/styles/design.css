@@ -1,15 +1,5 @@
 /* A design's views (features/design), on the chrome of review.css. Neutral (decision 012): hue is
    for status only; colour inside a frame belongs to the design. */
-.dz-iframe {
-  display: block;
-  border: 0;
-  background: transparent;
-  transform-origin: 0 0;
-  color-scheme: normal;
-}
-.dz-iframe.is-inert {
-  pointer-events: none;
-}
 .dz-hidden {
   position: fixed;
   left: -9999px;
@@ -18,6 +8,22 @@
   height: 800px;
   overflow: hidden;
   visibility: hidden;
+}
+
+/* A fully offscreen sandbox can have its timers throttled to once a second. Keep the
+   measuring frames in layout, clipped, transparent and outside keyboard and pointer input. */
+.dz-hidden.dz-probe {
+  left: 0;
+  width: 2px;
+  height: 2px;
+  visibility: visible;
+  opacity: 0;
+  pointer-events: none;
+}
+.dz-probe .dz-iframe {
+  position: absolute;
+  top: 0;
+  left: 0;
 }
 
 /* The path, the version and screen pickers. */

@@ -1,3 +1,6 @@
+import { flowPath } from '../features/prototype/path.js';
+import { lazy, Suspense } from 'react';
+import { loadDesignScreen, loadReview } from './workbench.js';
 import { QueryCache, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import {
   createBrowserRouter,
@@ -8,24 +11,32 @@ import {
   useLocation,
   type RouteObject,
 } from 'react-router-dom';
+import { Message } from '../components/Message.js';
 import { NoAccess } from '../components/NoAccess.js';
 import { TooSmall, useTooSmall } from '../components/TooSmall.js';
 import { UpgradeNotice } from '../components/UpgradeNotice.js';
-import { ConsentPage } from '../features/consent/ConsentPage.js';
-import { OldDirections } from '../features/directions/OldDirections.js';
-import { DesignScreen } from '../features/design/DesignScreen.js';
 import { Home } from '../features/home/Home.js';
-import { FlowScreen, flowPath } from '../features/prototype/FlowScreen.js';
-import { Installation } from '../features/installation/Installation.js';
-import { OrganisationPage } from '../features/organisation/OrganisationPage.js';
 import { RefusedUpload } from '../features/home/RefusedUpload.js';
 import { Uploads } from '../features/home/upload/Uploads.js';
 import { SignInUnavailable } from '../features/home/SignInUnavailable.js';
 import { PinchGuard } from '../features/review/PinchGuard.js';
-import { Review } from '../features/review/Review.js';
-import { TokensPage } from '../features/tokens/TokensPage.js';
 import { NotFound } from './NotFound.js';
 import { onSessionEnded, useAccount } from './account.js';
+
+const DesignScreen = lazy(() => loadDesignScreen().then((m) => ({ default: m.DesignScreen })));
+const Review = lazy(() => loadReview().then((m) => ({ default: m.Review })));
+const Installation = lazy(() =>
+  import('../features/installation/Installation.js').then((m) => ({ default: m.Installation })),
+);
+const OrganisationPage = lazy(() =>
+  import('../features/organisation/OrganisationPage.js').then((m) => ({ default: m.OrganisationPage })),
+);
+const TokensPage = lazy(() => import('../features/tokens/TokensPage.js').then((m) => ({ default: m.TokensPage })));
+const ConsentPage = lazy(() => import('../features/consent/ConsentPage.js').then((m) => ({ default: m.ConsentPage })));
+const OldDirections = lazy(() =>
+  import('../features/directions/OldDirections.js').then((m) => ({ default: m.OldDirections })),
+);
+const FlowScreen = lazy(() => import('../features/prototype/FlowScreen.js').then((m) => ({ default: m.FlowScreen })));
 
 /** Findings and Coverage became Checks; their addresses keep what the link says. */
 function ToChecks() {
@@ -63,7 +74,9 @@ function Gate() {
     <>
       <div className="gate" hidden={held}>
         <Uploads>
-          <Outlet />
+          <Suspense fallback={<main role="status">Opening…</main>}>
+            <Outlet />
+          </Suspense>
         </Uploads>
       </div>
       {held && <TooSmall />}
@@ -90,7 +103,6 @@ const pages: RouteObject[] = [
   { path: '/projects/:project/design/findings', element: <ToChecks /> },
   { path: '/projects/:project/design/coverage', element: <ToChecks /> },
   { path: '/projects/:project/design/directions', element: <OldDirections /> },
-  { path: '/projects/:project/design/screens/:screen', element: <DesignScreen view="review" /> },
   { path: FLOWS, element: <FlowScreen /> },
   { path: '/uploads/:upload', element: <RefusedUpload /> },
   { path: '/sign-in/unavailable', element: <SignInUnavailable /> },
@@ -101,12 +113,56 @@ const pages: RouteObject[] = [
   { path: '*', element: <NotFound /> },
 ];
 
-export const routes: RouteObject[] = [{ element: <Gate />, children: pages }];
+function PageError() {
+  return (
+    <main className="page">
+      <Message
+        role="alert"
+        level={1}
+        title="This page could not open"
+        actions={
+          <button type="button" className="btn" onClick={() => window.location.reload()}>
+            Reload
+          </button>
+        }
+      />
+    </main>
+  );
+}
+
+export const routes: RouteObject[] = [
+  { element: <Gate />, children: [{ errorElement: <PageError />, children: pages }] },
+];
 
 export function makeQueryClient(): QueryClient {
   // One retry, then the page says the installation is not answering and offers Retry.
+  const queryCache = new QueryCache({ onError: onSessionEnded });
+  // Keep a short back-navigation history. Do not evict a mounted or still fetching query.
+  const inactive = new Set<Parameters<typeof queryCache.remove>[0]>();
+  queryCache.subscribe(({ type, query }) => {
+    const family = query.queryKey[0];
+    if (
+      family !== 'design-files' &&
+      family !== 'direction-files' &&
+      family !== 'revision' &&
+      family !== 'design-preview'
+    )
+      return;
+    if (type === 'removed' || type === 'observerAdded') {
+      inactive.delete(query);
+      return;
+    }
+    if (type !== 'observerRemoved' || query.getObserversCount() !== 0) return;
+    inactive.add(query);
+    queueMicrotask(() => {
+      for (const old of inactive) {
+        if (inactive.size <= 2) break;
+        if (old.getObserversCount() === 0 && old.state.fetchStatus === 'idle') queryCache.remove(old);
+      }
+    });
+  });
   return new QueryClient({
-    queryCache: new QueryCache({ onError: onSessionEnded }),
+    queryCache,
     defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: true, staleTime: 5_000 } },
   });
 }

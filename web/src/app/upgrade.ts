@@ -9,12 +9,14 @@ const built = typeof __APP_VERSION__ === 'string' ? __APP_VERSION__ : undefined;
 
 /** Text, and the boxes a form is filled with. */
 const FIELDS = 'textarea, [contenteditable="true"], input:not([type="range"], [type="button"], [type="submit"])';
-const edited = new Set<HTMLInputElement>();
+const edited = new WeakSet<HTMLInputElement>();
 
 /** A comment box or a dialog is open, or a field someone changed still holds something. */
 function holdsWork(): boolean {
   if (document.querySelector('textarea, [contenteditable="true"], .dialog[aria-modal="true"]')) return true;
-  return [...edited].some((field) => field.isConnected && field.value !== '');
+  return [...document.querySelectorAll<HTMLInputElement>(FIELDS)].some(
+    (field) => edited.has(field) && field.value !== '',
+  );
 }
 
 let outdated = false;
@@ -80,9 +82,13 @@ export function watchForUpgrade(): () => void {
   const shown = () => {
     if (document.visibilityState === 'visible') void checkVersion();
   };
+  // A deployed version may have replaced a route chunk while this tab was open.
+  const missingChunk = () => void checkVersion();
+  window.addEventListener('vite:preloadError', missingChunk);
   document.addEventListener('input', typed, true);
   document.addEventListener('visibilitychange', shown);
   return () => {
+    window.removeEventListener('vite:preloadError', missingChunk);
     document.removeEventListener('input', typed, true);
     document.removeEventListener('visibilitychange', shown);
   };

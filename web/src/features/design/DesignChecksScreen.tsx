@@ -113,10 +113,10 @@ export function DesignChecksScreen({ workspace }: { workspace: ReadyWorkspace })
   const [params] = useSearchParams();
   const plan = useCheckPlan(workspace);
   const rows = useRows(workspace);
-  const { design, coverage } = workspace;
+  const { design } = workspace;
   const ofComponents = useComponentProblems(design);
   const problems: DesignProblem[] = [
-    ...checkProblems(design, plan, coverage),
+    ...checkProblems(design, plan, plan.coverage),
     ...breakProblems(design, rows),
     ...(ofComponents ?? []),
   ];

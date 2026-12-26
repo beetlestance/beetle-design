@@ -1,7 +1,7 @@
 // Generated from contracts/schemas/design-comment-request.schema.json by contracts/scripts/generate.ts. Do not edit.
 import type { FromSchema } from 'json-schema-to-ts';
 import { checker, type Check } from '../check.js';
-import { designCommentRequest } from './validators.js';
+import { designCommentRequest } from './design-comment-request.validator.js';
 
 export const designCommentRequestSchema = {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -210,4 +210,4 @@ export const designCommentRequestSchema = {
 
 export type DesignCommentRequest = FromSchema<typeof designCommentRequestSchema>;
 
-export const checkDesignCommentRequest: Check<DesignCommentRequest> = checker(designCommentRequest);
+export const checkDesignCommentRequest: Check<DesignCommentRequest> = /* @__PURE__ */ checker(designCommentRequest);

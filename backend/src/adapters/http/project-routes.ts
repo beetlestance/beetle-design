@@ -20,9 +20,12 @@ export interface ProjectRouteDeps {
 }
 
 export function projectRoutes(app: FastifyInstance, deps: ProjectRouteDeps): void {
-  app.get('/api/v1/projects', async (request) => {
+  app.get<{ Querystring: { summary?: string } }>('/api/v1/projects', async (request, reply) => {
+    const { summary } = request.query;
+    if (summary !== undefined && summary !== 'home')
+      return reply.code(400).send(error('invalid_request', 'Unknown project summary.'));
     const { standing } = deps.callerOf(request);
-    return listProjects(deps.list, (project) => roleOn(standing, project) !== null);
+    return listProjects(deps.list, (project) => roleOn(standing, project) !== null, summary === 'home');
   });
 
   app.delete<{ Params: { project: string } }>('/api/v1/projects/:project', async (request, reply) => {

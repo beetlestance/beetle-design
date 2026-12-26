@@ -26,7 +26,7 @@ import { useDesignReview } from './reviewData.js';
 import { standingsOf, type Standing, type Stood } from './standing.js';
 import { ContentSelect } from './breakUi/ContentSelect.js';
 import { useRail } from './useRail.js';
-import { comboKey } from './useCoverage.js';
+import { comboKey, useFailures } from './useCoverage.js';
 import { carried, lookOf, screenPath, useQueryChange } from './view.js';
 import type { ReadyWorkspace } from './workspace.js';
 
@@ -81,7 +81,7 @@ function factsOf({ status, open, fixed }: Stood, differs: boolean, lapsed: boole
 /** Whether a state is found to differ, and whether its approval did not carry. One whose approval
     holds although components or pages changed it (`by`) stays listed under Changed. */
 function heldOf(
-  { since, approvals, moved }: ReturnType<typeof useChangedHere>,
+  { since, approvals }: ReturnType<typeof useChangedHere>,
   review: DesignReviewResponse | undefined,
   { screen, state }: { screen: string; state: string },
 ) {
@@ -93,7 +93,7 @@ function heldOf(
   // A state whose approval lapsed is held against what was approved.
   const differs =
     by !== undefined ||
-    (lapsed && approvals.has(key) ? moved.has(key) : since?.screens.get(screen)?.has(state) === true);
+    (lapsed && approvals.has(key) ? approvals.get(key) === 'differs' : since?.screens.get(screen)?.has(state) === true);
   return { differs, lapsed, by };
 }
 
@@ -159,8 +159,9 @@ function useRows(
     const kept = keptOf(params);
     void navigate(screenPath(workspace.project, id) + carried(params, { ...kept, ...comparingIn(params), ...change }));
   };
+  const failures = useFailures(workspace.coverage);
   const fails = (at: ScreenDef, state: StateDef) =>
-    at.profiles.some((p) => workspace.coverage.results.get(comboKey(at.id, state.id, p))?.ok === false);
+    at.profiles.some((p) => failures.get(comboKey(at.id, state.id, p))?.ok === false);
   const extra = (group: Group | undefined): TreeState[] =>
     (group?.units.filter((u) => u.ref === undefined) ?? []).map((u) => ({
       key: u.key,

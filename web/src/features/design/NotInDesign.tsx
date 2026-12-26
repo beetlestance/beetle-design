@@ -46,7 +46,7 @@ export function NotInDesign({ workspace, unit }: { workspace: ReadyWorkspace; un
 }
 
 /** A case's row in Matrix: the columns, with nothing to draw. */
-function Absent(props: RowProps & { group: Group; unit: Unit }) {
+export function Absent(props: RowProps & { group: Group; unit: Unit }) {
   const { project, group, unit, columns, params } = props;
   const path = screenPath(project, group.id);
   return (
@@ -87,28 +87,4 @@ interface RowProps {
   params: URLSearchParams;
   /** The cells are sized by the grid, not by their viewports. */
   fitted: boolean;
-}
-
-/** The cases of a screen that the design does not have. */
-export function AbsentRows(props: RowProps & { screen: string }) {
-  const { screen, ...rest } = props;
-  const group = useSides().pairing?.groups.find((g) => g.id === screen);
-  return group?.units
-    .filter((unit) => unit.ref === undefined)
-    .map((unit) => <Absent key={unit.key} {...rest} group={group} unit={unit} />);
-}
-
-/** The screens only the implementation has, after the design's. */
-export function AbsentScreens(props: RowProps) {
-  const groups = useSides().pairing?.groups.filter((g) => !g.designed) ?? [];
-  return groups.map((group) => (
-    <section key={group.id} className="dz-mxscreen" aria-label={`${group.title}, not in the design`}>
-      <h2>
-        <span className="dz-mxtitle">
-          {group.title} <span>not in the design</span>
-        </span>
-      </h2>
-      <AbsentRows {...props} screen={group.id} />
-    </section>
-  ));
 }

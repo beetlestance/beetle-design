@@ -1,7 +1,7 @@
 // Generated from contracts/schemas/design-fix-request.schema.json by contracts/scripts/generate.ts. Do not edit.
 import type { FromSchema } from 'json-schema-to-ts';
 import { checker, type Check } from '../check.js';
-import { designFixRequest } from './validators.js';
+import { designFixRequest } from './design-fix-request.validator.js';
 
 export const designFixRequestSchema = {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -67,4 +67,4 @@ export const designFixRequestSchema = {
 
 export type DesignFixRequest = FromSchema<typeof designFixRequestSchema>;
 
-export const checkDesignFixRequest: Check<DesignFixRequest> = checker(designFixRequest);
+export const checkDesignFixRequest: Check<DesignFixRequest> = /* @__PURE__ */ checker(designFixRequest);

@@ -62,6 +62,7 @@ export function postgresDesignStore(pool: pg.Pool): DesignStore {
       if (!found) return undefined;
       return { ...version(found), files: await rows<{ path: string; sha256: string }>(pool, q.files, [found.id]) };
     },
+    namedCount: (projectId) => count(pool, q.named, projectId),
     named: async (projectId) =>
       (await rows<{ id: string; seq: number | string; name: string }>(pool, q.names, [projectId])).map((v) => ({
         ...v,

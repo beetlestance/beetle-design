@@ -1,3 +1,4 @@
+import '../../app/workbenchStyles.js';
 /* A link to the old Directions screen opens the same thing in Review, with Compare on variants: the
    screen and state it named, and the variant whose comments it had open. */
 import { Navigate, useParams, useSearchParams } from 'react-router-dom';

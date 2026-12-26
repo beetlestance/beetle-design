@@ -8,7 +8,7 @@ import type { RailSection } from '../../components/RailSections.js';
 import { emptySaid, StateRow } from '../../components/ScreenTree.js';
 import { filtered, statesSaid, type TreeState } from '../../components/screenRows.js';
 import type { Steps } from '../../components/StateSteps.js';
-import { useChangedHere } from './changed/context.js';
+import { useComponentChanges } from './changed/context.js';
 import { componentRow, waitingBy } from './componentRows.js';
 import { componentPages } from './componentSheets.js';
 import { useComponentIndex } from './componentUses.js';
@@ -117,7 +117,7 @@ export function useComponentRows({ design, project }: ReadyWorkspace) {
   const index = useComponentIndex(design, look.profile.id, pages.length > 0);
   const review = useDesignReview(project).data;
   const waiting = waitingBy(review);
-  const { since } = useChangedHere();
+  const since = useComponentChanges();
   const on = params.get('component') ?? undefined;
   const goTo = (name: string) => {
     pressed = on === undefined;

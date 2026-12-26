@@ -47,7 +47,8 @@ export class Bench {
   private waiting: { hear: (message: FromFrame) => void; fail: (error: Error) => void } | undefined;
 
   constructor() {
-    this.box.className = 'dz-hidden';
+    this.box.className = 'dz-hidden dz-probe';
+    this.box.inert = true;
     this.box.setAttribute('aria-hidden', 'true');
     this.frame.className = 'dz-iframe is-inert';
     this.frame.setAttribute('sandbox', 'allow-scripts');

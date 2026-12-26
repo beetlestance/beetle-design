@@ -35,11 +35,11 @@ React Router 7, TanStack Query 5, Geist from `@fontsource-variable/geist`. No No
   by both sides: `ViewBar.tsx` and `TalkButtons.tsx` (top bar), `MatrixPanel.tsx`, `MatrixBar.tsx`. Its
   parts in Review: `CaseSide.tsx`, `CaseRail.tsx`, `against/` (Compare with design),
   `matrix/absent.ts`, `lists/SideCoverage.tsx`; in designs, `NotInDesign.tsx`.
-- Designs (`features/design`): `model.ts` parses one version's files; `data.ts` polls the head and
+- Designs (`features/design`): `backgroundReads.ts` limits preview and history reads, `coverageSummary.ts` keeps completed counts for Home, `model.ts` parses one version's files; `data.ts` polls the head and
   keeps files by version id while
   something shows them; `view.ts` is the link; `LiveFrame.tsx` hosts the frame
   (`sharing.ts` sends a frame a version's styles, components, tokens and schema once);
-  the Matrix sizes its cells in `matrixSize.ts`, draws them in a pool of frames (`pool.ts`,
+  the Matrix mounts nearby or focused rows’ cells, sizes them in `matrixSize.ts`, draws them in a pool of frames (`pool.ts`,
   `poolSlots.ts`, `poolGeometry.ts`, `FramePool.tsx`) and magnifies one in `DesignLoupe.tsx`;
   `useCoverage.tsx` loads each combination once;
   `quiet.ts` holds background drawing off while the reader is at work; `fields.ts` the content fields,
@@ -70,7 +70,7 @@ React Router 7, TanStack Query 5, Geist from `@fontsource-variable/geist`. No No
   `StylesheetStage.tsx` the stage, `comments.ts` what a comment there is on);
   Hand off: `handoff/` (`data.ts`, `words.ts`, `HandoffDialog.tsx`);
   Compare: `DesignCompare.tsx`, `changes.ts` (from the files), `useLooks.ts` and `differences.ts` (as
-  drawn); `DesignRow.tsx` is Home's row. `DesignControls.tsx` is Review's
+  drawn); `features/home/DesignShot.tsx` draws Home's preview. `DesignControls.tsx` is Review's
   bottom bar. `components/ViewDock.tsx` (the bar) and `components/Segment.tsx` are shared with
   screenshot Review, as are `DockParts.tsx`, `ApproveFoot.tsx` and `StateSteps.tsx` (the panels' feet).
 - Variants, a design's directions (`features/directions`): `VariantsScreen.tsx` (nothing to draw),

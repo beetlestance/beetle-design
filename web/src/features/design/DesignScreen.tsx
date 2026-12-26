@@ -1,3 +1,4 @@
+import '../../app/workbenchStyles.js';
 /* A design's route: asks for its versions and the files of the one shown, then draws Matrix,
    Review or Checks. */
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
@@ -15,14 +16,15 @@ import { DesignTop } from './DesignTop.js';
 import { useDesign, useDesignFiles } from './data.js';
 import { useCoverage } from './useCoverage.js';
 import { useKeptForDesign } from './useKeptForDesign.js';
-import { ChangedContext } from './changed/context.js';
+import { ChangedContext, ComponentChanges } from './changed/context.js';
 import { useChanged } from './changed/useChanged.js';
-import type { ReactNode } from 'react';
+import { Activity, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useJustUpdated } from './useJustUpdated.js';
 import type { ParsedDesign } from './model.js';
 import type { View } from './views.js';
 import { designPath, showsVariants } from './view.js';
-import type { Workspace } from './workspace.js';
+import { workers } from './workers.js';
+import type { ReadyWorkspace, Workspace } from './workspace.js';
 import { useBreakEnds } from './breaking/store.js';
 import { SidesProvider, useSides } from '../sides/context.js';
 import { OlderVersion } from './OlderVersion.js';
@@ -72,23 +74,51 @@ function useWorkspace(project: string) {
   const shown = useShown(project);
   const updated = useJustUpdated(shown.head?.id);
   const base = workspaceOf(project, shown, updated);
-  const coverage = useCoverage(base?.design);
+  const painted = useKeptForDesign(project, base?.design);
+  const coverage = useCoverage(base?.design, painted);
   const workspace: Workspace | undefined = base && { ...base, coverage };
   return { workspace, design: shown.design, files: shown.files };
 }
 
-const VIEW = {
-  matrix: DesignMatrix,
-  review: DesignReview,
-  checks: DesignChecksScreen,
-};
+/** A brief visit to Review can return to the same painted Matrix. Disconnect all
+    effects while it is hidden and release it on expiry, a tab switch or a new version. */
+function Views({ workspace, view }: { workspace: ReadyWorkspace; view: View }) {
+  const matrix = view === 'matrix';
+  const version = workspace.design.versionId;
+  const [held, setHeld] = useState(() => (matrix && workers() > 1 ? version : undefined));
+  const keep = held === version;
+  useEffect(() => {
+    if (matrix) {
+      setHeld(workers() > 1 ? version : undefined);
+      return;
+    }
+    if (!keep) return;
+    const release = () => setHeld(undefined);
+    const timer = setTimeout(release, 2500);
+    document.addEventListener('visibilitychange', release);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener('visibilitychange', release);
+    };
+  }, [matrix, keep, version]);
+  return (
+    <>
+      {view === 'review' && <DesignReview workspace={workspace} />}
+      {view === 'checks' && <DesignChecksScreen workspace={workspace} />}
+      {(matrix || keep) && (
+        <Activity mode={matrix ? 'visible' : 'hidden'}>
+          <DesignMatrix workspace={workspace} active={matrix} />
+        </Activity>
+      )}
+    </>
+  );
+}
 
 function Loaded({ workspace, view }: { workspace: Workspace; view: View }) {
-  const View = VIEW[view];
   if (workspace.design)
     return (
       <>
-        <View workspace={{ ...workspace, design: workspace.design }} />
+        <Views view={view} workspace={{ ...workspace, design: workspace.design }} />
         {workspace.older ? <OlderVersion workspace={workspace} /> : <SidesUnknown />}
       </>
     );
@@ -171,14 +201,21 @@ function Waiting({ project, code, pending }: { project: string; code: string | u
 
 /** What differs on the version shown is found out once, for every view of it. */
 function Compared({ workspace, children }: { workspace: Workspace; children: ReactNode }) {
-  return <ChangedContext value={useChanged(workspace)}>{children}</ChangedContext>;
+  const changed = useChanged(workspace);
+  const label = changed.since?.label;
+  const components = changed.since?.components;
+  const value = useMemo(() => (label ? { label, components } : undefined), [label, components]);
+  return (
+    <ChangedContext value={changed}>
+      <ComponentChanges value={value}>{children}</ComponentChanges>
+    </ChangedContext>
+  );
 }
 
 function Design({ project, view }: { project: string; view: View }) {
   const { workspace, design, files } = useWorkspace(project);
   const { both } = useSides();
   useBreakEnds();
-  useKeptForDesign(project, workspace?.design);
   const error = design.error ?? files.error;
   const signIn = signInCode(error);
   if (signIn)

@@ -187,9 +187,21 @@ export interface CheckPage {
 /** The viewer resizes the frame and asks at once; the new size arrives here a moment later. */
 async function sized(width: number) {
   // Browser zoom may round it a pixel off.
-  for (let i = 0; Math.abs(window.innerWidth - width) > 1; i += 1) {
-    if (i === 40) throw new Error(`the check frame is ${window.innerWidth} px wide, not ${width} px`);
-    await new Promise((done) => setTimeout(done, 25));
+  const deadline = performance.now() + 1000;
+  while (Math.abs(window.innerWidth - width) > 1) {
+    if (performance.now() >= deadline)
+      throw new Error(`the check frame is ${window.innerWidth} px wide, not ${width} px`);
+    // Usually the next layout delivers the resize before the polling interval.
+    // Keep the timer for browsers that suppress resize events in a hidden frame.
+    await new Promise<void>((done) => {
+      const finish = () => {
+        clearTimeout(timer);
+        window.removeEventListener('resize', finish);
+        done();
+      };
+      const timer = setTimeout(finish, 25);
+      window.addEventListener('resize', finish);
+    });
   }
 }
 

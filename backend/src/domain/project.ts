@@ -25,6 +25,8 @@ export interface ProjectListing {
 
 /** A project as Home lists it: its newest revision with the review read against that revision. */
 export interface ProjectSummary {
+  head?: { version: string; label: string; createdAt: string };
+  thumbnail?: string;
   id: string;
   name: string;
   organisation: string;

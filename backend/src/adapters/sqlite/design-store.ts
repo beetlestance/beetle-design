@@ -72,6 +72,7 @@ export function sqliteDesignStore(db: DatabaseSync): DesignStore {
       const version = row(found);
       return { ...version, files: q.files.all(version.id) as unknown as { path: string; sha256: string }[] };
     },
+    namedCount: async (projectId) => Number((q.named.get(projectId) as { n: number }).n),
     named: async (projectId) =>
       (q.names.all(projectId) as { id: string; seq: number; name: string }[]).map(({ id, seq, name }) => ({
         ...{ id, name },
