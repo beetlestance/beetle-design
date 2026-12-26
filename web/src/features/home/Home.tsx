@@ -17,6 +17,7 @@ import { ProjectGrid } from './ProjectGrid.js';
 import { useProjects } from './useProjects.js';
 import { inProgress, useActivity } from './useActivity.js';
 import { useBundleUpload, type BundleUpload } from './upload/useBundleUpload.js';
+import { Message } from '../../components/Message.js';
 
 type Projects = ReturnType<typeof useProjects>;
 type Uploads = ReturnType<typeof useActivity>;
@@ -75,7 +76,7 @@ function Listing({ list, activity, upload, session, open }: ContentProps & { lis
         projects={list}
         title={viewsOnly(session, open, list) && <ReadOnly />}
         add={admin ? <AddProjectButton onClick={() => setAdding(true)} /> : undefined}
-        empty={open ? `No projects in ${open.name} yet.` : 'No projects yet.'}
+        empty={open ? `No projects in ${open.name} yet` : 'No projects yet'}
       >
         {activity.data && <Activity activity={uploadsIn(activity.data, open?.id)} />}
       </ProjectGrid>
@@ -89,12 +90,7 @@ function Listing({ list, activity, upload, session, open }: ContentProps & { lis
 function Content(props: ContentProps) {
   const { projects, session, open } = props;
   const slow = useDelayed(projects.isPending);
-  if (projects.isPending)
-    return slow ? (
-      <p className="quiet" role="status">
-        Opening projects
-      </p>
-    ) : null;
+  if (projects.isPending) return slow ? <Message role="status">Opening projects</Message> : null;
   if (needsSignIn(projects.error)) return <SignIn ended={signInCode(projects.error) === 'session_ended'} />;
   if (!projects.data || !session) return null;
   const list = projects.data.projects.filter((project) => !open || project.organisation === open.id);

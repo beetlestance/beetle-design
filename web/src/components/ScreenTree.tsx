@@ -3,6 +3,7 @@
    and the number of open comments. Styles: styles/tree.css. */
 import { useState, type ReactNode } from 'react';
 import { Icon } from './Icon.js';
+import { Message } from './Message.js';
 
 export type TreeMark = 'approved' | 'changes' | 'fixed' | 'undecided' | 'fail' | 'none';
 
@@ -159,7 +160,11 @@ export function ScreenTree(props: {
               <Screen key={s.id} screen={s} />
             ))}
           </ul>
-          {only && shown.length === 0 && <p className="st-none">Nothing needs you.</p>}
+          {only && shown.length === 0 && (
+            <Message small>
+              <p>Nothing needs you.</p>
+            </Message>
+          )}
         </>
       )}
       {foot}

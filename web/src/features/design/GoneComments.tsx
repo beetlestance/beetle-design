@@ -6,6 +6,7 @@ import { DesignCommentItem } from './DesignCommentItem.js';
 import type { Placed } from './places.js';
 import type { Reviewing } from './useReviewing.js';
 import type { ReadyWorkspace } from './workspace.js';
+import { Message } from '../../components/Message.js';
 
 const NONE = 'Nothing is waiting on a screen that is gone.';
 
@@ -40,7 +41,11 @@ export function GoneComments({ workspace, reviewing }: { workspace: ReadyWorkspa
           {writes.error.message}
         </p>
       )}
-      {gone.length === 0 && <p className="empty-note">{goneResolved.length ? 'No open comments.' : NONE}</p>}
+      {gone.length === 0 && (
+        <Message small>
+          <p>{goneResolved.length ? 'No open comments.' : NONE}</p>
+        </Message>
+      )}
       <List {...{ workspace, reviewing }} list={gone} />
       <ResolvedFold ids={goneResolved.map((p) => p.comment.id)} selected={selected}>
         <List {...{ workspace, reviewing }} list={goneResolved} />

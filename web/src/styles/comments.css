@@ -97,6 +97,7 @@
 .rv-comments p {
   margin: 0;
 }
+/* A note under a list: what it leaves out. */
 .empty-note {
   padding: var(--space-12) var(--space-14);
   border-radius: var(--r);

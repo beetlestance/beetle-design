@@ -26,6 +26,7 @@ import type { Design } from '../design/model.js';
 import { columnWorkspace, directionAnswer, nextName, statesOf, unresolved } from './model.js';
 import { useDirectionsView, type DirectionsView } from './useDirectionsView.js';
 import { UseDialog, type Asked } from './UseDialog.js';
+import { Message } from '../../components/Message.js';
 
 /** What every column shares. */
 type Common = Pick<ColumnProps, 'at' | 'kept' | 'root' | 'goTo'> & {
@@ -196,15 +197,20 @@ function choicesOf(view: DirectionsView, open: Direction[]) {
 /** No direction is open: what to say to an agent, and the closed ones. */
 function NoneYet({ screen, closed, onClosed }: { screen: string; closed: number; onClosed: () => void }) {
   return (
-    <div className="dr-ask">
-      <p>{closed > 0 ? 'No open directions' : 'No directions yet'}. Ask your agent:</p>
+    <Message
+      art="empty"
+      title={closed > 0 ? 'No open directions' : 'No directions yet'}
+      actions={
+        closed > 0 && (
+          <button type="button" className="btn ghost" onClick={onClosed}>
+            Closed {closed}
+          </button>
+        )
+      }
+    >
+      <p>Ask your agent:</p>
       <CopyLine words={`Show me three directions for ${screen}.`} />
-      {closed > 0 && (
-        <button type="button" className="btn ghost" onClick={onClosed}>
-          Closed {closed}
-        </button>
-      )}
-    </div>
+    </Message>
   );
 }
 
@@ -293,9 +299,9 @@ interface ContentProps extends GridProps {
 function Content({ known, closed, onClosed, ...grid }: ContentProps) {
   if (!known)
     return (
-      <p className="dr-note" role="status">
-        Opening the directions
-      </p>
+      <Message small role="status">
+        <p>Opening the directions</p>
+      </Message>
     );
   if (grid.open.length === 0)
     return <NoneYet screen={grid.common.view.screen.title} closed={closed} onClosed={onClosed} />;

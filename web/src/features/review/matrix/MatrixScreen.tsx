@@ -36,6 +36,7 @@ import { useFilters, useFold } from './useMatrixLink.js';
 import { useSides } from '../../sides/context.js';
 import { WANTED_PARAM } from '../../sides/links.js';
 import { absentCases, absentShown, withAbsent } from './absent.js';
+import { Message } from '../../../components/Message.js';
 
 /** The panel's width with its margins: the grid starts after it on a wide window. */
 const PANEL_SPACE = 280;
@@ -147,11 +148,35 @@ function useMatrixView(model: ReviewModel, project: string) {
   return { filters, setFilters, toggleFold, review, result, layout, cmp, all, wantedOf };
 }
 
-function EmptyTitle({ cmp, changes }: { cmp: MatrixCompare; changes: boolean }) {
-  if (changes && cmp.state === 'loading') return <p role="status">Comparing with {cmp.label}</p>;
-  if (changes && cmp.index?.changes === 0)
-    return <p className="stage-title">{`Nothing changed since ${cmp.label ?? ''}`}</p>;
-  return <p className="stage-title">This revision has no cases</p>;
+function emptyTitle(cmp: MatrixCompare, changes: boolean): string {
+  if (changes && cmp.index?.changes === 0) return `Nothing changed since ${cmp.label ?? ''}`;
+  return 'This revision has no cases';
+}
+
+/** Nothing changed since Before, or a revision with no cases: what can be turned off or cleared. */
+function NothingToShow(props: { filters: MatrixFilters; cmp: MatrixCompare; changes: boolean; onClear: () => void }) {
+  const { filters, cmp, changes } = props;
+  if (changes && cmp.state === 'loading') return <Message role="status">Comparing with {cmp.label}</Message>;
+  return (
+    <Message
+      art="empty"
+      title={emptyTitle(cmp, changes)}
+      actions={
+        <>
+          {changes && (
+            <button type="button" className="btn" onClick={cmp.turnOff}>
+              Show every case
+            </button>
+          )}
+          {activeCount(filters) > (changes ? 1 : 0) && (
+            <button type="button" className="btn ghost" onClick={props.onClear}>
+              Clear filters
+            </button>
+          )}
+        </>
+      }
+    />
+  );
 }
 
 /** No case to show: the revision has none, none matches the filters (which can be cleared), or
@@ -171,17 +196,7 @@ function EmptyMatrix(props: {
   return (
     <div className="mx-empty">
       <StageNote surround={props.surround}>
-        <EmptyTitle cmp={cmp} changes={changes} />
-        {changes && (
-          <button type="button" className="dock-btn" onClick={cmp.turnOff}>
-            Show every case
-          </button>
-        )}
-        {activeCount(filters) > (changes ? 1 : 0) && (
-          <button type="button" className="dock-btn" onClick={props.onClear}>
-            Clear filters
-          </button>
-        )}
+        <NothingToShow {...props} changes={changes} />
       </StageNote>
     </div>
   );

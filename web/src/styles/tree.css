@@ -144,12 +144,6 @@
   font: var(--weight-strong) var(--font-size-12)/18px var(--sans);
   text-align: center;
 }
-.st-none {
-  margin: 0;
-  padding: var(--space-6);
-  color: var(--body);
-  font-size: var(--font-size-13);
-}
 .st-foot {
   display: flex;
   flex-direction: column;

@@ -1,6 +1,7 @@
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ApiError } from '../../app/api.js';
 import { Chrome } from '../../components/Chrome.js';
+import { Message } from '../../components/Message.js';
 import { useDelayed } from '../../components/useDelayed.js';
 import { useActivity, type UploadItem } from './useActivity.js';
 import { useRemoveUpload } from './UploadRow.js';
@@ -37,37 +38,45 @@ function Refused({ upload }: { upload: UploadItem }) {
   const remove = useRemoveUpload(upload, () => void navigate('/'));
   const problem = remove.error instanceof ApiError ? remove.error.message : remove.error ? 'Removing failed.' : '';
   return (
-    <>
-      <h1>This bundle was refused</h1>
-      <p className="lead">Nothing from it is shown: a bundle over a limit is refused whole, not shown in part.</p>
+    <Message
+      level={1}
+      title="This bundle was refused"
+      actions={
+        <>
+          <Link className="btn" to="/">
+            Back to projects
+          </Link>
+          <button type="button" className="btn ghost" disabled={remove.isPending} onClick={() => remove.mutate()}>
+            {remove.isPending ? 'Removing' : 'Remove this upload'}
+          </button>
+        </>
+      }
+    >
+      <p>Nothing from it is shown: a bundle over a limit is refused whole, not shown in part.</p>
       <Facts upload={upload} />
-      <p className="quiet">Fix what the reason names in the bundle, then push or upload it again.</p>
-      <div className="row-btns">
-        <Link className="btn" to="/">
-          Back to projects
-        </Link>
-        <button type="button" className="btn ghost" disabled={remove.isPending} onClick={() => remove.mutate()}>
-          {remove.isPending ? 'Removing' : 'Remove this upload'}
-        </button>
-      </div>
+      <p>Fix what the reason names, then push the bundle again.</p>
       {problem && (
         <p className="up-problem" role="alert">
           {problem}
         </p>
       )}
-    </>
+    </Message>
   );
 }
 
-/** One upload that is not listed or not refused: say so, and lead back. */
-function Gone({ text }: { text: string }) {
+/** One upload that is not listed or not refused, or no answer: say so, and lead back. */
+function Gone({ text, art = 'notfound' }: { text: string; art?: 'notfound' | 'noload' }) {
   return (
-    <>
-      <h1>{text}</h1>
-      <p className="lead">
-        <Link to="/">Back to projects</Link>
-      </p>
-    </>
+    <Message
+      art={art}
+      level={1}
+      title={text}
+      actions={
+        <Link className="btn" to="/">
+          Back to projects
+        </Link>
+      }
+    />
   );
 }
 
@@ -78,14 +87,14 @@ export function RefusedUpload() {
   const slow = useDelayed(activity.isPending);
   const upload = activity.data?.uploads.find((u) => u.id === id);
   let body;
-  if (activity.isPending) body = slow ? <p role="status">Opening the upload</p> : null;
-  else if (activity.isError) body = <Gone text="Beetle Design is not answering" />;
+  if (activity.isPending) body = slow ? <Message role="status">Opening the upload</Message> : null;
+  else if (activity.isError) body = <Gone text="Beetle Design is not answering" art="noload" />;
   else if (!upload) body = <Gone text="This upload is no longer listed" />;
   else if (upload.state !== 'refused') body = <Gone text="This upload was not refused" />;
   else body = <Refused upload={upload} />;
   return (
     <Chrome>
-      <main className="page refused">{body}</main>
+      <main className="page">{body}</main>
     </Chrome>
   );
 }

@@ -29,6 +29,7 @@ import { useStageChrome, type StageChrome } from './useStageChrome.js';
 import { Surrounds } from '../review/Dock.js';
 import { carried, lookOf, screenPath, useQueryChange } from './view.js';
 import type { ReadyWorkspace } from './workspace.js';
+import { Message } from '../../components/Message.js';
 
 interface Columns {
   skins: Design['file']['skins'];
@@ -329,7 +330,7 @@ export function DesignMatrix({ workspace }: { workspace: ReadyWorkspace }) {
           <Counts screens={rows} live={live} columns={columns} />
         </Toolbar>
         <Head columns={columns} fitted={fitted} screens={rows} />
-        {rows.length === 0 && <p className="dz-mxnone">No state matches these filters.</p>}
+        {rows.length === 0 && <Message art="nomatch" title="No state matches these filters." />}
         {rows.map((screen) => (
           <Section
             key={screen.id}

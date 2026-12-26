@@ -7,6 +7,7 @@ import { goneComments, type GoneComment } from './gone.js';
 import type { ReviewModel } from './model.js';
 import type { Commenting } from './useCommenting.js';
 import type { CommentLinks } from './useCommentLinks.js';
+import { Message } from '../../components/Message.js';
 
 interface PanelProps {
   model: ReviewModel;
@@ -61,7 +62,9 @@ export function GonePanel(props: PanelProps) {
         </button>
       </div>
       {list.length === 0 && (
-        <p className="empty-note">{resolved.length ? 'No open comments.' : 'Nothing left here.'}</p>
+        <Message small>
+          <p>{resolved.length ? 'No open comments.' : 'Nothing left here.'}</p>
+        </Message>
       )}
       <Comments {...props} list={list} />
       <ResolvedFold ids={resolved.map(({ comment }) => comment.id)} selected={links.target}>

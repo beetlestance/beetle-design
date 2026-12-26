@@ -23,6 +23,7 @@ import { formerSampleId } from '../home/projectGroups.js';
 import { SidesProvider, useSides } from '../sides/context.js';
 import { WITH_PARAM } from '../sides/links.js';
 import { SidesUnknown } from '../sides/SidesUnknown.js';
+import { Message } from '../../components/Message.js';
 
 const codeOf = (error: unknown) => (error instanceof ApiError ? error.code : 'unreachable');
 
@@ -54,7 +55,9 @@ function Waiting(props: { project: string; latest: boolean; review: boolean; que
         <h1 className="sr-only">{known.name}</h1>
         <StageNote surround={review ? prefs.surround : 'dark'}>
           {slow && (
-            <p role="status">{known.cases === undefined ? 'Opening the revision' : `Opening ${known.cases} cases`}</p>
+            <Message role="status">
+              {known.cases === undefined ? 'Opening the revision' : `Opening ${known.cases} cases`}
+            </Message>
           )}
           {code === 'revision_not_found' && <NotFound project={project} />}
         </StageNote>
@@ -66,16 +69,20 @@ function Waiting(props: { project: string; latest: boolean; review: boolean; que
 
 function NotFound({ project }: { project: string }) {
   return (
-    <>
-      <p className="stage-title">Nothing to review</p>
+    <Message
+      art="notfound"
+      title="Nothing to review"
+      actions={
+        <Link className="btn" to="/">
+          Back to Home
+        </Link>
+      }
+    >
       <p>
         There is no project <code>{project}</code> with that revision. Push a bundle to it, or check the link.
       </p>
       {project === formerSampleId && <MovedSample />}
-      <p>
-        <Link to="/">Back to Home</Link>
-      </p>
-    </>
+    </Message>
   );
 }
 

@@ -4,6 +4,7 @@ import { ListChoice } from '../../components/PanelChoice.js';
 import { ScreenTree, type TreeScreen, type TreeState } from '../../components/ScreenTree.js';
 import type { Group, Unit } from '../sides/pairing.js';
 import { STATUS_LABEL, type CaseReview, type Status } from './reviewState.js';
+import { Message } from '../../components/Message.js';
 
 export interface PanelTheme {
   list: { id: string; label: string; has: boolean }[];
@@ -68,7 +69,12 @@ const whyOf = ({ open, fixed }: CaseReview) =>
 function Waiting(props: RowsProps) {
   const { current, reviewOf, onPick } = props;
   const units = waitingIn(props);
-  if (units.length === 0) return <p className="st-none">Nothing needs you.</p>;
+  if (units.length === 0)
+    return (
+      <Message small>
+        <p>Nothing needs you.</p>
+      </Message>
+    );
   return (
     <ul aria-label="Needs you">
       {units.map((unit) => (

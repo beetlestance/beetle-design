@@ -64,31 +64,6 @@
   height: 14px;
 }
 
-/* No role yet: who you are, in the middle. */
-.no-access {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-12);
-  min-height: calc(100dvh - 240px);
-  text-align: center;
-}
-.no-access p {
-  margin: 0;
-  color: var(--body);
-  font-size: var(--font-size-14);
-}
-.page .no-access h1 {
-  font-size: var(--font-size-20);
-  overflow-wrap: anywhere;
-}
-.no-access .no-access-mail {
-  margin-top: calc(-1 * var(--space-8));
-  font-size: var(--font-size-13);
-  overflow-wrap: anywhere;
-}
-
 /* An organisation's screen: its tabs, with Add person at the end of the row. */
 .org-tabs {
   display: flex;

@@ -182,43 +182,7 @@ code {
   font-size: var(--font-size-14);
 }
 
-/* Sign-in: one centred card, as in the prototype's sign-in pages. */
-.sign-in {
-  max-width: 496px;
-  margin: var(--space-32) auto 0;
-  padding: var(--space-36) var(--space-32) var(--space-28);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--space-12);
-  text-align: center;
-  border-radius: var(--r-lg);
-}
-.page .sign-in h1 {
-  margin: var(--space-8) 0 0;
-  font-size: var(--font-size-24);
-}
-.sign-in .lead {
-  margin: 0;
-  max-width: 46ch;
-  font-size: var(--font-size-14);
-}
-.sign-in .lead b {
-  color: var(--ink);
-  font-weight: var(--weight-strong);
-}
-.sign-in .lead code {
-  padding: 1px 5px;
-  border-radius: var(--radius-4);
-  background: var(--track);
-  color: var(--ink);
-  font:
-    500 12px ui-monospace,
-    'SF Mono',
-    Menlo,
-    monospace;
-}
-/* A sign-in that did not finish: the failure dot before its reason, as in the prototype. */
+/* The failure dot before a reason. */
 .sign-in-dot {
   display: inline-block;
   width: 7px;
@@ -227,34 +191,6 @@ code {
   border-radius: 50%;
   background: var(--fail);
   transform: translateY(-1px);
-}
-.sign-in .quiet {
-  margin: 0;
-  max-width: 46ch;
-  font-size: var(--font-size-12);
-  color: var(--mute);
-}
-.sign-in .sign-in-btn {
-  align-self: center;
-  height: 40px;
-  margin-top: var(--space-8);
-  padding: 0 var(--space-20);
-  font-size: var(--font-size-14);
-}
-/* The sign-in page when the session store does not answer: the detail line with a status dot. */
-.sign-in .sign-in-detail {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-8);
-  margin-top: var(--space-4);
-  font-variant-numeric: tabular-nums;
-}
-.sign-in-status {
-  flex: none;
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--warn);
 }
 
 .banner {
@@ -409,39 +345,6 @@ code {
   inset: 0;
   box-shadow: inset 0 0 0 1px var(--ring-strong);
   pointer-events: none;
-}
-/* A refused upload's page (Details on its Uploads row). */
-.page.refused {
-  max-width: 640px;
-  padding-top: 120px;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-12);
-}
-.refused .lead,
-.refused .quiet {
-  margin: 0;
-}
-.refused dl {
-  display: grid;
-  grid-template-columns: 120px 1fr;
-  gap: var(--space-8) var(--space-16);
-  margin: var(--space-8) 0;
-  padding: var(--space-16);
-  border-radius: var(--r-lg);
-  box-shadow: inset 0 0 0 1px var(--ring);
-  font-size: var(--font-size-13);
-}
-.refused dt {
-  grid-column: 1;
-  color: var(--body);
-}
-.refused dd {
-  grid-column: 2;
-  margin: 0;
-  color: var(--ink);
-  font-weight: var(--weight-strong);
-  overflow-wrap: anywhere;
 }
 .row-btns {
   display: flex;

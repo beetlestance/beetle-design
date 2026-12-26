@@ -65,7 +65,7 @@
   flex-direction: column;
   gap: var(--space-8);
 }
-.dz-checks > :is(.dz-findgroup, .dz-clean, .empty-note, .dz-others) + .bk-part {
+.dz-checks > :is(.dz-findgroup, .dz-clean, .empty-note, .msg, .dz-others) + .bk-part {
   padding-top: var(--space-12);
   box-shadow: inset 0 1px 0 var(--ring);
 }

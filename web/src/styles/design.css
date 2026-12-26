@@ -821,10 +821,6 @@ html:has(.dz-stage.surround-light) {
 .dz-mxnote .is-approved {
   color: var(--ok);
 }
-.dz-mxnone {
-  color: var(--body);
-  font-size: var(--font-size-13);
-}
 .dz-search {
   display: flex;
   flex-direction: column;

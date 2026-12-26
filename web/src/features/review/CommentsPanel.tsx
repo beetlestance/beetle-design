@@ -15,6 +15,7 @@ import {
   type ReviewComment,
   type Status,
 } from './reviewState.js';
+import { Message } from '../../components/Message.js';
 
 const counted = (n: number, what: string) => `${n} ${what} ${n === 1 ? 'comment' : 'comments'}`;
 
@@ -115,8 +116,16 @@ function List({ numbered, ...each }: { numbered: Numbered[] } & Each) {
   const gone = open.filter(({ comment }) => !model.shotById(comment.shot));
   return (
     <>
-      {numbered.length === 0 && <p className="empty-note">{empty(each.readOnly)}</p>}
-      {numbered.length > 0 && open.length === 0 && <p className="empty-note">No open comments.</p>}
+      {numbered.length === 0 && (
+        <Message small>
+          <p>{empty(each.readOnly)}</p>
+        </Message>
+      )}
+      {numbered.length > 0 && open.length === 0 && (
+        <Message small>
+          <p>No open comments.</p>
+        </Message>
+      )}
       {here.length > 0 && <Items {...each} list={here} />}
       <Earlier {...each} list={gone} />
       <ResolvedFold ids={resolved.map(({ comment }) => comment.id)} selected={links.target}>

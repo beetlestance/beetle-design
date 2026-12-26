@@ -47,11 +47,72 @@
   gap: var(--space-8);
   padding-top: var(--space-8);
 }
+/* On the stage a message takes the surround's colours. */
+.stage-note .msg {
+  color: var(--cap-strong);
+}
+.stage-note .msg :is(p, .msg-art) {
+  color: var(--cap);
+}
+.surround-dark .stage-note .msg .btn:not(.ghost) {
+  background: var(--cap-dark-strong);
+  color: var(--stage-dark);
+}
+.stage-note .msg .btn.ghost {
+  color: inherit;
+}
+/* In a panel or a cell. Where content follows it, it keeps to its own height. */
+.msg.is-small:not(:last-child) {
+  flex: 0 0 auto;
+  margin-block: 0;
+}
 .msg.is-small {
   gap: var(--space-6);
   padding: var(--space-16);
   color: var(--body);
   font-size: var(--font-size-13);
+}
+.msg dl,
+.msg fieldset {
+  align-self: center;
+  text-align: left;
+}
+.msg dl {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--space-4) var(--space-16);
+  font-size: var(--font-size-13);
+}
+.msg dt {
+  grid-column: 1;
+  color: var(--body);
+}
+.msg dd {
+  grid-column: 2;
+  margin: 0;
+  font-weight: var(--weight-strong);
+}
+.msg code {
+  overflow-wrap: anywhere;
+}
+/* A page that is one message: in the middle of the window both ways, and from below the top bar
+   when it is taller than the window. */
+.page:has(> .msg:only-child) {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 100dvh;
+  padding-top: 80px;
+  padding-bottom: 80px;
+}
+/* A page with its controls over one message: the message takes the middle of what is left. */
+.page:has(> .msg:not(:only-child)) {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 100dvh;
 }
 /* components/TooSmall.tsx, and the page it stands in front of. */
 .too-small {

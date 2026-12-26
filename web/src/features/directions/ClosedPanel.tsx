@@ -6,6 +6,7 @@ import { ConfirmDialog } from '../../components/ConfirmDialog.js';
 import { usePanelFocus } from './usePanelFocus.js';
 import { useDirectionWrites, type Direction } from './data.js';
 import { closedWhen } from './model.js';
+import { Message } from '../../components/Message.js';
 
 interface Props {
   project: string;
@@ -48,7 +49,11 @@ export function ClosedPanel({ project, closed, people, admin, review, onClose }:
           <span aria-hidden="true">×</span>
         </button>
       </div>
-      {closed.length === 0 && <p className="empty-note">None.</p>}
+      {closed.length === 0 && (
+        <Message small>
+          <p>None.</p>
+        </Message>
+      )}
       <ul>
         {closed.map((direction) => (
           <li key={direction.id}>
