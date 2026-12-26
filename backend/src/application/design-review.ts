@@ -39,6 +39,7 @@ import {
   type Place,
   type WorkspaceDeps,
 } from './direction-files.js';
+import { partsOf, type Parts } from '../domain/handoff-parts.js';
 
 export interface DesignReviewDeps extends WorkspaceDeps {
   designReviews: DesignReviewStore;
@@ -82,6 +83,16 @@ function idsIn(files: readonly { path: string; sha256: string; text: string }[])
   };
 }
 
+/** What each screen draws by address, read when a comment first asks. */
+function addressesIn(files: ReadonlyMap<string, string>) {
+  const read = new Map<string, Parts['addresses']>();
+  return (screen: string): Parts['addresses'] => {
+    const known = read.get(screen) ?? partsOf(files, screen).addresses;
+    read.set(screen, known);
+    return known;
+  };
+}
+
 /** What the head version says of the comments: each screen's status, and those no screen shows. */
 async function atHead(
   deps: DesignReviewDeps,
@@ -95,9 +106,9 @@ async function atHead(
   const screens = new Set(
     Object.keys((JSON.parse(texts.get('states.json') ?? '{}') as { screens?: object }).screens ?? {}),
   );
-  const elements = idsIn(files);
+  const places = { elements: idsIn(files), drawn: addressesIn(texts) };
   const gone = review.comments.flatMap((c) => {
-    const missing = missingIn(screens, elements, c);
+    const missing = missingIn(screens, places, c);
     return missing ? [{ comment: c.id, missing }] : [];
   });
   return { ok: true, value: { statuses: screenStatuses(screens, review.comments, review.decisions), gone } };

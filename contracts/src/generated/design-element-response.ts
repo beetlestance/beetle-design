@@ -39,6 +39,16 @@ export const designElementResponseSchema = {
     },
     "markup": {
       "type": "string"
+    },
+    "address": {
+      "type": "string",
+      "maxLength": 300,
+      "description": "The address asked for, such as m1/title, when the element is one a component draws; file and id say where it is written."
+    },
+    "screens": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "With address: how many screens use that component. An edit to it changes all of them."
     }
   }
 } as const;

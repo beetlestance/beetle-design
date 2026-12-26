@@ -18,7 +18,7 @@ export const designPathPattern =
   /^(design\.json|tokens\.json|states\.json|content\.schema\.json|fixtures\/[a-z0-9][a-z0-9-]{0,39}\.json|styles\/[a-z0-9][a-z0-9-]{0,39}\.css|components\/[a-z0-9][a-z0-9-]{0,39}\.html|screens\/[a-z0-9][a-z0-9-]{0,39}\.html)$/;
 
 export const designLimits = {
-  files: 300,
+  files: 600,
   fileBytes: 256 * 1024,
   totalBytes: 4 * 1024 * 1024,
 } as const;

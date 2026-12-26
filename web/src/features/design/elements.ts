@@ -1,6 +1,7 @@
 /* A version's markup by element, for naming what a comment is pinned to or a change touched. Parsed
    on demand in the browser and never put on the page. */
 import type { Anchor } from '../../../frame/protocol.js';
+import { drawnAt } from './drawn.js';
 import { parseMarkup } from './markup.js';
 import type { Design } from './model.js';
 
@@ -22,8 +23,16 @@ function rootOf(design: Design, file: string): ParentNode | undefined {
   return cache.get(file);
 }
 
-/** An element of a component's template, or one beside it, such as its `<style>`. */
-export function elementIn(design: Design, { file, id }: Anchor): Element | null {
+/** The element an anchor names. An address, or a screen's id that is now a use, is found where the
+    screen draws it; else in its file, a component's template or beside it, such as its `<style>`. */
+export function elementIn(design: Design, anchor: Anchor): Element | null {
+  const written = writtenIn(design, anchor);
+  const screen = /^screens\/(.+)\.html$/.exec(anchor.file)?.[1];
+  if (screen === undefined || (written && written.localName !== 'bd-use')) return written;
+  return drawnAt(design, anchor, screen)[0]?.el ?? written;
+}
+
+function writtenIn(design: Design, { file, id }: Anchor): Element | null {
   const page = rootOf(design, file) as Document | undefined;
   const selector = `[data-id="${CSS.escape(id)}"]`;
   return page?.querySelector('template')?.content.querySelector(selector) ?? page?.querySelector(selector) ?? null;

@@ -16,7 +16,7 @@ export function watchHands() {
 const TEXT_INPUTS = /^(text|search|email|url|tel|password)$/;
 
 const sameLook = (a: LoadPayload, b: LoadPayload) =>
-  (['skin', 'screen', 'screenPath', 'open', 'run', 'pin', 'still'] as const).every((k) => a[k] === b[k]) &&
+  (['skin', 'screen', 'screenPath', 'open', 'state', 'run', 'pin', 'still'] as const).every((k) => a[k] === b[k]) &&
   a.opens.join('\n') === b.opens.join('\n') &&
   String(a.conditions ?? '') === String(b.conditions ?? '');
 

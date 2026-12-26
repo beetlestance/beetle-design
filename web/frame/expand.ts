@@ -12,6 +12,15 @@ export const FILE = 'data-bd-file';
 /** The `data` of the uses around an element, outermost first, space separated; none without one. */
 export const DATA = 'data-bd-data';
 
+/** The address of the use that drew an element, `m1` or `panel/menu`: the `data-id` of each use
+    from the screen inwards. None for what the screen writes, or under a use without an id. */
+export const USE = 'data-bd-use';
+
+/** On a component's outermost element: the addresses of the uses it stands in place of. */
+export const ROOT = 'data-bd-root';
+
+const STAMPS = [FILE, DATA, USE, ROOT];
+
 export const chainOf = (el: Element): string[] => el.getAttribute(DATA)?.split(' ') ?? [];
 
 export interface Source {
@@ -27,10 +36,8 @@ const MOST = 2000;
 
 /** Only the runtime says where an element came from and what it reads. */
 export function unstamp(root: Element) {
-  for (const el of root.querySelectorAll(`[${FILE}], [${DATA}]`)) {
-    el.removeAttribute(FILE);
-    el.removeAttribute(DATA);
-  }
+  for (const el of root.querySelectorAll(STAMPS.map((stamp) => `[${stamp}]`).join(', ')))
+    for (const stamp of STAMPS) el.removeAttribute(stamp);
 }
 
 /** A `<bd-slot>` directly in a `<bd-use>` is what goes into the slot; any other is the place. */
@@ -68,19 +75,37 @@ function dataOf(use: Element): string[] {
   return [...chainOf(use), data];
 }
 
+/** A use's own address: its `data-id` after that of the component it is written in. */
+function addressOf(use: Element): string | undefined {
+  const id = use.getAttribute('data-id');
+  if (!id) return undefined;
+  if (!use.hasAttribute(FILE)) return id;
+  const around = use.getAttribute(USE);
+  return around === null ? undefined : `${around}/${id}`;
+}
+
+/** Stamps what a use draws; its outermost element also stands for the use. */
+function stamp(node: Element, use: Element, file: string) {
+  const chain = dataOf(use).join(' ');
+  const address = addressOf(use);
+  for (const el of [node, ...node.querySelectorAll('*')]) {
+    el.setAttribute(FILE, file);
+    if (chain) el.setAttribute(DATA, chain);
+    if (address !== undefined) el.setAttribute(USE, address);
+  }
+  const stands = [use.getAttribute(ROOT), address].filter(Boolean).join(' ');
+  if (stands) node.setAttribute(ROOT, stands);
+}
+
 /** The element a component's template holds, with the use's attributes as `data-prop-*`. */
 function component(source: Source, use: Element): Element {
   const name = use.getAttribute('name') ?? '';
-  const chain = dataOf(use).join(' ');
   const node = templateRoot(source, name).cloneNode(true) as Element;
   unstamp(node);
-  for (const el of [node, ...node.querySelectorAll('*')]) {
-    el.setAttribute(FILE, `components/${name}.html`);
-    if (chain) el.setAttribute(DATA, chain);
-  }
+  stamp(node, use, `components/${name}.html`);
   fill(node, use);
   for (const a of use.attributes)
-    if (!['name', 'data', FILE, DATA].includes(a.name)) node.setAttribute(`data-prop-${a.name}`, a.value);
+    if (!['name', 'data', ...STAMPS].includes(a.name)) node.setAttribute(`data-prop-${a.name}`, a.value);
   return node;
 }
 

@@ -11,6 +11,7 @@ import {
   type DesignSortRequest,
 } from '@beetle-design/contracts';
 import { elementsOf } from './design-html.js';
+import { partsOf } from './handoff-parts.js';
 import type { DesignProblem } from './design.js';
 import type { Actor } from './review.js';
 import { reviewStatus } from './review-status.js';
@@ -41,7 +42,10 @@ function elementProblem(files: ReadonlyMap<string, string>, comment: Spot): Desi
     return problem(`is not screen ${comment.screen} or a component`);
   const text = files.get(file);
   if (text === undefined) return problem('is not in this version');
-  return elementsOf(text).some((e) => e.id === id) ? undefined : problem(`has no element ${id} in this version`);
+  if (elementsOf(text).some((e) => e.id === id)) return undefined;
+  // In a screen, also what its components draw.
+  if (file.startsWith('screens/') && partsOf(files, comment.screen).addresses.has(id)) return undefined;
+  return problem(`has no element ${id} in this version`);
 }
 
 /** Why a comment cannot be pinned where it says, in the files of its version. */
@@ -100,15 +104,17 @@ export function stepComment(
   return { ...comment, status: 'fixed', resolution: { note, version, at, by, ...(place && { place }) } };
 }
 
-/** What a comment's place lacks in these files: its whole screen, or only the element. */
+/** What a comment's place lacks in these files: its whole screen, or only the element. `elements`
+    are a file's ids, `drawn` the addresses a screen draws. */
 export function missingIn(
   screens: ReadonlySet<string>,
-  elements: (file: string) => ReadonlySet<string>,
+  { elements, drawn }: Record<'elements' | 'drawn', (name: string) => { has: (id: string) => boolean }>,
   comment: DesignComment,
 ): 'screen' | 'element' | undefined {
   const { screen, element } = spotOf(comment);
   if (!screens.has(screen)) return 'screen';
-  return elements(element.file).has(element.id) ? undefined : 'element';
+  if (elements(element.file).has(element.id)) return undefined;
+  return element.file === `screens/${screen}.html` && drawn(screen).has(element.id) ? undefined : 'element';
 }
 
 /** Whether a comment counts on a screen: it was made there, or its fix says the answer is there now.

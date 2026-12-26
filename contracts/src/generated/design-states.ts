@@ -7,7 +7,7 @@ export const designStatesSchema = {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://raw.githubusercontent.com/beetlestance/beetle-design/main/contracts/schemas/design-states.schema.json",
   "title": "DesignStates",
-  "description": "A design's states.json: per screen, the content profiles it claims and its states. A state's start condition opens one element (by its data-id); `default` has none.",
+  "description": "A design's states.json: per screen, the content profiles it claims and its states. A state's start condition opens one element (by its data-id, or, for one a component draws, its address such as m1/mn); `default` has none.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -62,7 +62,7 @@ export const designStatesSchema = {
                   "properties": {
                     "open": {
                       "type": "string",
-                      "pattern": "^[A-Za-z0-9_-]{1,16}$"
+                      "pattern": "^[A-Za-z0-9_-]{1,32}(/[A-Za-z0-9_-]{1,32}){0,8}$"
                     }
                   }
                 }

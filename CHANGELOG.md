@@ -3,6 +3,20 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
+## 0.44.0
+
+- Each use of a component has its own parts. An element drawn from a component is addressed by its
+  use's `data-id` and its own, such as `m1/title`, so comments, findings, Break UI answers, Inspect
+  and a state's `open` tell two uses apart. A `bd-use` without a `data-id` gets one on saving.
+  Comments and answers stored before stay where they were: on the first use of the component.
+- A comment on a screen's element stays on the component's root when the element becomes
+  `<bd-use>` with the same `data-id`.
+- `data-when="state:loading failed"` shows an element only in those states. Unknown state names are
+  refused with file and line.
+- An edit aimed at an address is refused and says which file to edit and on how many screens it is
+  used; reading an element takes an address.
+- A design may hold 600 files (was 300). The 4 MiB and 256 KiB limits are unchanged.
+
 ## 0.43.0
 
 - Named motions. Write `@keyframes` once in `styles/motion.css` and use them by name in `styles/` or a

@@ -1,6 +1,6 @@
 /* A problem as a check meets it, and how problems become the findings the viewer is told. */
 import { FINDINGS_MAX, SEVERITIES, TEXT_MAX, type CheckName, type FrameFinding, type Severity } from '../protocol.js';
-import { FILE } from '../render.js';
+import { anchorFor, baseId } from '../address.js';
 import { kept, rectOf, styleOf } from './measures.js';
 
 export interface Problem {
@@ -28,8 +28,7 @@ const cut = (text: string) => (text.length > TEXT_MAX ? `${text.slice(0, TEXT_MA
 
 export function anchorOf(el: Element, screenPath: string): FrameFinding['anchor'] {
   const named = el.closest('[data-id]');
-  const id = named?.getAttribute('data-id')?.split('.')[0];
-  return named && id ? { file: named.getAttribute(FILE) ?? screenPath, id } : null;
+  return named && baseId(named) ? anchorFor(named, screenPath) : null;
 }
 
 const rank = (p: Problem) => SEVERITIES.indexOf(p.severity);

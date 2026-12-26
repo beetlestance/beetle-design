@@ -21,7 +21,7 @@ function summary(el: Element): Summary {
     ['use', el.tag === 'bd-use' ? el.attrs.get('name') : undefined, 40],
     ['data', el.tag === 'bd-use' ? el.attrs.get('data') : undefined, 200],
     ['slot', el.tag === 'bd-slot' ? el.attrs.get('name') : undefined, 40],
-    ['opens', el.attrs.get('data-opens'), 32],
+    ['opens', el.attrs.get('data-opens'), 300],
     ['text', el.text, 60],
   ];
   const out: Summary = { id: el.id ?? '', tag: el.tag };

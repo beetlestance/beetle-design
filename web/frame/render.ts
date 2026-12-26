@@ -2,7 +2,9 @@
    (expand.ts), the components' own styles (scoped.ts), content keys bound from the fixture, the
    state's start condition applied. Plain DOM. A problem in the
    design is a `DesignError`, whose message is the reason the viewer shows. */
+import { statesNamed } from '@beetle-design/contracts/address';
 import { tokensCss } from '@beetle-design/contracts/tokens-css';
+import { openTarget } from './address.js';
 import { chainOf, DesignError, expand, unstamp } from './expand.js';
 import { ROWS_MAX, type LoadPayload } from './protocol.js';
 import { adoptStyles } from './scoped.js';
@@ -91,8 +93,17 @@ function bindText(b: Binding, el: Element, key: string, at: At) {
 /** A list and `data-when` read no row: only the `data` around them. */
 const outOfRows = (el: Element): At => ({ scope: undefined, base: chainOf(el).join('.') });
 
-/** `data-when="empty:<key>"` shows the element while that list is empty. */
+/** Shown only in the states named; the design's own `display` does not bring it back. */
+function bindStates({ p }: Binding, el: HTMLElement, states: string[]) {
+  el.hidden = !states.includes(p.state ?? '');
+  if (el.hidden) el.style.setProperty('display', 'none', 'important');
+}
+
+/** `data-when="empty:<key>"` shows the element while that list is empty, `state:<id> <id>` in those
+    states. */
 function bindWhen(b: Binding, el: Element, condition: string) {
+  const states = statesNamed(condition);
+  if (states) return bindStates(b, el as HTMLElement, states);
   if (!condition.startsWith('empty:'))
     throw new DesignError(`data-when="${condition}" in ${b.p.screenPath} is not a condition the runtime knows`);
   const list = read(b, el, 'shape', condition.slice('empty:'.length), outOfRows(el));
@@ -144,11 +155,9 @@ function bind(p: LoadPayload, root: Element, reads: Read[]) {
   bindNode(b, root);
 }
 
-export const byId = (id: string) => document.querySelector(`[data-id="${CSS.escape(id)}"]`);
-
 function start(p: LoadPayload) {
   if (p.open === null) return;
-  const el = byId(p.open);
+  const el = openTarget(document.body, p.screenPath, p.open);
   if (!el) throw new DesignError(`states.json opens an element with data-id ${p.open}, and the screen has none.`);
   el.setAttribute('data-open', '');
 }

@@ -13,7 +13,7 @@ const same = (a: Shared, b: Shared) =>
 const equal = (a: unknown, b: unknown) => a === b || JSON.stringify(a) === JSON.stringify(b);
 
 type Drawn = Omit<LoadPayload, 'key'>;
-const PLAIN = ['skin', 'css', 'screen', 'screenPath', 'run', 'pin', 'inspect', 'still'] as const;
+const PLAIN = ['skin', 'css', 'screen', 'screenPath', 'state', 'run', 'pin', 'inspect', 'still'] as const;
 const DEEP = ['tokens', 'schema', 'components', 'fixture', 'opens', 'conditions'] as const;
 
 /** Whether two loads draw the same page, apart from the element open, which Run mode changes. */

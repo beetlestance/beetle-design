@@ -97,7 +97,7 @@ const reads: AgentTool[] = [
     name: 'read_outline',
     operation: 'readDesignOutline',
     description:
-      'A design read small: screens, elements by id (with a use’s component and data), components, classes, tokens, motions and content keys.',
+      'A design read small: screens, elements by id (with a use’s component and data), components, classes, tokens, motions and content keys. An element a component draws is addressed by its use’s id and its own (m1/title); comments, findings and states name it so.',
     query: { version, direction },
   },
   {
@@ -106,7 +106,11 @@ const reads: AgentTool[] = [
     description: 'One element’s markup with its children.',
     query: {
       file: { schema: text('A markup path, such as screens/inbox.html.') },
-      id: { schema: text('The element’s data-id.') },
+      id: {
+        schema: text(
+          'The element’s data-id, or the address of one a component draws, such as m1/title: the answer says where it is written.',
+        ),
+      },
       version,
       direction,
     },
