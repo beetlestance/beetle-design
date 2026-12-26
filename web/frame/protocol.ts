@@ -95,6 +95,7 @@ export const CHECKS = [
   'Formatting',
   'Status tones',
   'Token drift',
+  'Reduced motion',
   'Overflow',
   'Clipping',
   'Overlap',
