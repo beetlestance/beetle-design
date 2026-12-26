@@ -1,9 +1,10 @@
 /* Review's side panel: the shared screens tree with the theme of the screenshot, each state's mark
    and open comments, and under Needs you the states that wait, each with why. */
-import { ScreenTree, TreeSelect, type TreeScreen, type TreeState } from '../../components/ScreenTree.js';
-import { useSheet } from '../design/useSheet.js';
+import { ListChoice } from '../../components/PanelChoice.js';
+import { ScreenTree, type TreeScreen, type TreeState } from '../../components/ScreenTree.js';
 import type { Group, Unit } from '../sides/pairing.js';
 import { STATUS_LABEL, type CaseReview, type Status } from './reviewState.js';
+import { Message } from '../../components/Message.js';
 
 export interface PanelTheme {
   list: { id: string; label: string; has: boolean }[];
@@ -68,12 +69,22 @@ const whyOf = ({ open, fixed }: CaseReview) =>
 function Waiting(props: RowsProps) {
   const { current, reviewOf, onPick } = props;
   const units = waitingIn(props);
-  if (units.length === 0) return <p className="st-none">Nothing needs you.</p>;
+  if (units.length === 0)
+    return (
+      <Message small>
+        <p>Nothing needs you.</p>
+      </Message>
+    );
   return (
     <ul aria-label="Needs you">
       {units.map((unit) => (
         <li key={unit.key}>
-          <button type="button" className="dz-st pn-q" aria-current={unit.key === current} onClick={() => onPick(unit)}>
+          <button
+            type="button"
+            className="dz-st pn-q st-row"
+            aria-current={unit.key === current}
+            onClick={() => onPick(unit)}
+          >
             <span className={`crumb-mark is-${statusOfUnit(reviewOf, unit)}`} aria-hidden="true" />
             <span>
               <span className="sr-only">{`${STATUS_LABEL[statusOfUnit(reviewOf, unit)]}, `}</span>
@@ -93,7 +104,7 @@ function Foot(props: Pick<PanelProps, 'gone' | 'goneOpen' | 'onGone' | 'onExport
   return (
     <div className="st-foot is-end">
       {gone > 0 && (
-        <button type="button" className="dz-gone" aria-expanded={goneOpen} onClick={onGone}>
+        <button type="button" className="dz-gone st-row" aria-expanded={goneOpen} onClick={onGone}>
           <span className="cm-dot" aria-hidden="true" />
           {gone === 1 ? '1 comment on a screen that is gone' : `${gone} comments on screens that are gone`}
         </button>
@@ -116,41 +127,34 @@ interface PanelProps extends RowsProps {
   goneOpen?: boolean;
   onGone?: () => void;
   onExport?: () => void;
-  /** The narrow layout's sheet. */
-  open: boolean;
-  onClose: () => void;
 }
 
 /** The shared screens tree with the screenshots' theme, marks and queue. */
 export function ScreenPanel(props: PanelProps) {
-  const { theme, needs, onNeeds, gone = 0, open, onClose } = props;
-  const sheet = useSheet(open, onClose);
+  const { theme, needs, onNeeds, gone = 0 } = props;
   const rows: RowsProps = {
     ...props,
-    onPick: (unit) => {
-      props.onPick(unit);
-      onClose();
-    },
+    onPick: props.onPick,
   };
   return (
     <ScreenTree
       screens={props.groups.map((group) => screenOf(rows, group))}
       selects={
-        <TreeSelect
-          label="Theme"
-          value={theme.current ?? ''}
-          choices={theme.list.filter((t) => t.has)}
-          onPick={theme.onPick}
-        />
+        theme.list.length > 1 && (
+          <ListChoice
+            label="Theme"
+            icon="skins"
+            value={theme.current ?? ''}
+            choices={theme.list.filter((t) => t.has)}
+            onPick={theme.onPick}
+          />
+        )
       }
       needs={waitingIn(rows).length + gone}
       only={needs}
       onOnly={onNeeds}
       queue={<Waiting {...rows} />}
       foot={<Foot {...props} />}
-      open={open}
-      onClose={onClose}
-      sheetRef={sheet}
     />
   );
 }

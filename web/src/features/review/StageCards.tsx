@@ -1,29 +1,32 @@
-/* Cards on the empty stage: a case the link names that this revision does not have, and every
+/* Messages on the empty stage: a case the link names that this revision does not have, and every
    case reviewed. */
 import { useEffect, useRef, useState } from 'react';
 import type { ReviewFile } from '@beetle-design/contracts';
 import type { Case, ReviewModel } from './model.js';
 import { caseReview } from './reviewState.js';
 import { useRevisionName } from './revisions.js';
+import { Message } from '../../components/Message.js';
 
 /** A link's case that is not in this revision: say which revision this is, and open the first case. */
 export function UnknownCase(props: { model: ReviewModel; id: string; onFirst?: (() => void) | undefined }) {
   const { model, id, onFirst } = props;
   const version = useRevisionName(model.project.id)(model.revision.id, model.revision.label);
   return (
-    <div className="done-card">
-      <h2>No case “{id}” in this revision</h2>
-      <p className="quiet">
-        The link may come from another revision. This is {model.project.name}, {version}.
-      </p>
-      {onFirst && (
-        <div className="row-btns">
+    <Message
+      art="notfound"
+      title={`No case “${id}” in this revision`}
+      actions={
+        onFirst && (
           <button type="button" className="btn" onClick={onFirst}>
             Open the first case
           </button>
-        </div>
-      )}
-    </div>
+        )
+      }
+    >
+      <p>
+        The link may come from another revision. This is {model.project.name}, {version}.
+      </p>
+    </Message>
   );
 }
 
@@ -76,22 +79,25 @@ export function useFinished(
 export function AllReviewed({ finished, onFirst }: { finished: Finished; onFirst: () => void }) {
   const { cases, approved, changes, open } = finished;
   return (
-    <div className="done-card" role="status">
-      <h2>All {cases} cases reviewed</h2>
+    <Message
+      art="empty"
+      role="status"
+      title={`All ${cases} cases reviewed`}
+      actions={
+        <button type="button" className="btn ghost" onClick={onFirst}>
+          Back to the first case
+        </button>
+      }
+    >
       <p>
         <b>{approved}</b> approved · <b>{changes}</b> changes requested · <b>{open}</b> open comment
         {open === 1 ? '' : 's'}
       </p>
-      <p className="quiet">
+      <p>
         Next: an agent reads this review through the API
         {open > 0 ? ` and works through the ${open} open comment${open === 1 ? '' : 's'}` : ''}. Comments it marks fixed
         are listed under Needs you, with the new screenshot.
       </p>
-      <div className="row-btns">
-        <button type="button" className="btn ghost" onClick={onFirst}>
-          Back to the first case
-        </button>
-      </div>
-    </div>
+    </Message>
   );
 }

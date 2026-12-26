@@ -26,6 +26,7 @@ import type { Design } from '../design/model.js';
 import { columnWorkspace, directionAnswer, nextName, statesOf, unresolved } from './model.js';
 import { useDirectionsView, type DirectionsView } from './useDirectionsView.js';
 import { UseDialog, type Asked } from './UseDialog.js';
+import { Message } from '../../components/Message.js';
 
 /** What every column shares. */
 type Common = Pick<ColumnProps, 'at' | 'kept' | 'root' | 'goTo'> & {
@@ -104,10 +105,10 @@ function DirectionColumn(props: {
   );
 }
 
-/** On a tablet any two, on a phone any one. */
+/** On a tablet any two. */
 function Switcher({ view, names }: { view: DirectionsView; names: { id: string; name: string }[] }) {
   return (
-    <div className="dr-switch" role="group" aria-label={view.size === 'phone' ? 'Design shown' : 'Designs shown'}>
+    <div className="dr-switch" role="group" aria-label="Designs shown">
       {names.map(({ id, name }) => (
         <button key={id} type="button" aria-pressed={view.shown.includes(id)} onClick={() => view.show(id)}>
           {name}
@@ -117,8 +118,8 @@ function Switcher({ view, names }: { view: DirectionsView; names: { id: string; 
   );
 }
 
-/** How the columns sit: a grid at a desktop size, one row at a phone's, scaled so that rows fit
-    the window's height. */
+/** How the columns sit: a grid at a desktop size, scaled so that rows fit the window's
+    height. */
 function layoutOf(view: DirectionsView) {
   const items = view.shown.length;
   const { width, height } = view.look.viewport;
@@ -196,15 +197,20 @@ function choicesOf(view: DirectionsView, open: Direction[]) {
 /** No direction is open: what to say to an agent, and the closed ones. */
 function NoneYet({ screen, closed, onClosed }: { screen: string; closed: number; onClosed: () => void }) {
   return (
-    <div className="dr-ask">
-      <p>{closed > 0 ? 'No open directions' : 'No directions yet'}. Ask your agent:</p>
+    <Message
+      art="empty"
+      title={closed > 0 ? 'No open directions' : 'No directions yet'}
+      actions={
+        closed > 0 && (
+          <button type="button" className="btn ghost" onClick={onClosed}>
+            Closed {closed}
+          </button>
+        )
+      }
+    >
+      <p>Ask your agent:</p>
       <CopyLine words={`Show me three directions for ${screen}.`} />
-      {closed > 0 && (
-        <button type="button" className="btn ghost" onClick={onClosed}>
-          Closed {closed}
-        </button>
-      )}
-    </div>
+    </Message>
   );
 }
 
@@ -293,9 +299,9 @@ interface ContentProps extends GridProps {
 function Content({ known, closed, onClosed, ...grid }: ContentProps) {
   if (!known)
     return (
-      <p className="dr-note" role="status">
-        Opening the directions
-      </p>
+      <Message small role="status">
+        <p>Opening the directions</p>
+      </Message>
     );
   if (grid.open.length === 0)
     return <NoneYet screen={grid.common.view.screen.title} closed={closed} onClosed={onClosed} />;
@@ -316,8 +322,6 @@ function zoomed(view: DirectionsView, zoom: BoardZoom) {
 const mainClass = (view: DirectionsView, side: boolean, rail: boolean) =>
   `rv-main dr-main is-${view.size}${side ? ' has-side' : ''}${rail ? ' has-rail' : ''}`;
 
-const item = (closed: number, onClick: () => void) => ({ label: `Closed directions (${closed})`, onClick });
-
 function Loaded(props: LoadedProps) {
   const { workspace, directions, people, known } = props;
   const { design, answer } = workspace;
@@ -330,13 +334,12 @@ function Loaded(props: LoadedProps) {
   const { overlays, openClosed, onUse, admin, showClosed } = useOverlays(props, common, open, closed);
   const none = known && open.length === 0;
   const side = view.talk !== undefined || showClosed;
-  const more = closed.length > 0 ? [item(closed.length, openClosed)] : undefined;
   const zoom = useBoardZoom(`${view.screen.id}/${view.look.viewport.id}`, COLUMN_BOARDS);
   const { sized, style } = zoomed(view, zoom);
   const chrome = useStageChrome();
   return (
     <>
-      <DesignTop workspace={workspace} view="directions" screens={choicesOf(view, open)} more={more}>
+      <DesignTop workspace={workspace} view="directions" screens={choicesOf(view, open)}>
         {none ? <span /> : <Stepper view={view} />}
       </DesignTop>
       <main
@@ -345,7 +348,7 @@ function Loaded(props: LoadedProps) {
           setRoot(element);
           zoom.rootRef(element);
         }}
-        className={mainClass(view, side, known && !none && chrome.rail) + sized}
+        className={mainClass(view, side, known && !none && chrome.shown) + sized}
         style={style}
       >
         <h1 className="sr-only">{`${answer.project.name}: directions for ${view.screen.title}`}</h1>
@@ -353,14 +356,12 @@ function Loaded(props: LoadedProps) {
       </main>
       {known && !none && (
         <>
-          {chrome.rail && (
+          {chrome.shown && (
             <DirectionsRail
               {...{ view, design, admin }}
               states={statesOf([design], view.screen.id)}
               closed={closed.length}
               onClosed={openClosed}
-              open={chrome.sheet}
-              onClose={chrome.closeSheet}
             />
           )}
           <DirectionsDock {...{ workspace, view, zoom, chrome }} />

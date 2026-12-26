@@ -6,6 +6,7 @@ import { useRunRegions } from './EvidenceStage.js';
 import { FindingDetails } from './FindingDetails.js';
 import type { Case, Problems, ReviewModel, Shot } from './model.js';
 import { labelOf } from './selection.js';
+import { Message } from '../../components/Message.js';
 
 const STATUS: Record<Case['status'], string> = {
   captured: 'Captured',
@@ -87,9 +88,18 @@ interface Chosen {
 function Scans({ model, item }: { model: ReviewModel; item: Case }) {
   const shots = model.shotsOf(item.id);
   const open = shots.filter((s) => !model.scanned(s.id)).length;
-  if (shots.length === 0) return <p className="empty-note">There is no screenshot here.</p>;
+  if (shots.length === 0)
+    return (
+      <Message small>
+        <p>There is no screenshot here.</p>
+      </Message>
+    );
   if (open === shots.length)
-    return <p className="empty-note">No screenshot here was scanned, so it may still have problems.</p>;
+    return (
+      <Message small>
+        <p>No screenshot here was scanned, so it may still have problems.</p>
+      </Message>
+    );
   if (open > 0) return <p className="pn-where">{`${open} of ${shots.length} screenshots were not scanned.`}</p>;
   if (model.problemsOf(item.id).findings.length > 0) return null;
   return <p className="pn-where">The scans found nothing.</p>;

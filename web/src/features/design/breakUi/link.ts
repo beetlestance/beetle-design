@@ -16,39 +16,55 @@ export const CONTENT_SETS: readonly { id: SetId; label: string; says: string }[]
 export const setIn = (params: URLSearchParams) => CONTENT_SETS.find((s) => s.id === params.get('content'))?.id;
 
 const CHOICES: readonly { id: ConditionId; label: string }[] = [
-  { id: '320', label: '320 px wide' },
   { id: 'text200', label: 'Text at 200 %' },
   { id: 'rtl', label: 'Right to left' },
+  { id: '320', label: '320 px' },
 ];
 
 /** The conditions that can be chosen: right to left only where the design supports it. */
 export const conditionChoices = ({ file }: Design) => CHOICES.filter((c) => c.id !== 'rtl' || file.rtl === true);
 
-export const conditionIn = (design: Design, params: URLSearchParams): ConditionId | undefined =>
-  conditionChoices(design).find((c) => c.id === params.get('at'))?.id;
+/** The conditions on, any number together: `at=text200,rtl`. */
+export function conditionsIn(design: Design, params: URLSearchParams): ConditionId[] {
+  const asked = params.get('at')?.split(',') ?? [];
+  return conditionChoices(design)
+    .map((c) => c.id)
+    .filter((id) => asked.includes(id));
+}
+
+/** What the link changes to turn one condition on or off. */
+export function toggled(on: readonly ConditionId[], id: ConditionId): Change {
+  const next = on.includes(id) ? on.filter((c) => c !== id) : [...on, id];
+  return { at: next.join(',') || undefined, break: undefined };
+}
+
+/** Where the screen is looked at: a size, or the conditions on. Break UI's run looked under one
+    condition at a time, so a combination is a place of its own that it has no result for. */
+export const placeOf = (on: readonly ConditionId[], size: string) => on.join(',') || size;
 
 type Viewport = Design['file']['viewports'][number];
 
 const byWidth = ({ file }: Design) => [...file.viewports].sort((a, b) => a.width - b.width);
 
-/** How the board is drawn under a condition: the one place that decides it. */
+/** How the board is drawn under the conditions: the one place that decides it. */
 export function drawnAt(
   design: Design,
   picked: Viewport,
-  condition: ConditionId | undefined,
+  on: readonly ConditionId[],
 ): { viewport: Viewport; conditions?: Condition[] } {
-  if (condition === 'text200' || condition === 'rtl') return { viewport: picked, conditions: [condition] };
-  if (condition !== '320') return { viewport: picked };
+  const conditions = on.filter((c) => c !== '320');
+  const rest = conditions.length > 0 ? { conditions } : {};
+  if (!on.includes('320')) return { viewport: picked, ...rest };
   const narrowest = byWidth(design)[0] ?? picked;
   const height = Math.round((320 * narrowest.height) / narrowest.width);
-  return { viewport: { id: picked.id, label: '320 px', width: 320, height } };
+  return { viewport: { id: picked.id, label: '320 px', width: 320, height }, ...rest };
 }
 
 /** Where to look at a finding: as now when it shows there, else where it breaks first. A condition
     is looked at as the run saw it, at the widest size. */
 function placeFor(design: Design, { places }: Finding, params: URLSearchParams): Change {
   // A link with no size shows the window's own, as the board does.
-  const now = conditionIn(design, params) ?? lookOf(design, params, '').viewport.id;
+  const now = placeOf(conditionsIn(design, params), lookOf(design, params, '').viewport.id);
   if (places.includes(now)) return {};
   for (const id of places) {
     if (design.file.viewports.some((v) => v.id === id)) return { vp: id, at: undefined };

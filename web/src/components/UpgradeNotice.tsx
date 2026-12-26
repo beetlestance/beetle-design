@@ -7,17 +7,16 @@ export function UpgradeNotice() {
   useEffect(() => watchForUpgrade(), []);
   if (!useSyncExternalStore(onOutdated, isOutdated)) return null;
   return (
-    <div className="upgrade-notice">
-      <Banner
-        tone="warn"
-        action={
-          <button type="button" className="btn" onClick={() => window.location.reload()}>
-            Reload
-          </button>
-        }
-      >
-        Beetle Design was updated. Reload to continue.
-      </Banner>
-    </div>
+    <Banner
+      className="upgrade-notice"
+      tone="warn"
+      action={
+        <button type="button" className="btn" onClick={() => window.location.reload()}>
+          Reload
+        </button>
+      }
+    >
+      Beetle Design was updated. Reload to continue.
+    </Banner>
   );
 }

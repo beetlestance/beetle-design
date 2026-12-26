@@ -11,7 +11,7 @@ version it was built as; nothing is polled. A tab holding nothing reloads itself
 each version (kept in `sessionStorage`, so an old page served again by a cache or during the upgrade
 does not loop; without that storage it never reloads itself). A tab with a comment box or dialog
 open, or a field someone changed, stays, with the banner "Beetle Design was updated. Reload to
-continue." and **Reload** (bottom centre; at the top on a phone). A development server's page does
+continue." and **Reload** (bottom centre). A development server's page does
 neither.
 
 ## Home (`features/home`)
@@ -25,8 +25,7 @@ neither.
   an empty list.
 - One row of title, search, chips and **Add project**, then **Uploads** not yet published (open with
   bytes and files sent, checking with images checked, polled every 2 s; refused with **Remove** and
-  **Details** at `/uploads/{id}`), then a grid of cards: four in a row, two under 1240 px, one at
-  600 px and under. Examples (ids starting with `_`) are cards marked **Example**.
+  **Details** at `/uploads/{id}`), then a grid of cards: four in a row, two under 1240 px. Examples (ids starting with `_`) are cards marked **Example**.
 - A card (`ProjectCard.tsx`): one picture (a design's first screen live, else a thumbnail of the
   newest revision), the name, a dot for a design, one status line and the progress bar. A design
   counts screens and names the states that do not load, checked in this browser; screenshots count
@@ -53,10 +52,22 @@ Pieces every screen uses, so a screen only arranges them.
   weights, spacing (`--space-2` to `48`), radii and the edges (`--edge-quiet`, `-strong`,
   `-field`, `-menu`). A thing has a border or a fill, not both; only floating things cast a shadow.
 - `styles/controls.css`: buttons (`.btn`, filled, at most one a view; `.ghost`, `.plain`,
-  `.danger`), `.icon-btn`, `.tab`, `.seg` (`.tray`), chips, fields, menus, badges, status marks and
+  `.danger`), `.icon-btn`, `.tab`, `.seg` (`.tray`), chips, fields, badges, status marks and
   the one selected style (tint, inset outline, heavier weight).
 - `styles/frame.css`: the two top pills (`.rv-path`, `.rv-bar` with `.rv-tabs`, `.rv-loop`,
   `.rv-end`), side panel frames, the bottom bar and the dialog.
+- `components/Menu.tsx` with `styles/menu.css`: the one menu; a screen only says what its rows are.
+  A button (`MenuButton`) opens a card (`MenuCard.tsx`) with a grey heading and one-line rows:
+  action, link, choice (the chosen one filled and ticked) or switch; a grey line or heading divides
+  groups. One menu is open at a time. Status is grey at the right; what else
+  there is to say is its hover label; a row that is off says why in a few words as its status,
+  with the whole reason as its label. A consequence is never only a hover label: it is asked about
+  or written where it is chosen. A card stands below its button (top
+  bar), above it (bottom bar) or beside the left panel (`menuPlace.ts`), stays in the window,
+  scrolls inside when long, and is drawn in the browser's top layer so nothing cuts it off. Enter,
+  Space or ↓ open on the chosen or first row, ↑ on the last; ↑ ↓ Home End and a letter move; Escape
+  closes back on the button, Tab or a press elsewhere closes. `components/PanelChoice.tsx` is the
+  left panel's flat row (Theme, Content), filled from edge to edge.
 - `components/ViewDock.tsx`: the bottom bar of every review screen. A screen gives its controls by
   group and the bar keeps one order: panel, look, size, zoom, surround, view, compare, play, note.
 - A dialog is at most 640 px high. Its one long list takes `.dialog-list`, or is a `DialogList`
@@ -78,7 +89,9 @@ Installation (`/installation`, `features/installation`, Owner and installation A
   Tokens tab, and the skill download), Sessions
   (this browser's, the account's others each with **Sign out**, and **Sign out everywhere**).
 - **Members:** everyone who has signed in, those with no access yet first, with **Give access**
-  (organisation, role, projects); installation Admin is given by the Owner only; **Block** asks
+  (organisation, role, projects); installation Admin is given by the Owner only, and asks first where
+  the person loses roles by it (making an Admin clears them; removing Admin leaves no access and
+  revokes their tokens); **Block** asks
   first. "Network only" locally.
 - **Service accounts:** name, client ID (or subject), permissions, the organisations covered, last use,
   **Edit**, **Disable**/**Enable** and **Delete** with a confirmation; **Register machine**, and
@@ -87,20 +100,26 @@ Installation (`/installation`, `features/installation`, Owner and installation A
 - **Tokens** (`features/tokens`): **Yours** or **Everyone's**, each token's permissions, expiry
   (marked when 14 days or less off), last use and **Revoke** with a confirmation. **Create token**
   asks for a name, 30 days, 90 days or 1 year, and the permissions the role allows; the secret
-  shows once in a second dialog that Escape does not close. Others than the Owner and Admins
+  shows once in a second dialog that Escape does not close. **Create token** is at the end of the
+  Yours / Everyone's row; with no token on the Installation tab it is in the message instead. Others than the Owner and Admins
   have the same list of their own at `/tokens`; **Your tokens** in the account menu opens it, with
   the **Connect an agent** row (`components/ConnectAgent.tsx`) below the list.
 - **Audit:** filters by kind, actor, project and window in one row, with **Clear filters** once one
-  is set; **Load more**. At 760 px and under a row is what happened and when, then one muted
-  sentence; Members rows do the same.
+  is set; **Load more**. The line saying how long events are kept stands under the list, or in the
+  message when there is none.
 
 Consent (`/consent?request=`, `features/consent`): where an MCP client's sign-in asks. Signed
-out, the sign-in card comes first and returns here. It shows the client's name (unverified), who
+out, the sign-in page comes first and returns here. It shows the client's name (unverified), who
 is signed in, the permissions as checkboxes within the role (read fixed, upload unticked), where
 it returns to, the projects and the 30 days (a return address that is not this computer adds a
 warning naming its host, and only read is ticked), with **Deny** and **Approve** (**Approve read only**
 for a Viewer); an answered or expired request says the sign-in is over. No Docs link or account
 menu.
+
+**Messages** (`components/Message.tsx`, `styles/message.css`): every empty, loading, not-found,
+refused and not-answering state is a drawing or the mark, a title, a line and one or two buttons,
+centred in the space between the visible parts; in a panel it is small and has no drawing. Sign-in,
+consent, not-found and a refused upload are one such message in the middle of the window.
 
 **No access yet** (`components/NoAccess.tsx`): a person with no role sees this, their name, email
 and **Sign out** on every route.
@@ -125,9 +144,9 @@ revision unless named, one case at a time. Nginx serves `index.html` for any pat
 
 - **Versions**: revisions are named v1, v2, … in the order they were uploaded (`revisions.ts`),
   on every screenshot screen; the bundle's label (a commit, or other words) is in the version's
-  menu and hover label. The name in the path (`VersionPicker.tsx`; the "⋯" menu on a phone) opens
-  **Implementation versions**: each with its commit or label, the design version it was built from
-  and its date; choosing an older one opens it (`revision=`); **Compare v2 with v1** at the end. A
+  menu and hover label. The name in the path (`VersionPicker.tsx`) opens
+  **Implementation versions**: each with its date, and on its hover label its commit or label and
+  the design version it was built from; choosing an older one opens it (`revision=`); **Compare v2 with v1** at the end. A
   revision older than the first 50 keeps its label until the list is read that far.
 - **Stage**: the shot beside its board or other skin, at Fit, Width, 1:1 or zoomed 10–800 %
   (pinch or Ctrl/⌘ + wheel around the pointer, not stored), on the chosen surround; images
@@ -135,10 +154,10 @@ revision unless named, one case at a time. Nginx serves `index.html` for any pat
 - **Top**: the path (home icon, project, version, while comparing **vs v1**, screen) and one pill (side
   panel and screens; the review loop: comments, findings, previous, place among all states, next,
   Approve; theme and Help).
-- **Side panel** (`ScreenPanel.tsx`): theme menu, **All** / **Needs you** (`l`), screens (the
+- **Side panel** (`ScreenPanel.tsx`): the theme row (none where the project has one theme), **All** / **Needs you** (`l`), screens (the
   design's where there is one, else from case ids; `screens.ts`) with their states, each with a
   status mark and open count; a line for comments on screens that are gone; **Export comments**.
-  On a narrow window it is a sheet. It stays, Theme menu and all, while comparing with the design.
+  It stays, theme row and all, while comparing with the design.
 - **Comments** say "from v1" when made on an earlier version, then who and when. A line is added
   only when the screenshot is gone, or a fix did not change it.
 - **Right panel** (`t`, `h`; open on a wide window, closed while comparing with a revision or the design): **Comments** (status line with **Undo**,
@@ -147,13 +166,13 @@ revision unless named, one case at a time. Nginx serves `index.html` for any pat
   screenshot" shows one). Gone screens' comments have their own view of it.
 - **Dock** (`Dock.tsx`, one for Review and both comparisons): side panel, viewports and width,
   variant, size and the scale in percent, surround, Focus and pin, then **Compare with design** (an
-  icon; while comparing revisions, **Stop comparing** stands there pressed) and the modes (Beside,
-  Alone, Swipe, Both skins, Diff; `comparingDock.tsx`). A comparison of revisions ends it with the
-  status chip. On a phone the surround is left out, and the sizes until zoomed. Each has a hover label (on rest or focus, hoverable,
+  icon; `components/CompareControl.tsx`) that, while comparing, is filled and grows into the modes
+  (Beside, Alone, Swipe, Difference, Both skins; `comparingDock.tsx`); pressing it again stops. A comparison of revisions ends it with the
+  status chip. Each has a hover label (on rest or focus, hoverable,
   Escape hides). Unpinned it hides until pointed at or focused; on touch the first tap only shows it.
 - **Findings on the shot**: `finding=` is a stable key (rule, shot, selector, else the box on a
   16 px grid; nearest box within 16 px). Boxes are buttons opening the finding's details. A shot
-  with run `evidence` shows baseline and **Actual · this run** in Beside, Alone, Swipe and Diff.
+  with run `evidence` shows baseline and **Actual · this run** in Beside, Alone, Swipe and Difference.
   A `known-issue` case with no shot is "Not captured".
 - **Pins**: by click, or **Place pin** in the comment box (arrows 10 px, Shift 1 px in image
   pixels, Enter places, Escape returns; `pinPlace.ts`, `PinPlacer.tsx`), in Beside and Alone only.
@@ -167,8 +186,7 @@ revision unless named, one case at a time. Nginx serves `index.html` for any pat
   keeps 60 px around the point clear; on a design, the element's box.
 - **Accessibility**: opening another case is announced ("State 2 of 6: title"); Escape on a
   panel returns focus to its button. A five-step guide opens on the first Review in a browser
-  and on `?`. It rings the part it explains and dims nothing; the open panel stays (on a phone
-  it closes), so the picture keeps its size.
+  and on `?`. It rings the part it explains and dims nothing; the open panel stays, so the picture keeps its size.
 - **Keys**: `j`/`k`/arrows, `s`, `v`, `b`, `g`, `l`, `f`, `t`, `c`, `a`, `p`, `e`, `?`,
   `h` (findings), Escape, `1`–`3` (Review, Matrix, Checks), `0` (Fit), Shift+`0` (1:1), `+`/`=`/`-`. None act in a field, with Ctrl/⌘ or
   while a dialog is open. **Keyboard shortcuts** (Help menu; `components/shortcuts.ts`,
@@ -176,31 +194,16 @@ revision unless named, one case at a time. Nginx serves `index.html` for any pat
   single keys off, Alt+Shift+key works by `event.code`. **Show labels** (`beetle-design.labels`,
   `data-labels`) puts a short name under each icon.
 
-## Narrow layout
+## Window sizes
 
-At 760 px and under (`styles/narrow.css`; wide windows are unchanged, see the
-[design reference](../design/README.md)):
+Below 768 px (`components/TooSmall.tsx`) the app shows only "Open this on a tablet or computer"
+with **Copy link**; the page behind stays mounted. Sign-in, consent and the no-access page show at
+any width. Other projects' phone designs and screenshots, and the Phone size, are unchanged.
 
-- **Top bar**: one pill, home / case (the project where no case is open), with a "⋯" button
-  (`MoreMenu.tsx`). Its menu holds the project and revision, **Compare with a revision**
-  (swaps the menu for the earlier revisions), the screens, a Dark/Light switch, **Guide**,
-  **Keyboard shortcuts** and the **Show labels** switch (the same `beetle-design.labels` setting as
-  in the Help menu; the menu stays open as it is flipped). It is a menu button like Compare with: Enter, Space or ↓ open
-  it, ↑ ↓ Home End move, Escape closes it back on the button. The screens pill is hidden, so the
-  guide's screens step points at the "⋯" button instead ("Screens are in this menu") and its
-  card sits at the end of the bar.
-- **Review loop**: its own pill beside the bar from 561 px; its own full-width row at 560 px and
-  under.
-- **Dock**: spans the window and scrolls sideways inside its pill, faded at the edge with more;
-  at 390 px every group up to Run shows without scrolling.
-- **Screens sheet**: 62 % of the height, with its selects and Close in one row.
-- **Comments and the comment box**: a full-width bottom sheet, at most 62 % of the height, never
-  over the review loop. The comment box does not move away from what is chosen here. A sheet covers the page or screenshot behind it, which keeps its size. At 560 px and under a first visit shows one image (Alone); a saved
-  comparison choice wins. A single image stands at the top, under the bars.
-- **Matrix**: stacked (see below); the filter panel is the Filters button's overlay and the
-  bundle counts are hidden.
-- **Home** at 480 px and under: the wordmark and the account name show only their marks, and
-  Add project spans the width; project rows stack.
+From 768 px, screens are arranged by their own width with CSS container queries, three ways: wide
+(1240 px and more), medium (1000 to 1239 px: the right panel stands under the picture, the Matrix
+stacks) and upright tablet (below 1000 px: the bottom bar wraps). The limits are in
+`components/arrangement.ts`; queries repeat the numbers.
 
 ## Matrix and Checks
 
@@ -208,14 +211,13 @@ At 760 px and under (`styles/narrow.css`; wide windows are unchanged, see the
   viewport across; thumbnails at Fit or a step (rows just beyond the screen are loaded ahead,
   and the last 600 shown are held, `pictures.ts`), cropped or whole, marked for findings,
   unscanned and missing. An ARIA grid windowed to the screen and the focused cell (20,000
-  shots stay fast). The filter panel (always open on wide windows, an overlay at 760 px and
-  under; `/` focuses search) holds search, Show (all, problems only and a chip per problem
+  shots stay fast). The filter panel (always open; `/` focuses search) holds search, Show (all, problems only and a chip per problem
   kind), **Changed since**, review state, skins, viewports and sections, all in the link. The
   toolbar has Fit and steps (pinch steps too), Crop or Whole, magnifier (`z`), more viewports
-  (`more=1`), surround and the bundle counts, which take a second row from 761 to 1239 px. At
-  1239 px and under the grid is stacked: each
+  (`more=1`), surround and the bundle counts, which take a second row below 1240 px. Below
+  1240 px the grid is stacked: each
   case's name, id and marks stand on their own lines above its pictures, each skin takes a line
-  of its own, and Fit fills the width at 130 px high (96 px at 760 px and under), so nothing
+  of its own, and Fit fills the width at 130 px high, so nothing
   scrolls sideways until a larger step is chosen.
 - **Checks** (`?view=checks`; `features/checks`, `review/lists`): totals that filter (`show=`),
   then one table grouped by screen, a row per state and a column per theme and size: errors,
@@ -228,7 +230,7 @@ At 760 px and under (`styles/narrow.css`; wide windows are unchanged, see the
 ## Design and implementation
 
 `features/sides`. A project with a [design and screenshots](designs.md#design-and-implementation)
-has a **Design | Implementation** toggle before the view tabs (in the top bar on a phone). With one
+has a **Design | Implementation** toggle before the view tabs. With one
 side, nothing here is drawn. The design is `/projects/{p}/design…`, the implementation
 `/projects/{p}/review…`.
 
@@ -241,12 +243,11 @@ side, nothing here is drawn. The design is `/projects/{p}/design…`, the implem
 - `SidesProvider` reads `GET /sides`, then the design's version and the revision, and pairs them in
   the browser (`pairing.ts`); a project with one side asks only `/sides`. The implementation is held
   against the version it was built from, else the newest named one, else the head; the design's head is not polled there.
-- On a phone the path gives its room to the toggle: the screens are in the side panel's sheet.
 - **Compare with design** (`?with=beside|alone|swipe|opacity`, `review/against`; a mode of Review,
   so its top bar, panels and dock are Review's; `b` changes the mode, Escape or the pressed icon
   stops) shows the live page and the screenshot at one scale, below 1240 px one above the other. The design's version is the one
   its upload says it was built from, else the one approved for the screen, else the newest named, else the
-  head (`version=`), drawn with the `ideal` profile. **Alone** is the screenshot by itself. **Diff**
+  head (`version=`), drawn with the `ideal` profile. **Alone** is the screenshot by itself. **Difference**
   is off: the design is a live page, so there are no pixels to compare. Opacity adds its slider to
   the dock. The caption names the version built from, and a newer one
   approved since. The swipe divider drags, jumps to a press and moves with the arrow keys. There is no
@@ -254,14 +255,14 @@ side, nothing here is drawn. The design is `/projects/{p}/design…`, the implem
 - The state menu in the design's caption goes to another state on both sides, at the same skin and
   viewport, and writes nothing; one with no screenshot says "not implemented". There, and for a
   skin and viewport that were not captured, the design stays drawn with its menu, and the
-  screenshot's place says which it is, in every mode beside it (stacked on a phone).
+  screenshot's place says which it is, in every mode beside it.
   Previous, position and next (`j`/`k`, arrows) are Review's, through every state, and keep
   comparing.
 - Pairs are by id only; nothing in the app sets or changes one. A case that matches no state says so
   with its id: in Compare in the design's place, on the Compare button, in Checks and in the
   design Review's frame.
 - The caption keeps to one line: what does not fit is left out whole, the skin and viewport first,
-  then built-from, then the revision. On a phone, Swipe and Opacity give each side's caption a line.
+  then built-from, then the revision.
 - A link to an unbuilt state that names no skin or viewport draws the design's skin named like the
   app's theme and its viewport nearest the window's width when Compare opened.
 
@@ -278,30 +279,29 @@ Review. The link carries `version`, `profile`, `content`, `skin`, `vp`, `at` and
   viewports' shapes, and below 1240 px each skin takes a line; **Crop** or **Whole** says how a page
   stands in its cell, and the magnifier (`z`, ⌥) shows one cell's page at its own size. Zoomed, each
   cell has its viewport's shape and the grid scrolls. A cell is drawn when it is on screen or within 240 px above or below, and stays
-  drawn after it leaves: up to 40 cells away from the screen, or 30 at 760 px and under or on a
+  drawn after it leaves: up to 40 cells away from the screen, or 30 on a
   touch-only device (`pointer: coarse`), chosen when the Matrix opens; those gone longest are let go
   first (`kept.ts`; each is a page in memory). A tab hidden for 5 minutes lets go of all of them (on
   return, if its timer did not run); cells on or near the screen stay. Another profile or version draws a cell again only when it
   is next on screen. A profile the screen does not claim is "Not claimed". Screen, skin and
   viewport chips filter; a cell or screen name opens Review. The filters are a panel at the left
-  (search, all or problems only, review status, content, skins, viewports, screens; a button opens
-  it on a narrow window). Fit, − and +, the surrounds and the counts are above the grid, and there
+  (search, all or problems only, review status, content, skins, viewports, screens). Fit, − and +, the surrounds and the counts are above the grid, and there
   is no dock. Each state's row says what the checks found in it (the Matrix checks
   nothing; the count shows only where this browser has a result for every size and skin of the
   state, from [Checks](#checks) or remembered), where it
   stands, its open comments and whether it does not load. Below 1240 px the counts above the grid
   are the screens and states alone.
 - **Review** (`/design/screens/{screen}?state=&run=1`): at the left (`s`; `components/ScreenTree`)
-  Theme and Content ([below](#content-and-conditions)), chips **All** and **Needs you** (only the
+  the theme and content rows ([below](#content-and-conditions)), chips **All** and **Needs you** (only the
   states with changes requested or a fix to check, under each such screen), and
   every screen with its states, status marks and open comment counts. Previous and next go through
   every state of every screen. Every state of an approved screen is marked approved, with its open
   comment count; one that does not load is not decided. The dock has the panel, sizes, zoom, surround, Focus (`f`) and Pin
-  (`p`), Compare and **Run**; a phone's has no zoom, surround, Focus or Pin. Running, a
+  (`p`), Compare and **Run**. Running, a
   `data-opens` trigger moves between the states by their start condition; Escape or a press outside
   goes back to the default state. While an agent holds a screen's lock, the dock ends with a
   pulsing mark and "{agent} editing", naming the screen when it is another one (read only).
-  `?` opens the guide. From 761 to 1239 px the right panel sits under the picture,
+  `?` opens the guide. Below 1240 px the right panel sits under the picture,
   starting below a desktop-shaped page at that width and keeping at least 260 px.
 - **Comments** ([stored per item](designs.md#comments-and-decisions)): the right panel (`t`; its
   button counts the open ones) has the tabs Comments and Findings. Comments lists the screen's,
@@ -330,7 +330,7 @@ Review. The link carries `version`, `profile`, `content`, `skin`, `vp`, `at` and
 - **Gone parts**: comments from earlier versions, on parts that are gone, that are not resolved fold
   away above the resolved ones, each with a small still picture of the old version; one that moved says where it is from, with **See it as it was**. Comments on screens
   the version no longer has are behind a line at the foot of the states.
-- **Hand off vN** (`handoff/`), under a named version in the picker, in "⋯" on a phone: a dialog with each screen's
+- **Hand off vN** (`handoff/`), under a named version in the picker: a dialog with each screen's
   [status](designs.md#handoff) (an approved screen that changed later reads **Changed since approval**), what is still open, states that do not load, the **Notes for the builder** in one line
   (those of the chosen screens, or of all while none is chosen), the words for an agent, and
   **Download .zip**. **Include the N screens not approved** asks for `screens=all`. Every role has it.
@@ -388,10 +388,8 @@ its own frame, bounded, and treats it as its own (`usePinch.ts`).
 design and then the open directions, each on the same screen, state, skin and size, live. It opens
 on the first screen that differs in any of them; the screen menu says which screens differ, and a
 screen or state one of them lacks reads "Not in this direction". A desktop window shows them all
-in a grid (one row at a phone's size), a tablet window two and a phone one, with a switcher for
+in a grid (one row at a phone size), a tablet window two, with a switcher for
 which (`show`). The size starts at the desktop's in a desktop window and the phone's below it.
-At 760 px and under the screen pager has the second row of the top bar, and the bottom bar is only
-as wide as its buttons.
 The version in the path is the design's version menu; directions belong to the newest version, so
 choosing an older one opens the design's Matrix at it.
 
@@ -407,10 +405,10 @@ choosing an older one opens the design's Matrix at it.
 - **A direction in Review** (`/design/screens/{screen}?direction=`) is Review with its name in the
   path, Review and Directions tabs only, its own comments and checks, and states marked "changed"
   against the version it started from. An Admin has **Close** and **Make next version** where
-  Approve is ("⋯" holds Close on a phone). A used or closed one is read only.
+  Approve is. A used or closed one is read only.
 - One poll of the list; a direction's files are read again only when its head changes. Only the
   columns on view are drawn, each in one frame.
-- On a window of 761 to 1200 px a design's tabs take the row under the path.
+- Below 1240 px a design's tabs take the row under the path.
 
 ### The frame (`web/frame`)
 
@@ -500,14 +498,14 @@ sorted break keep the name.
 ### Content and conditions
 
 Every live screen in the design's Review and in a direction's can be looked at with other content.
-The side panel's **Content** menu (`breakUi/ContentSelect.tsx`) has the design's profiles, then
-**Worst case**, **Empty**, **One** and **Many** (`?content=worst|empty|one|many`), made from the
-chosen profile's fixture ([sets](designs.md#content-kinds-and-sets)) without running anything.
-`profile` stays the design's own. The caption names the set.
-
-Beside the sizes, **Look at it** draws the screen as picked, 320 px wide (`?at=320`, as tall as
-the narrowest viewport is for its width), with text at 200 % (`at=text200`) or, when `design.json`
-says `rtl`, right to left (`at=rtl`); picking a size clears it (`link.ts`).
+The side panel's content row (`breakUi/ContentSelect.tsx`) opens **Content**, one flat menu: the
+design's profiles, then under **Break UI** **Worst case**, **Empty**, **One** and **Many**
+(`?content=worst|empty|one|many`), made from the chosen profile's fixture
+([sets](designs.md#content-kinds-and-sets)) without running anything, and after a line **Text at
+200 %**, **Right to left** (when `design.json` says `rtl`) and **320 px**, which can be on together
+(`?at=text200,rtl,320`; `link.ts`). 320 px draws the screen as tall as the narrowest viewport is for
+its width. `profile` stays the design's own. The caption names the set and the conditions. The same
+three switches are in the dock beside the sizes (`ConditionMenu.tsx`); picking a size clears them.
 
 `content` and `at` are kept from screen to screen and view to view. Matrix and Compare do not use
 them. An old `?try=` link opens the screen as designed.

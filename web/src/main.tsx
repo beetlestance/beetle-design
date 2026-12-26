@@ -18,7 +18,6 @@ import './styles/access.css';
 import './styles/import.css';
 import './styles/help.css';
 import './styles/pin-place.css';
-import './styles/narrow.css';
 import './styles/design.css';
 import './styles/directions.css';
 import './styles/design-checks.css';
@@ -32,6 +31,8 @@ import './styles/review-panel.css';
 import './styles/home.css';
 import './styles/organisation.css';
 import './styles/tree.css';
+import './styles/menu.css';
+import './styles/message.css';
 import { App } from './app/App.js';
 
 const root = document.getElementById('root');

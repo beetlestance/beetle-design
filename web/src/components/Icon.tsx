@@ -48,6 +48,12 @@ const PATHS = {
       <rect x="13" y="5" width="9" height="14" rx="1.5" />
     </>
   ),
+  beside: (
+    <>
+      <rect x="3" y="4" width="18" height="16" rx="2" />
+      <path d="M12 4v16M6 9h3M6 13h3M15 9h3M15 13h3" />
+    </>
+  ),
   alone: <rect x="5" y="4" width="14" height="16" rx="2" />,
   swipe: (
     <>
@@ -97,6 +103,7 @@ const PATHS = {
   next: <path d="M9 18l6-6-6-6" />,
   edit: <path d="M4 20l4-1 11-11-3-3L5 16zM14 7l3 3" />,
   trash: <path d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M6 7l1 12a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1l1-12" />,
+  lines: <path d="M4 6h16M4 12h16M4 18h10" />,
   more: <path d="M5 12h.01M12 12h.01M19 12h.01" />,
   copy: (
     <>

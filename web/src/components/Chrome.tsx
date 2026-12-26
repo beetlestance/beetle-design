@@ -46,7 +46,7 @@ export function Chrome({ children, account = false, scope, docs = true }: Chrome
           <ThemeButton />
         </div>
       </header>
-      {children}
+      <div className="screen">{children}</div>
       <HoverLabel />
     </>
   );

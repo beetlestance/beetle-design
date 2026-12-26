@@ -12,7 +12,7 @@ import { worstWith } from '../breaking/worst.js';
 import { worstFirst, type Finding, type FindingPage, type ScreenResult, type Shown } from '../breaking/findings.js';
 import type { Use } from '../breaking/rounds.js';
 import { pageOf, useBreakResults } from '../breaking/store.js';
-import { CONTENT_SETS, conditionIn, drawnAt, setIn } from './link.js';
+import { CONTENT_SETS, conditionsIn, drawnAt, placeOf, setIn } from './link.js';
 import { unsorted, type Sorting } from './sorting.js';
 import { marksOf } from './marks.js';
 import { useBoardLook } from './useBoardLook.js';
@@ -97,12 +97,12 @@ export function useBreakLook(workspace: ReadyWorkspace, screen: ScreenDef, board
   // Findings are the design's own: a direction has none.
   const key = direction ? null : params.get('break');
   const opened = breaks.all.find((f) => f.key === key);
-  const condition = conditionIn(design, params);
-  const place = condition ?? board.viewport.id;
+  const under = conditionsIn(design, params);
+  const place = placeOf(under, board.viewport.id);
   const { page, shown, openedHere } = useHere(design, screen, opened, place);
   const worst = breaks.result.worst[place];
   const content = useContent(workspace, screen, board.profile.id, { opened, page, place, worst });
-  const drawn = drawnAt(design, board.viewport, condition);
+  const drawn = drawnAt(design, board.viewport, under);
   const asks = !direction && board.marked && (opened !== undefined || content.set === 'worst');
   const view = asks
     ? {
@@ -115,7 +115,7 @@ export function useBreakLook(workspace: ReadyWorkspace, screen: ScreenDef, board
     ...breaks,
     opened,
     openedHere,
-    condition,
+    under,
     place,
     /** The page is asked what to mark. */
     asks,

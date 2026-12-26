@@ -85,52 +85,6 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.cmp-menu {
-  position: absolute;
-  z-index: 30;
-  top: calc(100% + 16px);
-  left: 0;
-  display: flex;
-  flex-direction: column;
-  width: 300px;
-  max-height: min(420px, calc(100dvh - 120px));
-  overflow: auto;
-}
-/* The versions' rows draw their own check mark. */
-.rv-path .cmp-picker .cmp-menu {
-  width: max-content;
-  min-width: 300px;
-  max-width: calc(100vw - 2 * var(--edge));
-}
-.cmp-menu button > span {
-  white-space: nowrap;
-}
-.rv-versions .cmp-menu {
-  width: 330px;
-}
-.cmp-menu-head,
-.cmp-menu-note {
-  margin: var(--space-4) var(--space-10) var(--space-6);
-  font-size: var(--font-size-12);
-  color: var(--body);
-}
-.cmp-menu-head {
-  font-weight: var(--weight-strong);
-}
-.cmp-menu .dim {
-  color: var(--mute);
-}
-.cmp-menu-id {
-  min-width: 62px;
-  font-weight: var(--weight-strong);
-  color: var(--ink);
-}
-.cmp-menu-sep {
-  flex: none;
-  height: 1px;
-  margin: var(--space-4) var(--space-6);
-  background: var(--ring);
-}
 
 /* Review: the chip at the end of the dock says what the comparison says. */
 .cmp-chip {
@@ -150,7 +104,7 @@
   font-weight: var(--weight-strong);
 }
 /* Below a desktop the chip says the number alone; a screen reader still hears the word. */
-@media (max-width: 1239px) {
+@container screen (width < 1240px) {
   .cmp-long {
     position: absolute;
     width: 1px;
@@ -161,7 +115,7 @@
   }
 }
 /* A tablet's dock is as wide as the window: its groups stand closer, so the chip is not cut off. */
-@media (min-width: 761px) and (max-width: 900px) {
+@container screen (width < 1000px) {
   .rv-dock:has(.cmp-chip) {
     gap: var(--space-2);
   }
@@ -170,7 +124,7 @@
   }
 }
 /* There a long fact takes a second line inside the chip instead of running off the dock. */
-@media (min-width: 761px) and (max-width: 960px) {
+@container screen (width < 1000px) {
   .rv-dock .cmp-chip {
     display: block;
     width: max-content;
@@ -489,8 +443,8 @@ button.cmp-region-n:hover {
 .mx.has-changes .mx-empty {
   top: 76px;
 }
-/* Between the phone, which drops the counts, and a wide window, they take a second row. */
-@media (min-width: 761px) and (max-width: 1239px) {
+/* Below a wide window the counts take a second row. */
+@container screen (width < 1240px) {
   .mx .mx-tools {
     height: 92px;
     flex-wrap: wrap;
@@ -607,7 +561,7 @@ button.cmp-region-n:hover {
 }
 
 /* Below a desktop Before stands above After, each at the full width. */
-@media (max-width: 1239px) {
+@container screen (width < 1240px) {
   .rv-stage.is-comparing .rv-pair {
     flex-direction: column;
     align-items: center;

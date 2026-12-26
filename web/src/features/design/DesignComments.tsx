@@ -10,6 +10,7 @@ import { someOf } from './handoff/words.js';
 import { isResolved, isUnfixed } from './places.js';
 import { unresolvedHere, type Reviewing } from './useReviewing.js';
 import type { ReadyWorkspace } from './workspace.js';
+import { Message } from '../../components/Message.js';
 
 interface PanelProps {
   workspace: ReadyWorkspace;
@@ -107,11 +108,20 @@ function Earlier(props: PanelProps & { list: Part }) {
 }
 
 function Nothing({ reviewing, all }: { reviewing: Reviewing; all: number }) {
-  if (all > 0) return <p className="empty-note">No open comments.</p>;
+  if (all > 0)
+    return (
+      <Message small>
+        <p>No open comments.</p>
+      </Message>
+    );
   return (
-    <p className="empty-note">
-      {reviewing.readOnly ? 'No comments on this screen.' : 'No comments on this screen. Press an element to pin one.'}
-    </p>
+    <Message small>
+      <p>
+        {reviewing.readOnly
+          ? 'No comments on this screen.'
+          : 'No comments on this screen. Press an element to pin one.'}
+      </p>
+    </Message>
   );
 }
 
@@ -119,9 +129,9 @@ function List(props: PanelProps) {
   const { reviewing } = props;
   if (reviewing.failed)
     return (
-      <p className="empty-note" role="alert">
-        The comments could not be read.
-      </p>
+      <Message small role="alert">
+        <p>The comments could not be read.</p>
+      </Message>
     );
   const { open, earlier, resolved } = parted(reviewing);
   return (

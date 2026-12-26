@@ -8,6 +8,7 @@ import { retry } from './checkStore.js';
 import { elementOf, type Finding } from './findings.js';
 import type { CheckedHere } from './useChecks.js';
 import type { Reviewing } from './useReviewing.js';
+import { Message } from '../../components/Message.js';
 
 const rowsOf = (f: Finding) => (f.anchors.length === 1 && f.count > 1 ? ` · ${f.count} places` : '');
 
@@ -129,16 +130,18 @@ function Checked({ checked, version, reviewing }: { checked: CheckedHere; versio
   const { result, findings } = checked;
   if (!result)
     return (
-      <p className="empty-note" role="status">
-        Checking…
-      </p>
+      <Message small role="status">
+        <p>Checking…</p>
+      </Message>
     );
   if (result.reason === null) return <Found findings={findings} dropped={result.dropped} reviewing={reviewing} />;
   return (
     <>
-      <p className="empty-note" role="alert">
-        {result.loads ? 'Not checked.' : 'This state does not load, so it was not checked.'} {result.reason}
-      </p>
+      <Message small role="alert">
+        <p>
+          {result.loads ? 'Not checked.' : 'This state does not load, so it was not checked.'} {result.reason}
+        </p>
+      </Message>
       {result.loads && (
         <button type="button" className="btn ghost dz-others" onClick={() => retry(version)}>
           Check again

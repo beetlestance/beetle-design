@@ -32,6 +32,9 @@ export function tip(text: string, opts: { focusOnly?: boolean } = {}): Record<st
   return props;
 }
 
+/** A hover label that is a sentence: no keys or hint are read out of it. */
+export const plainTip = (text: string) => ({ 'data-tip': text, 'data-tip-plain': '' });
+
 const CAP: Record<string, string> = { Escape: 'Esc' };
 const LABEL_ID = 'hover-label';
 const DELAY = 400;
@@ -117,9 +120,33 @@ function useTarget(): HTMLElement | undefined {
   return target;
 }
 
+/** Where the label of a menu's row stands: beside the card, level with the row, so that it covers
+    no other row. With no room there, a second card's label goes under or over it (its other side
+    is the first card). */
+function menuSpot(label: HTMLElement, el: HTMLElement, card: Element): [left: number, top: number] | undefined {
+  const menu = card.getBoundingClientRect();
+  const { offsetWidth: w, offsetHeight: h } = label;
+  const second = card.parentElement?.closest('.menu') != null;
+  const level = Math.min(el.getBoundingClientRect().top, window.innerHeight - 8 - h);
+  if (menu.right + 8 + w <= window.innerWidth - 8) return [menu.right + 8, level];
+  if (!second) return menu.left - 8 - w >= 8 ? [menu.left - 8 - w, level] : undefined;
+  const under = menu.bottom + 8 + h <= window.innerHeight - 8;
+  return [Math.min(menu.left, window.innerWidth - 8 - w), under ? menu.bottom + 8 : menu.top - 8 - h];
+}
+
+function besideMenu(label: HTMLElement, el: HTMLElement): boolean {
+  const card = el.closest('.menu');
+  const spot = card ? menuSpot(label, el, card) : undefined;
+  if (!spot) return false;
+  label.style.left = `${Math.round(spot[0])}px`;
+  label.style.top = `${Math.round(spot[1])}px`;
+  return true;
+}
+
 /** Below the control, or above it near the bottom edge; never past the window's sides. Large
     controls (the screenshot) get it at their top left. */
 function place(label: HTMLElement, el: HTMLElement) {
+  if (besideMenu(label, el)) return;
   const box = el.getBoundingClientRect();
   const { offsetWidth: w, offsetHeight: h } = label;
   const large = box.height > 120;
@@ -139,14 +166,19 @@ export function HoverLabel() {
   const ref = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     if (!target || !ref.current) return;
+    // In the top layer, above an open menu.
+    ref.current.hidePopover();
+    ref.current.showPopover();
     place(ref.current, target);
     describe(target, true);
     return () => describe(target, false);
   }, [target]);
   if (!target?.isConnected) return null;
-  const { label, keys, hint } = parseTip(target.dataset.tip ?? '');
+  const text = target.dataset.tip ?? '';
+  const { label, keys, hint } =
+    target.dataset.tipPlain === undefined ? parseTip(text) : { label: text, keys: [], hint: undefined };
   return (
-    <div ref={ref} id={LABEL_ID} role="tooltip" className="hover-label">
+    <div ref={ref} id={LABEL_ID} role="tooltip" popover="manual" className="hover-label">
       <span>{label}</span>
       {keys.map((k) => keyCaps(k, settings)?.map((cap) => <kbd key={`${k}-${cap}`}>{CAP[cap] ?? cap}</kbd>))}
       {hint && <span className="hover-hint">{hint}</span>}

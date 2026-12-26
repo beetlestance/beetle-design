@@ -1,8 +1,7 @@
 /* The top bar of a design's views: home / design / version / screen at the left, then one pill
-   with the views, the view's own controls and the theme. At 760 px and under the views and the
-   version move into the "⋯" menu. A direction has its name in the path, and only
+   with the views, the view's own controls and the theme. A direction has its name in the path, and only
    Review and Directions. */
-import { useState, type CSSProperties, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useReadOnly } from '../../app/account.js';
 import { tip } from '../../components/HoverLabel.js';
@@ -10,7 +9,7 @@ import { Icon } from '../../components/Icon.js';
 import { ReadOnlyPill } from '../../components/ReadOnly.js';
 import { ShortLabel } from '../../components/ShortLabel.js';
 import { ThemeButton } from '../../components/Theme.js';
-import { usePopup } from '../../components/usePopup.js';
+import { MenuButton } from '../../components/Menu.js';
 import { useReviewKeys } from '../review/useReviewKeys.js';
 import { HelpMenu } from '../review/help/HelpMenu.js';
 import { Guide, useGuide } from '../review/Guide.js';
@@ -20,8 +19,7 @@ import type { DesignPlace } from '../sides/links.js';
 import { ScreenMenu, type ScreenChoice } from '../sides/ScreenMenu.js';
 import { SideToggle } from '../sides/SideToggle.js';
 import { HandoffDialog } from './handoff/HandoffDialog.js';
-import { DesignMore, type MoreItem } from './DesignMore.js';
-import { VersionList } from './VersionList.js';
+import { useVersionEntries } from './versionMenu.js';
 import { keyOf, viewsOf, type View } from './views.js';
 import { carried, checksPath, designPath, directionsPath, screenPath, useQueryChange } from './view.js';
 import { versionLabel, type NamedVersion, type Version } from './versions.js';
@@ -99,68 +97,22 @@ interface VersionPickProps {
   text?: string | undefined;
 }
 
-/** The versions menu: under the top bar, a little left of its button, inside the window. */
-const VERSIONS_WIDTH = 330;
-function under(button: HTMLElement | null): CSSProperties {
-  const chip = button?.getBoundingClientRect();
-  const bar = button?.closest('.rv-top')?.getBoundingClientRect();
-  if (!chip || !bar) return {};
-  const left = Math.max(16, Math.min(chip.left - 35, window.innerWidth - VERSIONS_WIDTH - 16));
-  return { left, top: bar.bottom + 4 };
-}
-
 function VersionPick({ workspace, view, onCompare, onHandOff, text }: VersionPickProps) {
-  const popup = usePopup();
-  const [at, setAt] = useState<CSSProperties>();
   const pick = useVersionPick(workspace, view);
   const { answer, version, older } = workspace;
   const label = text ?? versionLabel(answer.versions, version);
+  const entries = useVersionEntries(answer, version, { onPick: pick, onCompare, onHandOff });
   return (
     <span className="dz-pickwrap">
-      <button
-        ref={popup.button}
-        type="button"
+      <MenuButton
         className="dz-pick"
-        aria-haspopup="menu"
-        aria-expanded={popup.open}
         aria-label={`Version ${label}${older ? ', read only' : ''}`}
-        onClick={() => {
-          setAt(under(popup.button.current));
-          popup.setOpen(!popup.open);
-        }}
+        menu={{ heading: 'Design versions', entries }}
       >
         {!older && <span className="dz-dot" aria-hidden="true" />}
         {label}
         <Icon name="down" />
-      </button>
-      {popup.open && (
-        <div
-          ref={popup.menu}
-          className="dz-pop is-versions"
-          style={at}
-          role="menu"
-          tabIndex={-1}
-          aria-label="Versions"
-          onKeyDown={popup.onKeyDown}
-        >
-          <VersionList
-            answer={answer}
-            shown={version}
-            onPick={(v) => {
-              pick(v);
-              popup.close();
-            }}
-            onCompare={(v, against) => {
-              popup.close();
-              onCompare(v, against);
-            }}
-            onHandOff={(v) => {
-              popup.close();
-              onHandOff(v);
-            }}
-          />
-        </div>
-      )}
+      </MenuButton>
     </span>
   );
 }
@@ -272,10 +224,10 @@ function Where(props: {
   return (
     <>
       {!both && <span className="dz-badge is-ok dz-kind">Design · live</span>}
-      <span className="crumb-sep dz-wide" aria-hidden="true">
+      <span className="crumb-sep" aria-hidden="true">
         /
       </span>
-      <span className="dz-wide">{version}</span>
+      {version}
       {screens ? <Chosen choices={screens} /> : screen !== undefined && <Screens {...{ workspace, screen, go }} />}
     </>
   );
@@ -294,14 +246,11 @@ export function DesignTop(props: {
   versionText?: string;
   /** Screens the view names itself, instead of the design's. */
   screens?: Choices;
-  /** The view's own entries of the narrow "⋯" menu. */
-  more?: MoreItem[] | undefined;
 }) {
   const { workspace, view, screen, at, children, screens } = props;
   const direction = workspace.direction !== undefined;
   const state = at?.key.split('/')[1];
   const go = useGo(workspace, screens?.current ?? screen, state);
-  const pick = useVersionPick(workspace, view);
   const compare = useCompare(workspace, screen);
   const readOnly = useReadOnly();
   const handoff = useHandOff(workspace);
@@ -332,16 +281,6 @@ export function DesignTop(props: {
               text={props.versionText}
             />
           }
-        />
-        {view !== 'directions' && !direction && <SideToggle narrow place={{ side: 'design', view, at }} />}
-        <DesignMore
-          workspace={workspace}
-          view={view}
-          onView={go}
-          onVersion={pick}
-          onCompare={compare}
-          onHandOff={handoff.open}
-          items={[...(props.more ?? []), { label: 'Guide', onClick: guide.open }]}
         />
       </nav>
       <div className="rv-bar">

@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { Guide, guideKeys, useGuide } from './Guide.js';
 import type { ReviewModel } from './model.js';
-import { MoreMenu } from './MoreMenu.js';
 import { PathBar } from './PathBar.js';
 import { IdleLoop, ReviewLoop } from './ReviewLoop.js';
 import { useFinished } from './StageCards.js';
@@ -26,7 +25,7 @@ import { useWithDesign } from './against/useWithDesign.js';
 import { comparingOf } from './comparingDock.js';
 import { sizeEndsZoom, useStageZoom, zoomKeys, type Boards } from './useStageZoom.js';
 import { ExportDialog } from './export/ExportDialog.js';
-import { narrow, useLayers } from './useLayers.js';
+import { useLayers } from './useLayers.js';
 import { ReadOnly, ReviewerChip } from '../../components/ReadOnly.js';
 import { CaseScreens, useCaseSide } from './CaseSide.js';
 import { goneComments } from './gone.js';
@@ -34,7 +33,6 @@ import { ScreenPanel, type PanelTheme } from './ScreenPanel.js';
 import { casesOf, unitsOf, useOpenUnit, useScreenGroups } from './screens.js';
 import { useSides } from '../sides/context.js';
 import { WITH_PARAM } from '../sides/links.js';
-import { SideToggle } from '../sides/SideToggle.js';
 
 /** What a pinch zooms while comparing with the design: the pages on the stage. */
 const PAGES: Boards = { stage: '.rv-stage', boxes: '.dz-fw' };
@@ -111,10 +109,10 @@ function useScreenKeys(state: ScreenState, go: (delta: number) => void) {
     links.clearField();
   };
   // Escape closes what is open over the comparison first, then stops comparing with the design.
-  const open = layers.panel || layers.sheet || layers.focus || work.composer;
+  const open = layers.panel || layers.focus || work.composer;
   const stop = against.on && !open ? () => against.pick(undefined) : closeAll;
   // The guide leaves what is open where it is, so the picture keeps its size. It closes what
-  // would be in its way: focus mode, the screens sheet and, on a narrow window, the panel.
+  // would be in its way: focus mode.
   const openGuide = () => {
     layers.clearForGuide();
     work.closeComposer();
@@ -276,8 +274,6 @@ function Side({ screen }: { screen: Screen }) {
       goneOpen={layers.panel === 'gone'}
       onGone={() => layers.togglePanel('gone')}
       onExport={layers.openExport}
-      open={layers.sheet}
-      onClose={() => layers.setSheet(false)}
     />
   );
 }
@@ -288,11 +284,10 @@ export function ReviewScreen({ model, project }: { model: ReviewModel; project: 
   const { sel, side, layers, guide, zoom } = state;
   const [, goScreen] = useScreen();
   const guiding = guide.step !== undefined;
-  const shownSide = layers.side || layers.sheet;
   return (
     <div
       ref={zoom.rootRef}
-      className={`rv ${shownSide ? 'has-sides' : 'no-side'} ${layers.focus ? 'is-focus' : ''} ${zoom.className}`}
+      className={`rv ${layers.side ? 'has-sides' : 'no-side'} ${layers.focus ? 'is-focus' : ''} ${zoom.className}`}
       style={zoom.style}
       data-guide={guide.part}
     >
@@ -300,19 +295,13 @@ export function ReviewScreen({ model, project }: { model: ReviewModel; project: 
         <PathBar
           project={project}
           model={model}
-          screens={
-            <>
-              <CaseScreens model={model} sel={sel} groups={order.groups} onMatrix={() => goScreen('matrix')} />
-              {side && <SideToggle narrow place={{ side: 'implementation', view: 'review', at: side.at }} />}
-            </>
-          }
-          more={<MoreMenu project={project} model={model} onGuide={openGuide} />}
+          screens={<CaseScreens model={model} sel={sel} groups={order.groups} onMatrix={() => goScreen('matrix')} />}
         />
         <ScreenTabs onGuide={openGuide} at={side?.at}>
           <Loop screen={screen} />
         </ScreenTabs>
       </header>
-      {shownSide && <Side screen={screen} />}
+      {layers.side && <Side screen={screen} />}
       <Main screen={screen} awake={awake || guiding} />
       <Guide guide={guide} />
       {layers.exportOpen && <ExportDialog project={project} revision={model.revision.id} {...layers.exportDialog} />}
@@ -337,7 +326,7 @@ function StageDock({ state, removed, awake }: { state: ScreenState; removed: boo
       zoom={state.zoom.zoom}
       scale={state.zoom.shown}
       onPanel={layers.toggleSide}
-      panelShown={narrow() ? layers.sheet : layers.side}
+      panelShown={layers.side}
       {...comparingOf(state, removed)}
     />
   );

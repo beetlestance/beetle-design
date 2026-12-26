@@ -14,8 +14,7 @@ decisions always belong to After.
 
 ## Pick a revision
 
-Revisions are named v1, v2, … in the order they were uploaded. Open the version in the path (on a
-phone, the "⋯" menu) to see each with its commit or label, the design version it was built from and
+Revisions are named v1, v2, … in the order they were uploaded. Open the version in the path to see each with its commit or label, the design version it was built from and
 its date, to open an older one, or to choose **Compare v2 with v1**. While you compare, the path also
 reads "vs v1": open it to pick another revision or to choose **Stop comparing**.
 
@@ -56,15 +55,15 @@ pair is shown; `b` steps through it:
 | Alone | After only, with the outlines |
 | Swipe | One image, Before left of a handle and After right of it. Drag it, or focus it and press `←` `→` (5% a step), `Home`, `End` |
 | Both skins | After in each skin |
-| Diff | After dimmed, the pixels that differ lit amber |
+| Difference | After dimmed, the pixels that differ lit amber |
 
-Swipe and Diff need both captures, so they are off for added, removed and ambiguous
-captures; the hover label says why. Alone, Swipe and Diff have no caption: the dock names
+Swipe and Difference need both captures, so they are off for added, removed and ambiguous
+captures; the hover label says why. Alone, Swipe and Difference have no caption: the dock names
 the mode and Swipe's handle says which side is Before. When the sizes differ, both are
 aligned at the top and the area only one image has is hatched and named, for example
 "Only in After: rows 1246–1500". Both skins captions each panel with its skin. Pinch, or
 scroll with `Ctrl` or `⌘` held, to zoom both panels together. Pins are placed in Beside and
-Alone. Without comparing, Swipe and Diff compare the screenshot with its board.
+Alone. Without comparing, Swipe and Difference compare the screenshot with its board.
 
 If the link names a revision that is not in this project, or the comparison cannot be
 loaded, the stage says so and offers **Compare with** the previous revision, **Retry** or

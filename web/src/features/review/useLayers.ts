@@ -18,15 +18,11 @@ function useFocusBack(layer: string | undefined, back: { current: HTMLElement | 
     are gone. */
 export type Panel = 'comments' | 'findings' | 'gone';
 
-export const narrow = () => window.matchMedia('(max-width: 760px)').matches;
-
 const findingLinked = () => new URLSearchParams(window.location.search).has('finding');
 
-/** A link to a finding opens its tab; else comments stand open, except where they would cover the
-    screenshot. */
+/** A link to a finding opens its tab; else comments stand open. */
 function firstPanel(): Panel | undefined {
-  if (findingLinked()) return 'findings';
-  return narrow() ? undefined : 'comments';
+  return findingLinked() ? 'findings' : 'comments';
 }
 
 /** The right panel. While comparing it starts closed, so that both pictures are large; each way of
@@ -49,32 +45,23 @@ function useRightPanel(comparing: boolean) {
 export function useLayers(comparing: boolean) {
   const right = useRightPanel(comparing);
   const [side, setSide] = useState(true);
-  const [sheet, setSheet] = useState(false);
   const [needs, setNeeds] = useState(false);
   const [focus, setFocus] = useState(false);
   const [exportOpen, setExport] = useState(false);
   const opener = useRef<HTMLElement | null>(null);
   return {
     ...right,
-    /** The side panel of a wide window; the sheet of a narrow one. */
     side,
-    sheet,
-    setSheet,
-    toggleSide: () => (narrow() ? setSheet((on) => !on) : setSide((on) => !on)),
+    toggleSide: () => setSide((on) => !on),
     needs,
     setNeeds,
     focus,
     setFocus,
     closeAll: () => {
       setFocus(false);
-      setSheet(false);
       right.setPanel(undefined);
     },
-    clearForGuide: () => {
-      setFocus(false);
-      setSheet(false);
-      if (narrow()) right.setPanel(undefined);
-    },
+    clearForGuide: () => setFocus(false),
     exportOpen,
     openExport: () => {
       opener.current = focused();

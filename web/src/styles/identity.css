@@ -66,17 +66,9 @@
 .account-btn[aria-expanded='true'] {
   background: var(--hover);
 }
-.account-menu {
-  position: fixed;
-  z-index: 30;
-  top: calc(var(--edge) + 60px);
-  right: var(--edge);
-  display: flex;
-  flex-direction: column;
-  width: 320px;
-}
 .account-who {
   display: flex;
+  white-space: normal;
   gap: var(--space-12);
   margin-bottom: var(--space-4);
   padding: var(--space-8) var(--space-8) var(--space-12);
@@ -91,6 +83,7 @@
   font-size: var(--font-size-12);
 }
 .account-problem {
+  white-space: normal;
   margin: var(--space-4) var(--space-10);
   font-size: var(--font-size-12);
   color: var(--fail);
@@ -193,10 +186,4 @@
 }
 .set-note.is-fail {
   color: var(--fail);
-}
-@media (max-width: 760px) {
-  .set-row {
-    grid-template-columns: 1fr;
-    gap: var(--space-8);
-  }
 }

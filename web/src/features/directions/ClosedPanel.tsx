@@ -3,9 +3,10 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { People } from '../../app/people.js';
 import { ConfirmDialog } from '../../components/ConfirmDialog.js';
-import { useSheet } from '../design/useSheet.js';
+import { usePanelFocus } from './usePanelFocus.js';
 import { useDirectionWrites, type Direction } from './data.js';
 import { closedWhen } from './model.js';
+import { Message } from '../../components/Message.js';
 
 interface Props {
   project: string;
@@ -38,7 +39,7 @@ function Remove(props: { project: string; direction: Direction; from: Element | 
 }
 
 export function ClosedPanel({ project, closed, people, admin, review, onClose }: Props) {
-  const panel = useSheet(true, onClose);
+  const panel = usePanelFocus(true, onClose);
   const [removing, setRemoving] = useState<{ direction: Direction; from: Element }>();
   return (
     <section ref={panel} className="rv-comments dr-closed" aria-label="Closed directions">
@@ -48,7 +49,11 @@ export function ClosedPanel({ project, closed, people, admin, review, onClose }:
           <span aria-hidden="true">×</span>
         </button>
       </div>
-      {closed.length === 0 && <p className="empty-note">None.</p>}
+      {closed.length === 0 && (
+        <Message small>
+          <p>None.</p>
+        </Message>
+      )}
       <ul>
         {closed.map((direction) => (
           <li key={direction.id}>

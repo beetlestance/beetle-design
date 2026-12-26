@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { CompareControl } from '../../components/CompareControl.js';
 import { tip } from '../../components/HoverLabel.js';
 import { Segment, type Choice } from '../../components/Segment.js';
 import { bySize, ViewDock } from '../../components/ViewDock.js';
@@ -9,7 +10,6 @@ import { BOARD_PREF, modeOfPref, nextMode, shownMode, type ModeOption } from './
 import { stageModes } from './stageModes.js';
 import type { CompareMode } from './compare/link.js';
 import { shotAt, shotOfVariant, variantsOf } from './selection.js';
-import { narrow } from './useLayers.js';
 import type { Compare, Size, Surround, ViewPrefs } from './useViewPrefs.js';
 import { zoomPercent } from './zoom.js';
 
@@ -72,7 +72,7 @@ function VariantChoice({ model, shot, onShot }: ShotProps) {
   );
 }
 
-/** Shows or hides the side panel; on a narrow window it opens as a sheet. */
+/** Shows or hides the side panel. */
 function PanelButton({ shown, onToggle }: { shown: boolean | undefined; onToggle: () => void }) {
   return (
     <button
@@ -332,15 +332,21 @@ export function FocusAndPin({
   );
 }
 
-/** The icon, the ways of comparing and what the comparison says: the bar's last group. */
-const compareGroup = (tray: Tray | undefined, { lead, status }: Pick<DockProps, 'lead' | 'status'>) =>
-  (tray || lead || status) && (
+/** The icon, the ways of comparing and what the comparison says: the bar's last group. While a
+    comparison is on (`joined`) its ways are one track with the icon; else they stand beside it and
+    compare the screenshot with its board. */
+function compareGroup(tray: Tray | undefined, { lead, status, ...props }: Pick<DockProps, 'lead' | 'status' | 'tray'>) {
+  if (!tray && !lead && !status) return null;
+  const joined = props.tray !== undefined;
+  const ways = tray && <Segment label={tray.label} tray choices={choicesOf(tray)} />;
+  return (
     <>
-      {lead}
-      {tray && <Segment label={tray.label} tray choices={choicesOf(tray)} />}
+      {lead && <CompareControl on={joined} button={lead} ways={ways} />}
+      {!(lead && joined) && ways}
       {status}
     </>
   );
+}
 
 /** Stops comparing revisions: the pressed icon before the ways of comparing. */
 export function StopComparing({ before, onStop }: { before: string; onStop: () => void }) {
@@ -348,7 +354,7 @@ export function StopComparing({ before, onStop }: { before: string; onStop: () =
     <button
       type="button"
       className="icon-btn dock-compare"
-      aria-label={`Compare with ${before}`}
+      aria-label={`Stop comparing with ${before}`}
       aria-pressed
       {...tip('Stop comparing')}
       onClick={onStop}
@@ -359,14 +365,11 @@ export function StopComparing({ before, onStop }: { before: string; onStop: () =
   );
 }
 
-/** Zoom and surround. A phone's bar has neither, except the sizes while something else than Fit is
-    on view, so that there is a way back. */
+/** Zoom and surround. */
 function lookGroups({ prefs, onPrefs, zoom, scale }: Pick<DockProps, 'prefs' | 'onPrefs' | 'zoom' | 'scale'>) {
-  const phone = narrow();
-  const sizes = !phone || zoom !== undefined || prefs.size !== 'fit';
   return {
-    zoom: sizes && <SizeChoice prefs={prefs} onPrefs={onPrefs} zoom={zoom} scale={scale} />,
-    surround: !phone && <Surrounds value={prefs.surround} onPick={(surround) => onPrefs({ surround })} />,
+    zoom: <SizeChoice prefs={prefs} onPrefs={onPrefs} zoom={zoom} scale={scale} />,
+    surround: <Surrounds value={prefs.surround} onPick={(surround) => onPrefs({ surround })} />,
   };
 }
 

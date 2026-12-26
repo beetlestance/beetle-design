@@ -1,6 +1,7 @@
 import type { ReviewModel } from '../model.js';
 import { labelOf } from '../selection.js';
 import { FILTER_LABEL, type MatrixFilters } from './filters.js';
+import { Message } from '../../../components/Message.js';
 
 /** The chosen filters in a few words: "Problems only, Approved and Dark". */
 export function filterWords(model: ReviewModel, f: MatrixFilters): string {
@@ -16,24 +17,28 @@ export function filterWords(model: ReviewModel, f: MatrixFilters): string {
   return words.length ? `${words.join(', ')} and ${last ?? ''}` : (last ?? '');
 }
 
-/** No case matches the filters: said at the top left of the grid, with Clear filters. */
+/** No case matches the filters: in the middle of the grid's area, with Clear filters. */
 export function NoMatch(props: { model: ReviewModel; filters: MatrixFilters; onClear: () => void }) {
   const { model, filters } = props;
   const q = filters.q.trim();
   const n = model.cases.length;
   const words = filterWords(model, filters);
   let why = '';
-  if (q) why = ` Nothing in ${n} cases contains “${q}”.`;
-  else if (words) why = ` Nothing in ${n} cases matches ${words}.`;
+  if (q) why = `Nothing in ${n} cases contains “${q}”.`;
+  else if (words) why = `Nothing in ${n} cases matches ${words}.`;
   return (
-    <div className="mx-empty mx-nomatch">
-      <p>
-        <b>No cases match these filters.</b>
-        {why}
-      </p>
-      <button type="button" className="btn ghost" onClick={props.onClear}>
-        Clear filters
-      </button>
+    <div className="mx-empty">
+      <Message
+        art="nomatch"
+        title="No cases match these filters."
+        actions={
+          <button type="button" className="btn ghost" onClick={props.onClear}>
+            Clear filters
+          </button>
+        }
+      >
+        {why && <p>{why}</p>}
+      </Message>
     </div>
   );
 }

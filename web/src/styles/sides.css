@@ -1,8 +1,5 @@
 /* A project with both sides (features/sides): the toggle, states one side lacks, and Compare with
    design. Neutral (decision 012); the marks keep their status colours. */
-.sd-toggle.is-narrow {
-  display: none;
-}
 .rv-tabs .sd-toggle .seg {
   height: 36px;
   padding: 3px;
@@ -21,20 +18,6 @@
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
-}
-
-/* Case details open beside the states, not under them. */
-
-/* What one side does not have. */
-.sd-absent {
-  margin-left: auto;
-  padding-left: var(--space-12);
-  color: var(--mute);
-  font-size: var(--font-size-12);
-  white-space: nowrap;
-}
-.dz-pop.is-screens button[aria-checked='true']:has(.sd-absent)::after {
-  margin-left: var(--space-10);
 }
 .dz-mark.is-none {
   box-shadow: inset 0 0 0 1px var(--mute);
@@ -127,14 +110,14 @@ button.dz-back {
 .has-sides.is-focus .rv-stage {
   padding-left: var(--space-24);
 }
-@media (min-width: 1240px) {
+@container screen (width >= 1240px) {
   .rv:has(.rv-comments) .rv-stage {
     padding-right: 392px;
   }
 }
 /* Below that the right panel stands under the screenshot, as on a design, so the picture keeps its
    width. */
-@media (min-width: 761px) and (max-width: 1239px) {
+@container screen (width < 1240px) {
   .rv:not(.is-focus):has(.rv-comments) .rv-stage {
     padding-bottom: calc(100dvh - var(--sheet-top) + 12px);
     --avail: calc(var(--sheet-top) - var(--stage-top) - 30px);
@@ -179,7 +162,7 @@ button.dz-back {
   gap: var(--space-16);
 }
 /* Below a desktop the design stands above the implementation, each at the full width. */
-@media (max-width: 1239px) {
+@container screen (width < 1240px) {
   .sd-pairs {
     flex-direction: column;
     align-items: center;
@@ -244,23 +227,14 @@ button.dz-back {
   height: 24px;
 }
 /* Swipe and Opacity have one caption for both: it may be wider than the page under it. */
-@media (min-width: 761px) {
-  .dz-fig.sd-one figcaption {
-    align-self: center;
-    width: max-content;
-    min-width: 100%;
-    max-width: calc(100vw - 48px);
-  }
+.dz-fig.sd-one figcaption {
+  align-self: center;
+  width: max-content;
+  min-width: 100%;
+  max-width: calc(100vw - 48px);
 }
 .sd-right {
   margin-left: auto;
-}
-.sd-menu-note {
-  margin: var(--space-6) var(--space-10) var(--space-8);
-  color: var(--mute);
-  font-size: var(--font-size-12);
-  line-height: 1.45;
-  white-space: normal;
 }
 .sd-none {
   display: grid;
@@ -351,59 +325,4 @@ button.dz-back {
 .sd-wait {
   color: var(--cap-dark);
   font-size: var(--font-size-13);
-}
-
-/* The screen pickers of a phone's path and sheet. */
-@media (min-width: 761px) {
-  .sd-screens,
-  .sd-narrow {
-    display: none;
-  }
-}
-@media (max-width: 760px) {
-  .sd-screens {
-    margin-top: var(--space-16);
-  }
-  .sd-toggle.is-narrow {
-    display: block;
-    flex: none;
-    margin-left: auto;
-  }
-  .sd-toggle.is-narrow .seg {
-    padding: var(--space-2);
-    border-radius: var(--pill);
-  }
-  .sd-toggle.is-narrow .seg button {
-    height: 30px;
-    padding: 0 9px;
-    font-size: var(--font-size-12);
-  }
-  /* The toggle takes the path's room; the revision is in the "⋯" menu, the screens in the side panel. */
-  .rv-path:has(.sd-toggle) .dz-pickwrap,
-  .rv-path:has(.sd-toggle) .crumb-sep ~ .crumb-sep {
-    display: none;
-  }
-  .has-sides .rv-stage,
-  .has-sides.is-focus .rv-stage {
-    padding-left: var(--space-16);
-  }
-  /* Swipe and Opacity: the two captions do not fit side by side, so each has a line. */
-  .dz-fig figcaption:has(.sd-right) {
-    flex-wrap: wrap;
-    row-gap: var(--space-4);
-    height: auto;
-  }
-  .sd-right {
-    display: flex;
-    width: 100%;
-    min-width: 0;
-  }
-  .dz-fig figcaption:has(.sd-pair) {
-    height: auto;
-    min-height: 24px;
-  }
-  .sd-cap:has(.sd-pair) {
-    flex-wrap: wrap;
-    row-gap: var(--space-4);
-  }
 }

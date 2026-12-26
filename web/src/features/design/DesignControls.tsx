@@ -1,5 +1,6 @@
 /* The bottom bar of a design's Review: the side panel, sizes, zoom, surround, focus and pin,
-   Compare, Run, and an agent editing now. A narrow window drops zoom and surround. */
+   Compare, Run, and an agent editing now. */
+import { CompareControl } from '../../components/CompareControl.js';
 import { tip } from '../../components/HoverLabel.js';
 import { Icon, viewportIcon } from '../../components/Icon.js';
 import { Segment } from '../../components/Segment.js';
@@ -7,13 +8,13 @@ import { ShortLabel } from '../../components/ShortLabel.js';
 import { bySize } from '../../components/ViewDock.js';
 import { FocusAndPin, Surrounds } from '../review/Dock.js';
 import { ConditionMenu } from './breakUi/ConditionMenu.js';
-import { conditionIn } from './breakUi/link.js';
+import { conditionsIn } from './breakUi/link.js';
 import type { ConditionId } from './breaking/findings.js';
 import { DesignDock } from './DesignDock.js';
 import { SizeGroup } from './SizeGroup.js';
 import type { BoardZoom } from './useBoardZoom.js';
 import type { ReviewView } from './useReviewView.js';
-import { isNarrow, type StageChrome } from './useStageChrome.js';
+import type { StageChrome } from './useStageChrome.js';
 import { useQueryChange } from './view.js';
 import { labelOfId, type Version } from './versions.js';
 import type { ReadyWorkspace } from './workspace.js';
@@ -52,14 +53,14 @@ export function PanelButton({ chrome }: { chrome: Pick<StageChrome, 'shown' | 't
 export function SizeChoices(props: {
   workspace: ReadyWorkspace;
   current: string;
-  /** What the screen is looked at under: with it none of the sizes is the one on view. */
-  condition?: ConditionId | undefined;
+  /** What the screen is looked at under: at 320 px none of the sizes is the one on view. */
+  on?: readonly ConditionId[] | undefined;
 }) {
-  const { workspace, current, condition } = props;
+  const { workspace, current, on = [] } = props;
   const [, change] = useQueryChange();
   const { viewports } = workspace.design.file;
   const width = viewports.find((v) => v.id === current)?.width;
-  const narrow = condition === '320';
+  const narrow = on.includes('320');
   return (
     <>
       <Segment
@@ -87,26 +88,31 @@ export const earlierThan = (versions: readonly Version[], shown: Version) =>
 const before = ({ answer, version, direction }: ReadyWorkspace) =>
   direction ? undefined : earlierThan(answer.versions, version)?.id;
 
-/** Compare: pressed while comparing. Without an earlier named version there is nothing to hold. */
+/** Compare: filled while comparing. Without an earlier named version there is nothing to hold. */
 export function CompareButton({ workspace, against }: { workspace: ReadyWorkspace; against: string | undefined }) {
   const [, change] = useQueryChange();
   const { answer } = workspace;
   const other = against ?? before(workspace);
   if (other === undefined) return null;
   const on = against !== undefined;
-  const said = on ? 'Stop comparing (Escape)' : `Compare with ${labelOfId(answer.versions, other)}`;
+  const said = on ? 'Stop comparing (Escape)' : 'Compare';
   return (
-    <button
-      type="button"
-      className="icon-btn"
-      aria-label="Compare"
-      aria-pressed={on}
-      {...tip(said)}
-      onClick={() => change({ against: on ? undefined : other, sel: undefined }, false)}
-    >
-      <Icon name="board" />
-      <ShortLabel text="Compare" />
-    </button>
+    <CompareControl
+      on={on}
+      button={
+        <button
+          type="button"
+          className="icon-btn dock-compare"
+          aria-label={on ? 'Stop comparing' : `Compare with ${labelOfId(answer.versions, other)}`}
+          aria-pressed={on}
+          {...tip(said)}
+          onClick={() => change({ against: on ? undefined : other, sel: undefined }, false)}
+        >
+          <Icon name="board" />
+          <ShortLabel text="Compare" />
+        </button>
+      }
+    />
   );
 }
 
@@ -135,10 +141,9 @@ export function DesignControls(props: {
   chrome: StageChrome;
 }) {
   const { workspace, view, screen, zoom, percent, chrome } = props;
-  const wide = !isNarrow();
   const { prefs, setPrefs } = chrome;
   const [params] = useQueryChange();
-  const condition = conditionIn(workspace.design, params);
+  const on = conditionsIn(workspace.design, params);
   return (
     <>
       <DesignDock
@@ -148,12 +153,12 @@ export function DesignControls(props: {
           panel: <PanelButton chrome={chrome} />,
           size: (
             <>
-              <SizeChoices workspace={workspace} current={view.look.viewport.id} condition={condition} />
-              <ConditionMenu design={workspace.design} picked={view.look.viewport.width} condition={condition} />
+              <SizeChoices workspace={workspace} current={view.look.viewport.id} on={on} />
+              <ConditionMenu design={workspace.design} picked={view.look.viewport.width} on={on} />
             </>
           ),
-          zoom: wide && <SizeGroup zoom={zoom} scale={percent / 100} />,
-          surround: wide && <Surrounds value={prefs.surround} onPick={(surround) => setPrefs({ surround })} />,
+          zoom: <SizeGroup zoom={zoom} scale={percent / 100} />,
+          surround: <Surrounds value={prefs.surround} onPick={(surround) => setPrefs({ surround })} />,
           view: (
             <FocusAndPin pinned={prefs.dock === 'pinned'} onFocus={() => chrome.setFocus(true)} onPrefs={setPrefs} />
           ),

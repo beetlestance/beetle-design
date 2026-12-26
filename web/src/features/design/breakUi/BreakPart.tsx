@@ -159,7 +159,10 @@ function markedLine({ left, marks, place }: BreakLook): string {
 
 /** At the size or condition on the board: what of the list is seen there. */
 function AtSize({ design, breaks }: { design: Design; breaks: BreakLook }) {
-  const { condition, result, left, asks, looking, place } = breaks;
+  const { under, result, left, asks, looking, place } = breaks;
+  // Break UI looked under one condition at a time: of a combination it has nothing to say.
+  if (under.length > 1) return null;
+  const condition = under[0];
   const marking = asks && !looking;
   if (left.length === 0 || (!condition && !marking)) return null;
   const name = placeName(design, place);

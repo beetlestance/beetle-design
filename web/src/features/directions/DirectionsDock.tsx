@@ -4,7 +4,7 @@ import { DesignDock } from '../design/DesignDock.js';
 import { PanelButton, SizeChoices } from '../design/DesignControls.js';
 import { SizeGroup } from '../design/SizeGroup.js';
 import type { BoardZoom } from '../design/useBoardZoom.js';
-import { isNarrow, type StageChrome } from '../design/useStageChrome.js';
+import type { StageChrome } from '../design/useStageChrome.js';
 import type { ReadyWorkspace } from '../design/workspace.js';
 import { useReviewKeys } from '../review/useReviewKeys.js';
 import type { DirectionsView } from './useDirectionsView.js';
@@ -37,7 +37,7 @@ export function DirectionsDock(props: {
       groups={{
         panel: <PanelButton chrome={chrome} />,
         size: <SizeChoices workspace={workspace} current={viewport.id} />,
-        zoom: !isNarrow() && <SizeGroup zoom={zoom} scale={scale} />,
+        zoom: <SizeGroup zoom={zoom} scale={scale} />,
       }}
     />
   );

@@ -46,28 +46,75 @@ function Block({ blocking, onClose, onDone }: { blocking: Blocking; onClose: () 
 
 type Say = (said: string) => void;
 
+interface Changing {
+  member: Member;
+  admin: boolean;
+  opener: HTMLElement;
+}
+
+const changeRole = async ({ member, admin }: Pick<Changing, 'member' | 'admin'>) => {
+  await patch(member, { installation: admin ? 'admin' : null });
+  return `${memberLabel(member)} is ${admin ? 'now' : 'no longer'} an installation Admin.`;
+};
+
+/** Giving or taking the Admin role takes the person's other roles: said before it is done. */
+const losesRoles = ({ member, admin }: Changing) => !admin || member.organisations.length > 0;
+
+function RoleChange({ changing, onClose, onDone }: { changing: Changing; onClose: () => void; onDone: Say }) {
+  const { member, admin, opener } = changing;
+  const change = useAccessChange(changeRole);
+  const confirm = async () => {
+    const said = await change.run(changing).catch(() => undefined);
+    if (said === undefined) return;
+    onDone(said);
+    onClose();
+  };
+  const name = memberLabel(member);
+  return (
+    <ConfirmDialog
+      title={admin ? `Make ${name} an installation Admin?` : `Remove the Admin role from ${name}?`}
+      confirm={admin ? 'Make Admin' : 'Remove Admin'}
+      busyLabel="Saving"
+      busy={change.busy}
+      problem={change.problem}
+      onConfirm={() => void confirm()}
+      onCancel={onClose}
+      returnFocus={() => (opener.isConnected ? opener : document.querySelector('main h1'))}
+    >
+      {admin ? (
+        <p>Their organisation and project roles are cleared. An Admin holds every organisation.</p>
+      ) : (
+        <>
+          <p>They are left with no access and see no project until they are given a role again.</p>
+          <p>Any tokens they have are revoked.</p>
+        </>
+      )}
+    </ConfirmDialog>
+  );
+}
+
 function useMemberActions(say: Say) {
   const [giving, setGiving] = useState<Giving>();
   const [blocking, setBlocking] = useState<Blocking>();
-  const roles = useAccessChange(async ({ member, admin }: { member: Member; admin: boolean }) => {
-    await patch(member, { installation: admin ? 'admin' : null });
-    return `${memberLabel(member)} is ${admin ? 'now' : 'no longer'} an installation Admin.`;
-  });
+  const [changing, setChanging] = useState<Changing>();
+  const roles = useAccessChange(changeRole);
   const allowing = useAccessChange(async (member: Member) => {
     await patch(member, { blocked: false });
     return `${memberLabel(member)} may sign in again.`;
   });
   const actions: MemberActions = {
     give: (member, opener) => setGiving({ member, opener }),
-    role: (member, admin) => {
+    role: (member, admin, opener) => {
       say('');
-      void roles.run({ member, admin }).then(say, () => undefined);
+      const asked = { member, admin, opener };
+      if (losesRoles(asked)) return setChanging(asked);
+      void roles.run(asked).then(say, () => undefined);
     },
     block: (member, opener) => setBlocking({ member, opener }),
     allow: (member) => void allowing.run(member).then(say, () => undefined),
   };
   const problem = roles.problem || allowing.problem;
-  return { actions, problem, giving, setGiving, blocking, setBlocking };
+  return { actions, problem, giving, setGiving, blocking, setBlocking, changing, setChanging };
 }
 
 const waits = (member: Member) =>
@@ -139,6 +186,9 @@ export function Members({ owner, provider }: { owner: boolean; provider: string 
       <Help owner={owner} provider={provider} />
       {state.giving && (
         <GiveAccess giving={state.giving} owner={owner} onClose={() => state.setGiving(undefined)} onDone={setSaid} />
+      )}
+      {state.changing && (
+        <RoleChange changing={state.changing} onClose={() => state.setChanging(undefined)} onDone={setSaid} />
       )}
       {state.blocking && (
         <Block blocking={state.blocking} onClose={() => state.setBlocking(undefined)} onDone={setSaid} />

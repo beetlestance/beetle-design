@@ -4,16 +4,17 @@ import type { DesignReviewResponse } from '@beetle-design/contracts';
 import { useQueryChange } from '../../design/view.js';
 import { authorName, pickerRows, type VersionRow } from '../../design/versions.js';
 import { when } from '../../home/when.js';
-import { PopPick } from './PopPick.js';
+import { Icon } from '../../../components/Icon.js';
+import { MenuButton, type MenuEntry } from '../../../components/Menu.js';
 import type { Against, DesignSide } from './useAgainst.js';
 
 type Decision = DesignReviewResponse['decisions'][number];
 
-const STATUS = { approved: ['is-ok', 'approved'], changes: ['is-fail', 'changes requested'] } as const;
+const STATUS = { approved: 'approved', changes: 'changes requested' } as const;
 
-function badgeOf(row: VersionRow, decision: Decision | undefined): readonly [tone: string, text: string] {
+function statusOf(row: VersionRow, decision: Decision | undefined): string {
   if (decision) return STATUS[decision.decision];
-  return row.draft ? ['is-warn', 'draft'] : ['', 'named'];
+  return row.draft ? 'draft' : 'named';
 }
 
 /** Why this version is shown unless another is picked. */
@@ -23,59 +24,44 @@ function noteOf({ built, newer }: Against): string {
   return `These screenshots were built from ${built.name}, as their upload says.${since}`;
 }
 
-export function VersionPick({ against, side }: { against: Against; side: DesignSide }) {
-  const { answer, review, usual, screen } = against;
+function useEntries({ answer, review, screen, usual }: Against, side: DesignSide): MenuEntry[] {
   const [, change] = useQueryChange();
-  if (!answer) return null;
+  if (!answer) return [];
   const people = { ...answer.people, ...review?.people };
   const decided = review?.decisions.find((d) => d.screen === screen);
+  return pickerRows(answer).map((row) => {
+    const { version } = row;
+    const decision = decided?.version === version.id ? decided : undefined;
+    const by = decision
+      ? `${decision.decision === 'approved' ? 'Approved' : 'Changes requested'} by ${authorName(decision.decidedBy, people)}`
+      : authorName(version.by, people);
+    const at = when.format(new Date(decision?.decidedAt ?? version.createdAt));
+    return {
+      id: version.id,
+      name: row.label,
+      status: statusOf(row, decision),
+      hint: [version.message, `${by} · ${at}`].filter(Boolean).join('. '),
+      checked: version.id === side.version.id,
+      onPick: () => change({ version: version.id === usual?.id ? undefined : version.id }),
+    };
+  });
+}
+
+export function VersionPick({ against, side }: { against: Against; side: DesignSide }) {
+  const entries = useEntries(against, side);
+  if (!against.answer) return null;
   return (
-    <PopPick
-      name={`Design version ${side.label}`}
-      menu="Compare with design version"
-      width={380}
-      label={
-        <>
-          <span className="dz-dot" aria-hidden="true" />
-          {side.label}
-        </>
-      }
-    >
-      {(close) => (
-        <>
-          {pickerRows(answer).map((row) => {
-            const { version } = row;
-            const decision = decided?.version === version.id ? decided : undefined;
-            const [tone, text] = badgeOf(row, decision);
-            const by = decision
-              ? `${decision.decision === 'approved' ? 'Approved' : 'Changes requested'} by ${authorName(decision.decidedBy, people)}`
-              : authorName(version.by, people);
-            return (
-              <button
-                key={version.id}
-                type="button"
-                role="menuitemradio"
-                aria-checked={version.id === side.version.id}
-                className="dz-vrow"
-                onClick={() => {
-                  close();
-                  change({ version: version.id === usual?.id ? undefined : version.id });
-                }}
-              >
-                <span className="dz-vhead">
-                  <b>{row.label}</b>
-                  <span className={`dz-badge ${tone}`}>{text}</span>
-                </span>
-                {version.message && <span className="dz-vmsg">{version.message}</span>}
-                <span className="dz-vmeta">
-                  {by} · {when.format(new Date(decision?.decidedAt ?? version.createdAt))}
-                </span>
-              </button>
-            );
-          })}
-          <p className="sd-menu-note">{noteOf(against)}</p>
-        </>
-      )}
-    </PopPick>
+    <span className="dz-pickwrap">
+      <MenuButton
+        className="dz-pick"
+        aria-label={`Design version ${side.label}`}
+        hover={noteOf(against)}
+        menu={{ heading: 'Compare with design version', entries }}
+      >
+        <span className="dz-dot" aria-hidden="true" />
+        {side.label}
+        <Icon name="down" />
+      </MenuButton>
+    </span>
   );
 }

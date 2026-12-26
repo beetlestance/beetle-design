@@ -8,6 +8,11 @@ import { ShortLabel } from './ShortLabel.js';
     reads it from `data-theme` on the root element. */
 export type Theme = 'light' | 'dark';
 
+export const THEMES: { id: Theme; label: string }[] = [
+  { id: 'dark', label: 'Dark' },
+  { id: 'light', label: 'Light' },
+];
+
 export const THEME_KEY = 'beetle-design.theme';
 const CHANGED = 'beetle-design:theme';
 const LIGHT = '(prefers-color-scheme: light)';

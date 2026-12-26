@@ -80,7 +80,12 @@ export function ProjectRoles({ projects, picks, owner, every, onPicks }: RolesPr
     { value: '', name: every ? `${roleNames[every]}, as every project` : 'No access' },
     { value: 'viewer', name: 'Viewer' },
     { value: 'reviewer', name: 'Reviewer' },
-    { value: 'admin', name: 'Admin', off: owner ? undefined : 'Only the Owner gives the Admin role' },
+    {
+      value: 'admin',
+      name: 'Admin',
+      off: owner ? undefined : 'Only the Owner gives the Admin role',
+      offStatus: 'Owner only',
+    },
   ];
   if (projects.length === 0) return <p className="dim">This organisation has no projects yet.</p>;
   return (

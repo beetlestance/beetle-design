@@ -2,8 +2,8 @@
    are let go first, and all of them once the tab has been left hidden. */
 import { useEffect, useState } from 'react';
 
-/** Each is a page in memory, so a narrow or touch-only device, which has less of it, keeps fewer. */
-export const keptAway = () => (window.matchMedia('(max-width: 760px), (pointer: coarse)').matches ? 30 : 40);
+/** Each is a page in memory, so a touch-only device, which has less of it, keeps fewer. */
+export const keptAway = () => (window.matchMedia('(pointer: coarse)').matches ? 30 : 40);
 
 /** A tab hidden this long lets go of everything it keeps away from the screen. */
 const HIDDEN_MS = 5 * 60_000;

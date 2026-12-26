@@ -80,77 +80,6 @@
   background: var(--hover);
   color: var(--ink);
 }
-.dz-pop {
-  position: fixed;
-  z-index: 30;
-  top: calc(var(--edge) + 56px);
-  left: var(--edge);
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  width: min(380px, calc(100% - 2 * var(--edge)));
-  max-height: calc(100dvh - 56px - 2 * var(--edge));
-  overflow: auto;
-}
-.dz-pop.is-versions {
-  width: min(330px, calc(100% - 2 * var(--edge)));
-}
-.dz-pop.is-screens {
-  left: 340px;
-  width: 260px;
-}
-.dz-menu-head {
-  margin: var(--space-4) var(--space-10) var(--space-6);
-  font-size: var(--font-size-12);
-  font-weight: var(--weight-strong);
-  color: var(--body);
-}
-/* In the narrow menu as well, so these outrank .more-menu button. */
-:is(.dz-pop, .more-menu, .cmp-menu) button:is(.dz-vrow, .dz-vact) {
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: var(--space-14);
-  width: 100%;
-  min-height: 34px;
-  padding: var(--space-6) var(--space-10);
-  border: 0;
-  border-radius: var(--r-sm);
-  background: none;
-  color: var(--ink);
-  font: var(--weight-regular) var(--font-size-13)/1.35 var(--sans);
-  text-align: left;
-  cursor: pointer;
-}
-:is(.dz-pop, .more-menu, .cmp-menu) button:is(.dz-vrow, .dz-vact):hover {
-  background: var(--hover);
-}
-:is(.dz-pop, .more-menu, .cmp-menu) button.dz-vrow[aria-checked='true'] {
-  background: var(--press);
-}
-:is(.dz-pop, .more-menu, .cmp-menu) button.dz-vrow[aria-checked='true']::after {
-  content: '✓';
-  margin-left: auto;
-}
-:is(.dz-pop, .more-menu, .cmp-menu) button.dz-vrow b {
-  flex: none;
-  min-width: 26px;
-}
-:is(.dz-pop, .more-menu, .cmp-menu) button.dz-vact.is-main {
-  font-weight: var(--weight-strong);
-}
-/* A revision's line says more than a version's: it wraps. */
-:is(.cmp-menu, .more-menu) .rv-vrow .dz-vmeta {
-  white-space: normal;
-}
-.dz-vmeta {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: var(--font-size-12);
-  color: var(--body);
-}
 /* Run is a mode: pressed, it is as strong as a chosen tab. */
 .dz-pos {
   display: inline-flex;
@@ -296,11 +225,6 @@
 .dz-back .ico {
   width: 14px;
   height: 14px;
-}
-.dz-close,
-.dz-rail-head.dz-narrow,
-.dock-btn.dz-narrow {
-  display: none;
 }
 .dz-st {
   display: flex;
@@ -505,63 +429,6 @@
   margin-bottom: var(--space-6);
   overflow-wrap: anywhere;
 }
-/* Narrow (docs/system/web.md): the version moves into the "⋯" menu, the rails become a bottom
-   sheet opened from the dock, and the stage starts below the loop. */
-@media (max-width: 760px) {
-  .dz .dz-wide,
-  .dz .dz-kind {
-    display: none;
-  }
-  .dz-stage {
-    padding: var(--stage-top) var(--space-16) 84px;
-  }
-  .dz-pop.is-screens {
-    left: var(--edge);
-    top: calc(var(--edge) + 56px);
-  }
-  .dz-fig figcaption {
-    font-size: var(--font-size-12);
-    gap: var(--space-8);
-  }
-  .dz-rail {
-    display: none;
-  }
-  .dz-rail.is-open {
-    display: flex;
-    top: auto;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    width: auto;
-    max-height: 56%;
-    border-radius: var(--r-lg) var(--r-lg) 0 0;
-  }
-  .dz-close,
-  .dock-btn.dz-narrow {
-    display: inline-block;
-  }
-  .dz-rail-head.dz-narrow {
-    display: flex;
-  }
-  .dz-mx {
-    left: 0;
-    padding-left: var(--space-12);
-  }
-  .dz-page {
-    padding: calc(var(--stage-top) + 12px) var(--space-16) 96px;
-  }
-}
-/* A phone: a tall board is sized to the window, not to the room above the dock, and the stage
-   scrolls its end clear of the dock. A sheet covers the board and leaves its size. */
-@media (max-width: 760px) {
-  .dz-stage:not(.is-compare, .is-focus):has(> .dz-fit) {
-    padding-top: calc(var(--stage-top) - 16px);
-    padding-bottom: 40px;
-  }
-  .dz-stage:not(.is-compare, .is-focus) > .dz-fit > .dz-fig {
-    margin-bottom: 44px;
-  }
-}
 /* An agent editing the design (decision 006): a status mark in the dock, read only. */
 .agent-seg {
   display: inline-flex;
@@ -637,7 +504,7 @@
 }
 /* Disabled with a reason: it stays in the tab order so the reason can be read. */
 .icon-btn.decide[aria-disabled='true'] {
-  opacity: 0.45;
+  opacity: 0.4;
   cursor: not-allowed;
 }
 .dz-cm-head {
@@ -703,10 +570,6 @@
   width: 308px;
   overflow: auto;
 }
-/* The rail scrolls to the change on screen; the Theme select keeps its height. */
-.dz-changes > .st-select {
-  flex: none;
-}
 .dz-changes p {
   margin: 0 var(--space-2) var(--space-8);
   color: var(--mute);
@@ -752,27 +615,6 @@
   font-size: var(--font-size-12);
 }
 
-@media (max-width: 760px) {
-  .dz-stage.is-talk {
-    padding-right: var(--space-16);
-  }
-  .dz-comments {
-    bottom: 0;
-    z-index: 12;
-  }
-  .dz-stage.is-compare {
-    padding: var(--stage-top) var(--space-16) 84px;
-    overflow: auto;
-  }
-  .is-compare .dz-pair {
-    flex-direction: column;
-    height: max-content;
-  }
-  .dz-rail.dz-changes.is-open {
-    width: auto;
-  }
-}
-
 /* Compare's captions: the version's name keeps its place, its message gives way. */
 .is-compare .dz-fig figcaption .dz-cap {
   flex: none;
@@ -813,28 +655,26 @@ html:has(.dz-stage.surround-light) {
 }
 
 /* A zoomed board stops at the panels instead of running under them. */
-@media (min-width: 761px) {
-  .dz-stage.is-panned {
-    --clip-left: 264px;
-    --clip-right: 0px;
-    --clip-bottom: 76px;
-    clip-path: inset(calc(var(--stage-top) - 6px) var(--clip-right) var(--clip-bottom) var(--clip-left));
-  }
-  .dz-stage.is-panned.is-norail {
-    --clip-left: 0px;
-  }
-  .dz-stage.is-panned.is-compare:not(.is-norail) {
-    --clip-left: 332px;
-  }
+.dz-stage.is-panned {
+  --clip-left: 264px;
+  --clip-right: 0px;
+  --clip-bottom: 76px;
+  clip-path: inset(calc(var(--stage-top) - 6px) var(--clip-right) var(--clip-bottom) var(--clip-left));
 }
-@media (min-width: 1240px) {
+.dz-stage.is-panned.is-norail {
+  --clip-left: 0px;
+}
+.dz-stage.is-panned.is-compare:not(.is-norail) {
+  --clip-left: 332px;
+}
+@container screen (width >= 1240px) {
   .dz-stage.is-panned.is-talk {
     --clip-right: 384px;
   }
 }
 
 /* Below 1240 px the right panel stands under the picture, so the picture keeps its width. */
-@media (min-width: 761px) and (max-width: 1239px) {
+@container screen (width < 1240px) {
   .dz-stage.is-talk {
     padding-right: var(--space-24);
     padding-bottom: calc(100dvh - var(--sheet-top) + 12px);
@@ -947,9 +787,6 @@ html:has(.dz-stage.surround-light) {
   gap: var(--space-8) var(--space-14);
   padding: var(--space-4) var(--space-2);
 }
-.dz-mxbar .dz-narrow {
-  display: none;
-}
 /* Plain rows with a thin line round each page; the surround shows where a page leaves its cell bare. */
 .dz-mx .dz-mxrow {
   margin-bottom: var(--space-12);
@@ -962,7 +799,7 @@ html:has(.dz-stage.surround-light) {
   background: var(--surround);
 }
 /* Below a desktop the counts are the screens and states alone. */
-@media (max-width: 1239px) {
+@container screen (width < 1240px) {
   .dz-mx .dz-counts .dz-wide {
     display: none;
   }
@@ -984,10 +821,6 @@ html:has(.dz-stage.surround-light) {
 .dz-mxnote .is-approved {
   color: var(--ok);
 }
-.dz-mxnone {
-  color: var(--body);
-  font-size: var(--font-size-13);
-}
 .dz-search {
   display: flex;
   flex-direction: column;
@@ -998,25 +831,6 @@ html:has(.dz-stage.surround-light) {
 }
 .dz-search input {
   width: 100%;
-}
-@media (max-width: 760px) {
-  /* One row that scrolls sideways, as on screenshots' Matrix. */
-  .dz-mxbar {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    scrollbar-width: none;
-  }
-  .dz-mxbar > * {
-    flex: none;
-  }
-  .dz-mxbar .dz-narrow {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-6);
-  }
-  .dz-unfocus {
-    bottom: var(--space-8);
-  }
 }
 
 /* Matrix at Fit: the columns share the width in their viewports' shapes, so both skins and every
@@ -1055,7 +869,7 @@ html:has(.dz-stage.surround-light) {
 .dz-mx.is-fit .dz-cell::before {
   content: none;
 }
-@media (max-width: 1239px) {
+@container screen (width < 1240px) {
   .dz-mx.is-fit {
     --fit-h: 130px;
   }
@@ -1070,10 +884,5 @@ html:has(.dz-stage.surround-light) {
   }
   .dz-mx.is-fit .dz-mxcells {
     grid-template-columns: var(--vp);
-  }
-}
-@media (max-width: 760px) {
-  .dz-mx.is-fit {
-    --fit-h: 96px;
   }
 }

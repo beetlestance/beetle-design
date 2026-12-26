@@ -1,5 +1,4 @@
 import { tip } from '../../../components/HoverLabel.js';
-import type { RefObject } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ShortLabel } from '../../../components/ShortLabel.js';
 import { Segment } from '../../../components/Segment.js';
@@ -17,9 +16,6 @@ interface ToolsProps {
   onPrefs: (change: Partial<ViewPrefs>) => void;
   /** The thumbnail height on screen. */
   tile: number;
-  panelOpen: boolean;
-  onPanel: () => void;
-  panelButton: RefObject<HTMLButtonElement | null>;
   magnifier: boolean;
   onMagnifier: () => void;
   /** Viewports shot for under 5 % of the cases shown, and whether they are shown. */
@@ -29,13 +25,6 @@ interface ToolsProps {
   /** While Changed since is on: its counts lead the row, and the rest wrap. */
   changes?: ChangeCounts | undefined;
 }
-
-const PanelIcon = () => (
-  <svg viewBox="0 0 24 24" className="ico" aria-hidden="true">
-    <rect x="3" y="4" width="18" height="16" rx="3" />
-    <path d="M9 4v16" />
-  </svg>
-);
 
 export const LoupeIcon = () => (
   <svg viewBox="0 0 24 24" className="ico" aria-hidden="true">
@@ -146,26 +135,13 @@ function FoldChip({ folded, unfolded, onFold }: Pick<ToolsProps, 'folded' | 'unf
   );
 }
 
-/** Matrix's tools across the top of the grid (design reference): the filter panel, scale,
+/** Matrix's tools across the top of the grid (design reference): scale,
     framing, magnifier, more viewports and surround, then the bundle's counts. */
 export function MatrixTools(props: ToolsProps) {
-  const { model, prefs, onPrefs, tile, panelOpen, onPanel, panelButton, magnifier, onMagnifier } = props;
+  const { model, prefs, onPrefs, tile, magnifier, onMagnifier } = props;
   const frames = { crop: 'Crop: fill each tile from the top', whole: 'Whole: the whole page, letterboxed' };
   return (
     <div className={`mx-tools${props.changes ? ' has-changes' : ''}`} role="group" aria-label="View">
-      <button
-        ref={panelButton}
-        type="button"
-        className="icon-btn mx-panel-btn"
-        aria-label="Filters"
-        {...tip('Filters (/): search and filter the cases')}
-        aria-expanded={panelOpen}
-        aria-controls="matrix-filters"
-        onClick={onPanel}
-      >
-        <PanelIcon />
-        <ShortLabel text="Filters" />
-      </button>
       <ScaleChoice prefs={prefs} onPrefs={onPrefs} tile={tile} />
       <Segment
         label="Framing"

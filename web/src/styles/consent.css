@@ -1,12 +1,14 @@
-/* The MCP sign-in consent screen (docs/design/reference/access-consent-*): the sign-in card with
-   the choices and facts set left. Tokens only. */
-.sign-in.consent h1 {
+/* The MCP sign-in consent screen (docs/design/reference/access-consent-*): a message with the
+   choices and facts set left in it. Tokens only. */
+.msg.consent {
+  width: min(496px, 100%);
+}
+.msg.consent h1 {
   max-width: 16em;
-  overflow-wrap: anywhere;
   text-wrap: balance;
 }
-.sign-in.consent .lead {
-  overflow-wrap: anywhere;
+.msg.consent b {
+  font-weight: var(--weight-strong);
 }
 .consent-warning {
   align-self: stretch;

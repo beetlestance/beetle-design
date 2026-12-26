@@ -1,8 +1,9 @@
 /* The side panel of a review screen: its selects, the chips All and Needs you, and every screen with
    its states. The screen on view is open; each other opens in one click. Rows carry a status mark
-   and the number of open comments. Below 761 px it is a sheet. Styles: styles/tree.css. */
-import { useState, type ReactNode, type Ref } from 'react';
+   and the number of open comments. Styles: styles/tree.css. */
+import { useState, type ReactNode } from 'react';
 import { Icon } from './Icon.js';
+import { Message } from './Message.js';
 
 export type TreeMark = 'approved' | 'changes' | 'fixed' | 'undecided' | 'fail' | 'none';
 
@@ -71,7 +72,7 @@ const Count = ({ n }: { n: number | undefined }) =>
 function State({ state }: { state: TreeState }) {
   return (
     <li>
-      <button type="button" className="dz-st" aria-current={state.current} onClick={state.onPick}>
+      <button type="button" className="dz-st st-row" aria-current={state.current} onClick={state.onPick}>
         <Mark mark={state.mark ?? 'none'} />
         <span className="dz-stname">{state.title}</span>
         {state.note && <span className="dz-fails">{state.note}</span>}
@@ -84,7 +85,13 @@ function State({ state }: { state: TreeState }) {
 function Screen({ screen }: { screen: TreeScreen }) {
   return (
     <li>
-      <button type="button" className="st-screen" aria-expanded={screen.open} onClick={screen.onPick}>
+      <button
+        type="button"
+        className="st-screen st-row"
+        aria-expanded={screen.open}
+        aria-current={screen.open && screen.states.length === 0}
+        onClick={screen.onPick}
+      >
         <span className="st-chev">
           <Icon name="next" />
         </span>
@@ -105,29 +112,6 @@ function Screen({ screen }: { screen: TreeScreen }) {
         </ul>
       )}
     </li>
-  );
-}
-
-/** A choice at the top of the panel, its name before the value. */
-export function TreeSelect(props: {
-  label: string;
-  value: string;
-  choices: readonly { id: string; label: string }[];
-  onPick: (id: string) => void;
-}) {
-  const { label, value, choices, onPick } = props;
-  return (
-    <label className="st-select">
-      <span>{label}</span>
-      <select value={value} onChange={(event) => onPick(event.target.value)}>
-        {choices.map((c) => (
-          <option key={c.id} value={c.id}>
-            {c.label}
-          </option>
-        ))}
-      </select>
-      <Icon name="down" />
-    </label>
   );
 }
 
@@ -158,25 +142,16 @@ export function ScreenTree(props: {
   queue?: ReactNode;
   /** Under the list. */
   foot?: ReactNode;
-  /** The sheet of a narrow window is open. */
-  open: boolean;
-  onClose: () => void;
-  sheetRef?: Ref<HTMLElement>;
 }) {
-  const { screens, selects, needs, foot, open, onClose, sheetRef } = props;
+  const { screens, selects, needs, foot } = props;
   const [own, setOwn] = useState(false);
   const only = props.only ?? own;
   const setOnly = props.onOnly ?? setOwn;
   const queue = only ? props.queue : undefined;
   const shown = only ? waitingOnly(screens) : screens;
   return (
-    <aside ref={sheetRef} className={open ? 'dz-rail st-tree is-open' : 'dz-rail st-tree'} aria-label="Screens">
-      <div className="st-selects">
-        {selects}
-        <button type="button" className="btn ghost st-close" onClick={onClose}>
-          Close
-        </button>
-      </div>
+    <aside className="dz-rail st-tree" aria-label="Screens">
+      <div className="st-selects">{selects}</div>
       {needs !== undefined && <Chips needs={needs} only={only} onOnly={setOnly} />}
       {queue ?? (
         <>
@@ -185,7 +160,11 @@ export function ScreenTree(props: {
               <Screen key={s.id} screen={s} />
             ))}
           </ul>
-          {only && shown.length === 0 && <p className="st-none">Nothing needs you.</p>}
+          {only && shown.length === 0 && (
+            <Message small>
+              <p>Nothing needs you.</p>
+            </Message>
+          )}
         </>
       )}
       {foot}
