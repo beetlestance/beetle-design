@@ -3,6 +3,12 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
+## Unreleased
+
+- Changed: while comparing, "vs" stands between the two versions and each has its own picker, for
+  designs and implementations. A design's earlier version can be changed there, or the comparison
+  stopped.
+
 ## 0.56.0
 
 - Changed: Break UI looks at text at 200 % and right to left at every size of a design, not only the

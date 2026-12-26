@@ -1,5 +1,5 @@
-/* Compare with, in the path after the version while comparing: "vs v1", and a menu of the earlier
-   revisions, newest first, then Stop comparing. */
+/* Compare with, in the path after the version while comparing: "vs", then a picker like the version's,
+   with a menu of the earlier revisions, newest first, then Stop comparing. */
 import { MenuButton, type MenuEntry } from '../../../components/Menu.js';
 import { Icon } from '../../../components/Icon.js';
 import type { ReviewModel } from '../model.js';
@@ -44,17 +44,22 @@ export function ComparePicker({ model, project }: { model: ReviewModel; project:
   const { label, bad } = useBeforeLabel(project, model);
   const entries = useCompareEntries(project, model);
   return (
-    <span className="cmp-picker">
-      <MenuButton
-        className={['cmp-pick', 'is-on', bad && 'is-bad'].filter(Boolean).join(' ')}
-        aria-label={`vs ${label ?? ''}: comparing, change or stop`}
-        hover="Compare with: change or stop comparing"
-        menu={{ heading: 'Compare with', entries }}
-      >
-        {bad && <span className="cmp-dot is-bad" aria-hidden="true" />}
-        <span className="cmp-vs">vs</span> <span className="cmp-vs-label">{label}</span>
-        <Icon name="down" />
-      </MenuButton>
-    </span>
+    <>
+      <span className="cmp-vs" aria-hidden="true">
+        vs
+      </span>
+      <span className="cmp-picker">
+        <MenuButton
+          className={bad ? 'cmp-pick is-bad' : 'cmp-pick'}
+          aria-label={`vs ${label ?? ''}: comparing, change or stop`}
+          hover="Compare with: change or stop comparing"
+          menu={{ heading: 'Compare with', entries }}
+        >
+          {bad && <span className="cmp-dot is-bad" aria-hidden="true" />}
+          <span className="cmp-vs-label">{label}</span>
+          <Icon name="down" />
+        </MenuButton>
+      </span>
+    </>
   );
 }

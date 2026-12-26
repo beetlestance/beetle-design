@@ -164,7 +164,7 @@ revision unless named, one case at a time. Nginx serves `index.html` for any pat
   (pinch or Ctrl/⌘ + wheel around the pointer, not stored), on the chosen surround; images
   by hash, thumbnail first. Captions name only what path and dock do not.
 - **Top** (the same on both sides; `sides/ViewBar.tsx`): the path (home icon, project, version,
-  while comparing **vs v1**, screen) and one pill: the Design / Implementation switch, the views,
+  while comparing "vs" and the earlier one, screen) and one pill: the Design / Implementation switch, the views,
   comments and findings, theme and Help. What a view or a side cannot open keeps its place, off,
   and says why.
 - **Previous, place among all states, next** (`j`/`k`, arrows) stand at the foot of the left panel
