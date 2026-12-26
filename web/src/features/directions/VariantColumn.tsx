@@ -219,7 +219,7 @@ export function VariantColumn(props: ColumnProps) {
           {actions}
           <button
             type="button"
-            className="btn ghost vr-talk"
+            className="btn ghost"
             aria-label={`Comments on ${name}: ${count}`}
             aria-pressed={focus !== undefined}
             onClick={onFocus}
