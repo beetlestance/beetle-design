@@ -10,6 +10,10 @@ import type { Look } from './model.js';
 import { partName } from './partName.js';
 import type { ReadyWorkspace } from './workspace.js';
 
+/** Longer than the time between two presses of someone stepping through states: a check takes most
+    of a second of the process the page on view draws in. */
+const STEPPING_MS = 1000;
+
 /** The findings of the one combination on view; put `runner` on the page. */
 export function useCheckHere({ design }: ReadyWorkspace, look: Look, viewport: Viewport) {
   const { screen, state, profile, skin } = look;
@@ -31,7 +35,7 @@ export function useCheckHere({ design }: ReadyWorkspace, look: Look, viewport: V
         })),
       [design, profile, jobs, results],
     ),
-    runner: <CheckRunner design={design} jobs={jobs} />,
+    runner: <CheckRunner design={design} jobs={jobs} still={STEPPING_MS} />,
   };
 }
 

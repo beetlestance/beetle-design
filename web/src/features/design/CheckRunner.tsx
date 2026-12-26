@@ -1,12 +1,13 @@
 /* The hidden check frame: `/frame/check.html` in the live frame's sandbox. It draws and checks one
-   job after another and records what each found. One that does not answer is recorded as not
-   checked, and the frame starts again. */
+   job after another and records what each found. Drawing and checking wait until the reader is
+   still. One that does not answer is recorded as not checked, and the frame starts again. */
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type RefObject } from 'react';
 import { parseFromFrame, type FromFrame, type ToFrame } from '../../../frame/protocol.js';
 import { known, record, resultOf, useResults, type CheckJob } from './checkStore.js';
 import { useKeptChanges } from './results.js';
 import { FRAMES } from './frames.js';
 import { drawingOf, type Design } from './model.js';
+import { quiet } from './quiet.js';
 import { sharing } from './sharing.js';
 import { workers } from './workers.js';
 
@@ -38,11 +39,65 @@ function useHeard(frame: RefObject<HTMLIFrameElement | null>, on: (message: From
 interface FrameProps {
   design: Design;
   jobs: CheckJob[];
+  /** How long the reader must have been still before the next drawing or check; else the usual. */
+  still?: number | undefined;
   /** The frame stopped answering, or left its page. */
   onLost: () => void;
 }
 
-function CheckFrame({ design, jobs, onLost }: FrameProps) {
+/** One step of the frame's work at a time: it starts when the reader is still, and `late` is called
+    if no other step replaces it in time. */
+function useStep(still: number | undefined) {
+  const current = useRef<{ timer?: ReturnType<typeof setTimeout> }>({});
+  return useState(() => {
+    const drop = () => {
+      clearTimeout(current.current.timer);
+      current.current = {};
+    };
+    const next = (start: () => void, ms: number, late: () => void) => {
+      drop();
+      const step = current.current;
+      void quiet(still).then(() => {
+        if (step !== current.current) return;
+        start();
+        step.timer = setTimeout(late, ms);
+      });
+    };
+    return { next, drop };
+  })[0];
+}
+
+/** The job the frame was last asked for, and how to say what came of it. */
+interface Asked {
+  design: Design;
+  post: (message: ToFrame) => void;
+  step: ReturnType<typeof useStep>;
+  failed: (which: CheckJob[], reason: string, loads?: boolean) => void;
+  onLost: () => void;
+}
+
+const unfinished =
+  (which: CheckJob, { failed, onLost }: Pick<Asked, 'failed' | 'onLost'>) =>
+  () => {
+    failed([which], 'The checks did not finish.');
+    onLost();
+  };
+
+/** An answer about the job asked: drawn, it is checked when the reader is still; checked, it is kept. */
+function answered(message: FromFrame & { key: number }, at: CheckJob, { design, post, step, ...to }: Asked) {
+  if (message.type === 'checked') {
+    const { reason, findings, dropped } = message;
+    record(design, [at], { loads: true, reason, findings, dropped });
+  } else if (message.type === 'result') {
+    if (!message.ok) return to.failed([at], message.reason ?? 'no reason given', false);
+    const { key } = message;
+    const check = () => post({ bd: 1, type: 'check', key, width: at.viewport.width, colourOnly: at.colourOnly });
+    step.next(check, JOB_MS, unfinished(at, to));
+  }
+}
+
+function CheckFrame({ design, jobs, still, onLost }: FrameProps) {
+  const step = useStep(still);
   const frame = useRef<HTMLIFrameElement>(null);
   const [ready, setReady] = useState(false);
   const results = useResults(design.versionId);
@@ -69,32 +124,28 @@ function CheckFrame({ design, jobs, onLost }: FrameProps) {
     }
     if (message.type === 'unshared') return sent.again(message.key);
     const { key, job: at } = asked.current;
-    if (!at || !('key' in message) || message.key !== key) return;
-    if (message.type === 'checked') {
-      const { reason, findings, dropped } = message;
-      record(design, [at], { loads: true, reason, findings, dropped });
-    } else if (message.type === 'result') {
-      if (message.ok) post({ bd: 1, type: 'check', key, width: at.viewport.width, colourOnly: at.colourOnly });
-      else failed([at], message.reason ?? 'no reason given', false);
-    }
+    if (at && 'key' in message && message.key === key) answered(message, at, { design, post, step, failed, onLost });
   });
 
   useEffect(() => {
     if (!job || !drawing) return undefined;
     if (!drawing.ok) return failed([job], drawing.reason, false);
     if (ready) {
-      asked.current = { key: asked.current.key + 1, job };
-      sent.load({ ...drawing.payload, key: asked.current.key });
+      const load = () => {
+        asked.current = { key: asked.current.key + 1, job };
+        sent.load({ ...drawing.payload, key: asked.current.key });
+      };
+      step.next(load, JOB_MS, unfinished(job, { failed, onLost }));
+      return () => {
+        step.drop();
+        asked.current = { key: asked.current.key, job: undefined };
+      };
     }
     // A page that never starts (blocked or missing) fails every job at once, not one by one.
-    const timer = setTimeout(
-      () => {
-        if (ready) failed([job], 'The checks did not finish.');
-        else failed(waiting, 'The check page did not start.');
-        onLost();
-      },
-      ready ? JOB_MS : START_MS,
-    );
+    const timer = setTimeout(() => {
+      failed(waiting, 'The check page did not start.');
+      onLost();
+    }, START_MS);
     return () => clearTimeout(timer);
     // A job starts once, when the frame is ready for it.
   }, [job?.key, drawing, ready]);
@@ -137,7 +188,7 @@ function useLinger(on: boolean, ms: number) {
 }
 
 /** Checks `jobs` in order. Put it on the page while its results are looked at. */
-export function CheckRunner({ design, jobs }: { design: Design; jobs: CheckJob[] }) {
+export function CheckRunner({ design, jobs, still }: { design: Design; jobs: CheckJob[]; still?: number }) {
   const [lives, setLives] = useState<number[]>(() => Array.from({ length: workers() }, () => 0));
   const results = useResults(design.versionId);
   useKeptChanges();
@@ -154,6 +205,7 @@ export function CheckRunner({ design, jobs }: { design: Design; jobs: CheckJob[]
         <CheckFrame
           key={`${n} ${life}`}
           design={design}
+          still={still}
           jobs={jobs.filter((_, i) => i % pages.length === n)}
           onLost={() => setLives((all) => all.map((l, i) => (i === n ? l + 1 : l)))}
         />

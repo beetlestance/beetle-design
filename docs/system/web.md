@@ -689,7 +689,9 @@ alone. Its colours are tokens of its own (`page.css`), as it cannot load the app
 
 The check page is the same runtime with the checks (`frame/check.ts`, `frame/checks/`) and
 axe-core (its licence notice kept in the page), so the 680 KB load only where checks run. One hidden
-frame, closed 10 s after nothing is left to check (`CheckRunner.tsx`) draws a combination, waits for its width, ends its animations and answers
+frame, closed 10 s after nothing is left to check (`CheckRunner.tsx`), starts each drawing and each
+check once the reader is still (a second on Review, so that stepping through states is not held up,
+since the check shares its process with the page on view). It draws a combination, waits for its width, ends its animations and answers
 `checked`: rule, severity, element (`data-id` and file, the screen and an
 [address](designs.md#addresses) for a component's element), message, measurement. Within one look the checks share
 what they measure (boxes, computed styles, which elements show, lines of text; `checks/measures.ts`),
