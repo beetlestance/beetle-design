@@ -8,7 +8,7 @@ import { useFocusWhileOpen } from '../review/Composer.js';
 import { useBesideChosen } from '../review/useBesideChosen.js';
 import { tagOf } from './elements.js';
 import type { Reviewing } from './useReviewing.js';
-import type { Design } from './model.js';
+import { titleOf, type Design } from './model.js';
 import { partName } from './partName.js';
 import { MoveLine } from './MoveLine.js';
 
@@ -22,7 +22,13 @@ function ElementPick({ design, reviewing, elements }: { design: Design; reviewin
     if (!hit && first) choose(first);
   });
   if (!hit) return null;
-  const nameOf = (anchor: Anchor) => partName(design, anchor) ?? tagOf(design, anchor) ?? 'Element';
+  // A sheet's components have names of parts in common, so each is said with its own.
+  const several = new Set(elements.map((a) => a.file)).size > 1;
+  const nameOf = (anchor: Anchor) => {
+    const part = partName(design, anchor) ?? tagOf(design, anchor) ?? 'Element';
+    const component = several ? /^components\/(.+)\.html$/.exec(anchor.file)?.[1] : undefined;
+    return component ? `${titleOf(component)}: ${part}` : part;
+  };
   const current = anchorKey(hit);
   const listed = elements.some((a) => anchorKey(a) === current) ? elements : [hit, ...elements];
   const entries = listed.map((a) => ({

@@ -136,7 +136,7 @@ function showBreak(at: At, problem: BreakProblem, asked: string): Shown {
 /** The component alone, and the way to it in Review. */
 function showUnused({ workspace, params }: At, component: string): Shown {
   const { design, project } = workspace;
-  const staged = stageOf(design, component, { total: 0, screens: [], kinds: [] }, {});
+  const staged = stageOf(design, [{ name: component, uses: { total: 0, screens: [], kinds: [] } }], {});
   const profile = staged.screen.profiles[0] ?? design.file.profiles[0]?.id ?? '';
   const widest = [...design.file.viewports].sort((a, b) => b.width - a.width)[0] as Design['file']['viewports'][number];
   const drawing = drawingOf(staged.design, {

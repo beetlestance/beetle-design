@@ -28,10 +28,17 @@ export interface Draft {
   move?: Move | undefined;
 }
 
+/** The component a press was last on, and, where it shares a sheet, the sheet's components. */
+export interface Component {
+  name: string;
+  variant: string;
+  sheet?: { key: string; names: string[] } | undefined;
+}
+
 export interface Looked {
   /** The component on the stage: the comments are its own, and `screen` and `state` say where its
       drawing takes its content from. */
-  component?: { name: string; variant: string } | undefined;
+  component?: Component | undefined;
   screen: ScreenDef;
   state: StateDef;
   run: boolean;
@@ -69,13 +76,14 @@ const onState = ({ comment, spot }: Placed, screen: string, state: string) =>
 interface Shown {
   screen: string;
   state: string;
-  component: string | undefined;
+  /** The components on the stage. */
+  components: string[] | undefined;
 }
 
 /** The component's comments, or else those of screens; and of the components that are gone. */
-function commentsFor(all: Placed[], { screen, state, component }: Shown) {
-  if (component !== undefined) {
-    const own = all.filter((p) => p.comment.component === component);
+function commentsFor(all: Placed[], { screen, state, components }: Shown) {
+  if (components !== undefined) {
+    const own = all.filter((p) => components.includes(p.comment.component ?? ''));
     return { own, here: own, said: [], all: [] };
   }
   const screens = all.filter((p) => p.comment.component === undefined);
@@ -115,13 +123,17 @@ type Comments = ReturnType<typeof useComments>;
 export const unresolvedHere = ({ mine, earlier }: Pick<Comments, 'mine' | 'earlier'>) =>
   [...mine, ...earlier].filter((p) => !isResolved(p)).length;
 
+/** On a sheet, choosing a comment goes to its own component. */
+const goingTo = ({ sheet }: Component, { component }: Placed['comment']): Change =>
+  sheet && component !== undefined ? { component } : {};
+
 /** The selected comment lives in the link; choosing one shows its state, on its screen. */
 function useSelected(project: string, at: Looked, host: Host | undefined) {
   const [params, change] = useQueryChange();
   const [search] = useSearchParams();
   const navigate = useNavigate();
   const select = ({ comment, spot, lacks }: Placed, panel: Panel = 'comments', also: Change = {}) => {
-    if (at.component) return change({ ...also, comment: comment.id, panel });
+    if (at.component) return change({ ...also, comment: comment.id, panel, ...goingTo(at.component, comment) });
     const next: Change = {
       ...also,
       comment: comment.id,
@@ -254,9 +266,13 @@ const seenAt = ({ look }: Looked) => ({
   browser: thisBrowser,
 });
 
-/** What a new comment says of the component it is on. */
-const onComponentSaid = ({ component }: Looked) =>
-  component && { component: component.name, ...(component.variant !== '' && { variant: component.variant }) };
+/** What a new comment says of the component it is on: the one whose file it is pinned in. */
+function onComponentSaid({ component }: Looked, file: string) {
+  if (!component) return undefined;
+  const name = /^components\/(.+)\.html$/.exec(file)?.[1] ?? component.name;
+  const variant = name === component.name ? component.variant : '';
+  return { component: name, ...(variant !== '' && { variant }) };
+}
 
 /** The new comment as it is sent: where it is pinned, what was on view and the move it is about. */
 function requestOf(version: string, at: Looked, { hit, move }: { hit: Hit; move?: Move | undefined }, text: string) {
@@ -264,7 +280,7 @@ function requestOf(version: string, at: Looked, { hit, move }: { hit: Hit; move?
     screen: at.screen.id,
     state: at.state.id,
     version,
-    ...onComponentSaid(at),
+    ...onComponentSaid(at, hit.file),
     element: { file: hit.file, id: hit.id, fx: hit.fx, fy: hit.fy },
     look: seenAt(at),
     text,
@@ -299,14 +315,22 @@ function usePanel(component: boolean) {
   };
 }
 
+/** The components whose comments are on view, and what a draft belongs to: the page, whichever of a
+    sheet's components it is pinned to. */
+function stagedFor({ component, screen }: Looked) {
+  if (!component) return { components: undefined, drafts: screen.id };
+  const { name, sheet } = component;
+  return { components: sheet?.names ?? [name], drafts: `components/${sheet?.key ?? name}` };
+}
+
 export function useReviewing(workspace: ReadyWorkspace, at: Looked, host?: Host, enabled = true) {
   const { project, design } = workspace;
   const screen = at.screen.id;
-  const component = at.component?.name;
-  const comments = useComments(workspace, { screen, state: at.state.id, component }, enabled);
+  const { components, drafts } = stagedFor(at);
+  const comments = useComments(workspace, { screen, state: at.state.id, components }, enabled);
   const pinned = useResolvedPin();
   const { selected, select } = useSelected(project, at, host);
-  const writing = useDraft(component === undefined ? screen : `components/${component}`, at);
+  const writing = useDraft(drafts, at);
   /** A comment being written on a paused move of Play: the page takes it as in Comment. */
   const composing = at.run && writing.draft !== undefined;
   // In Run the page is live, and in Inspect a press is Inspect's: neither shows pins.

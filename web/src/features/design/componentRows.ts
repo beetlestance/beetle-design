@@ -2,7 +2,7 @@
    and what the filter lists it under. */
 import type { DesignReviewResponse } from '@beetle-design/contracts';
 import { REASON_SHOWN, type Reason, type TreeState } from '../../components/screenRows.js';
-import { titleOf } from './model.js';
+import type { ComponentPage } from './componentSheets.js';
 import { isUnfixed } from './places.js';
 
 export const usedSaid = (screens: number | undefined): string | undefined => {
@@ -41,23 +41,31 @@ function factsOf({ open, fixed }: Waiting, changed: boolean): Reason[] {
   return holds.filter(([, held]) => held).map(([fact]) => fact);
 }
 
+const together = (all: (Waiting | undefined)[]): Waiting =>
+  all.reduce<Waiting>((sum, w) => ({ open: sum.open + (w?.open ?? 0), fixed: sum.fixed || w?.fixed === true }), {
+    open: 0,
+    fixed: false,
+  });
+
+/** A component's row says how many screens use it; a sheet's how many components are on it, and what
+    waits on any of them. */
 export function componentRow(
-  name: string,
-  said: { screens: number | undefined; waiting: Waiting | undefined; changed: boolean },
+  { key, title, sheet, names }: ComponentPage,
+  said: { screens: number | undefined; waiting: (Waiting | undefined)[]; changed: boolean },
 ): Omit<TreeState, 'current' | 'onPick'> {
-  const waiting = said.waiting ?? { open: 0, fixed: false };
+  const waiting = together(said.waiting);
   const facts = factsOf(waiting, said.changed);
   const shown = facts[0] && REASON_SHOWN[facts[0]];
-  const used = usedSaid(said.screens);
-  const note = shown?.word ?? (waiting.open > 0 ? undefined : used);
+  const size = sheet ? `${names.length} ${names.length === 1 ? 'component' : 'components'}` : usedSaid(said.screens);
+  const note = shown?.word ?? (waiting.open > 0 ? undefined : size);
   return {
-    key: name,
-    title: titleOf(name),
+    key,
+    title,
     // Nothing to say of it: the hollow mark, without the words a screen's state has for it.
     mark: shown?.mark ?? 'undecided',
     unsaid: true,
     note,
-    hint: note === used ? undefined : used,
+    hint: note === size ? undefined : size,
     count: waiting.open,
     facts,
   };

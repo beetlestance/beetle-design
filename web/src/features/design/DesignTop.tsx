@@ -134,13 +134,15 @@ export interface Choices {
   /** What the menu lists; screens, unless said. */
   heading?: string;
   current: string;
+  /** Shown on the menu's button; `current`, unless said. */
+  label?: string;
   list: ScreenChoice[];
   onPick: (id: string) => void;
 }
 
 function Chosen({ choices }: { choices: Choices }) {
-  const { current, list, onPick, heading } = choices;
-  if (list.length > 1) return <ScreenMenu {...{ current, onPick, heading }} screens={list} label={current} />;
+  const { current, label = current, list, onPick, heading } = choices;
+  if (list.length > 1) return <ScreenMenu {...{ current, onPick, heading }} screens={list} label={label} />;
   return (
     <>
       <span className="crumb-sep" aria-hidden="true">

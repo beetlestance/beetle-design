@@ -173,6 +173,11 @@ button.ins-row:hover {
 .ins-used.is-flat ul {
   padding-left: 0;
 }
+/* A sheet's component, open: its kinds and screens stand under its name. */
+.cp-member > .ins-group {
+  padding: 0 0 0 var(--space-14);
+  border: 0;
+}
 .ins-line {
   display: flex;
   align-items: center;
