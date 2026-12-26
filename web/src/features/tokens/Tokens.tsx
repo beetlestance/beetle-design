@@ -104,12 +104,14 @@ function TokenList({ everyone, query, tokens }: ListProps) {
   return (
     <>
       <ul className="hp-list" aria-label="Tokens" ref={list}>
-        <li className="ac-row ac-tokens ac-th" aria-hidden="true">
-          <span>Token</span>
-          <span>Permissions</span>
-          <span>Expires</span>
-          <span>Last used</span>
-        </li>
+        {tokens.length > 0 && (
+          <li className="ac-row ac-tokens ac-th" aria-hidden="true">
+            <span>Token</span>
+            <span>Permissions</span>
+            <span>Expires</span>
+            <span>Last used</span>
+          </li>
+        )}
         {tokens.map((token) => (
           <Row
             key={token.id}
@@ -165,6 +167,19 @@ function Whose({ everyone, onPick }: { everyone: boolean; onPick: (everyone: boo
   );
 }
 
+const REACH = 'A token reaches the projects its owner can, and never does more than their role there.';
+
+/** Whose tokens, what a token can reach, and Create; `alone` empty leaves Create to the message. */
+function TokenBar(props: { whose: ReactNode; create: ReactNode }) {
+  return (
+    <div className="ac-bar">
+      {props.whose}
+      {props.create && <span className="ac-what">{REACH}</span>}
+      {props.create}
+    </div>
+  );
+}
+
 /** One's own tokens and, for who runs the installation, everyone's. `alone` when nothing else is
     on the page: an empty list is then the page's message, which holds the one Create token. */
 export function Tokens({ alone = false }: { alone?: boolean }) {
@@ -177,10 +192,10 @@ export function Tokens({ alone = false }: { alone?: boolean }) {
   const empty = alone && query.data !== undefined && tokens.length === 0;
   return (
     <>
-      <div className="ac-bar">
-        {admin && <Whose everyone={everyone} onPick={setEveryone} />}
-        {!empty && create.button}
-      </div>
+      <TokenBar
+        whose={admin && <Whose everyone={everyone} onPick={setEveryone} />}
+        create={empty ? null : create.button}
+      />
       <Failure error={query.error} />
       {empty ? (
         <NoTokens create={create.button} />

@@ -1,8 +1,9 @@
 /* The Service accounts tab (decision 022, stage 3; docs/design/reference/access-services-*): the
    registered machines, and those the provider vouched for that are not registered. */
-import { useRef, useState } from 'react';
+import { useRef, useState, type ComponentProps } from 'react';
 import { useAccount } from '../../app/account.js';
 import { ConfirmDialog } from '../../components/ConfirmDialog.js';
+import { Message } from '../../components/Message.js';
 import { problemOf, when } from './member-data.js';
 import { MachineDialog, type Target } from './MachineDialog.js';
 import {
@@ -80,9 +81,7 @@ function SeenList({ machines, onRegister }: { machines: Seen[]; onRegister: (mac
       <h2 className="ac-h2">
         Seen, not registered <span className="dim">· a valid provider token, refused</span>
       </h2>
-      <p className="ac-help">
-        Register only a client you know to be one of your machines: a person’s token can appear here too.
-      </p>
+      <p className="ac-help">{ONLY_YOURS}</p>
       <ul className="hp-list" aria-label="Seen, not registered">
         {machines.map((machine) => (
           <li key={machine.subject} className="ac-row ac-seen">
@@ -180,15 +179,10 @@ function useOpen() {
   };
 }
 
-function Intro({ provider }: { provider: { host: string } | null }) {
-  return (
-    <p className="ac-help">
-      {provider
-        ? `Machine identities from ${provider.host} (client credentials). No secret is stored here. A machine never comments or decides.`
-        : 'Off. Set BEETLE_DESIGN_OIDC_API_AUDIENCE, different from the web client ID, and restart Beetle Design.'}
-    </p>
-  );
-}
+const intro = (host: string) =>
+  `Machine identities from ${host} (client credentials). No secret is stored here. A machine never comments or decides.`;
+
+const ONLY_YOURS = 'Register only a client you know to be one of your machines: a person’s token can appear here too.';
 
 function List({ accounts, open }: { accounts: Account[] | undefined; open: ReturnType<typeof useOpen> }) {
   const changed = useMachinesChanged();
@@ -225,28 +219,68 @@ function List({ accounts, open }: { accounts: Account[] | undefined; open: Retur
             onDelete={() => open.askDelete(account)}
           />
         ))}
-        {accounts?.length === 0 && <li className="ac-row dim">No service accounts yet.</li>}
+        {accounts?.length === 0 && <li className="ac-row dim">No service accounts yet</li>}
       </ul>
     </>
   );
 }
 
+const RegisterButton = ({ onRegister }: { onRegister: () => void }) => (
+  <button type="button" className="btn primary" aria-haspopup="dialog" onClick={onRegister}>
+    Register machine
+  </button>
+);
+
 /** Register machine and where the machines come from, once the accounts are read. */
-function Head({ data, onRegister }: { data: Accounts | undefined; onRegister: () => void }) {
-  if (!data) return null;
+function Head({ data, onRegister }: { data: Accounts; onRegister: () => void }) {
   return (
     <>
       {data.enabled && (
         <div className="ac-bar">
-          <button type="button" className="btn primary" aria-haspopup="dialog" onClick={onRegister}>
-            Register machine
-          </button>
+          <RegisterButton onRegister={onRegister} />
         </div>
       )}
-      <Intro provider={data.provider} />
+      {data.provider && <p className="ac-help">{intro(data.provider.host)}</p>}
     </>
   );
 }
+
+/** Off, or nothing registered and nothing refused: that alone is the page. */
+function Nothing({ data, onRegister }: { data: Accounts; onRegister: () => void }) {
+  if (!data.enabled)
+    return (
+      <Message art="noaccess" title="Service accounts are off">
+        <p>Set BEETLE_DESIGN_OIDC_API_AUDIENCE, different from the web client ID, and restart Beetle Design.</p>
+      </Message>
+    );
+  return (
+    <Message art="empty" title="No service accounts yet" actions={<RegisterButton onRegister={onRegister} />}>
+      <p>A machine reads and uploads. It never decides.</p>
+      {data.provider && <p>{intro(data.provider.host)}</p>}
+      <p>{ONLY_YOURS}</p>
+    </Message>
+  );
+}
+
+/** The accounts, and what tried to get in, under their heading. */
+function Listed(props: {
+  data: Accounts | undefined;
+  machines: ComponentProps<typeof SeenList>['machines'];
+  open: ReturnType<typeof useOpen>;
+}) {
+  const { data, open } = props;
+  return (
+    <>
+      {data && <Head data={data} onRegister={() => open.edit({})} />}
+      <List accounts={data?.accounts} open={open} />
+      {data?.enabled && <SeenList machines={props.machines} onRegister={(m) => open.edit({ seen: m })} />}
+    </>
+  );
+}
+
+// Accounts registered before it was turned off stay listed.
+const isBare = (data: Accounts, seen: number | undefined) =>
+  data.accounts.length === 0 && (!data.enabled || seen === 0);
 
 export function ServiceAccounts() {
   const accounts = useAccounts();
@@ -254,16 +288,19 @@ export function ServiceAccounts() {
   const open = useOpen();
   const data = accounts.data;
   const failed = accounts.error ?? seen.error;
+  const machines = seen.data?.machines ?? [];
   return (
     <>
-      <Head data={data} onRegister={() => open.edit({})} />
       {failed && (
         <p className="up-problem" role="alert">
           {problemOf(failed)}
         </p>
       )}
-      <List accounts={data?.accounts} open={open} />
-      {data?.enabled && <SeenList machines={seen.data?.machines ?? []} onRegister={(m) => open.edit({ seen: m })} />}
+      {data && isBare(data, seen.data?.machines.length) ? (
+        <Nothing data={data} onRegister={() => open.edit({})} />
+      ) : (
+        <Listed data={data} machines={machines} open={open} />
+      )}
       {open.editing && <MachineDialog target={open.editing} returnFocus={open.returnFocus} onClose={open.close} />}
       {open.deleting && <Delete account={open.deleting} returnFocus={open.returnFocus} onClose={open.close} />}
     </>

@@ -67,7 +67,7 @@ function Name({ organisation }: { organisation: Organisation }) {
       </p>
       {problem && (
         <p className="up-problem" role="alert">
-          {problem}
+          Not saved: {problem}
         </p>
       )}
     </li>

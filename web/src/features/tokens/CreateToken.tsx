@@ -190,7 +190,7 @@ function TokenSecret({ created, returnFocus, onClose }: CreatedProps) {
         </button>
       </div>
       <div className="ac-form">
-        <p>It is shown once. Beetle Design keeps only its hash, so a lost token is revoked and made again.</p>
+        <p>It is shown once. Beetle Design keeps only its hash, so it cannot be shown again.</p>
         <Copy text={secret} label="token" />
         <Copy text={curl} label="curl example" />
         <p className="dim">

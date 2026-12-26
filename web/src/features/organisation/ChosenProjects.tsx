@@ -46,7 +46,6 @@ export function ChosenProjects({ organisation, picking, projects, owner, onClose
       onSubmit={() => void submit()}
       onClose={onClose}
     >
-      {role === 'chosen' && <p>No access except the projects you pick.</p>}
       <ProjectRoles
         projects={projects}
         picks={picks}
