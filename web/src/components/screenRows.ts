@@ -193,6 +193,7 @@ export function stepsThrough(screens: TreeScreen[], choice: Choice, wrap: boolea
   return {
     at: listed.findIndex((e) => e.current),
     total: listed.length,
+    narrowed: choice !== 'all',
     previous: previous?.name,
     next: next?.name,
     onStep: (by) => (by > 0 ? next : previous)?.onPick(),

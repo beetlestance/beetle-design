@@ -8,6 +8,8 @@ export interface Steps {
       there are is said. */
   at: number;
   total: number;
+  /** The filter leaves only some of the states to walk. */
+  narrowed?: boolean | undefined;
   /** The names of the states before and after; without one that way is off. */
   previous?: string | undefined;
   next?: string | undefined;
@@ -35,11 +37,15 @@ function Step(props: { way: 'Previous' | 'Next'; to: string | undefined; onStep:
   );
 }
 
-export function StateSteps({ at, total, previous, next, onStep, noun = 'state' }: Steps) {
+export function StateSteps({ at, total, narrowed, previous, next, onStep, noun = 'state' }: Steps) {
+  const among = narrowed ? 'in this list' : noun === 'state' ? 'over every screen' : 'in all';
   return (
     <div className="st-steps">
       <Step way="Previous" to={previous} onStep={onStep} noun={noun} />
-      <span className="pos">
+      <span
+        className="pos"
+        {...(at < 0 ? {} : tip(`${at + 1} of ${total} ${total === 1 ? noun : `${noun}s`} ${among}`))}
+      >
         {at < 0 ? (
           `${total} ${total === 1 ? noun : `${noun}s`}`
         ) : (

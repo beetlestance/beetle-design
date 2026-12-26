@@ -990,6 +990,8 @@ not the comments on screens that are gone. The choice is not in the link.
 Under the line a search leaves the screens and states whose names hold every word typed, within the
 choice: a screen's name brings all its states, and "home add" its state. Enter goes to the first and
 Escape clears. Previous and next still go through the choice, not the search. The search is not kept.
+Pointing at the place between previous and next says what it counts: "over every screen", or "in this
+list" where the filter is on.
 
 A press on a screen whose states show folds them, and its row then stands for the state on view;
 another press, going to another state or choosing another filter or search opens them again.

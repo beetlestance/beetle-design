@@ -28,6 +28,7 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
 - A state that moved to another screen or was renamed and is drawn the same is no longer listed as changed, and keeps its approval.
 - The comment box is narrower (300 px) with a smaller title, and says what is wrong under the title.
 - In Compare variants, a variant without the screen on view has **Open all screens**.
+- Pointing at "1 / 5" under the screens says whether it counts every state or only the filtered list.
 
 ## 0.52.0
 
