@@ -17,7 +17,7 @@ function useSteps(workspace: ReadyWorkspace, screen: ScreenDef, state: StateDef)
   const index = places.findIndex((p) => p.screen.id === screen.id && p.state.id === state.id);
   const at = (by: number) => places[(index + by + places.length) % places.length] as (typeof places)[number];
   // A state picked takes the stage back from a component.
-  const pick = (next: StateDef) => change({ state: next.id, break: undefined, component: undefined });
+  const pick = (next: StateDef) => change({ state: next.id, break: undefined, component: undefined, style: undefined });
   const step = (by: number) => {
     const to = at(by);
     if (to.screen.id === screen.id) return pick(to.state);

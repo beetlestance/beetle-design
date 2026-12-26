@@ -20,6 +20,7 @@ import {
   type TreeState,
 } from './screenRows.js';
 import { RailSections, type RailSection } from './RailSections.js';
+import { ScreenGroups } from './ScreenGroups.js';
 import { FilterButton, ScreensLine, ScreensName, type LineProps } from './ScreensLine.js';
 import { StateSteps, type Steps } from './StateSteps.js';
 
@@ -133,15 +134,14 @@ function useFolds(all: TreeScreen[], choice: Choice, query: string) {
 
 type Folds = ReturnType<typeof useFolds>;
 
-function List(props: { screens: TreeScreen[]; folds: Folds; empty: string | undefined }) {
-  const { screens, folds, empty } = props;
+function List(props: { screens: TreeScreen[]; folds: Folds; empty: string | undefined; of: string; cut: string }) {
+  const { screens, folds, empty, of, cut } = props;
   return (
     <>
-      <ul className="st-list">
-        {screens.map((s) => (
-          <Screen key={s.id} screen={folds.rowOf(s)} onPress={() => folds.press(s)} />
-        ))}
-      </ul>
+      <ScreenGroups
+        {...{ of, screens, cut }}
+        row={(s) => <Screen key={s.id} screen={folds.rowOf(s)} onPress={() => folds.press(s)} />}
+      />
       {screens.length === 0 && empty && (
         <Message small>
           <p>{empty}</p>
@@ -199,6 +199,8 @@ export interface Folding {
 export function ScreenTree(
   props: LineProps & {
     sections?: Folding | undefined;
+    /** Whose folded groups are kept: the project. */
+    of?: string | undefined;
     /** Above the Screens line. */
     selects: ReactNode;
     /** Under the list. */
@@ -207,7 +209,7 @@ export function ScreenTree(
     steps?: Steps | undefined;
   },
 ) {
-  const { screens, choice, since, selects, foot, steps, onChoice, sections } = props;
+  const { screens, choice, since, selects, foot, steps, onChoice, sections, of = '' } = props;
   const [query, setQuery] = useState('');
   const folds = useFolds(screens, choice, query);
   const listed = filtered(screens, choice);
@@ -229,7 +231,7 @@ export function ScreenTree(
         label="Search screens and states"
         placeholder="Screen or state"
       />
-      <List screens={found} folds={folds} empty={emptySaid(query, choice, since)} />
+      <List screens={found} folds={folds} empty={emptySaid(query, choice, since)} of={of} cut={`${choice} ${query}`} />
       {foot}
     </>
   );

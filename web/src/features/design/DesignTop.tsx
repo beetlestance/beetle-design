@@ -134,13 +134,17 @@ export interface Choices {
   /** What the menu lists; screens, unless said. */
   heading?: string;
   current: string;
+  /** The screen Review returns to, where `current` names no screen. */
+  under?: string;
+  /** Shown on the menu's button; `current`, unless said. */
+  label?: string;
   list: ScreenChoice[];
   onPick: (id: string) => void;
 }
 
 function Chosen({ choices }: { choices: Choices }) {
-  const { current, list, onPick, heading } = choices;
-  if (list.length > 1) return <ScreenMenu {...{ current, onPick, heading }} screens={list} label={current} />;
+  const { current, label = current, list, onPick, heading } = choices;
+  if (list.length > 1) return <ScreenMenu {...{ current, onPick, heading }} screens={list} label={label} />;
   return (
     <>
       <span className="crumb-sep" aria-hidden="true">
@@ -187,7 +191,7 @@ export function DesignTop(props: {
 }) {
   const { workspace, view, screen, at, children, screens } = props;
   const state = at?.key.split('/')[1];
-  const go = useGo(workspace, screen ?? screens?.current, state);
+  const go = useGo(workspace, screen ?? screens?.under ?? screens?.current, state);
   const compare = useCompare(workspace, screen);
   const handoff = useHandOff(workspace);
   const guide = useGuide(false, 0, DESIGN_STEPS);

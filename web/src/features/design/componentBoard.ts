@@ -1,18 +1,19 @@
-/* A component alone on a page: each of its kinds drawn from one real use, side by side, and the way
-   between an element of that page and the element of the component's file. */
+/* A component alone on a page, or a sheet's components one under another: each kind drawn from one
+   real use, side by side, and the way between an element of that page and the element of the
+   component's file. */
 import type { Anchor, Hit, LoadPayload } from '../../../frame/protocol.js';
 import { parseMarkup } from './markup.js';
 import { firstDrawable, trialOf, whyNot, withSchema, type Resolved } from './componentResolve.js';
 import { templateRoot, variantSaid, type ComponentUses, type Kind, type Sample } from './componentUses.js';
 import { elementIn } from './elements.js';
-import type { Design, ScreenDef, StateDef } from './model.js';
+import { titleOf, type Design, type ScreenDef, type StateDef } from './model.js';
 import { defaultState } from './usePlay.js';
 
 /** The page's own name; no screen of a design can take it. */
 const PAGE = 'bd component';
 const PAGE_FILE = `screens/${PAGE}.html`;
 
-/** Kinds drawn at once; the rest are only counted. */
+/** Kinds of a component drawn at once; the rest are only counted. */
 export const MOST_KINDS = 12;
 
 /** Room under each kind for its label, in the page's pixels. */
@@ -21,17 +22,37 @@ export const LABEL_ROOM = 56;
 /** Space around the kinds, and between them. */
 export const EDGE = 32;
 const GAP = 24;
+/** Room over each component of a sheet for its heading, and between two of them. */
+export const HEAD_ROOM = 32;
+const BETWEEN = 32;
 
 /** The narrowest a kind's cell is, and a label's width by its letters, with clear space. */
 const NARROWEST = 120;
 const LETTER = 7.5;
 const AROUND = 32;
 
-/** Parts of each kind asked for, to see how far its drawing reaches. */
+/** Parts asked for, to see how far the drawings reach: of each kind, and of the whole page, so that
+    a big sheet stays light. */
 const MOST_PARTS = 40;
+const MOST_ASKED = 1000;
 
-/** A kind and the use it is drawn from. */
-export type Drawn = Kind & { sample: Sample };
+/** A kind of a component and the use it is drawn from. */
+export type Drawn = Kind & { component: string; sample: Sample };
+
+/** A component on the page. */
+export interface Group {
+  name: string;
+  /** It has more than one kind, so each says which it is. */
+  several: boolean;
+  /** How many more kinds there are than are drawn, how many cannot be drawn and why the first of
+      those cannot. */
+  more: number;
+  broken: number;
+  reason: string | null;
+  /** Which of the page's kinds are its own. */
+  from: number;
+  count: number;
+}
 
 export interface Staged {
   /** The design with the page added. */
@@ -39,14 +60,11 @@ export interface Staged {
   screen: ScreenDef;
   state: StateDef;
   fixture: Record<string, unknown>;
-  /** The kinds drawn, how many more there are, how many cannot be drawn and why the first of those
-      cannot. */
+  /** The sheet's title; undefined for a component alone. */
+  sheet: string | undefined;
+  groups: Group[];
+  /** The kinds drawn, one component's after another's. */
   kinds: Drawn[];
-  more: number;
-  broken: number;
-  reason: string | null;
-  /** The component has more than one kind, so each says which it is. */
-  several: boolean;
   /** Each kind's use, as markup. */
   markup: string[];
 }
@@ -68,11 +86,27 @@ function openedAt(open: string, { address }: Sample, own: ReadonlySet<string | n
   return own.has(open) ? `bdk${k}/${open}` : undefined;
 }
 
+const roots = new WeakMap<Design['components'], Map<string, Element | null>>();
+
+/** A component's template element, parsed once for a version. */
+function rootOf(design: Design, name: string): Element | null {
+  const mine = roots.get(design.components) ?? new Map<string, Element | null>();
+  roots.set(design.components, mine);
+  let root = mine.get(name);
+  if (root === undefined) mine.set(name, (root = templateRoot(design, name)));
+  return root;
+}
+
+/** The ids a component's file has, in its template and beside it. */
+const idsOf = (design: Design, name: string): string[] =>
+  [...(rootOf(design, name)?.parentNode?.querySelectorAll('[data-id]') ?? [])].map(
+    (el) => el.getAttribute('data-id') ?? '',
+  );
+
 /** The element a state opens, so that a menu or a dialog is seen: by the address of the use drawn,
     or by the component's own id. */
 function opened(design: Design, name: string, kinds: Drawn[]): string | null {
-  const template = templateRoot(design, name)?.parentNode?.querySelectorAll('[data-id]') ?? [];
-  const own = new Set([...template].map((el) => el.getAttribute('data-id')));
+  const own = new Set(idsOf(design, name));
   const found = kinds.flatMap(({ sample }, k) =>
     (design.screens.find((s) => s.id === sample.screen)?.states ?? []).flatMap(
       ({ open }) => (open === null ? undefined : openedAt(open, sample, own, k)) ?? [],
@@ -81,61 +115,76 @@ function opened(design: Design, name: string, kinds: Drawn[]): string | null {
   return found[0] ?? null;
 }
 
-/** The first `most` kinds that draw, the most used first. */
-function drawable(trial: LoadPayload, name: string, all: Kind[], most: number) {
-  const found: { kind: Drawn; drawn: Resolved }[] = [];
-  let broken = 0;
-  let reason: string | null = null;
-  for (const kind of all) {
-    if (found.length === most) break;
-    const first = firstDrawable(trial, name, kind.samples, found.length);
-    if ('reason' in first) {
-      broken += 1;
-      reason ??= first.reason;
-    } else found.push({ kind: { ...kind, sample: first.sample }, drawn: first.drawn });
-  }
-  return { found, broken, reason };
+export interface Member {
+  name: string;
+  uses: ComponentUses;
+}
+
+/** Each component's first kinds that draw, the most used first, and what its use reads. */
+function drawable(design: Design, trial: LoadPayload, members: Member[], most: number) {
+  const kinds: Drawn[] = [];
+  const drawn: Resolved[] = [];
+  const groups = members.map(({ name, uses }): Group => {
+    const all = uses.kinds.length > 0 ? uses.kinds : [unused(design, name)];
+    const from = kinds.length;
+    let broken = 0;
+    let reason: string | null = null;
+    for (const kind of all) {
+      if (kinds.length - from === most) break;
+      const first = firstDrawable(trial, name, kind.samples, kinds.length);
+      if ('reason' in first) {
+        broken += 1;
+        reason ??= first.reason;
+      } else {
+        kinds.push({ ...kind, component: name, sample: first.sample });
+        drawn.push(first.drawn);
+      }
+    }
+    const count = kinds.length - from;
+    return { name, several: all.length > 1, more: all.length - count - broken, broken, reason, from, count };
+  });
+  return { kinds, drawn, groups };
+}
+
+/** What the page reads: the design's content and schema, with what each kind's use alone reads. */
+function read(design: Design, base: Record<string, unknown>, drawn: Resolved[]) {
+  return {
+    fixture: Object.assign({ ...base }, ...drawn.map((d) => d.content)) as Record<string, unknown>,
+    schema: withSchema(design.schema, Object.assign({}, ...drawn.map((d) => d.schema))),
+  };
 }
 
 export function stageOf(
   design: Design,
-  name: string,
-  uses: ComponentUses,
+  members: Member[],
   base: Record<string, unknown>,
-  most = MOST_KINDS,
+  { sheet, most = MOST_KINDS }: { sheet?: string | undefined; most?: number } = {},
 ): Staged {
-  const all = uses.kinds.length > 0 ? uses.kinds : [unused(design, name)];
   const trial = trialOf(design, base);
-  const { found, broken, reason } = drawable(trial, name, all, most);
-  const kinds = found.map((f) => f.kind);
-  const markup = found.map((f) => f.drawn.markup);
-  const fixture = Object.assign({ ...base }, ...found.map((f) => f.drawn.content)) as Record<string, unknown>;
-  const schema = withSchema(design.schema, Object.assign({}, ...found.map((f) => f.drawn.schema)));
-  const first = kinds[0]?.sample.screen;
-  const from = design.screens.find((s) => s.id === first) ?? (design.screens[0] as ScreenDef);
+  const { kinds, drawn, groups } = drawable(design, trial, members, most);
+  const { fixture, schema } = read(design, base, drawn);
+  const from = design.screens.find((s) => s.id === kinds[0]?.sample.screen) ?? (design.screens[0] as ScreenDef);
+  const made = { sheet, groups, kinds, markup: drawn.map((d) => d.markup), fixture };
+  const name = members[0]?.name ?? '';
+  // A sheet opens nothing, which would cover its neighbours.
+  const open = sheet === undefined ? opened(design, name, kinds) : null;
   // Laid out for whatever width it is drawn at; the stage lays it out anew for its own.
-  const several = all.length > 1;
-  const board = boardOf({ kinds, markup, several }, { room: 1 });
-  const open = opened(design, name, kinds);
+  const board = boardOf(made, { room: 1 });
   const fails = open !== null && whyNot({ ...trial, fixture, schema, open }, board) !== null;
   const state = { id: defaultState(from).id, open: fails ? null : open };
   return {
     design: withBoard({ ...design, schema }, board),
-    screen: { id: PAGE, title: name, profiles: from.profiles, states: [state] },
+    screen: { id: PAGE, title: sheet ?? name, profiles: from.profiles, states: [state] },
     state,
-    fixture,
-    kinds,
-    more: all.length - kinds.length - broken,
-    broken,
-    reason,
-    several,
-    markup,
+    ...made,
   };
 }
 
-/** The name under a kind; nothing where there is only one. */
-export function labelOf({ kinds, several }: Pick<Staged, 'kinds' | 'several'>, k: number): string {
-  return several ? variantSaid(kinds[k]?.variant ?? '') || 'Plain' : '';
+/** The name under a kind; nothing where its component has only one. */
+export function labelOf({ kinds, groups }: Pick<Staged, 'kinds' | 'groups'>, k: number): string {
+  const kind = kinds[k];
+  if (!kind || !groups.some((g) => g.name === kind.component && g.several)) return '';
+  return variantSaid(kind.variant) || 'Plain';
 }
 
 export interface Layout {
@@ -146,22 +195,51 @@ export interface Layout {
   room: number;
 }
 
-/** The page that draws the kinds: each in a cell at least as wide as its label, wrapping to rows,
-    in the middle of the frame. One kind has no label and no room under it. */
-export function boardOf(staged: Pick<Staged, 'kinds' | 'markup' | 'several'>, { wrap, widest, room }: Layout): string {
-  const under = staged.several ? Math.ceil(LABEL_ROOM * room) : 0;
-  const cells = staged.markup.map((use, k) => {
-    const label = labelOf(staged, k);
-    const least = Math.ceil(Math.max(NARROWEST, label.length * LETTER + AROUND) * (label ? room : 1));
-    const style =
-      `position:relative;display:flex;flex-direction:column;align-items:center;flex:none;` +
-      `min-width:${least}px;max-width:${widest ? `${Math.max(least, widest)}px` : '100%'};padding-bottom:${under}px`;
-    return `<div data-id="bdw${k}" style="${style}">${use}</div>`;
-  });
-  const board =
-    `box-sizing:border-box;display:flex;flex-wrap:wrap;width:${wrap ? `${wrap}px` : '100%'};min-height:100vh;margin:0 auto;` +
-    `align-content:safe center;justify-content:safe center;align-items:flex-start;gap:${GAP}px;padding:${EDGE}px`;
-  return `<div style="${board}">${cells.join('')}</div>`;
+type Boarded = Pick<Staged, 'kinds' | 'markup' | 'groups' | 'sheet'>;
+
+/** A label's width in the page's pixels. */
+const widthOf = (label: string, room: number) => Math.ceil((label.length * LETTER + AROUND) * room);
+
+/** A kind's cell, at least as wide as its label. One kind has no label and no room under it. */
+function cell(staged: Boarded, k: number, under: number, { widest, room }: Layout): string {
+  // A sheet's cell holds what its component would put over the page (frame/shown.ts).
+  const [mark, holds] = staged.sheet === undefined ? ['', ''] : [' data-bd-cell', 'contain:layout;'];
+  const label = labelOf(staged, k);
+  const least = Math.max(label ? widthOf(label, room) : 0, Math.ceil(NARROWEST * (label ? room : 1)));
+  const style =
+    `position:relative;display:flex;flex-direction:column;align-items:center;flex:none;${holds}` +
+    `min-width:${least}px;max-width:${widest ? `${Math.max(least, widest)}px` : '100%'};padding-bottom:${under}px`;
+  return `<div data-id="bdw${k}"${mark} style="${style}">${staged.markup[k] ?? ''}</div>`;
+}
+
+function cellsOf(staged: Boarded, { from, count, several }: Group, layout: Layout): string {
+  const under = several ? Math.ceil(LABEL_ROOM * layout.room) : 0;
+  return Array.from({ length: count }, (_, i) => cell(staged, from + i, under, layout)).join('');
+}
+
+/** One component of a sheet: its kinds in rows, under room for its heading. */
+function section(staged: Boarded, group: Group, n: number, layout: Layout): string {
+  const style =
+    `position:relative;display:flex;flex-wrap:wrap;align-items:flex-start;gap:${GAP}px;max-width:100%;` +
+    `min-width:${widthOf(titleOf(group.name), layout.room)}px;padding-top:${Math.ceil(HEAD_ROOM * layout.room)}px`;
+  return `<div data-id="bdg${n}" style="${style}">${cellsOf(staged, group, layout)}</div>`;
+}
+
+/** The page that draws the kinds, wrapping to rows: a component alone in the middle of the frame, a
+    sheet's one under another from the left. */
+export function boardOf(staged: Boarded, layout: Layout): string {
+  const { wrap } = layout;
+  const page =
+    `box-sizing:border-box;display:flex;width:${wrap ? `${wrap}px` : '100%'};min-height:100vh;margin:0 auto;` +
+    `padding:${EDGE}px`;
+  const [only] = staged.groups;
+  if (staged.sheet === undefined) {
+    const rows = `flex-wrap:wrap;align-content:safe center;justify-content:safe center;align-items:flex-start;gap:${GAP}px`;
+    return `<div style="${page};${rows}">${only ? cellsOf(staged, only, layout) : ''}</div>`;
+  }
+  const column = `flex-direction:column;justify-content:safe center;align-items:flex-start;gap:${BETWEEN}px`;
+  const sections = staged.groups.map((group, n) => section(staged, group, n, layout));
+  return `<div style="${page};${column}">${sections.join('')}</div>`;
 }
 
 export const withBoard = (design: Design, html: string): Design => ({
@@ -170,10 +248,13 @@ export const withBoard = (design: Design, html: string): Design => ({
 });
 
 /** Elements of the component inside each kind: a menu or a popover can reach past its cell. */
-export function partsOf({ design, kinds }: Staged, name: string): Anchor[] {
-  const found = templateRoot(design, name)?.parentNode?.querySelectorAll('[data-id]') ?? [];
-  const ids = [...found].slice(0, MOST_PARTS).map((el) => el.getAttribute('data-id') ?? '');
-  return kinds.flatMap((_, k) => ids.map((id) => onPage(k, id)));
+export function partsOf({ design, kinds }: Staged): Anchor[] {
+  const each = Math.max(1, Math.min(MOST_PARTS, Math.floor(MOST_ASKED / Math.max(1, kinds.length))));
+  return kinds.flatMap(({ component }, k) =>
+    idsOf(design, component)
+      .slice(0, each)
+      .map((id) => onPage(k, id)),
+  );
 }
 
 /** An element of the component's file as kind `k` draws it on the page. */
@@ -182,19 +263,32 @@ export const onPage = (k: number, id: string): Anchor => ({ file: PAGE_FILE, id:
 /** A kind's own cell, which its label stands under. */
 export const cellOf = (k: number): Anchor => ({ file: PAGE_FILE, id: `bdw${k}` });
 
-/** Which kind an element of the page is in, and which element of the component's file it is;
-    undefined for the page itself. */
-export function inFile(design: Design, name: string, anchor: Anchor): { kind: number; anchor: Anchor } | undefined {
-  const [use = '', own] = anchor.id.split('/');
+/** A kind's own outermost element. */
+export const rootOfKind = (k: number): Anchor => ({ file: PAGE_FILE, id: `bdk${k}` });
+
+/** A component's part of a sheet, which its heading stands over. */
+export const sectionOf = (n: number): Anchor => ({ file: PAGE_FILE, id: `bdg${n}` });
+
+/** The kind a cell or a use of the page stands for, and the element within it. */
+function drawnIn(kinds: Drawn[], id: string) {
+  const [use = '', own] = id.split('/');
   const found = /^bd[kw](\d+)$/.exec(use);
-  const root = templateRoot(design, name)?.getAttribute('data-id');
-  if (!found || !root) return undefined;
-  const file = `components/${name}.html`;
-  const id = own !== undefined && elementIn(design, { file, id: own }) ? own : root;
-  return { kind: Number(found[1]), anchor: { file, id } };
+  const name = found && kinds[Number(found[1])]?.component;
+  return found && name ? { kind: Number(found[1]), name, own } : undefined;
 }
 
-export function hitInFile(design: Design, name: string, hit: Hit): { kind: number; hit: Hit } | undefined {
-  const found = inFile(design, name, hit);
+/** Which kind an element of the page is in, and which element of its component's file it is;
+    undefined for the page itself. */
+export function inFile({ design, kinds }: Staged, anchor: Anchor): { kind: number; anchor: Anchor } | undefined {
+  const found = drawnIn(kinds, anchor.id);
+  const root = found && rootOf(design, found.name)?.getAttribute('data-id');
+  if (!found || !root) return undefined;
+  const file = `components/${found.name}.html`;
+  const id = found.own !== undefined && elementIn(design, { file, id: found.own }) ? found.own : root;
+  return { kind: found.kind, anchor: { file, id } };
+}
+
+export function hitInFile(staged: Staged, hit: Hit): { kind: number; hit: Hit } | undefined {
+  const found = inFile(staged, hit);
   return found && { kind: found.kind, hit: { ...found.anchor, fx: hit.fx, fy: hit.fy } };
 }

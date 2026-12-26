@@ -29,6 +29,9 @@ import { useReviewView, type ReviewView } from './useReviewView.js';
 import { useStageChrome, type StageChrome } from './useStageChrome.js';
 import { FullPill } from './PlayControls.js';
 import { PanelTabs } from './PanelTabs.js';
+import { pageOfComponent, pagesOf } from './stylesheet/pages.js';
+import { toPage } from './stylesheet/section.js';
+import { StylesheetReview } from './stylesheet/StylesheetReview.js';
 
 export type { ReviewView };
 import { unresolvedHere, useReviewing, type Reviewing } from './useReviewing.js';
@@ -262,6 +265,26 @@ function componentOver({ design }: ReadyWorkspace, screen: ScreenDef | undefined
   return name !== null && under && Object.hasOwn(design.components, name) ? { name, screen: under } : undefined;
 }
 
+/** A Stylesheet page on the stage, or a component alone, in place of the screen under it. */
+function inPlaceOf(workspace: ReadyWorkspace, screen: ScreenDef | undefined, params: URLSearchParams) {
+  const { design, project } = workspace;
+  const under = screen ?? design.screens.find((s) => s.id === design.file.entry);
+  if (!under) return undefined;
+  const style = params.get('style');
+  if (style !== null && pagesOf(design, design.file.skins[0]?.id ?? '').length > 0)
+    return <StylesheetReview workspace={workspace} screen={under} page={style} />;
+  const over = componentOver(workspace, screen, params.get('component'));
+  if (!over) return undefined;
+  // Icons and artworks, and the comments on them, are on their page.
+  const piece = pageOfComponent(design, over.name);
+  if (piece) {
+    const { comment, panel } = Object.fromEntries(params);
+    const at = { ...toPage(piece), comment, panel };
+    return <Navigate replace to={screenPath(project, under.id) + carried(params, at)} />;
+  }
+  return <ComponentReview workspace={workspace} {...over} />;
+}
+
 /** The design's own: a case it does not have, or one version against another. */
 function OfDesign({ workspace, id }: { workspace: ReadyWorkspace; id: string }) {
   const [params] = useQueryChange();
@@ -273,8 +296,8 @@ function OfDesign({ workspace, id }: { workspace: ReadyWorkspace; id: string }) 
   if (unit?.ref) return <ToState workspace={workspace} place={unit.ref} />;
   if (unit) return <NotInDesign workspace={workspace} unit={unit} />;
   if (screen && against) return <DesignCompare workspace={workspace} screen={screen} against={against} />;
-  const over = componentOver(workspace, screen, params.get('component'));
-  if (over) return <ComponentReview workspace={workspace} {...over} />;
+  const other = inPlaceOf(workspace, screen, params);
+  if (other) return other;
   if (screen) return <Screen workspace={workspace} screen={screen} />;
   return <NoScreen workspace={workspace} id={id} />;
 }

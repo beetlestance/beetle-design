@@ -18,6 +18,7 @@ import { ownIds, setFilled } from './fill.js';
 import { componentBody, keepFor, parseBody } from './parsed.js';
 import { ROWS_MAX, type LoadPayload } from './protocol.js';
 import { adoptStyles } from './scoped.js';
+import { showCells } from './shown.js';
 
 export { DesignError, FILE } from './expand.js';
 
@@ -322,6 +323,7 @@ export function draw(p: LoadPayload): { reason: string | null; reads: Read[]; by
     bind(b, root);
   });
   replacePage(root.childNodes, p.still === true);
+  showCells(document.body);
   let close: () => void = () => undefined;
   const reason = drawn ?? attempt(() => (close = start(p)));
   // What a list's own markup was bound to is not on the page.

@@ -224,7 +224,7 @@ export const designHandoffResponseSchema = {
           "states": {
             "type": "array",
             "minItems": 1,
-            "maxItems": 100,
+            "maxItems": 200,
             "items": {
               "type": "object",
               "additionalProperties": false,
@@ -486,6 +486,30 @@ export const designHandoffResponseSchema = {
               "motion": {
                 "type": "string",
                 "pattern": "^-?[A-Za-z_][A-Za-z0-9_-]{0,63}$"
+              }
+            }
+          },
+          "style": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "page"
+            ],
+            "description": "For a comment on the Stylesheet: its page and, when an item was pressed, that token or motion by name. element.file is then tokens.json or styles/motion.css and element.id is style; screen and state say only where it was made from. It counts on no screen and ends no approval.",
+            "properties": {
+              "page": {
+                "enum": [
+                  "colours",
+                  "type",
+                  "spacing",
+                  "radius",
+                  "shadow",
+                  "motion"
+                ]
+              },
+              "name": {
+                "type": "string",
+                "pattern": "^-?[A-Za-z_][A-Za-z0-9_.-]{0,162}$"
               }
             }
           },

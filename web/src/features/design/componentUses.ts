@@ -200,10 +200,6 @@ export function isPiece(design: Design, name: string): boolean {
   return found.has(name);
 }
 
-/** The components a design shows as such. */
-export const listedComponents = (design: Design): string[] =>
-  Object.keys(design.components).filter((name) => !isPiece(design, name));
-
 function place(b: Building, use: Element, at: Context) {
   const name = use.getAttribute('name') ?? '';
   b.placed += 1;

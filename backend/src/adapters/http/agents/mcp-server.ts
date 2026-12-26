@@ -18,6 +18,10 @@ import { accessOf, agentTools, inputSchema, usable } from './tools.js';
 const instructions =
   'Beetle Design holds product designs (screens as HTML and CSS) and their review. ' +
   'Make a design with create_design. ' +
+  'Build with tokens first, then components (reusable parts such as a button or menu, never a whole screen; near ' +
+  'copies are kinds of one), then screens of layout and bd-use lines. ' +
+  'Edit the design here in small steps rather than a local copy, name a version only when it is ready for review, ' +
+  'and check what changed with read_changes. ' +
   'Read a design with read_outline and send its version as base to edit_design. ' +
   'Asked for directions, variants, options or alternatives, start_direction each one and edit it with its direction id; ' +
   'leave the design itself unchanged, and leave choosing to the person. ' +

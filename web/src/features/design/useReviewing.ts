@@ -1,23 +1,21 @@
 /* Commenting on the screen under review, and approving its state on view: the panel, the selected comment (in the
    link), the comment being written, and the state's status. */
-import type { DesignReviewResponse } from '@beetle-design/contracts';
+import { onAScreen, type DesignCommentRequest, type DesignReviewResponse } from '@beetle-design/contracts';
 import { useState } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import type { Anchor, Hit } from '../../../frame/protocol.js';
-import { useReadOnly } from '../../app/account.js';
 import { thisBrowser } from '../../app/browser.js';
 import { useResolvedPin } from '../../components/resolved.js';
 import { decisionFor } from './decision.js';
+import { useApproval } from './useApproval.js';
 import type { Marks } from './FrameMarks.js';
 import type { ScreenDef, StateDef } from './model.js';
 import type { Move } from './moves.js';
 import type { Play } from './usePlay.js';
 import { onPart, partName } from './partName.js';
-import { isResolved, isUnfixed, placedIn, type Placed } from './places.js';
-import { useDesignReview, useReviewWrites } from './reviewData.js';
+import { isResolved, placedIn, type Placed } from './places.js';
+import { useDesignReview } from './reviewData.js';
 import { carried, screenPath, useQueryChange, type Change } from './view.js';
-import { comboKey } from './useCoverage.js';
-import { undecidable, versionLabel } from './versions.js';
 import type { ReadyWorkspace } from './workspace.js';
 
 export interface Draft {
@@ -28,10 +26,27 @@ export interface Draft {
   move?: Move | undefined;
 }
 
+/** The component a press was last on, and, where it shares a sheet, the sheet's components. */
+export interface Component {
+  name: string;
+  variant: string;
+  sheet?: { key: string; names: string[] } | undefined;
+}
+
+/** A Stylesheet page on the stage: its comments, and what one pressed there is on. */
+export interface OnPage {
+  /** What a draft belongs to. */
+  key: string;
+  holds: (placed: Placed) => boolean;
+  said: (hit: Hit) => Pick<DesignCommentRequest, 'element' | 'component' | 'variant' | 'style'>;
+}
+
 export interface Looked {
+  /** A Stylesheet page is on the stage, with `screen` and `state` saying only where from. */
+  page?: OnPage | undefined;
   /** The component on the stage: the comments are its own, and `screen` and `state` say where its
       drawing takes its content from. */
-  component?: { name: string; variant: string } | undefined;
+  component?: Component | undefined;
   screen: ScreenDef;
   state: StateDef;
   run: boolean;
@@ -69,18 +84,20 @@ const onState = ({ comment, spot }: Placed, screen: string, state: string) =>
 interface Shown {
   screen: string;
   state: string;
-  component: string | undefined;
+  page: OnPage | undefined;
+  /** The components on the stage. */
+  components: string[] | undefined;
 }
 
-/** The component's comments, or else those of screens; and of the components that are gone. */
-function commentsFor(all: Placed[], { screen, state, component }: Shown) {
-  if (component !== undefined) {
-    const own = all.filter((p) => p.comment.component === component);
-    return { own, here: own, said: [], all: [] };
-  }
-  const screens = all.filter((p) => p.comment.component === undefined);
+/** The page's or the component's comments, or else those of screens; `all` has those of what is
+    gone. */
+function commentsFor(all: Placed[], { screen, state, page, components }: Shown) {
+  const alone = page
+    ? all.filter(page.holds)
+    : components && all.filter((p) => components.includes(p.comment.component ?? ''));
+  if (alone) return { here: alone.filter((p) => p.lacks !== 'screen'), said: [], all };
+  const screens = all.filter((p) => onAScreen(p.comment));
   return {
-    own: screens,
     here: screens.filter((p) => p.lacks !== 'screen' && p.spot.screen === screen),
     said: screens.filter((p) => onState(p, screen, state)),
     all,
@@ -109,11 +126,21 @@ function useComments(workspace: ReadyWorkspace, at: Shown, enabled: boolean) {
   };
 }
 
-type Comments = ReturnType<typeof useComments>;
+export type Comments = ReturnType<typeof useComments>;
 
 /** What the Comments tab counts: this screen's comments that are not resolved. */
 export const unresolvedHere = ({ mine, earlier }: Pick<Comments, 'mine' | 'earlier'>) =>
   [...mine, ...earlier].filter((p) => !isResolved(p)).length;
+
+/** On a sheet, choosing a comment goes to its own component. */
+const goingTo = ({ sheet }: Component, { component }: Placed['comment']): Change =>
+  sheet && component !== undefined ? { component } : {};
+
+/** What choosing a comment changes where no screen is on the stage; undefined on a screen. */
+function aloneOn({ page, component }: Looked, { comment, lacks }: Pick<Placed, 'comment' | 'lacks'>, panel: Panel) {
+  if (page) return { panel: lacks === 'screen' ? 'gone' : panel };
+  return component && { panel, ...goingTo(component, comment) };
+}
 
 /** The selected comment lives in the link; choosing one shows its state, on its screen. */
 function useSelected(project: string, at: Looked, host: Host | undefined) {
@@ -121,7 +148,8 @@ function useSelected(project: string, at: Looked, host: Host | undefined) {
   const [search] = useSearchParams();
   const navigate = useNavigate();
   const select = ({ comment, spot, lacks }: Placed, panel: Panel = 'comments', also: Change = {}) => {
-    if (at.component) return change({ ...also, comment: comment.id, panel });
+    const alone = aloneOn(at, { comment, lacks }, panel);
+    if (alone) return change({ ...also, comment: comment.id, ...alone });
     const next: Change = {
       ...also,
       comment: comment.id,
@@ -186,66 +214,6 @@ function useDraft(screen: string, { run, inspect }: Pick<Looked, 'run' | 'inspec
 
 const LEFT_PLAY: Change = { run: undefined, back: undefined };
 
-const NOT_LOADING = 'This state does not load, so it cannot be approved.';
-
-/** Why the version on view takes no approval at all: a draft, or an older one. */
-function closedTo({ answer, version, older }: ReadyWorkspace): string | undefined {
-  const draft = undecidable(answer.versions, version);
-  if (draft) return draft;
-  return older ? `${versionLabel(answer.versions, version)} is read only.` : undefined;
-}
-
-/** Why the state cannot be approved here: the version, or a state that does not load. */
-function whyNot(workspace: ReadyWorkspace, at: Looked): string | undefined {
-  const closed = closedTo(workspace);
-  if (closed) return closed;
-  const { coverage } = workspace;
-  const drawn = coverage.results.get(comboKey(at.screen.id, at.state.id, at.look.profile.id));
-  return drawn?.ok === false ? NOT_LOADING : undefined;
-}
-
-/** Approving the state on view at the version on screen: only a named version takes it, and the
-    state's open comments are asked about first. */
-function useApproval(workspace: ReadyWorkspace, at: Looked, shown: Comments) {
-  const { design, project, direction } = workspace;
-  const screen = at.screen.id;
-  const state = at.state.id;
-  const viewer = useReadOnly();
-  // A used or closed direction is read, never written.
-  const readOnly = viewer || (direction !== undefined && direction.state !== 'open');
-  const writes = useReviewWrites(project, direction?.id);
-  const why = whyNot(workspace, at);
-  const [asking, setAsking] = useState(false);
-  const open = shown.said.filter((p) => isUnfixed(p.comment)).length;
-  const approved = shown.status === 'approved' && shown.decision?.version === design.versionId;
-
-  const save = () => {
-    setAsking(false);
-    writes.decide.mutate({ screen, state, request: { decision: 'approved', version: design.versionId, state } });
-  };
-  /** Withdraws the approval, whichever version it was made at. */
-  const undo = () => !readOnly && !writes.saving && writes.decide.mutate({ screen, state, request: null });
-  const approve = () => {
-    // A direction takes no decision: it is used or it is not.
-    if (direction || readOnly || why || writes.saving) return;
-    if (approved) return undo();
-    if (open > 0) setAsking(true);
-    else save();
-  };
-
-  const confirm = { open: asking ? open : 0, save, cancel: () => setAsking(false) };
-  return {
-    readOnly,
-    writes,
-    why,
-    closed: direction ? undefined : closedTo(workspace),
-    approved,
-    approve,
-    undo,
-    confirm,
-  };
-}
-
 /** How the screen on view was drawn, kept with a comment on it. */
 const seenAt = ({ look }: Looked) => ({
   skin: look.skin.id,
@@ -254,9 +222,13 @@ const seenAt = ({ look }: Looked) => ({
   browser: thisBrowser,
 });
 
-/** What a new comment says of the component it is on. */
-const onComponentSaid = ({ component }: Looked) =>
-  component && { component: component.name, ...(component.variant !== '' && { variant: component.variant }) };
+/** What a new comment says of the component it is on: the one whose file it is pinned in. */
+function onComponentSaid({ component }: Looked, file: string) {
+  if (!component) return undefined;
+  const name = /^components\/(.+)\.html$/.exec(file)?.[1] ?? component.name;
+  const variant = name === component.name ? component.variant : '';
+  return { component: name, ...(variant !== '' && { variant }) };
+}
 
 /** The new comment as it is sent: where it is pinned, what was on view and the move it is about. */
 function requestOf(version: string, at: Looked, { hit, move }: { hit: Hit; move?: Move | undefined }, text: string) {
@@ -264,8 +236,10 @@ function requestOf(version: string, at: Looked, { hit, move }: { hit: Hit; move?
     screen: at.screen.id,
     state: at.state.id,
     version,
-    ...onComponentSaid(at),
-    element: { file: hit.file, id: hit.id, fx: hit.fx, fy: hit.fy },
+    ...(at.page?.said(hit) ?? {
+      ...onComponentSaid(at, hit.file),
+      element: { file: hit.file, id: hit.id, fx: hit.fx, fy: hit.fy },
+    }),
     look: seenAt(at),
     text,
     ...(move && { move }),
@@ -274,23 +248,32 @@ function requestOf(version: string, at: Looked, { hit, move }: { hit: Hit; move?
 
 const ON_SCREEN: readonly Panel[] = ['comments', 'checks', 'gone', 'none'];
 const ON_COMPONENT: readonly Panel[] = ['uses', 'comments', 'gone', 'none'];
+const ON_PAGE: readonly Panel[] = ['comments', 'gone', 'none'];
+
+/** What is on the stage, which says which panels there are. */
+type On = 'screen' | 'component' | 'page';
+
+function panelsOn(on: On, comparing: boolean): readonly Panel[] {
+  if (on === 'component') return ON_COMPONENT;
+  if (on === 'page') return ON_PAGE;
+  return comparing ? [...ON_SCREEN, 'changes'] : ON_SCREEN;
+}
 
 /** The panel the link names. Else a screen's comments, its changes while it is compared with an
     earlier version, and a component's uses unless the link names one of its comments. */
-function panelOf(params: URLSearchParams, component: boolean): Panel {
+function panelOf(params: URLSearchParams, on: On): Panel {
   const comparing = params.has('against');
-  const listed: readonly Panel[] = component ? ON_COMPONENT : comparing ? [...ON_SCREEN, 'changes'] : ON_SCREEN;
-  const found = listed.find((p) => p === params.get('panel'));
+  const found = panelsOn(on, comparing).find((p) => p === params.get('panel'));
   if (found) return found;
-  if (component && !params.has('comment')) return 'uses';
-  return comparing ? 'changes' : 'comments';
+  if (on === 'component' && !params.has('comment')) return 'uses';
+  return on === 'screen' && comparing ? 'changes' : 'comments';
 }
 
 /** The panel and the finding chosen in it, both in the link. Asking for a panel's list ends
     Inspect, which has the panel while it is on. */
-function usePanel(component: boolean) {
+function usePanel(on: On) {
   const [params, change] = useQueryChange();
-  const panel = panelOf(params, component);
+  const panel = panelOf(params, on);
   return {
     panel,
     setPanel: (next: Panel) => change(next === 'none' ? { panel: next } : { panel: next, inspect: undefined }),
@@ -299,21 +282,30 @@ function usePanel(component: boolean) {
   };
 }
 
+/** The components whose comments are on view, and what a draft belongs to: the page, whichever of a
+    sheet's components it is pinned to. */
+function stagedFor({ component, page, screen }: Looked) {
+  if (page) return { components: undefined, drafts: page.key, on: 'page' as const };
+  if (!component) return { components: undefined, drafts: screen.id, on: 'screen' as const };
+  const { name, sheet } = component;
+  return { components: sheet?.names ?? [name], drafts: `components/${sheet?.key ?? name}`, on: 'component' as const };
+}
+
 export function useReviewing(workspace: ReadyWorkspace, at: Looked, host?: Host, enabled = true) {
   const { project, design } = workspace;
   const screen = at.screen.id;
-  const component = at.component?.name;
-  const comments = useComments(workspace, { screen, state: at.state.id, component }, enabled);
+  const { components, drafts, on } = stagedFor(at);
+  const comments = useComments(workspace, { screen, state: at.state.id, page: at.page, components }, enabled);
   const pinned = useResolvedPin();
   const { selected, select } = useSelected(project, at, host);
-  const writing = useDraft(component === undefined ? screen : `components/${component}`, at);
+  const writing = useDraft(drafts, at);
   /** A comment being written on a paused move of Play: the page takes it as in Comment. */
   const composing = at.run && writing.draft !== undefined;
   // In Run the page is live, and in Inspect a press is Inspect's: neither shows pins.
   const bare = (at.run && !composing) || at.inspect === true;
   const approval = useApproval(workspace, at, comments);
   const { readOnly, writes } = approval;
-  const own = usePanel(at.component !== undefined);
+  const own = usePanel(on);
   const shown = host ? { ...own, panel: host.panel, setPanel: host.setPanel } : own;
 
   const close = () => {

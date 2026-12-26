@@ -176,7 +176,12 @@ function Nothing(props: { reviewing: Reviewing; all: number; said: boolean; on: 
   );
 }
 
-function List(props: PanelProps & { said: boolean; component: boolean }) {
+/** What is on the stage when it is not a screen. */
+type Alone = boolean | 'sheet' | 'page';
+
+const CALLED = { sheet: 'sheet', page: 'page' } as const;
+
+function List(props: PanelProps & { said: boolean; component: Alone }) {
   const { reviewing, said, component } = props;
   if (reviewing.failed)
     return (
@@ -197,7 +202,12 @@ function List(props: PanelProps & { said: boolean; component: boolean }) {
     <>
       {open.length > 0 && <Items {...props} list={open} />}
       {open.length + earlier.length === 0 && (
-        <Nothing reviewing={reviewing} all={resolved.length} said={said} on={component ? 'component' : 'screen'} />
+        <Nothing
+          reviewing={reviewing}
+          all={resolved.length}
+          said={said}
+          on={typeof component === 'string' ? CALLED[component] : component ? 'component' : 'screen'}
+        />
       )}
       <Earlier {...props} list={earlier} />
       <ResolvedFold ids={resolved.map(({ placed }) => placed.comment.id)} selected={reviewing.selected}>
@@ -218,8 +228,8 @@ export function DesignComments(
     tabs?: ReactNode;
     /** Comparing variants: whose comments these are, and of which screen. */
     variant?: { name: string; screen: string; alone: boolean } | undefined;
-    /** A component is on the stage: it has no status and takes no approval. */
-    component?: boolean;
+    /** A component or a Stylesheet page is on the stage: it has no status and takes no approval. */
+    component?: Alone;
   },
 ) {
   const { workspace, reviewing, tabs, variant, component = false } = props;

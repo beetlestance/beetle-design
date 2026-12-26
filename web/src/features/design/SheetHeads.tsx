@@ -1,0 +1,75 @@
+/* The headings over a sheet's components, and the way to the one the link names. */
+import { useEffect, useRef, type Ref, type RefObject } from 'react';
+import { anchorKey, type Rect } from '../../../frame/protocol.js';
+import { labelOf, onPage, rootOfKind, sectionOf, type Group, type Staged } from './componentBoard.js';
+import { titleOf } from './model.js';
+
+/** The foot of the stage, under the bar. */
+const BAR = 76;
+
+/** Whether a heading is where it can be read. */
+function seen(head: Element): boolean {
+  const stage = head.closest('.dz-stage')?.getBoundingClientRect();
+  const at = head.getBoundingClientRect();
+  return !!stage && at.top >= stage.top && at.bottom <= stage.bottom - BAR;
+}
+
+/** Brings a component's heading into view once the sheet is drawn, and again when the link names
+    another; `name` is undefined off a sheet. */
+export function useScrollTo(name: string | undefined, drawn: boolean): RefObject<HTMLDivElement | null> {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (name === undefined || !drawn) return undefined;
+    // After the headings have their places.
+    const soon = requestAnimationFrame(() => {
+      const head = ref.current?.querySelector(`[data-component="${CSS.escape(name)}"]`);
+      if (head && !seen(head)) head.scrollIntoView?.({ block: 'start' });
+    });
+    return () => cancelAnimationFrame(soon);
+  }, [name, drawn]);
+  return ref;
+}
+
+/** Whether nothing of a drawn kind takes any room; false until the frame has said where it is. */
+function blank(rects: Record<string, Rect[]>, k: number): boolean {
+  const root = rects[anchorKey(rootOfKind(k))];
+  if (!root) return false;
+  const prefix = anchorKey(onPage(k, ''));
+  const parts = Object.entries(rects).flatMap(([key, found]) => (key.startsWith(prefix) ? found : []));
+  return ![...root, ...parts].some((r) => r.w > 0 && r.h > 0);
+}
+
+/** What a heading says after the name: that the component, or a kind of it, shows nothing. */
+function saidOf(staged: Staged, rects: Record<string, Rect[]>, { from, count }: Group): string {
+  if (count === 0) return ' · does not load';
+  const kinds = Array.from({ length: count }, (_, i) => from + i);
+  const empty = kinds.filter((k) => blank(rects, k));
+  if (empty.length === 0) return '';
+  if (empty.length === count) return ' · draws nothing';
+  return ` · ${empty.map((k) => labelOf(staged, k)).join(', ')} ${empty.length === 1 ? 'draws' : 'draw'} nothing`;
+}
+
+export function SheetHeads(props: {
+  staged: Staged;
+  rects: Record<string, Rect[]>;
+  scale: number;
+  ref: Ref<HTMLDivElement>;
+}) {
+  const { staged, rects, scale, ref } = props;
+  if (staged.sheet === undefined) return null;
+  return (
+    <div className="cp-heads" ref={ref}>
+      {staged.groups.map((group, n) => {
+        const { name } = group;
+        const at = rects[anchorKey(sectionOf(n))]?.[0];
+        if (!at) return null;
+        return (
+          <h2 key={name} data-component={name} style={{ left: at.x * scale, top: at.y * scale }}>
+            {titleOf(name)}
+            {saidOf(staged, rects, group)}
+          </h2>
+        );
+      })}
+    </div>
+  );
+}

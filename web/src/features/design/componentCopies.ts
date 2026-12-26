@@ -1,7 +1,8 @@
 /* Markup of a screen that copies a component by hand. Said only where it is certain: the same
    elements with the same classes in the same order as the component's template, a template that is
    more than one plain box, and no second component it could be. */
-import { listedComponents, templateRoot } from './componentUses.js';
+import { templateRoot } from './componentUses.js';
+import { listedComponents } from './stylesheet/pages.js';
 import { parseMarkup } from './markup.js';
 import type { Design } from './model.js';
 
