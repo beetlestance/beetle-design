@@ -107,6 +107,14 @@ function Panel(props: { workspace: ReadyWorkspace; reviewing: Reviewing; element
   );
 }
 
+/** The top bar's menu, of components in place of screens. */
+const choicesOf = ({ design }: ReadyWorkspace, current: string, onPick: (id: string) => void) => ({
+  heading: 'Components',
+  current,
+  list: Object.keys(design.components).map((id) => ({ id, title: titleOf(id) })),
+  onPick,
+});
+
 function Shown(props: Props & { uses: ComponentUses }) {
   const { workspace, screen, name, uses } = props;
   const [, change] = useQueryChange();
@@ -133,12 +141,7 @@ function Shown(props: Props & { uses: ComponentUses }) {
       <DesignTop
         workspace={workspace}
         view="review"
-        screens={{
-          heading: 'Components',
-          current: name,
-          list: Object.keys(workspace.design.components).map((id) => ({ id, title: titleOf(id) })),
-          onPick: (id) => change(toComponent(id)),
-        }}
+        screens={choicesOf(workspace, name, (id) => change(toComponent(id)))}
         at={{ key: `${screen.id}/${state.id}`, skin: look.skin.id, viewport: look.viewport.id }}
       >
         <TalkButtons

@@ -10,7 +10,7 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
   search it, or sort by name or use. A component picked stands alone on the page, live, in each kind
   the screens use.
 - Comment on a component once, instead of on each screen that uses it. Such a comment has
-  `component` (and `variant`, the kind looked at), counts on no screen's status, and agents see it in
+  `component` (and `variant`, the kind looked at), counts on no screen's status, takes no `move`, and agents see it in
   the review, over MCP, in the CLI and in a handoff. No database migration. An earlier release
   reads it as a comment on the screen its content came from.
 - Inspect names the component a part comes from, lists the screens that use it, and outlines its

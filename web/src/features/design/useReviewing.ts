@@ -255,6 +255,20 @@ const seenAt = ({ look }: Looked) => ({
 const onComponentSaid = ({ component }: Looked) =>
   component && { component: component.name, ...(component.variant !== '' && { variant: component.variant }) };
 
+/** The new comment as it is sent: where it is pinned, what was on view and the move it is about. */
+function requestOf(version: string, at: Looked, { hit, move }: { hit: Hit; move?: Move | undefined }, text: string) {
+  return {
+    screen: at.screen.id,
+    state: at.state.id,
+    version,
+    ...onComponentSaid(at),
+    element: { file: hit.file, id: hit.id, fx: hit.fx, fy: hit.fy },
+    look: seenAt(at),
+    text,
+    ...(move && { move }),
+  };
+}
+
 /** The panel and the finding chosen in it, both in the link. Asking for a panel's list ends
     Inspect, which has the panel while it is on. */
 function usePanel() {
@@ -315,16 +329,7 @@ export function useReviewing(workspace: ReadyWorkspace, at: Looked, host?: Host,
     const { hit, move } = writing.draft ?? {};
     if (!hit) return;
     try {
-      const comment = await writes.add.mutateAsync({
-        screen,
-        state: at.state.id,
-        version: design.versionId,
-        ...onComponentSaid(at),
-        element: { file: hit.file, id: hit.id, fx: hit.fx, fy: hit.fy },
-        look: seenAt(at),
-        text,
-        ...(move && { move }),
-      });
+      const comment = await writes.add.mutateAsync(requestOf(design.versionId, at, { hit, move }, text));
       writing.close();
       // Sent from Play, the comment is read in Comment.
       select(placedIn(design, comment), shown.panel === 'none' ? 'none' : 'comments', at.run ? LEFT_PLAY : {});

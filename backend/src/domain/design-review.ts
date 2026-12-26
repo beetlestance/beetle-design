@@ -69,13 +69,17 @@ export function anchorProblems(files: ReadonlyMap<string, string>, comment: Spot
   return problems;
 }
 
+const NO_MOVE_ON_COMPONENT =
+  'a comment on a component takes no move: a move is between screens, so send one of the two';
+
 /** Why a comment cannot keep the move it says: each end is a screen and state of the version, the
     comment is on the screen arrived at, and the motion is one of the design's. */
 export function moveProblems(
   files: ReadonlyMap<string, string>,
-  { screen, move }: Pick<DesignComment, 'screen' | 'move'>,
+  { screen, move, component }: Pick<DesignComment, 'screen' | 'move' | 'component'>,
 ): DesignProblem[] {
   if (!move) return [];
+  if (component !== undefined) return [{ path: '/', message: NO_MOVE_ON_COMPONENT }];
   const problems: DesignProblem[] = [];
   const say = (path: string, message: string) => problems.push({ path, message });
   for (const at of [move.from, move.to])

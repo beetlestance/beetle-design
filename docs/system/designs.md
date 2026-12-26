@@ -557,7 +557,8 @@ A comment with `component` (a name) is said once, of the component, wherever it 
 `element.file` is `components/<component>.html`, and `variant`, only beside it, says which kind was
 looked at: the properties that tell it apart, such as `kind=quiet`. `screen` and `state` are still
 required, and say only where the drawing it was made on took its content from (for a component
-nothing uses, the entry screen). It counts on no screen or state, so it changes no status and ends
+nothing uses, the entry screen). It takes no `move`, which is between screens: a request with both is
+refused. It counts on no screen or state, so it changes no status and ends
 no approval. `?screen=` gives it with each screen that draws the component. `gone` names it when the
 component's file no longer has the element (`missing: "element"`). A handoff lists it when an
 included screen places the component. Nothing is migrated: rows hold the comment as JSON. A release
