@@ -38,6 +38,50 @@ function open(el: HTMLElement) {
   for (const child of el.children) if (child instanceof HTMLElement && !child.hidden) open(child);
 }
 
+type Rgba = [red: number, green: number, blue: number, alpha: number];
+
+let probe: CanvasRenderingContext2D | null | undefined;
+
+/** A computed colour, however it is written; see-through where it cannot be told. */
+function rgbaOf(colour: string): Rgba {
+  probe ??= document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+  if (!probe) return [0, 0, 0, 0];
+  probe.clearRect(0, 0, 1, 1);
+  probe.fillStyle = 'transparent';
+  probe.fillStyle = colour;
+  probe.fillRect(0, 0, 1, 1);
+  const [r = 0, g = 0, b = 0, a = 0] = probe.getImageData(0, 0, 1, 1).data;
+  return [r, g, b, a / 255];
+}
+
+const linear = (part: number) => (part <= 10 ? part / 3294.6 : ((part / 255 + 0.055) / 1.055) ** 2.4);
+const light = ([r, g, b]: Rgba) => 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b);
+
+/** WCAG's contrast of two colours. */
+function contrast(one: Rgba, other: Rgba) {
+  const [low = 0, high = 0] = [light(one), light(other)].sort((a, b) => a - b);
+  return (high + 0.05) / (low + 0.05);
+}
+
+/** A kind made to stand on another ground, such as white text for a dark stage, is all but unseen on
+    the page's: it gets the page's ink behind it. One with a ground of its own is left as it is. */
+function back(cell: HTMLElement, el: HTMLElement) {
+  cell.style.removeProperty('background');
+  const own = getComputedStyle(el);
+  if (own.backgroundImage !== 'none' || rgbaOf(own.backgroundColor)[3] >= 0.5) return;
+  const text = rgbaOf(own.color);
+  const page = getComputedStyle(document.body);
+  const behind = [page, getComputedStyle(document.documentElement)]
+    .map((style) => rgbaOf(style.backgroundColor))
+    .find((colour) => colour[3] > 0);
+  if (text[3] < 0.5 || contrast(text, behind ?? [255, 255, 255, 1]) >= 1.5) return;
+  const ink = page.color;
+  if (contrast(text, rgbaOf(ink)) < 3) return;
+  // Behind the drawing only: the kind's name under it stays on the page.
+  const where = `0 ${el.offsetTop}px / 100% ${el.offsetHeight}px no-repeat`;
+  cell.style.background = `linear-gradient(${ink}, ${ink}) ${where}`;
+}
+
 export function showCells(root: ParentNode) {
   // A cell is a column, where a `flex` written for a row (`flex: 1`) would flatten the drawing.
   for (const el of root.querySelectorAll<HTMLElement>('[data-bd-held] > :first-child')) set(el, { flex: 'none' });
@@ -49,4 +93,7 @@ export function showCells(root: ParentNode) {
     for (const inner of el.querySelectorAll<HTMLElement>('*'))
       if (getComputedStyle(inner).position === 'fixed') settle(inner);
   }
+  // Once each drawing is where it stays.
+  for (const cell of root.querySelectorAll<HTMLElement>('[data-bd-held]'))
+    if (cell.firstElementChild instanceof HTMLElement) back(cell, cell.firstElementChild);
 }
