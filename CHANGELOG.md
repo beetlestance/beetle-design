@@ -3,7 +3,7 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
-## Unreleased
+## 0.47.0
 
 - A design can be a prototype: `data-go="screen"`, `"screen.state"` or `"back"` on an element goes there
   in Play, and `data-move="name"` (or `"move"` in `design.json`) moves between the screens by a motion.
