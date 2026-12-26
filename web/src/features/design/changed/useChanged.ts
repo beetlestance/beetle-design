@@ -64,7 +64,7 @@ function approvedEarlier({ design, answer, version, direction }: Workspace, revi
 }
 
 type Earlier = ReturnType<typeof approvedEarlier>;
-type Pair = [string, Set<string> | null];
+type Pair = [string, Earlier | null];
 
 /** Keep the last named version for Changed and work through older approvals one version at a time. */
 function nextPairs(previous: string | undefined, earlier: Earlier, done: History, viewed: string | undefined) {
@@ -76,7 +76,7 @@ function nextPairs(previous: string | undefined, earlier: Earlier, done: History
       done.answers.get(d.screen + '/' + d.state)?.version !== d.version,
   );
   const next = waiting.find((d) => d.screen === viewed) ?? waiting[0];
-  if (next) pairs.push([next.version, new Set(waiting.filter((d) => d.version === next.version).map((d) => d.screen))]);
+  if (next) pairs.push([next.version, waiting.filter((d) => d.version === next.version)]);
   return pairs;
 }
 
@@ -99,22 +99,28 @@ function usePlans(workspace: Workspace, pairs: Pair[]) {
       refetchInterval: retryRead,
     })),
   });
-  const changes = pairs.map(([, only], i) => differs[i]?.data?.screens.filter((s) => !only || only.has(s.screen)));
+  const changes = pairs.map(([, only], i) =>
+    differs[i]?.data?.screens.filter((s) => !only || only.some((d) => d.screen === s.screen)),
+  );
   const files = useQueries({
     queries: pairs.map(([id], i) => ({
       ...filesQuery(project, id),
       refetchInterval: retryRead,
-      enabled: Boolean(changes[i]?.length),
+      enabled: design?.versionId === version.id && Boolean(changes[i]?.length),
     })),
   });
   function build(
     screens: (typeof changes)[number],
     parsed: NonNullable<(typeof files)[number]['data']>['parsed'] | undefined,
+    only: Earlier | null,
   ) {
     if (!design || design.versionId !== version.id || !screens) return undefined;
     const before = parsed?.ok ? parsed.design : undefined;
     if (screens.length && !before) return undefined;
-    return planOf(design, before, screens);
+    // Only the previous named version needs every state. An older approval
+    // must not enqueue the rest of its screen for that historical version.
+    const places = only && new Set(only.map((d) => d.screen + '/' + d.state));
+    return planOf(design, before, screens, places);
   }
   const key = JSON.stringify([
     project,
@@ -122,7 +128,7 @@ function usePlans(workspace: Workspace, pairs: Pair[]) {
     version.id,
     ...pairs.map(([id, only], i) => [
       id,
-      only && [...only],
+      only,
       differs[i]?.dataUpdatedAt,
       files[i]?.dataUpdatedAt,
       differs[i]?.isError,
@@ -131,13 +137,13 @@ function usePlans(workspace: Workspace, pairs: Pair[]) {
   ]);
   return useMemo(() => {
     const failed = new Set<string>();
-    const plans = pairs.map(([against], i): [string, Plan | undefined] => {
+    const plans = pairs.map(([against, only], i): [string, Plan | undefined] => {
       const screens = changes[i];
       const read = files[i];
       if (!read) return [against, undefined];
       const parsed = read.data?.parsed;
       if (differs[i]?.isError || (screens?.length && (read.isError || parsed?.ok === false))) failed.add(against);
-      return [against, build(screens, parsed)];
+      return [against, build(screens, parsed, only)];
     });
     return { plans, failed };
   }, [key, design]);

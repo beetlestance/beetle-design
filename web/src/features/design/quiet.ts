@@ -15,14 +15,25 @@ for (const type of ['pointerdown', 'wheel', 'scroll', 'keydown'] as const)
   document.addEventListener(type, acted, { capture: true, passive: true });
 
 /** Resolves once the tab is looked at and the reader has been still for a moment, `still` ms. */
-export const quiet = (still: number = QUIET_MS) =>
-  new Promise<void>((done) => {
+export const quiet = (still: number = QUIET_MS, signal?: AbortSignal) =>
+  new Promise<void>((done, fail) => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const abort = () => {
+      clearTimeout(timer);
+      document.removeEventListener('visibilitychange', check);
+      fail(signal?.reason);
+    };
     const check = () => {
       if (document.visibilityState !== 'visible')
         return document.addEventListener('visibilitychange', check, { once: true });
       const left = last + still - performance.now();
-      if (left > 0) setTimeout(check, left);
-      else done();
+      if (left > 0) timer = setTimeout(check, left);
+      else {
+        signal?.removeEventListener('abort', abort);
+        done();
+      }
     };
+    if (signal?.aborted) return abort();
+    signal?.addEventListener('abort', abort, { once: true });
     check();
   });

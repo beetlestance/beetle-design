@@ -91,13 +91,13 @@ function ruleOf(css: string, { start, brace, close, end }: Span): Written {
 }
 
 /** The top rules of a style sheet, as written; together they are the whole of it. */
-function written(css: string): Written[] {
-  const out: Written[] = [];
+function* written(css: string): Generator<Written> {
   const open: string[] = [];
   let [start, brace] = [0, -1];
   const cut = (end: number, close: number) => {
-    out.push(ruleOf(css, { start, brace, close, end }));
+    const rule = ruleOf(css, { start, brace, close, end });
     [start, brace] = [end, -1];
+    return rule;
   };
   for (const { 0: token, index } of css.matchAll(TOKEN)) {
     const top = open.length === 0;
@@ -105,10 +105,9 @@ function written(css: string): Written[] {
     if (top && token === '{') brace = index;
     // A rule ends with its block, or an at-rule with its `;`.
     const statement = top && token === ';' && isAtRule(css.slice(start, index));
-    if ((closed && brace >= 0) || statement) cut(index + 1, index);
+    if ((closed && brace >= 0) || statement) yield cut(index + 1, index);
   }
-  if (start < css.length) cut(css.length, css.length);
-  return out;
+  if (start < css.length) yield cut(css.length, css.length);
 }
 
 /** A rule's selectors when it is one that only they can bring into play; else undefined. */
@@ -124,7 +123,7 @@ const GROUP = /^\s*@(media|supports|container|layer)\b/i;
 type Kept = string | { selectors: string[]; text: string } | { head: string; rules: Kept[]; end: string };
 
 function sorted(css: string): Kept[] {
-  return written(css).map(({ text, block }): Kept => {
+  return Array.from(written(css), ({ text, block }): Kept => {
     if (!block) return text;
     if (GROUP.test(block.prelude.replace(BLANK, '')))
       return { head: `${block.prelude}{`, rules: sorted(block.inner), end: block.end };

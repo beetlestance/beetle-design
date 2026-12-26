@@ -109,12 +109,13 @@ function give(pool: Pool, { cell, spec }: Wanting, keep: ReadonlySet<Element>, m
 }
 
 function wanting(pool: Pool, view: DOMRect, boxes: Map<Element, DOMRect>): Wanting[] {
+  const direction = pool.speed.direction();
   return [...pool.near]
     .flatMap((cell) => {
       const spec = pool.cells.get(cell);
       const box = cell.getBoundingClientRect();
       boxes.set(cell, box);
-      return spec ? [{ cell, spec, order: orderOf(view, box) }] : [];
+      return spec ? [{ cell, spec, order: orderOf(view, box, direction) }] : [];
     })
     .sort((a, b) => a.order - b.order);
 }

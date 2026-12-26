@@ -5,6 +5,7 @@ import { lookKey, WANTED_MAX, type Condition, type LookFinding } from '../../../
 import { drawingOf, type Design, type ScreenDef, type StateDef } from '../model.js';
 import { blame, longestFit, type Shows } from './attribute.js';
 import { worstFirst } from './findings.js';
+import { borrow } from '../background.js';
 import { Bench } from './bench.js';
 import type { Fixture } from './fixture.js';
 import { findingsOf, membersOf, representatives } from './group.js';
@@ -40,7 +41,9 @@ interface Going {
   design: Design;
   screen: ScreenDef;
   content: ScreenContent;
-  bench: Bench;
+  current?: { page: Bench; release: (broken?: boolean) => void };
+  signal: AbortSignal;
+  readonly bench: Bench;
   control: Control;
   places: Place[];
   /** By state and place: what the page as designed has, so what is not news. */
@@ -62,6 +65,11 @@ async function draw(going: Going, state: StateDef, place: Place, fixture?: Fixtu
   const drawing = drawingOf(design, { screen, state, profile: profileOf(screen), skin, fixture });
   if (!drawing.ok) return drawing.reason;
   const conditions: Condition[] = place.conditions;
+  // Keep look, explanation and rectangles on the same page. Yield it before
+  // the next fixture so even a one-slot browser can run the selected check.
+  going.current?.release();
+  going.current = await borrow('break', Bench, going.signal);
+  going.signal.throwIfAborted();
   return going.bench.load({ ...drawing.payload, conditions }, place);
 }
 
@@ -319,11 +327,15 @@ export async function runScreen(
   content: ScreenContent,
   control: Control,
 ): Promise<void> {
+  const abort = new AbortController();
+  control.onStop(() => abort.abort());
   const places = placesOf(design);
-  const bench = new Bench();
-  control.onStop(() => bench.close());
   const going: Going = {
-    ...{ design, screen, content, bench, control, places },
+    ...{ design, screen, content, control, places, signal: abort.signal },
+    get bench(): Bench {
+      if (!this.current) throw new Stopped();
+      return this.current.page;
+    },
     ...{ before: new Map(), seen: new Map(), looks: new Map(), shown: new Set() },
   };
   control.update({ state: 'running', fields: content.fields.length, unknown: unknownIn(content.fields) });
@@ -338,8 +350,9 @@ export async function runScreen(
     const unseen = content.fields.filter((f) => !going.shown.has(f.name) && !broken.has(f.name)).map((f) => f.name);
     control.update({ done: content.fields.length, findings, unseen, held: heldOf(content, broken, unseen) });
   } catch (error) {
+    going.current?.release(true);
     if (!(error instanceof Stopped)) throw error;
   } finally {
-    bench.close();
+    going.current?.release();
   }
 }

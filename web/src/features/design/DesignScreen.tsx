@@ -215,7 +215,7 @@ function Compared({ workspace, children }: { workspace: Workspace; children: Rea
 function Design({ project, view }: { project: string; view: View }) {
   const { workspace, design, files } = useWorkspace(project);
   const { both } = useSides();
-  useBreakEnds();
+  useBreakEnds(workspace?.design);
   const error = design.error ?? files.error;
   const signIn = signInCode(error);
   if (signIn)

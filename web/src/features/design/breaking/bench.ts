@@ -12,6 +12,8 @@ import {
   type ToFrame,
   type Wanted,
 } from '../../../../frame/protocol.js';
+import { count } from '../background.js';
+import { quiet } from '../quiet.js';
 import { FRAMES } from '../frames.js';
 import { sharing } from '../sharing.js';
 
@@ -24,18 +26,6 @@ export interface Size {
   height: number;
 }
 
-/** A tab in the background lays out late: it waits until it is looked at. */
-const seen = () =>
-  new Promise<void>((done) => {
-    const check = () => {
-      if (document.visibilityState !== 'visible') return;
-      document.removeEventListener('visibilitychange', check);
-      done();
-    };
-    document.addEventListener('visibilitychange', check);
-    check();
-  });
-
 export class Bench {
   private readonly box = document.createElement('div');
   private readonly frame = document.createElement('iframe');
@@ -43,6 +33,7 @@ export class Bench {
   private key = 0;
   private width = 0;
   private closed = false;
+  private controller = new AbortController();
   private readonly loads = sharing((message) => this.post(message));
   private waiting: { hear: (message: FromFrame) => void; fail: (error: Error) => void } | undefined;
 
@@ -52,7 +43,7 @@ export class Bench {
     this.box.setAttribute('aria-hidden', 'true');
     this.frame.className = 'dz-iframe is-inert';
     this.frame.setAttribute('sandbox', 'allow-scripts');
-    this.frame.title = 'Break UI';
+    this.frame.title = 'Design checks';
     this.frame.tabIndex = -1;
     this.size({ width: 1280, height: 800 });
     // Set once, before it is on the page: a frame loaded twice may be left without a size.
@@ -124,13 +115,14 @@ export class Bench {
   /** Draws a page at a size; the reason it does not load, or null. */
   async load(payload: Omit<LoadPayload, 'key'>, size: Size): Promise<string | null> {
     await this.ready;
-    await seen();
+    await quiet(undefined, this.controller.signal);
     this.open();
     this.size(size);
     this.key += 1;
     const drawn = this.answer('result', ANSWER_MS, LATE);
     this.loads.load({ ...payload, key: this.key });
-    const { ok, reason } = await drawn;
+    const { ok, reason, ms } = await drawn;
+    count('check frame draw', ms);
     return ok ? null : (reason ?? 'no reason given');
   }
 
@@ -142,6 +134,13 @@ export class Bench {
     const { reason } = answer as { reason: string | null };
     if (reason !== null) throw new Error(reason);
     return answer;
+  }
+
+  async check(colourOnly: boolean) {
+    this.open();
+    const done = this.answer('checked', ANSWER_MS, LATE);
+    this.post({ bd: 1, type: 'check', key: this.key, width: this.width, colourOnly });
+    return done;
   }
 
   /** Everything Break UI finds on the page drawn. */
@@ -168,6 +167,7 @@ export class Bench {
 
   close() {
     this.closed = true;
+    this.controller.abort();
     this.waiting?.fail(new Error('Stopped.'));
     window.removeEventListener('message', this.heard);
     this.box.remove();

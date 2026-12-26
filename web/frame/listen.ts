@@ -8,8 +8,7 @@ import { applyConditions, clearConditions, refreshConditions } from './condition
 import { detailOf, partsShown, pointedAt } from './inspect.js';
 import { elementsShown, hitAt, rectsOf, reveal } from './marks.js';
 import { measure } from './measure.js';
-import { hashOf } from './hash.js';
-import { picturesReady, seen } from './seen.js';
+import { picturesReady, seenHash } from './seen.js';
 import {
   parseToFrame,
   type Explained,
@@ -254,7 +253,7 @@ async function looking({ key, width }: Extract<ToFrame, { type: 'see' }>) {
   try {
     await ready(width);
     await picturesReady();
-    say({ bd: 1, type: 'seen', key, hash: hashOf(seen()) });
+    say({ bd: 1, type: 'seen', key, hash: seenHash() });
   } catch {
     say({ bd: 1, type: 'seen', key, hash: null });
   }

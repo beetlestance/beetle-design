@@ -374,7 +374,7 @@ Break UI trims its in-memory run list to 200 entries when possible, keeping acti
   has answered for it. Until then the cell says "Drawn when scrolled to". Scrolling reuses spare
   frames. After 600 ms without scrolling the pool releases those outside the viewport. Up to
   eight frames draw at a time (two on a small machine or touch-only device), the middle of the
-  grid first. New frames appear on their first reply. Reused frames changing pictures wait two
+  grid first with a bias toward the scroll direction while moving. New frames appear on their first reply. Reused frames changing pictures wait two
   animation frames before showing the replacement. A single jump draws at once. Repeated
   movements faster than 2,500 px/s pause new drawings until scrolling slows.
   On larger machines, switching to Review or Checks suspends the Matrix for up to 2.5 seconds
@@ -478,8 +478,12 @@ Break UI trims its in-memory run list to 200 entries when possible, keeping acti
   add Break UI's findings to the checks'.
 - **Checks** (`/design/checks`): [the same list as the screenshots'](#the-checks-list). Each claimed
   combination is loaded once per version, one after another, in this browser, then checked. Loading
-  needs no frame: the app puts the page together as the runtime would (`reasonOf`, `frame/render.ts`),
-  expanding and binding it once for a screen and profile, then looking for what each state opens.
+  needs no frame. For plain screens a single on-demand worker streams markup through the parse5
+  tokenizer. It accepts a restricted set of ordinary elements with literal IDs and state gates.
+  Components, bindings, ambiguous syntax and worker errors use the normal DOM expansion and
+  binding path (`reasonOf`, `frame/render.ts`). Both paths index opening targets once, so the
+  expanded tree can be released before the other states are checked. The worker stops after five
+  seconds idle. A failed load prevents a visual check of that combination.
   The pass works in short batches and publishes its answers together, at most ten
   times a second, and a failure or the last answer at once (`useCoverage.tsx`); whether a
   combination loads is [kept](#kept-results), so a later visit draws nothing. A check's errors are errors, its warnings and notices
@@ -728,11 +732,27 @@ messages: a page opened from disk has no origin to name, so page and frame know 
 only its two scripts, by hash, and no request. `address.ts` reads and writes what is shown, `controls.ts` draws the lists, `bare.ts` the page
 alone. Its colours are tokens of its own (`page.css`), as it cannot load the app's.
 
+### Background rendering
+
+The design's comparison, Checks, Break UI and finding previews share up to two hidden frames
+per tab (`features/design/background.ts`). A small machine uses one. A long task lowers new
+admissions to one for two seconds where the browser reports long tasks. Visible Review and
+Matrix frames are separate. Waiting previews and Review checks have priority, followed by
+explicit runs and comparisons. Waiting work gains priority over time. Break UI yields its
+page between fixtures. A page is reused for the same runtime, discarded after a failure or
+cancellation and released after one second idle. A new draft cancels obsolete comparison
+draws and drops Break UI jobs whose screen inputs no longer match.
+
+In development, run `window.designBackgroundStats()` in the browser console. It returns
+aggregate counts and elapsed milliseconds, queue and slot occupancy, the peak number of
+hidden pages and the browser's JS heap estimate where available. Times can overlap and
+include waits. The heap estimate does not measure whole-process or sandbox memory.
+
 ### Checks
 
 The check page is the same runtime with the checks (`frame/check.ts`, `frame/checks/`) and
-axe-core (its licence notice kept in the page), so the 680 KB load only where checks run. Each worker uses a hidden
-frame, closed 10 s after nothing is left to check (`CheckRunner.tsx`). A combination can start as
+axe-core (its licence notice kept in the page), so the 680 KB load only where checks run. Each lane borrows a hidden
+frame for one combination (`CheckRunner.tsx`). A combination can start as
 soon as its own load succeeds and the reader has been still for 400 ms on Checks. A single
 combination in Review waits for one second so stepping through states stays responsive. Each frame draws a
 combination, waits for its width, ends its animations and answers
@@ -850,8 +870,8 @@ content to try, that of them all. The fields of a schema and a fixture are worke
 
 #### The run
 
-`run.ts`, one screen in one hidden check frame (`bench.ts`), in the first skin, two screens at once
-(one with fewer than 4 cores or 8 GB, or on a touch-only device; `workers.ts`). It waits while the
+`run.ts`, one screen in one hidden check frame (`bench.ts`), in the first skin, one screen at a time.
+The next fixture asks the shared scheduler for a page again. It waits while the
 tab is hidden, **Stop** keeps what was found, a screen that fails does not stop the others, and
 leaving the design ends it.
 
@@ -949,8 +969,15 @@ Storage failure falls back to memory. Missing or incompatible entries trigger dr
 The last version read is referenced weakly for file reuse. If only the parsed design
 remains, markup can still be shared. An unresolved reference triggers a full read.
 
-There is a frame for each side and size, and none is ever resized: a hidden frame learns of a resize
-only when the page around it is next rendered. Nothing in `seen.ts` may wait for a frame to be
+Each viewport borrows frames for the missing sides, waits for the requested width and fonts,
+and stops at the first difference. Historical approvals request only the states still pending.
+When no state parameter reaches the runtime, the screen hash, opening target and drawing
+coordinates allow sibling states to share a drawing. Saved verdicts retain their state names.
+Web Locks coordinate compatible draws across tabs where available. Sixteen additional slots
+hold one pair of short hashes each for recent results. Eviction or unavailable storage can
+cause redundant draws. The dependency index (`page.ts`) has an estimated 512 KiB budget and
+keeps names and placements for individual files. It follows the current component graph on
+each checkpoint. CSS source rules are consumed incrementally as they are tokenized. Nothing in `seen.ts` may wait for a frame to be
 painted (`requestAnimationFrame`, `image.decode()`): a hidden one never is.
 
 A page that does not answer, or whose pictures do not arrive, is neither changed nor the same: its

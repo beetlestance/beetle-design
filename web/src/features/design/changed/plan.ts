@@ -18,6 +18,7 @@ export interface Drawing {
 export interface Unit {
   /** `screen/state`. */
   place: string;
+  hashes: { before: string; after: string };
   from: { design: Design; screen: ScreenDef; state: StateDef };
   to: { design: Design; screen: ScreenDef; state: StateDef };
   profile: string;
@@ -77,6 +78,7 @@ function unitsOf(
   const moved = was.screen.id !== at.screen || was.state.id !== at.state ? { was: was.state.id } : {};
   return is.screen.profiles.flatMap((profile) =>
     to.file.skins.map((skin) => ({
+      hashes,
       place: `${at.screen}/${at.state}`,
       from: { design: from, ...was },
       to: { design: to, ...is },
@@ -122,12 +124,18 @@ function heldAgainst(pair: Pair, is: Side, entry: Differing): Unit[][] {
 }
 
 /** A screen that is there now and may differ from what it was. */
-function screenPlan(pair: Pair, entry: Differing, outright: Set<string>): ScreenPlan | undefined {
+function screenPlan(
+  pair: Pair,
+  entry: Differing,
+  outright: Set<string>,
+  places: ReadonlySet<string> | null,
+): ScreenPlan | undefined {
   const is = pair.to.screens.find((s) => s.id === entry.screen);
   if (!is) return undefined;
   const was = pair.from.screens.find((s) => s.id === entry.screen);
   const states: ScreenPlan['states'] = new Map();
   for (const state of is.states) {
+    if (places && !places.has(`${is.id}/${state.id}`)) continue;
     const against = heldAgainst(pair, { screen: is, state }, entry);
     if (against.length > 0) states.set(state.id, against);
     else outright.add(`${is.id}/${state.id}`);
@@ -141,11 +149,16 @@ function screenPlan(pair: Pair, entry: Differing, outright: Set<string>): Screen
 }
 
 /** `from` may be undefined: a version that cannot be read has no like of anything. */
-export function planOf(to: Design, from: Design | undefined, differing: readonly Differing[]): Plan {
+export function planOf(
+  to: Design,
+  from: Design | undefined,
+  differing: readonly Differing[],
+  places: ReadonlySet<string> | null = null,
+): Plan {
   const plan: Plan = { screens: new Map(), outright: new Set() };
   const pair = { from: from ?? { ...to, screens: [] }, to };
   for (const entry of differing) {
-    const found = screenPlan(pair, entry, plan.outright);
+    const found = screenPlan(pair, entry, plan.outright, places);
     if (found) plan.screens.set(entry.screen, found);
   }
   return plan;

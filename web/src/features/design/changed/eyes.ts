@@ -1,6 +1,7 @@
 /* One hidden live frame that draws a page and says what a reader gets of it (web/frame/seen.ts).
    It is not React's, as Break UI's page is not. */
 import { parseFromFrame, type FromFrame, type LoadPayload, type ToFrame } from '../../../../frame/protocol.js';
+import { count } from '../background.js';
 import { FRAMES } from '../frames.js';
 import { sharing } from '../sharing.js';
 
@@ -18,6 +19,7 @@ export class Eyes {
   private readonly ready: Promise<unknown>;
   private key = 0;
   private readonly loads = sharing((message) => this.post(message));
+  private cancel: (() => void) | undefined;
   private waiting: ((message: FromFrame) => void) | undefined;
 
   constructor() {
@@ -59,9 +61,14 @@ export class Eyes {
   private answer<T extends FromFrame['type']>(type: T, ms: number): Promise<Extract<FromFrame, { type: T }>> {
     return new Promise((done, fail) => {
       const timer = setTimeout(() => fail(new Error('The page did not answer.')), ms);
+      this.cancel = () => {
+        clearTimeout(timer);
+        fail(new Error('Stopped.'));
+      };
       this.waiting = (message) => {
         if (message.type !== type || ('key' in message && message.key !== this.key)) return;
         clearTimeout(timer);
+        this.cancel = undefined;
         this.waiting = undefined;
         done(message as Extract<FromFrame, { type: T }>);
       };
@@ -75,7 +82,8 @@ export class Eyes {
     this.key += 1;
     const drawn = this.answer('result', ANSWER_MS);
     this.loads.load({ ...payload, key: this.key, still: true });
-    const { ok, reason } = await drawn;
+    const { ok, reason, ms } = await drawn;
+    count('comparison frame draw', ms);
     return ok ? null : (reason ?? 'no reason given');
   }
 
@@ -90,6 +98,7 @@ export class Eyes {
   }
 
   close() {
+    this.cancel?.();
     window.removeEventListener('message', this.heard);
     this.box.remove();
   }

@@ -5,6 +5,11 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
 
 ## Unreleased
 
+- Review, Checks and Break UI share up to two hidden pages. A new draft cancels obsolete
+  drawings. Matrix gives visible cells in the scroll direction priority.
+- Coverage indexes opening targets once and can read simple screens in a background worker.
+  Tabs in the same browser can reuse recent comparison drawings.
+
 - Review skips drawings when a state’s inputs are unchanged and can reuse a previously
   rendered side of a comparison in the same browser.
 - Opening another version can reuse unchanged files already available in the tab.

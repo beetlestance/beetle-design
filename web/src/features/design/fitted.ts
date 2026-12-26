@@ -3,7 +3,6 @@
    components placed, the style rules that can apply and the schema's defaults for the keys bound.
    Made once for a version's screen, so the frames of one screen are given the same objects. */
 import type { LoadPayload } from '../../../frame/protocol.js';
-import { parseMarkup } from './markup.js';
 import { readPage } from './page.js';
 import { rulesFor } from './styles.js';
 
@@ -35,7 +34,7 @@ function defaultsFor(schema: Drawn['schema'], keys: ReadonlySet<string>): Drawn[
 
 function fit({ components, css, schema, screen }: Drawn): Fit {
   // As the runtime parses it: a `<template>` of the screen's own is not drawn.
-  const page = readPage(components, parseMarkup(screen), screen);
+  const page = readPage(components, screen, false);
   return {
     css: rulesFor(css, page),
     components: Object.fromEntries(Object.entries(components).filter(([name]) => page.used.has(name))),

@@ -5,13 +5,10 @@ import { thisBrowser } from '../../../app/browser.js';
 import { drawingOf } from '../model.js';
 import { quiet } from '../quiet.js';
 import { isKnown, keep, keptUnder } from '../results.js';
-import { workers } from '../workers.js';
-import { drawingKey, recalled, remember } from './fingerprints.js';
+import { background, count, yieldWork } from '../background.js';
+import { coordinated, drawingKey, recalled, remember } from './fingerprints.js';
 import { Eyes } from './eyes.js';
 import type { Drawing, Plan, Unit } from './plan.js';
-
-/** The frames are closed once there has been nothing to draw for this long. */
-const IDLE_MS = 10_000;
 
 /** After this many states in a row that could not be read, the rest are not tried. */
 const GIVE_UP = 3;
@@ -30,10 +27,19 @@ const open = (project: string, name: string) => answerOf(project, name) === unde
 /** What is known of a state: `false` once any drawing differs, `true` when every one is the same,
     `null` when it could not be read, undefined while it is being found out. */
 export function sameState(project: string, units: readonly Unit[]): boolean | null | undefined {
-  const names = units.flatMap((u) => u.drawings.map((d) => d.name));
-  if (names.some((name) => answerOf(project, name) === false)) return false;
-  if (names.some((name) => open(project, name))) return undefined;
-  return names.every((name) => answerOf(project, name) === true) ? true : null;
+  let pending = false;
+  let failed = false;
+  for (const unit of units) {
+    for (const { name } of unit.drawings) {
+      const answer = answerOf(project, name);
+      if (answer === false) return false;
+      if (answer === true) continue;
+      if (unread.has(name)) failed = true;
+      else pending = true;
+    }
+  }
+  if (pending) return undefined;
+  return failed ? null : true;
 }
 
 /** What is known of a state held against each it could have been: `true` once any is the same,
@@ -75,9 +81,8 @@ let queue: Job[] = [];
 /** Those before it in the queue have nothing left to draw. */
 let at = 0;
 let going = false;
-/** By side and size. A frame keeps one size: a hidden frame is slow to learn that it was resized. */
-const eyes = new Map<string, Eyes>();
-let closing: ReturnType<typeof setTimeout> | undefined;
+let active: { id: string; abort: AbortController } | undefined;
+const identity = ({ project, unit }: Job) => JSON.stringify([project, unit.drawings[0]?.name]);
 let changes = 0;
 const listeners = new Set<() => void>();
 
@@ -108,25 +113,6 @@ const wanted = ({ project, unit, state }: Job) =>
   sameState(project, state) === undefined &&
   unit.drawings.some((d) => isKnown(project, d.name) && open(project, d.name));
 
-const idle = () =>
-  new Promise<void>((done) => {
-    if ('requestIdleCallback' in window) window.requestIdleCallback(() => done(), { timeout: 100 });
-    else setTimeout(done);
-  });
-
-function frameOf(side: 0 | 1, { viewport }: Drawing): Eyes {
-  // A small machine takes turns in one frame for each size.
-  const key = `${workers() > 1 ? side : 0}|${viewport.id}|${viewport.width}x${viewport.height}`;
-  const found = eyes.get(key) ?? new Eyes();
-  eyes.set(key, found);
-  return found;
-}
-
-function close() {
-  for (const one of eyes.values()) one.close();
-  eyes.clear();
-}
-
 const say = (project: string, name: string, same: boolean) =>
   keep(project, name, { browser: thisBrowser, result: { same } });
 
@@ -136,43 +122,61 @@ type Page = ReturnType<typeof drawingOf>;
 async function lookAt(frame: Eyes, page: Page, { viewport }: Drawing) {
   const size = { width: viewport.width, height: viewport.height };
   // A tab in the background lays out late, and a drawing competes with the reader.
-  await quiet();
   const reason = page.ok ? await frame.load(page.payload, size) : page.reason;
   return reason === null ? { reason, hash: await frame.see(size) } : { reason, hash: '' };
 }
 
-type Seen = Awaited<ReturnType<typeof lookAt>>;
-
-/** Invalidate a side if the browser changes while its fonts or pictures arrive. */
-async function readSide(project: string, side: string, draw: () => Promise<Seen>): Promise<Seen> {
+async function readSide(project: string, side: string, page: Page, drawing: Drawing, signal: AbortSignal) {
   const key = drawingKey(project, side);
   const hash = recalled(key);
-  if (hash) return { reason: null, hash };
-  const seen = await draw();
-  if (seen.reason === null && key === drawingKey(project, side)) remember(key, seen.hash);
+  if (hash) {
+    count('drawing hit');
+    return { reason: null, hash };
+  }
+  const valid = () => key === drawingKey(project, side);
+  const seen = await coordinated(key, signal, valid, () =>
+    background(
+      'compare',
+      Eyes,
+      async (frame) => {
+        const start = performance.now();
+        const answer = await lookAt(frame, page, drawing);
+        count('drawing read', performance.now() - start);
+        return answer;
+      },
+      signal,
+    ),
+  );
+  if (seen.reason === null && valid()) remember(key, seen.hash);
   return seen;
 }
 
-/** One drawing of both versions, kept when both were read. */
-async function compareAt(project: string, [before, after]: [Page, Page], drawing: Drawing) {
-  // Allocate a sandbox only after a cache miss.
-  const was = () => readSide(project, drawing.was, () => lookAt(frameOf(0, drawing), before, drawing));
-  const is = () => readSide(project, drawing.now, () => lookAt(frameOf(1, drawing), after, drawing));
-  const [a, b] = workers() === 1 ? [await was(), await is()] : await Promise.all([was(), is()]);
-  // A state that does not load in either is the same nothing.
-  const loads = a.reason === null && b.reason === null;
-  say(project, drawing.name, loads ? a.hash === b.hash : a.reason === b.reason);
+// When the runtime omits state, only the opening target distinguishes two
+// states of this same screen. Keep the server verdict names state-specific.
+function sideOf(unit: Unit, drawing: Drawing, page: Page, side: 'before' | 'after') {
+  const original = side === 'before' ? drawing.was : drawing.now;
+  if (!page.ok || page.payload.state !== undefined) return original;
+  const { open, screenPath } = page.payload;
+  return JSON.stringify(['shared', unit.hashes[side], screenPath, open, unit.profile, unit.skin, drawing.viewport.id]);
 }
 
-/** Every size of a unit at once: they are drawn in frames of their own. */
-async function compare({ project, unit }: Job) {
-  const pages = [unit.from, unit.to].map(({ design, screen, state }) =>
+// Stop at the first difference. Never leave sibling draws running after a failed attempt.
+async function compare({ project, unit }: Job, signal: AbortSignal) {
+  const [before, after] = [unit.from, unit.to].map(({ design, screen, state }) =>
     drawingOf(design, { screen, state, profile: unit.profile, skin: unit.skin }),
   ) as [Page, Page];
-  const left = unit.drawings.filter((d) => answerOf(project, d.name) === undefined);
-  const done = await Promise.allSettled(left.map((drawing) => compareAt(project, pages, drawing)));
-  const failed = done.find((d) => d.status === 'rejected');
-  if (failed) throw failed.reason;
+  for (const drawing of unit.drawings) {
+    signal.throwIfAborted();
+    if (!isKnown(project, drawing.name) || !open(project, drawing.name)) continue;
+    const [a, b] = await Promise.all([
+      readSide(project, sideOf(unit, drawing, before, 'before'), before, drawing, signal),
+      readSide(project, sideOf(unit, drawing, after, 'after'), after, drawing, signal),
+    ]);
+    signal.throwIfAborted();
+    const same = a.reason === null && b.reason === null ? a.hash === b.hash : a.reason === b.reason;
+    say(project, drawing.name, same);
+    if (!same) break;
+  }
 }
 
 const giveUpOn = ({ unit }: Job) => {
@@ -182,46 +186,58 @@ const giveUpOn = ({ unit }: Job) => {
 let failures = 0;
 /** Counted up whenever the tab is hidden: a page drawn across that may answer late, and is asked again. */
 let hidden = 0;
-document.addEventListener('visibilitychange', () => (hidden += document.visibilityState === 'hidden' ? 1 : 0));
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    hidden++;
+    active?.abort.abort();
+  }
+});
 
 async function attempt(job: Job) {
   const before = hidden;
+  const abort = new AbortController();
+  active = { id: identity(job), abort };
   try {
-    await compare(job);
+    await compare(job, abort.signal);
     failures = 0;
   } catch {
-    close();
+    if (abort.signal.aborted) return;
+    abort.abort();
     if (hidden !== before) return;
     giveUpOn(job);
     failures += 1;
     if (failures < GIVE_UP) return;
     queue.forEach(giveUpOn);
     failures = 0;
+  } finally {
+    active = undefined;
   }
 }
 
 async function pump() {
   if (going) return;
   going = true;
-  clearTimeout(closing);
-  // Each draw already yields to the browser. Request idle time per burst instead of per skin.
+
+  // Yield even when a large run consists entirely of cache hits.
   let yieldAt = 0;
   for (;;) {
     if (performance.now() >= yieldAt) {
-      await idle();
-      yieldAt = performance.now() + 40;
+      await yieldWork();
+      yieldAt = performance.now() + 5;
     }
     await quiet();
-    while (at < queue.length && !wanted(queue[at] as Job)) at += 1;
     const job = queue[at];
     if (!job) break;
+    if (!wanted(job)) {
+      at++;
+      continue;
+    }
     await attempt(job);
     tellSoon();
   }
   going = false;
   // The last is said at once.
   if (telling !== undefined) tell();
-  closing = setTimeout(close, IDLE_MS);
 }
 
 /** Who asks: the variants on view, or the design's Changed. Variants are on view, so go first. */
@@ -234,11 +250,12 @@ export function compareAll(jobs: Job[], asker: Asker) {
   asked[asker] = jobs;
   const seen = new Set<string>();
   queue = [...asked.variants, ...asked.design].filter((job) => {
-    const name = job.unit.drawings[0]?.name ?? '';
+    const name = identity(job);
     if (seen.has(name)) return false;
     seen.add(name);
     return true;
   });
+  if (active && !seen.has(active.id)) active.abort.abort();
   at = 0;
   if (queue.some(wanted)) void pump();
 }

@@ -2,6 +2,8 @@
    so the rules for hover, focus and press that reach each element are read too, as declarations:
    what they are called and how they select do not count. */
 
+import type { Boxes } from './seen-boxes.js';
+
 const STATE = /:(hover|focus-visible|focus-within|focus|active)\b/g;
 const PSEUDO = /::[a-z-]+(\([^)]*\))?/gi;
 const VARIABLE = /var\(\s*(--[\w-]+)\s*(?:,\s*([^()]*(?:\([^()]*\))?))?\)/g;
@@ -18,7 +20,7 @@ interface Answering {
   /** Which states and pseudo-element it was for. */
   states: string;
   /** Its declarations as written: a shorthand that reads a token has no longhands to be read. */
-  written: string;
+  written: string[];
 }
 
 /** The parts of a list at its top level: not inside brackets or quotes. */
@@ -67,6 +69,7 @@ function onlyFocused(selector: string): boolean {
 
 /* A selector list says the same every time, and the pages of a design share most of them. */
 const taken = new Map<string, Reach[]>();
+let retained = 0;
 
 /** Each selector of a rule by itself, so that how selectors are grouped does not count. */
 function reachOf(list: string): Reach[] {
@@ -78,20 +81,32 @@ function reachOf(list: string): Reach[] {
       const selector = one.replace(PSEUDO, '').replace(STATE, ':is(*)');
       return [{ selector, focused: onlyFocused(one), states: [...new Set(states)].sort().join('') }];
     });
-    taken.set(list, found);
+    const bytes = 128 + list.length * 2 + found.reduce((n, r) => n + 96 + 2 * (r.selector.length + r.states.length), 0);
+    if (retained + bytes > 256 * 1024) {
+      taken.clear();
+      retained = 0;
+    }
+    if (bytes <= 256 * 1024) {
+      taken.set(list, found);
+      retained += bytes;
+    }
   }
   return found;
 }
 
-function read(rules: CSSRuleList, parent: string, out: Answering[]) {
+function read(rules: CSSRuleList, parent: string, out: Answering[], boxes: Boxes) {
   for (const rule of rules) {
     if (rule instanceof CSSMediaRule && !window.matchMedia(rule.conditionText).matches) continue;
+    boxes.rule(rule, Boolean(parent));
     if (rule instanceof CSSStyleRule) {
       const selector = under(rule.selectorText, parent);
       const reach = reachOf(selector);
-      if (reach.length > 0) out.push(...reach.map((one) => ({ ...one, written: rule.style.cssText })));
-      read(rule.cssRules, selector, out);
-    } else if ('cssRules' in rule) read((rule as CSSGroupingRule).cssRules, parent, out);
+      if (reach.length > 0) {
+        const written = split(rule.style.cssText, ';').filter((declared) => !declared.startsWith('--'));
+        for (const one of reach) out.push({ ...one, written });
+      }
+      read(rule.cssRules, selector, out, boxes);
+    } else if ('cssRules' in rule) read((rule as CSSGroupingRule).cssRules, parent, out, boxes);
   }
 }
 
@@ -108,9 +123,7 @@ function resolved(value: string, style: CSSStyleDeclaration, depth = 0): string 
 /** A rule's declarations for an element, one by one, so that how they are spread over rules does
     not count. */
 const declarations = ({ written, states }: Answering, computed: CSSStyleDeclaration) =>
-  split(written, ';')
-    .filter((declared) => !declared.startsWith('--'))
-    .map((declared) => `${states} ${resolved(declared, computed)}`);
+  written.map((declared) => `${states} ${resolved(declared, computed)}`);
 
 /** The elements a selector reaches; none for one the browser cannot ask by. */
 function reached(selector: string): Iterable<Element> {
@@ -121,24 +134,27 @@ function reached(selector: string): Iterable<Element> {
   }
 }
 
-export type Interactions = (el: Element) => string[];
+export type Interactions = (el: Element, computed: CSSStyleDeclaration) => string[];
 
 /** Reads the page's rules once; answers, for an element, those that answer a hand. */
-export function interactionStyles(): Interactions {
+export function interactionStyles(boxes: Boxes): Interactions {
   const rules: Answering[] = [];
-  for (const sheet of [...document.styleSheets, ...document.adoptedStyleSheets]) read(sheet.cssRules, '', rules);
+  for (const sheet of [...document.styleSheets, ...document.adoptedStyleSheets]) read(sheet.cssRules, '', rules, boxes);
   const by = new Map<Element, Answering[]>();
-  for (const rule of rules)
-    for (const el of reached(rule.selector)) {
+  const matches = new Map<string, Iterable<Element>>();
+  for (const rule of rules) {
+    const elements = matches.get(rule.selector) ?? reached(rule.selector);
+    matches.set(rule.selector, elements);
+    for (const el of elements) {
       if (rule.focused && !el.matches(FOCUSABLE)) continue;
       const found = by.get(el);
       if (found) found.push(rule);
       else by.set(el, [rule]);
     }
-  return (el) => {
+  }
+  return (el, computed) => {
     const found = by.get(el);
     if (!found) return [];
-    const computed = getComputedStyle(el);
     return [...new Set(found.flatMap((rule) => declarations(rule, computed)))].sort();
   };
 }

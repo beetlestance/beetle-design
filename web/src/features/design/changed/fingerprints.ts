@@ -113,3 +113,48 @@ export function drawingKey(project: string, side: string) {
     ]),
   );
 }
+
+function recent(slot: string, key: string) {
+  try {
+    const item = localStorage.getItem(slot);
+    if (!item?.startsWith(key)) return;
+    const hash = item.slice(28);
+    if (HASH.test(hash)) return hash;
+  } catch {
+    /* Storage is optional. */
+  }
+  return undefined;
+}
+
+// A small handoff between tabs. The normal cache is flushed in batches, so
+// another tab waking on a lock could otherwise miss a just-finished drawing.
+// Collisions evict only, the complete key must match.
+export async function coordinated<T extends { hash: string; reason: string | null }>(
+  key: string | undefined,
+  signal: AbortSignal,
+  valid: () => boolean,
+  draw: () => Promise<T>,
+) {
+  if (!durable || !key || !navigator.locks) return draw();
+  const slot = STORE + '.recent.' + key.slice(0, 1);
+  let entered = false;
+  try {
+    return await navigator.locks.request('design.draw.' + key, { signal }, async () => {
+      entered = true;
+      const hash = recent(slot, key);
+      if (hash && valid()) return { reason: null, hash };
+      const fresh = await draw();
+      if (fresh.reason === null && HASH.test(fresh.hash) && valid()) {
+        try {
+          localStorage.setItem(slot, key + fresh.hash);
+        } catch {
+          /* optional */
+        }
+      }
+      return fresh;
+    });
+  } catch (error) {
+    if (entered || signal.aborted) throw error;
+    return draw();
+  }
+}

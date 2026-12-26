@@ -3,22 +3,28 @@
 const NOTHING = new Set(['', 'none', 'normal', 'auto', '0px', 'rgba(0, 0, 0, 0)', 'transparent']);
 
 /** The named properties that say something, as `name:value`. */
-const said = (style: CSSStyleDeclaration, names: readonly string[]) =>
-  names
-    .flatMap((name) => {
-      const value = style.getPropertyValue(name);
-      return NOTHING.has(value) ? [] : [`${name}:${value}`];
-    })
-    .join(';');
+function said(style: CSSStyleDeclaration, names: readonly string[]): string {
+  let result = '';
+  for (const name of names) {
+    const value = style.getPropertyValue(name);
+    if (!NOTHING.has(value)) result += `${result ? ';' : ''}${name}:${value}`;
+  }
+  return result;
+}
 
 const SIDES = ['top', 'right', 'bottom', 'left'] as const;
 
 function borders(style: CSSStyleDeclaration): string {
-  return SIDES.flatMap((side) => {
-    const of = (what: string) => style.getPropertyValue(`border-${side}-${what}`);
-    const [width, line, colour] = [of('width'), of('style'), of('color')];
-    return line === 'none' || width === '0px' || NOTHING.has(colour) ? [] : [`${side}:${width} ${line} ${colour}`];
-  }).join(';');
+  let result = '';
+  for (const side of SIDES) {
+    const line = style.getPropertyValue(`border-${side}-style`);
+    if (line === 'none') continue;
+    const width = style.getPropertyValue(`border-${side}-width`);
+    if (width === '0px') continue;
+    const colour = style.getPropertyValue(`border-${side}-color`);
+    if (!NOTHING.has(colour)) result += `${result ? ';' : ''}${side}:${width} ${line} ${colour}`;
+  }
+  return result;
 }
 
 const FILL = ['background-color', 'box-shadow', 'outline-style', 'backdrop-filter'];
@@ -87,7 +93,7 @@ const PSEUDO = [
 ];
 
 /** The boxes a style adds with `::before`, `::after` and a list's marker. */
-export function pseudoOf(el: Element): string[] {
+export function pseudoOf(el: Element, style: CSSStyleDeclaration): string[] {
   const out: string[] = [];
   for (const which of ['::before', '::after']) {
     const style = getComputedStyle(el, which);
@@ -95,7 +101,6 @@ export function pseudoOf(el: Element): string[] {
     if (content === 'none' || content === 'normal' || style.display === 'none') continue;
     out.push(`q${which} ${said(style, PSEUDO)};${borders(style)};${outline(style)}`);
   }
-  const style = getComputedStyle(el);
   if (style.display === 'list-item' && style.listStyleType !== 'none') {
     const marker = getComputedStyle(el, '::marker');
     out.push(`q::marker ${style.listStyleType} ${style.listStylePosition} ${marker.color} ${marker.content}`);

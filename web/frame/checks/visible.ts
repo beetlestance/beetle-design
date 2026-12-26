@@ -19,7 +19,7 @@ export const sizeOf = (b: Box) => ({ width: b.right - b.left, height: b.bottom -
 
 /** Its own text, not its children's. */
 export const textNodes = (el: Element) =>
-  [...el.childNodes].filter((n): n is Text => n instanceof Text && n.data.trim() !== '');
+  kept('text nodes', el, () => [...el.childNodes].filter((n): n is Text => n instanceof Text && n.data.trim() !== ''));
 
 /** The lines of an element's own text, each about as tall as its letters: a line's box is taller,
     and in tight type it runs into the next one. */
@@ -27,8 +27,8 @@ export const linesOf = (el: Element): Box[] => kept('lines', el, () => measureLi
 
 function measureLines(el: Element): Box[] {
   const letters = parseFloat(styleOf(el).fontSize) * 0.7;
+  const range = kept('line range', document.body, () => document.createRange());
   return textNodes(el).flatMap((node) => {
-    const range = document.createRange();
     range.selectNodeContents(node);
     return [...range.getClientRects()].map(({ left, right, top, bottom }) => {
       const spare = Math.max(0, (bottom - top - letters) / 2);
