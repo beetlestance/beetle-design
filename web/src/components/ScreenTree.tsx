@@ -177,8 +177,6 @@ interface ChipsProps {
   filter: Filter;
   onFilter: (filter: Filter) => void;
   needs: number;
-  /** What waits may still grow. */
-  comparing: boolean;
   since: (Since & { count: number }) | undefined;
 }
 
@@ -207,25 +205,7 @@ function ChangedChip({ since, chip }: { since: Since & { count: number }; chip: 
   );
 }
 
-/** As Changed does: no number is shown while it may still grow. */
-function NeedsChip({
-  needs,
-  comparing,
-  chip,
-}: Pick<ChipsProps, 'needs' | 'comparing'> & { chip: ComponentProps<'button'> }) {
-  if (!comparing) return <button {...chip}>{needs > 0 ? `Needs you ${needs}` : 'Needs you'}</button>;
-  return (
-    <button {...chip} {...plainTip('Needs you: still comparing')} aria-busy>
-      Needs you{' '}
-      <span className="dz-chip-count">
-        <span aria-hidden>…</span>
-        <span className="sr-only">, still comparing</span>
-      </span>
-    </button>
-  );
-}
-
-function Chips({ filter, onFilter, needs, comparing, since }: ChipsProps) {
+function Chips({ filter, onFilter, needs, since }: ChipsProps) {
   const chip = (to: Filter) => ({
     type: 'button' as const,
     className: 'dz-chip',
@@ -236,7 +216,7 @@ function Chips({ filter, onFilter, needs, comparing, since }: ChipsProps) {
     <div className="dz-chips" role="group" aria-label="Screens shown">
       <button {...chip('all')}>All</button>
       {since && <ChangedChip since={since} chip={chip('changed')} />}
-      <NeedsChip needs={needs} comparing={comparing} chip={chip('needs')} />
+      <button {...chip('needs')}>{needs > 0 ? `Needs you ${needs}` : 'Needs you'}</button>
     </div>
   );
 }
@@ -256,8 +236,8 @@ function useFilter(props: { only?: boolean; onOnly?: (only: boolean) => void; si
 }
 
 /** What is said where a filter leaves nothing; nothing while it may still find something. */
-function nothing(filter: Filter, since: Since | undefined, comparing: boolean) {
-  if (filter === 'needs') return comparing ? undefined : 'Nothing needs you.';
+function nothing(filter: Filter, since: Since | undefined) {
+  if (filter === 'needs') return 'Nothing needs you.';
   return filter === 'changed' && !since?.settling ? 'Nothing changed.' : undefined;
 }
 
@@ -284,8 +264,6 @@ export function ScreenTree(props: {
   selects: ReactNode;
   /** What waits for the reader; without it there are no chips. */
   needs?: number | undefined;
-  /** An approval is still being compared, so more may yet need the reader. */
-  comparing?: boolean;
   since?: Since | undefined;
   /** Needs you, kept by the view where a key changes it too. */
   only?: boolean;
@@ -297,7 +275,7 @@ export function ScreenTree(props: {
   /** At the very foot: previous and next. */
   steps?: Steps | undefined;
 }) {
-  const { screens, selects, needs, comparing = false, since, foot, steps } = props;
+  const { screens, selects, needs, since, foot, steps } = props;
   const [filter, setFilter] = useFilter(props);
   const changed = changedOnly(screens);
   const shown = { all: screens, changed, needs: waitingOnly(screens) }[filter];
@@ -310,11 +288,10 @@ export function ScreenTree(props: {
           filter={filter}
           onFilter={setFilter}
           needs={needs}
-          comparing={comparing}
           since={since && { ...since, count: countChanged(screens) }}
         />
       )}
-      {queue ?? <List screens={shown} empty={nothing(filter, since, comparing)} />}
+      {queue ?? <List screens={shown} empty={nothing(filter, since)} />}
       {foot}
       {steps && <StateSteps {...steps} />}
     </aside>

@@ -143,7 +143,7 @@ export function GoneLine(props: { count: number; open: boolean; onOpen: () => vo
 export function DesignRail(props: RailProps) {
   const { workspace, goneOpen = false, onGone } = props;
   const review = useDesignReview(workspace.project).data;
-  const { since, approvals } = useChangedHere();
+  const { since } = useChangedHere();
   const standings = standingsOf(workspace.design, review);
   const rows = useRows(props, standings, review?.lapsed ?? []);
   const gone = standings.gone.length;
@@ -152,7 +152,6 @@ export function DesignRail(props: RailProps) {
       screens={rows}
       selects={<Selects {...props} />}
       needs={countWaiting(rows) + gone}
-      comparing={[...approvals.values()].includes('comparing')}
       since={since && { ...since, unread: since.unread.size > 0 }}
       foot={gone > 0 && onGone && <GoneLine count={gone} open={goneOpen} onOpen={onGone} />}
       steps={props.steps}
