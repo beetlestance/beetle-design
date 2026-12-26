@@ -413,7 +413,9 @@ them, and let go five minutes after nothing does (`data.ts`).
   state on view, and the panel's foot approves it; nothing is commented on, inspected or played.
   Content offers the design's own alone: Break UI's sets and the conditions are not for two versions.
   **Changed in the files** lists elements (from
-  [`changes`](designs.md#editing-api-agents)), token values and files. **Looks different** lists what
+  [`changes`](designs.md#editing-api-agents)), token values and files that concern the screen on
+  view: all but other screens' own and components that neither version places on it, directly or
+  through another. **Show N on other screens** lists the rest too, and the tab does not count them. **Looks different** lists what
   the two pages on view draw differently, whatever changed it: size, place, colours, border, radius,
   text size and weight, shadow and opacity, and elements only one of them has. Left out is what only follows: an element moved by its parent or a neighbour, a text style
   taken from its parent. Choosing a line (`sel`: a number in the files, `file#id` in the second list; `j`/`k`) outlines the element in both; one from the
@@ -485,7 +487,8 @@ their settings; not with Ctrl, ⌘ or Alt, held down, or typed in a field or edi
 Space and the arrows stay the page's. Leaving Play gives the focus back to the viewer.
 
 The bar stays in one row: below 1100 px it leaves out the surround while Play is on, and below
-1000 px Fit, Width and 1:1 too.
+1000 px Fit, Width and 1:1 too. There a bar that also compares (on variants) leaves out the sizes
+(`v`), Focus, Pin and the flow's name.
 
 A comment started (`c` or the Comment button) right after a move stays on the paused page and keeps
 the move: from, to and motion (`move`, [designs](designs.md#prototype)). The box and the card say it,
