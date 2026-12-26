@@ -17,6 +17,9 @@ const writes = (el: Element) =>
 
 type Seen = [StyleKind, string | null];
 
+/** As the viewer takes it: one value it refused would lose the whole answer. */
+const safe = (value: string) => value.replace(/[;{}<>]/g, '').slice(0, 300);
+
 function typeOf(el: Element, style: CSSStyleDeclaration): Seen[] {
   if (!writes(el)) return [];
   return [
@@ -77,7 +80,7 @@ export function readStyles(tokens: StyleTokens, screenPath: string): StyleReadin
       }
       const token = tokenOf(tokens, kind, value);
       const anchor = kind === 'family' && token === '' ? (anchorOf(el, screenPath) ?? undefined) : undefined;
-      values.set(key, { kind, value: value.slice(0, 300), token, count: 1, ...(anchor ? { anchor } : {}) });
+      values.set(key, { kind, value: safe(value), token, count: 1, ...(anchor ? { anchor } : {}) });
     }
   }
   return {
