@@ -193,6 +193,16 @@ export interface Look {
 
 const stateCondition = /data-(when|mark-[a-z0-9-]+)\s*=\s*["']?state:/;
 
+/** All cells of a screen share the same list of start conditions. */
+const openings = new WeakMap<ScreenDef, string[]>();
+function opensOf(screen: ScreenDef) {
+  const known = openings.get(screen);
+  if (known) return known;
+  const all = [...new Set(screen.states.flatMap((s) => (s.open === null ? [] : [s.open])))];
+  openings.set(screen, all);
+  return all;
+}
+
 /** By design, then by screen: every component is searched, and a Matrix asks for each cell. */
 const asked = new WeakMap<Design, Map<string, boolean>>();
 
@@ -232,7 +242,7 @@ export function drawingOf(design: Design, look: Look): Drawing {
       pin,
       ...inspecting,
       ...(conditions ? { conditions } : {}),
-      opens: [...new Set(screen.states.flatMap((s) => (s.open === null ? [] : [s.open])))],
+      opens: opensOf(screen),
     },
   };
 }

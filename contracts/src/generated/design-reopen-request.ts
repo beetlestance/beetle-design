@@ -1,7 +1,7 @@
 // Generated from contracts/schemas/design-reopen-request.schema.json by contracts/scripts/generate.ts. Do not edit.
 import type { FromSchema } from 'json-schema-to-ts';
 import { checker, type Check } from '../check.js';
-import { designReopenRequest } from './validators.js';
+import { designReopenRequest } from './design-reopen-request.validator.js';
 
 export const designReopenRequestSchema = {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -21,4 +21,4 @@ export const designReopenRequestSchema = {
 
 export type DesignReopenRequest = FromSchema<typeof designReopenRequestSchema>;
 
-export const checkDesignReopenRequest: Check<DesignReopenRequest> = checker(designReopenRequest);
+export const checkDesignReopenRequest: Check<DesignReopenRequest> = /* @__PURE__ */ checker(designReopenRequest);

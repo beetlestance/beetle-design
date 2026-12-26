@@ -264,7 +264,7 @@ function partSaid(workspace: ReadyWorkspace, placed: Placed, design: ReadyWorksp
 function OnPart({ workspace, placed }: ItemProps) {
   const { comment: c, spot, lacks } = placed;
   const gone = lacks !== undefined && !workspace.direction;
-  const files = useDesignFiles(workspace.project, gone ? c.version : undefined);
+  const files = useDesignFiles(workspace.project, gone ? c.version : undefined, true);
   const then = files.data?.version.id === c.version && files.data.parsed.ok ? files.data.parsed.design : undefined;
   const now = partName(workspace.design, spot.element, c.look.profile, spot.screen);
   const name = gone ? then && partName(then, c.element, c.look.profile, c.screen) : now;

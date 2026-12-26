@@ -1,5 +1,6 @@
 /* Designs (D2): reading a design's versions and a version's files, and storing a new version.
    A version's files are checked as a whole (domain/design.ts) before any of them is stored. */
+import { checkDesignStates } from '@beetle-design/contracts';
 import { describeProblem, designProblems, type DesignText } from '../domain/design.js';
 import { fail, type Outcome } from '../domain/upload.js';
 import type { BlobStore } from '../ports/blob-store.js';
@@ -53,18 +54,37 @@ export async function textOf(deps: Pick<DesignDeps, 'blobs'>, sha256: string): P
   return text;
 }
 
-/** Every file of a version (an id or `head`) as text. */
+// The card draws only the first screen with its first profile. Keep the original file hashes.
+async function previewRefs(deps: DesignDeps, files: readonly DesignFileRef[]) {
+  const states = files.find((file) => file.path === 'states.json');
+  if (!states) return files;
+  const parsed = checkDesignStates(JSON.parse(await textOf(deps, states.sha256)));
+  const entry = parsed.ok && Object.entries(parsed.value.screens)[0];
+  if (!entry) return files;
+  const [screen, info] = entry;
+  return files.filter(({ path }) => {
+    if (path.startsWith('screens/')) return path === `screens/${screen}.html`;
+    if (path.startsWith('fixtures/')) return path === `fixtures/${info.profiles[0]}.json`;
+    return path !== 'flows.json';
+  });
+}
+
+/** A version's files, optionally restricted to Home's live preview. */
 export async function readDesignFiles(
   deps: DesignDeps,
   projectId: string,
   versionId: string,
+  preview = false,
 ): Promise<Outcome<{ version: DesignVersion; files: (DesignFileRef & { text: string })[] }>> {
   if (!versionPattern.test(versionId)) return fail(400, 'invalid_request', 'Need a version id or head.');
   if (!(await deps.designs.design(projectId))) return missing();
   const found = await deps.designs.version(projectId, versionId);
   if (!found) return fail(404, 'version_not_found', 'No such version of this design.');
   const { files, ...version } = found;
-  const out = await inParallel(files, async (file) => ({ ...file, text: await textOf(deps, file.sha256) }));
+  const out = await inParallel(preview ? await previewRefs(deps, files) : files, async (file) => ({
+    ...file,
+    text: await textOf(deps, file.sha256),
+  }));
   return { ok: true, value: { version, files: out } };
 }
 

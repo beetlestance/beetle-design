@@ -1,10 +1,16 @@
 /* One project on Home: a picture, its name, one status line and the progress bar. The version and
    date show on hover and keyboard focus, and are in the card's menu for touch. */
+import { preloadWorkbench } from '../../app/workbench.js';
+import { useQueryClient } from '@tanstack/react-query';
+import { filesQuery } from '../design/data.js';
 import { Link } from 'react-router-dom';
-import { versionLabel } from '../design/versions.js';
+import { knownFailures } from '../design/coverageSummary.js';
+import { Thumbnail } from './ScreenshotShot.js';
+import { useState } from 'react';
+import { useLive, useOnScreen } from '../design/onScreen.js';
 import type { Kept } from '../design/kept.js';
 import { CardMenu, type CardAction } from './CardMenu.js';
-import { useDesignShot } from './DesignShot.js';
+import { DesignShot, type CardHead } from './DesignShot.js';
 import { isExample, type Project } from './projectGroups.js';
 import { ScreenshotShot } from './ScreenshotShot.js';
 import { statusLine, tallyOf, type Tally } from './tally.js';
@@ -12,9 +18,8 @@ import { when } from './when.js';
 
 const at = (iso: string) => when.format(new Date(iso));
 
-function metaOf({ kind, latest, createdAt }: Project, answer: ReturnType<typeof useDesignShot>['answer']): string {
-  if (kind === 'design')
-    return answer ? `Design ${versionLabel(answer.versions, answer.head)} · ${at(answer.head.createdAt)}` : 'Design';
+function metaOf({ kind, latest, createdAt }: Project, answer: CardHead | undefined): string {
+  if (kind === 'design') return answer ? `Design ${answer.label} · ${at(answer.createdAt)}` : 'Design';
   return latest ? `Implementation v${latest.number} · ${at(latest.createdAt)}` : `Created ${at(createdAt)}`;
 }
 
@@ -38,42 +43,79 @@ function Bar({ tally }: { tally: Tally }) {
 }
 
 interface Props {
+  position: number;
+  total: number;
   project: Project;
   kept: Kept;
   onMove?: CardAction;
   onRemove?: CardAction;
 }
 
-/** The card's picture: a design's screen, else the newest revision's, else that there is none. */
-function Shot({ project, shot }: { project: Project; shot: ReturnType<typeof useDesignShot> }) {
+function Shot({
+  project,
+  seen,
+  kept,
+  onHead,
+}: {
+  project: Project;
+  seen: boolean;
+  kept: Kept;
+  onHead: (head: CardHead) => void;
+}) {
+  const live = useLive(seen && project.kind === 'design', kept, project.id);
+  if (live) return <DesignShot project={project.id} listed={project.head?.version} onHead={onHead} />;
   return (
-    <div className="home-shot" ref={shot.widthRef}>
-      {project.kind === 'design' && shot.picture}
+    <div className="home-shot">
       {isBare(project) && <span className="home-noshot">No revision yet</span>}
-      {project.kind !== 'design' && !isBare(project) && (
-        <ScreenshotShot project={project.id} revision={project.latest?.id} />
-      )}
+      {seen &&
+        project.kind !== 'design' &&
+        project.latest &&
+        (project.thumbnail ? (
+          <Thumbnail url={project.thumbnail} />
+        ) : (
+          <ScreenshotShot project={project.id} revision={project.latest.id} />
+        ))}
     </div>
   );
+}
+
+function cardStatus(project: Project, tally: Tally | undefined, head: CardHead | undefined) {
+  if (isBare(project) && !tally) return null;
+  const status = statusLine(tally, project.kind === 'design' ? head?.broken : 0);
+  return status ? <div>{status}</div> : null;
 }
 
 /** Before the first revision the picture's place says so, and nothing is counted. */
 const isBare = (project: Project) => project.kind !== 'design' && !project.latest;
 
-export function ProjectCard({ project, kept, onMove, onRemove }: Props) {
+export function ProjectCard({ project, kept, onMove, onRemove, position, total }: Props) {
+  const client = useQueryClient();
   const menu = !!(onMove || onRemove);
   const design = project.kind === 'design';
-  const shot = useDesignShot(project.id, kept, design);
+  const { ref, seen } = useOnScreen(document, false, design ? 'visible' : 'near');
+  const [fallback, setHead] = useState<CardHead>();
+  const head = project.head ? { ...project.head, broken: knownFailures(project.head.version) } : fallback;
   const tally = tallyOf(project);
-  const meta = metaOf(project, shot.answer);
+  const meta = metaOf(project, head);
   return (
-    <li className={`home-card${menu ? ' has-menu' : ''}`} ref={shot.seenRef}>
-      <Shot project={project} shot={shot} />
+    <div
+      role="listitem"
+      aria-posinset={position}
+      aria-setsize={total}
+      className={`home-card${menu ? ' has-menu' : ''}`}
+      ref={ref}
+    >
+      <Shot project={project} seen={seen} kept={kept} onHead={setHead} />
       <div className="home-meta">{meta}</div>
       <div className="home-name">
         {/* The name's link covers the card. */}
         <Link
           className="home-link hp-open"
+          onClick={() => {
+            if (design && head) void client.prefetchQuery(filesQuery(project.id, head.version, false));
+          }}
+          onPointerEnter={() => preloadWorkbench(design)}
+          onFocus={() => preloadWorkbench(design)}
           to={`/projects/${encodeURIComponent(project.id)}/${design ? 'design' : 'review'}`}
         >
           {project.name}
@@ -86,11 +128,11 @@ export function ProjectCard({ project, kept, onMove, onRemove }: Props) {
         {isExample(project) && <span className="dz-badge">Example</span>}
       </div>
       <div className="home-status">
-        {!(isBare(project) && !tally) && <div>{statusLine(tally, shot.broken)}</div>}
+        {cardStatus(project, tally, head)}
         {tally && <Bar tally={tally} />}
       </div>
-      {shot.runner}
+
       {menu && <CardMenu name={project.name} meta={meta} onMove={onMove} onRemove={onRemove} />}
-    </li>
+    </div>
   );
 }

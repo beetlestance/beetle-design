@@ -29,7 +29,7 @@ export function useDesignReview(project: string, direction?: string, enabled = t
   const path = inDirection(`${pathOf(project)}/review`, direction);
   return useQuery({
     queryKey: ['design-review', project, direction ?? '', version ?? ''],
-    queryFn: () => getJson(version ? `${path}?version=${version}` : path, checkDesignReviewResponse),
+    queryFn: ({ signal }) => getJson(version ? `${path}?version=${version}` : path, checkDesignReviewResponse, signal),
     refetchInterval: 5000,
     enabled,
   });
@@ -39,8 +39,8 @@ export function useDesignReview(project: string, direction?: string, enabled = t
 export function useDesignChanges(project: string, version: string, against: string) {
   return useQuery({
     queryKey: ['design-changes', project, version, against],
-    queryFn: () =>
-      getJson(`${pathOf(project)}/versions/${version}/changes?against=${against}`, checkDesignChangesResponse),
+    queryFn: ({ signal }) =>
+      getJson(`${pathOf(project)}/versions/${version}/changes?against=${against}`, checkDesignChangesResponse, signal),
     staleTime: Infinity,
   });
 }

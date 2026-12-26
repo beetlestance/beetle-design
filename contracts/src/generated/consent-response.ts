@@ -1,7 +1,7 @@
 // Generated from contracts/schemas/consent-response.schema.json by contracts/scripts/generate.ts. Do not edit.
 import type { FromSchema } from 'json-schema-to-ts';
 import { checker, type Check } from '../check.js';
-import { consentResponse } from './validators.js';
+import { consentResponse } from './consent-response.validator.js';
 
 export const consentResponseSchema = {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -83,4 +83,4 @@ export const consentResponseSchema = {
 
 export type ConsentResponse = FromSchema<typeof consentResponseSchema>;
 
-export const checkConsentResponse: Check<ConsentResponse> = checker(consentResponse);
+export const checkConsentResponse: Check<ConsentResponse> = /* @__PURE__ */ checker(consentResponse);

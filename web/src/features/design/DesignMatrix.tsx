@@ -1,5 +1,8 @@
 /* Matrix, the design's entry: a section per screen with its state rows, skins × viewports across,
    for one content profile. Sizes, zoom and surround stand in the toolbar above the grid. */
+import { WindowRows } from '../../components/WindowRows.js';
+import { useSides } from '../sides/context.js';
+import { linesOf, type Line } from './matrixLines.js';
 import { memo, useCallback, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { MatrixBar, plural, type Count, type Scale } from '../sides/MatrixBar.js';
@@ -10,7 +13,7 @@ import { DesignLoupe } from './DesignLoupe.js';
 import { resultOf } from './checkStore.js';
 import { DesignTop } from './DesignTop.js';
 import { findingsOf, plural as counted } from './findings.js';
-import { AbsentRows, AbsentScreens } from './NotInDesign.js';
+import { Absent } from './NotInDesign.js';
 import { CELL_HEIGHT, MatrixCell, cellWidth } from './MatrixCell.js';
 import { useReviewKeys } from '../review/useReviewKeys.js';
 import { useBoardZoom, type BoardZoom } from './useBoardZoom.js';
@@ -22,8 +25,8 @@ import { chosen, wantedOf, wantedScreens, type Choices } from './matrixFilter.js
 import { stateName, type Design, type ScreenDef, type StateDef } from './model.js';
 import { useDesignReview } from './reviewData.js';
 import { STANDING_WORDS, standingsOf, type Stood } from './standing.js';
-import { useCheckPlan } from './useChecks.js';
-import { comboKey } from './useCoverage.js';
+import { useMatrixChecks } from './useKeptForDesign.js';
+import { comboKey, useFailures } from './useCoverage.js';
 import { useStageChrome } from './useStageChrome.js';
 import { carried, lookOf, screenPath, useQueryChange, type Change } from './view.js';
 import type { ReadyWorkspace } from './workspace.js';
@@ -73,49 +76,91 @@ function RowNote({ status, open, fails, findings }: RowSaid) {
   );
 }
 
-/** Drawn again only for what it shows: the magnifier and a check's answer leave it be. */
-const Section = memo(function Section(props: SectionProps) {
-  const { project, design, screen, columns, profile, params, pool, reference, frame } = props;
-  const path = screenPath(project, screen.id);
-  const count = `${screen.states.length} ${screen.states.length === 1 ? 'state' : 'states'}`;
+type RowProps = Omit<SectionProps, 'project' | 'said'> & { state: StateDef; path: string } & RowSaid;
+
+const MatrixRow = memo(function MatrixRow(props: RowProps) {
+  const { design, screen, state, path, columns, profile, params, pool, frame, reference } = props;
   return (
-    <section className="dz-mxscreen" aria-label={screen.title}>
-      <h2>
-        <Link className="dz-mxtitle" to={path + carried(params)}>
-          {screen.title} <span>{count}</span>
-        </Link>
-      </h2>
-      {screen.states.map((state) => (
-        <div key={state.id} className="dz-mxrow">
-          <div className="dz-mxstate">
-            <h3 className="dz-mxlabel">{stateName(state.id)}</h3>
-            <RowNote {...saidOf(props.said, screen, state)} />
-          </div>
-          <div className="dz-mxcells">
-            {columns.skins.flatMap((skin) =>
-              columns.viewports.map((viewport) => (
-                <MatrixCell
-                  key={`${skin.id}/${viewport.id}`}
-                  design={design}
-                  {...{ screen, state, profile }}
-                  skin={skin.id}
-                  viewport={viewport}
-                  to={path + carried(params, { state: state.id, skin: skin.id, vp: viewport.id })}
-                  label={`${screen.title} · ${stateName(state.id)}, ${skin.label}, ${viewport.label}`}
-                  pool={pool}
-                  frame={frame}
-                  cell={`${screen.id}/${state.id}/${skin.id}/${viewport.id}`}
-                  reference={reference}
-                />
-              )),
-            )}
-          </div>
-        </div>
-      ))}
-      <AbsentRows project={project} screen={screen.id} columns={columns} params={params} fitted={frame !== undefined} />
-    </section>
+    <div className="dz-mxrow" role="group" aria-label={screen.title}>
+      <div className="dz-mxstate">
+        <h3 className="dz-mxlabel">{stateName(state.id)}</h3>
+        <RowNote {...props} />
+      </div>
+      <div className="dz-mxcells">
+        {columns.skins.flatMap((skin) =>
+          columns.viewports.map((viewport) => (
+            <MatrixCell
+              key={`${skin.id}/${viewport.id}`}
+              design={design}
+              {...{ screen, state, profile }}
+              skin={skin.id}
+              viewport={viewport}
+              to={path + carried(params, { state: state.id, skin: skin.id, vp: viewport.id })}
+              label={`${screen.title} · ${stateName(state.id)}, ${skin.label}, ${viewport.label}`}
+              pool={pool}
+              frame={frame}
+              cell={`${screen.id}/${state.id}/${skin.id}/${viewport.id}`}
+              reference={reference}
+            />
+          )),
+        )}
+      </div>
+    </div>
   );
 });
+
+type GridProps = Omit<SectionProps, 'screen'> & {
+  screens: ScreenDef[];
+  includeExtra: boolean;
+  root: HTMLElement | null;
+  layout: string;
+};
+
+function GridRows(props: GridProps) {
+  const { project, design, screens, includeExtra, columns, params, frame, profile, pool, reference, root, layout } =
+    props;
+  const groups = useSides().pairing?.groups;
+  const lines = useMemo(() => linesOf(screens, groups ?? [], includeExtra), [screens, groups, includeExtra]);
+  function render(line: Line) {
+    if (line.kind === 'absent')
+      return (
+        <Absent {...{ project, columns, params }} group={line.group} unit={line.unit} fitted={frame !== undefined} />
+      );
+    if (line.kind === 'extra')
+      return (
+        <div className="dz-mxscreen">
+          <h2>
+            <span className="dz-mxtitle">
+              {line.group.title} <span>not in the design</span>
+            </span>
+          </h2>
+        </div>
+      );
+    const { screen } = line;
+    const path = screenPath(project, screen.id);
+    if (line.kind === 'heading')
+      return (
+        <div className="dz-mxscreen">
+          <h2>
+            <Link className="dz-mxtitle" to={path + carried(params)}>
+              {screen.title}{' '}
+              <span>
+                {screen.states.length} {screen.states.length === 1 ? 'state' : 'states'}
+              </span>
+            </Link>
+          </h2>
+        </div>
+      );
+    const { state } = line;
+    return (
+      <MatrixRow
+        {...{ screen, columns, profile, params, pool, frame, reference, design, state, path }}
+        {...saidOf(props.said, screen, state)}
+      />
+    );
+  }
+  return <WindowRows rows={lines} root={root} layout={layout} render={render} />;
+}
 
 /** The column names, one per theme and size, as the implementation's Matrix writes them. */
 function Head({ columns, fitted }: { columns: Columns; fitted: boolean }) {
@@ -152,12 +197,13 @@ function countsOf(screens: ScreenDef[], said: Said): Count[] {
 function useShownRows(workspace: ReadyWorkspace, params: URLSearchParams, screens: ScreenDef[], profile: string) {
   const review = useDesignReview(workspace.project).data;
   const { design, coverage } = workspace;
+  const failures = useFailures(coverage);
   const standings = standingsOf(design, review);
-  const { byCombo, results } = useCheckPlan(workspace);
+  const { byCombo, results } = useMatrixChecks(design);
   const said = useMemo(() => {
     const of = (screen: ScreenDef, state: StateDef): RowSaid => {
       const combo = comboKey(screen.id, state.id, profile);
-      const fails = coverage.results.get(combo)?.ok === false;
+      const fails = failures.get(combo)?.ok === false;
       const jobs = byCombo.get(combo) ?? [];
       const complete = jobs.every((job) => resultOf(results, job)?.reason === null);
       return {
@@ -167,7 +213,7 @@ function useShownRows(workspace: ReadyWorkspace, params: URLSearchParams, screen
       };
     };
     return new Map(design.screens.flatMap((s) => s.states.map((t) => [`${s.id}/${t.id}`, of(s, t)] as const)));
-  }, [design, standings, coverage.results, byCombo, results, profile]);
+  }, [design, standings, failures, byCombo, results, profile]);
   const rows = useMemo(() => {
     const sorted = {
       status: (screen: ScreenDef, state: StateDef) => saidOf(said, screen, state).status,
@@ -272,7 +318,7 @@ const scaleOf = (zoom: BoardZoom): Scale => ({
   onLarger: () => zoom.step(1),
 });
 
-export function DesignMatrix({ workspace }: { workspace: ReadyWorkspace }) {
+export function DesignMatrix({ workspace, active }: { workspace: ReadyWorkspace; active: boolean }) {
   const view = useMatrixView(workspace);
   const [root, setRoot] = useState<HTMLElement | null>(null);
   const chrome = useStageChrome();
@@ -298,8 +344,8 @@ export function DesignMatrix({ workspace }: { workspace: ReadyWorkspace }) {
   return (
     // Takes no box of its own: it gives the Matrix's measures to the grid and the panel.
     <div className="mx mx-wrap">
-      <DesignTop workspace={workspace} view="matrix" />
-      <main id="design-main" className="rv-main mx-main">
+      {active && <DesignTop workspace={workspace} view="matrix" />}
+      <main id={active ? 'design-main' : undefined} className="rv-main mx-main">
         <h1 className="sr-only">{`${workspace.answer.project.name}: Matrix`}</h1>
         <MatrixBar
           scale={scaleOf(zoom)}
@@ -318,17 +364,15 @@ export function DesignMatrix({ workspace }: { workspace: ReadyWorkspace }) {
         >
           <Head columns={columns} fitted={fitted} />
           {rows.length === 0 && <NoState design={workspace.design} params={params} onChange={view.change} />}
-          {rows.map((screen) => (
-            <Section
-              key={screen.id}
-              {...{ screen, columns, profile, params, pool, frame, said, reference }}
-              project={workspace.project}
-              design={workspace.design}
-            />
-          ))}
-          {all && !params.get('only') && (
-            <AbsentScreens project={workspace.project} columns={columns} params={params} fitted={fitted} />
-          )}
+          <GridRows
+            screens={rows}
+            root={root}
+            includeExtra={all && !params.get('only')}
+            layout={JSON.stringify([style, grid, fitted])}
+            {...{ columns, profile, params, pool, frame, said, reference }}
+            project={workspace.project}
+            design={workspace.design}
+          />
           <FramePool pool={pool} />
         </div>
       </main>

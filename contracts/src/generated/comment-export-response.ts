@@ -1,7 +1,7 @@
 // Generated from contracts/schemas/comment-export-response.schema.json by contracts/scripts/generate.ts. Do not edit.
 import type { FromSchema } from 'json-schema-to-ts';
 import { checker, type Check } from '../check.js';
-import { commentExportResponse } from './validators.js';
+import { commentExportResponse } from './comment-export-response.validator.js';
 
 export const commentExportResponseSchema = {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -266,4 +266,4 @@ export const commentExportResponseSchema = {
 
 export type CommentExportResponse = FromSchema<typeof commentExportResponseSchema>;
 
-export const checkCommentExportResponse: Check<CommentExportResponse> = checker(commentExportResponse);
+export const checkCommentExportResponse: Check<CommentExportResponse> = /* @__PURE__ */ checker(commentExportResponse);

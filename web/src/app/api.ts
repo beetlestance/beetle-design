@@ -35,9 +35,12 @@ async function call(path: string, init: RequestInit = {}): Promise<{ response: R
       headers: { accept: 'application/json', ...init.headers },
     });
   } catch {
+    init.signal?.throwIfAborted();
     throw unreachable();
   }
-  return { response, body: await response.json().catch(() => undefined) };
+  const body: unknown = await response.json().catch(() => undefined);
+  init.signal?.throwIfAborted();
+  return { response, body };
 }
 
 /** `Retry-After` in seconds, bounded to a minute; a date or anything else is ignored. */
@@ -81,13 +84,13 @@ export async function startSession(): Promise<SessionResponse> {
 }
 
 /** GETs one /api/v1 path, starting a session on loopback and asking once more when there is none. */
-async function getWithSession(path: string): Promise<{ response: Response; body: unknown }> {
-  let answer = await call(path);
+async function getWithSession(path: string, signal?: AbortSignal): Promise<{ response: Response; body: unknown }> {
+  let answer = await call(path, { signal: signal ?? null });
   if (answer.response.status === 401 && isError(answer.body).ok) {
     const code = (answer.body as { error: string }).error;
     if (code === 'session_required') {
       await startSession();
-      answer = await call(path);
+      answer = await call(path, { signal: signal ?? null });
     }
   }
   if (!answer.response.ok) throw failure(answer.response, answer.body);
@@ -96,8 +99,8 @@ async function getWithSession(path: string): Promise<{ response: Response; body:
 
 /** GETs one /api/v1 path and checks the body against its contract; nothing unchecked reaches a view.
     Without a session on loopback it starts one and asks once more. */
-export async function getJson<T>(path: string, check: Check<T>): Promise<T> {
-  return checked((await getWithSession(path)).body, check);
+export async function getJson<T>(path: string, check: Check<T>, signal?: AbortSignal): Promise<T> {
+  return checked((await getWithSession(path, signal)).body, check);
 }
 
 /** GETs one /api/v1 path that answers a file, with the name the installation gives it. */

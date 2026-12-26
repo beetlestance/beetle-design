@@ -1,7 +1,7 @@
 // Generated from contracts/schemas/token-created-response.schema.json by contracts/scripts/generate.ts. Do not edit.
 import type { FromSchema } from 'json-schema-to-ts';
 import { checker, type Check } from '../check.js';
-import { tokenCreatedResponse } from './validators.js';
+import { tokenCreatedResponse } from './token-created-response.validator.js';
 
 export const tokenCreatedResponseSchema = {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -117,4 +117,4 @@ export const tokenCreatedResponseSchema = {
 
 export type TokenCreatedResponse = FromSchema<typeof tokenCreatedResponseSchema>;
 
-export const checkTokenCreatedResponse: Check<TokenCreatedResponse> = checker(tokenCreatedResponse);
+export const checkTokenCreatedResponse: Check<TokenCreatedResponse> = /* @__PURE__ */ checker(tokenCreatedResponse);

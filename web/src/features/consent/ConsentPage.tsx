@@ -1,3 +1,4 @@
+import '../../styles/consent.css';
 /* /consent: where an MCP client's sign-in asks the person. Without a session the sign-in card
    comes first and returns here; a local installation's Owner is signed in already. */
 import { useSearchParams } from 'react-router-dom';

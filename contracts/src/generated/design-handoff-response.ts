@@ -1,7 +1,7 @@
 // Generated from contracts/schemas/design-handoff-response.schema.json by contracts/scripts/generate.ts. Do not edit.
 import type { FromSchema } from 'json-schema-to-ts';
 import { checker, type Check } from '../check.js';
-import { designHandoffResponse } from './validators.js';
+import { designHandoffResponse } from './design-handoff-response.validator.js';
 
 export const designHandoffResponseSchema = {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -821,4 +821,4 @@ export const designHandoffResponseSchema = {
 
 export type DesignHandoffResponse = FromSchema<typeof designHandoffResponseSchema>;
 
-export const checkDesignHandoffResponse: Check<DesignHandoffResponse> = checker(designHandoffResponse);
+export const checkDesignHandoffResponse: Check<DesignHandoffResponse> = /* @__PURE__ */ checker(designHandoffResponse);

@@ -328,7 +328,7 @@
       "path": "/projects/{project}/design/versions/{version}/files",
       "response": "design-files-response",
       "status": 200,
-      "auth": "session; version is a version id or head; ?direction=<id> for a direction"
+      "auth": "session; version is a version id or head; ?direction=<id> for a direction; ?preview=first for the design card"
     },
     {
       "name": "readDesignOutline",
@@ -450,6 +450,14 @@
       "method": "GET",
       "path": "/projects/{project}/revisions/{revision}",
       "response": "revision-response",
+      "status": 200,
+      "auth": "session"
+    },
+    {
+      "name": "revisionPreview",
+      "method": "GET",
+      "path": "/projects/{project}/revisions/{revision}/preview",
+      "response": "revision-preview",
       "status": 200,
       "auth": "session"
     },

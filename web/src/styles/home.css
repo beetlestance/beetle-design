@@ -27,13 +27,14 @@
 .home-action {
   margin-left: auto;
 }
+.home-list {
+  --home-columns: 4;
+}
 .home-grid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(var(--home-columns), minmax(0, 1fr));
   gap: var(--space-12);
-  margin: 0;
-  padding: 0;
-  list-style: none;
+  padding-bottom: var(--space-12);
 }
 .home-card {
   position: relative;
@@ -341,8 +342,8 @@
   }
 }
 @container screen (width < 1240px) {
-  .home-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  .home-list {
+    --home-columns: 2;
   }
   .home-chips {
     flex-basis: 100%;

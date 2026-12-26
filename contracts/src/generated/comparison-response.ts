@@ -1,7 +1,7 @@
 // Generated from contracts/schemas/comparison-response.schema.json by contracts/scripts/generate.ts. Do not edit.
 import type { FromSchema } from 'json-schema-to-ts';
 import { checker, type Check } from '../check.js';
-import { comparisonResponse } from './validators.js';
+import { comparisonResponse } from './comparison-response.validator.js';
 
 export const comparisonResponseSchema = {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -211,4 +211,4 @@ export const comparisonResponseSchema = {
 
 export type ComparisonResponse = FromSchema<typeof comparisonResponseSchema>;
 
-export const checkComparisonResponse: Check<ComparisonResponse> = checker(comparisonResponse);
+export const checkComparisonResponse: Check<ComparisonResponse> = /* @__PURE__ */ checker(comparisonResponse);

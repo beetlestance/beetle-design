@@ -35,6 +35,14 @@ for (const old of ['beetle-design.checks.1', 'beetle-design.break.1']) {
 
 const shelf = shelfOf<Kept>('beetle-design.results.2', isKept, 4000);
 
+type ResultKind = 'coverage' | 'checks' | 'comparison' | 'break';
+
+function kindOf(name: string): ResultKind {
+  if (name.startsWith('s|')) return 'comparison';
+  if (name.startsWith('b|')) return 'break';
+  return name.endsWith('|load') ? 'coverage' : 'checks';
+}
+
 interface Project {
   held: Map<string, Kept>;
   /** Asked for, and of those the ones answered. */
@@ -45,6 +53,9 @@ interface Project {
   timer: ReturnType<typeof setTimeout> | undefined;
   /** A Viewer: nothing is sent. */
   local: boolean;
+  revision: Record<ResultKind, number>;
+  readers: number;
+  busy: number;
 }
 
 const projects = new Map<string, Project>();
@@ -62,14 +73,38 @@ function projectOf(id: string): Project {
       unsent: [],
       timer: undefined,
       local: false,
+      revision: { coverage: 0, checks: 0, comparison: 0, break: 0 },
+      readers: 0,
+      busy: 0,
     };
     projects.set(id, found);
   }
   return found;
 }
 
-const tell = () => {
-  changes += 1;
+// Discard a whole inactive project's indexes together. Never drop pending reads or writes.
+function trim() {
+  const free = [...projects].filter(
+    ([, p]) => !p.readers && !p.busy && !p.wanted.length && !p.unsent.length && p.timer === undefined,
+  );
+  for (const [id] of free.slice(0, -3)) projects.delete(id);
+}
+
+export function retainResults(id: string) {
+  const project = projectOf(id);
+  projects.delete(id);
+  projects.set(id, project);
+  project.readers += 1;
+  trim();
+  return () => {
+    project.readers -= 1;
+    trim();
+  };
+}
+
+const tell = (project: Project, names: string[]) => {
+  const revision = ++changes;
+  for (const name of names) project.revision[kindOf(name)] = revision;
   for (const changed of listeners) changed();
 };
 
@@ -91,6 +126,7 @@ async function findSome(id: string, names: string[]): Promise<Item[]> {
 
 async function find(id: string) {
   const project = projectOf(id);
+  project.busy += 1;
   const names = project.wanted.splice(0);
   for (let from = 0; from < names.length; from += ASKED) {
     const some = names.slice(from, from + ASKED);
@@ -101,7 +137,9 @@ async function find(id: string) {
     }
     for (const name of some) project.answered.add(name);
   }
-  tell();
+  project.busy -= 1;
+  trim();
+  tell(project, names);
 }
 
 /** Asks for those not asked for yet; calls made together go in one request. */
@@ -139,6 +177,7 @@ function batchOf(unsent: Item[]): Item[] {
 async function send(id: string) {
   const project = projectOf(id);
   project.timer = undefined;
+  project.busy += 1;
   while (project.unsent.length > 0) {
     const results = batchOf(project.unsent);
     try {
@@ -149,6 +188,8 @@ async function send(id: string) {
       stayHere(id, results);
     }
   }
+  project.busy -= 1;
+  trim();
 }
 
 /** Keeps one result; `name` begins with its kind (`c|`, `b|`, `s|`). */
@@ -171,5 +212,6 @@ const subscribe = (changed: () => void) => {
   return () => listeners.delete(changed);
 };
 
-/** Changes whenever something asked for has been answered. */
-export const useKeptChanges = () => useSyncExternalStore(subscribe, () => changes);
+/** Only refresh views that use the kind of result that arrived for this project. */
+export const useKeptChanges = (id: string | undefined, kind: ResultKind) =>
+  useSyncExternalStore(subscribe, () => (id === undefined ? 0 : (projects.get(id)?.revision[kind] ?? 0)));

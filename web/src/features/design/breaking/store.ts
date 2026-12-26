@@ -29,6 +29,14 @@ interface Job {
 /** This page's runs, by stamp. */
 const runs = new Map<string, Run>();
 const jobs = new Map<string, Job>();
+// Completed runs with a project also live in the result store. Keep active jobs pinned.
+function trimRuns() {
+  if (runs.size <= 200) return;
+  for (const stamp of runs.keys()) {
+    if (!jobs.has(stamp)) runs.delete(stamp);
+    if (runs.size <= 200) return;
+  }
+}
 const waiting: Job[] = [];
 let going = 0;
 let changes = 0;
@@ -77,6 +85,7 @@ function stop(job: Job) {
   put(job, { state: 'stopped' });
   job.stopped = true;
   jobs.delete(job.stamp);
+  trimRuns();
   const at = waiting.indexOf(job);
   if (at >= 0) waiting.splice(at, 1);
   job.close?.();
@@ -85,7 +94,7 @@ function stop(job: Job) {
 
 async function go(job: Job) {
   try {
-    await runScreen(job.design, job.screen, {
+    await runScreen(job.design, job.screen, contentOf(job.design, job.screen), {
       stopped: () => job.stopped,
       update: (change) => put(job, change),
       onStop: (close) => (job.close = close),
@@ -96,6 +105,7 @@ async function go(job: Job) {
     put(job, { state: 'failed', reason: (error as Error).message });
   }
   if (jobs.get(job.stamp) === job) jobs.delete(job.stamp);
+  trimRuns();
 }
 
 /** Starts waiting screens while a place is free. */
@@ -180,11 +190,14 @@ function lookedAt(design: Design) {
   return { tried, looked: places.map((p) => p.id) };
 }
 
+const descriptions = new WeakMap<Design, ReturnType<typeof lookedAt>>();
 function resultOf(design: Design, screen: ScreenDef): ScreenResult {
+  const description = descriptions.get(design) ?? lookedAt(design);
+  descriptions.set(design, description);
   const run = runFor(design, stampFor(design, screen));
   const fields = contentOf(design, screen).fields.length;
   const none = { done: 0, findings: [], held: [], unseen: [], unknown: [], worst: {}, reason: null };
-  return { ...(run ?? { state: 'none' as const, ...none }), fields, ...lookedAt(design) };
+  return { ...(run ?? { state: 'none' as const, ...none }), fields, ...description };
 }
 
 let looking = 0;
@@ -210,7 +223,7 @@ const subscribe = (changed: () => void) => {
 /** Every screen's result, by screen id. */
 export function useBreakResults(design: Design): ReadonlyMap<string, ScreenResult> {
   const changed = useSyncExternalStore(subscribe, () => changes);
-  const kept = useKeptChanges();
+  const kept = useKeptChanges(design.project, 'break');
   return useMemo(() => {
     recallBreaks(design);
     return new Map(design.screens.map((s) => [s.id, resultOf(design, s)] as const));
@@ -219,8 +232,9 @@ export function useBreakResults(design: Design): ReadonlyMap<string, ScreenResul
 
 /** One screen's result, so that showing a screen does not work out the content of all the others. */
 export function useBreakResult(design: Design, screen: ScreenDef): ScreenResult {
-  const changed = useSyncExternalStore(subscribe, () => changes);
-  const kept = useKeptChanges();
+  const stamp = stampFor(design, screen);
+  const changed = useSyncExternalStore(subscribe, () => runs.get(stamp));
+  const kept = useKeptChanges(design.project, 'break');
   return useMemo(() => {
     if (design.project !== undefined) askFor(design.project, [nameOf(stampFor(design, screen))]);
     return resultOf(design, screen);

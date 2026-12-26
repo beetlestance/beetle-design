@@ -5,6 +5,25 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
 
 ## Unreleased
 
+- Matrix starts drawing visible cells as soon as the grid mounts. Quick returns from Review
+  or Checks reuse the same previews for up to 2.5 seconds on larger machines.
+- An interrupted page download offers Reload. A failed version read leaves approvals pending
+  while the browser retries. Approving one state preserves other completed comparisons.
+- Review waits a second after input before checking the selected state. A state that could
+  not be compared no longer appears changed because a neighbouring state changed.
+- Review compares the selected state first. Checks starts as each combination loads, and
+  Checks and Break UI avoid long waits for hidden frames to resize.
+- Home gets version labels and thumbnail links in the project list, loads smaller previews and
+  opens project code on demand. Design cards show the last completed load check for that version
+  in this browser when available.
+- Design updates load progress without copying prior answers or redrawing the workspace.
+  Review updates findings for the selected combination.
+- Home and the design Matrix mount nearby rows and keep the focused row available.
+  Use the in-app search to find items outside the window.
+  The Matrix draws only visible cells and releases spare frames after scrolling stops. Earlier approvals are compared
+  in batches and inactive designs are released sooner.
+- Screenshot previews and Review keep separate cache entries so a thumbnail read cannot replace a review.
+- The command line gains `beetle-design revision preview`: a revision's first screenshot, small, in light and dark.
 - Fixed: **Changed** says how many states are still being compared under what it lists so far. It said so only
   while it listed nothing, so a list that was not finished looked complete.
 - Internal: a contract's schema can hold another by its file name, so the shapes of comments, approvals, directions and

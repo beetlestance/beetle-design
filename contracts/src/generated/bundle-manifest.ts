@@ -1,7 +1,7 @@
 // Generated from contracts/schemas/bundle-manifest.schema.json by contracts/scripts/generate.ts. Do not edit.
 import type { FromSchema } from 'json-schema-to-ts';
 import { checker, type Check } from '../check.js';
-import { bundleManifest } from './validators.js';
+import { bundleManifest } from './bundle-manifest.validator.js';
 
 export const bundleManifestSchema = {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -389,4 +389,4 @@ export const bundleManifestSchema = {
 
 export type BundleManifest = FromSchema<typeof bundleManifestSchema>;
 
-export const checkBundleManifest: Check<BundleManifest> = checker(bundleManifest);
+export const checkBundleManifest: Check<BundleManifest> = /* @__PURE__ */ checker(bundleManifest);
