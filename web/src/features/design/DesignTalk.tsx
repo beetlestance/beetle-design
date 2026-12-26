@@ -1,5 +1,4 @@
-/* A design's comments and findings at the top right, and what a direction may do beside them. */
-import type { ReactNode } from 'react';
+/* A design's comments and findings at the top right. */
 import { TalkButtons } from '../sides/TalkButtons.js';
 import type { CheckedHere } from './useChecks.js';
 import { isUnfixed } from './places.js';
@@ -10,9 +9,8 @@ export function DesignTalk(props: {
   checked: CheckedHere;
   /** Break UI's findings on the screen. */
   broke: number;
-  actions?: ReactNode;
 }) {
-  const { reviewing, checked, broke, actions } = props;
+  const { reviewing, checked, broke } = props;
   const { panel, setPanel } = reviewing;
   const open = [...reviewing.mine, ...reviewing.earlier].filter((p) => isUnfixed(p.comment)).length;
   const { result, findings } = checked;
@@ -31,8 +29,6 @@ export function DesignTalk(props: {
         expanded: panel === 'checks',
         onToggle: () => setPanel(panel === 'checks' ? 'none' : 'checks'),
       }}
-    >
-      {actions}
-    </TalkButtons>
+    />
   );
 }

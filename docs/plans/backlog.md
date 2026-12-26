@@ -26,8 +26,8 @@ Open work that is not on the [roadmap](roadmap.md), one line each. Shipped behav
 - Contracts generator: `uniqueItems` on items without a `type` emits a broken import.
 - A handoff's tokens in other formats, such as the Design Tokens Community Group's, once someone needs one: tokens here
   have no types, so each value's would have to be guessed.
-- Directions: mixing parts of two is left to the agent; screenshots of an implementation have none; a
-  direction's Review does not run Break UI.
+- Directions: mixing parts of two is left to the agent (picking a screen from each, drawn in v10, is
+  not built); screenshots of an implementation have none; a variant has no Break UI.
 - A comment from an earlier version has a small picture only on a design and only when its part is gone; elsewhere it
   has a link to see it as it was.
 

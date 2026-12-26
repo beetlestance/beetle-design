@@ -1,48 +1,52 @@
 ---
-title: Compare directions for a design
+title: Compare variants of a design
 description: Ask an agent for two or three ideas, look at them side by side and choose one.
 sidebar:
   order: 8
 ---
 
-A **direction** is a named alternative to your design, such as "Quieter" or "Dense table". An agent
+A **variant** is a named alternative to your design, such as "Quieter" or "Dense table". An agent
 makes it and changes it; the design itself stays as it is until a project Admin chooses one. A
-project has at most four open directions.
+project has at most four open variants. The command line, the API and agents call a variant a
+**direction**.
 
 ## Ask for them
 
 [Connect your agent](../connect-agent/), then tell it what you want, for example:
 
-> Show me three directions for Home.
+> Show me three variants of Home.
 
-Each direction arrives with a name and one sentence saying what is different.
+Each variant arrives with a name and one sentence saying what is different.
 
 ## Compare them
 
-Open the design and choose **Directions**. Today's design comes first, then each direction, all on
-the same screen, state, theme and size, and all live. It opens on the first screen that differs; the
-screen menu says which screens do. A desktop window shows them together and a tablet two at a time,
-with buttons to switch. The page's address keeps what you are looking at, so you can
-send it to someone.
+Open a screen in **Review**, choose **Compare** in the bottom bar, then **Variants**. Today's design
+and each variant that changes the screen stand side by side, on the same screen, state, theme and size, and all live. Move
+between screens and states in the left panel, where a screen says how many variants change it. The
+page's address keeps what you are looking at, so you can send it to someone. Press **Compare** again,
+or Escape, to return.
 
 ## Comment
 
-The comment count on a column opens that direction's comments. They work as comments on the design
-do, and stay with the direction. **Review** opens the direction on its own, with states it changed
-marked "changed". Ask your agent to fix a comment there as you would for the design.
+The comment count on one puts it in focus: the right panel shows its comments on this screen, and a
+press on its page starts a comment. They work as comments on the design do, and stay with the
+variant. **Findings** there lists what the checks found on it. Ask your agent to fix a comment as you
+would for the design.
+
+Press a name, or another one's page, to see it alone; **All variants** goes back. Alone, **Run** lets
+you use its page.
 
 ## Choose
 
 A project Admin selects **Make next version**. It becomes the design's next version, and the other
-open directions are closed. Changes made to the design in the meantime are kept when they are in
-other files. If the same file changed on both sides, nothing is changed; copy the sentence shown and
-give it to your agent.
+open variants are closed. Changes made to the design in the meantime are kept when they are in other
+files. If the same file changed on both sides, nothing is changed; copy the sentence shown and give
+it to your agent.
 
 Approvals and handoff belong to the design: approve the screens after choosing.
 
 ## Close and remove
 
-To drop one idea, open it in Review and select **Close**. Closed and
-used directions are listed under **Closed**, where they can still be reviewed. They are read only
-and are not reopened. An Admin can **Remove** one, which deletes its changes and comments for good;
-the design is not changed.
+To drop one idea, show it alone and select **Close**. Closed and used variants are listed under
+**Closed**, where each can still be shown. They are read only and are not reopened. An Admin can
+**Remove** one, which deletes its changes and comments for good; the design is not changed.

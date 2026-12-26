@@ -201,7 +201,7 @@ ${operationLines().join('\n')}
 ## Directions
 
 A direction is a named alternative to the design, shown beside it so the person can pick. Use one whenever they ask to
-see directions, options or alternatives, such as "Show me three directions for Home". The design itself must stay as it
+see directions, variants, options or alternatives, such as "Show me three directions for Home". The design itself must stay as it
 is: every edit for a direction carries its id.
 
 1. \`list_directions\`: at most 4 are open. If there is no room, say which are open and ask; do not close any unasked.

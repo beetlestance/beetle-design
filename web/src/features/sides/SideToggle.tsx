@@ -24,12 +24,12 @@ function whyOne({ both, pending, retry }: Sides, side: Side): string | undefined
   return side === 'design' ? 'This project has no uploaded screenshots' : 'This project has no design';
 }
 
-export function SideToggle({ place, stays }: { place: Place; stays?: string | undefined }) {
+export function SideToggle({ place }: { place: Place }) {
   const sides = useSides();
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const { view } = place;
-  const why = stays ?? whyOne(sides, place.side);
+  const why = whyOne(sides, place.side);
   const other =
     place.side === 'design'
       ? () => toImplementation(sides, view, params, place.at)

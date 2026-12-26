@@ -1,4 +1,4 @@
-/* "Make next version" of a direction: what it does, and why it could not be done. The head sent is the one the
+/* "Make next version" of a variant: what it does, and why it could not be done. The head sent is the one the
    person was looking at when they pressed the button. */
 import { useEffect, useId, useRef } from 'react';
 import { DialogList } from '../../components/DialogList.js';
@@ -17,7 +17,7 @@ export interface Asked {
 interface Props {
   project: string;
   asked: Asked;
-  /** The other open directions, which using this one closes. */
+  /** The other open variants, which using this one closes. */
   others: Direction[];
   /** The name the design's next version will have. */
   next: string;
@@ -40,7 +40,7 @@ function said(error: ApiError, name: string): string {
   if (error.code === 'head_moved')
     return `${error.message.includes('design') && !error.message.includes('direction') ? 'The design' : `“${name}” or the design`} changed while you were looking. Nothing was changed. Close this, look again, then try again.`;
   if (error.code === 'design_invalid')
-    return `The design with “${name}” in it would not be valid, so nothing was changed. Ask your agent to start a new direction from the design and fix this:`;
+    return `The design with “${name}” in it would not be valid, so nothing was changed. Ask your agent to start a new variant from the design and fix this:`;
   if (error.code === 'direction_closed') return `“${name}” is closed already. Nothing was changed.`;
   return error.message;
 }
@@ -111,7 +111,7 @@ export function UseDialog({ project, asked, others, next, onUsed, onClose }: Pro
             {others.length > 0 && (
               <>
                 <p>These are closed, and kept until someone removes them:</p>
-                <DialogList className="dr-others" label="Directions that are closed">
+                <DialogList className="dr-others" label="Variants that are closed">
                   {others.map((other) => (
                     <li key={other.id}>{other.name}</li>
                   ))}

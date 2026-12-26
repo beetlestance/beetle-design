@@ -2,7 +2,7 @@
 
 **Review every screen and state of a product before anyone builds its API.**
 
-[v0.38.0](https://github.com/beetlestance/beetle-design/releases/tag/v0.38.0) is the latest release. Read the [documentation](https://www.beetlestance.com/design/docs/).
+[v0.39.0](https://github.com/beetlestance/beetle-design/releases/tag/v0.39.0) is the latest release. Read the [documentation](https://www.beetlestance.com/design/docs/).
 
 Beetle Design is a self-hosted workbench for designing and reviewing user interfaces. Designs
 are live HTML and CSS that people and AI agents work on together. Screenshots of the built app
@@ -16,7 +16,7 @@ can sit beside them in the same project.
 - **Check before you look.** Checks finds accessibility, formatting, token and layout problems.
   Break UI fills screens with worst-case content and suggests CSS fixes.
 - **Compare.** Put a design beside screenshots of the built app, or one version beside another.
-- **Try directions.** Ask an agent for alternatives, compare them and pick one.
+- **Try variants.** Ask an agent for alternatives, compare them and pick one.
 - **Hand off.** Download an approved version with its tokens, markup, content and open comments.
 - **Use agents.** MCP server with browser sign-in, an agent skill, a `beetle-design` command and
   an HTTP API.

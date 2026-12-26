@@ -11,7 +11,8 @@ import { changeItems, screenOf, stateOf, type ChangeItem } from './changes.js';
 import { CompareFigure } from './CompareFigure.js';
 import { useDesignFiles } from './data.js';
 import { DesignDock } from './DesignDock.js';
-import { CompareButton, SizeChoices } from './DesignControls.js';
+import { CompareButton } from './CompareButton.js';
+import { SizeChoices } from './DesignControls.js';
 import { FocusAndPin, Surrounds } from '../review/Dock.js';
 import { useStageChrome, type StageChrome } from './useStageChrome.js';
 import { DesignTop } from './DesignTop.js';
@@ -202,13 +203,13 @@ function Pair(props: {
 
 function CompareDock(props: {
   workspace: ReadyWorkspace;
-  against: string;
+  onStop: () => void;
   viewport: string;
   zoom: BoardZoom;
   scale: number;
   chrome: StageChrome;
 }) {
-  const { workspace, against, viewport, zoom, scale, chrome } = props;
+  const { workspace, onStop, viewport, zoom, scale, chrome } = props;
   const { prefs, setPrefs } = chrome;
   return (
     <>
@@ -223,7 +224,7 @@ function CompareDock(props: {
           view: (
             <FocusAndPin pinned={prefs.dock === 'pinned'} onFocus={() => chrome.setFocus(true)} onPrefs={setPrefs} />
           ),
-          compare: <CompareButton workspace={workspace} against={against} />,
+          compare: <CompareButton workspace={workspace} on onStop={onStop} />,
         }}
       />
       {chrome.exit}
@@ -285,7 +286,7 @@ export function DesignCompare(props: { workspace: ReadyWorkspace; screen: Screen
           }
         />
       )}
-      <CompareDock {...{ workspace, against, zoom, chrome }} viewport={viewport.id} scale={zoom.scaleOf(fit)} />
+      <CompareDock {...{ workspace, zoom, chrome }} onStop={stop} viewport={viewport.id} scale={zoom.scaleOf(fit)} />
     </>
   );
 }

@@ -1,0 +1,237 @@
+/* One design in Compare on variants: its name and sentence, what can be done with it, and the live
+   page. The one in focus takes the pins; a press on another's page shows it alone. */
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import type { Anchor, Rect } from '../../../frame/protocol.js';
+import { tip } from '../../components/HoverLabel.js';
+import { Icon } from '../../components/Icon.js';
+import { anchorsOf, FrameMarks, revealOf, type Marks } from '../design/FrameMarks.js';
+import type { Kept } from '../design/kept.js';
+import { LiveFrame, type FrameResult } from '../design/LiveFrame.js';
+import { drawingOf, stateName, type Design, type ScreenDef, type StateDef } from '../design/model.js';
+import { useLive, useOnScreen } from '../design/onScreen.js';
+import type { Reviewing } from '../design/useReviewing.js';
+import type { ReadyWorkspace } from '../design/workspace.js';
+import { countLabel } from './model.js';
+import type { Variant } from './useVariant.js';
+
+/** The screen, state and look every column is drawn at. */
+export interface Shown {
+  screen: string;
+  state: string | undefined;
+  skin: string;
+  viewport: Design['file']['viewports'][number];
+  profile: string;
+}
+
+/** What only the column in focus has. */
+export interface Focused {
+  reviewing: Reviewing;
+  /** The comments', and under the Findings tab the findings' outlines. */
+  marks: Marks | undefined;
+  /** Elements a comment can name, while one is being written. */
+  onElements: (anchors: Anchor[]) => void;
+  /** Run opened this data-id, or closed everything. */
+  onOpened: (id: string | null) => void;
+}
+
+export interface ColumnProps {
+  /** `today`, or a direction's id. */
+  id: string;
+  name: string;
+  /** Beside the name: today's version. */
+  mute?: string | undefined;
+  sentence: string;
+  variant: Variant;
+  at: Shown;
+  /** Comments on this screen not resolved. */
+  count: number;
+  /** Agents editing it now. */
+  editing: string | undefined;
+  /** Make next version, and Close, for who may. */
+  actions: ReactNode;
+  focus: Focused | undefined;
+  /** The only one on view. */
+  alone: boolean;
+  run: boolean;
+  onFocus: () => void;
+  onAlone: () => void;
+  kept: Kept;
+  root: Element | null;
+}
+
+/** The width an element is drawn at, followed as the window changes. */
+function useWidth() {
+  const [element, setElement] = useState<Element | null>(null);
+  const [width, setWidth] = useState(0);
+  useEffect(() => {
+    if (!element) return undefined;
+    const watch = new ResizeObserver(() => setWidth(element.clientWidth));
+    watch.observe(element);
+    return () => watch.disconnect();
+  }, [element]);
+  return { ref: setElement, width };
+}
+
+/** The screen and state on view as this design has them; undefined where it lacks one. */
+export function placeIn(design: Design | undefined, { screen: id, state }: Pick<Shown, 'screen' | 'state'>) {
+  const screen = design?.screens.find((s) => s.id === id);
+  const found = state === undefined ? screen?.states[0] : screen?.states.find((s) => s.id === state);
+  return screen && found ? { screen, state: found } : undefined;
+}
+
+const reasonOf = (result: FrameResult | undefined) => (result?.ok === false ? result.reason : undefined);
+
+/** What only the page in focus is listened to for. */
+const heardBy = (focus: Focused | undefined) =>
+  focus && {
+    onOpened: focus.onOpened,
+    onPick: focus.reviewing.writing.pick,
+    onElements: focus.reviewing.writing.draft ? focus.onElements : undefined,
+  };
+
+const selecting = (focus: Focused | undefined) => (comment: string) => {
+  const found = focus?.reviewing.mine.find((p) => p.comment.id === comment);
+  if (found) focus?.reviewing.select(found);
+};
+
+type PageProps = ColumnProps & { workspace: ReadyWorkspace; screen: ScreenDef; state: StateDef; width: number };
+
+/** The live page and, in focus, its pins. */
+function Page(props: PageProps) {
+  const { workspace, screen, state, at, width, focus, run, name } = props;
+  const [result, setResult] = useState<FrameResult>();
+  const [rects, setRects] = useState<Record<string, Rect[]>>({});
+  const pin = focus?.reviewing.pin === true;
+  const drawing = drawingOf(workspace.design, { screen, state, profile: at.profile, skin: at.skin, run, pin });
+  const scale = width / at.viewport.width;
+  const marks = focus?.marks;
+  const failed = drawing.ok ? reasonOf(result) : drawing.reason;
+  return (
+    <>
+      {drawing.ok && width > 0 && (
+        <LiveFrame
+          payload={drawing.payload}
+          width={at.viewport.width}
+          height={at.viewport.height}
+          scale={scale}
+          title={`${name}: ${screen.title}, ${stateName(state.id)}, live design`}
+          inert={!pin && !run}
+          onResult={setResult}
+          anchors={anchorsOf(marks)}
+          reveal={revealOf(marks)}
+          onRects={setRects}
+          {...heardBy(focus)}
+        />
+      )}
+      {drawing.ok && marks && (
+        <FrameMarks marks={marks} rects={rects} scale={scale} {...at.viewport} onSelect={selecting(focus)} />
+      )}
+      {failed !== undefined && (
+        <p className="dz-failnote" role="alert">
+          {failed}
+        </p>
+      )}
+    </>
+  );
+}
+
+const Note = ({ children, action }: { children: ReactNode; action?: ReactNode }) => (
+  <div className="vr-note">
+    <span>{children}</span>
+    {action}
+  </div>
+);
+
+/** Why there is no page, or who is at work on it. */
+function Notes({ variant, id, at, editing }: ColumnProps) {
+  const { workspace, failed, retry } = variant;
+  const retrying = (
+    <button type="button" className="btn ghost" onClick={retry}>
+      Retry
+    </button>
+  );
+  if (!workspace) return failed ? <Note action={retrying}>This could not be opened.</Note> : <Note>Opening…</Note>;
+  return (
+    <>
+      {!placeIn(workspace.design, at) && (
+        <Note>{id === 'today' ? 'Not in today’s design' : 'Not in this variant'}</Note>
+      )}
+      {editing !== undefined && (
+        <p className="vr-note" role="status">
+          <span className="live-dot pulse" aria-hidden="true" />
+          {editing} editing
+        </p>
+      )}
+    </>
+  );
+}
+
+/** The page's box, sized before its frame is there. */
+function Box(props: ColumnProps) {
+  const { name, at, kept, root, variant, focus, run, alone, onAlone } = props;
+  const { ref: onScreen, seen } = useOnScreen(root);
+  const near = useLive(seen, kept, `${at.screen}/${at.state}/${at.viewport.id}`);
+  const { ref: sized, width } = useWidth();
+  const box = useCallback(
+    (element: HTMLDivElement | null) => {
+      onScreen(element);
+      sized(element);
+    },
+    [onScreen, sized],
+  );
+  const { workspace } = variant;
+  const place = placeIn(workspace?.design, at);
+  // A press on the page in focus comments on it, and one that runs is used; any other opens alone.
+  const opens = !alone && !run && !focus?.reviewing.pin;
+  return (
+    <div ref={box} className="vr-page" style={{ aspectRatio: `${at.viewport.width} / ${at.viewport.height}` }}>
+      {workspace && place && near && <Page {...props} workspace={workspace} {...place} width={width} />}
+      {opens && (
+        <button
+          type="button"
+          className="vr-open"
+          aria-label={`Show ${name} alone`}
+          {...tip(`Show ${name} alone`)}
+          onClick={onAlone}
+        />
+      )}
+    </div>
+  );
+}
+
+export function VariantColumn(props: ColumnProps) {
+  const { id, name, mute, sentence, count, actions, focus, alone, onFocus, onAlone } = props;
+  const heading = `vr-name-${id}`;
+  return (
+    <article className={focus && !alone ? 'vr-col is-focus' : 'vr-col'} aria-labelledby={heading}>
+      <div className="vr-top">
+        <h2 id={heading}>
+          {alone ? (
+            name
+          ) : (
+            <button type="button" className="vr-name" {...tip('Show alone')} onClick={onAlone}>
+              {name}
+            </button>
+          )}
+          {mute !== undefined && <span> {mute}</span>}
+        </h2>
+        <div className="vr-acts">
+          {actions}
+          <button
+            type="button"
+            className="btn ghost"
+            aria-label={`Comments on ${name}: ${count}`}
+            aria-pressed={focus !== undefined}
+            onClick={onFocus}
+          >
+            <Icon name="comment" />
+            {countLabel(count)}
+          </button>
+        </div>
+      </div>
+      <p className="vr-line">{sentence}</p>
+      <Notes {...props} />
+      <Box {...props} />
+    </article>
+  );
+}

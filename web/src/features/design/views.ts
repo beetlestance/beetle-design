@@ -1,16 +1,11 @@
-/* A design's four views, in the order of their tabs and keys. A direction has only Review and the
-   way back to Directions. */
-export type View = 'review' | 'matrix' | 'checks' | 'directions';
+/* A design's three views, in the order of their tabs and keys. */
+export type View = 'review' | 'matrix' | 'checks';
 
 export const VIEWS: [View, string, string][] = [
   ['review', 'Review', 'Review: one screen at a time (1)'],
   ['matrix', 'Matrix', 'Matrix: every screen and state (2)'],
   ['checks', 'Checks', 'Checks: what was checked and what was found (3)'],
-  ['directions', 'Directions', 'Directions: other ideas for the design, side by side (4)'],
 ];
 
-export const viewsOf = (direction: boolean) =>
-  direction ? VIEWS.filter(([id]) => id === 'review' || id === 'directions') : VIEWS;
-
-/** The key that opens a view, whichever views are on screen. */
+/** The key that opens a view. */
 export const keyOf = (view: View) => String(VIEWS.findIndex(([id]) => id === view) + 1);

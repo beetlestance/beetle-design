@@ -53,6 +53,13 @@
   font-size: var(--font-size-12);
   color: var(--mute);
 }
+.st-tag {
+  flex: none;
+  color: var(--body);
+  font-size: var(--font-size-12);
+  font-weight: var(--weight-regular);
+  white-space: nowrap;
+}
 .dz-dim {
   flex: none;
   padding: 0 var(--space-6);

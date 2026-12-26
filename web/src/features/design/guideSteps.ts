@@ -11,9 +11,9 @@ export const DESIGN_STEPS: Step[] = [
   {
     part: 'tabs',
     title: 'What you are looking at',
-    text: 'Review shows one screen at a time. Matrix shows every screen and state, Directions other ideas side by side.',
+    text: 'Review shows one screen at a time. Matrix shows every screen and state.',
     keys: [
-      ['1–4', 'switch views'],
+      ['1–3', 'switch views'],
       ['?', 'this guide'],
     ],
   },

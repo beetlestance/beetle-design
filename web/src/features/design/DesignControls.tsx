@@ -1,14 +1,14 @@
 /* The bottom bar of a design's Review: the side panel, sizes, zoom, surround, focus and pin,
    Compare, Run, and an agent editing now. */
 import { useSizes } from '../sides/sizes.js';
-import { CompareControl } from '../../components/CompareControl.js';
-import { CompareOff, PanelButton } from '../../components/DockParts.js';
+import { PanelButton } from '../../components/DockParts.js';
 import { tip } from '../../components/HoverLabel.js';
 import { Icon, viewportIcon } from '../../components/Icon.js';
 import { Segment } from '../../components/Segment.js';
 import { ShortLabel } from '../../components/ShortLabel.js';
 import { FocusAndPin, Surrounds } from '../review/Dock.js';
 import { conditionsIn } from './breakUi/link.js';
+import { CompareButton } from './CompareButton.js';
 import type { ConditionId } from './breaking/findings.js';
 import { DesignDock } from './DesignDock.js';
 import { SizeGroup } from './SizeGroup.js';
@@ -16,7 +16,6 @@ import type { BoardZoom } from './useBoardZoom.js';
 import type { ReviewView } from './useReviewView.js';
 import type { StageChrome } from './useStageChrome.js';
 import { useQueryChange } from './view.js';
-import { labelOfId, type Version } from './versions.js';
 import type { ReadyWorkspace } from './workspace.js';
 
 /** Agents editing now (decision 006), read only: on this screen, or on another named. */
@@ -66,46 +65,7 @@ export function SizeChoices(props: {
   );
 }
 
-/** The named version before the one on view, which Compare holds it against. */
-export const earlierThan = (versions: readonly Version[], shown: Version) =>
-  versions.find((v) => v.name !== null && v.seq < shown.seq);
-
-/** The version this one is held against from the bar: none in a direction, or before a second name. */
-const before = ({ answer, version, direction }: ReadyWorkspace) =>
-  direction ? undefined : earlierThan(answer.versions, version)?.id;
-
-/** Compare: filled while comparing. Without an earlier named version there is nothing to hold. */
-export function CompareButton({ workspace, against }: { workspace: ReadyWorkspace; against: string | undefined }) {
-  const [, change] = useQueryChange();
-  const { answer } = workspace;
-  const other = against ?? before(workspace);
-  if (other === undefined) {
-    const why = workspace.direction ? 'a direction is not compared here' : 'there is no earlier named version yet';
-    return <CompareOff why={why} />;
-  }
-  const on = against !== undefined;
-  const said = on ? 'Stop comparing (Escape)' : 'Compare';
-  return (
-    <CompareControl
-      on={on}
-      button={
-        <button
-          type="button"
-          className="icon-btn dock-compare"
-          aria-label={on ? 'Stop comparing' : `Compare with ${labelOfId(answer.versions, other)}`}
-          aria-pressed={on}
-          {...tip(said)}
-          onClick={() => change({ against: on ? undefined : other, sel: undefined }, false)}
-        >
-          <Icon name="board" />
-          <ShortLabel text="Compare" />
-        </button>
-      }
-    />
-  );
-}
-
-function Run({ view }: { view: ReviewView }) {
+export function Run({ view }: { view: Pick<ReviewView, 'run' | 'change'> }) {
   return (
     <button
       type="button"
@@ -125,11 +85,14 @@ export function DesignControls(props: {
   workspace: ReadyWorkspace;
   view: ReviewView;
   screen: string;
+  /** The state on view, where the implementation would be compared. */
+  state: string;
   zoom: BoardZoom;
   percent: number;
   chrome: StageChrome;
 }) {
-  const { workspace, view, screen, zoom, percent, chrome } = props;
+  const { workspace, view, screen, state, zoom, percent, chrome } = props;
+  const { skin, viewport } = view.look;
   const { prefs, setPrefs } = chrome;
   const [params] = useQueryChange();
   const on = conditionsIn(workspace.design, params);
@@ -146,7 +109,13 @@ export function DesignControls(props: {
           view: (
             <FocusAndPin pinned={prefs.dock === 'pinned'} onFocus={() => chrome.setFocus(true)} onPrefs={setPrefs} />
           ),
-          compare: <CompareButton workspace={workspace} against={undefined} />,
+          compare: (
+            <CompareButton
+              workspace={workspace}
+              screen={screen}
+              place={{ key: `${screen}/${state}`, skin: skin.id, viewport: viewport.id }}
+            />
+          ),
           play: <Run view={view} />,
           note: workspace.answer.editing.length > 0 && <AgentActivity workspace={workspace} screen={screen} />,
         }}

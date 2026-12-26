@@ -62,9 +62,11 @@ React Router 7, TanStack Query 5, Geist from `@fontsource-variable/geist`. No No
   drawn); `DesignRow.tsx` is Home's row. `DesignControls.tsx` is Review's
   bottom bar. `components/ViewDock.tsx` (the bar) and `components/Segment.tsx` are shared with
   screenshot Review, as are `DockParts.tsx`, `ApproveFoot.tsx` and `StateSteps.tsx` (the panels' feet).
-- Directions (`features/directions`): `DirectionsScreen.tsx` with `useDirectionsView.ts` (the link),
-  `Column.tsx`, `DirectionsDock.tsx`, `UseDialog.tsx`, `ClosedPanel.tsx`; `DirectionReview.tsx` draws
-  `DesignReview` for one direction; `data.ts` (one list poll, files by head) and `model.ts`.
+- Variants, a design's directions (`features/directions`): `VariantsScreen.tsx` (nothing to draw),
+  `VariantsReview.tsx` with `useVariantsView.ts` (the link), `VariantsBoard.tsx`, `VariantColumn.tsx`,
+  `VariantsRail.tsx`, `VariantsPanels.tsx`, `UseDialog.tsx`, `ClosedDialog.tsx`, `OldDirections.tsx`;
+  `data.ts` (one list poll, files by head), `useVariant.ts` and `model.ts`. They are opened from
+  `features/design/CompareButton.tsx`.
 - Home (`features/home`): the card grid with search and chips (`tally.ts`), upload activity, Add project, Remove
   (`components/ConfirmDialog.tsx`),
   Move to another organisation (`MoveProject.tsx`). `home/upload` is the .zip reader (`zip.ts`, `unpack.ts`),

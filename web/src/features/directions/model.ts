@@ -1,5 +1,5 @@
-/* What the Directions screens are made of, from a design, its directions and the files of each.
-   Pure. */
+/* What Compare on variants is made of, from a design, its directions and the files of each. A
+   direction is a variant of the design: the API's word, and the one people see. Pure. */
 import type { DesignResponse } from '@beetle-design/contracts';
 import { personOf } from '../../app/people.js';
 import type { People } from '../../app/people.js';
@@ -8,7 +8,6 @@ import type { ReadyWorkspace, Workspace } from '../design/workspace.js';
 import type { Coverage } from '../design/useCoverage.js';
 import type { Version } from '../design/versions.js';
 import type { Direction } from './data.js';
-import { parseMarkup } from '../design/markup.js';
 
 const NO_COVERAGE: Coverage = { results: new Map(), combos: [], runner: null };
 
@@ -54,7 +53,8 @@ export function screenList(design: Design, directions: readonly Direction[]): { 
   return [...own, ...added.sort().map((id) => ({ id, title: titleOf(id) }))];
 }
 
-/** Where the Directions screen opens: the first screen any direction changed, else the entry screen. */
+/** Where an old link to Directions opens: the first screen any direction changed, else the entry
+    screen. */
 export function firstScreen(design: Design, directions: readonly Direction[]): string {
   const differs = screenList(design, directions).find((s) => directions.some((d) => d.differs.includes(s.id)));
   return differs?.id ?? design.file.entry;
@@ -67,32 +67,6 @@ export const defaultStateOf = (screen: ScreenDef) =>
 export function statesOf(designs: readonly (Design | undefined)[], screen: string): StateDef[] {
   const all = designs.flatMap((d) => d?.screens.find((s) => s.id === screen)?.states ?? []);
   return all.filter((state, i) => all.findIndex((s) => s.id === state.id) === i);
-}
-
-/** The markup an opened element has: in the screen, else in a component it places. */
-function markupOf(design: Design, screen: string, id: string): string | undefined {
-  const selector = `[data-id="${CSS.escape(id)}"]`;
-  for (const html of [design.html[screen] ?? '', ...Object.values(design.components)]) {
-    const doc = parseMarkup(`<template>${html}</template>`);
-    const found = doc.querySelector('template')?.content.querySelector(selector);
-    if (found) return found.outerHTML;
-  }
-  return undefined;
-}
-
-/** The states a direction added, or whose opened element it changed, since the version it started from. */
-export function changedStates(start: Design, now: Design, screen: string): Set<string> {
-  const before = start.screens.find((s) => s.id === screen)?.states ?? [];
-  const states = now.screens.find((s) => s.id === screen)?.states ?? [];
-  return new Set(
-    states
-      .filter((state) => {
-        const was = before.find((s) => s.id === state.id);
-        if (!was || was.open !== state.open) return true;
-        return state.open !== null && markupOf(start, screen, state.open) !== markupOf(now, screen, state.open);
-      })
-      .map((s) => s.id),
-  );
 }
 
 /** The name the design's next version will have. */
@@ -113,7 +87,10 @@ export function closedWhen(direction: Direction, people: People | undefined): st
   return closed.for === null ? `Closed ${on} by ${who}` : `Closed ${on}, when “${closed.for}” was used`;
 }
 
-/** Comments not yet resolved. */
-export const unresolved = ({ comments }: Direction) => comments.open + comments.fixed;
+/** The open variants that change this screen. */
+export const changing = (directions: readonly Direction[], screen: string) =>
+  directions.filter((d) => d.state === 'open' && d.differs.includes(screen)).length;
+
+export const variantsSaid = (n: number) => (n === 1 ? '1 variant' : `${n} variants`);
 
 export const countLabel = (n: number) => (n > 99 ? '99+' : String(n));

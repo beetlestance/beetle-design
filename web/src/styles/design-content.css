@@ -15,22 +15,3 @@
 .dz-mx {
   overflow-anchor: none;
 }
-.dr-main.is-zoomed {
-  overflow-anchor: none;
-}
-.dr-main.is-zoomed .dr-cols {
-  grid-template-columns: repeat(var(--n), max(240px, calc(var(--zoom) * var(--vw) * 1px)));
-  justify-content: safe center;
-  width: max-content;
-  min-width: 100%;
-}
-.dr-main.is-zoomed .dr-page {
-  justify-self: center;
-  width: calc(var(--zoom) * var(--vw) * 1px);
-}
-.dr-main.is-zoomed .dr-top {
-  max-width: 560px;
-}
-.dr-main.is-wide .dr-cols {
-  grid-template-columns: repeat(var(--n), minmax(0, 1fr));
-}
