@@ -3,7 +3,7 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
-## Unreleased
+## 0.56.0
 
 - Changed: Break UI looks at text at 200 % and right to left at every size of a design, not only the
   widest, and at every size as designed. A finding names the sizes of a condition when it does not
