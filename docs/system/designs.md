@@ -734,8 +734,9 @@ An open Review asks for `GET /design/review` every few seconds. The answer has a
 and gets 304 with no body while nothing changed. The page sees a 200 either way.
 `application/review-stamp.ts` makes the tag without making the answer, from: the server's start,
 what is asked (project, direction, screen, version) and by whom, the head version's id, the stored
-comments, decisions, sorted breaks and part approvals, the names of the people in them, and what
-`design_results` holds (rows, bytes and last use; only the design's own review reads it). A new
+comments, decisions, sorted breaks and part approvals, the names of the people in them, and the
+comparisons `design_results` holds (rows, bytes and last use; only the design's own review reads
+them, and no other kind of result). A new
 input to the answer is added there too.
 
 ## Approving components and pages

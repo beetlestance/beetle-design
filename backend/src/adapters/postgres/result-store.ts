@@ -7,7 +7,8 @@ import { one, rows, transaction } from './sql.js';
 
 const q = {
   design: "SELECT 1 FROM projects WHERE id = $1 AND kind = 'design'",
-  stamp: 'SELECT count(*) AS n, sum(bytes) AS bytes, max(used_at) AS used FROM design_results WHERE project_id = $1',
+  stamp:
+    "SELECT count(*) AS n, sum(bytes) AS bytes, max(used_at) AS used FROM design_results WHERE project_id = $1 AND name LIKE 's|%'",
   find: 'SELECT name, browser, body FROM design_results WHERE project_id = $1 AND name = ANY($2::text[])',
   used: 'UPDATE design_results SET used_at = $1 WHERE project_id = $2 AND used_at < $3 AND name = ANY($4::text[])',
   // One statement for a batch; the names in it are distinct.
