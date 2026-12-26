@@ -34,8 +34,11 @@ neither.
 - Uploads not yet published float at the bottom right of Home, and this page's own upload on every
   page (`home/upload/UploadPanel.tsx`,
   state in `Uploads.tsx` above the routes): open with bytes and files sent, checking with images
-  checked, polled every 2 s; refused with **Remove** and **Details** at `/uploads/{id}`. This
+  checked; refused with **Remove** and **Details** at `/uploads/{id}`. This
   browser's own upload can be cancelled while it is read or sent, and tried again when it failed.
+- The list (`useActivity.ts`) is read when a page opens, on coming to Home and on return to the
+  window. It is asked again every 2 s only on Home while an upload is open or checking, or while
+  this tab's own upload runs. On Home, once none has moved for 3 minutes, every 60 s.
 - One row of title, search, chips and **Add project**, then a grid of cards: four in a row, two under 1240 px. Examples (ids starting with `_`) are cards marked **Example**.
 - Home asks for [project summaries](api.md) with `?summary=home`. The response includes review
   counts, the current design version, label and date or a screenshot thumbnail URL. Each design
