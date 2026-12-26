@@ -28,8 +28,10 @@ const q = {
         VALUES ($1, $2, $3, $4, 'open', $5, $6, $7, '[]')`,
   version:
     'INSERT INTO direction_versions (id, direction_id, seq, message, created_at, created_by) VALUES ($1, $2, $3, $4, $5, $6)',
-  file: 'INSERT INTO direction_files (version_id, path, sha256) VALUES ($1, $2, $3)',
-  blob: 'INSERT INTO blobs (sha256, size, created_at) VALUES ($1, $2, $3) ON CONFLICT (sha256) DO NOTHING',
+  addFiles: `INSERT INTO direction_files (version_id, path, sha256)
+             SELECT $1, * FROM unnest($2::text[], $3::text[])`,
+  blobs: `INSERT INTO blobs (sha256, size, created_at)
+          SELECT f.*, $3 FROM unnest($1::text[], $2::bigint[]) AS f ON CONFLICT (sha256) DO NOTHING`,
   differs: 'UPDATE directions SET differs = $1 WHERE id = $2',
   shutOne: "UPDATE directions SET state = 'closed', closed_at = $1, closed_by = $2, closed_for = $3 WHERE id = $4",
   used: "UPDATE directions SET state = 'used', closed_at = $1, closed_by = $2, used_version = $3 WHERE id = $4",
@@ -50,10 +52,10 @@ const headOf = async (sql: Sql, projectId: string, id: string) =>
 
 async function insert(sql: Sql, directionId: string, seq: number, next: NewDirectionVersion): Promise<void> {
   await sql.query(q.version, [next.id, directionId, seq, next.message, next.at, next.by]);
-  for (const { path, sha256, size } of next.changes) {
-    if (sha256 !== null) await sql.query(q.blob, [sha256, size, next.at]);
-    await sql.query(q.file, [next.id, path, sha256]);
-  }
+  // A removed file has no content to record.
+  const written = next.changes.filter((c) => c.sha256 !== null);
+  await sql.query(q.blobs, [written.map((c) => c.sha256), written.map((c) => c.size), next.at]);
+  await sql.query(q.addFiles, [next.id, next.changes.map((c) => c.path), next.changes.map((c) => c.sha256)]);
   await sql.query(q.differs, [JSON.stringify(next.differs), directionId]);
 }
 

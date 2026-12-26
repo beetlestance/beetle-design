@@ -60,7 +60,7 @@ function Folds({ model, screens }: { model: ReviewModel; screens: Group[] }) {
           />
         ))}
       <LineFold
-        title="Not implemented"
+        title="No screenshot"
         lines={lines(
           units.filter((u) => !u.item),
           () => 'No screenshot of this state was uploaded.',

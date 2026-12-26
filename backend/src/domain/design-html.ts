@@ -280,10 +280,10 @@ function elementProblem(el: Element): string | undefined {
 
 /** Every rule a markup file breaks, from its parsed elements: shape, repeated ids, scripts,
     handlers, frames and script URLs (designs carry no scripts). */
-export function markupProblems(text: string): { line?: number; message: string }[] {
+export function markupProblems(text: string, parse = elementsOf): { line?: number; message: string }[] {
   let elements: Element[];
   try {
-    elements = elementsOf(text);
+    elements = parse(text);
   } catch (e) {
     if (e instanceof MarkupError) return [{ message: e.message }];
     throw e;

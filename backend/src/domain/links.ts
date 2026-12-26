@@ -3,9 +3,10 @@
 import { checkDesignFlows, type DesignFlows, type DesignStates } from '@beetle-design/contracts';
 import { PROP_PREFIX } from '@beetle-design/contracts/attributes';
 import { BACK, targetOf } from '@beetle-design/contracts/links';
-import { elementsOf, type Element } from './design-html.js';
+import type { Element } from './design-html.js';
+import type { Reading } from './design-reading.js';
 import type { DesignProblem, DesignText } from './design.js';
-import { partsOf, type Files } from './handoff-parts.js';
+import type { Files } from './handoff-parts.js';
 import { motionNames, MOTIONS_FILE } from './motions.js';
 
 export const FLOWS_FILE = 'flows.json';
@@ -63,19 +64,26 @@ function elementProblems(path: string, el: Element, known: Known, say: Say) {
   }
 }
 
-function markupProblems(files: Files, known: Known, say: Say) {
+function* markupProblems(
+  files: Files,
+  { known, reading }: { known: Known; reading: Reading },
+  say: Say,
+): Generator<void, void> {
   for (const [path, text] of files) {
     if (!path.endsWith('.html')) continue;
-    for (const el of elementsOf(text)) elementProblems(path, el, known, say);
+    for (const el of reading.parse(text)) elementProblems(path, el, known, say);
+    yield;
   }
   const seen = new Set<string>();
-  for (const screen of known.states.keys())
-    for (const { file, line, name, value } of partsOf(files, screen).links) {
+  for (const screen of known.states.keys()) {
+    for (const { file, line, name, value } of reading.parts(screen).links) {
       const key = `${file} ${line} ${name} ${value}`;
       const problem = seen.has(key) ? undefined : valueProblem(name, value, known);
       seen.add(key);
       if (problem) say(file, line, `gives a component ${name}="${value}", ${problem}`);
     }
+    yield;
+  }
 }
 
 /** The line a JSON file first says a text on. */
@@ -113,13 +121,17 @@ function flowProblems(files: Files, known: Known, say: Say) {
   }
 }
 
-export function linkProblems(texts: readonly DesignText[], problems: DesignProblem[]): void {
+export function* linkProblems(
+  texts: readonly DesignText[],
+  problems: DesignProblem[],
+  reading: Reading,
+): Generator<void, void> {
   const say: Say = (path, line, message) => {
     if (problems.length < 50) problems.push({ path, message, ...(line !== undefined && { line }) });
   };
   const files = new Map(texts.map((f) => [f.path, f.text]));
   const known = knownIn(files);
-  markupProblems(files, known, say);
+  yield* markupProblems(files, { known, reading }, say);
   const design = files.get('design.json') ?? '{}';
   const { move } = JSON.parse(design) as { move?: string };
   if (move !== undefined && !known.motions.has(move))

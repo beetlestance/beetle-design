@@ -69,7 +69,8 @@ A case named only `inbox` is the screen's default state.
 
 The side panel, Matrix and Checks (under its list) say what one side lacks:
 
-- **Not implemented**: the design has the state, and the bundle has no case for it.
+- **No screenshot**: the design has the state, and the bundle has no case for it. The app cannot tell
+  whether the state is built.
 - **Not captured**: the case has no screenshot in that skin and viewport.
 - **Not in the design**: the bundle has a case that the design does not.
 
@@ -88,8 +89,8 @@ show at the same size, one above the other in a window narrower than a desktop's
 The skin is the **Theme** menu of the left panel, and both sides follow it.
 
 To compare another state, choose it in the menu above the design. Both sides go to it, at the same
-skin and viewport. A state with no screenshot is marked **not implemented**: the design still shows,
-with **Not implemented yet** beside it where the screenshot would be, also in Swipe and Opacity. A
+skin and viewport. A state with no screenshot is marked **no screenshot**: the design still shows,
+with **No screenshot** beside it where the screenshot would be, also in Swipe and Opacity. A
 skin or viewport with no screenshot says **Not captured** the same way. Previous and next (`k` and `j`, or the left and
 right arrow keys; on the swipe line, the arrows move the line) go through every state and keep
 comparing, and comments, findings and **Approve** work as usual.

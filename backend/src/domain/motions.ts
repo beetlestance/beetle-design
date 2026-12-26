@@ -18,10 +18,10 @@ interface Sheet {
   uses: boolean;
 }
 
-function sheetsIn(path: string, text: string): Sheet[] {
+function sheetsIn(path: string, text: string, parse = elementsOf): Sheet[] {
   if (path.startsWith('styles/')) return [{ path, css: text, line: 1, own: false, uses: true }];
   if (!path.endsWith('.html')) return [];
-  return elementsOf(text)
+  return parse(text)
     .filter((el) => el.tag === 'style')
     .map((el) => {
       const own = !el.parent && path.startsWith('components/');
@@ -29,7 +29,8 @@ function sheetsIn(path: string, text: string): Sheet[] {
     });
 }
 
-const sheetsOf = (files: Files) => [...files.keys()].sort().flatMap((path) => sheetsIn(path, files.get(path) ?? ''));
+const sheetsOf = (files: Files, parse = elementsOf) =>
+  [...files.keys()].sort().flatMap((path) => sheetsIn(path, files.get(path) ?? '', parse));
 
 const keyframes = /^@(?:-\w+-)?keyframes\s+["']?([^"']+?)["']?$/i;
 
@@ -139,14 +140,25 @@ export const motionNames = (files: Files): string[] => [...new Set(namesDefined(
 const allUses = (sheets: readonly Sheet[]) => sheets.filter((s) => s.uses).flatMap(usesIn);
 
 /** A name nothing defines. A design without styles/motion.css is judged only in its components' own
-    styles, so that one made before them is as it was. */
-export function motionProblems(files: Files, say: (path: string, line: number, message: string) => void): void {
-  const sheets = sheetsOf(files);
-  const known = new Set(sheets.flatMap((s) => namesDefined(s.css)));
+    styles, so that one made before them is as it was. It pauses between sheets. */
+export function* motionProblems(
+  files: Files,
+  say: (path: string, line: number, message: string) => void,
+  parse = elementsOf,
+): Generator<void, void> {
+  const sheets = sheetsOf(files, parse);
+  const known = new Set<string>();
+  for (const sheet of sheets) {
+    for (const name of namesDefined(sheet.css)) known.add(name);
+    yield;
+  }
   const judged = files.has(MOTIONS_FILE);
-  for (const { path, line, name, own } of allUses(sheets))
-    if (!known.has(name) && (judged || own))
-      say(path, line, `uses motion "${name}", which ${MOTIONS_FILE} does not have`);
+  for (const sheet of sheets) {
+    for (const { path, line, name, own } of allUses([sheet]))
+      if (!known.has(name) && (judged || own))
+        say(path, line, `uses motion "${name}", which ${MOTIONS_FILE} does not have`);
+    yield;
+  }
 }
 
 const timed = /^(-webkit-)?animation(-duration|-delay|-timing-function)?$/;

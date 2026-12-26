@@ -1,7 +1,7 @@
 /* Directions (D5): named alternatives to a design. Starting, reading and closing them, making one the
    design's next version by whole file, and removing one that is no longer open. */
 import { brokenByMerge, directionLimits, mergeConflicts, withChanges } from '../domain/direction.js';
-import { describeProblem, designProblems, type DesignProblem } from '../domain/design.js';
+import { describeProblem, type DesignProblem } from '../domain/design.js';
 import { peopleOf, type Directory } from '../domain/people.js';
 import type { AuditEvent } from '../domain/audit.js';
 import { fail, type Outcome } from '../domain/upload.js';
@@ -20,6 +20,7 @@ import {
 } from './direction-files.js';
 import { comparisonOf } from './screen-comparison.js';
 import { lockKey, type DesignLocks, type Lock } from './design-locks.js';
+import { checkDesign } from './check-design.js';
 
 export interface DirectionDeps extends WorkspaceDeps {
   designReviews: Pick<DesignReviewStore, 'directionCounts'>;
@@ -155,7 +156,7 @@ async function merge(deps: DirectionDeps, project: string, direction: Direction,
   const [design, changed] = [texts(theirs.value), texts(mine.value)];
   const merged = withChanges(design, checkpoint.changes, (path) => changed.get(path) ?? '');
   const files = [...merged].map(([path, text]) => ({ path, text }));
-  const checks = designProblems(files);
+  const checks = await checkDesign(files);
   const problems = checks.length ? checks : brokenByMerge(merged, design, changed);
   if (problems.length) return invalid(problems);
   // The design's head or the direction's names every one of them, so none is stored again.

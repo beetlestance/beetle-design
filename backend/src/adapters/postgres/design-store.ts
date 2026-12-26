@@ -20,10 +20,12 @@ const q = {
   project: `INSERT INTO projects (id, name, kind, created_at, organisation_id)
             VALUES ($1, $2, 'design', $3, COALESCE($4, (SELECT id FROM organisations ORDER BY created_at, id LIMIT 1)))`,
   both: "UPDATE projects SET kind = 'design' WHERE id = $1",
-  blob: 'INSERT INTO blobs (sha256, size, created_at) VALUES ($1, $2, $3) ON CONFLICT (sha256) DO NOTHING',
+  blobs: `INSERT INTO blobs (sha256, size, created_at)
+          SELECT f.*, $3 FROM unnest($1::text[], $2::bigint[]) AS f ON CONFLICT (sha256) DO NOTHING`,
   version:
     'INSERT INTO design_versions (id, project_id, seq, name, message, created_at, created_by) VALUES ($1, $2, $3, $4, $5, $6, $7)',
-  file: 'INSERT INTO design_version_files (version_id, path, sha256) VALUES ($1, $2, $3)',
+  addFiles: `INSERT INTO design_version_files (version_id, path, sha256)
+             SELECT $1, * FROM unnest($2::text[], $3::text[])`,
   rename: 'UPDATE design_versions SET name = $1, message = $2 WHERE id = $3',
 };
 
@@ -41,10 +43,10 @@ export async function insertDesignVersion(
 ): Promise<void> {
   const name = next.named ? `v${(await count(sql, q.named, projectId)) + 1}` : null;
   await sql.query(q.version, [next.id, projectId, seq, name, next.message, next.at, next.by]);
-  for (const file of next.files) {
-    await sql.query(q.blob, [file.sha256, file.size, next.at]);
-    await sql.query(q.file, [next.id, file.path, file.sha256]);
-  }
+  // One statement each, however many files: the write lock is held until the last of them.
+  const hashes = next.files.map((f) => f.sha256);
+  await sql.query(q.blobs, [hashes, next.files.map((f) => f.size), next.at]);
+  await sql.query(q.addFiles, [next.id, next.files.map((f) => f.path), hashes]);
 }
 
 export function postgresDesignStore(pool: pg.Pool): DesignStore {
