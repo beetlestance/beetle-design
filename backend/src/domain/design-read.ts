@@ -1,8 +1,10 @@
 /* Reading a design small (D2 step 3): an outline instead of whole files, a search by text, and
    what one version changed against another by element. Pure: files in, answers out. */
 import type { DesignOutlineResponse } from '@beetle-design/contracts';
+import { textKeyOf } from '@beetle-design/contracts/attributes';
 import { elementsOf, signatureOf, type Element } from './design-html.js';
 import { motionsOf } from './motions.js';
+import { unheldStyles } from './unheld-styles.js';
 
 type Summary = DesignOutlineResponse['screens'][number]['elements'][number];
 
@@ -10,6 +12,7 @@ const keyOf = (el: Element) =>
   el.attrs.get('data-k') ??
   el.attrs.get('data-v') ??
   [...el.attrs].find(([name]) => name.startsWith('data-bind-'))?.[1] ??
+  [...el.attrs].map(([name, value]) => textKeyOf(name, value)).find((key) => key !== undefined) ??
   el.attrs.get('data-when');
 
 function summary(el: Element): Summary {
@@ -113,6 +116,7 @@ export function outline(
     },
     keys: keysOf(parse(files.get('content.schema.json'))),
     motions: motionsOf(files),
+    unheld: unheldStyles(files),
     editing,
   };
 }

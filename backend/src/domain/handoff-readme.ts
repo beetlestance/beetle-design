@@ -109,6 +109,9 @@ const markup = `## Read the markup
 | \`data-each="tasks"\` | Repeat what is inside for each row; \`data-k\` inside names the row's own field |
 | \`data-when="empty:tasks"\` | Show only while that list is empty |
 | \`data-when="state:loading failed"\` | Show only in those states of the screen |
+| \`data-attr-title="inbox.help"\` | Set \`title\` (or the attribute named) from this field |
+| \`data-attr-title="prop:help"\` | Set it from the \`help\` attribute of the \`bd-use\`; without one, what is written stays |
+| \`data-mark-busy="state:loading"\` | In those states, set \`data-busy="true"\` |
 | \`data-v="profile.name"\` | Fill an input with this field |
 | \`data-bind-done="done"\` | Set \`data-done\` to true or false from this field; any name can follow \`data-bind-\` |
 | \`data-opens="mn"\` | Pressing it opens the element with \`data-id="mn"\`, which then has \`data-open\`. Pressing it again, pressing outside or Escape closes it |

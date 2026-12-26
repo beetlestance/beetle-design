@@ -1,5 +1,6 @@
 /* A design's workspace (D2): which files it may hold, their limits, and the checks a version's
    files meet before they are stored. Pure: the caller reads bytes and stores them. */
+import { handlerWritten } from './event-handlers.js';
 import {
   checkDesignFile,
   checkDesignStates,
@@ -67,7 +68,10 @@ function checked<T>(
 }
 
 /** No scripts but the runtime: no script elements, event handler attributes, frames or links out. */
-const unsafeMarkup = /<\s*(script|iframe|object|embed|link|meta|base|form)\b|\son[a-z]+\s*=|javascript:/i;
+const unsafeMarkup = new RegExp(
+  `<\\s*(script|iframe|object|embed|link|meta|base|form)\\b|${handlerWritten}|javascript:`,
+  'i',
+);
 
 function lineProblems(file: DesignText, rule: RegExp, message: string, problems: DesignProblem[]): void {
   const lines = file.text.split('\n');

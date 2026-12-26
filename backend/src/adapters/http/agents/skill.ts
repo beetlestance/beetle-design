@@ -107,6 +107,14 @@ A screen is then a few lines, and a change to the part is one file.
   inside the use: \`<bd-use name="dialog"><bd-slot name="body">…</bd-slot></bd-use>\`. What fills it reads and is styled
   as where it is written. Unfilled, the slot shows its own content.
 - Other attributes of \`bd-use\` arrive on the component's element as \`data-prop-…\`, for variants.
+- \`data-attr-aria-label="close"\` in a component fills that attribute from the content key, like \`data-k\`;
+  \`data-attr-aria-label="prop:label"\` from \`<bd-use label="…">\`, keeping what is written when the use gives none. Only
+  \`aria-*\`, \`role\`, \`title\`, \`alt\`, \`placeholder\`, \`value\`, \`type\`, \`disabled\`, \`checked\`, \`selected\`, \`open\`,
+  \`tabindex\`, \`for\` and \`href\`. Text people read belongs in the content, so prefer a key to \`prop:\`. So one icon button
+  or menu row is enough; do not make a file for each label.
+- Inside a component, write \`id\` and \`aria-labelledby\`, \`aria-describedby\`, \`aria-controls\`, \`for\` as usual: each
+  further use gets ids of its own. Style by class, not by \`#id\`.
+- \`data-mark-busy="state:loading failed"\` sets \`data-busy="true"\` in those states only; style \`[data-busy]\`.
 - On a screen, a part's element is addressed by its use's \`data-id\` and its own: \`m1/title\` (nested: \`panel/menu/row\`), in
   \`screens/<id>.html\`. Comments, states' \`open\`, Inspect and \`read_element\` take that address; a \`bd-use\` without a
   \`data-id\` gets one on saving. Markup in the screen, and in a slot, keeps its own id.

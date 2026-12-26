@@ -149,7 +149,7 @@ export interface Look {
   conditions?: Condition[] | undefined;
 }
 
-const stateCondition = /data-when\s*=\s*["']?state:/;
+const stateCondition = /data-(when|mark-[a-z0-9-]+)\s*=\s*["']?state:/;
 
 const asksState = ({ components }: Design, screen: string) =>
   [screen, ...Object.values(components)].some((html) => stateCondition.test(html));

@@ -3,6 +3,7 @@
    Keys are read as the frame reads them: under the `data` of the uses around them, and what fills a
    slot where it is written (frame/render.ts). */
 import { statesNamed } from '@beetle-design/contracts/address';
+import { textKeyOf } from '@beetle-design/contracts/attributes';
 import type { Anchor } from '../../../../frame/protocol.js';
 import { under } from '../drawn.js';
 import { parseMarkup } from '../markup.js';
@@ -26,7 +27,9 @@ const parse = (html: string): ParentNode => {
 };
 
 const keysOf = (el: Element) =>
-  [...el.attributes].filter((a) => /^data-(k|v|bind-.+)$/.test(a.name)).map((a) => a.value);
+  [...el.attributes].flatMap((a) =>
+    /^data-(k|v|bind-.+)$/.test(a.name) ? [a.value] : (textKeyOf(a.name, a.value) ?? []),
+  );
 
 /** Where markup is written: its file, the `data` around it, and the list whose rows it is in. */
 interface Writing {
