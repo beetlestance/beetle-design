@@ -21,6 +21,8 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
   The review now answers one decision for each state a whole screen's approval covers.
 - A state with no screenshot says **no screenshot**, no longer "not implemented": the app cannot know
   whether it is built.
+- A few controls no longer show the browser's own font, and headings and bold text are no longer heavier
+  than the rest of the app.
 - On PostgreSQL a save writes its files in two statements, not two for every file.
 
 ## 0.60.0
