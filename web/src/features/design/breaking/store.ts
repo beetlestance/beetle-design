@@ -4,6 +4,7 @@
    the same has it too, and it is kept (../results.ts). */
 import { useEffect, useMemo, useSyncExternalStore } from 'react';
 import type { Schema } from '@beetle-design/contracts';
+import type { Condition } from '../../../../frame/protocol.js';
 import type { Design, ScreenDef } from '../model.js';
 import { thisBrowser } from '../../../app/browser.js';
 import { askFor, keep, keptUnder, useKeptChanges } from '../results.js';
@@ -163,7 +164,7 @@ function contentOf(design: Design, screen: ScreenDef): ScreenContent {
   return found;
 }
 
-const SAID: Partial<Record<string, string>> = { text200: 'text at 200\u00a0%', rtl: 'right to left' };
+const SAID: Record<Condition, string> = { text200: 'text at 200\u00a0%', rtl: 'right to left' };
 const list = new Intl.ListFormat('en-GB', { type: 'conjunction' });
 
 /** One line of what is tried, and the places looked at. */
@@ -173,8 +174,8 @@ function lookedAt(design: Design) {
   const sizes = places
     .filter((p) => p.conditions.length === 0)
     .sort((a, b) => Number(a.id === '320') - Number(b.id === '320') || a.width - b.width);
-  const under = places.flatMap((p) => SAID[p.id] ?? []);
-  const also = under.length > 0 ? `, and with ${list.format(under)}` : '';
+  const under = [...new Set(places.flatMap((p) => p.conditions))].map((c) => SAID[c]);
+  const also = under.length > 0 ? `, and at each of the design’s sizes with ${list.format(under)}` : '';
   const tried = `Tried worst case, empty, one and many at ${list.format(sizes.map((p) => String(p.width)))} px${also}.`;
   return { tried, looked: places.map((p) => p.id) };
 }

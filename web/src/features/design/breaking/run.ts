@@ -125,14 +125,16 @@ async function noteShown(going: Going, state: StateDef, names: Iterable<string>)
 /** One state at every place: what the page as designed has at each width, and what a condition
     alone breaks. The reason it does not load, or null. */
 async function baselineOf(going: Going, state: StateDef): Promise<string | null> {
-  const widths = new Map<number, Set<string>>();
+  // By size: the plain page a condition's page of the same size is compared with, drawn once.
+  const sizes = new Map<string, Set<string>>();
   for (const place of going.places) {
+    const size = `${place.width}x${place.height}`;
     const reason = await draw(going, state, place);
     if (reason !== null) return reason;
     const found = await going.bench.look();
     const keys = new Set(found.map(lookKey));
     if (place.conditions.length === 0) {
-      widths.set(place.width, keys);
+      sizes.set(size, keys);
       going.before.set(atPlace(state, place), keys);
       await noteShown(
         going,
@@ -141,7 +143,7 @@ async function baselineOf(going: Going, state: StateDef): Promise<string | null>
       );
       continue;
     }
-    const as = widths.get(place.width) ?? new Set();
+    const as = sizes.get(size) ?? new Set();
     for (const f of found) if (!as.has(lookKey(f))) ownBreak(going, f, state, place);
     going.before.set(atPlace(state, place), new Set([...as, ...keys]));
   }

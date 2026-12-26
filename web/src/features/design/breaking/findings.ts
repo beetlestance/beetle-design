@@ -10,9 +10,18 @@ import type { Fixture } from './fixture.js';
 export type Level = 'broken' | 'ugly' | 'fragile';
 export const LEVELS: readonly Level[] = ['broken', 'ugly', 'fragile'];
 
-/** A place a screen is looked at: a viewport's id, or a condition. */
+/** What a screen is looked at under, besides the design's sizes. */
 export type ConditionId = '320' | 'text200' | 'rtl';
-export const CONDITION_IDS: readonly ConditionId[] = ['320', 'text200', 'rtl'];
+
+/* A place a screen is looked at is named by a string: a viewport's id, '320', or a condition at a
+   viewport, "text200@phone". A viewport's id has no "@". */
+export const placeUnder = (condition: string, viewport: string) => `${condition}@${viewport}`;
+
+export function partsOfPlace(place: string): { condition?: ConditionId; viewport?: string } {
+  if (place === '320') return { condition: '320' };
+  const [first = '', viewport] = place.split('@');
+  return viewport === undefined ? { viewport: first } : { condition: first as ConditionId, viewport };
+}
 
 /** What a finding's page at one place has on it. */
 export interface Shown {
@@ -44,7 +53,7 @@ export interface Finding {
   message: string;
   /** A sentence or two. */
   happens: string;
-  /** Where it shows: viewport ids and condition ids, the one it breaks at first first. */
+  /** Where it shows (places as above), the one it breaks at first first. */
   places: string[];
   /** By place: the page seen to show it there. A finding of the schema alone has none. */
   at: Partial<Record<string, Shown>>;

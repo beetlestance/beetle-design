@@ -5,6 +5,10 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
 
 ## Unreleased
 
+- Changed: Break UI looks at text at 200 % and right to left at every size of a design, not only the
+  widest, and at every size as designed. A finding names the sizes of a condition when it does not
+  show at all of them. A run takes longer (with two sizes, about a quarter more, two fifths with right
+  to left), and screens are looked at again.
 - Fixed: a long screen, state, theme or size name no longer makes the Matrix's filter panel (designs
   and implementations) or the places of a problem in Checks scroll sideways; the name wraps.
 - Added: `BEETLE_DESIGN_TRUSTED_PROXIES` names the proxies in front of Design whose

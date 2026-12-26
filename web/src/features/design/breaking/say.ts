@@ -4,7 +4,7 @@ import type { Anchor, Rule } from '../../../../frame/protocol.js';
 import { depthIn, fieldOn } from './near.js';
 import type { Observed } from './observed.js';
 import { withUses } from './rounds.js';
-import { plainName } from './findings.js';
+import { partsOfPlace, plainName } from './findings.js';
 import type { ScreenContent } from './screen.js';
 
 /** For the field's own element, then for another one that it breaks: the line, then the sentence
@@ -221,7 +221,7 @@ export function wordsFor(content: ScreenContent, one: Observed): { message: stri
   const { message, said } = saidOf(content, one);
   const demo = () => textOf(content, content.fields.find((f) => f.name === one.field) as ContentField, one);
   if (one.value === 'demo') {
-    const where = WHERE[one.places[0] ?? ''] ?? 'At this size';
+    const where = WHERE[partsOfPlace(one.places[0] ?? '').condition ?? ''] ?? 'At this size';
     return { message, happens: `${where}, ${said}` };
   }
   if (one.translated) return { message, happens: `Translated longer, as “${demo().slice(0, 60)}”: ${said}` };
