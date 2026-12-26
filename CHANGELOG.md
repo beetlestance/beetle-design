@@ -26,6 +26,8 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
 - Saving no longer costs a second request: the page asks for its session check token once.
 - Opening a project again no longer downloads its screenshots' revision when it has not changed.
 - The Matrix tools bar is as tall as what is in it, with no empty second row.
+- An open screenshot review no longer downloads the whole review every 30 seconds while it has not
+  changed.
 
 ## 0.62.0
 

@@ -86,16 +86,21 @@ export async function startSession(): Promise<SessionResponse> {
 }
 
 /** GETs one /api/v1 path, starting a session on loopback and asking once more when there is none. */
-async function getWithSession(path: string, signal?: AbortSignal): Promise<{ response: Response; body: unknown }> {
-  let answer = await call(path, { signal: signal ?? null });
+async function getWithSession(
+  path: string,
+  signal?: AbortSignal,
+  held?: string,
+): Promise<{ response: Response; body: unknown }> {
+  const init = { signal: signal ?? null, ...(held && { headers: { 'if-none-match': held } }) };
+  let answer = await call(path, init);
   if (answer.response.status === 401 && isError(answer.body).ok) {
     const code = (answer.body as { error: string }).error;
     if (code === 'session_required') {
       await startSession();
-      answer = await call(path, { signal: signal ?? null });
+      answer = await call(path, init);
     }
   }
-  if (!answer.response.ok) throw failure(answer.response, answer.body);
+  if (!answer.response.ok && !(held && answer.response.status === 304)) throw failure(answer.response, answer.body);
   return answer;
 }
 
@@ -133,6 +138,14 @@ function etagOf(response: Response): string {
 /** Like `getJson`, and keeps the answer's `ETag`. */
 export async function getTagged<T>(path: string, check: Check<T>): Promise<Tagged<T>> {
   const { response, body } = await getWithSession(path);
+  return { value: checked(body, check), etag: etagOf(response) };
+}
+
+/** Like `getTagged` for one who holds the copy tagged `etag`: undefined while that is still the
+    installation's, and nothing is downloaded. */
+export async function getChanged<T>(path: string, check: Check<T>, etag?: string): Promise<Tagged<T> | undefined> {
+  const { response, body } = await getWithSession(path, undefined, etag);
+  if (response.status === 304) return undefined;
   return { value: checked(body, check), etag: etagOf(response) };
 }
 
