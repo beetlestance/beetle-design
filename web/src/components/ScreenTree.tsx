@@ -40,6 +40,16 @@ export interface TreeScreen {
   states: TreeState[];
 }
 
+const waits = ({ mark }: TreeState) => mark === 'changes' || mark === 'fixed';
+
+/** The screens that wait for the reader, each open and with only its waiting states. */
+const waitingOnly = (screens: TreeScreen[]): TreeScreen[] =>
+  screens.filter((s) => s.needs).map((s) => ({ ...s, open: true, states: s.states.filter(waits) }));
+
+/** How many rows wait: states, or the screen itself where none of its states does. */
+export const countWaiting = (screens: TreeScreen[]) =>
+  waitingOnly(screens).reduce((n, s) => n + Math.max(1, s.states.length), 0);
+
 function Mark({ mark }: { mark: TreeMark | undefined }) {
   if (!mark || mark === 'none') return null;
   return (
@@ -158,7 +168,7 @@ export function ScreenTree(props: {
   const only = props.only ?? own;
   const setOnly = props.onOnly ?? setOwn;
   const queue = only ? props.queue : undefined;
-  const shown = only ? screens.filter((s) => s.needs) : screens;
+  const shown = only ? waitingOnly(screens) : screens;
   return (
     <aside ref={sheetRef} className={open ? 'dz-rail st-tree is-open' : 'dz-rail st-tree'} aria-label="Screens">
       <div className="st-selects">
@@ -175,7 +185,7 @@ export function ScreenTree(props: {
               <Screen key={s.id} screen={s} />
             ))}
           </ul>
-          {only && shown.length === 0 && <p className="st-none">No screen needs you.</p>}
+          {only && shown.length === 0 && <p className="st-none">Nothing needs you.</p>}
         </>
       )}
       {foot}

@@ -292,7 +292,8 @@ Review. The link carries `version`, `profile`, `content`, `skin`, `vp`, `at` and
   stands, its open comments and whether it does not load. Below 1240 px the counts above the grid
   are the screens and states alone.
 - **Review** (`/design/screens/{screen}?state=&run=1`): at the left (`s`; `components/ScreenTree`)
-  Theme and Content ([below](#content-and-conditions)), chips **All** and **Needs you** (changes requested, or fixed to check), and
+  Theme and Content ([below](#content-and-conditions)), chips **All** and **Needs you** (only the
+  states with changes requested or a fix to check, under each such screen), and
   every screen with its states, status marks and open comment counts. Previous and next go through
   every state of every screen. Every state of an approved screen is marked approved, with its open
   comment count; one that does not load is not decided. The dock has the panel, sizes, zoom, surround, Focus (`f`) and Pin
