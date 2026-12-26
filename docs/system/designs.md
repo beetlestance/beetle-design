@@ -14,7 +14,7 @@ by small operations. Code:
 | --- | --- |
 | `design.json` | Name, entry screen, skins, viewports, content profiles, and `rtl: true` when the design supports right-to-left languages, and a default [`move`](#prototype) (`design-file`) |
 | `tokens.json` | Values per skin and for every skin; `color.bg` is `--color-bg` (`design-tokens`) |
-| `states.json` | Per screen: the profiles it claims and its states; a state may open one element by `data-id` or [address](#addresses); at most 100 states a screen (`design-states`) |
+| `states.json` | Per screen: the profiles it claims and its states; a state may open one element by `data-id` or [address](#addresses); at most 200 states a screen (`design-states`) |
 | `content.schema.json` | The content keys (a JSON object) |
 | `fixtures/<profile>.json` | Content for one profile |
 | `styles/<name>.css` | Shared classes; token variables only |
@@ -56,6 +56,14 @@ and in the viewer `web/src/features/design/drawn.ts`.
   `body` as the last part match nothing. Rules weigh what they would in `styles/` and come after
   them. A `<style>` inside the template, or in a screen, is ordinary markup and reaches the whole
   page, as before.
+- **`<template data-piece>`**: markup a design only repeats, such as a picture, a sample drawing or
+  a page frame (`data-piece="artwork"` says it too). It is used and drawn as any component, but is
+  not listed or counted as one, Checks say nothing of it, and Inspect names the nearest component
+  around it that is not a piece. A comment on one still opens it.
+- **`<template data-sheet="Controls">`**: a label of 1 to 40 characters that small components share.
+  It is accepted and checked; nothing shows it yet.
+
+Attributes of `<template>` itself never reach the page.
 
 **How it is scoped.** The frame stamps each element of a component with `data-bd-file` (which
 comments already use). The browser parses a component's CSS into a style sheet that is not attached

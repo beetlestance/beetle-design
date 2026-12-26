@@ -19,9 +19,31 @@ interface Props {
 
 const timesSaid = (n: number) => (n === 1 ? 'once' : `${n} times`);
 
-export function UsedBy({ design, component, screen, profile }: Props) {
-  const [params, change] = useQueryChange();
+/** The screens that use something, each with how often; a press opens one in Inspect. */
+export function ScreenLinks({ on, here }: { on: { screen: string; times: number }[]; here?: string | undefined }) {
+  const [params] = useQueryChange();
   const { project = '' } = useParams();
+  const inspect = carried(params, { inspect: '1' });
+  return (
+    <ul>
+      {on.map((s) => (
+        <li key={s.screen}>
+          <Link className="ins-line" to={screenPath(project, s.screen) + inspect}>
+            <span>{titleOf(s.screen)}</span>
+            <span className="ins-raw">
+              {timesSaid(s.times)}
+              {s.screen === here ? ', here' : ''}
+            </span>
+            <Icon name="next" />
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+export function UsedBy({ design, component, screen, profile }: Props) {
+  const [, change] = useQueryChange();
   const [open, setOpen] = useState(false);
   const on = useComponentIndex(design, profile)?.get(component)?.screens;
   const said = on && usedSaid(on.length);
@@ -39,22 +61,7 @@ export function UsedBy({ design, component, screen, profile }: Props) {
           <Icon name="down" />
         </button>
       )}
-      {open && (
-        <ul>
-          {on?.map((s) => (
-            <li key={s.screen}>
-              <Link className="ins-line" to={screenPath(project, s.screen) + carried(params, { inspect: '1' })}>
-                <span>{titleOf(s.screen)}</span>
-                <span className="ins-raw">
-                  {timesSaid(s.times)}
-                  {s.screen === screen ? ', here' : ''}
-                </span>
-                <Icon name="next" />
-              </Link>
-            </li>
-          ))}
-        </ul>
-      )}
+      {open && on && <ScreenLinks on={on} here={screen} />}
     </div>
   );
 }

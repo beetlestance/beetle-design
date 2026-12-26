@@ -45,6 +45,8 @@ export interface Staged {
   more: number;
   broken: number;
   reason: string | null;
+  /** The component has more than one kind, so each says which it is. */
+  several: boolean;
   /** Each kind's use, as markup. */
   markup: string[];
 }
@@ -56,7 +58,7 @@ function unused(design: Design, name: string): Kind {
   use.setAttribute('name', name);
   const at = { screen: screen.id, chain: [], list: null, times: 1, address: null, props: new Map(), depth: 0 };
   const sample = { screen: screen.id, address: null, use, at: { ...at, given: new Map() }, props: [], chain: [] };
-  return { variant: '', uses: 0, samples: [sample] };
+  return { variant: '', uses: 0, on: new Map(), samples: [sample] };
 }
 
 /** What one state opens, as the page names it, when that is in the kind drawn. */
@@ -112,7 +114,8 @@ export function stageOf(
   const first = kinds[0]?.sample.screen;
   const from = design.screens.find((s) => s.id === first) ?? (design.screens[0] as ScreenDef);
   // Laid out for whatever width it is drawn at; the stage lays it out anew for its own.
-  const board = boardOf({ kinds, markup }, { room: 1 });
+  const several = all.length > 1;
+  const board = boardOf({ kinds, markup, several }, { room: 1 });
   const open = opened(design, name, kinds);
   const fails = open !== null && whyNot({ ...trial, fixture, schema, open }, board) !== null;
   const state = { id: defaultState(from).id, open: fails ? null : open };
@@ -125,16 +128,14 @@ export function stageOf(
     more: all.length - kinds.length - broken,
     broken,
     reason,
+    several,
     markup,
   };
 }
 
-/** What stands under a kind: "Primary · 5 uses". */
-export function labelOf(kinds: Kind[], k: number): string {
-  const { variant = '', uses = 0 } = kinds[k] ?? {};
-  const kind = variantSaid(variant) || (kinds.length > 1 ? 'Plain' : '');
-  const used = uses === 1 ? '1 use' : `${uses} uses`;
-  return [kind, uses === 0 ? 'unused' : used].filter(Boolean).join(' · ');
+/** The name under a kind; nothing where there is only one. */
+export function labelOf({ kinds, several }: Pick<Staged, 'kinds' | 'several'>, k: number): string {
+  return several ? variantSaid(kinds[k]?.variant ?? '') || 'Plain' : '';
 }
 
 export interface Layout {
@@ -146,13 +147,15 @@ export interface Layout {
 }
 
 /** The page that draws the kinds: each in a cell at least as wide as its label, wrapping to rows,
-    in the middle of the frame. */
-export function boardOf({ kinds, markup }: Pick<Staged, 'kinds' | 'markup'>, { wrap, widest, room }: Layout): string {
-  const cells = markup.map((use, k) => {
-    const least = Math.ceil(Math.max(NARROWEST, labelOf(kinds, k).length * LETTER + AROUND) * room);
+    in the middle of the frame. One kind has no label and no room under it. */
+export function boardOf(staged: Pick<Staged, 'kinds' | 'markup' | 'several'>, { wrap, widest, room }: Layout): string {
+  const under = staged.several ? Math.ceil(LABEL_ROOM * room) : 0;
+  const cells = staged.markup.map((use, k) => {
+    const label = labelOf(staged, k);
+    const least = Math.ceil(Math.max(NARROWEST, label.length * LETTER + AROUND) * (label ? room : 1));
     const style =
       `position:relative;display:flex;flex-direction:column;align-items:center;flex:none;` +
-      `min-width:${least}px;max-width:${widest ? `${Math.max(least, widest)}px` : '100%'};padding-bottom:${Math.ceil(LABEL_ROOM * room)}px`;
+      `min-width:${least}px;max-width:${widest ? `${Math.max(least, widest)}px` : '100%'};padding-bottom:${under}px`;
     return `<div data-id="bdw${k}" style="${style}">${use}</div>`;
   });
   const board =

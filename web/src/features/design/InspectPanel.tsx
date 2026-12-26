@@ -8,7 +8,7 @@ import { copyText } from '../../app/files.js';
 import { ApproveFoot } from '../../components/ApproveFoot.js';
 import { tip } from '../../components/HoverLabel.js';
 import { Icon } from '../../components/Icon.js';
-import { componentOf, inspectRows } from './inspectContent.js';
+import { componentAt, inspectRows } from './inspectContent.js';
 import type { Design, ScreenDef } from './model.js';
 import { partName } from './partName.js';
 import { UsedBy } from './UsedBy.js';
@@ -132,7 +132,7 @@ function Chosen(props: ChosenProps) {
   const { design, screen, profile, inspect, detail, onComment, onGo } = props;
   const rows = inspectRows(design, detail, screen.id, profile);
   const loose = rows.filter((r) => r.loose).length;
-  const component = componentOf(design, detail);
+  const component = componentAt(design, detail)?.name;
   // Only the parts that have a name are worth going to.
   const around = detail.path.filter((part) => partName(design, part, profile, screen.id)).slice(-3);
   return (

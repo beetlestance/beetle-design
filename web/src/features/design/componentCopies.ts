@@ -1,7 +1,7 @@
 /* Markup of a screen that copies a component by hand. Said only where it is certain: the same
    elements with the same classes in the same order as the component's template, a template that is
    more than one plain box, and no second component it could be. */
-import { templateRoot } from './componentUses.js';
+import { listedComponents, templateRoot } from './componentUses.js';
 import { parseMarkup } from './markup.js';
 import type { Design } from './model.js';
 
@@ -47,7 +47,7 @@ function matches(el: Element, template: Element): boolean {
     cannot. */
 function templates(design: Design): Map<string, [string, Element][]> {
   const out = new Map<string, [string, Element][]>();
-  for (const name of Object.keys(design.components)) {
+  for (const name of listedComponents(design)) {
     const root = templateRoot(design, name);
     if (!root || root.classList.length === 0 || root.querySelector('bd-slot')) continue;
     if (root.querySelectorAll('*').length + 1 < ENOUGH && !CONTROLS.includes(root.localName)) continue;
