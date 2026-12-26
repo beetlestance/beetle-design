@@ -21,6 +21,10 @@
   margin: 0;
   overflow-wrap: anywhere;
 }
+.msg-going {
+  width: min(220px, 100%);
+  height: 4px;
+}
 .msg-art {
   flex: none;
   color: var(--body);
@@ -62,6 +66,10 @@
 }
 .stage-note .msg .btn.ghost {
   color: inherit;
+}
+/* A cell of the stage: the small message in the surround's colours too. */
+.stage-note .msg.is-small {
+  color: var(--cap-strong);
 }
 /* In a panel or a cell. Where content follows it, it keeps to its own height. */
 .msg.is-small:not(:last-child) {

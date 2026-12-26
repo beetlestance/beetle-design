@@ -16,13 +16,15 @@ export interface MessageProps {
   children?: ReactNode;
   actions?: ReactNode;
   small?: boolean | undefined;
+  /** A bar that moves under the words: something is opening, and how long it takes is not known. */
+  going?: boolean | undefined;
   /** `alert` for what went wrong, `status` for what is going on. */
   role?: 'alert' | 'status' | undefined;
   className?: string | undefined;
 }
 
 export function Message(props: MessageProps) {
-  const { art, title, level = 2, children, actions, small, role, className } = props;
+  const { art, title, level = 2, children, actions, small, role, going, className } = props;
   const Title = level === 1 ? 'h1' : 'h2';
   const classes = ['msg', small && 'is-small', className].filter(Boolean).join(' ');
   return (
@@ -30,6 +32,7 @@ export function Message(props: MessageProps) {
       {art && !small && (art === 'mark' ? <PanesMark size={44} /> : <Art name={art} />)}
       {title && <Title>{title}</Title>}
       {children}
+      {going && <progress className="msg-going" />}
       {actions && <div className="msg-acts">{actions}</div>}
     </div>
   );

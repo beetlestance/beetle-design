@@ -76,7 +76,9 @@ function useSteps(model: ReviewModel, sel: Selection, order: ReturnType<typeof u
     if (at >= 0 && to && to.key !== key) open(to);
   };
   const first = order.units[0];
-  return { open, key, go, first: first && (() => open(first)) };
+  const at = order.units.findIndex((u) => u.key === key);
+  const next = at >= 0 && at < order.units.length - 1 ? () => go(1) : undefined;
+  return { open, key, go, next, first: first && (() => open(first)) };
 }
 
 /** The keys of the viewer plan. While the guide is open only its own keys work: next and back,
@@ -200,7 +202,7 @@ function useReviewScreen(model: ReviewModel, project: string) {
   const openFirst = steps.first && afterFinished(finished, steps.first);
   const state = {
     ...{ model, sel, side, work, links, layers, prefs, setPrefs, guide, wake, compare, zoom, against },
-    ...{ finished, openFirst },
+    ...{ finished, openFirst, openNext: steps.next },
   };
   const openGuide = useScreenKeys(state, steps.go);
   return { state, order, steps, shown, locked, old, awake, openGuide };

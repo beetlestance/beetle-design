@@ -14,6 +14,7 @@ import { capturePicture, dims, type Pair } from './matching.js';
 import { drawnRegions, RegionMarks } from './Regions.js';
 import { Swipe, unionOf, type Side } from './Swipe.js';
 import type { Comparing } from './useComparing.js';
+import { Message } from '../../../components/Message.js';
 
 export interface StageProps {
   model: ReviewModel;
@@ -95,9 +96,10 @@ function BeforeFigure(props: StageProps & { common: { width: number; height: num
   if (!before)
     return (
       <Figure box={pair.after} common={common} caption={caption}>
-        <div className="shot-box cmp-missing">
-          <p className="stage-title">No capture</p>
-          <p>Nothing to compare the After with.</p>
+        <div className="shot-box stage-note">
+          <Message small title="No capture">
+            <p>Nothing to compare the After with.</p>
+          </Message>
         </div>
       </Figure>
     );
