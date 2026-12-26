@@ -8,6 +8,8 @@ export interface Option<T extends string> {
   help?: string;
   /** Why it cannot be chosen. */
   off?: string | undefined;
+  /** The same in a few words, read on the row itself. */
+  offStatus?: string | undefined;
 }
 
 interface Props<T extends string> {
@@ -26,6 +28,7 @@ export function Picker<T extends string>({ label, value, options, onPick, classN
     name: option.name,
     hint: option.help,
     off: option.off,
+    status: option.off === undefined ? undefined : option.offStatus,
     checked: option.value === value,
     onPick: (button: HTMLElement) => {
       if (option.value !== value) onPick(option.value, button);

@@ -5,7 +5,6 @@ import type { SessionResponse } from '@beetle-design/contracts';
 import { readsOnly, runsInstallation, useAccount, type Account, type Role } from '../app/account.js';
 import { ApiError, deletePath } from '../app/api.js';
 import { Avatar } from './Avatar.js';
-import { plainTip } from './HoverLabel.js';
 import { MenuButton, type MenuEntry } from './Menu.js';
 
 /** Ends this browser's session, then Home again: on a network installation that is the sign-in page. */
@@ -51,13 +50,17 @@ function Who({ session, problem }: { session: SessionResponse; problem: string }
   const readOnly = readsOnly(session);
   return (
     <>
-      <div className="account-who" {...(readOnly ? plainTip(READ_ONLY) : {})}>
+      <div className="account-who">
         <Avatar person={markOf(account)} />
         <div>
           <b>{account.name}</b>
           {account.email && <div className="dim">{account.email}</div>}
           <div className="dim">{roleLine(account, role)}</div>
-          {readOnly && <div className="dim">Read only</div>}
+          {readOnly && (
+            <div className="dim">
+              Read only. You can open the projects you see and their links, and export comments.
+            </div>
+          )}
         </div>
       </div>
       {problem && (
@@ -69,14 +72,19 @@ function Who({ session, problem }: { session: SessionResponse; problem: string }
   );
 }
 
-const READ_ONLY = 'Read only. You can open the projects you see and their links, and export comments.';
-
 function rowsOf(session: SessionResponse, busy: boolean, signOut: () => void): MenuEntry[] {
   const runs = runsInstallation(session);
   const rows: MenuEntry[] = runs ? [{ id: 'installation', name: 'Installation', to: '/installation' }] : [];
   rows.push({ id: 'tokens', name: 'Your tokens', to: runs ? '/installation?tab=tokens' : '/tokens' });
   if (session.account.kind !== 'local')
-    rows.push({ id: 'out', name: 'Sign out', off: busy ? 'Signing out' : undefined, stays: true, onPick: signOut });
+    rows.push({
+      id: 'out',
+      name: 'Sign out',
+      off: busy ? 'Signing out' : undefined,
+      status: busy ? 'Signing out' : undefined,
+      stays: true,
+      onPick: signOut,
+    });
   return rows;
 }
 

@@ -13,7 +13,9 @@ Every menu looks and works the same.
 - Arrow keys, Home, End, typing a first letter, Escape and Tab work in all of them.
 - In the left panel, Theme and Content are plain rows that open to the side. Theme is not shown when
   a project has only one. **Break UI** is one row that opens its choices beside the menu.
-- Longer descriptions (role help, version notes, Show labels) are now hover labels.
+- Longer descriptions (what a role allows, version details, Break UI, Show labels) are now hover
+  labels. A choice that is off says why in a few words on its row (**Owner only**).
+- Giving or removing the installation Admin role now asks first and says what the person loses.
 
 ## 0.35.5
 

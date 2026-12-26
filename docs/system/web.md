@@ -61,7 +61,9 @@ Pieces every screen uses, so a screen only arranges them.
   A button (`MenuButton`) opens a card (`MenuCard.tsx`) with a grey heading and one-line rows:
   action, link, choice (the chosen one filled and ticked), switch, or one that opens a second card
   beside it (▸: hover, press or →; ← or Escape goes back). Status is grey at the right; what else
-  there is to say, and why a row is off, is its hover label. A card stands below its button (top
+  there is to say is its hover label; a row that is off says why in a few words as its status,
+  with the whole reason as its label. A consequence is never only a hover label: it is asked about
+  or written where it is chosen. A card stands below its button (top
   bar), above it (bottom bar) or beside the left panel (`menuPlace.ts`), stays in the window,
   scrolls inside when long, and is drawn in the browser's top layer so nothing cuts it off. Enter,
   Space or ↓ open on the chosen or first row, ↑ on the last; ↑ ↓ Home End and a letter move; Escape
@@ -88,7 +90,9 @@ Installation (`/installation`, `features/installation`, Owner and installation A
   Tokens tab, and the skill download), Sessions
   (this browser's, the account's others each with **Sign out**, and **Sign out everywhere**).
 - **Members:** everyone who has signed in, those with no access yet first, with **Give access**
-  (organisation, role, projects); installation Admin is given by the Owner only; **Block** asks
+  (organisation, role, projects); installation Admin is given by the Owner only, and asks first where
+  the person loses roles by it (making an Admin clears them; removing Admin leaves no access and
+  revokes their tokens); **Block** asks
   first. "Network only" locally.
 - **Service accounts:** name, client ID (or subject), permissions, the organisations covered, last use,
   **Edit**, **Disable**/**Enable** and **Delete** with a confirmation; **Register machine**, and

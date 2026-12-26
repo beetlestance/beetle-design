@@ -4,7 +4,7 @@ import { memberLabel, organisationsText, when, type Member } from './member-data
 
 export interface MemberActions {
   give: (member: Member, opener: HTMLElement) => void;
-  role: (member: Member, admin: boolean) => void;
+  role: (member: Member, admin: boolean, opener: HTMLElement) => void;
   block: (member: Member, opener: HTMLElement) => void;
   allow: (member: Member) => void;
 }
@@ -72,7 +72,7 @@ function InstallationRole({ member, owner, actions }: Props) {
           label={`Installation role of ${memberLabel(member)}`}
           value={member.installation ?? 'none'}
           options={roles}
-          onPick={(role) => actions.role(member, role === 'admin')}
+          onPick={(role, opener) => actions.role(member, role === 'admin', opener)}
         />
       ) : (
         <span className="ac-fixed" title="Only the Owner changes an Admin">

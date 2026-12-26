@@ -46,7 +46,7 @@ export function useImplementationEntries(model: ReviewModel, project: string): M
   const entries: MenuEntry[] = revisionRows(revisions, total ?? 0).map((row, at) => ({
     id: row.revision.id,
     name: row.name,
-    status: day.format(new Date(row.revision.createdAt)),
+    status: row.revision.cleared ? 'pictures cleared' : day.format(new Date(row.revision.createdAt)),
     hint: row.meta,
     checked: row.revision.id === model.revision.id,
     onPick: open(row.revision.id, at === 0),

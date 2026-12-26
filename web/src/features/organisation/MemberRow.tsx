@@ -37,7 +37,7 @@ function Role(props: Props) {
     );
   const off = owner ? undefined : 'Only the Owner gives the Admin role';
   const options: Option<Choice>[] = [
-    { value: 'admin', name: 'Admin', help: roleHelp.admin, off },
+    { value: 'admin', name: 'Admin', help: roleHelp.admin, off, offStatus: 'Owner only' },
     { value: 'reviewer', name: 'Reviewer', help: roleHelp.reviewer },
     { value: 'viewer', name: 'Viewer', help: roleHelp.viewer },
     { value: 'chosen', name: 'Chosen projects', help: 'No access except the projects you pick' },
