@@ -120,6 +120,10 @@
   font: var(--weight-strong) var(--font-size-12)/18px var(--sans);
   text-align: center;
 }
+.st-search {
+  flex: none;
+  width: 100%;
+}
 /* Every row of the panel: its fill runs from edge to edge, square, while what it says stays in from
    the edge by --row-start and --row-end. No outline at rest or when chosen. */
 .dz-rail .st-row {

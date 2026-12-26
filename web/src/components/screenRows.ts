@@ -116,6 +116,19 @@ export function filtered(screens: TreeScreen[], choice: Choice): TreeScreen[] {
   });
 }
 
+/** What the search leaves: a state where its name and its screen's hold every word, and all of a
+    screen whose own name does. */
+export function searched(screens: TreeScreen[], query: string): TreeScreen[] {
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+  if (words.length === 0) return screens;
+  const has = (text: string) => words.every((w) => text.toLowerCase().includes(w));
+  return screens.flatMap((screen) => {
+    if (has(screen.title)) return [{ ...screen, open: true }];
+    const states = screen.states.filter((s) => has(`${screen.title} ${s.title}`));
+    return states.length > 0 ? [{ ...screen, open: true, states }] : [];
+  });
+}
+
 /** How many rows a choice counts: states, or a screen listed by itself. */
 export function countOf(screens: TreeScreen[], choice: Choice): number {
   return filtered(screens, choice).reduce((n, screen) => {

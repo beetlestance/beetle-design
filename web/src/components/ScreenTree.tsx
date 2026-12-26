@@ -1,8 +1,9 @@
-/* The side panel of a review screen: its selects, the Screens line with its filter, and every screen
+/* The side panel of a review screen: its selects, the Screens line with its filter, the search, and
+   every screen
    with its states. The screen on view is open; a press on an open one folds it, and on any other goes
    to it. Rows carry a status
    mark, why they are listed and the number of open comments. Styles: styles/tree.css. */
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { Icon } from './Icon.js';
 import { Message } from './Message.js';
 import {
@@ -10,7 +11,9 @@ import {
   MARK_WORDS,
   NOTHING_SAID,
   pickChoice,
+  searched,
   type Choice,
+  type Since,
   type TreeMark,
   type TreeScreen,
   type TreeState,
@@ -105,12 +108,12 @@ function Screen({ screen, onPress }: { screen: Row; onPress: () => void }) {
 
 type Row = TreeScreen & { folded?: boolean };
 
-/** The screens the reader folded. Another place on view, or another choice, opens them again. */
-function useFolds(all: TreeScreen[], choice: Choice) {
+/** The screens the reader folded. Another place on view, choice or search opens them again. */
+function useFolds(all: TreeScreen[], choice: Choice, query: string) {
   const [folded, setFolded] = useState<ReadonlySet<string>>(new Set());
   const states = all.flatMap((s) => s.states.map((x) => ({ id: `${s.id}/${x.key}`, current: x.current })));
   const here = states.find((s) => s.current)?.id;
-  useEffect(() => setFolded(new Set()), [here, choice]);
+  useEffect(() => setFolded(new Set()), [here, choice, query]);
   const toggle = (id: string) =>
     setFolded((was) => new Set(was.has(id) ? [...was].filter((x) => x !== id) : [...was, id]));
   const rowOf = (screen: TreeScreen): Row =>
@@ -140,6 +143,38 @@ function List(props: { screens: TreeScreen[]; folds: Folds; empty: string | unde
   );
 }
 
+/** Finds a screen or state by name in what the filter lists: Enter goes to the first, Escape
+    clears. */
+function Search(props: { query: string; onQuery: (query: string) => void; found: TreeScreen[] }) {
+  const { query, onQuery, found } = props;
+  const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (event.key === 'Enter' && query.trim()) (found[0]?.states[0] ?? found[0])?.onPick();
+    if (event.key !== 'Escape' || !query) return;
+    event.preventDefault();
+    event.stopPropagation();
+    onQuery('');
+  };
+  return (
+    <input
+      type="search"
+      className="mx-search st-search"
+      aria-label="Search screens and states"
+      placeholder="Screen or state"
+      maxLength={200}
+      value={query}
+      onChange={(event) => onQuery(event.target.value)}
+      onKeyDown={onKeyDown}
+    />
+  );
+}
+
+/** What an empty list says; nothing while All has nothing to list. */
+function emptySaid(query: string, choice: Choice, since: Since | undefined) {
+  if (query.trim()) return `No screen or state is named “${query.trim()}”${choice === 'all' ? '' : ' here'}.`;
+  if (choice === 'all') return undefined;
+  return choice === 'changed' && since?.settling ? 'Still comparing…' : NOTHING_SAID[choice];
+}
+
 export function ScreenTree(
   props: LineProps & {
     /** Above the Screens line. */
@@ -151,14 +186,15 @@ export function ScreenTree(
   },
 ) {
   const { screens, choice, since, selects, foot, steps, onChoice } = props;
-  const folds = useFolds(screens, choice);
-  // Nothing is said while the comparison may still find something.
-  const empty = choice === 'all' || (choice === 'changed' && since?.settling) ? undefined : NOTHING_SAID[choice];
+  const [query, setQuery] = useState('');
+  const folds = useFolds(screens, choice, query);
+  const found = searched(filtered(screens, choice), query);
   return (
     <aside className="dz-rail st-tree" aria-label="Screens">
       <div className="st-selects">{selects}</div>
       <ScreensLine {...props} onChoice={(to) => pickChoice(screens, to, onChoice)} />
-      <List screens={filtered(screens, choice)} folds={folds} empty={empty} />
+      <Search query={query} onQuery={setQuery} found={found} />
+      <List screens={found} folds={folds} empty={emptySaid(query, choice, since)} />
       {foot}
       {steps && <StateSteps {...steps} />}
     </aside>

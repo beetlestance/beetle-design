@@ -904,8 +904,12 @@ states. A choice with none is left out unless it is chosen. Filtered, the line r
 "Screens · Changed". Unfiltered, a badge counts the states with an open comment or a fix to check,
 not the comments on screens that are gone. The choice is not in the link.
 
+Under the line a search leaves the screens and states whose names hold every word typed, within the
+choice: a screen's name brings all its states, and "home add" its state. Enter goes to the first and
+Escape clears. Previous and next still go through the choice, not the search. The search is not kept.
+
 A press on a screen whose states show folds them, and its row then stands for the state on view;
-another press, going to another state or choosing another filter opens them again.
+another press, going to another state or choosing another filter or search opens them again.
 
 A state is listed under every choice that holds of it (`components/screenRows.ts`), so the numbers
 may add up to more than All: **Open comments** and **Fixed, check it** by its comments, approved or
