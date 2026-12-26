@@ -33,12 +33,11 @@ export const screenPath = (project: string, screen: string) =>
 const pick = <T extends { id: string }>(list: readonly T[], id: string | null, fallback?: string): T =>
   list.find((x) => x.id === id) ?? list.find((x) => x.id === fallback) ?? (list[0] as T);
 
-/** The design's skin, viewport and profile as the link and the window choose them. */
+/** The design's skin, viewport and profile as the link chooses them. */
 export function lookOf(design: Design, params: URLSearchParams, theme: string) {
   const { skins, viewports, profiles } = design.file;
-  const narrow = window.matchMedia('(max-width: 760px)').matches;
   const widest = [...viewports].sort((a, b) => a.width - b.width);
-  const fallback = (narrow ? widest[0] : viewports.find((v) => v.id === 'desktop'))?.id ?? widest.at(-1)?.id;
+  const fallback = viewports.find((v) => v.id === 'desktop')?.id ?? widest.at(-1)?.id;
   return {
     // Without a choice, the design's skin of the viewer's own theme.
     skin: pick(skins, params.get('skin'), theme),

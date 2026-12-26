@@ -148,15 +148,8 @@
   top: 0;
   left: 0;
 }
-.dr-note {
-  margin: 0;
-  padding: var(--space-24) var(--space-12);
-  color: var(--mute);
-  font-size: var(--font-size-13);
-  text-align: center;
-}
 
-/* A tablet's two and a phone's one are chosen here. */
+/* A tablet's two are chosen here. */
 .dr-switch {
   display: flex;
   flex: none;
@@ -169,18 +162,6 @@
 }
 
 /* None yet. */
-.dr-ask {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--space-12);
-  text-align: center;
-}
-.dr-ask p {
-  margin: 0;
-  color: var(--body);
-  font-size: var(--font-size-13);
-}
 .dr-ask-line {
   display: flex;
   align-items: center;
@@ -265,12 +246,12 @@
   white-space: nowrap;
 }
 
-@media (max-width: 1000px) {
+@container screen (width < 1000px) {
   .dr-main {
     justify-content: flex-start;
   }
   /* With none yet there is one sentence: it stays in the middle. */
-  .dr-main:has(> .dr-ask) {
+  .dr-main:has(> .msg) {
     justify-content: safe center;
   }
   .dr-cols {
@@ -282,64 +263,6 @@
     grid-template-columns: repeat(var(--n), minmax(0, max(240px, var(--col))));
   }
 }
-@media (max-width: 760px) {
-  .dr-main,
-  .dr-main.has-side {
-    padding: var(--stage-top) var(--space-16) 84px;
-  }
-  .dr-closed {
-    bottom: 0;
-    z-index: 12;
-  }
-}
-@media (max-width: 560px) {
-  .dr-cols,
-  .dr-cols.is-tall {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .dr-switch {
-    justify-content: flex-start;
-    margin: 0 -16px;
-    padding: var(--space-2) var(--space-16) var(--space-12);
-  }
-  .rv-loop .dr-close,
-  .rv-loop .dr-admins {
-    display: none;
-  }
-  .rv-loop .dr-use {
-    padding: 0 var(--space-10);
-  }
-  .dr-acts .btn,
-  .dr-closed .btn,
-  .dr-ask .btn {
-    height: 36px;
-  }
-  .dr-ask-line {
-    flex-direction: column;
-    align-items: stretch;
-    padding: var(--space-12);
-  }
-  .dr-ask-line .btn {
-    align-self: center;
-  }
-}
-/* A phone: the screen pager takes the second row, and the bottom bar is only as wide as it
-   holds. */
-@media (max-width: 760px) {
-  .rv.dz:has(.rv-bar > .dr-step) {
-    --stage-top: 120px;
-  }
-  .rv .rv-top .rv-bar:has(> .dr-step) {
-    display: flex;
-  }
-  .rv.dz:has(> .dr-main) .rv-dock-zone {
-    display: flex;
-    justify-content: center;
-  }
-  .rv.dz:has(> .dr-main) .rv-dock-zone > .rv-dock {
-    width: auto;
-  }
-}
 /* The closed list and who chooses share the side panel's last row. */
 .st-foot.is-end.dr-foot {
   flex-flow: row wrap;
@@ -347,14 +270,14 @@
   gap: var(--space-8);
 }
 /* A direction's path keeps its name: the project's gives way where the two do not fit. */
-@media (max-width: 1000px) {
+@container screen (width < 1000px) {
   .is-direction .crumb-project,
   .is-direction .crumb-project + .crumb-sep {
     display: none;
   }
 }
 /* A tablet window: a column's comments and the closed list are a sheet at the bottom. */
-@media (min-width: 761px) and (max-width: 1000px) {
+@container screen (width < 1000px) {
   :root .rv.dz .dr-main.has-side {
     padding-right: var(--edge);
   }
@@ -372,21 +295,19 @@
 }
 
 /* The side panel of screens and states, beside the columns. */
-@media (min-width: 761px) {
-  :root .rv .dr-main.has-rail {
-    padding-left: 264px;
-  }
-  .dr-main.is-zoomed {
-    --clip-left: 0px;
-    --clip-right: 0px;
-    clip-path: inset(calc(var(--stage-top) - 6px) var(--clip-right) 76px var(--clip-left));
-  }
-  .dr-main.is-zoomed.has-rail {
-    --clip-left: 264px;
-  }
-  .dr-main.is-zoomed.has-side {
-    --clip-right: 384px;
-  }
+:root .rv .dr-main.has-rail {
+  padding-left: 264px;
+}
+.dr-main.is-zoomed {
+  --clip-left: 0px;
+  --clip-right: 0px;
+  clip-path: inset(calc(var(--stage-top) - 6px) var(--clip-right) 76px var(--clip-left));
+}
+.dr-main.is-zoomed.has-rail {
+  --clip-left: 264px;
+}
+.dr-main.is-zoomed.has-side {
+  --clip-right: 384px;
 }
 
 /* The column switch is a little taller than other chips, and below a desktop a column's actions
@@ -394,7 +315,7 @@
 .rv .dr-switch button {
   height: 36px;
 }
-@media (max-width: 1239px) {
+@container screen (width < 1240px) {
   .dr-acts {
     flex-wrap: nowrap;
     gap: var(--space-4);

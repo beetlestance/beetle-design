@@ -25,12 +25,6 @@
 .crumb-sep {
   color: var(--mute);
 }
-/* The version is in the "⋯" menu on a phone, and its "/" goes with it. */
-@media (max-width: 760px) {
-  .rv-path .crumb-vsep {
-    display: none;
-  }
-}
 .crumb-project {
   font-weight: var(--weight-strong);
   white-space: nowrap;
@@ -234,35 +228,6 @@
   font-size: var(--font-size-14);
   font-weight: var(--weight-strong);
 }
-/* A card on the empty stage: a case not in this revision, every case reviewed. */
-.stage-note .done-card {
-  max-width: 560px;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-10);
-  padding: var(--space-24) 26px;
-  border-radius: var(--r-lg);
-  background: var(--float);
-  color: var(--ink);
-  text-align: left;
-  box-shadow:
-    0 0 0 1px var(--ring-strong),
-    var(--shadow-float);
-}
-.done-card h2 {
-  margin: 0;
-  font-size: var(--font-size-16);
-  font-weight: var(--weight-strong);
-  letter-spacing: -0.015em;
-}
-.stage-note .done-card p {
-  margin: 0;
-  font-size: var(--font-size-13);
-}
-.done-card .quiet {
-  color: var(--body);
-}
-
 /* The view dock. */
 .rv-dock-zone .icon-btn {
   color: var(--body);
@@ -280,15 +245,40 @@
   white-space: nowrap;
 }
 /* Below a desktop they are left out; a free zoom still says its scale. */
-@media (max-width: 1239px) {
+@container screen (width < 1240px) {
   .rv-dock .dz-dim:not(.is-free) {
     display: none;
   }
 }
-/* The icon before the ways of comparing: ringed while comparing, dimmed where it cannot. */
-.rv-dock-zone .dock-compare[aria-pressed='true'] {
-  background: var(--press);
-  box-shadow: var(--edge-field);
+/* Compare (components/CompareControl): filled while comparing and joined to its ways, dimmed
+   where it cannot compare. */
+.cmpbar {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+}
+.cmpbar.is-on {
+  padding: 3px;
+  border-radius: var(--pill);
+  background: var(--track);
+}
+.cmpbar .seg.tray {
+  padding: 0;
+  background: none;
+}
+.cmp-line {
+  align-self: stretch;
+  width: 1px;
+  margin: var(--space-6) var(--space-4);
+  background: var(--ring-strong);
+}
+.rv-dock .icon-btn.dock-compare[aria-pressed='true'] {
+  width: 30px;
+  height: 30px;
+  border-radius: var(--pill);
+  background: var(--ink);
+  box-shadow: none;
+  color: var(--bg);
 }
 .rv-dock-zone .dock-compare[aria-disabled='true'] {
   opacity: 0.45;
@@ -347,12 +337,6 @@
   width: 24px;
   height: 24px;
 }
-/* A phone: tighter, so that every group up to Run shows without scrolling. */
-@media (max-width: 760px) {
-  .rv-dock-zone .dock-scroll {
-    gap: var(--space-4);
-  }
-}
 /* The top bar's icons are the light ones of the bars, the theme and Help in the body colour. */
 .rv-bar .ico {
   width: 16px;
@@ -368,11 +352,9 @@
 
 /* Comments are docked open on a wide window, so their button is not lit for them there; it is for
    the comments on screens that are gone. */
-@media (min-width: 761px) {
-  .rv-bar .talk.is-comments[aria-expanded='true']:not(:hover) {
-    background: none;
-    color: var(--body);
-  }
+.rv-bar .talk.is-comments[aria-expanded='true']:not(:hover) {
+  background: none;
+  color: var(--body);
 }
 .rv-bar .talk.is-comments.is-lit {
   background: var(--press);

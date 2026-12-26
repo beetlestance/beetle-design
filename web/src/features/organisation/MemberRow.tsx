@@ -37,7 +37,7 @@ function Role(props: Props) {
     );
   const off = owner ? undefined : 'Only the Owner gives the Admin role';
   const options: Option<Choice>[] = [
-    { value: 'admin', name: 'Admin', help: roleHelp.admin, off },
+    { value: 'admin', name: 'Admin', help: roleHelp.admin, off, offStatus: 'Owner only' },
     { value: 'reviewer', name: 'Reviewer', help: roleHelp.reviewer },
     { value: 'viewer', name: 'Viewer', help: roleHelp.viewer },
     { value: 'chosen', name: 'Chosen projects', help: 'No access except the projects you pick' },
@@ -67,7 +67,6 @@ function Projects(props: Props) {
 
 export function MemberRow(props: Props) {
   const { member, organisation, actions } = props;
-  const seen = member.you || member.lastSeenAt ? 'Last seen ' : '';
   return (
     <li className="ac-row ac-org">
       <div className="person">
@@ -86,10 +85,7 @@ export function MemberRow(props: Props) {
       <div className="ac-proj">
         <Projects {...props} />
       </div>
-      <div className="dim ac-seenat">
-        <span className="ac-narrow">{seen}</span>
-        {member.you ? 'Now' : when(member.lastSeenAt)}
-      </div>
+      <div className="dim ac-seenat">{member.you ? 'Now' : when(member.lastSeenAt)}</div>
       <div className="ac-acts">
         {!locked(props) && (
           <button

@@ -17,6 +17,7 @@ import { useReviewing, type Host } from '../design/useReviewing.js';
 import type { ReadyWorkspace } from '../design/workspace.js';
 import type { Change } from '../design/view.js';
 import { countLabel } from './model.js';
+import { Message } from '../../components/Message.js';
 
 export interface Shown {
   screen: string;
@@ -152,7 +153,7 @@ function lookedAt(at: Shown, place: ReturnType<typeof placeIn>) {
 type BodyProps = ColumnProps & { width: number; near: boolean };
 
 const Lacking = ({ today }: { today: boolean }) => (
-  <p className="dr-note">{today ? 'Not in today’s design' : 'Not in this direction'}</p>
+  <Message small>{today ? 'Not in today’s design' : 'Not in this direction'}</Message>
 );
 
 /** The page and, while this column's comments are open, the drawer and the comment box. */
@@ -185,7 +186,7 @@ function Ready(props: BodyProps & { workspace: ReadyWorkspace }) {
 
 function Body(props: BodyProps) {
   const { workspace, failed } = props;
-  if (!workspace) return <p className="dr-note">{failed ? 'This could not be opened.' : 'Opening…'}</p>;
+  if (!workspace) return <Message small>{failed ? 'This could not be opened.' : 'Opening…'}</Message>;
   return <Ready {...props} workspace={workspace} />;
 }
 

@@ -1,6 +1,7 @@
 import { QueryCache, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createBrowserRouter, Navigate, Outlet, RouterProvider, useLocation, type RouteObject } from 'react-router-dom';
 import { NoAccess } from '../components/NoAccess.js';
+import { TooSmall, useTooSmall } from '../components/TooSmall.js';
 import { UpgradeNotice } from '../components/UpgradeNotice.js';
 import { ConsentPage } from '../features/consent/ConsentPage.js';
 import { DesignScreen } from '../features/design/DesignScreen.js';
@@ -20,10 +21,23 @@ function ToChecks() {
   return <Navigate replace to={{ pathname: '../checks', search }} relative="path" />;
 }
 
-/** Whoever has no role yet sees that and nothing else, at any address. */
+/** Whoever has no role yet sees that and nothing else, at any address. A window too small for the
+    app says so instead of it, but for consent: and whoever is not signed in gets the sign-in card. */
 function Gate() {
   const session = useAccount().data;
-  return session?.role === 'none' ? <NoAccess account={session.account} /> : <Outlet />;
+  const small = useTooSmall();
+  const { pathname } = useLocation();
+  if (session?.role === 'none') return <NoAccess account={session.account} />;
+  const held = small && session !== undefined && pathname !== '/consent';
+  // The page is kept, so that what was typed is there when the window is wider again.
+  return (
+    <>
+      <div className="gate" hidden={held}>
+        <Outlet />
+      </div>
+      {held && <TooSmall />}
+    </>
+  );
 }
 
 const pages: RouteObject[] = [

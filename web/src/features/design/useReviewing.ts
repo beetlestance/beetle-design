@@ -158,18 +158,12 @@ const seenAt = ({ look }: Looked) => ({
   browser: thisBrowser,
 });
 
-const narrow = () => window.matchMedia('(max-width: 760px)').matches;
-
 /** The panel and the finding chosen in it, both in the link. */
 function usePanel() {
   const [params, change] = useQueryChange();
   const asked = params.get('panel');
   const panel: Panel =
-    asked === 'comments' || asked === 'checks' || asked === 'gone' || asked === 'none'
-      ? asked
-      : narrow()
-        ? 'none'
-        : 'comments';
+    asked === 'comments' || asked === 'checks' || asked === 'gone' || asked === 'none' ? asked : 'comments';
   return {
     panel,
     setPanel: (next: Panel) => change({ panel: next }),

@@ -11,7 +11,3 @@
 .rv-loop .read-only {
   margin: 0 var(--space-6) 0 var(--space-2);
 }
-/* Matrix, Coverage and Findings have two parts in the top row; the pill takes the third. */
-.account-note {
-  margin-top: var(--space-6);
-}

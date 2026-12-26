@@ -45,42 +45,6 @@
   position: relative;
   display: inline-flex;
 }
-.help-menu {
-  position: absolute;
-  z-index: 30;
-  top: calc(100% + 16px);
-  left: 50%;
-  translate: -50% 0;
-  display: flex;
-  flex-direction: column;
-  width: 300px;
-}
-.help-keys {
-  display: inline-flex;
-  gap: 3px;
-  margin-left: auto;
-}
-.help-sep {
-  height: 1px;
-  margin: var(--space-6) var(--space-4);
-  background: var(--ring);
-}
-.help-menu .help-labels {
-  padding: var(--space-6) var(--space-10) var(--space-8);
-}
-.help-labels-text {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-  line-height: 1.35;
-}
-.help-labels-name {
-  font-weight: var(--weight-strong);
-}
-.help-note {
-  font-size: var(--font-size-12);
-  color: var(--body);
-}
 
 /* Show labels: a short name under each icon; the pills and the dock grow, the stage keeps clear. */
 .short-label {
@@ -149,7 +113,7 @@
 }
 /* A tablet: the dock wraps to two rows, centred, and the pills take two rows: the path across the
    top, then the screens and the review loop. */
-@media (max-width: 1100px) {
+@container screen (width < 1240px) {
   :root[data-labels='on'] .rv-dock {
     flex-wrap: wrap;
     justify-content: center;
@@ -206,11 +170,6 @@
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 0 var(--space-28);
-}
-@media (max-width: 720px) {
-  .sc-cols {
-    grid-template-columns: 1fr;
-  }
 }
 .sc-group h3 {
   margin: var(--space-14) 0 var(--space-4);

@@ -36,16 +36,14 @@ import { useFilters, useFold } from './useMatrixLink.js';
 import { useSides } from '../../sides/context.js';
 import { WANTED_PARAM } from '../../sides/links.js';
 import { absentCases, absentShown, withAbsent } from './absent.js';
+import { Message } from '../../../components/Message.js';
 
-/** At this width and under, the filter panel is an overlay that opens on demand. */
-const NARROW = 760;
 /** The panel's width with its margins: the grid starts after it on a wide window. */
 const PANEL_SPACE = 280;
 /** Stacked: what the panel takes, the room right of the pictures, and Fit's thumbnail heights. */
 const STACKED_PANEL_SPACE = 272;
 const STACKED_GUTTER = 12;
 const STACKED_TILE = 130;
-const PHONE_TILE = 96;
 
 /** The cell of the case and shot in the link (the one last reviewed), or the first cell. */
 function startCell(model: ReviewModel, layout: MatrixLayout, caseId: string | null, shotId: string | null): Cell {
@@ -57,20 +55,14 @@ function startCell(model: ReviewModel, layout: MatrixLayout, caseId: string | nu
   return { row: row?.kind === 'case' ? row.nav : 0, col: Math.max(0, col) };
 }
 
-/** The grid's metrics and the thumbnail height on screen, for the window and the panel. */
-function sizing(
-  layout: MatrixLayout,
-  scale: ViewPrefs['scale'],
-  win: { width: number; height: number },
-  docked: boolean,
-) {
+/** The grid's metrics and the thumbnail height on screen, for the window beside the filter panel. */
+function sizing(layout: MatrixLayout, scale: ViewPrefs['scale'], win: { width: number; height: number }) {
   if (win.width > STACKED) {
-    const width = win.width - (docked ? PANEL_SPACE : 0);
+    const width = win.width - PANEL_SPACE;
     return { metrics: WIDE_METRICS, tile: tileOf(scale, fitTile(layout, width, win.height, WIDE_METRICS)) };
   }
-  const fit = win.width <= NARROW ? PHONE_TILE : STACKED_TILE;
-  const width = win.width - (docked ? STACKED_PANEL_SPACE : 0) - STACKED_GUTTER;
-  return { metrics: stackedMetrics(width, fit), tile: tileOf(scale, fit) };
+  const width = win.width - STACKED_PANEL_SPACE - STACKED_GUTTER;
+  return { metrics: stackedMetrics(width, STACKED_TILE), tile: tileOf(scale, STACKED_TILE) };
 }
 
 /** The window's size, for Fit (the grid fills the window below the top layers). */
@@ -84,54 +76,27 @@ function useWindowSize() {
   return size;
 }
 
-/** The filter panel: always open on a wide window, where Escape in it returns focus to the
-    grid; on a narrow one an overlay, closed until `/` or the Filters button, that Escape
-    closes, returning focus to that button. */
-function useFilterPanel(overlay: boolean) {
-  const [shown, setShown] = useState(false);
-  const button = useRef<HTMLButtonElement>(null);
-  const search = useRef<HTMLInputElement>(null);
-  const open = shown || !overlay;
-  const close = () => {
-    if (!overlay) return document.querySelector<HTMLElement>('.mx-grid [tabindex="0"]')?.focus();
-    setShown(false);
-    button.current?.focus();
-  };
-  const show = () => {
-    setShown(true);
-    requestAnimationFrame(() => search.current?.focus());
-  };
-  return { open, overlay, button, search, close, show, toggle: () => (open ? close() : show()) };
-}
-
-/** Matrix's keys: screens, scale steps, surround, the filter panel and the guide. Escape in
-    the panel closes it; on a narrow window, where it covers the grid, Escape anywhere does. */
+/** Matrix's keys: screens, scale steps, surround, the filter panel and the guide. */
 function useMatrixKeys(
   go: (screen: Screen) => void,
   tile: number,
   prefs: ViewPrefs,
   setPrefs: (change: Partial<ViewPrefs>) => void,
-  panel: ReturnType<typeof useFilterPanel>,
+  showSearch: () => void,
 ) {
-  const covering = panel.open && panel.overlay;
-  const keys = useScreenGuide(
-    {
-      ...screenKeys('matrix', go),
-      '-': () => setPrefs({ scale: stepFrom(tile, -1) }),
-      '=': () => setPrefs({ scale: stepFrom(tile, 1) }),
-      g: () => setPrefs({ surround: nextOf(SURROUNDS, prefs.surround) }),
-      '/': panel.show,
-      ...(covering ? { Escape: panel.close } : {}),
-    },
-    () => covering && panel.close(),
-  );
+  const keys = useScreenGuide({
+    ...screenKeys('matrix', go),
+    '-': () => setPrefs({ scale: stepFrom(tile, -1) }),
+    '=': () => setPrefs({ scale: stepFrom(tile, 1) }),
+    g: () => setPrefs({ surround: nextOf(SURROUNDS, prefs.surround) }),
+    '/': showSearch,
+  });
   // A pinch over the grid steps like − and +.
   const pinchRef = useMatrixPinch((by) => setPrefs({ scale: stepFrom(tile, by) }), keys.guide.step === undefined);
   return { ...keys, pinchRef };
 }
 
-const screenClass = (docked: boolean, changes: boolean) =>
-  `rv mx${docked ? ' has-panel' : ''}${changes ? ' has-changes' : ''}`;
+const screenClass = (changes: boolean) => `rv mx has-panel${changes ? ' has-changes' : ''}`;
 
 /** The sections shown, in order, with their cases. */
 const sectionsOf = (layout: MatrixLayout): SectionCount[] =>
@@ -143,12 +108,6 @@ function useGridLink() {
   const jump = useRef<((section: string) => void) | null>(null);
   const onGrid = useCallback((el: HTMLDivElement | null) => setElement(el), []);
   return { element, onGrid, jump };
-}
-
-/** Jumps the grid to a section; the overlay panel closes first, as it covers the grid. */
-function jumpTo(section: string, link: ReturnType<typeof useGridLink>, panel: { overlay: boolean; close: () => void }) {
-  if (panel.overlay) panel.close();
-  link.jump.current?.(section);
 }
 
 /** The filters and fold from the link, the review file, the comparison, and the layout they give. */
@@ -189,11 +148,35 @@ function useMatrixView(model: ReviewModel, project: string) {
   return { filters, setFilters, toggleFold, review, result, layout, cmp, all, wantedOf };
 }
 
-function EmptyTitle({ cmp, changes }: { cmp: MatrixCompare; changes: boolean }) {
-  if (changes && cmp.state === 'loading') return <p role="status">Comparing with {cmp.label}</p>;
-  if (changes && cmp.index?.changes === 0)
-    return <p className="stage-title">{`Nothing changed since ${cmp.label ?? ''}`}</p>;
-  return <p className="stage-title">This revision has no cases</p>;
+function emptyTitle(cmp: MatrixCompare, changes: boolean): string {
+  if (changes && cmp.index?.changes === 0) return `Nothing changed since ${cmp.label ?? ''}`;
+  return 'This revision has no cases';
+}
+
+/** Nothing changed since Before, or a revision with no cases: what can be turned off or cleared. */
+function NothingToShow(props: { filters: MatrixFilters; cmp: MatrixCompare; changes: boolean; onClear: () => void }) {
+  const { filters, cmp, changes } = props;
+  if (changes && cmp.state === 'loading') return <Message role="status">Comparing with {cmp.label}</Message>;
+  return (
+    <Message
+      art="empty"
+      title={emptyTitle(cmp, changes)}
+      actions={
+        <>
+          {changes && (
+            <button type="button" className="btn" onClick={cmp.turnOff}>
+              Show every case
+            </button>
+          )}
+          {activeCount(filters) > (changes ? 1 : 0) && (
+            <button type="button" className="btn ghost" onClick={props.onClear}>
+              Clear filters
+            </button>
+          )}
+        </>
+      }
+    />
+  );
 }
 
 /** No case to show: the revision has none, none matches the filters (which can be cleared), or
@@ -213,17 +196,7 @@ function EmptyMatrix(props: {
   return (
     <div className="mx-empty">
       <StageNote surround={props.surround}>
-        <EmptyTitle cmp={cmp} changes={changes} />
-        {changes && (
-          <button type="button" className="dock-btn" onClick={cmp.turnOff}>
-            Show every case
-          </button>
-        )}
-        {activeCount(filters) > (changes ? 1 : 0) && (
-          <button type="button" className="dock-btn" onClick={props.onClear}>
-            Clear filters
-          </button>
-        )}
+        <NothingToShow {...props} changes={changes} />
       </StageNote>
     </div>
   );
@@ -241,40 +214,36 @@ export function MatrixScreen({ model, project }: { model: ReviewModel; project: 
   const view = useMatrixView(model, project);
   const { filters, setFilters, toggleFold, review, result, layout, cmp } = view;
   const win = useWindowSize();
-  const panel = useFilterPanel(win.width <= NARROW);
+  // `/` goes to the filter panel's search.
+  const search = useRef<HTMLInputElement>(null);
+  const showSearch = () => requestAnimationFrame(() => search.current?.focus());
   const link = useGridLink();
   const loupe = useLoupe(link.element);
-  const docked = panel.open && !panel.overlay;
-  const { metrics, tile } = sizing(layout, prefs.scale, win, docked);
-  const { guide, open, pinchRef } = useMatrixKeys(go, tile, prefs, setPrefs, panel);
+  const { metrics, tile } = sizing(layout, prefs.scale, win);
+  const { guide, open, pinchRef } = useMatrixKeys(go, tile, prefs, setPrefs, showSearch);
   const guiding = guide.step !== undefined;
   const start = startCell(model, layout, params.get('case'), params.get('shot'));
   const openCell: GridProps['onOpen'] = (row, col, shot, removed) =>
     go('review', { case: row.item.id, shot, [REMOVED_PARAM]: removed, [WANTED_PARAM]: view.wantedOf(row, col) });
   return (
-    <div ref={pinchRef} className={screenClass(docked, Boolean(cmp.view))} data-guide={guide.part}>
+    <div ref={pinchRef} className={screenClass(Boolean(cmp.view))} data-guide={guide.part}>
       <ScreenTop project={project} model={model} guiding={guiding} onGuide={open} />
       <main id="review-main" className="rv-main" aria-label="Matrix" inert={guiding}>
         <h1 className="sr-only">{`${model.project.name}: Matrix`}</h1>
         <FilterPanel
           model={model}
-          open={panel.open}
           filters={filters}
           counts={result.counts}
           sections={sectionsOf(layout)}
           onChange={setFilters}
-          onClose={panel.close}
-          onJump={(section) => jumpTo(section, link, panel)}
-          searchRef={panel.search}
+          onJump={(section) => link.jump.current?.(section)}
+          searchRef={search}
           revisions={<ChangedSince cmp={cmp} />}
         />
         <div className="mx-main">
           <MatrixTools
             {...{ model, prefs, tile }}
             onPrefs={setPrefs}
-            panelOpen={panel.open}
-            onPanel={panel.toggle}
-            panelButton={panel.button}
             magnifier={loupe.open !== null}
             onMagnifier={loupe.toggle}
             folded={layout.folded}

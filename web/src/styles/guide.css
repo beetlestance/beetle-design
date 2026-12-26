@@ -3,8 +3,12 @@
 /* A control's label, its shortcut keys as key caps, and a hint. */
 .hover-label {
   position: fixed;
+  inset: auto;
   z-index: 50;
   display: flex;
+  margin: 0;
+  border: 0;
+  overflow: visible;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-4) var(--space-6);
@@ -100,15 +104,6 @@
   box-shadow:
     0 0 0 2px var(--ink),
     var(--shadow-float);
-}
-
-/* Narrow: the screens are in the More menu, so the screens step rings the ⋯ button; the tabs
-   pill is not there. */
-@media (max-width: 760px) {
-  .rv[data-guide='tabs'] .more-btn {
-    box-shadow: 0 0 0 2px var(--ink);
-    color: var(--ink);
-  }
 }
 
 .guide {

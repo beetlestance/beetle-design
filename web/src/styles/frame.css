@@ -3,25 +3,28 @@
 
 /* Where a side panel starts and where a screen's content starts, under the top bar. Below 1240 px
    the second pill takes a row of its own. */
+/* The screen's own width chooses the arrangement (components/arrangement.ts). It fills the
+   window, and everything in it scrolls by itself. */
+.rv {
+  position: relative;
+  height: 100dvh;
+  container: screen / inline-size;
+}
+.screen {
+  container: screen / inline-size;
+}
 .rv {
   --row2: calc(var(--edge) + 60px);
   --stage-top: 80px;
   --panel-bottom: 84px;
 }
-@media (max-width: 1239px) {
-  .rv {
+@container screen (width < 1240px) {
+  .rv > * {
     --row2: calc(var(--edge) + 116px);
     --stage-top: 136px;
     /* Where the right panel starts under the picture: below a desktop-shaped page at the width
        left to it, and never leaving the panel less than 260px. */
     --sheet-top: min(calc(var(--edge) + 156px + (100vw - 276px) * 0.625), calc(100dvh - 344px));
-  }
-}
-/* A phone has no second pill where the screen has no review loop. */
-@media (max-width: 760px) {
-  .rv:not(:has(.rv-bar > .rv-loop:not(.dr-step))) {
-    --row2: calc(var(--edge) + 60px);
-    --stage-top: 80px;
   }
 }
 
@@ -99,7 +102,7 @@
   margin: 0 var(--space-4);
   background: var(--ring-strong);
 }
-@media (max-width: 1239px) {
+@container screen (width < 1240px) {
   .rv-top {
     flex-direction: column;
     gap: var(--space-8);
@@ -107,38 +110,6 @@
   .rv-bar {
     align-self: flex-end;
     max-width: 100%;
-  }
-}
-/* A phone: the path, then the review loop across the width. The views and the theme are in the
-   path's "⋯" menu. */
-@media (max-width: 760px) {
-  /* An open menu of the path covers the comments, which are a sheet over the page here. */
-  .rv-top:has([aria-expanded='true']) {
-    z-index: 13;
-  }
-  .rv-path,
-  .rv-bar {
-    align-self: stretch;
-  }
-  .rv-bar {
-    margin-left: 0;
-  }
-  .rv-bar > .rv-tabs,
-  .rv-bar > .rv-end,
-  .rv-bar > * + *::before,
-  .rv-bar:not(:has(> .rv-loop:not(.dr-step), > .read-only-pill)) {
-    display: none;
-  }
-  .rv-bar > .rv-loop {
-    flex: 1;
-    justify-content: space-between;
-  }
-  .rv-bar > .rv-loop .vsep {
-    margin: 0;
-  }
-  .rv-bar > .read-only-pill {
-    flex: 1;
-    justify-content: center;
   }
 }
 
@@ -161,6 +132,25 @@
 .rv-dock .dock-btn,
 .rv-dock .btn {
   flex: none;
+}
+
+/* Upright: the bottom bar takes a second line where its groups do not fit in one, and what stands
+   above it keeps clear of both. */
+@container screen (width < 1000px) {
+  .rv > * {
+    --panel-bottom: 128px;
+  }
+  .rv-dock {
+    flex-wrap: wrap;
+    justify-content: center;
+    width: max-content;
+    border-radius: var(--r-lg);
+    overflow: visible;
+  }
+  .rv-stage,
+  .rv.dz > .dz-stage {
+    padding-bottom: 132px;
+  }
 }
 
 /* Side panels: from under the top bar down to the bottom bar. */
@@ -233,14 +223,4 @@
   display: flex;
   justify-content: flex-end;
   gap: var(--space-8);
-}
-
-/* A first group shown only where the panel is a sheet leaves no line behind it elsewhere. */
-.rv-dock .dock-btn.dz-narrow + .dock-sep {
-  display: none;
-}
-@media (max-width: 760px) {
-  .rv-dock .dock-btn.dz-narrow + .dock-sep {
-    display: block;
-  }
 }

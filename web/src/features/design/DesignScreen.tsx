@@ -25,6 +25,7 @@ import { useBreakEnds } from './breaking/store.js';
 import { SidesProvider, useSides } from '../sides/context.js';
 import { OlderVersion } from './OlderVersion.js';
 import { SidesUnknown } from '../sides/SidesUnknown.js';
+import { Message } from '../../components/Message.js';
 
 const codeOf = (error: unknown) => (error instanceof ApiError ? error.code : 'unreachable');
 
@@ -141,19 +142,22 @@ function Waiting({ project, code, pending }: { project: string; code: string | u
   return (
     <Chrome>
       <main className="page">
-        {slow && (
-          <p className="quiet" role="status">
-            Opening the design
-          </p>
-        )}
+        {slow && <Message role="status">Opening the design</Message>}
         {missing && (
-          <>
-            <h1>No design here</h1>
-            <p className="lead">
+          <Message
+            art="notfound"
+            level={1}
+            title="No design here"
+            actions={
+              <Link className="btn" to="/">
+                Back to Home
+              </Link>
+            }
+          >
+            <p>
               There is no design <code>{project}</code> on this installation.
             </p>
-            <Link to="/">Back to Home</Link>
-          </>
+          </Message>
         )}
       </main>
     </Chrome>

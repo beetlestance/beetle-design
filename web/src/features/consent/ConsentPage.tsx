@@ -4,36 +4,35 @@ import { useSearchParams } from 'react-router-dom';
 import { ApiError } from '../../app/api.js';
 import { signInCode, useAccount } from '../../app/account.js';
 import { Chrome } from '../../components/Chrome.js';
-import { PanesMark } from '../../components/PanesMark.js';
+import { Message } from '../../components/Message.js';
 import { SignIn } from '../../components/SignIn.js';
 import { problemOf } from '../installation/member-data.js';
 import { ConsentCard } from './ConsentCard.js';
 import { useConsent } from './data.js';
 
-function Notice({ title, text, retry }: { title: string; text: string; retry?: () => void }) {
-  return (
-    <section className="sign-in" aria-labelledby="consent-title" role="alert">
-      <PanesMark size={44} />
-      <h1 id="consent-title">{title}</h1>
-      <p className="lead">{text}</p>
-      {retry && (
-        <button type="button" className="btn sign-in-btn" onClick={retry}>
-          Retry
-        </button>
-      )}
-    </section>
-  );
-}
-
 /** The request is gone (answered or expired), or the installation did not answer. */
 function Failed({ error, retry }: { error: unknown; retry: () => void }) {
   const over = error instanceof ApiError && (error.status === 404 || error.status === 400);
+  if (over)
+    return (
+      <Message art="quiet" level={1} title="This sign-in is over" role="alert">
+        <p>Start again from the app.</p>
+      </Message>
+    );
   return (
-    <Notice
-      title={over ? 'This sign-in is over' : 'Beetle Design is not answering'}
-      text={problemOf(error)}
-      {...(over ? {} : { retry })}
-    />
+    <Message
+      art="noload"
+      level={1}
+      title="Beetle Design is not answering"
+      role="alert"
+      actions={
+        <button type="button" className="btn" onClick={retry}>
+          Retry
+        </button>
+      }
+    >
+      <p>{problemOf(error)}</p>
+    </Message>
   );
 }
 

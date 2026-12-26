@@ -28,7 +28,6 @@ import { PanelTabs } from './PanelTabs.js';
 
 export type { ReviewView };
 import type { Choices } from './DesignTop.js';
-import type { MoreItem } from './DesignMore.js';
 import { unresolvedHere, useReviewing, type Reviewing } from './useReviewing.js';
 import { useBoardZoom, type BoardZoom } from './useBoardZoom.js';
 import type { ReadyWorkspace } from './workspace.js';
@@ -91,6 +90,7 @@ function Stage(props: {
         look={drawn}
         viewport={breaks.viewport}
         said={breaks.said}
+        conditions={breaks.conditions}
         zoom={zoom}
         onScale={onScale}
         onOpened={view.opened}
@@ -120,7 +120,7 @@ function useCommentKeys(reviewing: Reviewing) {
 
 /** What a direction's Review says and does in place of the design's. */
 export interface InDirection {
-  top: { screens: Choices; more: MoreItem[] | undefined };
+  top: { screens: Choices };
   actions: ReactNode;
   /** The states it added or changed. */
   changed: Set<string>;
@@ -176,7 +176,7 @@ function Screen({ workspace, screen, direction }: ScreenProps) {
         onScale={setPercent}
         onElements={setElements}
       />
-      {chrome.rail && (
+      {chrome.shown && (
         <DesignRail
           workspace={workspace}
           screen={screen.id}
@@ -185,8 +185,6 @@ function Screen({ workspace, screen, direction }: ScreenProps) {
           goneOpen={reviewing.panel === 'gone'}
           onGone={() => reviewing.setPanel(reviewing.panel === 'gone' ? 'comments' : 'gone')}
           onPick={view.pick}
-          open={chrome.sheet}
-          onClose={chrome.closeSheet}
         />
       )}
       <DesignPanels

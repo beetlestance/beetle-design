@@ -3,9 +3,9 @@ import { useQuery } from '@tanstack/react-query';
 import { useLocation } from 'react-router-dom';
 import { checkSignInResponse, type SignInResponse } from '@beetle-design/contracts';
 import { getJson } from '../app/api.js';
-import { PanesMark } from './PanesMark.js';
+import { Message } from './Message.js';
 
-/** The provider's host, the session length and whether there is an owner yet, read before anyone signs in. */
+/** The provider's name and whether there is an owner yet, read before anyone signs in. */
 function useSignIn() {
   return useQuery({
     queryKey: ['sign-in'],
@@ -48,164 +48,96 @@ function useProblem(): Problem | undefined {
 
 interface Card {
   title: string;
-  lead: ReactNode;
+  /** One line, only where it tells a person something they need. */
+  lead?: ReactNode;
   action: string;
-  foot?: ReactNode;
-  bad?: boolean;
   again?: boolean;
 }
 
 const variable = <code>BEETLE_DESIGN_OIDC_OWNER_EMAIL</code>;
 
 /** The owner's email the provider did not vouch for, while there is no owner yet. */
-function unverified(provider: string, Provider: string): Card {
+function unverified(Provider: string): Card {
   return {
     title: 'Email not verified',
-    lead: `${Provider} did not confirm that the owner’s email is verified, so this installation still has no owner.`,
-    foot: `Verify the email with ${provider}, then sign in again. Nothing was saved.`,
-    action: 'Sign in again',
-    bad: true,
+    lead: `${Provider} did not confirm that the owner’s email is verified.`,
+    action: 'Use another account',
+    again: true,
   };
 }
 
 /** An account that may not sign in: blocked, or not the one named to own a new installation. */
 function refused(info: SignInResponse | undefined): Card {
-  const owned = info?.owned !== false;
   return {
     title: 'No access to this installation',
-    lead: owned
-      ? 'The account you signed in with is blocked here.'
-      : 'This installation has no owner yet, and the account you signed in with is not the one named to own it.',
+    lead:
+      info?.owned === false
+        ? 'This installation has no owner yet, and the account you signed in with is not the one named to own it.'
+        : 'The account you signed in with is blocked here.',
     action: 'Use another account',
-    foot: owned
-      ? 'Ask an Admin of this installation to allow it again. No session started.'
-      : 'Nothing was saved and no session started.',
-    bad: true,
     again: true,
   };
-}
-
-/** Who this installation lets in: a refused account, or a session that ended. */
-function accessCard(problem: Problem, info: SignInResponse | undefined): Card | undefined {
-  const provider = info?.provider ?? 'the sign-in provider';
-  const Provider = info?.provider ?? 'The sign-in provider';
-  switch (problem) {
-    case 'email_unverified':
-      return unverified(provider, Provider);
-    case 'not_allowed':
-      return refused(info);
-    case 'session_ended':
-      return {
-        title: 'Your session ended',
-        lead: `Sessions last ${info?.sessionHours ?? 8} hours, and end at once if an Admin removes your access.`,
-        action: 'Sign in again',
-        foot: 'If your access was removed, signing in will say so.',
-      };
-    default:
-      return undefined;
-  }
 }
 
 /** The card for a sign-in that did not finish, or a session that ended. The page is public: it
     names no email, project or case. */
 function problemCard(problem: Problem, info: SignInResponse | undefined): Card {
-  const access = accessCard(problem, info);
-  if (access) return access;
   // A host name stays lower case; only the fallback words take a capital at the start of a sentence.
   const Provider = info?.provider ?? 'The sign-in provider';
-  const retry = { action: 'Sign in again', bad: true };
+  const action = 'Sign in again';
   switch (problem) {
+    case 'email_unverified':
+      return unverified(Provider);
+    case 'not_allowed':
+      return refused(info);
+    case 'session_ended':
+      return { title: 'Your session ended', action };
     case 'expired':
-      return {
-        ...retry,
-        title: 'Sign-in expired',
-        lead: 'A sign-in must finish within 5 minutes, in the browser that started it.',
-      };
+      return { title: 'Sign-in expired', lead: 'The sign-in took too long.', action };
     case 'failed':
-      return {
-        ...retry,
-        title: 'Sign-in did not finish',
-        lead: `${Provider} did not complete the sign-in. Nothing was saved.`,
-      };
+      return { title: 'Sign-in did not finish', lead: 'Start again from here.', action };
     case 'unavailable':
-      return {
-        ...retry,
-        title: `${Provider} is not answering`,
-        lead: 'The sign-in provider could not be reached. Try again in a minute.',
-      };
+      return { title: `${Provider} is not answering`, lead: 'Try again in a moment.', action };
     default:
-      return { ...retry, title: 'Too many sign-in attempts', lead: 'Wait a minute, then sign in again.' };
+      return { title: 'Too many sign-in attempts', lead: 'Wait a minute, then sign in again.', action };
   }
 }
 
 type Link = boolean | 'app';
 
-/** Opening a shared link while signed out: sign-in comes back to it. */
-function linkCard(info: SignInResponse, host: string): Card {
-  return {
-    title: 'Sign in to open this link',
-    lead: `The link opens a review on ${host}. Sign in with ${info.provider} and it opens straight after.`,
-    action: `Sign in with ${info.provider}`,
-    foot: 'Only people with a role on its project can open it.',
-  };
-}
-
-/** An MCP client asked to sign in: sign-in comes back to the consent screen. */
-function appCard(info: SignInResponse, host: string): Card {
-  return {
-    title: 'Sign in to connect an app',
-    lead: `An app asks to use ${host} as you. Sign in with ${info.provider}; you then choose what it may do.`,
-    action: `Sign in with ${info.provider}`,
-    foot: 'Nothing is shared until you approve it.',
-  };
-}
-
 function card(info: SignInResponse | undefined, problem: Problem | undefined, link: Link): Card {
   const host = window.location.host;
   if (problem) return problemCard(problem, info);
-  if (!info)
-    return {
-      title: 'Sign in to Beetle Design',
-      lead: `${host} · for the people an Admin has given a role.`,
-      action: 'Sign in',
-    };
-  if (!info.owned)
-    return {
-      title: 'Set up the owner',
-      lead: <>This installation has no owner yet. Sign in with the email set in {variable}.</>,
-      action: `Sign in with ${info.provider}`,
-      foot: `${info.provider} must report the email as verified. The first sign-in makes that account the owner.`,
-    };
-  if (link === 'app') return appCard(info, host);
-  if (link) return linkCard(info, host);
-  return {
-    title: 'Sign in to Beetle Design',
-    lead: `${host} · for the people an Admin has given a role, with ${info.provider}.`,
-    action: `Sign in with ${info.provider}`,
-    foot: `A first sign-in gives no access until an Admin gives a role. Your session lasts ${info.sessionHours} hours.`,
-  };
+  if (!info) return { title: 'Sign in to Beetle Design', lead: host, action: 'Sign in' };
+  const action = `Sign in with ${info.provider}`;
+  if (!info.owned) return { title: 'Set up the owner', lead: <>Sign in with the email set in {variable}.</>, action };
+  // An MCP client asked to sign in: sign-in comes back to the consent screen.
+  if (link === 'app')
+    return { title: 'Sign in to connect an app', lead: 'Nothing is shared until you approve it.', action };
+  // Opening a shared link while signed out: sign-in comes back to it.
+  if (link) return { title: 'Sign in to open this link', lead: host, action };
+  return { title: 'Sign in to Beetle Design', lead: host, action };
 }
 
-/** The sign-in card of a network installation: who may sign in, with which provider, and for how long;
-    or, after a sign-in that did not finish or a session that ended, why, and what to do next. `ended`
-    when the installation said this browser's session ended; `link` on a shared link, or `'app'` on
-    the way to the consent screen. */
+/** The sign-in page of a network installation, or, after a sign-in that did not finish or a session
+    that ended, why and what to do next. `ended` when the installation said this browser's session
+    ended; `link` on a shared link, or `'app'` on the way to the consent screen. */
 export function SignIn({ ended = false, link = false }: { ended?: boolean; link?: Link }) {
   const problem = useProblem() ?? (ended ? 'session_ended' : undefined);
   const shown = card(useSignIn().data, problem, link);
   const href = useStart(shown.again);
   return (
-    <section className="sign-in" aria-labelledby="sign-in-title">
-      <PanesMark size={44} />
-      <h1 id="sign-in-title">{shown.title}</h1>
-      <p className="lead">
-        {shown.bad && <span className="sign-in-dot" aria-hidden="true" />}
-        {shown.lead}
-      </p>
-      <a className={shown.bad ? 'btn ghost sign-in-btn' : 'btn sign-in-btn'} href={href}>
-        {shown.action}
-      </a>
-      {shown.foot && <p className="quiet">{shown.foot}</p>}
-    </section>
+    <Message
+      art="mark"
+      level={1}
+      title={shown.title}
+      actions={
+        <a className="btn" href={href}>
+          {shown.action}
+        </a>
+      }
+    >
+      {shown.lead && <p>{shown.lead}</p>}
+    </Message>
   );
 }

@@ -11,6 +11,7 @@ import { ShotImage } from './ShotImage.js';
 import { clearedOn } from './revisions.js';
 import { missingSkin, stageModes } from './stageModes.js';
 import type { Compare, ViewPrefs } from './useViewPrefs.js';
+import { Message } from '../../components/Message.js';
 
 /** Which comparison can be shown; a mode with nothing to compare falls back to beside the
     board, then to the shot alone. */
@@ -160,21 +161,19 @@ function NoShot({ model, item }: { model: ReviewModel; item: Case }) {
   if (notCaptured !== undefined)
     return (
       <div className="stage-note">
-        <p className="stage-title">Not captured: {notCaptured}</p>
-        <p>Nothing is expected of this case, so nothing is missing.</p>
+        <Message art="empty" title={`Not captured: ${notCaptured}`}>
+          <p>Nothing is expected of this case, so nothing is missing.</p>
+        </Message>
       </div>
     );
+  const expected = missing
+    .map((m) => `${labelOf(model.skins, m.skin)} ${labelOf(model.viewports, m.viewport)}`)
+    .join(', ');
   return (
     <div className="stage-note">
-      <p className="stage-title">No screenshot for this case</p>
-      {missing.length > 0 ? (
-        <p>
-          Expected:{' '}
-          {missing.map((m) => `${labelOf(model.skins, m.skin)} ${labelOf(model.viewports, m.viewport)}`).join(', ')}
-        </p>
-      ) : (
-        <p>The case list expects no viewport for it.</p>
-      )}
+      <Message art="empty" title="No screenshot for this case">
+        <p>{missing.length > 0 ? `Expected: ${expected}` : 'The case list expects no viewport for it.'}</p>
+      </Message>
     </div>
   );
 }
@@ -193,8 +192,9 @@ export function Stage(props: Omit<FigureProps, 'shot'> & { shot: Shot | undefine
 export function PicturesCleared({ at, surround }: { at: string; surround: string }) {
   return (
     <StageNote surround={surround}>
-      <p className="stage-title">Its pictures {clearedOn(at)}</p>
-      <p>The version, its comments and decisions stay.</p>
+      <Message art="empty" title={`Its pictures ${clearedOn(at)}`}>
+        <p>The version, its comments and decisions stay.</p>
+      </Message>
     </StageNote>
   );
 }

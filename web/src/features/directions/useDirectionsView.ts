@@ -2,40 +2,36 @@
    state, skin, size, which designs are shown, and whose comments are open. */
 import { useEffect, useMemo, useSyncExternalStore } from 'react';
 import type { DesignResponse } from '@beetle-design/contracts';
+import { MEDIUM_FROM } from '../../components/arrangement.js';
 import { useTheme } from '../../components/Theme.js';
 import type { Design } from '../design/model.js';
 import { lookOf, useQueryChange, type Change } from '../design/view.js';
 import type { Direction } from './data.js';
 import { defaultStateOf, firstScreen, screenList } from './model.js';
 
-/** A desktop window shows every design, a tablet's two and a phone's one. */
-export type Window = 'phone' | 'tablet' | 'desktop';
+/** A desktop window shows every design, a tablet's two. */
+export type Window = 'tablet' | 'desktop';
 
-const PHONE = '(max-width: 560px)';
-const TABLET = '(max-width: 1000px)';
+const TABLET = `(max-width: ${MEDIUM_FROM - 0.02}px)`;
 
-const windowNow = (): Window =>
-  window.matchMedia(PHONE).matches ? 'phone' : window.matchMedia(TABLET).matches ? 'tablet' : 'desktop';
+const windowNow = (): Window => (window.matchMedia(TABLET).matches ? 'tablet' : 'desktop');
 
 function onResize(changed: () => void) {
-  const queries = [window.matchMedia(PHONE), window.matchMedia(TABLET)];
-  for (const query of queries) query.addEventListener('change', changed);
-  return () => {
-    for (const query of queries) query.removeEventListener('change', changed);
-  };
+  const query = window.matchMedia(TABLET);
+  query.addEventListener('change', changed);
+  return () => query.removeEventListener('change', changed);
 }
 
 export const useWindow = () => useSyncExternalStore(onResize, windowNow);
 
-const SLOTS: Record<Window, number> = { phone: 1, tablet: 2, desktop: Infinity };
+const SLOTS: Record<Window, number> = { tablet: 2, desktop: Infinity };
 
 /** Which designs are on view: those the link names that there are, filled up to what the window
-    holds; a phone starts on the first direction. In the order of `all`. */
+    holds. In the order of `all`. */
 function shownOf(all: string[], asked: string[], size: Window): string[] {
   const slots = SLOTS[size];
   const named = asked.filter((id) => all.includes(id)).slice(-slots);
-  const usual = size === 'phone' ? [...all.slice(1), ...all.slice(0, 1)] : all;
-  const filled = [...named, ...usual.filter((id) => !named.includes(id))].slice(0, slots);
+  const filled = [...named, ...all.filter((id) => !named.includes(id))].slice(0, slots);
   return all.filter((id) => filled.includes(id));
 }
 
@@ -90,12 +86,12 @@ export function useDirectionsView({ design, open, known }: Input) {
     index,
     state,
     shown,
-    /** Chooses a design for a tablet's two or a phone's one; the one chosen longest ago gives way. */
+    /** Chooses a design for a tablet's two; the one chosen longest ago gives way. */
     show: (id: string) => {
       if (shown.includes(id)) return;
       const last = (params.get('show')?.split(',') ?? shown).filter((x) => shown.includes(x));
       const kept = [...last, ...shown.filter((x) => !last.includes(x))].slice(-(SLOTS[size] - 1));
-      change({ show: [...(SLOTS[size] > 1 ? kept : []), id].join(','), talk: undefined, comment: undefined });
+      change({ show: [...kept, id].join(','), talk: undefined, comment: undefined });
     },
     step: (by: number) => go((screens[(index + by + screens.length) % screens.length] as { id: string }).id),
     go,

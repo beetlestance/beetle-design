@@ -1,7 +1,7 @@
 /* The live page under review with its caption: what is shown, and whether it is live, just updated
    or an older version. A state that does not load says why. */
 import { useEffect, useState } from 'react';
-import type { Anchor, Hit, Rect } from '../../../frame/protocol.js';
+import type { Anchor, Condition, Hit, Rect } from '../../../frame/protocol.js';
 import { anchorsOf, FrameMarks, revealOf, type Marks } from './FrameMarks.js';
 import { LiveFrame, type FrameResult } from './LiveFrame.js';
 import { drawingOf, stateName, type Design, type Look } from './model.js';
@@ -12,13 +12,23 @@ import type { ReadyWorkspace } from './workspace.js';
 
 type Viewport = Design['file']['viewports'][number];
 
-/** `said` names content that is not the design's own; the plain state then goes without saying. */
-function captionOf(design: Design, look: Look, viewport: Viewport, said: string | undefined): string {
+/** What is on besides the design's own content: Break UI's content, then the conditions. 320 px is
+    said by the size. */
+interface On {
+  said?: string | undefined;
+  conditions?: Condition[] | undefined;
+}
+
+const UNDER: Record<Condition, string> = { text200: 'Text at 200 %', rtl: 'Right to left' };
+
+/** With content that is not the design's own, the plain state goes without saying. */
+function captionOf(design: Design, look: Look, viewport: Viewport, { said, conditions = [] }: On): string {
   const skin = design.file.skins.find((s) => s.id === look.skin)?.label ?? look.skin;
   const running = look.run ? ' · Running' : '';
   const size = viewport.label.endsWith('px') ? viewport.label : `${viewport.label} ${viewport.width}`;
   const state = said !== undefined && look.state.open === null ? [] : [stateName(look.state.id)];
-  const parts = [look.screen.title, ...state, ...(said === undefined ? [] : [said]), skin, size];
+  const on = [...(said === undefined ? [] : [said]), ...conditions.map((c) => UNDER[c])];
+  const parts = [look.screen.title, ...state, ...on, skin, size];
   return `${parts.join(' · ')}${running}`;
 }
 
@@ -47,6 +57,8 @@ export function ReviewStage(props: {
   viewport: Viewport;
   /** What the content is, when it is not the design's own. */
   said?: string | undefined;
+  /** What the page is drawn under, for the caption. */
+  conditions?: Condition[] | undefined;
   zoom: BoardZoom;
   onScale: (scale: number) => void;
   onOpened: (id: string | null) => void;
@@ -70,7 +82,9 @@ export function ReviewStage(props: {
     <div className="dz-fit" ref={ref}>
       <figure className="dz-fig" style={{ width: viewport.width * scale }}>
         <figcaption>
-          <span className="dz-cap">{captionOf(workspace.design, look, viewport, said)}</span>
+          <span className="dz-cap">
+            {captionOf(workspace.design, look, viewport, { said, conditions: props.conditions })}
+          </span>
           {failed !== undefined && <span className="dz-badge is-fail">This state does not load</span>}
           <Status workspace={workspace} />
         </figcaption>

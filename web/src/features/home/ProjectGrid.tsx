@@ -8,6 +8,7 @@ import type { Project } from './projectGroups.js';
 import { MoveProject, type Moving } from './MoveProject.js';
 import { RemoveProject, type Removing } from './RemoveProject.js';
 import { counted, filters, under, type Filter } from './tally.js';
+import { Message } from '../../components/Message.js';
 
 interface BarProps {
   projects: readonly Project[];
@@ -53,16 +54,6 @@ function HomeBar({ projects, query, filter, onQuery, onFilter, title, action }: 
         ))}
       </div>
       {action && <div className="home-action">{action}</div>}
-    </div>
-  );
-}
-
-/** One message and one way out, in the middle of what is free. */
-function Nothing({ message, children }: { message: string; children?: ReactNode }) {
-  return (
-    <div className="home-none">
-      <p>{message}</p>
-      {children}
     </div>
   );
 }
@@ -139,17 +130,21 @@ export function ProjectGrid({ projects, title, add, empty, children }: Props) {
         {counted(shown.length, 'project')} shown
       </p>
       {children}
-      {none && <Nothing message={empty}>{add}</Nothing>}
+      {none && <Message art="empty" title={empty} actions={add} />}
       {!none && shown.length === 0 && (
-        <Nothing
-          message={
-            wanted ? `No project matches “${query.trim()}”.` : (filters.find((f) => f.key === filter)?.none ?? '')
+        <Message
+          art="nomatch"
+          title="Nothing matches"
+          actions={
+            <button type="button" className="btn ghost" onClick={() => (wanted ? setQuery('') : setFilter('all'))}>
+              {wanted ? 'Clear the search' : 'Show all'}
+            </button>
           }
         >
-          <button type="button" className="btn ghost" onClick={() => (wanted ? setQuery('') : setFilter('all'))}>
-            {wanted ? 'Clear the search' : 'Show all'}
-          </button>
-        </Nothing>
+          <p>
+            {wanted ? `No project matches “${query.trim()}”.` : (filters.find((f) => f.key === filter)?.none ?? '')}
+          </p>
+        </Message>
       )}
       {shown.length > 0 && <Cards projects={shown} />}
     </section>

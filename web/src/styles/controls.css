@@ -234,64 +234,6 @@ input:is([type='checkbox'], [type='radio'], [type='range']) {
   accent-color: var(--ink);
 }
 
-/* Menus and other small parts that float over the screen: a ring as well as a shadow, since they
-   lie over filled parts. */
-.dz-pop,
-.more-menu,
-.help-menu,
-.cmp-menu,
-.account-menu {
-  padding: var(--space-6);
-  border-radius: var(--r-lg);
-  background: var(--float);
-  box-shadow: var(--edge-menu);
-}
-.dz-pop.is-screens button,
-.more-menu button,
-.help-menu button,
-.cmp-menu button,
-.menu-item {
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: var(--space-10);
-  min-height: 34px;
-  padding: 0 var(--space-10);
-  border: 0;
-  border-radius: var(--r-sm);
-  background: none;
-  color: var(--ink);
-  font: var(--weight-regular) var(--font-size-13)/1.2 var(--sans);
-  text-align: left;
-  text-decoration: none;
-  cursor: pointer;
-}
-.dz-pop.is-screens button:hover,
-.dz-pop button:focus-visible,
-.more-menu button:not(:disabled):hover,
-.more-menu button:focus-visible,
-.help-menu button:hover,
-.help-menu button:focus-visible,
-.cmp-menu button:hover,
-.cmp-menu button:focus-visible,
-.menu-item:hover {
-  background: var(--hover);
-}
-.more-menu button:disabled {
-  color: var(--mute);
-  cursor: default;
-}
-.dz-pop.is-screens button[aria-checked='true'],
-.cmp-menu button[aria-checked='true'] {
-  background: var(--press);
-}
-.dz-pop.is-screens button[aria-checked='true']::after,
-.more-menu button[aria-checked='true']:not(.help-labels)::after,
-.cmp-menu button[aria-checked='true']::after {
-  content: '✓';
-  margin-left: auto;
-}
-
 /* Badges: a status dot, then the word. */
 .dz-badge,
 .ls-chip,

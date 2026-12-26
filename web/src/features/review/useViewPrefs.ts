@@ -49,10 +49,6 @@ function pickOne<T extends string>(value: unknown, allowed: readonly T[], fallba
   return allowed.includes(value as T) ? (value as T) : fallback;
 }
 
-/** A phone-width window starts on one image (Alone); a stored choice still wins. */
-const PHONE = 560;
-const firstCompare = (): Compare => (window.innerWidth <= PHONE ? 'shot' : DEFAULTS.compare);
-
 /** Stored values are checked like any input; an unknown value falls back to the default. */
 function read(): ViewPrefs {
   try {
@@ -60,13 +56,13 @@ function read(): ViewPrefs {
     return {
       surround: pickOne(raw.surround, SURROUNDS, DEFAULTS.surround),
       size: pickOne(raw.size, SIZES, DEFAULTS.size),
-      compare: pickOne(raw.compare, COMPARES, firstCompare()),
+      compare: pickOne(raw.compare, COMPARES, DEFAULTS.compare),
       scale: pickScale(raw.scale),
       frame: pickOne(raw.frame, FRAMES, DEFAULTS.frame),
       dock: pickOne(raw.dock, DOCKS, DEFAULTS.dock),
     };
   } catch {
-    return { ...DEFAULTS, compare: firstCompare() };
+    return DEFAULTS;
   }
 }
 

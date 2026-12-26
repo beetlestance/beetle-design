@@ -13,7 +13,6 @@ import { SignIn } from '../../components/SignIn.js';
 import { useDelayed } from '../../components/useDelayed.js';
 import { useDesign, useDesignFiles } from '../design/data.js';
 import { useJustUpdated } from '../design/useJustUpdated.js';
-import type { MoreItem } from '../design/DesignMore.js';
 import { DesignReview } from '../design/DesignReview.js';
 import { Problems } from '../design/DesignScreen.js';
 import type { ParsedDesign, Design } from '../design/model.js';
@@ -24,6 +23,7 @@ import { useDirection, useDirectionFiles, useDirections, useDirectionWrites, typ
 import { changedStates, directionAnswer, nextName, screenList } from './model.js';
 import { UseDialog, type Asked } from './UseDialog.js';
 import type { DesignResponse } from '@beetle-design/contracts';
+import { Message } from '../../components/Message.js';
 
 /** What the direction's Review is made of, as each part arrives. */
 function useParts(project: string, id: string) {
@@ -76,10 +76,9 @@ interface ActionsProps {
   screen: string;
 }
 
-/** Closing and using it: the dialogs, the loop's buttons and the narrow menu's entry. */
+/** Closing and using it: the dialogs and the loop's buttons. */
 function useActions({ project, answer, direction, design, screen }: ActionsProps) {
   const role = useProjectRole();
-  const may = role === 'admin' && direction.state === 'open';
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const [asked, setAsked] = useState<Asked>();
@@ -119,8 +118,7 @@ function useActions({ project, answer, direction, design, screen }: ActionsProps
       )}
     </>
   );
-  const more: MoreItem[] | undefined = may ? [{ label: 'Close direction', onClick: askClose }] : undefined;
-  return { buttons, dialogs, more };
+  return { buttons, dialogs };
 }
 
 /** In the loop, in place of the decisions: what may be done with the direction. */
@@ -179,10 +177,7 @@ function Review({ workspace, answer }: { workspace: ReadyWorkspace; answer: Desi
   };
   return (
     <>
-      <DesignReview
-        workspace={workspace}
-        direction={{ top: { screens, more: actions.more }, actions: actions.buttons, changed }}
-      />
+      <DesignReview workspace={workspace} direction={{ top: { screens }, actions: actions.buttons, changed }} />
       {actions.dialogs}
     </>
   );
@@ -192,13 +187,18 @@ function Missing({ project, code }: { project: string; code: string }) {
   return (
     <Chrome>
       <main className="page">
-        <h1>{code === 'project_not_found' ? 'No design here' : 'No such direction'}</h1>
-        <p className="lead">
-          {code === 'project_not_found' ? 'There is no such design.' : 'It may have been removed.'}
-        </p>
-        <Link to={code === 'project_not_found' ? '/' : directionsPath(project)}>
-          {code === 'project_not_found' ? 'Back to Home' : 'Back to Directions'}
-        </Link>
+        <Message
+          art="notfound"
+          level={1}
+          title={code === 'project_not_found' ? 'No design here' : 'No such direction'}
+          actions={
+            <Link className="btn" to={code === 'project_not_found' ? '/' : directionsPath(project)}>
+              {code === 'project_not_found' ? 'Back to Home' : 'Back to Directions'}
+            </Link>
+          }
+        >
+          <p>{code === 'project_not_found' ? 'There is no such design.' : 'It may have been removed.'}</p>
+        </Message>
       </main>
     </Chrome>
   );
@@ -234,11 +234,7 @@ function Waiting({ workspace, waiting }: { workspace: ReadyWorkspace | undefined
         {workspace?.problems ? (
           <Problems workspace={workspace} />
         ) : (
-          slow && (
-            <p className="quiet" role="status">
-              Opening the direction
-            </p>
-          )
+          slow && <Message role="status">Opening the direction</Message>
         )}
       </main>
     </Chrome>

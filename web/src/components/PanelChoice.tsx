@@ -1,0 +1,49 @@
+/* A choice at the top of the left panel: a flat row naming what is chosen there and ▸, its menu at
+   the panel's side. Theme, and on a design Content. */
+import { Icon, type IconName } from './Icon.js';
+import { MenuButton, type MenuEntry } from './Menu.js';
+
+export function PanelChoice(props: {
+  /** What the row is, which is what it reads: also the menu's heading. */
+  label: string;
+  icon: IconName;
+  /** Told only to a screen reader: the menu ticks it and the caption names it. */
+  chosen: string;
+  entries: MenuEntry[];
+}) {
+  const { label, icon, chosen, entries } = props;
+  return (
+    <MenuButton
+      className="st-pick st-row"
+      aria-label={`${label}: ${chosen}`}
+      hover={label}
+      menu={{ heading: label, entries, place: 'side' }}
+    >
+      <span className="st-pick-ico">
+        <Icon name={icon} />
+      </span>
+      <span className="st-pick-name">{label}</span>
+      <Icon name="next" />
+    </MenuButton>
+  );
+}
+
+interface Choices {
+  value: string;
+  choices: readonly { id: string; label: string }[];
+  onPick: (id: string) => void;
+}
+
+/** One of a list, the current one ticked. */
+export const choiceRows = ({ value, choices, onPick }: Choices): MenuEntry[] =>
+  choices.map((choice) => ({
+    id: choice.id,
+    name: choice.label,
+    checked: choice.id === value,
+    onPick: () => onPick(choice.id),
+  }));
+
+export function ListChoice({ label, icon, ...list }: Choices & { label: string; icon: IconName }) {
+  const chosen = list.choices.find((c) => c.id === list.value)?.label ?? list.value;
+  return <PanelChoice label={label} icon={icon} chosen={chosen} entries={choiceRows(list)} />;
+}

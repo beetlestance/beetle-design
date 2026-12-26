@@ -39,16 +39,15 @@ are a good place to try it.
 - **Bottom:** the view dock: the viewport, the variant if there is one, the size (fit and width
   icons, or 1:1) and the scale in percent, the surround, Focus (`f`), the pin (`p`), **Compare with
   design** in a project with a design, and the comparison (with board, alone, swipe, both skins and
-  diff; swipe and diff need a board, or a failed comparison as described below). On a phone it
-  scrolls sideways and leaves out the surround, and the sizes until you zoom.
+  difference; swipe and difference need a board, or a failed comparison as described below).
   The pin unpins it: it then hides, leaving a small handle, and comes back when
   you point at the bottom edge, Tab into it or press a dock key.
 
 Point at any control, or Tab to it, for its name and its keys. **Show labels** in the Help menu
 puts a short name under every icon instead.
 
-On a phone the side panel opens from the bottom with the dock's first button, and the right
-panel with the comments or findings button.
+You need a window at least 768 px wide, such as a tablet or a computer. A smaller one says so and
+offers **Copy link**; signing in and approving an app work at any size.
 
 Each image shows its thumbnail until the full image arrives. The path and the dock already
 say which case, skin and viewport you are looking at, so a screenshot on its own has no
@@ -65,7 +64,7 @@ on the screenshot** and why.
 A shot whose screenshot comparison failed in the run (an imported Playwright run) is the
 baseline image; the run's own images come with it. **Beside** shows the baseline next to
 **Actual · this run**, **Alone** the Actual with its changed regions outlined, **Swipe**
-one against the other and **Diff** the run's diff image. Both skins is off for such a
+one against the other and **Difference** the run's diff image. Both skins is off for such a
 shot: the run compared one skin only. A case marked `test.fixme` was not captured: the
 screen says why and that nothing is expected of it. Beside the other skin, a skin that
 lacks the shot shows where it would be, named as missing.

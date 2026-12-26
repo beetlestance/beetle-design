@@ -1,10 +1,11 @@
-import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
+import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { Link, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import type { SessionResponse } from '@beetle-design/contracts';
 import { readsOnly, runsInstallation, useAccount, type Account, type Role } from '../app/account.js';
 import { ApiError, deletePath } from '../app/api.js';
 import { Avatar } from './Avatar.js';
+import { MenuButton, type MenuEntry } from './Menu.js';
 
 /** Ends this browser's session, then Home again: on a network installation that is the sign-in page. */
 export function useSignOut() {
@@ -43,48 +44,48 @@ function roleLine(account: Account, role: Role): string {
 /** The account's mark: everyone's initials sit on the same neutral disc. */
 const markOf = (account: Account) => ({ name: account.name, kind: account.kind }) as const;
 
-function AccountMenu({ session, id, onGo }: { session: SessionResponse; id: string; onGo: () => void }) {
-  const { signOut, problem, busy } = useSignOut();
+/** Who is signed in, above the menu's rows. */
+function Who({ session, problem }: { session: SessionResponse; problem: string }) {
   const { account, role } = session;
+  const readOnly = readsOnly(session);
   return (
-    <div className="account-menu" id={id} role="group" aria-label="Account">
+    <>
       <div className="account-who">
         <Avatar person={markOf(account)} />
         <div>
           <b>{account.name}</b>
           {account.email && <div className="dim">{account.email}</div>}
           <div className="dim">{roleLine(account, role)}</div>
-          {readsOnly(session) && (
-            <div className="dim account-note">
+          {readOnly && (
+            <div className="dim">
               Read only. You can open the projects you see and their links, and export comments.
             </div>
           )}
         </div>
       </div>
-      {runsInstallation(session) && (
-        <Link className="menu-item" to="/installation" onClick={onGo}>
-          Installation
-        </Link>
-      )}
-      <Link
-        className="menu-item"
-        to={runsInstallation(session) ? '/installation?tab=tokens' : '/tokens'}
-        onClick={onGo}
-      >
-        Your tokens
-      </Link>
-      {account.kind !== 'local' && (
-        <button type="button" className="menu-item" aria-disabled={busy} onClick={() => !busy && void signOut()}>
-          Sign out
-        </button>
-      )}
       {problem && (
         <p className="account-problem" role="alert">
           {problem}
         </p>
       )}
-    </div>
+    </>
   );
+}
+
+function rowsOf(session: SessionResponse, busy: boolean, signOut: () => void): MenuEntry[] {
+  const runs = runsInstallation(session);
+  const rows: MenuEntry[] = runs ? [{ id: 'installation', name: 'Installation', to: '/installation' }] : [];
+  rows.push({ id: 'tokens', name: 'Your tokens', to: runs ? '/installation?tab=tokens' : '/tokens' });
+  if (session.account.kind !== 'local')
+    rows.push({
+      id: 'out',
+      name: 'Sign out',
+      off: busy ? 'Signing out' : undefined,
+      status: busy ? 'Signing out' : undefined,
+      stays: true,
+      onPick: signOut,
+    });
+  return rows;
 }
 
 /** The account in Home's right pill: the avatar and name, opening a menu with who is signed in,
@@ -92,41 +93,23 @@ function AccountMenu({ session, id, onGo }: { session: SessionResponse; id: stri
  **Sign out**. Nothing shows without a session. */
 export function AccountButton() {
   const session = useAccount().data;
-  const [open, setOpen] = useState(false);
-  const button = useRef<HTMLButtonElement>(null);
-  const area = useRef<HTMLDivElement>(null);
-  const id = useId();
-  useEffect(() => {
-    if (!open) return undefined;
-    const away = (event: PointerEvent) => {
-      if (event.target instanceof Node && !area.current?.contains(event.target)) setOpen(false);
-    };
-    document.addEventListener('pointerdown', away);
-    return () => document.removeEventListener('pointerdown', away);
-  }, [open]);
+  const { signOut, problem, busy } = useSignOut();
   if (!session) return null;
   const { account } = session;
-  const onKeyDown = (event: KeyboardEvent) => {
-    if (event.key !== 'Escape' || !open) return;
-    event.preventDefault();
-    setOpen(false);
-    button.current?.focus();
-  };
   return (
-    // eslint-disable-next-line jsx-a11y-x/no-static-element-interactions -- Escape closes the menu from anywhere inside it
-    <div className="account" ref={area} onKeyDown={onKeyDown}>
-      <button
-        ref={button}
-        type="button"
+    <div className="account">
+      <MenuButton
         className="account-btn"
-        aria-expanded={open}
-        aria-controls={open ? id : undefined}
-        onClick={() => setOpen(!open)}
+        menu={{
+          heading: '',
+          label: `Account: ${account.name}, ${roleLine(account, session.role)}`,
+          entries: rowsOf(session, busy, () => void signOut()),
+          top: <Who session={session} problem={problem} />,
+        }}
       >
         <Avatar person={markOf(account)} size="sm" />
         {account.name}
-      </button>
-      {open && <AccountMenu session={session} id={id} onGo={() => setOpen(false)} />}
+      </MenuButton>
     </div>
   );
 }

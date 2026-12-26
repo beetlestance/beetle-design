@@ -20,6 +20,10 @@
 .ac-bar {
   justify-content: flex-end;
 }
+/* A button that shares its row with a choice stands at the right end. */
+.ac-bar > .btn {
+  margin-left: auto;
+}
 .ac-sub {
   font-size: var(--font-size-13);
 }
@@ -102,10 +106,6 @@
 .ac-sub-line {
   display: block;
 }
-/* A column's name, said in the row once the header row is gone. */
-.ac-narrow {
-  display: none;
-}
 .ac-chips {
   display: flex;
   flex-wrap: wrap;
@@ -146,31 +146,6 @@
 }
 .ac-fixed {
   font-weight: var(--weight-strong);
-}
-.ac-menu {
-  position: fixed;
-  z-index: 40;
-  display: flex;
-  flex-direction: column;
-  overflow: auto;
-  padding: var(--space-6);
-  border-radius: var(--r-lg);
-  background: var(--float);
-  box-shadow: var(--edge-menu);
-}
-.ac-menu .menu-item {
-  display: grid;
-  flex: none;
-  height: auto;
-  padding: var(--space-8) var(--space-10);
-  text-align: left;
-}
-.ac-menu .menu-item[aria-checked='true'] {
-  background: var(--press);
-}
-.ac-menu .menu-item:disabled {
-  opacity: 0.55;
-  cursor: not-allowed;
 }
 .ac-link {
   padding: 0;
@@ -289,41 +264,8 @@
   right: var(--space-10);
   pointer-events: none;
 }
-@media (max-width: 760px) {
-  .ac-org,
-  .ac-all,
-  .ac-wait,
-  .ac-audit,
-  .ac-tokens,
-  .ac-machines,
-  .ac-seen {
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--space-6);
-  }
-  .ac-sub:has(.ac-select) {
-    row-gap: var(--space-8);
-  }
-  .ac-th {
-    display: none;
-  }
-  .ac-narrow {
-    display: inline;
-  }
-  .ac-grid {
-    grid-template-columns: 1fr;
-  }
-  .ac-acts {
-    justify-content: flex-start;
-  }
-}
-/* The five tabs fit a phone. */
-@media (max-width: 600px) {
-  .page .ac-tabs .seg.tray button {
-    padding-inline: var(--space-6);
-  }
-}
 /* A tablet: a person keeps room for a whole address, and the audit's filters share a row. */
-@media (min-width: 761px) and (max-width: 1024px) {
+@container screen (width < 1240px) {
   .ac-org {
     grid-template-columns: minmax(200px, 2fr) 150px minmax(0, 1fr) 92px 84px;
   }
@@ -342,115 +284,5 @@
   }
   .ac-sub:has(.ac-select) .seg.tray button {
     padding-inline: var(--space-8);
-  }
-}
-/* A phone: a row is a title line and one muted sentence under it, not a column per fact. */
-@media (max-width: 760px) {
-  .ac-row.ac-org,
-  .ac-row.ac-all,
-  .ac-row.ac-wait,
-  .ac-row.ac-audit {
-    position: relative;
-    display: block;
-    color: var(--body);
-    font-size: var(--font-size-12);
-    line-height: 20px;
-  }
-  .ac-row.ac-th {
-    display: none;
-  }
-  /* The indent holds the sentence's later lines under the name, clear of the control. */
-  .ac-row.ac-org,
-  .ac-row.ac-all,
-  .ac-row.ac-wait {
-    padding: var(--space-10) 72px var(--space-10) var(--space-48);
-  }
-  .ac-row > .person {
-    margin: 0 -24px var(--space-2) -36px;
-    padding-right: 116px;
-    color: var(--ink);
-    font-size: var(--font-size-13);
-  }
-  .ac-row.ac-org:has(.is-wide-pick) > .person {
-    padding-right: 148px;
-  }
-  .ac-row > .person > div {
-    min-width: 0;
-  }
-  .ac-row > .person :is(.dim, .ac-mail) {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  /* The control of the first line. */
-  .ac-row > .ac-role,
-  .ac-wait > .ac-acts,
-  .ac-all > .ac-role:empty ~ .ac-acts {
-    position: absolute;
-    top: var(--space-10);
-    right: var(--space-12);
-    display: flex;
-    flex-direction: column;
-    align-items: flex-end;
-    color: var(--ink);
-  }
-  .ac-all > .ac-role:empty {
-    display: none;
-  }
-  .ac-all > .ac-role .ac-narrow {
-    display: block;
-    line-height: 14px;
-    color: var(--body);
-  }
-  .ac-row > .ac-proj,
-  .ac-row > .ac-seenat {
-    display: inline;
-  }
-  .ac-row > .ac-proj::after {
-    content: ' · ';
-  }
-  .ac-org > .ac-acts,
-  .ac-all > .ac-role:not(:empty) ~ .ac-acts {
-    position: absolute;
-    right: var(--space-12);
-    bottom: var(--space-8);
-  }
-  .ac-row:is(.ac-org, .ac-all, .ac-wait, .ac-machines) > .ac-acts .btn.plain {
-    height: 24px;
-    min-height: 0;
-    padding: 0 0 0 var(--space-8);
-  }
-  .ac-row:is(.ac-machines, .ac-tokens, .ac-seen) > .dim {
-    color: var(--body);
-  }
-  /* What happened and when, then who, the kind and the details. */
-  .ac-row.ac-audit {
-    padding: var(--space-36) var(--space-12) var(--space-10);
-    line-height: 1.5;
-  }
-  .ac-audit > time {
-    position: absolute;
-    top: var(--space-10);
-    right: var(--space-12);
-  }
-  .ac-audit > span:nth-of-type(2) {
-    position: absolute;
-    top: var(--space-10);
-    left: var(--space-12);
-    right: 130px;
-    overflow: hidden;
-    color: var(--ink);
-    font-size: var(--font-size-13);
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .ac-audit > b,
-  .ac-audit > span:not(:nth-of-type(2)) {
-    display: inline;
-    font-weight: var(--weight-regular);
-  }
-  .ac-audit > b::after,
-  .ac-audit > span:first-of-type::after {
-    content: ' · ';
   }
 }

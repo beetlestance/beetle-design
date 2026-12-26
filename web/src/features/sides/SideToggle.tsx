@@ -1,5 +1,5 @@
 /* Design | Implementation: which side of the project is on screen. It stands before the views in
-   the middle pill, and in a narrow window at the end of the path. */
+   the middle pill. */
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import type { IconName } from '../../components/Icon.js';
 import { Segment } from '../../components/Segment.js';
@@ -16,7 +16,7 @@ const SIDES: [Side, string, string, IconName][] = [
   ['implementation', 'Implementation', 'Implementation: the uploaded screenshots', 'side-impl'],
 ];
 
-export function SideToggle({ place, narrow = false }: { place: Place; narrow?: boolean }) {
+export function SideToggle({ place }: { place: Place }) {
   const sides = useSides();
   const [params] = useSearchParams();
   const navigate = useNavigate();
@@ -28,7 +28,7 @@ export function SideToggle({ place, narrow = false }: { place: Place; narrow?: b
       : () => toDesign(sides, view, params, place.at);
   return (
     <>
-      <div className={narrow ? 'sd-toggle is-narrow' : 'sd-toggle'}>
+      <div className="sd-toggle">
         <Segment
           label="Side"
           tray
@@ -42,7 +42,7 @@ export function SideToggle({ place, narrow = false }: { place: Place; narrow?: b
           }))}
         />
       </div>
-      {!narrow && <span className="vsep sd-sep" aria-hidden="true" />}
+      <span className="vsep sd-sep" aria-hidden="true" />
     </>
   );
 }

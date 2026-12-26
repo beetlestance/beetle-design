@@ -1,5 +1,6 @@
 /* Compare with design on Review's stage: a case's screenshot against the live page it implements,
    state by state; a state without one shows the page alone and says so. */
+import { WIDE_FROM } from '../../../components/arrangement.js';
 import type { ReactNode } from 'react';
 import { CaseGap, type CaseSide } from '../CaseSide.js';
 import { clearedOn, useRevisionName } from '../revisions.js';
@@ -20,7 +21,7 @@ const GAP = 16;
 /** The size to fit while nothing is known. */
 const UNKNOWN = { width: 1280, height: 800 };
 /** Up to a small desktop the two pages stand one above the other, as sides.css does. */
-const STACKED = '(max-width: 1239px)';
+const STACKED = `(max-width: ${WIDE_FROM - 0.02}px)`;
 
 /** Both sides; `page` once the design's side is known. */
 function useStage(model: ReviewModel, { sides, key }: CaseSide, sel: Selection) {

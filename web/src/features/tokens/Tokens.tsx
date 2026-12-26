@@ -1,10 +1,11 @@
 /* The token list: one's own, and everyone's for the Owner and Admins (decision 022, stage 3;
    docs/design/reference/access-tokens-*). */
-import { useRef, useState } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { runsInstallation, useAccount } from '../../app/account.js';
 import { ConfirmDialog } from '../../components/ConfirmDialog.js';
 import { day, problemOf, when } from '../installation/member-data.js';
-import { CreateToken } from './CreateToken.js';
+import { Message } from '../../components/Message.js';
+import { useCreateToken } from './CreateToken.js';
 import { permissionName, revokeToken, useTokens, useTokensChanged, type Token } from './data.js';
 
 /** Marked when it has two weeks or less left. */
@@ -35,15 +36,11 @@ function Row({ token, everyone, onRevoke }: { token: Token; everyone: boolean; o
         ))}
       </span>
       <span>
-        <span className="ac-narrow">Expires </span>
         {soon && <span className="ac-dot is-warn" aria-hidden="true" />}
         <time dateTime={token.expiresAt}>{day.format(new Date(token.expiresAt))}</time>
         {soon && <span className="sr-only"> (soon)</span>}
       </span>
-      <span className="dim">
-        <span className="ac-narrow">Last used: </span>
-        {when(token.lastUsedAt)}
-      </span>
+      <span className="dim">{when(token.lastUsedAt)}</span>
       {token.revocable ? (
         <button type="button" className="btn plain" aria-label={`Revoke ${token.name}`} onClick={onRevoke}>
           Revoke
@@ -94,19 +91,18 @@ interface RevokeProps {
   onClose: () => void;
 }
 
-function TokenList({ everyone }: { everyone: boolean }) {
-  const query = useTokens(everyone);
-  const tokens = query.data?.pages.flatMap((page) => page.tokens) ?? [];
+interface ListProps {
+  everyone: boolean;
+  query: ReturnType<typeof useTokens>;
+  tokens: readonly Token[];
+}
+
+function TokenList({ everyone, query, tokens }: ListProps) {
   const [revoking, setRevoking] = useState<Token>();
   const opener = useRef<HTMLElement | null>(null);
   const list = useRef<HTMLUListElement>(null);
   return (
     <>
-      {query.isError && (
-        <p className="up-problem" role="alert">
-          {problemOf(query.error)}
-        </p>
-      )}
       <ul className="hp-list" aria-label="Tokens" ref={list}>
         <li className="ac-row ac-tokens ac-th" aria-hidden="true">
           <span>Token</span>
@@ -125,7 +121,7 @@ function TokenList({ everyone }: { everyone: boolean }) {
             }}
           />
         ))}
-        {query.data && tokens.length === 0 && <li className="ac-row dim">No tokens yet.</li>}
+        {query.data && tokens.length === 0 && <li className="ac-row dim">No tokens yet</li>}
       </ul>
       {query.hasNextPage && (
         <button type="button" className="btn ghost" onClick={() => void query.fetchNextPage()}>
@@ -143,30 +139,55 @@ function TokenList({ everyone }: { everyone: boolean }) {
   );
 }
 
-export function Tokens() {
+const Failure = ({ error }: { error: Error | null }) =>
+  error && (
+    <p className="up-problem" role="alert">
+      {problemOf(error)}
+    </p>
+  );
+
+const NoTokens = ({ create }: { create: ReactNode }) => (
+  <Message art="empty" title="No tokens yet" actions={create}>
+    <p>A token lets a script or an agent act as you.</p>
+  </Message>
+);
+
+function Whose({ everyone, onPick }: { everyone: boolean; onPick: (everyone: boolean) => void }) {
+  return (
+    <div className="seg tray" role="group" aria-label="Whose tokens">
+      <button type="button" aria-pressed={!everyone} onClick={() => onPick(false)}>
+        Yours
+      </button>
+      <button type="button" aria-pressed={everyone} onClick={() => onPick(true)}>
+        Everyone’s
+      </button>
+    </div>
+  );
+}
+
+/** One's own tokens and, for who runs the installation, everyone's. `alone` when nothing else is
+    on the page: an empty list is then the page's message, which holds the one Create token. */
+export function Tokens({ alone = false }: { alone?: boolean }) {
   const admin = runsInstallation(useAccount().data);
   const [everyone, setEveryone] = useState(false);
+  const shownEveryone = admin && everyone;
+  const query = useTokens(shownEveryone);
+  const tokens = query.data?.pages.flatMap((page) => page.tokens) ?? [];
+  const create = useCreateToken();
+  const empty = alone && query.data !== undefined && tokens.length === 0;
   return (
     <>
       <div className="ac-bar">
-        <CreateToken />
+        {admin && <Whose everyone={everyone} onPick={setEveryone} />}
+        {!empty && create.button}
       </div>
-      <div className="ac-sub">
-        {admin && (
-          <div className="seg tray" role="group" aria-label="Whose tokens">
-            <button type="button" aria-pressed={!everyone} onClick={() => setEveryone(false)}>
-              Yours
-            </button>
-            <button type="button" aria-pressed={everyone} onClick={() => setEveryone(true)}>
-              Everyone’s
-            </button>
-          </div>
-        )}
-        <span className="dim">
-          A token reaches the projects its owner can, and never does more than their role there.
-        </span>
-      </div>
-      <TokenList everyone={admin && everyone} />
+      <Failure error={query.error} />
+      {empty ? (
+        <NoTokens create={create.button} />
+      ) : (
+        <TokenList everyone={shownEveryone} query={query} tokens={tokens} />
+      )}
+      {create.dialogs}
     </>
   );
 }

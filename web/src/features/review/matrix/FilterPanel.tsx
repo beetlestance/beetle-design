@@ -143,30 +143,28 @@ function Sections(props: { sections: SectionCount[]; onJump: (section: string) =
   );
 }
 
-/** Escape anywhere in the panel, the search field included, closes it. */
-function useEscape(onClose: () => void) {
+/** Escape anywhere in the panel, the search field included, goes back to the grid. */
+function useEscape() {
   const panel = useRef<HTMLElement>(null);
   useEffect(() => {
     const el = panel.current;
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return;
       event.stopPropagation();
-      onClose();
+      document.querySelector<HTMLElement>('.mx-grid [tabindex="0"]')?.focus();
     };
     el?.addEventListener('keydown', onKey);
     return () => el?.removeEventListener('keydown', onKey);
-  }, [onClose]);
+  }, []);
   return panel;
 }
 
 interface PanelProps {
   model: ReviewModel;
-  open: boolean;
   filters: MatrixFilters;
   counts: FilterCounts;
   sections: SectionCount[];
   onChange: Change;
-  onClose: () => void;
   onJump: (section: string) => void;
   searchRef: RefObject<HTMLInputElement | null>;
   /** Revision comparison's Changed since, after Show. */
@@ -174,15 +172,14 @@ interface PanelProps {
 }
 
 /** The filter panel on the left (design reference, Matrix): search, show, review, skins,
-    viewports, then the sections shown. Always open on a wide window; on a narrow one it is an
-    overlay that Escape closes. */
+    viewports, then the sections shown. */
 export function FilterPanel(props: PanelProps) {
-  const { model, open, filters, counts, sections, onChange, onClose, onJump, searchRef } = props;
-  const panel = useEscape(onClose);
+  const { model, filters, counts, sections, onChange, onJump, searchRef } = props;
+  const panel = useEscape();
   const search = useId();
   const shared = { filters, onChange };
   return (
-    <section id="matrix-filters" className="mx-panel" aria-label="Filters" ref={panel} hidden={!open}>
+    <section id="matrix-filters" className="mx-panel" aria-label="Filters" ref={panel}>
       <div className="mx-pgroup">
         <label className="mx-ptitle" htmlFor={search}>
           Search <span className="sr-only">cases</span>

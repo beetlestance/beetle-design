@@ -48,7 +48,6 @@ function Row({ account, onEdit, onToggle, onDelete }: RowProps) {
         </span>
       </span>
       <span>
-        <span className="ac-narrow">Projects: </span>
         <Covers organisations={account.organisations} />
       </span>
       <span className="ac-chips">
@@ -58,10 +57,7 @@ function Row({ account, onEdit, onToggle, onDelete }: RowProps) {
           </span>
         ))}
       </span>
-      <span className="dim">
-        <span className="ac-narrow">Last used: </span>
-        {when(account.lastUsedAt)}
-      </span>
+      <span className="dim">{when(account.lastUsedAt)}</span>
       <span className="ac-acts">
         <button type="button" className="btn plain" aria-label={`Edit ${account.name}`} onClick={onEdit}>
           Edit

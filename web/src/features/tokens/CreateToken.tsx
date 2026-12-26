@@ -1,5 +1,5 @@
 /* Create token, then the secret, shown this once (decision 022, stage 3). */
-import { useId, useRef, useState } from 'react';
+import { useId, useRef, useState, type ReactNode } from 'react';
 import type { TokenCreatedResponse } from '@beetle-design/contracts';
 import { useAccount, useProgramOrigin } from '../../app/account.js';
 import { AccessSheet } from '../../components/AccessSheet.js';
@@ -207,19 +207,24 @@ function TokenSecret({ created, returnFocus, onClose }: CreatedProps) {
   );
 }
 
-/** The **Create token** button and its two dialogs. */
-export function CreateToken() {
+/** The **Create token** button and its two dialogs, apart: the button stands where the page has
+    room for it, while the dialogs stay mounted as the list behind them changes. */
+export function useCreateToken(): { button: ReactNode; dialogs: ReactNode } {
   const button = useRef<HTMLButtonElement>(null);
   const [step, setStep] = useState<'closed' | 'form' | TokenCreatedResponse>('closed');
   const returnFocus = () => button.current;
   const close = () => setStep('closed');
-  return (
-    <>
+  return {
+    button: (
       <button ref={button} type="button" className="btn primary" aria-haspopup="dialog" onClick={() => setStep('form')}>
         Create token
       </button>
-      {step === 'form' && <TokenForm returnFocus={returnFocus} onClose={close} onCreated={setStep} />}
-      {typeof step === 'object' && <TokenSecret created={step} returnFocus={returnFocus} onClose={close} />}
-    </>
-  );
+    ),
+    dialogs: (
+      <>
+        {step === 'form' && <TokenForm returnFocus={returnFocus} onClose={close} onCreated={setStep} />}
+        {typeof step === 'object' && <TokenSecret created={step} returnFocus={returnFocus} onClose={close} />}
+      </>
+    ),
+  };
 }

@@ -155,14 +155,11 @@
 .ex-empty {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
+  align-items: center;
   gap: var(--space-6);
   margin: var(--space-12) 0 var(--space-8);
-  padding: var(--space-16) var(--space-18);
-  border-radius: var(--r);
-  box-shadow: inset 0 0 0 1px var(--ring);
-  font-size: var(--font-size-13);
-  color: var(--body);
+  padding: var(--space-16);
+  text-align: center;
 }
 .ex-empty b {
   color: var(--ink);
@@ -342,17 +339,6 @@
   flex: 1;
   color: var(--body);
 }
-@media (max-width: 760px) {
-  .ex-body {
-    grid-template-columns: minmax(0, 1fr);
-    overflow: auto;
-  }
-  .ex-pick,
-  .ex-preview {
-    overflow: visible;
-    box-shadow: inset 0 -1px 0 var(--ring);
-  }
-}
 /* A short window (640 × 400 and the like): the sheet starts near the top and its note and foot are
    tighter, so the body, which scrolls, keeps most of the height and the foot never sits over it. */
 @media (max-height: 520px) {
@@ -368,14 +354,5 @@
   }
   .ex-foot {
     padding-block: var(--space-8);
-  }
-}
-/* A narrow tall window: the count takes its own line, the buttons share the next. */
-@media (max-width: 520px) and (min-height: 521px) {
-  .ex-foot {
-    flex-wrap: wrap;
-  }
-  .ex-foot .ex-dim {
-    flex-basis: 100%;
   }
 }

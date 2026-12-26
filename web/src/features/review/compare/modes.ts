@@ -1,5 +1,5 @@
-/* The dock's Comparison tray (comparison plan, step 4): Beside, Alone, Swipe, Both skins and
-   Diff, in the drawn order. Not comparing, they compare the screenshot with its board; comparing, After with
+/* The dock's Comparison tray (comparison plan, step 4): Beside, Alone, Swipe, Difference and
+   Both skins, in the drawn order. Not comparing, they compare the screenshot with its board; comparing, After with
    Before. Each choice's hover label names what it compares with, and a choice that cannot
    show the capture on screen is disabled with the reason. Nothing here stops comparing. */
 import type { IconName } from '../../../components/Icon.js';
@@ -17,7 +17,7 @@ export interface ModeOption {
 }
 
 const ICONS: Record<CompareMode, IconName> = {
-  beside: 'board',
+  beside: 'beside',
   alone: 'alone',
   swipe: 'swipe',
   diff: 'diff',
@@ -27,10 +27,10 @@ const NAMES: Record<CompareMode, string> = {
   beside: 'Beside',
   alone: 'Alone',
   swipe: 'Swipe',
-  diff: 'Diff',
+  diff: 'Difference',
   skins: 'Both skins',
 };
-export const MODE_ORDER: CompareMode[] = ['beside', 'alone', 'swipe', 'skins', 'diff'];
+export const MODE_ORDER: CompareMode[] = ['beside', 'alone', 'swipe', 'diff', 'skins'];
 
 /** The stored board comparison and the tray's keys name the same five choices. */
 export const BOARD_PREF: Record<CompareMode, Compare> = {

@@ -18,6 +18,7 @@ import type { useLayers } from './useLayers.js';
 import type { Selection } from './useSelection.js';
 import type { StageZoom } from './useStageZoom.js';
 import type { ViewPrefs } from './useViewPrefs.js';
+import { Message } from '../../components/Message.js';
 
 /** Everything Review's parts share. */
 export interface ScreenState {
@@ -44,7 +45,7 @@ export interface ScreenState {
 
 function Opening() {
   const slow = useDelayed(true);
-  return slow ? <p role="status">Opening the review</p> : null;
+  return slow ? <Message role="status">Opening the review</Message> : null;
 }
 
 /** The stage: the case and its comparison, or why there is none. */
@@ -111,7 +112,7 @@ function Plain(props: {
       {sel.asked ? (
         <UnknownCase model={model} id={sel.asked} onFirst={props.openFirst} />
       ) : (
-        <p className="stage-title">This revision has no cases</p>
+        <Message art="empty" title="This revision has no cases" />
       )}
     </StageNote>
   );

@@ -8,7 +8,6 @@ import { Banner } from '../../components/Banner.js';
 import { HoverLabel } from '../../components/HoverLabel.js';
 import { useDelayed } from '../../components/useDelayed.js';
 import { ApiError } from '../../app/api.js';
-import { MoreMenu } from './MoreMenu.js';
 import { PathBar } from './PathBar.js';
 import { ReviewScreen } from './ReviewScreen.js';
 import { ScreenTabs, useScreen } from './ScreenTabs.js';
@@ -24,6 +23,7 @@ import { formerSampleId } from '../home/projectGroups.js';
 import { SidesProvider, useSides } from '../sides/context.js';
 import { WITH_PARAM } from '../sides/links.js';
 import { SidesUnknown } from '../sides/SidesUnknown.js';
+import { Message } from '../../components/Message.js';
 
 const codeOf = (error: unknown) => (error instanceof ApiError ? error.code : 'unreachable');
 
@@ -47,7 +47,7 @@ function Waiting(props: { project: string; latest: boolean; review: boolean; que
   return (
     <div className="rv">
       <header className="rv-top">
-        <PathBar project={known.name} more={<MoreMenu project={known.name} />} />
+        <PathBar project={known.name} />
         <ScreenTabs />
         {review && <IdleLoop total={known.cases} />}
       </header>
@@ -55,7 +55,9 @@ function Waiting(props: { project: string; latest: boolean; review: boolean; que
         <h1 className="sr-only">{known.name}</h1>
         <StageNote surround={review ? prefs.surround : 'dark'}>
           {slow && (
-            <p role="status">{known.cases === undefined ? 'Opening the revision' : `Opening ${known.cases} cases`}</p>
+            <Message role="status">
+              {known.cases === undefined ? 'Opening the revision' : `Opening ${known.cases} cases`}
+            </Message>
           )}
           {code === 'revision_not_found' && <NotFound project={project} />}
         </StageNote>
@@ -67,16 +69,20 @@ function Waiting(props: { project: string; latest: boolean; review: boolean; que
 
 function NotFound({ project }: { project: string }) {
   return (
-    <>
-      <p className="stage-title">Nothing to review</p>
+    <Message
+      art="notfound"
+      title="Nothing to review"
+      actions={
+        <Link className="btn" to="/">
+          Back to Home
+        </Link>
+      }
+    >
       <p>
         There is no project <code>{project}</code> with that revision. Push a bundle to it, or check the link.
       </p>
       {project === formerSampleId && <MovedSample />}
-      <p>
-        <Link to="/">Back to Home</Link>
-      </p>
-    </>
+    </Message>
   );
 }
 

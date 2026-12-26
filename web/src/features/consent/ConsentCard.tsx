@@ -121,7 +121,7 @@ export function ConsentCard({ request, consent, person }: CardProps) {
   };
   const { name } = consent.client;
   return (
-    <section className="sign-in consent" aria-labelledby="consent-title">
+    <section className="msg consent" aria-labelledby="consent-title">
       <PanesMark size={44} />
       <h1 id="consent-title">
         {name} wants to {verb(chosen)} as you
