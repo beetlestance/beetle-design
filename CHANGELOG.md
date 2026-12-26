@@ -3,6 +3,11 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
+## Unreleased
+
+- Internal: a contract's schema can hold another by its file name, so the shapes of comments, approvals, directions and
+  members are written once; and `uniqueItems` works on items of any type.
+
 ## 0.58.0
 
 - Changed: under **Changed**, states that only components and Stylesheet pages changed are looked at on

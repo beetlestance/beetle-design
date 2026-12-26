@@ -12,10 +12,8 @@ JSON Schema 2020-12 is the source of every wire and file shape.
   optional or count a list, and the notes for the builder. Pure; the page and the server share it.
 - `src/tokens-css.ts` (subpath `tokens-css`) writes a design's tokens as CSS, for the frame and the handoff alike;
   `src/fingerprint.ts` is a content field's schema without its prose.
-- `design-review-response` repeats the shapes of `design-comment`, `design-decision` and `design-sorted`: a field
-  added to one is added there too, or the page refuses the whole answer.
-- `design-direction` is repeated inside `design-direction-response`, `design-directions-response` and
-  `design-direction-use-response`: change all four together.
+- One schema holds another with `{ "$ref": "<name>.schema.json" }` and nothing beside it: the generator writes the
+  other out in its place, with its `$defs`, so change a shape in its own file only.
 - Effects: `npm run generate:contracts` rewrites `src/generated/`; nothing else writes.
 - `review-file` is `review.json` version 2; revisions are installation ids (32 hex), except
   that a resolution's may be written as a label (the installation stores the id). Fields
@@ -23,4 +21,5 @@ JSON Schema 2020-12 is the source of every wire and file shape.
   writers may leave them out.
 - Limits: the bundle manifest carries the viewer limits (20,000 shots and cases, 100,000
   findings and scans, 16,384 px, relative paths only).
-- Failure: `npm run generate:contracts` fails on an operation naming a missing schema.
+- Failure: `npm run generate:contracts` fails on an operation or a `$ref` naming a missing
+  schema, a schema that holds itself, and two different `$defs` of one name.
