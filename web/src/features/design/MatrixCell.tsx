@@ -43,7 +43,11 @@ function useDrawing(props: CellProps, claimed: boolean) {
     [claimed, design, screen, state, profile, skin],
   );
   const spec = useMemo(
-    () => (drawing?.ok ? { payload: drawing.payload, viewport, label, screen: screen.id, skin } : undefined),
+    () =>
+      drawing?.ok
+        ? // A cell's page is asked nothing: what its state hides need not be built (frame/prune.ts).
+          { payload: { ...drawing.payload, glance: true }, viewport, label, screen: screen.id, skin }
+        : undefined,
     [drawing, viewport, label, screen.id, skin],
   );
   return { spec, failed: drawing && !drawing.ok ? drawing.reason : undefined };

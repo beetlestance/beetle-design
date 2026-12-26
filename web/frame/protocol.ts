@@ -31,8 +31,9 @@ export interface LoadPayload {
   pin?: boolean;
   /** Inspect: the page tells the part pointed at or pressed, and does nothing else. */
   inspect?: boolean;
-  /** A thumbnail: nothing on it moves. */
+  /** A thumbnail: nothing on it moves. `glance`, one that will be asked nothing (prune.ts). */
   still?: boolean;
+  glance?: boolean;
   /** Ways of looking at the page besides its size; left out, none. */
   conditions?: Condition[];
 }
@@ -41,8 +42,7 @@ export interface LoadPayload {
 export const CONDITIONS = ['text200', 'rtl'] as const;
 export type Condition = (typeof CONDITIONS)[number];
 
-/** What stays the same for one design version. A frame is sent it once and keeps it, and a load
-    names it by `id`. */
+/** What stays the same for a design version: a frame keeps it, and a load names it by `id`. */
 export type Shared = Pick<LoadPayload, 'tokens' | 'css' | 'schema' | 'components'>;
 
 /** The rest of a `LoadPayload`: what a load sends every time. */
@@ -184,8 +184,7 @@ export interface Explained extends LookFinding {
   fix: string | null;
 }
 
-/** The same problem in the same place, on any drawing of a screen: how two looks are compared.
-    Which of two that meet comes first depends on where they are, so their order does not count. */
+/** One problem in one place on any drawing, to compare two looks; the order of two that meet does not count. */
 export const lookKey = ({ rule, anchors }: Wanted) => [rule, ...anchors.map(anchorKey).sort()].join('|');
 
 export const WANTED_MAX = 50;
@@ -328,6 +327,7 @@ const PAGE: Shape = {
   pin: (v) => v === undefined || typeof v === 'boolean',
   inspect: (v) => v === undefined || typeof v === 'boolean',
   still: (v) => v === undefined || typeof v === 'boolean',
+  glance: (v) => v === undefined || typeof v === 'boolean',
   conditions: (v) => v === undefined || (Array.isArray(v) && v.every(oneOf(CONDITIONS))),
 };
 

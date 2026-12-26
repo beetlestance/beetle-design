@@ -559,6 +559,14 @@ what is opened and theme: with the same content, what the drawing did for its st
 anew. It draws the whole page where a `data-bind-*` writes what a mark does, where the page lacks
 what the state opens, or after the page was used or scrolled.
 
+A Matrix cell's load is also `glance`: it will be asked nothing, so the frame does not build what a
+`data-when="state:…"` hides for that state (`prune.ts`). The element stays, with its attributes and a
+space inside, and its components are never placed nor its content bound; a problem in there is not
+met (which states load is found by full drawings). It is built after all where what is on view could
+depend on it: it may hold the element the state opens, a `:has()` in the design's styles could match
+something inside, or it holds a `<style>`, a sprite or gradient, a radio or a named `<details>`.
+Another state of a page drawn this way is a new drawing; another theme is still set in place.
+
 The runtime writes token custom properties, expands `<bd-use>` and fills `<bd-slot>` (`expand.ts`,
 marking each element with its component file and the `data` it reads under; a component's source is
 parsed once, for every use of it and every drawing, `parsed.ts`, which the viewer's own readers share), attaches each
