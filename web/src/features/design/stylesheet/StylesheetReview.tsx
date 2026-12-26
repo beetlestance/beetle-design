@@ -36,7 +36,7 @@ const OFF: Partial<Record<Mode, Off>> = {
 };
 
 /** The page's comments: they are its own, and the screen says only where one was made from. */
-export function usePageReviewing(workspace: ReadyWorkspace, screen: ScreenDef, view: ReviewView, page: Page) {
+function usePageReviewing(workspace: ReadyWorkspace, screen: ScreenDef, view: ReviewView, page: Page) {
   const { design } = workspace;
   return useReviewing(workspace, {
     screen,
@@ -52,7 +52,7 @@ export function usePageReviewing(workspace: ReadyWorkspace, screen: ScreenDef, v
 }
 
 /** The pins, each on its item. */
-export function marksOn(workspace: ReadyWorkspace, page: Page, { marks, mine }: Reviewing): Marks | undefined {
+function marksOn(workspace: ReadyWorkspace, page: Page, { marks, mine }: Reviewing): Marks | undefined {
   if (!marks) return undefined;
   const pins = marks.pins.flatMap((pin) => {
     const placed = mine.find((p) => p.comment.id === pin.comment);
@@ -70,7 +70,7 @@ function picked(page: Page, reviewing: Reviewing, hit: Hit | null) {
   reviewing.writing.pick(beside ? null : hit);
 }
 
-export function Panel({ workspace, page, reviewing }: { workspace: ReadyWorkspace; page: Page; reviewing: Reviewing }) {
+function Panel({ workspace, page, reviewing }: { workspace: ReadyWorkspace; page: Page; reviewing: Reviewing }) {
   const { panel, writing } = reviewing;
   return (
     <>
@@ -89,7 +89,7 @@ export function Panel({ workspace, page, reviewing }: { workspace: ReadyWorkspac
 }
 
 /** What Approve covers, and the components whose comments it asks about first. */
-export function approvalOf({ design }: ReadyWorkspace, page: Page) {
+function approvalOf({ design }: ReadyWorkspace, page: Page) {
   const shown = Object.keys(design.components).filter((name) => pageOfComponent(design, name) === page.id);
   return { parts: [{ kind: 'page' as const, name: page.id }], commentsOn: shown };
 }

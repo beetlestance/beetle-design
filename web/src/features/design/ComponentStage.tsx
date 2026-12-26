@@ -4,7 +4,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { notesOf, SheetHeads, useScrollTo } from './SheetHeads.js';
 import { PageCaption, sizeSaid } from '../../components/PageCaption.js';
-import { anchorKey, type Anchor, type Condition, type Hit, type Measured, type Rect } from '../../../frame/protocol.js';
+import { anchorKey, type Anchor, type Condition, type Hit, type Rect } from '../../../frame/protocol.js';
 import { useSides } from '../sides/context.js';
 import { boardOf, cellOf, EDGE, partsOf, rootOfKind, sectionOf, withBoard, type Staged } from './componentBoard.js';
 import { anchorsOf, FrameMarks, type Marks } from './FrameMarks.js';
@@ -31,20 +31,6 @@ export interface ComponentStageProps {
   onPick: (hit: Hit | null) => void;
   onSelect: (comment: string) => void;
   onElements: ((anchors: Anchor[]) => void) | undefined;
-  /** Where the component is compared with itself at another version. */
-  compared?: Compared | undefined;
-}
-
-export interface Compared {
-  /** The caption, in place of the component's own. */
-  what: string;
-  note: string | undefined;
-  /** The largest Fit, so that both sides are drawn at one scale, and this side's own. */
-  most: number | undefined;
-  onFit: (fit: number) => void;
-  /** How the frame drew its elements, for this combination. */
-  combo: string;
-  onLook: (elements: Measured[] | undefined, combo: string) => void;
 }
 
 function captionOf({ name, look, viewport, staged }: ComponentStageProps): string {
@@ -102,12 +88,7 @@ function useBoard(props: ComponentStageProps, rects: Record<string, Rect[]>) {
   const page = [html, look.skin.id, look.profile.id, JSON.stringify(props.conditions)].join();
   const [frame, setFrame] = useState<Extent>({ width: viewport.width, height: viewport.height });
   const drawing = useDrawingSize(page, { cells, parts, rects, frame });
-  const fit = fitOfPage(staged, room, drawing);
-  const scale = zoom.scaleOf({ scale: Math.min(fit, props.compared?.most ?? fit), wide });
-  const onFit = props.compared?.onFit;
-  useEffect(() => {
-    if (drawing) onFit?.(fit);
-  }, [fit, drawing]);
+  const scale = zoom.scaleOf({ scale: fitOfPage(staged, room, drawing), wide });
   // In steps, so that the page is not drawn anew for every pixel of the stage.
   const needed = Math.ceil(10 / Math.min(1, scale)) / 10;
   if (needed !== small) setSmall(needed);
@@ -132,7 +113,7 @@ function failureOf(
 }
 
 export function ComponentStage(props: ComponentStageProps) {
-  const { workspace, staged, look, viewport, marks, onPick, onSelect, onElements, onScale, compared } = props;
+  const { workspace, staged, look, viewport, marks, onPick, onSelect, onElements, onScale } = props;
   const [result, setResult] = useState<FrameResult>();
   const [rects, setRects] = useState<Record<string, Rect[]>>({});
   const { ref, scale, at, anchors, drawn, notes, design } = useBoard(props, rects);
@@ -153,10 +134,7 @@ export function ComponentStage(props: ComponentStageProps) {
   return (
     <div className="dz-fit" ref={ref}>
       <figure className="dz-fig" style={{ width: at.width }}>
-        <PageCaption
-          what={compared?.what ?? captionOf(props)}
-          from={compared ? compared.note : liveWords(workspace, both)}
-        />
+        <PageCaption what={captionOf(props)} from={liveWords(workspace, both)} />
         <div
           className={failed === undefined ? 'dz-fw' : 'dz-fw is-failed'}
           data-w={at.width / scale}
@@ -175,8 +153,6 @@ export function ComponentStage(props: ComponentStageProps) {
                 onRects={setRects}
                 onPick={onPick}
                 onElements={onElements}
-                onMeasured={compared?.onLook}
-                look={compared?.combo}
               />
             )}
             {drawing.ok && <SheetHeads ref={heads} {...{ staged, rects, notes, scale }} />}

@@ -206,6 +206,12 @@ export interface Folding {
   others: RailSection[];
 }
 
+/** What the search leaves of the screens and of the parts' rows. */
+function shownOf(listed: TreeScreen[], parts: PartRow[] = [], query = '') {
+  const { groups, rest } = byPart(listed, parts);
+  return [searched(rest, query), searchedParts(groups, query)] as const;
+}
+
 export function ScreenTree(
   props: LineProps & {
     sections?: Folding | undefined;
@@ -221,13 +227,11 @@ export function ScreenTree(
     steps?: Steps | undefined;
   },
 ) {
-  const { screens, choice, since, selects, foot, steps, onChoice, sections, of = '', parts = [] } = props;
+  const { screens, choice, since, selects, foot, steps, onChoice, sections, of = '' } = props;
   const [query, setQuery] = useState('');
   const folds = useFolds(screens, choice, query);
   const listed = filtered(screens, choice);
-  const { groups, rest } = byPart(listed, parts);
-  const found = searched(rest, query);
-  const foundParts = searchedParts(groups, query);
+  const [found, foundParts] = shownOf(listed, props.parts, query);
   const line = {
     ...props,
     onChoice: (to: Choice) => {
@@ -245,7 +249,14 @@ export function ScreenTree(
         label="Search screens and states"
         placeholder="Screen or state"
       />
-      <List screens={found} parts={foundParts} folds={folds} empty={emptySaid(query, choice, since)} of={of} cut={`${choice} ${query}`} />
+      <List
+        screens={found}
+        parts={foundParts}
+        folds={folds}
+        empty={emptySaid(query, choice, since)}
+        of={of}
+        cut={`${choice} ${query}`}
+      />
       {foot}
     </>
   );
