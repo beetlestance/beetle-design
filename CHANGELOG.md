@@ -3,6 +3,11 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
+## 0.48.1
+
+- **Changed** no longer lists screens that only have more or fewer elements around the same drawing when
+  the design has a rule for whatever has the focus. Kept comparisons are made again once.
+
 ## 0.48.0
 
 - The comment box is shorter. On a design, one field names the element with its id beside it, and opens the
