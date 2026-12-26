@@ -6,6 +6,12 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
 ## Unreleased
 
 - In Compare variants, who is editing a variant stands at the end of its description, the dot beside the name.
+- The side panel's All, Needs you and Changed buttons are now one line: **Screens**, with a filter
+  icon. Point at or press it to show only open comments, fixes to check, what changed, what to
+  approve again or what is not decided, each with its count.
+- Each state in the list says why it waits, and previous, next, `j` and `k` go through what the
+  filter shows.
+- `l` now switches between all screens and those with open comments.
 
 ## 0.49.0
 

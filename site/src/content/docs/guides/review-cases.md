@@ -28,8 +28,9 @@ are a good place to try it.
 - **Left:** the side panel. **Theme** picks light or dark. Under it every screen with its states:
   the current screen is open, and clicking another opens it. A state's mark is grey while not
   decided, green when approved, red when changes are requested and yellow when a fix waits for
-  you; the number beside it is how many comments are open. **Needs you** lists only what waits
-  for you, saying why. **Export comments** is at its foot. The first button of the dock hides
+  you, and blue when it changed; a word or the number of open comments says why it waits. The
+  filter icon beside **Screens** lists only the open comments, the fixes to check, what changed or
+  what is not decided, and its badge counts the comments and fixes to look at. **Export comments** is at its foot. The first button of the dock hides
   and shows the panel.
 - **Top right:** in a project with a design, the Design / Implementation switch; then the screens:
   Review, [Matrix](/guides/matrix/) and [Checks](/guides/coverage-findings/) (`1` to `3`); the
@@ -95,9 +96,9 @@ When old screenshots have been [cleared](/guides/installation/#old-screenshots),
 says so and takes no new comment or approval.
 
 A comment on a screenshot that the revision no longer has is folded at the end of the list, with
-a small picture of how it was. A comment on a screen or state that is gone altogether is counted
-under **Needs you**, and a line at the foot of the side panel opens it with its old name, so you
-can still resolve or reopen it.
+a small picture of how it was. A comment on a screen or state that is gone altogether is not lost: a
+line at the foot of the side panel opens it with its old name, so you can still resolve or
+reopen it.
 
 A case's status follows from what is said:
 

@@ -1,7 +1,7 @@
 /* Where each screen and state stands, from the comments and approvals: the words of the side panel
    and Matrix. Pure. */
 import type { DesignReviewResponse } from '@beetle-design/contracts';
-import { MARK_WORDS } from '../../components/ScreenTree.js';
+import { MARK_WORDS } from '../../components/screenRows.js';
 import type { Design } from './model.js';
 import { isUnfixed, placedIn, type Placed } from './places.js';
 
@@ -66,5 +66,3 @@ export function standingsOf(design: Design, review: DesignReviewResponse | undef
   mine.set(review ?? NO_REVIEW, found);
   return found;
 }
-
-export const needsYou = ({ status }: Stood) => status === 'changes' || status === 'fixed';

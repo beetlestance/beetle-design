@@ -31,6 +31,7 @@ import { VariantsBoard } from './VariantsBoard.js';
 import { VariantsOverlay } from './VariantsOverlay.js';
 import { VariantsPanels } from './VariantsPanels.js';
 import { VariantsRail } from './VariantsRail.js';
+import type { Choice } from '../../components/screenRows.js';
 
 interface Props {
   workspace: ReadyWorkspace;
@@ -267,7 +268,7 @@ export function VariantsReview(props: Props) {
   const sized = useVariantZoom(view, at);
   const { picking, bar, dialog } = useMaking(props);
   useKeys(view, reviewing);
-  const [onlyChanged, setOnlyChanged] = useState(true);
+  const [choice, setChoice] = useState<Choice>('changed');
   const { direction } = view;
   return (
     <>
@@ -287,8 +288,8 @@ export function VariantsReview(props: Props) {
           variant={view.focus === TODAY ? undefined : variant.workspace?.design}
           current={at.state}
           picked={Object.keys(picking.picks)}
-          changed={onlyChanged}
-          onChanged={setOnlyChanged}
+          choice={choice}
+          onChoice={setChoice}
         />
       )}
       <VariantsBar {...{ workspace, view, chrome }} zoom={sized.zoom} viewport={at.viewport.id} picks={bar} />

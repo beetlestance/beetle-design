@@ -4,7 +4,8 @@ import { tip } from './HoverLabel.js';
 import { Icon } from './Icon.js';
 
 export interface Steps {
-  /** The place on view; below zero when what is on view is not one of them. */
+  /** The place on view; below zero when what is on view is not one of them, and only how many
+      there are is said. */
   at: number;
   total: number;
   /** The names of the states before and after; without one that way is off. */
@@ -36,8 +37,14 @@ export function StateSteps({ at, total, previous, next, onStep }: Steps) {
     <div className="st-steps">
       <Step way="Previous" to={previous} onStep={onStep} />
       <span className="pos">
-        <span className="sr-only">State </span>
-        {at < 0 ? '–' : at + 1} / {total}
+        {at < 0 ? (
+          `${total} ${total === 1 ? 'state' : 'states'}`
+        ) : (
+          <>
+            <span className="sr-only">State </span>
+            {at + 1} / {total}
+          </>
+        )}
       </span>
       <Step way="Next" to={next} onStep={onStep} />
     </div>

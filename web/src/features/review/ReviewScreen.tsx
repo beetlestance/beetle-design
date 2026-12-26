@@ -32,6 +32,7 @@ import { useLayers } from './useLayers.js';
 import { CaseScreens, useCaseSide } from './CaseSide.js';
 import { goneComments } from './gone.js';
 import { ScreenPanel, type PanelTheme } from './ScreenPanel.js';
+import { useCaseList } from './useCaseList.js';
 import { casesOf, unitsOf, useOpenUnit, useScreenGroups } from './screens.js';
 import { useSides } from '../sides/context.js';
 import { WITH_PARAM } from '../sides/links.js';
@@ -83,7 +84,7 @@ function useSteps(model: ReviewModel, sel: Selection, order: ReturnType<typeof u
 
 /** The keys of the viewer plan. While the guide is open only its own keys work: next and back,
     `?` and Escape to close. */
-function useScreenKeys(state: ScreenState, go: (delta: number) => void) {
+function useScreenKeys(state: ScreenState, go: (delta: number) => void, toggleList: () => void) {
   const { model, sel, work, links, layers, prefs, setPrefs, guide, wake, compare, zoom, against } = state;
   const [, goScreen] = useScreen();
   const cycle = (axis: 'skin' | 'viewport') => () => {
@@ -116,7 +117,7 @@ function useScreenKeys(state: ScreenState, go: (delta: number) => void) {
   const keys: KeyMap = {
     j: () => go(1),
     k: () => go(-1),
-    l: () => layers.setNeeds((needs) => !needs),
+    l: toggleList,
     f: () => layers.setFocus((on) => !on),
     t: () => layers.togglePanel('comments'),
     h: () => layers.togglePanel('findings'),
@@ -204,14 +205,26 @@ function useReviewScreen(model: ReviewModel, project: string) {
     ...{ model, sel, side, work, links, layers, prefs, setPrefs, guide, wake, compare, zoom, against },
     ...{ finished, openFirst, openNext: steps.next },
   };
-  const openGuide = useScreenKeys(state, steps.go);
-  return { state, order, steps, shown, locked, old, awake, openGuide };
+  const list = useCaseList({
+    project,
+    revision: model.revision.id,
+    groups: order.groups,
+    current: steps.key,
+    reviewOf: order.reviewOf,
+    onPick: steps.open,
+    filter: layers.filter,
+    setFilter: layers.setFilter,
+  });
+  const onStep = list.steps?.onStep;
+  const openGuide = useScreenKeys(state, onStep ? (by) => onStep(by > 0 ? 1 : -1) : steps.go, list.toggle);
+  return { state, order, steps, list, shown, locked, old, awake, openGuide };
 }
 
 type Screen = ReturnType<typeof useReviewScreen>;
 
 /** Previous and next at the foot of the side panel, through the states in its order. */
-function stepsOf({ order, steps, shown }: Screen): Steps {
+function stepsOf({ order, steps, list, shown }: Screen): Steps {
+  if (list.steps) return list.steps;
   const current = shown.current ?? steps.key;
   const at = order.units.findIndex((u) => u.key === current);
   return {
@@ -252,21 +265,15 @@ function themeOf({ model, sel }: ScreenState): PanelTheme {
   };
 }
 
-/** The side panel: theme, screens and states, or what needs you. */
-function Side({ screen, project }: { screen: Screen; project: string }) {
-  const { state, order, steps } = screen;
+/** The side panel: theme, then screens and states. */
+function Side({ screen }: { screen: Screen }) {
+  const { state, order, list } = screen;
   const { model, layers } = state;
   const gone = goneComments(model, order.file).length;
   return (
     <ScreenPanel
-      at={{ project, revision: model.revision.id }}
-      groups={order.groups}
-      current={steps.key}
-      reviewOf={order.reviewOf}
-      onPick={steps.open}
+      list={list}
       theme={themeOf(state)}
-      needs={layers.needs}
-      onNeeds={layers.setNeeds}
       gone={gone}
       goneOpen={layers.panel === 'gone'}
       onGone={() => layers.togglePanel('gone')}
@@ -311,7 +318,7 @@ export function ReviewScreen({ model, project }: { model: ReviewModel; project: 
           }
         />
       </header>
-      {layers.side && <Side screen={screen} project={project} />}
+      {layers.side && <Side screen={screen} />}
       <Main screen={screen} awake={awake || guiding} />
       <Guide guide={guide} />
       {layers.exportOpen && <ExportDialog project={project} revision={model.revision.id} {...layers.exportDialog} />}

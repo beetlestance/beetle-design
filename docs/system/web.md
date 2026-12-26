@@ -171,7 +171,7 @@ revision unless named, one case at a time. Nginx serves `index.html` for any pat
   (`components/StateSteps.tsx`). **Approve** (`a`) stands at the foot of the right panel
   (`components/ApproveFoot.tsx`), replaced once approved by who and when, with **Undo**; only the
   newest revision can be approved. The keys work with both panels closed.
-- **Side panel** (`ScreenPanel.tsx`): the theme row (none where the project has one theme), **All** / **Changed** / **Needs you** (`l`), screens (the
+- **Side panel** (`ScreenPanel.tsx`): the theme row (none where the project has one theme), the [Screens line and its filter](#the-screens-line) (`l`: all, or else the open comments, or the fixes to check), screens (the
   design's where there is one, else from case ids; `screens.ts`) with their states, each with a
   status mark and open count; **Changed** ([below](#changed-since-the-version-before)) is the states whose
   screenshots differ from the revision before, by the [comparison](comparison.md); a line for comments on screens that are gone; **Export comments**.
@@ -353,12 +353,10 @@ them, and let go five minutes after nothing does (`data.ts`).
   stands, its open comments and whether it does not load. Below 1240 px the counts above the grid
   are the screens and states alone.
 - **Review** (`/design/screens/{screen}?state=&run=1`): at the left (`s`; `components/ScreenTree`)
-  the theme and content rows ([below](#content-and-conditions)), chips **All**, **Changed**
-  ([below](#changed-since-the-version-before)) and **Needs you** (only the states with changes requested or a fix to
-  check, under each such screen; a screen whose approval did not carry and has no such state is one
-  row, which says "changed since approved"), and
+  the theme and content rows ([below](#content-and-conditions)), the
+  [Screens line and its filter](#the-screens-line), and
   every screen with its states, status marks and open comment counts. Previous, place and next, at
-  the foot of that panel, go through every state of every screen. Every state of an approved screen is marked approved, with its open
+  the foot of that panel, go through every state of every screen, or those the filter lists. Every state of an approved screen is marked approved, with its open
   comment count; one that does not load is not decided. The dock has the panel, sizes, zoom, surround, Focus (`f`) and Pin
   (`p`), Compare and the three [modes](#comment-inspect-and-play). In Play, a
   `data-opens` trigger moves between the states by their start condition; Escape or a press outside
@@ -521,8 +519,8 @@ by side, two across (four at a phone size), each live at the same screen, state,
 where a page of two would be under about 300 px. A link with `direction=` alone opens the same. They
 are held against the newest version.
 
-- The left panel is Review's: Theme, Content, the chips **Changed** and **All**, the screens and
-  states, previous and next. The states are those of today's design and of every open variant.
+- The left panel is Review's: Theme, Content, the [Screens line](#the-screens-line), whose filter
+  here offers **All** and **Changed** and has no badge, the screens and states, previous and next. The states are those of today's design and of every open variant.
   **Changed** (on at first) lists the states at least one variant looks different at, each saying
   which ("2 variants" when more than one), and previous and next go through them. A screen says how
   many open variants change it ("3 variants"), in Review too, not counting one found to look the
@@ -786,7 +784,7 @@ results, and any that could not be sent, stay in that browser (`localStorage`,
 #### Changed since the version before
 
 **Changed** lists what looks different from the newest named version before the one shown, which its
-hover label names; there is no chip where there is none. The installation says which screens are
+hover label names; the filter has no such choice where there is none. The installation says which screens are
 made of something else (`GET /design/versions/{version}/differs`). The browser then draws each state of
 those screens as both versions have it, in every theme and size, in hidden live frames
 (`features/design/changed/`), and compares a hash of what a reader gets of each (`web/frame/seen.ts`):
@@ -810,8 +808,8 @@ The answers are [kept](#kept-results) under both versions' stamps, so a pair is 
 browser; a later visit, or another reader, draws nothing. It runs in idle time, after the version's
 states have loaded. Neither it nor the pass that loads every state starts a drawing within 400 ms of
 a press, wheel, scroll or key in the app or in a live page (which says so with `acted`), or while
-the tab is hidden (`features/design/quiet.ts`). Until it is done the chip reads "…" in place of a
-number. About 1,100 drawings (275 states, 2 themes, 2 sizes, every screen a candidate) took about
+the tab is hidden (`features/design/quiet.ts`). Until it is done the menu's **Changed** reads "…" in
+place of a number. About 1,100 drawings (275 states, 2 themes, 2 sizes, every screen a candidate) took about
 100 s in Chrome on a 14-core Mac at load average 8. The same is done against the versions that screens
 were approved at, for [approvals that carry](designs.md#approvals-that-carry). A variant of a design
 has no Changed. Raise `COMPARE_RUN` (`contracts/src/results.ts`) when `seen.ts` or the runtime would
@@ -894,6 +892,28 @@ again when a smaller size breaks, when the field's schema differs (`fingerprint`
 descriptions, examples and defaults), or when a bug's comment is resolved. A finding without a size
 is sorted alone. Checks' **Sorted** (`?sorted=1`) lists every answer, says which no longer hold,
 links a bug's comment, and has **Undo**. A link to a sorted finding says how it was sorted.
+
+### The Screens line
+
+The side panel of a design's Review, a screenshot Review and Compare on variants has one line over
+its list: **Screens** and a filter icon (`components/ScreensLine.tsx`). Its menu, **Show**, opens
+beside the panel as Theme's does, by resting on the icon too: **All**, then **Open comments**,
+**Fixed, check it**, **Changed**, **Approve again** and **Not decided**, each with its number of
+states. A choice with none is left out unless it is chosen. Filtered, the line reads
+"Screens · Changed". Unfiltered, a badge counts the states with an open comment or a fix to check,
+not the comments on screens that are gone. The choice is not in the link.
+
+A state has one reason, the first that holds (`components/screenRows.ts`), and is listed under that
+choice alone: an open comment (red, with the count), a fix to check ("fixed"), a change ("changed"),
+an approval that did not carry ("approve again"), else not decided. An approved state has none. A
+change is from the named version before, or on a screen whose approval did not carry, from the
+version approved; no state is marked changed before the comparison has found it so. A screenshot
+Review has no "approve again". A screen with a comment or a change that none of its states holds is
+listed as one row.
+
+Choosing opens the first match when what is on view is not one. Previous, next, `j` and `k` go
+through the matches; from a state that is not one the foot reads "2 states" and they go to the
+nearest.
 
 ## Nginx
 

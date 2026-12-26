@@ -1,23 +1,4 @@
-/* What the screenshots' Review adds: the Needs you rows of the side panel, and in the right panel
-   Undo, gone screens and a finding's outline. */
-.st-tree .dz-st.pn-q {
-  align-items: flex-start;
-  height: auto;
-  padding-block: var(--space-6);
-}
-.pn-q .crumb-mark {
-  margin-top: var(--space-6);
-}
-.pn-q > span:last-child {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-.pn-why {
-  color: var(--body);
-  font-size: var(--font-size-12);
-}
-
+/* What the screenshots' Review adds in the right panel: Undo, gone screens and a finding's outline. */
 .cm-shot {
   display: block;
   max-width: 100%;
