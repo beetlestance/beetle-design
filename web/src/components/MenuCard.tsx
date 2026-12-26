@@ -11,7 +11,7 @@ import {
   type ReactNode,
   type RefObject,
 } from 'react';
-import { Row, type MenuEntry, type MenuRow } from './MenuRows.js';
+import { isRow, Row, type MenuEntry, type MenuRow } from './MenuRows.js';
 import { placeSecond } from './menuPlace.js';
 import { Icon } from './Icon.js';
 
@@ -124,7 +124,7 @@ type Nested = ReturnType<typeof useSecond>;
 /** → opens the focused row's second card. */
 function openSecond(entries: MenuEntry[], nested: Nested) {
   const id = (document.activeElement as HTMLElement | null)?.dataset.row;
-  const row = entries.find((e): e is MenuRow => e !== 'line' && e.id === id);
+  const row = entries.filter(isRow).find((e) => e.id === id);
   if (row?.menu && row.off === undefined) nested.open(row.id, 'first');
 }
 
@@ -166,7 +166,7 @@ export function MenuCard(props: CardProps) {
   const nested = useSecond(card);
   useCard(card, props.place, props.start);
   const onKeyDown = useKeys(props, card, nested);
-  const icons = entries.some((e) => e !== 'line' && e.icon !== undefined);
+  const icons = entries.filter(isRow).some((e) => e.icon !== undefined);
   const pick = (row: MenuRow, element: HTMLElement) => {
     if (row.off !== undefined) return;
     if (row.menu) return nested.open(row.id, 'first');
@@ -174,7 +174,7 @@ export function MenuCard(props: CardProps) {
     else element.focus();
     if (opener.current) row.onPick?.(opener.current);
   };
-  const opened = entries.find((e): e is MenuRow => e !== 'line' && e.id === nested.second?.id);
+  const opened = entries.filter(isRow).find((e) => e.id === nested.second?.id);
   return (
     <div
       id={props.id}
@@ -202,6 +202,10 @@ export function MenuCard(props: CardProps) {
       {entries.map((entry, at) =>
         entry === 'line' ? (
           <div key={`line-${at}`} className="menu-line" role="separator" />
+        ) : 'head' in entry ? (
+          <div key={entry.head} className="menu-head" role="separator" aria-label={entry.head}>
+            {entry.head}
+          </div>
         ) : (
           <Row
             key={entry.id}

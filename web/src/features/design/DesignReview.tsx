@@ -91,6 +91,7 @@ function Stage(props: {
         look={drawn}
         viewport={breaks.viewport}
         said={breaks.said}
+        conditions={breaks.conditions}
         zoom={zoom}
         onScale={onScale}
         onOpened={view.opened}

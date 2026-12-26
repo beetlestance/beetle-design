@@ -47,7 +47,7 @@ function Selects({ workspace }: Pick<RailProps, 'workspace'>) {
           onPick={(skin) => change({ skin })}
         />
       )}
-      <ContentSelect profiles={file.profiles} profile={look.profile.id} />
+      <ContentSelect design={workspace.design} profile={look.profile.id} />
     </>
   );
 }
@@ -121,7 +121,7 @@ function GoneLine(props: { count: number; open: boolean; onOpen: () => void }) {
   const { count, open, onOpen } = props;
   return (
     <div className="st-foot">
-      <button type="button" className="dz-gone" aria-expanded={open} onClick={onOpen}>
+      <button type="button" className="dz-gone st-row" aria-expanded={open} onClick={onOpen}>
         <span className="cm-dot" aria-hidden="true" />
         {count === 1 ? '1 comment on a screen that is gone' : `${count} comments on screens that are gone`}
       </button>

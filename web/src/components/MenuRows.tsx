@@ -32,7 +32,10 @@ export interface MenuRow {
   menu?: { heading: string; entries: MenuEntry[] } | undefined;
 }
 
-export type MenuEntry = MenuRow | 'line';
+/** A row, a line between groups, or a grey heading over the rows after it. */
+export type MenuEntry = MenuRow | 'line' | { head: string };
+
+export const isRow = (entry: MenuEntry): entry is MenuRow => typeof entry === 'object' && 'id' in entry;
 
 const roleOf = ({ checked, toggle }: MenuRow) =>
   checked === undefined ? 'menuitem' : toggle ? 'menuitemcheckbox' : 'menuitemradio';

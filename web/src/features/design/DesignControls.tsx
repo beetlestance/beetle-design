@@ -7,7 +7,7 @@ import { ShortLabel } from '../../components/ShortLabel.js';
 import { bySize } from '../../components/ViewDock.js';
 import { FocusAndPin, Surrounds } from '../review/Dock.js';
 import { ConditionMenu } from './breakUi/ConditionMenu.js';
-import { conditionIn } from './breakUi/link.js';
+import { conditionsIn } from './breakUi/link.js';
 import type { ConditionId } from './breaking/findings.js';
 import { DesignDock } from './DesignDock.js';
 import { SizeGroup } from './SizeGroup.js';
@@ -52,14 +52,14 @@ export function PanelButton({ chrome }: { chrome: Pick<StageChrome, 'shown' | 't
 export function SizeChoices(props: {
   workspace: ReadyWorkspace;
   current: string;
-  /** What the screen is looked at under: with it none of the sizes is the one on view. */
-  condition?: ConditionId | undefined;
+  /** What the screen is looked at under: at 320 px none of the sizes is the one on view. */
+  on?: readonly ConditionId[] | undefined;
 }) {
-  const { workspace, current, condition } = props;
+  const { workspace, current, on = [] } = props;
   const [, change] = useQueryChange();
   const { viewports } = workspace.design.file;
   const width = viewports.find((v) => v.id === current)?.width;
-  const narrow = condition === '320';
+  const narrow = on.includes('320');
   return (
     <>
       <Segment
@@ -138,7 +138,7 @@ export function DesignControls(props: {
   const wide = !isNarrow();
   const { prefs, setPrefs } = chrome;
   const [params] = useQueryChange();
-  const condition = conditionIn(workspace.design, params);
+  const on = conditionsIn(workspace.design, params);
   return (
     <>
       <DesignDock
@@ -148,8 +148,8 @@ export function DesignControls(props: {
           panel: <PanelButton chrome={chrome} />,
           size: (
             <>
-              <SizeChoices workspace={workspace} current={view.look.viewport.id} condition={condition} />
-              <ConditionMenu design={workspace.design} picked={view.look.viewport.width} condition={condition} />
+              <SizeChoices workspace={workspace} current={view.look.viewport.id} on={on} />
+              <ConditionMenu design={workspace.design} picked={view.look.viewport.width} on={on} />
             </>
           ),
           zoom: wide && <SizeGroup zoom={zoom} scale={percent / 100} />,
