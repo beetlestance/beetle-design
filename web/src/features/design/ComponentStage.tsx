@@ -8,7 +8,7 @@ import { useSides } from '../sides/context.js';
 import { boardOf, cellOf, EDGE, LABEL_ROOM, labelOf, partsOf, withBoard, type Staged } from './componentBoard.js';
 import { anchorsOf, FrameMarks, type Marks } from './FrameMarks.js';
 import { LiveFrame, type FrameResult } from './LiveFrame.js';
-import { drawingOf, titleOf, type Design } from './model.js';
+import { drawingOf, titleOf, type Design, type Drawing } from './model.js';
 import { liveWords, NotLoading } from './ReviewStage.js';
 import type { BoardZoom } from './useBoardZoom.js';
 import { fitOf, useDrawingSize, type Extent } from './useDrawingSize.js';
@@ -52,8 +52,13 @@ function Labels({ staged, rects, scale }: { staged: Staged; rects: Record<string
 }
 
 function captionOf({ name, look, viewport, staged }: ComponentStageProps): string {
-  const more = staged.more > 0 ? [`${staged.more} more ${staged.more === 1 ? 'kind' : 'kinds'} not shown`] : [];
-  return [titleOf(name), look.skin.label, sizeSaid(viewport.label, viewport.width), ...more].join(' · ');
+  const { more, broken } = staged;
+  const kinds = (n: number) => `${n} ${n === 1 ? 'kind' : 'kinds'}`;
+  const left = [
+    ...(more > 0 ? [`${more} more ${more === 1 ? 'kind' : 'kinds'} not shown`] : []),
+    ...(broken > 0 && staged.kinds.length > 0 ? [`${kinds(broken)} cannot be drawn`] : []),
+  ];
+  return [titleOf(name), look.skin.label, sizeSaid(viewport.label, viewport.width), ...left].join(' · ');
 }
 
 /** Where the frame goes on the stage: the box takes the room there is, or the drawings' own size
@@ -89,6 +94,17 @@ function useBoard(props: ComponentStageProps, rects: Record<string, Rect[]>) {
   return { ref, scale, at, anchors, design: withBoard(staged.design, html) };
 }
 
+/** Why there is nothing to show: no kind draws, or the page does not. */
+function failureOf(
+  { kinds, reason }: Staged,
+  drawing: Drawing,
+  result: FrameResult | undefined,
+): string | null | undefined {
+  if (kinds.length === 0) return reason ?? undefined;
+  if (!drawing.ok) return drawing.reason;
+  return result && !result.ok ? result.reason : undefined;
+}
+
 export function ComponentStage(props: ComponentStageProps) {
   const { workspace, staged, look, viewport, marks, onPick, onSelect, onElements, onScale } = props;
   const [result, setResult] = useState<FrameResult>();
@@ -106,7 +122,7 @@ export function ComponentStage(props: ComponentStageProps) {
     fixture: staged.fixture,
     conditions: props.conditions,
   });
-  const failed = !drawing.ok ? drawing.reason : result && !result.ok ? result.reason : undefined;
+  const failed = failureOf(staged, drawing, result);
   return (
     <div className="dz-fit" ref={ref}>
       <figure className="dz-fig" style={{ width: at.width }}>

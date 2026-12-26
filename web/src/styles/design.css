@@ -540,6 +540,11 @@
 /* The surround the reader chose, shared with screenshot Review. The canvas behind takes it too, for
    what a zoomed board's clip leaves out: the root element, since `html` has a background of its own
    and `body` is no taller than nothing behind a fixed stage. */
+/* Messages on the stage are read in the surround's colours, as its captions are. */
+.dz-stage {
+  --cap: var(--cap-dark);
+  --cap-strong: var(--cap-dark-strong);
+}
 .dz-stage.surround-mid {
   background: var(--stage-mid);
   --cap-dark: var(--cap-mid);

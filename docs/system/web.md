@@ -955,8 +955,10 @@ more. A kind is what a use's properties change of the look: those that a style s
 (`[data-prop-…]`, by the values it names), and those the template writes into a state attribute
 such as `disabled`; `hidden` only hides, so it is no kind and a kind is drawn without it. A label is
 in words where the property and value read as words, else as written (`v5=13`). Other properties are
-content. Each kind is drawn from its first use, with that
-use's `data`, list item and slot content; a state that opens it opens it. Comments are the
+content. A kind is drawn from one of its uses, resolved where it stands (`componentResolve.ts`):
+its `data`, its list row, what the component around it says and what its slots are given. A use that
+does not draw by itself gives way to the next; a kind none of whose uses draws is left out and
+counted in the caption. A state that opens it opens it. Comments are the
 component's ([designs](designs.md#comments-on-a-component)). It has no status, **Approve**,
 findings, Inspect, Play or Compare.
 

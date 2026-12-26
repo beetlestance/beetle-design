@@ -1,6 +1,8 @@
 /* A component alone on a page: each of its kinds drawn from one real use, side by side, and the way
    between an element of that page and the element of the component's file. */
-import type { Anchor, Hit } from '../../../frame/protocol.js';
+import type { Anchor, Hit, LoadPayload } from '../../../frame/protocol.js';
+import { parseMarkup } from './markup.js';
+import { firstDrawable, trialOf, whyNot, withSchema, type Resolved } from './componentResolve.js';
 import { templateRoot, variantSaid, type ComponentUses, type Kind, type Sample } from './componentUses.js';
 import { elementIn } from './elements.js';
 import type { Design, ScreenDef, StateDef } from './model.js';
@@ -28,39 +30,33 @@ const AROUND = 32;
 /** Parts of each kind asked for, to see how far its drawing reaches. */
 const MOST_PARTS = 40;
 
+/** A kind and the use it is drawn from. */
+export type Drawn = Kind & { sample: Sample };
+
 export interface Staged {
   /** The design with the page added. */
   design: Design;
   screen: ScreenDef;
   state: StateDef;
   fixture: Record<string, unknown>;
-  /** The kinds drawn, and how many more there are. */
-  kinds: Kind[];
+  /** The kinds drawn, how many more there are, how many cannot be drawn and why the first of those
+      cannot. */
+  kinds: Drawn[];
   more: number;
+  broken: number;
+  reason: string | null;
   /** Each kind's use, as markup. */
   markup: string[];
 }
 
-const escaped = (text: string) =>
-  text.replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
-
 /** A component nothing uses is drawn with no content but the design's own. */
-function unused(design: Design): Kind {
+function unused(design: Design, name: string): Kind {
   const screen = design.screens.find((s) => s.id === design.file.entry) ?? (design.screens[0] as ScreenDef);
-  const sample: Sample = { screen: screen.id, address: null, props: [], slots: '', data: [], row: null };
-  return { variant: '', uses: 0, sample };
-}
-
-function useMarkup(name: string, { props, slots, data, row }: Sample, k: number): string {
-  const attributes = [
-    ['name', name],
-    ['data-id', `bdk${k}`],
-    ...(data.length > 0 ? [['data', data.join('.')]] : []),
-    ...props,
-  ];
-  const use = `<bd-use ${attributes.map(([n = '', v = '']) => `${n}="${escaped(v)}"`).join(' ')}>${slots}</bd-use>`;
-  // A list of one, so that what reads a row reads it as on its screen.
-  return row ? `<div data-each="bdk${k}">${use}</div>` : use;
+  const use = parseMarkup(`<bd-use></bd-use>`).firstElementChild as Element;
+  use.setAttribute('name', name);
+  const at = { screen: screen.id, chain: [], list: null, times: 1, address: null, props: new Map(), depth: 0 };
+  const sample = { screen: screen.id, address: null, use, at: { ...at, given: new Map() }, props: [], chain: [] };
+  return { variant: '', uses: 0, samples: [sample] };
 }
 
 /** What one state opens, as the page names it, when that is in the kind drawn. */
@@ -72,7 +68,7 @@ function openedAt(open: string, { address }: Sample, own: ReadonlySet<string | n
 
 /** The element a state opens, so that a menu or a dialog is seen: by the address of the use drawn,
     or by the component's own id. */
-function opened(design: Design, name: string, kinds: Kind[]): string | null {
+function opened(design: Design, name: string, kinds: Drawn[]): string | null {
   const template = templateRoot(design, name)?.parentNode?.querySelectorAll('[data-id]') ?? [];
   const own = new Set([...template].map((el) => el.getAttribute('data-id')));
   const found = kinds.flatMap(({ sample }, k) =>
@@ -83,30 +79,52 @@ function opened(design: Design, name: string, kinds: Kind[]): string | null {
   return found[0] ?? null;
 }
 
+/** The first `most` kinds that draw, the most used first. */
+function drawable(trial: LoadPayload, name: string, all: Kind[], most: number) {
+  const found: { kind: Drawn; drawn: Resolved }[] = [];
+  let broken = 0;
+  let reason: string | null = null;
+  for (const kind of all) {
+    if (found.length === most) break;
+    const first = firstDrawable(trial, name, kind.samples, found.length);
+    if ('reason' in first) {
+      broken += 1;
+      reason ??= first.reason;
+    } else found.push({ kind: { ...kind, sample: first.sample }, drawn: first.drawn });
+  }
+  return { found, broken, reason };
+}
+
 export function stageOf(
   design: Design,
   name: string,
   uses: ComponentUses,
   base: Record<string, unknown>,
-  drawn = MOST_KINDS,
+  most = MOST_KINDS,
 ): Staged {
-  const all = uses.kinds.length > 0 ? uses.kinds : [unused(design)];
-  const kinds = all.slice(0, drawn);
-  const rows = Object.fromEntries(
-    kinds.flatMap(({ sample }, k) => (sample.row ? [[`bdk${k}`, [sample.row.item]]] : [])),
-  );
+  const all = uses.kinds.length > 0 ? uses.kinds : [unused(design, name)];
+  const trial = trialOf(design, base);
+  const { found, broken, reason } = drawable(trial, name, all, most);
+  const kinds = found.map((f) => f.kind);
+  const markup = found.map((f) => f.drawn.markup);
+  const fixture = Object.assign({ ...base }, ...found.map((f) => f.drawn.content)) as Record<string, unknown>;
+  const schema = withSchema(design.schema, Object.assign({}, ...found.map((f) => f.drawn.schema)));
   const first = kinds[0]?.sample.screen;
   const from = design.screens.find((s) => s.id === first) ?? (design.screens[0] as ScreenDef);
-  const state = { id: defaultState(from).id, open: opened(design, name, kinds) };
-  const markup = kinds.map(({ sample }, k) => useMarkup(name, sample, k));
+  // Laid out for whatever width it is drawn at; the stage lays it out anew for its own.
+  const board = boardOf({ kinds, markup }, { room: 1 });
+  const open = opened(design, name, kinds);
+  const fails = open !== null && whyNot({ ...trial, fixture, schema, open }, board) !== null;
+  const state = { id: defaultState(from).id, open: fails ? null : open };
   return {
-    // Laid out for whatever width it is drawn at; the stage lays it out anew for its own.
-    design: withBoard(design, boardOf({ kinds, markup }, { room: 1 })),
+    design: withBoard({ ...design, schema }, board),
     screen: { id: PAGE, title: name, profiles: from.profiles, states: [state] },
     state,
-    fixture: { ...base, ...rows },
+    fixture,
     kinds,
-    more: all.length - kinds.length,
+    more: all.length - kinds.length - broken,
+    broken,
+    reason,
     markup,
   };
 }

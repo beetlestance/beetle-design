@@ -6,26 +6,42 @@ import { ATTR_PREFIX, PROP_PREFIX } from '@beetle-design/contracts/attributes';
 import { parseComponent, parseMarkup } from './markup.js';
 import type { Design } from './model.js';
 
+/** Where a use stands: what it reads and what the component around it says. */
+export interface Context {
+  screen: string;
+  /** The `data` of the uses around it, outermost first. */
+  chain: string[];
+  /** The list's item it is in, and the `data` around that list. */
+  list: { chain: string[]; item: unknown } | null;
+  times: number;
+  /** What comes before an element's id in its address; null under a use without one. */
+  address: string | null;
+  /** What the enclosing use says. */
+  props: ReadonlyMap<string, string>;
+  /** What the enclosing use gives the slots, and where that is written. */
+  given: Map<string, { slot: Element; from: Context }>;
+  depth: number;
+}
+
 /** One use, as much of it as drawing it again takes. */
 export interface Sample {
   screen: string;
   /** Its address on that screen; null under a use without a `data-id`. */
   address: string | null;
+  use: Element;
+  at: Context;
   /** What it says to the component. */
   props: [string, string][];
-  /** What it gives the slots, without ids. */
-  slots: string;
-  /** The `data` it reads under; in a list's row, the part inside the row. */
-  data: string[];
-  /** The list's item it is in. */
-  row: { item: unknown } | null;
+  /** The `data` it reads under. */
+  chain: string[];
 }
 
 export interface Kind {
   /** What tells it apart, such as "kind=quiet"; empty for a plain one. */
   variant: string;
   uses: number;
-  sample: Sample;
+  /** Uses of it to draw it from, the likeliest first. */
+  samples: Sample[];
 }
 
 export interface UsedOn {
@@ -45,19 +61,8 @@ export type ComponentIndex = ReadonlyMap<string, ComponentUses>;
 
 const DEEPEST = 8;
 const MOST_PLACED = 2000;
-
-interface Context {
-  screen: string;
-  chain: string[];
-  list: { chain: string[]; item: unknown } | null;
-  times: number;
-  /** What comes before an element's id in its address; null under a use without one. */
-  address: string | null;
-  /** What the enclosing use says. */
-  props: ReadonlyMap<string, string>;
-  given: Map<string, { slot: Element; from: Context }>;
-  depth: number;
-}
+/** Uses of a kind kept, in case one cannot be drawn by itself. */
+const MOST_SAMPLES = 24;
 
 const get = (from: unknown, path: readonly string[]): unknown =>
   path
@@ -68,7 +73,8 @@ const get = (from: unknown, path: readonly string[]): unknown =>
       from,
     );
 
-const within = (outer: readonly string[], chain: readonly string[]) => outer.every((step, i) => chain[i] === step);
+export const within = (outer: readonly string[], chain: readonly string[]) =>
+  outer.every((step, i) => chain[i] === step);
 
 /** The properties the styles select on: by name, whether by presence, and the values named. */
 type Selected = Map<string, { present: boolean; values: Set<string> }>;
@@ -128,12 +134,6 @@ function propsOf(use: Element, around: ReadonlyMap<string, string>): Map<string,
   return props;
 }
 
-function slotsSaid(use: Element): string {
-  const copy = use.cloneNode(true) as Element;
-  for (const el of copy.querySelectorAll('[data-id]')) el.removeAttribute('data-id');
-  return copy.innerHTML.trim();
-}
-
 interface Building {
   design: Design;
   fixture: unknown;
@@ -153,35 +153,25 @@ interface Read {
   address: string | null;
 }
 
-function sampleOf({ use, at, props, chain, address }: Read): Sample {
-  const row = at.list && within(at.list.chain, chain) ? at.list : null;
-  return {
-    screen: at.screen,
-    address,
-    props: [...props].filter(([prop]) => !HIDES.has(prop)),
-    slots: slotsSaid(use),
-    data: row ? chain.slice(row.chain.length) : chain,
-    row: row && { item: row.item },
-  };
-}
+/** A list without rows has nothing to draw from, so such a use comes after the others. */
+const empty = ({ at }: Sample) => at.list !== null && at.list.item === undefined;
 
-function record(b: Building, name: string, read: Read) {
+function record(b: Building, name: string, { use, at, props, chain, address }: Read) {
   const entry = b.found.get(name);
   if (!entry) return;
-  const { at, address, props } = read;
   const on = entry.screens.get(at.screen) ?? { screen: at.screen, times: 0, addresses: new Set<string>() };
   entry.screens.set(at.screen, on);
   on.times += at.times;
   if (address !== null) on.addresses.add(address);
   const variant = variantOf(b.rules, name, props);
-  const known = entry.kinds.get(variant);
-  if (!known) {
-    entry.kinds.set(variant, { variant, uses: at.times, sample: sampleOf(read) });
-    return;
-  }
-  known.uses += at.times;
-  // A row of an empty list has nothing to draw: a later use may have.
-  if (known.sample.row && known.sample.row.item === undefined) known.sample = sampleOf(read);
+  const kind = entry.kinds.get(variant) ?? { variant, uses: 0, samples: [] };
+  entry.kinds.set(variant, kind);
+  kind.uses += at.times;
+  const said = [...props].filter(([prop]) => !HIDES.has(prop));
+  const sample = { screen: at.screen, address, use, at, props: said, chain };
+  const last = kind.samples.at(-1);
+  if (!empty(sample) && last && empty(last)) kind.samples.unshift(sample);
+  else if (kind.samples.length < MOST_SAMPLES) kind.samples.push(sample);
 }
 
 /** The template's element of a component. */
@@ -258,7 +248,7 @@ function build(design: Design, profile: string): ComponentIndex {
 
 const made = new WeakMap<Design, Map<string, ComponentIndex>>();
 
-function componentIndex(design: Design, profile: string): ComponentIndex {
+export function componentIndex(design: Design, profile: string): ComponentIndex {
   const mine = made.get(design) ?? new Map<string, ComponentIndex>();
   made.set(design, mine);
   const found = mine.get(profile) ?? build(design, profile);
