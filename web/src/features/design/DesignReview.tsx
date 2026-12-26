@@ -1,7 +1,7 @@
 /* Review of one screen: its states at the left, the live page with its comment pins and findings, comments and
    decisions, and the dock's skin, viewport, profile and Run. In Run the page is live and the chosen
    state follows what it opens. */
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Navigate, useParams } from 'react-router-dom';
 import type { Anchor } from '../../../frame/protocol.js';
 import { useReviewKeys } from '../review/useReviewKeys.js';
@@ -54,6 +54,14 @@ function marksFor(reviewing: Reviewing, checked: CheckedHere, breaks: BreakLook,
   return { ...marks, pins: [], found: outlined.filter((f) => f.selected), numbered: breaks.marks, onNumber };
 }
 
+/** A new screen starts a new frame, without the last one's result. Play keeps its frame, so that one
+    screen can move into the next, and starting or ending Play keeps it too. */
+function useFrameKey(screen: string, run: boolean): number {
+  const at = useRef({ screen, key: 0 });
+  if (at.current.screen !== screen) at.current = { screen, key: at.current.key + (run ? 0 : 1) };
+  return at.current.key;
+}
+
 function Stage(props: {
   workspace: ReadyWorkspace;
   view: ReviewView;
@@ -69,6 +77,7 @@ function Stage(props: {
 }) {
   const { workspace, view, drawn, reviewing, checked, breaks, zoom, chrome, onScale, onElements, inspect } = props;
   const { run } = view;
+  const frame = useFrameKey(drawn.screen.id, run);
   const { design } = workspace;
   const open = (finding: Finding) => view.change(findingLink(design, finding, pageOf(design, drawn.screen, finding)));
   const marks = marksFor(reviewing, checked, breaks, open);
@@ -86,8 +95,7 @@ function Stage(props: {
     >
       <h1 className="sr-only">{`${workspace.answer.project.name}: ${drawn.screen.title}`}</h1>
       <ReviewStage
-        // A new screen starts a new frame, without the last one's result.
-        key={drawn.screen.id}
+        key={frame}
         workspace={workspace}
         look={drawn}
         viewport={breaks.viewport}
@@ -96,6 +104,7 @@ function Stage(props: {
         zoom={zoom}
         onScale={onScale}
         onOpened={view.opened}
+        play={view.play}
         marks={marks}
         onPick={reviewing.writing.pick}
         onSelect={select}

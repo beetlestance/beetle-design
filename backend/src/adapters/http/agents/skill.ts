@@ -139,8 +139,27 @@ Declare \`motion.fast\` and \`motion.ease\` (or your own names) in \`tokens.json
 lists the motions and where each is used.
 `;
 
+const prototypeGuide = `## Prototype
+
+A design can be used like the product: in Play a press goes to another screen.
+
+- \`data-go="task-detail"\` on an element goes to that screen; \`data-go="inbox.menu-open"\` to that state of it;
+  \`data-go="back"\` to where this play was before (a screen named back is written \`back.<state>\`).
+- \`data-move="slide-in"\`, beside \`data-go\`, moves the screens by that motion of \`styles/motion.css\`: the new screen
+  runs \`slide-in\` over the old one, which runs \`slide-in-out\` if there is one. Speed and easing are the tokens
+  \`motion.move\` (else 240 ms) and \`motion.ease\`. \`"move": "slide-in"\` in \`design.json\` is the default; without
+  either the screen just changes.
+- In a component write it on the component's element, or take it from the use: \`data-go="prop:to"\` with
+  \`<bd-use name="row" to="task-detail">\`. Never on \`bd-use\` or \`bd-slot\`. Every row of one list goes to the same place.
+- \`flows.json\` names where to start: \`{ "flows": [{ "id": "open-a-task", "name": "Open a task", "start": "inbox" }] }\`.
+  A flow's address is \`/projects/PROJECT/design/flows/ID\` (\`read_outline\` gives each in full). Give it to the person:
+  it opens Play there, and on a phone shows only the prototype. They sign in, and must see the project.
+- A screen, state or motion that is not there is refused with file and line. What is typed stays on its screen.
+`;
+
 const creating = `${creatingGuide}
-${componentsGuide}`;
+${componentsGuide}
+${prototypeGuide}`;
 
 const kinds = contentKinds.filter((kind) => kind !== 'list').map((kind) => `\`${kind}\``);
 

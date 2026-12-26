@@ -97,7 +97,7 @@ const reads: AgentTool[] = [
     name: 'read_outline',
     operation: 'readDesignOutline',
     description:
-      'A design read small: screens, elements by id (with a use’s component and data), components, classes, tokens, motions and content keys. An element a component draws is addressed by its use’s id and its own (m1/title); comments, findings and states name it so. unheld counts the rules of styles/ that style what a component or a list’s rows hold.',
+      'A design read small: screens, elements by id (with a use’s component and data), components, classes, tokens, motions, content keys, where elements go (go, move) and the flows with their addresses. An element a component draws is addressed by its use’s id and its own (m1/title); comments, findings and states name it so. unheld counts the rules of styles/ that style what a component or a list’s rows hold.',
     query: { version, direction },
   },
   {

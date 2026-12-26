@@ -25,12 +25,18 @@ export function setFilled(el: Element, attribute: string, value: unknown) {
   el.setAttribute(name, text);
 }
 
+/** A link's target and motion may be the use's to say; not given, there is none. */
+const LINKS = ['data-go', 'data-move'];
+
 /** The attributes that read a property of the use; a property not given leaves what is written. */
 export function fillFromUse(el: Element, use: Element) {
   for (const { name, value } of [...el.attributes]) {
-    if (!name.startsWith(ATTR_PREFIX) || !value.startsWith(PROP_PREFIX)) continue;
+    const link = LINKS.includes(name);
+    if (!(link || name.startsWith(ATTR_PREFIX)) || !value.startsWith(PROP_PREFIX)) continue;
     const given = use.getAttribute(value.slice(PROP_PREFIX.length));
-    if (given !== null) setFilled(el, name, given);
+    if (link && given === null) el.removeAttribute(name);
+    else if (link) el.setAttribute(name, given as string);
+    else if (given !== null) setFilled(el, name, given);
   }
 }
 

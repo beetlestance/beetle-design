@@ -1,0 +1,1 @@
+{ "flows": [{ "id": "open-a-task", "name": "Open a task", "start": "inbox" }] }

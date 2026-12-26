@@ -12,13 +12,14 @@ by small operations. Code:
 
 | Path | Holds |
 | --- | --- |
-| `design.json` | Name, entry screen, skins, viewports, content profiles, and `rtl: true` when the design supports right-to-left languages (`design-file`) |
+| `design.json` | Name, entry screen, skins, viewports, content profiles, and `rtl: true` when the design supports right-to-left languages, and a default [`move`](#prototype) (`design-file`) |
 | `tokens.json` | Values per skin and for every skin; `color.bg` is `--color-bg` (`design-tokens`) |
 | `states.json` | Per screen: the profiles it claims and its states; a state may open one element by `data-id` or [address](#addresses) (`design-states`) |
 | `content.schema.json` | The content keys (a JSON object) |
 | `fixtures/<profile>.json` | Content for one profile |
 | `styles/<name>.css` | Shared classes; token variables only |
 | `styles/motion.css` | The design's [motions](#motions): `@keyframes`, by name |
+| `flows.json` | Optional: the [flows](#prototype), each an id, a name and where it starts (`design-flows`) |
 | `components/<name>.html` | One `<template>`, placed with `<bd-use name>`, and optionally its own `<style>` ([components](#components)) |
 | `screens/<id>.html` | A screen |
 
@@ -139,6 +140,31 @@ element that moves, not a refusal. Code: `backend/src/domain/motions.ts`.
   ([web.md](web.md)). A motion should therefore end where the part rests: give `from`, not `to`.
 - The outline and `handoff.json` list each motion of `styles/motion.css` with the rules that use it
   and their speeds; the handoff's README lists them too. Inspect names a part's motion.
+
+## Prototype
+
+In [Play](web.md#comment-inspect-and-play) a press on an element goes where it says. Code:
+`contracts/src/links.ts`, `backend/src/domain/links.ts` (checks), `web/frame/{listen,transition}.ts`,
+`web/src/features/design/usePlay.ts`, `web/src/features/prototype`, `web/preview`.
+
+- `data-go="screen"`, `data-go="screen.state"` or `data-go="back"` (the place before, in this play; a
+  screen named `back` is written `back.<state>`).
+- `data-move="<motion>"`, only beside `data-go`: the move between the two screens. `design.json`'s
+  `move` is the default. The new screen runs the motion over the old, which runs `<motion>-out` if
+  there is one, both for `motion.move` (else 240 ms) with `motion.ease`. No name, no move; none with
+  reduced motion or where the browser has no view transitions.
+- A component writes it on its own elements, or takes it from the use with `prop:name` (removed when
+  the use gives none; not passed on through a nested use). It may be written in a slot, not on
+  `bd-use`, `bd-slot` or `template`.
+- `flows.json`: `{ "flows": [{ "id", "name", "start" }] }`, at most 50; `start` is a screen or
+  screen.state. A flow's address is `<installation>/projects/{p}/design/flows/{id}`; the outline
+  gives it as `link`, and the handoff lists the flows that start on an included screen. It reads the
+  project's newest version and needs what the project needs: there are no public links.
+- Refused on saving, with file and line: an unknown screen, state, motion or flow start, a repeated
+  flow id, `data-move` without `data-go`. Checks have no findings about links.
+
+What is typed on one screen is not carried to the next. `flows.json` is not a screen's difference
+between versions.
 
 ## Checks
 
@@ -564,7 +590,7 @@ code. `{ id, screen, field, problem, value, size?, choice, comment?, limit?, sch
 
 At startup, unless `BEETLE_DESIGN_SAMPLE=off`, the backend installs `/app/sample-design`
 (`BEETLE_DESIGN_SAMPLE_DESIGN_DIR`, the repository's `backend/sample-design/`: the Mossy app's
-three screens) as project `_design`, named version v1, through the same checks. Marker
+three screens and a flow that opens a task) as project `_design`, named version v1, through the same checks. Marker
 `data/backend/sample-design-installed`: a removed sample design is never put back. While its
 newest version is still the installation's own, a release whose sample files differ adds them as
 the next named version; once anyone else adds a version, it is kept as it is. A refusal warns and
