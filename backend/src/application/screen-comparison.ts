@@ -5,8 +5,8 @@ import { createHash } from 'node:crypto';
 import { setImmediate } from 'node:timers/promises';
 import type { DesignDiffersResponse } from '@beetle-design/contracts';
 import type { Files } from '../domain/handoff-parts.js';
-import { movedStates } from '../domain/moved-states.js';
-import { looksOf, readVersion } from '../domain/screen-differs.js';
+import { movedSteps } from '../domain/moved-states.js';
+import { looksOf, readVersion, type Memo } from '../domain/screen-differs.js';
 import { comparing } from '../domain/screen-pair.js';
 import type { Outcome } from '../domain/upload.js';
 import { boundedCache } from './bounded-cache.js';
@@ -24,7 +24,7 @@ const kept = boundedCache<string, Comparison>(100_000, (c) => c.listed.length + 
 const underWay = new Map<string, Promise<Outcome<Comparison>>>();
 
 async function compare(start: Files, latest: Files): Promise<Comparison> {
-  const { screens, judge } = comparing(start, latest);
+  const { screens, judge, memo } = comparing(start, latest);
   const out: Comparison = { listed: [], screens: [] };
   for (const name of screens) {
     await setImmediate();
@@ -39,25 +39,38 @@ async function compare(start: Files, latest: Files): Promise<Comparison> {
   }
   out.listed.sort();
   await setImmediate();
-  addMoved(out, start, latest);
+  await addMoved(out, { start, latest, memo });
   return out;
 }
 
 /** Says of each screen which of its states may have moved there, each with what it was made of. */
-function addMoved(out: Comparison, start: Files, latest: Files) {
-  const moved = movedStates(start, latest);
+async function addMoved(out: Comparison, { start, latest, memo }: { start: Files; latest: Files; memo: Memo }) {
+  const steps = movedSteps(start, latest, memo);
+  let step = steps.next();
+  while (!step.done) {
+    await setImmediate();
+    step = steps.next();
+  }
+  const moved = step.value;
   if (moved.length === 0) return;
-  const then = readVersion(start);
+  const then = readVersion(start, memo);
   const hashes = new Map<string, string>();
-  const hashOf = (screen: string) => {
-    const found = hashes.get(screen) ?? hashOfLooks(looksOf(then, screen));
-    hashes.set(screen, found);
+  const hashOf = async (screen: string) => {
+    let found = hashes.get(screen);
+    if (found === undefined) {
+      await setImmediate();
+      hashes.set(screen, (found = hashOfLooks(looksOf(then, screen))));
+    }
     return found;
   };
   for (const entry of out.screens) {
-    const mine = moved
-      .filter((m) => m.screen === entry.screen)
-      .map(({ state, from }) => ({ state, from: from.map((was) => ({ ...was, before: hashOf(was.screen) })) }));
+    const mine: NonNullable<typeof entry.moved> = [];
+    for (const { screen, state, from } of moved) {
+      if (screen !== entry.screen) continue;
+      const places = [];
+      for (const was of from) places.push({ ...was, before: await hashOf(was.screen) });
+      mine.push({ state, from: places });
+    }
     if (mine.length > 0) entry.moved = mine;
   }
 }

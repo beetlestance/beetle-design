@@ -2,6 +2,7 @@
    while every drawing of the state was compared in a browser and found the same
    (docs/system/designs.md#approvals-that-carry). Decided here, from kept comparisons, never from
    what a page says of itself. */
+import { setImmediate } from 'node:timers/promises';
 import type { DesignDiffersResponse } from '@beetle-design/contracts';
 import { comparisonsFor } from '../domain/approval-carry.js';
 import { stateKey, type StateDecision } from '../domain/design-review.js';
@@ -12,7 +13,7 @@ import type { BlobStore } from '../ports/blob-store.js';
 import type { DesignStore, DesignVersion } from '../ports/design-store.js';
 import type { ResultStore } from '../ports/result-store.js';
 import type { Runtime } from '../ports/runtime.js';
-import { boundedCache } from './bounded-cache.js';
+import { boundedCache, sharedCache } from './bounded-cache.js';
 import { comparisonOf, hashOfLooks } from './screen-comparison.js';
 import { textOf, versionPattern } from './design.js';
 import { findDirection, readFiles, type Place, type WorkspaceDeps } from './direction-files.js';
@@ -26,7 +27,7 @@ export interface CarryDeps {
 }
 
 /* A version's files never change, so what was made of them holds: by version ids, screen and state. */
-const hashes = boundedCache<string, string>(100_000);
+const hashes = sharedCache<string>(100_000);
 /** What a pair of versions needs for a screen's state: nothing, these comparisons, or nothing will do. */
 type Verdict = 'holds' | 'changed' | string[];
 const verdicts = boundedCache<string, Verdict>(200_000, (v) => (Array.isArray(v) ? v.length + 1 : 1));
@@ -64,15 +65,17 @@ export function versionOf(files: Files, memo: Memo): ReadVersion {
 
 type DifferDeps = CarryDeps & WorkspaceDeps;
 
-/** A hash of what the screen is made of in a version. */
+/** Keeps a screen's hash that a comparison of two versions made. */
+export const knownHash = (version: string, screen: string, hash: string) => hashes.set(`${version}|${screen}`, hash);
+
+/** A hash of what the screen is made of in a version. Other requests are answered before each one
+    that has to be made. */
 export async function hashOf(read: Read, version: string, screen: string): Promise<string> {
-  const key = `${version}|${screen}`;
-  let found = hashes.get(key);
-  if (found === undefined) {
-    found = hashOfLooks(looksOf(versionOf(await read(version), read.memo), screen));
-    hashes.set(key, found);
-  }
-  return found;
+  return hashes(`${version}|${screen}`, async () => {
+    const files = await read(version);
+    await setImmediate();
+    return hashOfLooks(looksOf(versionOf(files, read.memo), screen));
+  });
 }
 
 async function verdictOf(

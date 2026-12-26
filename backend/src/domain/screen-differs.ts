@@ -6,7 +6,7 @@ import { statesNamed } from '@beetle-design/contracts/address';
 import { ATTR_PREFIX, fillKeyOf, MARK_PREFIX } from '@beetle-design/contracts/attributes';
 import { matcherOf, rulesOf, type Matcher, type Rule, type Vocabulary } from './css-rules.js';
 import { elementsOf, type Element } from './design-html.js';
-import { drawnEntry, drawnText, partsOf, type Files } from './handoff-parts.js';
+import { drawnEntry, drawnText, partsOf, type Files, type Parts } from './handoff-parts.js';
 
 type Json = Record<string, unknown>;
 
@@ -253,11 +253,22 @@ function stylesOf(version: Version, sources: string[], elements: Element[]): unk
   return [rules, tokensRead(version.tokens(), rules.map((r) => r.body).join(';') + inline + sources.join(''))];
 }
 
+/* A version's files never change, and several things ask what a screen places. */
+const placed = new WeakMap<Version, Map<string, Parts>>();
+
+export function placedBy(version: Version, screen: string): Parts {
+  const screens = placed.get(version) ?? new Map<string, Parts>();
+  placed.set(version, screens);
+  const found = screens.get(screen) ?? partsOf(version.files, screen, version.memo.elements);
+  screens.set(screen, found);
+  return found;
+}
+
 /** Everything one screen is made of in a version, as one text: two versions with the same text draw
     it the same. design.json is every screen's. */
 export function madeOf(version: Version, screen: string): string {
   const { files, memo } = version;
-  const { components, data, kinds } = partsOf(files, screen, memo.elements);
+  const { components, data, kinds } = placedBy(version, screen);
   const own = [`screens/${screen}.html`, ...[...components].sort()];
   // Each component as this screen draws it, without the kinds it has no use of.
   const drawn = new Map(

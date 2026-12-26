@@ -1,7 +1,7 @@
 /* What differs between two versions of a design, screen by screen (screen-differs.ts), reading what
    the two share once. Screen by screen, so that the caller can let other work run between them. */
-import { partsOf, type Files } from './handoff-parts.js';
-import { looksOf, madeOf, newMemo, readVersion, stateEntry, type Version } from './screen-differs.js';
+import type { Files } from './handoff-parts.js';
+import { looksOf, madeOf, newMemo, placedBy, readVersion, stateEntry, type Version } from './screen-differs.js';
 
 export interface ScreenJudged {
   screen: string;
@@ -40,7 +40,7 @@ function untouched({ then, now, shared }: Pair, screen: string): boolean {
   const file = `screens/${screen}.html`;
   const same = (path: string) => then.files.get(path) === now.files.get(path);
   if (!same(file) || JSON.stringify(stateEntry(then, screen)) !== JSON.stringify(stateEntry(now, screen))) return false;
-  return [...partsOf(now.files, screen, now.memo.elements).components].every(same);
+  return [...placedBy(now, screen).components].every(same);
 }
 
 /** The screen as a reader sees it in each, when it may differ. */
@@ -81,7 +81,7 @@ function judged(pair: Pair, sides: Sides, screen: string): ScreenJudged {
 /** The screens to judge, and the judging of each; none when the two are the same files. */
 export function comparing(start: Files, latest: Files) {
   if (identical(start, latest))
-    return { screens: [], judge: (screen: string): ScreenJudged => ({ screen, listed: false }) };
+    return { memo: newMemo(), screens: [], judge: (screen: string): ScreenJudged => ({ screen, listed: false }) };
   const memo = newMemo();
   const [then, now] = [readVersion(start, memo), readVersion(latest, memo)];
   let shared: boolean | undefined;
@@ -97,6 +97,7 @@ export function comparing(start: Files, latest: Files) {
     has: new Set(stated(now)),
   };
   return {
+    memo,
     screens: [...new Set([...sides.has, ...sides.before, ...sides.after])],
     judge: (screen: string) => judged(pair, sides, screen),
   };

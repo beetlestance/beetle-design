@@ -7,6 +7,7 @@ import {
   type DesignPartApproval,
   type DesignPartStand,
 } from '@beetle-design/contracts';
+import { setImmediate } from 'node:timers/promises';
 import type { StateDecision } from '../domain/design-review.js';
 import {
   changedBetween,
@@ -19,10 +20,9 @@ import {
   type PartRef,
 } from '../domain/design-units.js';
 import type { Files } from '../domain/handoff-parts.js';
-import { partsOf } from '../domain/handoff-parts.js';
 import { reviewStatus, type StatusComment } from '../domain/review-status.js';
-import { looksOf, readVersion, stateEntry, type Version } from '../domain/screen-differs.js';
-import { boundedCache } from './bounded-cache.js';
+import { looksOf, placedBy, readVersion, stateEntry, type Version } from '../domain/screen-differs.js';
+import { boundedCache, sharedCache } from './bounded-cache.js';
 import { reader, versionOf, type CarryDeps } from './carried-approvals.js';
 import { hashOfLooks } from './screen-comparison.js';
 
@@ -32,8 +32,8 @@ type Covers = Map<string, { ref: PartRef; cover: Cover }>;
 
 /* A version's files never change: what each part covers there, by hashes, what a screen's change
    between two versions is due to (null: not to parts alone), and a version with parts put back. */
-const covers = boundedCache<string, Covers>(2_000, (c) => c.size * 20 + 1);
-const dueTo = boundedCache<string, PartRef[] | null>(100_000, (refs) => (refs?.length ?? 0) + 1);
+const covers = sharedCache<Covers>(2_000, (c) => c.size * 20 + 1);
+const dueTo = sharedCache<PartRef[] | null>(100_000, (refs) => (refs?.length ?? 0) + 1);
 const putBack = boundedCache<string, Version>(16);
 const entries = boundedCache<string, boolean>(200_000);
 
@@ -41,18 +41,16 @@ const entries = boundedCache<string, boolean>(200_000);
 const seenOf = async (read: Read, id: string): Promise<Version> => versionOf(await read(id), read.memo).seen();
 
 async function coversAt(read: Read, project: string, id: string): Promise<Covers> {
-  const key = `${project}|${id}`;
-  const known = covers.get(key);
-  if (known) return known;
-  const { files, memo } = await seenOf(read, id);
-  const made: Covers = new Map(
-    partsIn(files, memo).map((ref) => {
-      const cover = [...coverOf(files, ref, memo)].map(([name, text]) => [name, hashOfLooks(text)] as const);
-      return [partKey(ref), { ref, cover: new Map(cover) }];
-    }),
-  );
-  covers.set(key, made);
-  return made;
+  return covers(`${project}|${id}`, async () => {
+    const { files, memo } = await seenOf(read, id);
+    await setImmediate();
+    return new Map(
+      partsIn(files, memo).map((ref) => {
+        const cover = [...coverOf(files, ref, memo)].map(([name, text]) => [name, hashOfLooks(text)] as const);
+        return [partKey(ref), { ref, cover: new Map(cover) }];
+      }),
+    );
+  });
 }
 
 /** What of the part differs between the two; empty when it is the same, also when in neither. */
@@ -143,13 +141,17 @@ function withoutStates(files: Files, screen: string): Files {
   return new Map(files).set('states.json', JSON.stringify({ screens: { [screen]: entry } }));
 }
 
-/** Whether the part's files can reach the screen; tokens reach any. */
-function reaches(versions: Version[], screen: string, { kind, name }: PartRef): boolean {
-  const drawn = versions.flatMap((v) => [...partsOf(v.files, screen, v.memo.elements).components]);
-  if (kind === 'component') return drawn.includes(componentFile(name));
-  if (name === 'icons') return drawn.includes(componentFile(iconComponent));
-  if (name !== 'artwork') return true;
-  return versions.some((v) => drawn.some((path) => pieceOf(v.files, path, v.memo) === 'artwork'));
+/** The parts among `changed` whose files can reach the screen; tokens reach any. What the screen
+    draws is read once for all of them. */
+function reachingOf(versions: Version[], screen: string, changed: PartRef[]): PartRef[] {
+  const drawn = versions.map((v) => ({ v, paths: [...placedBy(v, screen).components] }));
+  const paths = new Set(drawn.flatMap((d) => d.paths));
+  const artwork = () => versions.some((v) => [...paths].some((path) => pieceOf(v.files, path, v.memo) === 'artwork'));
+  return changed.filter(({ kind, name }) => {
+    if (kind === 'component') return paths.has(componentFile(name));
+    if (name === 'icons') return paths.has(componentFile(iconComponent));
+    return name !== 'artwork' || artwork();
+  });
 }
 
 interface Judged {
@@ -171,25 +173,34 @@ function revertedTo({ pair, before, after }: Judged, parts: PartRef[]): Version 
   return made;
 }
 
+/** No part put back changes these, so where one differs the screen did not change by parts alone. */
+const besideParts = (screen: string) => ['design.json', `screens/${screen}.html`];
+
 /** The parts that alone make the screen look different: put back as they were, it is drawn as it
     was. Null when it also changed some other way, or not by any part. */
-function partsBehind(judged: Judged): PartRef[] | null {
+async function partsBehind(judged: Judged): Promise<PartRef[] | null> {
   const { screen, before, after, changed } = judged;
   const { memo } = after;
+  const reaching = reachingOf([before, after], screen, changed);
+  if (reaching.length === 0) return null;
   const look = (files: Files) => looksOf(readVersion(withoutStates(files, screen), memo), screen);
+  await setImmediate();
   const target = look(before.files);
   const tried = new Map<string, boolean>();
-  const same = (parts: PartRef[]) => {
+  const same = async (parts: PartRef[]) => {
     const key = parts.map(partKey).join(',');
-    const found = tried.get(key) ?? look(revertedTo(judged, parts).files) === target;
-    tried.set(key, found);
+    let found = tried.get(key);
+    if (found === undefined) {
+      await setImmediate();
+      tried.set(key, (found = look(revertedTo(judged, parts).files) === target));
+    }
     return found;
   };
-  const reaching = changed.filter((ref) => reaches([before, after], screen, ref));
-  if (reaching.length === 0 || !same(reaching)) return null;
-  const needed = reaching.filter((ref) => !same(reaching.filter((other) => other !== ref)));
+  if (!(await same(reaching))) return null;
+  const needed: PartRef[] = [];
+  for (const ref of reaching) if (!(await same(reaching.filter((other) => other !== ref)))) needed.push(ref);
   if (needed.length === 0) return null;
-  return same(needed) ? needed : reaching;
+  return (await same(needed)) ? needed : reaching;
 }
 
 async function behind(
@@ -208,16 +219,14 @@ async function behind(
     entries.set(entry, unmoved);
   }
   if (!unmoved) return null;
-  const key = `${pair}|${screen}`;
-  let found = dueTo.get(key);
-  if (found === undefined) {
+  return dueTo(`${pair}|${screen}`, async () => {
+    const { before, after } = await versions();
+    if (besideParts(screen).some((path) => before.files.get(path) !== after.files.get(path))) return null;
     const [then, now] = [await coversAt(read, project, from), await coversAt(read, project, to)];
     const all = new Map([...then, ...now]);
     const changed = [...all].filter(([part]) => differs(then, now, part).length > 0).map(([, { ref }]) => ref);
-    found = changed.length > 0 ? partsBehind({ pair, screen, ...(await versions()), changed }) : null;
-    dueTo.set(key, found);
-  }
-  return found;
+    return changed.length > 0 ? partsBehind({ pair, screen, before, after, changed }) : null;
+  });
 }
 
 /** A state whose approval does not carry by itself, and which only parts changed. */
