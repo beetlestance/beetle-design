@@ -40,6 +40,7 @@ import {
   screenPattern,
   versionPattern,
 } from './design-http.js';
+import { holds } from './holds.js';
 import { writerOf } from './writer.js';
 import type { DesignSession } from './design-http.js';
 
@@ -108,10 +109,6 @@ function differsRoute(scope: FastifyInstance, deps: DesignReviewDeps): void {
     },
   );
 }
-
-/** Whether `If-None-Match` names the tag; a proxy that compresses marks a tag `W/`. */
-const holds = (header: string | undefined, tag: string) =>
-  header?.split(',').some((one) => one.trim().replace(/^W\//, '') === tag) === true;
 
 /** The review, or 304 to one who holds it as it still is. Asked every few seconds by an open page,
     so the browser keeps the answer and asks whether it still holds before every use of it. */

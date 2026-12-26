@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { checkReviewFile, type ReviewFile } from '@beetle-design/contracts';
-import { ApiError, getTagged, putTagged, type Tagged } from '../../app/api.js';
+import { ApiError, getChanged, getTagged, putTagged, type Tagged } from '../../app/api.js';
 import type { ReviewEdit } from './reviewEdits.js';
 
 /** One review per project (decision 016), read and written through the revision on screen. */
@@ -32,13 +32,18 @@ export function useReviewChanged(
   shown: { data: Tagged<ReviewFile> | undefined; dataUpdatedAt: number },
 ): ReviewFile | undefined {
   const [seen, setSeen] = useState<{ file: Tagged<ReviewFile>; at: number }>();
+  const held = useRef<string>(undefined);
+  const etag = shown.data?.etag;
+  useEffect(() => {
+    held.current = etag;
+  }, [etag]);
   useEffect(() => {
     let stopped = false;
     const look = () => {
       if (document.visibilityState !== 'visible') return;
       const at = Date.now();
-      getTagged(reviewPath(project, revision), checkReviewFile).then(
-        (file) => !stopped && setSeen({ file, at }),
+      getChanged(reviewPath(project, revision), checkReviewFile, held.current).then(
+        (file) => file && !stopped && setSeen({ file, at }),
         () => undefined,
       );
     };

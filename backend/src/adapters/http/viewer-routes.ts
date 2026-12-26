@@ -1,6 +1,7 @@
 /* Read routes for the viewer: one revision, and image blobs by hash. Session required (the
    caller registers these inside the browser scope). A blob is served only when a project the
    caller sees names it. */
+import { createHash } from 'node:crypto';
 import { Readable } from 'node:stream';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { roleOn, type Standing } from '../../domain/access.js';
@@ -8,6 +9,7 @@ import { revisionPreview } from '../../application/revision-preview.js';
 import { openRevision } from '../../application/open-revision.js';
 import type { BlobStore } from '../../ports/blob-store.js';
 import type { ProjectStore } from '../../ports/project-store.js';
+import { holds } from './holds.js';
 import { projectPathPattern, revisionIdPattern } from './params.js';
 
 const error = (code: string, message: string) => ({ error: code, message });
@@ -46,6 +48,28 @@ async function typed(bytes: AsyncIterable<Uint8Array>) {
   return { type, body };
 }
 
+/** One revision, or 304 to one who holds it as it still is. `latest` moves and pictures are
+    cleared, so the browser asks before every use; the tag is the answer's own hash, so it changes
+    whenever any of the answer does. */
+function revisionRoute(app: FastifyInstance, store: ProjectStore, blobs: BlobStore): void {
+  app.get<{ Params: { project: string; revision: string } }>(
+    '/api/v1/projects/:project/revisions/:revision',
+    async (request, reply) => {
+      const { project, revision } = request.params;
+      if (!projectPathPattern.test(project) || !revisionIdPattern.test(revision))
+        return reply.code(400).send(error('invalid_request', 'Need a project id and a revision id or latest.'));
+      const opened = await openRevision(store, blobs, project, revision);
+      if (!opened.ok)
+        return reply.code(opened.failure.status).send(error(opened.failure.error, opened.failure.message));
+      const body = JSON.stringify(opened.value);
+      const tag = `"${createHash('sha256').update(body).digest('base64url')}"`;
+      reply.header('Cache-Control', 'private, no-cache').header('ETag', tag);
+      if (holds(request.headers['if-none-match'], tag)) return reply.code(304).send();
+      return reply.header('Content-Type', 'application/json; charset=utf-8').send(body);
+    },
+  );
+}
+
 export function viewerRoutes(
   app: FastifyInstance,
   store: ProjectStore,
@@ -75,18 +99,7 @@ export function viewerRoutes(
       },
     );
   }
-  app.get<{ Params: { project: string; revision: string } }>(
-    '/api/v1/projects/:project/revisions/:revision',
-    async (request, reply) => {
-      const { project, revision } = request.params;
-      if (!projectPathPattern.test(project) || !revisionIdPattern.test(revision))
-        return reply.code(400).send(error('invalid_request', 'Need a project id and a revision id or latest.'));
-      const opened = await openRevision(store, blobs, project, revision);
-      if (!opened.ok)
-        return reply.code(opened.failure.status).send(error(opened.failure.error, opened.failure.message));
-      return reply.send(opened.value);
-    },
-  );
+  revisionRoute(app, store, blobs);
 
   app.get<{ Params: { sha256: string } }>('/api/v1/blobs/:sha256', async (request, reply) => {
     const { sha256 } = request.params;

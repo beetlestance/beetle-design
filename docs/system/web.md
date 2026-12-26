@@ -34,8 +34,11 @@ neither.
 - Uploads not yet published float at the bottom right of Home, and this page's own upload on every
   page (`home/upload/UploadPanel.tsx`,
   state in `Uploads.tsx` above the routes): open with bytes and files sent, checking with images
-  checked, polled every 2 s; refused with **Remove** and **Details** at `/uploads/{id}`. This
+  checked; refused with **Remove** and **Details** at `/uploads/{id}`. This
   browser's own upload can be cancelled while it is read or sent, and tried again when it failed.
+- The list (`useActivity.ts`) is read when a page opens, on coming to Home and on return to the
+  window. It is asked again every 2 s only on Home while an upload is open or checking, or while
+  this tab's own upload runs. On Home, once none has moved for 3 minutes, every 60 s.
 - One row of title, search, chips and **Add project**, then a grid of cards: four in a row, two under 1240 px. Examples (ids starting with `_`) are cards marked **Example**.
 - Home asks for [project summaries](api.md) with `?summary=home`. The response includes review
   counts, the current design version, label and date or a screenshot thumbnail URL. Each design
@@ -266,7 +269,8 @@ stacks) and upright tablet (below 1000 px: the bottom bar wraps). The limits are
   kind), review state, skins, viewports, screens and **Changed since** (not shown with one
   revision), all in the link. The chosen surround fills the window behind the bars and the panel.
   The toolbar, a floating bar, has Fit and steps (pinch steps too), Crop or Whole, magnifier (`z`), more viewports
-  (`more=1`), surround and the bundle counts, which take a second row below 1240 px. Below
+  (`more=1`), surround and the bundle counts, which take a second row where the first is full.
+  The bar is as tall as its rows and the grid starts right under it. Below
   1240 px the grid is stacked: each
   case's name and marks stand on their own lines above its pictures, each skin takes a line
   of its own, and Fit fills the width at 130 px high, so nothing

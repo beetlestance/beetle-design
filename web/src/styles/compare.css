@@ -345,37 +345,10 @@ button.cmp-region-n:hover {
 .cmp-legend .dim {
   color: var(--mute);
 }
-.mx.has-changes .mx-tools {
-  height: 76px;
-  flex-wrap: wrap;
-  align-content: center;
-  row-gap: var(--space-6);
-}
-.mx.has-changes .mx-tools .mx-counts {
-  flex-wrap: wrap;
-  row-gap: var(--space-6);
-  overflow: visible;
-}
-.mx.has-changes .mx-grid,
-.mx.has-changes .mx-empty {
-  top: 76px;
-}
-/* Below a wide window the counts take a second row. */
+/* Below a wide window the counts stand closer. */
 @container screen (width < 1240px) {
-  .mx .mx-tools {
-    height: 92px;
-    flex-wrap: wrap;
-    align-content: center;
-    row-gap: var(--space-6);
-  }
   .mx .mx-tools .mx-counts {
-    flex-wrap: wrap;
     gap: var(--space-4) var(--space-12);
-    overflow: visible;
-  }
-  .mx .mx-grid,
-  .mx .mx-empty {
-    top: 92px;
   }
 }
 .cmp-count {
