@@ -4,7 +4,7 @@
 
 /** Raised by hand when what counts as drawn the same changes (web/frame/seen.ts): every kept
     comparison is then made again. */
-export const COMPARE_RUN = 1;
+export const COMPARE_RUN = 2;
 
 /** One drawing of a screen in two versions; `before` and `after` are the installation's hashes of
     what the screen is made of in each. */
