@@ -62,10 +62,10 @@ A comment can be pinned to a point without a mouse:
    screenshot pixels.
 3. The arrow keys move it 10 pixels; with `Shift` held, 1. It stops at the image's edges, and
    a screen reader hears the new place after each move.
-4. `Enter` places the pin and returns to the text, which now says where the comment is pinned.
+4. `Enter` places the pin and returns to the text.
    `Escape` goes back to the comment box without a pin.
 
-The placed pin is the same as one placed by a click: **Remove pin** takes it off. Pins are placed
+The placed pin is the same as one placed by a click. **Cancel** drops the comment and its pin. Pins are placed
 in the **Beside** and **Alone** comparisons, at any zoom; in Swipe, Difference and Both skins the comment
 box says so. While the point has focus, the arrow keys move it instead of changing case.
 

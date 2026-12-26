@@ -105,17 +105,15 @@ function RightPanel(props: PanelProps) {
 /** What opens over and beside the screenshot: the right panel, the comment popover, the approval
     check, and the save results. */
 export function ReviewOverlays(props: PanelProps) {
-  const { model, work, links } = props;
+  const { work, links } = props;
   return (
     <>
       <RightPanel {...props} />
       {work.composer && (
         <Composer
           key={work.composer.shot}
-          shot={model.shotById(work.composer.shot)}
           pin={work.composer.pin}
           saving={work.saver.saving}
-          onClearPin={() => work.setPin(undefined)}
           placing={work.placing.point !== undefined}
           canPlace={work.placing.canPlace}
           onPlace={work.placing.start}

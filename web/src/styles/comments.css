@@ -344,9 +344,39 @@
 .composer-foot {
   justify-content: flex-end;
 }
-.composer-hint {
-  margin: 0;
+/* What a design's comment is on: a field that opens the menu of elements. */
+.dz-on {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  width: 100%;
+  height: 32px;
+  padding: 0 var(--space-8);
+  border: 0;
+  border-radius: var(--r-sm);
+  background: var(--float);
+  box-shadow: var(--edge-field);
+  color: var(--ink);
+  font: var(--weight-regular) var(--font-size-13)/1.4 var(--sans);
+  text-align: left;
+  cursor: pointer;
+}
+.dz-on:hover,
+.dz-on[aria-expanded='true'] {
+  background: var(--hover);
+}
+.dz-on > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dz-on-id {
+  flex: 1;
+  color: var(--body);
   font-size: var(--font-size-12);
+}
+.dz-on svg {
+  flex: none;
 }
 kbd {
   padding: 1px 5px;

@@ -9,7 +9,7 @@ import { startPoint } from './pinPlace.js';
 export function usePinPlacing(
   composer: { shot: string; pin: Pin | undefined } | undefined,
   shot: Shot | undefined,
-  setPin: (pin: Pin | undefined) => void,
+  setPin: (pin: Pin) => void,
 ) {
   const [point, setPoint] = useState<{ shot: string; at: Pin }>();
   const [targets, setTargets] = useState(0);

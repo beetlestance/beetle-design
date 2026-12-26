@@ -5,6 +5,9 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
 
 ## Unreleased
 
+- The comment box is shorter. On a design, one field names the element with its id beside it, and opens the
+  list to choose another. On a screenshot, the pin alone shows the place: its position and
+  **Remove pin** are gone.
 - A screen can have 100 states (it was 50).
 - The screens panel has **Changed** between All and Needs you: the screens and states that look
   different from the named version before, found by drawing both and kept, so it is done once. On the
