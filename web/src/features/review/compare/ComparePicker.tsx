@@ -29,8 +29,8 @@ export function useCompareEntries(project: string, model: ReviewModel): MenuEntr
   const pick = (id: string | undefined) => () => link.setBefore(id, model.revision.id);
   const entries: MenuEntry[] = earlier.earlier.map((r, i) => ({
     id: r.id,
-    name: name(r.id, r.label),
-    status: i === 0 ? 'previous' : day.format(new Date(r.createdAt)),
+    name: i === 0 ? `${name(r.id, r.label)} · previous` : name(r.id, r.label),
+    status: day.format(new Date(r.createdAt)),
     hint: when.format(new Date(r.createdAt)),
     checked: r.id === link.before,
     onPick: pick(r.id),

@@ -67,6 +67,9 @@ export function GonePanel(props: PanelProps) {
           <p>{resolved.length ? 'No open comments.' : 'Nothing left here.'}</p>
         </Message>
       )}
+      {list.length > 0 && (
+        <p className="pn-where">{`${list.length} ${list.length === 1 ? 'comment' : 'comments'} on screens that are gone`}</p>
+      )}
       <Comments {...props} list={list} />
       <ResolvedFold ids={resolved.map(({ comment }) => comment.id)} selected={links.target}>
         <Comments {...props} list={resolved} />

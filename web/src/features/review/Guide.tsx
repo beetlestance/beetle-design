@@ -19,13 +19,13 @@ export const STEPS: Step[] = [
   {
     part: 'path',
     title: 'Where you are',
-    text: 'Home, the project, its version and the screen on view. The side panel lists every screen and its states, and sets the theme.',
+    text: 'Home, the project, its version and the screen. The side panel lists every screen.',
     keys: [],
   },
   {
     part: 'tabs',
     title: 'What you are looking at',
-    text: 'Review shows one case at a time. Matrix and Checks show the whole project. Help, the ? button, also has the keyboard shortcuts and Show labels.',
+    text: 'Implementation shows screenshots of what was built; Design shows the live page.',
     keys: [
       ['1–3', 'switch screens'],
       ['?', 'this guide'],
@@ -34,7 +34,7 @@ export const STEPS: Step[] = [
   {
     part: 'loop',
     title: 'What to do next',
-    text: 'Comments and findings. Previous and next are at the foot of the side panel, Approve at the foot of the comments panel. A comment requests changes; Approve asks first when comments are open.',
+    text: 'Press the screenshot to comment. Approve it, or move on to the next.',
     keys: [
       ['j k', 'next, previous'],
       ['l', 'all or needs you'],
@@ -46,7 +46,7 @@ export const STEPS: Step[] = [
   {
     part: 'stage',
     title: 'The screenshot',
-    text: 'Click it to pin a comment to that spot. Nothing around it tints or resizes it, this guide included.',
+    text: 'Pins are comments. Boxes are findings.',
     keys: [
       ['c', 'comment'],
       ['f', 'focus mode'],
@@ -55,7 +55,7 @@ export const STEPS: Step[] = [
   {
     part: 'dock',
     title: 'How you see it',
-    text: 'Viewport, size, the surround and comparison. Pinch the screenshot, or scroll with Ctrl or ⌘ held, to zoom it. Unpin the bar to let it hide.',
+    text: 'Size, zoom and theme change what you see, not the review.',
     keys: [
       ['s v', 'theme, viewport'],
       ['b', 'comparison'],

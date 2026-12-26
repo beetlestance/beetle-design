@@ -331,7 +331,8 @@ function StageDock({ state, removed, awake }: { state: ScreenState; removed: boo
       onWake={state.wake}
       onPrefs={setPrefs}
       onShot={sel.pickShot}
-      onFocus={() => layers.setFocus(true)}
+      onFocus={() => layers.setFocus((on) => !on)}
+      focused={layers.focus}
       zoom={state.zoom.zoom}
       scale={state.zoom.shown}
       onPanel={layers.toggleSide}
@@ -370,6 +371,7 @@ function Main({ screen, awake }: { screen: Screen; awake: boolean }) {
             work={work}
             links={links}
             item={removed ? undefined : sel.item}
+            absent={Boolean(sel.absent)}
             title={title}
             shot={sel.shot}
             panel={layers.panel}

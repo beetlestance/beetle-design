@@ -8,6 +8,7 @@ import { drawingOf, type Design } from '../../design/model.js';
 import type { Picture } from '../model.js';
 import type { DesignSide } from './useAgainst.js';
 import type { AgainstMode } from './useWithDesign.js';
+import { Message } from '../../../components/Message.js';
 
 export interface Drawn {
   design: Design;
@@ -27,7 +28,12 @@ const sizeOf = ({ width, height, scale }: Drawn) => ({ width: width * scale, hei
 function Page({ drawn, inert = false }: { drawn: Drawn; inert?: boolean }) {
   const { design, side, width, height, scale } = drawn;
   const [result, setResult] = useState<FrameResult>();
-  if (!side.look) return <p className="sd-none">{side.reason}</p>;
+  if (!side.look)
+    return (
+      <Message small title="Nothing to compare with here">
+        <p>{side.reason}</p>
+      </Message>
+    );
   const drawing = drawingOf(design, side.look);
   const failed = !drawing.ok ? drawing.reason : result && !result.ok ? result.reason : undefined;
   return (
