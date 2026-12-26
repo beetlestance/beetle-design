@@ -3,7 +3,7 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
-## Unreleased
+## 0.62.0
 
 - Saving a design no longer holds up every other request: the whole-design check is far quicker (about
   0.14 s instead of 1.2 s for a design of 360 files) and lets other requests be answered while it runs.
