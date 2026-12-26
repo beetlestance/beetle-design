@@ -148,6 +148,17 @@ a.btn {
   white-space: nowrap;
   cursor: pointer;
 }
+/* All three stay on one line of the screens panel. */
+.dz-chips .dz-chip {
+  padding: 0 var(--space-6);
+}
+
+.dz-chip-count {
+  display: inline-block;
+  min-width: 2ch;
+  font-variant-numeric: tabular-nums;
+}
+
 .dz-chip:hover,
 .mx .chip:hover {
   background: var(--hover);

@@ -29,8 +29,11 @@ import { describeProblem, type DesignProblem } from '../domain/design.js';
 import { peopleOf, type Directory } from '../domain/people.js';
 import type { Actor } from '../domain/review.js';
 import { fail, type Outcome } from '../domain/upload.js';
+import type { DesignVersion } from '../ports/design-store.js';
 import type { DesignReviewStore, Removing } from '../ports/design-review-store.js';
+import type { ResultStore } from '../ports/result-store.js';
 import { boundedCache } from './bounded-cache.js';
+import { lapsedApprovals } from './carried-approvals.js';
 import {
   directionClosed,
   findDirection,
@@ -43,6 +46,7 @@ import { partsOf, type Parts } from '../domain/handoff-parts.js';
 
 export interface DesignReviewDeps extends WorkspaceDeps {
   designReviews: DesignReviewStore;
+  results: ResultStore;
   directory: (actors: Iterable<string>) => Promise<Directory>;
 }
 
@@ -98,20 +102,40 @@ async function atHead(
   deps: DesignReviewDeps,
   at: Place,
   review: Pick<DesignReviewResponse, 'comments' | 'decisions'>,
-): Promise<Outcome<Pick<DesignReviewResponse, 'statuses' | 'gone'>>> {
+): Promise<Outcome<Pick<DesignReviewResponse, 'statuses' | 'gone' | 'lapsed'> & { screens: Set<string> }>> {
   const read = await readFiles(deps, at, 'head');
   if (!read.ok) return read;
   const { files } = read.value;
   const texts = new Map(files.map((f) => [f.path, f.text]));
-  const screens = new Set(
-    Object.keys((JSON.parse(texts.get('states.json') ?? '{}') as { screens?: object }).screens ?? {}),
-  );
+  const screens = screensIn(texts);
   const places = { elements: idsIn(files), drawn: addressesIn(texts) };
   const gone = review.comments.flatMap((c) => {
     const missing = missingIn(screens, places, c);
     return missing ? [{ comment: c.id, missing }] : [];
   });
-  return { ok: true, value: { statuses: screenStatuses(screens, review.comments, review.decisions), gone } };
+  return { ok: true, value: { screens, gone, ...(await standing(deps, at, review, read.value.version)) } };
+}
+
+const screensIn = (files: ReadonlyMap<string, string>) =>
+  new Set(Object.keys((JSON.parse(files.get('states.json') ?? '{}') as { screens?: object }).screens ?? {}));
+
+/** Each screen's status at a version: an approval that does not carry there counts for nothing. */
+async function standing(
+  deps: DesignReviewDeps,
+  at: Place,
+  review: Pick<DesignReviewResponse, 'comments' | 'decisions'>,
+  version: DesignVersion,
+): Promise<Pick<DesignReviewResponse, 'statuses' | 'lapsed'>> {
+  const read = await readFiles(deps, at, version.id);
+  const screens = read.ok ? screensIn(new Map(read.value.files.map((f) => [f.path, f.text]))) : new Set<string>();
+  // A direction takes no decision.
+  const decisions = at.direction === undefined ? review.decisions : [];
+  const { lapsed } = await lapsedApprovals(deps, at.project, version, decisions);
+  const holding = review.decisions.filter((d) => !lapsed.has(d.screen));
+  return {
+    statuses: screenStatuses(screens, review.comments, holding),
+    lapsed: [...lapsed].filter((id) => screens.has(id)).sort(),
+  };
 }
 
 /** The comments, decisions and sorted breaks of the design, or a direction's comments, optionally one
@@ -119,13 +143,16 @@ async function atHead(
 export async function readDesignReview(
   deps: DesignReviewDeps,
   at: Place,
-  { screen, you }: { screen: string | undefined; you: string },
+  { screen, you, version }: { screen: string | undefined; you: string; version?: string | undefined },
 ): Promise<Outcome<DesignReviewResponse>> {
   const gone = await absent(deps, at);
   if (gone) return gone;
   const review = await deps.designReviews.read(at.project, at.direction);
   const head = await atHead(deps, at, review);
   if (!head.ok) return head;
+  // An older version is asked for by the page that shows it: approvals stand as they do there.
+  const older = version === undefined ? undefined : await readFiles(deps, at, version);
+  const stands = older?.ok ? await standing(deps, at, review, older.value.version) : head.value;
   const here = <T extends { screen: string }>(list: T[]) =>
     screen === undefined ? list : list.filter((x) => x.screen === screen);
   const comments = screen === undefined ? review.comments : review.comments.filter((c) => onScreen(c, screen));
@@ -135,9 +162,10 @@ export async function readDesignReview(
   const actors = reviewActors(comments, decisions, sorted);
   const people = peopleOf(actors, await deps.directory(actors));
   const statuses = Object.fromEntries(
-    Object.entries(head.value.statuses).filter(([id]) => screen === undefined || id === screen),
+    Object.entries(stands.statuses).filter(([id]) => screen === undefined || id === screen),
   );
-  const value = { comments, decisions, sorted, statuses, people, you };
+  const lapsed = stands.lapsed.filter((id) => screen === undefined || id === screen);
+  const value = { comments, decisions, sorted, statuses, lapsed, people, you };
   return { ok: true, value: { ...value, gone: head.value.gone.filter((g) => shown.has(g.comment)) } };
 }
 

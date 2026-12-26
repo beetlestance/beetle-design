@@ -3,7 +3,8 @@
    checked, and the frame starts again. */
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type RefObject } from 'react';
 import { parseFromFrame, type FromFrame, type ToFrame } from '../../../frame/protocol.js';
-import { record, resultOf, useResults, type CheckJob } from './checkStore.js';
+import { known, record, resultOf, useResults, type CheckJob } from './checkStore.js';
+import { useKeptChanges } from './results.js';
 import { FRAMES } from './frames.js';
 import { drawingOf, type Design } from './model.js';
 import { sharing } from './sharing.js';
@@ -47,7 +48,9 @@ function CheckFrame({ design, jobs, onLost }: FrameProps) {
   const results = useResults(design.versionId);
   // A tab in the background lays out late and slowly: it waits until it is looked at.
   const visible = useSyncExternalStore(onVisible, () => document.visibilityState === 'visible');
-  const waiting = visible ? jobs.filter((j) => !resultOf(results, j)) : [];
+  // What may have been found before is not checked until it is known not to have been.
+  useKeptChanges();
+  const waiting = visible ? jobs.filter((j) => !resultOf(results, j) && known(design, j)) : [];
   const job = waiting[0];
   const drawing = useMemo(() => job && drawingOf(design, job), [design, job]);
   /** What was asked of the frame last: only its answer counts, and for this job. */
@@ -137,8 +140,9 @@ function useLinger(on: boolean, ms: number) {
 export function CheckRunner({ design, jobs }: { design: Design; jobs: CheckJob[] }) {
   const [lives, setLives] = useState<number[]>(() => Array.from({ length: workers() }, () => 0));
   const results = useResults(design.versionId);
+  useKeptChanges();
   const open = useLinger(
-    jobs.some((job) => !resultOf(results, job)),
+    jobs.some((job) => !resultOf(results, job) && known(design, job)),
     IDLE_MS,
   );
   if (!open || jobs.length === 0) return null;

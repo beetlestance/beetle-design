@@ -48,7 +48,7 @@ React Router 7, TanStack Query 5, Geist from `@fontsource-variable/geist`. No No
   `ProblemList.tsx`, `Detail.tsx`, `problems.ts`; its data from designs (`DesignChecksScreen.tsx`,
   `checkProblems.ts`, `breakUi/breakProblems.ts`, `showProblem.tsx`, `LivePicture.tsx`) and from
   screenshots (`review/lists/`: `ChecksScreen.tsx`, `problems.ts`, `showShot.tsx`, `ShotPicture.tsx`);
-  Remembered results: `stamp.ts` (what a result came from), `styles.ts`, `remembered.ts`;
+  Kept results: `results.ts`, `stamp.ts` (what a result came from), `styles.ts`, `remembered.ts`;
   Content meant to break a screen: `breaking/` (pure: `catalog.ts` and `values.ts` say what a
   field is given, `sets.ts` and `rounds.ts` make whole fixtures, `limits.ts` names what has no limit, `screen.ts` and `bound.ts` say
   what a screen shows; `store.ts` the run as the screens see it, `run.ts` one screen's run in

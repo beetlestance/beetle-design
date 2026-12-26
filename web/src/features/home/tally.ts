@@ -10,6 +10,8 @@ export interface Tally {
   changes: number;
   fixed: number;
   none: number;
+  /** Approved earlier and not yet compared with the newest version: not counted in `none`. */
+  comparing: number;
   openComments: number;
   fixedComments: number;
 }
@@ -20,9 +22,10 @@ export function tallyOf({ design, latest }: Project): Tally | undefined {
   if (!counts) return undefined;
   const total = design ? design.screens : (latest?.summary.cases ?? 0);
   const { approved, changes, fixed, openComments, fixedComments } = counts;
-  const none = Math.max(0, total - approved - changes - fixed);
+  const comparing = design?.comparing ?? 0;
+  const none = Math.max(0, total - approved - changes - fixed - comparing);
   const unit = design ? 'screen' : 'state';
-  return { unit, total, approved, changes, fixed, none, openComments, fixedComments };
+  return { unit, total, approved, changes, fixed, none, comparing, openComments, fixedComments };
 }
 
 export const counted = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString()} ${n === 1 ? one : many}`;
@@ -42,6 +45,7 @@ function rest(t: Tally): string[] {
   const parts: string[] = [];
   if (t.none > 0 && !(t.none === t.total && t.openComments === 0))
     parts.push(`${t.none.toLocaleString()} of ${t.total.toLocaleString()} not decided`);
+  if (t.comparing > 0) parts.push(`${counted(t.comparing, 'approval')} not compared yet`);
   if (t.openComments > 0) parts.push(counted(t.openComments, 'open comment'));
   if (t.fixedComments > 0) parts.push(`${counted(t.fixedComments, 'fixed comment')} to check`);
   return parts;
@@ -58,7 +62,8 @@ export function statusLine(t: Tally | undefined, broken: number): string {
 const filterTests = {
   all: () => true,
   // Waiting for a person: a fix to check, or something not decided. An example waits for nobody.
-  needs: (p: Project, t?: Tally) => !isExample(p) && !!t && (t.fixed > 0 || t.fixedComments > 0 || t.none > 0),
+  needs: (p: Project, t?: Tally) =>
+    !isExample(p) && !!t && (t.fixed > 0 || t.fixedComments > 0 || t.none > 0 || t.comparing > 0),
   changes: (p: Project, t?: Tally) => !isExample(p) && !!t && t.changes > 0,
   approved: (p: Project, t?: Tally) => !isExample(p) && !!t && isApproved(t),
   examples: (p: Project) => isExample(p),

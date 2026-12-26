@@ -1,9 +1,11 @@
 /* Review's side panel: the shared screens tree with the theme of the screenshot, each state's mark
    and open comments, and under Needs you the states that wait, each with why. */
 import { ChoiceOff, ListChoice } from '../../components/PanelChoice.js';
-import { ScreenTree, type TreeScreen, type TreeState } from '../../components/ScreenTree.js';
+import { ScreenTree, type Since, type TreeScreen, type TreeState } from '../../components/ScreenTree.js';
 import type { Steps } from '../../components/StateSteps.js';
 import type { Group, Unit } from '../sides/pairing.js';
+import { useComparison, useEarlier } from './compare/data.js';
+import { useRevisionName } from './revisions.js';
 import { STATUS_LABEL, type CaseReview, type Status } from './reviewState.js';
 import { Message } from '../../components/Message.js';
 
@@ -18,6 +20,8 @@ interface RowsProps {
   current: string | undefined;
   reviewOf: (caseId: string) => CaseReview;
   onPick: (unit: Unit) => void;
+  /** Cases whose screenshots differ from the revision before. */
+  changed?: ReadonlySet<string> | undefined;
 }
 
 const statusOfUnit = (reviewOf: RowsProps['reviewOf'], unit: Unit): Status =>
@@ -41,10 +45,12 @@ const stateOf = (props: RowsProps, unit: Unit): TreeState => ({
   mark: statusOfUnit(props.reviewOf, unit),
   count: openOf(props.reviewOf, [unit]),
   note: unit.item ? undefined : 'not implemented',
+  changed: unit.item && props.changed?.has(unit.item.id),
   onPick: () => props.onPick(unit),
 });
 
 function screenOf(props: RowsProps, group: Group): TreeScreen {
+  const states = group.units.map((unit) => stateOf(props, unit));
   const open = group.units.some((u) => u.key === props.current);
   const [first] = group.units;
   return {
@@ -54,7 +60,8 @@ function screenOf(props: RowsProps, group: Group): TreeScreen {
     mark: screenStatus(props.reviewOf, group.units),
     count: openOf(props.reviewOf, group.units),
     onPick: () => !open && first && props.onPick(first),
-    states: group.units.map((unit) => stateOf(props, unit)),
+    changed: states.some((s) => s.changed),
+    states,
   };
 }
 
@@ -119,7 +126,9 @@ function Foot(props: Pick<PanelProps, 'gone' | 'goneOpen' | 'onGone' | 'onExport
   );
 }
 
-interface PanelProps extends RowsProps {
+interface PanelProps extends Omit<RowsProps, 'changed'> {
+  /** The revision on view, for Changed. */
+  at: { project: string; revision: string };
   theme: PanelTheme;
   needs: boolean;
   onNeeds: (needs: boolean) => void;
@@ -131,13 +140,22 @@ interface PanelProps extends RowsProps {
   steps: Steps;
 }
 
+/** The cases that differ from the revision before, by the installation's comparison; nothing when
+    there is no revision before or it cannot be compared. */
+function useSince({ project, revision }: PanelProps['at']) {
+  const { previous } = useEarlier(project, revision);
+  const name = useRevisionName(project);
+  const compared = useComparison(project, previous?.id, revision);
+  if (!previous || compared.isError) return { since: undefined, changed: undefined };
+  const since: Since = { label: name(previous.id), settling: compared.isPending };
+  return { since, changed: compared.data?.changedCases };
+}
+
 /** The shared screens tree with the screenshots' theme, marks and queue. */
 export function ScreenPanel(props: PanelProps) {
   const { theme, needs, onNeeds, gone = 0 } = props;
-  const rows: RowsProps = {
-    ...props,
-    onPick: props.onPick,
-  };
+  const { since, changed } = useSince(props.at);
+  const rows: RowsProps = { ...props, changed };
   return (
     <ScreenTree
       screens={props.groups.map((group) => screenOf(rows, group))}
@@ -156,6 +174,7 @@ export function ScreenPanel(props: PanelProps) {
         </>
       }
       needs={waitingIn(rows).length + gone}
+      since={since}
       only={needs}
       onOnly={onNeeds}
       queue={<Waiting {...rows} />}

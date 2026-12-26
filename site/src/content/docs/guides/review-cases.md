@@ -140,7 +140,8 @@ In a design, **Review** draws one screen live. The left panel picks the theme, t
 bottom picks the size, and at its end says what a press on the page does: **Comment**, **Inspect** or
 **Play**.
 
-- **Comment:** press an element on the page, or press `c` and choose one from the list. The pin
+- **Comment:** press an element on the page, or press `c`. The box names the element with its
+  id; open that field to choose another. The pin
   follows the element through themes and sizes. An agent marks it fixed with a note; you then
   **Resolve** or **Reopen** it. A comment says what it is on in words, such as "On the Mark done
   button"; hover over it for the element's id, and press it to copy the id.

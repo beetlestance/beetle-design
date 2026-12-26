@@ -1,32 +1,19 @@
 /* A name for everything a screen's results come from: its page and the components on it, its states,
    the content it shows and that content's schema, the tokens, the styles that can apply, the sizes,
-   Beetle Design's own checks and the browser. The same name, the same results, in any version. */
+   Beetle Design's own checks and RUN. The same name, the same results, in any version and any
+   browser. */
 import { contentFields, readPath } from '@beetle-design/contracts';
-import { thisBrowser } from '../../app/browser.js';
+import { hashOf } from '../../../frame/hash.js';
 import { FRAMES } from './frames.js';
 import { parseMarkup } from './markup.js';
 import type { Design, ScreenDef } from './model.js';
 import { readPage, templateOf } from './page.js';
 import { stylesFor } from './styles.js';
 
-/** Raised when what a run makes of a page changes. The check page's own changes are in its name. */
-const RUN = 4;
-
-/** A 53-bit hash (cyrb53), twice, as 26 hexadecimal digits. */
-function hashOf(text: string): string {
-  const once = (seed: number) => {
-    let [a, b] = [0xdeadbeef ^ seed, 0x41c6ce57 ^ seed];
-    for (let i = 0; i < text.length; i += 1) {
-      const code = text.charCodeAt(i);
-      a = Math.imul(a ^ code, 2654435761);
-      b = Math.imul(b ^ code, 1597334677);
-    }
-    a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909);
-    b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909);
-    return (4294967296 * (2097151 & b) + (a >>> 0)).toString(16).padStart(14, '0');
-  };
-  return once(1) + once(2);
-}
+/** Raised by hand when what a run makes of a page changes outside the check page, whose own changes
+    are in the name (docs/system/web.md#kept-results): kept results are found again. A browser's
+    update does not raise it. */
+const RUN = 5;
 
 function partsOf(design: Design, screen: ScreenDef, profile: string): unknown[] {
   const html = design.html[screen.id] ?? '';
@@ -40,7 +27,7 @@ function partsOf(design: Design, screen: ScreenDef, profile: string): unknown[] 
       ...{ copy, countOf, demo },
     }));
   return [
-    [RUN, FRAMES.check, thisBrowser],
+    [RUN, FRAMES.check],
     [design.file.viewports.map((v) => [v.width, v.height]), design.file.rtl === true, design.file.skins],
     [screen.id, screen.states, profile],
     page.markup,

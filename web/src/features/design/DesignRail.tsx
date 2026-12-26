@@ -7,6 +7,7 @@ import { ListChoice } from '../../components/PanelChoice.js';
 import { countWaiting, ScreenTree, type TreeScreen, type TreeState } from '../../components/ScreenTree.js';
 import type { Steps } from '../../components/StateSteps.js';
 import { useDirections } from '../directions/data.js';
+import { useChangedHere } from './changed/context.js';
 import { changing, variantsSaid } from '../directions/model.js';
 import { useSides } from '../sides/context.js';
 import type { Group } from '../sides/pairing.js';
@@ -53,11 +54,14 @@ export function Selects({ workspace }: Pick<RailProps, 'workspace'>) {
 }
 
 /** The rows of the tree: the design's screens, then those only the implementation has. */
-function useRows(props: RailProps, standings: ReturnType<typeof standingsOf>) {
+function useRows(props: RailProps, standings: ReturnType<typeof standingsOf>, unheld: string[]) {
   const { workspace, screen, current, onPick } = props;
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const sides = useSides();
+  const { since, approvals } = useChangedHere();
+  // An approval that may yet carry is not asked for again: only one that was found not to.
+  const lapsed = new Set(unheld.filter((id) => ['differs', 'unread'].includes(approvals.get(id) ?? 'differs')));
   // Which screens have variants changes seldom.
   const variants = useDirections(workspace.project, { every: 10_000 }).data?.directions ?? [];
   const go = (id: string, change: Record<string, string>) => {
@@ -77,13 +81,17 @@ function useRows(props: RailProps, standings: ReturnType<typeof standingsOf>) {
   const state = (at: ScreenDef, s: StateDef): TreeState => {
     const failed = fails(at, s);
     const { status, open } = standings.state(at.id, s.id, failed);
+    const changed = since?.screens.get(at.id)?.has(s.id);
     return {
       key: s.id,
       title: stateName(s.id),
-      current: s.id === current,
+      current: at.id === screen && s.id === current,
       mark: status,
       count: open,
-      note: failed ? 'fails' : undefined,
+      note: failed ? 'fails' : since?.unread.has(`${at.id}/${s.id}`) ? 'not compared' : undefined,
+      unread: since?.unread.has(`${at.id}/${s.id}`),
+      changed,
+      again: lapsed.has(at.id) && changed,
       onPick: () => {
         if (at.id !== screen || !onPick) return go(at.id, { state: s.id });
         onPick(s);
@@ -100,7 +108,8 @@ function useRows(props: RailProps, standings: ReturnType<typeof standingsOf>) {
       open: at.id === screen,
       mark: whole.status,
       count: whole.open,
-      needs: needsYou(whole),
+      needs: needsYou(whole) || lapsed.has(at.id),
+      changed: since?.screens.has(at.id),
       onPick: () => go(at.id, {}),
       states: [...at.states.map((s) => state(at, s)), ...extra(sides.pairing?.groups.find((g) => g.id === at.id))],
     };
@@ -134,14 +143,16 @@ export function GoneLine(props: { count: number; open: boolean; onOpen: () => vo
 export function DesignRail(props: RailProps) {
   const { workspace, goneOpen = false, onGone } = props;
   const review = useDesignReview(workspace.project).data;
+  const { since } = useChangedHere();
   const standings = standingsOf(workspace.design, review);
-  const rows = useRows(props, standings);
+  const rows = useRows(props, standings, review?.lapsed ?? []);
   const gone = standings.gone.length;
   return (
     <ScreenTree
       screens={rows}
       selects={<Selects {...props} />}
       needs={countWaiting(rows) + gone}
+      since={since && { ...since, unread: since.unread.size > 0 }}
       foot={gone > 0 && onGone && <GoneLine count={gone} open={goneOpen} onOpen={onGone} />}
       steps={props.steps}
     />

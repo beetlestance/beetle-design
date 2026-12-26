@@ -37,7 +37,9 @@ export function useDirectionFiles(project: string, id: string, head: string | un
       const path = `${pathOf(project)}/versions/${head}/files?direction=${encodeURIComponent(id)}`;
       const answer = await getJson(path, checkDesignFilesResponse);
       // The id says whose they are, where the files of the one asked for before are still held.
-      return { id, version: answer.version, parsed: parseDesign(answer) };
+      const parsed = parseDesign(answer);
+      if (parsed.ok) parsed.design.project = project;
+      return { id, version: answer.version, parsed };
     },
     enabled: head !== undefined,
     staleTime: Infinity,

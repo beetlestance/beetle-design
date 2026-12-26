@@ -1,10 +1,11 @@
 /* What to check and what was found. A job is one combination drawn in the check frame; its result
-   is kept in this browser under the stamp of what it came from, so a later version whose screen is
-   the same has it too. Nothing is sent to the server. */
+   is kept (results.ts) under the stamp of what it came from, so a later version whose screen is the
+   same has it too. */
 import { useSyncExternalStore } from 'react';
 import type { FrameFinding } from '../../../frame/protocol.js';
 import type { Design, ScreenDef, StateDef } from './model.js';
-import { shelfOf } from './remembered.js';
+import { thisBrowser } from '../../app/browser.js';
+import { askFor, isKnown, keep as keepResult, keptUnder } from './results.js';
 import { stampOf } from './stamp.js';
 import { comboKey, type Coverage } from './useCoverage.js';
 
@@ -31,6 +32,8 @@ export interface CheckResult {
   findings: FrameFinding[];
   /** Findings over the limit of one page, the least severe. */
   dropped: number;
+  /** The browser that found it; left out, this one. */
+  browser?: string;
 }
 
 export type Results = ReadonlyMap<string, CheckResult>;
@@ -66,13 +69,8 @@ const none: Results = new Map();
 const store = new Map<string, Results>();
 const listeners = new Set<() => void>();
 
-const isResult = (v: unknown): v is CheckResult =>
-  typeof v === 'object' && v !== null && Array.isArray(Reflect.get(v, 'findings'));
-
-const shelf = shelfOf('beetle-design.checks.1', isResult, 2000);
-
 const nameOf = (design: Design, { screen, state, profile, skin, viewport, colourOnly }: CheckJob) =>
-  [stampOf(design, screen, profile), state.id, skin, viewport.id, colourOnly ? 'colour' : ''].join('|');
+  ['c', stampOf(design, screen, profile), state.id, skin, viewport.id, colourOnly ? 'colour' : ''].join('|');
 
 const subscribe = (changed: () => void) => {
   listeners.add(changed);
@@ -89,22 +87,42 @@ function put(version: string, results: Results) {
   for (const changed of listeners) changed();
 }
 
-/** Takes up what was found before of the jobs not yet answered. Said to no one: whoever asks reads
-    the results straight after. */
+/** Whether it is known what was found before of this job, so that it is checked or not. */
+export const known = (design: Design, job: CheckJob) =>
+  design.project === undefined || isKnown(design.project, nameOf(design, job));
+
+/** Asks for what was found before of the jobs not yet answered, and takes up what has arrived. Said
+    to no one: whoever asks reads the results straight after. */
 export function recall(design: Design, jobs: CheckJob[]) {
   const results = store.get(design.versionId) ?? none;
-  const found = jobs.flatMap((job) => {
-    const result = results.has(job.key) ? undefined : shelf.get(nameOf(design, job));
-    return result ? [[job.key, result] as const] : [];
+  const { project } = design;
+  if (project === undefined) return;
+  const open = jobs.filter((job) => !results.has(job.key));
+  askFor(
+    project,
+    open.map((job) => nameOf(design, job)),
+  );
+  const found = open.flatMap((job) => {
+    const kept = keptUnder(project, nameOf(design, job));
+    if (!kept || !isKnown(project, nameOf(design, job))) return [];
+    return [[job.key, { ...(kept.result as CheckResult), browser: kept.browser }] as const];
   });
   if (found.length > 0) keep(design.versionId, new Map([...results, ...found]));
 }
 
 /** Only what was checked is kept: the rest is tried again. */
 export function record(design: Design, jobs: CheckJob[], result: CheckResult) {
-  if (result.reason === null) for (const job of jobs) shelf.put(nameOf(design, job), result);
+  const { project } = design;
+  if (project !== undefined && result.reason === null)
+    for (const job of jobs) keepResult(project, nameOf(design, job), { browser: thisBrowser, result });
   const before = store.get(design.versionId) ?? none;
   put(design.versionId, new Map([...before, ...jobs.map((job) => [job.key, result] as const)]));
+}
+
+/** "Chrome 142 on macOS and Safari 19 on iOS": the browsers that found these. */
+export function foundIn(results: Iterable<CheckResult | undefined>): string {
+  const browsers = new Set([...results].flatMap((r) => (r ? [r.browser ?? thisBrowser] : [])));
+  return new Intl.ListFormat('en-GB', { type: 'conjunction' }).format(browsers.size ? browsers : [thisBrowser]);
 }
 
 /** Forgets what could not be checked, so it is tried again. */

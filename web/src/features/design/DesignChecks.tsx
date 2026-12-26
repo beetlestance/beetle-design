@@ -3,10 +3,9 @@
 import { ApproveFoot } from '../../components/ApproveFoot.js';
 import { useEffect, useRef, type ReactNode } from 'react';
 import { CHECKS } from '../../../frame/protocol.js';
-import { thisBrowser } from '../../app/browser.js';
 import { plainTip, tip } from '../../components/HoverLabel.js';
 import { PartName } from '../../components/PartName.js';
-import { retry } from './checkStore.js';
+import { foundIn, retry } from './checkStore.js';
 import { elementOf, type Finding } from './findings.js';
 import type { CheckedHere } from './useChecks.js';
 import type { Reviewing } from './useReviewing.js';
@@ -184,7 +183,7 @@ export function DesignChecks(props: {
       {ran && children}
       {checks}
       {!ran && children}
-      {!ran && <p className="pn-where">Checked in {thisBrowser}</p>}
+      {!ran && <p className="pn-where">Checked in {foundIn([checked.result])}</p>}
     </FindingsPanel>
   );
 }

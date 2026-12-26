@@ -133,6 +133,7 @@ export function wire(options: Wiring) {
     designs: stores.designs,
     directions: stores.directions,
     designReviews: stores.designReviews,
+    results: stores.results,
     sides: stores.sides,
     version: options.version,
     previewPage: options.previewPage,

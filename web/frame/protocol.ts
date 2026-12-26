@@ -1,8 +1,9 @@
 /* The messages between the viewer and the design frame, checked on both sides: the frame is an
    opaque-origin sandbox running a design's markup, so neither side trusts the other's shape. */
 import { PART_ANSWERS, PART_COMMANDS, type PartsFromFrame, type PartsToFrame } from './parts-protocol.js';
-import { PLAY_ANSWERS, type Pinched, type PlayFromFrame } from './play-protocol.js';
-export type { Pinched };
+import type { Pinched } from './pinch-protocol.js';
+import { PLAY_ANSWERS, type PlayFromFrame } from './play-protocol.js';
+import { isRecord, isRect, isStringMap, isStringOrNull, isStrings, matches, type Shape } from './shapes.js';
 
 /** Everything the runtime needs to draw one screen in one state. */
 export interface LoadPayload {
@@ -204,6 +205,8 @@ export type ToFrame =
   | { bd: 1; type: 'reveal'; key: number; anchor: Revealed }
   /** How every element is drawn, once the frame is this wide; `look` comes back with the answer. */
   | { bd: 1; type: 'measure'; key: number; width: number; look: string }
+  /** A hash of what a reader gets of the page (seen.ts), once the frame is this wide. */
+  | { bd: 1; type: 'see'; key: number; width: number }
   /** The check page only: check what is drawn, once the frame is this wide. */
   | { bd: 1; type: 'check'; key: number; width: number; colourOnly: boolean }
   /** The check page only: everything Break UI finds on what is drawn. */
@@ -225,6 +228,8 @@ export type FromFrame =
   | { bd: 1; type: 'elements'; key: number; anchors: Anchor[] }
   | { bd: 1; type: 'picked'; key: number; hit: Hit | null }
   | { bd: 1; type: 'measured'; key: number; look: string; elements: Measured[] }
+  /** Null when the page could not be read. */
+  | { bd: 1; type: 'seen'; key: number; hash: string | null }
   /** The page scrolled or was resized: rects asked before are stale. */
   | { bd: 1; type: 'moved'; key: number }
   /** `reason` says why the checks did not finish; `dropped`, how many findings were over the limit. */
@@ -233,16 +238,6 @@ export type FromFrame =
   /** Those asked for that are on the page and were reached in time: ask again for the others. */
   | { bd: 1; type: 'explained'; key: number; reason: string | null; findings: Explained[] }
   | Pinched;
-
-const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
-const isStrings = (v: unknown): v is string[] => Array.isArray(v) && v.every((s) => typeof s === 'string');
-const isStringMap = (v: unknown): v is Record<string, string> =>
-  isRecord(v) && Object.values(v).every((s) => typeof s === 'string');
-const isStringOrNull = (v: unknown) => v === null || typeof v === 'string';
-const isRect = (v: unknown) => isRecord(v) && ['x', 'y', 'w', 'h'].every((k) => Number.isFinite(v[k]));
-
-type Shape = Record<string, (v: unknown) => boolean>;
-const matches = (v: Record<string, unknown>, shape: Shape) => Object.entries(shape).every(([k, is]) => is(v[k]));
 
 const isText = (v: unknown) => typeof v === 'string';
 /** Far past any real pointer or wheel: a number beyond it is not from a hand. */
@@ -341,6 +336,7 @@ const COMMANDS: Record<ToFrame['type'], Shape> = {
   elements: { key: Number.isInteger },
   reveal: { key: Number.isInteger, anchor: isAnchor },
   measure: { key: Number.isInteger, width: Number.isInteger, look: (v) => typeof v === 'string' },
+  see: { key: Number.isInteger, width: Number.isInteger },
   check: { key: Number.isInteger, width: Number.isInteger, colourOnly: (v) => typeof v === 'boolean' },
   look: { key: Number.isInteger, width: Number.isInteger },
   explain: { key: Number.isInteger, width: Number.isInteger, wanted: isListOf(WANTED, WANTED_MAX) },
@@ -375,6 +371,7 @@ const ANSWERS: Record<FromFrame['type'], Shape> = {
     look: (v) => typeof v === 'string',
     elements: (v) => Array.isArray(v) && v.length <= MEASURED_MAX && v.every(isMeasured),
   },
+  seen: { key: Number.isInteger, hash: (v) => v === null || isShort(v) },
   moved: { key: Number.isInteger },
   wheel: { delta: isWithin, mode: (v) => v === 0 || v === 1 || v === 2, x: isWithin, y: isWithin },
   gesture: {

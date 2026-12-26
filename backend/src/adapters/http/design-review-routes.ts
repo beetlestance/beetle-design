@@ -20,10 +20,21 @@ import {
   type DesignReviewDeps,
 } from '../../application/design-review.js';
 import { auditOf } from '../../application/access-deps.js';
+import { differingFrom } from '../../application/carried-approvals.js';
 import { spotOf, type CommentStep } from '../../domain/design-review.js';
 import { noRequestChanges } from '../../domain/review-status.js';
 import type { Actor } from '../../domain/review.js';
-import { answer, bad, design, designScope, invalid, placeOf, projectOf, screenPattern } from './design-http.js';
+import {
+  answer,
+  bad,
+  design,
+  designScope,
+  invalid,
+  placeOf,
+  projectOf,
+  screenPattern,
+  versionPattern,
+} from './design-http.js';
 import { writerOf } from './writer.js';
 import type { DesignSession } from './design-http.js';
 
@@ -70,11 +81,24 @@ function authorRoutes(scope: FastifyInstance, deps: DesignReviewDeps, session: D
   });
 }
 
+/** The screens of a version that may look different from another, for the page to compare. */
+function differsRoute(scope: FastifyInstance, deps: DesignReviewDeps): void {
+  scope.get<{ Params: { project: string; version: string }; Querystring: { against?: string } }>(
+    `${design}/versions/:version/differs`,
+    async (request, reply) => {
+      const { project, version } = request.params;
+      if (!versionPattern.test(version)) return bad(reply, 'Need a version id or head.');
+      const against = request.query.against ?? '';
+      return answer(reply, await differingFrom(deps, project, { version, against }));
+    },
+  );
+}
+
 function commentRoutes(scope: FastifyInstance, deps: DesignReviewDeps, actor: ActorOf): void {
   scope.get(`${design}/review`, async (request, reply) => {
-    const { screen } = request.query as Record<string, string | undefined>;
+    const { screen, version } = request.query as Record<string, string | undefined>;
     if (screen !== undefined && !screenPattern.test(screen)) return bad(reply, 'Need a screen id.');
-    const asked = { screen, you: actor(request).name };
+    const asked = { screen, version, you: actor(request).name };
     return answer(reply, await readDesignReview(deps, placeOf(request), asked));
   });
 
@@ -138,5 +162,6 @@ export function designReviewRoutes(app: FastifyInstance, deps: DesignReviewDeps,
     commentRoutes(scope, deps, actor);
     decisionRoutes(scope, deps, actor);
     sortedRoutes(scope, deps, actor);
+    differsRoute(scope, deps);
   });
 }
