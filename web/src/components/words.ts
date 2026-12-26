@@ -11,7 +11,7 @@ const counted = (n: number, what: string) => `${n} ${what} ${n === 1 ? 'comment'
 /** Where a state stands, over its comments: "Changes requested · 2 open comments". `n` is its open
     comments while changes are asked, its fixed ones once they are to be checked. */
 export function standingSaid(status: 'changes' | 'fixed' | 'undecided', n: number): string {
-  if (status === 'undecided') return 'Not decided';
+  if (status === 'undecided') return 'Not decided yet';
   const label = status === 'changes' ? 'Changes requested' : 'Fixed, check it';
   return n > 0 ? `${label} · ${counted(n, status === 'changes' ? 'open' : 'fixed')}` : label;
 }

@@ -57,6 +57,7 @@ function useComments(workspace: ReadyWorkspace, screen: string, enabled: boolean
     status: review.data?.statuses[screen] ?? 'undecided',
     decision: review.data?.decisions.find((d) => d.screen === screen),
     failed: review.isError && !review.data,
+    reload: () => void review.refetch(),
   };
 }
 
@@ -126,12 +127,18 @@ function useDraft(screen: string, hidden: boolean) {
 
 const NOT_LOADING = 'This state does not load, so it cannot be approved.';
 
-/** Why the screen cannot be approved here: a draft, an older version, or a state that does not
-    load. */
-function whyNot({ answer, version, older, coverage }: ReadyWorkspace, at: Looked): string | undefined {
+/** Why the version on view takes no approval at all: a draft, or an older one. */
+function closedTo({ answer, version, older }: ReadyWorkspace): string | undefined {
   const draft = undecidable(answer.versions, version);
   if (draft) return draft;
-  if (older) return `${versionLabel(answer.versions, version)} is read only.`;
+  return older ? `${versionLabel(answer.versions, version)} is read only.` : undefined;
+}
+
+/** Why the screen cannot be approved here: the version, or a state that does not load. */
+function whyNot(workspace: ReadyWorkspace, at: Looked): string | undefined {
+  const closed = closedTo(workspace);
+  if (closed) return closed;
+  const { coverage } = workspace;
   const drawn = coverage.results.get(comboKey(at.screen.id, at.state.id, at.look.profile.id));
   return drawn?.ok === false ? NOT_LOADING : undefined;
 }
@@ -165,7 +172,16 @@ function useApproval(workspace: ReadyWorkspace, at: Looked, shown: Comments) {
   };
 
   const confirm = { open: asking ? open : 0, save, cancel: () => setAsking(false) };
-  return { readOnly, writes, why, approved, approve, undo, confirm };
+  return {
+    readOnly,
+    writes,
+    why,
+    closed: direction ? undefined : closedTo(workspace),
+    approved,
+    approve,
+    undo,
+    confirm,
+  };
 }
 
 /** How the screen on view was drawn, kept with a comment on it. */

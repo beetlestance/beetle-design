@@ -352,7 +352,8 @@ Review. The link carries `version`, `profile`, `content`, `skin`, `vp`, `at` and
 - **Status and Approve**: the panel says the screen's [status](review.md#status). **Approve** (`a`), at the panel's foot, approves the version on screen, asking first ("Approve with 2 open comments?") when comments are
   open; **Undo** beside who and when, or `a` again, removes it. No message pops up: the button says it,
   and a screen reader hears it. On a draft, an older version or a state that does not load it is
-  disabled and says why.
+  disabled and says why. A draft or an older version is also said over the comments. A state that does
+  not load says why in the page's place, with **Retry** when the page was drawn and failed.
   A Viewer has no write controls. When the screen was approved at an earlier version and has changed
   since, the panel names the files.
 - **Own comments**: Edit, Delete and Resolve on the reader's open ones; an Admin has Resolve on everyone's.
