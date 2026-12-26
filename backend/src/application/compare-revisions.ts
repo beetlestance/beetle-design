@@ -7,7 +7,7 @@ import type { BlobStore } from '../ports/blob-store.js';
 import type { ProjectStore } from '../ports/project-store.js';
 import { boundedCache, type BoundedCache } from './bounded-cache.js';
 
-/** Entries kept across cached indexes: two pairs of 20,000-capture revisions, about 25 MB. */
+/** Entries kept across cached indexes, about 6 MB: half a pair of 20,000-capture revisions. */
 export const comparisonCacheEntries = 20_000;
 
 export interface CompareDeps {
