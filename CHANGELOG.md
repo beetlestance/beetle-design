@@ -3,7 +3,7 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
-## Unreleased
+## 0.39.0
 
 - The **Directions** tab is gone. In a design's Review, **Compare** asks what with: an earlier
   version, the implementation, or the **variants** (a direction is now called a variant in the app).

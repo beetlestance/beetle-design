@@ -2,7 +2,7 @@
 
 **Review every screen and state of a product before anyone builds its API.**
 
-[v0.38.0](https://github.com/beetlestance/beetle-design/releases/tag/v0.38.0) is the latest release. Read the [documentation](https://www.beetlestance.com/design/docs/).
+[v0.39.0](https://github.com/beetlestance/beetle-design/releases/tag/v0.39.0) is the latest release. Read the [documentation](https://www.beetlestance.com/design/docs/).
 
 Beetle Design is a self-hosted workbench for designing and reviewing user interfaces. Designs
 are live HTML and CSS that people and AI agents work on together. Screenshots of the built app
