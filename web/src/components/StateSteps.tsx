@@ -46,7 +46,9 @@ export function StateSteps({ at, total, narrowed, previous, next, onStep, noun =
         className="pos"
         {...(at < 0 ? {} : tip(`${at + 1} of ${total} ${total === 1 ? noun : `${noun}s`} ${among}`))}
       >
-        {at < 0 ? (
+        {total === 0 ? (
+          '0'
+        ) : at < 0 ? (
           `${total} ${total === 1 ? noun : `${noun}s`}`
         ) : (
           <>

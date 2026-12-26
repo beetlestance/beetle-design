@@ -231,7 +231,9 @@ export function useDesignList(props: RailProps) {
   const screens = useRows(props, standings, review);
   const rail = useRail(props.workspace, screens, since && { ...since, unread: since.unread.size > 0 });
   const { choice } = rail;
-  const own = choice === 'all' || !props.steps ? props.steps : stepsThrough(screens, choice, true);
+  const { query } = rail.find;
+  const whole = choice === 'all' && !query.trim();
+  const own = whole || !props.steps ? props.steps : stepsThrough(screens, choice, true, query);
   const list = { ...rail, screens, steps: rail.steps ?? own };
   const goneParts = standings.gone.some((p) => !onAScreen(p.comment));
   return { ...list, gone: standings.gone.length, goneParts };

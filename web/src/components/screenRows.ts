@@ -173,9 +173,9 @@ interface Entry {
   onPick: () => void;
 }
 
-/** Every screen and state in order, with whether the choice lists it. */
-function entriesOf(screens: TreeScreen[], choice: Choice): Entry[] {
-  const left = new Map(filtered(screens, choice).map((s) => [s.id, s]));
+/** Every screen and state in order, with whether the choice and the search list it. */
+function entriesOf(screens: TreeScreen[], choice: Choice, query = ''): Entry[] {
+  const left = new Map(searched(filtered(screens, choice), query).map((s) => [s.id, s]));
   return screens.flatMap((screen) => {
     const found = left.get(screen.id);
     const states = new Set(found?.states.map((s) => s.key));
@@ -196,8 +196,8 @@ function entriesOf(screens: TreeScreen[], choice: Choice): Entry[] {
 
 /** Previous and next through what is listed. From a place that is not listed they go to the nearest;
     with `wrap` they go round from the ends. */
-export function stepsThrough(screens: TreeScreen[], choice: Choice, wrap: boolean): Steps {
-  const all = entriesOf(screens, choice);
+export function stepsThrough(screens: TreeScreen[], choice: Choice, wrap: boolean, query = ''): Steps {
+  const all = entriesOf(screens, choice, query);
   const here = all.findIndex((e) => e.current);
   const listed = all.filter((e) => e.listed);
   const after = all.slice(here + 1).filter((e) => e.listed);
@@ -207,7 +207,7 @@ export function stepsThrough(screens: TreeScreen[], choice: Choice, wrap: boolea
   return {
     at: listed.findIndex((e) => e.current),
     total: listed.length,
-    narrowed: choice !== 'all',
+    narrowed: choice !== 'all' || query.trim() !== '',
     previous: previous?.name,
     next: next?.name,
     onStep: (by) => (by > 0 ? next : previous)?.onPick(),

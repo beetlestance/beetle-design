@@ -1124,6 +1124,8 @@ filter icon inside it at its right end (`features/design/useRail.ts`). What is t
 applies to Screens, Components and Stylesheet together, is kept from page to page and is not in the
 link. Its menu counts the rows of all three, and there is no badge; filtered, the icon looks pressed
 and the field says "Search in Changed". A section without a match shows 0 and, open, says so.
+The count at the panel's foot goes through the rows listed in the open section: `0`, with both
+arrows off, when there is none.
 
 A screenshot Review and Compare on variants have instead a line over their list: **Screens** and a
 filter icon (`components/ScreensLine.tsx`). The filter's menu, **Show**, opens
