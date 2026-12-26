@@ -12,6 +12,7 @@ import type { Marks } from './FrameMarks.js';
 import type { ScreenDef, StateDef } from './model.js';
 import type { Move } from './moves.js';
 import type { Play } from './usePlay.js';
+import { listedAt, onRowSaid, rowIn, withRow } from './listRows.js';
 import { onPart, partName } from './partName.js';
 import { changedBy } from './partStands.js';
 import { isResolved, placedIn, type Placed } from './places.js';
@@ -167,24 +168,32 @@ function useSelected(project: string, at: Looked, host: Host | undefined) {
   return { selected: params.get('comment') ?? undefined, select };
 }
 
+/** A comment's pin, on the content set on view; none for one on a list's row that is not there. */
+function pinOf(design: ReadyWorkspace['design'], profile: string, { comment, spot, noRow }: Placed) {
+  const { file, id, fx, fy, row } = spot.element;
+  const element = { file, id, fx, fy };
+  const said = onPart(partName(design, element, comment.look.profile, spot.screen), id);
+  if (!row) return { ...element, on: said };
+  const listed = noRow ? undefined : listedAt(design, element, { screen: spot.screen, profile });
+  const index = rowIn(listed, row, profile === comment.look.profile);
+  return listed && index !== undefined ? { ...element, row: index, on: onRowSaid(said, listed, index + 1) } : undefined;
+}
+
 /** A pin for each of this screen's comments, numbered in the order made. A resolved one keeps its
     number and has its pin only while `pinned` says so. */
 const marksOf = (
-  design: ReadyWorkspace['design'],
+  { design, profile }: { design: ReadyWorkspace['design']; profile: string },
   mine: Placed[],
   pinned: (id: string) => boolean,
   selected: string | undefined,
   draft: Draft | undefined,
 ): Marks => ({
   pins: mine
-    .map(({ comment, spot }, i) => ({
-      ...spot.element,
-      comment: comment.id,
-      n: i + 1,
-      on: onPart(partName(design, spot.element, comment.look.profile, spot.screen), spot.element.id),
-      status: comment.status,
-      selected: comment.id === selected,
-    }))
+    .flatMap((placed, i) => {
+      const { id, status } = placed.comment;
+      const pin = pinOf(design, profile, placed);
+      return pin ? { ...pin, comment: id, n: i + 1, status, selected: id === selected } : [];
+    })
     .filter((pin) => pin.status !== 'resolved' || pinned(pin.comment)),
   draft: draft?.hit,
   boxes: [],
@@ -232,15 +241,25 @@ function onComponentSaid({ component }: Looked, file: string) {
   return { component: name, ...(variant !== '' && { variant }) };
 }
 
+/** The element pressed as a comment keeps it, with its row when it is in a list. */
+function elementOf(design: ReadyWorkspace['design'], at: Looked, { file, id, fx, fy, row }: Hit) {
+  return withRow(design, { file, id, fx, fy }, { screen: at.screen.id, profile: at.look.profile.id }, row);
+}
+
 /** The new comment as it is sent: where it is pinned, what was on view and the move it is about. */
-function requestOf(version: string, at: Looked, { hit, move }: { hit: Hit; move?: Move | undefined }, text: string) {
+function requestOf(
+  design: ReadyWorkspace['design'],
+  at: Looked,
+  { hit, move }: { hit: Hit; move?: Move | undefined },
+  text: string,
+) {
   return {
     screen: at.screen.id,
     state: at.state.id,
-    version,
+    version: design.versionId,
     ...(at.page?.said(hit) ?? {
       ...onComponentSaid(at, hit.file),
-      element: { file: hit.file, id: hit.id, fx: hit.fx, fy: hit.fy },
+      element: elementOf(design, at, hit),
     }),
     look: seenAt(at),
     text,
@@ -327,9 +346,9 @@ export function useReviewing(workspace: ReadyWorkspace, at: Looked, host?: Host,
   };
 
   /** Comments on a part Inspect has chosen. */
-  const commentOn = (anchor: Anchor) => {
+  const commentOn = (anchor: Anchor & { copy?: number }) => {
     change({ run: undefined, inspect: undefined, panel: 'comments' });
-    writing.start({ file: anchor.file, id: anchor.id, fx: 0.5, fy: 0.5 });
+    writing.start({ file: anchor.file, id: anchor.id, fx: 0.5, fy: 0.5, row: anchor.copy });
   };
 
   const toggle = (panel: Panel) => shown.setPanel(!at.inspect && shown.panel === panel ? 'none' : panel);
@@ -338,7 +357,7 @@ export function useReviewing(workspace: ReadyWorkspace, at: Looked, host?: Host,
     const { hit, move } = writing.draft ?? {};
     if (!hit) return;
     try {
-      const comment = await writes.add.mutateAsync(requestOf(design.versionId, at, { hit, move }, text));
+      const comment = await writes.add.mutateAsync(requestOf(design, at, { hit, move }, text));
       writing.close();
       // Sent from Play, the comment is read in Comment.
       select(placedIn(design, comment), shown.panel === 'none' ? 'none' : 'comments', at.run ? LEFT_PLAY : {});
@@ -363,7 +382,9 @@ export function useReviewing(workspace: ReadyWorkspace, at: Looked, host?: Host,
     inspecting: at.inspect === true,
     send,
     pin: !readOnly && !bare,
-    marks: bare ? undefined : marksOf(design, comments.mine, pinned, selected, writing.draft),
+    marks: bare
+      ? undefined
+      : marksOf({ design, profile: at.look.profile.id }, comments.mine, pinned, selected, writing.draft),
   };
 }
 

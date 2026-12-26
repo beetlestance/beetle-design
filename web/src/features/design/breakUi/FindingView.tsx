@@ -9,8 +9,8 @@ import { useReviewKeys } from '../../review/useReviewKeys.js';
 import type { Finding } from '../breaking/findings.js';
 import { profileOf } from '../breaking/screen.js';
 import { onPart, partName } from '../partName.js';
-import { sortedAs, unsorted } from './sorting.js';
-import { Sort, SortedAs, type Asked } from './SortChoice.js';
+import { answeredFields, sortedAs, unsorted } from './sorting.js';
+import { allOf, Sort, SortedAs, type Asked } from './SortChoice.js';
 import type { BreakLook } from './useBreakLook.js';
 import { fromText, LEVEL_NAMES, LEVEL_TONE, placesText } from './words.js';
 
@@ -98,9 +98,19 @@ function Answer(props: {
   const readOnly = useReadOnly();
   const entry = sortedAs(asked.finding, asked.screen.id, breaks.sorting);
   if (entry) return <SortedAs project={asked.project} entry={entry} readOnly={readOnly} onUndone={onUndone} />;
-  if (readOnly) return null;
-  // Another finding starts without an answer.
-  return <Sort key={asked.finding.key} {...asked} onSorted={onSorted} />;
+  const fields = answeredFields(asked.finding, asked.screen.id, breaks.sorting);
+  const answered = fields.filter((f) => f.entry);
+  return (
+    <>
+      {answered.length > 0 && (
+        <p className="bk-say">
+          Already answered for {allOf(answered)}. Not yet for {allOf(fields.filter((f) => !f.entry))}.
+        </p>
+      )}
+      {/* Another finding starts without an answer. */}
+      {!readOnly && <Sort key={asked.finding.key} {...asked} onSorted={onSorted} />}
+    </>
+  );
 }
 
 /** After an answer the next one opens, unless the reader has gone on to something else. */

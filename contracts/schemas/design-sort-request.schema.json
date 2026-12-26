@@ -59,6 +59,20 @@
         }
       }
     },
+    "also": {
+      "type": "array",
+      "maxItems": 200,
+      "description": "The other fields a finding of several stands for, each with its own fingerprint: the answer holds for each while its schema is the same. Left out by an answer from before, which holds for `field` alone.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["field", "schema"],
+        "properties": {
+          "field": { "type": "string", "minLength": 1, "maxLength": 200 },
+          "schema": { "type": "string", "pattern": "^[0-9a-f]{8,32}$" }
+        }
+      }
+    },
     "schema": {
       "type": "string",
       "pattern": "^[0-9a-f]{8,32}$",

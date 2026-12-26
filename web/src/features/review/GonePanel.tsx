@@ -27,6 +27,7 @@ function Comments({ model, work, links, list }: PanelProps & { list: GoneComment
         <CommentItem
           model={model}
           comment={comment}
+          caseId={caseId}
           n={1}
           current={undefined}
           people={work.people}

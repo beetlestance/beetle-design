@@ -4,8 +4,7 @@ import type { DesignReviewResponse } from '@beetle-design/contracts';
 import type { Folding, More, OneFind } from '../../components/ScreenTree.js';
 import { choiceIn, pickChoice, type Choice, type Since, type TreeScreen } from '../../components/screenRows.js';
 import { componentSection, toComponent, useComponentRows, useHeld } from './componentSection.js';
-import { titleOf } from './model.js';
-import { partKey, statesUnder } from './partStands.js';
+import { partKey, partsIn, partsSaid, waitingOnParts } from './partStands.js';
 import { useDesignReview } from './reviewData.js';
 import { asGroup, type Found } from './railRows.js';
 import type { PageId } from './stylesheet/pages.js';
@@ -42,20 +41,26 @@ function sectionsOf({ components, style }: ReturnType<typeof useOthers>, params:
   return { others, open, steps: at?.steps, first };
 }
 
-/** For each part that alone changed states, the way from the screens' list to it. */
+/** One way from the end of the screens' list to the states that wait on parts instead: it opens the
+    first of those parts not yet approved, in the order their sections list them. */
 function moreOf(
   review: DesignReviewResponse | undefined,
+  { components, style }: ReturnType<typeof useOthers>,
   params: URLSearchParams,
   change: (to: Change) => void,
 ): More[] {
-  const under = statesUnder(review);
-  return (review?.parts ?? []).flatMap((ref) => {
-    const count = under.get(partKey(ref));
-    if (!count) return [];
-    const to = ref.kind === 'page' ? openPage(params, ref.name as PageId) : toComponent(ref.name);
-    const said = `${count} more changed only by ${titleOf(ref.name)}`;
-    return [{ key: partKey(ref), said, onPick: () => change(to) }];
-  });
+  const waiting = waitingOnParts(review);
+  if (waiting.length === 0) return [];
+  const { by, needs } = partsIn(waiting);
+  const open = new Set(needs.map(partKey));
+  const asked = (kind: 'component' | 'page', name: string) => open.has(partKey({ kind, name }));
+  const component = components.rows.flatMap((r) => r.names).find((name) => asked('component', name));
+  const page = style.rows.find((r) => asked('page', r.key))?.key;
+  const onPick = () => {
+    if (component !== undefined) change(toComponent(component));
+    else if (page !== undefined) change(openPage(params, page as PageId));
+  };
+  return [{ key: 'parts', said: `${waiting.length} more changed only by ${partsSaid(by)}`, onPick }];
 }
 
 export function useRail(workspace: ReadyWorkspace, screens: TreeScreen[], since: Since | undefined) {
@@ -75,6 +80,6 @@ export function useRail(workspace: ReadyWorkspace, screens: TreeScreen[], since:
     pickChoice(open === 'screens' ? screens : rows, to, setChoice);
   };
   const find: OneFind = { query, onQuery, rows: lists.rows, first };
-  const more = choice === 'changed' ? moreOf(review, params, change) : undefined;
+  const more = choice === 'changed' ? moreOf(review, lists, params, change) : undefined;
   return { sections, steps, choice, onChoice, since: held, find, more };
 }

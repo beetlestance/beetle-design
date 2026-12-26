@@ -133,13 +133,28 @@ address. It is what a comment, a finding, a Break UI answer, Inspect, part names
 - What a screen writes, slot content included, keeps its file and its own id.
 - A component's outermost element also answers to its use's address, `m1`. So when an element `m1`
   of a screen becomes `<bd-use data-id="m1">`, what was said about it stays on the component's root.
-- A list's rows share one address and are told apart by copy, as rows of a screen's own list are.
+- A list's rows share one address and are told apart by copy, as rows of a screen's own list are
+  ([comments on a row](#list-rows)).
 - An anchor stored as `components/<name>.html` and an id resolves to the first use on the screen it
   was made on. Under a use with no `data-id` (a version saved before this) that stays the anchor.
 - In `open`, an address is taken first, then the screen's own id, then a use's address, then the
   first element with that `data-id`. `data-opens` looks in its own use first, then outwards, then on
   the screen.
 - The reading is `web/frame/address.ts` in the browser and `handoff-parts.ts` on the server.
+
+### List rows
+
+A comment on a list's row, or on an element in one, keeps `element.row` beside the address: `number`,
+the row's place from 1, and `text`, the first 80 characters of what the row's own `data-k` keys show
+(left out for a row that shows none). It is optional: a comment from before has none, and one sent
+without it is on every row. On a later version the row is the one with that text (the nearest to the
+number when several have it), else the one that still has more than half of its words; the comment
+shows where the row is now and its pin follows. Where there is neither, as when the row was removed,
+it says the row has moved and has no pin. On another content set, and for a row without text, it is
+the row at the number. A fix whose `place` names another element drops the row. The viewer works this out from the
+version's markup and fixtures (`features/design/listRows.ts`); the server keeps and gives back what
+was sent, in the review, the handoff's `handoff.json` and its README. "Task row 3" is named from the
+list's key. A list inside a list is not told apart.
 
 ### Shown by state
 
@@ -750,7 +765,7 @@ table refuses the database (`schema_newer`).
 
 [Break UI](web.md#break-ui) finds what content breaks a screen in the reader's browser, a word cut
 in the middle by a narrow box among it; what a person says of one is kept here, one row each (`design_sorted`), beside the comments and through the same
-code. `{ id, screen, field, problem, value, size?, choice, comment?, limit?, schema, says, version, browser?, at, by }`:
+code. `{ id, screen, field, problem, value, size?, choice, comment?, limit?, schema, also?, says, version, browser?, at, by }`:
 `problem` is the rule that broke (`rule:value` for a value without a size), `size` the smallest that breaks it, `says` the problem in words, `browser` where it was seen.
 
 | Route | Who | Answer |
@@ -760,6 +775,9 @@ code. `{ id, screen, field, problem, value, size?, choice, comment?, limit?, sch
 
 - `choice` is `bug` (needs `comment`, one of the screen's), `expected`, or `never`: the product cannot send
   it, and `limit` is the `maxLength` or `maxItems` that would say so. The schema is not changed.
+- `also` (at most 200 `{ field, schema }`) is every other field a finding of several stands for. The
+  viewer always sends it, empty for a finding of one field; an entry without it is from before and
+  holds as it did. A handoff's `knownLimits` has a line for each field whose schema still matches.
 - Refused (422 `sort_refused`, with `problems`): a version that is not this design's, a screen or a field
   that version lacks, a comment that is missing or not the screen's; or more than 5,000 a design.
 - An entry is an answer from its time: it stays when a later version holds the value. `schema` is the viewer's fingerprint of the field's schema without its prose, stored as sent. The viewer

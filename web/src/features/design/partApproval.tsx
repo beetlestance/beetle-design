@@ -11,7 +11,7 @@ import { when } from '../home/when.js';
 import { useReviewKeys } from '../review/useReviewKeys.js';
 import { isUnfixed } from './places.js';
 import { titleOf } from './model.js';
-import { allApproved, settledByApproving, standsOf } from './partStands.js';
+import { allApproved, alsoWaiting, settledByApproving, standsOf } from './partStands.js';
 import { useApproveParts, useDesignReview } from './reviewData.js';
 import { closedTo } from './versions.js';
 import type { ReadyWorkspace } from './workspace.js';
@@ -52,6 +52,14 @@ function saidAbove(stands: readonly DesignPartStand[], by: (actor: string) => st
   ];
 }
 
+/** What the foot says of an approved part whose states still wait on others. One approved by itself
+    leaves its states to their screens. */
+function alsoSaid(review: DesignReviewResponse, stands: readonly DesignPartStand[]): string[] {
+  const also = stands.some((s) => s.approval?.alone) ? undefined : alsoWaiting(review, stands);
+  if (!also) return [];
+  return [`${also.count} ${also.count === 1 ? 'state also needs' : 'states also need'} ${also.on}`];
+}
+
 /** The states that would keep their approval by approving these, asked about first. */
 function settlesOf(
   review: DesignReviewResponse | undefined,
@@ -60,7 +68,8 @@ function settlesOf(
 ): Settles | undefined {
   const count = settledByApproving(review, stands);
   const [first] = stands;
-  return count > 0 && first ? { title: name ?? titleOf(first.name), count } : undefined;
+  if (count === 0 || !first) return undefined;
+  return { title: name ?? titleOf(first.name), count, also: alsoWaiting(review, stands) };
 }
 
 /** What the foot shows of parts the version has. */
@@ -72,7 +81,7 @@ function footOf(
   const by = (actor: string) => personOf(review.people, actor).name;
   const latest = stands.flatMap((s) => s.approval ?? []).sort((a, b) => b.decidedAt.localeCompare(a.decidedAt))[0];
   const approved = allApproved(stands) && latest ? { by: by(latest.decidedBy), at: latest.decidedAt } : undefined;
-  const said = approved ? [] : saidAbove(stands, by);
+  const said = approved ? alsoSaid(review, stands) : saidAbove(stands, by);
   if (error !== undefined) said.push(error);
   return {
     approved,
