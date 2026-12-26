@@ -49,7 +49,7 @@ function Waiting(props: { project: string; latest: boolean; review: boolean; que
       <header className="rv-top">
         <PathBar project={known.name} />
         <ScreenTabs />
-        {review && <IdleLoop total={known.cases} />}
+        {review && <IdleLoop />}
       </header>
       <main id="review-main" className="rv-main" aria-label="Screenshot">
         <h1 className="sr-only">{known.name}</h1>

@@ -58,11 +58,6 @@
 .rv-dock-zone.is-idle > .rv-dock {
   opacity: 0.45;
 }
-.rv-loop.is-idle .pos {
-  display: inline-flex;
-  align-items: center;
-  cursor: default;
-}
 .thread-head {
   display: flex;
   /* In a panel that scrolls, a head squeezed shorter runs its tabs into what is below. */

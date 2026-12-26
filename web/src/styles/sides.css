@@ -11,9 +11,6 @@
 .sd-toggle .seg.tray button.is-icon {
   width: 34px;
 }
-.rv-top:has(.sd-toggle) .pos {
-  white-space: nowrap;
-}
 .rv-top:has(.sd-toggle) .crumb-project {
   min-width: 0;
   overflow: hidden;

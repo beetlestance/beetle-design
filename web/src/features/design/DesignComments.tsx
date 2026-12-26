@@ -1,5 +1,6 @@
 /* The comments panel of a design's Review (`t`): the screen's status and why, its comments numbered
    as their pins are, and those whose element is gone. */
+import { ApproveFoot } from '../../components/ApproveFoot.js';
 import { useState, type ReactNode } from 'react';
 import { Fold, ResolvedFold } from '../../components/Fold.js';
 import { tip } from '../../components/HoverLabel.js';
@@ -46,7 +47,8 @@ const counted = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
 function ScreenStatus(props: PanelProps) {
   const { reviewing } = props;
   const { status, mine, earlier } = reviewing;
-  if (status === 'approved') return <Approval {...props} />;
+  // Approved at the version on view is said at the panel's foot; an earlier approval stays here.
+  if (status === 'approved') return reviewing.approved ? null : <Approval {...props} />;
   const here = [...mine, ...earlier].map((p) => p.comment);
   const said = {
     changes: `Changes requested · ${counted(here.filter(isUnfixed).length, 'open comment')}`,
@@ -191,6 +193,7 @@ export function DesignComments(
         </p>
       )}
       <List {...{ workspace, reviewing }} />
+      <ApproveFoot />
     </section>
   );
 }

@@ -502,11 +502,6 @@
     0 0 0 2px var(--focus),
     0 0 0 4px var(--float);
 }
-/* Disabled with a reason: it stays in the tab order so the reason can be read. */
-.icon-btn.decide[aria-disabled='true'] {
-  opacity: 0.4;
-  cursor: not-allowed;
-}
 .dz-cm-head {
   width: 100%;
   padding: 0;

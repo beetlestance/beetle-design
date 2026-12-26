@@ -65,26 +65,6 @@ export function FindingsButton({ count, open, onToggle }: { count: number; open:
   );
 }
 
-/** Last in the review loop: Approve (`a`), the one strong fill on screen (decision 012), pressed
-    while the case is approved. */
-export function DecideButtons({ work, locked }: { work: Commenting; locked?: string | undefined }) {
-  const off = !work.ready || work.saver.saving || locked !== undefined;
-  return (
-    <button
-      type="button"
-      className="icon-btn decide is-approve"
-      aria-label="Approve"
-      aria-pressed={work.status === 'approved'}
-      {...tip(locked ? `Approve: ${locked}` : 'Approve (a)')}
-      disabled={off}
-      onClick={() => work.approve()}
-    >
-      <Icon name="approve" />
-      <ShortLabel text="Approve" />
-    </button>
-  );
-}
-
 /** The failed save's banner: what was not saved and why, each refused problem, Try again when it
     may help, and a quiet Dismiss. */
 function SaveFailed({ note, saver }: { note: SaveNote; saver: Commenting['saver'] }) {

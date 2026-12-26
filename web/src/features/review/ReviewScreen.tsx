@@ -3,12 +3,16 @@ import { Guide, guideKeys, useGuide } from './Guide.js';
 import type { ReviewModel } from './model.js';
 import { PathBar } from './PathBar.js';
 import { IdleLoop, ReviewLoop } from './ReviewLoop.js';
+import { ApprovingContext, type Approving } from '../../components/ApproveFoot.js';
+import type { Steps } from '../../components/StateSteps.js';
+import { personOf } from '../../app/people.js';
+import { useRevisionList } from './compare/data.js';
 import { useFinished } from './StageCards.js';
 import { caseReview, statusOf } from './reviewState.js';
-import { CommentsButton, DecideButtons, FindingsButton } from './ReviewWork.js';
+import { CommentsButton, FindingsButton } from './ReviewWork.js';
 import { Body, type ScreenState } from './ReviewBody.js';
 import { ReviewOverlays } from './ReviewOverlays.js';
-import { useCommenting, type Commenting } from './useCommenting.js';
+import { useCommenting } from './useCommenting.js';
 import { useReviewFile } from './useReview.js';
 import { useRevisionName } from './revisions.js';
 import { screenKeys, ScreenTabs, useScreen } from './ScreenTabs.js';
@@ -26,7 +30,6 @@ import { comparingOf } from './comparingDock.js';
 import { sizeEndsZoom, useStageZoom, zoomKeys, type Boards } from './useStageZoom.js';
 import { ExportDialog } from './export/ExportDialog.js';
 import { useLayers } from './useLayers.js';
-import { ReadOnly, ReviewerChip } from '../../components/ReadOnly.js';
 import { CaseScreens, useCaseSide } from './CaseSide.js';
 import { goneComments } from './gone.js';
 import { ScreenPanel, type PanelTheme } from './ScreenPanel.js';
@@ -50,17 +53,6 @@ function useReviewOrder(model: ReviewModel, project: string) {
   // The first case waits for the review and the design's order, so that it does not change.
   const settled = !review.isPending && !sides.pending;
   return { groups, units, cases, reviewOf, statusFor, file, settled };
-}
-
-/** The end of the review loop: Approve, or for a Viewer the Read only note (decision 022). */
-function LoopEnd({ work, locked }: { work: Commenting; locked: string | undefined }) {
-  if (work.readOnly) return <ReadOnly />;
-  return (
-    <>
-      <DecideButtons work={work} locked={locked} />
-      <ReviewerChip />
-    </>
-  );
 }
 
 /** A Viewer who opens a link to a case (an exported comment's) lands with its comments open. */
@@ -164,6 +156,12 @@ function lockedBy(name: string, sel: Selection, removed: boolean, cleared: boole
   return sel.item && sel.uncaptured ? 'Not captured: open one of its screenshots first' : undefined;
 }
 
+/** Why an older version cannot be approved. */
+function useOld(model: ReviewModel, project: string, name: string): string | undefined {
+  const [newest] = useRevisionList(project).revisions;
+  return newest && newest.id !== model.revision.id ? `${name} is read only.` : undefined;
+}
+
 /** Leaves the "all reviewed" card for the first case. */
 const afterFinished = (finished: ReturnType<typeof useFinished>, open: () => void) => () => {
   finished?.dismiss();
@@ -192,9 +190,10 @@ function useReviewScreen(model: ReviewModel, project: string) {
   const shown = shownCase(sel, compare);
   const name = useRevisionName(project)(model.revision.id, model.revision.label);
   const locked = lockedBy(name, sel, shown.removed, model.revision.cleared !== undefined);
+  const old = useOld(model, project, name);
   // A removed capture belongs to Before: nothing on it can be commented on or decided.
   const target = shown.removed ? { item: undefined, shot: undefined } : sel;
-  const work = useCommenting(model, project, { item: target.item, shot: target.shot, locked });
+  const work = useCommenting(model, project, { item: target.item, shot: target.shot, locked, old });
   useLinkOpensComments(work.readOnly, sel.asked, layers);
   const links = useCommentLinks(model, work, target.item, sel.comment, () => layers.setPanel('comments'));
   const [awake, wake] = useDockWake();
@@ -205,41 +204,61 @@ function useReviewScreen(model: ReviewModel, project: string) {
     ...{ finished, openFirst },
   };
   const openGuide = useScreenKeys(state, steps.go);
-  return { state, order, steps, shown, locked, awake, openGuide };
+  return { state, order, steps, shown, locked, old, awake, openGuide };
 }
 
 type Screen = ReturnType<typeof useReviewScreen>;
 
-/** The review loop at the top right; dimmed while no case is on view. */
+/** Comments and findings at the top right; dimmed while no case is on view. */
 function Loop({ screen }: { screen: Screen }) {
   const { state, order, steps, shown, locked } = screen;
   const { model, work, layers } = state;
   const current = shown.current ?? steps.key;
-  if (current === undefined) return <IdleLoop total={order.units.length} />;
+  if (current === undefined) return <IdleLoop />;
   return (
-    <ReviewLoop
-      units={order.units}
-      current={current}
-      onPick={steps.open}
-      before={
-        <>
-          <CommentsButton
-            work={work}
-            open={layers.panel === 'comments'}
-            gone={layers.panel === 'gone'}
-            locked={shown.removed ? locked : undefined}
-            onToggle={() => layers.togglePanel('comments')}
-          />
-          <FindingsButton
-            count={shown.current ? model.problemsOf(shown.current).findings.length : 0}
-            open={layers.panel === 'findings'}
-            onToggle={() => layers.togglePanel('findings')}
-          />
-        </>
-      }
-      after={<LoopEnd work={work} locked={locked} />}
-    />
+    <ReviewLoop units={order.units} current={current}>
+      <CommentsButton
+        work={work}
+        open={layers.panel === 'comments'}
+        gone={layers.panel === 'gone'}
+        locked={shown.removed ? locked : undefined}
+        onToggle={() => layers.togglePanel('comments')}
+      />
+      <FindingsButton
+        count={shown.current ? model.problemsOf(shown.current).findings.length : 0}
+        open={layers.panel === 'findings'}
+        onToggle={() => layers.togglePanel('findings')}
+      />
+    </ReviewLoop>
   );
+}
+
+/** Previous and next at the foot of the side panel, through the states in its order. */
+function stepsOf({ order, steps, shown }: Screen): Steps {
+  const current = shown.current ?? steps.key;
+  const at = order.units.findIndex((u) => u.key === current);
+  return {
+    at,
+    total: order.units.length,
+    previous: at > 0 ? order.units[at - 1]?.name : undefined,
+    next: at < 0 ? undefined : order.units[at + 1]?.name,
+    onStep: steps.go,
+  };
+}
+
+/** What the right panel's foot approves; a Viewer has no foot. */
+function approvingOf({ state, locked, old }: Screen): Approving | undefined {
+  const { work } = state;
+  if (work.readOnly) return undefined;
+  const { decidedBy, decidedAt } = work.entry;
+  const by = decidedBy && personOf(work.people, decidedBy).name;
+  return {
+    approved: work.status === 'approved' ? { by, at: decidedAt } : undefined,
+    why: locked ? `${locked}.` : old,
+    off: !work.ready || work.saver.saving,
+    onApprove: () => work.approve(),
+    onUndo: work.undo,
+  };
 }
 
 /** The themes a screenshot of the case can be shown in. */
@@ -274,6 +293,7 @@ function Side({ screen }: { screen: Screen }) {
       goneOpen={layers.panel === 'gone'}
       onGone={() => layers.togglePanel('gone')}
       onExport={layers.openExport}
+      steps={stepsOf(screen)}
     />
   );
 }
@@ -355,19 +375,21 @@ function Main({ screen, awake }: { screen: Screen; awake: boolean }) {
         </h1>
         <Body state={state} />
         <StageDock state={state} removed={removed} awake={awake} />
-        <ReviewOverlays
-          model={model}
-          work={work}
-          links={links}
-          item={removed ? undefined : sel.item}
-          title={title}
-          shot={sel.shot}
-          panel={layers.panel}
-          onPanel={layers.setPanel}
-          onShot={sel.pickShot}
-          finding={sel.finding}
-          onFinding={showFinding}
-        />
+        <ApprovingContext.Provider value={approvingOf(screen)}>
+          <ReviewOverlays
+            model={model}
+            work={work}
+            links={links}
+            item={removed ? undefined : sel.item}
+            title={title}
+            shot={sel.shot}
+            panel={layers.panel}
+            onPanel={layers.setPanel}
+            onShot={sel.pickShot}
+            finding={sel.finding}
+            onFinding={showFinding}
+          />
+        </ApprovingContext.Provider>
       </main>
     </>
   );

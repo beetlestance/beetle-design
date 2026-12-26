@@ -8,7 +8,6 @@ import { Banner } from '../../components/Banner.js';
 import { Chrome } from '../../components/Chrome.js';
 import { ConfirmDialog } from '../../components/ConfirmDialog.js';
 import { HoverLabel } from '../../components/HoverLabel.js';
-import { ReadOnly } from '../../components/ReadOnly.js';
 import { SignIn } from '../../components/SignIn.js';
 import { useDelayed } from '../../components/useDelayed.js';
 import { useDesign, useDesignFiles } from '../design/data.js';
@@ -121,7 +120,7 @@ function useActions({ project, answer, direction, design, screen }: ActionsProps
   return { buttons, dialogs };
 }
 
-/** In the loop, in place of the decisions: what may be done with the direction. */
+/** In the top bar: what may be done with the direction. */
 function Buttons(props: {
   role: ProjectRole | undefined;
   open: boolean;
@@ -129,14 +128,7 @@ function Buttons(props: {
   onUse: (from: Element) => void;
 }) {
   const { role, open, onClose, onUse } = props;
-  if (role === 'viewer')
-    return (
-      <>
-        <span className="vsep" aria-hidden="true" />
-        <ReadOnly />
-      </>
-    );
-  if (!open) return null;
+  if (role === 'viewer' || !open) return null;
   return (
     <>
       <span className="vsep" aria-hidden="true" />

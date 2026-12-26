@@ -1,5 +1,6 @@
 /* The findings tab of a design's Review (`h`): what this browser found on the combination on view,
    by check, each outlined on the live page. Findings inform; they never hold back a decision. */
+import { ApproveFoot } from '../../components/ApproveFoot.js';
 import { useEffect, useRef, type ReactNode } from 'react';
 import { CHECKS } from '../../../frame/protocol.js';
 import { thisBrowser } from '../../app/browser.js';
@@ -122,6 +123,7 @@ export function FindingsPanel({
         </button>
       </div>
       {children}
+      <ApproveFoot />
     </section>
   );
 }

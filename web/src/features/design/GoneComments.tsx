@@ -1,5 +1,6 @@
 /* The comments on screens the version on view no longer has: answered here, without opening an old
    version. */
+import { ApproveFoot } from '../../components/ApproveFoot.js';
 import { ResolvedFold } from '../../components/Fold.js';
 import { tip } from '../../components/HoverLabel.js';
 import { DesignCommentItem } from './DesignCommentItem.js';
@@ -50,6 +51,7 @@ export function GoneComments({ workspace, reviewing }: { workspace: ReadyWorkspa
       <ResolvedFold ids={goneResolved.map((p) => p.comment.id)} selected={selected}>
         <List {...{ workspace, reviewing }} list={goneResolved} />
       </ResolvedFold>
+      <ApproveFoot />
     </section>
   );
 }

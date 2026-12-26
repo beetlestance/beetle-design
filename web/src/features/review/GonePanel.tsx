@@ -1,5 +1,6 @@
 /* The right panel for comments on screens that are gone: each under its old name, with the agent's
    note, how the screenshot was, and Resolve or Reopen. */
+import { ApproveFoot } from '../../components/ApproveFoot.js';
 import { ResolvedFold } from '../../components/Fold.js';
 import { tip } from '../../components/HoverLabel.js';
 import { CommentItem } from './CommentItem.js';
@@ -70,6 +71,7 @@ export function GonePanel(props: PanelProps) {
       <ResolvedFold ids={resolved.map(({ comment }) => comment.id)} selected={links.target}>
         <Comments {...props} list={resolved} />
       </ResolvedFold>
+      <ApproveFoot />
     </section>
   );
 }

@@ -1,4 +1,5 @@
 /* The Comments tab of Review's right panel. */
+import { ApproveFoot } from '../../components/ApproveFoot.js';
 import { useState } from 'react';
 import { personOf, type People } from '../../app/people.js';
 import { Fold, ResolvedFold } from '../../components/Fold.js';
@@ -43,26 +44,26 @@ interface StatusProps {
   people?: People | undefined;
 }
 
-/** The case's status, with Undo on an approval. */
-function StatusLine(props: StatusProps & { model: ReviewModel; item: Case; onUndo: (() => void) | undefined }) {
-  const { model, item, entry, status, onUndo } = props;
+/** The case's status. */
+function StatusLine(props: StatusProps & { model: ReviewModel; item: Case; readOnly: boolean }) {
+  const { model, item, entry, status, readOnly } = props;
   const note = decisionNote(model, item.id, entry, (shot) => shotLabel(model, shot));
   const before = earlier(props);
+  // Who approved and when is at the panel's foot, which a Viewer does not have.
+  const atFoot = status === 'approved' && !readOnly;
+  if (atFoot && !note) return null;
   return (
     <p className={`cm-decision is-${markOf(status)}`}>
       <span className="cm-dot" aria-hidden="true" />
       <span>
-        <span>
-          {said(props)}
-          {before && `.${before}`}
-        </span>
+        {!atFoot && (
+          <span>
+            {said(props)}
+            {before && `.${before}`}
+          </span>
+        )}
         {note && <span className="cm-check"> {note}</span>}
       </span>
-      {status === 'approved' && onUndo && (
-        <button type="button" className="btn ghost cm-undo" onClick={onUndo}>
-          Undo
-        </button>
-      )}
     </p>
   );
 }
@@ -185,12 +186,11 @@ export function CommentsPanel(
     people?: People | undefined;
     shot: Shot | undefined;
     onNew: () => void;
-    onUndo: () => void;
     onFindings: () => void;
     onClose: () => void;
   } & Actions,
 ) {
-  const { model, item, entry, status, people, shot, onNew, onUndo, onFindings, onClose, ...actions } = props;
+  const { model, item, entry, status, people, shot, onNew, onFindings, onClose, ...actions } = props;
   const numbered = entry.comments.map((comment, i) => ({ comment, n: i + 1 }));
   const each = { model, current: shot, people, ...actions };
   return (
@@ -204,8 +204,9 @@ export function CommentsPanel(
         canNew={shot !== undefined}
         onClose={onClose}
       />
-      <StatusLine {...{ model, item, entry, status, people }} onUndo={actions.readOnly ? undefined : onUndo} />
+      <StatusLine {...{ model, item, entry, status, people }} readOnly={actions.readOnly} />
       <List {...each} numbered={numbered} />
+      <ApproveFoot />
     </section>
   );
 }

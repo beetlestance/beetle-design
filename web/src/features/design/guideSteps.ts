@@ -20,7 +20,7 @@ export const DESIGN_STEPS: Step[] = [
   {
     part: 'loop',
     title: 'What to do next',
-    text: 'Comments, findings, then previous and next, through every state of every screen. Findings has what the checks found and Break UI, which fills a screen with worst-case content. A comment asks for changes; Approve asks first when comments are open.',
+    text: 'Comments and findings. Previous and next, at the foot of the side panel, go through every state of every screen; Approve is at the foot of the comments panel. Findings has what the checks found and Break UI, which fills a screen with worst-case content. A comment asks for changes; Approve asks first when comments are open.',
     keys: [
       ['j k', 'next, previous'],
       ['t', 'comments'],

@@ -1,0 +1,70 @@
+/* The foot of the right panel, on every tab: Approve, or who approved and when with Undo. The view
+   says what there is to approve; without it (a Viewer, a direction) there is no foot.
+   Styles: styles/comments.css. */
+import { createContext, useContext, useId } from 'react';
+import { when } from '../features/home/when.js';
+import { tip } from './HoverLabel.js';
+import { Icon } from './Icon.js';
+
+export interface Approving {
+  /** Set once what is on view is approved. */
+  approved?: { by?: string | undefined; at?: string | undefined } | undefined;
+  /** Why it cannot be approved here: the button stays, off, with this said. */
+  why?: string | undefined;
+  /** Nothing to approve yet, or a save is on its way. */
+  off?: boolean;
+  onApprove: () => void;
+  onUndo: () => void;
+}
+
+export const ApprovingContext = createContext<Approving | undefined>(undefined);
+
+const saidOf = ({ by, at }: NonNullable<Approving['approved']>) =>
+  ['Approved', by, at && when.format(new Date(at))].filter(Boolean).join(' · ');
+
+function Approve({ why, off, onApprove }: Approving) {
+  const disabled = off === true || why !== undefined;
+  const reason = useId();
+  return (
+    <>
+      {/* `aria-disabled` keeps it in the tab order, so that its reason can be read. */}
+      <button
+        type="button"
+        className="btn ap-approve is-approve"
+        aria-disabled={disabled}
+        aria-describedby={why === undefined ? undefined : reason}
+        {...tip(why ?? 'Approve (a)')}
+        onClick={() => !disabled && onApprove()}
+      >
+        <Icon name="approve" />
+        Approve
+      </button>
+      {why !== undefined && (
+        <span id={reason} className="sr-only">
+          {why}
+        </span>
+      )}
+    </>
+  );
+}
+
+export function ApproveFoot() {
+  const approving = useContext(ApprovingContext);
+  if (!approving) return null;
+  const { approved, onUndo } = approving;
+  return (
+    <nav className="ap-foot" aria-label="Review">
+      {approved ? (
+        <p className="ap-approved">
+          <span className="cm-dot" aria-hidden="true" />
+          <span>{saidOf(approved)}</span>
+          <button type="button" className="btn ghost" aria-label="Undo the approval" onClick={onUndo}>
+            Undo
+          </button>
+        </p>
+      ) : (
+        <Approve {...approving} />
+      )}
+    </nav>
+  );
+}

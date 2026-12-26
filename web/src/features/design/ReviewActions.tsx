@@ -1,13 +1,10 @@
-/* The review loop at the top right: comments, checks, the screen's states, then Approve, which only
-   a named version takes. A direction has its own actions in their place. */
+/* At the top right of a design's Review: comments and findings, and what a direction may do. */
 import type { ReactNode } from 'react';
 import { tip } from '../../components/HoverLabel.js';
 import { Icon } from '../../components/Icon.js';
 import type { CheckedHere } from './useChecks.js';
 import { isUnfixed } from './places.js';
 import type { Reviewing } from './useReviewing.js';
-import { ReadOnly, ReviewerChip } from '../../components/ReadOnly.js';
-import type { ReviewView } from './useReviewView.js';
 
 function Talk({ reviewing }: { reviewing: Reviewing }) {
   const open = [...reviewing.mine, ...reviewing.earlier].filter((p) => isUnfixed(p.comment)).length;
@@ -53,74 +50,20 @@ function Checks({ reviewing, checked, broke }: { reviewing: Reviewing; checked: 
   );
 }
 
-/** Disabled on a draft with the reason, still in the tab order so the reason can be reached. */
-function Approve({ reviewing }: { reviewing: Reviewing }) {
-  const reason = reviewing.draftReason;
-  return (
-    <button
-      type="button"
-      className="icon-btn decide is-approve"
-      aria-label={reason ? `Approve. ${reason}` : 'Approve'}
-      aria-disabled={reason !== undefined}
-      aria-pressed={reviewing.approved}
-      {...tip(reason ? `Approve (a): ${reason}` : 'Approve (a)')}
-      onClick={reviewing.approve}
-    >
-      <Icon name="approve" />
-    </button>
-  );
-}
-
 export function ReviewActions(props: {
   reviewing: Reviewing;
   checked: CheckedHere;
-  view: ReviewView;
   /** Break UI's findings on the screen. */
   broke: number;
-  /** In place of the decisions. */
+  /** What a direction may do. */
   actions?: ReactNode;
 }) {
-  const { reviewing, checked, view, broke, actions } = props;
+  const { reviewing, checked, broke, actions } = props;
   return (
     <nav className="rv-loop" aria-label="Review">
       <Talk reviewing={reviewing} />
       <Checks reviewing={reviewing} checked={checked} broke={broke} />
-      <span className="vsep" aria-hidden="true" />
-      <button
-        type="button"
-        className="icon-btn"
-        aria-label="Previous state"
-        {...tip(`Previous: ${view.previous} (k or ←)`)}
-        onClick={() => view.step(-1)}
-      >
-        <Icon name="prev" />
-      </button>
-      <span className="pos dz-pos">
-        {view.index + 1} / {view.total}
-      </span>
-      <button
-        type="button"
-        className="icon-btn"
-        aria-label="Next state"
-        {...tip(`Next: ${view.next} (j or →)`)}
-        onClick={() => view.step(1)}
-      >
-        <Icon name="next" />
-      </button>
-      {actions !== undefined ? (
-        actions
-      ) : reviewing.readOnly ? (
-        <>
-          <span className="vsep" aria-hidden="true" />
-          <ReadOnly />
-        </>
-      ) : (
-        <>
-          <span className="vsep" aria-hidden="true" />
-          <Approve reviewing={reviewing} />
-          <ReviewerChip />
-        </>
-      )}
+      {actions}
     </nav>
   );
 }

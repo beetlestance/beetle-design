@@ -169,7 +169,7 @@ function Screen({ workspace, screen, direction }: ScreenProps) {
         at={{ key: `${screen.id}/${state.id}`, skin: look.skin.id, viewport: look.viewport.id }}
         {...direction?.top}
       >
-        <ReviewActions {...{ reviewing, checked, view }} broke={counted.broke} actions={direction?.actions} />
+        <ReviewActions {...{ reviewing, checked }} broke={counted.broke} actions={direction?.actions} />
       </DesignTop>
       <Stage
         {...{ workspace, view, drawn, reviewing, checked, breaks, zoom, chrome }}
@@ -185,6 +185,13 @@ function Screen({ workspace, screen, direction }: ScreenProps) {
           goneOpen={reviewing.panel === 'gone'}
           onGone={() => reviewing.setPanel(reviewing.panel === 'gone' ? 'comments' : 'gone')}
           onPick={view.pick}
+          steps={{
+            at: view.index,
+            total: view.total,
+            previous: view.previous,
+            next: view.next,
+            onStep: view.step,
+          }}
         />
       )}
       <DesignPanels

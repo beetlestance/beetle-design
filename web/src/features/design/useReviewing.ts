@@ -11,7 +11,8 @@ import type { ScreenDef, StateDef } from './model.js';
 import { isResolved, isUnfixed, placedIn, type Placed } from './places.js';
 import { useDesignReview, useReviewWrites } from './reviewData.js';
 import { carried, screenPath, useQueryChange, type Change } from './view.js';
-import { undecidable } from './versions.js';
+import { comboKey } from './useCoverage.js';
+import { undecidable, versionLabel } from './versions.js';
 import type { ReadyWorkspace } from './workspace.js';
 
 export interface Draft {
@@ -119,15 +120,28 @@ function useDraft(screen: string, run: boolean) {
   };
 }
 
+const NOT_LOADING = 'This state does not load, so it cannot be approved.';
+
+/** Why the screen cannot be approved here: a draft, an older version, or a state that does not
+    load. */
+function whyNot({ answer, version, older, coverage }: ReadyWorkspace, at: Looked): string | undefined {
+  const draft = undecidable(answer.versions, version);
+  if (draft) return draft;
+  if (older) return `${versionLabel(answer.versions, version)} is read only.`;
+  const drawn = coverage.results.get(comboKey(at.screen.id, at.state.id, at.look.profile.id));
+  return drawn?.ok === false ? NOT_LOADING : undefined;
+}
+
 /** Approving the screen at the version on screen: only a named version takes it, and open comments
     are asked about first. */
-function useApproval(workspace: ReadyWorkspace, screen: string, shown: Comments) {
-  const { answer, version, design, project, direction } = workspace;
+function useApproval(workspace: ReadyWorkspace, at: Looked, shown: Comments) {
+  const { design, project, direction } = workspace;
+  const screen = at.screen.id;
   const viewer = useReadOnly();
   // A used or closed direction is read, never written.
   const readOnly = viewer || (direction !== undefined && direction.state !== 'open');
   const writes = useReviewWrites(project, direction?.id);
-  const draftReason = undecidable(answer.versions, version);
+  const why = whyNot(workspace, at);
   const [asking, setAsking] = useState(false);
   const open = [...shown.mine, ...shown.earlier].filter((p) => isUnfixed(p.comment)).length;
   const approved = shown.status === 'approved' && shown.decision?.version === design.versionId;
@@ -140,14 +154,14 @@ function useApproval(workspace: ReadyWorkspace, screen: string, shown: Comments)
   const undo = () => !readOnly && !writes.saving && writes.decide.mutate({ screen, request: null });
   const approve = () => {
     // A direction takes no decision: it is used or it is not.
-    if (direction || readOnly || draftReason || writes.saving) return;
+    if (direction || readOnly || why || writes.saving) return;
     if (approved) return undo();
     if (open > 0) setAsking(true);
     else save();
   };
 
   const confirm = { open: asking ? open : 0, save, cancel: () => setAsking(false) };
-  return { readOnly, writes, draftReason, approved, approve, undo, confirm };
+  return { readOnly, writes, why, approved, approve, undo, confirm };
 }
 
 /** How the screen on view was drawn, kept with a comment on it. */
@@ -179,7 +193,7 @@ export function useReviewing(workspace: ReadyWorkspace, at: Looked, host?: Host,
   const pinned = useResolvedPin();
   const { selected, select } = useSelected(project, at, host);
   const writing = useDraft(screen, at.run);
-  const approval = useApproval(workspace, screen, comments);
+  const approval = useApproval(workspace, at, comments);
   const { readOnly, writes } = approval;
   const own = usePanel();
   const shown = host ? { ...own, panel: host.panel, setPanel: host.setPanel } : own;

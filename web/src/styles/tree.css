@@ -160,3 +160,26 @@
   margin-top: auto;
   box-shadow: none;
 }
+/* Previous, the place, next: at the foot of the panel, and there however long the list is. */
+.dz-rail > .st-steps {
+  position: sticky;
+  bottom: calc(-1 * var(--rail-pad));
+  z-index: 2;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: var(--space-2);
+  margin: auto calc(-1 * var(--rail-pad)) calc(-1 * var(--rail-pad));
+  padding: var(--space-8) var(--rail-pad);
+  border-top: 1px solid var(--ring-strong);
+  background: var(--float);
+}
+.dz-rail > .st-foot.is-end + .st-steps {
+  margin-top: 0;
+}
+.st-steps .pos {
+  min-width: 44px;
+  padding: 0;
+  text-align: center;
+  white-space: nowrap;
+}
