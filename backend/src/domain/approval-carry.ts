@@ -25,10 +25,22 @@ interface StatesJson {
 
 const read = <T>(files: Files, path: string) => JSON.parse(files.get(path) ?? 'null') as T | null;
 
+/* A version's files do not change, and every state asks about them. */
+const parsed = new WeakMap<Files, { design: DesignJson | null; states: StatesJson | null }>();
+
+function filesRead(files: Files) {
+  const found = parsed.get(files) ?? {
+    design: read<DesignJson>(files, 'design.json'),
+    states: read<StatesJson>(files, 'states.json'),
+  };
+  parsed.set(files, found);
+  return found;
+}
+
 /** The drawings a screen has in a version. */
 function shapeOf(files: Files, screen: string): ScreenShape | undefined {
-  const design = read<DesignJson>(files, 'design.json');
-  const entry = read<StatesJson>(files, 'states.json')?.screens[screen];
+  const { design, states: all } = filesRead(files);
+  const entry = all?.screens[screen];
   if (!design || !entry) return undefined;
   const states = entry.states.map((s) => s.id).sort();
   const profiles = [...entry.profiles].sort();

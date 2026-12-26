@@ -2,6 +2,7 @@
    along (docs/system/designs.md#states-that-moved). Nothing is stored for the new place: it is
    worked out from the kept comparisons each time it is asked for, so withdrawing it withdraws the
    approval at the place it came from. */
+import { setImmediate } from 'node:timers/promises';
 import { comparisonsFor, movedCarry, type Found } from '../domain/approval-carry.js';
 import { onState, stateKey, type ScreenStates, type StateDecision } from '../domain/design-review.js';
 import type { Place } from '../domain/moved-states.js';
@@ -11,12 +12,13 @@ import {
   carriedOver,
   findings,
   hashOf,
+  knownHash,
   lapsedApprovals,
   reader,
   type CarryDeps,
   type Lapsed,
 } from './carried-approvals.js';
-import { boundedCache } from './bounded-cache.js';
+import { sharedCache } from './bounded-cache.js';
 import { partChanges, type PartChange } from './part-approvals.js';
 import { comparisonOf } from './screen-comparison.js';
 import { screenStatesOf } from './state-decisions.js';
@@ -56,28 +58,35 @@ interface Move {
 }
 
 /* A version's files never change, so neither do the moves between two. */
-const kept = boundedCache<string, Move[]>(10_000, (moves) => moves.length * 4 + 1);
+const kept = sharedCache<Move[]>(10_000, (moves) => moves.length * 4 + 1);
 
 async function movesBetween(deps: Deps, { project, from, shown }: Pair): Promise<Move[]> {
   const key = `${project}|${from}|${shown}`;
-  const known = kept.get(key);
-  if (known) return known;
-  const read = reader(deps, project);
-  const files = { before: await read(from), after: await read(shown) };
-  const found = await comparisonOf(key, async () => ({ ok: true, value: [files.before, files.after] as const }));
-  if (!found.ok) return [];
-  const moves = found.value.screens.flatMap(({ screen, after, moved = [] }) =>
-    moved.map(({ state, from: places }) => ({
-      to: { screen, state },
-      could: places.map(({ before, ...place }) => ({
-        place,
-        before,
-        names: comparisonsFor(files, { screen, state, from: place }, { before, after }),
-      })),
-    })),
-  );
-  kept.set(key, moves);
-  return moves;
+  return kept(key, async () => {
+    const read = reader(deps, project);
+    const files = { before: await read(from), after: await read(shown) };
+    const found = await comparisonOf(key, async () => ({ ok: true, value: [files.before, files.after] as const }));
+    // The files are at hand, so there is nothing that can fail.
+    if (!found.ok) throw new Error(found.failure.message);
+    const moves: Move[] = [];
+    for (const { screen, before, after, moved = [] } of found.value.screens) {
+      // What each is made of is worked out already: not to be done again for the approvals.
+      if (before !== null) knownHash(from, screen, before);
+      knownHash(shown, screen, after);
+      for (const was of moved.flatMap((m) => m.from)) knownHash(from, was.screen, was.before);
+      if (moved.length > 0) await setImmediate();
+      for (const { state, from: places } of moved)
+        moves.push({
+          to: { screen, state },
+          could: places.map(({ before, ...place }) => ({
+            place,
+            before,
+            names: comparisonsFor(files, { screen, state, from: place }, { before, after }),
+          })),
+        });
+    }
+    return moves;
+  });
 }
 
 /** What the states new since `from` could have been, with those of them approved there. */
@@ -168,8 +177,9 @@ export async function approvalsAt(
   shown: Version,
   stored: Stored & { parts: readonly DesignPartApproval[] },
 ): Promise<Approvals> {
-  const { lapsed, pending } = await lapsedApprovals(deps, project, shown, stored.decisions);
+  // The moves first: comparing the versions says what each screen is made of.
   const claims = await claimsAt(deps, project, shown, stored);
+  const { lapsed, pending } = await lapsedApprovals(deps, project, shown, stored.decisions);
   const same = await findings(
     deps,
     project,

@@ -146,8 +146,8 @@ function drawingIn(svg: Element, use: Element | undefined): string {
 }
 
 interface Opened {
-  /** The words of the screen in the state, in any order. */
-  words: string;
+  /** The words of the screen in the state, in each content profile, in no order. */
+  words: [profile: string, said: string[]][];
   /** What is particular to the element the state opens: the style rules that name it and what it
       holds. Empty where there is nothing of either. */
   opened: string;
@@ -177,12 +177,12 @@ export function saidBy(version: Version, { screen, state, open, profiles }: Stat
   });
   const top: At = { base: [], given: new Map(), depth: 0 };
   const roots = memo.elements(files.get(`screens/${screen}.html`) ?? '').filter((el) => !el.parent);
-  const words = profiles.map((profile) => {
+  const words = profiles.map((profile): Opened['words'][number] => {
     const one = reading(profile);
     for (const el of roots) visit(one, el, top);
-    return [profile, one.said.sort()];
+    return [profile, one.said];
   });
-  if (open === undefined) return { words: JSON.stringify(words), opened: '' };
+  if (open === undefined) return { words, opened: '' };
   const held = reading(profiles[0] ?? '');
   for (const el of targets(version, sources, open)) visit(held, el, top);
   const named = new RegExp(`\\[data-id=(["']?)${open.replace(/[^\w-]/g, '')}\\1\\]`);
@@ -191,5 +191,5 @@ export function saidBy(version: Version, { screen, state, open, profiles }: Stat
     .filter(({ rule }) => named.test(rule.selector))
     .map(({ rule }) => `${rule.context}{${rule.body.replace(/\s+/g, '')}}`);
   const particular = rules.length + held.said.length > 0;
-  return { words: JSON.stringify(words), opened: particular ? JSON.stringify([rules.sort(), held.said.sort()]) : '' };
+  return { words, opened: particular ? JSON.stringify([rules.sort(), held.said.sort()]) : '' };
 }
