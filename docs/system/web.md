@@ -322,7 +322,8 @@ Review. The link carries `version`, `profile`, `content`, `skin`, `vp`, `at` and
   Tablet, Phone) across for one content profile. At Fit the columns share the width in their
   viewports' shapes, and below 1240 px each skin takes a line; **Crop** or **Whole** says how a page
   stands in its cell, and the magnifier (`z`, ⌥) shows one cell's page at its own size. Zoomed, each
-  cell has its viewport's shape and the grid scrolls. A cell is drawn when it is on screen or within 240 px above or below, and stays
+  cell has its viewport's shape and the grid scrolls. A zoom is around the cell under the pointer.
+  A cell is drawn when it is on screen or within 240 px above or below, and stays
   drawn after it leaves: up to 40 cells away from the screen, or 30 on a
   touch-only device (`pointer: coarse`), chosen when the Matrix opens; those gone longest are let go
   first (`kept.ts`; each is a page in memory). A tab hidden for 5 minutes lets go of all of them (on

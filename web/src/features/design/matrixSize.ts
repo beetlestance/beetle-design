@@ -14,15 +14,29 @@ export const byWidth = (viewports: readonly Viewport[]) => [...viewports].sort((
 export const columnsAt = (viewports: readonly Viewport[]) =>
   viewports.map((v) => `minmax(0, ${(v.width / v.height).toFixed(3)}fr)`).join(' ');
 
+const told = new Map<Element, (box: { width: number; height: number }) => void>();
+let watch: ResizeObserver | undefined;
+
+/** One observer for every cell. */
+function sizes(): ResizeObserver {
+  watch ??= new ResizeObserver((entries) => {
+    for (const { target, contentRect } of entries) told.get(target)?.(contentRect);
+  });
+  return watch;
+}
+
 /** A cell's size once it is on the page. */
 export function useCellBox(fitted: boolean) {
   const [element, setElement] = useState<HTMLElement | null>(null);
   const [box, setBox] = useState({ width: 0, height: 0 });
   useEffect(() => {
     if (!element || !fitted) return undefined;
-    const watch = new ResizeObserver(([entry]) => entry && setBox(entry.contentRect));
-    watch.observe(element);
-    return () => watch.disconnect();
+    told.set(element, setBox);
+    sizes().observe(element);
+    return () => {
+      told.delete(element);
+      sizes().unobserve(element);
+    };
   }, [element, fitted]);
   return { ref: setElement, box };
 }

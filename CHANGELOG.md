@@ -12,6 +12,7 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
   opening the same version again does not load them again.
 - While versions are compared, the screen you are looking at is compared first, and the page updates
   once a second rather than after every state.
+- The Matrix of a large design scrolls, zooms and magnifies with less work.
 - **Needs you** reads "…" until the earlier approvals are compared, then shows its number.
 
 ## 0.48.1
