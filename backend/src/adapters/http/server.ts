@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import type { BlockList } from 'node:net';
 import Fastify, { type FastifyInstance, type FastifyRequest } from 'fastify';
 import type { ProjectStore } from '../../ports/project-store.js';
 import type { UploadDeps } from '../../application/deps.js';
@@ -11,6 +12,8 @@ import { uploadRoutes } from './upload-routes.js';
 import { viewerRoutes } from './viewer-routes.js';
 import { activityRoutes } from './activity-routes.js';
 import { sessions, type SessionOptions } from './session/index.js';
+import { client } from './session/accounts.js';
+import { forwardedClient } from './client-address.js';
 import { clientErrorHandler, sendRefusal } from './http-errors.js';
 import { checkRawHeaders, maxHeaderBytes } from './raw-headers.js';
 import type { Importer } from '../../ports/importer.js';
@@ -67,6 +70,8 @@ export interface ServerOptions {
   auditDays: number;
   /** Exact `Host` values accepted: the public origin's host and the internal listen address. */
   allowedHosts: readonly string[];
+  /** Proxies whose `X-Forwarded-For` is believed; none unless the operator names them. */
+  trustedProxies?: BlockList | undefined;
   uploads: UploadDeps;
   session: SessionOptions;
   reviews: ReviewStore;
@@ -275,10 +280,22 @@ const placesOf =
 /** Answered to anyone: whether it is up, and the command, which is this repository's code. */
 /** Sessions for this server, asked again before any route's own preHandler, once a write's body
     has arrived. */
-function sessionsFor(app: FastifyInstance, options: ServerOptions['session']): Sessions {
+function sessionsFor(app: FastifyInstance, { session: options, trustedProxies }: ServerOptions): Sessions {
+  readClientAddress(app, trustedProxies);
   const session = sessions(options);
   app.addHook('preHandler', session.recheck);
   return session;
+}
+
+/** Behind trusted proxies, the visitor's address goes where every limit, session and audit row
+    reads it (`client`), before any of them does. */
+function readClientAddress(app: FastifyInstance, trusted: BlockList | undefined): void {
+  if (!trusted) return;
+  app.addHook('onRequest', async (request) => {
+    const header = request.headers['x-forwarded-for'];
+    const hops = Array.isArray(header) ? header.join(',') : header;
+    request.headers['x-real-ip'] = forwardedClient(client(request), hops, trusted);
+  });
 }
 
 function openRoutes(app: FastifyInstance, { version, schema, cli }: ServerOptions): void {
@@ -324,7 +341,7 @@ export function buildServer(options: ServerOptions): FastifyInstance {
   app.addHook('onResponse', async (request) => deadline.stop(request));
 
   openRoutes(app, options);
-  const session = sessionsFor(app, options.session);
+  const session = sessionsFor(app, options);
   const compareDeps = compareDepsOf(options);
   const { people, tokens, machines } = options.session;
   const reviewDeps = {

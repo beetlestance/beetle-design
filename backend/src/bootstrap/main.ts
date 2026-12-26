@@ -58,6 +58,7 @@ const app = wire({
   origin: config.origin,
   mcpOrigin: config.mcpOrigin,
   access: config.access,
+  ...(config.trustedProxies && { trustedProxies: config.trustedProxies }),
   auditDays: config.auditDays,
   ...(config.oidc && { oidc: config.oidc }),
 });

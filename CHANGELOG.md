@@ -3,6 +3,13 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
+## Unreleased
+
+- Added: `BEETLE_DESIGN_TRUSTED_PROXIES` names the proxies in front of Design whose
+  `X-Forwarded-For` is believed, so the per-address limits, **Sessions** and **Audit** see each
+  visitor's own address instead of the proxy's. Unset by default, which changes nothing
+  ([behind a proxy](site/src/content/docs/guides/network-access.md)).
+
 ## 0.55.3
 
 - Fixed: **Changed** and lapsed approvals counted states that look exactly as before, where only the
