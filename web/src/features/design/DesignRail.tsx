@@ -7,10 +7,8 @@ import { useTheme } from '../../components/Theme.js';
 import { ListChoice } from '../../components/PanelChoice.js';
 import { ScreenTree } from '../../components/ScreenTree.js';
 import {
-  choiceIn,
   REASON_SHOWN,
   stepsThrough,
-  type Choice,
   type Reason,
   type TreeScreen,
   type TreeState,
@@ -27,8 +25,7 @@ import { changedBy } from './partStands.js';
 import { useDesignReview } from './reviewData.js';
 import { standingsOf, type Standing, type Stood } from './standing.js';
 import { ContentSelect } from './breakUi/ContentSelect.js';
-import { useHeld } from './componentSection.js';
-import { useSections } from './stylesheet/section.js';
+import { useRail } from './useRail.js';
 import { comboKey } from './useCoverage.js';
 import { carried, lookOf, screenPath, useQueryChange } from './view.js';
 import type { ReadyWorkspace } from './workspace.js';
@@ -218,24 +215,19 @@ export function GoneLine(props: { count: number; open: boolean; onOpen: () => vo
   );
 }
 
-/** A component is a page of its own: the filter is kept on the way from it to a screen. */
-const choices = new Map<string, Choice>();
-
 /** The panel's rows, filter and way through them, held by the view so that the keys have them with
     the panel away. Unfiltered, previous and next are the view's own. */
 export function useDesignList(props: RailProps) {
-  const [choice, setChoice] = useHeld<Choice>(choices, props.workspace.project, 'all');
   const review = useDesignReview(props.workspace.project).data;
   const { since } = useChangedHere();
   const standings = standingsOf(props.workspace.design, review);
   const screens = useRows(props, standings, review);
-  const held = since && { ...since, unread: since.unread.size > 0 };
-  const shown = choiceIn(screens, choice, held);
-  const own = shown === 'all' || !props.steps ? props.steps : stepsThrough(screens, shown, true);
-  const { sections, steps = own } = useSections(props.workspace);
-  const list = { screens, since: held, choice: shown, onChoice: setChoice, steps, sections };
-  const parts = standings.gone.some((p) => !onAScreen(p.comment));
-  return { ...list, gone: standings.gone.length, goneParts: parts };
+  const rail = useRail(props.workspace, screens, since && { ...since, unread: since.unread.size > 0 });
+  const { choice } = rail;
+  const own = choice === 'all' || !props.steps ? props.steps : stepsThrough(screens, choice, true);
+  const list = { ...rail, screens, steps: rail.steps ?? own };
+  const goneParts = standings.gone.some((p) => !onAScreen(p.comment));
+  return { ...list, gone: standings.gone.length, goneParts };
 }
 
 type ListProps = Pick<RailProps, 'workspace' | 'goneOpen' | 'onGone'> & { list: ReturnType<typeof useDesignList> };
@@ -247,7 +239,6 @@ export function DesignRailOf({ workspace, goneOpen = false, onGone, list }: List
       {...tree}
       of={workspace.project}
       choices={CHOICES}
-      badge
       selects={<Selects workspace={workspace} />}
       foot={gone > 0 && onGone && <GoneLine count={gone} open={goneOpen} onOpen={onGone} parts={goneParts} />}
     />

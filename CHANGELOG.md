@@ -9,6 +9,9 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
   designs and implementations. A design's earlier version can be changed there, or the comparison
   stopped.
 - Removed: sorting the Components list by use. It lists them by name.
+- Changed: a design's Review has one search and one filter for Screens, Components and Stylesheet,
+  under **Theme** and **Content**, instead of a pair for each section. The number on the filter icon
+  is gone. Implementations are as before.
 
 ## 0.56.0
 

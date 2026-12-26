@@ -360,7 +360,7 @@ them, and let go five minutes after nothing does (`data.ts`).
 - **Review** (`/design/screens/{screen}?state=&run=1`): one frame draws every state and screen
   stepped to, so a step is one drawing (`ReviewStage.tsx`). At the left (`s`; `components/ScreenTree`)
   the theme and content rows ([below](#content-and-conditions)), the
-  [Screens line and its filter](#the-screens-line), and
+  [search and filter](#the-screens-line), and
   every screen with its states, status marks and open comment counts. Previous, place and next, at
   the foot of that panel, go through every state of every screen, or those the filter lists. Each approved state is marked approved, with its open
   comment count, and its screen only when every state is; one that does not load is not decided. The dock has the panel, sizes, zoom, surround, Focus (`f`) and Pin
@@ -970,9 +970,8 @@ comment, amber for a fix to check, blue for changed, the approved mark once appr
 use it ("3 screens" or "unused"), which are else in the row's hover label. **Changed** is a component
 whose own file, or the file of one it places, differs from the last named version's, the version the
 screens are held against (`changed/components.ts`); styles and tokens do not mark it. **Approve
-again** and **Not decided** are as for states. Over the list a
-search, and in the heading the screens' filter (**All**, **Open comments**, **Fixed, check it**,
-**Changed**, **Approve again**, **Not decided**). The rows are by name. Previous, next, `j`
+again** and **Not decided** are as for states. The panel's
+[one search and filter](#the-screens-line) leave what is listed. The rows are by name. Previous, next, `j`
 and `k` go through what the filter and the search list: from a component not listed they go to the
 nearest, and only how many are listed is said. Opening the section changes nothing on the stage.
 
@@ -1051,8 +1050,8 @@ page are outlined with a dashed line, and the chosen part is named "Button · us
 
 `components/RailSections.tsx`: any number of sections in a fixed order, one open. Those after it
 stand at the bottom of the panel above previous and next, those before it at the top, and only the
-open one's list scrolls. A heading has a chevron, the name, a count and its icons, open or folded:
-choosing a filter or an order in a folded one opens it. The open one is in the link (`?list=`). A design
+open one's list scrolls. A heading has a chevron, the name and how many rows it lists. The open one
+is in the link (`?list=`). A design
 with neither components nor a Stylesheet page, screenshot Review and Compare on variants have no
 sections.
 
@@ -1065,8 +1064,8 @@ and `shadow.`), **Motion** (the `motion.` tokens and the `@keyframes` of `styles
 **Icons** and **Artwork** ([designs](designs.md#icons-and-artwork)). The heading counts the pages
 listed. A row is as a component's: the approved mark once approved, else an open comment,
 a fix to check, "changed" where the page differs from the last named version's, "approve again", else
-hollow; at the end that word or the number of open comments, else the number it holds. The heading's
-filter has the choices of the screens'. Previous, next, `j` and `k` go through the pages listed. The page is in the link
+hollow; at the end that word or the number of open comments, else the number it holds. The panel's
+[one search and filter](#the-screens-line) leave what is listed. Previous, next, `j` and `k` go through the pages listed. The page is in the link
 (`?style=colours`).
 
 A page is drawn live on the stage by the frame, in the theme chosen and laid out as wide as the
@@ -1098,18 +1097,24 @@ work through the groups.
 
 ### The Screens line
 
-The side panel of a design's Review, a screenshot Review and Compare on variants has one line over
-its list: **Screens** and a filter icon (`components/ScreensLine.tsx`), which in a design with
-components is that [section's heading](#folding-sections). Its menu, **Show**, opens
+A design's Review has one search field under **Theme** and **Content**, over every section, with the
+filter icon inside it at its right end (`features/design/useRail.ts`). What is typed and chosen
+applies to Screens, Components and Stylesheet together, is kept from page to page and is not in the
+link. Its menu counts the rows of all three, and there is no badge; filtered, the icon looks pressed
+and the field says "Search in Changed". A section without a match shows 0 and, open, says so.
+
+A screenshot Review and Compare on variants have instead a line over their list: **Screens** and a
+filter icon (`components/ScreensLine.tsx`). The filter's menu, **Show**, opens
 beside the panel as Theme's does, by resting on the icon too: **All**, then **Open comments**,
 **Fixed, check it**, **Changed**, **Approve again** and **Not decided**, each with its number of
-states. A choice with none is left out unless it is chosen. Filtered, the line reads
-"Screens · Changed". Unfiltered, a badge counts the states with an open comment or a fix to check,
+states. A choice with none is left out unless it is chosen. There, filtered, the line reads
+"Screens · Changed", and unfiltered, a badge counts the states with an open comment or a fix to check,
 not the comments on screens that are gone. The choice is not in the link.
 
-Under the line a search leaves the screens and states whose names hold every word typed, within the
+Under that line, as in the one field, a search leaves the screens and states whose names hold every word typed, within the
 choice: a screen's name brings all its states, and "home add" its state. Enter goes to the first and
-Escape clears. Previous and next still go through the choice, not the search. The search is not kept.
+Escape clears. Previous and next among screens still go through the choice, not the search. Under
+the line the search is not kept.
 Pointing at the place between previous and next says what it counts: "over every screen", or "in this
 list" where the filter is on.
 

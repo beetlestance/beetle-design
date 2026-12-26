@@ -124,6 +124,23 @@
   flex: none;
   width: 100%;
 }
+/* One search over every section, the filter at its right end. */
+.st-find {
+  position: relative;
+  display: flex;
+  flex: none;
+}
+.st-find .st-search {
+  padding-right: 36px;
+}
+.st-find .st-filter {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  min-width: 28px;
+  height: 28px;
+  padding: 0;
+}
 /* Every row of the panel: its fill runs from edge to edge, square, while what it says stays in from
    the edge by --row-start and --row-end. No outline at rest or when chosen. */
 .dz-rail .st-row {
@@ -413,11 +430,6 @@
 }
 .st-seccount {
   color: var(--body);
-}
-/* A heading's controls end where an icon in a button does. */
-.st-acts {
-  display: flex;
-  flex: none;
 }
 /* Positioned, or the words for screen readers in its rows stretch the panel past its foot. */
 .st-secbody {

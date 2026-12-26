@@ -53,15 +53,13 @@ const Badge = ({ n }: { n: number }) => (
   </span>
 );
 
-/** A list's name, and what it is filtered by. */
-export const SectionName = ({ name, choice }: Pick<LineProps, 'choice'> & { name: string }) => (
+/** "Screens", and what they are filtered by. */
+export const ScreensName = ({ choice }: Pick<LineProps, 'choice'>) => (
   <>
-    {name}
+    Screens
     {choice !== 'all' && <span> · {CHOICE_NAMES[choice]}</span>}
   </>
 );
-
-export const ScreensName = ({ choice }: Pick<LineProps, 'choice'>) => <SectionName name="Screens" choice={choice} />;
 
 export function FilterButton(props: LineProps) {
   const { choice, choices, of = 'screens' } = props;
@@ -81,6 +79,15 @@ export function FilterButton(props: LineProps) {
     </MenuButton>
   );
 }
+
+/** "Screens" and how many, where one field above has the filter. */
+export const ScreensHead = ({ count }: { count: number }) => (
+  <div className="st-line">
+    <h2>
+      Screens <span>{count}</span>
+    </h2>
+  </div>
+);
 
 export function ScreensLine(props: LineProps) {
   return (

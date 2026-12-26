@@ -1,27 +1,19 @@
 /* The Components section of a design's Review panel: every component, or the sheet it shares, by
-   name, marked as a state is and filtered; and the way through them. The open section (`list`) and the
-   component on the stage (`component`) are in the link. */
+   name, marked as a state is; and the way through them. The panel's one search and filter leave what
+   it lists (useRail.ts). The component on the stage (`component`) is in the link. */
 import { useEffect, useRef, useState } from 'react';
 import { useTheme } from '../../components/Theme.js';
 import { Message } from '../../components/Message.js';
 import type { RailSection } from '../../components/RailSections.js';
-import { emptySaid, Search, StateRow, type Folding } from '../../components/ScreenTree.js';
-import {
-  choiceIn,
-  filtered,
-  pickChoice,
-  type Choice,
-  type Reason,
-  type TreeScreen,
-  type TreeState,
-} from '../../components/screenRows.js';
-import { FilterButton, SectionName } from '../../components/ScreensLine.js';
+import { emptySaid, StateRow } from '../../components/ScreenTree.js';
+import { filtered, type TreeState } from '../../components/screenRows.js';
 import type { Steps } from '../../components/StateSteps.js';
 import { useChangedHere } from './changed/context.js';
 import { componentRow, waitingBy } from './componentRows.js';
 import { componentPages } from './componentSheets.js';
 import { useComponentIndex } from './componentUses.js';
 import { partsOfPage, standsOf, standTogether } from './partStands.js';
+import { asGroup, type Found } from './railRows.js';
 import { useDesignReview } from './reviewData.js';
 import { titleOf } from './model.js';
 import { lookOf, useQueryChange, type Change } from './view.js';
@@ -40,11 +32,8 @@ export const toComponent = (name: string): Change => ({
   inspect: undefined,
 });
 
-/* A screen and a component are different pages, so the panel is made anew between them: what was
-   searched for is kept, and the chosen row is shown again, with the focus if a press there chose
-   it. */
-const searches = new Map<string, string>();
-const choices = new Map<string, Choice>();
+/* A screen and a component are different pages, so the panel is made anew between them: the chosen
+   row is shown again, with the focus if a press there chose it. */
 let pressed = false;
 
 export function useHeld<T>(held: Map<string, T>, project: string, none: T) {
@@ -83,23 +72,10 @@ function useKept() {
   return list;
 }
 
-function ComponentList(props: {
-  found: TreeState[];
-  query: string;
-  onQuery: (query: string) => void;
-  empty: string | undefined;
-}) {
-  const { found, query, onQuery, empty } = props;
+function ComponentList({ found, empty }: { found: TreeState[]; empty: string | undefined }) {
   const list = useKept();
   return (
     <>
-      <Search
-        query={query}
-        onQuery={onQuery}
-        first={found[0]?.onPick}
-        label="Search components"
-        placeholder="Component"
-      />
       <ul className="st-list st-states" ref={list}>
         {found.map((row) => (
           <StateRow key={row.key} state={row} />
@@ -133,17 +109,8 @@ function stepsOf(rows: Listed[], found: Listed[]): Steps {
   };
 }
 
-export interface ComponentSection {
-  /** Undefined for a design without components: the panel then has no sections. */
-  sections: Folding | undefined;
-  /** The way through the components while their section is open. */
-  steps: Steps | undefined;
-}
-
-const CHOICES: Reason[] = ['comment', 'fixed', 'changed', 'again', 'undecided'];
-
-/** Every component's or sheet's row, in the order chosen. */
-function useRows({ design, project }: ReadyWorkspace) {
+/** Every component's or sheet's row, by name. */
+export function useComponentRows({ design, project }: ReadyWorkspace) {
   const [params, change] = useQueryChange();
   const look = lookOf(design, params, useTheme());
   const pages = componentPages(design);
@@ -172,52 +139,25 @@ function useRows({ design, project }: ReadyWorkspace) {
     current: on !== undefined && page.names.includes(on),
     onPick: () => goTo(page.names[0] ?? ''),
   }));
-  const held = since && { label: since.label, settling: since.components === undefined };
-  return { rows, since: held, on };
+  return { rows, settling: since !== undefined && since.components === undefined };
 }
 
-/** The rows as the filter reads them: one group of states. */
-const grouped = (rows: TreeState[]): TreeScreen[] => [
-  { id: 'components', title: 'Components', open: true, states: rows, onPick: () => undefined },
-];
-
-export function useComponentSection(workspace: ReadyWorkspace): ComponentSection {
-  const { project } = workspace;
-  const [params, change] = useQueryChange();
-  const [query, onQuery] = useHeld(searches, project, '');
-  const [chosen, onChoice] = useHeld<Choice>(choices, project, 'all');
-  const { rows, since, on } = useRows(workspace);
-  if (rows.length === 0) return { sections: undefined, steps: undefined };
-  const open = params.get('list') ?? (on === undefined ? 'screens' : 'components');
-  const screens = grouped(rows);
-  const choice = choiceIn(screens, chosen, since);
-  const kept = new Set((filtered(screens, choice)[0]?.states ?? []).map((r) => r.key));
-  const listed = rows.filter((r) => kept.has(r.key));
-  const found = matching(listed, query);
-  const filter = {
-    screens,
-    choice,
-    since,
-    choices: CHOICES,
-    of: 'components',
-    onChoice: (to: Choice) => {
-      if (open !== 'components') change({ list: 'components' });
-      pickChoice(screens, to, onChoice);
-    },
-  };
-  const section: RailSection = {
-    id: 'components',
-    name: <SectionName name="Components" choice={choice} />,
-    count: listed.length,
-    action: (
-      <span className="st-acts">
-        <FilterButton {...filter} />
-      </span>
-    ),
-    children: <ComponentList {...{ found, query, onQuery }} empty={emptySaid(query, choice, since, 'component')} />,
-  };
-  return {
-    sections: { open, onOpen: (id) => change({ list: id }), others: [section] },
-    steps: open === 'components' ? stepsOf(rows, found) : undefined,
-  };
+/** The section of the rows that the filter and the search leave, and the way through them; none for
+    a design without components. */
+export function componentSection(rows: Listed[], { choice, query, since }: Found) {
+  const kept = new Set((filtered(asGroup('components', rows), choice)[0]?.states ?? []).map((r) => r.key));
+  const found = matching(
+    rows.filter((r) => kept.has(r.key)),
+    query,
+  );
+  const section: RailSection | undefined =
+    rows.length === 0
+      ? undefined
+      : {
+          id: 'components',
+          name: 'Components',
+          count: found.length,
+          children: <ComponentList found={found} empty={emptySaid(query, choice, since, 'component')} />,
+        };
+  return { section, found, steps: stepsOf(rows, found) };
 }
