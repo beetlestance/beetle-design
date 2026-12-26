@@ -1,5 +1,6 @@
 /* The comments panel of a design's Review (`t`): the screen's status and why, its comments numbered
    as their pins are, and those whose element is gone. */
+import { ApproveFoot } from '../../components/ApproveFoot.js';
 import { useState, type ReactNode } from 'react';
 import { Fold, ResolvedFold } from '../../components/Fold.js';
 import { tip } from '../../components/HoverLabel.js';
@@ -11,6 +12,8 @@ import { isResolved, isUnfixed } from './places.js';
 import { unresolvedHere, type Reviewing } from './useReviewing.js';
 import type { ReadyWorkspace } from './workspace.js';
 import { Message } from '../../components/Message.js';
+import { PRESS_TO_COMMENT, standingSaid } from '../../components/words.js';
+import { StandingLine } from '../../components/StandingLine.js';
 
 interface PanelProps {
   workspace: ReadyWorkspace;
@@ -41,24 +44,14 @@ function Approval({ workspace, reviewing }: PanelProps) {
   );
 }
 
-const counted = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
-
 function ScreenStatus(props: PanelProps) {
   const { reviewing } = props;
   const { status, mine, earlier } = reviewing;
-  if (status === 'approved') return <Approval {...props} />;
+  // Approved at the version on view is said at the panel's foot; an earlier approval stays here.
+  if (status === 'approved') return reviewing.approved ? null : <Approval {...props} />;
   const here = [...mine, ...earlier].map((p) => p.comment);
-  const said = {
-    changes: `Changes requested · ${counted(here.filter(isUnfixed).length, 'open comment')}`,
-    fixed: `Fixed, check it · ${here.filter((c) => c.status === 'fixed').length} to check`,
-    undecided: 'Not decided yet.',
-  }[status];
-  return (
-    <p className={`cm-decision is-${status}`}>
-      <span className="cm-dot" aria-hidden="true" />
-      <span>{said}</span>
-    </p>
-  );
+  const n = here.filter(status === 'fixed' ? (c) => c.status === 'fixed' : isUnfixed).length;
+  return <StandingLine status={status}>{standingSaid(status, n)}</StandingLine>;
 }
 
 /** This screen's comments in three parts, numbered as their pins are: those to deal with, those of
@@ -116,11 +109,7 @@ function Nothing({ reviewing, all }: { reviewing: Reviewing; all: number }) {
     );
   return (
     <Message small>
-      <p>
-        {reviewing.readOnly
-          ? 'No comments on this screen.'
-          : 'No comments on this screen. Press an element to pin one.'}
-      </p>
+      <p>{reviewing.readOnly ? 'No comments on this screen.' : PRESS_TO_COMMENT}</p>
     </Message>
   );
 }
@@ -161,7 +150,8 @@ export function DesignComments(
     <section className="rv-comments dz-comments" aria-label="Comments">
       <div className="thread-head">
         {tabs ?? <h2>{n > 0 ? `Comments · ${n}` : 'Comments'}</h2>}
-        {reviewing.pin && (
+        {/* A direction's column has no key for a new comment, so it keeps the button. */}
+        {on !== undefined && reviewing.pin && (
           <button
             type="button"
             className="btn ghost cm-new"
@@ -169,7 +159,7 @@ export function DesignComments(
             onClick={reviewing.newComment}
             {...tip('New comment (c)')}
           >
-            {on === undefined ? 'New' : 'New comment'}
+            New comment
           </button>
         )}
         <button
@@ -191,6 +181,7 @@ export function DesignComments(
         </p>
       )}
       <List {...{ workspace, reviewing }} />
+      <ApproveFoot />
     </section>
   );
 }

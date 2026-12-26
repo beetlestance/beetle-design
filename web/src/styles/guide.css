@@ -53,9 +53,10 @@
   position: fixed;
   z-index: 8;
   bottom: 0;
-  left: 50%;
-  transform: translateX(-50%);
-  max-width: calc(100% - 2 * var(--edge));
+  /* Its left edge is fixed, so that Compare opening grows it to the right and nothing moves. */
+  --dock-left: max(var(--edge), calc(50% - 372px));
+  left: var(--dock-left);
+  max-width: calc(100% - var(--dock-left) - var(--edge));
   padding-bottom: var(--space-32);
   pointer-events: none;
 }

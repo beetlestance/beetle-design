@@ -1,5 +1,6 @@
 /* Compare: an earlier version and the one on screen, live side by side, with a rail of what
    changed. Choosing a change shows its screen and state and outlines the element in both. */
+import { PanelButton } from '../../components/DockParts.js';
 import { useEffect, useRef, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ListChoice } from '../../components/PanelChoice.js';
@@ -10,7 +11,7 @@ import { changeItems, screenOf, stateOf, type ChangeItem } from './changes.js';
 import { CompareFigure } from './CompareFigure.js';
 import { useDesignFiles } from './data.js';
 import { DesignDock } from './DesignDock.js';
-import { CompareButton, PanelButton, SizeChoices } from './DesignControls.js';
+import { CompareButton, SizeChoices } from './DesignControls.js';
 import { FocusAndPin, Surrounds } from '../review/Dock.js';
 import { useStageChrome, type StageChrome } from './useStageChrome.js';
 import { DesignTop } from './DesignTop.js';
@@ -143,6 +144,14 @@ function Rail(props: { changes: Changes; select: ReactNode }) {
   );
 }
 
+/** At the end of After's caption, once both pages are measured. */
+function foundBy({ looks, files }: Changes): string | undefined {
+  const n = looks.items?.length;
+  if (n === undefined) return undefined;
+  if (n > 0) return `Changed · ${n} ${n === 1 ? 'region' : 'regions'}`;
+  return files?.length === 0 ? 'Unchanged' : 'No visible difference';
+}
+
 function Pair(props: {
   workspace: ReadyWorkspace;
   screen: ScreenDef;
@@ -159,12 +168,11 @@ function Pair(props: {
   const side = (label: 'Before' | 'After', at: Design, id: string) => {
     const of = at.screens.find((s) => s.id === screen.id);
     const same = of?.states.find((s) => s.id === state.id) ?? of?.states[0];
-    const version = answer.versions.find((v) => v.id === id);
     return (
       <CompareFigure
         key={`${screen.id} ${id}`}
         label={`${label} · ${labelOfId(answer.versions, id)} · ${screen.title} · ${stateName(state.id)}`}
-        note={version?.message ?? undefined}
+        note={label === 'After' ? foundBy(changes) : undefined}
         design={at}
         look={of && same && { screen: of, state: same, profile: look.profile.id, skin: look.skin.id }}
         viewport={look.viewport}
@@ -208,7 +216,7 @@ function CompareDock(props: {
         away={chrome.away}
         onWake={chrome.wake}
         groups={{
-          panel: <PanelButton chrome={chrome} />,
+          panel: <PanelButton shown={chrome.shown} onToggle={chrome.togglePanel} />,
           size: <SizeChoices workspace={workspace} current={viewport} />,
           zoom: <SizeGroup zoom={zoom} scale={scale} />,
           surround: <Surrounds value={prefs.surround} onPick={(surround) => setPrefs({ surround })} />,

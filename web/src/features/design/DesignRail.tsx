@@ -5,6 +5,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useTheme } from '../../components/Theme.js';
 import { ListChoice } from '../../components/PanelChoice.js';
 import { countWaiting, ScreenTree, type TreeScreen, type TreeState } from '../../components/ScreenTree.js';
+import type { Steps } from '../../components/StateSteps.js';
 import { useSides } from '../sides/context.js';
 import type { Group } from '../sides/pairing.js';
 import { stateName, type ScreenDef, type StateDef } from './model.js';
@@ -27,6 +28,7 @@ export interface RailProps {
   goneOpen?: boolean;
   onGone?: () => void;
   onPick?: ((state: StateDef) => void) | undefined;
+  steps?: Steps | undefined;
 }
 
 function Selects({ workspace }: Pick<RailProps, 'workspace'>) {
@@ -136,6 +138,7 @@ export function DesignRail(props: RailProps) {
       selects={<Selects {...props} />}
       needs={countWaiting(rows) + gone}
       foot={gone > 0 && onGone && <GoneLine count={gone} open={goneOpen} onOpen={onGone} />}
+      steps={props.steps}
     />
   );
 }

@@ -8,6 +8,9 @@
 .mx > * {
   --mx-top: var(--row2);
 }
+.mx-wrap {
+  display: contents;
+}
 .mx-main {
   position: fixed;
   top: var(--mx-top);
@@ -15,6 +18,7 @@
   right: 0;
   bottom: 0;
 }
+.mx-wrap .rv-main.mx-main,
 .mx.has-panel .mx-main {
   left: calc(var(--mx-panel) + 2 * var(--edge));
 }
@@ -118,8 +122,7 @@
   overflow: hidden;
   background: var(--bg);
 }
-.mx-title,
-.mx-id {
+.mx-title {
   /* A short row grows; its names are never squeezed away. */
   flex: none;
   white-space: nowrap;
@@ -130,10 +133,6 @@
   font-size: var(--font-size-13);
   font-weight: var(--weight-strong);
   color: var(--ink);
-}
-.mx-id {
-  font: var(--font-size-12) var(--mono);
-  color: var(--mute);
 }
 .mx-flags {
   display: flex;
@@ -146,7 +145,7 @@
 }
 
 /* Stacked (1239 px and under): the count of cases, then a line of column names per skin; each
-   case's name, id and marks on lines of their own above its pictures, which take a line per
+   case's name and marks on lines of their own above its pictures, which take a line per
    skin. The line heights are those the layout counts with. */
 .mx-stacked .mx-corner {
   width: 100%;
@@ -380,32 +379,6 @@ a.mx-count:hover {
   font-size: var(--font-size-12);
   font-weight: var(--weight-strong);
   color: var(--body);
-}
-.mx-sections {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.mx-jump {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: var(--space-8);
-  width: 100%;
-  min-height: 30px;
-  margin-bottom: var(--space-4);
-  padding: var(--space-2) var(--space-10);
-  border: 0;
-  border-radius: var(--r-sm);
-  background: none;
-  color: var(--body);
-  font: var(--weight-regular) var(--font-size-13)/1.3 var(--sans);
-  text-align: left;
-  cursor: pointer;
-}
-.mx-jump:hover {
-  background: var(--hover);
-  color: var(--ink);
 }
 
 /* The magnifier: an actual-size view beside the tile; it takes no pointer events. */

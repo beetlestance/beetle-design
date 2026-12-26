@@ -109,15 +109,17 @@ interface SwipeProps {
   overlay?: ReactNode;
   /** A region of the right image to open on: the handle starts at its middle. */
   focus?: Box | undefined;
+  /** What the comparison found, in the caption. */
+  note?: ReactNode;
 }
 
-export function Swipe({ left, right, size, overlay, focus }: SwipeProps) {
+export function Swipe({ left, right, size, overlay, focus, note }: SwipeProps) {
   const outer = unionOf(left.picture, right.picture);
   const handle = useHandle(focus ? ((focus.x + focus.width / 2) / outer.width) * 100 : 50);
   const name = `Swipe between ${left.label} and ${right.label}`;
   return (
-    // No caption row: the dock names the mode, and the handle's knob which side is which.
-    <Figure box={outer}>
+    // The dock names the mode, and the handle's knob which side is which.
+    <Figure box={outer} note={note}>
       {/* The pointer drags the handle anywhere on the image; the keyboard uses the handle itself. */}
       <div className={`shot-box size-${size} cmp-box cmp-swipe`} {...handle.pointer}>
         <div className="cmp-layer" style={layerStyle(right.picture, outer)}>

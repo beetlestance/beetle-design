@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useReadOnly } from '../../app/account.js';
-import { READ_ONLY_SAID } from '../../components/ReadOnly.js';
+import { READ_ONLY_SAID } from '../../components/words.js';
 import { resolving } from '../../components/resolved.js';
 import type { Pin } from './Composer.js';
 import type { Case, ReviewModel, Shot } from './model.js';
@@ -173,7 +173,12 @@ type Actions = ReturnType<typeof useReviewActions>;
 export function useCommenting(
   model: ReviewModel,
   project: string,
-  { item, shot, locked }: { item: Case | undefined; shot: Shot | undefined; locked: string | undefined },
+  {
+    item,
+    shot,
+    locked,
+    old,
+  }: { item: Case | undefined; shot: Shot | undefined; locked: string | undefined; old: string | undefined },
 ) {
   const actions = useReviewActions(model, project, item, shot);
   const readOnly = useReadOnly();
@@ -182,6 +187,8 @@ export function useCommenting(
   const refuse = () => say(READ_ONLY_SAID);
   const why = () => say(`${locked}.`);
   const off = locked !== undefined && { compose: why, approve: why };
+  // An older version takes comments but no approval.
+  const frozen = old !== undefined && { approve: () => say(old) };
   const none = () => Promise.resolve(false);
   const blocked: Pick<Actions, 'compose' | 'send' | 'approve' | 'move' | 'rewrite' | 'remove' | 'undo'> = {
     compose: refuse,
@@ -192,7 +199,7 @@ export function useCommenting(
     remove: none,
     undo: refuse,
   };
-  return { ...actions, ...off, ...(readOnly && blocked), readOnly, said, say, placing };
+  return { ...actions, ...frozen, ...off, ...(readOnly && blocked), readOnly, said, say, placing };
 }
 
 export type Commenting = ReturnType<typeof useCommenting>;

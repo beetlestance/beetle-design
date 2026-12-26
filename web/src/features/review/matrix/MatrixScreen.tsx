@@ -10,7 +10,7 @@ import { StageNote } from '../Stage.js';
 import { caseReview, reviewMarks } from '../reviewState.js';
 import { useReviewFile } from '../useReview.js';
 import { nextOf, SURROUNDS, useViewPrefs, type ViewPrefs } from '../useViewPrefs.js';
-import { FilterPanel, type SectionCount } from './FilterPanel.js';
+import { FilterPanel } from './FilterPanel.js';
 import { activeCount, applyFilters, matchesSearch, NO_FILTERS, type MatrixFilters } from './filters.js';
 import { REMOVED_PARAM } from '../compare/link.js';
 import { removedSection } from './changes.js';
@@ -20,6 +20,7 @@ import type { Cell } from './gridKeys.js';
 import {
   buildLayout,
   STACKED,
+  type Beside,
   stackedMetrics,
   WIDE_METRICS,
   type CaseRow,
@@ -33,7 +34,7 @@ import { fitTile, stepFrom, tileOf } from './scale.js';
 import { useMatrixPinch } from './useMatrixPinch.js';
 import { useLoupe } from './useLoupe.js';
 import { useFilters, useFold } from './useMatrixLink.js';
-import { useSides } from '../../sides/context.js';
+import { useSides, type Sides } from '../../sides/context.js';
 import { WANTED_PARAM } from '../../sides/links.js';
 import { absentCases, absentShown, withAbsent } from './absent.js';
 import { Message } from '../../../components/Message.js';
@@ -44,6 +45,9 @@ const PANEL_SPACE = 280;
 const STACKED_PANEL_SPACE = 272;
 const STACKED_GUTTER = 12;
 const STACKED_TILE = 130;
+/** As a design's Matrix: the thumbnail height at Fit, and the room right of its grid. */
+const SHARED_TILE = 150;
+const SHARED_GUTTER = 16;
 
 /** The cell of the case and shot in the link (the one last reviewed), or the first cell. */
 function startCell(model: ReviewModel, layout: MatrixLayout, caseId: string | null, shotId: string | null): Cell {
@@ -55,8 +59,22 @@ function startCell(model: ReviewModel, layout: MatrixLayout, caseId: string | nu
   return { row: row?.kind === 'case' ? row.nav : 0, col: Math.max(0, col) };
 }
 
+/** The same as a design's Matrix at the same place, so that switching sides moves nothing. */
+function sharedSizing(scale: ViewPrefs['scale'], width: number) {
+  const beside = width - PANEL_SPACE - SHARED_GUTTER;
+  if (width <= STACKED) return { metrics: stackedMetrics(beside, STACKED_TILE), tile: tileOf(scale, STACKED_TILE) };
+  const share = scale === 'fit' ? beside - WIDE_METRICS.headWidth : undefined;
+  return { metrics: { ...WIDE_METRICS, share }, tile: tileOf(scale, SHARED_TILE) };
+}
+
 /** The grid's metrics and the thumbnail height on screen, for the window beside the filter panel. */
-function sizing(layout: MatrixLayout, scale: ViewPrefs['scale'], win: { width: number; height: number }) {
+function sizing(
+  layout: MatrixLayout,
+  scale: ViewPrefs['scale'],
+  win: { width: number; height: number },
+  shared: boolean,
+) {
+  if (shared) return sharedSizing(scale, win.width);
   if (win.width > STACKED) {
     const width = win.width - PANEL_SPACE;
     return { metrics: WIDE_METRICS, tile: tileOf(scale, fitTile(layout, width, win.height, WIDE_METRICS)) };
@@ -98,16 +116,11 @@ function useMatrixKeys(
 
 const screenClass = (changes: boolean) => `rv mx has-panel${changes ? ' has-changes' : ''}`;
 
-/** The sections shown, in order, with their cases. */
-const sectionsOf = (layout: MatrixLayout): SectionCount[] =>
-  layout.rows.flatMap((r) => (r.kind === 'section' ? [{ section: r.section, count: r.count }] : []));
-
-/** The grid's element, for the magnifier, and the section jump it provides. */
+/** The grid's element, for the magnifier. */
 function useGridLink() {
   const [element, setElement] = useState<HTMLDivElement | null>(null);
-  const jump = useRef<((section: string) => void) | null>(null);
   const onGrid = useCallback((el: HTMLDivElement | null) => setElement(el), []);
-  return { element, onGrid, jump };
+  return { element, onGrid };
 }
 
 /** The filters and fold from the link, the review file, the comparison, and the layout they give. */
@@ -126,7 +139,8 @@ function useMatrixView(model: ReviewModel, project: string) {
         : undefined,
     [cmp.on, cmp.index, model, cmp.beforeModel, filters.q],
   );
-  const { pairing } = useSides();
+  const { pairing, design } = useSides();
+  const beside = useMemo(() => besideSizes(design, pairing), [design, pairing]);
   const absent = useMemo(() => absentCases(pairing), [pairing]);
   const all = useMemo(() => withAbsent(model, absent), [model, absent]);
   const layout = useMemo(
@@ -137,15 +151,25 @@ function useMatrixView(model: ReviewModel, project: string) {
         viewports: filters.viewports,
         unfolded,
         removed,
+        beside,
       }),
-    [all, absent, shown, result, filters.skins, filters.viewports, unfolded, removed],
+    [all, absent, shown, result, filters.skins, filters.viewports, unfolded, removed, beside],
   );
   // An absent state opens in the skin and viewport of its cell, in the design's ids.
   const wantedOf = (row: CaseRow, col: Column) =>
     all.absent?.has(row.item.id)
       ? `${pairing?.skins.toDesign(col.skin.id) ?? ''},${pairing?.viewports.toDesign(col.viewport.id) ?? ''}`
       : undefined;
-  return { filters, setFilters, toggleFold, review, result, layout, cmp, all, wantedOf };
+  return { filters, setFilters, toggleFold, review, result, layout, cmp, all, wantedOf, shared: beside !== undefined };
+}
+
+/** The design's sizes as this grid's columns; undefined in a project with screenshots alone. */
+function besideSizes(design: Sides['design'], pairing: Sides['pairing']): Beside[] | undefined {
+  if (!design || !pairing) return undefined;
+  return design.file.viewports.map(({ id, label, width, height }) => ({
+    viewport: { id: pairing.viewports.toImplementation(id) ?? `other:${id}`, label, width },
+    aspect: width / height,
+  }));
 }
 
 function emptyTitle(cmp: MatrixCompare, changes: boolean): string {
@@ -219,7 +243,7 @@ export function MatrixScreen({ model, project }: { model: ReviewModel; project: 
   const showSearch = () => requestAnimationFrame(() => search.current?.focus());
   const link = useGridLink();
   const loupe = useLoupe(link.element);
-  const { metrics, tile } = sizing(layout, prefs.scale, win);
+  const { metrics, tile } = sizing(layout, prefs.scale, win, view.shared);
   const { guide, open, pinchRef } = useMatrixKeys(go, tile, prefs, setPrefs, showSearch);
   const guiding = guide.step !== undefined;
   const start = startCell(model, layout, params.get('case'), params.get('shot'));
@@ -234,9 +258,7 @@ export function MatrixScreen({ model, project }: { model: ReviewModel; project: 
           model={model}
           filters={filters}
           counts={result.counts}
-          sections={sectionsOf(layout)}
           onChange={setFilters}
-          onJump={(section) => link.jump.current?.(section)}
           searchRef={search}
           revisions={<ChangedSince cmp={cmp} />}
         />
@@ -265,7 +287,6 @@ export function MatrixScreen({ model, project }: { model: ReviewModel; project: 
               marksOf={(id) => reviewMarks(caseReview(model, review, id))}
               loupe={loupe}
               onGrid={link.onGrid}
-              jumpRef={link.jump}
               changes={cmp.view}
             />
           ) : (

@@ -1,7 +1,8 @@
 /* The Directions screen's bar: the side panel, the size every design is drawn in, and zoom. */
+import { PanelButton } from '../../components/DockParts.js';
 import { useEffect, useState } from 'react';
 import { DesignDock } from '../design/DesignDock.js';
-import { PanelButton, SizeChoices } from '../design/DesignControls.js';
+import { SizeChoices } from '../design/DesignControls.js';
 import { SizeGroup } from '../design/SizeGroup.js';
 import type { BoardZoom } from '../design/useBoardZoom.js';
 import type { StageChrome } from '../design/useStageChrome.js';
@@ -35,7 +36,7 @@ export function DirectionsDock(props: {
   return (
     <DesignDock
       groups={{
-        panel: <PanelButton chrome={chrome} />,
+        panel: <PanelButton shown={chrome.shown} onToggle={chrome.togglePanel} />,
         size: <SizeChoices workspace={workspace} current={viewport.id} />,
         zoom: <SizeGroup zoom={zoom} scale={scale} />,
       }}

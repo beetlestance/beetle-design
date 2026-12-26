@@ -1,7 +1,8 @@
 /* Review's side panel: the shared screens tree with the theme of the screenshot, each state's mark
    and open comments, and under Needs you the states that wait, each with why. */
-import { ListChoice } from '../../components/PanelChoice.js';
+import { ChoiceOff, ListChoice } from '../../components/PanelChoice.js';
 import { ScreenTree, type TreeScreen, type TreeState } from '../../components/ScreenTree.js';
+import type { Steps } from '../../components/StateSteps.js';
 import type { Group, Unit } from '../sides/pairing.js';
 import { STATUS_LABEL, type CaseReview, type Status } from './reviewState.js';
 import { Message } from '../../components/Message.js';
@@ -127,6 +128,7 @@ interface PanelProps extends RowsProps {
   goneOpen?: boolean;
   onGone?: () => void;
   onExport?: () => void;
+  steps: Steps;
 }
 
 /** The shared screens tree with the screenshots' theme, marks and queue. */
@@ -140,21 +142,25 @@ export function ScreenPanel(props: PanelProps) {
     <ScreenTree
       screens={props.groups.map((group) => screenOf(rows, group))}
       selects={
-        theme.list.length > 1 && (
-          <ListChoice
-            label="Theme"
-            icon="skins"
-            value={theme.current ?? ''}
-            choices={theme.list.filter((t) => t.has)}
-            onPick={theme.onPick}
-          />
-        )
+        <>
+          {theme.list.length > 1 && (
+            <ListChoice
+              label="Theme"
+              icon="skins"
+              value={theme.current ?? ''}
+              choices={theme.list.filter((t) => t.has)}
+              onPick={theme.onPick}
+            />
+          )}
+          <ChoiceOff label="Content" icon="lines" why="it is of the design alone" />
+        </>
       }
       needs={waitingIn(rows).length + gone}
       only={needs}
       onOnly={onNeeds}
       queue={<Waiting {...rows} />}
       foot={<Foot {...props} />}
+      steps={props.steps}
     />
   );
 }

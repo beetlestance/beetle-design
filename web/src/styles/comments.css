@@ -24,11 +24,6 @@
   height: 16px;
   stroke-width: 1.75;
 }
-.rv-loop .decide .ico {
-  width: 18px;
-  height: 18px;
-  stroke-width: 2;
-}
 .talk {
   position: relative;
 }
@@ -52,20 +47,42 @@
   font: var(--weight-strong) var(--font-size-12)/1 var(--sans);
   font-variant-numeric: tabular-nums;
 }
-/* Approve is the part's one action, so the filled main button; approved, it goes quiet. Where
-   approving is not possible it is the same button, faded. */
-.rv-loop .decide {
-  margin-left: var(--space-2);
-  background: var(--ink);
-  color: var(--bg);
+/* The right panel's foot: Approve is the panel's one filled button, across its width; approved,
+   it says who and when. It stays at the foot however long the list is. */
+.ap-foot {
+  position: sticky;
+  bottom: calc(-1 * var(--space-14));
+  z-index: 2;
+  display: flex;
+  flex: none;
+  margin: auto calc(-1 * var(--space-12)) calc(-1 * var(--space-14));
+  padding: var(--space-10) var(--space-12);
+  border-top: 1px solid var(--ring-strong);
+  background: var(--float);
 }
-.rv-loop .decide[aria-pressed='true'] {
-  background: var(--press);
-  box-shadow: var(--edge-field);
-  color: var(--ink);
+.btn.ap-approve {
+  display: flex;
+  flex: 1;
+  justify-content: center;
+  align-items: center;
+  gap: var(--space-8);
+  height: 36px;
 }
-.rv-loop .decide:disabled {
-  opacity: 0.4;
+.ap-approve .ico {
+  width: 16px;
+  height: 16px;
+}
+.ap-approved {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--space-8);
+  min-height: 36px;
+  font-size: var(--font-size-13);
+  font-weight: var(--weight-strong);
+}
+.ap-approved .btn {
+  margin-left: auto;
 }
 
 .rv-composer,
@@ -190,9 +207,6 @@
   margin: -4px var(--space-4) 0 !important;
   font-size: var(--font-size-13);
   color: var(--ink);
-}
-.cm-decision.is-none {
-  color: var(--mute);
 }
 
 .pin-layer {
@@ -384,10 +398,6 @@ body:has(> .banner) .rv-saved {
 .rv.is-focus .rv-comments,
 .rv.is-focus .pin {
   display: none;
-}
-.btn.panel-new {
-  height: 32px;
-  padding: 0 var(--space-14);
 }
 /* The findings tab: the case on view and its facts. */
 .rv-comments .pn-case h2 {

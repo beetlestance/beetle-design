@@ -1,9 +1,9 @@
 /* Design | Implementation: which side of the project is on screen. It stands before the views in
-   the middle pill. */
+   the middle pill, on every view; where it cannot switch, the other side is off and says why. */
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import type { IconName } from '../../components/Icon.js';
 import { Segment } from '../../components/Segment.js';
-import { useSides, type Side } from './context.js';
+import { useSides, type Side, type Sides } from './context.js';
 import { toDesign, toImplementation, type CasePlace, type DesignPlace, type SideView } from './links.js';
 
 /** Where the page is, so the other side opens at the same place. */
@@ -16,12 +16,20 @@ const SIDES: [Side, string, string, IconName][] = [
   ['implementation', 'Implementation', 'Implementation: the uploaded screenshots', 'side-impl'],
 ];
 
-export function SideToggle({ place }: { place: Place }) {
+/** Why the other side cannot be opened, when it cannot. */
+function whyOne({ both, pending, retry }: Sides, side: Side): string | undefined {
+  if (both) return undefined;
+  if (pending) return 'Looking for the other side';
+  if (retry) return 'Could not find out whether this project has another side';
+  return side === 'design' ? 'This project has no uploaded screenshots' : 'This project has no design';
+}
+
+export function SideToggle({ place, stays }: { place: Place; stays?: string | undefined }) {
   const sides = useSides();
   const [params] = useSearchParams();
   const navigate = useNavigate();
-  if (!sides.both) return null;
   const { view } = place;
+  const why = stays ?? whyOne(sides, place.side);
   const other =
     place.side === 'design'
       ? () => toImplementation(sides, view, params, place.at)
@@ -38,6 +46,7 @@ export function SideToggle({ place }: { place: Place }) {
             title,
             icon,
             pressed: key === place.side,
+            why: key === place.side ? undefined : why,
             onPick: () => key !== place.side && void navigate(other()),
           }))}
         />

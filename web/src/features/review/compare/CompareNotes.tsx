@@ -10,7 +10,7 @@ import { ShotImage } from '../ShotImage.js';
 import { Figure } from '../Figure.js';
 import { withChange } from '../ScreenTabs.js';
 import type { ViewPrefs } from '../useViewPrefs.js';
-import { slotName } from './CompareStatus.js';
+import { CompareChip, slotName } from './CompareStatus.js';
 import type { RevisionItem } from './data.js';
 import { STOP } from './link.js';
 import { capturePicture, type ChangeEntry } from './matching.js';
@@ -137,7 +137,7 @@ export function RemovedStage(props: {
         <Figure box={picture} common={common} caption={`Before · ${B}`}>
           <ShotImage key={picture.src} picture={picture} alt={`Before, ${B}: ${title}, ${slot}`} size={prefs.size} />
         </Figure>
-        <Figure box={picture} common={common} caption={`After · ${A}`}>
+        <Figure box={picture} common={common} caption={`After · ${A}`} note={<CompareChip cmp={cmp} removed />}>
           <div className="shot-box cmp-missing">
             <p className="stage-title">No capture</p>
             <p>

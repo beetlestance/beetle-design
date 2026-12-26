@@ -8,6 +8,7 @@ import type { Case, ReviewModel, Shot } from './model.js';
 import { labelOf, otherSkin } from './selection.js';
 import { EvidenceStage } from './EvidenceStage.js';
 import { ShotImage } from './ShotImage.js';
+import { ShotCaption } from './ShotCaption.js';
 import { clearedOn } from './revisions.js';
 import { missingSkin, stageModes } from './stageModes.js';
 import type { Compare, ViewPrefs } from './useViewPrefs.js';
@@ -29,12 +30,15 @@ interface FigureProps {
   pins?: ((place: boolean) => ReactNode) | undefined;
 }
 
-/** The screenshot alone has no caption row unless a finding is linked; in a pair, `caption` names
-    the panel. That a screenshot was not scanned is said in Findings. */
+/** The screenshot alone has the caption a live design has; in a pair, `caption` names the panel.
+    That a screenshot was not scanned is said in Findings. */
 function ShotFigure({ model, item, shot, prefs, highlight, pins, caption }: FigureProps & { caption?: string }) {
   const picture = model.picture(shot);
+  const note = highlightNote(model, shot, highlight);
+  const alone = caption === undefined;
+  const head = alone ? <ShotCaption model={model} item={item} shot={shot} note={note} /> : undefined;
   return (
-    <Figure box={picture} caption={caption} aside={highlightNote(model, shot, highlight)}>
+    <Figure box={picture} head={head} caption={caption} aside={note}>
       <ShotImage
         key={picture.src}
         picture={picture}

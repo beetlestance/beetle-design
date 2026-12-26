@@ -1,11 +1,15 @@
-/* The dock's last group on Review: the icon, the ways of comparing and what the comparison says.
-   Compare with design comes first; else the comparison with Before; else the way into the design. */
+/* The dock's Compare group on Review: the icon alone until something is compared, then the ways
+   of comparing beside it. Compare with design comes first, then the version before, then the board
+   or the other theme (Dock.tsx). */
 import { OpacityRange } from './against/useWithDesign.js';
-import { CompareWithDesign } from './CaseSide.js';
+import { tip } from '../../components/HoverLabel.js';
+import { Icon } from '../../components/Icon.js';
+import { ShortLabel } from '../../components/ShortLabel.js';
+import { CompareWithDesign, whyNot } from './CaseSide.js';
 import type { CompareMode } from './compare/link.js';
-import { CompareChip } from './compare/CompareStatus.js';
 import type { useComparing } from './compare/useComparing.js';
 import { StopComparing, type Tray } from './Dock.js';
+import { useRevisionName } from './revisions.js';
 import type { ScreenState } from './ReviewBody.js';
 
 /** While comparing, the dock's tray compares with Before. */
@@ -20,8 +24,41 @@ function trayOf(compare: ReturnType<typeof useComparing>): Tray | undefined {
   };
 }
 
-/** What the dock's last group holds: the icon, the ways of comparing and what the comparison says. */
-export function comparingOf({ sel, side, compare, against }: ScreenState, removed: boolean) {
+type Compared = ReturnType<typeof useComparing>;
+
+/** Compares with the version before this one. */
+function WithEarlier({ compare, after }: { compare: Compared; after: string }) {
+  const name = useRevisionName(compare.project);
+  const previous = compare.earlier.previous;
+  if (!previous) return null;
+  const said = `Compare with ${name(previous.id, previous.label)}`;
+  return (
+    <button
+      type="button"
+      className="icon-btn dock-compare"
+      aria-label={said}
+      aria-pressed={false}
+      {...tip(said)}
+      onClick={() => compare.link.setBefore(previous.id, after)}
+    >
+      <Icon name="board" />
+      <ShortLabel text="Compare" />
+    </button>
+  );
+}
+
+/** What Compare starts while nothing is compared: the design where the screenshot has its page,
+    else the version before. `off` is the design's button where it has a reason against. */
+function offered({ sel, side, compare }: ScreenState, after: string) {
+  const design = side && <CompareWithDesign side={side} sel={sel} on={false} />;
+  if (side && whyNot(side, sel) === undefined) return { start: design };
+  if (compare.earlier.previous) return { start: <WithEarlier compare={compare} after={after} /> };
+  return { off: design };
+}
+
+/** What the dock's Compare group holds: the icon, the ways of comparing and the opacity slider. */
+export function comparingOf(state: ScreenState) {
+  const { sel, side, compare, against } = state;
   if (side && against.on) {
     const fading = against.mode === 'opacity' && sel.shot;
     return {
@@ -31,10 +68,9 @@ export function comparingOf({ sel, side, compare, against }: ScreenState, remove
     };
   }
   const cmp = compare.active;
-  if (!cmp) return { lead: side && <CompareWithDesign side={side} sel={sel} on={false} /> };
+  if (!cmp) return offered(state, state.model.revision.id);
   return {
     tray: trayOf(compare),
     lead: <StopComparing before={cmp.labels.before} onStop={cmp.stop} />,
-    status: cmp.state === 'ready' && <CompareChip cmp={cmp} removed={removed} />,
   };
 }

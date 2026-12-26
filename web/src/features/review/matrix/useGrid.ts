@@ -57,16 +57,6 @@ export function useGrid(
     ref.current?.querySelector<HTMLElement>(`[data-cell="${cellId(active)}"]`)?.focus({ preventScroll: true });
   }, [active, ref]);
 
-  /** Scrolls the row at `index` (a section heading) to the top and focuses the first case
-      after it, in the same column. */
-  const jump = (index: number) => {
-    const nav = layout.caseRows.findIndex((r) => r > index);
-    if (nav < 0) return;
-    scrollTo(rowOffsets[index] ?? 0, latest.current.left);
-    wantFocus.current = true;
-    setActive({ row: nav, col: active.col });
-  };
-
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     const caseRow = sizes.rows[layout.caseRows[active.row] ?? 0] ?? sizes.tile;
     const page = Math.max(1, Math.floor((latest.current.height - sizes.head) / caseRow));
@@ -90,7 +80,6 @@ export function useGrid(
     active,
     /** A pointer picked a cell: it takes the tab stop without scrolling. */
     pick: setActive,
-    jump,
     onKeyDown,
   };
 }

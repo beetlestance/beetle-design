@@ -50,15 +50,13 @@ The filter panel is on the left. `/` puts you in the search box.
   changed in this run, known issues, not captured, missing shots, not in case list, not
   scanned), with how many cases it would show; choose some to see only those kinds.
 - **Review**: **Any**, or one of: not decided, approved, with changes requested, fixed
-  and waiting for you, or with open comments. Choosing one replaces the last; **Any** clears it.
+  and waiting for you. Choosing one replaces the last; **Any** clears it.
 - **Skins** and **Viewports** choose the columns; all are on at first. Press one to turn
   it off and again to turn it back on; the last one stays on. Problems are counted only
   in the columns shown.
 - **Revisions**: **Changed since** keeps only the cases with a change since an earlier
   revision; see [Compare revisions](/guides/compare-revisions/#in-matrix).
-- **Sections** (**Spec files** for a bundle without a case list, such as a Playwright
-  run) lists the sections shown with their number of cases. Choose one to jump
-  the grid to it; focus moves to its first case.
+- **Screens** keeps only the screens you choose.
 
 Kinds of problem add to each other (findings *or* missing); groups narrow each other
 (findings *and* not decided). The top-left corner of the grid says "12 of 2,500 cases".

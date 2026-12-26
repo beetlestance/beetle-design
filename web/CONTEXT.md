@@ -29,7 +29,8 @@ React Router 7, TanStack Query 5, Geist from `@fontsource-variable/geist`. No No
   `components/Icon.tsx`.
 - Design or Implementation (`features/sides`): `context.tsx` (both sides of the route's project and
   how they pair), `pairing.ts` (pure), `links.ts` (the same place on the other side), `data.ts` (the
-  answer), `SideToggle.tsx`, `ScreenMenu.tsx`, `Nothing.tsx`. Its
+  answer), `SideToggle.tsx`, `ScreenMenu.tsx`, `Nothing.tsx`; shared
+  by both sides: `ViewBar.tsx` and `TalkButtons.tsx` (top bar), `MatrixPanel.tsx`, `MatrixBar.tsx`. Its
   parts in Review: `CaseSide.tsx`, `CaseRail.tsx`, `against/` (Compare with design),
   `matrix/absent.ts`, `lists/SideCoverage.tsx`; in designs, `NotInDesign.tsx`.
 - Designs (`features/design`): `model.ts` parses one version's files; `data.ts` polls the head and
@@ -38,7 +39,7 @@ React Router 7, TanStack Query 5, Geist from `@fontsource-variable/geist`. No No
   the Matrix sizes its cells in `matrixSize.ts` and magnifies one in `DesignLoupe.tsx`;
   `useCoverage.tsx` loads each combination once; `DesignScreen.tsx` draws Matrix, Review, Findings
   or Coverage under `DesignTop.tsx`. Review's comments and decisions: `reviewData.ts`,
-  `useReviewing.ts`, `DesignComments.tsx`, `DesignComposer.tsx`, `ReviewActions.tsx`, and
+  `useReviewing.ts`, `DesignComments.tsx`, `DesignComposer.tsx`, `DesignTalk.tsx`, and
   `FrameMarks.tsx` for pins and outlines over a frame (`frame/marks.ts` finds the elements);
   Checks: `checkStore.ts` (jobs and results), `CheckRunner.tsx` (the hidden frame), `useChecks.tsx`,
   `findings.ts` (merging), `DesignChecks.tsx` (the panel), `DesignFindings.tsx`, `DesignCoverage.tsx`;
@@ -49,14 +50,14 @@ React Router 7, TanStack Query 5, Geist from `@fontsource-variable/geist`. No No
   `bench.ts`, `places.ts`, `attribute.ts` which field and how long, `group.ts` and `say.ts` what a
   finding is and says, `findings.ts`, `held.ts`);
   Break UI's screens: `breakUi/` (`useBreakLook.ts` what Review's board shows, `link.ts`,
-  `ContentSelect.tsx`, `ConditionMenu.tsx`, `BreakPart.tsx` and `FindingView.tsx` in Findings,
+  `ContentSelect.tsx`, `BreakPart.tsx` and `FindingView.tsx` in Findings,
   `BreakMarks.tsx` over the page, `BreakAll.tsx` and `rows.ts` on Checks, `sorting.ts`,
   `SortChoice.tsx`, `SortedList.tsx`);
   Hand off: `handoff/` (`data.ts`, `words.ts`, `HandoffDialog.tsx`);
   Compare: `DesignCompare.tsx`, `changes.ts` (from the files), `useLooks.ts` and `differences.ts` (as
   drawn); `DesignRow.tsx` is Home's row. `DesignControls.tsx` is Review's
   bottom bar. `components/ViewDock.tsx` (the bar) and `components/Segment.tsx` are shared with
-  screenshot Review.
+  screenshot Review, as are `DockParts.tsx`, `ApproveFoot.tsx` and `StateSteps.tsx` (the panels' feet).
 - Directions (`features/directions`): `DirectionsScreen.tsx` with `useDirectionsView.ts` (the link),
   `Column.tsx`, `DirectionsDock.tsx`, `UseDialog.tsx`, `ClosedPanel.tsx`; `DirectionReview.tsx` draws
   `DesignReview` for one direction; `data.ts` (one list poll, files by head) and `model.ts`.
@@ -76,6 +77,6 @@ React Router 7, TanStack Query 5, Geist from `@fontsource-variable/geist`. No No
   `components/ConnectAgent.tsx` the agent row `/tokens` shares with Installation's General.
 - `features/consent`: `/consent`, the MCP sign-in's consent screen.
 - Roles (`app/account.ts`: `roleOn`, `runsInstallation`, `addsProjects`, `readsOnly`, `useReadOnly`): a Viewer of the
-  route's project draws no write control; `components/ReadOnly.tsx` has the role chips.
+  route's project draws no write control; `components/words.ts` has what a Viewer is told.
 - Theme (`components/Theme.tsx`, `public/theme.js` before first paint; the CSP allows no inline
   script).

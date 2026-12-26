@@ -88,8 +88,6 @@ function RightPanel(props: PanelProps) {
       shot={shot}
       saving={work.saver.saving}
       readOnly={work.readOnly}
-      onNew={() => work.compose()}
-      onUndo={work.undo}
       onFindings={() => onPanel('findings')}
       onClose={onClose}
       onMove={work.move}
@@ -126,7 +124,7 @@ export function ReviewOverlays(props: PanelProps) {
           open={work.open}
           onApprove={() => work.approve(true)}
           onCancel={work.cancelApprove}
-          returnFocus={() => document.querySelector<HTMLElement>('.rv-loop .is-approve')}
+          returnFocus={() => document.querySelector<HTMLElement>('.ap-foot .is-approve')}
         />
       )}
       <SaveStatus work={work} links={links} />

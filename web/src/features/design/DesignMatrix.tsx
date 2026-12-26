@@ -1,17 +1,15 @@
 /* Matrix, the design's entry: a section per screen with its state rows, skins × viewports across,
    for one content profile. Sizes, zoom and surround stand in the toolbar above the grid. */
-import { useCallback, useState, type ReactNode } from 'react';
+import { useCallback, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { tip } from '../../components/HoverLabel.js';
-import { Segment } from '../../components/Segment.js';
+import { MatrixBar, plural, type Count, type Scale } from '../sides/MatrixBar.js';
 import { useTheme } from '../../components/Theme.js';
-import { LoupeIcon } from '../review/matrix/MatrixTools.js';
 import { useLoupe } from '../review/matrix/useLoupe.js';
-import { FRAMES, type Frame } from '../review/useViewPrefs.js';
+import type { Frame } from '../review/useViewPrefs.js';
 import { DesignLoupe } from './DesignLoupe.js';
 import { resultOf } from './checkStore.js';
 import { DesignTop } from './DesignTop.js';
-import { findingsOf, plural } from './findings.js';
+import { findingsOf, plural as counted } from './findings.js';
 import { useKept, type Kept } from './kept.js';
 import { AbsentRows, AbsentScreens } from './NotInDesign.js';
 import { CELL_HEIGHT, MatrixCell, cellWidth } from './MatrixCell.js';
@@ -25,8 +23,7 @@ import { useDesignReview } from './reviewData.js';
 import { STANDING_WORDS, standingsOf, type Stood } from './standing.js';
 import { useCheckPlan } from './useChecks.js';
 import { comboKey } from './useCoverage.js';
-import { useStageChrome, type StageChrome } from './useStageChrome.js';
-import { Surrounds } from '../review/Dock.js';
+import { useStageChrome } from './useStageChrome.js';
 import { carried, lookOf, screenPath, useQueryChange } from './view.js';
 import type { ReadyWorkspace } from './workspace.js';
 import { Message } from '../../components/Message.js';
@@ -63,7 +60,7 @@ function RowNote({ status, open, fails, findings }: RowSaid) {
   if (status === 'undecided' && !fails && findings === 0) return null;
   return (
     <p className="dz-mxnote">
-      {findings > 0 && <span className="is-changes">{plural(findings, 'finding')}</span>}
+      {findings > 0 && <span className="is-changes">{counted(findings, 'finding')}</span>}
       {status !== 'undecided' && <span className={`is-${status}`}>{STANDING_WORDS[status].toLowerCase()}</span>}
       {open > 0 && <span>{open} open</span>}
       {fails && <span className="is-changes">does not load</span>}
@@ -122,65 +119,34 @@ function Section(props: SectionProps) {
   );
 }
 
-function Head({ columns, fitted, screens }: { columns: Columns; fitted: boolean; screens: ScreenDef[] }) {
-  const states = screens.reduce((n, s) => n + s.states.length, 0);
-  if (fitted)
-    return (
-      <div className="dz-mxhead" aria-hidden="true">
-        <span>
-          {states} {states === 1 ? 'state' : 'states'} · {screens.length} {screens.length === 1 ? 'screen' : 'screens'}
-        </span>
-        <div className="dz-mxcells">
-          {columns.skins.flatMap((skin) =>
-            columns.viewports.map((v) => (
-              <span key={`${skin.id}/${v.id}`}>
-                <b>{skin.label}</b> {v.label} {v.width}
-              </span>
-            )),
-          )}
-        </div>
-      </div>
-    );
+/** The column names, one per theme and size, as the implementation's Matrix writes them. */
+function Head({ columns, fitted }: { columns: Columns; fitted: boolean }) {
   return (
     <div className="dz-mxhead" aria-hidden="true">
-      {columns.skins.map((skin) => (
-        <div key={skin.id}>
-          <b>{skin.label}</b>
-          <div className="dz-mxvps">
-            {columns.viewports.map((v) => (
-              <span key={v.id} style={{ width: cellWidth(v) }}>
-                {v.label} {v.width}
-              </span>
-            ))}
-          </div>
-        </div>
-      ))}
+      <span className="dz-mxcorner">Screen and state</span>
+      <div className="dz-mxcells">
+        {columns.skins.flatMap((skin) =>
+          columns.viewports.map((v) => (
+            <span key={`${skin.id}/${v.id}`} style={fitted ? undefined : { width: cellWidth(v) }}>
+              {skin.label} · {v.label}
+            </span>
+          )),
+        )}
+      </div>
     </div>
   );
 }
 
-function Counts({ screens, live, columns }: { screens: ScreenDef[]; live: number; columns: Columns }) {
-  const states = screens.reduce((n, s) => n + s.states.length, 0);
-  const { skins, viewports } = columns;
-  return (
-    <p className="dz-counts" role="status">
-      <span className="dz-livechip dz-wide">
-        <span className="live-dot" aria-hidden="true" />
-        Live cells
-      </span>
-      <span>
-        <b>{screens.length}</b> {screens.length === 1 ? 'screen' : 'screens'} · <b>{states}</b>{' '}
-        {states === 1 ? 'state' : 'states'}
-      </span>
-      <span className="dz-wide">
-        <b>{skins.length}</b> {skins.length === 1 ? 'skin' : 'skins'} × <b>{viewports.length}</b>{' '}
-        {viewports.length === 1 ? 'viewport' : 'viewports'}
-      </span>
-      <span className="dz-wide">
-        <b>{live}</b> of {states * skins.length * viewports.length} cells rendered
-      </span>
-    </p>
-  );
+/** What is in the grid, in the words the implementation's Matrix uses. */
+function countsOf(screens: ScreenDef[], said: SectionProps['said']): Count[] {
+  const states = screens.flatMap((screen) => screen.states.map((state) => said(screen, state)));
+  const findings = states.reduce((n, s) => n + s.findings, 0);
+  return [
+    { n: screens.length, words: plural(screens.length, 'screen') },
+    { n: states.length, words: plural(states.length, 'state') },
+    { n: findings, words: plural(findings, 'finding') },
+    { n: states.filter((s) => s.fails).length, words: 'does not load' },
+  ];
 }
 
 /** What the grid shows of the design, and what it says of each state. The Matrix checks nothing:
@@ -238,71 +204,20 @@ function useMatrixZoom(design: Design) {
   return { zoom, fitted, size: { height, reference }, style };
 }
 
-/** Fit, and a step out or in. */
-function MatrixSize({ zoom }: { zoom: BoardZoom }) {
-  const atFit = zoom.free === undefined && zoom.size === 'fit';
-  return (
-    <Segment
-      label="Size"
-      tray
-      choices={[
-        { key: 'fit', label: 'Fit', title: 'Fit (0)', pressed: atFit, onPick: () => zoom.choose('fit') },
-        { key: 'out', label: '−', title: 'Smaller (-)', pressed: false, onPick: () => zoom.step(-1) },
-        { key: 'in', label: '+', title: 'Larger (+)', pressed: false, onPick: () => zoom.step(1) },
-      ]}
-    />
-  );
-}
-
-const FRAME_WORDS: Record<Frame, [label: string, title: string]> = {
-  crop: ['Crop', 'Crop: fill each cell from the top'],
-  whole: ['Whole', 'Whole: the whole page, letterboxed'],
-};
-
-function Toolbar(props: {
-  zoom: BoardZoom;
-  chrome: StageChrome;
-  loupe: ReturnType<typeof useLoupe>;
-  children: ReactNode;
-}) {
-  const { zoom, chrome, loupe, children } = props;
-  return (
-    <div className="dz-mxbar" role="toolbar" aria-label="View">
-      <MatrixSize zoom={zoom} />
-      <Segment
-        label="Framing"
-        tray
-        choices={FRAMES.map((key) => ({
-          key,
-          label: FRAME_WORDS[key][0],
-          title: FRAME_WORDS[key][1],
-          pressed: chrome.prefs.frame === key,
-          onPick: () => chrome.setPrefs({ frame: key }),
-        }))}
-      />
-      <button
-        type="button"
-        className="icon-btn"
-        aria-label="Magnifier"
-        aria-pressed={loupe.open !== null}
-        {...tip('Magnifier (z): or hold ⌥ over a cell')}
-        onClick={loupe.toggle}
-      >
-        <LoupeIcon />
-      </button>
-      <Surrounds value={chrome.prefs.surround} onPick={(surround) => chrome.setPrefs({ surround })} />
-      {children}
-    </div>
-  );
-}
+const scaleOf = (zoom: BoardZoom): Scale => ({
+  fitted: zoom.free === undefined && zoom.size === 'fit',
+  onFit: () => zoom.choose('fit'),
+  onSmaller: () => zoom.step(-1),
+  onLarger: () => zoom.step(1),
+});
 
 export function DesignMatrix({ workspace }: { workspace: ReadyWorkspace }) {
   const view = useMatrixView(workspace);
   const [root, setRoot] = useState<HTMLElement | null>(null);
   const kept = useKept();
-  const [live, setLive] = useState(0);
   const chrome = useStageChrome();
-  const onLive = useCallback((by: number) => setLive((n) => n + by), []);
+  // The cells tell how many of them draw a live page; nothing shows it.
+  const onLive = useCallback(() => undefined, []);
   const { params, columns, screens, profile } = view;
   const { rows, said } = useShownRows(workspace, params, screens, profile);
   const { zoom, fitted, size, style } = useMatrixZoom(workspace.design);
@@ -314,35 +229,44 @@ export function DesignMatrix({ workspace }: { workspace: ReadyWorkspace }) {
   } as React.CSSProperties;
   const all = rows.length === workspace.design.screens.length && !params.get('find') && !params.get('stands');
   return (
-    <>
+    // Takes no box of its own: it gives the Matrix's measures to the grid and the panel.
+    <div className="mx mx-wrap">
       <DesignTop workspace={workspace} view="matrix" />
-      <main
-        id="design-main"
-        className={`rv-main dz-mx surround-${chrome.prefs.surround}${fitted ? ' is-fit' : ''}`}
-        style={{ ...style, ...grid }}
-        ref={(element) => {
-          setRoot(element);
-          zoom.rootRef(element);
-        }}
-      >
+      <main id="design-main" className="rv-main mx-main">
         <h1 className="sr-only">{`${workspace.answer.project.name}: Matrix`}</h1>
-        <Toolbar zoom={zoom} chrome={chrome} loupe={loupe}>
-          <Counts screens={rows} live={live} columns={columns} />
-        </Toolbar>
-        <Head columns={columns} fitted={fitted} screens={rows} />
-        {rows.length === 0 && <Message art="nomatch" title="No state matches these filters." />}
-        {rows.map((screen) => (
-          <Section
-            key={screen.id}
-            {...{ workspace, screen, columns, profile, params, root, kept, onLive, size, frame, said }}
-          />
-        ))}
-        {all && !params.get('only') && (
-          <AbsentScreens project={workspace.project} columns={columns} params={params} fitted={fitted} />
-        )}
+        <MatrixBar
+          scale={scaleOf(zoom)}
+          frame={chrome.prefs.frame}
+          onFrame={(next) => chrome.setPrefs({ frame: next })}
+          magnifier={loupe.open !== null}
+          onMagnifier={loupe.toggle}
+          surround={chrome.prefs.surround}
+          onSurround={(surround) => chrome.setPrefs({ surround })}
+          counts={countsOf(rows, said)}
+        />
+        <div
+          className={`mx-grid dz-mx surround-${chrome.prefs.surround}${fitted ? ' is-fit' : ''}`}
+          style={{ ...style, ...grid }}
+          ref={(element) => {
+            setRoot(element);
+            zoom.rootRef(element);
+          }}
+        >
+          <Head columns={columns} fitted={fitted} />
+          {rows.length === 0 && <Message art="nomatch" title="No state matches these filters." />}
+          {rows.map((screen) => (
+            <Section
+              key={screen.id}
+              {...{ workspace, screen, columns, profile, params, root, kept, onLive, size, frame, said }}
+            />
+          ))}
+          {all && !params.get('only') && (
+            <AbsentScreens project={workspace.project} columns={columns} params={params} fitted={fitted} />
+          )}
+        </div>
       </main>
       <DesignLoupe design={workspace.design} profile={profile} frame={chrome.prefs.frame} root={root} loupe={loupe} />
       <MatrixFilters design={workspace.design} params={params} profile={profile} onChange={view.change} />
-    </>
+    </div>
   );
 }

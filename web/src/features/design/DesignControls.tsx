@@ -1,13 +1,13 @@
 /* The bottom bar of a design's Review: the side panel, sizes, zoom, surround, focus and pin,
    Compare, Run, and an agent editing now. */
+import { useSizes } from '../sides/sizes.js';
 import { CompareControl } from '../../components/CompareControl.js';
+import { CompareOff, PanelButton } from '../../components/DockParts.js';
 import { tip } from '../../components/HoverLabel.js';
 import { Icon, viewportIcon } from '../../components/Icon.js';
 import { Segment } from '../../components/Segment.js';
 import { ShortLabel } from '../../components/ShortLabel.js';
-import { bySize } from '../../components/ViewDock.js';
 import { FocusAndPin, Surrounds } from '../review/Dock.js';
-import { ConditionMenu } from './breakUi/ConditionMenu.js';
 import { conditionsIn } from './breakUi/link.js';
 import type { ConditionId } from './breaking/findings.js';
 import { DesignDock } from './DesignDock.js';
@@ -34,22 +34,6 @@ function AgentActivity({ workspace, screen }: { workspace: ReadyWorkspace; scree
   );
 }
 
-export function PanelButton({ chrome }: { chrome: Pick<StageChrome, 'shown' | 'togglePanel'> }) {
-  return (
-    <button
-      type="button"
-      className="icon-btn"
-      aria-label="Side panel"
-      aria-pressed={chrome.shown}
-      {...tip(chrome.shown ? 'Hide the side panel' : 'Show the side panel')}
-      onClick={chrome.togglePanel}
-    >
-      <Icon name="panel" />
-      <ShortLabel text="Panel" />
-    </button>
-  );
-}
-
 export function SizeChoices(props: {
   workspace: ReadyWorkspace;
   current: string;
@@ -61,17 +45,19 @@ export function SizeChoices(props: {
   const { viewports } = workspace.design.file;
   const width = viewports.find((v) => v.id === current)?.width;
   const narrow = on.includes('320');
+  const sizes = useSizes(viewports);
   return (
     <>
       <Segment
         label="Viewport (v)"
         tray
-        choices={bySize(viewports).map((v) => ({
+        choices={sizes.map((v) => ({
           key: v.id,
           label: v.label,
           icon: viewportIcon(v.width),
           title: `${v.label} (v): ${v.width} px`,
           pressed: v.id === current && !narrow,
+          why: v.why,
           onPick: () => change({ vp: v.id, at: undefined }),
         }))}
       />
@@ -93,7 +79,10 @@ export function CompareButton({ workspace, against }: { workspace: ReadyWorkspac
   const [, change] = useQueryChange();
   const { answer } = workspace;
   const other = against ?? before(workspace);
-  if (other === undefined) return null;
+  if (other === undefined) {
+    const why = workspace.direction ? 'a direction is not compared here' : 'there is no earlier named version yet';
+    return <CompareOff why={why} />;
+  }
   const on = against !== undefined;
   const said = on ? 'Stop comparing (Escape)' : 'Compare';
   return (
@@ -150,19 +139,14 @@ export function DesignControls(props: {
         away={chrome.away}
         onWake={chrome.wake}
         groups={{
-          panel: <PanelButton chrome={chrome} />,
-          size: (
-            <>
-              <SizeChoices workspace={workspace} current={view.look.viewport.id} on={on} />
-              <ConditionMenu design={workspace.design} picked={view.look.viewport.width} on={on} />
-            </>
-          ),
+          panel: <PanelButton shown={chrome.shown} onToggle={chrome.togglePanel} />,
+          size: <SizeChoices workspace={workspace} current={view.look.viewport.id} on={on} />,
           zoom: <SizeGroup zoom={zoom} scale={percent / 100} />,
           surround: <Surrounds value={prefs.surround} onPick={(surround) => setPrefs({ surround })} />,
           view: (
             <FocusAndPin pinned={prefs.dock === 'pinned'} onFocus={() => chrome.setFocus(true)} onPrefs={setPrefs} />
           ),
-          compare: before(workspace) && <CompareButton workspace={workspace} against={undefined} />,
+          compare: <CompareButton workspace={workspace} against={undefined} />,
           play: <Run view={view} />,
           note: workspace.answer.editing.length > 0 && <AgentActivity workspace={workspace} screen={screen} />,
         }}

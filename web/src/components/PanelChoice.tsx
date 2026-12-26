@@ -1,6 +1,7 @@
 /* A choice at the top of the left panel: a flat row naming what is chosen there and ▸, its menu at
    the panel's side. Theme, and on a design Content. */
 import { Icon, type IconName } from './Icon.js';
+import { tip } from './HoverLabel.js';
 import { MenuButton, type MenuEntry } from './Menu.js';
 
 export function PanelChoice(props: {
@@ -46,4 +47,17 @@ export const choiceRows = ({ value, choices, onPick }: Choices): MenuEntry[] =>
 export function ListChoice({ label, icon, ...list }: Choices & { label: string; icon: IconName }) {
   const chosen = list.choices.find((c) => c.id === list.value)?.label ?? list.value;
   return <PanelChoice label={label} icon={icon} chosen={chosen} entries={choiceRows(list)} />;
+}
+
+/** A choice the view does not have keeps its row, off, and says why. */
+export function ChoiceOff({ label, icon, why }: { label: string; icon: IconName; why: string }) {
+  return (
+    <button type="button" className="st-pick st-row" aria-disabled="true" {...tip(`${label}: ${why}`)}>
+      <span className="st-pick-ico">
+        <Icon name={icon} />
+      </span>
+      <span className="st-pick-name">{label}</span>
+      <Icon name="next" />
+    </button>
+  );
 }

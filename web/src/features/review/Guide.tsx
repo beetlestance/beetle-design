@@ -34,7 +34,7 @@ export const STEPS: Step[] = [
   {
     part: 'loop',
     title: 'What to do next',
-    text: 'Comments and findings, then previous, the place among the states, and next. A comment requests changes; Approve asks first when comments are open.',
+    text: 'Comments and findings. Previous and next are at the foot of the side panel, Approve at the foot of the comments panel. A comment requests changes; Approve asks first when comments are open.',
     keys: [
       ['j k', 'next, previous'],
       ['l', 'all or needs you'],

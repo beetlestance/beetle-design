@@ -16,18 +16,16 @@ interface BarProps {
   filter: Filter;
   onQuery: (query: string) => void;
   onFilter: (filter: Filter) => void;
-  title: ReactNode;
   action: ReactNode;
 }
 
-function HomeBar({ projects, query, filter, onQuery, onFilter, title, action }: BarProps) {
+function HomeBar({ projects, query, filter, onQuery, onFilter, action }: BarProps) {
   return (
     <div className="home-bar">
       <div className="home-title">
         <h1 id="projects-title" tabIndex={-1}>
           Projects
         </h1>
-        {title}
       </div>
       <input
         className="vw-input home-search"
@@ -99,8 +97,6 @@ function Cards({ projects }: { projects: readonly Project[] }) {
 
 interface Props {
   projects: readonly Project[];
-  /** Beside the title. */
-  title?: ReactNode;
   /** Add project, for who may; it moves into the middle while there is no project. */
   add?: ReactNode;
   /** What to say while there is no project at all. */
@@ -109,7 +105,7 @@ interface Props {
   children?: ReactNode;
 }
 
-export function ProjectGrid({ projects, title, add, empty, children }: Props) {
+export function ProjectGrid({ projects, add, empty, children }: Props) {
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<Filter>('all');
   const wanted = query.trim().toLocaleLowerCase();
@@ -123,7 +119,6 @@ export function ProjectGrid({ projects, title, add, empty, children }: Props) {
         filter={filter}
         onQuery={setQuery}
         onFilter={setFilter}
-        title={title}
         action={none ? null : add}
       />
       <p className="sr-only" role="status">

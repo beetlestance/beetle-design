@@ -10,6 +10,8 @@ export interface Choice {
   title: string;
   pressed: boolean;
   disabled?: boolean;
+  /** Why it cannot be chosen: off, but still in the tab order so the reason can be read. */
+  why?: string | undefined;
   onPick: () => void;
   /** Shown instead of the label, which stays the accessible name. */
   icon?: IconName;
@@ -29,10 +31,11 @@ export function Segment(props: { label: string; choices: Choice[]; tray?: boolea
           type="button"
           className={c.icon ? 'is-icon' : undefined}
           aria-label={c.icon ? c.label : undefined}
-          {...tip(c.title)}
+          {...tip(c.why ?? c.title)}
           aria-pressed={c.pressed}
+          aria-disabled={c.why === undefined ? undefined : true}
           disabled={c.disabled}
-          onClick={c.onPick}
+          onClick={() => c.why === undefined && c.onPick()}
         >
           {c.icon ? <Icon name={c.icon} /> : c.label}
           {(c.icon || c.short) && <ShortLabel text={c.short ?? c.label} />}

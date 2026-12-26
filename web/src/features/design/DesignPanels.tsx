@@ -3,6 +3,8 @@
 import type { ReactNode } from 'react';
 import type { Anchor } from '../../../frame/protocol.js';
 import { ApproveDialog } from '../../components/ApproveDialog.js';
+import { ApprovingContext, type Approving } from '../../components/ApproveFoot.js';
+import { personOf } from '../../app/people.js';
 import { ChecksPanel } from './ChecksPanel.js';
 import { DesignComments } from './DesignComments.js';
 import { DesignComposer } from './DesignComposer.js';
@@ -13,6 +15,22 @@ import type { ScreenDef } from './model.js';
 import type { CheckedHere } from './useChecks.js';
 import type { Reviewing } from './useReviewing.js';
 import type { ReadyWorkspace } from './workspace.js';
+
+/** What the panel's foot approves: nothing for a Viewer or a direction, which take no decision. */
+function approvingOf(workspace: ReadyWorkspace, reviewing: Reviewing): Approving | undefined {
+  if (workspace.direction || reviewing.readOnly) return undefined;
+  const { decision, people } = reviewing;
+  return {
+    approved:
+      reviewing.approved && decision
+        ? { by: personOf(people, decision.decidedBy).name, at: decision.decidedAt }
+        : undefined,
+    why: reviewing.why,
+    off: reviewing.writes.saving,
+    onApprove: reviewing.approve,
+    onUndo: reviewing.undo,
+  };
+}
 
 export function DesignPanels(props: {
   workspace: ReadyWorkspace;
@@ -27,7 +45,7 @@ export function DesignPanels(props: {
 }) {
   const { workspace, reviewing, checked, elements } = props;
   return (
-    <>
+    <ApprovingContext.Provider value={approvingOf(workspace, reviewing)}>
       {reviewing.panel === 'comments' && (
         <DesignComments workspace={workspace} reviewing={reviewing} tabs={props.tabs} />
       )}
@@ -39,12 +57,12 @@ export function DesignPanels(props: {
           open={reviewing.confirm.open}
           onApprove={reviewing.confirm.save}
           onCancel={reviewing.confirm.cancel}
-          returnFocus={() => document.querySelector<HTMLElement>('.rv-loop .is-approve')}
+          returnFocus={() => document.querySelector<HTMLElement>('.ap-foot .is-approve')}
         />
       )}
       {reviewing.writing.draft && (
         <DesignComposer design={workspace.design} reviewing={reviewing} elements={elements} />
       )}
-    </>
+    </ApprovingContext.Provider>
   );
 }

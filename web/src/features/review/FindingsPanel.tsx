@@ -1,5 +1,6 @@
 /* The Findings tab of Review's panel (`h`): the case's facts, what is wrong with it, and what the
    uploaded scans found, each outlined on its screenshot when chosen. */
+import { ApproveFoot } from '../../components/ApproveFoot.js';
 import { tip } from '../../components/HoverLabel.js';
 import { PanelTabs } from '../design/PanelTabs.js';
 import { useRunRegions } from './EvidenceStage.js';
@@ -150,9 +151,9 @@ export function FindingsPanel(
         <button
           type="button"
           className="icon-btn panel-x"
-          aria-label="Hide findings"
+          aria-label="Close the panel"
           onClick={onClose}
-          {...tip('Hide findings (h or Escape)')}
+          {...tip('Close the panel (h or Escape)')}
         >
           <span aria-hidden="true">×</span>
         </button>
@@ -164,6 +165,7 @@ export function FindingsPanel(
       <Failed model={model} item={item} />
       <Found {...props} />
       <Scans model={model} item={item} />
+      <ApproveFoot />
     </section>
   );
 }

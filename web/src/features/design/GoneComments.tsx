@@ -1,5 +1,6 @@
 /* The comments on screens the version on view no longer has: answered here, without opening an old
    version. */
+import { ApproveFoot } from '../../components/ApproveFoot.js';
 import { ResolvedFold } from '../../components/Fold.js';
 import { tip } from '../../components/HoverLabel.js';
 import { DesignCommentItem } from './DesignCommentItem.js';
@@ -25,7 +26,7 @@ export function GoneComments({ workspace, reviewing }: { workspace: ReadyWorkspa
   return (
     <section className="rv-comments dz-comments" aria-label="Comments on screens that are gone">
       <div className="thread-head">
-        <h2>On a screen that is gone</h2>
+        <h2>Gone screens</h2>
         <button
           type="button"
           className="icon-btn panel-x"
@@ -50,6 +51,7 @@ export function GoneComments({ workspace, reviewing }: { workspace: ReadyWorkspa
       <ResolvedFold ids={goneResolved.map((p) => p.comment.id)} selected={selected}>
         <List {...{ workspace, reviewing }} list={goneResolved} />
       </ResolvedFold>
+      <ApproveFoot />
     </section>
   );
 }
