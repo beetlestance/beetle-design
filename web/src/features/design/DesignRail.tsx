@@ -1,6 +1,7 @@
 /* The side panel of a design's Review: theme and content, then every screen with its states, why
    each waits, and the comments on screens that are gone. In a project with screenshots too, the
    cases of a screen that the design does not have follow its states. */
+import { onAScreen } from '@beetle-design/contracts';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useTheme } from '../../components/Theme.js';
 import { ListChoice } from '../../components/PanelChoice.js';
@@ -228,7 +229,7 @@ export function useDesignList(props: RailProps) {
   const own = shown === 'all' || !props.steps ? props.steps : stepsThrough(screens, shown, true);
   const { sections, steps = own } = useSections(props.workspace);
   const list = { screens, since: held, choice: shown, onChoice: setChoice, steps, sections };
-  const parts = standings.gone.some((p) => p.comment.component !== undefined);
+  const parts = standings.gone.some((p) => !onAScreen(p.comment));
   return { ...list, gone: standings.gone.length, goneParts: parts };
 }
 

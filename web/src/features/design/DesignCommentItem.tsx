@@ -3,7 +3,7 @@
    unresolved one is replied to. */
 import { useEffect, useId, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import type { DesignComment } from '@beetle-design/contracts';
+import { onAScreen, type DesignComment } from '@beetle-design/contracts';
 import { useProjectRole } from '../../app/account.js';
 import { copyText } from '../../app/files.js';
 import { personOf } from '../../app/people.js';
@@ -24,6 +24,7 @@ import { useDesignFiles } from './data.js';
 import { titleOf } from './model.js';
 import { onPart, partName } from './partName.js';
 import { isUnfixed, type Placed } from './places.js';
+import { namedPages, styleSaid } from './stylesheet/comments.js';
 import { ThenPicture } from './ThenPicture.js';
 import type { Reviewing } from './useReviewing.js';
 import { labelOfId } from './versions.js';
@@ -70,6 +71,34 @@ function History(props: ItemProps) {
   );
 }
 
+/** A comment on the Stylesheet: its token or motion, and where that is written. */
+function WhereStyled({ design, comment }: { design: ReadyWorkspace['design']; comment: DesignComment }) {
+  const { page = '', name } = comment.style ?? {};
+  const title = namedPages(design).find((p) => p.id === page)?.title ?? page;
+  return (
+    <dl className="dz-where">
+      <dt>Stylesheet</dt>
+      <dd>
+        {title} · {comment.element.file}
+      </dd>
+      {name !== undefined && (
+        <>
+          <dt>Named</dt>
+          <dd>
+            <code>{name}</code>
+          </dd>
+        </>
+      )}
+      {comment.look.browser && (
+        <>
+          <dt>Seen in</dt>
+          <dd>{comment.look.browser}</dd>
+        </>
+      )}
+    </dl>
+  );
+}
+
 function Where({ workspace, placed: { spot, comment } }: ItemProps) {
   const { file, id, fx, fy } = spot.element;
   const tag = tagOf(workspace.design, spot.element);
@@ -102,7 +131,7 @@ function Where({ workspace, placed: { spot, comment } }: ItemProps) {
 function From({ workspace, placed: { comment: c, moved, lacks } }: ItemProps) {
   const [search] = useSearchParams();
   if (workspace.direction || (c.version === workspace.design.versionId && !moved)) return null;
-  const elsewhere = (moved || lacks) && c.component === undefined ? `${titleOf(c.screen)}, ` : '';
+  const elsewhere = (moved || lacks) && onAScreen(c) ? `${titleOf(c.screen)}, ` : '';
   const then = { version: c.version, state: c.state, comment: c.id, panel: 'comments' };
   return (
     <>
@@ -232,6 +261,27 @@ function OnPart({ workspace, placed: { comment: c, spot, lacks } }: ItemProps) {
   return <PartName said={said} id={spot.element.id} />;
 }
 
+/** What it is on: a token or motion of the Stylesheet, or a part, shown as it was once it is gone. */
+function Subject(props: ItemProps) {
+  const {
+    workspace,
+    placed: { comment: c, lacks },
+  } = props;
+  if (c.style) return <p className="part-on">{styleSaid(workspace.design, c.style)}</p>;
+  return (
+    <>
+      <OnPart {...props} />
+      {lacks && !workspace.direction && <ThenPicture project={workspace.project} comment={c} />}
+    </>
+  );
+}
+
+/** Where exactly, said of the one that is chosen. */
+function Details(props: ItemProps) {
+  const { comment } = props.placed;
+  return comment.style ? <WhereStyled design={props.workspace.design} comment={comment} /> : <Where {...props} />;
+}
+
 export function DesignCommentItem(props: ItemProps) {
   const { workspace, placed, reviewing, n } = props;
   const c = placed.comment;
@@ -265,8 +315,7 @@ export function DesignCommentItem(props: ItemProps) {
         <Tools {...props} answering={answering} onEdit={() => setEditing(true)} />
       </div>
       {c.move && <MoveLine design={workspace.design} move={c.move} play={reviewing.play} />}
-      <OnPart {...props} />
-      {placed.lacks && !workspace.direction && <ThenPicture project={workspace.project} comment={c} />}
+      <Subject {...props} />
       {editing && isUnfixed(c) ? (
         <CommentEdit
           text={c.text}
@@ -284,7 +333,7 @@ export function DesignCommentItem(props: ItemProps) {
         {` · ${when.format(new Date(c.at))}`}
       </p>
       <History {...props} />
-      {selected && <Where {...props} />}
+      {selected && <Details {...props} />}
       <Answers {...props} answering={answering} />
     </li>
   );

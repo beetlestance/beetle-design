@@ -59,6 +59,30 @@ export const designReviewResponseSchema = {
             "type": "string",
             "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"
           },
+          "style": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "page"
+            ],
+            "description": "For a comment on the Stylesheet: its page and, when an item was pressed, that token or motion by name. element.file is then tokens.json or styles/motion.css and element.id is style; screen and state say only where it was made from. It counts on no screen and ends no approval.",
+            "properties": {
+              "page": {
+                "enum": [
+                  "colours",
+                  "type",
+                  "spacing",
+                  "radius",
+                  "shadow",
+                  "motion"
+                ]
+              },
+              "name": {
+                "type": "string",
+                "pattern": "^-?[A-Za-z_][A-Za-z0-9_.-]{0,162}$"
+              }
+            }
+          },
           "component": {
             "type": "string",
             "pattern": "^[a-z0-9][a-z0-9-]{0,39}$",
@@ -86,7 +110,7 @@ export const designReviewResponseSchema = {
             "properties": {
               "file": {
                 "type": "string",
-                "pattern": "^(screens|components)/[a-z0-9][a-z0-9-]{0,39}\\.html$"
+                "pattern": "^((screens|components)/[a-z0-9][a-z0-9-]{0,39}\\.html|tokens\\.json|styles/motion\\.css)$"
               },
               "id": {
                 "type": "string",

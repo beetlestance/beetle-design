@@ -66,7 +66,8 @@ React Router 7, TanStack Query 5, Geist from `@fontsource-variable/geist`. No No
   Parts in words: `partName.ts`; Inspect: `useInspect.ts`, `InspectOverlay.tsx`, `InspectPanel.tsx`,
   `inspectContent.ts`, and in the frame `inspect.ts` with `parts-protocol.ts`;
   Review's Stylesheet: `stylesheet/` (`pages.ts` what there is to show, `board.ts` its markup for the
-  frame, `section.tsx` the panel's section, `StylesheetReview.tsx` the stage);
+  frame, `section.tsx` the panel's section, `StylesheetReview.tsx` the page under review,
+  `StylesheetStage.tsx` the stage, `comments.ts` what a comment there is on);
   Hand off: `handoff/` (`data.ts`, `words.ts`, `HandoffDialog.tsx`);
   Compare: `DesignCompare.tsx`, `changes.ts` (from the files), `useLooks.ts` and `differences.ts` (as
   drawn); `DesignRow.tsx` is Home's row. `DesignControls.tsx` is Review's

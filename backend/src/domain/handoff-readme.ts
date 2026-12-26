@@ -203,14 +203,25 @@ function movedBy({ move }: HandoffData['comments'][number]): string {
   return `; about the move from ${from.screen} · ${from.state} to ${to.screen} · ${to.state}${by}`;
 }
 
+/** What a listed comment is on, and where an agent changes it. */
+function subjectOf(c: HandoffData['comments'][number]): { on: string; where: string } {
+  const file = code(`design/${c.element.file}`);
+  if (c.style) {
+    const { page, name } = c.style;
+    const where = name === undefined ? file : `${code(name)} in ${file}`;
+    return { on: `stylesheet ${page}`, where };
+  }
+  const variant = c.variant === undefined ? '' : ` (${c.variant})`;
+  const on = c.component === undefined ? `${c.screen} · ${c.state}` : `component ${c.component}${variant}`;
+  return { on, where: `${code(c.element.id)} in ${file}` };
+}
+
 function commentsPart({ comments, moreComments }: HandoffData): string {
   if (comments.length === 0) return '';
   const items = comments.map((c) => {
     const { skin, viewport, browser } = c.look;
     const seen = [skin, viewport, browser].filter(Boolean).join(', ');
-    const where = `${code(c.element.id)} in ${code(`design/${c.element.file}`)}`;
-    const variant = c.variant === undefined ? '' : ` (${c.variant})`;
-    const on = c.component === undefined ? `${c.screen} · ${c.state}` : `component ${c.component}${variant}`;
+    const { on, where } = subjectOf(c);
     return `${c.n}. **${on}**, ${where} (${statusOf(c)}; made on ${c.madeOn ?? draft}, seen in ${seen}${movedBy(c)})\n\n${quoted(c.text)}${historyPart(c)}`;
   });
   const more = moreComments > 0 ? `\n${moreComments} more are in the viewer.\n` : '';

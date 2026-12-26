@@ -3,6 +3,7 @@
    Pure: the caller reads and stores. */
 import {
   checkDesignStates,
+  onAScreen,
   repliesFull,
   withSteps,
   type DesignComment,
@@ -18,6 +19,7 @@ import type { DesignProblem } from './design.js';
 import { motionNames, MOTIONS_FILE } from './motions.js';
 import type { Actor } from './review.js';
 import { reviewStatus, screenStatus, type ReviewStatus } from './review-status.js';
+import { styleProblem, type StyleSpot } from './style-comments.js';
 
 export const designReviewLimits = { comments: 50_000, sorted: 5000 } as const;
 
@@ -30,18 +32,22 @@ export function statesOf(files: ReadonlyMap<string, string>, screen: string): st
 
 /** A screen, one of its states and an element: what a comment is pinned to, or a fix points at.
     With `component`, the comment is on that component: the screen and state say only where the
-    drawing it was made on took its content from. */
+    drawing it was made on took its content from; with `style`, on the Stylesheet, and they say only
+    where it was made from. */
 export interface Spot {
   screen: string;
   state: string;
   element: { file: string; id: string };
   component?: string | undefined;
+  style?: StyleSpot | undefined;
 }
 
 export const componentFile = (name: string): string => `components/${name}.html`;
 
-/** Where a comment is now: where its fix says the answer is, else where it was made. */
-export const spotOf = (comment: DesignComment): Spot => comment.resolution?.place ?? comment;
+/** Where a comment is now: where its fix says the answer is, else where it was made. One on the
+    Stylesheet stays on its token or motion. */
+export const spotOf = (comment: DesignComment): Spot =>
+  comment.style ? comment : (comment.resolution?.place ?? comment);
 
 function elementProblem(files: ReadonlyMap<string, string>, comment: Spot): DesignProblem | undefined {
   const { file, id } = comment.element;
@@ -66,22 +72,26 @@ export function anchorProblems(files: ReadonlyMap<string, string>, comment: Spot
   const problems: DesignProblem[] = [];
   if (!states.includes(comment.state))
     problems.push({ path: 'states.json', message: `screen ${comment.screen} has no state ${comment.state}` });
-  const element = elementProblem(files, comment);
+  const element = comment.style
+    ? styleProblem(files, comment.style, comment.element.file)
+    : elementProblem(files, comment);
   if (element) problems.push(element);
+  if (comment.style && comment.component !== undefined)
+    problems.push({ path: '/', message: 'a comment is on a component or on the stylesheet, not both' });
   return problems;
 }
 
-const NO_MOVE_ON_COMPONENT =
-  'a comment on a component takes no move: a move is between screens, so send one of the two';
+const NO_MOVE_OFF_SCREENS =
+  'a comment on a component or the stylesheet takes no move: a move is between screens, so send one of the two';
 
 /** Why a comment cannot keep the move it says: each end is a screen and state of the version, the
     comment is on the screen arrived at, and the motion is one of the design's. */
 export function moveProblems(
   files: ReadonlyMap<string, string>,
-  { screen, move, component }: Pick<DesignComment, 'screen' | 'move' | 'component'>,
+  { screen, move, component, style }: Pick<DesignComment, 'screen' | 'move' | 'component' | 'style'>,
 ): DesignProblem[] {
   if (!move) return [];
-  if (component !== undefined) return [{ path: '/', message: NO_MOVE_ON_COMPONENT }];
+  if (!onAScreen({ component, style })) return [{ path: '/', message: NO_MOVE_OFF_SCREENS }];
   const problems: DesignProblem[] = [];
   const say = (path: string, message: string) => problems.push({ path, message });
   for (const at of [move.from, move.to])
@@ -176,9 +186,16 @@ function componentMissing(elements: (name: string) => { has: (id: string) => boo
     are a file's ids, `drawn` the addresses a screen draws. */
 export function missingIn(
   screens: ReadonlySet<string>,
-  { elements, drawn }: Record<'elements' | 'drawn', (name: string) => { has: (id: string) => boolean }>,
+  {
+    elements,
+    drawn,
+    styled,
+  }: Record<'elements' | 'drawn', (name: string) => { has: (id: string) => boolean }> & {
+    styled: (style: StyleSpot) => boolean;
+  },
   comment: DesignComment,
 ): 'screen' | 'element' | undefined {
+  if (comment.style) return styled(comment.style) ? undefined : 'element';
   if (comment.component !== undefined) return componentMissing(elements, comment);
   const { screen, element } = spotOf(comment);
   if (!screens.has(screen)) return 'screen';
@@ -187,10 +204,10 @@ export function missingIn(
 }
 
 /** Whether a comment counts on a screen: it was made there, or its fix says the answer is there now.
-    Both, so that an agent naming another place never brings an approval back. One on a component
-    counts on no screen. */
+    Both, so that an agent naming another place never brings an approval back. One on a component or
+    the Stylesheet counts on no screen. */
 export const onScreen = (comment: DesignComment, screen: string): boolean =>
-  comment.component === undefined && (comment.screen === screen || spotOf(comment).screen === screen);
+  onAScreen(comment) && (comment.screen === screen || spotOf(comment).screen === screen);
 
 /** Each screen's state ids, as a version's states.json has them. */
 export type ScreenStates = ReadonlyMap<string, readonly string[]>;
@@ -225,8 +242,7 @@ export function decisionsByState(
 /** Whether a comment counts on a state: as for a screen, where it was made and where its fix says
     the answer is. */
 export const onState = (comment: DesignComment, screen: string, state: string): boolean =>
-  comment.component === undefined &&
-  [comment, spotOf(comment)].some((at) => at.screen === screen && at.state === state);
+  onAScreen(comment) && [comment, spotOf(comment)].some((at) => at.screen === screen && at.state === state);
 
 const newestOf = (decisions: readonly StateDecision[]) =>
   [...decisions].sort((a, b) => b.decidedAt.localeCompare(a.decidedAt))[0];

@@ -279,9 +279,13 @@ function inPlaceOf(workspace: ReadyWorkspace, screen: ScreenDef | undefined, par
     return <StylesheetReview workspace={workspace} screen={under} page={style} />;
   const over = componentOver(workspace, screen, params.get('component'));
   if (!over) return undefined;
-  // Icons and artworks are seen on their page; a link to a comment on one still opens it alone.
-  const piece = params.has('comment') ? undefined : pageOfComponent(design, over.name);
-  if (piece) return <Navigate replace to={screenPath(project, under.id) + carried(params, toPage(piece))} />;
+  // Icons and artworks, and the comments on them, are on their page.
+  const piece = pageOfComponent(design, over.name);
+  if (piece) {
+    const { comment, panel } = Object.fromEntries(params);
+    const at = { ...toPage(piece), comment, panel };
+    return <Navigate replace to={screenPath(project, under.id) + carried(params, at)} />;
+  }
   return <ComponentReview workspace={workspace} {...over} />;
 }
 

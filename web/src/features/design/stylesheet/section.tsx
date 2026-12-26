@@ -8,7 +8,6 @@ import {
   filtered,
   NOTHING_SAID,
   pickChoice,
-  REASON_SHOWN,
   type Choice,
   type Reason,
   type TreeScreen,
@@ -17,7 +16,10 @@ import {
 import { FilterButton, SectionName } from '../../../components/ScreensLine.js';
 import type { Steps } from '../../../components/StateSteps.js';
 import { Message } from '../../../components/Message.js';
+import { rowSaid, waitingBy, type Waiting } from '../componentRows.js';
 import { useComponentSection, useHeld } from '../componentSection.js';
+import { useDesignReview } from '../reviewData.js';
+import { pageOfComment } from './comments.js';
 import { lookOf, NO_COMPARE, useQueryChange, type Change } from '../view.js';
 import type { ReadyWorkspace } from '../workspace.js';
 import { pageChanged, type Page, type PageId } from './pages.js';
@@ -28,26 +30,44 @@ export const toPage = (page: PageId): Change => ({
   ...NO_COMPARE,
   style: page,
   list: 'stylesheet',
+  comment: undefined,
+  finding: undefined,
   component: undefined,
   case: undefined,
   break: undefined,
 });
 
 const choices = new Map<string, Choice>();
-const CHOICES: Reason[] = ['changed'];
+const CHOICES: Reason[] = ['comment', 'fixed', 'changed'];
 
-function rowOf(page: Page, changed: boolean, current: boolean, onPick: () => void): TreeState {
-  return {
-    key: page.id,
-    title: page.title,
-    current,
-    mark: changed ? REASON_SHOWN.changed.mark : 'undecided',
-    unsaid: true,
-    note: changed ? REASON_SHOWN.changed.word : String(page.items.length),
-    hint: page.holds,
-    facts: changed ? ['changed'] : [],
-    onPick,
-  };
+function rowOf(page: Page, said: RowSaid, current: boolean, onPick: () => void): TreeState {
+  const size = String(page.items.length);
+  const row = rowSaid(said.waiting, { changed: said.changed, size });
+  return { key: page.id, title: page.title, current, onPick, ...row, hint: page.holds };
+}
+
+interface RowSaid {
+  waiting: Waiting;
+  changed: boolean;
+}
+
+/** Each page's row, with what waits on its comments. */
+function useRows(workspace: ReadyWorkspace) {
+  const [params, change] = useQueryChange();
+  const look = lookOf(workspace.design, params, useTheme());
+  const { pages, before, since } = usePages(workspace, look.skin.id);
+  const review = useDesignReview(workspace.project).data;
+  const waiting = waitingBy(review, (c) => pageOfComment(workspace.design, c));
+  const on = params.get('style');
+  const rows = pages.map((page) => {
+    const was = before?.find((p) => p.id === page.id);
+    const said = {
+      waiting: waiting.get(page.id) ?? { open: 0, fixed: false },
+      changed: before !== undefined && pageChanged(page, was),
+    };
+    return rowOf(page, said, page.id === on, () => change(toPage(page.id)));
+  });
+  return { pages, rows, since };
 }
 
 /** Previous and next through the pages listed; from none of them they go to the first. */
@@ -65,7 +85,7 @@ function stepsOf(rows: TreeState[]): Steps {
   };
 }
 
-function PageList({ rows }: { rows: TreeState[] }) {
+function PageList({ rows, empty }: { rows: TreeState[]; empty: string | undefined }) {
   return (
     <>
       <ul className="st-list st-states">
@@ -73,9 +93,9 @@ function PageList({ rows }: { rows: TreeState[] }) {
           <StateRow key={row.key} state={row} />
         ))}
       </ul>
-      {rows.length === 0 && (
+      {rows.length === 0 && empty && (
         <Message small>
-          <p>{NOTHING_SAID.changed}</p>
+          <p>{empty}</p>
         </Message>
       )}
     </>
@@ -90,16 +110,9 @@ export interface StyleSection {
 
 export function useStyleSection(workspace: ReadyWorkspace): StyleSection {
   const [params, change] = useQueryChange();
-  const look = lookOf(workspace.design, params, useTheme());
-  const { pages, before, since } = usePages(workspace, look.skin.id);
+  const { pages, rows, since } = useRows(workspace);
   const [chosen, onChoice] = useHeld<Choice>(choices, workspace.project, 'all');
   if (pages.length === 0) return { section: undefined, steps: undefined };
-  const on = params.get('style');
-  const rows = pages.map((page) => {
-    const was = before?.find((p) => p.id === page.id);
-    const changed = before !== undefined && pageChanged(page, was);
-    return rowOf(page, changed, page.id === on, () => change(toPage(page.id)));
-  });
   const screens: TreeScreen[] = [
     { id: 'stylesheet', title: 'Stylesheet', open: true, states: rows, onPick: () => undefined },
   ];
@@ -126,7 +139,7 @@ export function useStyleSection(workspace: ReadyWorkspace): StyleSection {
         <FilterButton {...filter} />
       </span>
     ),
-    children: <PageList rows={listed} />,
+    children: <PageList rows={listed} empty={choice === 'all' ? undefined : NOTHING_SAID[choice]} />,
   };
   return { section, steps: stepsOf(listed.length > 0 ? listed : rows) };
 }
