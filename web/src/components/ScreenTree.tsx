@@ -228,7 +228,7 @@ export function ScreenTree(
     children: list,
   };
   return (
-    <aside className="dz-rail st-tree" aria-label="Screens">
+    <aside className="dz-rail st-tree" aria-label={sections ? 'Screens and components' : 'Screens'}>
       <div className="st-selects">{selects}</div>
       {sections ? (
         <RailSections sections={[own, ...sections.others]} open={sections.open} onOpen={sections.onOpen} />
