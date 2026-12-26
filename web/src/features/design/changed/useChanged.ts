@@ -29,6 +29,8 @@ export interface Changed {
         unread: Set<string>;
         /** Something is still being drawn or read. */
         settling: boolean;
+        /** The `screen/state` still being compared. */
+        waiting: Set<string>;
         /** The components that differ; undefined while the versions are being read. */
         components: ReadonlySet<string> | undefined;
       }
@@ -157,10 +159,18 @@ export function useDrawing(asker: Asker, { project, plans, ready, approved = '',
   useEffect(() => () => compareAll([], asker), [asker]);
 }
 
+/** Before the earlier version is read. */
+const NOT_READ = {
+  screens: new Map<string, Set<string>>(),
+  unread: new Set<string>(),
+  waiting: new Set<string>(),
+  settling: true,
+};
+
 function sinceOf(project: string, plan: Plan) {
   const screens = new Map<string, Set<string>>();
   const unread = new Set<string>();
-  let settling = false;
+  const waiting = new Set<string>();
   const add = (screen: string, state: string) => screens.set(screen, (screens.get(screen) ?? new Set()).add(state));
   for (const place of plan.outright) add(...(place.split('/') as [string, string]));
   const taken = takenIn(project, plan);
@@ -171,10 +181,10 @@ function sinceOf(project: string, plan: Plan) {
       const same = sameAmong(project, against);
       if (same === false) add(screen, state);
       if (same === null) unread.add(`${screen}/${state}`);
-      settling ||= same === undefined;
+      if (same === undefined) waiting.add(`${screen}/${state}`);
     }
   }
-  return { screens, unread, settling };
+  return { screens, unread, waiting, settling: waiting.size > 0 };
 }
 
 function verdictOf(project: string, plan: Plan | undefined, screen: string, state: string): Verdict {
@@ -230,7 +240,7 @@ export function useChanged(workspace: Workspace): Changed {
     const moved = movedSince(project, earlier, plans);
     if (previous === undefined) return { since: undefined, approvals, moved };
     const plan = planFor(previous);
-    const found = plan ? sinceOf(project, plan) : { screens: new Map(), unread: new Set<string>(), settling: true };
+    const found = plan ? sinceOf(project, plan) : NOT_READ;
     return { since: { label: labelOfId(answer.versions, previous), ...found, components }, approvals, moved };
   }, [project, plans, previous, review, answer, version.id, direction, drawn, kept, components]);
 }
