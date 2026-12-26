@@ -3,7 +3,7 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
-## Unreleased
+## 0.41.0
 
 - Empty, failed, loading and missing states in Review, Compare and a design's views are one centred
   message with a way on; opening shows a moving bar, and an image that does not load has Retry.
