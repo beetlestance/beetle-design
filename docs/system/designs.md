@@ -147,10 +147,11 @@ address. It is what a comment, a finding, a Break UI answer, Inspect, part names
 A comment on a list's row, or on an element in one, keeps `element.row` beside the address: `number`,
 the row's place from 1, and `text`, the first 80 characters of what the row's own `data-k` keys show
 (left out for a row that shows none). It is optional: a comment from before has none, and one sent
-without it is on every row. On a later version, or another content set, the row is the one with that
-text (the nearest to the number when several have it), else the one at the number; the comment shows
-where the row is now and its pin follows. Where there is neither, it says the row has moved and has
-no pin. A fix whose `place` names another element drops the row. The viewer works this out from the
+without it is on every row. On a later version the row is the one with that text (the nearest to the
+number when several have it), else the one that still has more than half of its words; the comment
+shows where the row is now and its pin follows. Where there is neither, as when the row was removed,
+it says the row has moved and has no pin. On another content set, and for a row without text, it is
+the row at the number. A fix whose `place` names another element drops the row. The viewer works this out from the
 version's markup and fixtures (`features/design/listRows.ts`); the server keeps and gives back what
 was sent, in the review, the handoff's `handoff.json` and its README. "Task row 3" is named from the
 list's key. A list inside a list is not told apart.

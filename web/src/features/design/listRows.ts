@@ -1,6 +1,6 @@
 /* Which row of a list a comment is on. A list's rows share one address, so a comment keeps the row's
-   number and the start of its own text; on a later version or other content the row is found by the
-   text, else by the number. Read from a version's markup and fixtures, the same way both times. */
+   number and the start of its own text; on a later version the row is found by the text, whole or
+   for the most part, and on other content by the number. Read from a version's markup and fixtures, the same way both times. */
 import type { DesignComment } from '@beetle-design/contracts';
 import { chainOf } from '../../../frame/expand.js';
 import type { Anchor } from '../../../frame/protocol.js';
@@ -74,14 +74,28 @@ export function withRow<T extends Anchor>(design: Design, element: T, look: List
   return { ...element, row: { number: index + 1, ...(text && { text }) } };
 }
 
+const wordsOf = (text: string) => new Set(text.split(/[\s·]+/).filter(Boolean));
+
+/** How much of two rows' words are the same, from 0 to 1. */
+function alike(one: string, other: string): number {
+  const [a, b] = [wordsOf(one), wordsOf(other)];
+  return [...a].filter((word) => b.has(word)).length / Math.max(1, a.size, b.size);
+}
+
 /** Where the row is now, counted from 0: the one with its text, the nearest its number when several
-    have it, else the one at its number; undefined when there is neither. */
-export function rowIn(listed: Listed | undefined, { number, text }: ListRow): number | undefined {
+    have it; on the content it was made on (`sameContent`), else the one with most of its words, so
+    that an edited row is followed and a removed one is not taken for the row in its place. On other
+    content, and for a row without text, the one at its number. Undefined when there is none. */
+export function rowIn(listed: Listed | undefined, { number, text }: ListRow, sameContent: boolean): number | undefined {
   if (!listed) return undefined;
   const was = number - 1;
-  const same = listed.texts.flatMap((t, i) => (t === text ? [i] : []));
-  const [nearest] = same.sort((a, b) => Math.abs(a - was) - Math.abs(b - was));
-  return nearest ?? (was < listed.texts.length ? was : undefined);
+  const closeness = (t: string) => (t === text ? 1 : text && sameContent ? alike(t, text) : 0);
+  const [best] = listed.texts
+    .map((t, i) => ({ i, close: closeness(t) }))
+    .filter(({ close }) => close > 0.5)
+    .sort((a, b) => b.close - a.close || Math.abs(a.i - was) - Math.abs(b.i - was));
+  if (best) return best.i;
+  return !(text && sameContent) && was < listed.texts.length ? was : undefined;
 }
 
 const singular = (word: string) =>

@@ -175,7 +175,7 @@ function pinOf(design: ReadyWorkspace['design'], profile: string, { comment, spo
   const said = onPart(partName(design, element, comment.look.profile, spot.screen), id);
   if (!row) return { ...element, on: said };
   const listed = noRow ? undefined : listedAt(design, element, { screen: spot.screen, profile });
-  const index = rowIn(listed, row);
+  const index = rowIn(listed, row, profile === comment.look.profile);
   return listed && index !== undefined ? { ...element, row: index, on: onRowSaid(said, listed, index + 1) } : undefined;
 }
 
