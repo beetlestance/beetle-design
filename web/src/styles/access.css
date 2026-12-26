@@ -20,6 +20,10 @@
 .ac-bar {
   justify-content: flex-end;
 }
+/* A button that shares its row with a choice stands at the right end. */
+.ac-bar > .btn {
+  margin-left: auto;
+}
 .ac-sub {
   font-size: var(--font-size-13);
 }

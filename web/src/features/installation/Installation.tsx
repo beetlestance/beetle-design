@@ -196,7 +196,7 @@ function Tabs({ facts }: { facts: Facts }) {
       {tab === 'general' && <General facts={facts} />}
       {tab === 'members' && <MembersTab facts={facts} />}
       {tab === 'services' && <ServicesTab facts={facts} />}
-      {tab === 'tokens' && <Tokens />}
+      {tab === 'tokens' && <Tokens alone />}
       {tab === 'audit' && <Audit />}
     </>
   );
