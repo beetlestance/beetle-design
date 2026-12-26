@@ -1,15 +1,13 @@
-import { useRef, useState } from 'react';
+import { useRef } from 'react';
 import { usePinch } from '../usePinch.js';
 import { gestureStep, wheelStep } from './scale.js';
 
-/** A pinch over the grid steps the thumbnail size through `step`, the path − and + take; the page
-    never zooms. Returns the ref for the screen's root, where the pinch is caught. */
-export function useMatrixPinch(step: (by: 1 | -1) => void, enabled: boolean): (element: HTMLElement | null) => void {
-  const [root, setRoot] = useState<HTMLElement | null>(null);
+/** A pinch over the grid steps the thumbnail size through `step`, the path − and + take. */
+export function useMatrixPinch(step: (by: 1 | -1) => void, enabled: boolean): void {
   const sum = useRef(0);
   const base = useRef(1);
   const over = (target: Element) => enabled && target.closest('.mx-main') !== null;
-  usePinch(root, {
+  usePinch({
     onWheel: (delta, _at, target) => {
       if (!over(target)) return;
       const next = wheelStep(sum.current, delta);
@@ -27,5 +25,4 @@ export function useMatrixPinch(step: (by: 1 | -1) => void, enabled: boolean): (e
       if (next.step !== 0) step(next.step);
     },
   });
-  return setRoot;
 }

@@ -129,3 +129,14 @@ export function nextMode(options: ModeOption[], from: CompareMode): CompareMode 
   }
   return from;
 }
+
+/** The ways two live pages are compared: screenshots' but Both skins. */
+export type LiveWay = Exclude<CompareMode, 'skins'>;
+
+/** A design's tray: each choice's label says what it compares with; `noOverlay` says why the two
+    pages cannot be laid one over the other. */
+export function liveModes(titles: Record<LiveWay, string>, noOverlay = ''): ModeOption[] {
+  return (['beside', 'alone', 'swipe', 'diff'] as const).map((key) =>
+    option(key, key === 'swipe' || key === 'diff' ? noOverlay : '', titles[key]),
+  );
+}

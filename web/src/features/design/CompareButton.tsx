@@ -1,5 +1,6 @@
 /* Compare, in the bar of a design's Review: what the screen on view can be held against, an earlier
    version, the implementation or the variants. Filled while comparing, and pressed again it stops. */
+import type { ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { CompareControl } from '../../components/CompareControl.js';
 import { CompareOff } from '../../components/DockParts.js';
@@ -96,10 +97,11 @@ function Choose({ workspace, screen, place }: { workspace: ReadyWorkspace } & Co
   );
 }
 
-function Stop({ onStop }: { onStop: () => void }) {
+function Stop({ onStop, ways }: { onStop: () => void; ways?: ReactNode }) {
   return (
     <CompareControl
       on
+      ways={ways}
       button={
         <button
           type="button"
@@ -118,8 +120,10 @@ function Stop({ onStop }: { onStop: () => void }) {
 }
 
 export function CompareButton(
-  props: { workspace: ReadyWorkspace } & ({ on: true; onStop: () => void } | ({ on?: false } & Compared)),
+  props: { workspace: ReadyWorkspace } & (
+    { on: true; onStop: () => void; ways?: ReactNode } | ({ on?: false } & Compared)
+  ),
 ) {
-  if (props.on) return <Stop onStop={props.onStop} />;
+  if (props.on) return <Stop onStop={props.onStop} ways={props.ways} />;
   return <Choose {...props} />;
 }

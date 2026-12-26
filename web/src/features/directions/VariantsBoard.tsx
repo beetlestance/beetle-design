@@ -184,15 +184,18 @@ function columnsOf({ view }: Common) {
   return view.open.filter((d) => d.id === view.focus);
 }
 
-/** Two across; four of a phone's; one alone, no taller than the window where it is upright. */
-function gridOf({ view, at }: Common) {
+/** Two across; four of a phone's; one alone, no taller than the window where it is upright. Zoomed,
+    a column is as wide as its page is drawn (`page`, in pixels). */
+function gridOf({ view, at }: Common, page: number | undefined) {
   const { width, height } = at.viewport;
-  const classes = ['vr-grid', height > width && 'is-tall', view.alone && 'is-one'];
-  return { className: classes.filter(Boolean).join(' '), style: { '--ratio': width / height } as React.CSSProperties };
+  const zoomed = page !== undefined;
+  const classes = ['vr-grid', height > width && 'is-tall', view.alone && 'is-one', zoomed && 'is-zoomed'];
+  const style = { '--ratio': width / height, ...(zoomed ? { '--page': `${page}px` } : {}) };
+  return { className: classes.filter(Boolean).join(' '), style: style as React.CSSProperties };
 }
 
-export function VariantsBoard(props: Omit<Common, 'kept'> & { closed: Direction[] }) {
-  const { closed, ...rest } = props;
+export function VariantsBoard(props: Omit<Common, 'kept'> & { closed: Direction[]; page: number | undefined }) {
+  const { closed, page, ...rest } = props;
   const kept = useKept(4);
   const common = { ...rest, kept };
   const { view } = common;
@@ -205,7 +208,7 @@ export function VariantsBoard(props: Omit<Common, 'kept'> & { closed: Direction[
           All variants
         </button>
       )}
-      <div {...gridOf(common)}>
+      <div {...gridOf(common, page)}>
         {(!view.alone || view.focus === TODAY) && <TodayColumn common={common} />}
         {columnsOf(common).map((direction) => (
           <DirectionColumn key={direction.id} {...{ direction, common, asking }} />

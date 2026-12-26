@@ -60,7 +60,7 @@ export interface ColumnProps {
 }
 
 /** The width an element is drawn at, followed as the window changes. */
-function useWidth() {
+export function useWidth() {
   const [element, setElement] = useState<Element | null>(null);
   const [width, setWidth] = useState(0);
   useEffect(() => {
@@ -184,7 +184,12 @@ function Box(props: ColumnProps) {
   // A press on the page in focus comments on it, and one that runs is used; any other opens alone.
   const opens = !alone && !run && !focus?.reviewing.pin;
   return (
-    <div ref={box} className="vr-page" style={{ aspectRatio: `${at.viewport.width} / ${at.viewport.height}` }}>
+    <div
+      ref={box}
+      className="vr-page"
+      data-w={at.viewport.width}
+      style={{ aspectRatio: `${at.viewport.width} / ${at.viewport.height}` }}
+    >
       {workspace && place && near && <Page {...props} workspace={workspace} {...place} width={width} />}
       {opens && (
         <button

@@ -76,7 +76,10 @@ Pieces every screen uses, so a screen only arranges them.
   on it and closes as the mouse leaves both (`hoverOpen.ts`), and a press or a key works as elsewhere.
 - `components/ViewDock.tsx`: the bottom bar of every review screen. A screen gives its controls by
   group and the bar keeps one order: panel, look, size, zoom, surround, view, compare, play, note.
-  Its left edge stays put, so that Compare grows to the right.
+  Its left edge stays put, so that Compare grows to the right (below 1240 px it starts further
+  left). The live design stages (Review, Compare, Compare on variants) use it through
+  `features/design/StageBar.tsx`, whose types require panel, size, zoom, surround, Focus and pin,
+  Compare and the modes; one that does not apply is passed off, with its reason.
 - A dialog is at most 640 px high. Its one long list takes `.dialog-list`, or is a `DialogList`
   (`components/DialogList.tsx`) when its rows hold nothing that takes focus.
 
@@ -401,7 +404,9 @@ them, and let go five minutes after nothing does (`data.ts`).
   rail is a sheet, opened by the dock's panel button. A list's rows are one
   line. Left out is what only follows: an element moved by its parent or a neighbour, a text style
   taken from its parent. Choosing a line (`sel`: a number in the files, `file#id` in the second list; `j`/`k`) outlines the element in both; one from the
-  files also shows its screen and state. Escape, or the dock's Compare again, returns.
+  files also shows its screen and state. Escape, or the dock's Compare again, returns. The dock has
+  the [ways of comparing](#ways-of-comparing-live-pages): Alone is After only, and Before is still
+  drawn out of sight so that what looks different is measured.
 - **Variants**: the dock's Compare again, [above](#compare-on-variants).
 - **Findings** (the right panel's second tab; `?panel=checks`, `h`; its button counts what was found): what this browser found on
   the combination on view ([below](#checks)), by check, each finding outlined on the live page in
@@ -449,18 +454,43 @@ are off; a variant alone has no Inspect.
 
 ### Zoom
 
-A pinch or Ctrl/⌘ + wheel zooms only the boards, never the browser page, on every screen that has
-them: over bars, panels and dialogs it does nothing. On Review, Compare, Compare with design, a
-the design's Matrix the rules are Review's over screenshots: 10 to
-800 % of the page's own size, around the pointer, not stored, with `+`/`=`/`-`, `0` (Fit) and
-Shift+`0` (1:1). Fit, Width and 1:1 scale the pages alone: the surround and the bars stay as they are.
-A zoomed stage scrolls; over a live page a two-finger scroll moves the page first and
-then the stage. The docks have Fit, Width, 1:1 and the percentage; the Matrix has Fit, − and +, its
-cells 150 px high at Fit. The screenshots' Matrix still steps through its thumbnail sizes.
+A pinch or Ctrl/⌘ + wheel zooms only the boards, never the browser page. Keeping the page from
+zooming is one component's job, `features/review/PinchGuard.tsx`, which `app/App.tsx` puts around
+every workbench view: Review and Matrix on both sides, Checks, both Compares and their waiting and
+message states. A screen only says, with `usePinch`, what a pinch over its boards zooms; elsewhere
+(bars, panels, dialogs, a view with no boards) it does nothing. Ordinary pages keep the browser's
+zoom: Home, Installation and the other pages outside the guard, sign-in wherever it appears
+(`useBrowserZoom`) and the window too small for the app.
+
+On Review, Compare, Compare with design, Compare on variants and the design's Matrix the rules are
+Review's over screenshots: 10 to 800 % of the page's own size, around the pointer, not stored, with
+`+`/`=`/`-`, `0` (Fit) and Shift+`0` (1:1). Fit, Width and 1:1 scale the pages alone: the surround
+and the bars stay as they are. A zoomed stage scrolls; over a live page a two-finger scroll moves the
+page first and then the stage. The docks have Fit, Width, 1:1 and the percentage, which is the scale
+drawn; the Matrix has Fit, − and +, its cells 150 px high at Fit. The screenshots' Matrix steps
+through its thumbnail sizes.
+
+On variants every page shares one scale. Fit is the board's own layout; zoomed, each column is as
+wide as its page is drawn (no narrower than 240 px, so that its heading reads) and the stage scrolls
+both ways.
 
 A live page that takes the pointer cancels a pinch itself and tells the viewer the delta and the
 point (`wheel`, or Safari's `gesture`, [the frame](#the-frame-webframe)); the viewer hears it only from
 its own frame, bounded, and treats it as its own (`usePinch.ts`).
+
+### Ways of comparing live pages
+
+Compare with an earlier version and Compare on variants have screenshot Review's tray beside the
+Compare button, with its icons, names, order and `b`: **Beside**, **Alone**, **Swipe** and
+**Difference** (there is no Both skins). The link keeps the choice (`way=swipe`, `diff` or, between
+versions, `alone`; on variants Alone is `one=1`).
+
+Swipe and Difference lay one live page over another in one page area at one scale
+(`features/design/LiveOverlay.tsx`): After over Before between versions, and on variants the one in
+focus over today's design (with today's design in focus, the first shown; with none, off with the
+reason). Swipe has Review's handle and its keys (`review/compare/SwipeHandle.tsx`); the earlier side
+is on its left. Difference blends the two pages, so that what is the same is black and the rest is
+brightened. Neither page takes the pointer or scrolls, and Comment, Inspect and Play are off.
 
 ### Compare on variants
 
@@ -468,6 +498,10 @@ its own frame, bounded, and treats it as its own (`usePinch.ts`).
 the API, the CLI, MCP and links say direction. Compare in a design's Review offers what to hold the
 screen against (`features/design/CompareButton.tsx`): the earlier named version, the implementation
 (its Review with Compare with design) and, once the design has had a variant, **Variants**.
+
+The dock is Review's, with its surround, Focus and pin, the [ways of
+comparing](#ways-of-comparing-live-pages) and [zoom](#zoom); below 1240 px the picks are said
+shortly, so that it stays one line.
 
 With variants (`/design/screens/{screen}?compare=variants`, then `direction=` for the one in focus,
 `today` for the design itself, `one=1` for it alone, `state`, `skin`, `vp`, `profile`, `panel`,

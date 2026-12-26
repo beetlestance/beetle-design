@@ -21,6 +21,7 @@ import { OrganisationPage } from '../features/organisation/OrganisationPage.js';
 import { RefusedUpload } from '../features/home/RefusedUpload.js';
 import { Uploads } from '../features/home/upload/Uploads.js';
 import { SignInUnavailable } from '../features/home/SignInUnavailable.js';
+import { PinchGuard } from '../features/review/PinchGuard.js';
 import { Review } from '../features/review/Review.js';
 import { TokensPage } from '../features/tokens/TokensPage.js';
 import { NotFound } from './NotFound.js';
@@ -72,9 +73,20 @@ function Gate() {
 
 const pages: RouteObject[] = [
   { path: '/', element: <Home /> },
-  { path: '/projects/:project/review', element: <Review /> },
-  { path: '/projects/:project/design', element: <DesignScreen view="matrix" /> },
-  { path: '/projects/:project/design/checks', element: <DesignScreen view="checks" /> },
+  {
+    // Every workbench view: a pinch over it never zooms the browser page.
+    element: (
+      <PinchGuard>
+        <Outlet />
+      </PinchGuard>
+    ),
+    children: [
+      { path: '/projects/:project/review', element: <Review /> },
+      { path: '/projects/:project/design', element: <DesignScreen view="matrix" /> },
+      { path: '/projects/:project/design/checks', element: <DesignScreen view="checks" /> },
+      { path: '/projects/:project/design/screens/:screen', element: <DesignScreen view="review" /> },
+    ],
+  },
   { path: '/projects/:project/design/findings', element: <ToChecks /> },
   { path: '/projects/:project/design/coverage', element: <ToChecks /> },
   { path: '/projects/:project/design/directions', element: <OldDirections /> },

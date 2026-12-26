@@ -80,7 +80,7 @@ export interface StageZoom {
   zoom: number | undefined;
   /** The scale the pictures are drawn at now, free or preset; undefined without a picture. */
   shown: number | undefined;
-  /** The screen's root: the pinch is caught anywhere in it, and zooms over the stage. */
+  /** The screen's root: the stage is looked for in it. */
   rootRef: (element: HTMLElement | null) => void;
   step: (dir: 1 | -1) => void;
   reset: () => void;
@@ -130,7 +130,7 @@ export function useStageZoom(caseId: string | undefined, enabled: boolean, board
   // A panel or dialog drawn inside the stage is not the stage.
   const onStage = (target: Element) =>
     enabled && target.closest(boards.stage) !== null && target.closest('aside, dialog, [role="dialog"]') === null;
-  usePinch(root, {
+  usePinch({
     onWheel: (delta, at, target) => {
       if (onStage(target)) zoomAt(at, (k) => wheelZoom(k, delta));
     },

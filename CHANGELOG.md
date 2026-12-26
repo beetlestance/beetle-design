@@ -3,6 +3,16 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
+## Unreleased
+
+- A pinch or Ctrl/⌘ + scroll no longer zooms the whole browser page on any review screen, its
+  waiting and error messages included.
+- Compare variants zooms like Review: pinch, Ctrl/⌘ + scroll, + and −, Fit, Width, 1:1 and the
+  percentage.
+- Compare variants and Compare with an earlier version have Review's bottom bar, with surround,
+  Focus and Pin.
+- Both can also show one page alone, swipe between two pages or show their difference.
+
 ## 0.48.2
 
 - A design with thousands of content fields, or with many components, opens Review much faster and
