@@ -68,6 +68,31 @@ no longer needs it. A machine identity from your sign-in provider
 ([service accounts](/guides/oidc-operations/#let-a-machine-in-with-the-provider-service-accounts))
 works the same way, without comments and decisions.
 
+## How an agent builds a design
+
+The skill and the MCP server tell your agent to work this way:
+
+- **Tokens, then components, then screens.** Colours, type, spacing, radii and motion speeds are tokens, never plain
+  values.
+- **A component is a reusable part**, such as a button, bar, menu or field: never a whole screen, a frame or a panel
+  used once. Near copies are kinds of one component.
+- **Small components share a sheet.** Those that name the same `<template data-sheet="Controls">` are one row in Review
+  and are approved together.
+- **Icons are one component**, `components/icon.html`, with each icon a kind. Icons, and pictures marked
+  `data-piece="artwork"`, have their own Stylesheet pages.
+- **Each page of your product is one screen.** Its tabs, dialogs, menus, empty and error looks are states of it, at
+  most 200.
+- **It edits the design on your installation**, in small steps, so you can watch and comment while it works, and names
+  a version when it is ready for you to review.
+- **It checks only the screens a change touches**, and marks a comment fixed with the version that fixes it. You
+  resolve or reopen it.
+
+When a component or a token changes, approve it on its own page in Review: the states that changed only by it keep
+their approval.
+
+For an older design without components, ask the agent to convert one part at a time, the commonest first. The screens
+should look the same afterwards.
+
 ## Parts used more than once
 
 A design keeps each part in one file, `components/<name>.html`, and a screen says where it goes and what it reads:
