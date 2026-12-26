@@ -223,8 +223,9 @@ stacks) and upright tablet (below 1000 px: the bottom bar wraps). The limits are
   and the last 600 shown are held, `pictures.ts`), cropped or whole, marked for findings,
   unscanned and missing. An ARIA grid windowed to the screen and the focused cell (20,000
   shots stay fast). The filter panel (always open; `/` focuses search) holds search, Show (all, problems only and a chip per problem
-  kind), review state, skins, viewports, screens and **Changed since**, all in the link. The
-  toolbar has Fit and steps (pinch steps too), Crop or Whole, magnifier (`z`), more viewports
+  kind), review state, skins, viewports, screens and **Changed since** (not shown with one
+  revision), all in the link. The chosen surround fills the window behind the bars and the panel.
+  The toolbar, a floating bar, has Fit and steps (pinch steps too), Crop or Whole, magnifier (`z`), more viewports
   (`more=1`), surround and the bundle counts, which take a second row below 1240 px. Below
   1240 px the grid is stacked: each
   case's name and marks stand on their own lines above its pictures, each skin takes a line

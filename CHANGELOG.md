@@ -3,6 +3,22 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
+## Unreleased
+
+- Empty, failed, loading and missing states in Review, Compare and a design's views are one centred
+  message with a way on; opening shows a moving bar, and an image that does not load has Retry.
+- Focus mode keeps the bottom bar, with **Focus** pressed, in Review and on a design.
+- The comment box says where the pin is as a share of the page and labels its field.
+- A draft or older version says in the comments panel why it cannot be approved; unread comments can
+  be retried; resolved comments say when.
+- The Matrix's surround fills the window behind the bars and the filter panel, and its tools stand in
+  a bar of their own.
+- The Matrix counts the shots changed since the other revision, and shows no Revisions group with one
+  revision. A design's Matrix with nothing to show says why and clears its filters.
+- In Checks, a screen not all scanned opens in Review.
+- Shorter words in the guide, variants, the Matrix and elsewhere; a fix that did not show reads
+  "Fixed · check it".
+
 ## 0.40.0
 
 - The bar ends with **Comment**, **Inspect** and **Play**. Play is the former Run button. Inspect and
