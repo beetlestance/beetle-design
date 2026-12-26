@@ -63,8 +63,8 @@ export const anchorKey = (a: Anchor) => `${a.file}#${a.id}`;
 /** An element to scroll to; `row` says which of a list's copies, when the first is not the one. */
 export type Revealed = Anchor & { row?: number | undefined };
 
-/** The element pressed and the 0..1 offset of the press inside it. */
-export interface Hit extends Anchor {
+/** The element pressed and the 0..1 offset of the press inside it; in a list, on which row. */
+export interface Hit extends Revealed {
   fx: number;
   fy: number;
 }
@@ -249,7 +249,7 @@ const isTokens = (v: unknown) =>
 const isAnchor = (v: unknown) => isRecord(v) && typeof v.file === 'string' && typeof v.id === 'string';
 const isAnchors = (v: unknown) => Array.isArray(v) && v.every(isAnchor);
 const isHit = (v: unknown) =>
-  v === null || (isRecord(v) && isAnchor(v) && Number.isFinite(v.fx) && Number.isFinite(v.fy));
+  v === null || (isRecord(v) && isAnchor(v) && [v.fx, v.fy, v.row ?? 0].every((n) => Number.isFinite(n)));
 
 const STYLES_MAX = 20;
 const isStyles = (v: unknown) =>

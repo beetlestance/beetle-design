@@ -552,6 +552,26 @@ export const designHandoffResponseSchema = {
               "id": {
                 "type": "string",
                 "maxLength": 32
+              },
+              "row": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "number"
+                ],
+                "description": "Which row of a list the element is on, since a list's rows share one address: its number from 1 and the start of its own text.",
+                "properties": {
+                  "number": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 1000
+                  },
+                  "text": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  }
+                }
               }
             }
           },

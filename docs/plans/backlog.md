@@ -4,14 +4,7 @@ Open work that is not on the [roadmap](roadmap.md), one line each. Shipped behav
 
 ## Work
 
-- Designs: a comment on a list row cannot be told from one on another row of the list; `GET …/design/review`
-  is not paginated.
-- Break UI: an answer to a finding that stands for several fields covers only the field it names.
-- Access: a service account cannot create a project (a CI's first upload needs it to exist);
-  organisations and members are changed in the browser only (a command and an MCP tool list
-  organisations).
+- Designs: `GET …/design/review` is not paginated.
 - Contracts generator: no references between schemas, so the review answer keeps its own copy of a comment and each new
   field must be added to both.
 - Contracts generator: `uniqueItems` on items without a `type` emits a broken import.
-- A comment from an earlier version has a small picture only when its screenshot or part is gone; on a design, one
-  that moved has a link to see it as it was, and one still in place has neither.

@@ -239,7 +239,7 @@ const judging: AgentTool[] = [
     name: 'add_comment',
     operation: 'addDesignComment',
     description:
-      'Comments on an element of a screen state. move, when the comment is about how one screen or state becomes another, names both ends and the motion. With component, comments on that component: element.file is components/<component>.html, screen and state name one that draws it, and it takes no move. With style ({page, name?}), comments on the Stylesheet page and, with name, on that token or motion: element is {file: tokens.json or styles/motion.css, id: style, fx: 0, fy: 0}, and it takes no component and no move.',
+      'Comments on an element of a screen state. move, when the comment is about how one screen or state becomes another, names both ends and the motion. With component, comments on that component: element.file is components/<component>.html, screen and state name one that draws it, and it takes no move. A list’s rows share one address: element.row ({number from 1, text?: the start of the row’s own text}) says which one is meant. With style ({page, name?}), comments on the Stylesheet page and, with name, on that token or motion: element is {file: tokens.json or styles/motion.css, id: style, fx: 0, fy: 0}, and it takes no component and no move.',
     body: designCommentRequestSchema,
     query: { direction },
   },

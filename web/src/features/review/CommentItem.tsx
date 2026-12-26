@@ -1,6 +1,7 @@
 /* One comment of screenshots: its number and status, its words, whom it is from, and what can be
    done with it. */
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { Link } from 'react-router-dom';
 import { useProjectRole } from '../../app/account.js';
 import { personOf, type People } from '../../app/people.js';
 import { Who } from '../../components/Avatar.js';
@@ -11,6 +12,7 @@ import { Icon } from '../../components/Icon.js';
 import { CommentEdit, OwnActions } from '../../components/OwnComment.js';
 import { CommentAnswers, ReplyButton, useAnswering, type Answering } from '../../components/CommentAnswer.js';
 import { CommentHistory } from '../../components/CommentHistory.js';
+import { commentLink } from './commentLink.js';
 import { blobUrl, type ReviewModel, type Shot } from './model.js';
 import { isOwnOpen } from './reviewEdits.js';
 import { checkComment, checkFix, fixNote, isOpen, type CommentStatus, type ReviewComment } from './reviewState.js';
@@ -63,6 +65,17 @@ function FixedIn({ model, id }: { model: ReviewModel; id: string }) {
   return nameOf(id, useRevisionLabel(model, id));
 }
 
+/** The way to the comment on the version it was made on, while that version has its pictures. */
+function SeeThen({ model, comment, caseId }: { model: ReviewModel; comment: ReviewComment; caseId: string }) {
+  if (useRevisionInfo(model, comment.revision).cleared) return null;
+  const target = { project: model.project.id, revision: comment.revision, caseId, shot: comment.shot };
+  return (
+    <Link className="cm-was" to={commentLink('', { ...target, comment: comment.id })}>
+      See it as it was
+    </Link>
+  );
+}
+
 /** The comment's number, status, the shot it was made on when another is shown, and Copy link. */
 function CommentHead(props: {
   model: ReviewModel;
@@ -71,6 +84,8 @@ function CommentHead(props: {
   current: Shot | undefined;
   /** The version it was made on, when that is not the one on screen. */
   from: string | undefined;
+  /** The case it is on, under which that version has it. */
+  caseId: string;
   /** A fix that did not show on the screenshot: the reviewer has to look. */
   check: boolean;
   onShowShot: (shot: Shot) => void;
@@ -78,7 +93,7 @@ function CommentHead(props: {
   /** The author's actions, when the reader is its author and it is open, and Reply. */
   own: ReactNode;
 }) {
-  const { model, comment: c, n, current, from, check, onShowShot, onCopy, own } = props;
+  const { model, comment: c, n, current, from, caseId, check, onShowShot, onCopy, own } = props;
   const shot = model.shotById(c.shot);
   return (
     <div className="cm-head">
@@ -92,6 +107,7 @@ function CommentHead(props: {
           Show {shotLabel(model, shot)}
         </button>
       )}
+      {from && <SeeThen model={model} comment={c} caseId={caseId} />}
       <span className="cm-tools">
         {own}
         {onCopy && (
@@ -162,10 +178,10 @@ function Words(props: Actions & { comment: ReviewComment; textId: string; editin
   );
 }
 
-/** How the screenshot was, when the revision no longer has it. */
+/** How the screenshot was: for a comment from an earlier version, or one whose screenshot is gone. */
 function Was({ model, comment, revision }: { model: ReviewModel; comment: ReviewComment; revision: string }) {
   const { cleared } = useRevisionInfo(model, comment.revision);
-  if (model.shotById(comment.shot)) return null;
+  if (comment.revision === model.revision.id && model.shotById(comment.shot)) return null;
   if (cleared)
     return (
       <p className="cm-check">
@@ -205,6 +221,7 @@ export function CommentItem(
   props: {
     model: ReviewModel;
     comment: ReviewComment;
+    caseId: string;
     n: number;
     current: Shot | undefined;
     people?: People | undefined;
@@ -231,6 +248,7 @@ export function CommentItem(
         n={n}
         current={current}
         from={from.earlier ? from.name : undefined}
+        caseId={props.caseId}
         check={c.status === 'fixed' && line !== undefined}
         onShowShot={onShowShot}
         onCopy={links.copy}

@@ -166,7 +166,7 @@ export function CommentsPanel(
 ) {
   const { model, item, entry, status, people, shot, onFindings, onClose, ...actions } = props;
   const numbered = entry.comments.map((comment, i) => ({ comment, n: i + 1 }));
-  const each = { model, current: shot, people, ...actions };
+  const each = { model, current: shot, people, caseId: item.id, ...actions };
   return (
     <section className="rv-comments" aria-label={`Comments on ${item.title}`}>
       <PanelHead

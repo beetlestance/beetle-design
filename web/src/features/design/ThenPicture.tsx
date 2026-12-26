@@ -1,5 +1,6 @@
-/* A small still picture of how a comment's screen was, for one whose screen or element is gone: the
-   old version's page, drawn live but still, with the element outlined. It opens that version. */
+/* A small still picture of how a comment's screen was, for one made on another version or whose part
+   is gone: that version's page, drawn live but still, with the element outlined. It opens that
+   version. */
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import type { DesignComment } from '@beetle-design/contracts';
@@ -26,7 +27,9 @@ function Page({ then, comment, width }: { then: ReturnType<typeof thenOf>; comme
   if (!then || width === 0) return null;
   const { viewport, payload, screen } = then;
   const scale = width / viewport.width;
-  const { file, id } = comment.element;
+  const { file, id, row } = comment.element;
+  // Drawn with the content it was made on, so a list's row is at its number.
+  const copy = row && row.number - 1;
   return (
     <>
       <LiveFrame
@@ -38,17 +41,19 @@ function Page({ then, comment, width }: { then: ReturnType<typeof thenOf>; comme
         inert
         still
         anchors={[{ file, id }]}
-        reveal={{ file, id }}
+        reveal={{ file, id, row: copy }}
         onRects={setRects}
       />
-      {rects[anchorKey({ file, id })]?.map((r, i) => (
-        <span
-          key={i}
-          className="dz-box"
-          aria-hidden="true"
-          style={{ left: r.x * scale, top: r.y * scale, width: r.w * scale, height: r.h * scale }}
-        />
-      ))}
+      {rects[anchorKey({ file, id })]
+        ?.filter((_, i) => copy === undefined || i === copy)
+        .map((r, i) => (
+          <span
+            key={i}
+            className="dz-box"
+            aria-hidden="true"
+            style={{ left: r.x * scale, top: r.y * scale, width: r.w * scale, height: r.h * scale }}
+          />
+        ))}
     </>
   );
 }

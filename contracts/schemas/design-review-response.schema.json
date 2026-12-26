@@ -88,6 +88,16 @@
                 "type": "number",
                 "minimum": 0,
                 "maximum": 1
+              },
+              "row": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["number"],
+                "description": "Which row of a list the element is on, since a list's rows share one address: its number from 1 and the start of its own text.",
+                "properties": {
+                  "number": { "type": "integer", "minimum": 1, "maximum": 1000 },
+                  "text": { "type": "string", "minLength": 1, "maxLength": 80 }
+                }
               }
             }
           },
@@ -365,6 +375,20 @@
                 "type": "integer",
                 "minimum": 0,
                 "maximum": 100000
+              }
+            }
+          },
+          "also": {
+            "type": "array",
+            "maxItems": 200,
+            "description": "The other fields a finding of several stands for, each with its own fingerprint: the answer holds for each while its schema is the same. Left out by an answer from before, which holds for `field` alone.",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["field", "schema"],
+              "properties": {
+                "field": { "type": "string", "minLength": 1, "maxLength": 200 },
+                "schema": { "type": "string", "pattern": "^[0-9a-f]{8,32}$" }
               }
             }
           },

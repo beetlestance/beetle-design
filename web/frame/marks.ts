@@ -61,15 +61,24 @@ export function elementsShown(screenPath: string): Anchor[] {
 
 const within = (n: number) => Math.min(1, Math.max(0, n));
 
+/** A list's row, or an element in one, shares its address with the other rows: which it is. */
+function inRow(el: Element, screenPath: string): { anchor: Anchor; row: number } | undefined {
+  const copy = /\.(\d+)$/.exec(el.getAttribute('data-id') ?? '')?.[1];
+  const anchor = anchorFor(el, screenPath);
+  return copy !== undefined && addressPattern.test(anchor.id) ? { anchor, row: Number(copy) } : undefined;
+}
+
 /** The nearest element that can be named at or above the one pressed, and where in it. */
 export function hitAt(screenPath: string, target: Element, x: number, y: number): Hit | null {
   const find = finder(document.body, screenPath);
   for (let el: Element | null = target; el && el !== document.body; el = el.parentElement) {
-    const anchor = nameOf(find, el, screenPath);
+    const listed = inRow(el, screenPath);
+    const anchor = listed?.anchor ?? nameOf(find, el, screenPath);
     if (!anchor) continue;
     const r = el.getBoundingClientRect();
     if (!visible(r)) continue;
-    return { ...anchor, fx: within((x - r.left) / r.width), fy: within((y - r.top) / r.height) };
+    const at = { fx: within((x - r.left) / r.width), fy: within((y - r.top) / r.height) };
+    return { ...anchor, ...at, ...(listed && { row: listed.row }) };
   }
   return null;
 }

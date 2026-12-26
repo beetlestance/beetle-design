@@ -47,8 +47,9 @@ function Row(props: {
   const { workspace, entry, comments, by, undo } = props;
   const { design } = workspace;
   const screen = design.screens.find((s) => s.id === entry.screen);
-  const ended = endedBy(entry, schemaOf(design, screen, entry.field), comments);
-  const name = `${screen?.title ?? entry.screen} ${entry.field}`;
+  const ended = endedBy(entry, (field) => schemaOf(design, screen, field), comments);
+  const fields = [entry.field, ...(entry.also ?? []).map((a) => a.field)];
+  const name = `${screen?.title ?? entry.screen} ${fields.join(', ')}`;
   return (
     <li>
       <span>

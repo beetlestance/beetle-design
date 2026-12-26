@@ -300,8 +300,9 @@ export function fieldSchema(schema: unknown, field: string): Record<string, unkn
 export function sortProblems(files: ReadonlyMap<string, string>, request: DesignSortRequest): DesignProblem[] {
   const { screen, field, choice, comment } = request;
   if (!statesOf(files, screen)) return [{ path: 'states.json', message: `has no screen ${screen}` }];
-  if (!fieldSchema(JSON.parse(files.get('content.schema.json') ?? 'null'), field))
-    return [{ path: 'content.schema.json', message: `has no field ${field}` }];
+  const schema: unknown = JSON.parse(files.get('content.schema.json') ?? 'null');
+  const unknown = [field, ...(request.also ?? []).map((a) => a.field)].find((f) => !fieldSchema(schema, f));
+  if (unknown !== undefined) return [{ path: 'content.schema.json', message: `has no field ${unknown}` }];
   if (choice === 'bug') return comment === undefined ? [{ path: '/', message: 'a bug needs its comment' }] : [];
   return comment === undefined ? [] : [{ path: '/', message: 'only a bug has a comment' }];
 }

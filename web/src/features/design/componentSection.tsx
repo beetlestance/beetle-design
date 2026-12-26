@@ -12,7 +12,7 @@ import { useChangedHere } from './changed/context.js';
 import { componentRow, waitingBy } from './componentRows.js';
 import { componentPages } from './componentSheets.js';
 import { useComponentIndex } from './componentUses.js';
-import { partKey, partsOfPage, standsOf, standTogether, statesUnder } from './partStands.js';
+import { partsOfPage, standsOf, standTogether, statesUnder } from './partStands.js';
 import { asGroup, type Found } from './railRows.js';
 import { useDesignReview } from './reviewData.js';
 import { titleOf } from './model.js';
@@ -126,9 +126,8 @@ export function useComponentRows({ design, project }: ReadyWorkspace) {
     change({ ...toComponent(name), ...(reset && { panel: undefined }) });
   };
   const byName = [...pages].sort((a, b) => a.title.localeCompare(b.title));
-  const under = statesUnder(review);
   const rows = byName.map((page): Listed => {
-    const states = partsOfPage(page).reduce((n, ref) => n + (under.get(partKey(ref)) ?? 0), 0);
+    const states = statesUnder(review, partsOfPage(page));
     const row = componentRow(page, {
       // Said only of a component alone.
       screens: index?.get(page.names[0] ?? '')?.screens.length,

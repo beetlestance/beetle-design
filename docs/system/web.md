@@ -177,8 +177,10 @@ revision unless named, one case at a time. Nginx serves `index.html` for any pat
   status mark and open count; **Changed** ([below](#changed-since-the-version-before)) is the states whose
   screenshots differ from the revision before, by the [comparison](comparison.md); a line for comments on screens that are gone; **Export comments**.
   It stays, theme row and all, while comparing with the design.
-- **Comments** say "from v1" when made on an earlier version, then who and when. A line is added
-  only when the screenshot is gone, or a fix did not change it.
+- **Comments** say "from v1" when made on an earlier version, with **See it as it was** beside it
+  (the comment on that version's review; left out once its pictures are cleared) and a small picture
+  of the screenshot as it was, then who and when. A line is added only when the screenshot is gone,
+  or a fix did not change it.
 - **Right panel** (`t`, `h`; open on a wide window, closed while comparing with a revision or the
   design): **Comments** (status line,
   the list, and folded at the end those whose screenshot is gone, with a small picture) and
@@ -379,9 +381,10 @@ them, and let go five minutes after nothing does (`data.ts`).
   A press on the live page pins the element under it (`c` offers the elements on
   screen as a list, the keyboard way; an empty list says both); pins follow the element through skins, viewports and content
   and are hidden in Inspect and Play. A pin sits on the top right corner of its element, half outside it and
-  kept on the picture; more pins there stand to its left. A list's row or a component placed twice pins to the nearest element whose
-  id names it alone, such as the list. A fixed comment shows the agent's note and version, with
-  Resolve and Reopen. The review is read again every 5 s while the tab is visible.
+  kept on the picture; more pins there stand to its left. A press on a list's row, or in one, pins to that
+  [row](designs.md#list-rows), and the comment says which: "On Task row 3". A component placed twice
+  outside a list pins to the nearest element whose id names it alone. A fixed comment shows the agent's
+  note and version, with Resolve and Reopen. The review is read again every 5 s while the tab is visible.
 - **Parts in words**: a comment, a finding, a problem in Checks and a break say which part they are
   on, "On the Mark done button" (`features/design/partName.ts`, the one place a part is named): its
   accessible name or own words, else what its content is called, then its kind. The id shows on
@@ -404,8 +407,11 @@ them, and let go five minutes after nothing does (`data.ts`).
   change, the Comments tab counts comments that are not resolved, and a list with only resolved ones
   says "No open comments."
 - **Gone parts**: comments from earlier versions, on parts that are gone, that are not resolved fold
-  away above the resolved ones, each with a small still picture of the old version; one that moved says where it is from, with **See it as it was**. Comments on screens
-  the version no longer has are behind a line at the foot of the states.
+  away above the resolved ones. Comments on screens the version no longer has are behind a line at
+  the foot of the states.
+- **Comments from earlier versions**, still in place, moved or gone, say where they are from, with
+  **See it as it was** beside it and a small still picture of that version with the part outlined. A
+  direction's checkpoints have no names, and a comment on the Stylesheet has no picture.
 - **Hand off vN** (`handoff/`), under a named version in the picker: a dialog with each screen's
   [status](designs.md#handoff) (an approved screen that changed later reads **Changed since approval**), what is still open, states that do not load, the **Notes for the builder** in one line
   (those of the chosen screens, or of all while none is chosen), the words for an agent, and
@@ -960,6 +966,11 @@ descriptions, examples and defaults), or when a bug's comment is resolved. A fin
 is sorted alone. Checks' **Sorted** (`?sorted=1`) lists every answer, says which no longer hold,
 links a bug's comment, and has **Undo**. A link to a sorted finding says how it was sorted.
 
+A finding that stands for several fields (those that break alike) says which its answer covers, and
+is left out only while every one is answered for, each at its own schema. When another field joins,
+it is listed again and says which are answered for and which are not; answering it covers them all.
+An answer from before `also` was kept holds for the whole finding of the field it names.
+
 ### Components in Review
 
 A design with components has two [folding sections](#folding-sections) in its Review's side panel,
@@ -1003,6 +1014,9 @@ Components with the same [`data-sheet`](designs.md#components) label are one pag
   fixed`, and an absolute outermost element, is set into the cell, so that the cell takes its
   height. What a `hidden` attribute hides stays hidden. A kind that still takes no room is said
   under the component's heading ("draws nothing").
+- **A kind made for another ground**, such as white text for a dark stage, would be all but unseen on
+  the page's: where its text is that close to the page's colour and it has no ground of its own, the
+  page's ink stands behind the drawing, on a sheet and on a component's own page.
 - One frame draws the whole sheet, not only what is near the
   view; to keep it light it is asked for at most about 1000 elements' places.
 - **Uses** lists the sheet's components, the named one open, each folding to its kinds and screens.
@@ -1029,9 +1043,9 @@ counted in the caption. A state that opens it opens it. Comments are the
 component's ([designs](designs.md#comments-on-a-component)). **Approve** and Undo stand at the
 foot of the right panel, under both tabs (`partApproval.tsx`; [designs](designs.md#approving-components-and-pages)),
 also with `a`: after a change it says who approved before and which files differ, and where approving
-would settle states it [asks what to approve](#changed-by-one-part). On a component with a `data-sheet` it covers the whole sheet and says so
+would settle states it [asks what to approve](#changed-by-parts-only). On a component with a `data-sheet` it covers the whole sheet and says so
 ("Approve Controls · 4"). It has no findings, Inspect or Play; for Compare see
-[changed by one part](#changed-by-one-part).
+[changed by parts only](#changed-by-parts-only).
 
 Its right panel has two tabs (`ComponentPanel.tsx`): **Uses** and **Comments**. Uses is open when a
 component is opened, unless the link names a comment or another panel; a closed panel stays closed
@@ -1101,24 +1115,27 @@ open comments and the mark inside. Folds are kept while the panel is made anew; 
 opens its group, and another filter or search opens all. Filter, search, counts and previous and next
 work through the groups.
 
-### Changed by one part
+### Changed by parts only
 
-A state whose approval does not carry and that one component or Stylesheet page alone changed
-([designs](designs.md#approving-components-and-pages)) is looked at on that part, not on its screen.
-Under **Changed**, Screens does not list it; a link at the end of the list, "5 more changed only by
-Button", opens the part in its section, where its row says "5 states" (`partStands.ts`), and
-"approved" once the part is. A state the
-screen itself changed, or that two or more parts did ("changed by Button and Tag"), stays listed. So
-does one never approved, and each state of a part approved alone ("changed by Button"). The row's count
-and the link leave out states whose approval stands again, so both go once the part is approved with
-them; those states stay off Screens.
+A state whose approval does not carry and that only components and Stylesheet pages changed, however
+many ([designs](designs.md#approving-components-and-pages)), is looked at on those parts, not on its
+screen. Under **Changed**, Screens does not list it. One link at the end of the list stands for all of
+them: "5 more changed only by Button", or, with several parts, "114 more changed only by 3
+components" ("pages", "components and pages"). It opens the first part not yet approved, a component
+before a page (`partStands.ts`). Each such part's row says how many states wait on it ("5 states"),
+a state that needs two parts counting on both, and "approved" once it is. A state its screen's
+markup, its own states.json entry or its own content changed stays listed. So does one never
+approved, and each state that a part approved alone changed ("changed by Button"). The counts and the
+link leave out states whose approval stands again; those states stay off Screens.
 
 While comparing, a component or Stylesheet page is drawn as both versions have it
 (`PartCompare.tsx`): the component or its sheet at one scale, side by side, alone, swipe or
 difference; a page side by side or alone. Its panel is the part's own, with **Uses** (components),
 **Comments** and **Approve**. Previous, next, `j` and `k` go through the open section. **Approve** on
 a part that would settle states asks first: **Only Button** approves it alone, **Button and 5
-states** settles them too. **Undo** takes back either.
+states** settles them too. Where states it changed wait on other parts, the question says so ("74 more
+also need Tag"), and so does the foot of the approved part ("74 states also need Tag"). A part that
+settles none yet is approved at once. **Undo** takes back either.
 
 ### The Screens line
 
