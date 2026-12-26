@@ -30,7 +30,25 @@ interface ItemProps {
   n?: number;
 }
 
-function Resolution({ workspace, placed: { comment: c }, reviewing }: ItemProps) {
+/** On an older version, which does not show the fix yet: the way to the newest one, at this comment. */
+function SeeFix({ workspace, placed: { comment: c } }: ItemProps) {
+  const [search] = useSearchParams();
+  const fixed = workspace.answer.versions.find((v) => v.id === c.resolution?.version);
+  if (workspace.direction || !workspace.older || !fixed || fixed.seq <= workspace.version.seq) return null;
+  const now = { version: undefined, state: c.state, comment: c.id, panel: 'comments' };
+  return (
+    <>
+      {' '}
+      <Link className="cm-was" to={screenPath(workspace.project, c.screen) + carried(search, now)}>
+        See the fix
+      </Link>
+    </>
+  );
+}
+
+function Resolution(props: ItemProps) {
+  const { workspace, reviewing } = props;
+  const c = props.placed.comment;
   const resolver = c.status === 'resolved' && c.resolvedBy && personOf(reviewing.people, c.resolvedBy).name;
   if (!c.resolution) return resolver ? <p className="cm-res">Resolved by {resolver}.</p> : null;
   // A direction's checkpoints have no names to say.
@@ -39,6 +57,7 @@ function Resolution({ workspace, placed: { comment: c }, reviewing }: ItemProps)
     <p className="cm-res">
       Fixed{fixedIn} by <b>{personOf(reviewing.people, c.resolution.by).name}:</b> {c.resolution.note}
       {resolver && ` Resolved by ${resolver}.`}
+      <SeeFix {...props} />
     </p>
   );
 }
