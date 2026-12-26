@@ -213,7 +213,10 @@ function subjectOf(c: HandoffData['comments'][number]): { on: string; where: str
   }
   const variant = c.variant === undefined ? '' : ` (${c.variant})`;
   const on = c.component === undefined ? `${c.screen} · ${c.state}` : `component ${c.component}${variant}`;
-  return { on, where: `${code(c.element.id)} in ${file}` };
+  const { row } = c.element;
+  const text = row?.text === undefined ? '' : `, which reads ${code(row.text)}`;
+  const at = row ? `row ${row.number} of the list${text}, ` : '';
+  return { on, where: `${at}${code(c.element.id)} in ${file}` };
 }
 
 function commentsPart({ comments, moreComments }: HandoffData): string {

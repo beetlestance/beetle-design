@@ -81,7 +81,7 @@ function spotsOf({ rects, scale, width, height }: Frame, hits: Hit[]): (Spot | u
   const meets = (left: number, top: number) =>
     taken.some((t) => Math.abs(t.left - left) < PIN && Math.abs(t.top - top) < PIN);
   return hits.map((hit) => {
-    const r = rects[anchorKey(hit)]?.[0];
+    const r = rects[anchorKey(hit)]?.[hit.row ?? 0];
     if (!r || r.x + r.w < 0 || r.y + r.h < 0 || r.x > width || r.y > height) return undefined;
     const top = inside(r.y * scale, height * scale);
     let left = inside((r.x + r.w) * scale, width * scale);
@@ -94,7 +94,7 @@ function spotsOf({ rects, scale, width, height }: Frame, hits: Hit[]): (Spot | u
 /** Says where the element being commented on is, so the comment box stays off it. */
 function Chosen({ frame, hit }: { frame: Frame; hit: Hit }) {
   const { scale } = frame;
-  const r = frame.rects[anchorKey(hit)]?.[0];
+  const r = frame.rects[anchorKey(hit)]?.[hit.row ?? 0];
   return (
     r && (
       <span
@@ -106,10 +106,13 @@ function Chosen({ frame, hit }: { frame: Frame; hit: Hit }) {
   );
 }
 
-function Boxes({ frame, anchors }: { frame: Frame; anchors: Anchor[] }) {
+/** Every place each element is shown; of a list's rows only the one named. */
+function Boxes({ frame, anchors }: { frame: Frame; anchors: Revealed[] }) {
   const { scale } = frame;
+  const places = (a: Revealed) =>
+    (frame.rects[anchorKey(a)] ?? []).filter((_, i) => a.row === undefined || i === a.row);
   return anchors.flatMap((a) =>
-    (frame.rects[anchorKey(a)] ?? []).map((r, i) => (
+    places(a).map((r, i) => (
       <span
         key={`${anchorKey(a)} ${i}`}
         className="dz-box"

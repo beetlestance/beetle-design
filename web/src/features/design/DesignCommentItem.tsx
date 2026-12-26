@@ -19,6 +19,7 @@ import { when } from '../home/when.js';
 import { commentRoute } from './commentRoute.js';
 import { templateRoot, variantSaid } from './componentUses.js';
 import { percent, tagOf } from './elements.js';
+import { listedAt, onRowSaid } from './listRows.js';
 import { MoveLine } from './MoveLine.js';
 import { useDesignFiles } from './data.js';
 import { titleOf } from './model.js';
@@ -248,14 +249,26 @@ function Tools(props: ItemProps & { onEdit: () => void; answering: Answering }) 
   );
 }
 
+/** "On the Notes card", and of a list's row which one: "On Task row 3". */
+function partSaid(workspace: ReadyWorkspace, placed: Placed, design: ReadyWorkspace['design'], name?: string) {
+  const { comment: c, spot, noRow } = placed;
+  const part = c.component ? onComponentSaid(workspace, c, spot.element, name) : onPart(name, spot.element.id);
+  const { row } = spot.element;
+  const look = { screen: spot.screen, profile: c.look.profile };
+  const listed = row && listedAt(design, spot.element, look);
+  const said = row && listed ? onRowSaid(part, listed, row.number) : part;
+  return noRow ? `${said}, which has moved` : said;
+}
+
 /** The part it is on; for one that is gone, in the words of the version the comment was made on. */
-function OnPart({ workspace, placed: { comment: c, spot, lacks } }: ItemProps) {
+function OnPart({ workspace, placed }: ItemProps) {
+  const { comment: c, spot, lacks } = placed;
   const gone = lacks !== undefined && !workspace.direction;
   const files = useDesignFiles(workspace.project, gone ? c.version : undefined);
   const then = files.data?.version.id === c.version && files.data.parsed.ok ? files.data.parsed.design : undefined;
   const now = partName(workspace.design, spot.element, c.look.profile, spot.screen);
   const name = gone ? then && partName(then, c.element, c.look.profile, c.screen) : now;
-  const said = c.component ? onComponentSaid(workspace, c, spot.element, name) : onPart(name, spot.element.id);
+  const said = partSaid(workspace, placed, (gone && then) || workspace.design, name);
   return <PartName said={said} id={spot.element.id} />;
 }
 

@@ -2,6 +2,7 @@
    it was made; and whether that version still has the screen and the element. */
 import type { DesignComment } from '@beetle-design/contracts';
 import { tagOf } from './elements.js';
+import { listedAt, rowIn } from './listRows.js';
 import type { Design } from './model.js';
 import { styleHeld } from './stylesheet/comments.js';
 
@@ -18,6 +19,8 @@ export interface Placed {
   moved: boolean;
   /** What this version no longer has of its place. */
   lacks: 'screen' | 'element' | undefined;
+  /** It is on a list's row, and the list has no such row any more. */
+  noRow?: boolean;
 }
 
 export const isUnfixed = (c: DesignComment) => c.status === 'open' || c.status === 'reopened';
@@ -49,6 +52,12 @@ function onStyle(design: Design, comment: DesignComment, style: NonNullable<Desi
   return { comment, spot: { screen, state, element }, moved: false, lacks };
 }
 
+/** The element a fix names. One that is the element the comment is on leaves it on its row. */
+function fixedAt({ element: made }: DesignComment, element: { file: string; id: string }, moved: boolean) {
+  const row = moved ? undefined : made.row;
+  return { ...element, fx: 0.5, fy: 0.5, ...(row && { row }) };
+}
+
 /** A comment on a screen: where its fix says, else where it was made. */
 function onItsScreen(design: Design, comment: DesignComment): Placed {
   const place = comment.resolution?.place;
@@ -57,15 +66,30 @@ function onItsScreen(design: Design, comment: DesignComment): Placed {
     const { screen, state, element } = place;
     const moved =
       screen !== comment.screen || element.id !== comment.element.id || element.file !== comment.element.file;
-    return { comment, spot: { screen, state, element: { ...element, fx: 0.5, fy: 0.5 } }, moved, lacks: undefined };
+    const now = fixedAt(comment, element, moved);
+    return { comment, spot: { screen, state, element: now }, moved, lacks: undefined };
   }
   const { screen, state, element } = comment;
   const lacks = !hasScreen(design, screen) ? 'screen' : tagOf(design, element) === undefined ? 'element' : undefined;
   return { comment, spot: { screen, state, element }, moved: false, lacks };
 }
 
+/** A comment on a list's row: on the row with its text, else on the one at its number; where there
+    is neither it has moved. */
+function onRow(design: Design, placed: Placed): Placed {
+  const { spot, comment, moved, lacks } = placed;
+  const { row } = spot.element;
+  if (!row || moved || lacks) return placed;
+  const listed = listedAt(design, spot.element, { screen: spot.screen, profile: comment.look.profile });
+  const index = rowIn(listed, row);
+  if (index === undefined) return { ...placed, moved: true, noRow: true };
+  const element = { ...spot.element, row: { ...row, number: index + 1 } };
+  return { ...placed, spot: { ...spot, element } };
+}
+
 export function placedIn(design: Design, comment: DesignComment): Placed {
   if (comment.style) return onStyle(design, comment, comment.style);
-  if (comment.component !== undefined) return onComponent(design, comment, comment.component);
-  return onItsScreen(design, comment);
+  const { component } = comment;
+  const placed = component === undefined ? onItsScreen(design, comment) : onComponent(design, comment, component);
+  return onRow(design, placed);
 }

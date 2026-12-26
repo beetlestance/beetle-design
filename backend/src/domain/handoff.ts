@@ -153,11 +153,19 @@ function historyListed(source: HandoffSource, c: DesignComment) {
 
 type Step = NonNullable<DesignComment['history']>[number];
 
+/** The element listed. A list's row is kept while the comment is on the element it was made on. */
+function elementListed(c: DesignComment, { screen, element }: ReturnType<typeof spotOf>) {
+  const stays = screen === c.screen && element.file === c.element.file && element.id === c.element.id;
+  const { row } = c.element;
+  return { file: element.file, id: element.id, ...(stays && row && { row }) };
+}
+
 /** A comment as the handoff lists it: where it is now, with a link that opens it there. */
 function listedComment(source: HandoffSource, c: DesignComment, n: number): HandoffData['comments'][number] {
   const nameOf = (id: string) => source.names.get(id)?.name ?? null;
   const { skin, viewport, profile, browser } = c.look;
-  const { screen, state, element } = spotOf(c);
+  const spot = spotOf(c);
+  const { screen, state } = spot;
   const version = c.resolution?.place ? c.resolution.version : c.version;
   const at = { version, state, skin, vp: viewport, profile, panel: 'comments', comment: c.id };
   return {
@@ -169,7 +177,7 @@ function listedComment(source: HandoffSource, c: DesignComment, n: number): Hand
     ...(c.variant !== undefined && { variant: c.variant }),
     ...(c.style && { style: c.style }),
     madeOn: nameOf(c.version),
-    element: { file: element.file, id: element.id },
+    element: elementListed(c, spot),
     look: { skin, viewport, profile, ...(browser !== undefined && { browser }) },
     status: c.status as 'open' | 'reopened' | 'fixed',
     ...(c.status === 'fixed' && c.resolution && { fixedIn: nameOf(c.resolution.version) }),

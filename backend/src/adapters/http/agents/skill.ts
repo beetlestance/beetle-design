@@ -304,6 +304,8 @@ A comment with \`component\` is on the component, not on a screen: it is about e
 \`state\` say only where the drawing took its content from, and it changes no screen's status.
 A comment with \`style\` is on the Stylesheet (\`page\`, and \`name\`, a token or motion): change it in \`tokens.json\` or
 \`styles/motion.css\`, not in a screen.
+A comment with \`element.row\` is on one row of a list, whose rows share one address: \`number\` from 1 and \`text\`, the start of
+what the row reads. It is about that row's content as much as the markup every row shares.
 When a fix moves what a comment was about to another screen, state or element, say so in \`mark_fixed\`'s \`place\`;
 A comment's \`history\` is what was done with it, oldest first: \`fixed\` (its note), \`reopened\` (what is still wrong, when
 said), \`replied\` and \`resolved\`; read it before answering, the last reopening or reply may say more than the comment. To

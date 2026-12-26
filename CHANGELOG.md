@@ -10,6 +10,9 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
   Answers given before hold as they did. Screens are looked at again.
 - Changed: every comment from an earlier version, on designs and implementations, has a small picture
   of how it was and **See it as it was**, not only one that moved or whose part or screenshot is gone.
+- Added: a comment on a list's row says which row ("On Task row 3"), and its pin follows the row in
+  later versions. A press on a row now pins to the row, not to the list. Agents get it as
+  `element.row` in the review and the handoff. Comments made before stay as they are.
 
 ## 0.56.0
 

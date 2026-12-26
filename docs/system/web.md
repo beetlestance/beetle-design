@@ -380,9 +380,10 @@ them, and let go five minutes after nothing does (`data.ts`).
   A press on the live page pins the element under it (`c` offers the elements on
   screen as a list, the keyboard way; an empty list says both); pins follow the element through skins, viewports and content
   and are hidden in Inspect and Play. A pin sits on the top right corner of its element, half outside it and
-  kept on the picture; more pins there stand to its left. A list's row or a component placed twice pins to the nearest element whose
-  id names it alone, such as the list. A fixed comment shows the agent's note and version, with
-  Resolve and Reopen. The review is read again every 5 s while the tab is visible.
+  kept on the picture; more pins there stand to its left. A press on a list's row, or in one, pins to that
+  [row](designs.md#list-rows), and the comment says which: "On Task row 3". A component placed twice
+  outside a list pins to the nearest element whose id names it alone. A fixed comment shows the agent's
+  note and version, with Resolve and Reopen. The review is read again every 5 s while the tab is visible.
 - **Parts in words**: a comment, a finding, a problem in Checks and a break say which part they are
   on, "On the Mark done button" (`features/design/partName.ts`, the one place a part is named): its
   accessible name or own words, else what its content is called, then its kind. The id shows on

@@ -306,5 +306,5 @@ export function inFile({ design, kinds }: Staged, anchor: Anchor): { kind: numbe
 
 export function hitInFile(staged: Staged, hit: Hit): { kind: number; hit: Hit } | undefined {
   const found = inFile(staged, hit);
-  return found && { kind: found.kind, hit: { ...found.anchor, fx: hit.fx, fy: hit.fy } };
+  return found && { kind: found.kind, hit: { ...hit, ...found.anchor } };
 }

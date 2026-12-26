@@ -4,6 +4,7 @@ import { onAScreen } from '@beetle-design/contracts';
 import { useEffect, useRef, useState } from 'react';
 import { fingerprint, type DesignSorted, type DesignSortRequest } from '@beetle-design/contracts';
 import { thisBrowser } from '../../../app/browser.js';
+import { withRow } from '../listRows.js';
 import { personOf } from '../../../app/people.js';
 import { Segment } from '../../../components/Segment.js';
 import { useDesignReview, useReviewWrites } from '../reviewData.js';
@@ -37,7 +38,12 @@ function useSorts(asked: Asked, onSorted: (entry: DesignSorted, stayed: boolean)
       screen: screen.id,
       state: finding.state,
       version: design.versionId,
-      element: { file: pin.file, id: pin.id, fx: 0.5, fy: 0.5 },
+      element: withRow(
+        design,
+        { file: pin.file, id: pin.id, fx: 0.5, fy: 0.5 },
+        { screen: screen.id, profile: look.profile },
+        finding.row,
+      ),
       look: { ...look, browser: thisBrowser },
       text,
     });

@@ -133,13 +133,27 @@ address. It is what a comment, a finding, a Break UI answer, Inspect, part names
 - What a screen writes, slot content included, keeps its file and its own id.
 - A component's outermost element also answers to its use's address, `m1`. So when an element `m1`
   of a screen becomes `<bd-use data-id="m1">`, what was said about it stays on the component's root.
-- A list's rows share one address and are told apart by copy, as rows of a screen's own list are.
+- A list's rows share one address and are told apart by copy, as rows of a screen's own list are
+  ([comments on a row](#list-rows)).
 - An anchor stored as `components/<name>.html` and an id resolves to the first use on the screen it
   was made on. Under a use with no `data-id` (a version saved before this) that stays the anchor.
 - In `open`, an address is taken first, then the screen's own id, then a use's address, then the
   first element with that `data-id`. `data-opens` looks in its own use first, then outwards, then on
   the screen.
 - The reading is `web/frame/address.ts` in the browser and `handoff-parts.ts` on the server.
+
+### List rows
+
+A comment on a list's row, or on an element in one, keeps `element.row` beside the address: `number`,
+the row's place from 1, and `text`, the first 80 characters of what the row's own `data-k` keys show
+(left out for a row that shows none). It is optional: a comment from before has none, and one sent
+without it is on every row. On a later version, or another content set, the row is the one with that
+text (the nearest to the number when several have it), else the one at the number; the comment shows
+where the row is now and its pin follows. Where there is neither, it says the row has moved and has
+no pin. A fix whose `place` names another element drops the row. The viewer works this out from the
+version's markup and fixtures (`features/design/listRows.ts`); the server keeps and gives back what
+was sent, in the review, the handoff's `handoff.json` and its README. "Task row 3" is named from the
+list's key. A list inside a list is not told apart.
 
 ### Shown by state
 
