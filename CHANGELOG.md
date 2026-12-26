@@ -3,7 +3,7 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
-## Unreleased
+## 0.53.0
 
 - A design's Review lists its components: **Components** is a section under **Screens** in the side
   panel, one of the two open at a time. Its rows are marked as states are (open comment, fixed,
