@@ -339,9 +339,7 @@ them, and let go five minutes after nothing does (`data.ts`).
   drawing, then one of its viewport's size that had the same screen and theme, then one of its size,
   then any. A frame is hidden before it is given another cell and shown once it has answered for
   it; until then the cell says "Drawn when scrolled to". A cell that left keeps its picture until
-  its frame is needed, so scrolling back draws nothing. A frame that has drawn 12 times is replaced:
-  a spare draws first and takes over only while the worn one is out of view (a page drawn in again
-  and again keeps growing). At most two frames draw at a time, the
+  its frame is needed, so scrolling back draws nothing. At most two frames draw at a time, the
   middle of the grid first; none is asked to while the grid scrolls faster than 2,500 px/s. A tab
   hidden for 5 minutes lets go of every frame away from the screen (on return, if its timer did not
   run). Another profile or version draws a cell again only when it
