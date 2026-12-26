@@ -14,13 +14,13 @@ export const acted = () => {
 for (const type of ['pointerdown', 'wheel', 'scroll', 'keydown'] as const)
   document.addEventListener(type, acted, { capture: true, passive: true });
 
-/** Resolves once the tab is looked at and the reader has been still for a moment. */
-export const quiet = () =>
+/** Resolves once the tab is looked at and the reader has been still for a moment, `still` ms. */
+export const quiet = (still: number = QUIET_MS) =>
   new Promise<void>((done) => {
     const check = () => {
       if (document.visibilityState !== 'visible')
         return document.addEventListener('visibilitychange', check, { once: true });
-      const left = last + QUIET_MS - performance.now();
+      const left = last + still - performance.now();
       if (left > 0) setTimeout(check, left);
       else done();
     };

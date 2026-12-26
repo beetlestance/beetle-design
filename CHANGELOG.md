@@ -23,6 +23,8 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
   loading a new one.
 - The first project list after a restart parses a design's files once for all the versions its
   approvals name, not once for each.
+- Checks wait until you are still before they run, so stepping through states in Review is not
+  held up by them.
 
 ## 0.54.0
 
