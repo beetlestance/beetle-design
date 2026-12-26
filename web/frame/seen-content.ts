@@ -40,6 +40,41 @@ const PAINT = [
 
 const REFERENCE = /(?:url\(["']?#|^#)([^"')]+)/;
 
+/* What an element of a drawing does to itself and all inside it beyond how it is painted, each with
+   what it says when it does nothing. */
+const EFFECTS = [
+  ['filter', 'none'],
+  ['clip-path', 'none'],
+  ['mask-image', 'none'],
+  ['mix-blend-mode', 'normal'],
+  ['isolation', 'auto'],
+  ['translate', 'none'],
+  ['rotate', 'none'],
+  ['scale', 'none'],
+  ['offset-path', 'none'],
+  ['backdrop-filter', 'none'],
+  ['zoom', '1'],
+] as const;
+
+const effectsOf = (style: CSSStyleDeclaration): string[] =>
+  EFFECTS.flatMap(([name, none]) => {
+    const value = style.getPropertyValue(name);
+    return !value || value === none ? [] : [`${name}:${value}`];
+  });
+
+/** A `<g>` that does nothing of its own: what it hands on, its insides say themselves. One that is
+    hidden, moved, faded, filtered, clipped, masked or blended counts, as it is not so for them. */
+function bare(el: Element): boolean {
+  if (el.localName !== 'g') return false;
+  const style = getComputedStyle(el);
+  const still = style.display !== 'none' && style.transform === 'none' && style.opacity === '1';
+  return still && !el.hasAttribute('transform') && effectsOf(style).length === 0;
+}
+
+/** The elements a drawing's element holds, a bare group's in its place. */
+const childrenOf = (el: Element): Element[] =>
+  [...el.children].flatMap((child) => (bare(child) ? childrenOf(child) : [child]));
+
 /** A drawing's insides. Another element it names by id is read in its place: ids are the markup's. */
 function shape(el: Element, depth: number): string {
   const style = getComputedStyle(el);
@@ -47,14 +82,20 @@ function shape(el: Element, depth: number): string {
     el.hasAttribute(name) ? [`${name}=${el.getAttribute(name) ?? ''}`] : [],
   );
   const paint = PAINT.map((name) => style.getPropertyValue(name));
-  const named = [...paint, el.getAttribute('href') ?? el.getAttribute('xlink:href') ?? ''].flatMap((value) => {
+  const effects = effectsOf(style);
+  const href = el.getAttribute('href') ?? el.getAttribute('xlink:href') ?? '';
+  const named = [...paint, ...effects.map((effect) => effect.slice(effect.indexOf(':') + 1)), href].flatMap((value) => {
     const id = REFERENCE.exec(value)?.[1];
     const target = id && depth < 4 ? document.getElementById(id) : null;
     return target ? [shape(target, depth + 1)] : [];
   });
   const inside =
-    el.children.length > 0 ? [...el.children].map((c) => shape(c, depth + 1)).join('') : short(el.textContent);
-  const drawn = paint.map((value) => value.replace(/url\([^)]*\)/g, 'url'));
+    el.children.length > 0
+      ? childrenOf(el)
+          .map((c) => shape(c, depth + 1))
+          .join('')
+      : short(el.textContent);
+  const drawn = [...paint, ...effects].map((value) => value.replace(/url\([^)]*\)/g, 'url'));
   return `<${el.localName} ${geometry.join(' ')} ${drawn.join('|')} ${named.join('')}>${inside}</>`;
 }
 
