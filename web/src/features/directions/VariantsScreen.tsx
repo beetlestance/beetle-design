@@ -1,0 +1,107 @@
+/* Compare on variants: what it says while there is nothing to draw, else the variants. */
+import { useState, type ReactNode } from 'react';
+import { useProjectRole } from '../../app/account.js';
+import { Message, type MessageProps } from '../../components/Message.js';
+import { CompareButton } from '../design/CompareButton.js';
+import { DesignDock } from '../design/DesignDock.js';
+import { DesignTop } from '../design/DesignTop.js';
+import { NoScreen } from '../design/NoScreen.js';
+import type { ReadyWorkspace } from '../design/workspace.js';
+import { useReviewKeys } from '../review/useReviewKeys.js';
+import { ClosedDialog } from './ClosedDialog.js';
+import { CopyLine } from './CopyLine.js';
+import { useDirections } from './data.js';
+import { useVariantsView, type VariantsView } from './useVariantsView.js';
+import { VariantsReview } from './VariantsReview.js';
+
+/** A message in the stage's place, with the way out of Compare in the bar. */
+function Nothing(
+  props: { workspace: ReadyWorkspace; screen: string; view: VariantsView; children?: ReactNode } & MessageProps,
+) {
+  const { workspace, screen, view, children, ...message } = props;
+  useReviewKeys({ Escape: view.stop });
+  return (
+    <>
+      <DesignTop workspace={workspace} view="review" screen={screen} />
+      <main id="design-main" className="rv-main dz-page">
+        <Message {...message}>{children}</Message>
+      </main>
+      <DesignDock groups={{ compare: <CompareButton workspace={workspace} on onStop={view.stop} /> }} />
+    </>
+  );
+}
+
+/** Every variant is used or closed. */
+function AllClosed(props: Parameters<typeof VariantsReview>[0] & { screen: string }) {
+  const { workspace, view, directions, people, screen } = props;
+  const admin = useProjectRole() === 'admin';
+  const [listed, setListed] = useState(false);
+  return (
+    <>
+      <Nothing
+        {...{ workspace, screen, view }}
+        art="empty"
+        title="No open variants"
+        actions={
+          <button type="button" className="btn vr-closedbtn" onClick={() => setListed(true)}>
+            Closed {directions.length}
+          </button>
+        }
+      />
+      {listed && (
+        <ClosedDialog
+          project={workspace.project}
+          closed={directions}
+          people={people}
+          admin={admin}
+          onShow={(direction) => view.show(direction.id)}
+          onClose={() => setListed(false)}
+        />
+      )}
+    </>
+  );
+}
+
+type Shell = Parameters<typeof Nothing>[0];
+
+/** The link names a variant there is not. */
+function Gone(shell: Pick<Shell, 'workspace' | 'screen' | 'view'>) {
+  const { view } = shell;
+  return (
+    <Nothing
+      {...shell}
+      art="notfound"
+      title="No such variant"
+      actions={
+        <button type="button" className="btn" onClick={() => view.change({ direction: undefined, one: undefined })}>
+          Back to the variants
+        </button>
+      }
+    >
+      <p>It may have been removed.</p>
+    </Nothing>
+  );
+}
+
+function NoneYet(shell: Pick<Shell, 'workspace' | 'screen' | 'view'>) {
+  return (
+    <Nothing {...shell} art="empty" title="No variants yet">
+      <p>Ask your agent:</p>
+      <CopyLine words={`Show me three variants of ${shell.view.screen?.title ?? shell.screen}.`} />
+    </Nothing>
+  );
+}
+
+export function VariantsScreen({ workspace, screen }: { workspace: ReadyWorkspace; screen: string }) {
+  const { data } = useDirections(workspace.project);
+  const directions = data?.directions ?? [];
+  const view = useVariantsView(workspace, directions, screen);
+  const shell = { workspace, screen, view };
+  if (!data) return <Nothing {...shell} role="status" title="Opening the variants" />;
+  if (view.gone) return <Gone {...shell} />;
+  if (directions.length === 0) return <NoneYet {...shell} />;
+  const props = { workspace, view, directions, people: data.people };
+  if (view.open.length === 0 && !view.closed) return <AllClosed {...props} screen={screen} />;
+  if (!view.screen) return <NoScreen workspace={workspace} id={screen} />;
+  return <VariantsReview {...props} />;
+}

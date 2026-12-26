@@ -11,15 +11,13 @@ import { useDelayed } from '../../components/useDelayed.js';
 import { DesignChecksScreen } from './DesignChecksScreen.js';
 import { DesignMatrix } from './DesignMatrix.js';
 import { DesignReview } from './DesignReview.js';
-import { DirectionReview } from '../directions/DirectionReview.js';
-import { DirectionsScreen } from '../directions/DirectionsScreen.js';
 import { DesignTop } from './DesignTop.js';
 import { useDesign, useDesignFiles } from './data.js';
 import { useCoverage } from './useCoverage.js';
 import { useJustUpdated } from './useJustUpdated.js';
 import type { ParsedDesign } from './model.js';
 import type { View } from './views.js';
-import { designPath } from './view.js';
+import { designPath, showsVariants } from './view.js';
 import type { Workspace } from './workspace.js';
 import { useBreakEnds } from './breaking/store.js';
 import { SidesProvider, useSides } from '../sides/context.js';
@@ -30,12 +28,12 @@ import { Message } from '../../components/Message.js';
 const codeOf = (error: unknown) => (error instanceof ApiError ? error.code : 'unreachable');
 
 /** The version the link names, else the head, and its files. */
-function useShown(project: string, view: View) {
+function useShown(project: string) {
   const [params] = useSearchParams();
   const design = useDesign(project);
   const head = design.data?.head;
-  // Directions are held against today's design, whatever version the link names.
-  const named = view === 'directions' ? null : params.get('version');
+  // Variants are held against today's design, whatever version the link names.
+  const named = showsVariants(params) ? null : params.get('version');
   // A version the link names that is not listed is still asked for by its id.
   const files = useDesignFiles(project, named ?? head?.id);
   // Naming a checkpoint keeps its id, so the list says the name; the files kept by id may not.
@@ -66,18 +64,17 @@ function workspaceOf(project: string, shown: Shown, updated: boolean): Omit<Work
   };
 }
 
-function useWorkspace(project: string, view: View) {
-  const shown = useShown(project, view);
+function useWorkspace(project: string) {
+  const shown = useShown(project);
   const updated = useJustUpdated(shown.head?.id);
   const base = workspaceOf(project, shown, updated);
-  // Which combinations load is for the views that say it; the Directions screen draws its own frames.
-  const coverage = useCoverage(view === 'directions' ? undefined : base?.design);
+  const coverage = useCoverage(base?.design);
   const workspace: Workspace | undefined = base && { ...base, coverage };
   return { workspace, design: shown.design, files: shown.files };
 }
 
 /** The version's files that cannot be read, each named. */
-export function Problems({ workspace }: { workspace: Workspace }) {
+function Problems({ workspace }: { workspace: Workspace }) {
   return (
     <div className="dz-note" role="alert">
       <h1>This version cannot be shown</h1>
@@ -96,7 +93,6 @@ const VIEW = {
   matrix: DesignMatrix,
   review: DesignReview,
   checks: DesignChecksScreen,
-  directions: DirectionsScreen,
 };
 
 function Loaded({ workspace, view }: { workspace: Workspace; view: View }) {
@@ -105,7 +101,7 @@ function Loaded({ workspace, view }: { workspace: Workspace; view: View }) {
     return (
       <>
         <View workspace={{ ...workspace, design: workspace.design }} />
-        {view !== 'directions' && (workspace.older ? <OlderVersion workspace={workspace} /> : <SidesUnknown />)}
+        {workspace.older ? <OlderVersion workspace={workspace} /> : <SidesUnknown />}
       </>
     );
   return (
@@ -165,7 +161,7 @@ function Waiting({ project, code, pending }: { project: string; code: string | u
 }
 
 function Design({ project, view }: { project: string; view: View }) {
-  const { workspace, design, files } = useWorkspace(project, view);
+  const { workspace, design, files } = useWorkspace(project);
   const { both } = useSides();
   useBreakEnds();
   const error = design.error ?? files.error;
@@ -213,10 +209,6 @@ function Design({ project, view }: { project: string; view: View }) {
 export function DesignScreen({ view }: { view: View }) {
   const { project = '' } = useParams();
   const [params] = useSearchParams();
-  const direction = params.get('direction');
-  // A direction in Review is apart from the design: no sides, versions or decisions.
-  if (view === 'review' && direction !== null)
-    return <DirectionReview key={`${project}/${direction}`} project={project} id={direction} />;
   return (
     <SidesProvider key={project} project={project} side="design" params={params}>
       <Design project={project} view={view} />

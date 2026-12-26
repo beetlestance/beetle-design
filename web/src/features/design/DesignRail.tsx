@@ -6,6 +6,8 @@ import { useTheme } from '../../components/Theme.js';
 import { ListChoice } from '../../components/PanelChoice.js';
 import { countWaiting, ScreenTree, type TreeScreen, type TreeState } from '../../components/ScreenTree.js';
 import type { Steps } from '../../components/StateSteps.js';
+import { useDirections } from '../directions/data.js';
+import { changing, variantsSaid } from '../directions/model.js';
 import { useSides } from '../sides/context.js';
 import type { Group } from '../sides/pairing.js';
 import { stateName, type ScreenDef, type StateDef } from './model.js';
@@ -22,8 +24,6 @@ export interface RailProps {
   screen: string;
   /** Its state on view, or a case the design does not have. */
   current: string;
-  /** The states a direction added or changed. */
-  changed?: Set<string> | undefined;
   /** The panel of comments on gone screens is open. */
   goneOpen?: boolean;
   onGone?: () => void;
@@ -31,7 +31,8 @@ export interface RailProps {
   steps?: Steps | undefined;
 }
 
-function Selects({ workspace }: Pick<RailProps, 'workspace'>) {
+/** Theme and content, for what is drawn. */
+export function Selects({ workspace }: Pick<RailProps, 'workspace'>) {
   const [params, change] = useQueryChange();
   const { file } = workspace.design;
   const look = lookOf(workspace.design, params, useTheme());
@@ -53,10 +54,12 @@ function Selects({ workspace }: Pick<RailProps, 'workspace'>) {
 
 /** The rows of the tree: the design's screens, then those only the implementation has. */
 function useRows(props: RailProps, standings: ReturnType<typeof standingsOf>) {
-  const { workspace, screen, current, changed, onPick } = props;
+  const { workspace, screen, current, onPick } = props;
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const sides = useSides();
+  // Which screens have variants changes seldom.
+  const variants = useDirections(workspace.project, { every: 10_000 }).data?.directions ?? [];
   const go = (id: string, change: Record<string, string>) => {
     const panel = params.get('panel');
     void navigate(screenPath(workspace.project, id) + carried(params, panel ? { ...change, panel } : change));
@@ -80,7 +83,7 @@ function useRows(props: RailProps, standings: ReturnType<typeof standingsOf>) {
       current: s.id === current,
       mark: status,
       count: open,
-      note: failed ? 'fails' : changed?.has(s.id) ? 'changed' : undefined,
+      note: failed ? 'fails' : undefined,
       onPick: () => {
         if (at.id !== screen || !onPick) return go(at.id, { state: s.id });
         onPick(s);
@@ -89,9 +92,11 @@ function useRows(props: RailProps, standings: ReturnType<typeof standingsOf>) {
   };
   const own = workspace.design.screens.map((at): TreeScreen => {
     const whole = standings.screen(at.id);
+    const differing = changing(variants, at.id);
     return {
       id: at.id,
       title: at.title,
+      tag: differing > 0 ? variantsSaid(differing) : undefined,
       open: at.id === screen,
       mark: whole.status,
       count: whole.open,
@@ -114,7 +119,7 @@ function useRows(props: RailProps, standings: ReturnType<typeof standingsOf>) {
   return [...own, ...others];
 }
 
-function GoneLine(props: { count: number; open: boolean; onOpen: () => void }) {
+export function GoneLine(props: { count: number; open: boolean; onOpen: () => void }) {
   const { count, open, onOpen } = props;
   return (
     <div className="st-foot">
@@ -128,7 +133,7 @@ function GoneLine(props: { count: number; open: boolean; onOpen: () => void }) {
 
 export function DesignRail(props: RailProps) {
   const { workspace, goneOpen = false, onGone } = props;
-  const review = useDesignReview(workspace.project, workspace.direction?.id).data;
+  const review = useDesignReview(workspace.project).data;
   const standings = standingsOf(workspace.design, review);
   const rows = useRows(props, standings);
   const gone = standings.gone.length;

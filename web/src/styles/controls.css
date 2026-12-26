@@ -136,8 +136,7 @@ a.btn {
 
 /* Chips: filters and other toggles that stand alone. */
 .dz-chip,
-.mx .chip,
-.dr-switch button {
+.mx .chip {
   height: 28px;
   padding: 0 var(--space-10);
   border: 0;
@@ -150,8 +149,7 @@ a.btn {
   cursor: pointer;
 }
 .dz-chip:hover,
-.mx .chip:hover,
-.dr-switch button:hover {
+.mx .chip:hover {
   background: var(--hover);
   color: var(--ink);
 }
@@ -163,7 +161,6 @@ a.btn {
 .seg button[aria-pressed='true']:not(:disabled):hover,
 .dz-chip[aria-pressed='true'],
 .mx .chip[aria-pressed='true'],
-.dr-switch button[aria-pressed='true'],
 .dz-st[aria-current='true'],
 .dz-ch[aria-current='true'],
 .cmp-pick.is-on,

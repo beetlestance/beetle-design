@@ -19,10 +19,9 @@ export interface Workspace {
   /** The version's files could not be asked for. */
   failed: boolean;
   coverage: Coverage;
-  /** Set when this is a direction of the design: the versions, comments and locks are its own. */
+  /** Set when this is a variant of the design (a direction): the versions, comments and locks are
+      its own. */
   direction?: Direction | undefined;
-  /** In a direction: the version it started from, once read. */
-  start?: Design | undefined;
 }
 
 /** A view that draws: its design has arrived and every file is valid. */

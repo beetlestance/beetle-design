@@ -82,12 +82,13 @@ an agent that makes or edits a design to describe the content as your product ha
 A break you answer with **Bug** reaches the agent as an ordinary comment, with the value, the cause and the fix. The
 downloaded skill says all of this to the agent.
 
-## Ask for directions
+## Ask for variants
 
-Say, for example, "Show me three directions for Home". The agent starts each one as a named
+Say, for example, "Show me three variants of Home". The agent starts each one as a named
 alternative to the design, with a sentence saying what is different, and edits it; the design stays
 as it is. At most four are open at a time. You [compare them, comment and choose](/guides/directions/)
-on the design's **Directions** tab; an agent cannot choose.
+in Review, under **Compare**; an agent cannot choose. Agents and the command line call a variant a
+direction.
 
 ## Without MCP
 

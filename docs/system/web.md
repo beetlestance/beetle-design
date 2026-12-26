@@ -365,7 +365,7 @@ Review. The link carries `version`, `profile`, `content`, `skin`, `vp`, `at` and
   (those of the chosen screens, or of all while none is chosen), the words for an agent, and
   **Download .zip**. **Include the N screens not approved** asks for `screens=all`. Every role has it.
   Above 600 px what follows the list has its heading beside it, so the dialog keeps its height.
-- **Compare** (`?against=<version>`): from "Compare with vN" under a named version in the picker,
+- **Compare** (`?against=<version>`): from the dock's Compare, or "Compare with vN" under a named version in the picker,
   the two versions live side by side with a rail. After's caption ends with what the pages draw differently
   (**Changed · N regions**). **Changed in the files** lists elements (from
   [`changes`](designs.md#editing-api-agents)), token values and files. **Looks different** lists what
@@ -375,6 +375,7 @@ Review. The link carries `version`, `profile`, `content`, `skin`, `vp`, `at` and
   line. Left out is what only follows: an element moved by its parent or a neighbour, a text style
   taken from its parent. Choosing a line (`sel`: a number in the files, `file#id` in the second list; `j`/`k`) outlines the element in both; one from the
   files also shows its screen and state. Escape, or the dock's Compare again, returns.
+- **Variants**: the dock's Compare again, [above](#compare-on-variants).
 - **Findings** (the right panel's second tab; `?panel=checks`, `h`; its button counts what was found): what this browser found on
   the combination on view ([below](#checks)), by check, each finding outlined on the live page in
   its severity's colour. The selected one (`?finding=`) is scrolled to, outlined strongly and shows
@@ -401,7 +402,7 @@ Review. The link carries `version`, `profile`, `content`, `skin`, `vp`, `at` and
 
 A pinch or Ctrl/⌘ + wheel zooms only the boards, never the browser page, on every screen that has
 them: over bars, panels and dialogs it does nothing. On Review, Compare, Compare with design, a
-direction's Review, Directions and the design's Matrix the rules are Review's over screenshots: 10 to
+the design's Matrix the rules are Review's over screenshots: 10 to
 800 % of the page's own size, around the pointer, not stored, with `+`/`=`/`-`, `0` (Fit) and
 Shift+`0` (1:1). Fit, Width and 1:1 scale the pages alone: the surround and the bars stay as they are.
 A zoomed stage scrolls; over a live page a two-finger scroll moves the page first and
@@ -412,34 +413,37 @@ A live page that takes the pointer cancels a pinch itself and tells the viewer t
 point (`wheel`, or Safari's `gesture`, [the frame](#the-frame-webframe)); the viewer hears it only from
 its own frame, bounded, and treats it as its own (`usePinch.ts`).
 
-### Directions
+### Compare on variants
 
-`features/directions`; the data is [designs](designs.md#directions). **Directions**
-(`/projects/{p}/design/directions?screen=&state=&skin=&vp=&profile=&show=&talk=`) draws today's
-design and then the open directions, each on the same screen, state, skin and size, live. It opens
-on the first screen that differs in any of them; the screen menu says which screens differ, and a
-screen or state one of them lacks reads "Not in this direction". A desktop window shows them all
-in a grid (one row at a phone size), a tablet window two, with a switcher for
-which (`show`). The size starts at the desktop's in a desktop window and the phone's below it.
-The version in the path is the design's version menu; directions belong to the newest version, so
-choosing an older one opens the design's Matrix at it.
+`features/directions`; the data is [designs](designs.md#directions). People read **variant** where
+the API, the CLI, MCP and links say direction. Compare in a design's Review offers what to hold the
+screen against (`features/design/CompareButton.tsx`): the earlier named version, the implementation
+(its Review with Compare with design) and, once the design has had a variant, **Variants**.
 
-- The left panel is Review's: Theme, Content, the screens and states, and **Closed N** at its foot.
-- Each column has its name, sentence, **Review**, its comment count and, for a project Admin,
-  **Make next version**; others see "Admins choose". The count opens that design's comments
-  (`talk`), which work as the design's do, on the direction's own.
+With variants (`/design/screens/{screen}?compare=variants`, then `direction=` for the one in focus,
+`today` for the design itself, `one=1` for it alone, `state`, `skin`, `vp`, `profile`, `panel`,
+`comment`) today's design and the open variants that change the screen stand side by side, two across (four at
+a phone size), each live at the same screen, state, skin and size; with none it says so. Below 1240 px
+they scroll above the right panel, two across, one where a page of two would be under about 300 px. A link with
+`direction=` alone opens the same. They are held against the newest version.
+
+- The left panel is Review's: Theme, Content, the screens and states, previous and next. A screen
+  says how many open variants change it ("3 variants"), in Review too.
+- Each has its name, sentence, comment count for the screen (which puts it in focus) and, for a
+  project Admin, **Make next version**. A press on the page in focus comments on it; a press on any
+  other page, or on a name, shows that one alone, with **All variants** to go back.
+- The right panel is Review's Comments and Findings for the one in focus, on this screen. Its foot
+  Approve is off there: a screen is approved in Review.
+- Alone, a variant also has **Close** (Admins) and **Run**.
 - **Make next version** confirms, sends the head the person was looking at and opens the design's
   new version. A refusal keeps the dialog open: files changed on both sides, with a sentence for an
   agent to copy; a result that would not be valid; or a head that moved.
-- **Closed N** lists used and closed directions, with Review and, for Admins, Remove.
-- With none open: the sentence to say to an agent, with Copy, and **Closed** if there are any.
-- **A direction in Review** (`/design/screens/{screen}?direction=`) is Review with its name in the
-  path, Review and Directions tabs only, its own comments and checks, and states marked "changed"
-  against the version it started from. An Admin has **Close** and **Make next version** where
-  Approve is. A used or closed one is read only.
-- One poll of the list; a direction's files are read again only when its head changes. Only the
-  columns on view are drawn, each in one frame.
-- Below 1240 px a design's tabs take the row under the path.
+- **Closed N** lists used and closed ones, with Show and, for Admins, Remove. One shown this way is
+  read only.
+- The old `/design/directions?screen=&talk=` opens the same screen with `talk=`'s variant in focus,
+  without a screen on the first one that differs.
+- One poll of the list (every 10 s where only the count is said); a variant's files are read again
+  only when its head changes. Only the columns near the window are drawn.
 
 ### The frame (`web/frame`)
 
@@ -460,7 +464,7 @@ with the first `load` of a design version under a number (`shared`), and later l
 answers `unshared` and is sent them again. The frame parses its styles again only when they change.
 
 A frame keeps its own copy of what it is sent, so one that takes no pointer (`inert`: Matrix cell,
-Home card, magnifier, Directions column, an old version's small picture, the design beside a
+Home card, magnifier, an old version's small picture, the design beside a
 screenshot, the frame that finds states that do not load) is sent only what its screen can use
 (`features/design/fitted.ts`): the components its markup places, nested ones too; the style rules
 that can apply, as written (a rule is left out only when every selector of it names a class or id

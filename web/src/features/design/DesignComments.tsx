@@ -100,13 +100,15 @@ function Earlier(props: PanelProps & { list: Part }) {
   );
 }
 
-function Nothing({ reviewing, all }: { reviewing: Reviewing; all: number }) {
+function Nothing({ reviewing, all, said }: { reviewing: Reviewing; all: number; said: boolean }) {
   if (all > 0)
     return (
       <Message small>
         <p>No open comments.</p>
       </Message>
     );
+  // Where the panel says it under the list, it is not said twice.
+  if (said && !reviewing.readOnly) return null;
   return (
     <Message small>
       <p>{reviewing.readOnly ? 'No comments on this screen.' : PRESS_TO_COMMENT}</p>
@@ -114,8 +116,8 @@ function Nothing({ reviewing, all }: { reviewing: Reviewing; all: number }) {
   );
 }
 
-function List(props: PanelProps) {
-  const { reviewing } = props;
+function List(props: PanelProps & { said: boolean }) {
+  const { reviewing, said } = props;
   if (reviewing.failed)
     return (
       <Message small role="alert">
@@ -126,7 +128,7 @@ function List(props: PanelProps) {
   return (
     <>
       {open.length > 0 && <Items {...props} list={open} />}
-      {open.length + earlier.length === 0 && <Nothing reviewing={reviewing} all={resolved.length} />}
+      {open.length + earlier.length === 0 && <Nothing reviewing={reviewing} all={resolved.length} said={said} />}
       <Earlier {...props} list={earlier} />
       <ResolvedFold ids={resolved.map(({ placed }) => placed.comment.id)} selected={reviewing.selected}>
         <Items {...props} list={resolved} />
@@ -137,31 +139,19 @@ function List(props: PanelProps) {
 
 export function DesignComments(
   props: PanelProps & {
-    /** Said under the head in place of the screen's status: whose comments these are. */
-    on?: string | undefined;
     /** In place of the title: the panel's tabs. */
     tabs?: ReactNode;
+    /** Comparing variants: whose comments these are, and of which screen. */
+    variant?: { name: string; screen: string } | undefined;
   },
 ) {
-  const { workspace, reviewing, on, tabs } = props;
+  const { workspace, reviewing, tabs, variant } = props;
   const { writes, writing } = reviewing;
   const n = unresolvedHere(reviewing);
   return (
     <section className="rv-comments dz-comments" aria-label="Comments">
       <div className="thread-head">
         {tabs ?? <h2>{n > 0 ? `Comments · ${n}` : 'Comments'}</h2>}
-        {/* A direction's column has no key for a new comment, so it keeps the button. */}
-        {on !== undefined && reviewing.pin && (
-          <button
-            type="button"
-            className="btn ghost cm-new"
-            aria-label="New comment"
-            onClick={reviewing.newComment}
-            {...tip('New comment (c)')}
-          >
-            New comment
-          </button>
-        )}
         <button
           type="button"
           className="icon-btn panel-x"
@@ -172,15 +162,24 @@ export function DesignComments(
           <span aria-hidden="true">×</span>
         </button>
       </div>
-      {on !== undefined && <p className="quiet">{on}</p>}
-      {/* A direction takes no decision. */}
-      {on === undefined && !workspace.direction && <ScreenStatus {...{ workspace, reviewing }} />}
+      {variant && (
+        <p className="vr-who">
+          <b>
+            {variant.name} · {variant.screen}
+          </b>
+        </p>
+      )}
+      {/* A variant takes no decision. */}
+      {!workspace.direction && <ScreenStatus {...{ workspace, reviewing }} />}
       {writes.error && !writing.draft && (
         <p className="cm-check" role="alert">
           {writes.error.message}
         </p>
       )}
-      <List {...{ workspace, reviewing }} />
+      <List {...{ workspace, reviewing }} said={variant !== undefined} />
+      {variant && reviewing.pin && (
+        <p className="quiet">{`Press anywhere on ${variant.name} to comment, or press c.`}</p>
+      )}
       <ApproveFoot />
     </section>
   );

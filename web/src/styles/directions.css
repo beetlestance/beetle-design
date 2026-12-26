@@ -1,167 +1,205 @@
-/* The Directions screen (features/directions) and what a direction adds to Review. Neutral, on the
-   app's tokens (decision 012). */
-
-/* A direction's path. */
-.crumb-direction,
-.rv-path > .crumb-name {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-weight: var(--weight-strong);
-}
-.dr-use,
-.dr-close,
-.dr-admins {
-  flex: none;
-  white-space: nowrap;
-}
-.dr-admins {
-  padding: 0 var(--space-8);
-  color: var(--mute);
-  font-size: var(--font-size-12);
-}
-.rv-loop .dr-use {
-  height: 36px;
-  padding: 0 var(--space-14);
-}
-.rv-loop .dr-close {
-  height: 36px;
-}
-.rv-loop > .dr-admins:last-child,
-.rv-loop > .dr-use:last-child {
-  margin-right: 0;
-}
-
-/* The screen: the columns scroll under the bar and the dock. */
-.dr-main {
-  display: flex;
+/* Compare on variants (features/directions; a variant is a direction of the design). Neutral, on the
+   app's tokens (decision 012). It is Review's stage, so the panels stand where Review's do. */
+/* The box itself ends at the panels and the bar, so what scrolls in it never runs under them. */
+.rv.dz > .dz-stage.vr-main {
+  top: var(--stage-top);
+  right: var(--space-24);
+  bottom: 84px;
+  left: 264px;
   flex-direction: column;
-  justify-content: safe center;
-  overflow: auto;
-  padding: var(--stage-top) var(--edge) 84px;
-  background: var(--bg);
-}
-.dr-main.has-side {
-  padding-right: calc(360px + 2 * var(--edge));
-}
-.dr-cols {
-  --head: 76px;
-  --col: max(240px, calc(((100dvh - 164px) / var(--rows) - var(--head)) * var(--ratio)));
-  display: grid;
-  grid-template-columns: repeat(var(--n), minmax(0, var(--col)));
-  justify-content: center;
-  gap: var(--space-8) var(--space-16);
-}
-/* A row of tall pages keeps its actions under the sentence. */
-.dr-cols.is-tall {
-  --head: 140px;
-}
-.dr-col {
-  display: grid;
-  grid-row: span 2;
-  grid-template-rows: subgrid;
   gap: var(--space-8);
+  overflow: auto;
+  padding: 0;
+  container: variants / inline-size;
+}
+/* The surround still fills the window, behind the panels too. */
+.rv.dz:has(> .vr-main.surround-dark) {
+  background: var(--stage-dark);
+}
+.rv.dz:has(> .vr-main.surround-mid) {
+  background: var(--stage-mid);
+}
+.rv.dz:has(> .vr-main.surround-light) {
+  background: var(--stage-light);
+}
+.rv.dz > .vr-main.is-talk {
+  right: 388px;
+}
+.rv.dz > .vr-main.is-norail {
+  left: var(--space-24);
+}
+.rv.dz > .vr-main.is-focus {
+  inset: var(--space-24);
+}
+.vr-grid {
+  display: grid;
+  flex: none;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: var(--space-12);
+}
+.vr-grid.is-tall {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.vr-grid.is-one {
+  grid-template-columns: minmax(0, 1fr);
+}
+.vr-col {
+  display: flex;
   min-width: 0;
-}
-/* The head's own width decides where its actions go. The column itself must not be a container:
-   the comments drawer inside it is fixed to the window. */
-.dr-top {
-  display: flex;
-  flex-direction: column;
-  container-type: inline-size;
-}
-.dr-head {
-  display: flex;
-  flex: 1;
   flex-direction: column;
   gap: var(--space-4);
-  min-width: 0;
+  padding: var(--space-8);
+  border-radius: var(--r);
+  background: var(--float);
 }
-.dr-head h2 {
+.vr-col.is-focus {
+  outline: 2px solid var(--ink);
+  outline-offset: -2px;
+}
+/* One upright page alone is no taller than the window. */
+.vr-grid.is-one.is-tall .vr-col {
+  justify-self: center;
+  width: max(280px, calc((100dvh - 260px) * var(--ratio)));
+  max-width: 100%;
+  box-sizing: border-box;
+}
+.vr-top {
+  display: flex;
+  min-height: 32px;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4) var(--space-8);
+}
+.vr-top h2 {
+  min-width: 0;
   margin: 0;
-  font-size: var(--font-size-16);
+  padding-left: var(--space-4);
+  font-size: var(--font-size-14);
   font-weight: var(--weight-strong);
   overflow-wrap: anywhere;
 }
-.dr-head h2 span {
-  color: var(--mute);
-  font-size: var(--font-size-13);
+.vr-top h2 span {
+  color: var(--body);
   font-weight: var(--weight-regular);
 }
-.dr-head p {
-  margin: 0;
-  color: var(--body);
-  font-size: var(--font-size-13);
-  overflow-wrap: anywhere;
+.vr-name {
+  min-height: var(--space-28);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
 }
-.dr-acts {
+.vr-acts {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-6);
-  margin-top: auto;
-  padding-top: var(--space-4);
+  gap: var(--space-4);
+  margin-left: auto;
 }
-.dr-acts .btn {
+.vr-acts .btn {
   display: inline-flex;
+  height: 30px;
   align-items: center;
-  gap: var(--space-6);
+  gap: var(--space-4);
 }
-.dr-acts .dr-talk .ico {
+.vr-acts .ico {
   width: 14px;
   height: 14px;
 }
-@container (min-width: 440px) {
-  .dr-head {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-content: start;
-    align-items: center;
-    column-gap: var(--space-12);
-  }
-  .dr-head h2 {
-    grid-area: 1 / 1;
-  }
-  .dr-acts {
-    grid-area: 1 / 2;
-    justify-content: flex-end;
-    margin: 0;
-    padding: 0;
-  }
-  .dr-head p {
-    grid-column: 1 / -1;
-  }
+.vr-line {
+  min-height: 2.9em;
+  margin: 0;
+  padding: 0 var(--space-4);
+  color: var(--body);
+  font-size: var(--font-size-12);
+  line-height: 1.45;
+  overflow-wrap: anywhere;
 }
-.dr-page {
+.vr-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-8);
+  margin: 0;
+  padding: var(--space-4);
+  font-size: var(--font-size-13);
+}
+.vr-note .live-dot + * {
+  margin-right: auto;
+}
+.vr-page {
   position: relative;
-  align-self: start;
   overflow: hidden;
   border-radius: var(--radius-4);
   box-shadow: 0 0 0 1px var(--ring-strong);
 }
-.dr-col.is-talking .dr-page {
-  box-shadow: 0 0 0 2px var(--ink);
-}
-.dr-page .dz-iframe {
+.vr-page .dz-iframe {
   position: absolute;
   top: 0;
   left: 0;
 }
-
-/* A tablet's two are chosen here. */
-.dr-switch {
-  display: flex;
+/* The whole page is one button where a press shows it alone. */
+.vr-open {
+  position: absolute;
+  z-index: 3;
+  inset: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+.vr-open:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: -4px;
+}
+.rv .vr-back,
+.rv .vr-closedbtn {
+  display: inline-flex;
   flex: none;
+  align-self: flex-start;
+  align-items: center;
   gap: var(--space-4);
-  max-width: 100%;
-  margin: 0 auto;
-  padding: var(--space-2) var(--space-2) var(--space-14);
-  overflow-x: auto;
-  scrollbar-width: none;
+  background: var(--float);
+  color: var(--ink);
+}
+.vr-none {
+  align-self: flex-start;
+  margin: 0;
+  padding: var(--space-8) var(--space-12);
+  border-radius: var(--r);
+  background: var(--float);
+  font-size: var(--font-size-13);
+}
+.vr-who {
+  font-size: var(--font-size-13);
+  overflow-wrap: anywhere;
 }
 
-/* None yet. */
+/* Closed variants, in their dialog. */
+.vr-closed-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.vr-closed-list li {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-8) 0;
+  box-shadow: inset 0 1px 0 var(--ring);
+  font-size: var(--font-size-13);
+  overflow-wrap: anywhere;
+}
+.vr-closed-list li > div {
+  display: flex;
+  gap: var(--space-8);
+}
+
+/* None yet: what to say to an agent. */
 .dr-ask-line {
   display: flex;
   align-items: center;
@@ -188,37 +226,6 @@
   flex: none;
 }
 
-/* Closed directions, on the comments' panel. */
-.dr-closed {
-  bottom: 84px;
-}
-.dr-closed ul {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.dr-closed li {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-  padding: var(--space-12) var(--space-4);
-  box-shadow: inset 0 1px 0 var(--ring);
-  font-size: var(--font-size-13);
-  overflow-wrap: anywhere;
-}
-.dr-closed li > div {
-  display: flex;
-  gap: var(--space-4);
-  margin-top: var(--space-4);
-}
-.dr-closed .dr-plain {
-  box-shadow: none;
-}
-.dr-kept {
-  margin-top: auto !important;
-  padding: 0 var(--space-4);
-}
-
 /* The use dialog. */
 .dr-files,
 .dr-others {
@@ -242,86 +249,30 @@
 .dr-dialog .dr-ask-line {
   margin-top: var(--space-4);
 }
-.dr-step .pos {
-  white-space: nowrap;
-}
 
-@container screen (width < 1000px) {
-  .dr-main {
-    justify-content: flex-start;
-  }
-  /* With none yet there is one sentence: it stays in the middle. */
-  .dr-main:has(> .msg) {
-    justify-content: safe center;
-  }
-  .dr-cols {
-    --col: minmax(0, 1fr);
-    grid-template-columns: repeat(var(--n), minmax(0, 1fr));
-  }
-  .dr-cols.is-tall {
-    --col: calc((100dvh - 164px - 190px) * var(--ratio));
-    grid-template-columns: repeat(var(--n), minmax(0, max(240px, var(--col))));
+@container screen (width >= 1240px) {
+  .vr-line {
+    min-height: 0;
   }
 }
-/* The closed list and who chooses share the side panel's last row. */
-.st-foot.is-end.dr-foot {
-  flex-flow: row wrap;
-  align-items: center;
-  gap: var(--space-8);
-}
-/* A direction's path keeps its name: the project's gives way where the two do not fit. */
-@container screen (width < 1000px) {
-  .is-direction .crumb-project,
-  .is-direction .crumb-project + .crumb-sep {
-    display: none;
-  }
-}
-/* A tablet window: a column's comments and the closed list are a sheet at the bottom. */
-@container screen (width < 1000px) {
-  :root .rv.dz .dr-main.has-side {
-    padding-right: var(--edge);
-  }
-  :root .rv.dz .dr-main .rv-comments,
-  :root .rv.dz .dr-closed {
-    top: auto;
-    left: var(--edge);
-    width: auto;
-    height: 42%;
-  }
-  :root .rv.dz .dr-main.has-rail .rv-comments,
-  :root .rv.dz .dr-main.has-rail ~ .dr-closed {
-    left: 264px;
-  }
-}
-
-/* The side panel of screens and states, beside the columns. */
-:root .rv .dr-main.has-rail {
-  padding-left: 264px;
-}
-.dr-main.is-zoomed {
-  --clip-left: 0px;
-  --clip-right: 0px;
-  clip-path: inset(calc(var(--stage-top) - 6px) var(--clip-right) 76px var(--clip-left));
-}
-.dr-main.is-zoomed.has-rail {
-  --clip-left: 264px;
-}
-.dr-main.is-zoomed.has-side {
-  --clip-right: 384px;
-}
-
-/* The column switch is a little taller than other chips, and below a desktop a column's actions
-   keep to one row. */
-.rv .dr-switch button {
-  height: 36px;
-}
+/* Below 1240 px the right panel stands under the pages: they scroll in what is left above it. */
 @container screen (width < 1240px) {
-  .dr-acts {
-    flex-wrap: nowrap;
-    gap: var(--space-4);
+  .vr-grid.is-tall:not(.is-one) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .dr-acts .btn {
-    padding-inline: var(--space-8);
-    font-size: var(--font-size-12);
+  .rv.dz > .vr-main.is-talk:not(.is-focus) {
+    right: var(--space-24);
+    bottom: calc(100dvh - var(--sheet-top) + 12px);
+  }
+}
+@container screen (width < 1000px) {
+  .rv.dz > .vr-main:not(.is-talk, .is-focus) {
+    bottom: 132px;
+  }
+}
+/* One across only where a page of two would be under about 300 px. */
+@container variants (width < 580px) {
+  .vr-grid:not(.is-tall) {
+    grid-template-columns: minmax(0, 1fr);
   }
 }

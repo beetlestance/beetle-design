@@ -15,7 +15,7 @@ export function withQuery(params: URLSearchParams, change: Change): URLSearchPar
   return next;
 }
 
-const KEPT = ['version', 'revision', 'profile', 'content', 'skin', 'vp', 'at', 'direction'];
+const KEPT = ['version', 'revision', 'profile', 'content', 'skin', 'vp', 'at'];
 
 /** The query another view of the design opens with: what holds across views, then `change`. */
 export function carried(params: URLSearchParams, change: Change = {}): string {
@@ -26,12 +26,28 @@ export function carried(params: URLSearchParams, change: Change = {}): string {
 
 export const designPath = (project: string) => `/projects/${encodeURIComponent(project)}/design`;
 export const checksPath = (project: string) => `${designPath(project)}/checks`;
-export const directionsPath = (project: string) => `${designPath(project)}/directions`;
 export const screenPath = (project: string, screen: string) =>
   `${designPath(project)}/screens/${encodeURIComponent(screen)}`;
 
 const pick = <T extends { id: string }>(list: readonly T[], id: string | null, fallback?: string): T =>
   list.find((x) => x.id === id) ?? list.find((x) => x.id === fallback) ?? (list[0] as T);
+
+/** Review with Compare on variants. A link that names a direction, the API's word for a variant, is
+    one too. */
+export const showsVariants = (params: URLSearchParams) =>
+  params.get('compare') === 'variants' || params.has('direction');
+
+/** What leaving any Compare takes out of the link. */
+export const NO_COMPARE: Change = {
+  against: undefined,
+  sel: undefined,
+  compare: undefined,
+  direction: undefined,
+  one: undefined,
+  run: undefined,
+  comment: undefined,
+  finding: undefined,
+};
 
 /** The design's skin, viewport and profile as the link chooses them. */
 export function lookOf(design: Design, params: URLSearchParams, theme: string) {

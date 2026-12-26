@@ -16,23 +16,14 @@ export type Direction = DesignDirectionsResponse['directions'][number];
 
 const listPath = (project: string) => `${pathOf(project)}/directions`;
 
-export function useDirections(project: string, enabled = true) {
+/** `every`: how often it is read again; a view that only says how many there are asks seldom. */
+export function useDirections(project: string, { enabled = true, every = 2000 } = {}) {
   return useQuery({
     queryKey: ['directions', project],
     queryFn: () => getJson(listPath(project), checkDesignDirectionsResponse),
-    refetchInterval: 2000,
+    refetchInterval: every,
     staleTime: 0,
     enabled,
-  });
-}
-
-/** One direction, for its own Review. */
-export function useDirection(project: string, id: string) {
-  return useQuery({
-    queryKey: ['directions', project, id],
-    queryFn: () => getJson(`${listPath(project)}/${encodeURIComponent(id)}`, checkDesignDirectionResponse),
-    refetchInterval: 2000,
-    staleTime: 0,
   });
 }
 
@@ -43,7 +34,8 @@ export function useDirectionFiles(project: string, id: string, head: string | un
     queryFn: async () => {
       const path = `${pathOf(project)}/versions/${head}/files?direction=${encodeURIComponent(id)}`;
       const answer = await getJson(path, checkDesignFilesResponse);
-      return { version: answer.version, parsed: parseDesign(answer) };
+      // The id says whose they are, where the files of the one asked for before are still held.
+      return { id, version: answer.version, parsed: parseDesign(answer) };
     },
     enabled: head !== undefined,
     staleTime: Infinity,

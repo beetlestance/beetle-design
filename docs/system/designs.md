@@ -207,7 +207,7 @@ Operations, each an object with one member (`design-operations-request`):
 ## Directions
 
 A direction is a named alternative to the design (D5); people compare, comment on and choose them
-[in the web app](web.md#directions). Code: `domain/direction.ts`, `application/directions.ts` and
+[in the web app](web.md#compare-on-variants). Code: `domain/direction.ts`, `application/directions.ts` and
 `direction-files.ts` (reading and storing for either), `ports/direction-store.ts`,
 `adapters/{sqlite,postgres}/direction-store.ts`, `adapters/direction-rows.ts`,
 `adapters/http/design-direction-routes.ts`; shapes `design-direction*`.
