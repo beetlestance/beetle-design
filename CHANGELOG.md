@@ -3,7 +3,7 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
-## Unreleased
+## 0.64.0
 
 - Checks finish much sooner on screens that hold many menus, sheets and states in one page: 1 to 1.5 s
   in place of 8 to 13 s for the accessibility rules on such a screen, and seconds less where the same
