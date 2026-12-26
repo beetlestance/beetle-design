@@ -56,7 +56,7 @@ function screenStatus(reviewOf: ListProps['reviewOf'], units: Unit[]): Status {
   return all.length > 0 && all.every((s) => s === 'approved') ? 'approved' : 'undecided';
 }
 
-/** What holds of a unit; nothing of one that is not implemented. */
+/** What holds of a unit; nothing of one with no screenshot. */
 function factsOf(props: ListProps, { item }: Unit, changed: ReadonlySet<string> | undefined): Reason[] {
   if (!item) return [];
   const { status, open, fixed } = props.reviewOf(item.id);
@@ -81,7 +81,7 @@ function stateOf(props: ListProps, unit: Unit, changed: ReadonlySet<string> | un
     current: unit.key === props.current,
     mark: shown?.mark ?? status,
     count: openOf(props.reviewOf, [unit]),
-    note: unit.item ? shown?.word : 'not implemented',
+    note: unit.item ? shown?.word : 'no screenshot',
     facts,
     onPick: () => props.onPick(unit),
   };

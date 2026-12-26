@@ -1,6 +1,6 @@
 /* Editing a design by operations (D2 step 3, decision 006): each operation names its target and
    changes only that, in order, on the files of the base version. The caller checks the result
-   as a whole (designProblems) and stores it as one checkpoint, or refuses every operation.
+   as a whole (designChecks) and stores it as one checkpoint, or refuses every operation.
    Pure: files in, files out. */
 import type { DesignOperationsRequest } from '@beetle-design/contracts';
 import { designPathPattern, type DesignProblem } from './design.js';

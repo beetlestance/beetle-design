@@ -214,7 +214,10 @@ export async function readDesignReview(
   const comments = screen === undefined ? review.comments : review.comments.filter(ofScreen);
   // An approval that came along stands in for what the new place had.
   const came = new Set(stands.moved.map((d) => stateKey(d.screen, d.state)));
-  const stored = review.decisions.filter((d) => d.state === undefined || !came.has(stateKey(d.screen, d.state)));
+  // One for each state: a whole screen's covers only the states its version had, which only the
+  // installation reads, so that a state added since is not taken for approved.
+  const decided = at.direction === undefined ? await stateDecisions(deps, at.project, review.decisions) : [];
+  const stored = decided.filter((d) => !came.has(stateKey(d.screen, d.state)));
   const decisions = here([...stored, ...stands.moved]);
   const sorted = here(review.sorted);
   const shown = new Set(comments.map((c) => c.id));

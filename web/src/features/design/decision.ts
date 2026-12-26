@@ -1,17 +1,15 @@
-/* A state's approval: which decision covers it, and it as one line. */
+/* A state's approval: its decision, and it as one line. */
 import type { DesignDecision } from '@beetle-design/contracts';
 import { personOf, type People } from '../../app/people.js';
 import { when } from '../home/when.js';
 import { labelOfId, type Version } from './versions.js';
 
-/** A state's own decision, else the whole screen's. */
+/** The state's decision; the installation answers one for each state it covers. */
 export const decisionFor = (
   decisions: readonly DesignDecision[] | undefined,
   screen: string,
   state: string,
-): DesignDecision | undefined =>
-  decisions?.find((d) => d.screen === screen && d.state === state) ??
-  decisions?.find((d) => d.screen === screen && d.state === undefined);
+): DesignDecision | undefined => decisions?.find((d) => d.screen === screen && d.state === state);
 
 export function approvalLine(
   decision: DesignDecision,

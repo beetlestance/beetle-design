@@ -87,9 +87,9 @@ function describe({ model, layout, row, col, width, changes }: CellProps): Descr
   const shot = layout.shotAt(row, col);
   if (!shot && model.absent?.has(row.item.id))
     return {
-      label: `${where}: not implemented`,
+      label: `${where}: no screenshot`,
       className: 'is-empty',
-      note: width < NOTE_WIDTH ? undefined : 'not implemented',
+      note: width < NOTE_WIDTH ? undefined : 'no screenshot',
       findings: 0,
       scanned: true,
     };

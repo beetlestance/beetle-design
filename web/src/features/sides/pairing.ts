@@ -13,7 +13,7 @@ export interface Unit {
   name: string;
   /** `screen/state` in the design; undefined when the design does not have it. */
   ref: string | undefined;
-  /** Undefined when it is not implemented. */
+  /** Undefined when it has no screenshot. */
   item: Case | undefined;
 }
 

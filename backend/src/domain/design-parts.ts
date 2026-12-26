@@ -5,9 +5,10 @@ import { isDataPath, type DesignStates } from '@beetle-design/contracts';
 import { statesNamed } from '@beetle-design/contracts/address';
 import { ATTR_PREFIX, isFillable, isMarkName, MARK_PREFIX, PROP_PREFIX } from '@beetle-design/contracts/attributes';
 import { rulesOf, styleLineRules } from './css-rules.js';
-import { elementsOf, type Element } from './design-html.js';
+import type { Element } from './design-html.js';
+import type { Reading } from './design-reading.js';
 import type { DesignProblem, DesignText } from './design.js';
-import { partsOf, type Files, type Parts } from './handoff-parts.js';
+import type { Files, Parts } from './handoff-parts.js';
 import { motionProblems, MOTIONS_FILE } from './motions.js';
 
 interface Source {
@@ -130,32 +131,39 @@ const isObject = (v: unknown) => typeof v === 'object' && v !== null && !Array.i
 const schemaPath = (path: string) => `properties.${path.replaceAll('.', '.properties.')}`;
 
 /** Whether the content schema or a fixture has an object there. */
-function namesObject(files: Files, { path, row }: Parts['data'][number]): boolean {
+function contentOf(files: Files) {
   const read = (name: string) => JSON.parse(files.get(name) ?? 'null') as unknown;
   const schema = read('content.schema.json');
   const fixtures = [...files.keys()].filter((p) => p.startsWith('fixtures/')).map(read);
   const found = (at: unknown, under: unknown) => isObject(member(at, 'properties')) || isObject(under);
-  if (found(member(schema, schemaPath(path)), undefined) || fixtures.some((f) => isObject(member(f, path))))
-    return true;
-  if (!row) return false;
-  const items = member(schema, `${schemaPath(row.list)}.items`);
-  const rows = fixtures.flatMap((f) => [member(f, row.list)].flat());
-  return found(member(items, schemaPath(row.path)), undefined) || rows.some((r) => isObject(member(r, row.path)));
+  return ({ path, row }: Parts['data'][number]): boolean => {
+    if (found(member(schema, schemaPath(path)), undefined) || fixtures.some((f) => isObject(member(f, path))))
+      return true;
+    if (!row) return false;
+    const items = member(schema, `${schemaPath(row.list)}.items`);
+    const rows = fixtures.flatMap((f) => [member(f, row.list)].flat());
+    return found(member(items, schemaPath(row.path)), undefined) || rows.some((r) => isObject(member(r, row.path)));
+  };
 }
 
 /** `data` that no screen's content has, followed through the components as the frame follows it. */
-function dataProblems(files: Files, say: Say) {
+function* dataProblems(files: Files, reading: Reading, say: Say): Generator<void, void> {
   const screens = [...files.keys()].flatMap((path) => /^screens\/(.+)\.html$/.exec(path)?.[1] ?? []);
   const seen = new Set<string>();
-  for (const use of screens.flatMap((screen) => partsOf(files, screen).data)) {
-    const key = `${use.file} ${use.line} ${use.path}`;
-    if (seen.has(key) || namesObject(files, use)) continue;
-    seen.add(key);
-    say(
-      use.file,
-      use.line,
-      `has data="…" reading "${use.path}": neither content.schema.json nor a fixture has an object there`,
-    );
+  // Read once, and only when some screen uses `data`.
+  let namesObject: ReturnType<typeof contentOf> | undefined;
+  for (const screen of screens) {
+    for (const use of reading.parts(screen).data) {
+      const key = `${use.file} ${use.line} ${use.path}`;
+      if (seen.has(key) || (namesObject ??= contentOf(files))(use)) continue;
+      seen.add(key);
+      say(
+        use.file,
+        use.line,
+        `has data="…" reading "${use.path}": neither content.schema.json nor a fixture has an object there`,
+      );
+    }
+    yield;
   }
 }
 
@@ -164,18 +172,25 @@ const undrawn = new Set(['bd-use', 'bd-slot', 'template']);
 
 /** A state condition names states of its screen; in a component, of a screen that places it (of any
     screen when none does). */
-function stateProblems(files: Files, sources: readonly Source[], say: Say) {
+function* stateProblems(
+  { files, reading }: { files: Files; reading: Reading },
+  sources: readonly Source[],
+  say: Say,
+): Generator<void, void> {
   const { screens } = JSON.parse(files.get('states.json') ?? '{}') as DesignStates;
   const placed = Object.keys(screens).map((id) => ({
     path: `screens/${id}.html`,
-    components: partsOf(files, id).components,
+    components: reading.parts(id).components,
     states: (screens[id]?.states ?? []).map((s) => s.id),
   }));
   const statesFor = (path: string) => {
     const own = placed.filter((s) => s.path === path || s.components.has(path));
     return new Set((own.length || !path.startsWith('components/') ? own : placed).flatMap((s) => s.states));
   };
-  for (const { path, elements } of sources) for (const el of elements) conditionProblems(path, el, statesFor, say);
+  for (const { path, elements } of sources) {
+    for (const el of elements) conditionProblems(path, el, statesFor, say);
+    yield;
+  }
 }
 
 /** The states a `data-when` or a mark names; says what is wrong with the mark itself. */
@@ -225,14 +240,25 @@ function attributeProblems(path: string, el: Element, say: Say) {
   }
 }
 
-export function partProblems(texts: readonly DesignText[], problems: DesignProblem[]): void {
+export function* partProblems(
+  texts: readonly DesignText[],
+  problems: DesignProblem[],
+  reading: Reading,
+): Generator<void, void> {
   const say: Say = (path, line, message) => {
     if (problems.length < 50) problems.push({ path, line, message });
   };
-  const sources = texts.filter((f) => f.path.endsWith('.html')).map((f) => ({ ...f, elements: elementsOf(f.text) }));
+  const sources: Source[] = [];
+  for (const file of texts.filter((f) => f.path.endsWith('.html'))) {
+    sources.push({ ...file, elements: reading.parse(file.text) });
+    yield;
+  }
   const slots = new Map<string, Set<string>>();
   for (const source of sources)
-    if (source.path.startsWith('components/')) slots.set(source.path, componentProblems(source, say));
+    if (source.path.startsWith('components/')) {
+      slots.set(source.path, componentProblems(source, say));
+      yield;
+    }
   for (const source of sources) {
     for (const el of source.elements) {
       if (el.tag === 'bd-use') useProblems(source, el, slots, say);
@@ -240,9 +266,10 @@ export function partProblems(texts: readonly DesignText[], problems: DesignProbl
       if (isPlace(el) && source.path.startsWith('screens/'))
         say(source.path, el.line, 'has <bd-slot> outside a <bd-use>; a screen has no slot to offer');
     }
+    yield;
   }
   const files = new Map(texts.map((f) => [f.path, f.text]));
-  dataProblems(files, say);
-  stateProblems(files, sources, say);
-  motionProblems(files, say);
+  yield* dataProblems(files, reading, say);
+  yield* stateProblems({ files, reading }, sources, say);
+  yield* motionProblems(files, say, reading.parse);
 }

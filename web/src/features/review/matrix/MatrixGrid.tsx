@@ -94,7 +94,7 @@ function rowMarks(model: ReviewModel, row: CaseRow, marksOf: Marks, changes: Cha
     return [...changed, ['dim', said] as [string, string]];
   }
   const marks: [string, string][] = [
-    ...(model.absent?.has(row.item.id) ? [['dim', 'not implemented'] as [string, string]] : []),
+    ...(model.absent?.has(row.item.id) ? [['dim', 'no screenshot'] as [string, string]] : []),
     ...changed,
     ...problemMarks(model.problemsOf(row.item.id)),
     ...marksOf(row.item.id),

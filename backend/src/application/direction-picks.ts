@@ -2,12 +2,12 @@
    the step would also change, or why it cannot be taken, and writes nothing. */
 import type { DesignPicksRequest, DesignPicksResponse } from '@beetle-design/contracts';
 import { brokenByMerge, mergeConflicts } from '../domain/direction.js';
-import { designProblems } from '../domain/design.js';
 import { alsoChanged, clashes, takenFrom, withTaken, type Picked, type Taken } from '../domain/picks.js';
 import { fail, type Outcome } from '../domain/upload.js';
 import { ensureStored, storeFiles, withoutFiles } from './design.js';
 import { noDirection, openDirection, readFiles, type VersionFiles } from './direction-files.js';
 import { differsOf, headMoved, invalid, type DirectionDeps } from './directions.js';
+import { checkDesign } from './check-design.js';
 
 type Shas = Map<string, string>;
 
@@ -102,7 +102,7 @@ async function merge(deps: DirectionDeps, project: string, request: DesignPicksR
   if (conflict) return conflict;
   const merged = withTaken(theirs, taken);
   const files = [...merged].map(([path, text]) => ({ path, text }));
-  const checks = designProblems(files);
+  const checks = await checkDesign(files);
   const problems = checks.length ? checks : brokenByMerge(merged, theirs, ...read.value.map((r) => r.files));
   if (problems.length) return invalid(problems);
   // The design's head or a direction's names every one of them, so none is stored again.

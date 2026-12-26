@@ -280,7 +280,7 @@ stacks) and upright tablet (below 1000 px: the bottom bar wraps). The limits are
 - **Checks** (`?view=checks`; `features/checks`, `review/lists`): one list of problems
   ([below](#the-checks-list)). Scan findings (critical and serious are errors, moderate and minor
   warnings) and missing screenshots (broken). Under the list, folded: not scanned, changed in run,
-  not captured, known issues, not in the case list, no board, not implemented and not in the design.
+  not captured, known issues, not in the case list, no board, no screenshot and not in the design.
   `view=findings` and `view=coverage`, and `/design/findings` and `/design/coverage`, lead here; a
   `finding=` or `cell=` link opens its problem or screen.
 
@@ -311,7 +311,7 @@ side, the other is off and says why. The design is `/projects/{p}/design…`, th
   design's `screen/state`; `wanted=<skin>,<viewport>` (the design's ids) names a combination that
   has no screenshot.
 - The side panel, Matrix and Checks follow the design's screens on both sides and name what one
-  lacks: "not implemented", "not captured", "not in the design". Checks of the implementation
+  lacks: "no screenshot", "not captured", "not in the design". Checks of the implementation
   lists them. Review's frame says it and links to the other side.
 - `SidesProvider` reads `GET /sides`, then the design's version and the revision, and pairs them in
   the browser (`pairing.ts`); a project with one side asks only `/sides`. The implementation is held
@@ -327,7 +327,7 @@ side, the other is off and says why. The design is `/projects/{p}/design…`, th
   approved since. The swipe divider drags, jumps to a press and moves with the arrow keys. There is no
   pixel verdict.
 - The state menu in the design's caption goes to another state on both sides, at the same skin and
-  viewport, and writes nothing; one with no screenshot says "not implemented". There, and for a
+  viewport, and writes nothing; one with no screenshot says "no screenshot". There, and for a
   skin and viewport that were not captured, the design stays drawn with its menu, and the
   screenshot's place says which it is, in every mode beside it.
   Previous, position and next (`j`/`k`, arrows) are Review's, through every state, and keep

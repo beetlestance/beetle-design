@@ -12,6 +12,14 @@ body {
   font: var(--weight-regular) var(--font-size-14)/1.5 var(--sans);
   -webkit-font-smoothing: antialiased;
 }
+/* No control or heading keeps the browser's own font or bold; a class still says otherwise. */
+:where(button, input, select, textarea, optgroup) {
+  font-family: inherit;
+  font-size: inherit;
+}
+:where(h1, h2, h3, h4, h5, h6, strong, b, th) {
+  font-weight: var(--weight-strong);
+}
 a {
   color: inherit;
 }

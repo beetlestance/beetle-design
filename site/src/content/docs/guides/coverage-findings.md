@@ -34,7 +34,7 @@ scanned**: it is never counted as clean, and its screen is not folded away.
 What is not a problem is folded below the list: screenshots not scanned, screenshots whose
 comparison failed in the run, cases marked `test.fixme` (not captured), known issues, screenshots
 that are not in the case list, listed cases with no design board and, in a project with a design,
-states that are not implemented and screenshots of states the design does not have. A fold with
+states that have no screenshot and screenshots of states the design does not have. A fold with
 nothing in it is not shown.
 
 A screenshot's findings are also in Review, under **Findings** in the right panel (`h`).
