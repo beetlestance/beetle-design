@@ -132,6 +132,8 @@ function foundOf(names: string[] | undefined, same: ReadonlyMap<string, boolean>
   return names.every((name) => same.get(name) === true) ? 'same' : 'unknown';
 }
 
+type Carried = NonNullable<ReturnType<typeof carried>>;
+
 /** The approval a claim gives its new place; undefined when it gives none. `from` are the places
     found to be drawn the same: what a withdrawal takes with it. */
 function carried({ to, could }: Claim, same: ReadonlyMap<string, boolean>) {
@@ -165,9 +167,46 @@ export interface Approvals extends Lapsed {
   decisions: StateDecision[];
   /** Those that came along. */
   moved: StateDecision[];
+  /** Of `lapsed`, the states nothing approved that may yet prove to be ones that moved. They are not
+      to be approved "again". */
+  unasked: Set<string>;
   /** The states only components or pages changed; those with nothing left to approve are not in
       `lapsed`. */
   partChanges: PartChange[];
+}
+
+/** Whether a place keeps what it has: its own approval while it holds, and when it is the later
+    one; one that came along, unless the next is found to hold. */
+function keeps(own: StateDecision | undefined, next: Carried, { came, lapsed }: { came: boolean; lapsed: boolean }) {
+  if (came) return next.verdict !== 'holds';
+  return own !== undefined && (!lapsed || own.decidedAt >= next.decision.decidedAt);
+}
+
+/** Gives each new place the approval its claim carries, in all that is passed. */
+function comeAlong(
+  claims: readonly Claim[],
+  same: ReadonlyMap<string, boolean>,
+  { at, lapsed, pending }: Lapsed & { at: Map<string, StateDecision> },
+) {
+  const moved = new Map<string, StateDecision>();
+  const covered = new Set(at.keys());
+  const unasked = new Set<string>();
+  for (const claim of claims) {
+    const found = carried(claim, same);
+    if (!found) continue;
+    const key = stateKey(claim.to.screen, claim.to.state);
+    if (keeps(at.get(key), found, { came: moved.has(key), lapsed: lapsed.has(key) })) continue;
+    moved.set(key, found.decision);
+    at.set(key, found.decision);
+    lapsed.delete(key);
+    pending.delete(key);
+    unasked.delete(key);
+    if (found.verdict !== 'pending') continue;
+    lapsed.add(key);
+    pending.add(key);
+    if (!covered.has(key)) unasked.add(key);
+  }
+  return { moved, unasked };
 }
 
 /** The approvals as they are at a version. */
@@ -186,26 +225,10 @@ export async function approvalsAt(
     claims.flatMap((c) => c.could.flatMap((x) => x.names ?? [])),
   );
   const at = new Map(stored.decisions.map((d) => [stateKey(d.screen, d.state), d]));
-  const moved = new Map<string, StateDecision>();
-  for (const claim of claims) {
-    const found = carried(claim, same);
-    if (!found) continue;
-    const key = stateKey(claim.to.screen, claim.to.state);
-    const own = at.get(key);
-    // The place's own approval stands while it holds, and when it is the later one.
-    if (own && !moved.has(key) && (!lapsed.has(key) || own.decidedAt >= found.decision.decidedAt)) continue;
-    if (moved.has(key) && found.verdict !== 'holds') continue;
-    moved.set(key, found.decision);
-    at.set(key, found.decision);
-    lapsed.delete(key);
-    pending.delete(key);
-    if (found.verdict === 'pending') {
-      lapsed.add(key);
-      pending.add(key);
-    }
-  }
+  const { moved, unasked } = comeAlong(claims, same, { at, lapsed, pending });
   const changes = await settle(deps, project, shown, { decisions: at, lapsed, pending, approvals: stored.parts });
-  return { decisions: [...at.values()], moved: [...moved.values()], lapsed, pending, partChanges: changes };
+  const answered = { decisions: [...at.values()], moved: [...moved.values()], partChanges: changes };
+  return { ...answered, lapsed, pending, unasked };
 }
 
 /** Keeps the approval of each state that only approved components and pages changed. */

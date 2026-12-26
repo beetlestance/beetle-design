@@ -3,6 +3,16 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
+## Unreleased
+
+- Checks warn where screens are not made of their design's components: controls written by hand, list and table rows
+  written out one by one, and the same block in three places or more. Each names where it is, and the component to use
+  if there is one. They are warnings and stop no approval.
+- A `data-piece` component that uses a component or holds a control is checked too; only pictures are passed over.
+- A state added after its screen was approved is no longer listed to be approved again. It is undecided, unless it is
+  found drawn the same as an approved state that moved there.
+- **See the design**, where the implementation has no screenshot, is readable in the light theme; it was white on white.
+
 ## 0.60.0
 
 - Checks and Findings say what in a design still moves for a reader who asks for less motion: a motion, a transition
