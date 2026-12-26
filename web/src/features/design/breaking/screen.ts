@@ -1,9 +1,10 @@
 /* One screen's content: its Demo fixture, the fields it shows, the state that shows each and where
    on the page each is. */
-import { contentFields, type ContentField } from '@beetle-design/contracts';
+import type { ContentField } from '@beetle-design/contracts';
 import { anchorFor } from '../../../../frame/address.js';
 import { anchorKey, type Anchor } from '../../../../frame/protocol.js';
 import { drawnScreen } from '../drawn.js';
+import { fieldsOf } from '../fields.js';
 import type { Design, ScreenDef, StateDef } from '../model.js';
 import { boundOn } from './bound.js';
 import type { Content } from './fixture.js';
@@ -24,10 +25,12 @@ export interface ScreenContent extends Content {
 export const profileOf = (screen: ScreenDef) =>
   screen.profiles.includes('ideal') ? 'ideal' : (screen.profiles[0] ?? 'ideal');
 
+const NO_CONTENT: Content['fixture'] = {};
+
 /** `profile` is the one whose fixture is the Demo content. */
 export function screenContent(design: Design, screen: ScreenDef, profile: string): ScreenContent {
-  const fixture = design.fixtures[profile] ?? {};
-  const all = new Map<string, ContentField>(contentFields(design.schema, fixture).map((f) => [f.name, f]));
+  const fixture = design.fixtures[profile] ?? NO_CONTENT;
+  const all = new Map<string, ContentField>(fieldsOf(design.schema, fixture).map((f) => [f.name, f]));
   const states = new Map<string, StateDef>();
   const at = new Map<string, Anchor[][]>();
   for (const bound of boundOn(design, screen)) {

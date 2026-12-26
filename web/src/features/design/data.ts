@@ -1,5 +1,5 @@
 /* A design's answers. The head is polled every 2 s while the tab is visible; a version's files
-   never change, so they are kept by version id and asked for once. */
+   never change, so they are kept by version id and asked for once while anything shows them. */
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { checkDesignFilesResponse, checkDesignResponse, type DesignResponse } from '@beetle-design/contracts';
 import { getJson } from '../../app/api.js';
@@ -18,6 +18,10 @@ export function useDesign(project: string, live: boolean | 'off' = true) {
   });
 }
 
+/** A version nothing shows or compares is let go after this long: its files and all read from them
+    are large. */
+const FILES_KEPT_MS = 5 * 60_000;
+
 /** A version's files, parsed: they never change. */
 export const filesQuery = (project: string, version: string | undefined) => ({
   queryKey: ['design-files', project, version],
@@ -29,7 +33,7 @@ export const filesQuery = (project: string, version: string | undefined) => ({
   },
   enabled: version !== undefined,
   staleTime: Infinity,
-  gcTime: Infinity,
+  gcTime: FILES_KEPT_MS,
 });
 
 export function useDesignFiles(project: string, version: string | undefined) {

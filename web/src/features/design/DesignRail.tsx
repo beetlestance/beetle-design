@@ -8,6 +8,7 @@ import { countWaiting, ScreenTree, type TreeScreen, type TreeState } from '../..
 import type { Steps } from '../../components/StateSteps.js';
 import { useDirections } from '../directions/data.js';
 import { useChangedHere } from './changed/context.js';
+import type { Verdict } from './changed/useChanged.js';
 import { changing, variantsSaid } from '../directions/model.js';
 import { useSides } from '../sides/context.js';
 import type { Group } from '../sides/pairing.js';
@@ -53,6 +54,10 @@ export function Selects({ workspace }: Pick<RailProps, 'workspace'>) {
   );
 }
 
+/** One that could not be compared is not said to have changed. */
+const whyLapsed = (verdict: Verdict | undefined) =>
+  verdict === 'unread' ? 'not compared since approved' : 'changed since approved';
+
 /** The rows of the tree: the design's screens, then those only the implementation has. */
 function useRows(props: RailProps, standings: ReturnType<typeof standingsOf>, unheld: string[]) {
   const { workspace, screen, current, onPick } = props;
@@ -91,7 +96,6 @@ function useRows(props: RailProps, standings: ReturnType<typeof standingsOf>, un
       note: failed ? 'fails' : since?.unread.has(`${at.id}/${s.id}`) ? 'not compared' : undefined,
       unread: since?.unread.has(`${at.id}/${s.id}`),
       changed,
-      again: lapsed.has(at.id) && changed,
       onPick: () => {
         if (at.id !== screen || !onPick) return go(at.id, { state: s.id });
         onPick(s);
@@ -109,6 +113,7 @@ function useRows(props: RailProps, standings: ReturnType<typeof standingsOf>, un
       mark: whole.status,
       count: whole.open,
       needs: needsYou(whole) || lapsed.has(at.id),
+      why: lapsed.has(at.id) ? whyLapsed(approvals.get(at.id)) : undefined,
       changed: since?.screens.has(at.id),
       onPick: () => go(at.id, {}),
       states: [...at.states.map((s) => state(at, s)), ...extra(sides.pairing?.groups.find((g) => g.id === at.id))],

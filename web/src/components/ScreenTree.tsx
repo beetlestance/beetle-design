@@ -31,8 +31,6 @@ export interface TreeState {
   changed?: boolean | undefined;
   /** Could not be compared with the version before: listed under Changed, not counted. */
   unread?: boolean | undefined;
-  /** Its approval did not carry to this version: shown under Needs you. */
-  again?: boolean | undefined;
   onPick: () => void;
 }
 
@@ -49,6 +47,10 @@ export interface TreeScreen {
   picked?: boolean | undefined;
   /** Waits for the reader: shown under Needs you. */
   needs?: boolean | undefined;
+  /** Why it waits, said under Needs you where none of its states does. */
+  why?: string | undefined;
+  /** Its note has a line of its own, and is said while the screen is open too. */
+  below?: boolean | undefined;
   /** Looks different than in the version before: shown under Changed. */
   changed?: boolean | undefined;
   onPick: () => void;
@@ -65,7 +67,7 @@ export interface Since {
   unread?: boolean;
 }
 
-const waits = ({ mark, again }: TreeState) => mark === 'changes' || mark === 'fixed' || again === true;
+const waits = ({ mark }: TreeState) => mark === 'changes' || mark === 'fixed';
 
 /** Some screens, each with only the states that belong, open where it has any. */
 const only = (screens: TreeScreen[], belongs: (state: TreeState) => boolean | undefined): TreeScreen[] =>
@@ -74,11 +76,12 @@ const only = (screens: TreeScreen[], belongs: (state: TreeState) => boolean | un
     return { ...s, open: states.length > 0 || s.open, states };
   });
 
+/** The states that wait; a screen that waits with none of them is one row, which says why. */
 const waitingOnly = (screens: TreeScreen[]) =>
   only(
     screens.filter((s) => s.needs),
     waits,
-  );
+  ).map((s) => (s.states.length === 0 && s.why ? { ...s, note: s.why, below: true } : s));
 
 const changedOnly = (screens: TreeScreen[]) =>
   only(
@@ -133,12 +136,27 @@ function State({ state }: { state: TreeState }) {
   );
 }
 
+/** What a screen's row says after its name: its states say it once they show. */
+function ScreenSaid({ screen: { open, below, note, mark, count } }: { screen: TreeScreen }) {
+  return (
+    <>
+      {note && (!open || below) && <span className="dz-fails">{note}</span>}
+      {!open && (
+        <>
+          <Mark mark={mark} />
+          <Count n={count} />
+        </>
+      )}
+    </>
+  );
+}
+
 function Screen({ screen }: { screen: TreeScreen }) {
   return (
     <li>
       <button
         type="button"
-        className="st-screen st-row"
+        className={screen.below ? 'st-screen st-row is-noted' : 'st-screen st-row'}
         aria-expanded={screen.open}
         aria-current={screen.open && screen.states.length === 0}
         onClick={screen.onPick}
@@ -154,13 +172,7 @@ function Screen({ screen }: { screen: TreeScreen }) {
             <span className="sr-only">, picked</span>
           </span>
         )}
-        {!screen.open && (
-          <>
-            {screen.note && <span className="dz-fails">{screen.note}</span>}
-            <Mark mark={screen.mark} />
-            <Count n={screen.count} />
-          </>
-        )}
+        <ScreenSaid screen={screen} />
       </button>
       {screen.open && screen.states.length > 0 && (
         <ul>

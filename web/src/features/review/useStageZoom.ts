@@ -35,9 +35,17 @@ function away(box: HTMLElement, at: Point): number {
   return Math.hypot(Math.max(r.left - at.x, 0, at.x - r.right), Math.max(r.top - at.y, 0, at.y - r.bottom));
 }
 
-/** The board under the pointer, or the nearest one. */
-function under(boxes: HTMLElement[], at: Point): HTMLElement | undefined {
-  return boxes.map((box) => ({ box, d: away(box, at) })).sort((a, b) => a.d - b.d)[0]?.box;
+/** The board under the pointer, else the nearest. One that is hit is not looked for among the
+    others: a Matrix has a thousand, and this runs for each step of a wheel. */
+function under(boxes: HTMLElement[], at: Point, selector: string): HTMLElement | undefined {
+  const hit = document.elementFromPoint(at.x, at.y)?.closest<HTMLElement>(selector);
+  if (hit && boxes.includes(hit)) return hit;
+  let [nearest, least]: [HTMLElement | undefined, number] = [undefined, Infinity];
+  for (const box of boxes) {
+    const d = away(box, at);
+    if (d < least) [nearest, least] = [box, d];
+  }
+  return nearest;
 }
 
 /** The scale the first picture on the stage is drawn at, followed as it or the stage changes. */
@@ -99,7 +107,7 @@ export function useStageZoom(caseId: string | undefined, enabled: boolean, board
   /** Zooms to `to(factor now)`, keeping the image point under `at` where it is. */
   const zoomAt = (at: Point, to: (k: number) => number) => {
     const boxes = boxesNow();
-    const target = under(boxes, at);
+    const target = under(boxes, at, boards.boxes);
     if (!target) return;
     const now = liveK() ?? scaleOf(target);
     pending.current = { index: boxes.indexOf(target), anchor: anchorOf(at.x, at.y, target.getBoundingClientRect()) };
@@ -127,7 +135,7 @@ export function useStageZoom(caseId: string | undefined, enabled: boolean, board
       if (onStage(target)) zoomAt(at, (k) => wheelZoom(k, delta));
     },
     onGestureStart: (at, target) => {
-      const box = onStage(target) ? under(boxesNow(), at) : undefined;
+      const box = onStage(target) ? under(boxesNow(), at, boards.boxes) : undefined;
       if (!box) gesture.current = null;
       else gesture.current = { at, base: liveK() ?? scaleOf(box) };
     },

@@ -216,6 +216,16 @@ export function useBreakResults(design: Design): ReadonlyMap<string, ScreenResul
   }, [design, changed, kept]);
 }
 
+/** One screen's result, so that showing a screen does not work out the content of all the others. */
+export function useBreakResult(design: Design, screen: ScreenDef): ScreenResult {
+  const changed = useSyncExternalStore(subscribe, () => changes);
+  const kept = useKeptChanges();
+  return useMemo(() => {
+    if (design.project !== undefined) askFor(design.project, [nameOf(stampFor(design, screen))]);
+    return resultOf(design, screen);
+  }, [design, screen, changed, kept]);
+}
+
 /** What the page of a finding shows at a place: the Demo content with the values that do it. */
 export function pageOf(design: Design, screen: ScreenDef, finding: Finding, place?: string): FindingPage {
   const uses = finding.at[place ?? '']?.uses ?? finding.uses;

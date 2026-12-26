@@ -318,11 +318,15 @@ it is among the last cards that were (a ninth of the Matrix's cell limit). It op
 a design (agents do, through the [API](designs.md#editing-api-agents)); they comment and decide in
 Review. The link carries `version`, `profile`, `content`, `skin`, `vp`, `at` and each view's choices.
 
+A version's files are kept by its id and never asked for again while something shows or compares
+them, and let go five minutes after nothing does (`data.ts`).
+
 - **Matrix** (entry): a section per screen with its state rows, skins × viewports (Desktop,
   Tablet, Phone) across for one content profile. At Fit the columns share the width in their
   viewports' shapes, and below 1240 px each skin takes a line; **Crop** or **Whole** says how a page
   stands in its cell, and the magnifier (`z`, ⌥) shows one cell's page at its own size. Zoomed, each
-  cell has its viewport's shape and the grid scrolls. A cell is drawn when it is on screen or within 240 px above or below, and stays
+  cell has its viewport's shape and the grid scrolls. A zoom is around the cell under the pointer.
+  A cell is drawn when it is on screen or within 240 px above or below, and stays
   drawn after it leaves: up to 40 cells away from the screen, or 30 on a
   touch-only device (`pointer: coarse`), chosen when the Matrix opens; those gone longest are let go
   first (`kept.ts`; each is a page in memory). A tab hidden for 5 minutes lets go of all of them (on
@@ -337,8 +341,9 @@ Review. The link carries `version`, `profile`, `content`, `skin`, `vp`, `at` and
   are the screens and states alone.
 - **Review** (`/design/screens/{screen}?state=&run=1`): at the left (`s`; `components/ScreenTree`)
   the theme and content rows ([below](#content-and-conditions)), chips **All**, **Changed**
-  ([below](#changed-since-the-version-before)) and **Needs you** (only the states with changes requested, a fix to
-  check or an approval that did not carry, under each such screen), and
+  ([below](#changed-since-the-version-before)) and **Needs you** (only the states with changes requested or a fix to
+  check, under each such screen; a screen whose approval did not carry and has no such state is one
+  row, which says "changed since approved"), and
   every screen with its states, status marks and open comment counts. Previous, place and next, at
   the foot of that panel, go through every state of every screen. Every state of an approved screen is marked approved, with its open
   comment count; one that does not load is not decided. The dock has the panel, sizes, zoom, surround, Focus (`f`) and Pin
@@ -406,7 +411,9 @@ Review. The link carries `version`, `profile`, `content`, `skin`, `vp`, `at` and
   add Break UI's findings to the checks'.
 - **Checks** (`/design/checks`): [the same list as the screenshots'](#the-checks-list). Each claimed
   combination is loaded once per version, one after another in one hidden frame (a new one after a
-  failure), in this browser, then checked. A check's errors are errors, its warnings and notices
+  failure), in this browser, then checked. The pass publishes its answers together, at most four
+  times a second, and a failure or the last answer at once (`useCoverage.tsx`); whether a
+  combination loads is [kept](#kept-results), so a later visit draws nothing. A check's errors are errors, its warnings and notices
   warnings; a page that does not load is broken, with the reason; Break UI's **Broken** is broken,
   **Ugly** and **Fragile** warnings. What was not checked says so above the list, with **Check again**.
   Under the list, folded: sorted Break UI answers and not in the design.
@@ -537,12 +544,13 @@ inside a `select`, any other kind of field, a key that is gone. It also does so 
 longer as it was drawn (clicked, typed in, focused or scrolled) or anything on it animates.
 
 The runtime writes token custom properties, expands `<bd-use>` and fills `<bd-slot>` (`expand.ts`,
-marking each element with its component file and the `data` it reads under), attaches each
+marking each element with its component file and the `data` it reads under; a component's source is
+parsed once, for every use of it and every drawing, `parsed.ts`, which the viewer's own readers share), attaches each
 component's own style scoped to it (`scoped.ts`, [components](designs.md#components)), binds content keys (a list draws at most 1000 rows, `ROWS_MAX`; a longer one does not load), opens the state's element and answers `ready`, `result`,
 `opened`, `rects`, `elements`, `picked` (a press, when the viewer asks for pins), Inspect's `pointed`,
 `escaped`, `parts` and `detailed` (`parts-protocol.ts` and `inspect.ts`: a load with `inspect` makes a
 press do nothing but tell), `wheel` and
-`gesture` (a pinch, [above](#zoom)) and `moved`
+`gesture` (a pinch, [above](#zoom)), `acted` (a press, scroll or key in it) and `moved`
 (scrolled or resized, so rects are asked again); `reveal` scrolls to an element. It removes `script`, `iframe`,
 `meta`, `link`, `base` and similar from a design and follows no link. `measure` answers `measured`: up to
 2000 drawn elements with their boxes and styles, which Compare matches by file (a component's too), `data-id` and copy
@@ -566,7 +574,7 @@ frame, closed 10 s after nothing is left to check (`CheckRunner.tsx`) draws a co
 [address](designs.md#addresses) for a component's element), message, measurement. Within one look the checks share
 what they measure (boxes, computed styles, which elements show, lines of text; `checks/measures.ts`),
 and nothing is kept for the next look. Two frames draw at once
-(one on a small machine, `workers.ts`), each its share of the combinations.
+(one on a small machine, `workers.ts`, or where there is one combination, as in Review), each its share of the combinations.
 Before it measures, a look waits up to 3 s for the fonts the page uses. Results are
 [kept](#kept-results) on the installation. Findings never hold back
 a decision. The browser and system are named beside the results (`app/browser.ts`, from the User-Agent; the parser
@@ -639,6 +647,10 @@ them. An old `?try=` link opens the screen as designed.
 - Results are [kept](#kept-results); what a person says of a break is stored
   person answers.
 
+Review works out the content of the screen it shows only; Checks, which says how many screens have
+content to try, that of them all. The fields of a schema and a fixture are worked out once
+(`features/design/fields.ts`).
+
 #### The run
 
 `run.ts`, one screen in one hidden check frame (`bench.ts`), in the first skin, two screens at once
@@ -676,13 +688,15 @@ leaving the design ends it.
 
 #### Kept results
 
-Break UI keeps each screen's result and Checks each combination's on the installation
+Break UI keeps each screen's result and Checks each combination's, and whether it loads
+(`c|stamp|state|load`, a check's result with no findings), on the installation
 (`results.ts`; [designs](designs.md#kept-results)), so a version is checked once for everybody who
 sees the project. The name is a stamp (`stamp.ts`): the screen's page and components, states, the
 fixture values it binds and their schema, the tokens, the CSS rules that can apply to it
 (`styles.ts`: a rule that names a class or id its markup lacks cannot), viewports, skins, the check
 page's build (`FRAMES.check`, named by what it holds) and `RUN`. So a later version has the results of
-every screen that is the same. Failed looks are not kept.
+every screen that is the same. Failed looks are not kept, nor is a frame that did not answer or
+failed by itself.
 
 A release that changes the check page or the runtime in it therefore finds everything again; any
 other release, and a browser's update, does not: each result says which browser found it, and the
@@ -715,9 +729,14 @@ state is listed under Changed as "not compared", the count does not include it (
 reads "?"), and an approval waiting on it says it could not be compared. After three states in a row
 the rest are not tried. Nothing is kept of them, so a reload tries again.
 
+The screen on view is drawn first, then screens approved earlier, then the rest. Progress is
+published at most once a second, and the end at once.
+
 The answers are [kept](#kept-results) under both versions' stamps, so a pair is drawn once by one
-browser; a later visit, or another reader, draws nothing. It runs in idle time while the tab is
-visible, after the version's states have loaded. Until it is done the chip reads "…" in place of a
+browser; a later visit, or another reader, draws nothing. It runs in idle time, after the version's
+states have loaded. Neither it nor the pass that loads every state starts a drawing within 400 ms of
+a press, wheel, scroll or key in the app or in a live page (which says so with `acted`), or while
+the tab is hidden (`features/design/quiet.ts`). Until it is done the chip reads "…" in place of a
 number. About 1,100 drawings (275 states, 2 themes, 2 sizes, every screen a candidate) took about
 100 s in Chrome on a 14-core Mac at load average 8. The same is done against the versions that screens
 were approved at, for [approvals that carry](designs.md#approvals-that-carry). A variant of a design
