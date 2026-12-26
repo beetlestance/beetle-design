@@ -15,10 +15,6 @@
 .logo { width: 24px; height: 24px; border-radius: var(--radius-sm); background: var(--color-accent); }
 .nav-link { padding: var(--space-2) var(--space-3); border-radius: var(--radius-sm); color: var(--color-mute); text-transform: uppercase; letter-spacing: .04em; }
 .nav[data-prop-active="inbox"] [data-nav="inbox"], .nav[data-prop-active="settings"] [data-nav="settings"] { background: var(--color-chip); color: var(--color-ink); }
-.menu { display: none; position: absolute; right: var(--space-5); top: 72px; min-width: 180px; padding: var(--space-2); z-index: 2; }
-.menu[data-open] { display: flex; flex-direction: column; }
-.menu a { padding: var(--space-2) var(--space-3); border-radius: var(--radius-sm); }
-.menu a:hover { background: var(--color-chip); }
 .main { position: relative; }
 @media (max-width: 899px) {
   .app { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }

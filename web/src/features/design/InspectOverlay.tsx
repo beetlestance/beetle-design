@@ -32,8 +32,8 @@ const styleOf = (r: Rect, scale: number) => ({
   height: r.h * scale,
 });
 
-function tagOf(design: Design, part: PartRef, rect: Rect, profile: string) {
-  const name = partName(design, part, profile) ?? onPart(undefined, part.id).slice(3);
+function tagOf({ design, profile, screen }: Pick<Props, 'design' | 'profile' | 'screen'>, part: PartRef, rect: Rect) {
+  const name = partName(design, part, profile, screen) ?? onPart(undefined, part.id).slice(3);
   return `${name} · ${Math.round(rect.w)} × ${Math.round(rect.h)}`;
 }
 
@@ -48,6 +48,7 @@ function Gaps({ from, to, scale }: { from: Rect; to: Rect; scale: number }) {
 interface Props {
   design: Design;
   profile: string;
+  screen: string;
   inspect: Inspecting;
   rects: Record<string, Rect[]>;
   scale: number;
@@ -59,6 +60,7 @@ interface Props {
 function Tag({
   design,
   profile,
+  screen,
   part,
   rect,
   scale,
@@ -68,7 +70,7 @@ function Tag({
   const end = rect.x + rect.w / 2 > width / 2 ? ' is-end' : '';
   return (
     <span className="ins-hl is-tag" style={styleOf(rect, scale)}>
-      <span className={`ins-tag${below}${end}`}>{tagOf(design, part, rect, profile)}</span>
+      <span className={`ins-tag${below}${end}`}>{tagOf({ design, profile, screen }, part, rect)}</span>
     </span>
   );
 }

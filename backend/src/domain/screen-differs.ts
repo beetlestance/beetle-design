@@ -31,13 +31,13 @@ function sourcesOf(files: Files, screen: string, components: Iterable<string>): 
 }
 
 /** What the runtime sets on a page that no file says (web/frame/render.ts). */
-const RUNTIME = ['data-skin', 'data-bd-file', 'data-open', 'data-id', 'hidden'];
+const RUNTIME = ['data-skin', 'data-bd-file', 'data-bd-data', 'data-open', 'data-id', 'hidden'];
 
 /** The attributes an element gives the page, and those the runtime makes of them. */
 function attributesOf(el: Element): string[] {
   return [...el.attrs.keys()].flatMap((key) => {
     if (key.startsWith('data-bind-')) return [key, `data-${key.slice('data-bind-'.length)}`];
-    return el.tag === 'bd-use' && key !== 'name' ? [key, `data-prop-${key}`] : [key];
+    return el.tag === 'bd-use' && key !== 'name' && key !== 'data' ? [key, `data-prop-${key}`] : [key];
   });
 }
 
@@ -161,10 +161,13 @@ function stylesDiffer(start: Files, now: Files, sources: string[], elements: Ele
 export function screenDiffers(start: Files, now: Files, screen: string): boolean {
   if (start.get('design.json') !== now.get('design.json')) return true;
   if (!same(stateEntry(start, screen), stateEntry(now, screen))) return true;
-  const components = new Set([...partsOf(start, screen).components, ...partsOf(now, screen).components]);
+  const [was, is] = [partsOf(start, screen), partsOf(now, screen)];
+  const components = new Set([...was.components, ...is.components]);
   const own = [`screens/${screen}.html`, ...components];
   if (own.some((path) => start.get(path) !== now.get(path))) return true;
   const sources = sourcesOf(now, screen, components);
   const elements = sources.flatMap((text) => elementsOf(text));
-  return contentDiffers(start, now, keysOf(elements)) || stylesDiffer(start, now, sources, elements);
+  // A key read through `data` is inside the object it names, which is compared whole.
+  const keys = new Set([...keysOf(elements), ...[...was.data, ...is.data].map((d) => d.path)]);
+  return contentDiffers(start, now, keys) || stylesDiffer(start, now, sources, elements);
 }

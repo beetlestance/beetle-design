@@ -1,0 +1,142 @@
+/* What a version's files must hold for components: a component's own `<style>`, its slots and what
+   fills them, and `data` on a `<bd-use>`. Only markup that uses these is judged, so a design without
+   them is as it was. The files have passed the other checks. Pure. */
+import { isDataPath } from '@beetle-design/contracts';
+import { rulesOf, styleLineRules } from './css-rules.js';
+import { elementsOf, type Element } from './design-html.js';
+import type { DesignProblem, DesignText } from './design.js';
+import { partsOf, type Files, type Parts } from './handoff-parts.js';
+
+interface Source {
+  path: string;
+  text: string;
+  elements: Element[];
+}
+
+type Say = (path: string, line: number, message: string) => void;
+
+const slotName = /^[a-z0-9][a-z0-9-]{0,39}$/;
+
+const inTemplate = (el: Element): boolean =>
+  el.parent !== undefined && (el.parent.tag === 'template' || inTemplate(el.parent));
+
+/** A `<bd-slot>` that is a component's place for content, not what a use puts into one. */
+const isPlace = (el: Element) => el.tag === 'bd-slot' && el.parent?.tag !== 'bd-use';
+
+/** Rules that only say when their rules apply. */
+const otherGroup = /@(layer|scope|document)\b/i;
+
+function cssProblems({ path, text }: Source, style: Element, say: Say) {
+  if ([...style.attrs.keys()].some((name) => name !== 'data-id'))
+    say(path, style.line, 'has attributes on <style>; write @media inside it');
+  const css = text.slice(style.openEnd, style.closeStart);
+  css.split('\n').forEach((line, i) => {
+    for (const [rule, message] of styleLineRules) if (rule.test(line)) say(path, style.line + i, message);
+  });
+  if (rulesOf(css).some((rule) => rule.selector.startsWith('@') || otherGroup.test(rule.context)))
+    say(
+      path,
+      style.line,
+      'has a rule in <style> that would reach the whole page (@keyframes, @font-face, @import, @layer and the like); put it in styles/',
+    );
+}
+
+/** The component's own style and the slots it offers, by name. */
+function componentProblems(source: Source, say: Say): Set<string> {
+  const { path, elements } = source;
+  for (const el of elements) if (!el.parent && el.tag === 'style') cssProblems(source, el, say);
+  const slots = new Set<string>();
+  for (const el of elements.filter((e) => isPlace(e) && inTemplate(e))) {
+    const name = el.attrs.get('name') ?? '';
+    if (el.parent?.tag === 'template') say(path, el.line, 'has <bd-slot> as its own element; put it inside one');
+    else if (!slotName.test(name)) say(path, el.line, 'has <bd-slot> without a name such as body');
+    else if (slots.has(name)) say(path, el.line, `has slot "${name}" twice`);
+    slots.add(name);
+  }
+  return slots;
+}
+
+/** What one `<bd-use>` puts inside, against the slots its component offers. */
+function fillProblems({ path }: Source, use: Element, offered: ReadonlySet<string>, say: Say) {
+  const given = use.children.filter((c) => c.tag === 'bd-slot');
+  if (offered.size === 0 && given.length === 0) return;
+  const component = `components/${use.attrs.get('name') ?? ''}.html`;
+  if (given.length < use.children.length || use.text)
+    say(path, use.line, `has content outside <bd-slot name> in a use of ${component}, which would not be drawn`);
+  const filled = new Set<string>();
+  for (const slot of given) {
+    const name = slot.attrs.get('name') ?? '';
+    if (!offered.has(name)) say(path, slot.line, `fills slot "${name}", which ${component} does not have`);
+    else if (filled.has(name)) say(path, slot.line, `fills slot "${name}" twice`);
+    filled.add(name);
+  }
+}
+
+function useProblems(source: Source, use: Element, slots: ReadonlyMap<string, Set<string>>, say: Say) {
+  const data = use.attrs.get('data');
+  if (data !== undefined && !isDataPath(data))
+    say(source.path, use.line, `has data="${data}", which is not a content key such as menus.screens`);
+  // A missing component is the screen's to say when it is drawn, as before.
+  const offered = slots.get(`components/${use.attrs.get('name') ?? ''}.html`);
+  if (offered) fillProblems(source, use, offered, say);
+}
+
+const member = (value: unknown, path: string): unknown =>
+  path
+    .split('.')
+    .reduce<unknown>(
+      (at, k) => (typeof at === 'object' && at !== null && Object.hasOwn(at, k) ? Reflect.get(at, k) : undefined),
+      value,
+    );
+
+const isObject = (v: unknown) => typeof v === 'object' && v !== null && !Array.isArray(v);
+
+const schemaPath = (path: string) => `properties.${path.replaceAll('.', '.properties.')}`;
+
+/** Whether the content schema or a fixture has an object there. */
+function namesObject(files: Files, { path, row }: Parts['data'][number]): boolean {
+  const read = (name: string) => JSON.parse(files.get(name) ?? 'null') as unknown;
+  const schema = read('content.schema.json');
+  const fixtures = [...files.keys()].filter((p) => p.startsWith('fixtures/')).map(read);
+  const found = (at: unknown, under: unknown) => isObject(member(at, 'properties')) || isObject(under);
+  if (found(member(schema, schemaPath(path)), undefined) || fixtures.some((f) => isObject(member(f, path))))
+    return true;
+  if (!row) return false;
+  const items = member(schema, `${schemaPath(row.list)}.items`);
+  const rows = fixtures.flatMap((f) => [member(f, row.list)].flat());
+  return found(member(items, schemaPath(row.path)), undefined) || rows.some((r) => isObject(member(r, row.path)));
+}
+
+/** `data` that no screen's content has, followed through the components as the frame follows it. */
+function dataProblems(files: Files, say: Say) {
+  const screens = [...files.keys()].flatMap((path) => /^screens\/(.+)\.html$/.exec(path)?.[1] ?? []);
+  const seen = new Set<string>();
+  for (const use of screens.flatMap((screen) => partsOf(files, screen).data)) {
+    const key = `${use.file} ${use.line} ${use.path}`;
+    if (seen.has(key) || namesObject(files, use)) continue;
+    seen.add(key);
+    say(
+      use.file,
+      use.line,
+      `has data="…" reading "${use.path}": neither content.schema.json nor a fixture has an object there`,
+    );
+  }
+}
+
+export function partProblems(texts: readonly DesignText[], problems: DesignProblem[]): void {
+  const say: Say = (path, line, message) => {
+    if (problems.length < 50) problems.push({ path, line, message });
+  };
+  const sources = texts.filter((f) => f.path.endsWith('.html')).map((f) => ({ ...f, elements: elementsOf(f.text) }));
+  const slots = new Map<string, Set<string>>();
+  for (const source of sources)
+    if (source.path.startsWith('components/')) slots.set(source.path, componentProblems(source, say));
+  for (const source of sources) {
+    for (const el of source.elements) {
+      if (el.tag === 'bd-use') useProblems(source, el, slots, say);
+      if (isPlace(el) && source.path.startsWith('screens/'))
+        say(source.path, el.line, 'has <bd-slot> outside a <bd-use>; a screen has no slot to offer');
+    }
+  }
+  dataProblems(new Map(texts.map((f) => [f.path, f.text])), say);
+}

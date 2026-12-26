@@ -68,6 +68,19 @@ no longer needs it. A machine identity from your sign-in provider
 ([service accounts](/guides/oidc-operations/#let-a-machine-in-with-the-provider-service-accounts))
 works the same way, without comments and decisions.
 
+## Parts used more than once
+
+A design keeps each part in one file, `components/<name>.html`, and a screen says where it goes and what it reads:
+
+```html
+<bd-use name="menu" data="menus.screens"></bd-use>
+```
+
+The part's keys are then read from `menus.screens` in the content, so the same part shows other words elsewhere. It may
+carry its own `<style>`, which styles that part and nothing else, and `<bd-slot name="body">` places for markup that
+differs, such as a dialog's body. Ask an agent to build screens this way; a change to a part is then one small edit,
+and every screen that uses it follows.
+
 ## Content that can be broken
 
 [Break UI](/guides/design-checks/#break-ui) fills a design's screens with worst-case content made from its schema. Ask

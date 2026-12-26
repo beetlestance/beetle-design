@@ -1,10 +1,13 @@
-/* Draws one screen into the frame's document: token variables per skin, <bd-use> expanded, content
-   keys bound from the fixture, the state's start condition applied. Plain DOM. A problem in the
+/* Draws one screen into the frame's document: token variables per skin, <bd-use> expanded
+   (expand.ts), the components' own styles (scoped.ts), content keys bound from the fixture, the
+   state's start condition applied. Plain DOM. A problem in the
    design is a `DesignError`, whose message is the reason the viewer shows. */
 import { tokensCss } from '@beetle-design/contracts/tokens-css';
+import { chainOf, DesignError, expand, unstamp } from './expand.js';
 import { ROWS_MAX, type LoadPayload } from './protocol.js';
+import { adoptStyles } from './scoped.js';
 
-export class DesignError extends Error {}
+export { DesignError, FILE } from './expand.js';
 
 /** Elements a design may not bring: scripts, other documents and redirects. The CSP refuses their
     loads too; removing them keeps the frame on this page. */
@@ -18,62 +21,50 @@ const get = (o: unknown, path: string): unknown =>
       o,
     );
 
-/** A content key's value: the list item's own, else the fixture's, else the schema's default. */
-function valueOf(p: LoadPayload, key: string, scope: unknown): unknown {
-  const own = scope === undefined ? undefined : get(scope, key);
-  if (own !== undefined) return own;
-  const set = get(p.fixture, key);
-  return set ?? get(p.schema, `properties.${key.replaceAll('.', '.properties.')}.default`);
+/** Where an element reads: a list item's own content, else the fixture's under `base`, the `data`
+    of the uses around it. */
+export interface At {
+  scope: unknown;
+  base: string;
 }
 
-/** One time the drawing read the content: for what, which key, in which list item, and what it
-    got. Text and field values can be changed where they are (patch.ts); the rest shapes the page. */
+/** A list's item, and the `data` around the list it is of. */
+interface Row {
+  item: unknown;
+  chain: string[];
+}
+
+/** Uses inside a row read from the item by their `data`; what is written outside the list's `data`
+    reads no row. */
+function atOf(el: Element, row?: Row): At {
+  const chain = chainOf(el);
+  const inRow = row?.chain.every((step, i) => chain[i] === step);
+  const scope = row && inRow ? chain.slice(row.chain.length).reduce(get, row.item) : undefined;
+  return { scope, base: chain.join('.') };
+}
+
+const fullKey = (key: string, { base }: At) => (base ? `${base}.${key}` : key);
+
+/** A content key's value: the list item's own, else the fixture's, else the schema's default. */
+function valueOf(p: LoadPayload, key: string, at: At): unknown {
+  const own = at.scope === undefined ? undefined : get(at.scope, key);
+  if (own !== undefined) return own;
+  const full = fullKey(key, at);
+  return get(p.fixture, full) ?? get(p.schema, `properties.${full.replaceAll('.', '.properties.')}.default`);
+}
+
+/** One time the drawing read the content: for what, which key, where, and what it got. Text and
+    field values can be changed where they are (patch.ts); the rest shapes the page. */
 export interface Read {
   el: Element;
   how: 'text' | 'value' | 'shape';
   key: string;
-  scope: unknown;
+  at: At;
   value: unknown;
 }
 
 /** A content key's value, as `valueOf` reads it, for patch.ts. */
-export const contentOf = (p: LoadPayload, key: string, scope: unknown) => valueOf(p, key, scope);
-
-/** The attribute that says which component file an expanded element came from. */
-export const FILE = 'data-bd-file';
-
-/** Only the runtime says where an element came from. */
-const unstamp = (root: Element) => {
-  for (const el of root.querySelectorAll(`[${FILE}]`)) el.removeAttribute(FILE);
-};
-
-/** The element a component's template holds, with the use's attributes as `data-prop-*`. */
-function component(p: LoadPayload, use: Element): Element {
-  const name = use.getAttribute('name') ?? '';
-  const source = Object.hasOwn(p.components, name) ? p.components[name] : undefined;
-  if (source === undefined)
-    throw new DesignError(
-      `component "${name}" not found: components/${name}.html does not exist (used in ${p.screenPath})`,
-    );
-  const template = new DOMParser().parseFromString(source, 'text/html').querySelector('template');
-  const first = template?.content.firstElementChild;
-  if (!first) throw new DesignError(`components/${name}.html has no <template> with an element`);
-  const node = first.cloneNode(true) as Element;
-  unstamp(node);
-  for (const el of [node, ...node.querySelectorAll('*')]) el.setAttribute(FILE, `components/${name}.html`);
-  for (const a of use.attributes) if (a.name !== 'name') node.setAttribute(`data-prop-${a.name}`, a.value);
-  return node;
-}
-
-function expand(p: LoadPayload, root: Element) {
-  for (let pass = 0; pass < 8; pass += 1) {
-    const uses = root.querySelectorAll('bd-use');
-    if (uses.length === 0) return;
-    if (uses.length > 2000) throw new DesignError(`${p.screenPath} places more than 2000 components`);
-    for (const use of uses) use.replaceWith(component(p, use));
-  }
-  throw new DesignError('components nest more than 8 deep');
-}
+export const contentOf = (p: LoadPayload, key: string, at: At) => valueOf(p, key, at);
 
 /** One drawing: what it draws, the elements already bound and what was read of the content. */
 interface Binding {
@@ -82,49 +73,53 @@ interface Binding {
   reads: Read[];
 }
 
-function read({ p, reads }: Binding, el: Element, how: Read['how'], key: string, scope: unknown): unknown {
-  const value = valueOf(p, key, scope);
-  reads.push({ el, how, key, scope, value });
+function read({ p, reads }: Binding, el: Element, how: Read['how'], key: string, at: At): unknown {
+  const value = valueOf(p, key, at);
+  reads.push({ el, how, key, at, value });
   return value;
 }
 
-function bindText(b: Binding, el: Element, key: string, scope: unknown) {
-  const v = read(b, el, 'text', key, scope);
+function bindText(b: Binding, el: Element, key: string, at: At) {
+  const v = read(b, el, 'text', key, at);
   if (v === undefined)
     throw new DesignError(
-      `content key "${key}" is not in content.schema.json (el:${el.getAttribute('data-id') ?? '?'})`,
+      `content key "${fullKey(key, at)}" is not in content.schema.json (el:${el.getAttribute('data-id') ?? '?'})`,
     );
   el.textContent = String(v);
 }
+
+/** A list and `data-when` read no row: only the `data` around them. */
+const outOfRows = (el: Element): At => ({ scope: undefined, base: chainOf(el).join('.') });
 
 /** `data-when="empty:<key>"` shows the element while that list is empty. */
 function bindWhen(b: Binding, el: Element, condition: string) {
   if (!condition.startsWith('empty:'))
     throw new DesignError(`data-when="${condition}" in ${b.p.screenPath} is not a condition the runtime knows`);
-  const list = read(b, el, 'shape', condition.slice('empty:'.length), undefined);
+  const list = read(b, el, 'shape', condition.slice('empty:'.length), outOfRows(el));
   (el as HTMLElement).hidden = Array.isArray(list) && list.length > 0;
 }
 
-function bindAttribute(b: Binding, el: Element, a: Attr, scope: unknown) {
-  if (a.name === 'data-k') bindText(b, el, a.value, scope);
-  else if (a.name === 'data-v') (el as HTMLInputElement).value = String(read(b, el, 'value', a.value, scope) ?? '');
+function bindAttribute(b: Binding, el: Element, a: Attr, at: At) {
+  if (a.name === 'data-k') bindText(b, el, a.value, at);
+  else if (a.name === 'data-v') (el as HTMLInputElement).value = String(read(b, el, 'value', a.value, at) ?? '');
   else if (a.name === 'data-when') bindWhen(b, el, a.value);
   else if (a.name.startsWith('data-bind-'))
-    el.setAttribute(`data-${a.name.slice('data-bind-'.length)}`, String(Boolean(read(b, el, 'shape', a.value, scope))));
+    el.setAttribute(`data-${a.name.slice('data-bind-'.length)}`, String(Boolean(read(b, el, 'shape', a.value, at))));
 }
 
-function bindNode(b: Binding, root: Element, scope: unknown) {
+function bindNode(b: Binding, root: Element, row?: Row) {
   for (const el of [root, ...root.querySelectorAll('*')]) {
     if (b.done.has(el)) continue;
     b.done.add(el);
-    for (const a of [...el.attributes]) bindAttribute(b, el, a, scope);
+    const at = atOf(el, row);
+    for (const a of [...el.attributes]) bindAttribute(b, el, a, at);
   }
 }
 
 /** One copy of a list's markup per item; element ids get the item's index so they stay unique. */
 function bindList(b: Binding, list: Element) {
   const key = list.getAttribute('data-each') ?? '';
-  const items = read(b, list, 'shape', key, undefined) ?? [];
+  const items = read(b, list, 'shape', key, outOfRows(list)) ?? [];
   if (!Array.isArray(items)) throw new DesignError(`data-each="${key}": the value is not a list`);
   if (items.length > ROWS_MAX) throw new DesignError(`data-each="${key}": more than ${ROWS_MAX} items`);
   const templates = [...list.children].map((c) => c.cloneNode(true) as Element);
@@ -136,7 +131,7 @@ function bindList(b: Binding, list: Element) {
         const id = el.getAttribute('data-id');
         if (id !== null) el.setAttribute('data-id', `${id}.${i}`);
       }
-      bindNode(b, copy, item);
+      bindNode(b, copy, { item, chain: chainOf(list) });
       list.append(copy);
     }
   });
@@ -146,7 +141,7 @@ function bindList(b: Binding, list: Element) {
 function bind(p: LoadPayload, root: Element, reads: Read[]) {
   const b: Binding = { p, done: new WeakSet<Element>(), reads };
   for (const list of root.querySelectorAll('[data-each]')) bindList(b, list);
-  bindNode(b, root, undefined);
+  bindNode(b, root);
 }
 
 export const byId = (id: string) => document.querySelector(`[data-id="${CSS.escape(id)}"]`);
@@ -189,11 +184,13 @@ function setStyles(css: string) {
 export function draw(p: LoadPayload): { reason: string | null; reads: Read[] } {
   document.documentElement.setAttribute('data-skin', p.skin);
   setStyles(tokensCss(p.tokens) + p.css);
+  adoptStyles(p.components);
   const reads: Read[] = [];
   const root = new DOMParser().parseFromString(`<body>${p.screen}</body>`, 'text/html').body;
   unstamp(root);
   const drawn = attempt(() => {
-    expand(p, root);
+    const parse = (html: string) => new DOMParser().parseFromString(html, 'text/html');
+    expand({ components: p.components, screenPath: p.screenPath, parse }, root);
     for (const el of root.querySelectorAll(BANNED)) el.remove();
     bind(p, root, reads);
   });

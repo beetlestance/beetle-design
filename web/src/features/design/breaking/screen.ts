@@ -30,8 +30,8 @@ export function screenContent(design: Design, screen: ScreenDef, profile: string
   const states = new Map<string, StateDef>();
   const at = new Map<string, Anchor[][]>();
   for (const bound of boundOn(design, screen)) {
-    const { key, list, state } = bound;
-    const name = list !== null && all.has(`${list}.${key}`) ? `${list}.${key}` : key;
+    const { key, full, list, state } = bound;
+    const name = list !== null && all.has(`${list}.${key}`) ? `${list}.${key}` : full;
     if (!all.has(name)) continue;
     if (!states.has(name)) states.set(name, state);
     at.set(name, [...(at.get(name) ?? []), bound.at]);

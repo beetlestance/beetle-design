@@ -51,8 +51,13 @@ export function works(
   const restore = scrolls();
   const style = document.createElement('style');
   const css = rules.map((r) => block(r.selector.applied, r.declarations)).join('\n');
-  style.textContent = `${FROZEN}\n${css}`;
+  style.textContent = FROZEN;
   document.head.append(style);
+  // Last of all, after the components' own styles, so that at equal weight it wins.
+  const tried = new CSSStyleSheet();
+  tried.replaceSync(css);
+  const own = [...document.adoptedStyleSheets];
+  document.adoptedStyleSheets = [...own, tried];
   try {
     const after = lookOver(screenPath);
     const nothingNew = after.every((f) => (before.get(lookKey(f))?.count ?? 0) >= f.count);
@@ -60,7 +65,7 @@ export function works(
     return gone && nothingNew && !rules.some((r) => crushed(r.selector.applied));
   } finally {
     // The page's own transitions come back only after its own sizes have.
-    style.textContent = FROZEN;
+    document.adoptedStyleSheets = own;
     void document.body.offsetHeight;
     style.remove();
     restore();

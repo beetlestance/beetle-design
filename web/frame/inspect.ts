@@ -280,7 +280,9 @@ export function detailOf(payload: LoadPayload, part: PartRef): PartDetail | null
   const el = elementOf(payload.screenPath, part);
   if (!el) return null;
   const probe = document.createElement('span');
-  const rules = [...document.styleSheets].flatMap((sheet) => rulesOf(sheet.cssRules));
+  // A component's own style is attached apart from the page's (scoped.ts).
+  const sheets = [...document.styleSheets, ...document.adoptedStyleSheets];
+  const rules = sheets.flatMap((sheet) => rulesOf(sheet.cssRules));
   document.body.append(probe);
   try {
     const named = namer(payload, probe);

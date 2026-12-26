@@ -1,7 +1,9 @@
 /* A part of a design in words a person knows, "Mark done button" or "Notes card": its accessible
    name or its own words, else what its content is called, then its kind. Read from a version's
    markup and fixtures. The one place a part is named. */
+import { chainOf } from '../../../frame/expand.js';
 import type { Anchor } from '../../../frame/protocol.js';
+import { drawnAt, inRow, listAround, under } from './drawn.js';
 import { elementIn } from './elements.js';
 import type { Design } from './model.js';
 
@@ -119,12 +121,14 @@ const defaultOf = ({ design }: Source, key: string) =>
 
 /** What a content key shows; in a list, only what every row shows alike. */
 function shownBy(source: Source, el: Element, key: string): string | undefined {
-  const list = el.closest('[data-each]')?.getAttribute('data-each');
+  const list = listAround(el);
   const items = list ? at(source.fixture, list) : undefined;
-  const values = Array.isArray(items) ? items.map((item) => at(item, key)) : [];
+  const rowKey = list ? inRow(el, key) : key;
+  const values = Array.isArray(items) ? items.map((item) => at(item, rowKey)) : [];
   const own = new Set(values.filter((v) => v !== undefined));
   if (own.size > 1) return undefined;
-  const value = [...own][0] ?? at(source.fixture, key) ?? defaultOf(source, key);
+  const full = under(chainOf(el), key);
+  const value = [...own][0] ?? at(source.fixture, full) ?? defaultOf(source, full);
   return typeof value === 'string' || typeof value === 'number' ? String(value) : undefined;
 }
 
@@ -192,12 +196,31 @@ function nameOf(source: Source, el: Element): string | undefined {
 const fixtureOf = (design: Design, profile: string | undefined) =>
   design.fixtures[profile ?? ''] ?? design.fixtures[design.file.profiles[0]?.id ?? ''] ?? {};
 
-/** "Mark done button"; undefined when the version lacks the part or nothing is known of it. */
-export function partName(design: Design, anchor: Anchor, profile?: string): string | undefined {
+/** A part, and, when it is one seen on a page, which of its copies there. */
+type Named = Anchor & { copy?: number };
+
+/** The element as the screens draw it, when that says more than its file does: the content it reads
+    through `data`, or what fills a slot in it. */
+function drawnOf(design: Design, anchor: Named, el: Element, screen: string | undefined): Element[] {
+  if (!/^components\//.test(anchor.file)) return [el];
+  const drawn = drawnAt(design, anchor, screen).map((d) => d.el);
+  const says = el.querySelector('bd-slot') !== null || drawn.some((d) => chainOf(d).length > 0);
+  if (!says || drawn.length === 0) return [el];
+  // Outside lists the copies are these, in the page's order.
+  const own = screen !== undefined && !drawn.some(listAround) ? drawn[anchor.copy ?? drawn.length] : undefined;
+  return own ? [own] : drawn;
+}
+
+/** "Mark done button"; undefined when the version lacks the part or nothing is known of it. Drawn in
+    several places with different words, as a component used twice with other `data`, it is named by
+    what they share: say which `screen` to have that one's words. */
+export function partName(design: Design, anchor: Named, profile?: string, screen?: string): string | undefined {
   const el = elementIn(design, anchor);
   if (!el) return undefined;
   const kind = kindOf(el, anchor);
-  const name = nameOf({ design, fixture: fixtureOf(design, profile) }, el);
+  const source = { design, fixture: fixtureOf(design, profile) };
+  const names = new Set(drawnOf(design, anchor, el, screen).map((drawn) => nameOf(source, drawn)));
+  const name = names.size === 1 ? [...names][0] : keyWord(el);
   // "text" alone says nothing.
   if (!name) return kind === 'text' || kind === undefined ? undefined : capital(kind);
   if (!kind || name.toLowerCase().endsWith(kind)) return name;

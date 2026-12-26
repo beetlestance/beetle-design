@@ -18,13 +18,51 @@ by small operations. Code:
 | `content.schema.json` | The content keys (a JSON object) |
 | `fixtures/<profile>.json` | Content for one profile |
 | `styles/<name>.css` | Shared classes; token variables only |
-| `components/<name>.html` | One `<template>`, placed with `<bd-use name>` |
+| `components/<name>.html` | One `<template>`, placed with `<bd-use name>`, and optionally its own `<style>` ([components](#components)) |
 | `screens/<id>.html` | A screen |
 
 Names are lower case, digits and hyphens, up to 40 characters.
 
 An element that shows a status is marked `data-tone="<name>"` and uses that tone's tokens
 (`color.<name>`, `color.<name>-*`); the viewer's [checks](web.md#checks) compare the two.
+
+## Components
+
+One home for each thing: values in `tokens.json`, a part's markup and style in its
+`components/<name>.html`, its words in the fixtures. Code: `web/frame/{expand,render,scoped}.ts`,
+`backend/src/domain/design-parts.ts` (checks), `handoff-parts.ts` (the same reading on the server),
+and in the viewer `web/src/features/design/drawn.ts`.
+
+```html
+<bd-use name="menu" data="menus.screens" side="right"></bd-use>
+```
+
+- `<bd-use name>` is replaced by the element in the component's `<template>`, up to 8 deep and 2000
+  uses. Attributes other than `name` and `data` arrive on it as `data-prop-…`.
+- **`data="a.b"`**: inside the component `data-k`, `data-v`, `data-each`, `data-when` and
+  `data-bind-*` read `a.b.<key>`, from the fixture and else the schema's default, and never the key
+  outside it. A component it places reads there too, and its own `data` is a path inside. In a
+  list's row, `data` reads from the row's item, else from the fixture, as a row's key does. Without
+  `data` everything reads as before. `data` is therefore no `data-prop-` variant.
+- **`<bd-slot name>`**: in a template, a place; directly inside a `<bd-use>`, what goes into the
+  place of that name. What is given reads and is styled where it is written: the component's `data`
+  and `<style>` do not reach it (in a list of the component with no `data` between, it reads the
+  row, as all of a row does). A slot given nothing shows its own content, which is the component's.
+- **`<style>`** beside the template applies to the elements of that component's own file: not those
+  of components it places, nor what fills its slots. A selector's last part must match one of them;
+  the parts before it may match anything, such as `[data-skin="dark"] .row`. `:root`, `html` and
+  `body` as the last part match nothing. Rules weigh what they would in `styles/` and come after
+  them. A `<style>` inside the template, or in a screen, is ordinary markup and reaches the whole
+  page, as before.
+
+**How it is scoped.** The frame stamps each element of a component with `data-bd-file` (which
+comments already use). The browser parses a component's CSS into a style sheet that is not attached
+to the page; every selector, nested ones too, gets `:where([data-bd-file="components/<name>.html"])`
+on its last part; a rule whose selector cannot take it, and any rule that is not a style rule or
+`@media`, `@supports`, `@container` or `@starting-style`, is deleted; then the sheet is adopted. CSS
+is never joined as text, so nothing written in it can close the scope, and the frame's content
+security policy holds for it as for every style. Both runtime stamps (`data-bd-file`,
+`data-bd-data`) are removed from a design's own markup first.
 
 ## Checks
 
@@ -39,8 +77,13 @@ names each file, and the line when one is to blame (up to 50):
 - References agree: the entry screen has a file, every profile a fixture, every skin token
   values, every screen an entry in `states.json` and back, claimed profiles exist, state ids
   are unique per screen.
-- Styles name no raw colour (`#hex`, `rgb()`, `hsl()`, `oklch()`, …) and define no custom
-  property: values live in `tokens.json`.
+- Styles, a component's `<style>` too, name no raw colour (`#hex`, `rgb()`, `hsl()`, `oklch()`, …)
+  and define no custom property: values live in `tokens.json`.
+- Once everything above passes: a component's `<style>` has no attribute and only the grouping rules
+  [above](#components); a slot has a name, once in its component, and is not the template's own
+  element; a use gives only slots its component has, each once, and nothing outside a `<bd-slot>`
+  when that component has slots; a screen offers none; `data` is a dotted path, and the content
+  schema or a fixture has an object there (for every use a screen reaches).
 - Markup has no `script`, `iframe`, `frame`, `object`, `embed`, `link`, `meta`, `base` or
   `form` element, no `on…` handler attribute and no `javascript:`, `vbscript:` or non-image
   `data:` URL, checked on each line and on the parsed elements (entities decoded). The only
@@ -164,7 +207,7 @@ edits and `fix` for its Admins; writes with CSRF). Every read takes
 
 | Route | Answer |
 | --- | --- |
-| `GET /outline` | Screens (states, claimed profiles, elements), components, the classes each stylesheet defines, tokens, content keys, `editing`. An element is `{ id, tag, parent, class, k, each, use, opens, text }`, empty fields left out. `version` is the head to send as `base` |
+| `GET /outline` | Screens (states, claimed profiles, elements), components (with the classes of their own `<style>`), the classes each stylesheet defines, tokens, content keys, `editing`. An element is `{ id, tag, parent, class, k, each, use, data, slot, opens, text }`, empty fields left out. `version` is the head to send as `base` |
 | `GET /elements?file=&id=` | One element's markup with its children and its line |
 | `GET /search?q=` | Lines that contain `q` (case ignored, up to 100), with the element id on the line |
 | `GET /versions/{v}/changes?against=` | Files added, removed and changed, and elements by id (`added`, `removed`, `changed`: tag, attributes, own text or children's order), against the version before unless named |

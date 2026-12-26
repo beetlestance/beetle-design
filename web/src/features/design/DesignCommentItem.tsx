@@ -209,8 +209,8 @@ function OnPart({ workspace, placed: { comment: c, spot, lacks } }: ItemProps) {
   const gone = lacks !== undefined && !workspace.direction;
   const files = useDesignFiles(workspace.project, gone ? c.version : undefined);
   const then = files.data?.version.id === c.version && files.data.parsed.ok ? files.data.parsed.design : undefined;
-  const now = partName(workspace.design, spot.element, c.look.profile);
-  const name = gone ? then && partName(then, c.element, c.look.profile) : now;
+  const now = partName(workspace.design, spot.element, c.look.profile, spot.screen);
+  const name = gone ? then && partName(then, c.element, c.look.profile, c.screen) : now;
   return <PartName said={onPart(name, spot.element.id)} id={spot.element.id} />;
 }
 
