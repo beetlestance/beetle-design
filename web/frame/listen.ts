@@ -20,7 +20,7 @@ import {
 } from './protocol.js';
 import { drawnAnew, patch, watchHands } from './patch.js';
 import { byId, draw, type Read } from './render.js';
-import { fontsReady, settle, still } from './still.js';
+import { calm, fontsReady, hold, settle, still } from './still.js';
 
 let shown: LoadPayload | undefined;
 /** The shared content this frame holds (protocol.ts). */
@@ -170,7 +170,8 @@ async function ready(width: number): Promise<LoadPayload> {
   await sized(width);
   await fontsReady();
   refreshConditions();
-  settle();
+  // The checks read the end state, never a moment of a motion.
+  hold();
   return shown;
 }
 
@@ -287,6 +288,8 @@ export function listen(page?: CheckPage) {
     const message = parseToFrame(event.data);
     if (message) heard(message, page);
   });
+  // The check page reads the speeds a design gives, so there nothing overrides them.
+  if (!page) calm();
   pinches();
   watchHands();
   window.addEventListener('resize', moved);

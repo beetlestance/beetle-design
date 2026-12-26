@@ -58,6 +58,7 @@ export function CompareFigure(props: {
             height={viewport.height}
             scale={scale}
             title={`${label}, live design`}
+            still
             onResult={setResult}
             anchors={boxes}
             onRects={setRects}

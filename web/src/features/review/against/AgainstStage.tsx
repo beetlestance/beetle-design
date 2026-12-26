@@ -45,6 +45,7 @@ function Page({ drawn, inert = false }: { drawn: Drawn; inert?: boolean }) {
           height={height}
           scale={scale}
           title={`Design ${side.label}, live`}
+          still
           inert={inert}
           onResult={setResult}
         />
