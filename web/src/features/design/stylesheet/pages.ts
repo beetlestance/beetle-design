@@ -1,11 +1,12 @@
 /* The Stylesheet's pages, read from a design's own files: tokens.json, styles/motion.css, the kinds of
    components/icon.html and the components marked as artwork. Only pages that hold something are
    listed. Pure. */
+import { stylePageOf, type StylePage } from '@beetle-design/contracts';
 import { isPiece } from '../componentUses.js';
 import { parseComponent } from '../markup.js';
 import type { Design } from '../model.js';
 
-export type PageId = 'colours' | 'type' | 'spacing' | 'radius' | 'shadow' | 'motion' | 'icons' | 'artwork';
+export type PageId = StylePage | 'icons' | 'artwork';
 
 export interface Item {
   /** As the design names it: a token, a motion, an icon's kind or a component. */
@@ -31,7 +32,7 @@ export interface Page {
 }
 
 /** The component whose kinds are the icons. */
-const ICON = 'icon';
+export const ICON = 'icon';
 
 const PAGES: [PageId, string, string][] = [
   ['colours', 'Colours', 'token'],
@@ -43,19 +44,6 @@ const PAGES: [PageId, string, string][] = [
   ['icons', 'Icons', 'icon'],
   ['artwork', 'Artwork', 'drawing'],
 ];
-
-/** The page a token is on, by the first word of its name. */
-const GROUPS: Record<string, PageId> = {
-  color: 'colours',
-  font: 'type',
-  text: 'type',
-  type: 'type',
-  space: 'spacing',
-  spacing: 'spacing',
-  radius: 'radius',
-  shadow: 'shadow',
-  motion: 'motion',
-};
 
 /** `color.accent-ink` is `--color-accent-ink`. */
 export const variableOf = (token: string) => `--${token.replaceAll('.', '-')}`;
@@ -141,12 +129,6 @@ function motionItems(design: Design, motionCss: string): Item[] {
 
 const size = (value: string | undefined) => Number.parseFloat(value ?? '') || 0;
 
-/** The page a token is on, if it is on one. */
-function pageOfToken(name: string): PageId | undefined {
-  const group = name.split('.')[0] ?? '';
-  return Object.hasOwn(GROUPS, group) ? GROUPS[group] : undefined;
-}
-
 function tokenItem({ tokens: { all, skins } }: Design, name: string, skin: string, reads: Map<string, number>): Item {
   const value = skins[skin]?.[name] ?? all[name] ?? '';
   const said = JSON.stringify([all[name], ...Object.entries(skins).map(([id, set]) => [id, set[name]])]);
@@ -159,7 +141,7 @@ function tokenItems(design: Design, skin: string): Map<PageId, Item[]> {
   const names = new Set([...Object.keys(all), ...Object.values(skins).flatMap((set) => Object.keys(set))]);
   const pages = new Map<PageId, Item[]>();
   for (const name of names) {
-    const page = pageOfToken(name);
+    const page = stylePageOf(name);
     if (page) pages.set(page, [...(pages.get(page) ?? []), tokenItem(design, name, skin, reads)]);
   }
   // Steps read from small to large, however the file has them.

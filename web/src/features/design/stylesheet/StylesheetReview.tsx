@@ -1,123 +1,89 @@
-/* A Stylesheet page in Review: it stands on the stage in place of a screen, drawn live with the
-   design's own tokens and motions. There is nothing to edit, comment on or approve here; an Approve
-   would stand in a right panel of its own. */
-import { useEffect, useMemo, useState } from 'react';
+/* A Stylesheet page in Review: it stands on the stage in place of a screen, with its comments. It
+   takes no approval, and neither Inspect, Play nor Compare. */
+import { useState } from 'react';
 import { CompareOff } from '../../../components/DockParts.js';
-import { PageCaption, sizeSaid } from '../../../components/PageCaption.js';
 import type { Mode, Off } from '../../../components/Modes.js';
-import { anchorKey, type Rect } from '../../../../frame/protocol.js';
+import type { Hit } from '../../../../frame/protocol.js';
 import { useReviewKeys } from '../../review/useReviewKeys.js';
 import { TalkButtons } from '../../sides/TalkButtons.js';
-import { useSides } from '../../sides/context.js';
+import { DesignComments } from '../DesignComments.js';
+import { DesignComposer } from '../DesignComposer.js';
 import { DesignRailOf, useDesignList } from '../DesignRail.js';
 import { DesignTop } from '../DesignTop.js';
-import { LiveFrame, type FrameResult } from '../LiveFrame.js';
-import { drawingOf, type Design, type ScreenDef } from '../model.js';
-import { liveWords, NotLoading } from '../ReviewStage.js';
+import type { Marks } from '../FrameMarks.js';
+import { GoneComments } from '../GoneComments.js';
+import type { ScreenDef } from '../model.js';
+import { isUnfixed } from '../places.js';
 import { StageBar } from '../StageBar.js';
-import { useBoardZoom, type BoardZoom } from '../useBoardZoom.js';
-import { useFit } from '../useFit.js';
+import { useBoardZoom } from '../useBoardZoom.js';
+import { defaultState } from '../usePlay.js';
+import { useReviewing, type Reviewing } from '../useReviewing.js';
 import { useReviewView, type ReviewView } from '../useReviewView.js';
 import { useStageChrome } from '../useStageChrome.js';
 import { useQueryChange } from '../view.js';
 import type { ReadyWorkspace } from '../workspace.js';
-import { ART, artId, boardOf } from './board.js';
+import { PAGE_ID, PLAY_ID } from './board.js';
+import { anchorOn, choicesOn, namedOn, pageOfComment, saidOn, subjectOn } from './comments.js';
 import { changedIn, type Page, type PageId } from './pages.js';
 import { toPage } from './section.js';
+import { StylesheetStage } from './StylesheetStage.js';
 import { usePages } from './usePages.js';
-
-/** The page's own name; no screen of a design can take it. */
-const BOARD = 'bd style';
 
 const OFF: Partial<Record<Mode, Off>> = {
   inspect: { name: 'Inspect: open a screen', why: 'Open a screen to inspect it' },
   play: { name: 'Play: open a screen', why: 'Open a screen to play it' },
 };
 
-/** How much smaller each artwork is drawn to stay in its cell, from the size it first had. */
-function useZooms(page: Page) {
-  const [zooms, setZooms] = useState<Record<string, number>>({});
-  const anchors = useMemo(
-    () => (page.id === 'artwork' ? page.items.map((_, k) => ({ file: `screens/${BOARD}.html`, id: artId(k) })) : []),
-    [page],
-  );
-  const onRects = (rects: Record<string, Rect[]>) => {
-    const found = anchors.flatMap((anchor): [string, number][] => {
-      const at = rects[anchorKey(anchor)]?.[0];
-      if (!at || at.w <= 0 || at.h <= 0 || zooms[anchor.id] !== undefined) return [];
-      return [[anchor.id, Math.min(1, ART.width / at.w, ART.height / at.h)]];
-    });
-    if (found.length > 0) setZooms({ ...zooms, ...Object.fromEntries(found) });
-  };
-  return { zooms, anchors, onRects };
-}
-
-interface StageProps {
-  workspace: ReadyWorkspace;
-  screen: ScreenDef;
-  page: Page;
-  changed: ReadonlySet<string>;
-  look: ReviewView['look'];
-  zoom: BoardZoom;
-  onScale: (percent: number) => void;
-}
-
-/** The design with the board as one more screen. */
-function drawingFor(props: StageProps, html: string) {
-  const { workspace, screen, page, look } = props;
-  const design: Design = { ...workspace.design, html: { ...workspace.design.html, [BOARD]: html } };
-  const state = { id: 'default', open: null };
-  return drawingOf(design, {
-    screen: { id: BOARD, title: page.title, profiles: screen.profiles, states: [state] },
-    state,
-    profile: look.profile.id,
-    skin: look.skin.id,
+/** The page's comments: they are its own, and the screen says only where one was made from. */
+function usePageReviewing(workspace: ReadyWorkspace, screen: ScreenDef, view: ReviewView, page: Page) {
+  const { design } = workspace;
+  return useReviewing(workspace, {
+    screen,
+    state: defaultState(screen),
+    page: {
+      key: `style/${page.id}`,
+      holds: ({ comment }) => pageOfComment(design, comment) === page.id,
+      said: (hit) => saidOn(design, page, hit),
+    },
+    run: false,
+    look: view.look,
   });
 }
 
-function Stage(props: StageProps) {
-  const { workspace, page, changed, look, zoom, onScale } = props;
-  const { viewport } = look;
-  const { ref, room, wide } = useFit(viewport.width, viewport.height);
-  const scale = zoom.scaleOf({ scale: Math.max(0.05, Math.min(1, room.width / viewport.width)), wide });
-  const [result, setResult] = useState<FrameResult>();
-  const { zooms, anchors, onRects } = useZooms(page);
-  const { both } = useSides();
-  const percent = Math.round(scale * 100);
-  useEffect(() => onScale(percent), [percent, onScale]);
-  const drawing = drawingFor(props, boardOf(page, changed, zooms));
-  const failed = !drawing.ok ? drawing.reason : result && !result.ok ? result.reason : undefined;
-  const width = viewport.width * scale;
-  // The frame fills the stage, and a long page scrolls inside it.
-  const height = Math.max(1, room.height);
+/** The pins, each on its item. */
+function marksOn(workspace: ReadyWorkspace, page: Page, { marks, mine }: Reviewing): Marks | undefined {
+  if (!marks) return undefined;
+  const pins = marks.pins.flatMap((pin) => {
+    const placed = mine.find((p) => p.comment.id === pin.comment);
+    if (!placed) return [];
+    return [{ ...pin, ...anchorOn(page, placed), on: subjectOn(workspace.design, page, placed.comment) }];
+  });
+  return { ...marks, pins };
+}
+
+/** A press places a comment, but for one on a motion's Play; an icon or artwork page takes none
+    beside its items. */
+function picked(page: Page, reviewing: Reviewing, hit: Hit | null) {
+  if (reviewing.readOnly || (hit && PLAY_ID.test(hit.id))) return;
+  const beside = hit?.id === PAGE_ID && (page.id === 'icons' || page.id === 'artwork');
+  reviewing.writing.pick(beside ? null : hit);
+}
+
+function Panel({ workspace, page, reviewing }: { workspace: ReadyWorkspace; page: Page; reviewing: Reviewing }) {
+  const { panel, writing } = reviewing;
   return (
-    <div className="dz-fit" ref={ref}>
-      <figure className="dz-fig" style={{ width }}>
-        <PageCaption
-          what={[page.title, look.skin.label, sizeSaid(viewport.label, viewport.width)].join(' · ')}
-          from={liveWords(workspace, both)}
+    <>
+      {panel === 'gone' && <GoneComments workspace={workspace} reviewing={reviewing} />}
+      {panel === 'comments' && <DesignComments workspace={workspace} reviewing={reviewing} component="page" />}
+      {writing.draft && (
+        <DesignComposer
+          design={workspace.design}
+          reviewing={reviewing}
+          elements={choicesOn(page)}
+          named={(anchor) => namedOn(page, anchor)}
         />
-        <div
-          className={failed === undefined || failed === null ? 'dz-fw' : 'dz-fw is-failed'}
-          data-w={viewport.width}
-          style={{ width, height }}
-        >
-          {drawing.ok && (
-            <LiveFrame
-              payload={drawing.payload}
-              width={viewport.width}
-              height={height / scale}
-              scale={scale}
-              title={`${page.title} page of the stylesheet, live`}
-              onResult={setResult}
-              anchors={anchors}
-              onRects={onRects}
-            />
-          )}
-          {failed !== undefined && failed !== null && <NotLoading reason={failed} onRetry={undefined} />}
-        </div>
-      </figure>
-    </div>
+      )}
+    </>
   );
 }
 
@@ -138,8 +104,15 @@ interface Props {
 }
 
 /** The pages in the top bar's menu, in place of screens. */
-function Top(props: { workspace: ReadyWorkspace; screen: ScreenDef; view: ReviewView; page: Page; pages: Page[] }) {
-  const { workspace, screen, view, page, pages } = props;
+function Top(props: {
+  workspace: ReadyWorkspace;
+  screen: ScreenDef;
+  view: ReviewView;
+  page: Page;
+  pages: Page[];
+  reviewing: Reviewing;
+}) {
+  const { workspace, screen, view, page, pages, reviewing } = props;
   const [, change] = useQueryChange();
   const { look, state } = view;
   return (
@@ -154,7 +127,14 @@ function Top(props: { workspace: ReadyWorkspace; screen: ScreenDef; view: Review
       }}
       at={{ key: `${screen.id}/${state.id}`, skin: look.skin.id, viewport: look.viewport.id }}
     >
-      <TalkButtons why="open a screen or a component to comment" />
+      <TalkButtons
+        comments={{
+          count: [...reviewing.mine, ...reviewing.earlier].filter((p) => isUnfixed(p.comment)).length,
+          expanded: reviewing.panel === 'comments',
+          onToggle: () => reviewing.toggle('comments'),
+        }}
+        findings={{ expanded: false, why: 'open a screen to check it', onToggle: () => undefined }}
+      />
     </DesignTop>
   );
 }
@@ -177,18 +157,39 @@ export function StylesheetReview(props: Props) {
   const chrome = useStageChrome();
   const [percent, setPercent] = useState(100);
   const list = useList(props, view);
+  const reviewing = usePageReviewing(workspace, screen, view, page);
+  useReviewKeys({ t: () => reviewing.toggle('comments'), c: reviewing.newComment });
   return (
     <>
-      <Top {...{ workspace, screen, view, page, pages }} />
-      <main id="design-main" ref={zoom.rootRef} className={`rv-main dz-stage ${chrome.classOf(false, zoom.panned)}`}>
+      <Top {...{ workspace, screen, view, page, pages, reviewing }} />
+      <main
+        id="design-main"
+        ref={zoom.rootRef}
+        className={`rv-main dz-stage ${chrome.classOf(reviewing.panel !== 'none', zoom.panned)}`}
+      >
         <h1 className="sr-only">{`${workspace.answer.project.name}: ${page.title}`}</h1>
-        <Stage
+        <StylesheetStage
           key={`${page.id} ${workspace.design.versionId}`}
           {...{ workspace, screen, page, changed, look, zoom }}
+          marks={marksOn(workspace, page, reviewing)}
+          pin={reviewing.pin}
+          onPick={(hit) => picked(page, reviewing, hit)}
+          onSelect={(id) => {
+            const found = reviewing.mine.find((p) => p.comment.id === id);
+            if (found) reviewing.select(found);
+          }}
           onScale={setPercent}
         />
       </main>
-      {chrome.shown && <DesignRailOf workspace={workspace} list={list} />}
+      {chrome.shown && (
+        <DesignRailOf
+          workspace={workspace}
+          list={list}
+          goneOpen={reviewing.panel === 'gone'}
+          onGone={() => reviewing.setPanel(reviewing.panel === 'gone' ? 'comments' : 'gone')}
+        />
+      )}
+      <Panel {...{ workspace, page, reviewing }} />
       <StageBar
         workspace={workspace}
         chrome={chrome}

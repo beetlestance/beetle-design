@@ -1,5 +1,6 @@
 /* Today's design and the open variants side by side, or one of them alone, with what is asked before
    one is closed. An Admin picks here which variant a screen is taken from. */
+import { onAScreen } from '@beetle-design/contracts';
 import { useState } from 'react';
 import { useProjectRole } from '../../app/account.js';
 import type { People } from '../../app/people.js';
@@ -41,7 +42,7 @@ function useCountHere(common: Common, design: ReadyWorkspace['design'] | undefin
   if (!design) return 0;
   return (review?.comments ?? [])
     .map((c) => placedIn(design, c))
-    .filter((p) => p.lacks !== 'screen' && !p.comment.component && p.spot.screen === common.at.screen && !isResolved(p))
+    .filter((p) => p.lacks !== 'screen' && onAScreen(p.comment) && p.spot.screen === common.at.screen && !isResolved(p))
     .length;
 }
 

@@ -1029,9 +1029,9 @@ hold something, in this order: **Colours**, **Type**, **Spacing**, **Radius**, *
 of `tokens.json` whose names start `color.`, `font.`/`text.`/`type.`, `space.`/`spacing.`, `radius.`
 and `shadow.`), **Motion** (the `motion.` tokens and the `@keyframes` of `styles/motion.css`),
 **Icons** and **Artwork** ([designs](designs.md#icons-and-artwork)). The heading counts what the
-listed pages hold. A row is as a component's: blue and "changed" where the page differs from the last
-named version's, else hollow with the number it holds. The heading's filter has **All** and
-**Changed**. Previous, next, `j` and `k` go through the pages listed. The page is in the link
+listed pages hold. A row is as a component's: its mark and word for the open comments and fixes of
+the page, else "changed" where it differs from the last named version's, else hollow with the number
+it holds. The heading's filter has **All**, **Open comments**, **Fixed, check it** and **Changed**. Previous, next, `j` and `k` go through the pages listed. The page is in the link
 (`?style=colours`).
 
 A page is drawn live on the stage by the frame, in the theme and size chosen, so its values, styles,
@@ -1041,9 +1041,14 @@ run from small to large, the rest as the file has them. **Play** runs a motion o
 with the `animation` value a rule of the design uses them by (else 600 ms), a duration or easing token
 on a moving dot; with reduced motion nothing moves. Icons is a grid of every kind. Artwork is a grid
 of every drawing, one larger than its cell scaled down, each laid out and painted only when near the
-view (`content-visibility`). There is nothing to edit, comment on, inspect or approve on these pages.
-A link to an icon's or an artwork's component opens its page; a link to a comment on one still opens
-it alone.
+view (`content-visibility`). There is nothing to edit, inspect or approve on these pages. A link to
+an icon's or an artwork's component, or to a comment on one, opens its page.
+
+A page's comments ([designs](designs.md#comments-on-the-stylesheet)) work as a component's: the right
+panel, pins, the comment box, history, reply, fixed and reopen (`stylesheet/comments.ts`). A press on
+an item comments on it, a press beside them on the page; on Icons and Artwork only items take
+comments. A motion's **Play** starts no comment. A comment whose token or motion is gone is with the
+gone comments.
 
 The screens list may have named groups ([designs](designs.md#groups-of-screens),
 `components/ScreenGroups.tsx`): a heading that folds, with a rule around it, saying while folded the
