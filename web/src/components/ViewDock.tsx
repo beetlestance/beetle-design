@@ -14,6 +14,8 @@ const ORDER = [
   'surround',
   /** Focus and pin. */
   'view',
+  /** How many screens of variants are picked, and making a version from them. */
+  'picks',
   'compare',
   /** What a press on the page does: comment, inspect or play. */
   'play',
