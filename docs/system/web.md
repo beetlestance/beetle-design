@@ -473,6 +473,14 @@ While Play is on, the bar has, after the modes (`features/design/{usePlay,PlayCo
 
 Escape leaves full screen, then closes what a press opened, then leaves Play.
 
+With the focus in the page, a plain press of a letter, digit, `?`, `/`, `+`, `=` or `-` is passed to
+the viewer (`pressed`, `web/frame/play-protocol.ts`) and acts as the reader's shortcut would, by
+their settings; not with Ctrl, ⌘ or Alt, held down, or typed in a field or editable text. Tab, Enter,
+Space and the arrows stay the page's. Leaving Play gives the focus back to the viewer.
+
+The bar stays in one row: below 1100 px it leaves out the surround while Play is on, and below
+1000 px Fit, Width and 1:1 too.
+
 A comment started (`c` or the Comment button) right after a move stays on the paused page and keeps
 the move: from, to and motion (`move`, [designs](designs.md#prototype)). The box and the card say it,
 such as "Inbox to Task detail, slide left", with a button that shows the move again where the page

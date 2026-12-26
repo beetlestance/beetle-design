@@ -20,6 +20,27 @@
   cursor: default;
 }
 
+/* The bar stays one row while Play is on: a narrow one leaves out what only changes how the page
+   is looked at, the surround (`g`) first, then Fit, Width and 1:1. */
+.dock-part {
+  display: contents;
+}
+@container screen (width < 1100px) {
+  .rv-dock:has(.is-playing) .is-surround {
+    display: none;
+  }
+}
+@container screen (width < 1000px) {
+  .rv-dock:has(.is-playing) .is-zoom {
+    display: none;
+  }
+}
+.play-name {
+  overflow: hidden;
+  max-width: 140px;
+  text-overflow: ellipsis;
+}
+
 /* Full screen: the page alone over the whole window, and the pill over it. */
 .rv.dz > .dz-stage.is-full {
   position: fixed;

@@ -1,6 +1,6 @@
 /* The bottom bar's inside, the same on every view that draws a page or a screenshot: its groups
    stand in this order with a line between them. A view leaves out a group it cannot use. */
-import { Fragment, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { Sep } from './Segment.js';
 
 const ORDER = [
@@ -33,10 +33,11 @@ export function ViewDock({ groups }: { groups: DockGroups }) {
   return (
     <div className="rv-dock" role="group" aria-label="View">
       {ORDER.filter((key) => Boolean(groups[key])).map((key, i) => (
-        <Fragment key={key}>
+        // Takes no box of its own; named so that a narrow bar can leave a group out with its line.
+        <span key={key} className={`dock-part is-${key}`}>
           {i > 0 && <Sep />}
           {groups[key]}
-        </Fragment>
+        </span>
       ))}
     </div>
   );

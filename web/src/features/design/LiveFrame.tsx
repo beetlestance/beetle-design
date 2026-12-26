@@ -100,7 +100,8 @@ interface Links {
 /** `checked`, `looked` and `explained` are the check page's answers and `seen` the comparer's
     (changed/eyes.ts); a pinch answers nothing. */
 type OfChecks = 'checked' | 'looked' | 'explained' | 'seen';
-type Answer = Exclude<FromFrame, { type: 'ready' | 'acted' | 'unshared' | OfChecks | 'wheel' | 'gesture' }>;
+type ByHand = Extract<FromFrame, { type: 'acted' | 'wheel' | 'gesture' | 'pressed' }>;
+type Answer = Exclude<FromFrame, ByHand | { type: 'ready' | 'unshared' | OfChecks }>;
 type Pass = Exclude<Extract<Answer, { type: 'rects' | 'elements' | 'picked' | 'measured' | 'moved' }>, PartsFromFrame>;
 
 /** What Inspect is told. */
@@ -149,6 +150,23 @@ interface Heard {
   send: () => void;
 }
 
+const BY_HAND: readonly string[] = ['acted', 'wheel', 'gesture', 'pressed'] satisfies ByHand['type'][];
+const isByHand = (message: FromFrame): message is ByHand => BY_HAND.includes(message.type);
+
+/** What the reader's hand did in the page. */
+function handled(message: ByHand, { state, to }: Links, frame: HTMLIFrameElement) {
+  const { inert, play } = to.current;
+  if (message.type === 'acted') {
+    // A thumbnail takes no pointer and no key, so it has nothing to say.
+    if (!inert) acted();
+  } else if (message.type !== 'pressed') relayPinch(frame, message);
+  else if (play && !inert && message.key === state.key) {
+    // As if pressed here: whoever has the shortcut takes it, by the reader's own settings.
+    const init = { key: message.press, bubbles: true, cancelable: true };
+    frame.dispatchEvent(new KeyboardEvent('keydown', init));
+  }
+}
+
 /** A message from the frame: it is ready, it lacks something, the reader's hand, or an answer. */
 function heard(message: FromFrame, links: Links, { frame, loads, send }: Heard) {
   const { state } = links;
@@ -156,10 +174,7 @@ function heard(message: FromFrame, links: Links, { frame, loads, send }: Heard) 
     Object.assign(state, { ready: true, drawn: undefined });
     loads.forget();
     send();
-  } else if (message.type === 'acted') {
-    // A thumbnail takes no pointer and no key, so it has nothing to say.
-    if (!links.to.current.inert) acted();
-  } else if (message.type === 'wheel' || message.type === 'gesture') relayPinch(frame, message);
+  } else if (isByHand(message)) handled(message, links, frame);
   else if (message.type === 'unshared') loads.again(message.key);
   else if (isAnswer(message) && message.key === state.key) answered(message, links);
 }
@@ -193,6 +208,13 @@ interface Sent {
   props: LiveFrameProps;
   loads: ReturnType<typeof sharing>;
   still: boolean;
+}
+
+/** Play passed the keys on; with it over, the page would keep them, so the focus comes back. */
+function useFocusBack(frame: RefObject<HTMLIFrameElement | null>, running: boolean) {
+  useEffect(() => {
+    if (!running && document.activeElement === frame.current) frame.current?.blur();
+  }, [frame, running]);
 }
 
 function useFrameLink(props: LiveFrameProps) {
@@ -270,6 +292,7 @@ function useFrameLink(props: LiveFrameProps) {
   useEffect(() => ask.current(), [asked]);
   const shown = props.reveal && `${anchorKey(props.reveal)} ${props.reveal.row ?? ''}`;
   useEffect(() => reveal.current(), [shown]);
+  useFocusBack(frame, props.payload.run);
   const measures = props.onMeasured !== undefined;
   useEffect(() => measure.current(), [props.width, props.look, measures]);
   return { frame, link };

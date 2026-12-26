@@ -75,7 +75,7 @@ function FlowPick({ play }: { play: Play }) {
       hover="Flow"
       menu={{ heading: 'Flows', entries, place: 'above', rests: true }}
     >
-      {flow?.name ?? 'Flows'}
+      <span className="play-name">{flow?.name ?? 'Flows'}</span>
       <Icon name="down" />
     </MenuButton>
   );
