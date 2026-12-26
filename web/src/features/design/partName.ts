@@ -196,19 +196,25 @@ function nameOf(source: Source, el: Element): string | undefined {
 const fixtureOf = (design: Design, profile: string | undefined) =>
   design.fixtures[profile ?? ''] ?? design.fixtures[design.file.profiles[0]?.id ?? ''] ?? {};
 
+/** A part, and, when it is one seen on a page, which of its copies there. */
+type Named = Anchor & { copy?: number };
+
 /** The element as the screens draw it, when that says more than its file does: the content it reads
     through `data`, or what fills a slot in it. */
-function drawnOf(design: Design, anchor: Anchor, el: Element, screen: string | undefined): Element[] {
+function drawnOf(design: Design, anchor: Named, el: Element, screen: string | undefined): Element[] {
   if (!/^components\//.test(anchor.file)) return [el];
-  const drawn = drawnAt(design, anchor, screen);
-  const says = el.querySelector('bd-slot') !== null || drawn.some((d) => d.chain.length > 0);
-  return says && drawn.length > 0 ? drawn.map((d) => d.el) : [el];
+  const drawn = drawnAt(design, anchor, screen).map((d) => d.el);
+  const says = el.querySelector('bd-slot') !== null || drawn.some((d) => chainOf(d).length > 0);
+  if (!says || drawn.length === 0) return [el];
+  // Outside lists the copies are these, in the page's order.
+  const own = screen !== undefined && !drawn.some(listAround) ? drawn[anchor.copy ?? drawn.length] : undefined;
+  return own ? [own] : drawn;
 }
 
 /** "Mark done button"; undefined when the version lacks the part or nothing is known of it. Drawn in
     several places with different words, as a component used twice with other `data`, it is named by
     what they share: say which `screen` to have that one's words. */
-export function partName(design: Design, anchor: Anchor, profile?: string, screen?: string): string | undefined {
+export function partName(design: Design, anchor: Named, profile?: string, screen?: string): string | undefined {
   const el = elementIn(design, anchor);
   if (!el) return undefined;
   const kind = kindOf(el, anchor);
