@@ -3,6 +3,13 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
+## 0.35.2
+
+Resolved comments stay out of the way.
+
+- Selecting a resolved comment, or opening a link to one, shows that comment and its pin only. Before,
+  the pins of all resolved comments came back and stayed on every screen until "N resolved" was closed.
+
 ## 0.35.1
 
 A large design takes much less memory in the browser.
