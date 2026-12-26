@@ -525,7 +525,7 @@ export const designReviewResponseSchema = {
       },
       "additionalProperties": {
         "type": "object",
-        "maxProperties": 100,
+        "maxProperties": 200,
         "propertyNames": {
           "type": "string",
           "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"
@@ -615,7 +615,7 @@ export const designReviewResponseSchema = {
       "description": "By screen id, the states approved at an earlier version that look different now, or are not yet known to look the same: their approval does not carry.",
       "additionalProperties": {
         "type": "array",
-        "maxItems": 100,
+        "maxItems": 200,
         "items": {
           "type": "string"
         }

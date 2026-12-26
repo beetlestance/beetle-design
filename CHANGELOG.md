@@ -22,6 +22,7 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
   screens; edit the design live; check what changed.
 - A component whose `<template>` holds more than one element is refused on save, instead of showing only the first.
   Stored versions still open.
+- Fixed: the review and the handoff of a design with more than 100 states on one screen could not be read.
 - The refusal of too many states names the screen, the limit and the installation's version.
 - Comparing with an earlier version, the Changes tab lists what concerns the screen on view; a press shows the rest.
 - Compare variants with Play keeps the bottom bar in one row in narrower windows.
