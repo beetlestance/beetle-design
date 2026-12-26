@@ -9,6 +9,17 @@ let ids = 0;
 const same = (a: Shared, b: Shared) =>
   a.css === b.css && a.tokens === b.tokens && a.schema === b.schema && a.components === b.components;
 
+/** Compared by identity, and only where that differs by content; neither text is kept. */
+const equal = (a: unknown, b: unknown) => a === b || JSON.stringify(a) === JSON.stringify(b);
+
+type Drawn = Omit<LoadPayload, 'key'>;
+const PLAIN = ['skin', 'css', 'screen', 'screenPath', 'run', 'pin', 'still'] as const;
+const DEEP = ['tokens', 'schema', 'components', 'fixture', 'opens', 'conditions'] as const;
+
+/** Whether two loads draw the same page, apart from the element open, which Run mode changes. */
+export const sameDrawing = (a: Drawn, b: Drawn) =>
+  PLAIN.every((k) => a[k] === b[k]) && DEEP.every((k) => equal(a[k], b[k]));
+
 /** The loads of one frame element. */
 export function sharing(post: (message: ToFrame) => void) {
   let held: { id: number; content: Shared } | undefined;

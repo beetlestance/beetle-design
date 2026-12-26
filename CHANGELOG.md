@@ -3,6 +3,16 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
+## 0.35.1
+
+A large design takes much less memory in the browser.
+
+- The pictures of screens (in a design's Matrix, on Home and in Directions) are each sent only the
+  components, styles and content defaults their screen uses, and keep no extra copy of the design. In our measure with
+  120 pages drawn, the tab's pages took 1.25 GB instead of 2 GB. The pictures look as before.
+- The Matrix keeps 40 pages drawn after they leave the screen instead of 90 (still 30 on a narrow
+  or touch-only device), and Home 5 cards instead of 10. Scrolling far back draws a page again.
+
 ## 0.35.0
 
 Old screenshots can be cleared. **Database migration to schema 22 (PostgreSQL 13): back up first.**

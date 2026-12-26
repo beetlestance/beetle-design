@@ -48,3 +48,105 @@ export function stylesFor(css: string, names: Names): string {
   }
   return applying(sheet.cssRules, names).join('\n');
 }
+
+/** Comments, strings, escapes and unquoted addresses, in which braces and semicolons end nothing,
+    and the characters that do. */
+const TOKEN =
+  /\/\*[\s\S]*?(?:\*\/|$)|"(?:[^"\\\n\r\f]|\\[\s\S])*"?|'(?:[^'\\\n\r\f]|\\[\s\S])*'?|(?<![-\w\\])url\(\s*(?![\s"'])(?:[^)\\]|\\[\s\S])*\)?|\\[\s\S]|[{}()[\];]/gi;
+const CLOSES: Record<string, string> = { '{': '}', '(': ')', '[': ']' };
+
+/** One rule as written: all of it, or what is before its block, the block and what closes it. */
+interface Written {
+  text: string;
+  block?: { prelude: string; inner: string; end: string };
+}
+
+const BLANK = /\/\*[\s\S]*?(?:\*\/|$)/g;
+const isAtRule = (text: string) => text.replace(BLANK, '').trimStart().startsWith('@');
+
+/** Follows a bracket; true when it closed the last one open. */
+function nest(open: string[], token: string): boolean {
+  const closer = CLOSES[token];
+  if (closer) open.push(closer);
+  if (token !== open.at(-1)) return false;
+  open.pop();
+  return open.length === 0;
+}
+
+/** Where one rule lies in its sheet; `brace` is -1 for one with no block. */
+interface Span {
+  start: number;
+  brace: number;
+  close: number;
+  end: number;
+}
+
+function ruleOf(css: string, { start, brace, close, end }: Span): Written {
+  const text = css.slice(start, end);
+  if (brace < 0) return { text };
+  return {
+    text,
+    block: { prelude: css.slice(start, brace), inner: css.slice(brace + 1, close), end: css.slice(close, end) },
+  };
+}
+
+/** The top rules of a style sheet, as written; together they are the whole of it. */
+function written(css: string): Written[] {
+  const out: Written[] = [];
+  const open: string[] = [];
+  let [start, brace] = [0, -1];
+  const cut = (end: number, close: number) => {
+    out.push(ruleOf(css, { start, brace, close, end }));
+    [start, brace] = [end, -1];
+  };
+  for (const { 0: token, index } of css.matchAll(TOKEN)) {
+    const top = open.length === 0;
+    const closed = nest(open, token);
+    if (top && token === '{') brace = index;
+    // A rule ends with its block, or an at-rule with its `;`.
+    const statement = top && token === ';' && isAtRule(css.slice(start, index));
+    if ((closed && brace >= 0) || statement) cut(index + 1, index);
+  }
+  if (start < css.length) cut(css.length, css.length);
+  return out;
+}
+
+/** A rule's selectors when it is one that only they can bring into play; else undefined. */
+function selectorsIn({ prelude, inner }: NonNullable<Written['block']>): string[] | undefined {
+  const bare = prelude.replace(TOKEN, (token) => (/^["'/]/.test(token) ? ' ' : token));
+  // A nested rule can reach further than its parent; a stray `;` or `}` is for the browser to judge.
+  return /^\s*@|[;}]/.test(bare) || inner.includes('{') ? undefined : listOf(bare);
+}
+
+/** A group's rules are looked at one by one; the group stays, as a layer's place in the order does. */
+const GROUP = /^\s*@(media|supports|container|layer)\b/i;
+
+type Kept = string | { selectors: string[]; text: string } | { head: string; rules: Kept[]; end: string };
+
+function sorted(css: string): Kept[] {
+  return written(css).map(({ text, block }): Kept => {
+    if (!block) return text;
+    if (GROUP.test(block.prelude.replace(BLANK, '')))
+      return { head: `${block.prelude}{`, rules: sorted(block.inner), end: block.end };
+    const selectors = selectorsIn(block);
+    return selectors ? { selectors, text } : text;
+  });
+}
+
+const joined = (rules: Kept[], names: Names): string =>
+  rules
+    .map((rule) => {
+      if (typeof rule === 'string') return rule;
+      if ('head' in rule) return `${rule.head}${joined(rule.rules, names)}${rule.end}`;
+      return rule.selectors.some((s) => canMatch(s, names)) ? rule.text : '';
+    })
+    .join('');
+
+let last: { css: string; rules: Kept[] } | undefined;
+
+/** The style sheet without the rules that cannot apply, the rest exactly as written, for a page that
+    is drawn with it (`stylesFor` rewrites each rule, which can lose a shorthand holding `var()`). */
+export function rulesFor(css: string, names: Names): string {
+  if (last?.css !== css) last = { css, rules: sorted(css) };
+  return joined(last.rules, names);
+}

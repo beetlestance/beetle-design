@@ -6,46 +6,11 @@ import { thisBrowser } from '../../app/browser.js';
 import { FRAMES } from './frames.js';
 import { parseMarkup } from './markup.js';
 import type { Design, ScreenDef } from './model.js';
-import { stylesFor, type Names } from './styles.js';
+import { readPage, templateOf } from './page.js';
+import { stylesFor } from './styles.js';
 
 /** Raised when what a run makes of a page changes. The check page's own changes are in its name. */
 const RUN = 4;
-
-const KEYS = /^data-(k|v|each|when|bind-.+)$/;
-
-interface Page extends Names {
-  classes: Set<string>;
-  ids: Set<string>;
-  keys: Set<string>;
-  /** The screen and its components, as written. */
-  markup: string[];
-}
-
-/** The names and content keys one element asks for. */
-function note(page: Page, el: Element) {
-  for (const name of el.classList) page.classes.add(name);
-  if (el.id) page.ids.add(el.id);
-  for (const a of el.attributes) if (KEYS.test(a.name)) page.keys.add(a.value.replace(/^empty:/, ''));
-}
-
-function read(page: Page, design: Design, html: string, seen: Set<string>) {
-  const parsed = parseMarkup(html);
-  const root = parsed.querySelector('template')?.content ?? parsed.body;
-  page.markup.push(html);
-  for (const el of root.querySelectorAll('*')) {
-    note(page, el);
-    const component = el.localName === 'bd-use' ? (el.getAttribute('name') ?? '') : '';
-    if (seen.has(component) || !Object.hasOwn(design.components, component)) continue;
-    seen.add(component);
-    read(page, design, design.components[component] ?? '', seen);
-  }
-}
-
-function pageOf(design: Design, screen: ScreenDef): Page {
-  const page: Page = { classes: new Set(), ids: new Set(), keys: new Set(), markup: [] };
-  read(page, design, design.html[screen.id] ?? '', new Set());
-  return page;
-}
 
 /** A 53-bit hash (cyrb53), twice, as 26 hexadecimal digits. */
 function hashOf(text: string): string {
@@ -64,7 +29,8 @@ function hashOf(text: string): string {
 }
 
 function partsOf(design: Design, screen: ScreenDef, profile: string): unknown[] {
-  const page = pageOf(design, screen);
+  const html = design.html[screen.id] ?? '';
+  const page = readPage(design.components, templateOf(parseMarkup(html)), html);
   const fixture = design.fixtures[profile] ?? {};
   const keys = [...page.keys].sort();
   const shown = contentFields(design.schema, fixture)
