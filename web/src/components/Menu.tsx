@@ -9,6 +9,9 @@ import { placeCard, type Place } from './menuPlace.js';
 
 export type { MenuEntry, MenuRow } from './MenuRows.js';
 
+/** Closes the menu that is open: one menu in the whole app. */
+let closeOpen: (() => void) | undefined;
+
 export interface MenuSpec {
   /** The grey heading: what the menu lists. */
   heading: string;
@@ -38,12 +41,18 @@ export function MenuButton({ menu, hover, children, ...rest }: Props) {
   };
   useEffect(() => {
     if (!open) return;
+    closeOpen?.();
+    const mine = () => setOpen(undefined);
+    closeOpen = mine;
     const away = (event: PointerEvent) => {
       const target = event.target as Node;
       if (!card.current?.contains(target) && !button.current?.contains(target)) setOpen(undefined);
     };
     document.addEventListener('pointerdown', away);
-    return () => document.removeEventListener('pointerdown', away);
+    return () => {
+      document.removeEventListener('pointerdown', away);
+      if (closeOpen === mine) closeOpen = undefined;
+    };
   }, [open]);
   const shown = open !== undefined && !rest.disabled;
   return (
