@@ -71,7 +71,7 @@ const Count = ({ n }: { n: number | undefined }) =>
 function State({ state }: { state: TreeState }) {
   return (
     <li>
-      <button type="button" className="dz-st" aria-current={state.current} onClick={state.onPick}>
+      <button type="button" className="dz-st st-row" aria-current={state.current} onClick={state.onPick}>
         <Mark mark={state.mark ?? 'none'} />
         <span className="dz-stname">{state.title}</span>
         {state.note && <span className="dz-fails">{state.note}</span>}
@@ -84,7 +84,13 @@ function State({ state }: { state: TreeState }) {
 function Screen({ screen }: { screen: TreeScreen }) {
   return (
     <li>
-      <button type="button" className="st-screen" aria-expanded={screen.open} onClick={screen.onPick}>
+      <button
+        type="button"
+        className="st-screen st-row"
+        aria-expanded={screen.open}
+        aria-current={screen.open && screen.states.length === 0}
+        onClick={screen.onPick}
+      >
         <span className="st-chev">
           <Icon name="next" />
         </span>

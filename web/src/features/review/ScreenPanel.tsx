@@ -74,7 +74,12 @@ function Waiting(props: RowsProps) {
     <ul aria-label="Needs you">
       {units.map((unit) => (
         <li key={unit.key}>
-          <button type="button" className="dz-st pn-q" aria-current={unit.key === current} onClick={() => onPick(unit)}>
+          <button
+            type="button"
+            className="dz-st pn-q st-row"
+            aria-current={unit.key === current}
+            onClick={() => onPick(unit)}
+          >
             <span className={`crumb-mark is-${statusOfUnit(reviewOf, unit)}`} aria-hidden="true" />
             <span>
               <span className="sr-only">{`${STATUS_LABEL[statusOfUnit(reviewOf, unit)]}, `}</span>
@@ -94,7 +99,7 @@ function Foot(props: Pick<PanelProps, 'gone' | 'goneOpen' | 'onGone' | 'onExport
   return (
     <div className="st-foot is-end">
       {gone > 0 && (
-        <button type="button" className="dz-gone" aria-expanded={goneOpen} onClick={onGone}>
+        <button type="button" className="dz-gone st-row" aria-expanded={goneOpen} onClick={onGone}>
           <span className="cm-dot" aria-hidden="true" />
           {gone === 1 ? '1 comment on a screen that is gone' : `${gone} comments on screens that are gone`}
         </button>

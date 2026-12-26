@@ -1,8 +1,39 @@
 /* The side panel's screens and states (components/ScreenTree). The panel's own place is
    frame.css's .dz-rail. */
-.st-tree {
+.dz-rail {
+  --rail-pad: var(--space-12);
+}
+.dz-rail.st-tree {
+  --rail-pad: var(--space-10);
   gap: var(--space-8);
-  padding: var(--space-10);
+  padding: var(--rail-pad);
+}
+/* Every row of the panel: its fill runs from edge to edge, square, while what it says stays in from
+   the edge by --row-start and --row-end. No outline at rest or when chosen. */
+.dz-rail .st-row {
+  --row-start: var(--space-10);
+  --row-end: var(--space-10);
+  box-sizing: border-box;
+  width: calc(100% + 2 * var(--rail-pad));
+  margin-inline: calc(-1 * var(--rail-pad));
+  padding-inline: calc(var(--rail-pad) + var(--row-start)) calc(var(--rail-pad) + var(--row-end));
+  border-radius: 0;
+}
+.dz-rail .st-row[aria-current='true'] {
+  background: var(--press);
+  box-shadow: none;
+  color: var(--ink);
+  font-weight: var(--weight-strong);
+}
+.dz-rail .st-row:focus-visible {
+  outline-offset: -2px;
+}
+.dz-rail :is(.st-pick, .st-screen) {
+  --row-start: var(--space-4);
+}
+.dz-rail .dz-gone.st-row {
+  --row-start: var(--space-8);
+  --row-end: var(--space-8);
 }
 .st-tree > * {
   flex: none;
@@ -20,11 +51,8 @@
   flex: none;
   align-items: center;
   gap: var(--space-8);
-  width: 100%;
   min-height: 34px;
-  padding: 0 var(--space-10) 0 var(--space-4);
   border: 0;
-  border-radius: var(--r-sm);
   background: none;
   color: var(--ink);
   font: var(--weight-regular) var(--font-size-13) var(--sans);
@@ -66,11 +94,8 @@
   display: flex;
   align-items: center;
   gap: var(--space-8);
-  width: 100%;
   min-height: 34px;
-  padding: 0 var(--space-10) 0 var(--space-4);
   border: 0;
-  border-radius: var(--r-sm);
   background: none;
   color: var(--ink);
   font: var(--weight-strong) var(--font-size-13) var(--sans);
@@ -96,7 +121,10 @@
   transform: rotate(90deg);
 }
 .st-screen + ul {
-  margin: var(--space-2) 0 var(--space-4) var(--space-14);
+  margin: var(--space-2) 0 var(--space-4);
+}
+.dz-rail .st-screen + ul .st-row {
+  --row-start: calc(var(--space-14) + var(--space-10));
 }
 .st-tree .dz-st {
   gap: var(--space-8);

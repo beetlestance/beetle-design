@@ -1,19 +1,20 @@
-/* A choice at the top of the left panel: a flat row with what is chosen and ▸, its menu at the
-   panel's side. Theme, and on a design Content. */
+/* A choice at the top of the left panel: a flat row naming what is chosen there and ▸, its menu at
+   the panel's side. Theme, and on a design Content. */
 import { Icon, type IconName } from './Icon.js';
 import { MenuButton, type MenuEntry } from './Menu.js';
 
 export function PanelChoice(props: {
-  /** What is chosen there: the row's hover label and the menu's heading. */
+  /** What the row is, which is what it reads: also the menu's heading. */
   label: string;
   icon: IconName;
+  /** Told only to a screen reader: the menu ticks it and the caption names it. */
   chosen: string;
   entries: MenuEntry[];
 }) {
   const { label, icon, chosen, entries } = props;
   return (
     <MenuButton
-      className="st-pick"
+      className="st-pick st-row"
       aria-label={`${label}: ${chosen}`}
       hover={label}
       menu={{ heading: label, entries, place: 'side' }}
@@ -21,7 +22,7 @@ export function PanelChoice(props: {
       <span className="st-pick-ico">
         <Icon name={icon} />
       </span>
-      <span className="st-pick-name">{chosen}</span>
+      <span className="st-pick-name">{label}</span>
       <Icon name="next" />
     </MenuButton>
   );
