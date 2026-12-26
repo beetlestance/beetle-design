@@ -3,6 +3,7 @@
 import type { DatabaseSync } from 'node:sqlite';
 import type { DesignComment, DesignDecision, DesignSorted } from '@beetle-design/contracts';
 import type { CommentRemoval, DesignReviewStore, Removing } from '../../ports/design-review-store.js';
+import { decisionKey } from '../decision-rows.js';
 import { countsByDirection } from '../direction-rows.js';
 import { insertAuditEvent } from './access-store.js';
 import { transaction } from './transaction.js';
@@ -26,7 +27,13 @@ function statements(db: DatabaseSync) {
       `INSERT INTO design_decisions (project_id, screen, body) VALUES (?, ?, ?)
        ON CONFLICT (project_id, screen) DO UPDATE SET body = excluded.body`,
     ),
+    decided: db.prepare('SELECT body FROM design_decisions WHERE project_id = ? AND screen = ?'),
+    keep: db.prepare(
+      `INSERT INTO design_decisions (project_id, screen, body) VALUES (?, ?, ?)
+       ON CONFLICT (project_id, screen) DO NOTHING`,
+    ),
     clear: db.prepare('DELETE FROM design_decisions WHERE project_id = ? AND screen = ?'),
+    clearStates: db.prepare("DELETE FROM design_decisions WHERE project_id = ? AND screen LIKE ? || '/%'"),
     remove: db.prepare('DELETE FROM design_comments WHERE project_id = ? AND id = ?'),
     sorted: db.prepare('SELECT body FROM design_sorted WHERE project_id = ? ORDER BY screen, field, problem'),
     otherSorted: db.prepare(
@@ -110,6 +117,35 @@ function comments(db: DatabaseSync, q: Statements): Comments {
   };
 }
 
+type Decisions = Pick<DesignReviewStore, 'decide' | 'clear' | 'clearState'>;
+
+function decisions(db: DatabaseSync, q: Statements): Decisions {
+  const clearScreen = (projectId: string, screen: string) => {
+    q.clear.run(projectId, screen);
+    q.clearStates.run(projectId, screen);
+  };
+  return {
+    decide: async (projectId, decision) =>
+      transaction(db, () => {
+        if (q.design.get(projectId) === undefined) return 'missing';
+        if (decision.state === undefined) clearScreen(projectId, decision.screen);
+        q.decide.run(projectId, decisionKey(decision), JSON.stringify(decision));
+        return 'done';
+      }),
+    clear: async (projectId, screen) => transaction(db, () => clearScreen(projectId, screen)),
+    clearState: async (projectId, at, split) =>
+      transaction(db, () => {
+        const row = q.decided.get(projectId, at.screen);
+        const rest = row === undefined ? [] : split(item<DesignDecision>(row));
+        if (!rest) return 'changed';
+        for (const one of rest) q.keep.run(projectId, decisionKey(one), JSON.stringify(one));
+        q.clear.run(projectId, decisionKey(at));
+        q.clear.run(projectId, at.screen);
+        return 'done';
+      }),
+  };
+}
+
 export function sqliteDesignReviewStore(db: DatabaseSync): DesignReviewStore {
   const q = statements(db);
   const rows = <T>(query: Statements['decisions'], projectId: string) =>
@@ -121,15 +157,7 @@ export function sqliteDesignReviewStore(db: DatabaseSync): DesignReviewStore {
       decisions: direction === undefined ? rows<DesignDecision>(q.decisions, projectId) : [],
       sorted: direction === undefined ? rows<DesignSorted>(q.sorted, projectId) : [],
     }),
-    decide: async (projectId, decision) =>
-      transaction(db, () => {
-        if (q.design.get(projectId) === undefined) return 'missing';
-        q.decide.run(projectId, decision.screen, JSON.stringify(decision));
-        return 'done';
-      }),
-    clear: async (projectId, screen) => {
-      q.clear.run(projectId, screen);
-    },
+    ...decisions(db, q),
     sort: async (projectId, sorted, limit) =>
       transaction(db, () => {
         const { id, screen, field, problem } = sorted;

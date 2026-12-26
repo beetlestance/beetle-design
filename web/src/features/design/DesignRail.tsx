@@ -66,8 +66,7 @@ export function Selects({ workspace }: Pick<RailProps, 'workspace'>) {
 
 const CHOICES: Reason[] = ['comment', 'fixed', 'changed', 'again', 'undecided'];
 
-/** What holds of a state. A lapsed screen's states that did not change themselves are to be approved
-    again. */
+/** What holds of a state. A lapsed state that did not change itself is to be approved again. */
 function factsOf({ status, open, fixed }: Stood, differs: boolean, lapsed: boolean): Reason[] {
   const facts: [Reason, boolean][] = [
     ['comment', open > 0],
@@ -77,6 +76,21 @@ function factsOf({ status, open, fixed }: Stood, differs: boolean, lapsed: boole
     ['undecided', status === 'undecided' && !lapsed],
   ];
   return facts.filter(([, holds]) => holds).map(([fact]) => fact);
+}
+
+/** Whether a state is found to differ, and whether its approval did not carry. */
+function heldOf(
+  { since, approvals, moved }: ReturnType<typeof useChangedHere>,
+  unheld: Record<string, string[]> | undefined,
+  { screen, state }: { screen: string; state: string },
+) {
+  const key = `${screen}/${state}`;
+  // An approval that may yet carry is not asked for again: only one that was found not to.
+  const lapsed =
+    unheld?.[screen]?.includes(state) === true && !['comparing', 'same'].includes(approvals.get(key) ?? '');
+  // A state whose approval lapsed is held against what was approved.
+  const differs = lapsed && approvals.has(key) ? moved.has(key) : since?.screens.get(screen)?.has(state) === true;
+  return { differs, lapsed };
 }
 
 /** A state's mark and the words at its right: the first that holds, unless it is approved, then what
@@ -99,14 +113,17 @@ function ownOf({ open, fixed }: Stood, differing: Set<string> | undefined): Reas
 }
 
 /** The rows of the tree: the design's screens, then those only the implementation has. */
-function useRows(props: RailProps, standings: ReturnType<typeof standingsOf>, unheld: string[]) {
+function useRows(
+  props: RailProps,
+  standings: ReturnType<typeof standingsOf>,
+  unheld: Record<string, string[]> | undefined,
+) {
   const { workspace, screen, current, onPick } = props;
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const sides = useSides();
-  const { since, approvals, moved } = useChangedHere();
-  // An approval that may yet carry is not asked for again: only one that was found not to.
-  const lapsed = new Set(unheld.filter((id) => ['differs', 'unread'].includes(approvals.get(id) ?? 'differs')));
+  const changed = useChangedHere();
+  const { since } = changed;
   // Which screens have variants changes seldom.
   const variants = useDirections(workspace.project, { every: 10_000 }).data?.directions ?? [];
   const seen = useSeen(workspace.project, workspace.answer.head.id);
@@ -129,9 +146,8 @@ function useRows(props: RailProps, standings: ReturnType<typeof standingsOf>, un
     const failed = fails(at, s);
     const stood = standings.state(at.id, s.id, failed);
     const unread = since?.unread.has(`${at.id}/${s.id}`);
-    // A screen whose approval lapsed is held against what was approved.
-    const differing = (lapsed.has(at.id) ? moved.get(at.id) : undefined) ?? since?.screens.get(at.id);
-    const facts = factsOf(stood, differing?.has(s.id) === true, lapsed.has(at.id));
+    const { differs, lapsed } = heldOf(changed, unheld, { screen: at.id, state: s.id });
+    const facts = factsOf(stood, differs, lapsed);
     return {
       key: s.id,
       title: stateName(s.id),
@@ -193,7 +209,7 @@ export function useDesignList(props: RailProps) {
   const review = useDesignReview(props.workspace.project).data;
   const { since } = useChangedHere();
   const standings = standingsOf(props.workspace.design, review);
-  const screens = useRows(props, standings, review?.lapsed ?? []);
+  const screens = useRows(props, standings, review?.lapsedStates);
   const held = since && { ...since, unread: since.unread.size > 0 };
   const shown = choiceIn(screens, choice, held);
   const steps = shown === 'all' || !props.steps ? props.steps : stepsThrough(screens, shown, true);

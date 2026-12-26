@@ -1,23 +1,22 @@
 /* A handoff (D6): one named version of a design for whoever builds it, as `handoff.json` says it.
-   People approve a screen at a version, so each screen says whether that approval still holds here.
+   People approve a screen's states at a version, so each screen says whether those approvals still
+   hold here; it is approved only when every state is.
    Pure: the caller reads the version, the versions approved, the decisions and the comments. */
 import { targetOf } from '@beetle-design/contracts/links';
 import {
   fingerprint,
   type DesignComment,
-  type DesignDecision,
   type DesignFile,
   type DesignHandoffResponse,
   type DesignSorted,
   type DesignStates,
 } from '@beetle-design/contracts';
-import { fieldSchema, onScreen, spotOf } from './design-review.js';
+import { fieldSchema, screenStandings, spotOf, stateKey, type StateDecision } from './design-review.js';
 import { notesOf } from './handoff-notes.js';
 import { flowsOf } from './links.js';
 import { changedFor, partsOf, whyNotLoading, type Files, type Parts } from './handoff-parts.js';
 import { motionsOf } from './motions.js';
 import { isOwnProjectId } from './project.js';
-import { reviewStatus } from './review-status.js';
 
 export type HandoffData = DesignHandoffResponse;
 export type HandoffScreen = HandoffData['screens'][number];
@@ -34,12 +33,13 @@ export interface HandoffSource {
   files: Files;
   /** Every named version of the design, by id. */
   names: ReadonlyMap<string, NamedVersion>;
-  /** The screens whose approval does not carry to this version (application/carried-approvals.ts). */
+  /** The states, as `screen/state`, whose approval does not carry to this version
+      (application/carried-approvals.ts). */
   lapsed: ReadonlySet<string>;
-  /** The files of each version a screen is approved at. */
+  /** The files of each version a state is approved at. */
   approved: ReadonlyMap<string, Files>;
   comments: readonly DesignComment[];
-  decisions: readonly DesignDecision[];
+  decisions: readonly StateDecision[];
   sorted: readonly DesignSorted[];
   /** Include the screens that are not approved. */
   all: boolean;
@@ -60,18 +60,38 @@ function titleOf(id: string): string {
 
 type Status = Pick<HandoffScreen, 'status' | 'at' | 'changed'>;
 
-function statusOf(source: HandoffSource, screen: string, parts: Parts): Status {
-  const decision = source.decisions.find((d) => d.screen === screen);
-  const said = source.comments.filter((c) => onScreen(c, screen));
-  const status = reviewStatus(decision, said);
-  if (status !== 'approved') return { status };
-  const decided = decision && source.names.get(decision.version);
-  if (!decided) return { status: 'undecided' };
-  const at = decided.name;
-  if (decided.seq > source.version.seq) return { status: 'later', at };
-  if (!source.lapsed.has(screen)) return { status: 'approved', at };
-  const before = source.approved.get(decided.id);
-  return { status: 'changed', at, changed: before ? changedFor(screen, before, source.files, parts) : [] };
+/** The screen's approvals, each with the named version it was made at, oldest version first. */
+function approvalsOf(source: HandoffSource, screen: string, states: Record<string, string> | undefined) {
+  return source.decisions
+    .filter((d) => d.screen === screen && states?.[d.state] === 'approved')
+    .map((d) => ({ key: stateKey(screen, d.state), at: source.names.get(d.version) }))
+    .sort((a, b) => (a.at?.seq ?? 0) - (b.at?.seq ?? 0));
+}
+
+/** A screen with no comment waiting, from its approvals; `all` when every state is approved. */
+function approvalStatus(
+  source: HandoffSource,
+  { screen, all, parts }: { screen: string; all: boolean; parts: Parts },
+  approvals: ReturnType<typeof approvalsOf>,
+): Status {
+  const changed = approvals.find((a) => source.lapsed.has(a.key))?.at;
+  if (changed) {
+    const before = source.approved.get(changed.id);
+    const files = before ? changedFor(screen, before, source.files, parts) : [];
+    return { status: 'changed', at: changed.name, changed: files };
+  }
+  const newest = approvals.at(-1)?.at;
+  if (newest && newest.seq > source.version.seq) return { status: 'later', at: newest.name };
+  const named = approvals.every((a) => a.at !== undefined);
+  return all && newest && named ? { status: 'approved', at: newest.name } : { status: 'undecided' };
+}
+
+function statusOf(source: HandoffSource, screen: string, states: string[], parts: Parts): Status {
+  const stands = screenStandings(new Map([[screen, states]]), source.comments, source.decisions);
+  const status = stands.statuses[screen] ?? 'undecided';
+  if (status === 'changes' || status === 'fixed') return { status };
+  const approvals = approvalsOf(source, screen, stands.stateStatuses[screen]);
+  return approvalStatus(source, { screen, all: status === 'approved', parts }, approvals);
 }
 
 function statesOf(screen: string, states: DesignStates['screens'][string]['states'], parts: Parts) {
@@ -95,7 +115,12 @@ function screensOf(source: HandoffSource) {
       id,
       title: titleOf(id),
       file: `design/screens/${id}.html`,
-      ...statusOf(source, id, parts),
+      ...statusOf(
+        source,
+        id,
+        states.map((s) => s.id),
+        parts,
+      ),
       profiles,
       states: statesOf(id, states, parts),
     };

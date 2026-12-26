@@ -293,7 +293,7 @@ side, the other is off and says why. The design is `/projects/{p}/design…`, th
 - **Compare with design** (`?with=beside|alone|swipe|opacity`, `review/against`; a mode of Review,
   so its top bar, panels and dock are Review's; `b` changes the mode, Escape or the pressed icon
   stops) shows the live page and the screenshot at one scale, below 1240 px one above the other. The design's version is the one
-  its upload says it was built from, else the one approved for the screen, else the newest named, else the
+  its upload says it was built from, else the one approved for the state, else the newest named, else the
   head (`version=`), drawn with the `ideal` profile. **Alone** is the screenshot by itself. **Difference**
   is off: the design is a live page, so there are no pixels to compare. Opacity adds its slider to
   the dock. The caption names the version built from, and a newer one
@@ -356,8 +356,8 @@ them, and let go five minutes after nothing does (`data.ts`).
   the theme and content rows ([below](#content-and-conditions)), the
   [Screens line and its filter](#the-screens-line), and
   every screen with its states, status marks and open comment counts. Previous, place and next, at
-  the foot of that panel, go through every state of every screen, or those the filter lists. Every state of an approved screen is marked approved, with its open
-  comment count; one that does not load is not decided. The dock has the panel, sizes, zoom, surround, Focus (`f`) and Pin
+  the foot of that panel, go through every state of every screen, or those the filter lists. Each approved state is marked approved, with its open
+  comment count, and its screen only when every state is; one that does not load is not decided. The dock has the panel, sizes, zoom, surround, Focus (`f`) and Pin
   (`p`), Compare and the three [modes](#comment-inspect-and-play). In Play, a
   `data-opens` trigger moves between the states by their start condition; Escape or a press outside
   goes back to the default state. While an agent holds a screen's lock, the dock ends with a
@@ -380,12 +380,12 @@ them, and let go five minutes after nothing does (`data.ts`).
   hover and a press copies it (`components/PartName.tsx`). Names are read from the version's markup
   and fixtures and are not stored; a comment whose part is gone is named from the version it was made
   on. A part with nothing to say keeps its id. Screenshots have no parts to name.
-- **Status and Approve**: the panel says the screen's [status](review.md#status). **Approve** (`a`), at the panel's foot, approves the version on screen, asking first ("Approve with 2 open comments?") when comments are
+- **Status and Approve**: the panel says the status of the state on view ([status](review.md#status)). **Approve** (`a`), at the panel's foot, approves that state on the version on screen, asking first ("Approve with 2 open comments?") when the state has comments
   open; **Undo** beside who and when, or `a` again, removes it. No message pops up: the button says it,
   and a screen reader hears it. On a draft, an older version or a state that does not load it is
   disabled and says why. A draft or an older version is also said over the comments. A state that does
   not load says why in the page's place, with **Retry** when the page was drawn and failed.
-  A Viewer has no write controls. When the screen was approved at an earlier version and has changed
+  A Viewer has no write controls. When the state was approved at an earlier version and has changed
   since, the panel names the files.
 - **Own comments**: Edit, Delete and Resolve on the reader's open ones; an Admin has Resolve on everyone's.
 - **Resolved comments**, on designs, directions and screenshots, leave the list and fold at its end
@@ -433,7 +433,7 @@ them, and let go five minutes after nothing does (`data.ts`).
 - **Versions**: the picker lists named versions and the head checkpoint ("v12 draft"; the status
   line says "v12 checkpoint 2"). An older version is read only, and a notice
   says so with **Show the latest** (`OlderVersion.tsx`); a comment fixed after it has **See the fix**. The head is asked every 2 s while
-  the tab is visible, and files only for a new version id. A row says "Live", "Approved by …" (a screen's approval names it) or its author, and the date;
+  the tab is visible, and files only for a new version id. A row says "Live", "Approved by …" (a state's approval names it) or its author, and the date;
   the version's message is its hover label.
 - **Invalid files**: `design.json`, `tokens.json`, `states.json`, `content.schema.json` or a
   fixture that fails its check is named on the page instead of a frame.
@@ -913,8 +913,8 @@ another press, going to another state or choosing another filter or search opens
 
 A state is listed under every choice that holds of it (`components/screenRows.ts`), so the numbers
 may add up to more than All: **Open comments** and **Fixed, check it** by its comments, approved or
-not; **Changed** where it changed, from the named version before, or on a screen whose approval did
-not carry, from the version approved; **Approve again** for such a screen's states that did not
+not; **Changed** where it changed, from the named version before, or for a state whose approval did
+not carry, from the version approved; **Approve again** for such a state that did not
 change; **Not decided** where there is no decision. No state is listed as changed before the
 comparison has found it so. A screenshot Review has no "approve again". The badge counts a state
 with both an open comment and a fix once. A screen with a comment or a change that none of its states

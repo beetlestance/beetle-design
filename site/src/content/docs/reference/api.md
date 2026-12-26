@@ -217,7 +217,7 @@ with **Edit designs**. Browser writes need CSRF.
 | `PUT`, `DELETE /locks/{screen}` | Hold or release a screen |
 | `GET /review` | Comments, decisions, sorted breaks and each screen's status |
 | `POST /comments`, `PATCH`, `DELETE /comments/{id}`, `POST /comments/{id}/fix`, `/resolve`, `/reopen` | Comments; `fix` is for tokens |
-| `PUT`, `DELETE /decisions/{screen}` | Approve a screen on a named version, or withdraw |
+| `PUT`, `DELETE /decisions/{screen}` | Approve or withdraw: a screen, or one `state` of it |
 | `POST /sorted`, `DELETE /sorted/{id}` | Answer what Break UI found |
 
 `GET /api/v1/projects/{p}/sides` says whether a project has a design, screenshots or both. The

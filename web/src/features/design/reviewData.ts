@@ -53,7 +53,8 @@ const json = async (method: string, body: unknown) => ({
 
 export interface Decide {
   screen: string;
-  /** Null removes the screen's decision. */
+  state: string;
+  /** Null removes the state's decision. */
   request: DesignDecisionRequest | null;
 }
 
@@ -89,9 +90,9 @@ export function useReviewWrites(project: string, direction?: string) {
     onSettled,
   });
   const decide = useMutation({
-    mutationFn: async ({ screen, request }: Decide) => {
+    mutationFn: async ({ screen, state, request }: Decide) => {
       const path = `${pathOf(project)}/decisions/${screen}`;
-      if (request === null) await deletePath(path);
+      if (request === null) await deletePath(`${path}?state=${state}`);
       else await write(path, await json('PUT', request), checkDesignDecision);
     },
     onSettled,

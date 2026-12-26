@@ -1,9 +1,10 @@
-/* A screen's approval holds in a later version while nothing the screen is made of changed, or
-   while every drawing of it was compared in a browser and found the same
+/* A state's approval holds in a later version while nothing its screen is made of changed, or
+   while every drawing of the state was compared in a browser and found the same
    (docs/system/designs.md#approvals-that-carry). Decided here, from kept comparisons, never from
    what a page says of itself. */
-import type { DesignDecision, DesignDiffersResponse } from '@beetle-design/contracts';
+import type { DesignDiffersResponse } from '@beetle-design/contracts';
 import { comparisonsFor } from '../domain/approval-carry.js';
+import { stateKey, type StateDecision } from '../domain/design-review.js';
 import type { Files } from '../domain/handoff-parts.js';
 import { looksOf, readVersion, type Version as ReadVersion } from '../domain/screen-differs.js';
 import { fail, type Outcome } from '../domain/upload.js';
@@ -24,9 +25,9 @@ export interface CarryDeps {
   runtime: Pick<Runtime, 'now'>;
 }
 
-/* A version's files never change, so what was made of them holds: by version ids and screen. */
+/* A version's files never change, so what was made of them holds: by version ids, screen and state. */
 const hashes = boundedCache<string, string>(100_000);
-/** What a pair of versions needs for a screen: nothing, these comparisons, or nothing will do. */
+/** What a pair of versions needs for a screen's state: nothing, these comparisons, or nothing will do. */
 type Verdict = 'holds' | 'changed' | string[];
 const verdicts = boundedCache<string, Verdict>(200_000, (v) => (Array.isArray(v) ? v.length + 1 : 1));
 
@@ -71,13 +72,17 @@ async function hashOf(read: Read, version: string, screen: string): Promise<stri
   return found;
 }
 
-async function verdictOf(read: Read, from: string, to: string, screen: string): Promise<Verdict> {
-  const key = `${from}|${to}|${screen}`;
+async function verdictOf(
+  read: Read,
+  { from, to }: { from: string; to: string },
+  { screen, state }: { screen: string; state: string },
+): Promise<Verdict> {
+  const key = `${from}|${to}|${screen}|${state}`;
   let found = verdicts.get(key);
   if (found === undefined) {
     const at = { before: await hashOf(read, from, screen), after: await hashOf(read, to, screen) };
     const files = { before: await read(from), after: await read(to) };
-    found = at.before === at.after ? 'holds' : (comparisonsFor(files, screen, at) ?? 'changed');
+    found = at.before === at.after ? 'holds' : (comparisonsFor(files, { screen, state }, at) ?? 'changed');
     verdicts.set(key, found);
   }
   return found;
@@ -86,9 +91,9 @@ async function verdictOf(read: Read, from: string, to: string, screen: string): 
 const isSame = (body: string) => (JSON.parse(body) as { same?: unknown }).same === true;
 
 /** The approvals made at a version before `shown`: those that would carry to it. */
-async function carriedOver(deps: CarryDeps, project: string, shown: Version, decisions: readonly DesignDecision[]) {
+async function carriedOver(deps: CarryDeps, project: string, shown: Version, decisions: readonly StateDecision[]) {
   const seqs = new Map<string, number | undefined>();
-  const earlier: DesignDecision[] = [];
+  const earlier: StateDecision[] = [];
   for (const decision of decisions) {
     const { version } = decision;
     if (decision.decision !== 'approved' || version === shown.id) continue;
@@ -107,37 +112,39 @@ async function findings(deps: CarryDeps, project: string, names: string[]): Prom
   return new Map(found.map((r) => [r.name, isSame(r.body)]));
 }
 
+/** States, each as `screen/state`. */
 export interface Lapsed {
-  /** Screens whose approval does not hold at the version. */
+  /** Those whose approval does not hold at the version. */
   lapsed: Set<string>;
   /** Those of them that only wait for a comparison nobody has made yet. */
   pending: Set<string>;
 }
 
-/** Of the screens approved at a version before `shown`, those whose approval does not carry to it. */
+/** Of the states approved at a version before `shown`, those whose approval does not carry to it. */
 export async function lapsedApprovals(
   deps: CarryDeps,
   project: string,
   shown: Version,
-  decisions: readonly DesignDecision[],
+  decisions: readonly StateDecision[],
 ): Promise<Lapsed> {
   const read = reader(deps, project);
   const out: Lapsed = { lapsed: new Set(), pending: new Set() };
-  const needed: { screen: string; names: string[] }[] = [];
-  for (const { version, screen } of await carriedOver(deps, project, shown, decisions)) {
-    const verdict = await verdictOf(read, version, shown.id, screen);
-    if (verdict === 'changed') out.lapsed.add(screen);
-    else if (verdict !== 'holds') needed.push({ screen, names: verdict });
+  const needed: { key: string; names: string[] }[] = [];
+  for (const { version, screen, state } of await carriedOver(deps, project, shown, decisions)) {
+    const verdict = await verdictOf(read, { from: version, to: shown.id }, { screen, state });
+    const key = stateKey(screen, state);
+    if (verdict === 'changed') out.lapsed.add(key);
+    else if (verdict !== 'holds') needed.push({ key, names: verdict });
   }
   const same = await findings(
     deps,
     project,
     needed.flatMap((n) => n.names),
   );
-  for (const { screen, names } of needed) {
+  for (const { key, names } of needed) {
     if (names.every((name) => same.get(name) === true)) continue;
-    out.lapsed.add(screen);
-    if (!names.some((name) => same.get(name) === false)) out.pending.add(screen);
+    out.lapsed.add(key);
+    if (!names.some((name) => same.get(name) === false)) out.pending.add(key);
   }
   return out;
 }

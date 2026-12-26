@@ -724,7 +724,7 @@
       "method": "DELETE",
       "path": "/projects/{project}/design/decisions/{screen}",
       "status": 204,
-      "auth": "token, or session + csrf (Reviewer)"
+      "auth": "token, or session + csrf (Reviewer); ?state=<id> for one state"
     },
     {
       "name": "sortDesignBreak",

@@ -215,9 +215,15 @@ export const commands: readonly Command[] = [
     operation: 'decideDesignScreen',
     args: ['screen'],
     body: designDecisionRequestSchema,
-    about: 'Approves a screen',
+    about: 'Approves a screen, or with --state one of its states',
   },
-  { words: 'design undecide', operation: 'clearDesignDecision', args: ['screen'], about: 'Withdraws a decision' },
+  {
+    words: 'design undecide',
+    operation: 'clearDesignDecision',
+    args: ['screen'],
+    query: ['state'],
+    about: 'Withdraws a decision, or with --state one state’s',
+  },
   {
     words: 'design sort',
     operation: 'sortDesignBreak',

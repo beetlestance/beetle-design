@@ -240,6 +240,26 @@ curl -sS -H "Authorization: Bearer $BEETLE_DESIGN_TOKEN" -H 'Content-Type: appli
 A refusal answers \`{ "error", "message", "problems"? }\` and changes nothing.
 `;
 
+const reviewSection = `## Review
+
+\`read_review\` lists comments, decisions, \`statuses\` and \`sorted\`: what people said of content values that broke a
+screen, which a later version may hold. A person approves one state at a time; \`decide\` and \`clear_decision\` take a
+\`state\` and without it mean every state of the screen. \`stateStatuses\` has each state's status, and a screen is
+\`approved\` only when every state is. A state's status is the first of: \`approved\`, with no comment or reopening of
+it by a person since; \`changes\`, an open or reopened comment by a person; \`fixed\`, fixed ones waiting to be checked;
+\`undecided\`. A person is someone signed in to the browser: what a token writes, yours included, changes no status.
+There is no request for changes (\`changes\` is refused): add a comment that says what to change.
+When a fix moves what a comment was about to another screen, state or element, say so in \`mark_fixed\`'s \`place\`;
+\`gone\` lists the comments whose screen or element the head no longer has. Only a comment's author edits or deletes it,
+while it is open. In screenshot projects the same holds through \`review.json\` (\`PUT\` with \`If-Match\`): leave your own
+open comment out to delete it, or change its \`text\`. A version whose old screenshots were cleared (\`cleared\`)
+takes no new comment or approval (409 \`pictures_cleared\`). Fix a \`bug\` by its comment, while that is open or reopened. A \`never\` may
+name a schema \`limit\` that would rule the value out: set it only when the user asks. \`browser\` (in a comment, \`look.browser\`) is where the
+person saw it: another browser or system can lay the same page out differently. After fixing an open comment, \`mark_fixed\` it with a
+note and the version that has the fix; a person resolves or reopens it. Resolve, reopen and decide
+only when the user asks you to.
+`;
+
 export function agentSkill(origin: string, mcpOrigin: string): string {
   return `---
 name: beetle-design
@@ -302,21 +322,5 @@ Choosing (one direction, or one for each screen; it makes the design's next vers
 browser. Do not choose one yourself or tell the person which you have chosen. Comments on a direction are read and
 fixed with \`direction\`, apart from the design's.
 
-## Review
-
-\`read_review\` lists comments, decisions, \`statuses\` and \`sorted\`: what people said of content values that broke a
-screen, which a later version may hold. A screen's status is the first of: \`approved\`, with no comment or reopening by
-a person since; \`changes\`, an open or reopened comment by a person; \`fixed\`, fixed ones waiting to be checked;
-\`undecided\`. A person is someone signed in to the browser: what a token writes, yours included, changes no status.
-There is no request for changes (\`changes\` is refused): add a comment that says what to change.
-When a fix moves what a comment was about to another screen, state or element, say so in \`mark_fixed\`'s \`place\`;
-\`gone\` lists the comments whose screen or element the head no longer has. Only a comment's author edits or deletes it,
-while it is open. In screenshot projects the same holds through \`review.json\` (\`PUT\` with \`If-Match\`): leave your own
-open comment out to delete it, or change its \`text\`. A version whose old screenshots were cleared (\`cleared\`)
-takes no new comment or approval (409 \`pictures_cleared\`). Fix a \`bug\` by its comment, while that is open or reopened. A \`never\` may
-name a schema \`limit\` that would rule the value out: set it only when the user asks. \`browser\` (in a comment, \`look.browser\`) is where the
-person saw it: another browser or system can lay the same page out differently. After fixing an open comment, \`mark_fixed\` it with a
-note and the version that has the fix; a person resolves or reopens it. Resolve, reopen and decide
-only when the user asks you to.
-`;
+${reviewSection}`;
 }

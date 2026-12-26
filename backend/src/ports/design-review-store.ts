@@ -27,7 +27,7 @@ export interface CommentCounts {
     A comment is the design's (`direction` left out) or one direction's, and never both: each read,
     change and limit is of one of them. */
 export interface DesignReviewStore {
-  /** Comments oldest first, decisions by screen and breaks by screen and field. A direction has no
+  /** Comments oldest first, decisions by screen and state and breaks by screen and field. A direction has no
       decisions or sorted breaks. */
   read(
     projectId: string,
@@ -53,9 +53,19 @@ export interface DesignReviewStore {
   ): Promise<CommentChange | { kind: 'closed' }>;
   /** Deletes one comment if `allowed`, with any sorted break that names it, and records the row. */
   remove(projectId: string, id: string, removing: Removing, direction?: string): Promise<CommentRemoval>;
-  /** Sets a screen's decision, replacing any; `missing` when the design is gone. */
+  /** Sets a decision, `missing` when the design is gone. A state's replaces that state's; a whole
+      screen's replaces every one the screen has. */
   decide(projectId: string, decision: DesignDecision): Promise<'done' | 'missing'>;
+  /** Removes every decision of the screen. */
   clear(projectId: string, screen: string): Promise<void>;
+  /** Removes one state's decision, in one transaction. A whole screen's decision is replaced by what
+      `split` makes of it, never over a state's own; `changed`, with nothing written, when `split`
+      answers undefined. */
+  clearState(
+    projectId: string,
+    at: { screen: string; state: string },
+    split: (whole: DesignDecision) => DesignDecision[] | undefined,
+  ): Promise<'done' | 'changed'>;
   /** Sorts one break, replacing what was said of the same field and problem. */
   sort(projectId: string, sorted: DesignSorted, limit: number): Promise<'done' | 'full' | 'missing'>;
   unsort(projectId: string, id: string): Promise<void>;

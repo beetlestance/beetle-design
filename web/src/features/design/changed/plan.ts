@@ -25,7 +25,7 @@ export interface Unit {
 
 export interface Plan {
   /** The screens that may differ, with their states to be settled by drawing. */
-  screens: Map<string, { changed: boolean; states: Map<string, Unit[]> }>;
+  screens: Map<string, { changed: boolean; reshaped: boolean; states: Map<string, Unit[]> }>;
   /** `screen/state` that differs without drawing anything: new, or without a like before. */
   outright: Set<string>;
 }
@@ -91,12 +91,10 @@ function screenPlan(pair: Pair, { screen, before, after }: Differing, outright: 
     else outright.add(`${screen}/${state.id}`);
   }
   // Other states, content or themes than before is a change even where every state looks the same.
-  const changed =
-    !was ||
-    ids(was.states) !== ids(is.states) ||
-    was.profiles.join() !== is.profiles.join() ||
-    sheetOf(pair.from) !== sheetOf(pair.to);
-  return { changed, states };
+  // `reshaped`, content, themes or sizes, ends every state's approval; other states alone do not.
+  const reshaped = !was || was.profiles.join() !== is.profiles.join() || sheetOf(pair.from) !== sheetOf(pair.to);
+  const changed = reshaped || ids(was.states) !== ids(is.states);
+  return { changed, reshaped, states };
 }
 
 /** `from` may be undefined: a version that cannot be read has no like of anything. */

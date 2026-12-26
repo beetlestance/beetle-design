@@ -1,5 +1,5 @@
-/* Commenting and approving on the screen under review: the panel, the selected comment (in the
-   link), the comment being written, and the screen's status. */
+/* Commenting on the screen under review, and approving its state on view: the panel, the selected comment (in the
+   link), the comment being written, and the state's status. */
 import type { DesignReviewResponse } from '@beetle-design/contracts';
 import { useState } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
@@ -7,6 +7,7 @@ import type { Anchor, Hit } from '../../../frame/protocol.js';
 import { useReadOnly } from '../../app/account.js';
 import { thisBrowser } from '../../app/browser.js';
 import { useResolvedPin } from '../../components/resolved.js';
+import { decisionFor } from './decision.js';
 import type { Marks } from './FrameMarks.js';
 import type { ScreenDef, StateDef } from './model.js';
 import { onPart, partName } from './partName.js';
@@ -42,28 +43,39 @@ export interface Host {
   goTo: (screen: string, change: Change) => void;
 }
 
-/** Where the screen stands: its status, its approval, and whether that did not carry to the version
-    on screen. */
-const standingAt = (review: DesignReviewResponse | undefined, screen: string) => ({
-  status: review?.statuses[screen] ?? 'undecided',
-  decision: review?.decisions.find((d) => d.screen === screen),
-  lapsed: review?.lapsed.includes(screen) === true,
+/** Where the state on view stands: its status, its approval, and whether that did not carry to the
+    version on screen. */
+const standingAt = (review: DesignReviewResponse | undefined, screen: string, state: string) => ({
+  place: `${screen}/${state}`,
+  status: review?.stateStatuses[screen]?.[state] ?? 'undecided',
+  decision: decisionFor(review?.decisions, screen, state),
+  lapsed: review?.lapsedStates[screen]?.includes(state) === true,
 });
 
+/** Whether a comment counts on the state: it was made there, or its fix says the answer is there. */
+const onState = ({ comment, spot }: Placed, screen: string, state: string) =>
+  [comment, spot].some((at) => at.screen === screen && at.state === state);
+
 /** The comments by where they are in the version on screen: this screen's, numbered in the order
-    made; those of it whose element is gone; and those on screens that are gone. */
-function useComments(workspace: ReadyWorkspace, screen: string, enabled: boolean) {
+    made; those of it whose element is gone; and those on screens that are gone. `said` are those
+    that count on the state on view. */
+function useComments(
+  workspace: ReadyWorkspace,
+  { screen, state }: { screen: string; state: string },
+  enabled: boolean,
+) {
   const review = useDesignReview(workspace.project, workspace.direction?.id, enabled);
   const all = (review.data?.comments ?? []).map((c) => placedIn(workspace.design, c));
   const here = all.filter((p) => p.lacks !== 'screen' && p.spot.screen === screen);
   return {
     people: review.data?.people,
     you: review.data?.you,
+    said: all.filter((p) => onState(p, screen, state)),
     mine: here.filter((p) => !p.lacks),
     earlier: here.filter((p) => p.lacks === 'element'),
     gone: all.filter((p) => p.lacks === 'screen' && p.comment.status !== 'resolved'),
     goneResolved: all.filter((p) => p.lacks === 'screen' && p.comment.status === 'resolved'),
-    ...standingAt(review.data, screen),
+    ...standingAt(review.data, screen, state),
     failed: review.isError && !review.data,
     reload: () => void review.refetch(),
   };
@@ -142,7 +154,7 @@ function closedTo({ answer, version, older }: ReadyWorkspace): string | undefine
   return older ? `${versionLabel(answer.versions, version)} is read only.` : undefined;
 }
 
-/** Why the screen cannot be approved here: the version, or a state that does not load. */
+/** Why the state cannot be approved here: the version, or a state that does not load. */
 function whyNot(workspace: ReadyWorkspace, at: Looked): string | undefined {
   const closed = closedTo(workspace);
   if (closed) return closed;
@@ -151,26 +163,27 @@ function whyNot(workspace: ReadyWorkspace, at: Looked): string | undefined {
   return drawn?.ok === false ? NOT_LOADING : undefined;
 }
 
-/** Approving the screen at the version on screen: only a named version takes it, and open comments
-    are asked about first. */
+/** Approving the state on view at the version on screen: only a named version takes it, and the
+    state's open comments are asked about first. */
 function useApproval(workspace: ReadyWorkspace, at: Looked, shown: Comments) {
   const { design, project, direction } = workspace;
   const screen = at.screen.id;
+  const state = at.state.id;
   const viewer = useReadOnly();
   // A used or closed direction is read, never written.
   const readOnly = viewer || (direction !== undefined && direction.state !== 'open');
   const writes = useReviewWrites(project, direction?.id);
   const why = whyNot(workspace, at);
   const [asking, setAsking] = useState(false);
-  const open = [...shown.mine, ...shown.earlier].filter((p) => isUnfixed(p.comment)).length;
+  const open = shown.said.filter((p) => isUnfixed(p.comment)).length;
   const approved = shown.status === 'approved' && shown.decision?.version === design.versionId;
 
   const save = () => {
     setAsking(false);
-    writes.decide.mutate({ screen, request: { decision: 'approved', version: design.versionId } });
+    writes.decide.mutate({ screen, state, request: { decision: 'approved', version: design.versionId, state } });
   };
   /** Withdraws the approval, whichever version it was made at. */
-  const undo = () => !readOnly && !writes.saving && writes.decide.mutate({ screen, request: null });
+  const undo = () => !readOnly && !writes.saving && writes.decide.mutate({ screen, state, request: null });
   const approve = () => {
     // A direction takes no decision: it is used or it is not.
     if (direction || readOnly || why || writes.saving) return;
@@ -218,7 +231,7 @@ function usePanel() {
 export function useReviewing(workspace: ReadyWorkspace, at: Looked, host?: Host, enabled = true) {
   const { project, design } = workspace;
   const screen = at.screen.id;
-  const comments = useComments(workspace, screen, enabled);
+  const comments = useComments(workspace, { screen, state: at.state.id }, enabled);
   const pinned = useResolvedPin();
   const { selected, select } = useSelected(project, at, host);
   // In Run the page is live, and in Inspect a press is Inspect's: neither shows pins.
