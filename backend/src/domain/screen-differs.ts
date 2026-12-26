@@ -6,7 +6,7 @@ import { statesNamed } from '@beetle-design/contracts/address';
 import { ATTR_PREFIX, fillKeyOf, MARK_PREFIX } from '@beetle-design/contracts/attributes';
 import { matcherOf, rulesOf, type Matcher, type Rule, type Vocabulary } from './css-rules.js';
 import { elementsOf, type Element } from './design-html.js';
-import { drawnEntry, partsOf, type Files } from './handoff-parts.js';
+import { drawnEntry, drawnText, partsOf, type Files } from './handoff-parts.js';
 
 type Json = Record<string, unknown>;
 
@@ -257,16 +257,23 @@ function stylesOf(version: Version, sources: string[], elements: Element[]): unk
     it the same. design.json is every screen's. */
 export function madeOf(version: Version, screen: string): string {
   const { files, memo } = version;
-  const { components, data } = partsOf(files, screen, memo.elements);
+  const { components, data, kinds } = partsOf(files, screen, memo.elements);
   const own = [`screens/${screen}.html`, ...[...components].sort()];
-  const sources = own.flatMap((path) => files.get(path) ?? []);
+  // Each component as this screen draws it, without the kinds it has no use of.
+  const drawn = new Map(
+    own.map((path) => {
+      const text = files.get(path);
+      return [path, text === undefined ? null : drawnText(text, kinds.get(path), memo.elements)] as const;
+    }),
+  );
+  const sources = [...drawn.values()].flatMap((text) => text ?? []);
   const elements = sources.flatMap((text) => memo.elements(text));
   // A key read through `data` is inside the object it names, which is compared whole.
   const keys = [...new Set([...keysOf(elements), ...data.map((d) => d.path)])].sort();
   return JSON.stringify([
     files.get('design.json') ?? null,
     stateEntry(version, screen) ?? null,
-    own.map((path) => [path, files.get(path) ?? null]),
+    [...drawn],
     contentOf(version, keys),
     stylesOf(version, sources, elements),
   ]);

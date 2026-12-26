@@ -2,7 +2,7 @@
    components/icon.html and the components marked as artwork. Only pages that hold something are
    listed. Pure. */
 import { stylePageOf, type StylePage } from '@beetle-design/contracts';
-import { isPiece } from '../componentUses.js';
+import { isPiece, kindsNamed } from '../componentUses.js';
 import { parseComponent } from '../markup.js';
 import type { Design } from '../model.js';
 
@@ -51,12 +51,25 @@ export const variableOf = (token: string) => `--${token.replaceAll('.', '-')}`;
 const comments = /\/\*[\s\S]*?\*\/|<!--[\s\S]*?-->/g;
 const KIND = /\[\s*data-prop-kind\s*=\s*(?:"([\w-]+)"|'([\w-]+)'|([\w-]+))\s*(?:[is]\s*)?\]/g;
 
-/** The icons: every kind `components/icon.html` selects with `[data-prop-kind="…"]`, in the order
-    first written. */
+const iconSource = (design: Design): string =>
+  Object.hasOwn(design.components, ICON) ? (design.components[ICON] as string) : '';
+
+/** The icons: every kind `components/icon.html` names in `data-kind`, then those it selects with
+    `[data-prop-kind="…"]`, each in the order first written. */
 function iconKinds(design: Design): string[] {
-  const source = Object.hasOwn(design.components, ICON) ? (design.components[ICON] as string) : '';
+  const source = iconSource(design);
   const found = [...source.replace(comments, ' ').matchAll(KIND)].map((m) => m[1] ?? m[2] ?? m[3] ?? '');
-  return [...new Set(found)];
+  return [...new Set([...kindsNamed(source), ...found])];
+}
+
+/** Each icon with what is written for it alone, by which its change is told. */
+function iconItems(design: Design, icons: string[]): Item[] {
+  const content = parseComponent(iconSource(design)).querySelector('template')?.content;
+  const marked = [...(content?.querySelectorAll('[data-kind]') ?? [])];
+  return icons.map((name) => {
+    const own = marked.filter((el) => el.getAttribute('data-kind')?.split(/\s+/).includes(name));
+    return { name, said: own.map((el) => el.outerHTML).join('') };
+  });
 }
 
 function isArtwork(source: string): boolean {
@@ -164,10 +177,7 @@ function read(design: Design, skin: string): Page[] {
   const items = tokenItems(design, skin);
   const { artwork, icons } = piecesOf(design);
   items.set('motion', [...(items.get('motion') ?? []), ...motionItems(design, design.motion)]);
-  items.set(
-    'icons',
-    icons.map((name) => ({ name, said: '' })),
-  );
+  items.set('icons', iconItems(design, icons));
   items.set(
     'artwork',
     artwork.map((name) => ({ name, said: design.components[name] as string })),

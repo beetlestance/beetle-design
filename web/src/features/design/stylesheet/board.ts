@@ -15,7 +15,7 @@ export const useId = (k: number) => `bda${k}`;
 export const PLAY_ID = /^bdy\d+$/;
 
 /** The room an artwork has in its cell, in the page's pixels. */
-export const ART = { width: 224, height: 160 };
+export const ART = { width: 160, height: 112 };
 
 const escaped = (text: string) =>
   text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -28,10 +28,15 @@ const CSS = `
 .bd-sm *{box-sizing:border-box}
 .bd-sm-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:24px}
 .bd-sm-grid.is-art{grid-template-columns:repeat(auto-fill,minmax(${ART.width}px,1fr))}
+.bd-sm-grid.is-icons{grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:12px}
+.is-icons .bd-sm-name{font-size:12px;font-weight:400;overflow-wrap:anywhere}
 .bd-sm-cell{display:flex;flex-direction:column;gap:4px;min-width:0;content-visibility:auto;contain-intrinsic-size:auto 120px}
-.bd-sm-art{display:flex;align-items:center;justify-content:center;width:${ART.width}px;height:${ART.height}px;overflow:hidden}
-.bd-sm-art>div{flex:none}
-.bd-sm-icon{display:flex;align-items:center;height:56px}
+.bd-sm-art{position:relative;display:flex;align-items:center;justify-content:center;width:${ART.width}px;height:${ART.height}px;overflow:hidden}
+.bd-sm-art>div{display:flex;flex:none;align-items:center;justify-content:center;width:${ART.width}px;contain:layout}
+.bd-sm-art>div>*{flex:none}
+.bd-sm-blank{position:absolute;font-size:12px}
+:where(.bd-sm-art svg[viewBox]:not([width])){width:${ART.width}px}
+.bd-sm-icon{display:flex;align-items:center;height:40px}
 .bd-sm-row{display:flex;align-items:center;gap:24px;min-height:80px;box-shadow:inset 0 -1px 0 ${LINE}}
 .bd-sm-stage{display:flex;flex:1;align-items:center;min-width:0;overflow:hidden;padding:12px}
 .bd-sm-facts{display:flex;flex-direction:column;gap:2px;width:200px;flex:none;overflow-wrap:anywhere}
@@ -112,7 +117,24 @@ function motions(page: Page, changed: ReadonlySet<string>): string {
 
 const cell = (inside: string, k: number) => `<div data-id="${cellId(k)}" class="bd-sm-cell">${inside}</div>`;
 
-function cellsOf(page: Page, changed: ReadonlySet<string>, zooms: Record<string, number>): string[] | undefined {
+/** How the artworks are drawn: how much smaller each is, and the `data-id`s of those that draw
+    nothing. */
+export interface Art {
+  zooms: Record<string, number>;
+  blank: ReadonlySet<string>;
+}
+
+/** An artwork's cell, shown as a component sheet shows its own (`data-bd-cell`, frame/shown.ts):
+    what the design's styles hide outside its place is revealed. */
+function artCell(item: Item, k: number, { zooms, blank }: Art): string {
+  const said = blank.has(useId(k)) ? '<span class="bd-sm-blank">Draws nothing here</span>' : '';
+  return (
+    `<div class="bd-sm-art"><div data-bd-cell style="zoom:${zooms[useId(k)] ?? 1}">` +
+    `<bd-use data-id="${useId(k)}" name="${escaped(item.name)}"></bd-use></div>${said}</div>`
+  );
+}
+
+function cellsOf(page: Page, changed: ReadonlySet<string>, art: Art): string[] | undefined {
   const name = (item: Item) => named(item, changed.has(item.name));
   if (page.id === 'colours')
     return page.items.map((item, k) =>
@@ -130,19 +152,14 @@ function cellsOf(page: Page, changed: ReadonlySet<string>, zooms: Record<string,
       ),
     );
   if (page.id !== 'artwork') return undefined;
-  return page.items.map((item, k) =>
-    cell(
-      `<div class="bd-sm-art"><div style="zoom:${zooms[useId(k)] ?? 1}">` +
-        `<bd-use data-id="${useId(k)}" name="${escaped(item.name)}"></bd-use></div></div>${name(item)}`,
-      k,
-    ),
-  );
+  return page.items.map((item, k) => cell(`${artCell(item, k, art)}${name(item)}`, k));
 }
 
-/** The page's markup; `zooms` scales the artworks that are larger than their cells. */
-export function boardOf(page: Page, changed: ReadonlySet<string>, zooms: Record<string, number>): string {
-  const cells = cellsOf(page, changed, zooms);
-  const grid = page.id === 'artwork' ? 'bd-sm-grid is-art' : 'bd-sm-grid';
+/** The page's markup; `art` scales the artworks that are larger than their cells. */
+export function boardOf(page: Page, changed: ReadonlySet<string>, art: Art): string {
+  const cells = cellsOf(page, changed, art);
+  const look = { artwork: ' is-art', icons: ' is-icons' }[page.id as string] ?? '';
+  const grid = `bd-sm-grid${look}`;
   const shape = SHAPES[page.id];
   const body = cells
     ? `<div class="${grid}">${cells.join('')}</div>`

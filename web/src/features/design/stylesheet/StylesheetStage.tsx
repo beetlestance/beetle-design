@@ -1,7 +1,7 @@
 /* The stage of a Stylesheet page: the page drawn live with the design's own tokens and motions, and
    the pins of its comments over it. */
 import { useEffect, useMemo, useState } from 'react';
-import { PageCaption, sizeSaid } from '../../../components/PageCaption.js';
+import { PageCaption } from '../../../components/PageCaption.js';
 import { anchorKey, type Anchor, type Hit, type Rect } from '../../../../frame/protocol.js';
 import { useSides } from '../../sides/context.js';
 import { anchorsOf, FrameMarks, type Marks } from '../FrameMarks.js';
@@ -12,27 +12,32 @@ import type { BoardZoom } from '../useBoardZoom.js';
 import { useFit } from '../useFit.js';
 import type { ReviewView } from '../useReviewView.js';
 import type { ReadyWorkspace } from '../workspace.js';
-import { ART, BOARD, BOARD_FILE, boardOf, useId } from './board.js';
+import { ART, BOARD, BOARD_FILE, boardOf, useId, type Art } from './board.js';
 import type { Page } from './pages.js';
 
 type Rects = Record<string, Rect[]>;
 
-/** How much smaller each artwork is drawn to stay in its cell, from the size it first had. */
-function useZooms(page: Page) {
+/** How much smaller each artwork is drawn to stay in its cell, from the size it first had, and which
+    draw nothing even so. */
+function useArt(page: Page) {
   const [zooms, setZooms] = useState<Record<string, number>>({});
+  const [blank, setBlank] = useState<ReadonlySet<string>>(new Set<string>());
   const anchors = useMemo(
     () => (page.id === 'artwork' ? page.items.map((_, k) => ({ file: BOARD_FILE, id: useId(k) })) : []),
     [page],
   );
   const measure = (rects: Rects) => {
+    // The frame leaves out what takes no room.
+    const none = anchors.filter((a) => !rects[anchorKey(a)]?.length).map((a) => a.id);
+    if (none.length !== blank.size || !none.every((id) => blank.has(id))) setBlank(new Set(none));
     const found = anchors.flatMap((anchor): [string, number][] => {
       const at = rects[anchorKey(anchor)]?.[0];
-      if (!at || at.w <= 0 || at.h <= 0 || zooms[anchor.id] !== undefined) return [];
+      if (!at || zooms[anchor.id] !== undefined) return [];
       return [[anchor.id, Math.min(1, ART.width / at.w, ART.height / at.h)]];
     });
     if (found.length > 0) setZooms({ ...zooms, ...Object.fromEntries(found) });
   };
-  return { zooms, anchors, measure };
+  return { art: { zooms, blank }, anchors, measure };
 }
 
 export interface StageProps {
@@ -64,26 +69,26 @@ function drawingFor(props: StageProps, html: string) {
   });
 }
 
-type Framed = StageProps & { zooms: Record<string, number>; anchors: Anchor[]; measure: (rects: Rects) => void };
+type Framed = StageProps & { art: Art; anchors: Anchor[]; measure: (rects: Rects) => void };
 
-/** The live frame with the pins over it, `height` tall on the viewer's page. */
-function Board(props: Framed & { scale: number; height: number }) {
-  const { page, changed, look, marks, scale, height, zooms } = props;
-  const { viewport } = look;
+/** The live frame with the pins over it: the page laid out `width` wide, `height` tall on the
+    viewer's page. */
+function Board(props: Framed & { width: number; scale: number; height: number }) {
+  const { page, changed, marks, width, scale, height } = props;
   const [result, setResult] = useState<FrameResult>();
   const [rects, setRects] = useState<Rects>({});
-  const drawing = drawingFor(props, boardOf(page, changed, zooms));
+  const drawing = drawingFor(props, boardOf(page, changed, props.art));
   const failed = drawing.ok ? (result && !result.ok ? result.reason : null) : drawing.reason;
   return (
     <div
       className={failed === null ? 'dz-fw' : 'dz-fw is-failed'}
-      data-w={viewport.width}
-      style={{ width: viewport.width * scale, height }}
+      data-w={width}
+      style={{ width: width * scale, height }}
     >
       {drawing.ok && (
         <LiveFrame
           payload={drawing.payload}
-          width={viewport.width}
+          width={width}
           height={height / scale}
           scale={scale}
           title={`${page.title} page of the stylesheet, live`}
@@ -98,12 +103,7 @@ function Board(props: Framed & { scale: number; height: number }) {
         />
       )}
       {marks && (
-        <FrameMarks
-          {...{ marks, rects, scale }}
-          onSelect={props.onSelect}
-          width={viewport.width}
-          height={height / scale}
-        />
+        <FrameMarks {...{ marks, rects, scale }} onSelect={props.onSelect} width={width} height={height / scale} />
       )}
       {failed !== null && <NotLoading reason={failed} onRetry={undefined} />}
     </div>
@@ -113,21 +113,21 @@ function Board(props: Framed & { scale: number; height: number }) {
 export function StylesheetStage(props: StageProps) {
   const { workspace, page, look, zoom, onScale } = props;
   const { viewport } = look;
-  const { ref, room, wide } = useFit(viewport.width, viewport.height);
-  const scale = zoom.scaleOf({ scale: Math.max(0.05, Math.min(1, room.width / viewport.width)), wide });
-  const art = useZooms(page);
+  const { ref, room } = useFit(viewport.width, viewport.height);
+  // A page is no screen: it is laid out as wide as the stage, or the size chosen where that is
+  // narrower, and read at 100 %. Width fills the stage with it, and zoom goes on from there.
+  const width = room.width > 0 ? Math.min(viewport.width, Math.floor(room.width)) : viewport.width;
+  const scale = zoom.scaleOf({ scale: 1, wide: room.width > 0 ? room.width / width : 1 });
+  const art = useArt(page);
   const { both } = useSides();
   const percent = Math.round(scale * 100);
   useEffect(() => onScale(percent), [percent, onScale]);
   return (
     <div className="dz-fit" ref={ref}>
-      <figure className="dz-fig" style={{ width: viewport.width * scale }}>
-        <PageCaption
-          what={[page.title, look.skin.label, sizeSaid(viewport.label, viewport.width)].join(' · ')}
-          from={liveWords(workspace, both)}
-        />
+      <figure className="dz-fig" style={{ width: width * scale }}>
+        <PageCaption what={[page.title, look.skin.label].join(' · ')} from={liveWords(workspace, both)} />
         {/* The frame fills the stage, and a long page scrolls inside it. */}
-        <Board {...props} {...art} scale={scale} height={Math.max(1, room.height)} />
+        <Board {...props} {...art} width={width} scale={scale} height={Math.max(1, room.height)} />
       </figure>
     </div>
   );

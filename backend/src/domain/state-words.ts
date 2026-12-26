@@ -4,8 +4,9 @@
    screen's file reads the same. What a style rule hides is still in it. It only narrows which states a moved one could be; whether two are
    drawn the same is the browser's to find (docs/system/designs.md#states-that-moved). */
 import { statesNamed } from '@beetle-design/contracts/address';
-import { ATTR_PREFIX, PROP_PREFIX } from '@beetle-design/contracts/attributes';
+import { ATTR_PREFIX, KIND_ATTR, PROP_PREFIX } from '@beetle-design/contracts/attributes';
 import type { Element } from './design-html.js';
+import { drawnIn } from './handoff-parts.js';
 import type { Version } from './screen-differs.js';
 
 const deepest = 8;
@@ -124,20 +125,22 @@ const CONTROLS = ['input', 'textarea', 'select'];
 
 function visit(reading: Reading, el: Element, at: At): void {
   if (reading.said.length >= mostSaid || absent(reading, el, at)) return;
+  if (at.use && !drawnIn(el, at.use)) return;
   if (el.tag === 'bd-use') return place(reading, el, at);
   if (el.tag === 'bd-slot') return slot(reading, el, at);
   own(reading, el, at);
-  if (el.tag === 'svg') return say(reading, 'svg:', drawingIn(el));
+  if (el.tag === 'svg') return say(reading, 'svg:', drawingIn(el, at.use));
   const each = el.attrs.get('data-each');
   if (each !== undefined) return rows(reading, el, each, at);
   for (const child of el.children) visit(reading, child, at);
 }
 
 /** A drawing's shapes, without the ids its elements were given. */
-function drawingIn(svg: Element): string {
+function drawingIn(svg: Element, use: Element | undefined): string {
   const inside = (el: Element): string => {
-    const attrs = [...el.attrs].filter(([name]) => name !== 'data-id' && name !== 'class');
-    return `${el.tag}(${attrs.join()})${el.children.map(inside).join('')}`;
+    const attrs = [...el.attrs].filter(([name]) => !['data-id', 'class', KIND_ATTR].includes(name));
+    const drawn = use ? el.children.filter((child) => drawnIn(child, use)) : el.children;
+    return `${el.tag}(${attrs.join()})${drawn.map(inside).join('')}`;
   };
   return inside(svg).replace(/\s+/g, '_').slice(0, 2000);
 }

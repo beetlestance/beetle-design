@@ -2,22 +2,11 @@
    more than one, and the pins of their comments. Fit fits the drawings, not the page: the frame keeps the viewport's width, so the design
    is the one of that size, and the stage shows the part of it that is drawn on. */
 import { useEffect, useMemo, useState } from 'react';
-import { SheetHeads, useScrollTo } from './SheetHeads.js';
+import { notesOf, SheetHeads, useScrollTo } from './SheetHeads.js';
 import { PageCaption, sizeSaid } from '../../components/PageCaption.js';
 import { anchorKey, type Anchor, type Condition, type Hit, type Rect } from '../../../frame/protocol.js';
 import { useSides } from '../sides/context.js';
-import {
-  boardOf,
-  cellOf,
-  EDGE,
-  LABEL_ROOM,
-  labelOf,
-  partsOf,
-  rootOfKind,
-  sectionOf,
-  withBoard,
-  type Staged,
-} from './componentBoard.js';
+import { boardOf, cellOf, EDGE, partsOf, rootOfKind, sectionOf, withBoard, type Staged } from './componentBoard.js';
 import { anchorsOf, FrameMarks, type Marks } from './FrameMarks.js';
 import { LiveFrame, type FrameResult } from './LiveFrame.js';
 import { drawingOf, titleOf, type Design, type Drawing } from './model.js';
@@ -44,30 +33,6 @@ export interface ComponentStageProps {
   onElements: ((anchors: Anchor[]) => void) | undefined;
 }
 
-/** Under each kind, on the page's own scale. */
-function Labels({ staged, rects, scale }: { staged: Staged; rects: Record<string, Rect[]>; scale: number }) {
-  // Below 1:1 the room under a kind is made larger, and the label stays near the drawing.
-  const down = LABEL_ROOM / Math.min(1, scale) - 12;
-  if (!staged.groups.some((g) => g.several)) return null;
-  return (
-    <ul className="cp-labels" aria-label="Kinds">
-      {staged.kinds.map(({ component, variant }, k) => {
-        const at = rects[anchorKey(cellOf(k))]?.[0];
-        const label = labelOf(staged, k);
-        if (!at || !label) return null;
-        return (
-          <li
-            key={`${component} ${variant}`}
-            style={{ left: (at.x + at.w / 2) * scale, top: (at.y + at.h - down) * scale }}
-          >
-            {label}
-          </li>
-        );
-      })}
-    </ul>
-  );
-}
-
 function captionOf({ name, look, viewport, staged }: ComponentStageProps): string {
   const sum = (of: 'more' | 'broken') => staged.groups.reduce((n, g) => n + g[of], 0);
   const more = sum('more');
@@ -83,42 +48,57 @@ function captionOf({ name, look, viewport, staged }: ComponentStageProps): strin
 }
 
 /** Where the frame goes on the stage: the box takes the room there is, or the drawings' own size
-    where that is larger, and the frame stands in the middle of it. */
-function placed(room: Extent, drawing: Extent | undefined, viewport: number, scale: number) {
+    where that is larger. A component alone has the frame in the middle of it; a sheet starts at its
+    left, so that what the frame has beyond the room is cut at the right. */
+function placed({ sheet }: Staged, room: Extent, drawing: Extent | undefined, viewport: number, scale: number) {
   const width = Math.max(Math.min(room.width, viewport * scale), (drawing?.width ?? 0) * scale);
   const height = Math.max(room.height, (drawing?.height ?? 0) * scale);
-  return { width, height, left: (width - viewport * scale) / 2, frame: height / scale };
+  const left = sheet === undefined ? (width - viewport * scale) / 2 : 0;
+  return { width, height, left, frame: height / scale };
 }
 
 /** Fit shows a component whole; a sheet, which scrolls, to its width and no larger than it is. */
 const fitOfPage = ({ sheet }: Staged, room: Extent, drawing: Extent | undefined) =>
   sheet === undefined ? fitOf(room, drawing) : Math.min(1, fitOf({ width: room.width, height: Infinity }, drawing));
 
+/** The width the kinds wrap at: the room there is, and on a sheet at least its widest drawing, which
+    the sheet is then drawn smaller to fit. */
+function wrapOf({ sheet, kinds }: Staged, room: Extent, rects: Record<string, Rect[]>, viewport: number) {
+  if (room.width <= 0) return viewport;
+  const cells = sheet === undefined ? [] : kinds.map((_, k) => rects[anchorKey(cellOf(k))]?.[0]?.w ?? 0);
+  return Math.round(Math.min(viewport, Math.max(room.width, ...cells.map((w) => w + 2 * EDGE))));
+}
+
 /** The page drawn, its scale and its place on the stage. */
 function useBoard(props: ComponentStageProps, rects: Record<string, Rect[]>) {
   const { staged, look, viewport, zoom, marks } = props;
   const { ref, room, wide } = useFit(viewport.width, viewport.height);
-  const fitted = zoom.free === undefined && zoom.size === 'fit';
   const sections = staged.sheet === undefined ? [] : staged.groups.map((_, n) => sectionOf(n));
   const cells = [...staged.kinds.map((_, k) => cellOf(k)), ...sections];
   const parts = useMemo(() => partsOf(staged), [staged]);
-  // A chosen size does not depend on the drawings, so their labels can be given room at it.
-  const chosen = fitted ? 1 : zoom.scaleOf({ scale: 1, wide });
+  // The scale the page was last drawn at, which its names are sized for.
+  const [small, setSmall] = useState(1);
+  const notes = notesOf(staged, rects);
   const html = boardOf(staged, {
-    wrap: Math.round(room.width > 0 ? Math.min(viewport.width, room.width) : viewport.width),
+    wrap: wrapOf(staged, room, rects, viewport.width),
     widest: viewport.width - 2 * EDGE,
-    room: Math.ceil(4 / Math.min(1, chosen)) / 4,
+    room: small,
+    notes,
   });
   const page = [html, look.skin.id, look.profile.id, JSON.stringify(props.conditions)].join();
   const [frame, setFrame] = useState<Extent>({ width: viewport.width, height: viewport.height });
   const drawing = useDrawingSize(page, { cells, parts, rects, frame });
   const scale = zoom.scaleOf({ scale: fitOfPage(staged, room, drawing), wide });
-  const at = placed(room, drawing, viewport.width, scale);
+  // In steps, so that the page is not drawn anew for every pixel of the stage.
+  const needed = Math.ceil(10 / Math.min(1, scale)) / 10;
+  if (needed !== small) setSmall(needed);
+  const at = placed(staged, room, drawing, viewport.width, scale);
   if (frame.width !== viewport.width || Math.abs(frame.height - at.frame) > 1)
     setFrame({ width: viewport.width, height: at.frame });
   const roots = staged.sheet === undefined ? [] : staged.kinds.map((_, k) => rootOfKind(k));
   const anchors = [...(anchorsOf(marks) ?? []), ...cells, ...roots, ...parts];
-  return { ref, scale, at, anchors, drawn: drawing !== undefined, design: withBoard(staged.design, html) };
+  const drawn = drawing !== undefined;
+  return { ref, scale, at, anchors, drawn, notes, design: withBoard(staged.design, html) };
 }
 
 /** Why there is nothing to show: no kind draws, or the page does not. */
@@ -136,7 +116,7 @@ export function ComponentStage(props: ComponentStageProps) {
   const { workspace, staged, look, viewport, marks, onPick, onSelect, onElements, onScale } = props;
   const [result, setResult] = useState<FrameResult>();
   const [rects, setRects] = useState<Record<string, Rect[]>>({});
-  const { ref, scale, at, anchors, drawn, design } = useBoard(props, rects);
+  const { ref, scale, at, anchors, drawn, notes, design } = useBoard(props, rects);
   const heads = useScrollTo(props.staged.sheet === undefined ? undefined : props.name, drawn);
   const percent = Math.round(scale * 100);
   useEffect(() => onScale(percent), [percent, onScale]);
@@ -175,8 +155,7 @@ export function ComponentStage(props: ComponentStageProps) {
                 onElements={onElements}
               />
             )}
-            {drawing.ok && <SheetHeads ref={heads} staged={staged} rects={rects} scale={scale} />}
-            {drawing.ok && <Labels staged={staged} rects={rects} scale={scale} />}
+            {drawing.ok && <SheetHeads ref={heads} {...{ staged, rects, notes, scale }} />}
             {drawing.ok && (
               <FrameMarks {...{ marks, rects, scale, onSelect }} width={viewport.width} height={at.frame} />
             )}

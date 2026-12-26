@@ -1,6 +1,7 @@
 /* One use drawn by itself. Where it stands it reads a list's row, the `data` around it and what the
    enclosing component says and gives its slots; here each is resolved as the frame would
    (frame/render.ts): slot content becomes what it says, and a row becomes content of its own. */
+import { drawnForKind, KIND_ATTR } from '@beetle-design/contracts/attributes';
 import type { LoadPayload } from '../../../frame/protocol.js';
 import { fillFromUse, setFilled } from '../../../frame/fill.js';
 import { contentOf, DesignError, reasonOf } from '../../../frame/render.js';
@@ -134,6 +135,7 @@ function element(r: Resolving, el: Element, at: Context): Element {
   const copy = el.cloneNode(false) as Element;
   // The component's own ids name what is pressed; what a slot is given is another file's.
   copy.removeAttribute('data-id');
+  if (at.depth > 0) copy.removeAttribute(KIND_ATTR);
   if (at.depth > 0) fillFromUse(copy, { getAttribute: (prop: string) => at.props.get(prop) ?? null } as Element);
   if (copy.localName === 'bd-use') nested(r, el, copy, at);
   else if (copy.hasAttribute('data-each')) rows(r, el, copy, at);
@@ -148,6 +150,8 @@ function element(r: Resolving, el: Element, at: Context): Element {
 function written(r: Resolving, node: Node, at: Context): Node[] {
   if (node.nodeType !== 1) return [node.cloneNode(true)];
   const el = node as Element;
+  // Written in a component's template, so for the kind of the use that placed it.
+  if (at.depth > 0 && !drawnForKind(el.getAttribute(KIND_ATTR), at.props.get('kind'))) return [];
   return el.localName === 'bd-slot' ? passedOn(r, el, at) : [element(r, el, at)];
 }
 
