@@ -6,13 +6,13 @@ import { useTheme } from '../../components/Theme.js';
 import { Message } from '../../components/Message.js';
 import type { RailSection } from '../../components/RailSections.js';
 import { emptySaid, StateRow } from '../../components/ScreenTree.js';
-import { filtered, type TreeState } from '../../components/screenRows.js';
+import { filtered, statesSaid, type TreeState } from '../../components/screenRows.js';
 import type { Steps } from '../../components/StateSteps.js';
 import { useChangedHere } from './changed/context.js';
 import { componentRow, waitingBy } from './componentRows.js';
 import { componentPages } from './componentSheets.js';
 import { useComponentIndex } from './componentUses.js';
-import { partsOfPage, standsOf, standTogether } from './partStands.js';
+import { partKey, partsOfPage, standsOf, standTogether, statesUnder } from './partStands.js';
 import { asGroup, type Found } from './railRows.js';
 import { useDesignReview } from './reviewData.js';
 import { titleOf } from './model.js';
@@ -126,19 +126,19 @@ export function useComponentRows({ design, project }: ReadyWorkspace) {
     change({ ...toComponent(name), ...(reset && { panel: undefined }) });
   };
   const byName = [...pages].sort((a, b) => a.title.localeCompare(b.title));
-  const rows = byName.map((page): Listed => ({
-    ...componentRow(page, {
+  const under = statesUnder(review);
+  const rows = byName.map((page): Listed => {
+    const states = partsOfPage(page).reduce((n, ref) => n + (under.get(partKey(ref)) ?? 0), 0);
+    const row = componentRow(page, {
       // Said only of a component alone.
       screens: index?.get(page.names[0] ?? '')?.screens.length,
       waiting: page.names.map((name) => waiting.get(name)),
-      changed: page.names.some((name) => since?.components?.has(name) === true),
+      changed: states > 0 || page.names.some((name) => since?.components?.has(name) === true),
       stand: standTogether(standsOf(review, partsOfPage(page))),
-    }),
-    names: page.names,
-    goTo,
-    current: on !== undefined && page.names.includes(on),
-    onPick: () => goTo(page.names[0] ?? ''),
-  }));
+    });
+    const current = on !== undefined && page.names.includes(on);
+    return { ...row, states, names: page.names, goTo, current, onPick: () => goTo(page.names[0] ?? '') };
+  });
   return { rows, settling: since !== undefined && since.components === undefined };
 }
 
@@ -146,10 +146,8 @@ export function useComponentRows({ design, project }: ReadyWorkspace) {
     a design without components. */
 export function componentSection(rows: Listed[], { choice, query, since }: Found) {
   const kept = new Set((filtered(asGroup('components', rows), choice)[0]?.states ?? []).map((r) => r.key));
-  const found = matching(
-    rows.filter((r) => kept.has(r.key)),
-    query,
-  );
+  const listed = rows.filter((r) => kept.has(r.key));
+  const found = statesSaid(matching(listed, query), choice);
   const section: RailSection | undefined =
     rows.length === 0
       ? undefined

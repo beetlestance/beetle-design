@@ -21,7 +21,7 @@ import { changing, variantsSaid } from '../directions/model.js';
 import { useSides } from '../sides/context.js';
 import type { Group } from '../sides/pairing.js';
 import { stateName, type ScreenDef, type StateDef } from './model.js';
-import { changedBy } from './partStands.js';
+import { byParts, changedBy } from './partStands.js';
 import { useDesignReview } from './reviewData.js';
 import { standingsOf, type Standing, type Stood } from './standing.js';
 import { ContentSelect } from './breakUi/ContentSelect.js';
@@ -122,6 +122,12 @@ function comparingIn(params: URLSearchParams) {
   return against === undefined ? {} : { against, way: params.get('way') ?? undefined, sel: 'none' };
 }
 
+/** The panel and Inspect, which go along to the next screen; a component's uses are its own tab. */
+function keptOf(params: URLSearchParams) {
+  const panel = params.get('panel') === 'uses' ? undefined : (params.get('panel') ?? undefined);
+  return { panel, inspect: params.get('inspect') ?? undefined };
+}
+
 /** The rows of the tree: the design's screens, then those only the implementation has. */
 function useRows(
   props: RailProps,
@@ -138,8 +144,7 @@ function useRows(
   const variants = useDirections(workspace.project, { every: 10_000 }).data?.directions ?? [];
   const seen = useSeen(workspace.project, workspace.answer.head.id);
   const go = (id: string, change: Record<string, string>) => {
-    // The panel and Inspect go along to the next screen.
-    const kept = { panel: params.get('panel') ?? undefined, inspect: params.get('inspect') ?? undefined };
+    const kept = keptOf(params);
     void navigate(screenPath(workspace.project, id) + carried(params, { ...kept, ...comparingIn(params), ...change }));
   };
   const fails = (at: ScreenDef, state: StateDef) =>
@@ -158,11 +163,12 @@ function useRows(
     const unread = since?.unread.has(`${at.id}/${s.id}`);
     const { differs, lapsed, by } = heldOf(changed, review, { screen: at.id, state: s.id });
     const facts = factsOf(stood, differs, lapsed);
-    return {
+    const fault = failed ? 'fails' : unread ? 'not compared' : undefined;
+    const row: TreeState = {
       key: s.id,
       title: stateName(s.id),
       current: at.id === screen && s.id === current,
-      ...shownAs(stood.status, facts, failed ? 'fails' : unread ? 'not compared' : by),
+      ...shownAs(stood.status, facts, fault ?? by),
       count: stood.open,
       unread,
       onPick: () => {
@@ -170,6 +176,7 @@ function useRows(
         onPick(s);
       },
     };
+    return byParts(row, review, { screen: at.id, fault });
   };
   const own = workspace.design.screens.map((at): TreeScreen => {
     const whole = standings.screen(at.id);

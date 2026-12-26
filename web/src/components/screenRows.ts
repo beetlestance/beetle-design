@@ -71,8 +71,8 @@ export interface TreeState {
   facts?: readonly Reason[] | undefined;
   /** Could not be compared: listed under Changed, not counted. */
   unread?: boolean | undefined;
-  /** The one part that alone changed it: it is listed under that part's row. */
-  part?: string | undefined;
+  /** For a part's row: the states only it changed. */
+  states?: number | undefined;
   onPick: () => void;
 }
 
@@ -96,23 +96,6 @@ export interface TreeScreen {
   onPick: () => void;
   states: TreeState[];
 }
-
-/** The row for the states one part alone changed, above the screens. */
-export interface PartRow {
-  /** The part, as its states name it. */
-  key: string;
-  title: string;
-  mark: TreeMark;
-  /** "5 states", or "approved". */
-  note: string;
-  /** The part itself is on view. */
-  current: boolean;
-  open: boolean;
-  onPick: () => void;
-  onToggle: () => void;
-}
-
-export type PartGroup = PartRow & { screens: TreeScreen[] };
 
 /** What screens are held against for Changed; without it nothing is found changed. */
 export interface Since {
@@ -141,45 +124,18 @@ export function filtered(screens: TreeScreen[], choice: Choice): TreeScreen[] {
   });
 }
 
-/** The screens' states apart: under each part's row those it alone changed, then the rest. A closed
-    row that holds the state on view stands in for it. */
-export function byPart(screens: TreeScreen[], parts: readonly PartRow[]) {
-  const groups = parts.flatMap((part): PartGroup[] => {
-    const inside = screens.flatMap((screen) => {
-      const states = screen.states.filter((s) => s.part === part.key);
-      return states.length > 0 ? [{ ...screen, states }] : [];
-    });
-    const holdsPlace = !part.open && inside.some((screen) => screen.states.some((s) => s.current));
-    return inside.length > 0 ? [{ ...part, current: part.current || holdsPlace, screens: inside }] : [];
-  });
-  const taken = new Set(groups.map((g) => g.key));
-  const rest = screens.flatMap((screen) => {
-    const states = screen.states.filter((s) => s.part === undefined || !taken.has(s.part));
-    if (states.length === screen.states.length) return [screen];
-    return states.length > 0 ? [{ ...screen, states }] : [];
-  });
-  return { groups, rest };
-}
-
-const wordsOf = (query: string) => query.toLowerCase().split(/\s+/).filter(Boolean);
-const holdsAll = (words: string[], text: string) => words.every((w) => text.toLowerCase().includes(w));
-
-/** What the search leaves of the parts' rows, opened: all of one whose own name holds every word. */
-export function searchedParts(groups: PartGroup[], query: string): PartGroup[] {
-  const words = wordsOf(query);
-  if (words.length === 0) return groups;
-  return groups.flatMap((group) => {
-    const screens = holdsAll(words, group.title) ? group.screens : searched(group.screens, query);
-    return screens.length > 0 ? [{ ...group, open: true, screens }] : [];
-  });
-}
+/** Under Changed a part's row says at its end how many states only it changed. */
+export const statesSaid = <Row extends TreeState>(rows: Row[], choice: Choice): Row[] =>
+  choice === 'changed'
+    ? rows.map((r) => (r.states ? { ...r, note: `${r.states} ${r.states === 1 ? 'state' : 'states'}` } : r))
+    : rows;
 
 /** What the search leaves: a state where its name and its screen's hold every word, and all of a
     screen whose own name does. */
 export function searched(screens: TreeScreen[], query: string): TreeScreen[] {
-  const words = wordsOf(query);
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
   if (words.length === 0) return screens;
-  const has = (text: string) => holdsAll(words, text);
+  const has = (text: string) => words.every((w) => text.toLowerCase().includes(w));
   return screens.flatMap((screen) => {
     if (has(screen.title)) return [{ ...screen, open: true }];
     const states = screen.states.filter((s) => has(`${screen.title} ${s.title}`));
@@ -238,30 +194,10 @@ function entriesOf(screens: TreeScreen[], choice: Choice): Entry[] {
   });
 }
 
-/** A part's row is one stop, and each of its states one more while it is open. */
-const partEntries = (groups: PartGroup[]): Entry[] =>
-  groups.flatMap(({ title, current, open, onPick, screens }) => [
-    { name: title, current, listed: true, onPick },
-    ...(open ? screens : []).flatMap((screen) =>
-      screen.states.map((s) => ({
-        name: `${screen.title} · ${s.title}`,
-        current: s.current,
-        listed: true,
-        onPick: s.onPick,
-      })),
-    ),
-  ]);
-
 /** Previous and next through what is listed. From a place that is not listed they go to the nearest;
     with `wrap` they go round from the ends. */
-export function stepsThrough(
-  screens: TreeScreen[],
-  choice: Choice,
-  wrap: boolean,
-  parts: readonly PartRow[] = [],
-): Steps {
-  const { groups, rest } = byPart(screens, parts);
-  const all = [...partEntries(groups), ...entriesOf(rest, choice)];
+export function stepsThrough(screens: TreeScreen[], choice: Choice, wrap: boolean): Steps {
+  const all = entriesOf(screens, choice);
   const here = all.findIndex((e) => e.current);
   const listed = all.filter((e) => e.listed);
   const after = all.slice(here + 1).filter((e) => e.listed);
@@ -272,7 +208,6 @@ export function stepsThrough(
     at: listed.findIndex((e) => e.current),
     total: listed.length,
     narrowed: choice !== 'all',
-    ...(groups.length > 0 && { noun: 'row' as const }),
     previous: previous?.name,
     next: next?.name,
     onStep: (by) => (by > 0 ? next : previous)?.onPick(),

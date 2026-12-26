@@ -8,6 +8,7 @@ import { useReviewKeys } from '../review/useReviewKeys.js';
 import { VariantsScreen } from '../directions/VariantsScreen.js';
 import { ComponentReview } from './ComponentReview.js';
 import { DesignCompare } from './DesignCompare.js';
+import { partOn, PartCompare } from './PartCompare.js';
 import { DesignControls } from './DesignControls.js';
 import { DesignPanels } from './DesignPanels.js';
 import { DesignTop } from './DesignTop.js';
@@ -285,6 +286,14 @@ function inPlaceOf(workspace: ReadyWorkspace, screen: ScreenDef | undefined, par
   return <ComponentReview workspace={workspace} {...over} />;
 }
 
+/** One version against another: the screen, or the component or page the link puts over it. */
+function Comparing({ workspace, screen, against }: ScreenProps & { against: string }) {
+  const [params] = useQueryChange();
+  const part = partOn(workspace.design, params);
+  if (!part) return <DesignCompare {...{ workspace, screen, against }} />;
+  return <PartCompare key={`${part.kind}/${part.name}`} {...{ workspace, screen, against, part }} />;
+}
+
 /** The design's own: a case it does not have, or one version against another. */
 function OfDesign({ workspace, id }: { workspace: ReadyWorkspace; id: string }) {
   const [params] = useQueryChange();
@@ -295,7 +304,7 @@ function OfDesign({ workspace, id }: { workspace: ReadyWorkspace; id: string }) 
   const unit = pairing?.unitOf(params.get('case') ?? '');
   if (unit?.ref) return <ToState workspace={workspace} place={unit.ref} />;
   if (unit) return <NotInDesign workspace={workspace} unit={unit} />;
-  if (screen && against) return <DesignCompare workspace={workspace} screen={screen} against={against} />;
+  if (screen && against) return <Comparing {...{ workspace, screen, against }} />;
   const other = inPlaceOf(workspace, screen, params);
   if (other) return other;
   if (screen) return <Screen workspace={workspace} screen={screen} />;

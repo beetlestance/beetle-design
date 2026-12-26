@@ -36,7 +36,7 @@ const OFF: Partial<Record<Mode, Off>> = {
 };
 
 /** The page's comments: they are its own, and the screen says only where one was made from. */
-function usePageReviewing(workspace: ReadyWorkspace, screen: ScreenDef, view: ReviewView, page: Page) {
+export function usePageReviewing(workspace: ReadyWorkspace, screen: ScreenDef, view: ReviewView, page: Page) {
   const { design } = workspace;
   return useReviewing(workspace, {
     screen,
@@ -52,7 +52,7 @@ function usePageReviewing(workspace: ReadyWorkspace, screen: ScreenDef, view: Re
 }
 
 /** The pins, each on its item. */
-function marksOn(workspace: ReadyWorkspace, page: Page, { marks, mine }: Reviewing): Marks | undefined {
+export function marksOn(workspace: ReadyWorkspace, page: Page, { marks, mine }: Reviewing): Marks | undefined {
   if (!marks) return undefined;
   const pins = marks.pins.flatMap((pin) => {
     const placed = mine.find((p) => p.comment.id === pin.comment);
@@ -64,13 +64,13 @@ function marksOn(workspace: ReadyWorkspace, page: Page, { marks, mine }: Reviewi
 
 /** A press places a comment, but for one on a motion's Play; an icon or artwork page takes none
     beside its items. */
-function picked(page: Page, reviewing: Reviewing, hit: Hit | null) {
+export function picked(page: Page, reviewing: Reviewing, hit: Hit | null) {
   if (reviewing.readOnly || (hit && PLAY_ID.test(hit.id))) return;
   const beside = hit?.id === PAGE_ID && (page.id === 'icons' || page.id === 'artwork');
   reviewing.writing.pick(beside ? null : hit);
 }
 
-function Panel({ workspace, page, reviewing }: { workspace: ReadyWorkspace; page: Page; reviewing: Reviewing }) {
+export function Panel({ workspace, page, reviewing }: { workspace: ReadyWorkspace; page: Page; reviewing: Reviewing }) {
   const { panel, writing } = reviewing;
   return (
     <>
@@ -89,7 +89,7 @@ function Panel({ workspace, page, reviewing }: { workspace: ReadyWorkspace; page
 }
 
 /** What Approve covers, and the components whose comments it asks about first. */
-function approvalOf({ design }: ReadyWorkspace, page: Page) {
+export function approvalOf({ design }: ReadyWorkspace, page: Page) {
   const shown = Object.keys(design.components).filter((name) => pageOfComponent(design, name) === page.id);
   return { parts: [{ kind: 'page' as const, name: page.id }], commentsOn: shown };
 }

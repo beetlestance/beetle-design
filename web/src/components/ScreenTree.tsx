@@ -8,23 +8,18 @@ import { tip } from './HoverLabel.js';
 import { Icon } from './Icon.js';
 import { Message } from './Message.js';
 import {
-  byPart,
   CHOICE_NAMES,
   filtered,
   MARK_WORDS,
   NOTHING_SAID,
   pickChoice,
   searched,
-  searchedParts,
   type Choice,
-  type PartGroup,
-  type PartRow,
   type Since,
   type TreeMark,
   type TreeScreen,
   type TreeState,
 } from './screenRows.js';
-import { PartGroups } from './PartGroups.js';
 import { RailSections, type RailSection } from './RailSections.js';
 import { ScreenGroups } from './ScreenGroups.js';
 import { FilterButton, ScreensHead, ScreensLine, ScreensName, type LineProps } from './ScreensLine.js';
@@ -140,20 +135,32 @@ function useFolds(all: TreeScreen[], choice: Choice, query: string) {
 
 type Folds = ReturnType<typeof useFolds>;
 
+/** A quiet way from the end of the list to what is looked at elsewhere. */
+export interface More {
+  key: string;
+  said: string;
+  onPick: () => void;
+}
+
 function List(props: {
   screens: TreeScreen[];
-  parts: PartGroup[];
+  more: More[];
   folds: Folds;
   empty: string | undefined;
   of: string;
   cut: string;
 }) {
-  const { screens, parts, folds, empty, of, cut } = props;
+  const { screens, more, folds, empty, of, cut } = props;
   const row = (s: TreeScreen) => <Screen key={s.id} screen={folds.rowOf(s)} onPress={() => folds.press(s)} />;
   return (
     <>
-      <ScreenGroups {...{ of, screens, cut, row }} lead={<PartGroups groups={parts} row={row} />} />
-      {screens.length === 0 && parts.length === 0 && empty && (
+      <ScreenGroups {...{ of, screens, cut, row }} />
+      {more.map(({ key, said, onPick }) => (
+        <button key={key} type="button" className="st-row st-more" onClick={onPick}>
+          {said}
+        </button>
+      ))}
+      {screens.length === 0 && more.length === 0 && empty && (
         <Message small>
           <p>{empty}</p>
         </Message>
@@ -207,12 +214,6 @@ export interface Folding {
   others: RailSection[];
 }
 
-/** What the search leaves of the screens and of the parts' rows. */
-function shownOf(listed: TreeScreen[], parts: PartRow[] = [], query = '') {
-  const { groups, rest } = byPart(listed, parts);
-  return [searched(rest, query), searchedParts(groups, query)] as const;
-}
-
 /** One search field and filter for every section of the panel, held by the view. */
 export interface OneFind {
   query: string;
@@ -236,8 +237,8 @@ function Find({ line, find, first }: { line: LineProps; find: OneFind; first: ((
 
 type TreeProps = LineProps & {
   sections?: Folding | undefined;
-  /** Rows above the screens, for states one part alone changed. */
-  parts?: PartRow[] | undefined;
+  /** At the end of the screens. */
+  more?: More[] | undefined;
   /** Whose folded groups are kept: the project. */
   of?: string | undefined;
   /** Given, search and filter are one, above the sections; else they belong to the screens. */
@@ -251,21 +252,20 @@ type TreeProps = LineProps & {
 };
 
 /** The screens' search, and what it leaves of them. */
-function useFound(props: TreeProps) {
-  const { screens, choice, find } = props;
+function useFound({ screens, choice, find }: TreeProps) {
   const [own, setOwn] = useState('');
   const [query, setQuery] = find ? [find.query, find.onQuery] : [own, setOwn];
   const listed = filtered(screens, choice);
-  const [found, parts] = shownOf(listed, props.parts, query);
-  const first = parts[0]?.onPick ?? (found[0]?.states[0] ?? found[0])?.onPick;
+  const found = searched(listed, query);
+  const first = (found[0]?.states[0] ?? found[0])?.onPick;
   // One field over every section counts what it finds; the screens' own leaves the count alone.
-  return { query, setQuery, found, parts, first, count: find ? found.length : listed.length };
+  return { query, setQuery, found, first, count: find ? found.length : listed.length };
 }
 
 /** The screens' own section: their list, with its search and filter where the view has no one. */
 function useOwn(props: TreeProps) {
   const { choice, since, foot, find, of = '' } = props;
-  const { query, setQuery, found, parts, first, count } = useFound(props);
+  const { query, setQuery, found, first, count } = useFound(props);
   const folds = useFolds(props.screens, choice, query);
   const list = (
     <>
@@ -280,7 +280,7 @@ function useOwn(props: TreeProps) {
       )}
       <List
         screens={found}
-        parts={parts}
+        more={query.trim() ? [] : (props.more ?? [])}
         folds={folds}
         empty={emptySaid(query, choice, since)}
         of={of}

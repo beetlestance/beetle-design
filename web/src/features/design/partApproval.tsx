@@ -5,7 +5,7 @@ import type { DesignPartRef, DesignPartStand, DesignReviewResponse } from '@beet
 import { useState, type ReactNode } from 'react';
 import { useReadOnly } from '../../app/account.js';
 import { personOf } from '../../app/people.js';
-import { ApproveDialog } from '../../components/ApproveDialog.js';
+import { ApproveDialog, type Settles } from '../../components/ApproveDialog.js';
 import { ApprovingContext, type Approving } from '../../components/ApproveFoot.js';
 import { when } from '../home/when.js';
 import { useReviewKeys } from '../review/useReviewKeys.js';
@@ -39,24 +39,28 @@ function openOn(review: DesignReviewResponse | undefined, components: readonly s
   return (review?.comments ?? []).filter((c) => on(c) && isUnfixed(c)).length;
 }
 
-/** What the foot says above Approve: what was approved and has changed, and what approving settles. */
-function saidAbove(
-  stands: readonly DesignPartStand[],
-  by: (actor: string) => string,
-  settles: number,
-): string[] | undefined {
+/** What the foot says above Approve: what was approved and has changed. */
+function saidAbove(stands: readonly DesignPartStand[], by: (actor: string) => string): string[] {
   const lapsed = stands.filter((s) => s.approval && s.changed);
   const [first] = lapsed;
   // Which of a sheet's components; one alone, or a page, is what the panel is already about.
   const changed = stands.length > 1 ? `: ${lapsed.map((s) => titleOf(s.name)).join(', ')}` : '';
-  const lines = [
-    first?.approval &&
-      `Approved · ${by(first.approval.decidedBy)} · ${when.format(new Date(first.approval.decidedAt))}. Changed since${changed}. Approve again to hand it off.`,
-    settles > 0
-      ? `Also settles ${settles} ${settles === 1 ? 'state' : 'states'} that changed only by this.`
-      : undefined,
-  ].flatMap((line) => line || []);
-  return lines.length > 0 ? lines : undefined;
+  if (!first?.approval) return [];
+  const { decidedBy, decidedAt } = first.approval;
+  return [
+    `Approved · ${by(decidedBy)} · ${when.format(new Date(decidedAt))}. Changed since${changed}. Approve again to hand it off.`,
+  ];
+}
+
+/** The states that would keep their approval by approving these, asked about first. */
+function settlesOf(
+  review: DesignReviewResponse | undefined,
+  stands: readonly DesignPartStand[],
+  name: string | undefined,
+): Settles | undefined {
+  const count = settledByApproving(review, stands);
+  const [first] = stands;
+  return count > 0 && first ? { title: name ?? titleOf(first.name), count } : undefined;
 }
 
 /** What the foot shows of parts the version has. */
@@ -68,7 +72,7 @@ function footOf(
   const by = (actor: string) => personOf(review.people, actor).name;
   const latest = stands.flatMap((s) => s.approval ?? []).sort((a, b) => b.decidedAt.localeCompare(a.decidedAt))[0];
   const approved = allApproved(stands) && latest ? { by: by(latest.decidedBy), at: latest.decidedAt } : undefined;
-  const said = approved ? [] : (saidAbove(stands, by, settledByApproving(review, stands)) ?? []);
+  const said = approved ? [] : saidAbove(stands, by);
   if (error !== undefined) said.push(error);
   return {
     approved,
@@ -81,11 +85,11 @@ function footOf(
 /** What can be done: save or withdraw the approval of all of them. */
 function usePartWrites({ workspace }: PartsAsked, stands: readonly DesignPartStand[]) {
   const write = useApproveParts(workspace.project);
-  const send = (version: string | null) => write.mutate({ ...namesOf(stands), version });
+  const send = (version: string | null, alone = false) => write.mutate({ ...namesOf(stands), version, alone });
   return {
     saving: write.isPending,
     error: write.error?.message,
-    save: () => send(workspace.design.versionId),
+    save: (alone?: boolean) => send(workspace.design.versionId, alone),
     undo: () => send(null),
   };
 }
@@ -101,12 +105,13 @@ function usePartApproval(asked: PartsAsked) {
   const why = closedTo(workspace);
   const named = namesOf(parts);
   const openComments = openOn(review, commentsOn ?? named.components, named.pages);
+  const settles = settlesOf(review, stands, name);
   // A direction takes no decision.
   const shown = viewer || workspace.direction || stands.length === 0 ? undefined : review;
   const usable = shown !== undefined && !writes.saving;
-  const save = () => {
+  const save = (alone?: boolean) => {
     setAsking(false);
-    writes.save();
+    writes.save(alone);
   };
   const undo = () => {
     if (usable) writes.undo();
@@ -114,7 +119,7 @@ function usePartApproval(asked: PartsAsked) {
   const approve = () => {
     if (!usable || why) return;
     if (allApproved(stands)) undo();
-    else if (openComments > 0) setAsking(true);
+    else if (openComments > 0 || settles) setAsking(true);
     else save();
   };
   const approving: Approving | undefined = shown && {
@@ -123,7 +128,7 @@ function usePartApproval(asked: PartsAsked) {
     onApprove: approve,
     onUndo: undo,
   };
-  const confirm = { open: asking ? openComments : 0, save, cancel: () => setAsking(false) };
+  const confirm = { asking, open: openComments, settles, save, cancel: () => setAsking(false) };
   return { approving, approve, confirm };
 }
 
@@ -133,9 +138,10 @@ export function PartApproving({ children, ...asked }: PartsAsked & { children: R
   return (
     <ApprovingContext.Provider value={approving}>
       {children}
-      {confirm.open > 0 && (
+      {confirm.asking && (
         <ApproveDialog
           open={confirm.open}
+          settles={confirm.settles}
           onApprove={confirm.save}
           onCancel={confirm.cancel}
           returnFocus={() => document.querySelector<HTMLElement>('.ap-foot .is-approve')}

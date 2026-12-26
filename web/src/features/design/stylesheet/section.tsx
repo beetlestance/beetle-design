@@ -4,12 +4,12 @@ import type { DesignPartStand } from '@beetle-design/contracts';
 import { useTheme } from '../../../components/Theme.js';
 import type { RailSection } from '../../../components/RailSections.js';
 import { emptySaid, StateRow } from '../../../components/ScreenTree.js';
-import { filtered, type TreeState } from '../../../components/screenRows.js';
+import { filtered, statesSaid, type TreeState } from '../../../components/screenRows.js';
 import type { Steps } from '../../../components/StateSteps.js';
 import { Message } from '../../../components/Message.js';
 import { rowSaid, waitingBy, type Waiting } from '../componentRows.js';
 import { asGroup, type Found } from '../railRows.js';
-import { standsOf } from '../partStands.js';
+import { standsOf, statesUnder } from '../partStands.js';
 import { useDesignReview } from '../reviewData.js';
 import { pageOfComment } from './comments.js';
 import { lookOf, NO_COMPARE, useQueryChange, type Change } from '../view.js';
@@ -27,6 +27,13 @@ export const toPage = (page: PageId): Change => ({
   component: undefined,
   case: undefined,
   break: undefined,
+});
+
+/** As `toPage`, and a comparison goes on, on the page. */
+export const openPage = (params: URLSearchParams, page: PageId): Change => ({
+  ...toPage(page),
+  against: params.get('against') ?? undefined,
+  way: params.get('way') ?? undefined,
 });
 
 function rowOf(page: Page, said: RowSaid, current: boolean, onPick: () => void): TreeState {
@@ -49,14 +56,17 @@ export function useStyleRows(workspace: ReadyWorkspace) {
   const review = useDesignReview(workspace.project).data;
   const waiting = waitingBy(review, (c) => pageOfComment(workspace.design, c));
   const on = params.get('style');
+  const under = statesUnder(review);
   const rows = pages.map((page) => {
     const was = before?.find((p) => p.id === page.id);
+    const states = under.get(`page/${page.id}`) ?? 0;
     const said = {
       waiting: waiting.get(page.id) ?? { open: 0, fixed: false },
-      changed: before !== undefined && pageChanged(page, was),
+      changed: states > 0 || (before !== undefined && pageChanged(page, was)),
       stand: standsOf(review, [{ kind: 'page', name: page.id }])[0],
     };
-    return rowOf(page, said, page.id === on, () => change(toPage(page.id)));
+    const row = rowOf(page, said, page.id === on, () => change(openPage(params, page.id)));
+    return { ...row, states };
   });
   return { pages, rows, since };
 }
@@ -97,8 +107,10 @@ function PageList({ rows, empty }: { rows: TreeState[]; empty: string | undefine
     where the design has no page. */
 export function styleSection(rows: TreeState[], { choice, query, since }: Found) {
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);
-  const found = (filtered(asGroup('stylesheet', rows), choice)[0]?.states ?? []).filter((row) =>
-    words.every((w) => row.title.toLowerCase().includes(w)),
+  const listed = filtered(asGroup('stylesheet', rows), choice)[0]?.states ?? [];
+  const found = statesSaid(
+    listed.filter((row) => words.every((w) => row.title.toLowerCase().includes(w))),
+    choice,
   );
   const section: RailSection | undefined =
     rows.length === 0

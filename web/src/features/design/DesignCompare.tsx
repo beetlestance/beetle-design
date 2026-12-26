@@ -23,7 +23,7 @@ import type { ReadyWorkspace } from './workspace.js';
 const GAP = 16;
 
 /** Two versions side by side are only looked at. */
-const COMPARING = {
+export const COMPARING = {
   comment: { name: 'Comment: not in Compare', why: 'Stop comparing to comment' },
   inspect: { name: 'Inspect: not in Compare', why: 'Stop comparing to inspect' },
   play: { name: 'Play: not in Compare', why: 'Stop comparing to play' },

@@ -1,11 +1,16 @@
 /* The one search and filter of a design's Review panel, over Screens, Components and Stylesheet, and
    the sections after Screens with the way through the open one's list. */
-import type { Folding, OneFind } from '../../components/ScreenTree.js';
+import type { DesignReviewResponse } from '@beetle-design/contracts';
+import type { Folding, More, OneFind } from '../../components/ScreenTree.js';
 import { choiceIn, pickChoice, type Choice, type Since, type TreeScreen } from '../../components/screenRows.js';
-import { componentSection, useComponentRows, useHeld } from './componentSection.js';
+import { componentSection, toComponent, useComponentRows, useHeld } from './componentSection.js';
+import { titleOf } from './model.js';
+import { partKey, statesUnder } from './partStands.js';
+import { useDesignReview } from './reviewData.js';
 import { asGroup, type Found } from './railRows.js';
-import { styleSection, useStyleRows } from './stylesheet/section.js';
-import { useQueryChange } from './view.js';
+import type { PageId } from './stylesheet/pages.js';
+import { openPage, styleSection, useStyleRows } from './stylesheet/section.js';
+import { useQueryChange, type Change } from './view.js';
 import type { ReadyWorkspace } from './workspace.js';
 
 /* Kept by project, as the panel is made anew from page to page. */
@@ -37,11 +42,28 @@ function sectionsOf({ components, style }: ReturnType<typeof useOthers>, params:
   return { others, open, steps: at?.steps, first };
 }
 
+/** For each part that alone changed states, the way from the screens' list to it. */
+function moreOf(
+  review: DesignReviewResponse | undefined,
+  params: URLSearchParams,
+  change: (to: Change) => void,
+): More[] {
+  const under = statesUnder(review);
+  return (review?.parts ?? []).flatMap((ref) => {
+    const count = under.get(partKey(ref));
+    if (!count) return [];
+    const to = ref.kind === 'page' ? openPage(params, ref.name as PageId) : toComponent(ref.name);
+    const said = `${count} more changed only by ${titleOf(ref.name)}`;
+    return [{ key: partKey(ref), said, onPick: () => change(to) }];
+  });
+}
+
 export function useRail(workspace: ReadyWorkspace, screens: TreeScreen[], since: Since | undefined) {
   const [params, change] = useQueryChange();
   const [chosen, setChoice] = useHeld<Choice>(choices, workspace.project, 'all');
   const [query, onQuery] = useHeld(searches, workspace.project, '');
   const lists = useOthers(workspace);
+  const review = useDesignReview(workspace.project).data;
   const held = since && { ...since, settling: since.settling || lists.settling };
   const choice = choiceIn([...screens, ...lists.rows], chosen, held);
   const { others, open, steps, first } = sectionsOf(lists, params, { choice, query, since: held });
@@ -53,5 +75,6 @@ export function useRail(workspace: ReadyWorkspace, screens: TreeScreen[], since:
     pickChoice(open === 'screens' ? screens : rows, to, setChoice);
   };
   const find: OneFind = { query, onQuery, rows: lists.rows, first };
-  return { sections, steps, choice, onChoice, since: held, find };
+  const more = choice === 'changed' ? moreOf(review, params, change) : undefined;
+  return { sections, steps, choice, onChoice, since: held, find, more };
 }

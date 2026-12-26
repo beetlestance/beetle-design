@@ -1095,6 +1095,22 @@ open comments and the mark inside. Folds are kept while the panel is made anew; 
 opens its group, and another filter or search opens all. Filter, search, counts and previous and next
 work through the groups.
 
+### Changed by one part
+
+A state whose approval does not carry and that one component or Stylesheet page alone changed
+([designs](designs.md#approving-components-and-pages)) is looked at on that part, not on its screen.
+Under **Changed**, Screens does not list it; a link at the end of the list, "5 more changed only by
+Button", opens the part in its section, where its row says "5 states" (`partStands.ts`). A state the
+screen itself changed, or that two or more parts did ("changed by Button and Tag"), stays listed. So
+does one never approved, and each state of a part approved alone ("changed by Button").
+
+While comparing, a component or Stylesheet page is drawn as both versions have it
+(`PartCompare.tsx`): the component or its sheet at one scale, side by side, alone, swipe or
+difference; a page side by side or alone. Its panel is the part's own, with **Uses** (components),
+**Comments** and **Approve**. Previous, next, `j` and `k` go through the open section. **Approve** on
+a part that would settle states asks first: **Only Button** approves it alone, **Button and 5
+states** settles them too. **Undo** takes back either.
+
 ### The Screens line
 
 A design's Review has one search field under **Theme** and **Content**, over every section, with the

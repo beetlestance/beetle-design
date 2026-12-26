@@ -1,6 +1,7 @@
 /* Where components and Stylesheet pages stand, as the review answers it, and the states that changed
    only by them. A sheet of components is several parts that stand as one. Pure. */
 import type { DesignPartRef, DesignPartStand, DesignReviewResponse } from '@beetle-design/contracts';
+import type { TreeState } from '../../components/screenRows.js';
 import { titleOf } from './model.js';
 
 export const partKey = ({ kind, name }: DesignPartRef) => `${kind}/${name}`;
@@ -40,7 +41,7 @@ export function settledByApproving(review: DesignReviewResponse | undefined, par
   ).length;
 }
 
-export const listed = (words: string[]) =>
+const listed = (words: string[]) =>
   words.length < 2 ? words.join('') : `${words.slice(0, -1).join(', ')} and ${words.at(-1)}`;
 
 /** "changed by Button and Colours" for a state whose approval holds although they changed it. */
@@ -48,4 +49,37 @@ export function changedBy(review: DesignReviewResponse | undefined, screen: stri
   const found = review?.partChanges.find((c) => c.screen === screen && c.state === state);
   if (!found || found.needs.length > 0) return undefined;
   return `changed by ${listed(found.by.map((ref) => titleOf(ref.name)))}`;
+}
+
+/** The one part that alone changed a state: such a state is looked at on the part, not on its
+    screen. None for a part approved by itself, which leaves each of its states to be approved. */
+function onlyPart(review: DesignReviewResponse, { by }: DesignReviewResponse['partChanges'][number]) {
+  const [only] = standsOf(review, by.length === 1 ? by : []);
+  return only && !only.approval?.alone ? partKey(only) : undefined;
+}
+
+/** How many states each part alone changed, by `partKey`. */
+export function statesUnder(review: DesignReviewResponse | undefined): Map<string, number> {
+  const counts = new Map<string, number>();
+  for (const change of review?.partChanges ?? []) {
+    const key = review && onlyPart(review, change);
+    if (key) counts.set(key, (counts.get(key) ?? 0) + 1);
+  }
+  return counts;
+}
+
+/** A state's row where parts changed it: one looked at on its part is not listed under Changed; any
+    other says which parts did. `fault` is what is wrong with it, which is said either way. */
+export function byParts(
+  row: TreeState,
+  review: DesignReviewResponse | undefined,
+  { screen, fault }: { screen: string; fault: string | undefined },
+): TreeState {
+  const change = review?.partChanges.find((c) => c.screen === screen && c.state === row.key);
+  if (!review || !change) return row;
+  if (onlyPart(review, change))
+    return { ...row, unread: false, facts: row.facts?.filter((fact) => fact !== 'changed') };
+  if (!(row.facts?.includes('changed') || row.unread)) return row;
+  const said = `changed by ${listed(change.by.map((ref) => titleOf(ref.name)))}`;
+  return { ...row, note: fault ?? said, hint: said };
 }
