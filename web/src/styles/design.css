@@ -304,11 +304,37 @@
   font-weight: var(--weight-strong);
   letter-spacing: -0.015em;
 }
-.dz-note code {
+/* A page that is one message stands in the middle of it. */
+.dz-page:has(> .msg:only-child) {
+  display: flex;
+}
+/* A message on the stage, and one in a page's box in the page's place. */
+.dz-stage > .stage-note {
+  flex: 1;
+  min-width: 0;
+}
+.dz-failed {
+  position: absolute;
+  inset: 0;
+  overflow: auto;
+}
+.dz-fw.is-failed {
+  overflow: visible;
+  box-shadow: none;
+}
+.dz-fw.is-failed > :not(.dz-failed) {
+  visibility: hidden;
+}
+/* A version's files that cannot be read, in the message that says so. */
+.dz-problems {
+  padding: 0;
+  list-style: none;
+}
+.dz-problems code {
   color: var(--ink);
   font-weight: var(--weight-strong);
 }
-.dz-note li {
+.dz-problems li {
   margin-bottom: var(--space-6);
   overflow-wrap: anywhere;
 }

@@ -1,6 +1,7 @@
 /* The live page under review with its caption: what is shown, and whether it is live, just updated
    or an older version. A state that does not load says why. */
 import { useEffect, useState } from 'react';
+import { Message } from '../../components/Message.js';
 import { PageCaption, sizeSaid } from '../../components/PageCaption.js';
 import { useSides } from '../sides/context.js';
 import type { Anchor, Condition, Hit, Rect } from '../../../frame/protocol.js';
@@ -47,14 +48,35 @@ function liveWords({ answer, version, older, updated, direction }: ReadyWorkspac
   return both ? `Live · ${label}` : 'Design · live';
 }
 
-function Caption(props: { workspace: ReadyWorkspace; what: string; failed: boolean }) {
-  const { workspace, what, failed } = props;
+/** In the page's place: why there is none. Only a page that was drawn and failed is worth another
+    try; what the version's files lack stays lacking. */
+function NotLoading({ reason, onRetry }: { reason: string | null; onRetry: (() => void) | undefined }) {
+  return (
+    <div className="dz-failed stage-note">
+      <Message
+        role="alert"
+        title="This state does not load"
+        actions={
+          onRetry && (
+            <button type="button" className="btn" onClick={onRetry}>
+              Retry
+            </button>
+          )
+        }
+      >
+        <p>{reason}</p>
+      </Message>
+    </div>
+  );
+}
+
+function Caption(props: { workspace: ReadyWorkspace; what: string }) {
+  const { workspace, what } = props;
   const { older, updated } = workspace;
   const { both } = useSides();
   return (
     <PageCaption
       what={what}
-      note={failed && <span className="dz-badge is-fail">This state does not load</span>}
       isNew={updated}
       from={
         <>
@@ -88,6 +110,16 @@ const inspectLinks = (inspect: Inspecting | undefined) =>
     onDetail: inspect.setDetail,
   };
 
+/** Another try draws the page again in a new frame. */
+function useAttempts(onAgain: () => void) {
+  const [attempt, setAttempt] = useState(0);
+  const again = () => {
+    onAgain();
+    setAttempt(attempt + 1);
+  };
+  return { attempt, again };
+}
+
 export function ReviewStage(props: {
   workspace: ReadyWorkspace;
   look: Look;
@@ -117,6 +149,7 @@ export function ReviewStage(props: {
   const drawing = drawingOf(workspace.design, look);
   const failed = failureOf(drawing, result);
   const percent = Math.round(scale * 100);
+  const { attempt, again } = useAttempts(() => setResult(undefined));
   useEffect(() => onScale(percent), [percent, onScale]);
   return (
     <div className="dz-fit" ref={ref}>
@@ -124,15 +157,15 @@ export function ReviewStage(props: {
         <Caption
           workspace={workspace}
           what={captionOf(workspace.design, look, viewport, { said, conditions: props.conditions })}
-          failed={failed !== undefined}
         />
         <div
-          className="dz-fw"
+          className={failed === undefined ? 'dz-fw' : 'dz-fw is-failed'}
           data-w={viewport.width}
           style={{ width: viewport.width * scale, height: viewport.height * scale }}
         >
           {drawing.ok && (
             <LiveFrame
+              key={attempt}
               payload={drawing.payload}
               width={viewport.width}
               height={viewport.height}
@@ -157,11 +190,7 @@ export function ReviewStage(props: {
               width={viewport.width}
             />
           )}
-          {failed !== undefined && (
-            <p className="dz-failnote" role="alert">
-              {failed}
-            </p>
-          )}
+          {failed !== undefined && <NotLoading reason={failed} onRetry={drawing.ok ? again : undefined} />}
         </div>
       </figure>
     </div>
