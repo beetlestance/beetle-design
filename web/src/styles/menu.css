@@ -35,6 +35,10 @@
   font-weight: var(--weight-strong);
   white-space: normal;
 }
+/* A second heading (Break UI, in Content) stands clear of the rows above it. */
+.menu .menu-head[role='separator'] {
+  margin-top: var(--space-12);
+}
 .menu .menu-row {
   display: flex;
   flex: none;
