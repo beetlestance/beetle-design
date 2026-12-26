@@ -50,9 +50,11 @@ function Playing({ project, design, flow, place }: PlayingProps) {
   const [result, setResult] = useState<FrameResult>();
   const { screen, state } = place;
   const look = lookOf(design, params, theme);
-  const play = usePlay(design, (to) => {
-    const at = { screen: to.screen.id, state: to.state.id };
-    return flowPath(project, flow.id) + carried(params, at);
+  const play = usePlay({
+    design,
+    here: { screen: screen.id, state: state.id },
+    run: true,
+    path: (to) => flowPath(project, flow.id) + carried(params, { screen: to.screen.id, state: to.state.id }),
   });
   // A press opened or closed something: the address says the state whose start that is.
   const opened = (id: string | null) => {
@@ -73,6 +75,8 @@ function Playing({ project, design, flow, place }: PlayingProps) {
           title={`${screen.title}, prototype`}
           onResult={setResult}
           onOpened={opened}
+          // Escape with nothing open goes back to the screen's own state.
+          onEscape={() => opened(null)}
           play={play}
         />
       )}

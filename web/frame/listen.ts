@@ -134,7 +134,7 @@ function load({ payload: page, shared }: Extract<ToFrame, { type: 'load' }>) {
   if (held?.id !== shared.id) return unheld(page.key);
   const payload: LoadPayload = { ...held.content, ...page };
   wanted = payload.key;
-  moveIn(movesTo(payload), () => wanted === payload.key && show(payload, shared.id));
+  moveIn(movesTo(payload), () => wanted === payload.key && show(payload, shared.id), payload.pace);
 }
 
 function show(payload: LoadPayload, shared: number) {
@@ -359,8 +359,9 @@ export function listen(page?: CheckPage) {
     if (event.key !== 'Escape') return;
     if (shown?.inspect) say({ bd: 1, type: 'escaped', key: shown.key });
     if (!shown?.run) return;
-    closeAll();
-    told(null);
+    // With nothing to close, Escape is the viewer's: it leaves full screen, then Play.
+    if (closeAll()) told(null);
+    else say({ bd: 1, type: 'escaped', key: shown.key });
   });
   say({ bd: 1, type: 'ready' });
 }

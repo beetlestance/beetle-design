@@ -40,7 +40,7 @@ export type PartsToFrame =
 export type PartsFromFrame =
   /** Under the pointer, or pressed; null for a place with no part. */
   | { bd: 1; type: 'pointed'; key: number; press: boolean; part: Pointed | null }
-  /** Escape was pressed in the page. */
+  /** Escape was pressed in the page: in Inspect, or in Play with nothing open to close. */
   | { bd: 1; type: 'escaped'; key: number }
   | { bd: 1; type: 'parts'; key: number; parts: PartRef[] }
   | { bd: 1; type: 'detailed'; key: number; detail: PartDetail | null };

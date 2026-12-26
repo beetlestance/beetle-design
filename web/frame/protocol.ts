@@ -2,11 +2,11 @@
    opaque-origin sandbox running a design's markup, so neither side trusts the other's shape. */
 import { PART_ANSWERS, PART_COMMANDS, type PartsFromFrame, type PartsToFrame } from './parts-protocol.js';
 import type { Pinched } from './pinch-protocol.js';
-import { PLAY_ANSWERS, type PlayFromFrame } from './play-protocol.js';
+import { ARRIVING, PLAY_ANSWERS, type Arriving, type PlayFromFrame } from './play-protocol.js';
 import { isRecord, isRect, isStringMap, isStringOrNull, isStrings, matches, type Shape } from './shapes.js';
 
 /** Everything the runtime needs to draw one screen in one state. */
-export interface LoadPayload {
+export interface LoadPayload extends Arriving {
   /** Echoed by every answer, so a late answer to an earlier load is ignored. */
   key: number;
   skin: string;
@@ -23,8 +23,6 @@ export interface LoadPayload {
   state?: string;
   /** Run mode: `data-opens` and `data-go` work. */
   run: boolean;
-  /** The motion this page arrives with, where it is another than the one shown. */
-  move?: string;
   /** The data-ids this screen's states open: the only ones a trigger may open. */
   opens: string[];
   /** A press reports the element under it, for a comment's pin. */
@@ -323,7 +321,7 @@ const PAGE: Shape = {
   open: isStringOrNull,
   state: (v) => v === undefined || typeof v === 'string',
   run: (v) => typeof v === 'boolean',
-  move: (v) => v === undefined || typeof v === 'string',
+  ...ARRIVING,
   opens: isStrings,
   pin: (v) => v === undefined || typeof v === 'boolean',
   inspect: (v) => v === undefined || typeof v === 'boolean',

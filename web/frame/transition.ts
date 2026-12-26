@@ -4,22 +4,23 @@
    browser has no view transitions, the new page is just drawn. */
 import { isMotionName } from '@beetle-design/contracts/links';
 
-const PLAYED = 'var(--motion-move, 240ms) var(--motion-ease, ease) both';
+/** `pace` times as long as the design says. */
+const played = (pace: number) => `calc(var(--motion-move, 240ms) * ${pace}) var(--motion-ease, ease) both`;
 
-const rules = (name: string) => `
+const rules = (name: string, pace: number) => `
 ::view-transition-group(root) { animation: none }
 ::view-transition-old(root), ::view-transition-new(root) { mix-blend-mode: normal }
-::view-transition-old(root) { animation: ${name}-out ${PLAYED} }
-::view-transition-new(root) { animation: ${name} ${PLAYED} }`;
+::view-transition-old(root) { animation: ${name}-out ${played(pace)} }
+::view-transition-new(root) { animation: ${name} ${played(pace)} }`;
 
 /** Draws the next page with `name`'s motion; `draw` runs a moment later when it moves. */
-export function moveIn(name: string | undefined, draw: () => void): void {
+export function moveIn(name: string | undefined, draw: () => void, pace = 1): void {
   const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (name === undefined || !isMotionName(name) || still || !('startViewTransition' in document)) return draw();
   document.getElementById('bd-move')?.remove();
   const style = document.createElement('style');
   style.id = 'bd-move';
-  style.textContent = rules(name);
+  style.textContent = rules(name, pace);
   document.head.append(style);
   const transition = document.startViewTransition(draw);
   // A newer move ends this one early, which is not a fault.
