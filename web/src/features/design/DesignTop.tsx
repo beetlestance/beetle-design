@@ -3,29 +3,28 @@
    Review and Directions. */
 import { useState, type ReactNode } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { useReadOnly } from '../../app/account.js';
 import { tip } from '../../components/HoverLabel.js';
 import { Icon } from '../../components/Icon.js';
-import { ReadOnlyPill } from '../../components/ReadOnly.js';
 import { ShortLabel } from '../../components/ShortLabel.js';
-import { ThemeButton } from '../../components/Theme.js';
 import { MenuButton } from '../../components/Menu.js';
 import { useReviewKeys } from '../review/useReviewKeys.js';
-import { HelpMenu } from '../review/help/HelpMenu.js';
 import { Guide, useGuide } from '../review/Guide.js';
 import { DESIGN_STEPS } from './guideSteps.js';
 import { useSides } from '../sides/context.js';
 import type { DesignPlace } from '../sides/links.js';
 import { ScreenMenu, type ScreenChoice } from '../sides/ScreenMenu.js';
-import { SideToggle } from '../sides/SideToggle.js';
+import { ViewBar } from '../sides/ViewBar.js';
 import { HandoffDialog } from './handoff/HandoffDialog.js';
 import { useVersionEntries } from './versionMenu.js';
-import { keyOf, viewsOf, type View } from './views.js';
+import { keyOf, VIEWS, viewsOf, type View } from './views.js';
 import { carried, checksPath, designPath, directionsPath, screenPath, useQueryChange } from './view.js';
 import { versionLabel, type NamedVersion, type Version } from './versions.js';
 import type { Workspace } from './workspace.js';
 
 const PATHS = { matrix: designPath, checks: checksPath };
+
+const NOT_IN_A_DIRECTION = 'a direction has only Review';
+const DIRECTION_HAS_NOT = { matrix: NOT_IN_A_DIRECTION, checks: NOT_IN_A_DIRECTION };
 
 const entryOf = (design: Workspace['design']) =>
   design?.screens.find((s) => s.id === design.file.entry)?.id ?? design?.screens[0]?.id;
@@ -109,7 +108,6 @@ function VersionPick({ workspace, view, onCompare, onHandOff, text }: VersionPic
         aria-label={`Version ${label}${older ? ', read only' : ''}`}
         menu={{ heading: 'Design versions', entries }}
       >
-        {!older && <span className="dz-dot" aria-hidden="true" />}
         {label}
         <Icon name="down" />
       </MenuButton>
@@ -139,32 +137,6 @@ function Screens({ workspace, screen, go }: { workspace: Workspace; screen: stri
       onPick={open}
       onAll={() => go('matrix')}
     />
-  );
-}
-
-function Tabs(props: { view: View; go: (view: View) => void; at: DesignPlace | undefined; direction: boolean }) {
-  const { view, go, at, direction } = props;
-  const views = viewsOf(direction);
-  return (
-    <div className="rv-tabs">
-      {view !== 'directions' && !direction && <SideToggle place={{ side: 'design', view, at }} />}
-      <div className="tab-list" role="tablist" aria-label="Views">
-        {views.map(([id, name, title]) => (
-          <button
-            key={id}
-            type="button"
-            role="tab"
-            aria-selected={view === id}
-            aria-controls="design-main"
-            className="tab"
-            {...tip(title)}
-            onClick={() => view !== id && go(id)}
-          >
-            {name}
-          </button>
-        ))}
-      </div>
-    </div>
   );
 }
 
@@ -213,7 +185,6 @@ function Where(props: {
   version: ReactNode;
 }) {
   const { workspace, screen, screens, go, version } = props;
-  const { both } = useSides();
   if (workspace.direction)
     return (
       <>
@@ -223,7 +194,6 @@ function Where(props: {
     );
   return (
     <>
-      {!both && <span className="dz-badge is-ok dz-kind">Design · live</span>}
       <span className="crumb-sep" aria-hidden="true">
         /
       </span>
@@ -240,7 +210,7 @@ export function DesignTop(props: {
   screen?: string;
   /** The state, or the case the design does not have, on view: where the other side opens. */
   at?: DesignPlace;
-  /** The view's controls at the top right. */
+  /** Review's comments and findings, or a view's own control in their place. */
   children?: ReactNode;
   /** The version's label while comparing. */
   versionText?: string;
@@ -252,7 +222,6 @@ export function DesignTop(props: {
   const state = at?.key.split('/')[1];
   const go = useGo(workspace, screens?.current ?? screen, state);
   const compare = useCompare(workspace, screen);
-  const readOnly = useReadOnly();
   const handoff = useHandOff(workspace);
   const guide = useGuide(false, 0, DESIGN_STEPS);
   useReviewKeys({
@@ -283,14 +252,17 @@ export function DesignTop(props: {
           }
         />
       </nav>
-      <div className="rv-bar">
-        <Tabs view={view} go={go} at={at} direction={direction} />
-        {children ?? (readOnly ? <ReadOnlyPill /> : null)}
-        <div className="rv-end">
-          <ThemeButton />
-          <HelpMenu onGuide={guide.open} />
-        </div>
-      </div>
+      <ViewBar
+        place={{ side: 'design', view: view === 'directions' ? 'review' : view, at }}
+        stays={view === 'directions' || direction ? 'Directions are of the design alone' : undefined}
+        views={VIEWS}
+        view={view}
+        off={direction ? DIRECTION_HAS_NOT : undefined}
+        onView={go}
+        main="design-main"
+        onGuide={guide.open}
+        talk={children}
+      />
       {handoff.dialog}
       <Guide guide={guide} screen={view === 'matrix' ? 'matrix' : 'review'} />
     </header>

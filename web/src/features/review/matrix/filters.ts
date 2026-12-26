@@ -11,7 +11,7 @@ export const PROBLEMS = ['findings', 'run', 'known', 'uncaptured', 'missing', 'u
 /** What "Problems only" shows when no kind is chosen: every problem the bundle names, as in
     Review's order. Not scanned is a kind of its own, chosen on purpose. */
 export const ANY_PROBLEM: readonly ProblemFilter[] = ['findings', 'run', 'known', 'uncaptured', 'missing', 'unlisted'];
-export const REVIEWS = ['undecided', 'approved', 'changes', 'fixed', 'open'] as const;
+export const REVIEWS = ['undecided', 'approved', 'changes', 'fixed'] as const;
 export const SHOWS = ['all', 'problems'] as const;
 export type ProblemFilter = (typeof PROBLEMS)[number];
 export type ReviewFilter = (typeof REVIEWS)[number];
@@ -25,7 +25,6 @@ export const FILTER_LABEL: Record<ProblemFilter | ReviewFilter, string> = {
   missing: 'Missing shots',
   unlisted: 'Not in case list',
   unscanned: 'Not scanned',
-  open: 'Open comments',
   approved: 'Approved',
   changes: 'Changes requested',
   fixed: 'Fixed, check it',
@@ -172,7 +171,6 @@ function problemsIn(model: ReviewModel, item: Case, inColumns: InColumns): Set<P
 function reviewsOf(model: ReviewModel, file: ReviewFile | undefined, item: Case): Set<ReviewFilter> {
   const r = caseReview(model, file, item.id);
   const found = new Set<ReviewFilter>([r.status]);
-  if (r.open > 0) found.add('open');
   return found;
 }
 

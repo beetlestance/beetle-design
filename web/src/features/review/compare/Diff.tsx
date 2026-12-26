@@ -2,7 +2,7 @@
    canvas from the two images (comparison plan, Changed regions). The images come from this
    origin, so the canvas can be read. Both are aligned at the top left; the area only one has
    is hatched and named. */
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Picture } from '../model.js';
 import { Figure } from '../Figure.js';
 import type { Size } from '../useViewPrefs.js';
@@ -97,13 +97,14 @@ function OnlyOne({ after, before }: { after: Side; before: Side }) {
   ));
 }
 
-export function Diff({ after, before, size }: { after: Side; before: Side; size: Size }) {
+export function Diff(props: { after: Side; before: Side; size: Size; note?: ReactNode }) {
+  const { after, before, size, note } = props;
   const { canvas, drawn } = useDiff(after.picture, before.picture);
   const outer = unionOf(after.picture, before.picture);
   const name = `${after.label} dimmed, with the pixels that differ from ${before.label} lit`;
   return (
-    // No caption row: the dock names the mode; the canvas's name says what it shows.
-    <Figure box={outer}>
+    // The dock names the mode and the canvas's name says what it shows: the caption has the count.
+    <Figure box={outer} note={note}>
       <div className={`shot-box size-${size} cmp-box cmp-diff`}>
         <div className="cmp-canvas-box" role="img" aria-label={name}>
           <canvas ref={canvas} className="cmp-canvas" />

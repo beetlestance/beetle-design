@@ -180,180 +180,70 @@
   padding: var(--space-12);
   overflow: auto;
 }
-.dz-filters {
-  bottom: var(--edge);
-  width: 248px;
-  gap: var(--space-18);
-  box-shadow:
-    0 0 0 1px var(--ring-strong),
-    var(--shadow-float);
-}
-.dz-rail h2 {
-  margin: 0 0 var(--space-6) var(--space-2);
-  font-size: var(--font-size-12);
-  font-weight: var(--weight-strong);
-  color: var(--body);
-}
-.dz-rail ul {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.dz-rail-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-.dz-back {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-8);
-  height: 28px;
-  padding: 0 var(--space-10) 0 var(--space-6);
-  border-radius: var(--pill);
-  color: var(--body);
-  font-size: var(--font-size-13);
-  text-decoration: none;
-}
-.dz-back:hover {
-  background: var(--hover);
-  color: var(--ink);
-}
-.dz-back .ico {
-  width: 14px;
-  height: 14px;
-}
-.dz-st {
-  display: flex;
-  align-items: center;
-  gap: var(--space-10);
-  width: 100%;
-  height: 36px;
-  padding: 0 var(--space-10);
-  border: 0;
-  border-radius: var(--r-sm);
-  background: none;
-  color: var(--body);
-  font: var(--weight-regular) var(--font-size-13) var(--sans);
-  text-align: left;
-  cursor: pointer;
-}
-.dz-st:hover {
-  background: var(--hover);
-  color: var(--ink);
-}
-.dz-stname {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.dz-fails {
-  font-size: var(--font-size-12);
-  color: var(--mute);
-}
-.dz-dim {
-  flex: none;
-  padding: 0 var(--space-6);
-  color: var(--mute);
-  font-size: var(--font-size-12);
-  white-space: nowrap;
-}
-.dz-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-4);
-}
-
 /* Matrix. */
 /* The grid scrolls under the top row, not behind it. */
 .dz-mx {
-  top: var(--row2);
-  left: 280px;
-  overflow: auto;
-  padding: 0 var(--space-16) 96px 0;
-  background: var(--bg);
+  padding: 0 var(--space-16) 0 0;
 }
-.dz-livechip {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-6);
-  height: 24px;
-  padding: 0 var(--space-10);
-  border-radius: var(--pill);
-  box-shadow: inset 0 0 0 1px var(--ring-strong);
-  font-size: var(--font-size-12);
-  white-space: nowrap;
-}
-.dz-counts {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-6) var(--space-14);
-  margin: 0;
-  color: var(--body);
-  font-size: var(--font-size-13);
-}
-.dz-counts b {
-  color: var(--ink);
-  font-weight: var(--weight-strong);
-}
-.dz-mx > .dz-counts {
-  padding: var(--space-8) var(--space-12) var(--space-12) 0;
-}
+/* The column names, section names and state names stand, measure and weigh what the
+   implementation's Matrix gives its own (styles/matrix.css), so that switching sides moves nothing. */
 .dz-mxhead {
   position: sticky;
   z-index: 3;
   top: 0;
   display: flex;
+  align-items: flex-end;
   width: max-content;
   min-width: 100%;
-  padding: var(--space-8) 0 var(--space-6);
+  height: 52px;
   background: var(--bg);
   box-shadow: inset 0 -1px 0 var(--ring);
   color: var(--body);
   font-size: var(--font-size-12);
 }
-.dz-mxhead b {
-  color: var(--ink);
-  font-weight: var(--weight-strong);
-}
-.dz-mxvps {
-  display: flex;
-  margin-top: var(--space-2);
-}
-.dz-mxvps span {
+.dz-mxcorner,
+.dz-mxhead .dz-mxcells span {
   overflow: hidden;
+  padding: 0 var(--space-8) var(--space-8);
+  line-height: 1.4;
   white-space: nowrap;
+  text-overflow: ellipsis;
 }
-.dz-mxscreen {
-  margin-top: 26px;
+.dz-mxcorner,
+.dz-mxstate {
+  flex: none;
+  width: 272px;
 }
 .dz-mxscreen h2 {
-  margin: 0 0 var(--space-4);
+  display: flex;
+  align-items: flex-end;
+  height: 56px;
+  margin: 0;
+  padding: 0 var(--space-16) var(--space-14);
 }
 .dz-mxtitle {
   display: inline-flex;
-  align-items: center;
-  gap: var(--space-6);
-  height: 30px;
-  padding: 0 var(--space-8) 0 0;
+  align-items: flex-end;
+  gap: var(--space-8);
   border-radius: var(--pill);
   color: var(--ink);
-  font-size: var(--font-size-14);
+  font-size: var(--font-size-13);
   font-weight: var(--weight-strong);
   text-decoration: none;
 }
 .dz-mxtitle span {
   color: var(--mute);
-  font-size: var(--font-size-12);
+  font-weight: var(--weight-regular);
+}
+.dz-mxstate {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  padding: var(--space-12) var(--space-12) var(--space-12) var(--space-16);
+  background: var(--bg);
 }
 .dz-mxlabel {
-  margin: var(--space-4) 0;
+  margin: 0;
   color: var(--ink);
   font-size: var(--font-size-13);
   font-weight: var(--weight-strong);
@@ -501,11 +391,6 @@
   box-shadow:
     0 0 0 2px var(--focus),
     0 0 0 4px var(--float);
-}
-/* Disabled with a reason: it stays in the tab order so the reason can be read. */
-.icon-btn.decide[aria-disabled='true'] {
-  opacity: 0.4;
-  cursor: not-allowed;
 }
 .dz-cm-head {
   width: 100%;
@@ -778,18 +663,10 @@ html:has(.dz-stage.surround-light) {
 .dz-mx.surround-light {
   --surround: var(--stage-light);
 }
-.dz-mxbar {
-  position: sticky;
-  left: 0;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-8) var(--space-14);
-  padding: var(--space-4) var(--space-2);
-}
 /* Plain rows with a thin line round each page; the surround shows where a page leaves its cell bare. */
 .dz-mx .dz-mxrow {
-  margin-bottom: var(--space-12);
+  display: flex;
+  margin-bottom: var(--space-16);
 }
 .dz-mx .dz-mxrow .dz-mxcells {
   background: var(--ring-strong);
@@ -798,17 +675,11 @@ html:has(.dz-stage.surround-light) {
 .dz-mx .dz-cell:has(.dz-cell-page) {
   background: var(--surround);
 }
-/* Below a desktop the counts are the screens and states alone. */
-@container screen (width < 1240px) {
-  .dz-mx .dz-counts .dz-wide {
-    display: none;
-  }
-}
 .dz-mxnote {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-4) var(--space-10);
-  margin: 0 0 var(--space-6);
+  margin: var(--space-2) 0 0;
   color: var(--body);
   font-size: var(--font-size-12);
 }
@@ -821,18 +692,6 @@ html:has(.dz-stage.surround-light) {
 .dz-mxnote .is-approved {
   color: var(--ok);
 }
-.dz-search {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-6);
-  color: var(--body);
-  font-size: var(--font-size-12);
-  font-weight: var(--weight-strong);
-}
-.dz-search input {
-  width: 100%;
-}
-
 /* Matrix at Fit: the columns share the width in their viewports' shapes, so both skins and every
    size are on screen; below a desktop each skin takes a line. */
 .dz-cell-page {
@@ -847,8 +706,7 @@ html:has(.dz-stage.surround-light) {
 }
 .dz-mx.is-fit :is(.dz-mxrow, .dz-mxhead) {
   display: grid;
-  grid-template-columns: minmax(0, 200px) minmax(0, 1fr);
-  column-gap: var(--space-8);
+  grid-template-columns: 272px minmax(0, 1fr);
   width: auto;
   min-width: 0;
 }
@@ -856,6 +714,10 @@ html:has(.dz-stage.surround-light) {
   display: grid;
   grid-template-columns: repeat(var(--skins), var(--vp));
   gap: 1px;
+  width: auto;
+}
+.dz-mx.is-fit .dz-mxstate,
+.dz-mx.is-fit .dz-mxcorner {
   width: auto;
 }
 .dz-mx.is-fit .dz-mxhead .dz-mxcells {
@@ -876,11 +738,31 @@ html:has(.dz-stage.surround-light) {
   .dz-mx.is-fit :is(.dz-mxrow, .dz-mxhead) {
     grid-template-columns: minmax(0, 1fr);
   }
+  .dz-mx.is-fit .dz-mxhead {
+    height: auto;
+  }
+  .dz-mx.is-fit .dz-mxcorner {
+    height: 30px;
+    padding-bottom: 0;
+    line-height: 30px;
+  }
+  .dz-mx.is-fit .dz-mxhead .dz-mxcells {
+    grid-auto-rows: 30px;
+  }
+  .dz-mx.is-fit .dz-mxhead .dz-mxcells span {
+    padding-bottom: 0;
+    line-height: 30px;
+  }
   .dz-mx.is-fit .dz-mxstate {
     display: flex;
     flex-wrap: wrap;
     align-items: baseline;
-    gap: var(--space-8);
+    gap: 0 var(--space-8);
+    padding: var(--space-4) var(--space-8);
+    line-height: 20px;
+  }
+  .dz-mx.is-fit .dz-mxrow {
+    margin-bottom: var(--space-12);
   }
   .dz-mx.is-fit .dz-mxcells {
     grid-template-columns: var(--vp);

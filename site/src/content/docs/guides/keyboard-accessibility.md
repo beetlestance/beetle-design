@@ -56,7 +56,7 @@ as they are now. Your choices are kept in this browser.
 
 A comment can be pinned to a point without a mouse:
 
-1. Press `c` (or **New comment**) to open the comment box.
+1. Press `c` to open the comment box.
 2. Choose **Place pin** (`Shift` `Tab` from the text, then `Enter`). A crosshair point appears
    in the middle of the screenshot's first screen, with a hint that names its place in
    screenshot pixels.

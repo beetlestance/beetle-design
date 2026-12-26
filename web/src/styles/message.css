@@ -39,6 +39,8 @@
 }
 .msg p {
   color: var(--body);
+  /* No last word alone on its line. */
+  text-wrap: balance;
 }
 .msg-acts {
   display: flex;

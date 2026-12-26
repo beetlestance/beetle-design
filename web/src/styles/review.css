@@ -52,16 +52,10 @@
   color: var(--ink);
   font-variant-numeric: tabular-nums;
 }
-/* No case open (the revision loading, a case not in it): the loop and the dock show, dimmed and
-   inert, so the screen keeps its shape. */
-.rv-loop.is-idle,
+/* No case open (the revision loading, a case not in it): the dock shows, dimmed and inert, so the
+   screen keeps its shape. */
 .rv-dock-zone.is-idle > .rv-dock {
   opacity: 0.45;
-}
-.rv-loop.is-idle .pos {
-  display: inline-flex;
-  align-items: center;
-  cursor: default;
 }
 .thread-head {
   display: flex;
@@ -87,11 +81,12 @@
   position: absolute;
   inset: 0;
   overflow: auto;
-  padding: var(--stage-top) var(--space-24) 88px;
+  /* The same room as a live design's stage, so that switching sides moves nothing. */
+  padding: var(--stage-top) var(--space-24) 84px;
   background: var(--stage-dark);
   --cap: var(--cap-dark);
   --cap-strong: var(--cap-dark-strong);
-  --avail: calc(100dvh - var(--stage-top) - 88px - 22px);
+  --avail: calc(100dvh - var(--stage-top) - 84px - 30px);
   scrollbar-width: thin;
 }
 .rv-stage.surround-mid {
@@ -122,9 +117,9 @@
   --ch: var(--h);
   --fit-h: var(--avail);
 }
-/* --avail keeps 22px for a caption row; a figure without one may use it. */
+/* --avail keeps 30px for a caption row and the gap under it; a figure without one may use it. */
 .rv-fig:not(:has(> figcaption)) {
-  --fit-h: calc(var(--avail) + 22px);
+  --fit-h: calc(var(--avail) + 30px);
 }
 .rv-pair .rv-fig {
   --share: calc((100% - 24px) / 2);
@@ -151,7 +146,8 @@
   display: flex;
   justify-content: space-between;
   gap: var(--space-12);
-  height: 22px;
+  height: 24px;
+  margin-bottom: var(--space-6);
   align-items: center;
   font-size: var(--font-size-12);
   font-weight: var(--weight-strong);
@@ -165,6 +161,9 @@
 .rv-fig figcaption .dim {
   color: var(--cap);
   flex: none;
+}
+.rv-fig figcaption .dz-live {
+  color: var(--cap);
 }
 .shot-box {
   position: relative;
@@ -369,7 +368,7 @@
 }
 .rv.is-focus .rv-stage {
   padding: var(--space-24);
-  --avail: calc(100dvh - 48px - 22px);
+  --avail: calc(100dvh - 48px - 30px);
 }
 
 /* Finding boxes on the screenshot, in its own proportions; the linked one is drawn stronger. */

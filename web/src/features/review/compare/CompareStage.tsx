@@ -1,6 +1,6 @@
 /* Review's stage while comparing (comparison plan, steps 3 and 4): Before and After at one
    scale, After alone with its regions, Swipe, Diff, or After in both skins. What the comparison
-   says is in the dock; an ambiguous slot's choice of capture is above its picture. After is always the revision under review; comments and pins act on it. */
+   says is in After's caption; an ambiguous slot's choice of capture is above its picture. After is always the revision under review; comments and pins act on it. */
 import type { ReactNode } from 'react';
 import { FindingMarks } from '../FindingMarks.js';
 import type { Case, ReviewModel, Shot } from '../model.js';
@@ -8,7 +8,7 @@ import { labelOf, otherSkin } from '../selection.js';
 import { ShotImage } from '../ShotImage.js';
 import { Figure, shotName } from '../Figure.js';
 import type { ViewPrefs } from '../useViewPrefs.js';
-import { capturePick, RegionsNote, slotName } from './CompareStatus.js';
+import { capturePick, CompareChip, RegionsNote, slotName } from './CompareStatus.js';
 import { Diff } from './Diff.js';
 import { capturePicture, dims, type Pair } from './matching.js';
 import { drawnRegions, RegionMarks } from './Regions.js';
@@ -76,6 +76,7 @@ function AfterFigure(props: StageProps & { common?: { width: number; height: num
       common={common}
       caption={withPick(beside ? side.label : undefined, pick)}
       aside={beside ? sizeIf(pair.after, pair.before) : undefined}
+      note={<CompareChip cmp={cmp} removed={false} />}
     >
       <ShotImage key={side.picture.src} picture={side.picture} alt={side.alt} size={prefs.size}>
         <FindingMarks model={model} shot={pair.after} highlight={highlight} />
@@ -120,6 +121,7 @@ function BothSkins(props: StageProps & { other: Shot }) {
       common={common}
       caption={withPick(labelOf(model.skins, pair.after.skin), capturePick('After', props.cmp, pair, props.onShot))}
       aside={sizeIf(pair.after, other)}
+      note={<CompareChip cmp={props.cmp} removed={false} />}
     >
       <ShotImage key={after.picture.src} picture={after.picture} alt={after.alt} size={prefs.size}>
         <FindingMarks model={model} shot={pair.after} highlight={highlight} />
@@ -147,7 +149,8 @@ function Shown(props: StageProps) {
   const { model, cmp, pair, prefs, pins } = props;
   const { before, after } = sides(props);
   if ((cmp.mode === 'swipe' || cmp.mode === 'diff') && before) {
-    if (cmp.mode === 'diff') return <Diff after={after} before={before} size={prefs.size} />;
+    const note = <CompareChip cmp={cmp} removed={false} />;
+    if (cmp.mode === 'diff') return <Diff after={after} before={before} size={prefs.size} note={note} />;
     const overlay = (
       <>
         {pins(false)}
@@ -155,7 +158,9 @@ function Shown(props: StageProps) {
       </>
     );
     const key = cmp.zoom ? `${cmp.zoom.x},${cmp.zoom.y}` : 'swipe';
-    return <Swipe key={key} left={before} right={after} size={prefs.size} overlay={overlay} focus={cmp.zoom} />;
+    return (
+      <Swipe key={key} left={before} right={after} size={prefs.size} overlay={overlay} focus={cmp.zoom} note={note} />
+    );
   }
   const other = cmp.mode === 'skins' ? otherSkin(model, pair.after) : undefined;
   if (other) return <BothSkins {...props} other={other} />;

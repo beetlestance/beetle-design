@@ -4,6 +4,7 @@
 import { useState, type ReactNode } from 'react';
 import { Icon } from './Icon.js';
 import { Message } from './Message.js';
+import { StateSteps, type Steps } from './StateSteps.js';
 
 export type TreeMark = 'approved' | 'changes' | 'fixed' | 'undecided' | 'fail' | 'none';
 
@@ -142,8 +143,10 @@ export function ScreenTree(props: {
   queue?: ReactNode;
   /** Under the list. */
   foot?: ReactNode;
+  /** At the very foot: previous and next. */
+  steps?: Steps | undefined;
 }) {
-  const { screens, selects, needs, foot } = props;
+  const { screens, selects, needs, foot, steps } = props;
   const [own, setOwn] = useState(false);
   const only = props.only ?? own;
   const setOnly = props.onOnly ?? setOwn;
@@ -168,6 +171,7 @@ export function ScreenTree(props: {
         </>
       )}
       {foot}
+      {steps && <StateSteps {...steps} />}
     </aside>
   );
 }

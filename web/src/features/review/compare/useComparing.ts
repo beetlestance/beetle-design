@@ -57,7 +57,7 @@ export function useComparing(model: ReviewModel, project: string, shot: Shot | u
   const index = query.data;
   const pair = pairOn(index?.before.cleared ? undefined : index, shot, link.removed, pick);
   const regions = useRegions(project, ...changedHashes(pair));
-  if (!link.before) return { link, earlier, active: undefined };
+  if (!link.before) return { project, link, earlier, active: undefined };
   const labels = { before: name(link.before, index?.before.label), after: name(after, model.revision.label) };
   const options = modesOf(model, pair, labels);
   const active = {
@@ -83,7 +83,7 @@ export function useComparing(model: ReviewModel, project: string, shot: Shot | u
     stop: () => link.setBefore(undefined, after),
     compareWith: (id: string) => link.setBefore(id, after),
   };
-  return { link, earlier, active };
+  return { project, link, earlier, active };
 }
 
 export type Comparing = NonNullable<ReturnType<typeof useComparing>['active']>;

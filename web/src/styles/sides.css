@@ -11,8 +11,13 @@
 .sd-toggle .seg.tray button.is-icon {
   width: 34px;
 }
-.rv-top:has(.sd-toggle) .pos {
-  white-space: nowrap;
+.sd-toggle .seg button[aria-disabled='true'],
+.rv-dock .seg button[aria-disabled='true'],
+.mx .chip[aria-disabled='true'],
+.rv-tabs .tab[aria-disabled='true'],
+.rv-loop .icon-btn[aria-disabled='true'] {
+  opacity: 0.4;
+  cursor: default;
 }
 .rv-top:has(.sd-toggle) .crumb-project {
   min-width: 0;
@@ -104,7 +109,7 @@ button.dz-back {
 
 /* The implementation's Review: the screenshot stands beside the states. */
 .has-sides .rv-stage {
-  padding-right: var(--edge);
+  padding-right: var(--space-24);
   padding-left: 264px;
 }
 .has-sides.is-focus .rv-stage {
@@ -112,7 +117,7 @@ button.dz-back {
 }
 @container screen (width >= 1240px) {
   .rv:has(.rv-comments) .rv-stage {
-    padding-right: 392px;
+    padding-right: 388px;
   }
 }
 /* Below that the right panel stands under the screenshot, as on a design, so the picture keeps its
@@ -120,7 +125,7 @@ button.dz-back {
 @container screen (width < 1240px) {
   .rv:not(.is-focus):has(.rv-comments) .rv-stage {
     padding-bottom: calc(100dvh - var(--sheet-top) + 12px);
-    --avail: calc(var(--sheet-top) - var(--stage-top) - 30px);
+    --avail: calc(var(--sheet-top) - var(--stage-top) - 42px);
   }
   .rv:has(.rv-stage) .rv-comments {
     top: var(--sheet-top);

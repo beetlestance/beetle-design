@@ -1,16 +1,18 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { CompareControl } from '../../components/CompareControl.js';
+import { CompareOff, PanelButton, ZoomGroup } from '../../components/DockParts.js';
 import { tip } from '../../components/HoverLabel.js';
 import { Segment, type Choice } from '../../components/Segment.js';
-import { bySize, ViewDock } from '../../components/ViewDock.js';
-import { Icon, viewportIcon, type IconName } from '../../components/Icon.js';
+import { ViewDock } from '../../components/ViewDock.js';
+import { Icon, viewportIcon } from '../../components/Icon.js';
 import { ShortLabel } from '../../components/ShortLabel.js';
+import { NO_SHOTS, useSizes } from '../sides/sizes.js';
 import type { ReviewModel, Shot } from './model.js';
 import { BOARD_PREF, modeOfPref, nextMode, shownMode, type ModeOption } from './compare/modes.js';
 import { stageModes } from './stageModes.js';
 import type { CompareMode } from './compare/link.js';
 import { shotAt, shotOfVariant, variantsOf } from './selection.js';
-import type { Compare, Size, Surround, ViewPrefs } from './useViewPrefs.js';
+import type { Compare, Surround, ViewPrefs } from './useViewPrefs.js';
 import { zoomPercent } from './zoom.js';
 
 interface DockProps {
@@ -31,6 +33,9 @@ interface DockProps {
   panelShown?: boolean | undefined;
   /** The icon before the ways of comparing: Compare with design, or stop comparing revisions. */
   lead?: ReactNode;
+  /** While nothing is compared: what Compare starts, and, off, why it cannot. */
+  start?: ReactNode;
+  off?: ReactNode;
   /** After them: what the comparison says, or its own control. */
   status?: ReactNode;
   /** A free zoom (pinch, ⌘ + scroll, + and −): while it applies no size is pressed. */
@@ -72,39 +77,23 @@ function VariantChoice({ model, shot, onShot }: ShotProps) {
   );
 }
 
-/** Shows or hides the side panel. */
-function PanelButton({ shown, onToggle }: { shown: boolean | undefined; onToggle: () => void }) {
-  return (
-    <button
-      type="button"
-      className="icon-btn"
-      aria-label="Side panel"
-      aria-pressed={shown}
-      {...tip(shown ? 'Hide the side panel' : 'Show the side panel')}
-      onClick={onToggle}
-    >
-      <Icon name="sidebar" />
-      <ShortLabel text="Panel" />
-    </button>
-  );
-}
-
 function SizeChoices(props: ShotProps) {
   const { model, shot } = props;
   const pick = picking(props);
+  const sizes = useSizes(model.viewports);
   const width = model.viewports.find((v) => v.id === shot.viewport)?.width;
   return (
     <>
       <Segment
         label="Viewport (v)"
         tray
-        choices={bySize(model.viewports).map((v) => ({
+        choices={sizes.map((v) => ({
           key: v.id,
           label: v.label,
           icon: viewportIcon(v.width),
           title: `${v.label} (v)`,
           pressed: v.id === shot.viewport,
-          disabled: !shotAt(model, shot, shot.skin, v.id),
+          why: v.why ?? (shotAt(model, shot, shot.skin, v.id) ? undefined : NO_SHOTS),
           onPick: pick(shot.skin, v.id),
         }))}
       />
@@ -152,42 +141,17 @@ const choicesOf = (tray: Tray): Choice[] =>
     onPick: () => tray.onPick(o.key),
   }));
 
-export const SIZE_CHOICES: [Size, string, string, IconName | undefined][] = [
-  ['fit', 'Fit', 'Fit (0): the whole board', 'fit'],
-  ['width', 'Width', 'Width: fit to the width', 'width'],
-  ['actual', '1:1', 'Actual size, 1:1 (Shift+0)', undefined],
-];
-
-/** The dock's Size group: Fit, Width and 1:1, none pressed while zoomed freely (a size snaps back),
-    then the scale the pictures are drawn at. */
+/** The dock's Size group, none pressed while zoomed freely, then the scale the pictures are drawn
+    at. */
 function SizeChoice({ prefs, onPrefs, zoom, scale }: Pick<DockProps, 'prefs' | 'onPrefs' | 'zoom' | 'scale'>) {
-  const free = zoom !== undefined;
   const shown = zoom ?? scale;
   return (
-    <>
-      <Segment
-        label="Size"
-        tray
-        choices={SIZE_CHOICES.map(([key, label, title, icon]) => ({
-          key,
-          label,
-          title,
-          ...(icon ? { icon } : { short: 'Actual' }),
-          pressed: !free && prefs.size === key,
-          onPick: () => onPrefs({ size: key }),
-        }))}
-      />
-      {shown !== undefined && (
-        <span
-          className={free ? 'dz-dim is-free' : 'dz-dim'}
-          role={free ? 'status' : undefined}
-          data-tip="The scale of the picture"
-        >
-          <span className="sr-only">Zoom </span>
-          {zoomPercent(shown)}
-        </span>
-      )}
-    </>
+    <ZoomGroup
+      size={prefs.size}
+      free={zoom !== undefined}
+      onPick={(size) => onPrefs({ size })}
+      percent={shown === undefined ? undefined : zoomPercent(shown)}
+    />
   );
 }
 
@@ -332,20 +296,51 @@ export function FocusAndPin({
   );
 }
 
-/** The icon, the ways of comparing and what the comparison says: the bar's last group. While a
-    comparison is on (`joined`) its ways are one track with the icon; else they stand beside it and
-    compare the screenshot with its board. */
-function compareGroup(tray: Tray | undefined, { lead, status, ...props }: Pick<DockProps, 'lead' | 'status' | 'tray'>) {
-  if (!tray && !lead && !status) return null;
-  const joined = props.tray !== undefined;
-  const ways = tray && <Segment label={tray.label} tray choices={choicesOf(tray)} />;
+/** Compare with the board (or a failed run's baseline): pressed while one of those ways is shown;
+    off, the screenshot stands alone. */
+function BoardCompare({ tray }: { tray: Tray }) {
+  const on = tray.shown !== 'alone';
+  const first = tray.options.find((o) => o.key !== 'alone' && !o.disabled);
+  if (!first) return <CompareOff why="this screenshot has nothing to hold it against" />;
   return (
-    <>
-      {lead && <CompareControl on={joined} button={lead} ways={ways} />}
-      {!(lead && joined) && ways}
-      {status}
-    </>
+    <CompareControl
+      on={on}
+      button={
+        <button
+          type="button"
+          className="icon-btn dock-compare"
+          aria-label={on ? 'Stop comparing' : 'Compare'}
+          aria-pressed={on}
+          {...tip(on ? 'Stop comparing' : `Compare: ${first.label}`)}
+          onClick={() => tray.onPick(on ? 'alone' : first.key)}
+        >
+          <Icon name="board" />
+          <ShortLabel text="Compare" />
+        </button>
+      }
+      ways={<Segment label={tray.label} tray choices={choicesOf(tray)} />}
+    />
   );
+}
+
+/** The bar's Compare group: one icon until something is compared, then its ways growing to the
+    right, against the design, Before, the board or the other theme. */
+function CompareGroup(
+  props: Pick<DockProps, 'lead' | 'start' | 'off' | 'status' | 'tray'> & { boards: Tray | undefined },
+) {
+  const { boards, tray, lead, start, off, status } = props;
+  if (lead) {
+    const ways = tray && <Segment label={tray.label} tray choices={choicesOf(tray)} />;
+    return (
+      <>
+        <CompareControl on={tray !== undefined} button={lead} ways={ways} />
+        {status}
+      </>
+    );
+  }
+  // A board or both themes on the stage is a comparison already: its ways, and the icon stops it.
+  if (boards && (boards.shown !== 'alone' || !start)) return <BoardCompare tray={boards} />;
+  return start ?? off ?? <CompareOff why="there is nothing to compare this screenshot with" />;
 }
 
 /** Stops comparing revisions: the pressed icon before the ways of comparing. */
@@ -375,17 +370,18 @@ function lookGroups({ prefs, onPrefs, zoom, scale }: Pick<DockProps, 'prefs' | '
 
 function DockControls(props: Omit<DockProps, 'model' | 'awake'> & { model: ReviewModel | undefined }) {
   const { model, shot, prefs, onPrefs, onShot, onFocus, tray } = props;
-  const compare = tray ?? (shot && model && boardTray(model, shot, prefs, onPrefs));
+  const boards = tray ? undefined : shot && model && boardTray(model, shot, prefs, onPrefs);
   const on = shot && model ? { model, shot, onShot } : undefined;
   return (
     <ViewDock
       groups={{
         panel: props.onPanel && <PanelButton shown={props.panelShown} onToggle={props.onPanel} />,
-        look: on && variantsOf(on.model, on.shot.case).length > 1 && <VariantChoice {...on} />,
         size: on && <SizeChoices {...on} />,
         ...lookGroups(props),
         view: <FocusAndPin pinned={prefs.dock === 'pinned'} onFocus={onFocus} onPrefs={onPrefs} />,
-        compare: compareGroup(compare, props),
+        compare: <CompareGroup {...props} boards={boards} />,
+        // After the controls both sides share, so that they stand where they do on a design.
+        note: on && variantsOf(on.model, on.shot.case).length > 1 && <VariantChoice {...on} />,
       }}
     />
   );

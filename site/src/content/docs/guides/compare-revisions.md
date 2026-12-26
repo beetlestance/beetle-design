@@ -31,7 +31,7 @@ The comments panel closes; the dock and `t` open it again. The stage shows Befor
 scale, side by side on a desktop and one above the other in a narrower window, captioned "Before" and "After"
 with their revisions, and with their sizes when the two differ. The path names Before
 ("vs …") and the dock the viewport, so nothing repeats them. The pressed icon in the dock stops
-comparing. A chip at the end of the dock says what happened to this capture:
+comparing. After's caption says what happened to this capture:
 
 - **Changed**, with how many regions differ, outlined and numbered on After. Click a number
   to look at that region in Swipe at actual size. It may also say **most of the image
@@ -58,7 +58,7 @@ pair is shown; `b` steps through it:
 | Difference | After dimmed, the pixels that differ lit amber |
 
 Swipe and Difference need both captures, so they are off for added, removed and ambiguous
-captures; the hover label says why. Alone, Swipe and Difference have no caption: the dock names
+captures; the hover label says why. Alone, Swipe and Difference do not name a side in a caption: the dock names
 the mode and Swipe's handle says which side is Before. When the sizes differ, both are
 aligned at the top and the area only one image has is hatched and named, for example
 "Only in After: rows 1246–1500". Both skins captions each panel with its skin. Pinch, or

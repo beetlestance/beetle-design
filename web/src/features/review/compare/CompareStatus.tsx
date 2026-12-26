@@ -36,7 +36,7 @@ function compared(r: Regions): ReactNode {
   if (n === 0) return 'only the size differs';
   return (
     <>
-      {n} <span className="cmp-long">{n === 1 ? 'region' : 'regions'}</span>
+      {n} {n === 1 ? 'region' : 'regions'}
     </>
   );
 }
@@ -114,7 +114,7 @@ function detailOf(cmp: Comparing, pair: Pair): ReactNode {
   return `${captures(pair.befores.length)} in Before, ${pair.afters.length} in After`;
 }
 
-/** The dock's chip: the pair on view, or the removed capture. Nothing without either. */
+/** In After's caption: what differs in the pair on view, or that the capture is removed. */
 export function CompareChip({ cmp, removed }: { cmp: Comparing; removed: boolean }) {
   const pair = removed ? undefined : cmp.pair;
   const kind = removed ? (cmp.removed ? 'removed' : undefined) : pair?.kind;

@@ -237,8 +237,7 @@ input:is([type='checkbox'], [type='radio'], [type='range']) {
 /* Badges: a status dot, then the word. */
 .dz-badge,
 .ls-chip,
-.tag,
-.read-only {
+.tag {
   display: inline-flex;
   flex: none;
   align-items: center;

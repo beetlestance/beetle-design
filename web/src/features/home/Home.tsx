@@ -5,10 +5,9 @@ import { Chrome } from '../../components/Chrome.js';
 import { Banner } from '../../components/Banner.js';
 import { OrgSwitcher } from '../../components/OrgSwitcher.js';
 import { useDelayed } from '../../components/useDelayed.js';
-import { addsProjects, roleOn, signInCode, useAccount, type Organisation } from '../../app/account.js';
+import { addsProjects, signInCode, useAccount, type Organisation } from '../../app/account.js';
 import { useOpenOrganisation } from '../../app/organisations.js';
 import { ApiError } from '../../app/api.js';
-import { ReadOnly } from '../../components/ReadOnly.js';
 import { Activity } from './Activity.js';
 import { AddProjectButton, AddProjectDialog } from './AddProject.js';
 import { ImportDialog } from './ImportDialog.js';
@@ -40,12 +39,6 @@ function useProjectsFollowUploads(activity: Uploads) {
   }, [client, running]);
 }
 
-/** Only a Viewer of everything shown is told it is read only. */
-function viewsOnly(session: SessionResponse, open: Organisation | undefined, list: List): boolean {
-  if (list.length === 0) return open?.role === 'viewer';
-  return list.every((project) => roleOn(session, project.id) === 'viewer');
-}
-
 /** The uploads for the open organisation, and those whose organisation is not told. */
 function uploadsIn(activity: ActivityResponse, organisation: string | undefined): ActivityResponse {
   const uploads = activity.uploads.filter((u) => u.organisation === null || u.organisation === organisation);
@@ -65,7 +58,7 @@ interface ContentProps {
 
 /** The open organisation's projects. Its Admins also get Add project and the uploads not yet
     published (decision 022). */
-function Listing({ list, activity, upload, session, open }: ContentProps & { list: List; session: SessionResponse }) {
+function Listing({ list, activity, upload, open }: ContentProps & { list: List }) {
   const [adding, setAdding] = useState(false);
   const close = useCallback(() => setAdding(false), []);
   const admin = open?.role === 'admin';
@@ -74,7 +67,6 @@ function Listing({ list, activity, upload, session, open }: ContentProps & { lis
       <ProjectGrid
         key={open?.id}
         projects={list}
-        title={viewsOnly(session, open, list) && <ReadOnly />}
         add={admin ? <AddProjectButton onClick={() => setAdding(true)} /> : undefined}
         empty={open ? `No projects in ${open.name} yet` : 'No projects yet'}
       >
@@ -94,7 +86,7 @@ function Content(props: ContentProps) {
   if (needsSignIn(projects.error)) return <SignIn ended={signInCode(projects.error) === 'session_ended'} />;
   if (!projects.data || !session) return null;
   const list = projects.data.projects.filter((project) => !open || project.organisation === open.id);
-  return <Listing {...props} list={list} session={session} />;
+  return <Listing {...props} list={list} />;
 }
 
 /** Home: the open organisation's projects, and uploads not yet published. */
