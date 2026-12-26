@@ -4,7 +4,7 @@ import type { Condition } from '../../../../frame/protocol.js';
 import type { Design } from '../model.js';
 import { lookOf, type Change } from '../view.js';
 import type { SetId } from '../breaking/sets.js';
-import type { ConditionId, Finding, FindingPage } from '../breaking/findings.js';
+import { partsOfPlace, placeUnder, type ConditionId, type Finding, type FindingPage } from '../breaking/findings.js';
 
 export const CONTENT_SETS: readonly { id: SetId; label: string; says: string }[] = [
   { id: 'worst', label: 'Worst case', says: 'Long, missing and one-letter values' },
@@ -38,9 +38,14 @@ export function toggled(on: readonly ConditionId[], id: ConditionId): Change {
   return { at: next.join(',') || undefined, break: undefined };
 }
 
-/** Where the screen is looked at: a size, or the conditions on. Break UI's run looked under one
+/** Where the screen is looked at: a size, under the condition on. Break UI's run looked under one
     condition at a time, so a combination is a place of its own that it has no result for. */
-export const placeOf = (on: readonly ConditionId[], size: string) => on.join(',') || size;
+export function placeOf(on: readonly ConditionId[], size: string): string {
+  const [condition, ...others] = on;
+  if (condition === undefined) return size;
+  if (others.length > 0) return on.join(',');
+  return condition === '320' ? condition : placeUnder(condition, size);
+}
 
 type Viewport = Design['file']['viewports'][number];
 
@@ -60,16 +65,17 @@ export function drawnAt(
   return { viewport: { id: picked.id, label: '320 px', width: 320, height }, ...rest };
 }
 
-/** Where to look at a finding: as now when it shows there, else where it breaks first. A condition
-    is looked at as the run saw it, at the widest size. */
+/** Where to look at a finding: as now when it shows there, else where it breaks first. */
 function placeFor(design: Design, { places }: Finding, params: URLSearchParams): Change {
   // A link with no size shows the window's own, as the board does.
   const now = placeOf(conditionsIn(design, params), lookOf(design, params, '').viewport.id);
   if (places.includes(now)) return {};
   for (const id of places) {
-    if (design.file.viewports.some((v) => v.id === id)) return { vp: id, at: undefined };
-    if (id === '320') return { at: id };
-    if (conditionChoices(design).some((c) => c.id === id)) return { at: id, vp: byWidth(design).at(-1)?.id };
+    const { condition, viewport } = partsOfPlace(id);
+    const sized = design.file.viewports.some((v) => v.id === viewport);
+    if (!condition && sized) return { vp: viewport, at: undefined };
+    if (condition === '320') return { at: condition };
+    if (sized && conditionChoices(design).some((c) => c.id === condition)) return { at: condition, vp: viewport };
   }
   return {};
 }

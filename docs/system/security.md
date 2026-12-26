@@ -5,7 +5,8 @@ Sessions, sign-in, roles, MCP sign-in and the supply chain. Code: `backend/src/a
 `route-access.ts`, `member-routes.ts`, `organisation-routes.ts`, `upload-access.ts`, `token-routes.ts`, `session/bearer.ts`, `domain/access.ts`,
 `domain/access-upgrade.ts`, `domain/tokens.ts`, `application/sign-in.ts`, `application/token-auth.ts`,
 `session/machine-keys.ts`, `session/machine-bearer.ts`, `application/service-accounts.ts`,
-`bootstrap/config.ts`, `adapters/http/agents/`. Archive and upload limits are in [imports](imports.md) and
+`bootstrap/config.ts`, `bootstrap/proxy-config.ts`, `adapters/http/client-address.ts`,
+`adapters/http/agents/`. Archive and upload limits are in [imports](imports.md) and
 [uploads](uploads.md).
 
 ## Sessions (decision 015)
@@ -26,7 +27,29 @@ Sessions, sign-in, roles, MCP sign-in and the supply chain. Code: `backend/src/a
 - **Access**: `BEETLE_DESIGN_ACCESS=local` (default) needs a loopback origin and bind;
   `network` needs an HTTPS origin and OIDC, and accepts browser sessions through OIDC only.
 - **Rate limit**: 10 exchanges or sign-in starts per minute per address
-  ([services](services.md#transient-state)).
+  ([services](services.md#transient-state)). Which address: [client addresses](#client-addresses).
+
+## Client addresses
+
+Limits, sessions and audit rows use one address per request (`client`, `session/accounts.ts`):
+the web container's `X-Real-IP`, which nginx overwrites with its caller's, else the socket's. An
+MCP tool's inner request carries the address of the outer one.
+
+`BEETLE_DESIGN_TRUSTED_PROXIES` (unset by default) names IP addresses or ranges of proxies in
+front of the web container; a bad entry or a prefix of 0 stops startup. When it is set, the
+backend resolves the address on each request before anything reads it
+(`adapters/http/client-address.ts`): starting at the web container's caller, while the address is
+trusted it takes the next `X-Forwarded-For` entry from the right. nginx appends its caller to the
+header, so nothing left of the first untrusted address is read. An entry that is not an IP
+address (a name, `unknown`, an address with a port or zone) ends the reading at the proxy that
+sent it, so its visitors share its address. `X-Real-IP` and `X-Forwarded-For` from a visitor who
+is not at a trusted address change nothing.
+
+It rests on two things the backend cannot check. A trusted proxy appends to the header or
+replaces it; one that passes it through lets visitors choose their address. And the backend is
+reached only through the web container, as before: a direct caller sets `X-Real-IP` itself.
+Anyone at a trusted address chooses their address too, so avoid ranges that hold visitors, and a
+Docker gateway that others can come through.
 
 ## Network sign-in (decision 019)
 
@@ -266,7 +289,7 @@ provider still signs the person in, and a local installation's Owner approves on
 - **Threats**: the client's name is its own claim, so the screen marks it unverified and shows
   where it returns to. When that is not this computer, it also warns that a token goes to that
   host and ticks only **read**. A proxy that hides client addresses makes everyone share the
-  per-address limits. Anyone can send a person a link for a client they registered; approving
+  per-address limits, unless it is [trusted](#client-addresses). Anyone can send a person a link for a client they registered; approving
   it gives them a token, so the screen says to approve only a sign-in one started oneself, the
   page cannot be framed, and every token is listed and revocable. A stolen code is useless
   without the verifier. No CORS header is sent, so a web page cannot register or read a token.

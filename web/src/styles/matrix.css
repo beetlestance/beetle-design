@@ -404,6 +404,15 @@ a.mx-count:hover {
 .chip[aria-pressed='true'] .mx-chip-count {
   color: inherit;
 }
+/* In the panel a long name is cut inside its chip, so the panel never scrolls sideways; the hover
+   label tells it whole. */
+.mx .mx-panel .chip {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 
 /* The filter panel on the left, open by default on a wide window. */
 .mx-panel {
@@ -419,6 +428,7 @@ a.mx-count:hover {
   padding: var(--space-14) var(--space-12);
   border-radius: var(--r-lg);
   overflow-y: auto;
+  overflow-wrap: anywhere;
   scrollbar-width: thin;
 }
 .mx-panel[hidden] {

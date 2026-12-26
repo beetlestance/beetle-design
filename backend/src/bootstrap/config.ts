@@ -1,9 +1,11 @@
+import type { BlockList } from 'node:net';
 import { join } from 'node:path';
 import type { OidcSettings } from '../adapters/http/session/oidc-client.js';
 import type { S3Settings } from '../adapters/blobs/s3-client.js';
 import type { RedisSettings } from '../adapters/transient/redis-client.js';
 import type { PostgresSettings } from '../adapters/postgres/connection.js';
 import { postgresField } from './postgres-config.js';
+import { proxyField } from './proxy-config.js';
 import { redisField } from './redis-config.js';
 import { s3Field } from './s3-config.js';
 
@@ -18,6 +20,8 @@ export interface Config {
   /** Network access requires an HTTPS origin and an OIDC provider. */
   access: 'local' | 'network';
   oidc?: OidcSettings;
+  /** Proxies whose `X-Forwarded-For` is believed, when `BEETLE_DESIGN_TRUSTED_PROXIES` is set. */
+  trustedProxies?: BlockList;
   /** Whether startup installs the sample project; `BEETLE_DESIGN_SAMPLE` on (default) or off. */
   sample: boolean;
   /** Where the image keeps the sample bundle. */
@@ -167,6 +171,7 @@ export function readConfig(env: NodeJS.ProcessEnv): Config {
     mcpOrigin: readMcpOrigin(env.BEETLE_DESIGN_MCP_ORIGIN, origin, access),
     access,
     ...(access === 'network' && { oidc: readOidc(env) }),
+    ...proxyField(env),
     ...samples(env),
     ...madeFiles(env),
     blobRetentionDays: retentionDays(env),
