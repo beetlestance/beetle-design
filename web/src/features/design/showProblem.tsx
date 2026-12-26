@@ -1,5 +1,5 @@
 /* A design's problem looked at in one of its places: the picture, the part, and Review there. */
-import { CONDITION_IDS, type ConditionId } from './breaking/findings.js';
+import { partsOfPlace } from './breaking/findings.js';
 import { pageOf } from './breaking/store.js';
 import { profileOf } from './breaking/screen.js';
 import { ALL_SIZES, type BreakProblem } from './breakUi/breakProblems.js';
@@ -87,8 +87,9 @@ function breakPage(design: Design, { at: screen, finding }: BreakProblem, place:
   const state = screen.states.find((s) => s.id === finding.state) ?? (screen.states[0] as (typeof screen.states)[0]);
   const page = pageOf(design, screen, finding, place);
   const widest = [...design.file.viewports].sort((a, b) => b.width - a.width)[0] as Design['file']['viewports'][number];
-  const under = CONDITION_IDS.filter((c): c is ConditionId => c === place);
-  const picked = design.file.viewports.find((v) => v.id === place) ?? widest;
+  const { condition, viewport } = partsOfPlace(place);
+  const under = condition ? [condition] : [];
+  const picked = design.file.viewports.find((v) => v.id === viewport) ?? widest;
   const drawn = drawnAt(design, picked, under);
   const drawing = drawingOf(design, {
     screen,

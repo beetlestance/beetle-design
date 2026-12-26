@@ -92,6 +92,7 @@ Docker Compose reads `.env`. Every value in `.env.example` is the default.
 | `BEETLE_DESIGN_ORIGIN`              | `http://127.0.0.1:4570` | The exact address people open. The API answers only to it.                   |
 | `BEETLE_DESIGN_MCP_ORIGIN`          | the origin              | The address agents use, when it is another one.                              |
 | `BEETLE_DESIGN_ACCESS`              | `local`                 | `network` lets other machines in, with sign-in.                              |
+| `BEETLE_DESIGN_TRUSTED_PROXIES`     | none                    | Proxies whose [forwarded addresses](/guides/network-access/#behind-a-proxy-each-visitors-address) are believed. |
 | `BEETLE_DESIGN_SAMPLE`              | `on`                    | `off` stops the backend from installing the samples.                         |
 | `BEETLE_DESIGN_BLOB_RETENTION_DAYS` | `7`                     | Days a stored file nothing uses is kept before the daily cleanup deletes it. |
 | `BEETLE_DESIGN_AUDIT_DAYS`          | `180`                   | Days the audit list of sign-ins and access changes is kept (30 to 730).      |

@@ -1,6 +1,7 @@
 /* Builds the server from a migrated database (SQLite, or the stores bootstrap/database.ts chose)
    and the data folder; shared by main and tests. */
 import { createHmac } from 'node:crypto';
+import type { BlockList } from 'node:net';
 import type { DatabaseSync } from 'node:sqlite';
 import { buildServer } from '../adapters/http/server.js';
 import { fsBlobStore } from '../adapters/blobs/fs-blob-store.js';
@@ -29,6 +30,8 @@ interface WiringOptions {
   /** The beetle-design command with this installation's address (`bootstrap/cli-file.ts`). */
   cli: string;
   allowedHosts: readonly string[];
+  /** `BEETLE_DESIGN_TRUSTED_PROXIES`; none by default. */
+  trustedProxies?: BlockList;
   runtime?: Runtime;
   images?: Images;
   rasters?: Rasters;
@@ -141,6 +144,7 @@ export function wire(options: Wiring) {
     auditDays: auditDaysOf(options),
     schema: stores.schema,
     allowedHosts: options.allowedHosts,
+    trustedProxies: options.trustedProxies,
     reviews: stores.reviews,
     removal: stores.removal,
     importer: fsImporter(options.dataDir, options.version, options.archiveBytes),

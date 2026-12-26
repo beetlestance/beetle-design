@@ -55,6 +55,47 @@ upgrade, see [Recover the owner or change the provider](/guides/oidc-operations/
 To let scripts and CI call the API with their own provider identity, see
 [service accounts](/guides/oidc-operations/#let-a-machine-in-with-the-provider-service-accounts).
 
+## Behind a proxy: each visitor's address
+
+Behind a proxy, every visitor reaches Design from the proxy's address. The limits per address
+(10 sign-ins a minute, MCP client registrations and sign-ins waiting for approval, refused
+tokens) then apply to everyone together, and **Sessions** and **Audit** show the proxy's address.
+To have Design read each visitor's own address from the proxy, name the proxy in `.env` and run
+`docker compose up -d`:
+
+```sh
+BEETLE_DESIGN_TRUSTED_PROXIES=192.0.2.10
+```
+
+The value is one or more IP addresses or ranges, separated by commas, such as
+`192.0.2.10,198.51.100.0/24`. A bad value stops the backend at startup with a message that names
+the setting. Unset, nothing is read from the proxy.
+
+- **Use the address the web service sees**, which is not always the proxy's own. It starts each
+  line of `docker compose logs web`. A proxy on the same machine as Docker usually appears as the
+  Docker network's gateway.
+- **The proxy must add the caller's address to `X-Forwarded-For`, or replace the header with it**,
+  as an IP address without a port. A proxy that passes on the header as the visitor sent it lets
+  every visitor choose their address. A load balancer that only forwards TCP adds nothing: do not
+  name it.
+- With several proxies in a row, name each of them. The header is read from the right, only as far
+  as the addresses named: what a visitor wrote themselves is never reached.
+
+**Name only your proxies.** Anyone who can call the web service from a trusted address can put any
+address in the header. They can then pass the per-address limits by sending a new one each time,
+use up another person's limit, and record a false address in **Sessions** and **Audit**. In
+particular:
+
+- A range that also holds visitors, such as a whole office or private network, lets those visitors
+  do this.
+- When the gateway is trusted, so is every program on the machine that can reach the port. Some
+  Docker setups, Docker Desktop among them, show the gateway as the address of every connection:
+  keep `BEETLE_DESIGN_BIND` on loopback or close the port to everyone but the proxy.
+- A second address for agents that does not go through the proxy stays as safe as before, as long
+  as agents do not call from a trusted address.
+
+Sign-in itself does not depend on the address: a false one gives no access.
+
 ## Connect to the provider over a private network
 
 When Design and its provider share a private network, set

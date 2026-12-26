@@ -253,6 +253,8 @@ stacks) and upright tablet (below 1000 px: the bottom bar wraps). The limits are
   `sides/MatrixBar.tsx`); Screens are chips on both. In a project with a design the implementation's
   grid takes the design's sizes, shapes and Fit (a size with no screenshot is an empty column, its
   chip off) and shows Content, off; the column, section and state names stand alike on both.
+  A long name is cut inside its chip, there and among a problem's places in Checks, so neither panel
+  scrolls sideways; the hover label tells it whole while it is cut (`cutTip`).
 - **Checks** (`?view=checks`; `features/checks`, `review/lists`): one list of problems
   ([below](#the-checks-list)). Scan findings (critical and serious are errors, moderate and minor
   warnings) and missing screenshots (broken). Under the list, folded: not scanned, changed in run,
@@ -734,7 +736,8 @@ design's profiles, then under **Break UI** **Worst case**, **Empty**, **One** an
 ([sets](designs.md#content-kinds-and-sets)) without running anything, and after a line **Text at
 200 %**, **Right to left** (when `design.json` says `rtl`) and **320 px**, which can be on together
 (`?at=text200,rtl,320`; `link.ts`). 320 px draws the screen as tall as the narrowest viewport is for
-its width. `profile` stays the design's own. The caption names the set and the conditions. Picking a size in the dock clears the three conditions.
+its width. `profile` stays the design's own. The caption names the set and the conditions. Picking a size in the dock clears the three conditions; a
+condition turned on after that is shown at that size.
 
 `content` and `at` are kept from screen to screen and view to view. Matrix and Compare do not use
 them. An old `?try=` link opens the screen as designed.
@@ -785,10 +788,15 @@ content to try, that of them all. The fields of a schema and a fixture are worke
 tab is hidden, **Stop** keeps what was found, a screen that fails does not stop the others, and
 leaving the design ends it.
 
-1. **Places** (`places.ts`): the narrowest and widest viewport, 320 px, one viewport between them
-   when the design has three or more, and at the widest viewport text at 200 % and, for an `rtl`
-   design, right to left. The one between adds at most a quarter to the looks at a design with a phone
-   wider than 320 px.
+1. **Places** (`places.ts`): every viewport of the design and 320 px, then every viewport again with
+   text at 200 % and, for an `rtl` design, right to left (`text200@phone`). The page as designed at a
+   viewport is drawn once and is what both conditions there are compared with. A finding says the
+   sizes of a condition when it does not show at all of them: "text at 200 % (phone)". With two
+   viewports, the narrower wider than 320 px, there are 5 places (7 with `rtl`); with three, 7 (10).
+   Each place costs a look for every state, for every state and set, and again for Worst case, so
+   these are 5/4 (7/5) and 7/5 (10/6) of the looks with conditions at the widest viewport only,
+   before those that trace a break: on the sample design cut to two viewports, 188 rather than 151
+   (262 rather than 188 with `rtl`).
 2. **Baseline**: the page as designed in each state at each place. Only what it does not have is
    news (`lookKey`). A field counts as shown when its element is on this page or on a set's page that
    fills it; only fields never shown, with no finding, are said to be not tried. What a condition alone breaks is a finding of the design's own content.

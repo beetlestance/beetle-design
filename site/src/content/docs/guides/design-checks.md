@@ -84,10 +84,10 @@ The field behind a break is then tried alone, and its text is shortened until th
 
 It looks at each screen in these conditions:
 
-- the design's narrowest and widest size
+- every size of the design
 - 320 px
-- text at 200 %, at the widest size: the text itself is twice as large, not the whole page
-- right to left, at the widest size, when `design.json` says `"rtl": true`
+- text at 200 %, at every size: the text itself is twice as large, not the whole page
+- right to left, at every size, when `design.json` says `"rtl": true`
 
 To look at a live screen in one of them yourself, open the width beside the size buttons and choose under **Look at
 it**: **As picked**, **320 px wide**, **Text at 200 %** or, for a design that supports it, **Right to left**.
@@ -116,7 +116,7 @@ Choose a finding to read it:
 | --- | --- |
 | **Value** | The value that did it |
 | **What happens** | What you see on the screen |
-| **Where** | The sizes and conditions it shows in |
+| **Where** | The sizes and conditions it shows in. A condition that shows at some sizes only names them, such as text at 200 % (phone) |
 | **From** | How long the value is when it breaks, and how much fits |
 | **Cause** | Why the page does that |
 | **Fix** | The CSS that fixes it, with **Copy** |

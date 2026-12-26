@@ -35,6 +35,9 @@ export function tip(text: string, opts: { focusOnly?: boolean } = {}): Record<st
 /** A hover label that is a sentence: no keys or hint are read out of it. */
 export const plainTip = (text: string) => ({ 'data-tip': text, 'data-tip-plain': '' });
 
+/** The whole of a one-line name, told only while the element cuts it. */
+export const cutTip = (text: string) => ({ ...plainTip(text), 'data-tip-cut': '' });
+
 const CAP: Record<string, string> = { Escape: 'Esc' };
 const LABEL_ID = 'hover-label';
 const DELAY = 400;
@@ -42,7 +45,8 @@ const DELAY = 400;
 const GRACE = 300;
 
 function tipOf(target: EventTarget | null): HTMLElement | null {
-  return target instanceof Element ? target.closest<HTMLElement>('[data-tip]') : null;
+  const el = target instanceof Element ? target.closest<HTMLElement>('[data-tip]') : null;
+  return el?.hasAttribute('data-tip-cut') && el.scrollWidth <= el.clientWidth ? null : el;
 }
 
 function describe(el: HTMLElement, on: boolean) {
