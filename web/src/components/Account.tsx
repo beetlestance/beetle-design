@@ -2,9 +2,10 @@ import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import type { SessionResponse } from '@beetle-design/contracts';
-import { readsOnly, runsInstallation, useAccount, type Account, type Role } from '../app/account.js';
+import { runsInstallation, useAccount, type Account, type Role } from '../app/account.js';
 import { ApiError, deletePath } from '../app/api.js';
 import { Avatar } from './Avatar.js';
+import { plainTip } from './HoverLabel.js';
 import { MenuButton, type MenuEntry } from './Menu.js';
 
 /** Ends this browser's session, then Home again: on a network installation that is the sign-in page. */
@@ -44,25 +45,15 @@ function roleLine(account: Account, role: Role): string {
 /** The account's mark: everyone's initials sit on the same neutral disc. */
 const markOf = (account: Account) => ({ name: account.name, kind: account.kind }) as const;
 
-/** Who is signed in, above the menu's rows. */
+/** Who is signed in, above the menu's rows: the name, with the rest as its hover label. */
 function Who({ session, problem }: { session: SessionResponse; problem: string }) {
   const { account, role } = session;
-  const readOnly = readsOnly(session);
+  const more = [account.email, roleLine(account, role)].filter(Boolean).join(' · ');
   return (
     <>
-      <div className="account-who">
-        <Avatar person={markOf(account)} />
-        <div>
-          <b>{account.name}</b>
-          {account.email && <div className="dim">{account.email}</div>}
-          <div className="dim">{roleLine(account, role)}</div>
-          {readOnly && (
-            <div className="dim">
-              Read only. You can open the projects you see and their links, and export comments.
-            </div>
-          )}
-        </div>
-      </div>
+      <p className="account-who" {...plainTip(more)}>
+        {account.name}
+      </p>
       {problem && (
         <p className="account-problem" role="alert">
           {problem}

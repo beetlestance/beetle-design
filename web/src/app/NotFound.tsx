@@ -5,7 +5,7 @@ import { Message } from '../components/Message.js';
 export function NotFound() {
   const { pathname } = useLocation();
   return (
-    <Chrome>
+    <Chrome docs={false}>
       <main className="page">
         <Message
           art="notfound"
