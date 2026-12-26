@@ -27,7 +27,6 @@ import type { Finding } from './breaking/findings.js';
 import { carried, screenPath, showsVariants, useQueryChange } from './view.js';
 import { useReviewView, type ReviewView } from './useReviewView.js';
 import { useStageChrome, type StageChrome } from './useStageChrome.js';
-import { useFrameKey } from './useFrameKey.js';
 import { FullPill } from './PlayControls.js';
 import { PanelTabs } from './PanelTabs.js';
 
@@ -71,9 +70,7 @@ function Stage(props: {
   inspect: Inspecting;
 }) {
   const { workspace, view, drawn, reviewing, checked, breaks, zoom, chrome, onScale, onElements, inspect } = props;
-  const { run } = view;
   const { full } = view.play;
-  const frame = useFrameKey(drawn.screen.id, run);
   const { design } = workspace;
   const open = (finding: Finding) => view.change(findingLink(design, finding, pageOf(design, drawn.screen, finding)));
   const marks = marksFor(reviewing, checked, breaks, open);
@@ -93,7 +90,6 @@ function Stage(props: {
     >
       <h1 className="sr-only">{`${workspace.answer.project.name}: ${drawn.screen.title}`}</h1>
       <ReviewStage
-        key={frame}
         workspace={workspace}
         look={drawn}
         viewport={breaks.viewport}

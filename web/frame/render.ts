@@ -239,7 +239,7 @@ function bind(b: Binding, root: Element) {
 function start(p: LoadPayload): () => void {
   if (p.open === null) return () => undefined;
   const el = openTarget(document.body, p.screenPath, p.open);
-  if (!el) throw new DesignError(`states.json opens an element with data-id ${p.open}, and the screen has none.`);
+  if (!el) throw new DesignError(NO_TARGET(p.open));
   const close = asWas(el, ['data-open']);
   el.setAttribute('data-open', '');
   return close;
@@ -289,15 +289,21 @@ function replacePage(nodes: NodeListOf<ChildNode>, still: boolean) {
   for (let i = old.length - 1; i >= 0; i -= 1) old[i]?.replaceChildren();
 }
 
+const NO_TARGET = (id: string) => `states.json opens an element with data-id ${id}, and the screen has none.`;
+
+/** Why what a state opens cannot be opened on a page that reads otherwise; null when it can. */
+export const unopened = (root: Element, screenPath: string, open: string | null): string | null =>
+  open === null || openTarget(root, screenPath, open) ? null : NO_TARGET(open);
+
 /** Why a page would not draw, tried on a copy that is never shown; null when it would. */
 export function reasonOf(p: LoadPayload, root: Element, parse: (source: string) => ParentNode): string | null {
   const b: Binding = { p, done: new WeakSet<Element>(), reads: [], effects: [], unsure: false };
-  return attempt(() => {
+  const failed = attempt(() => {
     expand({ components: p.components, screenPath: p.screenPath, parse }, root);
+    for (const el of root.querySelectorAll(BANNED)) el.remove();
     bind(b, root);
-    if (p.open !== null && !openTarget(root, p.screenPath, p.open))
-      throw new DesignError(`states.json opens an element with data-id ${p.open}, and the screen has none.`);
   });
+  return failed ?? unopened(root, p.screenPath, p.open);
 }
 
 /** Draws the screen in place; answers the reason it failed, or null, what it read of the content

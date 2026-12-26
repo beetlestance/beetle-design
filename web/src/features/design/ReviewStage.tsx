@@ -1,6 +1,6 @@
 /* The live page under review with its caption: what is shown, and whether it is live, just updated
    or an older version. A state that does not load says why. */
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Message } from '../../components/Message.js';
 import { PageCaption, sizeSaid } from '../../components/PageCaption.js';
 import { useSides } from '../sides/context.js';
@@ -127,16 +127,28 @@ const playLinks = (props: { play: Play; look: Look; onEscape: (() => void) | und
   onEscape: props.onEscape,
 });
 
-/** What the frame answered. Another try draws the page again in a new frame. */
-function useAnswer() {
-  const [result, setResult] = useState<FrameResult>();
-  const [rects, setRects] = useState<Record<string, Rect[]>>({});
+const NO_RECTS: Record<string, Rect[]> = {};
+
+/** What the frame answered of this screen: one frame draws screen after screen, and what it said of
+    the last is not said of the next. Another try draws the page again in a new frame. */
+function useAnswer(screen: string) {
+  const [answer, setAnswer] = useState<{ screen: string; result?: FrameResult; rects?: Record<string, Rect[]> }>({
+    screen,
+  });
   const [attempt, setAttempt] = useState(0);
+  const here = answer.screen === screen ? answer : { screen };
+  const set = useMemo(() => {
+    const of = (was: typeof answer) => (was.screen === screen ? was : { screen });
+    return {
+      setResult: (result: FrameResult) => setAnswer((was) => ({ ...of(was), result })),
+      setRects: (rects: Record<string, Rect[]>) => setAnswer((was) => ({ ...of(was), rects })),
+    };
+  }, [screen]);
   const again = () => {
-    setResult(undefined);
+    setAnswer({ screen });
     setAttempt(attempt + 1);
   };
-  return { result, setResult, rects, setRects, attempt, again };
+  return { result: here.result, rects: here.rects ?? NO_RECTS, ...set, attempt, again };
 }
 
 /** The scale the page is drawn at, told as a percentage; in full screen it fills the window, whatever
@@ -179,7 +191,7 @@ export function ReviewStage(props: {
 }) {
   const { workspace, look, viewport, said, onOpened, marks, onPick, onSelect, onElements, inspect } = props;
   const { ref, scale } = useScale(viewport, props);
-  const { result, setResult, rects, setRects, attempt, again } = useAnswer();
+  const { result, setResult, rects, setRects, attempt, again } = useAnswer(look.screen.id);
   const drawing = drawingOf(workspace.design, look);
   const failed = failureOf(drawing, result);
   const others = useOtherUses(workspace.design, look, inspect?.chosen);

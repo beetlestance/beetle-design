@@ -3,6 +3,13 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
+## Unreleased
+
+- A design's Matrix takes much less memory. Finding the states that do not load no longer draws
+  every state in a hidden frame, and the grid keeps only as many live pages as it can show.
+- In a design's Review, stepping to another screen draws in the page already there instead of
+  loading a new one.
+
 ## 0.53.1
 
 - `<template data-piece>` marks markup that is no component, such as a picture or a page frame: it

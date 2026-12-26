@@ -1,10 +1,13 @@
-/* Which combinations load: every screen × state × claimed profile of a version, each drawn once, one after
-   another in one hidden frame. A version never changes, so its results are kept for the page's life, and
-   what the runtime answered is kept by the installation (results.ts), so a later visit draws nothing. */
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+/* Which combinations load: every screen × state × claimed profile of a version, one after another. Each
+   is put together as the frame's runtime does to draw it (frame/render.ts), without the styles and
+   the layout, so it needs no frame and no second copy of the design. A version never changes, so its
+   results are kept for the page's life and by the installation (results.ts). */
+import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import { unstamp } from '../../../frame/expand.js';
+import { reasonOf, unopened } from '../../../frame/render.js';
 import { thisBrowser } from '../../app/browser.js';
-import { ANSWER_MS, LiveFrame, type FrameResult } from './LiveFrame.js';
-import { sameDrawing } from './sharing.js';
+import type { FrameResult } from './LiveFrame.js';
+import { parseComponent, parseMarkup } from './markup.js';
 import { drawingOf, type Design, type ScreenDef, type StateDef } from './model.js';
 import { quiet } from './quiet.js';
 import { askFor, isKnown, keep, keptUnder, useKeptChanges } from './results.js';
@@ -76,11 +79,9 @@ const nameOf = (design: Design, { screen, state, profile }: Combination) =>
 /** The longest reason the installation keeps. */
 const REASON_MAX = 500;
 
-/** The runtime's own answer about a design is kept; a frame that did not answer, or failed by
-    itself, is tried again. */
-function keepLoad(design: Design, combo: Combination, { ok, reason, ms }: FrameResult) {
-  const ofDesign = ok || (ms < ANSWER_MS && !reason?.startsWith('the runtime failed'));
-  if (design.project === undefined || !ofDesign) return;
+/** A failure of the reading itself says nothing of the design, so it is not kept. */
+function keepLoad(design: Design, combo: Combination, { ok, reason }: FrameResult) {
+  if (design.project === undefined || reason?.startsWith('the runtime failed')) return;
   const result = { loads: ok, reason: reason?.slice(0, REASON_MAX) ?? null, findings: [], dropped: 0 };
   keep(design.project, nameOf(design, combo), { browser: thisBrowser, result });
 }
@@ -109,94 +110,55 @@ function takeUp(design: Design, answers: Answers, combos: readonly Combination[]
 const toDraw = (design: Design, answers: Answers, combo: Combination) =>
   !answers.all.has(combo.key) && (design.project === undefined || isKnown(design.project, nameOf(design, combo)));
 
-interface ProbeProps {
-  design: Design;
-  combo: Combination;
-  onAnswer: (combo: Combination, result: FrameResult) => void;
+/** Answers why a combination does not load, or null. A screen is put together once for a profile:
+    what a state adds is only the element it opens. Only one screen's pages are held. */
+function loadReasons(design: Design) {
+  let held: { screen: string; pages: Map<string, { root: Element; reason: string | null }> } | undefined;
+  return ({ screen, state, profile }: Combination): string | null => {
+    const drawing = drawingOf(design, { screen, state, profile, skin: design.file.skins[0]?.id ?? '' });
+    if (!drawing.ok) return drawing.reason;
+    const { payload } = drawing;
+    if (held?.screen !== screen.id) held = { screen: screen.id, pages: new Map() };
+    let page = held.pages.get(profile);
+    if (!page) {
+      const root = parseMarkup(payload.screen);
+      unstamp(root);
+      page = { root, reason: reasonOf({ ...payload, open: null, key: 0 }, root, parseComponent) };
+      held.pages.set(profile, page);
+    }
+    return page.reason ?? unopened(page.root, payload.screenPath, payload.open);
+  };
 }
 
-/** Draws one combination after another; each answer is handed on. */
-function Probe({ design, combo, onAnswer }: ProbeProps) {
-  const viewport = design.file.viewports.at(-1) as Design['file']['viewports'][number];
-  const drawing = useMemo(
-    () =>
-      drawingOf(design, {
-        screen: combo.screen,
-        state: combo.state,
-        profile: combo.profile,
-        skin: design.file.skins[0]?.id ?? '',
-      }),
-    [design, combo],
-  );
-  const payload = drawing.ok ? drawing.payload : undefined;
-  const last = useRef<{ payload: typeof payload; result: FrameResult }>(undefined);
-  const done = useCallback(
-    (result: FrameResult) => {
-      last.current = { payload, result };
-      onAnswer(combo, result);
-    },
-    [onAnswer, combo, payload],
-  );
-  // The frame does not draw what it already shows again, so the same page has the same answer.
-  useEffect(() => {
-    const known = last.current;
-    if (payload && known?.payload && payload.open === known.payload.open && sameDrawing(known.payload, payload))
-      done(known.result);
-  }, [payload, done]);
-  if (!drawing.ok) return <Refused reason={drawing.reason} onResult={done} />;
-  return (
-    <LiveFrame
-      payload={drawing.payload}
-      width={viewport.width}
-      height={viewport.height}
-      scale={1}
-      title="Coverage check"
-      inert
-      onResult={done}
-    />
-  );
-}
-
-/** A combination that cannot be drawn at all: its reason is the result. */
-function Refused({ reason, onResult }: { reason: string; onResult: (result: FrameResult) => void }) {
-  useEffect(() => onResult({ ok: false, reason, ms: 0 }), [reason, onResult]);
-  return null;
-}
-
-/** The pass: takes one combination after another while the reader is still, and draws it. Only it
-    re-renders between the batches it publishes. */
+/** The pass: takes one combination after another while the reader is still, each in a task of its
+    own. Only it re-renders between the batches it publishes. */
 function Pass({ design, combos }: { design: Design; combos: Combination[] }) {
   const [answers] = useState(() => answersOf(design.versionId));
   const kept = useKeptChanges();
   const [answered, setAnswered] = useState(0);
-  // One frame for them all: loading it takes longer than drawing. A failure may have broken it, so then a new one.
-  const [now, setNow] = useState<{ combo: Combination; life: number }>();
+  const [loadReason] = useState(() => loadReasons(design));
   useEffect(() => takeUp(design, answers, combos), [design, answers, combos, kept]);
   useEffect(() => {
     let wanted = true;
-    void quiet().then(() => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const next = () => {
       const combo = wanted ? combos.find((c) => toDraw(design, answers, c)) : undefined;
-      if (combo) setNow({ combo, life: [...answers.all.values()].filter(({ ok }) => !ok).length });
-    });
-    return () => {
-      wanted = false;
-    };
-  }, [design, answers, combos, kept, answered]);
-  const onAnswer = useCallback(
-    (combo: Combination, result: FrameResult) => {
-      if (answers.all.has(combo.key)) return;
+      if (!combo) return;
+      const reason = loadReason(combo);
+      const result = { ok: reason === null, reason, ms: 0 };
       keepLoad(design, combo, result);
       record(answers, combo.key, result, answers.all.size + 1 >= combos.length);
       setAnswered((n) => n + 1);
-    },
-    [design, answers, combos],
-  );
-  if (!now) return null;
-  return (
-    <div className="dz-hidden" aria-hidden="true">
-      <Probe key={now.life} design={design} combo={now.combo} onAnswer={onAnswer} />
-    </div>
-  );
+    };
+    void quiet().then(() => {
+      if (wanted) timer = setTimeout(next);
+    });
+    return () => {
+      wanted = false;
+      clearTimeout(timer);
+    };
+  }, [design, answers, combos, kept, answered, loadReason]);
+  return null;
 }
 
 /** The results so far and the pass that fills them in; put `runner` on the page. */
