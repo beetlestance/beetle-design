@@ -318,6 +318,9 @@ it is among the last cards that were (a ninth of the Matrix's cell limit). It op
 a design (agents do, through the [API](designs.md#editing-api-agents)); they comment and decide in
 Review. The link carries `version`, `profile`, `content`, `skin`, `vp`, `at` and each view's choices.
 
+A version's files are kept by its id and never asked for again while something shows or compares
+them, and let go five minutes after nothing does (`data.ts`).
+
 - **Matrix** (entry): a section per screen with its state rows, skins × viewports (Desktop,
   Tablet, Phone) across for one content profile. At Fit the columns share the width in their
   viewports' shapes, and below 1240 px each skin takes a line; **Crop** or **Whole** says how a page

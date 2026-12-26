@@ -13,6 +13,7 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
 - While versions are compared, the screen you are looking at is compared first, and the page updates
   once a second rather than after every state.
 - The Matrix of a large design scrolls, zooms and magnifies with less work.
+- A design left open through many versions lets go of those it no longer shows.
 - **Needs you** lists only states with an open comment or a fix to check. A screen whose approval did
   not carry is one row saying "changed since approved", not every state that changed.
 
