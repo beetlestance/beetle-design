@@ -602,8 +602,8 @@ does not hold, the screen is as if it had none (`lapsed` in the review). An agen
 handoff before anybody opened the new version gets `changed` for the screens whose files changed.
 
 On the page, the comments panel says a carried approval as before with `· unchanged` after its version.
-One that did not carry is listed under [Changed and Needs you](web.md#changed-since-the-version-before)
-and says what changed. While its screen is being compared the panel says "Approved at v1, comparing
+One that did not carry puts its screen under [Needs you](web.md#designs-featuresdesign) and what
+changed under [Changed](web.md#changed-since-the-version-before), and the panel says what changed. While its screen is being compared the panel says "Approved at v1, comparing
 with v2", and Home counts it apart ("2 approvals not compared yet"; a project's `comparing`), not as
 not decided. Somebody who may approve has to open the design for that comparison to be made.
 
@@ -617,7 +617,7 @@ in those is not changed and its approval carries, unless a style selects on thos
 
 What browsers found on a design is kept, so nobody who sees the project finds it again
 (`design_results`, `application/design-results.ts`, `ports/result-store.ts`): a check of one
-combination (`c|`), a screen's Break UI run (`b|`) and, for the Changed list, a comparison of two
+combination or whether it loads (`c|`), a screen's Break UI run (`b|`) and, for the Changed list, a comparison of two
 drawings (`s|`). Each is a name that stands for everything it came from, the browser that found it
 and the result (`contracts/schemas/design-results.schema.json`); the same name is the same result in
 any version.

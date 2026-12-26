@@ -9,9 +9,9 @@ import { useQueryChange } from '../view.js';
 import { screenContent } from '../breaking/screen.js';
 import { setOf, type SetId } from '../breaking/sets.js';
 import { worstWith } from '../breaking/worst.js';
-import { worstFirst, type Finding, type FindingPage, type ScreenResult, type Shown } from '../breaking/findings.js';
+import { worstFirst, type Finding, type FindingPage, type Shown } from '../breaking/findings.js';
 import type { Use } from '../breaking/rounds.js';
-import { pageOf, useBreakResults } from '../breaking/store.js';
+import { pageOf, useBreakResult } from '../breaking/store.js';
 import { CONTENT_SETS, conditionsIn, drawnAt, placeOf, setIn } from './link.js';
 import { unsorted, type Sorting } from './sorting.js';
 import { marksOf } from './marks.js';
@@ -21,7 +21,7 @@ const NONE: never[] = [];
 
 /** A screen's result, with what is left to sort of it, worst first. */
 export function useBreakLeft(project: string, workspace: ReadyWorkspace, screen: ScreenDef) {
-  const result = useBreakResults(workspace.design).get(screen.id) as ScreenResult;
+  const result = useBreakResult(workspace.design, screen);
   const { data } = useDesignReview(project);
   const sorting: Sorting = { entries: data?.sorted ?? NONE, comments: data?.comments ?? NONE };
   const all = worstFirst(result.findings);

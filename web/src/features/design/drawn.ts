@@ -3,7 +3,7 @@
 import { finder } from '../../../frame/address.js';
 import { chainOf, expand } from '../../../frame/expand.js';
 import type { Anchor } from '../../../frame/protocol.js';
-import { parseMarkup } from './markup.js';
+import { parseComponent, parseMarkup } from './markup.js';
 import type { Design } from './model.js';
 
 /** One element as a screen draws it. */
@@ -23,7 +23,7 @@ export function drawnScreen(design: Design, screen: string): Element {
   if (!root) {
     root = parseMarkup(`<body>${design.html[screen] ?? ''}</body>`).body;
     const source = { components: design.components, screenPath: `screens/${screen}.html` };
-    expand({ ...source, parse: parseMarkup, lenient: true }, root);
+    expand({ ...source, parse: parseComponent, lenient: true }, root);
     cache.set(screen, root);
   }
   return root;

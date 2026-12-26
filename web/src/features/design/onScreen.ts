@@ -6,18 +6,42 @@ import type { Kept } from './kept.js';
 /** Frames this near above or below the screen are drawn before they are scrolled to. */
 const NEAR = '240px 0px';
 
+interface Watch {
+  observer: IntersectionObserver;
+  told: Map<Element, (seen: boolean) => void>;
+}
+
+/** One observer for all that one root shows: a Matrix has a thousand cells. */
+const watches = new WeakMap<Element | Document, Watch>();
+
+function watchOf(root: Element | Document): Watch {
+  const found = watches.get(root);
+  if (found) return found;
+  const told: Watch['told'] = new Map();
+  const observer = new IntersectionObserver(
+    (entries) => {
+      for (const { target, isIntersecting } of entries) told.get(target)?.(isIntersecting);
+    },
+    { root, rootMargin: NEAR },
+  );
+  const watch = { observer, told };
+  watches.set(root, watch);
+  return watch;
+}
+
 /** Whether the element `ref` is given is on or near what `root` shows; `document` for the window. */
 export function useOnScreen(root: Element | Document | null) {
   const [element, setElement] = useState<Element | null>(null);
   const [seen, setSeen] = useState(false);
   useEffect(() => {
     if (!element || !root) return undefined;
-    const observer = new IntersectionObserver(([entry]) => setSeen(Boolean(entry?.isIntersecting)), {
-      root,
-      rootMargin: NEAR,
-    });
+    const { observer, told } = watchOf(root);
+    told.set(element, setSeen);
     observer.observe(element);
-    return () => observer.disconnect();
+    return () => {
+      told.delete(element);
+      observer.unobserve(element);
+    };
   }, [element, root]);
   return { ref: setElement, seen };
 }

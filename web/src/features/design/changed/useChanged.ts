@@ -2,6 +2,7 @@
    from each version a screen was approved at, so that the installation can say whether the approval
    carries. */
 import { useEffect, useMemo, useSyncExternalStore } from 'react';
+import { useParams } from 'react-router-dom';
 import { useQueries } from '@tanstack/react-query';
 import { checkDesignDiffersResponse, type DesignReviewResponse } from '@beetle-design/contracts';
 import { getJson } from '../../../app/api.js';
@@ -89,17 +90,30 @@ function usePlans(workspace: Workspace, pairs: [string, Set<string> | null][]) {
 const unitsOf = (plan: Plan) =>
   [...plan.screens].flatMap(([screen, s]) => [...s.states.values()].map((units) => ({ screen, units })));
 
-/** Asks what is kept of every drawing wanted, and hands the rest to be drawn. */
-function useDrawing(project: string, plans: [string, Plan | undefined][], ready: boolean) {
+/** The screen on view first, then those approved earlier, then the rest. */
+function inOrder<T extends { screen: string }>(all: T[], viewed: string, approved: string) {
+  const earlier = new Set(approved.split('/'));
+  const rank = ({ screen }: T) => (screen === viewed ? 0 : earlier.has(screen) ? 1 : 2);
+  return all.sort((a, b) => rank(a) - rank(b));
+}
+
+/** Asks what is kept of every drawing wanted, and hands the rest to be drawn. `approved` is the
+    screens approved earlier, joined by `/`. */
+function useDrawing(project: string, plans: [string, Plan | undefined][], ready: boolean, approved: string) {
   const kept = useKeptChanges();
+  const { screen: viewed = '' } = useParams();
   useEffect(() => {
-    const all = plans.flatMap(([, plan]) => (plan ? unitsOf(plan) : []));
+    const all = inOrder(
+      plans.flatMap(([, plan]) => (plan ? unitsOf(plan) : [])),
+      viewed,
+      approved,
+    );
     askFor(
       project,
       all.flatMap(({ units }) => units.flatMap((u: Unit) => u.drawings.map((d) => d.name))),
     );
     if (ready) compareAll(all.flatMap(({ units }) => units.map((unit) => ({ project, unit, state: units }))));
-  }, [project, plans, ready, kept]);
+  }, [project, plans, ready, kept, viewed, approved]);
   useEffect(() => () => compareAll([]), []);
 }
 
@@ -136,21 +150,20 @@ export function useChanged(workspace: Workspace): Changed {
   const review = useDesignReview(workspace.project).data;
   const { previous, pairs } = againstOf(workspace, review);
   const plans = usePlans(workspace, pairs);
-  const { coverage, project } = workspace;
+  const { coverage, project, answer, version, direction } = workspace;
   // After every state has been loaded once, so the two do not share the first moments.
   const ready = coverage.combos.every((c) => coverage.results.has(c.key));
-  useDrawing(project, plans, ready);
-  useSyncExternalStore(subscribe, changesSoFar);
-  useKeptChanges();
-  const planFor = (version: string) => plans.find(([id]) => id === version)?.[1];
-  const approvals = new Map(
-    (workspace.direction ? [] : approvedEarlier(workspace, review)).map((d) => [
-      d.screen,
-      verdictOf(project, planFor(d.version), d.screen),
-    ]),
-  );
-  if (previous === undefined) return { since: undefined, approvals };
-  const plan = planFor(previous);
-  const found = plan ? sinceOf(project, plan) : { screens: new Map(), unread: new Set<string>(), settling: true };
-  return { since: { label: labelOfId(workspace.answer.versions, previous), ...found }, approvals };
+  const earlier = direction ? [] : approvedEarlier(workspace, review);
+  useDrawing(project, plans, ready, earlier.map((d) => d.screen).join('/'));
+  const drawn = useSyncExternalStore(subscribe, changesSoFar);
+  const kept = useKeptChanges();
+  // Every state is gone through, so only when what is known of them may have changed.
+  return useMemo(() => {
+    const planFor = (at: string) => plans.find(([id]) => id === at)?.[1];
+    const approvals = new Map(earlier.map((d) => [d.screen, verdictOf(project, planFor(d.version), d.screen)]));
+    if (previous === undefined) return { since: undefined, approvals };
+    const plan = planFor(previous);
+    const found = plan ? sinceOf(project, plan) : { screens: new Map(), unread: new Set<string>(), settling: true };
+    return { since: { label: labelOfId(answer.versions, previous), ...found }, approvals };
+  }, [project, plans, previous, review, answer, version.id, direction, drawn, kept]);
 }

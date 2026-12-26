@@ -60,11 +60,20 @@ function optionalIn(group: Group, key: string, schema: Schema, kind: ContentKind
   return group.list !== null && EXTRAS.has(kind);
 }
 
-function fieldOf(group: Group, path: string, schema: Schema, siblings: string[]): ContentField {
+/** What the fields of one object share, worked out once for them all: an object may have thousands. */
+interface Around {
+  siblings: string[];
+  /** The Demo texts of the object. */
+  near: string[];
+}
+
+const textsOf = (demos: unknown[]) =>
+  demos.flatMap((d) => (isRecord(d) ? Object.values(d).filter((v) => typeof v === 'string') : []));
+
+function fieldOf(group: Group, path: string, schema: Schema, { siblings, near }: Around): ContentField {
   const name = group.prefix === '' ? path : `${group.prefix}.${path}`;
   const values = group.demos.map((d) => readPath(d, path));
   const demo = values.find(filled) ?? values.find((v) => v !== undefined) ?? own(schema, 'default');
-  const near = group.demos.flatMap((d) => (isRecord(d) ? Object.values(d).filter((v) => typeof v === 'string') : []));
   const kind = guessKind({ name, schema, demo, inList: group.list !== null, siblings, near });
   const key = group.list === null ? name : path;
   const optional = optionalIn(group, path.split('.').at(-1) ?? path, schema, kind);
@@ -91,7 +100,7 @@ function rowsOf(list: ContentField, fixture: unknown, out: ContentField[]): void
 /** A list in a row keeps its Demo rows: the page repeats only the outer list. */
 function walk(group: Group, fixture: unknown, out: ContentField[], depth = 0): void {
   const props = propsOf(group.schema);
-  const siblings = props.map(([k]) => k);
+  const around: Around = { siblings: props.map(([k]) => k), near: textsOf(group.demos) };
   for (const [key, schema] of props) {
     if (out.length >= MOST || depth > 8) return;
     if (typeOf(schema) === 'object') {
@@ -100,7 +109,7 @@ function walk(group: Group, fixture: unknown, out: ContentField[], depth = 0): v
       walkInside(inner, key, fixture, out, depth);
       continue;
     }
-    const field = fieldOf(group, key, schema, siblings);
+    const field = fieldOf(group, key, schema, around);
     out.push(field);
     if (field.kind === 'list') rowsOf(field, fixture, out);
   }
@@ -162,6 +171,7 @@ function rowTexts(lists: readonly ContentField[], fixture: unknown): Set<unknown
   return new Set(rows.flatMap((row) => (isRecord(row) ? Object.values(row) : [])));
 }
 
+/** Its result is read, never changed: the viewer keeps it for the same two objects. */
 export function contentFields(schema: unknown, fixture: unknown): ContentField[] {
   const out: ContentField[] = [];
   const root = isRecord(schema) ? schema : {};

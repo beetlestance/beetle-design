@@ -37,7 +37,8 @@ export interface Sorted {
   fails: (screen: ScreenDef, state: StateDef) => boolean;
 }
 
-/** The screens with the states that are wanted; a screen with none is left out. */
+/** The screens with the states that are wanted; a screen with none is left out. One with them all is
+    answered as it is, so that its cells are not drawn again. */
 export function wantedScreens(screens: Design['screens'], wanted: Wanted, { status, fails }: Sorted): ScreenDef[] {
   const text = wanted.search.trim().toLowerCase();
   const found = (screen: ScreenDef, state: StateDef) =>
@@ -45,6 +46,9 @@ export function wantedScreens(screens: Design['screens'], wanted: Wanted, { stat
     (!wanted.problems || fails(screen, state)) &&
     (!wanted.review || status(screen, state) === wanted.review);
   return screens
-    .map((screen) => ({ ...screen, states: screen.states.filter((state) => found(screen, state)) }))
+    .map((screen) => {
+      const states = screen.states.filter((state) => found(screen, state));
+      return states.length === screen.states.length ? screen : { ...screen, states };
+    })
     .filter((screen) => screen.states.length > 0);
 }

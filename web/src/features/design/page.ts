@@ -1,7 +1,7 @@
 /* What a screen's markup asks of its design: the components it places, through `<bd-use>` and theirs,
    and every class, id and content key on them. */
 import { under } from './drawn.js';
-import { parseMarkup } from './markup.js';
+import { parseComponent } from './markup.js';
 import type { Names } from './styles.js';
 
 const KEYS = /^data-(k|v|each|when|bind-.+|attr-.+)$/;
@@ -50,7 +50,7 @@ function place(reading: Reading, use: Element, chain: readonly string[], depth: 
   page.used.add(name);
   // The object read is content of the screen as much as the keys in it.
   if (data !== null) page.keys.add(inner.join('.'));
-  read(reading, templateOf(parseMarkup(source)), inner, depth + 1);
+  read(reading, templateOf(parseComponent(source)), inner, depth + 1);
 }
 
 function read(reading: Reading, root: ParentNode, chain: readonly string[], depth: number) {

@@ -317,6 +317,19 @@ function pinches() {
   document.addEventListener('gestureend', (event) => event.preventDefault(), options);
 }
 
+/** A press, scroll or key here is not seen by the viewer, which holds its own drawing off while the
+    reader is at work: it is told, a few times a second at most. */
+function tellsActs() {
+  let said = -Infinity;
+  const tell = () => {
+    if (performance.now() - said < 200) return;
+    said = performance.now();
+    say({ bd: 1, type: 'acted' });
+  };
+  for (const type of ['pointerdown', 'wheel', 'touchmove', 'keydown'])
+    document.addEventListener(type, tell, { capture: true, passive: true });
+}
+
 /** Starts the runtime; `page` is what the check page adds to it. */
 export function listen(page?: CheckPage) {
   window.addEventListener('message', (event) => {
@@ -327,6 +340,7 @@ export function listen(page?: CheckPage) {
   // The check page reads the speeds a design gives, so there nothing overrides them.
   if (!page) calm();
   pinches();
+  tellsActs();
   watchHands();
   window.addEventListener('resize', moved);
   window.addEventListener('resize', () => checking ?? refreshConditions());

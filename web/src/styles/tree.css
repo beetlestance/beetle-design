@@ -216,6 +216,17 @@
   font-weight: var(--weight-regular);
   white-space: nowrap;
 }
+/* A reason too long to stand beside the name and its tag: under them, in from the chevron. */
+.st-screen.is-noted {
+  flex-wrap: wrap;
+  row-gap: 0;
+  padding-block: var(--space-6);
+}
+.st-tree .st-screen.is-noted .dz-fails {
+  order: 1;
+  flex-basis: 100%;
+  padding-left: calc(16px + var(--space-8));
+}
 .st-count {
   flex: none;
   min-width: 18px;

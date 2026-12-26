@@ -5,7 +5,8 @@ React Router 7, TanStack Query 5, Geist from `@fontsource-variable/geist`. No No
 
 - Three pages (`vite.config.ts`): the app, and in `frame/` the design runtime in its sandbox
   (`runtime.ts`, `listen.ts`, `render.ts`, `protocol.ts` and `expand.ts`, which the app shares with it: components placed as
-  the app reads them too, `features/design/drawn.ts`; `scoped.ts`, a component's own style; and `patch.ts`, which changes only the text where a
+  the app reads them too, `features/design/drawn.ts`; `parsed.ts`, shared too, a component's source
+  parsed once; `scoped.ts`, a component's own style; and `patch.ts`, which changes only the text where a
   load allows it)
   and the same with the checks (`check.ts`, `checks/`, axe-core; `checks/look.ts` is Break UI's,
   `fix/` finds a cause and tries CSS; `conditions.ts` is text at 200 % and right to left); `measure.ts` says how each element is drawn, for Compare. The build inlines them into
@@ -35,10 +36,13 @@ React Router 7, TanStack Query 5, Geist from `@fontsource-variable/geist`. No No
   parts in Review: `CaseSide.tsx`, `CaseRail.tsx`, `against/` (Compare with design),
   `matrix/absent.ts`, `lists/SideCoverage.tsx`; in designs, `NotInDesign.tsx`.
 - Designs (`features/design`): `model.ts` parses one version's files; `data.ts` polls the head and
-  keeps files by version id; `view.ts` is the link; `LiveFrame.tsx` hosts the frame
+  keeps files by version id while
+  something shows them; `view.ts` is the link; `LiveFrame.tsx` hosts the frame
   (`sharing.ts` sends a frame a version's styles, components, tokens and schema once);
   the Matrix sizes its cells in `matrixSize.ts` and magnifies one in `DesignLoupe.tsx`;
-  `useCoverage.tsx` loads each combination once; `DesignScreen.tsx` draws Matrix, Review, Findings
+  `useCoverage.tsx` loads each combination once;
+  `quiet.ts` holds background drawing off while the reader is at work; `fields.ts` the content fields,
+  worked out once; `DesignScreen.tsx` draws Matrix, Review, Findings
   or Coverage under `DesignTop.tsx`. Review's comments and decisions: `reviewData.ts`,
   `useReviewing.ts`, `DesignComments.tsx`, `DesignComposer.tsx`, `DesignTalk.tsx`, and
   `FrameMarks.tsx` for pins and outlines over a frame (`frame/marks.ts` finds the elements);

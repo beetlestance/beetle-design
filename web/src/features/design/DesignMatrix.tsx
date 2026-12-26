@@ -1,6 +1,6 @@
 /* Matrix, the design's entry: a section per screen with its state rows, skins × viewports across,
    for one content profile. Sizes, zoom and surround stand in the toolbar above the grid. */
-import { useCallback, useState } from 'react';
+import { memo, useCallback, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { MatrixBar, plural, type Count, type Scale } from '../sides/MatrixBar.js';
 import { useTheme } from '../../components/Theme.js';
@@ -34,7 +34,8 @@ interface Columns {
 }
 
 interface SectionProps {
-  workspace: ReadyWorkspace;
+  project: string;
+  design: Design;
   screen: ScreenDef;
   columns: Columns;
   profile: string;
@@ -43,10 +44,11 @@ interface SectionProps {
   kept: Kept;
   onLive: (by: number) => void;
   /** The height cells are drawn at, and the tallest viewport's height. */
-  size: { height: number; reference: number };
+  height: number;
+  reference: number;
   /** At Fit, how pages stand in their cells; undefined once zoomed. */
   frame: Frame | undefined;
-  said: (screen: ScreenDef, state: StateDef) => RowSaid;
+  said: Said;
 }
 
 interface RowSaid extends Stood {
@@ -54,6 +56,11 @@ interface RowSaid extends Stood {
   /** What the checks found; 0 unless this browser has a result for every size and skin of it. */
   findings: number;
 }
+
+/** What is said of each state, by `screen/state`. */
+type Said = ReadonlyMap<string, RowSaid>;
+
+const saidOf = (said: Said, screen: ScreenDef, state: StateDef) => said.get(`${screen.id}/${state.id}`) as RowSaid;
 
 /** Under a state's name: what was found, where it stands, its open comments, and whether it loads. */
 function RowNote({ status, open, fails, findings }: RowSaid) {
@@ -68,9 +75,10 @@ function RowNote({ status, open, fails, findings }: RowSaid) {
   );
 }
 
-function Section(props: SectionProps) {
-  const { workspace, screen, columns, profile, params, root, kept, onLive, size, frame } = props;
-  const path = screenPath(workspace.project, screen.id);
+/** Drawn again only for what it shows: the magnifier and a check's answer leave it be. */
+const Section = memo(function Section(props: SectionProps) {
+  const { project, design, screen, columns, profile, params, root, kept, onLive, height, reference, frame } = props;
+  const path = screenPath(project, screen.id);
   const count = `${screen.states.length} ${screen.states.length === 1 ? 'state' : 'states'}`;
   return (
     <section className="dz-mxscreen" aria-label={screen.title}>
@@ -83,14 +91,14 @@ function Section(props: SectionProps) {
         <div key={state.id} className="dz-mxrow">
           <div className="dz-mxstate">
             <h3 className="dz-mxlabel">{stateName(state.id)}</h3>
-            <RowNote {...props.said(screen, state)} />
+            <RowNote {...saidOf(props.said, screen, state)} />
           </div>
           <div className="dz-mxcells">
             {columns.skins.flatMap((skin) =>
               columns.viewports.map((viewport) => (
                 <MatrixCell
                   key={`${skin.id}/${viewport.id}`}
-                  design={workspace.design}
+                  design={design}
                   {...{ screen, state, profile }}
                   skin={skin.id}
                   viewport={viewport}
@@ -101,23 +109,17 @@ function Section(props: SectionProps) {
                   onLive={onLive}
                   frame={frame}
                   cell={`${screen.id}/${state.id}/${skin.id}/${viewport.id}`}
-                  {...size}
+                  {...{ height, reference }}
                 />
               )),
             )}
           </div>
         </div>
       ))}
-      <AbsentRows
-        project={workspace.project}
-        screen={screen.id}
-        columns={columns}
-        params={params}
-        fitted={frame !== undefined}
-      />
+      <AbsentRows project={project} screen={screen.id} columns={columns} params={params} fitted={frame !== undefined} />
     </section>
   );
-}
+});
 
 /** The column names, one per theme and size, as the implementation's Matrix writes them. */
 function Head({ columns, fitted }: { columns: Columns; fitted: boolean }) {
@@ -138,8 +140,8 @@ function Head({ columns, fitted }: { columns: Columns; fitted: boolean }) {
 }
 
 /** What is in the grid, in the words the implementation's Matrix uses. */
-function countsOf(screens: ScreenDef[], said: SectionProps['said']): Count[] {
-  const states = screens.flatMap((screen) => screen.states.map((state) => said(screen, state)));
+function countsOf(screens: ScreenDef[], said: Said): Count[] {
+  const states = screens.flatMap((screen) => screen.states.map((state) => saidOf(said, screen, state)));
   const findings = states.reduce((n, s) => n + s.findings, 0);
   return [
     { n: screens.length, words: plural(screens.length, 'screen') },
@@ -153,23 +155,32 @@ function countsOf(screens: ScreenDef[], said: SectionProps['said']): Count[] {
     findings are those this browser already has. */
 function useShownRows(workspace: ReadyWorkspace, params: URLSearchParams, screens: ScreenDef[], profile: string) {
   const review = useDesignReview(workspace.project).data;
-  const standings = standingsOf(workspace.design, review);
-  const plan = useCheckPlan(workspace);
-  const fails = (screen: ScreenDef, state: StateDef) =>
-    workspace.coverage.results.get(comboKey(screen.id, state.id, profile))?.ok === false;
-  const stoodAt = (screen: ScreenDef, state: StateDef) => standings.state(screen.id, state.id, fails(screen, state));
-  const status = (screen: ScreenDef, state: StateDef) => stoodAt(screen, state).status;
-  const findings = (screen: ScreenDef, state: StateDef) => {
-    const jobs = plan.byCombo.get(comboKey(screen.id, state.id, profile)) ?? [];
-    const complete = jobs.every((job) => resultOf(plan.results, job)?.reason === null);
-    return complete ? findingsOf(jobs, plan.results).length : 0;
-  };
-  const said = (screen: ScreenDef, state: StateDef): RowSaid => ({
-    ...stoodAt(screen, state),
-    fails: fails(screen, state),
-    findings: findings(screen, state),
-  });
-  return { rows: wantedScreens(screens, wantedOf(params), { status, fails }), said };
+  const { design, coverage } = workspace;
+  const standings = standingsOf(design, review);
+  const { byCombo, results } = useCheckPlan(workspace);
+  const said = useMemo(() => {
+    const of = (screen: ScreenDef, state: StateDef): RowSaid => {
+      const combo = comboKey(screen.id, state.id, profile);
+      const fails = coverage.results.get(combo)?.ok === false;
+      const jobs = byCombo.get(combo) ?? [];
+      const complete = jobs.every((job) => resultOf(results, job)?.reason === null);
+      return {
+        ...standings.state(screen.id, state.id, fails),
+        fails,
+        findings: complete ? findingsOf(jobs, results).length : 0,
+      };
+    };
+    return new Map(design.screens.flatMap((s) => s.states.map((t) => [`${s.id}/${t.id}`, of(s, t)] as const)));
+  }, [design, standings, coverage.results, byCombo, results, profile]);
+  const rows = useMemo(() => {
+    const sorted = {
+      status: (screen: ScreenDef, state: StateDef) => saidOf(said, screen, state).status,
+      fails: (screen: ScreenDef, state: StateDef) => saidOf(said, screen, state).fails,
+    };
+    return wantedScreens(screens, wantedOf(params), sorted);
+  }, [screens, params, said]);
+  const counts = useMemo(() => countsOf(rows, said), [rows, said]);
+  return { rows, said, counts };
 }
 
 /** The chosen filters in a few words, or what was searched for. */
@@ -228,17 +239,19 @@ function useMatrixView(workspace: ReadyWorkspace) {
   const [params, change] = useQueryChange();
   const theme = useTheme();
   const { design } = workspace;
-  const choices: Choices = {
-    screens: chosen(params, 'screens', design.screens),
-    skins: chosen(params, 'skins', design.file.skins),
-    vps: chosen(params, 'vps', design.file.viewports),
-  };
-  const columns: Columns = {
-    skins: design.file.skins.filter((s) => choices.skins.includes(s.id)),
-    viewports: byWidth(design.file.viewports).filter((v) => choices.vps.includes(v.id)),
-  };
-  const screens = design.screens.filter((s) => choices.screens.includes(s.id));
-  return { params, change, columns, screens, profile: lookOf(design, params, theme).profile.id };
+  const shown = useMemo(() => {
+    const choices: Choices = {
+      screens: chosen(params, 'screens', design.screens),
+      skins: chosen(params, 'skins', design.file.skins),
+      vps: chosen(params, 'vps', design.file.viewports),
+    };
+    const columns: Columns = {
+      skins: design.file.skins.filter((s) => choices.skins.includes(s.id)),
+      viewports: byWidth(design.file.viewports).filter((v) => choices.vps.includes(v.id)),
+    };
+    return { columns, screens: design.screens.filter((s) => choices.screens.includes(s.id)) };
+  }, [design, params]);
+  return { params, change, ...shown, profile: lookOf(design, params, theme).profile.id };
 }
 
 const MATRIX_BOARDS = { stage: '.dz-mx', boxes: '.dz-cell[data-w]' };
@@ -271,8 +284,16 @@ export function DesignMatrix({ workspace }: { workspace: ReadyWorkspace }) {
   // The cells tell how many of them draw a live page; nothing shows it.
   const onLive = useCallback(() => undefined, []);
   const { params, columns, screens, profile } = view;
-  const { rows, said } = useShownRows(workspace, params, screens, profile);
+  const { rows, said, counts } = useShownRows(workspace, params, screens, profile);
   const { zoom, fitted, size, style } = useMatrixZoom(workspace.design);
+  // The same function each time, or the grid is let go of and taken again at every draw.
+  const gridRef = useCallback(
+    (element: HTMLDivElement | null) => {
+      setRoot(element);
+      zoom.rootRef(element);
+    },
+    [zoom.rootRef],
+  );
   const loupe = useLoupe(root);
   const frame = fitted ? chrome.prefs.frame : undefined;
   const grid = {
@@ -294,22 +315,21 @@ export function DesignMatrix({ workspace }: { workspace: ReadyWorkspace }) {
           onMagnifier={loupe.toggle}
           surround={chrome.prefs.surround}
           onSurround={(surround) => chrome.setPrefs({ surround })}
-          counts={countsOf(rows, said)}
+          counts={counts}
         />
         <div
           className={`mx-grid dz-mx surround-${chrome.prefs.surround}${fitted ? ' is-fit' : ''}`}
           style={{ ...style, ...grid }}
-          ref={(element) => {
-            setRoot(element);
-            zoom.rootRef(element);
-          }}
+          ref={gridRef}
         >
           <Head columns={columns} fitted={fitted} />
           {rows.length === 0 && <NoState design={workspace.design} params={params} onChange={view.change} />}
           {rows.map((screen) => (
             <Section
               key={screen.id}
-              {...{ workspace, screen, columns, profile, params, root, kept, onLive, size, frame, said }}
+              {...{ screen, columns, profile, params, root, kept, onLive, frame, said, ...size }}
+              project={workspace.project}
+              design={workspace.design}
             />
           ))}
           {all && !params.get('only') && (
