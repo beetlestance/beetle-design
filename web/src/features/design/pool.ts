@@ -1,6 +1,6 @@
 /* A fixed pool of live pages for the design's Matrix. An `<iframe>` costs far more to make and to
    let go of than to draw in, so scrolling gives the same ones other cells: as many as the grid can
-   show and one row more, at most two of them drawing at a time, the middle of the grid first. */
+   show at once, at most two of them drawing at a time, the middle of the grid first. */
 import type { Frame } from '../review/useViewPrefs.js';
 import { ANSWER_MS, type FrameResult } from './LiveFrame.js';
 import { capacityOf, orderOf, placeOf, scrollSpeed } from './poolGeometry.js';

@@ -3,6 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router-dom';
 import {
+  checkDesignApprovalsResponse,
   checkDesignChangesResponse,
   checkDesignComment,
   checkDesignDecision,
@@ -56,6 +57,30 @@ export interface Decide {
   state: string;
   /** Null removes the state's decision. */
   request: DesignDecisionRequest | null;
+}
+
+export interface ApproveParts {
+  components: string[];
+  pages: string[];
+  /** Null removes their approvals. */
+  version: string | null;
+}
+
+async function writeParts(project: string, { components, pages, version }: ApproveParts) {
+  const path = `${pathOf(project)}/approvals`;
+  if (version !== null)
+    return void (await write(path, await json('PUT', { version, components, pages }), checkDesignApprovalsResponse));
+  const query = new URLSearchParams({ components: components.join(','), pages: pages.join(',') });
+  await deletePath(`${path}?${query}`);
+}
+
+/** Approves components and Stylesheet pages, several in one action, or withdraws that. */
+export function useApproveParts(project: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (asked: ApproveParts) => writeParts(project, asked),
+    onSettled: () => client.invalidateQueries({ queryKey: ['design-review', project] }),
+  });
 }
 
 export function useReviewWrites(project: string, direction?: string) {

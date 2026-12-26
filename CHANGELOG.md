@@ -3,6 +3,22 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
+## 0.55.0
+
+- Components, sheets and Stylesheet pages are approved as states are: **Approve** and Undo at the foot
+  of the right panel, their marks in the list, and the same filter choices as Screens. A sheet is
+  approved in one go. Approving a changed one keeps the approval of the states that changed only by it; they stay
+  under **Changed**, "changed by Button". A state changed another way too still needs its own.
+- The API, the CLI (`design approve`, `design unapprove`) and MCP (`approve_parts`,
+  `clear_part_approvals`) do the same.
+- The database gets a new table; an earlier release does not open it afterwards, so back up first.
+- A design's Matrix takes much less memory. Finding the states that do not load no longer draws
+  every state in a hidden frame, and the grid keeps only as many live pages as it can show.
+- In a design's Review, stepping to another screen draws in the page already there instead of
+  loading a new one.
+- The first project list after a restart parses a design's files once for all the versions its
+  approvals name, not once for each.
+
 ## 0.54.0
 
 - **Stylesheet**, a third section of a design's Review panel: pages for its colours, type, spacing,

@@ -12,6 +12,8 @@ export * from './comparison-response.js';
 export * from './consent-redirect-response.js';
 export * from './consent-request.js';
 export * from './consent-response.js';
+export * from './design-approvals-request.js';
+export * from './design-approvals-response.js';
 export * from './design-changes-response.js';
 export * from './design-comment.js';
 export * from './design-comment-edit-request.js';

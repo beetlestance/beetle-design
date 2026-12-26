@@ -2,6 +2,7 @@
    token writes as `token:<id>`, a browser session as its account. */
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import {
+  checkDesignApprovalsRequest,
   checkDesignCommentEditRequest,
   checkDesignCommentRequest,
   checkDesignDecisionRequest,
@@ -23,6 +24,7 @@ import {
 import { auditOf } from '../../application/access-deps.js';
 import { differingFrom } from '../../application/carried-approvals.js';
 import { clearDesignDecision, decideDesignScreen } from '../../application/design-decisions.js';
+import { approveDesignParts, clearDesignApprovals } from '../../application/part-decisions.js';
 import { spotOf, type CommentStep } from '../../domain/design-review.js';
 import { noRequestChanges } from '../../domain/review-status.js';
 import type { Actor } from '../../domain/review.js';
@@ -167,6 +169,31 @@ function decisionRoutes(scope: FastifyInstance, deps: DesignReviewDeps, actor: A
   });
 }
 
+/** Components and Stylesheet pages, several in one request. */
+function approvalRoutes(scope: FastifyInstance, deps: DesignReviewDeps, actor: ActorOf): void {
+  scope.put(`${design}/approvals`, async (request, reply) => {
+    const body = checkDesignApprovalsRequest(request.body);
+    if (!body.ok) return invalid(reply, body.errors);
+    return answer(reply, await approveDesignParts(deps, projectOf(request), actor(request), body.value));
+  });
+
+  scope.delete(`${design}/approvals`, async (request, reply) => {
+    const query = request.query as { components?: unknown; pages?: unknown };
+    const [components, pages] = [namesIn(query.components), namesIn(query.pages)];
+    // A component name and a page have the form of a screen id.
+    if (!components || !pages) return bad(reply, 'Give components and pages as names with commas between.');
+    return answer(reply, await clearDesignApprovals(deps, projectOf(request), { components, pages }), 204);
+  });
+}
+
+/** Names with commas between; undefined when it is anything else. */
+function namesIn(value: unknown): string[] | undefined {
+  if (value === undefined) return [];
+  if (typeof value !== 'string') return undefined;
+  const names = value.split(',').filter((name) => name !== '');
+  return names.every((name) => screenPattern.test(name)) ? names : undefined;
+}
+
 function sortedRoutes(scope: FastifyInstance, deps: DesignReviewDeps, actor: ActorOf): void {
   scope.post(`${design}/sorted`, async (request, reply) => {
     const body = checkDesignSortRequest(request.body);
@@ -187,6 +214,7 @@ export function designReviewRoutes(app: FastifyInstance, deps: DesignReviewDeps,
     authorRoutes(scope, deps, session);
     commentRoutes(scope, deps, actor);
     decisionRoutes(scope, deps, actor);
+    approvalRoutes(scope, deps, actor);
     sortedRoutes(scope, deps, actor);
     differsRoute(scope, deps);
   });

@@ -1,7 +1,7 @@
 /* The side panel of a design's Review: theme and content, then every screen with its states, why
    each waits, and the comments on screens that are gone. In a project with screenshots too, the
    cases of a screen that the design does not have follow its states. */
-import { onAScreen } from '@beetle-design/contracts';
+import { onAScreen, type DesignReviewResponse } from '@beetle-design/contracts';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useTheme } from '../../components/Theme.js';
 import { ListChoice } from '../../components/PanelChoice.js';
@@ -23,6 +23,7 @@ import { changing, variantsSaid } from '../directions/model.js';
 import { useSides } from '../sides/context.js';
 import type { Group } from '../sides/pairing.js';
 import { stateName, type ScreenDef, type StateDef } from './model.js';
+import { changedBy } from './partStands.js';
 import { useDesignReview } from './reviewData.js';
 import { standingsOf, type Standing, type Stood } from './standing.js';
 import { ContentSelect } from './breakUi/ContentSelect.js';
@@ -80,19 +81,23 @@ function factsOf({ status, open, fixed }: Stood, differs: boolean, lapsed: boole
   return facts.filter(([, holds]) => holds).map(([fact]) => fact);
 }
 
-/** Whether a state is found to differ, and whether its approval did not carry. */
+/** Whether a state is found to differ, and whether its approval did not carry. One whose approval
+    holds although components or pages changed it (`by`) stays listed under Changed. */
 function heldOf(
   { since, approvals, moved }: ReturnType<typeof useChangedHere>,
-  unheld: Record<string, string[]> | undefined,
+  review: DesignReviewResponse | undefined,
   { screen, state }: { screen: string; state: string },
 ) {
+  const by = changedBy(review, screen, state);
   const key = `${screen}/${state}`;
   // An approval that may yet carry is not asked for again: only one that was found not to.
   const lapsed =
-    unheld?.[screen]?.includes(state) === true && !['comparing', 'same'].includes(approvals.get(key) ?? '');
+    review?.lapsedStates[screen]?.includes(state) === true && !['comparing', 'same'].includes(approvals.get(key) ?? '');
   // A state whose approval lapsed is held against what was approved.
-  const differs = lapsed && approvals.has(key) ? moved.has(key) : since?.screens.get(screen)?.has(state) === true;
-  return { differs, lapsed };
+  const differs =
+    by !== undefined ||
+    (lapsed && approvals.has(key) ? moved.has(key) : since?.screens.get(screen)?.has(state) === true);
+  return { differs, lapsed, by };
 }
 
 /** A state's mark and the words at its right: the first that holds, unless it is approved, then what
@@ -124,7 +129,7 @@ function comparingIn(params: URLSearchParams) {
 function useRows(
   props: RailProps,
   standings: ReturnType<typeof standingsOf>,
-  unheld: Record<string, string[]> | undefined,
+  review: DesignReviewResponse | undefined,
 ) {
   const { workspace, screen, current, onPick } = props;
   const [params] = useSearchParams();
@@ -154,13 +159,13 @@ function useRows(
     const failed = fails(at, s);
     const stood = standings.state(at.id, s.id, failed);
     const unread = since?.unread.has(`${at.id}/${s.id}`);
-    const { differs, lapsed } = heldOf(changed, unheld, { screen: at.id, state: s.id });
+    const { differs, lapsed, by } = heldOf(changed, review, { screen: at.id, state: s.id });
     const facts = factsOf(stood, differs, lapsed);
     return {
       key: s.id,
       title: stateName(s.id),
       current: at.id === screen && s.id === current,
-      ...shownAs(stood.status, facts, failed ? 'fails' : unread ? 'not compared' : undefined),
+      ...shownAs(stood.status, facts, failed ? 'fails' : unread ? 'not compared' : by),
       count: stood.open,
       unread,
       onPick: () => {
@@ -223,7 +228,7 @@ export function useDesignList(props: RailProps) {
   const review = useDesignReview(props.workspace.project).data;
   const { since } = useChangedHere();
   const standings = standingsOf(props.workspace.design, review);
-  const screens = useRows(props, standings, review?.lapsedStates);
+  const screens = useRows(props, standings, review);
   const held = since && { ...since, unread: since.unread.size > 0 };
   const shown = choiceIn(screens, choice, held);
   const own = shown === 'all' || !props.steps ? props.steps : stepsThrough(screens, shown, true);

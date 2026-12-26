@@ -13,6 +13,7 @@ import type { ScreenDef, StateDef } from './model.js';
 import type { Move } from './moves.js';
 import type { Play } from './usePlay.js';
 import { onPart, partName } from './partName.js';
+import { changedBy } from './partStands.js';
 import { isResolved, placedIn, type Placed } from './places.js';
 import { useDesignReview } from './reviewData.js';
 import { carried, screenPath, useQueryChange, type Change } from './view.js';
@@ -75,6 +76,7 @@ const standingAt = (review: DesignReviewResponse | undefined, screen: string, st
   status: review?.stateStatuses[screen]?.[state] ?? 'undecided',
   decision: decisionFor(review?.decisions, screen, state),
   lapsed: review?.lapsedStates[screen]?.includes(state) === true,
+  settled: changedBy(review, screen, state),
 });
 
 /** Whether a comment counts on the state: it was made there, or its fix says the answer is there. */

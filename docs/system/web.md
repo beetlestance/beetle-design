@@ -170,7 +170,8 @@ revision unless named, one case at a time. Nginx serves `index.html` for any pat
 - **Previous, place among all states, next** (`j`/`k`, arrows) stand at the foot of the left panel
   (`components/StateSteps.tsx`). **Approve** (`a`) stands at the foot of the right panel
   (`components/ApproveFoot.tsx`), replaced once approved by who and when, with **Undo**; only the
-  newest revision can be approved. The keys work with both panels closed.
+  newest revision can be approved. A state whose approval holds although components or Stylesheet
+  pages changed it says "Approved, changed by Button.", and its row "changed by Button". The keys work with both panels closed.
 - **Side panel** (`ScreenPanel.tsx`): the theme row (none where the project has one theme), the [Screens line and its filter](#the-screens-line) (`l`: all, or else the open comments, or the fixes to check), screens (the
   design's where there is one, else from case ids; `screens.ts`) with their states, each with a
   status mark and open count; **Changed** ([below](#changed-since-the-version-before)) is the states whose
@@ -331,7 +332,8 @@ them, and let go five minutes after nothing does (`data.ts`).
   stands in its cell, and the magnifier (`z`, ⌥) shows one cell's page at its own size. Zoomed, each
   cell has its viewport's shape and the grid scrolls. A zoom is around the cell under the pointer.
   The pages are a fixed pool of frames (`pool.ts`, `FramePool.tsx`; an `<iframe>` costs far more to
-  make and let go of than to draw in): as many as the grid can show at once and one row more, grown
+  make and let go of than to draw in): as many as the grid can show at once, a row part way in
+  counted (each frame is a page in memory, so there are no spare ones), grown
   when the window or zoom needs more and cut when it needs far fewer. They stay in one layer inside
   the scrolling grid, moved by transforms and never to another parent, over their cells and under
   the links. A cell on screen or within 160 px above or below takes a frame: one still holding its
@@ -353,7 +355,8 @@ them, and let go five minutes after nothing does (`data.ts`).
   state, from [Checks](#checks) or remembered), where it
   stands, its open comments and whether it does not load. Below 1240 px the counts above the grid
   are the screens and states alone.
-- **Review** (`/design/screens/{screen}?state=&run=1`): at the left (`s`; `components/ScreenTree`)
+- **Review** (`/design/screens/{screen}?state=&run=1`): one frame draws every state and screen
+  stepped to, so a step is one drawing (`ReviewStage.tsx`). At the left (`s`; `components/ScreenTree`)
   the theme and content rows ([below](#content-and-conditions)), the
   [Screens line and its filter](#the-screens-line), and
   every screen with its states, status marks and open comment counts. Previous, place and next, at
@@ -431,8 +434,10 @@ them, and let go five minutes after nothing does (`data.ts`).
   is `comments`, `checks`, `changes` while comparing, or `none`. It also has [Break UI](#break-ui), and its count and the button's
   add Break UI's findings to the checks'.
 - **Checks** (`/design/checks`): [the same list as the screenshots'](#the-checks-list). Each claimed
-  combination is loaded once per version, one after another in one hidden frame (a new one after a
-  failure), in this browser, then checked. The pass publishes its answers together, at most four
+  combination is loaded once per version, one after another, in this browser, then checked. Loading
+  needs no frame: the app puts the page together as the runtime would (`reasonOf`, `frame/render.ts`),
+  expanding and binding it once for a screen and profile, then looking for what each state opens.
+  The pass publishes its answers together, at most four
   times a second, and a failure or the last answer at once (`useCoverage.tsx`); whether a
   combination loads is [kept](#kept-results), so a later visit draws nothing. A check's errors are errors, its warnings and notices
   warnings; a page that does not load is broken, with the reason; Break UI's **Broken** is broken,
@@ -633,7 +638,7 @@ answers `unshared` and is sent them again. The frame parses its styles again onl
 
 A frame keeps its own copy of what it is sent, so one that takes no pointer (`inert`: Matrix cell,
 Home card, magnifier, an old version's small picture, the design beside a
-screenshot, the frame that finds states that do not load) is sent only what its screen can use
+screenshot) is sent only what its screen can use
 (`features/design/fitted.ts`): the components its markup places, nested ones too; the style rules
 that can apply, as written (a rule is left out only when every selector of it names a class or id
 that markup does not have; nested rules and every other at-rule stay); and the schema's defaults for
@@ -947,13 +952,14 @@ A design with components has two [folding sections](#folding-sections) in its Re
 **Screens** and **Components**, and a third, [Stylesheet](#stylesheet). Icons and artwork are not
 among them ([designs](designs.md#icons-and-artwork)). The Components list (`features/design/componentSection.tsx`) has
 a row for each component, the same row as a state's (`componentRows.ts`): a mark, red for an open
-comment, amber for a fix to check, blue for changed, hollow for nothing; at the end the word
-("fixed", "changed") or the number of open comments, and only where there is neither the screens that
+comment, amber for a fix to check, blue for changed, the approved mark once approved, else hollow; at the end the word
+("fixed", "changed", "approve again") or the number of open comments, and only where there is neither the screens that
 use it ("3 screens" or "unused"), which are else in the row's hover label. **Changed** is a component
 whose own file, or the file of one it places, differs from the last named version's, the version the
-screens are held against (`changed/components.ts`); styles and tokens do not mark it. Over the list a
+screens are held against (`changed/components.ts`); styles and tokens do not mark it. **Approve
+again** and **Not decided** are as for states. Over the list a
 search, and in the heading the screens' filter (**All**, **Open comments**, **Fixed, check it**,
-**Changed**; no approval) and a sort by **Name** or **Most used** (`?sort=uses`). Previous, next, `j`
+**Changed**, **Approve again**, **Not decided**) and a sort by **Name** or **Most used** (`?sort=uses`). Previous, next, `j`
 and `k` go through what the filter and the search list: from a component not listed they go to the
 nearest, and only how many are listed is said. Opening the section changes nothing on the stage.
 
@@ -989,7 +995,8 @@ Components with the same [`data-sheet`](designs.md#components) label are one pag
 - **Uses** lists the sheet's components, the named one open, each folding to its kinds and screens.
 - **Comments** are those of every component on the sheet, pinned where each is drawn. Each stays on
   its own component: choosing one, or following its link, goes to `?component=<its component>`.
-- A sheet takes no approval yet. `ComponentPage.names` is what one would cover.
+- **Approve** covers every component of the sheet (`ComponentPage.names`). Its row is approved only
+  when all are, and is listed under the filter's choices by any of them.
 
 A component picked (`?component=<name>`; a state picked takes the stage back) stands alone on the
 stage (`ComponentReview.tsx`, `componentBoard.ts`), live, in the theme, size and content chosen:
@@ -1002,8 +1009,11 @@ content. A kind is drawn from one of its uses, resolved where it stands (`compon
 its `data`, its list row, what the component around it says and what its slots are given. A use that
 does not draw by itself gives way to the next; a kind none of whose uses draws is left out and
 counted in the caption. A state that opens it opens it. Comments are the
-component's ([designs](designs.md#comments-on-a-component)). It has no status, **Approve**,
-findings, Inspect, Play or Compare.
+component's ([designs](designs.md#comments-on-a-component)). **Approve** and Undo stand at the
+foot of the right panel, under both tabs (`partApproval.tsx`; [designs](designs.md#approving-components-and-pages)),
+also with `a`: after a change it says who approved before and which files differ, and how many states
+approving settles. On a component with a `data-sheet` it covers the whole sheet and says so
+("Approve Controls · 4"). It has no findings, Inspect, Play or Compare.
 
 Its right panel has two tabs (`ComponentPanel.tsx`): **Uses** and **Comments**. Uses is open when a
 component is opened, unless the link names a comment or another panel; a closed panel stays closed
@@ -1040,9 +1050,10 @@ hold something, in this order: **Colours**, **Type**, **Spacing**, **Radius**, *
 of `tokens.json` whose names start `color.`, `font.`/`text.`/`type.`, `space.`/`spacing.`, `radius.`
 and `shadow.`), **Motion** (the `motion.` tokens and the `@keyframes` of `styles/motion.css`),
 **Icons** and **Artwork** ([designs](designs.md#icons-and-artwork)). The heading counts the pages
-listed. A row is as a component's: its mark and word for the open comments and fixes of
-the page, else "changed" where it differs from the last named version's, else hollow with the number
-it holds. The heading's filter has **All**, **Open comments**, **Fixed, check it** and **Changed**. Previous, next, `j` and `k` go through the pages listed. The page is in the link
+listed. A row is as a component's: the approved mark once approved, else an open comment,
+a fix to check, "changed" where the page differs from the last named version's, "approve again", else
+hollow; at the end that word or the number of open comments, else the number it holds. The heading's
+filter has the choices of the screens'. Previous, next, `j` and `k` go through the pages listed. The page is in the link
 (`?style=colours`).
 
 A page is drawn live on the stage by the frame, in the theme chosen and laid out as wide as the
@@ -1055,9 +1066,10 @@ on a moving dot; with reduced motion nothing moves. Icons is a grid of every kin
 of every drawing, one larger than its cell scaled down, what the design's styles hide outside its
 place revealed as on a [component sheet](#components-in-review) (`web/frame/shown.ts`), a drawing
 with a `viewBox` and no width taken from that, and one that still takes no room said to draw nothing;
-each is laid out and painted only when near the
-view (`content-visibility`). There is nothing to edit, inspect or approve on these pages. A link to
-an icon's or an artwork's component, or to a comment on one, opens its page.
+each is laid out and painted only when near the view (`content-visibility`). There is nothing to edit
+or inspect on these pages. A link to an icon's or an artwork's component, or to a comment on one,
+opens its page. The page's **Approve** stands at the foot of the comments panel (`partApproval.tsx`,
+also `a`; [designs](designs.md#approving-components-and-pages)).
 
 A page's comments ([designs](designs.md#comments-on-the-stylesheet)) work as a component's: the right
 panel, pins, the comment box, history, reply, fixed and reopen (`stylesheet/comments.ts`). A press on

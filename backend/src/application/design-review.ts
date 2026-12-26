@@ -7,6 +7,7 @@ import {
   type DesignReviewResponse,
   type DesignSorted,
   type DesignSortRequest,
+  type DesignPartApproval,
 } from '@beetle-design/contracts';
 import {
   anchorProblems,
@@ -35,6 +36,7 @@ import { fail, type Outcome } from '../domain/upload.js';
 import type { DesignVersion } from '../ports/design-store.js';
 import type { DesignReviewStore, Removing } from '../ports/design-review-store.js';
 import type { ResultStore } from '../ports/result-store.js';
+import { partStands } from './part-approvals.js';
 import { boundedCache } from './bounded-cache.js';
 import { approvalsAt, type Approvals } from './moved-approvals.js';
 import { stateDecisions } from './state-decisions.js';
@@ -101,16 +103,21 @@ function addressesIn(files: ReadonlyMap<string, string>) {
   };
 }
 
-type Standing = Pick<DesignReviewResponse, 'statuses' | 'stateStatuses' | 'lapsed' | 'lapsedStates'> & {
+type Standing = Pick<
+  DesignReviewResponse,
+  'statuses' | 'stateStatuses' | 'lapsed' | 'lapsedStates' | 'parts' | 'partChanges'
+> & {
   /** The approvals that came along with states that moved. */
   moved: Approvals['moved'];
 };
+
+type Stored = Pick<DesignReviewResponse, 'comments' | 'decisions'> & { parts: readonly DesignPartApproval[] };
 
 /** What the head version says of the comments: where each screen stands, and those no screen shows. */
 async function atHead(
   deps: DesignReviewDeps,
   at: Place,
-  review: Pick<DesignReviewResponse, 'comments' | 'decisions'>,
+  review: Stored,
 ): Promise<Outcome<Standing & Pick<DesignReviewResponse, 'gone'>>> {
   const read = await readFiles(deps, at, 'head');
   if (!read.ok) return read;
@@ -127,17 +134,18 @@ async function atHead(
 
 /** Each screen's and state's status at a version: an approval that does not carry there counts for
     nothing. */
-async function standing(
-  deps: DesignReviewDeps,
-  at: Place,
-  review: Pick<DesignReviewResponse, 'comments' | 'decisions'>,
-  version: DesignVersion,
-): Promise<Standing> {
+async function standing(deps: DesignReviewDeps, at: Place, review: Stored, version: DesignVersion): Promise<Standing> {
   const read = await readFiles(deps, at, version.id);
   const screens = screenStatesIn(read.ok ? read.value.files.find((f) => f.path === 'states.json')?.text : undefined);
   // A direction takes no decision.
   const decisions = at.direction === undefined ? await stateDecisions(deps, at.project, review.decisions) : [];
-  const approvals = await approvalsAt(deps, at.project, version, { decisions, comments: review.comments });
+  const stored = { comments: review.comments, parts: review.parts };
+  const approvals = await approvalsAt(deps, at.project, version, { ...stored, decisions });
+  // A direction takes no approval.
+  const parts =
+    at.direction === undefined
+      ? await partStands(deps, at.project, version.id, { approvals: review.parts, comments: review.comments })
+      : [];
   const { lapsed, moved } = approvals;
   const holding = approvals.decisions.filter((d) => !lapsed.has(stateKey(d.screen, d.state)));
   const lapsedStates = Object.fromEntries(
@@ -151,6 +159,8 @@ async function standing(
     lapsed: Object.keys(lapsedStates).sort(),
     lapsedStates,
     moved,
+    parts,
+    partChanges: approvals.partChanges,
   };
 }
 
@@ -189,7 +199,8 @@ export async function readDesignReview(
   const decisions = here([...stored, ...stands.moved]);
   const sorted = here(review.sorted);
   const shown = new Set(comments.map((c) => c.id));
-  const actors = reviewActors(comments, decisions, sorted);
+  const approvers = stands.parts.flatMap((p) => p.approval?.decidedBy ?? []);
+  const actors = new Set([...reviewActors(comments, decisions, sorted), ...approvers]);
   const people = peopleOf(actors, await deps.directory(actors));
   const only = <T>(byScreen: Record<string, T>) =>
     Object.fromEntries(Object.entries(byScreen).filter(([id]) => screen === undefined || id === screen));
@@ -197,7 +208,8 @@ export async function readDesignReview(
   const stateStatuses = only(stands.stateStatuses);
   const lapsed = stands.lapsed.filter((id) => screen === undefined || id === screen);
   const lapsedStates = only(stands.lapsedStates);
-  const standings = { statuses, stateStatuses, lapsed, lapsedStates };
+  const changes = here(stands.partChanges);
+  const standings = { statuses, stateStatuses, lapsed, lapsedStates, parts: stands.parts, partChanges: changes };
   const value = { comments, decisions, sorted, ...standings, people, you };
   return { ok: true, value: { ...value, gone: head.value.gone.filter((g) => shown.has(g.comment)) } };
 }

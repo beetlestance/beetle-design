@@ -82,7 +82,8 @@ async function sourceOf(deps: HandoffDeps, request: HandoffRequest): Promise<Out
   if (!read.ok) return read;
   const review = await deps.designReviews.read(project.id);
   const { comments, sorted } = review;
-  const stored = { decisions: await stateDecisions(deps, project.id, review.decisions), comments };
+  const decided = await stateDecisions(deps, project.id, review.decisions);
+  const stored = { decisions: decided, comments, parts: review.parts };
   const { decisions, lapsed } = await approvalsAt(deps, project.id, read.value.version, stored);
   const approved = await approvedFiles(deps, project.id, decisions);
   if (!approved.ok) return approved;
