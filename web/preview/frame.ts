@@ -2,15 +2,20 @@
    press opened. A page opened from disk has no origin to name, so each side knows the other by its window. */
 import type { LoadPayload } from '../frame/protocol.js';
 import { render } from '../frame/render.js';
+import { calm, still } from '../frame/still.js';
 import type { FromPreviewFrame } from './messages.js';
 
 let shown: LoadPayload | undefined;
 const say = (message: FromPreviewFrame) => window.parent.postMessage(message, '*');
 
+calm();
+
 window.addEventListener('message', (event) => {
   if (event.source !== window.parent) return;
   shown = event.data as LoadPayload;
+  const motion = still(false);
   const problem = render(shown);
+  motion.held();
   window.scrollTo(0, 0);
   say({ type: 'drawn', key: shown.key, problem });
 });

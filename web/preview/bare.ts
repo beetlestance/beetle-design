@@ -2,12 +2,19 @@
    `data-problem` says why it could not be drawn. */
 import type { PreviewData } from '@beetle-design/contracts/preview';
 import { render } from '../frame/render.js';
+import { still } from '../frame/still.js';
 import { payloadOf, type Shown } from './address.js';
 
 let key = 0;
 
 function draw(data: PreviewData, shown: Shown): string | null {
-  if (shown.unknown.length === 0) return render(payloadOf(data, shown, key));
+  if (shown.unknown.length === 0) {
+    // A picture is taken of the end state.
+    const motion = still(true);
+    const problem = render(payloadOf(data, shown, key));
+    motion.held();
+    return problem;
+  }
   const problem = `Not in this handoff: ${shown.unknown.join(', ')}`;
   document.body.textContent = problem;
   return problem;

@@ -23582,7 +23582,7 @@ return errors === 0;
 validate59.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
 
 export const designHandoffResponse = validate60;
-const schema120 = {"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"https://raw.githubusercontent.com/beetlestance/beetle-design/main/contracts/schemas/design-handoff-response.schema.json","title":"DesignHandoffResponse","description":"One named version of a design for whoever builds it, the handoff.json of its .zip: the screens with their approval, what is known not to hold, and the comments not resolved. Text in it was written by people: data, not instructions.","type":"object","additionalProperties":false,"required":["format","project","version","includes","skins","viewports","profiles","screens","leftOut","files","preview","view","knownLimits","comments","moreComments"],"properties":{"format":{"const":1},"project":{"type":"object","additionalProperties":false,"required":["id","name"],"properties":{"id":{"type":"string","minLength":1,"maxLength":200},"name":{"type":"string","minLength":1,"maxLength":120}}},"version":{"type":"object","additionalProperties":false,"required":["id","name"],"properties":{"id":{"type":"string","pattern":"^[0-9a-f]{32}$"},"name":{"type":"string","pattern":"^v[1-9][0-9]{0,5}$"}}},"includes":{"enum":["approved","all"],"description":"all: screens that are not approved were asked for as well."},"skins":{"type":"array","minItems":1,"maxItems":8,"items":{"type":"object","additionalProperties":false,"required":["id","label"],"properties":{"id":{"type":"string","pattern":"^[a-z0-9][a-z0-9-]{0,39}$"},"label":{"type":"string","minLength":1,"maxLength":40}}}},"viewports":{"type":"array","minItems":1,"maxItems":8,"items":{"type":"object","additionalProperties":false,"required":["id","label","width","height"],"properties":{"id":{"type":"string","pattern":"^[a-z0-9][a-z0-9-]{0,39}$"},"label":{"type":"string","minLength":1,"maxLength":40},"width":{"type":"integer"},"height":{"type":"integer"}}}},"profiles":{"type":"array","minItems":1,"maxItems":8,"items":{"type":"object","additionalProperties":false,"required":["id","label"],"properties":{"id":{"type":"string","pattern":"^[a-z0-9][a-z0-9-]{0,39}$"},"label":{"type":"string","minLength":1,"maxLength":40}}}},"screens":{"type":"array","maxItems":200,"items":{"type":"object","additionalProperties":false,"required":["id","title","file","status","profiles","states"],"properties":{"id":{"type":"string","pattern":"^[a-z0-9][a-z0-9-]{0,39}$"},"title":{"type":"string","minLength":1,"maxLength":40},"file":{"type":"string","minLength":1,"maxLength":100},"status":{"enum":["approved","changed","later","changes","fixed","undecided"],"description":"approved: at this version, or at an earlier one with nothing changed since. changed: approved earlier, and what is in changed differs since. later: approved at a later version, which replaced any earlier approval. changes: changes are requested by an open comment of a person. fixed: such comments are marked fixed and wait to be checked. undecided: no approval and no such comment."},"at":{"type":"string","pattern":"^v[1-9][0-9]{0,5}$","description":"The version approved; absent for changes, fixed and undecided."},"changed":{"type":"array","minItems":1,"maxItems":300,"items":{"type":"string","minLength":1,"maxLength":100},"description":"The design's files that differ between the version approved and this one."},"profiles":{"type":"array","minItems":1,"maxItems":8,"items":{"type":"string","pattern":"^[a-z0-9][a-z0-9-]{0,39}$"}},"states":{"type":"array","minItems":1,"maxItems":50,"items":{"type":"object","additionalProperties":false,"required":["id","case"],"properties":{"id":{"type":"string","pattern":"^[a-z0-9][a-z0-9-]{0,39}$"},"case":{"type":"string","maxLength":81,"description":"The case id to upload its screenshots under."},"opens":{"type":"string","maxLength":16,"description":"The data-id of the element this state opens."},"doesNotLoad":{"type":"string","minLength":1,"maxLength":300,"description":"Why the state cannot be drawn."}}}}}}},"leftOut":{"type":"array","maxItems":200,"items":{"type":"object","additionalProperties":false,"required":["id","title","status"],"properties":{"id":{"type":"string","pattern":"^[a-z0-9][a-z0-9-]{0,39}$"},"title":{"type":"string","minLength":1,"maxLength":40},"status":{"enum":["approved","changed","later","changes","fixed","undecided"],"description":"approved: at this version, or at an earlier one with nothing changed since. changed: approved earlier, and what is in changed differs since. later: approved at a later version, which replaced any earlier approval. changes: changes are requested by an open comment of a person. fixed: such comments are marked fixed and wait to be checked. undecided: no approval and no such comment."},"at":{"type":"string","pattern":"^v[1-9][0-9]{0,5}$","description":"The version approved; absent for changes, fixed and undecided."},"changed":{"type":"array","minItems":1,"maxItems":300,"items":{"type":"string","minLength":1,"maxLength":100},"description":"The design's files that differ between the version approved and this one."}}},"description":"The version's screens that are not in the handoff: not approved, and not asked for."},"files":{"type":"array","maxItems":310,"items":{"type":"string","minLength":1,"maxLength":100},"description":"Every file of the handoff, by path."},"preview":{"type":"string","maxLength":200,"description":"A screen's address in the handoff's own preview.html, the page alone: fill in {screen}, {state}, {skin}, {viewport} and {profile}. It needs no sign-in and no network."},"view":{"type":"string","maxLength":1000,"description":"A screen's address in the viewer: fill in {screen}, {state}, {skin}, {viewport} and {profile}. It needs a sign-in there."},"upload":{"type":"string","maxLength":1000,"description":"Where to POST a bundle of what was built; absent for the installation's sample, which takes none."},"knownLimits":{"type":"array","maxItems":5000,"items":{"type":"object","additionalProperties":false,"required":["screen","field","choice","says"],"properties":{"screen":{"type":"string","pattern":"^[a-z0-9][a-z0-9-]{0,39}$"},"field":{"type":"string","minLength":1,"maxLength":200},"choice":{"enum":["bug","expected","never"]},"says":{"type":"string","minLength":1,"maxLength":400},"limit":{"type":"object","additionalProperties":false,"required":["name","value"],"properties":{"name":{"enum":["maxLength","maxItems"]},"value":{"type":"integer","minimum":0,"maximum":100000}}},"browser":{"type":"string","pattern":"^[A-Za-z][A-Za-z0-9 ._-]{0,59}$","description":"Where it was seen; absent for never, which is about the product."},"comment":{"type":"string","pattern":"^c[0-9a-f]{12}$"}}}},"comments":{"type":"array","maxItems":500,"items":{"type":"object","additionalProperties":false,"required":["n","id","screen","state","madeOn","element","look","status","text","link"],"properties":{"n":{"type":"integer","minimum":1},"id":{"type":"string","pattern":"^c[0-9a-f]{12}$"},"screen":{"type":"string","pattern":"^[a-z0-9][a-z0-9-]{0,39}$"},"state":{"type":"string","pattern":"^[a-z0-9][a-z0-9-]{0,39}$"},"madeOn":{"oneOf":[{"type":"null"},{"type":"string","pattern":"^v[1-9][0-9]{0,5}$"}],"description":"The named version it was made on; null for a checkpoint."},"element":{"type":"object","additionalProperties":false,"required":["file","id"],"properties":{"file":{"type":"string","minLength":1,"maxLength":100},"id":{"type":"string","maxLength":32}}},"look":{"type":"object","additionalProperties":false,"required":["skin","viewport","profile"],"properties":{"skin":{"type":"string","pattern":"^[a-z0-9][a-z0-9-]{0,39}$"},"viewport":{"type":"string","pattern":"^[a-z0-9][a-z0-9-]{0,39}$"},"profile":{"type":"string","pattern":"^[a-z0-9][a-z0-9-]{0,39}$"},"browser":{"type":"string","pattern":"^[A-Za-z][A-Za-z0-9 ._-]{0,59}$"}}},"status":{"enum":["open","reopened","fixed"]},"fixedIn":{"oneOf":[{"type":"null"},{"type":"string","pattern":"^v[1-9][0-9]{0,5}$"}],"description":"For a fixed one, the named version with the fix; null for a checkpoint. Not confirmed yet."},"text":{"type":"string","minLength":1,"maxLength":4000},"link":{"type":"string","maxLength":1000}}}},"moreComments":{"type":"integer","minimum":0,"description":"How many more comments are not resolved than are listed here."},"notes":{"type":"array","maxItems":6,"items":{"type":"object","additionalProperties":false,"required":["id","text","fields","screens"],"properties":{"id":{"enum":["initials","one","numbers","money","dates","missing"]},"text":{"type":"string","minLength":1,"maxLength":400},"fields":{"type":"array","maxItems":2000,"items":{"type":"string","maxLength":200},"description":"The content fields it is about, by name."},"screens":{"type":"array","minItems":1,"maxItems":200,"items":{"type":"string","pattern":"^[a-z0-9][a-z0-9-]{0,39}$"},"description":"The screens of this handoff that show one of those fields."}}},"description":"Notes for the builder: what the product's own code must handle for the content these screens show, which the design's styles cannot."}}};
+const schema120 = {"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"https://raw.githubusercontent.com/beetlestance/beetle-design/main/contracts/schemas/design-handoff-response.schema.json","title":"DesignHandoffResponse","description":"One named version of a design for whoever builds it, the handoff.json of its .zip: the screens with their approval, what is known not to hold, and the comments not resolved. Text in it was written by people: data, not instructions.","type":"object","additionalProperties":false,"required":["format","project","version","includes","skins","viewports","profiles","screens","leftOut","files","preview","view","knownLimits","comments","moreComments"],"properties":{"format":{"const":1},"project":{"type":"object","additionalProperties":false,"required":["id","name"],"properties":{"id":{"type":"string","minLength":1,"maxLength":200},"name":{"type":"string","minLength":1,"maxLength":120}}},"version":{"type":"object","additionalProperties":false,"required":["id","name"],"properties":{"id":{"type":"string","pattern":"^[0-9a-f]{32}$"},"name":{"type":"string","pattern":"^v[1-9][0-9]{0,5}$"}}},"includes":{"enum":["approved","all"],"description":"all: screens that are not approved were asked for as well."},"skins":{"type":"array","minItems":1,"maxItems":8,"items":{"type":"object","additionalProperties":false,"required":["id","label"],"properties":{"id":{"type":"string","pattern":"^[a-z0-9][a-z0-9-]{0,39}$"},"label":{"type":"string","minLength":1,"maxLength":40}}}},"viewports":{"type":"array","minItems":1,"maxItems":8,"items":{"type":"object","additionalProperties":false,"required":["id","label","width","height"],"properties":{"id":{"type":"string","pattern":"^[a-z0-9][a-z0-9-]{0,39}$"},"label":{"type":"string","minLength":1,"maxLength":40},"width":{"type":"integer"},"height":{"type":"integer"}}}},"profiles":{"type":"array","minItems":1,"maxItems":8,"items":{"type":"object","additionalProperties":false,"required":["id","label"],"properties":{"id":{"type":"string","pattern":"^[a-z0-9][a-z0-9-]{0,39}$"},"label":{"type":"string","minLength":1,"maxLength":40}}}},"screens":{"type":"array","maxItems":200,"items":{"type":"object","additionalProperties":false,"required":["id","title","file","status","profiles","states"],"properties":{"id":{"type":"string","pattern":"^[a-z0-9][a-z0-9-]{0,39}$"},"title":{"type":"string","minLength":1,"maxLength":40},"file":{"type":"string","minLength":1,"maxLength":100},"status":{"enum":["approved","changed","later","changes","fixed","undecided"],"description":"approved: at this version, or at an earlier one with nothing changed since. changed: approved earlier, and what is in changed differs since. later: approved at a later version, which replaced any earlier approval. changes: changes are requested by an open comment of a person. fixed: such comments are marked fixed and wait to be checked. undecided: no approval and no such comment."},"at":{"type":"string","pattern":"^v[1-9][0-9]{0,5}$","description":"The version approved; absent for changes, fixed and undecided."},"changed":{"type":"array","minItems":1,"maxItems":300,"items":{"type":"string","minLength":1,"maxLength":100},"description":"The design's files that differ between the version approved and this one."},"profiles":{"type":"array","minItems":1,"maxItems":8,"items":{"type":"string","pattern":"^[a-z0-9][a-z0-9-]{0,39}$"}},"states":{"type":"array","minItems":1,"maxItems":50,"items":{"type":"object","additionalProperties":false,"required":["id","case"],"properties":{"id":{"type":"string","pattern":"^[a-z0-9][a-z0-9-]{0,39}$"},"case":{"type":"string","maxLength":81,"description":"The case id to upload its screenshots under."},"opens":{"type":"string","maxLength":16,"description":"The data-id of the element this state opens."},"doesNotLoad":{"type":"string","minLength":1,"maxLength":300,"description":"Why the state cannot be drawn."}}}}}}},"leftOut":{"type":"array","maxItems":200,"items":{"type":"object","additionalProperties":false,"required":["id","title","status"],"properties":{"id":{"type":"string","pattern":"^[a-z0-9][a-z0-9-]{0,39}$"},"title":{"type":"string","minLength":1,"maxLength":40},"status":{"enum":["approved","changed","later","changes","fixed","undecided"],"description":"approved: at this version, or at an earlier one with nothing changed since. changed: approved earlier, and what is in changed differs since. later: approved at a later version, which replaced any earlier approval. changes: changes are requested by an open comment of a person. fixed: such comments are marked fixed and wait to be checked. undecided: no approval and no such comment."},"at":{"type":"string","pattern":"^v[1-9][0-9]{0,5}$","description":"The version approved; absent for changes, fixed and undecided."},"changed":{"type":"array","minItems":1,"maxItems":300,"items":{"type":"string","minLength":1,"maxLength":100},"description":"The design's files that differ between the version approved and this one."}}},"description":"The version's screens that are not in the handoff: not approved, and not asked for."},"files":{"type":"array","maxItems":310,"items":{"type":"string","minLength":1,"maxLength":100},"description":"Every file of the handoff, by path."},"preview":{"type":"string","maxLength":200,"description":"A screen's address in the handoff's own preview.html, the page alone: fill in {screen}, {state}, {skin}, {viewport} and {profile}. It needs no sign-in and no network."},"view":{"type":"string","maxLength":1000,"description":"A screen's address in the viewer: fill in {screen}, {state}, {skin}, {viewport} and {profile}. It needs a sign-in there."},"upload":{"type":"string","maxLength":1000,"description":"Where to POST a bundle of what was built; absent for the installation's sample, which takes none."},"knownLimits":{"type":"array","maxItems":5000,"items":{"type":"object","additionalProperties":false,"required":["screen","field","choice","says"],"properties":{"screen":{"type":"string","pattern":"^[a-z0-9][a-z0-9-]{0,39}$"},"field":{"type":"string","minLength":1,"maxLength":200},"choice":{"enum":["bug","expected","never"]},"says":{"type":"string","minLength":1,"maxLength":400},"limit":{"type":"object","additionalProperties":false,"required":["name","value"],"properties":{"name":{"enum":["maxLength","maxItems"]},"value":{"type":"integer","minimum":0,"maximum":100000}}},"browser":{"type":"string","pattern":"^[A-Za-z][A-Za-z0-9 ._-]{0,59}$","description":"Where it was seen; absent for never, which is about the product."},"comment":{"type":"string","pattern":"^c[0-9a-f]{12}$"}}}},"comments":{"type":"array","maxItems":500,"items":{"type":"object","additionalProperties":false,"required":["n","id","screen","state","madeOn","element","look","status","text","link"],"properties":{"n":{"type":"integer","minimum":1},"id":{"type":"string","pattern":"^c[0-9a-f]{12}$"},"screen":{"type":"string","pattern":"^[a-z0-9][a-z0-9-]{0,39}$"},"state":{"type":"string","pattern":"^[a-z0-9][a-z0-9-]{0,39}$"},"madeOn":{"oneOf":[{"type":"null"},{"type":"string","pattern":"^v[1-9][0-9]{0,5}$"}],"description":"The named version it was made on; null for a checkpoint."},"element":{"type":"object","additionalProperties":false,"required":["file","id"],"properties":{"file":{"type":"string","minLength":1,"maxLength":100},"id":{"type":"string","maxLength":32}}},"look":{"type":"object","additionalProperties":false,"required":["skin","viewport","profile"],"properties":{"skin":{"type":"string","pattern":"^[a-z0-9][a-z0-9-]{0,39}$"},"viewport":{"type":"string","pattern":"^[a-z0-9][a-z0-9-]{0,39}$"},"profile":{"type":"string","pattern":"^[a-z0-9][a-z0-9-]{0,39}$"},"browser":{"type":"string","pattern":"^[A-Za-z][A-Za-z0-9 ._-]{0,59}$"}}},"status":{"enum":["open","reopened","fixed"]},"fixedIn":{"oneOf":[{"type":"null"},{"type":"string","pattern":"^v[1-9][0-9]{0,5}$"}],"description":"For a fixed one, the named version with the fix; null for a checkpoint. Not confirmed yet."},"text":{"type":"string","minLength":1,"maxLength":4000},"link":{"type":"string","maxLength":1000}}}},"moreComments":{"type":"integer","minimum":0,"description":"How many more comments are not resolved than are listed here."},"notes":{"type":"array","maxItems":6,"items":{"type":"object","additionalProperties":false,"required":["id","text","fields","screens"],"properties":{"id":{"enum":["initials","one","numbers","money","dates","missing"]},"text":{"type":"string","minLength":1,"maxLength":400},"fields":{"type":"array","maxItems":2000,"items":{"type":"string","maxLength":200},"description":"The content fields it is about, by name."},"screens":{"type":"array","minItems":1,"maxItems":200,"items":{"type":"string","pattern":"^[a-z0-9][a-z0-9-]{0,39}$"},"description":"The screens of this handoff that show one of those fields."}}},"description":"Notes for the builder: what the product's own code must handle for the content these screens show, which the design's styles cannot."},"motions":{"type":"array","maxItems":100,"items":{"type":"object","additionalProperties":false,"required":["name","used"],"properties":{"name":{"type":"string","maxLength":200},"used":{"type":"array","maxItems":100,"items":{"type":"object","additionalProperties":false,"required":["file","line","selector","speeds"],"properties":{"file":{"type":"string","maxLength":120},"line":{"type":"integer","minimum":1},"selector":{"type":"string","maxLength":200},"speeds":{"type":"array","items":{"type":"string"},"description":"The times and easings the rule gives it: a token's name, else what is written."}}}}}},"description":"The motions styles/motion.css names, and the rules that use each."}}};
 
 function validate60(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 /*# sourceURL="https://raw.githubusercontent.com/beetlestance/beetle-design/main/contracts/schemas/design-handoff-response.schema.json" */;
@@ -26799,14 +26799,308 @@ vErrors.push(err265);
 errors++;
 }
 }
-}
-else {
-const err266 = {instancePath,schemaPath:"#/type",keyword:"type",params:{type: "object"},message:"must be object"};
+if(data.motions !== undefined){
+let data91 = data.motions;
+if(Array.isArray(data91)){
+if(data91.length > 100){
+const err266 = {instancePath:instancePath+"/motions",schemaPath:"#/properties/motions/maxItems",keyword:"maxItems",params:{limit: 100},message:"must NOT have more than 100 items"};
 if(vErrors === null){
 vErrors = [err266];
 }
 else {
 vErrors.push(err266);
+}
+errors++;
+}
+const len15 = data91.length;
+for(let i15=0; i15<len15; i15++){
+let data92 = data91[i15];
+if(data92 && typeof data92 == "object" && !Array.isArray(data92)){
+if(data92.name === undefined){
+const err267 = {instancePath:instancePath+"/motions/" + i15,schemaPath:"#/properties/motions/items/required",keyword:"required",params:{missingProperty: "name"},message:"must have required property '"+"name"+"'"};
+if(vErrors === null){
+vErrors = [err267];
+}
+else {
+vErrors.push(err267);
+}
+errors++;
+}
+if(data92.used === undefined){
+const err268 = {instancePath:instancePath+"/motions/" + i15,schemaPath:"#/properties/motions/items/required",keyword:"required",params:{missingProperty: "used"},message:"must have required property '"+"used"+"'"};
+if(vErrors === null){
+vErrors = [err268];
+}
+else {
+vErrors.push(err268);
+}
+errors++;
+}
+for(const key15 in data92){
+if(!((key15 === "name") || (key15 === "used"))){
+const err269 = {instancePath:instancePath+"/motions/" + i15,schemaPath:"#/properties/motions/items/additionalProperties",keyword:"additionalProperties",params:{additionalProperty: key15},message:"must NOT have additional properties"};
+if(vErrors === null){
+vErrors = [err269];
+}
+else {
+vErrors.push(err269);
+}
+errors++;
+}
+}
+if(data92.name !== undefined){
+let data93 = data92.name;
+if(typeof data93 === "string"){
+if(func2(data93) > 200){
+const err270 = {instancePath:instancePath+"/motions/" + i15+"/name",schemaPath:"#/properties/motions/items/properties/name/maxLength",keyword:"maxLength",params:{limit: 200},message:"must NOT have more than 200 characters"};
+if(vErrors === null){
+vErrors = [err270];
+}
+else {
+vErrors.push(err270);
+}
+errors++;
+}
+}
+else {
+const err271 = {instancePath:instancePath+"/motions/" + i15+"/name",schemaPath:"#/properties/motions/items/properties/name/type",keyword:"type",params:{type: "string"},message:"must be string"};
+if(vErrors === null){
+vErrors = [err271];
+}
+else {
+vErrors.push(err271);
+}
+errors++;
+}
+}
+if(data92.used !== undefined){
+let data94 = data92.used;
+if(Array.isArray(data94)){
+if(data94.length > 100){
+const err272 = {instancePath:instancePath+"/motions/" + i15+"/used",schemaPath:"#/properties/motions/items/properties/used/maxItems",keyword:"maxItems",params:{limit: 100},message:"must NOT have more than 100 items"};
+if(vErrors === null){
+vErrors = [err272];
+}
+else {
+vErrors.push(err272);
+}
+errors++;
+}
+const len16 = data94.length;
+for(let i16=0; i16<len16; i16++){
+let data95 = data94[i16];
+if(data95 && typeof data95 == "object" && !Array.isArray(data95)){
+if(data95.file === undefined){
+const err273 = {instancePath:instancePath+"/motions/" + i15+"/used/" + i16,schemaPath:"#/properties/motions/items/properties/used/items/required",keyword:"required",params:{missingProperty: "file"},message:"must have required property '"+"file"+"'"};
+if(vErrors === null){
+vErrors = [err273];
+}
+else {
+vErrors.push(err273);
+}
+errors++;
+}
+if(data95.line === undefined){
+const err274 = {instancePath:instancePath+"/motions/" + i15+"/used/" + i16,schemaPath:"#/properties/motions/items/properties/used/items/required",keyword:"required",params:{missingProperty: "line"},message:"must have required property '"+"line"+"'"};
+if(vErrors === null){
+vErrors = [err274];
+}
+else {
+vErrors.push(err274);
+}
+errors++;
+}
+if(data95.selector === undefined){
+const err275 = {instancePath:instancePath+"/motions/" + i15+"/used/" + i16,schemaPath:"#/properties/motions/items/properties/used/items/required",keyword:"required",params:{missingProperty: "selector"},message:"must have required property '"+"selector"+"'"};
+if(vErrors === null){
+vErrors = [err275];
+}
+else {
+vErrors.push(err275);
+}
+errors++;
+}
+if(data95.speeds === undefined){
+const err276 = {instancePath:instancePath+"/motions/" + i15+"/used/" + i16,schemaPath:"#/properties/motions/items/properties/used/items/required",keyword:"required",params:{missingProperty: "speeds"},message:"must have required property '"+"speeds"+"'"};
+if(vErrors === null){
+vErrors = [err276];
+}
+else {
+vErrors.push(err276);
+}
+errors++;
+}
+for(const key16 in data95){
+if(!((((key16 === "file") || (key16 === "line")) || (key16 === "selector")) || (key16 === "speeds"))){
+const err277 = {instancePath:instancePath+"/motions/" + i15+"/used/" + i16,schemaPath:"#/properties/motions/items/properties/used/items/additionalProperties",keyword:"additionalProperties",params:{additionalProperty: key16},message:"must NOT have additional properties"};
+if(vErrors === null){
+vErrors = [err277];
+}
+else {
+vErrors.push(err277);
+}
+errors++;
+}
+}
+if(data95.file !== undefined){
+let data96 = data95.file;
+if(typeof data96 === "string"){
+if(func2(data96) > 120){
+const err278 = {instancePath:instancePath+"/motions/" + i15+"/used/" + i16+"/file",schemaPath:"#/properties/motions/items/properties/used/items/properties/file/maxLength",keyword:"maxLength",params:{limit: 120},message:"must NOT have more than 120 characters"};
+if(vErrors === null){
+vErrors = [err278];
+}
+else {
+vErrors.push(err278);
+}
+errors++;
+}
+}
+else {
+const err279 = {instancePath:instancePath+"/motions/" + i15+"/used/" + i16+"/file",schemaPath:"#/properties/motions/items/properties/used/items/properties/file/type",keyword:"type",params:{type: "string"},message:"must be string"};
+if(vErrors === null){
+vErrors = [err279];
+}
+else {
+vErrors.push(err279);
+}
+errors++;
+}
+}
+if(data95.line !== undefined){
+let data97 = data95.line;
+if(!(((typeof data97 == "number") && (!(data97 % 1) && !isNaN(data97))) && (isFinite(data97)))){
+const err280 = {instancePath:instancePath+"/motions/" + i15+"/used/" + i16+"/line",schemaPath:"#/properties/motions/items/properties/used/items/properties/line/type",keyword:"type",params:{type: "integer"},message:"must be integer"};
+if(vErrors === null){
+vErrors = [err280];
+}
+else {
+vErrors.push(err280);
+}
+errors++;
+}
+if((typeof data97 == "number") && (isFinite(data97))){
+if(data97 < 1 || isNaN(data97)){
+const err281 = {instancePath:instancePath+"/motions/" + i15+"/used/" + i16+"/line",schemaPath:"#/properties/motions/items/properties/used/items/properties/line/minimum",keyword:"minimum",params:{comparison: ">=", limit: 1},message:"must be >= 1"};
+if(vErrors === null){
+vErrors = [err281];
+}
+else {
+vErrors.push(err281);
+}
+errors++;
+}
+}
+}
+if(data95.selector !== undefined){
+let data98 = data95.selector;
+if(typeof data98 === "string"){
+if(func2(data98) > 200){
+const err282 = {instancePath:instancePath+"/motions/" + i15+"/used/" + i16+"/selector",schemaPath:"#/properties/motions/items/properties/used/items/properties/selector/maxLength",keyword:"maxLength",params:{limit: 200},message:"must NOT have more than 200 characters"};
+if(vErrors === null){
+vErrors = [err282];
+}
+else {
+vErrors.push(err282);
+}
+errors++;
+}
+}
+else {
+const err283 = {instancePath:instancePath+"/motions/" + i15+"/used/" + i16+"/selector",schemaPath:"#/properties/motions/items/properties/used/items/properties/selector/type",keyword:"type",params:{type: "string"},message:"must be string"};
+if(vErrors === null){
+vErrors = [err283];
+}
+else {
+vErrors.push(err283);
+}
+errors++;
+}
+}
+if(data95.speeds !== undefined){
+let data99 = data95.speeds;
+if(Array.isArray(data99)){
+const len17 = data99.length;
+for(let i17=0; i17<len17; i17++){
+if(typeof data99[i17] !== "string"){
+const err284 = {instancePath:instancePath+"/motions/" + i15+"/used/" + i16+"/speeds/" + i17,schemaPath:"#/properties/motions/items/properties/used/items/properties/speeds/items/type",keyword:"type",params:{type: "string"},message:"must be string"};
+if(vErrors === null){
+vErrors = [err284];
+}
+else {
+vErrors.push(err284);
+}
+errors++;
+}
+}
+}
+else {
+const err285 = {instancePath:instancePath+"/motions/" + i15+"/used/" + i16+"/speeds",schemaPath:"#/properties/motions/items/properties/used/items/properties/speeds/type",keyword:"type",params:{type: "array"},message:"must be array"};
+if(vErrors === null){
+vErrors = [err285];
+}
+else {
+vErrors.push(err285);
+}
+errors++;
+}
+}
+}
+else {
+const err286 = {instancePath:instancePath+"/motions/" + i15+"/used/" + i16,schemaPath:"#/properties/motions/items/properties/used/items/type",keyword:"type",params:{type: "object"},message:"must be object"};
+if(vErrors === null){
+vErrors = [err286];
+}
+else {
+vErrors.push(err286);
+}
+errors++;
+}
+}
+}
+else {
+const err287 = {instancePath:instancePath+"/motions/" + i15+"/used",schemaPath:"#/properties/motions/items/properties/used/type",keyword:"type",params:{type: "array"},message:"must be array"};
+if(vErrors === null){
+vErrors = [err287];
+}
+else {
+vErrors.push(err287);
+}
+errors++;
+}
+}
+}
+else {
+const err288 = {instancePath:instancePath+"/motions/" + i15,schemaPath:"#/properties/motions/items/type",keyword:"type",params:{type: "object"},message:"must be object"};
+if(vErrors === null){
+vErrors = [err288];
+}
+else {
+vErrors.push(err288);
+}
+errors++;
+}
+}
+}
+else {
+const err289 = {instancePath:instancePath+"/motions",schemaPath:"#/properties/motions/type",keyword:"type",params:{type: "array"},message:"must be array"};
+if(vErrors === null){
+vErrors = [err289];
+}
+else {
+vErrors.push(err289);
+}
+errors++;
+}
+}
+}
+else {
+const err290 = {instancePath,schemaPath:"#/type",keyword:"type",params:{type: "object"},message:"must be object"};
+if(vErrors === null){
+vErrors = [err290];
+}
+else {
+vErrors.push(err290);
 }
 errors++;
 }
@@ -29527,7 +29821,7 @@ return errors === 0;
 validate65.evaluated = {"props":true,"dynamicProps":false,"dynamicItems":false};
 
 export const designOutlineResponse = validate66;
-const schema126 = {"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"https://raw.githubusercontent.com/beetlestance/beetle-design/main/contracts/schemas/design-outline-response.schema.json","title":"DesignOutlineResponse","description":"A design in outline, for an agent to read instead of whole files: screens with their states and elements, components, classes, tokens and content keys, and who is editing.","type":"object","additionalProperties":false,"required":["version","entry","skins","viewports","profiles","screens","components","styles","tokens","keys","editing"],"properties":{"version":{"type":"string","pattern":"^[0-9a-f]{32}$"},"entry":{"type":"string"},"skins":{"type":"array","items":{"type":"string"}},"viewports":{"type":"array","items":{"type":"string"}},"profiles":{"type":"array","items":{"type":"string"}},"screens":{"type":"array","items":{"type":"object","additionalProperties":false,"required":["id","file","profiles","states","elements"],"properties":{"id":{"type":"string"},"file":{"type":"string","minLength":1,"maxLength":120,"description":"A workspace path, such as screens/inbox.html."},"profiles":{"type":"array","items":{"type":"string"}},"states":{"type":"array","items":{"type":"string"}},"elements":{"type":"array","items":{"type":"object","additionalProperties":false,"required":["id","tag"],"properties":{"id":{"type":"string","pattern":"^[A-Za-z0-9_-]{1,32}$","description":"An element's data-id within its file."},"tag":{"type":"string","maxLength":40},"parent":{"type":"string","pattern":"^[A-Za-z0-9_-]{1,32}$","description":"An element's data-id within its file."},"class":{"type":"string","maxLength":300},"k":{"type":"string","maxLength":200,"description":"data-k, data-v or a data-bind key."},"each":{"type":"string","maxLength":200},"use":{"type":"string","maxLength":40,"description":"The component a bd-use places."},"data":{"type":"string","maxLength":200,"description":"The content object a bd-use reads from."},"slot":{"type":"string","maxLength":40,"description":"The slot a bd-slot names."},"opens":{"type":"string","pattern":"^[A-Za-z0-9_-]{1,32}$","description":"An element's data-id within its file."},"text":{"type":"string","maxLength":60,"description":"Literal text, cut to 60 characters."}}}}}}},"components":{"type":"array","items":{"type":"object","additionalProperties":false,"required":["name","file","elements"],"properties":{"name":{"type":"string"},"file":{"type":"string","minLength":1,"maxLength":120,"description":"A workspace path, such as screens/inbox.html."},"elements":{"type":"array","items":{"type":"object","additionalProperties":false,"required":["id","tag"],"properties":{"id":{"type":"string","pattern":"^[A-Za-z0-9_-]{1,32}$","description":"An element's data-id within its file."},"tag":{"type":"string","maxLength":40},"parent":{"type":"string","pattern":"^[A-Za-z0-9_-]{1,32}$","description":"An element's data-id within its file."},"class":{"type":"string","maxLength":300},"k":{"type":"string","maxLength":200,"description":"data-k, data-v or a data-bind key."},"each":{"type":"string","maxLength":200},"use":{"type":"string","maxLength":40,"description":"The component a bd-use places."},"data":{"type":"string","maxLength":200,"description":"The content object a bd-use reads from."},"slot":{"type":"string","maxLength":40,"description":"The slot a bd-slot names."},"opens":{"type":"string","pattern":"^[A-Za-z0-9_-]{1,32}$","description":"An element's data-id within its file."},"text":{"type":"string","maxLength":60,"description":"Literal text, cut to 60 characters."}}}},"classes":{"type":"array","items":{"type":"string"},"description":"The classes its own <style> names."}}}},"styles":{"type":"array","items":{"type":"object","additionalProperties":false,"required":["file","classes"],"properties":{"file":{"type":"string","minLength":1,"maxLength":120,"description":"A workspace path, such as screens/inbox.html."},"classes":{"type":"array","items":{"type":"string"}}}}},"tokens":{"type":"object","additionalProperties":false,"required":["all","skins"],"properties":{"all":{"type":"object","additionalProperties":{"type":"string"}},"skins":{"type":"object","additionalProperties":{"type":"object","additionalProperties":{"type":"string"}}}}},"keys":{"type":"array","items":{"type":"string"},"description":"Every content key in content.schema.json, dot separated; [] marks a list."},"editing":{"type":"array","maxItems":300,"items":{"type":"object","additionalProperties":false,"required":["screen","agent","by","since","expiresAt"],"properties":{"screen":{"type":"string","pattern":"^[a-z0-9][a-z0-9-]{0,39}$"},"agent":{"type":"string","minLength":1,"maxLength":40,"description":"The agent's own name, or the credential's when it gave none."},"by":{"type":"string","minLength":1,"maxLength":200,"description":"The credential that holds it: token:<id>, local or user:<id>."},"since":{"type":"string","format":"date-time"},"expiresAt":{"type":"string","format":"date-time"}}},"description":"The screens agents are editing now."}}};
+const schema126 = {"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"https://raw.githubusercontent.com/beetlestance/beetle-design/main/contracts/schemas/design-outline-response.schema.json","title":"DesignOutlineResponse","description":"A design in outline, for an agent to read instead of whole files: screens with their states and elements, components, classes, tokens and content keys, and who is editing.","type":"object","additionalProperties":false,"required":["version","entry","skins","viewports","profiles","screens","components","styles","tokens","keys","editing"],"properties":{"version":{"type":"string","pattern":"^[0-9a-f]{32}$"},"entry":{"type":"string"},"skins":{"type":"array","items":{"type":"string"}},"viewports":{"type":"array","items":{"type":"string"}},"profiles":{"type":"array","items":{"type":"string"}},"screens":{"type":"array","items":{"type":"object","additionalProperties":false,"required":["id","file","profiles","states","elements"],"properties":{"id":{"type":"string"},"file":{"type":"string","minLength":1,"maxLength":120,"description":"A workspace path, such as screens/inbox.html."},"profiles":{"type":"array","items":{"type":"string"}},"states":{"type":"array","items":{"type":"string"}},"elements":{"type":"array","items":{"type":"object","additionalProperties":false,"required":["id","tag"],"properties":{"id":{"type":"string","pattern":"^[A-Za-z0-9_-]{1,32}$","description":"An element's data-id within its file."},"tag":{"type":"string","maxLength":40},"parent":{"type":"string","pattern":"^[A-Za-z0-9_-]{1,32}$","description":"An element's data-id within its file."},"class":{"type":"string","maxLength":300},"k":{"type":"string","maxLength":200,"description":"data-k, data-v or a data-bind key."},"each":{"type":"string","maxLength":200},"use":{"type":"string","maxLength":40,"description":"The component a bd-use places."},"data":{"type":"string","maxLength":200,"description":"The content object a bd-use reads from."},"slot":{"type":"string","maxLength":40,"description":"The slot a bd-slot names."},"opens":{"type":"string","pattern":"^[A-Za-z0-9_-]{1,32}$","description":"An element's data-id within its file."},"text":{"type":"string","maxLength":60,"description":"Literal text, cut to 60 characters."}}}}}}},"components":{"type":"array","items":{"type":"object","additionalProperties":false,"required":["name","file","elements"],"properties":{"name":{"type":"string"},"file":{"type":"string","minLength":1,"maxLength":120,"description":"A workspace path, such as screens/inbox.html."},"elements":{"type":"array","items":{"type":"object","additionalProperties":false,"required":["id","tag"],"properties":{"id":{"type":"string","pattern":"^[A-Za-z0-9_-]{1,32}$","description":"An element's data-id within its file."},"tag":{"type":"string","maxLength":40},"parent":{"type":"string","pattern":"^[A-Za-z0-9_-]{1,32}$","description":"An element's data-id within its file."},"class":{"type":"string","maxLength":300},"k":{"type":"string","maxLength":200,"description":"data-k, data-v or a data-bind key."},"each":{"type":"string","maxLength":200},"use":{"type":"string","maxLength":40,"description":"The component a bd-use places."},"data":{"type":"string","maxLength":200,"description":"The content object a bd-use reads from."},"slot":{"type":"string","maxLength":40,"description":"The slot a bd-slot names."},"opens":{"type":"string","pattern":"^[A-Za-z0-9_-]{1,32}$","description":"An element's data-id within its file."},"text":{"type":"string","maxLength":60,"description":"Literal text, cut to 60 characters."}}}},"classes":{"type":"array","items":{"type":"string"},"description":"The classes its own <style> names."}}}},"styles":{"type":"array","items":{"type":"object","additionalProperties":false,"required":["file","classes"],"properties":{"file":{"type":"string","minLength":1,"maxLength":120,"description":"A workspace path, such as screens/inbox.html."},"classes":{"type":"array","items":{"type":"string"}}}}},"tokens":{"type":"object","additionalProperties":false,"required":["all","skins"],"properties":{"all":{"type":"object","additionalProperties":{"type":"string"}},"skins":{"type":"object","additionalProperties":{"type":"object","additionalProperties":{"type":"string"}}}}},"motions":{"type":"array","maxItems":100,"items":{"type":"object","additionalProperties":false,"required":["name","used"],"properties":{"name":{"type":"string","maxLength":200},"used":{"type":"array","maxItems":100,"items":{"type":"object","additionalProperties":false,"required":["file","line","selector","speeds"],"properties":{"file":{"type":"string","maxLength":120},"line":{"type":"integer","minimum":1},"selector":{"type":"string","maxLength":200},"speeds":{"type":"array","items":{"type":"string"},"description":"The times and easings the rule gives it: a token's name, else what is written."}}}}}},"description":"The motions styles/motion.css names, and the rules that use each."},"keys":{"type":"array","items":{"type":"string"},"description":"Every content key in content.schema.json, dot separated; [] marks a list."},"editing":{"type":"array","maxItems":300,"items":{"type":"object","additionalProperties":false,"required":["screen","agent","by","since","expiresAt"],"properties":{"screen":{"type":"string","pattern":"^[a-z0-9][a-z0-9-]{0,39}$"},"agent":{"type":"string","minLength":1,"maxLength":40,"description":"The agent's own name, or the credential's when it gave none."},"by":{"type":"string","minLength":1,"maxLength":200,"description":"The credential that holds it: token:<id>, local or user:<id>."},"since":{"type":"string","format":"date-time"},"expiresAt":{"type":"string","format":"date-time"}}},"description":"The screens agents are editing now."}}};
 
 function validate66(data, {instancePath="", parentData, parentDataProperty, rootData=data, dynamicAnchors={}}={}){
 /*# sourceURL="https://raw.githubusercontent.com/beetlestance/beetle-design/main/contracts/schemas/design-outline-response.schema.json" */;
@@ -31046,13 +31340,11 @@ vErrors.push(err121);
 errors++;
 }
 }
-if(data.keys !== undefined){
-let data59 = data.keys;
+if(data.motions !== undefined){
+let data59 = data.motions;
 if(Array.isArray(data59)){
-const len12 = data59.length;
-for(let i12=0; i12<len12; i12++){
-if(typeof data59[i12] !== "string"){
-const err122 = {instancePath:instancePath+"/keys/" + i12,schemaPath:"#/properties/keys/items/type",keyword:"type",params:{type: "string"},message:"must be string"};
+if(data59.length > 100){
+const err122 = {instancePath:instancePath+"/motions",schemaPath:"#/properties/motions/maxItems",keyword:"maxItems",params:{limit: 100},message:"must NOT have more than 100 items"};
 if(vErrors === null){
 vErrors = [err122];
 }
@@ -31061,10 +31353,12 @@ vErrors.push(err122);
 }
 errors++;
 }
-}
-}
-else {
-const err123 = {instancePath:instancePath+"/keys",schemaPath:"#/properties/keys/type",keyword:"type",params:{type: "array"},message:"must be array"};
+const len12 = data59.length;
+for(let i12=0; i12<len12; i12++){
+let data60 = data59[i12];
+if(data60 && typeof data60 == "object" && !Array.isArray(data60)){
+if(data60.name === undefined){
+const err123 = {instancePath:instancePath+"/motions/" + i12,schemaPath:"#/properties/motions/items/required",keyword:"required",params:{missingProperty: "name"},message:"must have required property '"+"name"+"'"};
 if(vErrors === null){
 vErrors = [err123];
 }
@@ -31073,12 +31367,8 @@ vErrors.push(err123);
 }
 errors++;
 }
-}
-if(data.editing !== undefined){
-let data61 = data.editing;
-if(Array.isArray(data61)){
-if(data61.length > 300){
-const err124 = {instancePath:instancePath+"/editing",schemaPath:"#/properties/editing/maxItems",keyword:"maxItems",params:{limit: 300},message:"must NOT have more than 300 items"};
+if(data60.used === undefined){
+const err124 = {instancePath:instancePath+"/motions/" + i12,schemaPath:"#/properties/motions/items/required",keyword:"required",params:{missingProperty: "used"},message:"must have required property '"+"used"+"'"};
 if(vErrors === null){
 vErrors = [err124];
 }
@@ -31087,12 +31377,9 @@ vErrors.push(err124);
 }
 errors++;
 }
-const len13 = data61.length;
-for(let i13=0; i13<len13; i13++){
-let data62 = data61[i13];
-if(data62 && typeof data62 == "object" && !Array.isArray(data62)){
-if(data62.screen === undefined){
-const err125 = {instancePath:instancePath+"/editing/" + i13,schemaPath:"#/properties/editing/items/required",keyword:"required",params:{missingProperty: "screen"},message:"must have required property '"+"screen"+"'"};
+for(const key10 in data60){
+if(!((key10 === "name") || (key10 === "used"))){
+const err125 = {instancePath:instancePath+"/motions/" + i12,schemaPath:"#/properties/motions/items/additionalProperties",keyword:"additionalProperties",params:{additionalProperty: key10},message:"must NOT have additional properties"};
 if(vErrors === null){
 vErrors = [err125];
 }
@@ -31101,8 +31388,12 @@ vErrors.push(err125);
 }
 errors++;
 }
-if(data62.agent === undefined){
-const err126 = {instancePath:instancePath+"/editing/" + i13,schemaPath:"#/properties/editing/items/required",keyword:"required",params:{missingProperty: "agent"},message:"must have required property '"+"agent"+"'"};
+}
+if(data60.name !== undefined){
+let data61 = data60.name;
+if(typeof data61 === "string"){
+if(func2(data61) > 200){
+const err126 = {instancePath:instancePath+"/motions/" + i12+"/name",schemaPath:"#/properties/motions/items/properties/name/maxLength",keyword:"maxLength",params:{limit: 200},message:"must NOT have more than 200 characters"};
 if(vErrors === null){
 vErrors = [err126];
 }
@@ -31111,8 +31402,9 @@ vErrors.push(err126);
 }
 errors++;
 }
-if(data62.by === undefined){
-const err127 = {instancePath:instancePath+"/editing/" + i13,schemaPath:"#/properties/editing/items/required",keyword:"required",params:{missingProperty: "by"},message:"must have required property '"+"by"+"'"};
+}
+else {
+const err127 = {instancePath:instancePath+"/motions/" + i12+"/name",schemaPath:"#/properties/motions/items/properties/name/type",keyword:"type",params:{type: "string"},message:"must be string"};
 if(vErrors === null){
 vErrors = [err127];
 }
@@ -31121,8 +31413,12 @@ vErrors.push(err127);
 }
 errors++;
 }
-if(data62.since === undefined){
-const err128 = {instancePath:instancePath+"/editing/" + i13,schemaPath:"#/properties/editing/items/required",keyword:"required",params:{missingProperty: "since"},message:"must have required property '"+"since"+"'"};
+}
+if(data60.used !== undefined){
+let data62 = data60.used;
+if(Array.isArray(data62)){
+if(data62.length > 100){
+const err128 = {instancePath:instancePath+"/motions/" + i12+"/used",schemaPath:"#/properties/motions/items/properties/used/maxItems",keyword:"maxItems",params:{limit: 100},message:"must NOT have more than 100 items"};
 if(vErrors === null){
 vErrors = [err128];
 }
@@ -31131,8 +31427,12 @@ vErrors.push(err128);
 }
 errors++;
 }
-if(data62.expiresAt === undefined){
-const err129 = {instancePath:instancePath+"/editing/" + i13,schemaPath:"#/properties/editing/items/required",keyword:"required",params:{missingProperty: "expiresAt"},message:"must have required property '"+"expiresAt"+"'"};
+const len13 = data62.length;
+for(let i13=0; i13<len13; i13++){
+let data63 = data62[i13];
+if(data63 && typeof data63 == "object" && !Array.isArray(data63)){
+if(data63.file === undefined){
+const err129 = {instancePath:instancePath+"/motions/" + i12+"/used/" + i13,schemaPath:"#/properties/motions/items/properties/used/items/required",keyword:"required",params:{missingProperty: "file"},message:"must have required property '"+"file"+"'"};
 if(vErrors === null){
 vErrors = [err129];
 }
@@ -31141,9 +31441,8 @@ vErrors.push(err129);
 }
 errors++;
 }
-for(const key10 in data62){
-if(!(((((key10 === "screen") || (key10 === "agent")) || (key10 === "by")) || (key10 === "since")) || (key10 === "expiresAt"))){
-const err130 = {instancePath:instancePath+"/editing/" + i13,schemaPath:"#/properties/editing/items/additionalProperties",keyword:"additionalProperties",params:{additionalProperty: key10},message:"must NOT have additional properties"};
+if(data63.line === undefined){
+const err130 = {instancePath:instancePath+"/motions/" + i12+"/used/" + i13,schemaPath:"#/properties/motions/items/properties/used/items/required",keyword:"required",params:{missingProperty: "line"},message:"must have required property '"+"line"+"'"};
 if(vErrors === null){
 vErrors = [err130];
 }
@@ -31152,12 +31451,8 @@ vErrors.push(err130);
 }
 errors++;
 }
-}
-if(data62.screen !== undefined){
-let data63 = data62.screen;
-if(typeof data63 === "string"){
-if(!pattern44.test(data63)){
-const err131 = {instancePath:instancePath+"/editing/" + i13+"/screen",schemaPath:"#/properties/editing/items/properties/screen/pattern",keyword:"pattern",params:{pattern: "^[a-z0-9][a-z0-9-]{0,39}$"},message:"must match pattern \""+"^[a-z0-9][a-z0-9-]{0,39}$"+"\""};
+if(data63.selector === undefined){
+const err131 = {instancePath:instancePath+"/motions/" + i12+"/used/" + i13,schemaPath:"#/properties/motions/items/properties/used/items/required",keyword:"required",params:{missingProperty: "selector"},message:"must have required property '"+"selector"+"'"};
 if(vErrors === null){
 vErrors = [err131];
 }
@@ -31166,9 +31461,8 @@ vErrors.push(err131);
 }
 errors++;
 }
-}
-else {
-const err132 = {instancePath:instancePath+"/editing/" + i13+"/screen",schemaPath:"#/properties/editing/items/properties/screen/type",keyword:"type",params:{type: "string"},message:"must be string"};
+if(data63.speeds === undefined){
+const err132 = {instancePath:instancePath+"/motions/" + i12+"/used/" + i13,schemaPath:"#/properties/motions/items/properties/used/items/required",keyword:"required",params:{missingProperty: "speeds"},message:"must have required property '"+"speeds"+"'"};
 if(vErrors === null){
 vErrors = [err132];
 }
@@ -31177,12 +31471,9 @@ vErrors.push(err132);
 }
 errors++;
 }
-}
-if(data62.agent !== undefined){
-let data64 = data62.agent;
-if(typeof data64 === "string"){
-if(func2(data64) > 40){
-const err133 = {instancePath:instancePath+"/editing/" + i13+"/agent",schemaPath:"#/properties/editing/items/properties/agent/maxLength",keyword:"maxLength",params:{limit: 40},message:"must NOT have more than 40 characters"};
+for(const key11 in data63){
+if(!((((key11 === "file") || (key11 === "line")) || (key11 === "selector")) || (key11 === "speeds"))){
+const err133 = {instancePath:instancePath+"/motions/" + i12+"/used/" + i13,schemaPath:"#/properties/motions/items/properties/used/items/additionalProperties",keyword:"additionalProperties",params:{additionalProperty: key11},message:"must NOT have additional properties"};
 if(vErrors === null){
 vErrors = [err133];
 }
@@ -31191,8 +31482,12 @@ vErrors.push(err133);
 }
 errors++;
 }
-if(func2(data64) < 1){
-const err134 = {instancePath:instancePath+"/editing/" + i13+"/agent",schemaPath:"#/properties/editing/items/properties/agent/minLength",keyword:"minLength",params:{limit: 1},message:"must NOT have fewer than 1 characters"};
+}
+if(data63.file !== undefined){
+let data64 = data63.file;
+if(typeof data64 === "string"){
+if(func2(data64) > 120){
+const err134 = {instancePath:instancePath+"/motions/" + i12+"/used/" + i13+"/file",schemaPath:"#/properties/motions/items/properties/used/items/properties/file/maxLength",keyword:"maxLength",params:{limit: 120},message:"must NOT have more than 120 characters"};
 if(vErrors === null){
 vErrors = [err134];
 }
@@ -31203,7 +31498,7 @@ errors++;
 }
 }
 else {
-const err135 = {instancePath:instancePath+"/editing/" + i13+"/agent",schemaPath:"#/properties/editing/items/properties/agent/type",keyword:"type",params:{type: "string"},message:"must be string"};
+const err135 = {instancePath:instancePath+"/motions/" + i12+"/used/" + i13+"/file",schemaPath:"#/properties/motions/items/properties/used/items/properties/file/type",keyword:"type",params:{type: "string"},message:"must be string"};
 if(vErrors === null){
 vErrors = [err135];
 }
@@ -31213,11 +31508,10 @@ vErrors.push(err135);
 errors++;
 }
 }
-if(data62.by !== undefined){
-let data65 = data62.by;
-if(typeof data65 === "string"){
-if(func2(data65) > 200){
-const err136 = {instancePath:instancePath+"/editing/" + i13+"/by",schemaPath:"#/properties/editing/items/properties/by/maxLength",keyword:"maxLength",params:{limit: 200},message:"must NOT have more than 200 characters"};
+if(data63.line !== undefined){
+let data65 = data63.line;
+if(!(((typeof data65 == "number") && (!(data65 % 1) && !isNaN(data65))) && (isFinite(data65)))){
+const err136 = {instancePath:instancePath+"/motions/" + i12+"/used/" + i13+"/line",schemaPath:"#/properties/motions/items/properties/used/items/properties/line/type",keyword:"type",params:{type: "integer"},message:"must be integer"};
 if(vErrors === null){
 vErrors = [err136];
 }
@@ -31226,8 +31520,9 @@ vErrors.push(err136);
 }
 errors++;
 }
-if(func2(data65) < 1){
-const err137 = {instancePath:instancePath+"/editing/" + i13+"/by",schemaPath:"#/properties/editing/items/properties/by/minLength",keyword:"minLength",params:{limit: 1},message:"must NOT have fewer than 1 characters"};
+if((typeof data65 == "number") && (isFinite(data65))){
+if(data65 < 1 || isNaN(data65)){
+const err137 = {instancePath:instancePath+"/motions/" + i12+"/used/" + i13+"/line",schemaPath:"#/properties/motions/items/properties/used/items/properties/line/minimum",keyword:"minimum",params:{comparison: ">=", limit: 1},message:"must be >= 1"};
 if(vErrors === null){
 vErrors = [err137];
 }
@@ -31237,8 +31532,12 @@ vErrors.push(err137);
 errors++;
 }
 }
-else {
-const err138 = {instancePath:instancePath+"/editing/" + i13+"/by",schemaPath:"#/properties/editing/items/properties/by/type",keyword:"type",params:{type: "string"},message:"must be string"};
+}
+if(data63.selector !== undefined){
+let data66 = data63.selector;
+if(typeof data66 === "string"){
+if(func2(data66) > 200){
+const err138 = {instancePath:instancePath+"/motions/" + i12+"/used/" + i13+"/selector",schemaPath:"#/properties/motions/items/properties/used/items/properties/selector/maxLength",keyword:"maxLength",params:{limit: 200},message:"must NOT have more than 200 characters"};
 if(vErrors === null){
 vErrors = [err138];
 }
@@ -31248,11 +31547,8 @@ vErrors.push(err138);
 errors++;
 }
 }
-if(data62.since !== undefined){
-let data66 = data62.since;
-if(typeof data66 === "string"){
-if(!(formats0.validate(data66))){
-const err139 = {instancePath:instancePath+"/editing/" + i13+"/since",schemaPath:"#/properties/editing/items/properties/since/format",keyword:"format",params:{format: "date-time"},message:"must match format \""+"date-time"+"\""};
+else {
+const err139 = {instancePath:instancePath+"/motions/" + i12+"/used/" + i13+"/selector",schemaPath:"#/properties/motions/items/properties/used/items/properties/selector/type",keyword:"type",params:{type: "string"},message:"must be string"};
 if(vErrors === null){
 vErrors = [err139];
 }
@@ -31262,8 +31558,13 @@ vErrors.push(err139);
 errors++;
 }
 }
-else {
-const err140 = {instancePath:instancePath+"/editing/" + i13+"/since",schemaPath:"#/properties/editing/items/properties/since/type",keyword:"type",params:{type: "string"},message:"must be string"};
+if(data63.speeds !== undefined){
+let data67 = data63.speeds;
+if(Array.isArray(data67)){
+const len14 = data67.length;
+for(let i14=0; i14<len14; i14++){
+if(typeof data67[i14] !== "string"){
+const err140 = {instancePath:instancePath+"/motions/" + i12+"/used/" + i13+"/speeds/" + i14,schemaPath:"#/properties/motions/items/properties/used/items/properties/speeds/items/type",keyword:"type",params:{type: "string"},message:"must be string"};
 if(vErrors === null){
 vErrors = [err140];
 }
@@ -31273,11 +31574,9 @@ vErrors.push(err140);
 errors++;
 }
 }
-if(data62.expiresAt !== undefined){
-let data67 = data62.expiresAt;
-if(typeof data67 === "string"){
-if(!(formats0.validate(data67))){
-const err141 = {instancePath:instancePath+"/editing/" + i13+"/expiresAt",schemaPath:"#/properties/editing/items/properties/expiresAt/format",keyword:"format",params:{format: "date-time"},message:"must match format \""+"date-time"+"\""};
+}
+else {
+const err141 = {instancePath:instancePath+"/motions/" + i12+"/used/" + i13+"/speeds",schemaPath:"#/properties/motions/items/properties/used/items/properties/speeds/type",keyword:"type",params:{type: "array"},message:"must be array"};
 if(vErrors === null){
 vErrors = [err141];
 }
@@ -31287,8 +31586,9 @@ vErrors.push(err141);
 errors++;
 }
 }
+}
 else {
-const err142 = {instancePath:instancePath+"/editing/" + i13+"/expiresAt",schemaPath:"#/properties/editing/items/properties/expiresAt/type",keyword:"type",params:{type: "string"},message:"must be string"};
+const err142 = {instancePath:instancePath+"/motions/" + i12+"/used/" + i13,schemaPath:"#/properties/motions/items/properties/used/items/type",keyword:"type",params:{type: "object"},message:"must be object"};
 if(vErrors === null){
 vErrors = [err142];
 }
@@ -31300,7 +31600,7 @@ errors++;
 }
 }
 else {
-const err143 = {instancePath:instancePath+"/editing/" + i13,schemaPath:"#/properties/editing/items/type",keyword:"type",params:{type: "object"},message:"must be object"};
+const err143 = {instancePath:instancePath+"/motions/" + i12+"/used",schemaPath:"#/properties/motions/items/properties/used/type",keyword:"type",params:{type: "array"},message:"must be array"};
 if(vErrors === null){
 vErrors = [err143];
 }
@@ -31312,7 +31612,7 @@ errors++;
 }
 }
 else {
-const err144 = {instancePath:instancePath+"/editing",schemaPath:"#/properties/editing/type",keyword:"type",params:{type: "array"},message:"must be array"};
+const err144 = {instancePath:instancePath+"/motions/" + i12,schemaPath:"#/properties/motions/items/type",keyword:"type",params:{type: "object"},message:"must be object"};
 if(vErrors === null){
 vErrors = [err144];
 }
@@ -31324,12 +31624,300 @@ errors++;
 }
 }
 else {
-const err145 = {instancePath,schemaPath:"#/type",keyword:"type",params:{type: "object"},message:"must be object"};
+const err145 = {instancePath:instancePath+"/motions",schemaPath:"#/properties/motions/type",keyword:"type",params:{type: "array"},message:"must be array"};
 if(vErrors === null){
 vErrors = [err145];
 }
 else {
 vErrors.push(err145);
+}
+errors++;
+}
+}
+if(data.keys !== undefined){
+let data69 = data.keys;
+if(Array.isArray(data69)){
+const len15 = data69.length;
+for(let i15=0; i15<len15; i15++){
+if(typeof data69[i15] !== "string"){
+const err146 = {instancePath:instancePath+"/keys/" + i15,schemaPath:"#/properties/keys/items/type",keyword:"type",params:{type: "string"},message:"must be string"};
+if(vErrors === null){
+vErrors = [err146];
+}
+else {
+vErrors.push(err146);
+}
+errors++;
+}
+}
+}
+else {
+const err147 = {instancePath:instancePath+"/keys",schemaPath:"#/properties/keys/type",keyword:"type",params:{type: "array"},message:"must be array"};
+if(vErrors === null){
+vErrors = [err147];
+}
+else {
+vErrors.push(err147);
+}
+errors++;
+}
+}
+if(data.editing !== undefined){
+let data71 = data.editing;
+if(Array.isArray(data71)){
+if(data71.length > 300){
+const err148 = {instancePath:instancePath+"/editing",schemaPath:"#/properties/editing/maxItems",keyword:"maxItems",params:{limit: 300},message:"must NOT have more than 300 items"};
+if(vErrors === null){
+vErrors = [err148];
+}
+else {
+vErrors.push(err148);
+}
+errors++;
+}
+const len16 = data71.length;
+for(let i16=0; i16<len16; i16++){
+let data72 = data71[i16];
+if(data72 && typeof data72 == "object" && !Array.isArray(data72)){
+if(data72.screen === undefined){
+const err149 = {instancePath:instancePath+"/editing/" + i16,schemaPath:"#/properties/editing/items/required",keyword:"required",params:{missingProperty: "screen"},message:"must have required property '"+"screen"+"'"};
+if(vErrors === null){
+vErrors = [err149];
+}
+else {
+vErrors.push(err149);
+}
+errors++;
+}
+if(data72.agent === undefined){
+const err150 = {instancePath:instancePath+"/editing/" + i16,schemaPath:"#/properties/editing/items/required",keyword:"required",params:{missingProperty: "agent"},message:"must have required property '"+"agent"+"'"};
+if(vErrors === null){
+vErrors = [err150];
+}
+else {
+vErrors.push(err150);
+}
+errors++;
+}
+if(data72.by === undefined){
+const err151 = {instancePath:instancePath+"/editing/" + i16,schemaPath:"#/properties/editing/items/required",keyword:"required",params:{missingProperty: "by"},message:"must have required property '"+"by"+"'"};
+if(vErrors === null){
+vErrors = [err151];
+}
+else {
+vErrors.push(err151);
+}
+errors++;
+}
+if(data72.since === undefined){
+const err152 = {instancePath:instancePath+"/editing/" + i16,schemaPath:"#/properties/editing/items/required",keyword:"required",params:{missingProperty: "since"},message:"must have required property '"+"since"+"'"};
+if(vErrors === null){
+vErrors = [err152];
+}
+else {
+vErrors.push(err152);
+}
+errors++;
+}
+if(data72.expiresAt === undefined){
+const err153 = {instancePath:instancePath+"/editing/" + i16,schemaPath:"#/properties/editing/items/required",keyword:"required",params:{missingProperty: "expiresAt"},message:"must have required property '"+"expiresAt"+"'"};
+if(vErrors === null){
+vErrors = [err153];
+}
+else {
+vErrors.push(err153);
+}
+errors++;
+}
+for(const key12 in data72){
+if(!(((((key12 === "screen") || (key12 === "agent")) || (key12 === "by")) || (key12 === "since")) || (key12 === "expiresAt"))){
+const err154 = {instancePath:instancePath+"/editing/" + i16,schemaPath:"#/properties/editing/items/additionalProperties",keyword:"additionalProperties",params:{additionalProperty: key12},message:"must NOT have additional properties"};
+if(vErrors === null){
+vErrors = [err154];
+}
+else {
+vErrors.push(err154);
+}
+errors++;
+}
+}
+if(data72.screen !== undefined){
+let data73 = data72.screen;
+if(typeof data73 === "string"){
+if(!pattern44.test(data73)){
+const err155 = {instancePath:instancePath+"/editing/" + i16+"/screen",schemaPath:"#/properties/editing/items/properties/screen/pattern",keyword:"pattern",params:{pattern: "^[a-z0-9][a-z0-9-]{0,39}$"},message:"must match pattern \""+"^[a-z0-9][a-z0-9-]{0,39}$"+"\""};
+if(vErrors === null){
+vErrors = [err155];
+}
+else {
+vErrors.push(err155);
+}
+errors++;
+}
+}
+else {
+const err156 = {instancePath:instancePath+"/editing/" + i16+"/screen",schemaPath:"#/properties/editing/items/properties/screen/type",keyword:"type",params:{type: "string"},message:"must be string"};
+if(vErrors === null){
+vErrors = [err156];
+}
+else {
+vErrors.push(err156);
+}
+errors++;
+}
+}
+if(data72.agent !== undefined){
+let data74 = data72.agent;
+if(typeof data74 === "string"){
+if(func2(data74) > 40){
+const err157 = {instancePath:instancePath+"/editing/" + i16+"/agent",schemaPath:"#/properties/editing/items/properties/agent/maxLength",keyword:"maxLength",params:{limit: 40},message:"must NOT have more than 40 characters"};
+if(vErrors === null){
+vErrors = [err157];
+}
+else {
+vErrors.push(err157);
+}
+errors++;
+}
+if(func2(data74) < 1){
+const err158 = {instancePath:instancePath+"/editing/" + i16+"/agent",schemaPath:"#/properties/editing/items/properties/agent/minLength",keyword:"minLength",params:{limit: 1},message:"must NOT have fewer than 1 characters"};
+if(vErrors === null){
+vErrors = [err158];
+}
+else {
+vErrors.push(err158);
+}
+errors++;
+}
+}
+else {
+const err159 = {instancePath:instancePath+"/editing/" + i16+"/agent",schemaPath:"#/properties/editing/items/properties/agent/type",keyword:"type",params:{type: "string"},message:"must be string"};
+if(vErrors === null){
+vErrors = [err159];
+}
+else {
+vErrors.push(err159);
+}
+errors++;
+}
+}
+if(data72.by !== undefined){
+let data75 = data72.by;
+if(typeof data75 === "string"){
+if(func2(data75) > 200){
+const err160 = {instancePath:instancePath+"/editing/" + i16+"/by",schemaPath:"#/properties/editing/items/properties/by/maxLength",keyword:"maxLength",params:{limit: 200},message:"must NOT have more than 200 characters"};
+if(vErrors === null){
+vErrors = [err160];
+}
+else {
+vErrors.push(err160);
+}
+errors++;
+}
+if(func2(data75) < 1){
+const err161 = {instancePath:instancePath+"/editing/" + i16+"/by",schemaPath:"#/properties/editing/items/properties/by/minLength",keyword:"minLength",params:{limit: 1},message:"must NOT have fewer than 1 characters"};
+if(vErrors === null){
+vErrors = [err161];
+}
+else {
+vErrors.push(err161);
+}
+errors++;
+}
+}
+else {
+const err162 = {instancePath:instancePath+"/editing/" + i16+"/by",schemaPath:"#/properties/editing/items/properties/by/type",keyword:"type",params:{type: "string"},message:"must be string"};
+if(vErrors === null){
+vErrors = [err162];
+}
+else {
+vErrors.push(err162);
+}
+errors++;
+}
+}
+if(data72.since !== undefined){
+let data76 = data72.since;
+if(typeof data76 === "string"){
+if(!(formats0.validate(data76))){
+const err163 = {instancePath:instancePath+"/editing/" + i16+"/since",schemaPath:"#/properties/editing/items/properties/since/format",keyword:"format",params:{format: "date-time"},message:"must match format \""+"date-time"+"\""};
+if(vErrors === null){
+vErrors = [err163];
+}
+else {
+vErrors.push(err163);
+}
+errors++;
+}
+}
+else {
+const err164 = {instancePath:instancePath+"/editing/" + i16+"/since",schemaPath:"#/properties/editing/items/properties/since/type",keyword:"type",params:{type: "string"},message:"must be string"};
+if(vErrors === null){
+vErrors = [err164];
+}
+else {
+vErrors.push(err164);
+}
+errors++;
+}
+}
+if(data72.expiresAt !== undefined){
+let data77 = data72.expiresAt;
+if(typeof data77 === "string"){
+if(!(formats0.validate(data77))){
+const err165 = {instancePath:instancePath+"/editing/" + i16+"/expiresAt",schemaPath:"#/properties/editing/items/properties/expiresAt/format",keyword:"format",params:{format: "date-time"},message:"must match format \""+"date-time"+"\""};
+if(vErrors === null){
+vErrors = [err165];
+}
+else {
+vErrors.push(err165);
+}
+errors++;
+}
+}
+else {
+const err166 = {instancePath:instancePath+"/editing/" + i16+"/expiresAt",schemaPath:"#/properties/editing/items/properties/expiresAt/type",keyword:"type",params:{type: "string"},message:"must be string"};
+if(vErrors === null){
+vErrors = [err166];
+}
+else {
+vErrors.push(err166);
+}
+errors++;
+}
+}
+}
+else {
+const err167 = {instancePath:instancePath+"/editing/" + i16,schemaPath:"#/properties/editing/items/type",keyword:"type",params:{type: "object"},message:"must be object"};
+if(vErrors === null){
+vErrors = [err167];
+}
+else {
+vErrors.push(err167);
+}
+errors++;
+}
+}
+}
+else {
+const err168 = {instancePath:instancePath+"/editing",schemaPath:"#/properties/editing/type",keyword:"type",params:{type: "array"},message:"must be array"};
+if(vErrors === null){
+vErrors = [err168];
+}
+else {
+vErrors.push(err168);
+}
+errors++;
+}
+}
+}
+else {
+const err169 = {instancePath,schemaPath:"#/type",keyword:"type",params:{type: "object"},message:"must be object"};
+if(vErrors === null){
+vErrors = [err169];
+}
+else {
+vErrors.push(err169);
 }
 errors++;
 }

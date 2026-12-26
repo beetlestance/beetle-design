@@ -7,7 +7,7 @@
 </template>
 <style data-id="ms1">
   .menu { display: none; position: absolute; right: var(--space-5); top: 72px; min-width: 180px; padding: var(--space-2); z-index: 2; }
-  .menu[data-open] { display: flex; flex-direction: column; }
+  .menu[data-open] { display: flex; flex-direction: column; animation: menu-in var(--motion-fast) var(--motion-ease); }
   .menu a { padding: var(--space-2) var(--space-3); border-radius: var(--radius-sm); }
   .menu a:hover { background: var(--color-chip); }
 </style>

@@ -13,6 +13,7 @@ import {
 import { fieldSchema, onScreen, spotOf } from './design-review.js';
 import { notesOf } from './handoff-notes.js';
 import { changedFor, partsOf, whyNotLoading, type Files, type Parts } from './handoff-parts.js';
+import { motionsOf } from './motions.js';
 import { isOwnProjectId } from './project.js';
 import { reviewStatus } from './review-status.js';
 
@@ -192,6 +193,7 @@ export function handoffOf(source: HandoffSource): HandoffParts {
       }),
       knownLimits: limitsOf(source, ids),
       notes: notesOf(source.files, included),
+      motions: motionsOf(source.files),
       ...commentsOf(source, ids),
     },
   };

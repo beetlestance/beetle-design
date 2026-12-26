@@ -148,9 +148,17 @@ function tokensDiffer(start: Files, now: Files, text: string): boolean {
 
 const stateEntry = (files: Files, screen: string) => at(parsed(files.get('states.json')), ['screens', screen]);
 
+/** What the screen and its components say in `<style>`, which may name a definition of styles/. */
+const ownStyles = (sources: readonly string[]) =>
+  sources.flatMap((text) =>
+    elementsOf(text)
+      .filter((el) => el.tag === 'style')
+      .map((el) => text.slice(el.openEnd, el.closeStart)),
+  );
+
 function stylesDiffer(start: Files, now: Files, sources: string[], elements: Element[]): boolean {
   const page = vocabularyOf(elements);
-  const inline = elements.map((el) => el.attrs.get('style') ?? '').join(';');
+  const inline = [...elements.map((el) => el.attrs.get('style') ?? ''), ...ownStyles(sources)].join(';');
   const before = reaching(rulesOf(cssOf(start)), page, inline);
   const after = reaching(rulesOf(cssOf(now)), page, inline);
   if (!same(before, after)) return true;

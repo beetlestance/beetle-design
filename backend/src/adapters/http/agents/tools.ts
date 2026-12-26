@@ -97,7 +97,7 @@ const reads: AgentTool[] = [
     name: 'read_outline',
     operation: 'readDesignOutline',
     description:
-      'A design read small: screens, elements by id (with a use’s component and data), components, classes, tokens and content keys.',
+      'A design read small: screens, elements by id (with a use’s component and data), components, classes, tokens, motions and content keys.',
     query: { version, direction },
   },
   {

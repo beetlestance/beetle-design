@@ -1,14 +1,16 @@
-/* Computed styles against the active skin's tokens: colours and sizes no token gives, and status
-   marks that do not use their tone. Tokens are compared as the browser computes them, so any
-   notation a token uses (hex, oklch, rem) counts. */
+/* Computed styles against the active skin's tokens: colours, sizes, motion speeds and easings no
+   token gives, and status marks that do not use their tone. Tokens are compared as the browser
+   computes them, so any notation a token uses (hex, oklch, rem) counts. */
 import type { LoadPayload } from '../protocol.js';
 import { styleOf } from './measures.js';
+import { addTiming, motionDrift, noTimings, type Timings } from './motion.js';
 import { shownElements, type Problem } from './problem.js';
 
 interface Tokens {
   /** Computed colour → the first token that gives it. */
   colours: Map<string, string>;
   lengths: Set<string>;
+  timings: Timings;
   /** Token name → computed colour. */
   named: Map<string, string>;
 }
@@ -28,12 +30,13 @@ export function resolved(tokens: Record<string, string>): [string, string][] {
   return Object.entries(tokens).map(([name, value]) => [name, follow(value, 8)]);
 }
 
-/** Every token of the skin as a colour or a length, through an element that takes it as a style. */
+/** Every token of the skin as a colour, a length, a time or an easing, through an element that takes it as a style. */
 export function computedTokens({ tokens, skin }: LoadPayload): Tokens {
   const out: Tokens = {
     colours: new Map([[CLEAR, 'transparent']]),
     lengths: new Set(['0px', 'normal']),
     named: new Map(),
+    timings: noTimings(),
   };
   const probe = document.createElement('span');
   document.body.append(probe);
@@ -48,7 +51,7 @@ export function computedTokens({ tokens, skin }: LoadPayload): Tokens {
     } else if (CSS.supports('padding-top', value)) {
       probe.style.paddingTop = value;
       out.lengths.add(getComputedStyle(probe).paddingTop);
-    }
+    } else addTiming(probe, value, out.timings);
   }
   probe.remove();
   return out;
@@ -125,7 +128,10 @@ function sizeDrift(el: Element, { lengths }: Tokens): [string, string][] {
 
 export function tokenDrift(colourOnly: boolean, tokens: Tokens): Problem[] {
   return shownElements().flatMap((element) =>
-    [...colourDrift(element, tokens), ...(colourOnly ? [] : sizeDrift(element, tokens))].map(([what, value]) => ({
+    [
+      ...colourDrift(element, tokens),
+      ...(colourOnly ? [] : [...sizeDrift(element, tokens), ...motionDrift(element, tokens.timings)]),
+    ].map(([what, value]) => ({
       check: 'Token drift' as const,
       rule: `no-token-${what.replace(' ', '-')}`,
       severity: 'notice' as const,

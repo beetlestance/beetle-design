@@ -492,8 +492,14 @@ the page's own SHA-256, compiled into the app (`features/design/frames.ts`), so 
 the page and a new cell asks the server nothing. A tab left open across an upgrade names a page the
 server no longer has, and draws again after a reload. In development the dev server serves
 `/frame/index.html` and `/frame/check.html` as modules instead. A thumbnail (a Matrix cell, a
-Home row) is drawn `still`: finite animations are shown ended, endless ones held where they begin,
-and there are no transitions (`still.ts`). Review, Compare and Compare with design move. The viewer posts files,
+Home row), a Compare picture, the design beside a screenshot and a preview's `bare=1` page are
+drawn `still`: finite animations are shown ended, endless ones held where they begin, and there are
+no transitions (`still.ts`). The check page holds them the same way before it reads the page, so
+Checks and Break UI judge the end state. Inspect's Behaviour rows name a part's motion. Review and the preview move, except for a reader who asks
+for reduced motion: the live page and the preview then run no animation or transition, whatever the
+design's CSS says (a first-declared layer of `!important` rules, `calm()`; what a `style` attribute
+declares is held as it starts). The check page has no such rules, so that the speeds it reads are
+the design's. The viewer posts files,
 skin, state and profile (`protocol.ts`, checked on both sides, only from the frame's own window).
 A `load` carries the screen, its content and what is opened. Styles, components, tokens and schema go
 with the first `load` of a design version under a number (`shared`), and later loads name the number
@@ -558,7 +564,7 @@ sorted break keep the name.
 | Accessibility | axe-core's WCAG 2.2 A and AA rules, contrast included |
 | Formatting | Text or a field with `NaN`, `undefined`, `null`, `[object …]`, `Infinity`, `Invalid Date` or `{{…}}`, except in `code`, `pre`, `kbd` and `samp` |
 | Status tones | An element with `data-tone="x"` that paints with none of the tokens `color.x`, `color.x-*`, itself or in its parts, or a tone without tokens |
-| Token drift | A colour, font size, radius or spacing that no token of the skin gives, judged where it is set |
+| Token drift | A colour, font size, radius, spacing, motion speed or easing that no token of the skin gives, judged where it is set; times and easings only on what moves |
 | Overflow | The page scrolls sideways (names what reaches past the edge, or whose text does), or an element scrolls both down and sideways |
 | Clipping | Text partly hidden by a box around it, with no ellipsis or line limit (text hidden whole, or reached by scrolling, is not reported); letters whose ink is cut at the top or bottom by more than a pixel (measured from the font's glyphs, so a tight line height counts only when the letters really reach); text that spills out of its box or the one around it, when that is drawn (a background, or borders on two sides) |
 | Overlap | Text or a control over another, when neither is positioned or moved, pulled that far by a negative margin (on that side, no deeper) or in the other's grid cell |
