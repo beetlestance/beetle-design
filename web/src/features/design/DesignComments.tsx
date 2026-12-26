@@ -13,6 +13,7 @@ import { unresolvedHere, type Reviewing } from './useReviewing.js';
 import type { ReadyWorkspace } from './workspace.js';
 import { Message } from '../../components/Message.js';
 import { PRESS_TO_COMMENT, standingSaid } from '../../components/words.js';
+import { StandingLine } from '../../components/StandingLine.js';
 
 interface PanelProps {
   workspace: ReadyWorkspace;
@@ -50,12 +51,7 @@ function ScreenStatus(props: PanelProps) {
   if (status === 'approved') return reviewing.approved ? null : <Approval {...props} />;
   const here = [...mine, ...earlier].map((p) => p.comment);
   const n = here.filter(status === 'fixed' ? (c) => c.status === 'fixed' : isUnfixed).length;
-  return (
-    <p className={`cm-decision is-${status}`}>
-      <span className="cm-dot" aria-hidden="true" />
-      <span>{standingSaid(status, n)}</span>
-    </p>
-  );
+  return <StandingLine status={status}>{standingSaid(status, n)}</StandingLine>;
 }
 
 /** This screen's comments in three parts, numbered as their pins are: those to deal with, those of

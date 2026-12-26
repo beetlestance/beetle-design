@@ -84,9 +84,6 @@ export const STATUS_LABEL: Record<Status, string> = {
   undecided: 'not decided',
 };
 
-/** The class of a case's status mark: a case nothing is recorded for has the empty one. */
-export const markOf = (status: Status | undefined) => (status && status !== 'undecided' ? status : 'none');
-
 /** Short marks for a case, with the status tone each is shown in; empty when nothing is recorded.
     A fixed case is said by its count of fixed comments. */
 export function reviewMarks(r: CaseReview): [tone: string, text: string][] {

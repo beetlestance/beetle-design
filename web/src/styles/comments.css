@@ -208,9 +208,6 @@
   font-size: var(--font-size-13);
   color: var(--ink);
 }
-.cm-decision.is-none {
-  color: var(--mute);
-}
 
 .pin-layer {
   position: absolute;

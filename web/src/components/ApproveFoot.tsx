@@ -55,7 +55,7 @@ export function ApproveFoot() {
   return (
     <nav className="ap-foot" aria-label="Review">
       {approved ? (
-        <p className="ap-approved">
+        <p className="ap-approved is-approved">
           <span className="cm-dot" aria-hidden="true" />
           <span>{saidOf(approved)}</span>
           <button type="button" className="btn ghost" aria-label="Undo the approval" onClick={onUndo}>

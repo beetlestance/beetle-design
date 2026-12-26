@@ -7,8 +7,9 @@ import { tip } from '../../components/HoverLabel.js';
 import { PanelTabs } from '../design/PanelTabs.js';
 import { at, CommentItem, shotLabel, type Actions } from './CommentItem.js';
 import type { Case, ReviewModel, Shot } from './model.js';
-import { decisionNote, isOpen, markOf, type ReviewCase, type ReviewComment, type Status } from './reviewState.js';
+import { decisionNote, isOpen, type ReviewCase, type ReviewComment, type Status } from './reviewState.js';
 import { Message } from '../../components/Message.js';
+import { StandingLine } from '../../components/StandingLine.js';
 import { PRESS_TO_COMMENT, standingSaid } from '../../components/words.js';
 
 /** "Changes requested · 2 open comments", "Approved · Owner · 3 May", and so on. */
@@ -42,18 +43,15 @@ function StatusLine(props: StatusProps & { model: ReviewModel; item: Case; readO
   const atFoot = status === 'approved' && !readOnly;
   if (atFoot && !note) return null;
   return (
-    <p className={`cm-decision is-${markOf(status)}`}>
-      <span className="cm-dot" aria-hidden="true" />
-      <span>
-        {!atFoot && (
-          <span>
-            {said(props)}
-            {before && `.${before}`}
-          </span>
-        )}
-        {note && <span className="cm-check"> {note}</span>}
-      </span>
-    </p>
+    <StandingLine status={status}>
+      {!atFoot && (
+        <span>
+          {said(props)}
+          {before && `.${before}`}
+        </span>
+      )}
+      {note && <span className="cm-check"> {note}</span>}
+    </StandingLine>
   );
 }
 
