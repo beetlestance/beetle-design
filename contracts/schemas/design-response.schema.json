@@ -92,7 +92,7 @@
               "pattern": "^v[1-9][0-9]{0,5}$"
             }
           ],
-          "description": "v1, v2, \u2026 for a named version; null for a checkpoint."
+          "description": "v1, v2, … for a named version; null for a checkpoint."
         },
         "message": {
           "oneOf": [
@@ -119,35 +119,7 @@
       }
     },
     "lock": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": ["screen", "agent", "by", "since", "expiresAt"],
-      "properties": {
-        "screen": {
-          "type": "string",
-          "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"
-        },
-        "agent": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 40,
-          "description": "The agent's own name, or the credential's when it gave none."
-        },
-        "by": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 200,
-          "description": "The credential that holds it: token:<id>, service:<id>, local or user:<id>."
-        },
-        "since": {
-          "type": "string",
-          "format": "date-time"
-        },
-        "expiresAt": {
-          "type": "string",
-          "format": "date-time"
-        }
-      }
+      "$ref": "design-lock-response.schema.json"
     },
     "editing": {
       "type": "array",
