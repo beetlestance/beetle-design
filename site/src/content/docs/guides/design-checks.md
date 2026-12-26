@@ -45,7 +45,7 @@ layout, component uses and data. Checks reads the files and warns of:
 | --- | --- |
 | A component nothing uses | No screen places it |
 | A copy of a component's markup | The same elements, classes and order as a component, written by hand |
-| Controls written by hand | A button, field, checkbox, tab or menu item outside every component use |
+| Controls written by hand | A button, field, checkbox, tab or menu item a screen writes itself, also into a component's slot |
 | Rows written out one by one | List or table rows of the same make, side by side |
 | The same block again | Three elements or more, in three places or more |
 

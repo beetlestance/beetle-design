@@ -40,11 +40,12 @@ export function* readDesign(design: Design, copies: readonly Copy[]): Generator<
   const skip = copied(reads, copies);
   yield;
   const controls: Found['controls'] = [];
+  const reported = new WeakSet<Element>();
   for (const read of reads) {
     if (read.component) continue;
-    const written = controlsIn(design, read, rules, skip);
+    const written = controlsIn(design, read, rules, { said: skip, reported });
     if (written.length > 0) controls.push({ file: read.file, written });
     yield;
   }
-  return { controls, ...repeatsIn(reads, rules, rowComponents(design), skip) };
+  return { controls, ...repeatsIn(reads, rules, rowComponents(design), { said: skip, reported }) };
 }

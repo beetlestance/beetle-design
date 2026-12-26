@@ -95,7 +95,8 @@ function blockSaid({ spots, fills, siblings, size }: Block): { title: string; th
   const [first] = spots as [Spot];
   if (fills !== undefined)
     return {
-      title: `${titleOf(fills)} is filled with the same ${first.label} ${spots.length} times`,
+      // A use filled again and again has no element of its own to name it by.
+      title: `${titleOf(fills)} is filled with the same ${first.label.endsWith(' use') ? 'structure' : first.label} ${spots.length} times`,
       then: 'give it named places, such as icon, title, description and action',
     };
   return {

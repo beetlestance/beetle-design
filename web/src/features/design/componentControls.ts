@@ -1,5 +1,5 @@
-/* Controls a screen or a part of the interface writes by hand, outside every component use, and the
-   component the design has for each, if it has one. */
+/* Controls a screen or a part of the interface writes by hand, in its own markup or into a
+   component's slot, and the component the design has for each, if it has one. */
 import { isMarker, spotOf, templateOf, type Read, type Spot } from './componentFiles.js';
 import { isBoxed, type Rules } from './componentLooks.js';
 import type { Design } from './model.js';
@@ -65,17 +65,23 @@ function controlOf(el: Element, rules: Rules): Control | undefined {
   return plain ? undefined : found;
 }
 
-export function controlsIn(design: Design, read: Read, rules: Rules, skip: WeakSet<Element>): HandControl[] {
+/** `said` holds what another warning says already, and `reported` gets each control named here. */
+export function controlsIn(
+  design: Design,
+  read: Read,
+  rules: Rules,
+  { said, reported }: { said: WeakSet<Element>; reported: WeakSet<Element> },
+): HandControl[] {
   const found: HandControl[] = [];
   const components = new Map<string, string | undefined>();
   const visit = (el: Element): void => {
-    // What fills a use belongs to that use.
-    if (el.localName === 'bd-use' || isMarker(el) || skip.has(el)) return;
+    if (isMarker(el) || said.has(el)) return;
     const control = controlOf(el, rules);
     if (control) {
       const is = sameAs(el, control);
       if (!components.has(is)) components.set(is, componentFor(design, control, is));
       const { one, many } = control;
+      reported.add(el);
       found.push({ one, many, component: components.get(is), spot: spotOf(el, read.file) });
     }
     for (const child of el.children) visit(child);

@@ -156,8 +156,22 @@ function lays({ el, read }: Node, rules: Rules): boolean {
   return el.children.length === 1 || el.localName === 'main' || outermost;
 }
 
-function blockOf(nodes: Node[], rules: Rules, said: WeakSet<Element>): Block | undefined {
-  const left = nodes.filter((n) => !said.has(n.el));
+/** A reported control, or the label around one and its words: a block that adds nothing to it. */
+function onlyControl(el: Element, reported: WeakSet<Element>): boolean {
+  if (reported.has(el)) return true;
+  if (el.localName !== 'label' || el.querySelector('bd-use')) return false;
+  const controls = [...el.querySelectorAll('button, a, input, select, textarea')];
+  return controls.length === 1 && reported.has(controls[0] as Element);
+}
+
+/** What other warnings say already: elements, and the controls among them. */
+export interface Said {
+  said: WeakSet<Element>;
+  reported: WeakSet<Element>;
+}
+
+function blockOf(nodes: Node[], rules: Rules, { said, reported }: Said): Block | undefined {
+  const left = nodes.filter((n) => !said.has(n.el) && !onlyControl(n.el, reported));
   const first = left[0];
   if (!first || left.length < PLACES) return undefined;
   if (!structure(first) || lays(first, rules) || oneComponent(left)) return undefined;
@@ -171,7 +185,7 @@ function blockOf(nodes: Node[], rules: Rules, said: WeakSet<Element>): Block | u
 }
 
 /** Largest first, so that what is inside one is not said again; then the most written first. */
-function blocksIn(r: Reading, said: WeakSet<Element>): Block[] {
+function blocksIn(r: Reading, already: Said): Block[] {
   const groups = new Map<number, Node[]>();
   for (const node of r.nodes.values()) {
     if (node.size < SIZE || node.el.localName === 'bd-slot') continue;
@@ -183,18 +197,18 @@ function blocksIn(r: Reading, said: WeakSet<Element>): Block[] {
   sizes.sort((a, b) => (b[0] as Node).size - (a[0] as Node).size || b.length - a.length);
   const out: Block[] = [];
   for (const nodes of sizes) {
-    const found = blockOf(nodes, r.rules, said);
-    if (!found) continue;
-    out.push(found);
-    for (const { el } of nodes) cover(el, said);
+    const found = blockOf(nodes, r.rules, already);
+    if (found) out.push(found);
+    // A control's own block is not said again by what is inside it either.
+    for (const { el } of nodes) if (found || onlyControl(el, already.reported)) cover(el, already.said);
   }
   return out.sort((a, b) => b.spots.length - a.spots.length || b.size - a.size);
 }
 
-/** `rows` names the components that are a row; `skip` holds what another warning says already. */
-export function repeatsIn(reads: Read[], rules: Rules, rows: ReadonlySet<string>, skip: WeakSet<Element>) {
+/** `rows` names the components that are a row. */
+export function repeatsIn(reads: Read[], rules: Rules, rows: ReadonlySet<string>, already: Said) {
   const r: Reading = { rules, shapes: new Map(), nodes: new Map() };
   for (const read of reads) for (const el of read.roots) walk(r, el, read);
-  const written = rowsIn(r, rows, skip);
-  return { rows: written.sort((a, b) => b.spots.length - a.spots.length), blocks: blocksIn(r, skip) };
+  const written = rowsIn(r, rows, already.said);
+  return { rows: written.sort((a, b) => b.spots.length - a.spots.length), blocks: blocksIn(r, already) };
 }

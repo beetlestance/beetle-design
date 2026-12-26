@@ -772,9 +772,9 @@ sorted break keep the name.
     a class, it has at least three elements or is a control, it has no slot, and no second component
     fits. What it says is not said again by the three below.
   - **Controls written by hand** (`componentControls.ts`), one for each file: a button, input,
-    select, textarea, checkbox, radio button, tab, menu item, or a link drawn as a box, outside
-    every `<bd-use>` (what fills a use's slot is left to that use). The line names the design's
-    component for it, if one is it.
+    select, textarea, checkbox, radio button, tab, menu item, or a link drawn as a box, in the
+    file's own markup, what it writes into a component's slot included; not what a component's
+    template holds. The line names the design's component for it, if one is it.
   - **Rows written out one by one** (`componentRepeats.ts`), one for each file: `li`, `tr` or uses
     of a component that is one, of the same shape, side by side and in the same states.
   - **The same block** in three places or more, counted over all screens: at least three elements
@@ -783,7 +783,8 @@ sorted break keep the name.
     or `style` with a colour, font, border, shadow or padding) or hold words in a box of its own, so
     layout around uses is not one; nor is a `<main>`, a screen's outermost box or a plain box around
     one element. Where each fills a slot of one component, the line says that component needs named
-    places.
+    places. A control already reported, or a `<label>` around one with its words, is not said again
+    as a block.
 
   These read the screens, the components and the **parts of the interface**: `data-piece` components
   that use a listed component or hold a control. Other pieces and artwork are pictures and are not
