@@ -97,6 +97,18 @@ function heldOf(
   return { differs, lapsed, by };
 }
 
+/** What the list says of the comparing. A state approved earlier is listed only once it is held against
+    what was approved, unless the installation knows already that the approval holds. */
+function railSince({ since, approvals }: ReturnType<typeof useChangedHere>, review: DesignReviewResponse | undefined) {
+  if (!since) return undefined;
+  const waiting = new Set(since.waiting);
+  for (const [screen, states] of Object.entries(review?.lapsedStates ?? {}))
+    for (const state of states)
+      if (approvals.get(`${screen}/${state}`) === 'comparing') waiting.add(`${screen}/${state}`);
+  const settling = since.settling || waiting.size > 0;
+  return { ...since, settling, waiting: waiting.size, unread: since.unread.size > 0 };
+}
+
 /** A state's mark and the words at its right: the first that holds, unless it is approved, then what
     is off about it. */
 function shownAs(status: Standing, facts: Reason[], off: string | undefined) {
@@ -226,10 +238,10 @@ export function GoneLine(props: { count: number; open: boolean; onOpen: () => vo
     the panel away. Unfiltered, previous and next are the view's own. */
 export function useDesignList(props: RailProps) {
   const review = useDesignReview(props.workspace.project).data;
-  const { since } = useChangedHere();
+  const changed = useChangedHere();
   const standings = standingsOf(props.workspace.design, review);
   const screens = useRows(props, standings, review);
-  const rail = useRail(props.workspace, screens, since && { ...since, unread: since.unread.size > 0 });
+  const rail = useRail(props.workspace, screens, railSince(changed, review));
   const { choice } = rail;
   const { query } = rail.find;
   const whole = choice === 'all' && !query.trim();

@@ -105,6 +105,8 @@ export interface Since {
   said?: string | undefined;
   /** Some screen is still being compared, so the count is not settled. */
   settling: boolean;
+  /** How many states are still being compared, where that is known. */
+  waiting?: number | undefined;
   /** Some state could not be compared. */
   unread?: boolean;
 }

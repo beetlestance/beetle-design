@@ -497,6 +497,13 @@
   width: 14px;
   height: 14px;
 }
+/* Under what is listed so far. */
+.st-waiting {
+  margin: 0;
+  padding: var(--space-8) var(--space-14);
+  color: var(--body);
+  font-size: var(--font-size-12);
+}
 .dz-rail .st-more:hover {
   background: var(--hover);
   color: var(--ink);
