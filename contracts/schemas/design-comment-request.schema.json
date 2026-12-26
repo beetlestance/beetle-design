@@ -71,19 +71,13 @@
     "move": {
       "type": "object",
       "additionalProperties": false,
-      "required": [
-        "from",
-        "to"
-      ],
+      "required": ["from", "to"],
       "description": "Made while playing, right after a press moved the page: where it came from, where it went and the motion of styles/motion.css it moved by, none when it has none.",
       "properties": {
         "from": {
           "type": "object",
           "additionalProperties": false,
-          "required": [
-            "screen",
-            "state"
-          ],
+          "required": ["screen", "state"],
           "properties": {
             "screen": {
               "type": "string",
@@ -98,10 +92,7 @@
         "to": {
           "type": "object",
           "additionalProperties": false,
-          "required": [
-            "screen",
-            "state"
-          ],
+          "required": ["screen", "state"],
           "properties": {
             "screen": {
               "type": "string",
