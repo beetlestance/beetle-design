@@ -769,7 +769,9 @@ and nothing is kept for the next look. When Break UI draws an unmodified baselin
 a pending full check for the same design, state, profile, skin and viewport, it can claim
 the job and report both sets of findings from one measurement pass. Simulated conditions,
 modified fixtures and comparison drawings stay separate. Up to two frames draw at once
-(one on a small machine, `workers.ts`, or where there is one combination, as in Review), each its share of the combinations.
+(one on a small machine, `workers.ts`, or where there is one combination, as in Review), each with its share of the jobs.
+Within groups of up to 16 combinations, Checks groups jobs by viewport dimensions
+(`checkBatches.ts`). The original plan still determines the order of findings.
 Checks and Break UI keep measurement frames clipped, transparent and inert inside the viewport
 to avoid offscreen timer throttling. A resize event wakes a waiting frame, with a timer as fallback.
 Before it measures, a look waits up to 3 s for the fonts the page uses. Results are
@@ -893,7 +895,9 @@ leaving the design ends it.
    these are 5/4 (7/5) and 7/5 (10/6) of the looks with conditions at the widest viewport only,
    before those that trace a break: on the sample design cut to two viewports, 188 rather than 151
    (262 rather than 188 with `rtl`).
-2. **Baseline**: the page as designed in each state at each place. Only what it does not have is
+2. **Baseline**: the page as designed in each state at each place. Each place visits up to 16 states
+   before the next resize. Plain measurements precede simulated conditions at the same size.
+   Findings are recorded in the original state order. Only what the baseline does not have is
    news (`lookKey`). A field counts as shown when its element is on this page or on a set's page that
    fills it; only fields never shown, with no finding, are said to be not tried. What a condition alone breaks is a finding of the design's own content.
 3. **Sets**: whole fixtures (`rounds.ts`), every field at once. The conditions take sets without the

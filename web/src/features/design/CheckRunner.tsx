@@ -9,6 +9,7 @@ import { background } from './background.js';
 import { Bench } from './breaking/bench.js';
 import { cleanText, type Coverage } from './useCoverage.js';
 import { checking, startCheck } from './sharedChecks.js';
+import { checkLanes } from './checkBatches.js';
 import { workers } from './workers.js';
 
 const onVisible = (changed: () => void) => {
@@ -75,10 +76,7 @@ function Lane({ design, jobs, loaded, still }: Props) {
 export function CheckRunner(props: Props) {
   const { jobs, design, loaded } = props;
   useEffect(() => checking(design, loaded), [design, loaded]);
-  const lanes = useMemo(() => {
-    const n = Math.min(workers(), jobs.length);
-    return Array.from({ length: n }, (_, i) => jobs.filter((_, j) => j % n === i));
-  }, [jobs]);
+  const lanes = useMemo(() => checkLanes(jobs, workers()), [jobs]);
   return (
     <>
       {lanes.map((lane, i) => (
