@@ -5,8 +5,8 @@ sidebar:
   order: 6
 ---
 
-A project can hold both a live design and screenshots of the product built from it. A
-**Design | Implementation** switch then appears beside the screens, in Review, Matrix and
+A project can hold both a live design and screenshots of the product built from it. The
+**Design | Implementation** switch beside the screens then moves between them, in Review, Matrix and
 Checks. Switching keeps your place: the same screen, state, skin and viewport on the other side.
 
 ## Put both in one project
@@ -85,10 +85,9 @@ The skin is the **Theme** menu of the left panel, and both sides follow it.
 To compare another state, choose it in the menu above the design. Both sides go to it, at the same
 skin and viewport. A state with no screenshot is marked **not implemented**: the design still shows,
 with **Not implemented yet** beside it where the screenshot would be, also in Swipe and Opacity. A
-skin or viewport with no screenshot says **Not captured** the same way. The bar at the top is
-Review's own: previous and next (`k` and `j`, or the left and right arrow keys; on the swipe line,
-the arrows move the line) go through every state and keep comparing, and comments, findings and
-**Approve** work as usual.
+skin or viewport with no screenshot says **Not captured** the same way. Previous and next (`k` and `j`, or the left and
+right arrow keys; on the swipe line, the arrows move the line) go through every state and keep
+comparing, and comments, findings and **Approve** work as usual.
 
 `b` changes between the modes, `s` and `v` change the skin and viewport, and Escape goes back. The version
 of the design is the one the screenshots were built from, if their upload said so, and the caption tells you when a

@@ -31,15 +31,18 @@ are a good place to try it.
   you; the number beside it is how many comments are open. **Needs you** lists only what waits
   for you, saying why. **Export comments** is at its foot. The first button of the dock hides
   and shows the panel.
-- **Top right:** the screens: Review, [Matrix](/guides/matrix/) and
-  [Checks](/guides/coverage-findings/) (`1` to `3`); the comments button (with the number still
-  open), the findings button (with the number found), previous, the place ("1 / 5"), next, then
-  **Approve** (the check), the theme of the app and help.
+- **Top right:** in a project with a design, the Design / Implementation switch; then the screens:
+  Review, [Matrix](/guides/matrix/) and [Checks](/guides/coverage-findings/) (`1` to `3`); the
+  comments button (with the number still open), the findings button (with the number found), the
+  theme of the app and help. What cannot be opened is greyed and says why.
+- **Foot of the left panel:** previous, the place ("1 / 5") and next (`k`, `j`).
+- **Foot of the right panel:** **Approve** (`a`). The keys work with the panels closed too.
 - **Right:** the panel with two tabs, **Comments** (`t`) and **Findings** (`h`). × closes it.
 - **Bottom:** the view dock: the viewport, the variant if there is one, the size (fit and width
-  icons, or 1:1) and the scale in percent, the surround, Focus (`f`), the pin (`p`), **Compare with
-  design** in a project with a design, and the comparison (with board, alone, swipe, both skins and
-  difference; swipe and difference need a board, or a failed comparison as described below).
+  icons, or 1:1) and the scale in percent, the surround, Focus (`f`), the pin (`p`) and **Compare**,
+  which opens the ways to compare: with the design where there is one, else with the board (beside,
+  alone, swipe, both skins and difference; swipe and difference need a board, or a failed
+  comparison as described below).
   The pin unpins it: it then hides, leaving a small handle, and comes back when
   you point at the bottom edge, Tab into it or press a dock key.
 
@@ -108,8 +111,8 @@ A comment an agent writes does not change the status. While your comment is open
 listed in the audit log without the words.
 
 **Approve** (`a`) asks first when the case still has open comments; they stay open. An approval
-records the revision and the case's screenshots it was made on. **Undo**, beside the approval in
-the panel, takes it back. It stays on the case in later
+records the revision and the case's screenshots it was made on. **Undo**, beside the approval at
+the foot of the panel, takes it back. Only the newest revision can be approved. It stays on the case in later
 revisions, and when a screenshot differs the comments panel says **The screenshot changed since
 you approved** and names the shots. Approve again to approve the revision you see. Fixes,
 resolutions and approvals name who made them
@@ -139,7 +142,8 @@ bottom picks the size. **Run** lets you press what opens a menu or dialog and mo
 - **Comment:** press an element on the page, or press `c` and choose one from the list. The pin
   follows the element through themes and sizes. An agent marks it fixed with a note; you then
   **Resolve** or **Reopen** it.
-- **Approve** (`a`) applies to one screen, on a named version. A draft cannot be approved. When a
+- **Approve** (`a`) applies to one screen, on a named version. A draft, an older version and a
+  state that does not load cannot be approved. When a
   screen changed after you approved it, the panel names the files.
 - **Versions:** the version in the path lists the named ones and the latest draft. Older
   versions are read only. From a named version you can

@@ -70,6 +70,7 @@ Pieces every screen uses, so a screen only arranges them.
   left panel's flat row (Theme, Content), filled from edge to edge.
 - `components/ViewDock.tsx`: the bottom bar of every review screen. A screen gives its controls by
   group and the bar keeps one order: panel, look, size, zoom, surround, view, compare, play, note.
+  Its left edge stays put, so that Compare grows to the right.
 - A dialog is at most 640 px high. Its one long list takes `.dialog-list`, or is a `DialogList`
   (`components/DialogList.tsx`) when its rows hold nothing that takes focus.
 
@@ -131,8 +132,8 @@ Organisation (`/organisations/{id}`, `features/organisation`), tabs by `?tab=`, 
 - **General:** the name; **Delete** for the installation, off while it holds a project or is the last.
 
 Roles (`app/account.ts`): Home shows Add project and uploads to an organisation's Admin. A
-Reviewer's review shows the decisions and a **Reviewer** chip; a Viewer's draws no write control
-and shows **Viewer · read only**, and `c`, `a` and `r` say read only in Review's status line. A
+Viewer's review draws no write control, and `c`, `a` and `r` say read only in Review's status
+line; no chip names a role. A
 project Admin who is not an Admin of its organisation has no screen for members; the API serves it.
 
 Text fields (the invite and import fields, the Matrix search, the comment box and the copied link) have a 3:1 boundary, `--field-line` (hover `--field-line-hover`), and a 1.5 px ink ring on focus; the comment box fills with `--float`.
@@ -151,24 +152,32 @@ revision unless named, one case at a time. Nginx serves `index.html` for any pat
 - **Stage**: the shot beside its board or other skin, at Fit, Width, 1:1 or zoomed 10–800 %
   (pinch or Ctrl/⌘ + wheel around the pointer, not stored), on the chosen surround; images
   by hash, thumbnail first. Captions name only what path and dock do not.
-- **Top**: the path (home icon, project, version, while comparing **vs v1**, screen) and one pill (side
-  panel and screens; the review loop: comments, findings, previous, place among all states, next,
-  Approve; theme and Help).
+- **Top** (the same on both sides; `sides/ViewBar.tsx`): the path (home icon, project, version,
+  while comparing **vs v1**, screen) and one pill: the Design / Implementation switch, the views,
+  comments and findings, theme and Help. What a view or a side cannot open keeps its place, off,
+  and says why.
+- **Previous, place among all states, next** (`j`/`k`, arrows) stand at the foot of the left panel
+  (`components/StateSteps.tsx`). **Approve** (`a`) stands at the foot of the right panel
+  (`components/ApproveFoot.tsx`), replaced once approved by who and when, with **Undo**; only the
+  newest revision can be approved. The keys work with both panels closed.
 - **Side panel** (`ScreenPanel.tsx`): the theme row (none where the project has one theme), **All** / **Needs you** (`l`), screens (the
   design's where there is one, else from case ids; `screens.ts`) with their states, each with a
   status mark and open count; a line for comments on screens that are gone; **Export comments**.
   It stays, theme row and all, while comparing with the design.
 - **Comments** say "from v1" when made on an earlier version, then who and when. A line is added
   only when the screenshot is gone, or a fix did not change it.
-- **Right panel** (`t`, `h`; open on a wide window, closed while comparing with a revision or the design): **Comments** (status line with **Undo**,
+- **Right panel** (`t`, `h`; open on a wide window, closed while comparing with a revision or the
+  design): **Comments** (status line,
   the list, and folded at the end those whose screenshot is gone, with a small picture) and
   **Findings** (the case's facts, failed or missing shots, every finding; "Outlined on the
   screenshot" shows one). Gone screens' comments have their own view of it.
 - **Dock** (`Dock.tsx`, one for Review and both comparisons): side panel, viewports and width,
-  variant, size and the scale in percent, surround, Focus and pin, then **Compare with design** (an
-  icon; `components/CompareControl.tsx`) that, while comparing, is filled and grows into the modes
-  (Beside, Alone, Swipe, Difference, Both skins; `comparingDock.tsx`); pressing it again stops. A comparison of revisions ends it with the
-  status chip. Each has a hover label (on rest or focus, hoverable,
+  size and the scale in percent, surround, Focus and pin, **Compare**, then the variant if there is
+  one. Compare (`components/CompareControl.tsx`) is one icon that, while comparing, is filled and
+  grows into the ways (Beside, Alone, Swipe, Difference, Both skins or Opacity;
+  `comparingDock.tsx`), against the design, Before or the board; pressing it again stops. With
+  nothing to compare it is off and says why. What a comparison of revisions found is plain text in
+  After's caption. Each has a hover label (on rest or focus, hoverable,
   Escape hides). Unpinned it hides until pointed at or focused; on touch the first tap only shows it.
 - **Findings on the shot**: `finding=` is a stable key (rule, shot, selector, else the box on a
   16 px grid; nearest box within 16 px). Boxes are buttons opening the finding's details. A shot
@@ -212,13 +221,15 @@ stacks) and upright tablet (below 1000 px: the bottom bar wraps). The limits are
   and the last 600 shown are held, `pictures.ts`), cropped or whole, marked for findings,
   unscanned and missing. An ARIA grid windowed to the screen and the focused cell (20,000
   shots stay fast). The filter panel (always open; `/` focuses search) holds search, Show (all, problems only and a chip per problem
-  kind), **Changed since**, review state, skins, viewports and sections, all in the link. The
+  kind), review state, skins, viewports, screens and **Changed since**, all in the link. The
   toolbar has Fit and steps (pinch steps too), Crop or Whole, magnifier (`z`), more viewports
   (`more=1`), surround and the bundle counts, which take a second row below 1240 px. Below
   1240 px the grid is stacked: each
   case's name, id and marks stand on their own lines above its pictures, each skin takes a line
   of its own, and Fit fills the width at 130 px high, so nothing
   scrolls sideways until a larger step is chosen.
+- Both sides' Matrix use one filter panel and one set of tools (`sides/MatrixPanel.tsx`,
+  `sides/MatrixBar.tsx`); Screens are chips on both.
 - **Checks** (`?view=checks`; `features/checks`, `review/lists`): totals that filter (`show=`),
   then one table grouped by screen, a row per state and a column per theme and size: errors,
   warnings and notices, nothing found, not scanned, missing or not captured. A cell opens its
@@ -230,8 +241,8 @@ stacks) and upright tablet (below 1000 px: the bottom bar wraps). The limits are
 ## Design and implementation
 
 `features/sides`. A project with a [design and screenshots](designs.md#design-and-implementation)
-has a **Design | Implementation** toggle before the view tabs. With one
-side, nothing here is drawn. The design is `/projects/{p}/design…`, the implementation
+has a **Design | Implementation** icon switch before the view tabs. With one
+side, the other is off and says why. The design is `/projects/{p}/design…`, the implementation
 `/projects/{p}/review…`.
 
 - Switching keeps the view and, in Review, the state, skin and viewport. `case=` also takes a
@@ -294,8 +305,8 @@ Review. The link carries `version`, `profile`, `content`, `skin`, `vp`, `at` and
 - **Review** (`/design/screens/{screen}?state=&run=1`): at the left (`s`; `components/ScreenTree`)
   the theme and content rows ([below](#content-and-conditions)), chips **All** and **Needs you** (only the
   states with changes requested or a fix to check, under each such screen), and
-  every screen with its states, status marks and open comment counts. Previous and next go through
-  every state of every screen. Every state of an approved screen is marked approved, with its open
+  every screen with its states, status marks and open comment counts. Previous, place and next, at
+  the foot of that panel, go through every state of every screen. Every state of an approved screen is marked approved, with its open
   comment count; one that does not load is not decided. The dock has the panel, sizes, zoom, surround, Focus (`f`) and Pin
   (`p`), Compare and **Run**. Running, a
   `data-opens` trigger moves between the states by their start condition; Escape or a press outside
@@ -307,16 +318,16 @@ Review. The link carries `version`, `profile`, `content`, `skin`, `vp`, `at` and
   button counts the open ones) has the tabs Comments and Findings. Comments lists the screen's,
   numbered as their pins are. The selected one (`?comment=`) shows its element and tag, offset,
   screen file and the browser it was seen in.
-  A press on the live page pins the element under it (**New**, `c`, offers the elements on
-  screen as a list, the keyboard way); pins follow the element through skins, viewports and content
+  A press on the live page pins the element under it (`c` offers the elements on
+  screen as a list, the keyboard way; an empty list says both); pins follow the element through skins, viewports and content
   and are hidden in Run. A pin sits on the top right corner of its element, half outside it and
   kept on the picture; more pins there stand to its left. A list's row or a component placed twice pins to the nearest element whose
   id names it alone, such as the list. A fixed comment shows the agent's note and version, with
   Resolve and Reopen. The review is read again every 5 s while the tab is visible.
-- **Status and Approve**: the panel says the screen's [status](review.md#status). **Approve** (`a`)
-  approves the version on screen, asking first ("Approve with 2 open comments?") when comments are
-  open; **Undo** in the panel, or pressing it again, removes it. No message pops up: the button says it,
-  and a screen reader hears it. On a draft it is disabled and says why.
+- **Status and Approve**: the panel says the screen's [status](review.md#status). **Approve** (`a`), at the panel's foot, approves the version on screen, asking first ("Approve with 2 open comments?") when comments are
+  open; **Undo** beside who and when, or `a` again, removes it. No message pops up: the button says it,
+  and a screen reader hears it. On a draft, an older version or a state that does not load it is
+  disabled and says why.
   A Viewer has no write controls. When the screen was approved at an earlier version and has changed
   since, the panel names the files.
 - **Own comments**: Edit, Delete and Resolve on the reader's open ones; an Admin has Resolve on everyone's.
@@ -504,8 +515,7 @@ design's profiles, then under **Break UI** **Worst case**, **Empty**, **One** an
 ([sets](designs.md#content-kinds-and-sets)) without running anything, and after a line **Text at
 200 %**, **Right to left** (when `design.json` says `rtl`) and **320 px**, which can be on together
 (`?at=text200,rtl,320`; `link.ts`). 320 px draws the screen as tall as the narrowest viewport is for
-its width. `profile` stays the design's own. The caption names the set and the conditions. The same
-three switches are in the dock beside the sizes (`ConditionMenu.tsx`); picking a size clears them.
+its width. `profile` stays the design's own. The caption names the set and the conditions. Picking a size in the dock clears the three conditions.
 
 `content` and `at` are kept from screen to screen and view to view. Matrix and Compare do not use
 them. An old `?try=` link opens the screen as designed.
