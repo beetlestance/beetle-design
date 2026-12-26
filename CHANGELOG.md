@@ -11,6 +11,7 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
 - A `data-piece` component that uses a component or holds a control is checked too; only pictures are passed over.
 - A state added after its screen was approved is no longer listed to be approved again. It is undecided, unless it is
   found drawn the same as an approved state that moved there.
+- **See the design**, where the implementation has no screenshot, is readable in the light theme; it was white on white.
 
 ## 0.60.0
 

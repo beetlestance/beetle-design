@@ -87,6 +87,7 @@ button.dz-back {
   display: inline-flex;
   align-items: center;
   background: var(--float);
+  color: var(--ink);
   text-decoration: none;
 }
 .sd-frame .btn:hover {
