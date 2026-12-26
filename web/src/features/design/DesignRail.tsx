@@ -81,16 +81,17 @@ function useRows(props: RailProps, standings: ReturnType<typeof standingsOf>, un
   const state = (at: ScreenDef, s: StateDef): TreeState => {
     const failed = fails(at, s);
     const { status, open } = standings.state(at.id, s.id, failed);
+    const changed = since?.screens.get(at.id)?.has(s.id);
     return {
       key: s.id,
       title: stateName(s.id),
-      current: s.id === current,
+      current: at.id === screen && s.id === current,
       mark: status,
       count: open,
       note: failed ? 'fails' : since?.unread.has(`${at.id}/${s.id}`) ? 'not compared' : undefined,
       unread: since?.unread.has(`${at.id}/${s.id}`),
-      changed: since?.screens.get(at.id)?.has(s.id),
-      again: lapsed.has(at.id) && since?.screens.get(at.id)?.has(s.id),
+      changed,
+      again: lapsed.has(at.id) && changed,
       onPick: () => {
         if (at.id !== screen || !onPick) return go(at.id, { state: s.id });
         onPick(s);
