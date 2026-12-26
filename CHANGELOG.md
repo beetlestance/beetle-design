@@ -24,6 +24,7 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
   upload exists. It asks that often only on Home or for this tab's own upload, and once a minute when
   nothing has moved for three minutes.
 - Saving no longer costs a second request: the page asks for its session check token once.
+- Opening a project again no longer downloads its screenshots' revision when it has not changed.
 
 ## 0.62.0
 

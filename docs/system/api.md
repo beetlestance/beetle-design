@@ -33,7 +33,7 @@ where "Token" is written and on every other read of a project, and on `GET /acti
 | `DELETE /api/v1/projects/{p}` | Project Admin | Removes the project ([uploads](uploads.md#removal)); 409 `project_busy` while an upload for it is open |
 | `GET /api/v1/projects/{p}/revisions/{r}/thumbnail` | Session | Redirects to the first pictured case’s widest thumbnail for `?skin=light` or `dark`, falling back to the widest available. Returns 404 without a thumbnail. |
 | `GET /api/v1/projects/{p}/revisions/{r}/preview` | Session | The first case with a thumbnail, its title and the widest thumbnail per skin in descending viewport width order. A revision without pictures has an empty list. |
-| `GET /api/v1/projects/{p}/revisions/{r}` | Session | `r` an id or `latest`: manifest, path → SHA-256, image sizes and thumbnails |
+| `GET /api/v1/projects/{p}/revisions/{r}` | Session | `r` an id or `latest`: manifest, path → SHA-256, image sizes and thumbnails. `private, no-cache` with an `ETag` of the answer; 304 to `If-None-Match` while it is unchanged |
 | `GET /api/v1/projects/{p}/revisions`, `/compare`, `/compare/regions` | Session | [Comparison](comparison.md) |
 | `GET`, `PUT /api/v1/projects/{p}/revisions/{r}/review.json` | Token or session (`PUT` Reviewer) | [Review](review.md) |
 | `GET`, `POST /api/v1/projects/{p}/comment-export` | Session | [Comment export](comment-export.md) |
@@ -153,8 +153,9 @@ provider's choice; `TOKEN_ENDPOINT` is its discovery document's `token_endpoint`
 
 ## Rules for every request
 
-- Every response is `no-store`, but a picture by its hash (kept for good) and a design's review
-  (`private, no-cache`: [asked again](designs.md#asking-again)).
+- Every response is `no-store`, but a picture by its hash (kept for good), and a design's review
+  ([asked again](designs.md#asking-again)) and a revision, which are `private, no-cache` and answer
+  304 to `If-None-Match`.
 - `GET …/events` alone stays open; its request limits are in [live updates](services.md#live-updates). Unknown routes answer 404 `{ error: "not_found", message }`.
 - `Host` must be the configured origin's host (`BEETLE_DESIGN_ORIGIN`, default
   `http://127.0.0.1:4570`), the host of `BEETLE_DESIGN_MCP_ORIGIN` when set, or the internal listen
