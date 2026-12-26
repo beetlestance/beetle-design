@@ -7,6 +7,7 @@ import { getJson } from '../../app/api.js';
 import { Icon } from '../../components/Icon.js';
 import { useProjects } from '../home/useProjects.js';
 import { problemOf, when } from './member-data.js';
+import { Message } from '../../components/Message.js';
 
 type Event = AuditResponse['events'][number];
 
@@ -175,49 +176,88 @@ function Row({ event }: { event: Event }) {
   );
 }
 
-export function Audit() {
-  const [filters, setFilters] = useState(everything);
+/** How long events are kept, and what is never in them. */
+const keptFor = (days: number | undefined) =>
+  `${days ? `Kept ${days} days. ` : ''}Secrets and refused emails are never shown. Owner and Admins only.`;
+
+function NoEvents({ kept, onClear }: { kept: string; onClear: (() => void) | undefined }) {
+  return (
+    <Message
+      art="nomatch"
+      title="Nothing for these filters"
+      actions={
+        onClear && (
+          <button type="button" className="btn ghost" onClick={onClear}>
+            Clear filters
+          </button>
+        )
+      }
+    >
+      <p>No event in this time matches.</p>
+      <p>{kept}</p>
+    </Message>
+  );
+}
+
+function Events({ events }: { events: readonly Event[] }) {
+  return (
+    <ul className="hp-list" aria-label="Audit">
+      <li className="ac-row ac-audit ac-th" aria-hidden="true">
+        <span>When</span>
+        <span>Who</span>
+        <span>Kind</span>
+        <span>What</span>
+        <span>Details</span>
+      </li>
+      {events.map((event) => (
+        <Row key={event.id} event={event} />
+      ))}
+    </ul>
+  );
+}
+
+/** The events read so far, and whether there is none. */
+function useEvents(filters: Filters) {
   const query = useAudit(filters);
   const events = query.data?.pages.flatMap((page) => page.events) ?? [];
-  const page = query.data?.pages[0];
+  const empty = query.data !== undefined && events.length === 0;
+  return { query, events, page: query.data?.pages[0], empty };
+}
+
+const Kept = ({ days }: { days: number | undefined }) => <p className="dim ac-help">{keptFor(days)}</p>;
+
+export function Audit() {
+  const [filters, setFilters] = useState(everything);
+  const { query, events, page, empty } = useEvents(filters);
+  const clear = () => {
+    // The button goes with the filters: focus moves to the first of them.
+    document.querySelector<HTMLElement>('.ac-sub .seg button')?.focus();
+    setFilters(everything);
+  };
   return (
     <>
       <FilterBar
         filters={filters}
         page={page}
         onChange={(change) => setFilters({ ...filters, ...change })}
-        onClear={() => {
-          // The button goes with the filters: focus moves to the first of them.
-          document.querySelector<HTMLElement>('.ac-sub .seg button')?.focus();
-          setFilters(everything);
-        }}
+        onClear={clear}
       />
       {query.isError && (
         <p className="up-problem" role="alert">
           {problemOf(query.error)}
         </p>
       )}
-      <ul className="hp-list" aria-label="Audit">
-        <li className="ac-row ac-audit ac-th" aria-hidden="true">
-          <span>When</span>
-          <span>Who</span>
-          <span>Kind</span>
-          <span>What</span>
-          <span>Details</span>
-        </li>
-        {events.map((event) => (
-          <Row key={event.id} event={event} />
-        ))}
-        {query.data && events.length === 0 && <li className="ac-row dim">Nothing in this time for these filters.</li>}
-      </ul>
+      {empty ? (
+        <NoEvents kept={keptFor(page?.days)} onClear={isFiltered(filters) ? clear : undefined} />
+      ) : (
+        <Events events={events} />
+      )}
       {query.hasNextPage && (
         <button type="button" className="btn ghost" onClick={() => void query.fetchNextPage()}>
           Load more
         </button>
       )}
-      <p className="dim ac-help">
-        {page && `Kept ${page.days} days. `}Secrets and refused emails are never shown. Owner and Admins only.
-      </p>
+      {!empty && <Kept days={page?.days} />}
     </>
   );
 }
