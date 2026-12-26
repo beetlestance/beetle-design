@@ -2,6 +2,7 @@
    element saying which component file it came from and which content object it reads. Plain DOM,
    shared by the runtime (render.ts) and the viewer, which reads a design the same way
    (features/design/drawn.ts). */
+import { attributesOf } from './attrs.js';
 import { ATTR_PREFIX } from '@beetle-design/contracts/attributes';
 import { isDataPath } from '@beetle-design/contracts/data-path';
 import { DesignError } from './error.js';
@@ -29,7 +30,7 @@ export const chainOf = (el: Element): string[] => el.getAttribute(DATA)?.split('
 export interface Source {
   components: Record<string, string>;
   screenPath: string;
-  parse: (html: string) => Document;
+  parse: (html: string) => ParentNode;
   /** Reading rather than drawing: what cannot be placed is left out. */
   lenient?: boolean;
 }
@@ -115,7 +116,7 @@ function component(source: Source, use: Element, ids: Set<string>): Element {
   for (const el of own) fillFromUse(el, use);
   stamp(node, use, `components/${name}.html`);
   fill(node, use);
-  for (const a of use.attributes) if (isProperty(a.name)) node.setAttribute(`data-prop-${a.name}`, a.value);
+  for (const a of attributesOf(use)) if (isProperty(a.name)) node.setAttribute(`data-prop-${a.name}`, a.value);
   return node;
 }
 

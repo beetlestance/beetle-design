@@ -34,7 +34,7 @@ export type Kept = ReturnType<typeof createKept>;
 
 /** Calls `release` when the tab has been hidden for `HIDDEN_MS`. A background tab's timer may run
     late or not at all, so coming back that long after counts too; coming back sooner cancels it. */
-function releaseWhenHidden(release: () => void) {
+export function releaseWhenHidden(release: () => void) {
   let timer: ReturnType<typeof setTimeout> | undefined;
   let since: number | undefined;
   const changed = () => {

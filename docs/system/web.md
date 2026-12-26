@@ -76,7 +76,10 @@ Pieces every screen uses, so a screen only arranges them.
   on it and closes as the mouse leaves both (`hoverOpen.ts`), and a press or a key works as elsewhere.
 - `components/ViewDock.tsx`: the bottom bar of every review screen. A screen gives its controls by
   group and the bar keeps one order: panel, look, size, zoom, surround, view, compare, play, note.
-  Its left edge stays put, so that Compare grows to the right.
+  Its left edge stays put, so that Compare grows to the right (below 1240 px it starts further
+  left). The live design stages (Review, Compare, Compare on variants) use it through
+  `features/design/StageBar.tsx`, whose types require panel, size, zoom, surround, Focus and pin,
+  Compare and the modes; one that does not apply is passed off, with its reason.
 - A dialog is at most 640 px high. Its one long list takes `.dialog-list`, or is a `DialogList`
   (`components/DialogList.tsx`) when its rows hold nothing that takes focus.
 
@@ -314,7 +317,7 @@ side, the other is off and says why. The design is `/projects/{p}/design…`, th
 
 A design project's card on [Home](#home-featureshome) draws its first screen live. Its files are
 read once the card is on or within 240 px of the screen, and the screen drawn while it is, or while
-it is among the last cards that were (a ninth of the Matrix's cell limit). It opens `/projects/{p}/design`. People do not edit
+it is among the last cards that were (5, or 4 on a touch-only device). It opens `/projects/{p}/design`. People do not edit
 a design (agents do, through the [API](designs.md#editing-api-agents)); they comment and decide in
 Review. The link carries `version`, `profile`, `content`, `skin`, `vp`, `at` and each view's choices.
 
@@ -326,12 +329,22 @@ them, and let go five minutes after nothing does (`data.ts`).
   viewports' shapes, and below 1240 px each skin takes a line; **Crop** or **Whole** says how a page
   stands in its cell, and the magnifier (`z`, ⌥) shows one cell's page at its own size. Zoomed, each
   cell has its viewport's shape and the grid scrolls. A zoom is around the cell under the pointer.
-  A cell is drawn when it is on screen or within 240 px above or below, and stays
-  drawn after it leaves: up to 40 cells away from the screen, or 30 on a
-  touch-only device (`pointer: coarse`), chosen when the Matrix opens; those gone longest are let go
-  first (`kept.ts`; each is a page in memory). A tab hidden for 5 minutes lets go of all of them (on
-  return, if its timer did not run); cells on or near the screen stay. Another profile or version draws a cell again only when it
-  is next on screen. A profile the screen does not claim is "Not claimed". Screen, skin and
+  The pages are a fixed pool of frames (`pool.ts`, `FramePool.tsx`; an `<iframe>` costs far more to
+  make and let go of than to draw in): as many as the grid can show at once and one row more, grown
+  when the window or zoom needs more and cut when it needs far fewer. They stay in one layer inside
+  the scrolling grid, moved by transforms and never to another parent, over their cells and under
+  the links. A cell on screen or within 160 px above or below takes a frame: one still holding its
+  drawing, then one of its viewport's size that had the same screen and theme, then one of its size,
+  then any. A frame is hidden before it is given another cell and shown once it has answered for
+  it; until then the cell says "Drawn when scrolled to". A cell that left keeps its picture until
+  its frame is needed, so scrolling back draws nothing. At most two frames draw at a time, the
+  middle of the grid first; none is asked to while the grid scrolls faster than 2,500 px/s. A tab
+  hidden for 5 minutes lets go of every frame away from the screen (on return, if its timer did not
+  run). Another profile or version draws a cell again only when it
+  is near the screen. Markup is parsed, in the frame and in the app, into detached elements of one
+  inert document (`frame/parsed.ts`): a document for every parse is let go of only slowly. A frame that draws thumbnails keeps the parsed components and sheets of about
+  one screen (48, or as many as the screen uses). A profile the screen does not claim is "Not
+  claimed". Screen, skin and
   viewport chips filter; a cell or screen name opens Review. The filters are a panel at the left
   (search, all or problems only, review status, content, skins, viewports, screens). Fit, − and +, the surrounds and the counts are above the grid, and there
   is no dock. Each state's row says what the checks found in it (the Matrix checks
@@ -401,7 +414,9 @@ them, and let go five minutes after nothing does (`data.ts`).
   rail is a sheet, opened by the dock's panel button. A list's rows are one
   line. Left out is what only follows: an element moved by its parent or a neighbour, a text style
   taken from its parent. Choosing a line (`sel`: a number in the files, `file#id` in the second list; `j`/`k`) outlines the element in both; one from the
-  files also shows its screen and state. Escape, or the dock's Compare again, returns.
+  files also shows its screen and state. Escape, or the dock's Compare again, returns. The dock has
+  the [ways of comparing](#ways-of-comparing-live-pages): Alone is After only, and Before is still
+  drawn out of sight so that what looks different is measured.
 - **Variants**: the dock's Compare again, [above](#compare-on-variants).
 - **Findings** (the right panel's second tab; `?panel=checks`, `h`; its button counts what was found): what this browser found on
   the combination on view ([below](#checks)), by check, each finding outlined on the live page in
@@ -449,18 +464,43 @@ are off; a variant alone has no Inspect.
 
 ### Zoom
 
-A pinch or Ctrl/⌘ + wheel zooms only the boards, never the browser page, on every screen that has
-them: over bars, panels and dialogs it does nothing. On Review, Compare, Compare with design, a
-the design's Matrix the rules are Review's over screenshots: 10 to
-800 % of the page's own size, around the pointer, not stored, with `+`/`=`/`-`, `0` (Fit) and
-Shift+`0` (1:1). Fit, Width and 1:1 scale the pages alone: the surround and the bars stay as they are.
-A zoomed stage scrolls; over a live page a two-finger scroll moves the page first and
-then the stage. The docks have Fit, Width, 1:1 and the percentage; the Matrix has Fit, − and +, its
-cells 150 px high at Fit. The screenshots' Matrix still steps through its thumbnail sizes.
+A pinch or Ctrl/⌘ + wheel zooms only the boards, never the browser page. Keeping the page from
+zooming is one component's job, `features/review/PinchGuard.tsx`, which `app/App.tsx` puts around
+every workbench view: Review and Matrix on both sides, Checks, both Compares and their waiting and
+message states. A screen only says, with `usePinch`, what a pinch over its boards zooms; elsewhere
+(bars, panels, dialogs, a view with no boards) it does nothing. Ordinary pages keep the browser's
+zoom: Home, Installation and the other pages outside the guard, sign-in wherever it appears
+(`useBrowserZoom`) and the window too small for the app.
+
+On Review, Compare, Compare with design, Compare on variants and the design's Matrix the rules are
+Review's over screenshots: 10 to 800 % of the page's own size, around the pointer, not stored, with
+`+`/`=`/`-`, `0` (Fit) and Shift+`0` (1:1). Fit, Width and 1:1 scale the pages alone: the surround
+and the bars stay as they are. A zoomed stage scrolls; over a live page a two-finger scroll moves the
+page first and then the stage. The docks have Fit, Width, 1:1 and the percentage, which is the scale
+drawn; the Matrix has Fit, − and +, its cells 150 px high at Fit. The screenshots' Matrix steps
+through its thumbnail sizes.
+
+On variants every page shares one scale. Fit is the board's own layout; zoomed, each column is as
+wide as its page is drawn (no narrower than 240 px, so that its heading reads) and the stage scrolls
+both ways.
 
 A live page that takes the pointer cancels a pinch itself and tells the viewer the delta and the
 point (`wheel`, or Safari's `gesture`, [the frame](#the-frame-webframe)); the viewer hears it only from
 its own frame, bounded, and treats it as its own (`usePinch.ts`).
+
+### Ways of comparing live pages
+
+Compare with an earlier version and Compare on variants have screenshot Review's tray beside the
+Compare button, with its icons, names, order and `b`: **Beside**, **Alone**, **Swipe** and
+**Difference** (there is no Both skins). The link keeps the choice (`way=swipe`, `diff` or, between
+versions, `alone`; on variants Alone is `one=1`).
+
+Swipe and Difference lay one live page over another in one page area at one scale
+(`features/design/LiveOverlay.tsx`): After over Before between versions, and on variants the one in
+focus over today's design (with today's design in focus, the first shown; with none, off with the
+reason). Swipe has Review's handle and its keys (`review/compare/SwipeHandle.tsx`); the earlier side
+is on its left. Difference blends the two pages, so that what is the same is black and the rest is
+brightened. Neither page takes the pointer or scrolls, and Comment, Inspect and Play are off.
 
 ### Compare on variants
 
@@ -469,21 +509,36 @@ the API, the CLI, MCP and links say direction. Compare in a design's Review offe
 screen against (`features/design/CompareButton.tsx`): the earlier named version, the implementation
 (its Review with Compare with design) and, once the design has had a variant, **Variants**.
 
+The dock is Review's, with its surround, Focus and pin, the [ways of
+comparing](#ways-of-comparing-live-pages) and [zoom](#zoom); below 1240 px the picks are said
+shortly, so that it stays one line.
+
 With variants (`/design/screens/{screen}?compare=variants`, then `direction=` for the one in focus,
 `today` for the design itself, `one=1` for it alone, `state`, `skin`, `vp`, `profile`, `panel`,
-`comment`) today's design and the open variants that change the screen stand side by side, two across (four at
-a phone size), each live at the same screen, state, skin and size; with none it says so. Below 1240 px
-they scroll above the right panel, two across, one where a page of two would be under about 300 px. A link with
-`direction=` alone opens the same. They are held against the newest version.
+`comment`) today's design and the open variants that look different in the state on view stand side
+by side, two across (four at a phone size), each live at the same screen, state, skin and size
+([which those are](#what-differs)). Below 1240 px they scroll above the right panel, two across, one
+where a page of two would be under about 300 px. A link with `direction=` alone opens the same. They
+are held against the newest version.
 
-- The left panel is Review's: Theme, Content, the screens and states, previous and next. A screen
-  says how many open variants change it ("3 variants"), in Review too.
+- The left panel is Review's: Theme, Content, the chips **Changed** and **All**, the screens and
+  states, previous and next. The states are those of today's design and of every open variant.
+  **Changed** (on at first) lists the states at least one variant looks different at, each saying
+  which ("2 variants" when more than one), and previous and next go through them. A screen says how
+  many open variants change it ("3 variants"), in Review too, not counting one found to look the
+  same there.
+- Compare on variants, from the Compare menu, keeps the state on view unless it knows that no variant
+  changes it and another of the screen's that one does; it then opens there. A link that names a state
+  opens that state.
 - Each has its name, sentence, comment count for the screen (which puts it in focus) and, for a
   project Admin, **Pick** where it changes the screen. A press on the page in focus comments on it; a press on any
   other page, or on a name, shows that one alone, with **All variants** to go back.
 - The right panel is Review's Comments and Findings for the one in focus, on this screen. Its foot
   Approve is off there: a screen is approved in Review.
-- Alone, a variant also has **Close** (Admins) and Play (`r`).
+- Alone, a variant also has **Close** (Admins).
+- Play (`r`, or the bar's button, whose title names what it plays) plays the one in focus, today's
+  design included. From all of them it opens that one alone (`one=1&run=1&back=all`), and leaving
+  Play goes back to all. In Swipe and Difference it is off.
 - **Picks** (`usePicks.ts`): one variant per screen; a screen without one keeps today's design. They
   are kept in this browser per design until used or removed, and one whose variant is closed, or no
   longer changes the screen, is left out. A picked screen has a tick in the left panel, and the
@@ -494,6 +549,16 @@ they scroll above the right panel, two across, one where a page of two would be 
   was looking at and opens the design's new version. A refusal keeps the dialog open: picks that
   change one file differently; files changed on both sides, with a sentence for an agent to copy; a
   result that would not be valid; or a head that moved.
+- <a id="what-differs"></a>**What differs** (`useVariantsChanged.ts`): found as [Changed](#changed-since-the-version-before)
+  is. The installation lists the screens a variant makes of something else
+  ([differs](designs.md#directions)); this browser draws their states, the one on view first, once the
+  reader is still, and keeps what it finds. Today's side of a state is drawn once for all the
+  variants. A state only one side has differs without drawing. A variant still being compared is
+  drawn; one found the same is not, and stands by name under the pages ("Same here:", a press shows it
+  alone). It stays on the board once the reader has pressed or commented on it there, or a comment's
+  link names it. Where no variant changes the state, today's design stands with "No variant changes
+  this state" and the way to the first that one does. A screen that only today's design changed since
+  a variant began is not listed, so that variant is taken as the same there.
 - **Closed N** lists used and closed ones, with Show and, for Admins, Remove. One shown this way is
   read only.
 - The old `/design/directions?screen=&talk=` opens the same screen with `talk=`'s variant in focus,
@@ -542,6 +607,15 @@ else differs: the screen, state, skin or version, a list or its rows, `data-when
 only to a design that shows by state), `data-bind-*`, a text
 inside a `select`, any other kind of field, a key that is gone. It also does so when the page is no
 longer as it was drawn (clicked, typed in, focused or scrolled) or anything on it animates.
+
+A frame that draws a thumbnail takes the page it replaces apart, element by element, so that whatever
+in the browser still holds one of them does not keep the whole page.
+
+A thumbnail (`still`, with no Run mode, pin, Inspect or conditions) is the exception for state,
+what is opened and theme: with the same content, what the drawing did for its state (`data-when`,
+`data-mark-*`, what it opened) is undone and done for the other, and the skin is set, without drawing
+anew. It draws the whole page where a `data-bind-*` writes what a mark does, where the page lacks
+what the state opens, or after the page was used or scrolled.
 
 The runtime writes token custom properties, expands `<bd-use>` and fills `<bd-slot>` (`expand.ts`,
 marking each element with its component file and the `data` it reads under; a component's source is

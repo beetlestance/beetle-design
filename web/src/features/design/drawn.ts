@@ -21,7 +21,7 @@ export function drawnScreen(design: Design, screen: string): Element {
   screens.set(design, cache);
   let root = cache.get(screen);
   if (!root) {
-    root = parseMarkup(`<body>${design.html[screen] ?? ''}</body>`).body;
+    root = parseMarkup(design.html[screen] ?? '');
     const source = { components: design.components, screenPath: `screens/${screen}.html` };
     expand({ ...source, parse: parseComponent, lenient: true }, root);
     cache.set(screen, root);

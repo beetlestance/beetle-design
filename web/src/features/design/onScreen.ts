@@ -11,7 +11,7 @@ interface Watch {
   told: Map<Element, (seen: boolean) => void>;
 }
 
-/** One observer for all that one root shows: a Matrix has a thousand cells. */
+/** One observer for all that one root shows. */
 const watches = new WeakMap<Element | Document, Watch>();
 
 function watchOf(root: Element | Document): Watch {

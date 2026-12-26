@@ -1,13 +1,12 @@
-/* One Matrix cell: a state in one skin and viewport. It is drawn when it comes near the screen and
-   kept for a while after (`kept.ts`), so a large design costs little more than what can be seen. */
-import { memo, useCallback, useEffect, useMemo } from 'react';
+/* One Matrix cell: a state in one skin and viewport. Its page is one of the grid's pooled frames
+   (`pool.ts`), laid over it while it is near the screen and for as long after as no other cell
+   needs the frame. */
+import { memo, useMemo } from 'react';
 import { Link } from 'react-router-dom';
-import type { Kept } from './kept.js';
-import { useLive, useOnScreen } from './onScreen.js';
-import { LiveFrame } from './LiveFrame.js';
 import type { Frame } from '../review/useViewPrefs.js';
-import { placeIn, useCellBox } from './matrixSize.js';
+import { usePooled } from './FramePool.js';
 import { drawingOf, type Design, type ScreenDef, type StateDef } from './model.js';
+import type { FramePoolStore } from './pool.js';
 
 export const CELL_HEIGHT = 150;
 
@@ -24,88 +23,52 @@ export interface CellProps {
   profile: string;
   skin: string;
   viewport: Viewport;
-  /** The height the page is drawn at, and the tallest viewport's height, which a zoom is a share of. */
-  height: number;
+  /** The tallest viewport's height, which a zoom is a share of. */
   reference: number;
   /** Where Review opens this cell. */
   to: string;
   label: string;
-  root: Element | null;
-  kept: Kept;
-  onLive: (by: number) => void;
+  pool: FramePoolStore;
   /** At Fit, how a page stands in its cell; undefined once zoomed. */
   frame?: Frame | undefined;
   /** The cell's id, for the magnifier. */
   cell: string;
 }
 
-/** Whether the cell is near the screen and its page drawn, counted while it is. */
-function useDrawn(props: CellProps, claimed: boolean) {
-  const { design, profile, root, kept, onLive } = props;
-  const { ref, seen } = useOnScreen(root);
-  // A cell the profile does not claim has no frame, and takes none of the places kept.
-  const live = useLive(seen && claimed, kept, `${design.versionId} ${profile}`) && claimed;
-  useEffect(() => {
-    if (!live) return undefined;
-    onLive(1);
-    return () => onLive(-1);
-  }, [live, onLive]);
-  return { ref, live };
-}
-
-function Page(props: CellProps & { box: { width: number; height: number } }) {
-  const { design, screen, state, profile, skin, viewport, label, height, frame, box } = props;
+/** What the cell has drawn, or why it cannot be; nothing for a state the profile does not claim. */
+function useDrawing(props: CellProps, claimed: boolean) {
+  const { design, screen, state, profile, skin, viewport, label } = props;
   const drawing = useMemo(
-    () => drawingOf(design, { screen, state, profile, skin }),
-    [design, screen, state, profile, skin],
+    () => (claimed ? drawingOf(design, { screen, state, profile, skin }) : undefined),
+    [claimed, design, screen, state, profile, skin],
   );
-  if (!drawing.ok) return <span className="dz-ph">{drawing.reason}</span>;
-  const place = frame ? placeIn(box, viewport, frame) : { scale: height / viewport.height, left: 0 };
-  if (!place.scale) return null;
-  return (
-    <div className="dz-cell-page" style={{ left: place.left }}>
-      <LiveFrame
-        payload={drawing.payload}
-        width={viewport.width}
-        height={viewport.height}
-        scale={place.scale}
-        title={label}
-        inert
-        still
-      />
-    </div>
+  const spec = useMemo(
+    () => (drawing?.ok ? { payload: drawing.payload, viewport, label, screen: screen.id, skin } : undefined),
+    [drawing, viewport, label, screen.id, skin],
   );
+  return { spec, failed: drawing && !drawing.ok ? drawing.reason : undefined };
 }
 
 function Cell(props: CellProps) {
-  const { screen, profile, viewport, to, label, reference, frame, cell } = props;
+  const { screen, profile, viewport, to, label, reference, frame, cell, pool } = props;
   const claimed = screen.profiles.includes(profile);
-  const { ref, live } = useDrawn(props, claimed);
-  const size = useCellBox(frame !== undefined);
-  const both = useCallback(
-    (element: HTMLElement | null) => {
-      ref(element);
-      size.ref(element);
-    },
-    [ref, size.ref],
-  );
+  const { spec, failed } = useDrawing(props, claimed);
+  const ref = usePooled(pool, spec);
   // What `height / reference` of the page's own width would be, so a pinch starts at that factor.
   const pageWidth = (viewport.width * reference) / viewport.height;
   return (
     <div
-      ref={both}
-      className={live ? 'dz-cell' : 'dz-cell is-idle'}
+      ref={ref}
+      className={failed ? 'dz-cell' : 'dz-cell is-idle'}
       data-w={pageWidth}
       data-cell={cell}
       style={frame ? undefined : cellSize(viewport)}
     >
       {!claimed && <span className="dz-ph">Not claimed</span>}
-      {claimed && !live && <span className="dz-ph">Drawn when scrolled to</span>}
-      {live && <Page {...props} box={size.box} />}
+      {claimed && <span className="dz-ph">{failed ?? 'Drawn when scrolled to'}</span>}
       {claimed && <Link className="dz-open" to={to} aria-label={`Open ${label}`} />}
     </div>
   );
 }
 
-/** Another cell coming to life draws the page again, not this cell. */
 export const MatrixCell = memo(Cell);

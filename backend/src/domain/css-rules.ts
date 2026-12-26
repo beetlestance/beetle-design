@@ -142,55 +142,67 @@ const needing = /^(is|where|matches|-webkit-any|-moz-any|has)$/i;
 
 const name = /^(?:[A-Za-z_]|\P{ASCII}|-)(?:[A-Za-z0-9_-]|\P{ASCII})*/u;
 
-/** One simple selector read at `at`: where it ends, and whether the page can satisfy it. */
-type Step = { end: number; can: boolean } | undefined;
+/** Whether a page satisfies what a selector asks for. */
+export type Matcher = (page: Vocabulary) => boolean;
 
-function named(text: string, at: number, has: (found: string) => boolean): Step {
+/** One simple selector read at `at`: where it ends, and what it asks of the page. */
+type Step = { end: number; needs?: Matcher } | undefined;
+
+function named(text: string, at: number, has: (page: Vocabulary, found: string) => boolean): Step {
   const found = name.exec(text.slice(at))?.[0];
-  return found === undefined ? undefined : { end: at + found.length, can: has(found) };
+  return found === undefined ? undefined : { end: at + found.length, needs: (page) => has(page, found) };
 }
 
-function attribute(text: string, at: number, page: Vocabulary): Step {
+function attribute(text: string, at: number): Step {
   const end = outside(text, at, ']');
-  const found = named(text, at, (a) => page.attributes.has(a.toLowerCase()));
-  return found && { end: end + 1, can: found.can };
+  const found = named(text, at, (page, a) => page.attributes.has(a.toLowerCase()));
+  return found && { ...found, end: end + 1 };
 }
 
-function pseudo(text: string, at: number, page: Vocabulary): Step {
+function pseudo(text: string, at: number): Step {
   const start = text[at] === ':' ? at + 1 : at;
   const found = name.exec(text.slice(start))?.[0];
   if (found === undefined) return undefined;
-  let end = start + found.length;
-  if (text[end] !== '(') return { end, can: true };
+  const end = start + found.length;
+  if (text[end] !== '(') return { end };
   const close = outside(text, end + 1, ')');
-  const inner = text.slice(end + 1, close);
-  end = close + 1;
   // `:not`, `:nth-child` and their like ask for nothing to be there.
-  return { end, can: !needing.test(found) || canMatch(inner.replace(/(^|,)\s*[>+~]/g, '$1'), page) };
+  if (!needing.test(found)) return { end: close + 1 };
+  const inner = text.slice(end + 1, close).replace(/(^|,)\s*[>+~]/g, '$1');
+  return { end: close + 1, needs: matcherOf(inner) };
 }
 
-function simple(text: string, at: number, page: Vocabulary): Step {
+function simple(text: string, at: number): Step {
   const c = text[at] as string;
-  if (' >+~*&'.includes(c)) return { end: at + 1, can: true };
-  if (c === '.') return named(text, at + 1, (n) => page.classes.has(n));
-  if (c === '#') return named(text, at + 1, (n) => page.ids.has(n));
-  if (c === '[') return attribute(text, at + 1, page);
-  if (c === ':') return pseudo(text, at + 1, page);
-  return named(text, at, (n) => page.tags.has(n.toLowerCase()));
+  if (' >+~*&'.includes(c)) return { end: at + 1 };
+  if (c === '.') return named(text, at + 1, (page, n) => page.classes.has(n));
+  if (c === '#') return named(text, at + 1, (page, n) => page.ids.has(n));
+  if (c === '[') return attribute(text, at + 1);
+  if (c === ':') return pseudo(text, at + 1);
+  return named(text, at, (page, n) => page.tags.has(n.toLowerCase()));
 }
 
-function complexCanMatch(selector: string, page: Vocabulary): boolean {
+const always: Matcher = () => true;
+
+/** What one selector asks for, up to where it can no longer be read: the rest is not judged. */
+function complexMatcher(selector: string): Matcher {
   // Escapes and namespaces are not judged.
-  if (/[\\|]/.test(selector.replace(/\[[^\]]*\]/g, '[x]'))) return true;
+  if (/[\\|]/.test(selector.replace(/\[[^\]]*\]/g, '[x]'))) return always;
+  const needs: Matcher[] = [];
   for (let at = 0; at < selector.length;) {
-    const step = simple(selector, at, page);
-    if (!step) return true;
-    if (!step.can) return false;
+    const step = simple(selector, at);
+    if (!step) break;
+    if (step.needs) needs.push(step.needs);
     at = step.end;
   }
-  return true;
+  return (page) => needs.every((n) => n(page));
+}
+
+/** A selector list read once, to be held against many pages. */
+export function matcherOf(list: string): Matcher {
+  const each = selectorsOf(list).map(complexMatcher);
+  return (page) => each.some((matches) => matches(page));
 }
 
 /** Whether a selector list can match an element of the page; yes when it cannot be judged. */
-export const canMatch = (list: string, page: Vocabulary): boolean =>
-  selectorsOf(list).some((selector) => complexCanMatch(selector, page));
+export const canMatch = (list: string, page: Vocabulary): boolean => matcherOf(list)(page);

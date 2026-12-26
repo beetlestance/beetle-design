@@ -61,6 +61,8 @@ export interface TreeScreen {
 export interface Since {
   /** "v10". */
   label: string;
+  /** What Changed says of itself, where it is not "Changed since" a version. */
+  said?: string | undefined;
   /** Some screen is still being compared, so the count is not settled. */
   settling: boolean;
   /** Some state could not be compared. */
@@ -188,7 +190,9 @@ function Screen({ screen }: { screen: TreeScreen }) {
 interface ChipsProps {
   filter: Filter;
   onFilter: (filter: Filter) => void;
-  needs: number;
+  /** Undefined where there is no Needs you: Changed then stands first, and All has a count. */
+  needs: number | undefined;
+  all: number;
   since: (Since & { count: number }) | undefined;
 }
 
@@ -205,7 +209,7 @@ function ChangedChip({ since, chip }: { since: Since & { count: number }; chip: 
   return (
     <button
       {...chip}
-      {...plainTip(`Changed since ${since.label}${note ? `: ${note}` : ''}`)}
+      {...plainTip(`${since.said ?? `Changed since ${since.label}`}${note ? `: ${note}` : ''}`)}
       aria-busy={since.settling}
     >
       Changed {/* Its room is kept, so the other chips stay where they are. */}
@@ -217,7 +221,7 @@ function ChangedChip({ since, chip }: { since: Since & { count: number }; chip: 
   );
 }
 
-function Chips({ filter, onFilter, needs, since }: ChipsProps) {
+function Chips({ filter, onFilter, needs, all, since }: ChipsProps) {
   const chip = (to: Filter) => ({
     type: 'button' as const,
     className: 'dz-chip',
@@ -226,23 +230,33 @@ function Chips({ filter, onFilter, needs, since }: ChipsProps) {
   });
   return (
     <div className="dz-chips" role="group" aria-label="Screens shown">
-      <button {...chip('all')}>All</button>
+      {needs !== undefined && <button {...chip('all')}>All</button>}
       {since && <ChangedChip since={since} chip={chip('changed')} />}
-      <button {...chip('needs')}>{needs > 0 ? `Needs you ${needs}` : 'Needs you'}</button>
+      {needs === undefined && <button {...chip('all')}>All {all}</button>}
+      {needs !== undefined && <button {...chip('needs')}>{needs > 0 ? `Needs you ${needs}` : 'Needs you'}</button>}
     </div>
   );
 }
 
-/** The chip picked. Needs you may be kept by the view, where a key changes it too. */
-function useFilter(props: { only?: boolean; onOnly?: (only: boolean) => void; since?: Since | undefined }) {
+type FilterProps = {
+  only?: boolean;
+  onOnly?: (only: boolean) => void;
+  changed?: boolean;
+  onChanged?: (changed: boolean) => void;
+  since?: Since | undefined;
+};
+
+/** The chip picked. Needs you and Changed may be kept by the view, where a key or the steps read
+    them too. */
+function useFilter(props: FilterProps) {
   const [own, setOwn] = useState(false);
-  const [changed, setChanged] = useState(false);
+  const [ownChanged, setOwnChanged] = useState(false);
   const needs = props.only ?? own;
-  const setNeeds = props.onOnly ?? setOwn;
+  const changed = props.changed ?? ownChanged;
   const filter: Filter = needs ? 'needs' : changed && props.since ? 'changed' : 'all';
   const pick = (to: Filter) => {
-    setNeeds(to === 'needs');
-    setChanged(to === 'changed');
+    (props.onOnly ?? setOwn)(to === 'needs');
+    (props.onChanged ?? setOwnChanged)(to === 'changed');
   };
   return [filter, pick] as const;
 }
@@ -280,6 +294,9 @@ export function ScreenTree(props: {
   /** Needs you, kept by the view where a key changes it too. */
   only?: boolean;
   onOnly?: (only: boolean) => void;
+  /** Changed, kept by the view where the steps go through it. */
+  changed?: boolean;
+  onChanged?: (changed: boolean) => void;
   /** In place of the list under Needs you: what waits, one row each with why. */
   queue?: ReactNode;
   /** Under the list. */
@@ -295,11 +312,12 @@ export function ScreenTree(props: {
   return (
     <aside className="dz-rail st-tree" aria-label="Screens">
       <div className="st-selects">{selects}</div>
-      {needs !== undefined && (
+      {(needs !== undefined || since) && (
         <Chips
           filter={filter}
           onFilter={setFilter}
           needs={needs}
+          all={rowsIn(screens)}
           since={since && { ...since, count: countChanged(screens) }}
         />
       )}

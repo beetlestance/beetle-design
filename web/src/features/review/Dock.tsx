@@ -133,7 +133,7 @@ export function nextCompare(model: ReviewModel, shot: Shot, current: Compare): C
   return BOARD_PREF[nextMode(options, shownMode(options, modeOfPref(current)))];
 }
 
-const choicesOf = (tray: Tray): Choice[] =>
+export const choicesOf = (tray: Tray): Choice[] =>
   tray.options.map((o) => ({
     key: o.key,
     label: o.label,

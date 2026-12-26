@@ -10,8 +10,10 @@ import { useKept } from '../design/kept.js';
 import { useDesignReview } from '../design/reviewData.js';
 import { isResolved, placedIn } from '../design/places.js';
 import { versionLabel } from '../design/versions.js';
+import { stateName } from '../design/model.js';
 import type { ReadyWorkspace } from '../design/workspace.js';
 import { ClosedDialog } from './ClosedDialog.js';
+import { designsOf, firstDiffering } from './compared.js';
 import { useDirectionWrites, type Direction } from './data.js';
 import type { Picking } from './usePicks.js';
 import { useVariant } from './useVariant.js';
@@ -28,6 +30,8 @@ interface Common {
   kept: ColumnProps['kept'];
   root: Element | null;
   picking: Picking;
+  /** What a column says where it looks as today's design does. */
+  sameAt: (direction: string) => ColumnProps['same'];
 }
 
 /** A design's comments on this screen that are not resolved. */
@@ -119,6 +123,7 @@ function DirectionColumn({ direction, common, asking }: { direction: Direction; 
   return (
     <VariantColumn
       {...columnOf(common, direction.id)}
+      same={common.sameAt(direction.id)}
       name={direction.name}
       sentence={direction.sentence}
       variant={variant}
@@ -184,15 +189,61 @@ function columnsOf({ view }: Common) {
   return view.open.filter((d) => d.id === view.focus);
 }
 
-/** Two across; four of a phone's; one alone, no taller than the window where it is upright. */
-function gridOf({ view, at }: Common) {
+/** Two across; four of a phone's; one alone, no taller than the window where it is upright. Zoomed,
+    a column is as wide as its page is drawn (`page`, in pixels). */
+function gridOf({ view, at }: Common, page: number | undefined) {
   const { width, height } = at.viewport;
-  const classes = ['vr-grid', height > width && 'is-tall', view.alone && 'is-one'];
-  return { className: classes.filter(Boolean).join(' '), style: { '--ratio': width / height } as React.CSSProperties };
+  const zoomed = page !== undefined;
+  const classes = ['vr-grid', height > width && 'is-tall', view.alone && 'is-one', zoomed && 'is-zoomed'];
+  const style = { '--ratio': width / height, ...(zoomed ? { '--page': `${page}px` } : {}) };
+  return { className: classes.filter(Boolean).join(' '), style: style as React.CSSProperties };
 }
 
-export function VariantsBoard(props: Omit<Common, 'kept'> & { closed: Direction[] }) {
-  const { closed, ...rest } = props;
+/** Where no variant changes the state on view, that, and the way to the first that one does. */
+function Unchanged({ common }: { common: Common }) {
+  const { view, today, at } = common;
+  if (!view.unchanged) return null;
+  const designs = designsOf(today.design, view.compared, view.open);
+  const first = firstDiffering(view.compared, view.open, { screens: view.screens, designs, from: at.screen });
+  const title = view.screens.find((s) => s.id === first?.screen)?.title;
+  return (
+    <p className="vr-none" role="status">
+      No variant changes this state
+      {first && (
+        <button type="button" className="btn ghost" onClick={() => view.go(first.screen, first.state)}>
+          Go to {title} · {stateName(first.state)}
+        </button>
+      )}
+    </p>
+  );
+}
+
+/** Under the pages: the variants not drawn because they look the same here, and the closed ones. */
+function Foot({ common, closed, openClosed }: { common: Common; closed: Direction[]; openClosed: () => void }) {
+  const { view } = common;
+  return (
+    <div className="vr-foot">
+      {view.same.length > 0 && (
+        <p className="vr-none">
+          Same here:
+          {view.same.map((d) => (
+            <button key={d.id} type="button" className="btn ghost" onClick={() => view.show(d.id)}>
+              {d.name}
+            </button>
+          ))}
+        </p>
+      )}
+      {closed.length > 0 && (
+        <button type="button" className="btn ghost vr-closedbtn" onClick={openClosed}>
+          Closed {closed.length}
+        </button>
+      )}
+    </div>
+  );
+}
+
+export function VariantsBoard(props: Omit<Common, 'kept'> & { closed: Direction[]; page: number | undefined }) {
+  const { closed, page, ...rest } = props;
   const kept = useKept(4);
   const common = { ...rest, kept };
   const { view } = common;
@@ -205,18 +256,15 @@ export function VariantsBoard(props: Omit<Common, 'kept'> & { closed: Direction[
           All variants
         </button>
       )}
-      <div {...gridOf(common)}>
+      <div {...gridOf(common, page)}>
         {(!view.alone || view.focus === TODAY) && <TodayColumn common={common} />}
         {columnsOf(common).map((direction) => (
           <DirectionColumn key={direction.id} {...{ direction, common, asking }} />
         ))}
+        {/* Beside today's design, where the variants would be. */}
+        {!view.alone && <Unchanged common={common} />}
       </div>
-      {!view.alone && view.shown.length === 0 && <p className="vr-none">None of the variants change this screen.</p>}
-      {!view.alone && closed.length > 0 && (
-        <button type="button" className="btn ghost vr-closedbtn" onClick={openClosed}>
-          Closed {closed.length}
-        </button>
-      )}
+      {!view.alone && <Foot {...{ common, closed, openClosed }} />}
       {dialogs}
     </>
   );

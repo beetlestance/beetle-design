@@ -10,13 +10,14 @@ import { DesignLoupe } from './DesignLoupe.js';
 import { resultOf } from './checkStore.js';
 import { DesignTop } from './DesignTop.js';
 import { findingsOf, plural as counted } from './findings.js';
-import { useKept, type Kept } from './kept.js';
 import { AbsentRows, AbsentScreens } from './NotInDesign.js';
 import { CELL_HEIGHT, MatrixCell, cellWidth } from './MatrixCell.js';
 import { useReviewKeys } from '../review/useReviewKeys.js';
 import { useBoardZoom, type BoardZoom } from './useBoardZoom.js';
 import { MatrixFilters } from './MatrixFilters.js';
 import { byWidth, columnsAt } from './matrixSize.js';
+import { FramePool, useFramePool } from './FramePool.js';
+import type { FramePoolStore } from './pool.js';
 import { chosen, wantedOf, wantedScreens, type Choices } from './matrixFilter.js';
 import { stateName, type Design, type ScreenDef, type StateDef } from './model.js';
 import { useDesignReview } from './reviewData.js';
@@ -40,11 +41,8 @@ interface SectionProps {
   columns: Columns;
   profile: string;
   params: URLSearchParams;
-  root: Element | null;
-  kept: Kept;
-  onLive: (by: number) => void;
-  /** The height cells are drawn at, and the tallest viewport's height. */
-  height: number;
+  pool: FramePoolStore;
+  /** The tallest viewport's height. */
   reference: number;
   /** At Fit, how pages stand in their cells; undefined once zoomed. */
   frame: Frame | undefined;
@@ -77,7 +75,7 @@ function RowNote({ status, open, fails, findings }: RowSaid) {
 
 /** Drawn again only for what it shows: the magnifier and a check's answer leave it be. */
 const Section = memo(function Section(props: SectionProps) {
-  const { project, design, screen, columns, profile, params, root, kept, onLive, height, reference, frame } = props;
+  const { project, design, screen, columns, profile, params, pool, reference, frame } = props;
   const path = screenPath(project, screen.id);
   const count = `${screen.states.length} ${screen.states.length === 1 ? 'state' : 'states'}`;
   return (
@@ -104,12 +102,10 @@ const Section = memo(function Section(props: SectionProps) {
                   viewport={viewport}
                   to={path + carried(params, { state: state.id, skin: skin.id, vp: viewport.id })}
                   label={`${screen.title} · ${stateName(state.id)}, ${skin.label}, ${viewport.label}`}
-                  root={root}
-                  kept={kept}
-                  onLive={onLive}
+                  pool={pool}
                   frame={frame}
                   cell={`${screen.id}/${state.id}/${skin.id}/${viewport.id}`}
-                  {...{ height, reference }}
+                  reference={reference}
                 />
               )),
             )}
@@ -266,7 +262,7 @@ function useMatrixZoom(design: Design) {
   const fitted = zoom.free === undefined && zoom.size === 'fit';
   // At Fit the stylesheet says how tall a cell is.
   const style = (fitted ? {} : { '--cell-h': `${height}px` }) as React.CSSProperties;
-  return { zoom, fitted, size: { height, reference }, style };
+  return { zoom, fitted, reference, style };
 }
 
 const scaleOf = (zoom: BoardZoom): Scale => ({
@@ -279,13 +275,10 @@ const scaleOf = (zoom: BoardZoom): Scale => ({
 export function DesignMatrix({ workspace }: { workspace: ReadyWorkspace }) {
   const view = useMatrixView(workspace);
   const [root, setRoot] = useState<HTMLElement | null>(null);
-  const kept = useKept();
   const chrome = useStageChrome();
-  // The cells tell how many of them draw a live page; nothing shows it.
-  const onLive = useCallback(() => undefined, []);
   const { params, columns, screens, profile } = view;
   const { rows, said, counts } = useShownRows(workspace, params, screens, profile);
-  const { zoom, fitted, size, style } = useMatrixZoom(workspace.design);
+  const { zoom, fitted, reference, style } = useMatrixZoom(workspace.design);
   // The same function each time, or the grid is let go of and taken again at every draw.
   const gridRef = useCallback(
     (element: HTMLDivElement | null) => {
@@ -296,6 +289,7 @@ export function DesignMatrix({ workspace }: { workspace: ReadyWorkspace }) {
   );
   const loupe = useLoupe(root);
   const frame = fitted ? chrome.prefs.frame : undefined;
+  const pool = useFramePool(root, frame);
   const grid = {
     '--vp': columnsAt(columns.viewports),
     '--skins': columns.skins.length,
@@ -327,7 +321,7 @@ export function DesignMatrix({ workspace }: { workspace: ReadyWorkspace }) {
           {rows.map((screen) => (
             <Section
               key={screen.id}
-              {...{ screen, columns, profile, params, root, kept, onLive, frame, said, ...size }}
+              {...{ screen, columns, profile, params, pool, frame, said, reference }}
               project={workspace.project}
               design={workspace.design}
             />
@@ -335,6 +329,7 @@ export function DesignMatrix({ workspace }: { workspace: ReadyWorkspace }) {
           {all && !params.get('only') && (
             <AbsentScreens project={workspace.project} columns={columns} params={params} fitted={fitted} />
           )}
+          <FramePool pool={pool} />
         </div>
       </main>
       <DesignLoupe design={workspace.design} profile={profile} frame={chrome.prefs.frame} root={root} loupe={loupe} />

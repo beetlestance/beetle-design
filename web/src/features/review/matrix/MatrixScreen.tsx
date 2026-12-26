@@ -110,8 +110,8 @@ function useMatrixKeys(
     '/': showSearch,
   });
   // A pinch over the grid steps like − and +.
-  const pinchRef = useMatrixPinch((by) => setPrefs({ scale: stepFrom(tile, by) }), keys.guide.step === undefined);
-  return { ...keys, pinchRef };
+  useMatrixPinch((by) => setPrefs({ scale: stepFrom(tile, by) }), keys.guide.step === undefined);
+  return keys;
 }
 
 const screenClass = (changes: boolean) => `rv mx has-panel${changes ? ' has-changes' : ''}`;
@@ -244,13 +244,13 @@ export function MatrixScreen({ model, project }: { model: ReviewModel; project: 
   const link = useGridLink();
   const loupe = useLoupe(link.element);
   const { metrics, tile } = sizing(layout, prefs.scale, win, view.shared);
-  const { guide, open, pinchRef } = useMatrixKeys(go, tile, prefs, setPrefs, showSearch);
+  const { guide, open } = useMatrixKeys(go, tile, prefs, setPrefs, showSearch);
   const guiding = guide.step !== undefined;
   const start = startCell(model, layout, params.get('case'), params.get('shot'));
   const openCell: GridProps['onOpen'] = (row, col, shot, removed) =>
     go('review', { case: row.item.id, shot, [REMOVED_PARAM]: removed, [WANTED_PARAM]: view.wantedOf(row, col) });
   return (
-    <div ref={pinchRef} className={screenClass(Boolean(cmp.view))} data-guide={guide.part}>
+    <div className={screenClass(Boolean(cmp.view))} data-guide={guide.part}>
       <ScreenTop project={project} model={model} guiding={guiding} onGuide={open} />
       <main id="review-main" className="rv-main" aria-label="Matrix" inert={guiding}>
         <h1 className="sr-only">{`${model.project.name}: Matrix`}</h1>

@@ -22,7 +22,9 @@ export function useBoardZoom(id: string, boards: Boards = STAGE_BOARDS, enabled 
     zoom.zoom ?? { fit: fit.scale, width: fit.wide, actual: 1 }[size];
   /** Boards can be larger than the stage: it scrolls. */
   const panned = zoom.zoom !== undefined || size !== 'fit';
-  return { free: zoom.zoom, size, choose, keys, step: zoom.step, rootRef: zoom.rootRef, scaleOf, panned };
+  const { zoom: free, shown, step, rootRef } = zoom;
+  /** `shown` is the scale the first board is really drawn at. */
+  return { free, shown, size, choose, keys, step, rootRef, scaleOf, panned };
 }
 
 export type BoardZoom = ReturnType<typeof useBoardZoom>;
