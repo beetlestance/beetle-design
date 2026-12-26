@@ -63,7 +63,7 @@ function rowsOf(props: Props, screen: string): TreeState[] {
       current: screen === view.screen?.id && s.id === current,
       mark: differing.length > 0 ? REASON_SHOWN.changed.mark : undefined,
       note: differing.length > 0 ? said : unread ? 'not compared' : undefined,
-      reason: differing.length > 0 ? 'changed' : undefined,
+      facts: differing.length > 0 ? ['changed'] : [],
       unread,
       onPick: () => view.go(screen, s.id),
     };
@@ -75,7 +75,7 @@ function changedRows(props: Props, screen: string) {
   const states = rowsOf(props, screen);
   const { view } = props;
   const whole = view.open.some((d) => view.compared.get(d.id)?.screens.get(screen)?.changed === true);
-  return { states, own: whole && !states.some((s) => s.reason) ? (['changed'] as const) : [] };
+  return { states, own: whole && !states.some((s) => s.facts?.length) ? (['changed'] as const) : [] };
 }
 
 /** What Changed says while, and after, the variants are compared. */

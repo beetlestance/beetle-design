@@ -1,4 +1,4 @@
-/* What the side panel's list is made of, and its filter: why each state is listed, the counts, what a
+/* What the side panel's list is made of, and its filter: what holds of each state, the counts, what a
    choice leaves, and previous and next through it. Pure. */
 import type { Steps } from './StateSteps.js';
 
@@ -14,7 +14,8 @@ export const MARK_WORDS: Record<TreeMark, string> = {
   none: '',
 };
 
-/** Why a state is listed. One each, the first that holds in this order. */
+/** What can hold of a state, and be filtered by; several may. A row says one, the first in this
+    order. */
 export type Reason = 'comment' | 'fixed' | 'changed' | 'again' | 'undecided';
 export type Choice = 'all' | Reason;
 
@@ -62,8 +63,8 @@ export interface TreeState {
   count?: number | undefined;
   /** Said at the right: "fixed", "changed", "fails", "not in the design". */
   note?: string | undefined;
-  /** What it is listed under; without one, only under All. */
-  reason?: Reason | undefined;
+  /** What it is listed under, besides All. */
+  facts?: readonly Reason[] | undefined;
   /** Could not be compared: listed under Changed, not counted. */
   unread?: boolean | undefined;
   onPick: () => void;
@@ -100,8 +101,10 @@ export interface Since {
   unread?: boolean;
 }
 
-const belongs = ({ reason, unread }: TreeState, choice: Reason) =>
-  reason === choice || (choice === 'changed' && unread === true && reason !== 'comment' && reason !== 'fixed');
+const holds = ({ facts }: TreeState, choice: Reason) => facts?.includes(choice) === true;
+
+const belongs = (state: TreeState, choice: Reason) =>
+  holds(state, choice) || (choice === 'changed' && state.unread === true);
 
 /** The screens a choice leaves, each with only the states that belong. */
 export function filtered(screens: TreeScreen[], choice: Choice): TreeScreen[] {
@@ -117,10 +120,20 @@ export function filtered(screens: TreeScreen[], choice: Choice): TreeScreen[] {
 export function countOf(screens: TreeScreen[], choice: Choice): number {
   return filtered(screens, choice).reduce((n, screen) => {
     if (screen.states.length === 0) return n + 1;
-    const counted = choice === 'all' ? screen.states : screen.states.filter((s) => s.reason === choice);
+    const counted = choice === 'all' ? screen.states : screen.states.filter((s) => holds(s, choice));
     return n + counted.length;
   }, 0);
 }
+
+const waits = (state: TreeState) => holds(state, 'comment') || holds(state, 'fixed');
+
+/** The states with an open comment or a fix to check, each once; a screen that holds one by itself
+    counts as one. */
+export const waitingIn = (screens: TreeScreen[]) =>
+  screens.reduce((n, screen) => {
+    const alone = screen.own?.some((r) => r === 'comment' || r === 'fixed') ? 1 : 0;
+    return n + (screen.states.filter(waits).length || alone);
+  }, 0);
 
 /** The choice in force: without a comparison Changed says nothing, so all is shown. */
 export const choiceIn = (screens: TreeScreen[], choice: Choice, since: Since | undefined): Choice =>

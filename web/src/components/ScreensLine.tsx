@@ -2,7 +2,15 @@
    opens beside the panel as Theme's does, by resting on the icon too. Styles: styles/tree.css. */
 import { Icon } from './Icon.js';
 import { MenuButton, type MenuEntry } from './Menu.js';
-import { CHOICE_NAMES, countOf, type Choice, type Reason, type Since, type TreeScreen } from './screenRows.js';
+import {
+  CHOICE_NAMES,
+  countOf,
+  waitingIn,
+  type Choice,
+  type Reason,
+  type Since,
+  type TreeScreen,
+} from './screenRows.js';
 
 export interface LineProps {
   /** Unfiltered. */
@@ -37,7 +45,7 @@ function rowOf(props: LineProps, id: Choice): MenuEntry[] {
 export function ScreensLine(props: LineProps) {
   const { screens, choice, choices } = props;
   const filtered = choice !== 'all';
-  const waiting = props.badge && !filtered ? countOf(screens, 'comment') + countOf(screens, 'fixed') : 0;
+  const waiting = props.badge && !filtered ? waitingIn(screens) : 0;
   const more = choices.flatMap((id) => rowOf(props, id));
   const entries: MenuEntry[] = [...rowOf(props, 'all'), ...(more.length > 0 ? ['line' as const, ...more] : [])];
   const said = waiting > 0 ? `, ${waiting} with comments to look at` : '';

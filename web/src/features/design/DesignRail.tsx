@@ -66,29 +66,34 @@ export function Selects({ workspace }: Pick<RailProps, 'workspace'>) {
 
 const CHOICES: Reason[] = ['comment', 'fixed', 'changed', 'again', 'undecided'];
 
-/** Why a state waits; an approved one does not. */
-function reasonOf({ status, open }: Stood, differs: boolean, lapsed: boolean): Reason | undefined {
-  if (status === 'approved') return undefined;
-  if (open > 0) return 'comment';
-  if (status === 'fixed') return 'fixed';
-  if (differs) return 'changed';
-  return lapsed ? 'again' : 'undecided';
+/** What holds of a state. A lapsed screen's states that did not change themselves are to be approved
+    again. */
+function factsOf({ status, open, fixed }: Stood, differs: boolean, lapsed: boolean): Reason[] {
+  const facts: [Reason, boolean][] = [
+    ['comment', open > 0],
+    ['fixed', fixed],
+    ['changed', differs],
+    ['again', lapsed && !differs],
+    ['undecided', status === 'undecided' && !lapsed],
+  ];
+  return facts.filter(([, holds]) => holds).map(([fact]) => fact);
 }
 
-/** A state's mark and the words at its right: why it waits, then what is off about it. */
-function shownAs(status: Standing, reason: Reason | undefined, off: string | undefined) {
-  const shown = reason && REASON_SHOWN[reason];
+/** A state's mark and the words at its right: the first that holds, unless it is approved, then what
+    is off about it. */
+function shownAs(status: Standing, facts: Reason[], off: string | undefined) {
+  const [first] = status === 'approved' ? [] : facts;
+  const shown = first && REASON_SHOWN[first];
   const note = [shown?.word, off].filter(Boolean).join(' · ');
-  return { mark: shown?.mark ?? status, note: note || undefined, reason };
+  return { mark: shown?.mark ?? status, note: note || undefined, facts };
 }
 
-/** What a screen is listed under by itself: comments on states it no longer has, or a change that
-    is in none of its states. */
-function ownOf({ status, open }: Stood, differing: Set<string> | undefined): Reason[] {
-  if (status === 'approved') return [];
+/** What a screen is listed under by itself, where none of its states is: comments on states it no
+    longer has, or a change that is in none of them. */
+function ownOf({ open, fixed }: Stood, differing: Set<string> | undefined): Reason[] {
   return [
     ...(open > 0 ? ['comment' as const] : []),
-    ...(status === 'fixed' ? ['fixed' as const] : []),
+    ...(fixed ? ['fixed' as const] : []),
     ...(differing?.size === 0 ? ['changed' as const] : []),
   ];
 }
@@ -126,12 +131,12 @@ function useRows(props: RailProps, standings: ReturnType<typeof standingsOf>, un
     const unread = since?.unread.has(`${at.id}/${s.id}`);
     // A screen whose approval lapsed is held against what was approved.
     const differing = (lapsed.has(at.id) ? moved.get(at.id) : undefined) ?? since?.screens.get(at.id);
-    const reason = reasonOf(stood, differing?.has(s.id) === true, lapsed.has(at.id));
+    const facts = factsOf(stood, differing?.has(s.id) === true, lapsed.has(at.id));
     return {
       key: s.id,
       title: stateName(s.id),
       current: at.id === screen && s.id === current,
-      ...shownAs(stood.status, reason, failed ? 'fails' : unread ? 'not compared' : undefined),
+      ...shownAs(stood.status, facts, failed ? 'fails' : unread ? 'not compared' : undefined),
       count: stood.open,
       unread,
       onPick: () => {

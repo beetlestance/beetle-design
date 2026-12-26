@@ -903,13 +903,18 @@ states. A choice with none is left out unless it is chosen. Filtered, the line r
 "Screens · Changed". Unfiltered, a badge counts the states with an open comment or a fix to check,
 not the comments on screens that are gone. The choice is not in the link.
 
-A state has one reason, the first that holds (`components/screenRows.ts`), and is listed under that
-choice alone: an open comment (red, with the count), a fix to check ("fixed"), a change ("changed"),
-an approval that did not carry ("approve again"), else not decided. An approved state has none. A
-change is from the named version before, or on a screen whose approval did not carry, from the
-version approved; no state is marked changed before the comparison has found it so. A screenshot
-Review has no "approve again". A screen with a comment or a change that none of its states holds is
-listed as one row.
+A state is listed under every choice that holds of it (`components/screenRows.ts`), so the numbers
+may add up to more than All: **Open comments** and **Fixed, check it** by its comments, approved or
+not; **Changed** where it changed, from the named version before, or on a screen whose approval did
+not carry, from the version approved; **Approve again** for such a screen's states that did not
+change; **Not decided** where there is no decision. No state is listed as changed before the
+comparison has found it so. A screenshot Review has no "approve again". The badge counts a state
+with both an open comment and a fix once. A screen with a comment or a change that none of its states
+holds is listed as one row.
+
+A row says one of these whatever the filter, the first that holds: an open comment (red, with the
+count), a fix to check ("fixed"), a change ("changed"), "approve again", else not decided. An
+approved state's row says it is approved.
 
 Choosing opens the first match when what is on view is not one. Previous, next, `j` and `k` go
 through the matches; from a state that is not one the foot reads "2 states" and they go to the

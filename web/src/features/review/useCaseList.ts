@@ -1,4 +1,4 @@
-/* The rows of Review's side panel, one a state with why it waits, their filter and the way through
+/* The rows of Review's side panel, one a state with what holds of it, their filter and the way through
    what it leaves. */
 import {
   choiceIn,
@@ -56,30 +56,33 @@ function screenStatus(reviewOf: ListProps['reviewOf'], units: Unit[]): Status {
   return all.length > 0 && all.every((s) => s === 'approved') ? 'approved' : 'undecided';
 }
 
-/** Why a case waits; an approved one does not. */
-function reasonOf({ status, open, fixed }: CaseReview, differs: boolean): Reason | undefined {
-  if (status === 'approved') return undefined;
-  if (open > 0) return 'comment';
-  if (fixed > 0 || status === 'fixed') return 'fixed';
-  return differs ? 'changed' : 'undecided';
+/** What holds of a unit; nothing of one that is not implemented. */
+function factsOf(props: ListProps, { item }: Unit, changed: ReadonlySet<string> | undefined): Reason[] {
+  if (!item) return [];
+  const { status, open, fixed } = props.reviewOf(item.id);
+  const facts: [Reason, boolean][] = [
+    ['comment', open > 0],
+    ['fixed', fixed > 0 || status === 'fixed'],
+    ['changed', changed?.has(item.id) === true],
+    ['undecided', status === 'undecided'],
+  ];
+  return facts.filter(([, holds]) => holds).map(([fact]) => fact);
 }
 
-/** Why a unit waits; one that is not implemented cannot. */
-function waitsFor(props: ListProps, { item }: Unit, changed: ReadonlySet<string> | undefined) {
-  return item && reasonOf(props.reviewOf(item.id), changed?.has(item.id) === true);
-}
-
+/** A row says the first that holds, unless the case is approved. */
 function stateOf(props: ListProps, unit: Unit, changed: ReadonlySet<string> | undefined): TreeState {
-  const reason = waitsFor(props, unit, changed);
-  const shown = reason && REASON_SHOWN[reason];
+  const facts = factsOf(props, unit, changed);
+  const status = statusOfUnit(props.reviewOf, unit);
+  const [first] = status === 'approved' ? [] : facts;
+  const shown = first && REASON_SHOWN[first];
   return {
     key: unit.key,
     title: unit.title,
     current: unit.key === props.current,
-    mark: shown?.mark ?? statusOfUnit(props.reviewOf, unit),
+    mark: shown?.mark ?? status,
     count: openOf(props.reviewOf, [unit]),
     note: unit.item ? shown?.word : 'not implemented',
-    reason,
+    facts,
     onPick: () => props.onPick(unit),
   };
 }
