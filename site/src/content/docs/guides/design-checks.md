@@ -75,14 +75,15 @@ background and border, font sizes, families, weights and line heights, spacing, 
 styles react to. Each value has the number of elements that have it, and a dashed circle means that no token gives
 it. Choose a value to see the screens and states that use it, and choose a state to open it in Review.
 
-It is read while Checks runs, from one theme and the widest size of each state, so the counts say "so far" until the
-run ends.
+It is read while Checks runs, from the widest size of each state, so the counts say "so far" until the run ends.
+Colours and shadows are those of your theme, where the design has one; the link's theme comes first. A state
+checked before in Review is drawn once more, to be read.
 
 Checks also warns, once for the design, of:
 
 | Warning | When |
 | --- | --- |
-| Near twins | Two text, background or border colours that a person cannot tell apart, and at least one is no token |
+| Near twins | Two text, background or border colours that a person cannot tell apart in some theme, and at least one is no token |
 | A font that is not one of the fonts | Text set in a font none of the design's font tokens names |
 | A style without effect | `top`, `right`, `bottom` or `left` on an element that is not positioned |
 

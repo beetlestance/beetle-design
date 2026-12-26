@@ -3,7 +3,6 @@
    same has it too. */
 import { useSyncExternalStore } from 'react';
 import type { FrameFinding } from '../../../frame/protocol.js';
-import type { StyleReading } from '../../../frame/styles-protocol.js';
 import type { Design, ScreenDef, StateDef } from './model.js';
 import { thisBrowser } from '../../app/browser.js';
 import { askFor, isKnown, keep as keepResult, keptUnder } from './results.js';
@@ -35,8 +34,6 @@ export interface CheckResult {
   dropped: number;
   /** The browser that found it; left out, this one. */
   browser?: string;
-  /** What the drawing uses, of the one job of each state that is asked for it (`readsStyles`). */
-  styles?: StyleReading | undefined;
 }
 
 export type Results = ReadonlyMap<string, CheckResult>;
@@ -51,16 +48,8 @@ export function jobOf(at: Omit<CheckJob, 'key' | 'combo' | 'colourOnly'>, colour
 export const resultOf = (results: Results, job: CheckJob): CheckResult | undefined =>
   results.get(job.key) ?? (job.colourOnly ? results.get(jobOf(job).key) : undefined);
 
-const widest = (viewports: readonly Viewport[]) =>
+export const widest = (viewports: readonly Viewport[]) =>
   viewports.reduce((wide, v) => (v.width > wide.width ? v : wide), viewports[0] as Viewport);
-
-/** One drawing of each state answers for Styles in use: the first theme, the widest size and the
-    screen's first content. */
-export const readsStyles = ({ file }: Design, { screen, profile, skin, viewport, colourOnly }: CheckJob) =>
-  !colourOnly &&
-  skin === file.skins[0]?.id &&
-  viewport.id === widest(file.viewports).id &&
-  profile === screen.profiles[0];
 
 /** Every combination that loads: the layout at each viewport in the first skin, the colours of
     each other skin at the widest. Skins plus viewports, not their product. */

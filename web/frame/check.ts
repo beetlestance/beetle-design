@@ -33,7 +33,7 @@ async function check(payload: LoadPayload, colourOnly: boolean, styles: boolean)
       problems.push(...formatting(), ...overflow(), ...clipped, ...lettersCut(clipped), ...spill(), ...overlap());
     }
     const found = gather(problems, payload.screenPath);
-    return given ? { ...found, styles: readStyles(given, payload.screenPath) } : found;
+    return given ? { ...found, styles: readStyles(given, payload.screenPath, colourOnly) } : found;
   });
 }
 

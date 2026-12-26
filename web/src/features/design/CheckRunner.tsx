@@ -3,7 +3,8 @@
    still. One that does not answer is recorded as not checked, and the frame starts again. */
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type RefObject } from 'react';
 import { parseFromFrame, type FromFrame, type ToFrame } from '../../../frame/protocol.js';
-import { known, readsStyles, record, resultOf, useResults, type CheckJob } from './checkStore.js';
+import { known, record, resultOf, useResults, type CheckJob, type Results } from './checkStore.js';
+import { readsStyles, recordReading, unread, useReadingChanges } from './readingStore.js';
 import { useKeptChanges } from './results.js';
 import { FRAMES } from './frames.js';
 import { drawingOf, type Design } from './model.js';
@@ -42,6 +43,8 @@ interface FrameProps {
   jobs: CheckJob[];
   still?: number | undefined;
   loaded?: Coverage['results'] | undefined;
+  /** Also read what each drawing uses, for Styles in use. */
+  readings?: boolean | undefined;
   /** The frame stopped answering, or left its page. */
   onLost: () => void;
 }
@@ -68,9 +71,20 @@ function useStep(still: number | undefined) {
   })[0];
 }
 
+/** Whether this job is still to be drawn: to be checked, or checked before and still to be read. */
+function isOpen({ design, loaded, readings }: Omit<FrameProps, 'jobs' | 'onLost'>, results: Results, job: CheckJob) {
+  if (loaded && !loaded.get(job.combo)?.ok) return false;
+  const result = resultOf(results, job);
+  // What may have been found before is not checked until it is known not to have been.
+  if (!result) return known(design, job);
+  return !!readings && result.reason === null && unread(design, job);
+}
+
 /** The job the frame was last asked for, and how to say what came of it. */
 interface Asked {
   design: Design;
+  readings: boolean;
+  results: Results;
   post: (message: ToFrame) => void;
   step: ReturnType<typeof useStep>;
   failed: (which: CheckJob[], reason: string, loads?: boolean) => void;
@@ -85,30 +99,34 @@ const unfinished =
   };
 
 /** An answer about the job asked: drawn, it is checked when the reader is still; checked, it is kept. */
-function answered(message: FromFrame & { key: number }, at: CheckJob, { design, post, step, ...to }: Asked) {
+function answered(message: FromFrame & { key: number }, at: CheckJob, asked: Asked) {
+  const { design, post, step, ...to } = asked;
+  const wanted = asked.readings && readsStyles(design, at);
   if (message.type === 'checked') {
     const { reason, findings, dropped, styles } = message;
-    record(design, [at], { loads: true, reason, findings, dropped, ...(styles ? { styles } : {}) });
+    // Drawn again for its reading alone: what was found of it stands.
+    const before = resultOf(asked.results, at);
+    if (!before) record(design, [at], { loads: true, reason, findings, dropped });
+    if (wanted && (styles || before)) recordReading(design, at, styles);
   } else if (message.type === 'result') {
     if (!message.ok) return to.failed([at], message.reason ?? 'no reason given', false);
     const { key } = message;
     const { viewport, colourOnly } = at;
-    const styles = readsStyles(design, at);
-    const check = () => post({ bd: 1, type: 'check', key, width: viewport.width, colourOnly, styles });
+    const check = () => post({ bd: 1, type: 'check', key, width: viewport.width, colourOnly, styles: wanted });
     step.next(check, JOB_MS, unfinished(at, to));
   }
 }
 
-function CheckFrame({ design, jobs, onLost, loaded, still }: FrameProps) {
+function CheckFrame({ design, jobs, onLost, loaded, still, readings = false }: FrameProps) {
   const step = useStep(still);
   const frame = useRef<HTMLIFrameElement>(null);
   const [ready, setReady] = useState(false);
   const results = useResults(design.versionId);
   // A tab in the background lays out late and slowly: it waits until it is looked at.
   const visible = useSyncExternalStore(onVisible, () => document.visibilityState === 'visible');
-  // What may have been found before is not checked until it is known not to have been.
   useKeptChanges(design.project, 'checks');
-  const waiting = (j: CheckJob) => (!loaded || loaded.get(j.combo)?.ok) && !resultOf(results, j) && known(design, j);
+  useReadingChanges(design);
+  const waiting = (j: CheckJob) => isOpen({ design, loaded, readings }, results, j);
   const job = visible ? jobs.find(waiting) : undefined;
   const drawing = useMemo(() => job && drawingOf(design, job), [design, job]);
   /** What was asked of the frame last: only its answer counts, and for this job. */
@@ -117,8 +135,12 @@ function CheckFrame({ design, jobs, onLost, loaded, still }: FrameProps) {
 
   const post = (message: ToFrame) => frame.current?.contentWindow?.postMessage(message, '*');
   const [sent] = useState(() => sharing(post));
-  const failed = (which: CheckJob[], reason: string, loads = true) =>
-    record(design, which, { loads, reason, findings: [], dropped: 0 });
+  const failed = (which: CheckJob[], reason: string, loads = true) => {
+    const fresh = which.filter((j) => !resultOf(results, j));
+    // One checked before and drawn again to be read keeps what was found, and has no reading.
+    for (const j of which) if (!fresh.includes(j)) recordReading(design, j, undefined);
+    if (fresh.length) record(design, fresh, { loads, reason, findings: [], dropped: 0 });
+  };
 
   useHeard(frame, (message) => {
     if (message.type === 'ready') {
@@ -127,7 +149,8 @@ function CheckFrame({ design, jobs, onLost, loaded, still }: FrameProps) {
     }
     if (message.type === 'unshared') return sent.again(message.key);
     const { key, job: at } = asked.current;
-    if (at && 'key' in message && message.key === key) answered(message, at, { design, post, step, failed, onLost });
+    if (at && 'key' in message && message.key === key)
+      answered(message, at, { design, readings, results, post, step, failed, onLost });
   });
 
   useEffect(() => {
@@ -191,12 +214,13 @@ function useLinger(on: boolean, ms: number) {
 }
 
 /** Checks `jobs` in order. Put it on the page while its results are looked at. */
-export function CheckRunner({ design, jobs, loaded, still }: Omit<FrameProps, 'onLost'>) {
+export function CheckRunner({ design, jobs, loaded, still, readings }: Omit<FrameProps, 'onLost'>) {
   const [lives, setLives] = useState<number[]>(() => Array.from({ length: workers() }, () => 0));
   const results = useResults(design.versionId);
   useKeptChanges(design.project, 'checks');
+  useReadingChanges(design);
   const open = useLinger(
-    jobs.some((job) => (!loaded || loaded.get(job.combo)?.ok) && !resultOf(results, job) && known(design, job)),
+    jobs.some((job) => isOpen({ design, loaded, readings }, results, job)),
     IDLE_MS,
   );
   // Keep a combination on the same worker as more load results arrive.
@@ -218,6 +242,7 @@ export function CheckRunner({ design, jobs, loaded, still }: Omit<FrameProps, 'o
           design={design}
           still={still}
           loaded={loaded}
+          readings={readings}
           jobs={lanes[n] ?? []}
           onLost={() => setLives((all) => all.map((l, i) => (i === n ? l + 1 : l)))}
         />

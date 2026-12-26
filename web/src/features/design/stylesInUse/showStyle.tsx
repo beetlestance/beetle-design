@@ -15,7 +15,7 @@ interface At {
   params: URLSearchParams;
 }
 
-function showTwins({ workspace, params }: At, pair: [Value, Value], said: string): Shown {
+function showTwins({ workspace, params }: At, pair: [Value, Value], theme: string, said: string): Shown {
   return {
     at: said,
     picture: (
@@ -32,7 +32,7 @@ function showTwins({ workspace, params }: At, pair: [Value, Value], said: string
         ))}
       </div>
     ),
-    to: checksPath(workspace.project) + carried(params, { page: 'styles', value: pair[0].key }),
+    to: checksPath(workspace.project) + carried(params, { page: 'styles', value: pair[0].key, skin: theme }),
     go: 'Show in Styles in use',
   };
 }
@@ -57,4 +57,6 @@ function showState({ workspace, params }: At, states: InState[], place: string):
 }
 
 export const showStyle = (at: At, problem: StyleProblem, place: string): Shown =>
-  problem.what === 'twins' ? showTwins(at, problem.pair, problem.where) : showState(at, problem.states, place);
+  problem.what === 'twins'
+    ? showTwins(at, problem.pair, problem.theme, problem.where)
+    : showState(at, problem.states, place);

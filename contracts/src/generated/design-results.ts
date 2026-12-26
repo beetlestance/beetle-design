@@ -7,7 +7,7 @@ export const designResultsSchema = {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://raw.githubusercontent.com/beetlestance/beetle-design/main/contracts/schemas/design-results.schema.json",
   "title": "DesignResults",
-  "description": "What browsers found on a design's screens, each under a name that stands for everything it was found from: c| a check of one combination, b| a screen's Break UI run, s| a comparison of two drawings.",
+  "description": "What browsers found on a design's screens, each under a name that stands for everything it was found from: c| a check of one combination, b| a screen's Break UI run, s| a comparison of two drawings, u| the styles one drawing uses.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -137,136 +137,6 @@ export const designResultsSchema = {
                     "type": "integer",
                     "minimum": 0,
                     "maximum": 1000000
-                  },
-                  "styles": {
-                    "type": "object",
-                    "additionalProperties": false,
-                    "required": [
-                      "elements",
-                      "values",
-                      "idle"
-                    ],
-                    "properties": {
-                      "elements": {
-                        "type": "integer",
-                        "minimum": 0,
-                        "maximum": 1000000
-                      },
-                      "values": {
-                        "type": "array",
-                        "maxItems": 500,
-                        "items": {
-                          "type": "object",
-                          "additionalProperties": false,
-                          "required": [
-                            "kind",
-                            "value",
-                            "token",
-                            "count"
-                          ],
-                          "properties": {
-                            "kind": {
-                              "enum": [
-                                "text",
-                                "background",
-                                "border",
-                                "size",
-                                "family",
-                                "weight",
-                                "line",
-                                "space",
-                                "radius",
-                                "shadow"
-                              ]
-                            },
-                            "value": {
-                              "type": "string",
-                              "maxLength": 300,
-                              "pattern": "^[^;{}<>]*$"
-                            },
-                            "token": {
-                              "anyOf": [
-                                {
-                                  "type": "null"
-                                },
-                                {
-                                  "type": "string",
-                                  "maxLength": 300
-                                }
-                              ]
-                            },
-                            "count": {
-                              "type": "integer",
-                              "minimum": 0,
-                              "maximum": 1000000
-                            },
-                            "anchor": {
-                              "type": "object",
-                              "additionalProperties": false,
-                              "required": [
-                                "file",
-                                "id"
-                              ],
-                              "properties": {
-                                "file": {
-                                  "type": "string",
-                                  "maxLength": 200
-                                },
-                                "id": {
-                                  "type": "string",
-                                  "maxLength": 200
-                                }
-                              }
-                            }
-                          }
-                        }
-                      },
-                      "idle": {
-                        "type": "array",
-                        "maxItems": 20,
-                        "items": {
-                          "type": "object",
-                          "additionalProperties": false,
-                          "required": [
-                            "properties",
-                            "count"
-                          ],
-                          "properties": {
-                            "properties": {
-                              "type": "array",
-                              "maxItems": 4,
-                              "items": {
-                                "type": "string",
-                                "maxLength": 20
-                              }
-                            },
-                            "count": {
-                              "type": "integer",
-                              "minimum": 0,
-                              "maximum": 1000000
-                            },
-                            "anchor": {
-                              "type": "object",
-                              "additionalProperties": false,
-                              "required": [
-                                "file",
-                                "id"
-                              ],
-                              "properties": {
-                                "file": {
-                                  "type": "string",
-                                  "maxLength": 200
-                                },
-                                "id": {
-                                  "type": "string",
-                                  "maxLength": 200
-                                }
-                              }
-                            }
-                          }
-                        }
-                      }
-                    }
                   }
                 }
               }
@@ -556,6 +426,156 @@ export const designResultsSchema = {
                 "properties": {
                   "same": {
                     "type": "boolean"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "name",
+              "browser",
+              "result"
+            ],
+            "properties": {
+              "name": {
+                "type": "string",
+                "maxLength": 400,
+                "pattern": "^u\\|"
+              },
+              "browser": {
+                "type": "string",
+                "maxLength": 60
+              },
+              "result": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "elements",
+                  "values",
+                  "idle"
+                ],
+                "properties": {
+                  "elements": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 1000000
+                  },
+                  "values": {
+                    "type": "array",
+                    "maxItems": 500,
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "kind",
+                        "value",
+                        "token",
+                        "count"
+                      ],
+                      "properties": {
+                        "kind": {
+                          "enum": [
+                            "text",
+                            "background",
+                            "border",
+                            "size",
+                            "family",
+                            "weight",
+                            "line",
+                            "space",
+                            "radius",
+                            "shadow"
+                          ]
+                        },
+                        "value": {
+                          "type": "string",
+                          "maxLength": 300,
+                          "pattern": "^[^;{}<>]*$"
+                        },
+                        "token": {
+                          "anyOf": [
+                            {
+                              "type": "null"
+                            },
+                            {
+                              "type": "string",
+                              "maxLength": 300
+                            }
+                          ]
+                        },
+                        "count": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 1000000
+                        },
+                        "anchor": {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "required": [
+                            "file",
+                            "id"
+                          ],
+                          "properties": {
+                            "file": {
+                              "type": "string",
+                              "maxLength": 200
+                            },
+                            "id": {
+                              "type": "string",
+                              "maxLength": 200
+                            }
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "idle": {
+                    "type": "array",
+                    "maxItems": 20,
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "properties",
+                        "count"
+                      ],
+                      "properties": {
+                        "properties": {
+                          "type": "array",
+                          "maxItems": 4,
+                          "items": {
+                            "type": "string",
+                            "maxLength": 20
+                          }
+                        },
+                        "count": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 1000000
+                        },
+                        "anchor": {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "required": [
+                            "file",
+                            "id"
+                          ],
+                          "properties": {
+                            "file": {
+                              "type": "string",
+                              "maxLength": 200
+                            },
+                            "id": {
+                              "type": "string",
+                              "maxLength": 200
+                            }
+                          }
+                        }
+                      }
+                    }
                   }
                 }
               }

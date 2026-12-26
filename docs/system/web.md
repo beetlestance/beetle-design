@@ -307,12 +307,17 @@ takes the list's and the problem's place; choosing a value (`value=text:#555555`
 use it at the right (below 1240 px, under the board), each leading to Review on that state. Review's link form marks
 findings only, so no element is marked there.
 
-**The reading.** No page is drawn for it: the check frame reads it in the run it already makes, on one drawing of
-each state: the first theme, the widest size, the screen's first content (`readsStyles`). It is read from the
-computed styles of the elements a reader sees (`web/frame/checks/styles.ts`): each value once, with how many elements
-have it, never one entry per element. It is kept as part of that drawing's check result, so a version looked at
-before is not read again. Until every state is read, counts say "so far"; a state that did not load or was not
-checked is said and not counted.
+**The reading.** No page is drawn for it: the check frame reads it in the run it already makes, at the widest size
+with the screen's first content (`readsStyles`): everything of the first theme, and the colours and shadows of each
+other theme. It is read from the computed styles of the elements a reader sees (`web/frame/checks/styles.ts`): each
+value once, with how many elements have it, never one entry per element. Readings are kept apart from the check
+results, each under a `u|` name (`readingStore.ts`), and only Checks asks for them: Review and the Matrix do not
+download them. A state whose findings are kept and whose reading is not (checked in Review, say) is drawn again on
+Checks, and what was found of it stands. Until every state is read, counts say "so far"; a state that did not load or
+was not checked is said and not counted.
+
+**The theme shown** is the link's `skin`, else the design's theme of the reader's own, else the first (`lookOf`).
+Colours and shadows are that theme's; type, spacing and radius are the first theme's.
 
 | Kind | Counted on |
 | --- | --- |
@@ -329,6 +334,7 @@ weights and line heights) is not judged.
 
 - **Near twins**: two colours of the same use (text, background or border) less than 0.02 apart in OKLab, about the
   least a person sees, and as see-through as each other. A pair of two tokens is the design's choice and is left.
+  Judged in every theme; a pair is said once, for the theme shown if it has it.
 - **A font** whose stack no token gives, where the design has font tokens.
 - **Offsets** (`top`, `left`, …) on an element that is not positioned. One that any rule of the page positions, in
   another size, theme or state, is left out.
@@ -927,7 +933,7 @@ leaving the design ends it.
 #### Kept results
 
 Break UI keeps each screen's result and Checks each combination's, and whether it loads
-(`c|stamp|state|load`, a check's result with no findings), on the installation
+(`c|stamp|state|load`, a check's result with no findings), and Styles in use each reading (`u|`), on the installation
 (`results.ts`; [designs](designs.md#kept-results)), so a version is checked once for everybody who
 sees the project. The name is a stamp (`stamp.ts`): the screen's page and components, states, the
 fixture values it binds and their schema, the tokens, the CSS rules that can apply to it
@@ -942,10 +948,10 @@ page says so. **Raise `RUN` in `frames.ts` by hand** when the same page would no
 for a reason outside the check page, such as Break UI's values, places or grouping. Raising it costs
 every design one more pass.
 
-After the first paint, a version asks once for every name of it. Coverage advances through
+After the first paint, a version asks once for every name of its checks and Break UI runs; Checks asks for readings. Coverage advances through
 pending combinations with a cursor and revisits skipped ones when saved results arrive.
 Each snapshot reads only entries appended before publication without copying all answers.
-Stored reads notify subscribers by project and kind (load, check, comparison or Break UI).
+Stored reads notify subscribers by project and kind (load, check, comparison, Break UI or reading).
 Coverage publishes through a stable source. Checks reads progress,
 the Matrix and screen tree watch failures, and approval watches the selected state's load result.
 Review reads findings for its current job. Component and stylesheet panels subscribe to the named

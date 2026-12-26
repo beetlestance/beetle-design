@@ -1,6 +1,8 @@
 /* Checks of a design: one list of what is wrong with every screen and state, from this browser's
    checks, the states that do not load and Break UI. */
+import { useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { useTheme } from '../../components/Theme.js';
 import { Message } from '../../components/Message.js';
 import { ChecksView, type Former } from '../checks/ChecksView.js';
 import { NoPicture } from '../checks/Detail.js';
@@ -22,7 +24,7 @@ import { useInUse } from './stylesInUse/inUse.js';
 import { STYLES_ROW, styleProblems } from './stylesInUse/problems.js';
 import { StylesInUse } from './stylesInUse/StylesInUse.js';
 import { useCheckPlan, type CheckedPlan } from './useChecks.js';
-import { carried, screenPath, useQueryChange } from './view.js';
+import { carried, lookOf, screenPath, useQueryChange } from './view.js';
 import { versionLabel } from './versions.js';
 import type { ReadyWorkspace } from './workspace.js';
 
@@ -123,12 +125,14 @@ export function DesignChecksScreen({ workspace }: { workspace: ReadyWorkspace })
   const rows = useRows(workspace);
   const { design } = workspace;
   const ofComponents = useComponentProblems(design);
-  const inUse = useInUse(design, plan);
+  // Styles in use shows the link's theme, else the design's of the reader's own.
+  const inUse = useInUse(design, plan, lookOf(design, params, useTheme()).skin.id);
+  const ofStyles = useMemo(() => styleProblems(design, inUse), [design, inUse]);
   const problems: DesignProblem[] = [
     ...checkProblems(design, plan, plan.coverage),
     ...breakProblems(design, rows),
     ...(ofComponents ?? []),
-    ...styleProblems(design, inUse),
+    ...ofStyles,
   ];
   const states = design.screens.reduce((n, s) => n + s.states.length, 0);
   const at = { workspace, params, results: plan.results };
@@ -139,7 +143,7 @@ export function DesignChecksScreen({ workspace }: { workspace: ReadyWorkspace })
       <main id="design-main" className="ck" aria-label="Checks">
         <h1 className="sr-only">{`${workspace.answer.project.name}: Checks`}</h1>
         <p className="sr-only" role="status">
-          {plan.finished ? `Checked. ${counted(problems.length, 'problem')}.` : 'Checking this version.'}
+          {plan.finished && inUse.done ? `Checked. ${counted(problems.length, 'problem')}.` : 'Checking this version.'}
         </p>
         <ChecksView
           screens={[...screensOf(workspace, plan), ...ownRows(problems)]}
@@ -152,7 +156,7 @@ export function DesignChecksScreen({ workspace }: { workspace: ReadyWorkspace })
           components={ofComponents?.filter((p) => p.source === 'unused').length}
           problems={problems}
           states={states}
-          pending={!plan.finished || !ofComponents || rows.some((r) => isGoing(r.result))}
+          pending={!plan.finished || !inUse.done || !ofComponents || rows.some((r) => isGoing(r.result))}
           run={<DesignRun workspace={workspace} rows={rows} />}
           notes={<Notes workspace={workspace} plan={plan} />}
           foot={

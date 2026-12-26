@@ -63,16 +63,25 @@ const tokenOf = (tokens: StyleTokens, kind: StyleKind, value: string): string | 
   return given.get(value) ?? '';
 };
 
-export function readStyles(tokens: StyleTokens, screenPath: string): StyleReading {
+/** What a theme changes. The drawing that asks colours alone is read for these: the rest is read
+    once, in the first theme. */
+const THEMED: readonly StyleKind[] = ['text', 'background', 'border', 'shadow'];
+
+/** Each value the element has, once. */
+function valuesOf(el: Element, colourOnly: boolean): [StyleKind, string][] {
+  const style = styleOf(el);
+  const own = new Map<string, [StyleKind, string]>();
+  for (const [kind, value] of [...typeOf(el, style), ...boxOf(style)])
+    if (value !== null && (!colourOnly || THEMED.includes(kind))) own.set(`${kind} ${value}`, [kind, value]);
+  return [...own.values()];
+}
+
+export function readStyles(tokens: StyleTokens, screenPath: string, colourOnly: boolean): StyleReading {
   const elements = shownElements();
   const values = new Map<string, StyleUse>();
-  for (const el of elements) {
-    const style = styleOf(el);
-    const own = new Set<string>();
-    for (const [kind, value] of [...typeOf(el, style), ...boxOf(style)]) {
+  for (const el of elements)
+    for (const [kind, value] of valuesOf(el, colourOnly)) {
       const key = `${kind} ${value}`;
-      if (value === null || own.has(key)) continue;
-      own.add(key);
       const seen = values.get(key);
       if (seen) {
         seen.count += 1;
@@ -82,10 +91,9 @@ export function readStyles(tokens: StyleTokens, screenPath: string): StyleReadin
       const anchor = kind === 'family' && token === '' ? (anchorOf(el, screenPath) ?? undefined) : undefined;
       values.set(key, { kind, value: safe(value), token, count: 1, ...(anchor ? { anchor } : {}) });
     }
-  }
   return {
     elements: elements.length,
     values: [...values.values()].slice(0, STYLE_VALUES_MAX),
-    idle: idleOffsets(elements, screenPath),
+    idle: colourOnly ? [] : idleOffsets(elements, screenPath),
   };
 }

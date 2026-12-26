@@ -82,7 +82,7 @@ export function useCheckPlan({ design, coverage: source }: ReadyWorkspace) {
     finished: all.every((job) => resultOf(results, job)) || (settled && answers.every(Boolean)),
     unchecked: answers.filter((a) => a?.loads && a.reason !== null).length,
     settled,
-    runner: <CheckRunner design={design} jobs={all} loaded={loaded} />,
+    runner: <CheckRunner design={design} jobs={all} loaded={loaded} readings />,
   };
 }
 

@@ -40,7 +40,8 @@ export function Board(props: { design: Design; inUse: InUse; word: string; picki
       <Head inUse={inUse} />
       {inUse.missed > 0 && (
         <p className="su-meta" role="alert">
-          {counted(inUse.missed, 'state')} did not load or could not be checked, and are not counted.
+          {counted(inUse.missed, 'state')} did not load or could not be checked, and {inUse.missed === 1 ? 'is' : 'are'}{' '}
+          not counted.
         </p>
       )}
       <Colours of={of} picking={picking} />

@@ -2,7 +2,7 @@
    that do nothing. Values that are no token and contrast are the other checks' to say. */
 import { counted, type Problem } from '../../checks/problems.js';
 import { stateName, type Design } from '../model.js';
-import type { Idle, InState, InUse, Value } from './inUse.js';
+import type { AllInUse, Idle, InState, Value } from './inUse.js';
 import { twinsOf } from './twins.js';
 import { COLOUR_USES, nameOf, uses } from './words.js';
 
@@ -10,7 +10,7 @@ import { COLOUR_USES, nameOf, uses } from './words.js';
 export const STYLES_ROW = 'bd styles';
 
 export type StyleProblem = Problem & { source: 'style' } & (
-    { what: 'twins'; pair: [Value, Value] } | { what: 'state'; states: InState[] }
+    { what: 'twins'; pair: [Value, Value]; theme: string } | { what: 'state'; states: InState[] }
   );
 
 /** States a warning shows a picture of. */
@@ -26,15 +26,42 @@ const base = (key: string) => ({
 
 const statesOf = (values: readonly Value[]) => new Set(values.flatMap((v) => v.states.map((s) => s.job.combo))).size;
 
-function twinProblem([one, other]: [Value, Value], use: string): StyleProblem {
+interface Twins {
+  pair: [Value, Value];
+  /** Their use, and the theme to show them in with its name, said when there are several. */
+  use: string;
+  theme: string;
+  named: string;
+}
+
+function twinProblem(key: string, { pair, use, theme, named }: Twins): StyleProblem {
+  const [one, other] = pair;
   return {
-    ...base(`twins:${one.key}:${other.value}`),
+    ...base(`twins:${key}`),
     what: 'twins',
-    pair: [one, other],
+    pair,
+    theme,
     title: `${nameOf(one)} and ${nameOf(other)} are near twins`,
-    where: `Two ${use.toLowerCase()} colours · ${uses(one.count + other.count)} in ${counted(statesOf([one, other]), 'state')}`,
+    where: `Two ${use.toLowerCase()} colours${named} · ${uses(one.count + other.count)} in ${counted(statesOf(pair), 'state')}`,
     places: [],
   };
+}
+
+/** Judged in each theme, and said once for a pair: the first theme and use that has it. */
+function twinProblems(themes: AllInUse['themes']): StyleProblem[] {
+  const found = new Map<string, StyleProblem>();
+  for (const { skin, label, values } of themes) {
+    const named = themes.length > 1 ? ` in ${label}` : '';
+    for (const { kind, title } of COLOUR_USES)
+      for (const pair of twinsOf(values.filter((v) => v.kind === kind))) {
+        const key = pair
+          .map((v) => v.token || v.value)
+          .sort()
+          .join(' ');
+        if (!found.has(key)) found.set(key, twinProblem(key, { pair, use: title, theme: skin, named }));
+      }
+  }
+  return [...found.values()];
 }
 
 const placesOf = (design: Design, states: InState[]) =>
@@ -62,13 +89,10 @@ function idleTitle({ properties }: Idle): string {
   return `${said} ${names.length > 1 ? 'have' : 'has'} no effect on an element that is not positioned`;
 }
 
-export function styleProblems(design: Design, { values, idle }: InUse): StyleProblem[] {
-  const twins = COLOUR_USES.flatMap(({ kind, title }) =>
-    twinsOf(values.filter((v) => v.kind === kind)).map((pair) => twinProblem(pair, title)),
-  );
+export function styleProblems(design: Design, { values, idle, themes }: AllInUse): StyleProblem[] {
   const fonts = values
     .filter((v) => v.kind === 'family' && v.token === '')
     .map((v) => stateProblem(design, v.key, `${nameOf(v)} is not one of the fonts`, v));
   const offsets = idle.map((i) => stateProblem(design, `idle:${i.properties.join(' ')}`, idleTitle(i), i));
-  return [...twins, ...fonts, ...offsets];
+  return [...twinProblems(themes), ...fonts, ...offsets];
 }
