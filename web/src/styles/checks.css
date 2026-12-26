@@ -267,16 +267,13 @@
   flex-wrap: wrap;
   gap: var(--space-6);
 }
-/* A place with a long name wraps inside its chip rather than widening the pane. */
+/* A place with a long name is cut inside its chip rather than widening the pane. */
 .ck-places .dz-chip {
+  display: block;
   max-width: 100%;
-  height: auto;
-  min-height: 28px;
-  padding-block: var(--space-4);
-  border-radius: 14px;
-  line-height: 1.3;
-  white-space: normal;
-  overflow-wrap: anywhere;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .ck-go {
   display: flex;

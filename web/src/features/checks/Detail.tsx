@@ -1,6 +1,7 @@
 /* The chosen problem: the picture with the part marked, where it happens and the way to Review. */
 import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
+import { cutTip } from '../../components/HoverLabel.js';
 import { Badge } from './ProblemList.js';
 import type { Problem } from './problems.js';
 
@@ -41,6 +42,7 @@ export function Detail({ problem, show }: { problem: Problem; show: (place: stri
             type="button"
             className="dz-chip"
             aria-pressed={p.key === place}
+            {...cutTip(p.label)}
             onClick={() => setPlace(p.key)}
           >
             {p.label}

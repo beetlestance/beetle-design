@@ -404,17 +404,14 @@ a.mx-count:hover {
 .chip[aria-pressed='true'] .mx-chip-count {
   color: inherit;
 }
-/* In the panel a long name wraps inside its chip, so the panel never scrolls sideways. One line
-   keeps the pill's shape. */
+/* In the panel a long name is cut inside its chip, so the panel never scrolls sideways; the hover
+   label tells it whole. */
 .mx .mx-panel .chip {
+  display: block;
   max-width: 100%;
-  height: auto;
-  min-height: 28px;
-  padding-block: var(--space-4);
-  border-radius: 14px;
-  line-height: 1.3;
-  white-space: normal;
-  overflow-wrap: anywhere;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* The filter panel on the left, open by default on a wide window. */

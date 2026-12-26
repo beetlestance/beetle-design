@@ -10,7 +10,7 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
   show at all of them. A run takes longer (with two sizes, about a quarter more, two fifths with right
   to left), and screens are looked at again.
 - Fixed: a long screen, state, theme or size name no longer makes the Matrix's filter panel (designs
-  and implementations) or the places of a problem in Checks scroll sideways; the name wraps.
+  and implementations) or the places of a problem in Checks scroll sideways; it is cut, and the hover label tells it whole.
 - Added: `BEETLE_DESIGN_TRUSTED_PROXIES` names the proxies in front of Design whose
   `X-Forwarded-For` is believed, so the per-address limits, **Sessions** and **Audit** see each
   visitor's own address instead of the proxy's. Unset by default, which changes nothing
