@@ -41,13 +41,6 @@ export type Organisation = SessionResponse['organisations'][number];
 export const addsProjects = (session: SessionResponse | undefined): boolean =>
   runsInstallation(session) || (session?.organisations.some((o) => o.role === 'admin') ?? false);
 
-/** A member whose every role is Viewer: nothing they see can be written to. */
-export const readsOnly = (session: SessionResponse): boolean => {
-  if (session.role !== 'member') return false;
-  const held = [...session.organisations, ...session.projects].map((found) => found.role);
-  return held.some((role) => role === 'viewer') && held.every((role) => role === 'viewer' || role === null);
-};
-
 /** The signed-in person's role on the route's project. Unknown while the session loads. */
 export function useProjectRole(): ProjectRole | undefined {
   const { project } = useParams();

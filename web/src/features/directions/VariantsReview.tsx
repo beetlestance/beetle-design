@@ -240,7 +240,6 @@ export function VariantsReview(props: Props) {
           play: view.alone && <Run view={view} />,
         }}
       />
-      {chrome.exit}
       {dialog}
       {view.closed && direction && (
         <Banner tone="warn">{`“${direction.name}” is ${direction.state} · read only.`}</Banner>

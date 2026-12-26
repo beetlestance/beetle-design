@@ -54,6 +54,9 @@ function ScreenStatus(props: PanelProps) {
   return <StandingLine status={status}>{standingSaid(status, n)}</StandingLine>;
 }
 
+/** A draft or an older version, said over the comments as well as at the Approve it turns off. */
+const ClosedLine = ({ why }: { why: string }) => <StandingLine status="undecided">{why}</StandingLine>;
+
 /** This screen's comments in three parts, numbered as their pins are: those to deal with, those of
     them on parts that are gone, and the resolved ones. */
 function parted({ mine, earlier }: Reviewing) {
@@ -120,7 +123,15 @@ function List(props: PanelProps & { said: boolean }) {
   const { reviewing, said } = props;
   if (reviewing.failed)
     return (
-      <Message small role="alert">
+      <Message
+        small
+        role="alert"
+        actions={
+          <button type="button" className="btn ghost" onClick={reviewing.reload}>
+            Retry
+          </button>
+        }
+      >
         <p>The comments could not be read.</p>
       </Message>
     );
@@ -171,6 +182,7 @@ export function DesignComments(
       )}
       {/* A variant takes no decision. */}
       {!workspace.direction && <ScreenStatus {...{ workspace, reviewing }} />}
+      {reviewing.closed && <ClosedLine why={reviewing.closed} />}
       {writes.error && !writing.draft && (
         <p className="cm-check" role="alert">
           {writes.error.message}

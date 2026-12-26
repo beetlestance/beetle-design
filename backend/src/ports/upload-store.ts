@@ -73,8 +73,9 @@ export interface UploadStore {
   describe(id: string, product: { name: string; revision: string }): Promise<void>;
   /** Unsealed uploads, newest first, at most `limit`, and how many there are. */
   activity(limit: number): Promise<{ uploads: StoredActivity[]; total: number }>;
-  /** Deletes a refused upload, its file list, and the blob and image records nothing else names. */
-  remove(id: string): Promise<Removal>;
+  /** Deletes a refused upload (with `cancel`, an open one too), its file list, and the blob and
+      image records nothing else names. */
+  remove(id: string, cancel?: boolean): Promise<Removal>;
   /** Creates the project if new, adds the revision and its files, and seals the upload; throws,
       changing nothing, when the upload is no longer open. The newest manifest sent again adds no
       revision; the design's version it names then replaces the one that revision had. `elsewhere`,

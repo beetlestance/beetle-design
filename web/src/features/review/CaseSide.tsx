@@ -73,12 +73,13 @@ function missingOf({ side, sel, model }: Missing, version: string) {
   const unit = at && sides.pairing?.unitOf(at.key);
   const name = `${unit?.name ?? 'this case'}${sel.absent ? '' : askedFor(sides, sel.uncaptured)}`;
   const first = sel.item && orderedShots(model, sel.item.id)[0];
+  const seeClass = sel.absent ? 'btn' : 'btn ghost';
   return {
     name,
     title: sel.absent ? 'Not implemented yet' : 'Not captured',
     text: `${version} has no screenshot of ${name}.`,
     see: first && (
-      <button type="button" className="btn ghost" onClick={() => sel.pickShot(first)}>
+      <button type="button" className={seeClass} onClick={() => sel.pickShot(first)}>
         See {labelOf(model.skins, first.skin)} · {labelOf(model.viewports, first.viewport)}
       </button>
     ),
@@ -95,7 +96,7 @@ export function CaseMissing(props: Missing) {
     <Nothing caption={name} title={title} text={text}>
       <span className="sd-actions">
         {see}
-        <Link className="btn ghost" to={toDesign(sides, 'review', params, at)}>
+        <Link className={see ? 'btn ghost' : 'btn'} to={toDesign(sides, 'review', params, at)}>
           See the design
         </Link>
       </span>

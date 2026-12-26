@@ -189,7 +189,7 @@ function NothingToShow(props: { filters: MatrixFilters; cmp: MatrixCompare; chan
         <>
           {changes && (
             <button type="button" className="btn" onClick={cmp.turnOff}>
-              Show every case
+              Show every state
             </button>
           )}
           {activeCount(filters) > (changes ? 1 : 0) && (
@@ -260,7 +260,7 @@ export function MatrixScreen({ model, project }: { model: ReviewModel; project: 
           counts={result.counts}
           onChange={setFilters}
           searchRef={search}
-          revisions={<ChangedSince cmp={cmp} />}
+          revisions={<ChangedSince cmp={cmp} shots={model.revision.summary.shots} />}
         />
         <div className="mx-main">
           <MatrixTools

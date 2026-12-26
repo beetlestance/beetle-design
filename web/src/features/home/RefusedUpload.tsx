@@ -1,10 +1,9 @@
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ApiError } from '../../app/api.js';
 import { Chrome } from '../../components/Chrome.js';
 import { Message } from '../../components/Message.js';
 import { useDelayed } from '../../components/useDelayed.js';
 import { useActivity, type UploadItem } from './useActivity.js';
-import { useRemoveUpload } from './UploadRow.js';
+import { useRemoveUpload } from './useRemoveUpload.js';
 import { when } from './when.js';
 
 /** The project the upload names: the manifest's product and revision once read, else the id asked for. */
@@ -35,8 +34,7 @@ function Facts({ upload }: { upload: UploadItem }) {
 
 function Refused({ upload }: { upload: UploadItem }) {
   const navigate = useNavigate();
-  const remove = useRemoveUpload(upload, () => void navigate('/'));
-  const problem = remove.error instanceof ApiError ? remove.error.message : remove.error ? 'Removing failed.' : '';
+  const { remove, removing, problem } = useRemoveUpload(upload, () => void navigate('/'));
   return (
     <Message
       level={1}
@@ -46,8 +44,8 @@ function Refused({ upload }: { upload: UploadItem }) {
           <Link className="btn" to="/">
             Back to projects
           </Link>
-          <button type="button" className="btn ghost" disabled={remove.isPending} onClick={() => remove.mutate()}>
-            {remove.isPending ? 'Removing' : 'Remove this upload'}
+          <button type="button" className="btn ghost" disabled={removing} onClick={remove}>
+            {removing ? 'Removing' : 'Remove this upload'}
           </button>
         </>
       }
@@ -65,7 +63,7 @@ function Refused({ upload }: { upload: UploadItem }) {
 }
 
 /** One upload that is not listed or not refused, or no answer: say so, and lead back. */
-function Gone({ text, art = 'notfound' }: { text: string; art?: 'notfound' | 'noload' }) {
+function Gone({ text, art = 'notfound' }: { text: string; art?: 'notfound' | 'quiet' }) {
   return (
     <Message
       art={art}
@@ -80,20 +78,25 @@ function Gone({ text, art = 'notfound' }: { text: string; art?: 'notfound' | 'no
   );
 }
 
-/** A refused upload's own page, opened by Details on Home's Uploads row. */
+/** A refused upload's own page, opened by Details in the uploads panel. */
 export function RefusedUpload() {
   const { upload: id = '' } = useParams();
   const activity = useActivity();
   const slow = useDelayed(activity.isPending);
   const upload = activity.data?.uploads.find((u) => u.id === id);
   let body;
-  if (activity.isPending) body = slow ? <Message role="status">Opening the upload</Message> : null;
-  else if (activity.isError) body = <Gone text="Beetle Design is not answering" art="noload" />;
+  if (activity.isPending)
+    body = slow ? (
+      <Message role="status" going="Opening the upload">
+        <p>Opening the upload</p>
+      </Message>
+    ) : null;
+  else if (activity.isError) body = <Gone text="Beetle Design is not answering" art="quiet" />;
   else if (!upload) body = <Gone text="This upload is no longer listed" />;
   else if (upload.state !== 'refused') body = <Gone text="This upload was not refused" />;
   else body = <Refused upload={upload} />;
   return (
-    <Chrome>
+    <Chrome docs={false}>
       <main className="page">{body}</main>
     </Chrome>
   );

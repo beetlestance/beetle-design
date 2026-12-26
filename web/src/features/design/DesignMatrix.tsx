@@ -24,7 +24,7 @@ import { STANDING_WORDS, standingsOf, type Stood } from './standing.js';
 import { useCheckPlan } from './useChecks.js';
 import { comboKey } from './useCoverage.js';
 import { useStageChrome } from './useStageChrome.js';
-import { carried, lookOf, screenPath, useQueryChange } from './view.js';
+import { carried, lookOf, screenPath, useQueryChange, type Change } from './view.js';
 import type { ReadyWorkspace } from './workspace.js';
 import { Message } from '../../components/Message.js';
 
@@ -172,6 +172,58 @@ function useShownRows(workspace: ReadyWorkspace, params: URLSearchParams, screen
   return { rows: wantedScreens(screens, wantedOf(params), { status, fails }), said };
 }
 
+/** The chosen filters in a few words, or what was searched for. */
+function whyNone(design: Design, params: URLSearchParams): string {
+  const states = design.screens.reduce((n, screen) => n + screen.states.length, 0);
+  const among = `Nothing in ${states} ${states === 1 ? 'state' : 'states'}`;
+  const { search, problems, review } = wantedOf(params);
+  if (search.trim()) return `${among} contains “${search.trim()}”.`;
+  const few = (key: 'screens' | 'skins' | 'vps', all: { id: string; label: string }[]) => {
+    const now = chosen(params, key, all);
+    return now.length === all.length ? [] : all.filter((x) => now.includes(x.id)).map((x) => x.label);
+  };
+  const words = [
+    ...(problems ? ['Problems only'] : []),
+    ...(review ? [STANDING_WORDS[review]] : []),
+    ...few('skins', design.file.skins),
+    ...few('vps', design.file.viewports),
+    ...few(
+      'screens',
+      design.screens.map((s) => ({ id: s.id, label: s.title })),
+    ),
+  ];
+  return words.length ? `${among} matches ${words.join(', ')}.` : '';
+}
+
+const NO_FILTER = {
+  find: undefined,
+  only: undefined,
+  stands: undefined,
+  screens: undefined,
+  skins: undefined,
+  vps: undefined,
+};
+
+/** No state matches the filters: why, and a way back to all of them. */
+function NoState(props: { design: Design; params: URLSearchParams; onChange: (change: Change) => void }) {
+  const why = whyNone(props.design, props.params);
+  return (
+    <div className="stage-note">
+      <Message
+        art="nomatch"
+        title="No state matches these filters."
+        actions={
+          <button type="button" className="btn" onClick={() => props.onChange(NO_FILTER)}>
+            Clear filters
+          </button>
+        }
+      >
+        {why && <p>{why}</p>}
+      </Message>
+    </div>
+  );
+}
+
 function useMatrixView(workspace: ReadyWorkspace) {
   const [params, change] = useQueryChange();
   const theme = useTheme();
@@ -253,7 +305,7 @@ export function DesignMatrix({ workspace }: { workspace: ReadyWorkspace }) {
           }}
         >
           <Head columns={columns} fitted={fitted} />
-          {rows.length === 0 && <Message art="nomatch" title="No state matches these filters." />}
+          {rows.length === 0 && <NoState design={workspace.design} params={params} onChange={view.change} />}
           {rows.map((screen) => (
             <Section
               key={screen.id}

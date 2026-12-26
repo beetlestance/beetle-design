@@ -133,4 +133,6 @@
   --cap-mid-strong: #ffffff;
   --cap-light: #555555;
   --cap-light-strong: #141414;
+  --stage-fail: #f09a94;
+  --stage-warn: #e0c07a;
 }

@@ -41,11 +41,17 @@ export interface ScreenState {
   finished: Finished | undefined;
   /** Opens the first case. */
   openFirst: (() => void) | undefined;
+  /** Opens the next state; undefined at the last. */
+  openNext: (() => void) | undefined;
 }
 
 function Opening() {
   const slow = useDelayed(true);
-  return slow ? <Message role="status">Opening the review</Message> : null;
+  return slow ? (
+    <Message role="status" going="Opening">
+      <p>Opening the review</p>
+    </Message>
+  ) : null;
 }
 
 /** The stage: the case and its comparison, or why there is none. */
@@ -70,7 +76,8 @@ export function Body({ state }: { state: ScreenState }) {
     );
   const { cleared } = model.revision;
   if (cleared && sel.item) return <PicturesCleared at={cleared} surround={prefs.surround} />;
-  const plain = <Plain model={model} sel={sel} prefs={prefs} pins={pins} openFirst={state.openFirst} />;
+  const { openFirst, openNext } = state;
+  const plain = <Plain {...{ model, sel, prefs, pins, openFirst, openNext }} />;
   const cmp = compare.active;
   if (!cmp) return plain;
   return (
@@ -97,10 +104,19 @@ function Plain(props: {
   prefs: ViewPrefs;
   pins: (place: boolean) => ReactNode;
   openFirst: (() => void) | undefined;
+  openNext: (() => void) | undefined;
 }) {
   const { model, sel, prefs, pins } = props;
   if (sel.item)
-    return <Stage model={model} item={sel.item} shot={sel.shot} prefs={prefs} highlight={sel.finding} pins={pins} />;
+    return (
+      <Stage
+        {...{ model, prefs, pins }}
+        item={sel.item}
+        shot={sel.shot}
+        highlight={sel.finding}
+        onNext={props.openNext}
+      />
+    );
   if (sel.looking || (!sel.asked && !sel.settled))
     return (
       <StageNote surround={prefs.surround}>

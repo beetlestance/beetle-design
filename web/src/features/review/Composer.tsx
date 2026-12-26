@@ -38,47 +38,49 @@ function useFocusAfterPlacing(placing: boolean, placed: boolean) {
   return { field, button };
 }
 
-/** The comment box's heading: where the comment is pinned, and how to pin it. */
-function ComposerHead({
+/** Where the comment is pinned, and how to pin it. */
+function PinLine({
+  shot,
   pin,
   placing,
   canPlace,
   onPlace,
   onClearPin,
   button,
-}: PinProps & { button: Ref<HTMLButtonElement> }) {
-  if (placing)
+}: PinProps & { shot: Size | undefined; button: Ref<HTMLButtonElement> }) {
+  if (placing) return <p className="composer-at">Placing a pin…</p>;
+  if (pin)
     return (
-      <div className="composer-head">
-        <label htmlFor="comment-text">Placing a pin…</label>
-      </div>
-    );
-  return (
-    <div className="composer-head">
-      <label htmlFor="comment-text">{pin ? `Comment pinned at ${pin.x}, ${pin.y}` : 'Comment on this shot'}</label>
-      {pin && (
+      <p className="composer-at">
+        <span>{shot ? `Comment pinned at ${share(pin.x, shot.width)}, ${share(pin.y, shot.height)}` : 'Pinned'}</span>
         <button type="button" className="btn ghost" onClick={onClearPin}>
           Remove pin
         </button>
-      )}
-      {!pin && canPlace && (
-        <>
-          <span className="quiet">Click the screenshot, or</span>
-          <button ref={button} type="button" className="btn ghost" onClick={onPlace}>
-            Place pin
-          </button>
-        </>
-      )}
-      {!pin && !canPlace && <span className="quiet">Pins go on Beside or Alone</span>}
-    </div>
+      </p>
+    );
+  if (!canPlace) return <p className="composer-at">Pins go on Beside or Alone</p>;
+  return (
+    <p className="composer-at">
+      <span>Click the screenshot, or</span>
+      <button ref={button} type="button" className="btn ghost" onClick={onPlace}>
+        Place pin
+      </button>
+    </p>
   );
 }
+
+type Size = { width: number; height: number };
+
+/** A place on the screenshot as its share of the side: "90 %". */
+const share = (at: number, of: number) => `${Math.round((at / of) * 100)} %`;
 
 /** The comment popover (viewer plan): opened by `c`, New comment or a click on the
     screenshot, which pins it there; Place pin pins it from the keyboard. Focus goes to the text
     and returns where it was on close. */
 export function Composer(
   props: PinProps & {
+    /** The screenshot commented on, to say where the pin is on it. */
+    shot: Size | undefined;
     saving: boolean;
     onSend: (text: string) => Promise<boolean>;
     onClose: () => void;
@@ -117,19 +119,17 @@ export function Composer(
         void send();
       }}
     >
-      <ComposerHead {...props} button={placeButton} />
+      <h2>Comment on this shot</h2>
+      <PinLine {...props} button={placeButton} />
+      <label htmlFor="comment-text">What should change? An agent gets this as a task.</label>
       <textarea
         id="comment-text"
         ref={field}
         value={text}
         maxLength={4000}
         rows={4}
-        placeholder="What should change? An agent gets this as a task."
         onChange={(event) => setText(event.target.value)}
       />
-      <p className="composer-hint quiet">
-        <kbd>Ctrl</kbd> <kbd>Enter</kbd> sends, <kbd>Esc</kbd> closes
-      </p>
       <div className="composer-foot">
         <button type="button" className="btn ghost" onClick={onClose}>
           Cancel

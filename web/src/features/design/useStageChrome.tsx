@@ -2,7 +2,6 @@
    mode, the surround and the pinned or hiding bottom bar. The surround and the pin are the ones
    screenshot Review keeps. */
 import { useState } from 'react';
-import { tip } from '../../components/HoverLabel.js';
 import { useDockWake } from '../review/Dock.js';
 import { useReviewKeys } from '../review/useReviewKeys.js';
 import { nextOf, SURROUNDS, useViewPrefs } from '../review/useViewPrefs.js';
@@ -33,12 +32,8 @@ export function useStageChrome() {
     /** The side panel is on the page. */
     shown: !hidden,
     togglePanel: () => setHidden((on) => !on),
+    focus,
     setFocus,
-    exit: focus && (
-      <button type="button" className="btn dz-unfocus" {...tip('Leave focus mode (f)')} onClick={() => setFocus(false)}>
-        Leave focus
-      </button>
-    ),
     /** The stage's classes. */
     classOf: (talk: boolean, panned: boolean) =>
       [

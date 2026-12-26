@@ -1,6 +1,6 @@
 /* A design's route: asks for its versions and the files of the one shown, then draws Matrix,
    Review or Checks. */
-import { Link, useParams, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { signInCode } from '../../app/account.js';
 import { ApiError } from '../../app/api.js';
 import { Banner } from '../../components/Banner.js';
@@ -73,22 +73,6 @@ function useWorkspace(project: string) {
   return { workspace, design: shown.design, files: shown.files };
 }
 
-/** The version's files that cannot be read, each named. */
-function Problems({ workspace }: { workspace: Workspace }) {
-  return (
-    <div className="dz-note" role="alert">
-      <h1>This version cannot be shown</h1>
-      <ul>
-        {workspace.problems?.map((p) => (
-          <li key={`${p.file}:${p.message}`}>
-            <code>{p.file}</code> {p.message}
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
-}
-
 const VIEW = {
   matrix: DesignMatrix,
   review: DesignReview,
@@ -116,18 +100,35 @@ function Loaded({ workspace, view }: { workspace: Workspace; view: View }) {
 
 /** Why the view has nothing to draw: still on its way, not to be had, or files that are not valid. */
 function Nothing({ workspace }: { workspace: Workspace }) {
-  if (workspace.problems) return <Problems workspace={workspace} />;
-  if (!workspace.failed)
+  const navigate = useNavigate();
+  const { problems, failed } = workspace;
+  if (!problems && !failed)
     return (
-      <p className="dz-note" role="status">
-        Opening the design
-      </p>
+      <Message role="status" going="Opening">
+        <p>Opening the design</p>
+      </Message>
     );
   return (
-    <div className="dz-note">
-      <h1>This version could not be opened</h1>
-      <Link to={designPath(workspace.project)}>Show the current version</Link>
-    </div>
+    <Message
+      role="alert"
+      level={1}
+      title={problems ? 'This version cannot be shown' : 'This version could not be opened'}
+      actions={
+        <button type="button" className="btn" onClick={() => void navigate(designPath(workspace.project))}>
+          Show the current version
+        </button>
+      }
+    >
+      {problems && (
+        <ul className="dz-problems">
+          {problems.map((p) => (
+            <li key={`${p.file}:${p.message}`}>
+              <code>{p.file}</code> {p.message}
+            </li>
+          ))}
+        </ul>
+      )}
+    </Message>
   );
 }
 
@@ -138,7 +139,11 @@ function Waiting({ project, code, pending }: { project: string; code: string | u
   return (
     <Chrome>
       <main className="page">
-        {slow && <Message role="status">Opening the design</Message>}
+        {slow && (
+          <Message role="status" going="Opening">
+            <p>Opening the design</p>
+          </Message>
+        )}
         {missing && (
           <Message
             art="notfound"

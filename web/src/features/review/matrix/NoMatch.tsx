@@ -22,17 +22,18 @@ export function NoMatch(props: { model: ReviewModel; filters: MatrixFilters; onC
   const { model, filters } = props;
   const q = filters.q.trim();
   const n = model.cases.length;
+  const states = `${n} ${n === 1 ? 'state' : 'states'}`;
   const words = filterWords(model, filters);
   let why = '';
-  if (q) why = `Nothing in ${n} cases contains “${q}”.`;
-  else if (words) why = `Nothing in ${n} cases matches ${words}.`;
+  if (q) why = `Nothing in ${states} contains “${q}”.`;
+  else if (words) why = `Nothing in ${states} matches ${words}.`;
   return (
     <div className="mx-empty">
       <Message
         art="nomatch"
-        title="No cases match these filters."
+        title="No state matches these filters."
         actions={
-          <button type="button" className="btn ghost" onClick={props.onClear}>
+          <button type="button" className="btn" onClick={props.onClear}>
             Clear filters
           </button>
         }

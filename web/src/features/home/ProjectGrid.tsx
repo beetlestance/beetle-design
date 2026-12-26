@@ -101,16 +101,40 @@ interface Props {
   add?: ReactNode;
   /** What to say while there is no project at all. */
   empty: string;
-  /** Between the bar and the cards: the uploads not yet published. */
-  children?: ReactNode;
+  /** Under the bar instead of any card, while there is nothing to list: opening, or no answer. */
+  instead?: ReactNode;
 }
 
-export function ProjectGrid({ projects, add, empty, children }: Props) {
+interface NoneShownProps {
+  wanted: string;
+  filter: Filter;
+  onClear: () => void;
+}
+
+/** There are projects, and none under this search or chip. */
+function NoneShown({ wanted, filter, onClear }: NoneShownProps) {
+  return (
+    <Message
+      art="nomatch"
+      title="Nothing matches"
+      actions={
+        <button type="button" className="btn ghost" onClick={onClear}>
+          {wanted ? 'Clear the search' : 'Show all'}
+        </button>
+      }
+    >
+      <p>{wanted ? `No project matches “${wanted}”.` : (filters.find((f) => f.key === filter)?.none ?? '')}</p>
+    </Message>
+  );
+}
+
+export function ProjectGrid({ projects, add, empty, instead }: Props) {
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<Filter>('all');
   const wanted = query.trim().toLocaleLowerCase();
   const shown = projects.filter((p) => under(filter, p) && p.name.toLocaleLowerCase().includes(wanted));
   const none = projects.length === 0;
+  const listed = instead === undefined;
   return (
     <section className="home-section" aria-labelledby="projects-title">
       <HomeBar
@@ -119,27 +143,17 @@ export function ProjectGrid({ projects, add, empty, children }: Props) {
         filter={filter}
         onQuery={setQuery}
         onFilter={setFilter}
-        action={none ? null : add}
+        action={none && listed ? null : add}
       />
-      <p className="sr-only" role="status">
-        {counted(shown.length, 'project')} shown
-      </p>
-      {children}
-      {none && <Message art="empty" title={empty} actions={add} />}
+      {listed && (
+        <p className="sr-only" role="status">
+          {counted(shown.length, 'project')} shown
+        </p>
+      )}
+      {instead}
+      {listed && none && <Message art="empty" title={empty} actions={add} />}
       {!none && shown.length === 0 && (
-        <Message
-          art="nomatch"
-          title="Nothing matches"
-          actions={
-            <button type="button" className="btn ghost" onClick={() => (wanted ? setQuery('') : setFilter('all'))}>
-              {wanted ? 'Clear the search' : 'Show all'}
-            </button>
-          }
-        >
-          <p>
-            {wanted ? `No project matches “${query.trim()}”.` : (filters.find((f) => f.key === filter)?.none ?? '')}
-          </p>
-        </Message>
+        <NoneShown wanted={query.trim()} filter={filter} onClear={() => (wanted ? setQuery('') : setFilter('all'))} />
       )}
       {shown.length > 0 && <Cards projects={shown} />}
     </section>

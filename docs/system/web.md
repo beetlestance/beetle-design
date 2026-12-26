@@ -22,10 +22,14 @@ neither.
   those, the name alone. The browser remembers the one open (`app/organisations.ts`).
 - No answer for 400 ms: "Opening projects". No answer: "Beetle Design is not
   answering"; an answer that breaks its contract: what is wrong with it. Both with **Retry**, never
-  an empty list.
-- One row of title, search, chips and **Add project**, then **Uploads** not yet published (open with
-  bytes and files sent, checking with images checked, polled every 2 s; refused with **Remove** and
-  **Details** at `/uploads/{id}`), then a grid of cards: four in a row, two under 1240 px. Examples (ids starting with `_`) are cards marked **Example**.
+  an empty list. A moving bar runs while it opens (still under reduced motion). With nothing to
+  show this is the centred message; with projects already shown it is a banner.
+- Uploads not yet published float at the bottom right of Home, and this page's own upload on every
+  page (`home/upload/UploadPanel.tsx`,
+  state in `Uploads.tsx` above the routes): open with bytes and files sent, checking with images
+  checked, polled every 2 s; refused with **Remove** and **Details** at `/uploads/{id}`. This
+  browser's own upload can be cancelled while it is read or sent, and tried again when it failed.
+- One row of title, search, chips and **Add project**, then a grid of cards: four in a row, two under 1240 px. Examples (ids starting with `_`) are cards marked **Example**.
 - A card (`ProjectCard.tsx`): one picture (a design's first screen live, else a thumbnail of the
   newest revision), the name, a dot for a design, one status line and the progress bar. A design
   counts screens and names the states that do not load, checked in this browser; screenshots count
@@ -76,8 +80,8 @@ Pieces every screen uses, so a screen only arranges them.
 
 ## Chrome and Installation
 
-Top right: **Docs** (`/docs/`), the theme button and, on Home, the account menu (email, role,
-provider, **Installation** for the Owner and installation Admins, **Your tokens**, **Sign out** over the network). The theme
+Top right: **Docs** (`/docs/`), the theme button and, on Home, the account menu (the name, with
+email, role and provider on its hover label; **Installation** for the Owner and installation Admins, **Your tokens**, **Sign out** over the network). The theme
 follows the system until chosen; `localStorage`, applied before first paint by
 `public/theme.js` (`data-theme`).
 
@@ -88,16 +92,18 @@ Installation (`/installation`, `features/installation`, Owner and installation A
   pictures and what that frees, and asks), Connect an agent (the `/mcp` address with Copy,
   the `claude mcp add` line with the address alone, the token alternative with a link to the
   Tokens tab, and the skill download), Sessions
-  (this browser's, the account's others each with **Sign out**, and **Sign out everywhere**).
+  (this browser alone, or with others a list of them all, each with when it signed in and ends and
+  the others with **Sign out**; and **Sign out everywhere**). A local installation says that there
+  is no sign-in.
 - **Members:** everyone who has signed in, those with no access yet first, with **Give access**
   (organisation, role, projects); installation Admin is given by the Owner only, and asks first where
   the person loses roles by it (making an Admin clears them; removing Admin leaves no access and
   revokes their tokens); **Block** asks
-  first. "Network only" locally.
+  first. A local installation shows the message **Network only**.
 - **Service accounts:** name, client ID (or subject), permissions, the organisations covered, last use,
   **Edit**, **Disable**/**Enable** and **Delete** with a confirmation; **Register machine**, and
-  **Seen, not registered** with **Register**, which fills the subject and client ID. It says why
-  when off; "Network only" locally.
+  **Seen, not registered** with **Register**, which fills the subject and client ID. Off, or with
+  nothing registered or seen, the page is one message that says why; **Network only** locally.
 - **Tokens** (`features/tokens`): **Yours** or **Everyone's**, each token's permissions, expiry
   (marked when 14 days or less off), last use and **Revoke** with a confirmation. **Create token**
   asks for a name, 30 days, 90 days or 1 year, and the permissions the role allows; the secret
@@ -223,8 +229,9 @@ stacks) and upright tablet (below 1000 px: the bottom bar wraps). The limits are
   and the last 600 shown are held, `pictures.ts`), cropped or whole, marked for findings,
   unscanned and missing. An ARIA grid windowed to the screen and the focused cell (20,000
   shots stay fast). The filter panel (always open; `/` focuses search) holds search, Show (all, problems only and a chip per problem
-  kind), review state, skins, viewports, screens and **Changed since**, all in the link. The
-  toolbar has Fit and steps (pinch steps too), Crop or Whole, magnifier (`z`), more viewports
+  kind), review state, skins, viewports, screens and **Changed since** (not shown with one
+  revision), all in the link. The chosen surround fills the window behind the bars and the panel.
+  The toolbar, a floating bar, has Fit and steps (pinch steps too), Crop or Whole, magnifier (`z`), more viewports
   (`more=1`), surround and the bundle counts, which take a second row below 1240 px. Below
   1240 px the grid is stacked: each
   case's name and marks stand on their own lines above its pictures, each skin takes a line
@@ -352,7 +359,8 @@ Review. The link carries `version`, `profile`, `content`, `skin`, `vp`, `at` and
 - **Status and Approve**: the panel says the screen's [status](review.md#status). **Approve** (`a`), at the panel's foot, approves the version on screen, asking first ("Approve with 2 open comments?") when comments are
   open; **Undo** beside who and when, or `a` again, removes it. No message pops up: the button says it,
   and a screen reader hears it. On a draft, an older version or a state that does not load it is
-  disabled and says why.
+  disabled and says why. A draft or an older version is also said over the comments. A state that does
+  not load says why in the page's place, with **Retry** when the page was drawn and failed.
   A Viewer has no write controls. When the screen was approved at an earlier version and has changed
   since, the panel names the files.
 - **Own comments**: Edit, Delete and Resolve on the reader's open ones; an Admin has Resolve on everyone's.

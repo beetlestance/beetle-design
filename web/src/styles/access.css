@@ -20,6 +20,11 @@
 .ac-bar {
   justify-content: flex-end;
 }
+.ac-what {
+  flex: 1 1 240px;
+  color: var(--body);
+  font-size: var(--font-size-13);
+}
 /* A button that shares its row with a choice stands at the right end. */
 .ac-bar > .btn {
   margin-left: auto;
@@ -36,9 +41,14 @@
   font-weight: var(--weight-regular);
   font-size: var(--font-size-13);
 }
+/* A note about a list stands under it (or over it), in the middle. */
 .ac-help {
   margin: var(--space-12) 0;
   font-size: var(--font-size-13);
+  text-align: center;
+}
+.ac-help.is-over {
+  text-align: left;
 }
 .ac-row {
   display: grid;

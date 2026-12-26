@@ -1,4 +1,4 @@
-/* Home's upload activity: unsealed uploads, and removing a refused one. Session
+/* Home's upload activity: unsealed uploads, and removing a refused or cancelled one. Session
    required, and CSRF for the removal (the caller registers these inside the browser scope). Only
    the uploads of projects the caller uploads into are listed; one whose project is not known yet
    is the Owner's and Admins'. */
@@ -51,13 +51,14 @@ export function activityRoutes(
     return uploadActivity(deps, places, runsInstallation(standing) ? undefined : reader);
   });
 
-  app.delete<{ Params: { upload: string } }>('/api/v1/activity/uploads/:upload', async (request, reply) => {
+  type Removing = { Params: { upload: string }; Querystring: { cancel?: string } };
+  app.delete<Removing>('/api/v1/activity/uploads/:upload', async (request, reply) => {
     const id = request.params.upload;
     if (!/^[0-9a-f]{32}$/.test(id)) return reply.code(400).send(error('invalid_request', 'Need an upload id.'));
     const standing = standingOf(request);
     if (!(runsInstallation(standing) || (await listedFor(deps, writes(standing, await placesNow()), id))))
       return reply.code(404).send(error('upload_not_found', 'No such upload; start a new one.'));
-    const removed = await removeUpload(deps, id);
+    const removed = await removeUpload(deps, id, request.query.cancel === 'true');
     if (!removed.ok)
       return reply.code(removed.failure.status).send(error(removed.failure.error, removed.failure.message));
     return reply.code(204).send();

@@ -1,5 +1,5 @@
-/* Unsealed uploads for Home: listing them with what has arrived, and removing a refused one with
-   the blob and image records that nothing else names. */
+/* Unsealed uploads for Home: listing them with what has arrived, and removing a refused (or
+   cancelled) one with the blob and image records that nothing else names. */
 import type { DatabaseSync } from 'node:sqlite';
 import type { Removal, StoredActivity, UploadStore } from '../../ports/upload-store.js';
 import { blobOrphans } from './orphans.js';
@@ -63,12 +63,12 @@ const activityOf = (row: ActivityRow): StoredActivity => ({
   reason: row.reason,
 });
 
-function remove(db: DatabaseSync, q: Statements, id: string): Removal {
+function remove(db: DatabaseSync, q: Statements, id: string, cancel: boolean): Removal {
   return transaction(db, () => {
     const row = q.state.get(id) as { state: string } | undefined;
     if (!row) return { kind: 'missing' };
     if (row.state === 'sealed') return { kind: 'sealed' };
-    if (row.state === 'open') return { kind: 'open' };
+    if (row.state === 'open' && !cancel) return { kind: 'open' };
     const hashes = (q.hashes.all(id) as { sha256: string }[]).map((r) => r.sha256);
     q.dropFiles.run(id);
     q.dropUpload.run(id);
@@ -84,6 +84,6 @@ export function sqliteUploadActivity(db: DatabaseSync): Pick<UploadStore, 'descr
       uploads: (q.list.all(limit) as unknown as ActivityRow[]).map(activityOf),
       total: (q.count.get() as { n: number }).n,
     }),
-    remove: async (id) => remove(db, q, id),
+    remove: async (id, cancel = false) => remove(db, q, id, cancel),
   };
 }

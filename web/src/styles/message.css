@@ -42,6 +42,39 @@
   /* No last word alone on its line. */
   text-wrap: balance;
 }
+/* Opening: the length is not known, so the bar moves and has no number; still under reduced motion. */
+.msg-going {
+  position: relative;
+  display: block;
+  width: 200px;
+  height: 4px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: var(--field-line);
+}
+.msg-going > span {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 30%;
+  width: 40%;
+  border-radius: 2px;
+  background: var(--brand);
+  animation: msg-going 1.4s ease-in-out infinite;
+}
+@keyframes msg-going {
+  from {
+    left: -40%;
+  }
+  to {
+    left: 100%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .msg-going > span {
+    animation: none;
+  }
+}
 .msg-acts {
   display: flex;
   flex-wrap: wrap;
@@ -62,6 +95,10 @@
 }
 .stage-note .msg .btn.ghost {
   color: inherit;
+}
+/* A cell of the stage: the small message in the surround's colours too. */
+.stage-note .msg.is-small {
+  color: var(--cap-strong);
 }
 /* In a panel or a cell. Where content follows it, it keeps to its own height. */
 .msg.is-small:not(:last-child) {

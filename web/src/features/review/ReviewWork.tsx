@@ -48,7 +48,8 @@ function Changed({ work }: { work: Commenting }) {
   const { newer, review } = work;
   if (!newer || !review.data) return null;
   const n = newlyFixed(review.data.value, newer);
-  const fixed = n === 0 ? '' : `: ${n} comment${n === 1 ? ' is' : 's are'} now marked fixed`;
+  const said =
+    n === 0 ? 'The review was changed elsewhere.' : `An agent marked ${n} comment${n === 1 ? '' : 's'} fixed.`;
   return (
     <Banner
       tone="warn"
@@ -58,7 +59,7 @@ function Changed({ work }: { work: Commenting }) {
         </button>
       }
     >
-      The review was changed outside this browser, probably by an agent{fixed}.
+      {said}
       {work.composer && ' Your unsent comment is kept.'}
     </Banner>
   );

@@ -45,6 +45,7 @@ function Role(props: Props) {
   return (
     <Picker
       label={`Role of ${memberLabel(member)}`}
+      heading="Role"
       value={member.role ?? 'chosen'}
       options={options}
       className={member.role ? undefined : 'is-wide-pick'}

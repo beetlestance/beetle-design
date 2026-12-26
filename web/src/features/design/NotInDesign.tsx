@@ -5,7 +5,7 @@ import { useTheme } from '../../components/Theme.js';
 import { useSides } from '../sides/context.js';
 import { toImplementation } from '../sides/links.js';
 import { Nothing } from '../sides/Nothing.js';
-import { unmatched, type Group, type Unit } from '../sides/pairing.js';
+import type { Group, Unit } from '../sides/pairing.js';
 import { DesignTop } from './DesignTop.js';
 import { cellSize } from './MatrixCell.js';
 import type { Design } from './model.js';
@@ -29,9 +29,9 @@ export function NotInDesign({ workspace, unit }: { workspace: ReadyWorkspace; un
       <main id="design-main" className="rv-main dz-stage">
         <h1 className="sr-only">{`${answer.project.name}: ${unit.name}`}</h1>
         <Nothing
-          caption={`${unit.name} · ${look.skin.label} · ${look.viewport.label} ${look.viewport.width}`}
+          caption={`${unit.name} · not in the design`}
           title="Not in the design"
-          text={`The implementation has ${unit.name}. ${label} does not. ${unmatched(unit.key)}`}
+          text={`${unit.name} is implemented but not in ${label}.`}
         >
           <span className="sd-actions">
             <Link className="btn ghost" to={toImplementation(sides, 'review', params, place)}>

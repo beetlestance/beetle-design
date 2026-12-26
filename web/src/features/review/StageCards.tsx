@@ -84,7 +84,7 @@ export function AllReviewed({ finished, onFirst }: { finished: Finished; onFirst
       role="status"
       title={`All ${cases} cases reviewed`}
       actions={
-        <button type="button" className="btn ghost" onClick={onFirst}>
+        <button type="button" className="btn" onClick={onFirst}>
           Back to the first case
         </button>
       }
@@ -93,11 +93,7 @@ export function AllReviewed({ finished, onFirst }: { finished: Finished; onFirst
         <b>{approved}</b> approved · <b>{changes}</b> changes requested · <b>{open}</b> open comment
         {open === 1 ? '' : 's'}
       </p>
-      <p>
-        Next: an agent reads this review through the API
-        {open > 0 ? ` and works through the ${open} open comment${open === 1 ? '' : 's'}` : ''}. Comments it marks fixed
-        are listed under Needs you, with the new screenshot.
-      </p>
+      {open > 0 && <p>An agent can now work through the open comments.</p>}
     </Message>
   );
 }
