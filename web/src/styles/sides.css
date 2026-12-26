@@ -11,6 +11,11 @@
 .sd-toggle .seg.tray button.is-icon {
   width: 34px;
 }
+.sd-toggle .seg button[aria-disabled='true'],
+.rv-loop .icon-btn[aria-disabled='true'] {
+  opacity: 0.4;
+  cursor: default;
+}
 .rv-top:has(.sd-toggle) .crumb-project {
   min-width: 0;
   overflow: hidden;

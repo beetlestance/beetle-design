@@ -52,9 +52,8 @@
   color: var(--ink);
   font-variant-numeric: tabular-nums;
 }
-/* No case open (the revision loading, a case not in it): the loop and the dock show, dimmed and
-   inert, so the screen keeps its shape. */
-.rv-loop.is-idle,
+/* No case open (the revision loading, a case not in it): the dock shows, dimmed and inert, so the
+   screen keeps its shape. */
 .rv-dock-zone.is-idle > .rv-dock {
   opacity: 0.45;
 }

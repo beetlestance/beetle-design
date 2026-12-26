@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useReadOnly } from '../../app/account.js';
-import { READ_ONLY_SAID } from '../../components/ReadOnly.js';
+import { READ_ONLY_SAID } from '../../components/words.js';
 import { resolving } from '../../components/resolved.js';
 import type { Pin } from './Composer.js';
 import type { Case, ReviewModel, Shot } from './model.js';

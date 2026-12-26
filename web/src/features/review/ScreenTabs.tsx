@@ -1,19 +1,14 @@
 import type { ReactNode } from 'react';
-import { tip } from '../../components/HoverLabel.js';
-import { ThemeButton } from '../../components/Theme.js';
 import { useSearchParams } from 'react-router-dom';
 import type { KeyMap } from './useReviewKeys.js';
-import { HelpMenu } from './help/HelpMenu.js';
-import { SideToggle } from '../sides/SideToggle.js';
+import { VIEWS } from '../design/views.js';
+import { ViewBar } from '../sides/ViewBar.js';
 import { LEFT_BEHIND, type CasePlace } from '../sides/links.js';
 
 export type Screen = 'review' | 'matrix' | 'checks';
 
-export const SCREENS: [Screen, string, string][] = [
-  ['review', 'Review', 'Review: one case at a time (1)'],
-  ['matrix', 'Matrix', 'Matrix: every case at once (2)'],
-  ['checks', 'Checks', 'Checks: what was checked and what was found (3)'],
-];
+/** A design's views but Directions, which only a design has: the same words on both sides. */
+export const SCREENS = VIEWS.filter((view): view is [Screen, string, string] => view[0] !== 'directions');
 
 /** Findings and Coverage were screens of their own; their links open Checks. */
 const FORMER = new Set(['findings', 'coverage']);
@@ -62,52 +57,24 @@ export function screenKeys(current: Screen, go: (screen: Screen) => void): KeyMa
   return Object.fromEntries(SCREENS.map(([id], i) => [String(i + 1), id === current ? () => undefined : () => go(id)]));
 }
 
-interface TabsProps {
+/** The implementation's `ViewBar`. A project with a design too opens `at` there. */
+export function ScreenTabs(props: {
   onGuide?: (() => void) | undefined;
   at?: CasePlace | undefined;
-  /** The view's review loop or note, between the screens and the theme. */
-  children?: ReactNode;
-}
-
-/** The top bar's second pill: the screens, the view's own controls, then the theme and Help
-    (the guide, `?`). A project with a design too has the side first, which opens `at` there.
-    Without `onGuide` (while the revision loads) Help is there but disabled. */
-export function ScreenTabs({ onGuide, at, children }: TabsProps) {
+  /** Review's comments and findings; the other views have none. */
+  talk?: ReactNode;
+}) {
+  const { onGuide, at, talk } = props;
   const [screen, go] = useScreen();
   return (
-    <div className="rv-bar">
-      <div className="rv-tabs" data-part="tabs">
-        <SideToggle place={{ side: 'implementation', view: screen, at }} />
-        <div className="tab-list" role="tablist" aria-label="Screens">
-          <Tabs screen={screen} go={go} />
-        </div>
-      </div>
-      {children}
-      <div className="rv-end" data-part="tabs">
-        <ThemeButton />
-        <HelpMenu onGuide={onGuide} />
-      </div>
-    </div>
-  );
-}
-
-function Tabs({ screen, go }: { screen: Screen; go: (screen: Screen) => void }) {
-  return (
-    <>
-      {SCREENS.map(([id, name, title]) => (
-        <button
-          key={id}
-          type="button"
-          role="tab"
-          aria-selected={screen === id}
-          aria-controls="review-main"
-          className="tab"
-          {...tip(title)}
-          onClick={() => screen !== id && go(id)}
-        >
-          {name}
-        </button>
-      ))}
-    </>
+    <ViewBar
+      place={{ side: 'implementation', view: screen, at }}
+      views={SCREENS}
+      view={screen}
+      onView={go}
+      main="review-main"
+      onGuide={onGuide}
+      talk={talk}
+    />
   );
 }

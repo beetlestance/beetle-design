@@ -14,7 +14,7 @@ import { ScreenTabs, useScreen } from './ScreenTabs.js';
 import { ChecksScreen } from './lists/ChecksScreen.js';
 import { MatrixScreen } from './matrix/MatrixScreen.js';
 import { IdleDock } from './Dock.js';
-import { IdleLoop } from './ReviewLoop.js';
+import { TalkButtons } from '../sides/TalkButtons.js';
 import { StageNote } from './Stage.js';
 import { useRevision } from './useRevision.js';
 import { useViewPrefs } from './useViewPrefs.js';
@@ -48,8 +48,7 @@ function Waiting(props: { project: string; latest: boolean; review: boolean; que
     <div className="rv">
       <header className="rv-top">
         <PathBar project={known.name} />
-        <ScreenTabs />
-        {review && <IdleLoop />}
+        <ScreenTabs talk={review && <TalkButtons why="the revision is on its way" />} />
       </header>
       <main id="review-main" className="rv-main" aria-label="Screenshot">
         <h1 className="sr-only">{known.name}</h1>

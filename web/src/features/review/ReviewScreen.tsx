@@ -2,14 +2,13 @@ import { useEffect, useMemo, useRef } from 'react';
 import { Guide, guideKeys, useGuide } from './Guide.js';
 import type { ReviewModel } from './model.js';
 import { PathBar } from './PathBar.js';
-import { IdleLoop, ReviewLoop } from './ReviewLoop.js';
+import { ReviewTalk } from './ReviewTalk.js';
 import { ApprovingContext, type Approving } from '../../components/ApproveFoot.js';
 import type { Steps } from '../../components/StateSteps.js';
 import { personOf } from '../../app/people.js';
 import { useRevisionList } from './compare/data.js';
 import { useFinished } from './StageCards.js';
 import { caseReview, statusOf } from './reviewState.js';
-import { CommentsButton, FindingsButton } from './ReviewWork.js';
 import { Body, type ScreenState } from './ReviewBody.js';
 import { ReviewOverlays } from './ReviewOverlays.js';
 import { useCommenting } from './useCommenting.js';
@@ -209,30 +208,6 @@ function useReviewScreen(model: ReviewModel, project: string) {
 
 type Screen = ReturnType<typeof useReviewScreen>;
 
-/** Comments and findings at the top right; dimmed while no case is on view. */
-function Loop({ screen }: { screen: Screen }) {
-  const { state, order, steps, shown, locked } = screen;
-  const { model, work, layers } = state;
-  const current = shown.current ?? steps.key;
-  if (current === undefined) return <IdleLoop />;
-  return (
-    <ReviewLoop units={order.units} current={current}>
-      <CommentsButton
-        work={work}
-        open={layers.panel === 'comments'}
-        gone={layers.panel === 'gone'}
-        locked={shown.removed ? locked : undefined}
-        onToggle={() => layers.togglePanel('comments')}
-      />
-      <FindingsButton
-        count={shown.current ? model.problemsOf(shown.current).findings.length : 0}
-        open={layers.panel === 'findings'}
-        onToggle={() => layers.togglePanel('findings')}
-      />
-    </ReviewLoop>
-  );
-}
-
 /** Previous and next at the foot of the side panel, through the states in its order. */
 function stepsOf({ order, steps, shown }: Screen): Steps {
   const current = shown.current ?? steps.key;
@@ -317,9 +292,21 @@ export function ReviewScreen({ model, project }: { model: ReviewModel; project: 
           model={model}
           screens={<CaseScreens model={model} sel={sel} groups={order.groups} onMatrix={() => goScreen('matrix')} />}
         />
-        <ScreenTabs onGuide={openGuide} at={side?.at}>
-          <Loop screen={screen} />
-        </ScreenTabs>
+        <ScreenTabs
+          onGuide={openGuide}
+          at={side?.at}
+          talk={
+            <ReviewTalk
+              model={state.model}
+              work={state.work}
+              layers={layers}
+              units={order.units}
+              current={screen.shown.current ?? screen.steps.key}
+              shown={screen.shown.current}
+              removed={screen.shown.removed ? screen.locked : undefined}
+            />
+          }
+        />
       </header>
       {layers.side && <Side screen={screen} />}
       <Main screen={screen} awake={awake || guiding} />

@@ -9,7 +9,7 @@ import { DesignCompare } from './DesignCompare.js';
 import { DesignControls } from './DesignControls.js';
 import { DesignPanels } from './DesignPanels.js';
 import { DesignTop } from './DesignTop.js';
-import { ReviewActions } from './ReviewActions.js';
+import { DesignTalk } from './DesignTalk.js';
 import { ReviewStage } from './ReviewStage.js';
 import { useCheckHere, type CheckedHere } from './useChecks.js';
 import { DesignRail } from './DesignRail.js';
@@ -169,7 +169,7 @@ function Screen({ workspace, screen, direction }: ScreenProps) {
         at={{ key: `${screen.id}/${state.id}`, skin: look.skin.id, viewport: look.viewport.id }}
         {...direction?.top}
       >
-        <ReviewActions {...{ reviewing, checked }} broke={counted.broke} actions={direction?.actions} />
+        <DesignTalk {...{ reviewing, checked }} broke={counted.broke} actions={direction?.actions} />
       </DesignTop>
       <Stage
         {...{ workspace, view, drawn, reviewing, checked, breaks, zoom, chrome }}

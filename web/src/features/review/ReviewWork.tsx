@@ -1,69 +1,11 @@
 import { Banner } from '../../components/Banner.js';
 import { tip } from '../../components/HoverLabel.js';
-import { Icon } from '../../components/Icon.js';
-import { ShortLabel } from '../../components/ShortLabel.js';
 import { useEffect, useRef } from 'react';
 import type { Commenting } from './useCommenting.js';
 import { UNKNOWN_COMMENT } from './commentLink.js';
 import { pointSentence } from './pinPlace.js';
 import type { CommentLinks } from './useCommentLinks.js';
 import { newlyFixed, type SaveNote } from './useReview.js';
-
-/** First in the review loop: the comments panel (`t`), a speech bubble with the count of open
-    comments beside it in neutral chrome. */
-export function CommentsButton(props: {
-  work: Commenting;
-  open: boolean;
-  onToggle: () => void;
-  /** The comments on screens that are gone are on view, which lights the button. */
-  gone?: boolean;
-  /** Why commenting is off here (a removed capture), when it is. */
-  locked?: string | undefined;
-}) {
-  const { work, open, gone, onToggle, locked } = props;
-  const label = work.open ? `Comments, ${work.open} open` : 'Comments';
-  return (
-    <button
-      type="button"
-      className={`icon-btn talk is-comments${gone ? ' is-lit' : ''}`}
-      aria-expanded={open}
-      aria-label={label}
-      {...tip(locked ? `Comments: ${locked}` : 'Comments (t)')}
-      disabled={locked !== undefined}
-      onClick={onToggle}
-    >
-      <Icon name="comment" />
-      <ShortLabel text="Comments" />
-      {work.open > 0 && (
-        <span className="count-dot" aria-hidden="true">
-          {work.open}
-        </span>
-      )}
-    </button>
-  );
-}
-
-/** Beside it: the findings of the case (`h`), with their count. */
-export function FindingsButton({ count, open, onToggle }: { count: number; open: boolean; onToggle: () => void }) {
-  return (
-    <button
-      type="button"
-      className="icon-btn talk"
-      aria-label={`Findings, ${count} found`}
-      aria-expanded={open}
-      {...tip('Findings (h)')}
-      onClick={onToggle}
-    >
-      <Icon name="checks" />
-      <ShortLabel text="Findings" />
-      {count > 0 && (
-        <span className="count-dot" aria-hidden="true">
-          {count}
-        </span>
-      )}
-    </button>
-  );
-}
 
 /** The failed save's banner: what was not saved and why, each refused problem, Try again when it
     may help, and a quiet Dismiss. */

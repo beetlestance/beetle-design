@@ -1,6 +1,7 @@
 /* The live page under review with its caption: what is shown, and whether it is live, just updated
    or an older version. A state that does not load says why. */
 import { useEffect, useState } from 'react';
+import { useSides } from '../sides/context.js';
 import type { Anchor, Condition, Hit, Rect } from '../../../frame/protocol.js';
 import { anchorsOf, FrameMarks, revealOf, type Marks } from './FrameMarks.js';
 import { LiveFrame, type FrameResult } from './LiveFrame.js';
@@ -32,21 +33,24 @@ function captionOf(design: Design, look: Look, viewport: Viewport, { said, condi
   return `${parts.join(' · ')}${running}`;
 }
 
-function Status({ workspace }: { workspace: ReadyWorkspace }) {
-  const { answer, version, older, updated, direction } = workspace;
+/** What the caption says of the version on screen; a project with no screenshots says which side
+    this is here, having none to switch to. */
+function liveWords({ answer, version, older, updated, direction }: ReadyWorkspace, both: boolean): string {
+  if (direction && direction.state !== 'open') return `${direction.state === 'used' ? 'Used' : 'Closed'} · read only`;
   const label = statusLabel(answer.versions, version);
-  const closed = direction && direction.state !== 'open';
-  const named = older ? `${label} · read only` : updated ? `Updated just now · ${label}` : `Live · ${label}`;
-  const ofDirection = closed
-    ? `${direction.state === 'used' ? 'Used' : 'Closed'} · read only`
-    : updated
-      ? 'Updated just now'
-      : 'Live';
-  const text = direction ? ofDirection : named;
+  if (older) return `${label} · read only`;
+  if (direction) return updated ? 'Updated just now' : 'Live';
+  if (updated) return `Updated just now · ${label}`;
+  return both ? `Live · ${label}` : 'Design · live';
+}
+
+function Status({ workspace }: { workspace: ReadyWorkspace }) {
+  const { older, updated } = workspace;
+  const { both } = useSides();
   return (
     <span className={updated ? 'dz-live is-new' : 'dz-live'} role="status">
       {!older && <span className="dz-dot" aria-hidden="true" />}
-      {text}
+      {liveWords(workspace, both)}
     </span>
   );
 }
