@@ -7,11 +7,12 @@ import { edgesOf, type Box, type Edge } from './visible.js';
 const CONTROL =
   'button, a[href], input:not([type="hidden"]), select, textarea, [role="button"], [role="checkbox"], [role="switch"], [data-opens]';
 
-/** Hidden on purpose, by itself or with what holds it. */
+/** Hidden on purpose, by itself or with what holds it. No box is asked first: reading the styles
+    up from each control in a `display: none` part takes seconds on a screen with many. */
 function isMeantHidden(el: Element): boolean {
-  if (el.closest('[inert], [aria-hidden="true"]')) return true;
+  if (el.getClientRects().length === 0 || el.closest('[inert], [aria-hidden="true"]')) return true;
   for (let at: Element | null = el; at; at = at.parentElement) if (styleOf(at).opacity === '0') return true;
-  return styleOf(el).visibility !== 'visible' || el.getClientRects().length === 0;
+  return styleOf(el).visibility !== 'visible';
 }
 
 type Side = 'x' | 'y';

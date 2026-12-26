@@ -827,6 +827,12 @@ a decision. The browser and system are named beside the results (`app/browser.ts
 is `contracts/src/browser.ts`, shared with sessions), because fonts and engines lay a page out differently; a comment and a
 sorted break keep the name.
 
+axe reads every element, those in a `display: none` part too, so what is in those parts is taken out
+while it runs and the same nodes are put back after (`checks/hiddenParts.ts`). What a `:has()` rule
+of the page looks for stays, as does what is named from outside, a label of a shown control, a
+repeated id, media, styles and a drawing's definitions. What is shown is read before and after; where
+a box or a style differs, a hidden part comes to show or a transition starts, axe reads the whole page.
+
 | Check | Finds |
 | --- | --- |
 | Accessibility | axe-core's WCAG 2.2 A and AA rules, contrast included; a target is not measured against what it scrolls under, such as a list's foot |

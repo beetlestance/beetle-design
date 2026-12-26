@@ -1,6 +1,7 @@
 /* axe-core over the rendered page: the WCAG 2.2 A and AA rules. */
 import axe from 'axe-core';
 import type { Severity } from '../protocol.js';
+import { withoutHiddenInsides } from './hiddenParts.js';
 import { rectOf, styleOf } from './measures.js';
 import type { Problem } from './problem.js';
 import { across, branch, commonOf, down, edgesOf, seen } from './visible.js';
@@ -82,7 +83,8 @@ const scrolledAway = (node: axe.NodeResult): boolean =>
     return near.length > 0 && !near.some((other) => meet(elementOf(node), other));
   });
 
-export async function accessibility(colourOnly: boolean): Promise<Problem[]> {
+/** It reads inside `withoutHiddenInsides`, what it finds too: axe's selectors are of the page it read. */
+async function found(colourOnly: boolean): Promise<Problem[]> {
   const result = await axe.run(document, {
     ...(colourOnly ? COLOUR : RULES),
     resultTypes: ['violations'],
@@ -100,3 +102,5 @@ export async function accessibility(colourOnly: boolean): Promise<Problem[]> {
       })),
   );
 }
+
+export const accessibility = (colourOnly: boolean): Promise<Problem[]> => withoutHiddenInsides(() => found(colourOnly));
