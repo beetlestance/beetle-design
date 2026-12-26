@@ -1,5 +1,5 @@
 /* The side panel of Compare on variants: theme and content for every design drawn, then the
-   screens and states, each screen saying how many variants change it. */
+   screens and states, each screen saying how many variants change it and whether one is picked. */
 import { ScreenTree, type TreeScreen } from '../../components/ScreenTree.js';
 import { GoneLine, Selects } from '../design/DesignRail.js';
 import { stateName, type Design, type StateDef } from '../design/model.js';
@@ -19,6 +19,8 @@ interface Props {
   /** The state on view. */
   current: string | undefined;
   reviewing: Reviewing;
+  /** The screens with a pick. */
+  picked: readonly string[];
 }
 
 interface Place {
@@ -50,7 +52,7 @@ const after = (list: readonly { id: string }[], current: string) =>
   list[(list.findIndex((x) => x.id === current) + 1) % list.length]?.id;
 
 export function VariantsRail(props: Props) {
-  const { workspace, view, directions, variant, current, reviewing } = props;
+  const { workspace, view, directions, variant, current, reviewing, picked } = props;
   const { file } = workspace.design;
   const steps = useSteps(props);
   useReviewKeys({
@@ -67,6 +69,7 @@ export function VariantsRail(props: Props) {
       title: screen.title,
       open,
       tag: variants > 0 ? variantsSaid(variants) : undefined,
+      picked: picked.includes(screen.id),
       onPick: () => {
         if (!open) view.go(screen.id);
       },

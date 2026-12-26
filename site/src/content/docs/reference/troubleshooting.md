@@ -131,6 +131,7 @@ again at the next start, and the sample is not installed meanwhile; the line giv
 | `comment_refused`        | 422    | The design comment or its status change does not fit. See the message.   |
 | `too_many_directions`    | 409    | Four directions are open. Close one first.                               |
 | `merge_conflict`         | 409    | A file changed in both the design and the direction.                     |
+| `picks_conflict`         | 409    | Two picked directions changed one shared file differently. Unpick one.   |
 | `state_unavailable`      | 503    | Redis is not answering; sign-in waits for it.                            |
 | `not_found`              | 404    | No such API operation.                                                   |
 | `internal_error`         | 500    | The backend failed. Its log has the details: `docker compose logs backend`. |

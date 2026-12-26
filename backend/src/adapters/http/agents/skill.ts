@@ -211,11 +211,11 @@ is: every edit for a direction carries its id.
 3. \`read_outline\` with \`direction\`, then \`edit_design\` with the same \`direction\` and that outline's \`version\` as
    \`base\`. A direction has its own head. \`read_element\`, \`search_design\`, \`read_changes\` and the screen locks take
    \`direction\` too; in the command it is \`--direction\`, over HTTP \`?direction=\`.
-4. Change the files the idea needs and no others. A direction keeps what it changed over the version it started from;
-   if the design later changes the same file, the direction cannot be used.
+4. Change the files the idea needs and no others. A direction keeps what it changed over the version it started from; if
+   the design later changes the same file, it cannot be used. A person may pick screen by screen, so keep a screen's change in its own HTML where you can.
 5. Do not \`name_version\`, approve or decide: a direction has none of those. Tell the person the directions are ready.
 
-Choosing one (which makes it the design's next version) and removing one are the project Admin's, signed in to the
+Choosing (one direction, or one for each screen; it makes the design's next version) and removing one are the project Admin's, signed in to the
 browser. Do not choose one yourself or tell the person which you have chosen. Comments on a direction are read and
 fixed with \`direction\`, apart from the design's.
 

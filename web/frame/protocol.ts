@@ -1,5 +1,6 @@
 /* The messages between the viewer and the design frame, checked on both sides: the frame is an
    opaque-origin sandbox running a design's markup, so neither side trusts the other's shape. */
+import { PART_ANSWERS, PART_COMMANDS, type PartsFromFrame, type PartsToFrame } from './parts-protocol.js';
 
 /** Everything the runtime needs to draw one screen in one state. */
 export interface LoadPayload {
@@ -22,6 +23,8 @@ export interface LoadPayload {
   opens: string[];
   /** A press reports the element under it, for a comment's pin. */
   pin?: boolean;
+  /** Inspect: the page tells the part pointed at or pressed, and does nothing else. */
+  inspect?: boolean;
   /** A thumbnail: nothing on it moves. */
   still?: boolean;
   /** Ways of looking at the page besides its size; left out, none. */
@@ -188,6 +191,7 @@ export const FINDINGS_MAX = 500;
 export const TEXT_MAX = 300;
 
 export type ToFrame =
+  | PartsToFrame
   | { bd: 1; type: 'load'; payload: Page; shared: SharedRef }
   | { bd: 1; type: 'rects'; key: number; anchors: Anchor[] }
   | { bd: 1; type: 'elements'; key: number }
@@ -203,6 +207,7 @@ export type ToFrame =
   | { bd: 1; type: 'explain'; key: number; width: number; wanted: Wanted[] };
 
 export type FromFrame =
+  | PartsFromFrame
   | { bd: 1; type: 'ready' }
   | { bd: 1; type: 'result'; key: number; ok: boolean; reason: string | null; ms: number }
   /** The load named shared content this frame does not hold: nothing is drawn until it is sent. */
@@ -323,11 +328,13 @@ const PAGE: Shape = {
   run: (v) => typeof v === 'boolean',
   opens: isStrings,
   pin: (v) => v === undefined || typeof v === 'boolean',
+  inspect: (v) => v === undefined || typeof v === 'boolean',
   still: (v) => v === undefined || typeof v === 'boolean',
   conditions: (v) => v === undefined || (Array.isArray(v) && v.every(oneOf(CONDITIONS))),
 };
 
 const COMMANDS: Record<ToFrame['type'], Shape> = {
+  ...PART_COMMANDS,
   load: { payload: (v) => isRecord(v) && matches(v, PAGE), shared: isSharedRef },
   rects: { key: Number.isInteger, anchors: isAnchors },
   elements: { key: Number.isInteger },
@@ -345,6 +352,7 @@ export function parseToFrame(data: unknown): ToFrame | undefined {
 }
 
 const ANSWERS: Record<FromFrame['type'], Shape> = {
+  ...PART_ANSWERS,
   ready: {},
   result: {
     key: Number.isInteger,

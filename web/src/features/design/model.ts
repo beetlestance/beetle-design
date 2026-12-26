@@ -142,6 +142,7 @@ export interface Look {
   run?: boolean;
   /** A press reports the element under it. */
   pin?: boolean;
+  inspect?: boolean;
   /** Content shown instead of the profile's: a set's, or a finding's. */
   fixture?: Record<string, unknown> | undefined;
   /** Text twice as large, or right to left. */
@@ -153,6 +154,7 @@ export type Drawing = { ok: true; payload: Omit<LoadPayload, 'key'> } | { ok: fa
 
 export function drawingOf(design: Design, look: Look): Drawing {
   const { screen, state, profile, skin, run = false, pin = false, conditions } = look;
+  const inspecting = look.inspect ? { inspect: true } : {};
   const html = design.html[screen.id];
   if (html === undefined) return { ok: false, reason: `screens/${screen.id}.html does not exist` };
   const fixture = look.fixture ?? design.fixtures[profile];
@@ -171,6 +173,7 @@ export function drawingOf(design: Design, look: Look): Drawing {
       open: state.open,
       run,
       pin,
+      ...inspecting,
       ...(conditions ? { conditions } : {}),
       opens: [...new Set(screen.states.flatMap((s) => (s.open === null ? [] : [s.open])))],
     },

@@ -163,8 +163,7 @@ a.btn {
 .mx .chip[aria-pressed='true'],
 .dz-st[aria-current='true'],
 .dz-ch[aria-current='true'],
-.cmp-pick.is-on,
-.rv-dock .icon-btn.dz-run[aria-pressed='true'] {
+.cmp-pick.is-on {
   background: var(--press);
   box-shadow: var(--edge-field);
   color: var(--ink);

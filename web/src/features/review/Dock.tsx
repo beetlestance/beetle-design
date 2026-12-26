@@ -3,6 +3,7 @@ import { CompareControl } from '../../components/CompareControl.js';
 import { CompareOff, PanelButton, ZoomGroup } from '../../components/DockParts.js';
 import { tip } from '../../components/HoverLabel.js';
 import { Segment, type Choice } from '../../components/Segment.js';
+import { Modes, PICTURES } from '../../components/Modes.js';
 import { ViewDock } from '../../components/ViewDock.js';
 import { Icon, viewportIcon } from '../../components/Icon.js';
 import { ShortLabel } from '../../components/ShortLabel.js';
@@ -380,6 +381,8 @@ function DockControls(props: Omit<DockProps, 'model' | 'awake'> & { model: Revie
         ...lookGroups(props),
         view: <FocusAndPin pinned={prefs.dock === 'pinned'} onFocus={onFocus} onPrefs={onPrefs} />,
         compare: <CompareGroup {...props} boards={boards} />,
+        // A press on a screenshot always comments.
+        play: <Modes mode="comment" onMode={noop} off={PICTURES} />,
         // After the controls both sides share, so that they stand where they do on a design.
         note: on && variantsOf(on.model, on.shot.case).length > 1 && <VariantChoice {...on} />,
       }}

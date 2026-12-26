@@ -1,6 +1,7 @@
 /* Compare: an earlier version and the one on screen, live side by side, with a rail of what
    changed. Choosing a change shows its screen and state and outlines the element in both. */
 import { PanelButton } from '../../components/DockParts.js';
+import { Modes } from '../../components/Modes.js';
 import { useEffect, useRef, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ListChoice } from '../../components/PanelChoice.js';
@@ -27,6 +28,13 @@ import { labelOfId } from './versions.js';
 import type { ReadyWorkspace } from './workspace.js';
 
 const GAP = 16;
+
+/** Two versions side by side are only looked at. */
+const COMPARING = {
+  comment: { name: 'Comment: not in Compare', why: 'Stop comparing to comment' },
+  inspect: { name: 'Inspect: not in Compare', why: 'Stop comparing to inspect' },
+  play: { name: 'Play: not in Compare', why: 'Stop comparing to play' },
+};
 
 /** The earlier version and what differs from it. */
 function useCompared(workspace: ReadyWorkspace, against: string) {
@@ -225,6 +233,7 @@ function CompareDock(props: {
             <FocusAndPin pinned={prefs.dock === 'pinned'} onFocus={() => chrome.setFocus(true)} onPrefs={setPrefs} />
           ),
           compare: <CompareButton workspace={workspace} on onStop={onStop} />,
+          play: <Modes mode="comment" onMode={() => undefined} off={COMPARING} />,
         }}
       />
       {chrome.exit}

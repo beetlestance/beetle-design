@@ -16,7 +16,7 @@ interface Tokens {
 const CLEAR = 'rgba(0, 0, 0, 0)';
 
 /** A token that names another, `var(--color-accent)`, with that one's value. */
-function resolved(tokens: Record<string, string>): [string, string][] {
+export function resolved(tokens: Record<string, string>): [string, string][] {
   const byVariable = new Map(Object.entries(tokens).map(([name, v]) => [`--${name.replaceAll('.', '-')}`, v]));
   const follow = (value: string, depth: number): string =>
     depth === 0

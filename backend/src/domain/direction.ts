@@ -73,10 +73,10 @@ function missingComponents(files: Files): Set<string> {
   return missing;
 }
 
-/** Components the merged files place but lack, although neither side did: one side removed what the
+/** Components the merged files place but lack, although no side did: one side removed what the
     other uses. The checks of a version's files do not look at this. */
-export function brokenByMerge(merged: Files, design: Files, direction: Files): DesignProblem[] {
-  const before = new Set([...missingComponents(design), ...missingComponents(direction)]);
+export function brokenByMerge(merged: Files, ...sides: readonly Files[]): DesignProblem[] {
+  const before = new Set(sides.flatMap((side) => [...missingComponents(side)]));
   return [...missingComponents(merged)]
     .filter((pair) => !before.has(pair))
     .map((pair) => {

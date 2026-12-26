@@ -15,6 +15,7 @@ import {
   type Revealed,
   type ToFrame,
 } from '../../../frame/protocol.js';
+import type { PartDetail, PartRef, PartsFromFrame, Pointed } from '../../../frame/parts-protocol.js';
 import { FRAMES } from './frames.js';
 import { fitted } from './fitted.js';
 import { sameDrawing, sharing } from './sharing.js';
@@ -52,6 +53,14 @@ export interface LiveFrameProps {
   onMeasured?: ((elements: Measured[], look: string) => void) | undefined;
   /** Names what is on view, and comes back with what was measured of it. */
   look?: string | undefined;
+  /** Inspect: the part under the pointer, or pressed. */
+  onPointed?: ((part: Pointed | null, press: boolean) => void) | undefined;
+  onEscape?: (() => void) | undefined;
+  /** The parts there are, asked for again after each draw. */
+  onParts?: ((parts: PartRef[]) => void) | undefined;
+  /** The part to say how it is drawn, and where that is said. */
+  detailed?: PartRef | undefined;
+  onDetail?: ((detail: PartDetail | null) => void) | undefined;
 }
 
 const silent: FrameResult = {
@@ -80,7 +89,18 @@ interface Links {
 /** `checked`, `looked` and `explained` are the check page's answers; a pinch answers nothing. */
 type OfChecks = 'checked' | 'looked' | 'explained';
 type Answer = Exclude<FromFrame, { type: 'ready' | 'unshared' | OfChecks | 'wheel' | 'gesture' }>;
-type Pass = Extract<Answer, { type: 'rects' | 'elements' | 'picked' | 'measured' | 'moved' }>;
+type Pass = Exclude<Extract<Answer, { type: 'rects' | 'elements' | 'picked' | 'measured' | 'moved' }>, PartsFromFrame>;
+
+/** What Inspect is told. */
+function inspected(message: PartsFromFrame, props: LiveFrameProps) {
+  if (message.type === 'pointed') props.onPointed?.(message.part, message.press);
+  else if (message.type === 'escaped') props.onEscape?.();
+  else if (message.type === 'parts') props.onParts?.(message.parts);
+  else props.onDetail?.(message.detail);
+}
+
+const OF_INSPECT: readonly string[] = ['pointed', 'escaped', 'parts', 'detailed'] satisfies PartsFromFrame['type'][];
+const isInspected = (message: Answer): message is Extract<Answer, PartsFromFrame> => OF_INSPECT.includes(message.type);
 
 /** Answers about places: passed on, or asked again after the page moved. */
 function placed(message: Pass, { to, ask }: Links) {
@@ -103,7 +123,7 @@ function answered(message: Answer, links: Links) {
   } else if (message.type === 'opened') {
     state.open = message.id;
     to.current.onOpened?.(message.id);
-  } else return placed(message, links);
+  } else return isInspected(message) ? inspected(message, to.current) : placed(message, links);
   ask();
 }
 
@@ -148,11 +168,13 @@ function useFrameLink(props: LiveFrameProps) {
   const { post, loads } = useSender(frame);
 
   const ask = useRef(() => {
-    const { anchors, onElements } = latest.current;
+    const { anchors, onElements, onParts, detailed } = latest.current;
     const { ready, key } = link.current;
     if (!ready || key === 0) return;
     if (anchors) post.current({ bd: 1, type: 'rects', key, anchors });
     if (onElements) post.current({ bd: 1, type: 'elements', key });
+    if (onParts) post.current({ bd: 1, type: 'parts', key });
+    if (detailed) post.current({ bd: 1, type: 'details', key, part: detailed });
   });
 
   const reveal = useRef(() => {
@@ -202,7 +224,7 @@ function useFrameLink(props: LiveFrameProps) {
   }, [loads]);
 
   useEffect(() => send.current(), [props.payload]);
-  const asked = JSON.stringify([props.anchors, props.onElements !== undefined]);
+  const asked = JSON.stringify([props.anchors, props.onElements !== undefined, props.detailed]);
   useEffect(() => ask.current(), [asked]);
   const shown = props.reveal && `${anchorKey(props.reveal)} ${props.reveal.row ?? ''}`;
   useEffect(() => reveal.current(), [shown]);

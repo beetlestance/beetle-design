@@ -3,6 +3,7 @@
 import { anchorKey, SEVERITIES, type Anchor, type FrameFinding } from '../../../frame/protocol.js';
 import { resultOf, type CheckJob, type Results } from './checkStore.js';
 import type { Design, ScreenDef } from './model.js';
+import { onPart } from './partName.js';
 
 export interface Finding extends FrameFinding {
   /** Names it on its screen, in the link too. */
@@ -11,6 +12,8 @@ export interface Finding extends FrameFinding {
   /** Every element that has it, the first one first. */
   anchors: Anchor[];
   seen: CheckJob[];
+  /** The first element in words, where the design was read for it. */
+  part?: string | undefined;
 }
 
 function keyOf(f: FrameFinding): string {
@@ -84,11 +87,12 @@ export function whereOf({ file }: Design, f: Finding): string {
     .join(' · ');
 }
 
-/** "el:d4", with how many more elements have it. */
+/** "On the Notes card", with how many more elements have it. */
 export function elementOf(f: Finding): string {
   const [first, ...more] = f.anchors;
-  if (!first) return 'the page';
-  return more.length > 0 ? `el:${first.id} +${more.length}` : `el:${first.id}`;
+  if (!first) return 'On the page';
+  const on = onPart(f.part, first.id);
+  return more.length > 0 ? `${on} +${more.length}` : on;
 }
 
 export const SEVERITY_TONE = { error: 'is-fail', warning: 'is-warn', notice: 'is-info' } as const;

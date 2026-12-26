@@ -57,6 +57,8 @@ React Router 7, TanStack Query 5, Geist from `@fontsource-variable/geist`. No No
   `ContentSelect.tsx`, `BreakPart.tsx` and `FindingView.tsx` in Findings,
   `BreakMarks.tsx` over the page, `DesignRun.tsx` and `rows.ts` on Checks, `sorting.ts`,
   `SortChoice.tsx`, `SortedList.tsx`);
+  Parts in words: `partName.ts`; Inspect: `useInspect.ts`, `InspectOverlay.tsx`, `InspectPanel.tsx`,
+  `inspectContent.ts`, and in the frame `inspect.ts` with `parts-protocol.ts`;
   Hand off: `handoff/` (`data.ts`, `words.ts`, `HandoffDialog.tsx`);
   Compare: `DesignCompare.tsx`, `changes.ts` (from the files), `useLooks.ts` and `differences.ts` (as
   drawn); `DesignRow.tsx` is Home's row. `DesignControls.tsx` is Review's

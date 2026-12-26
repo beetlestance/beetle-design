@@ -4,8 +4,11 @@ import { useEffect, useRef, useState, type RefObject } from 'react';
 import type { DesignSorted } from '@beetle-design/contracts';
 import { useReadOnly } from '../../../app/account.js';
 import { Icon } from '../../../components/Icon.js';
+import { PartName } from '../../../components/PartName.js';
 import { useReviewKeys } from '../../review/useReviewKeys.js';
 import type { Finding } from '../breaking/findings.js';
+import { profileOf } from '../breaking/screen.js';
+import { onPart, partName } from '../partName.js';
 import { sortedAs, unsorted } from './sorting.js';
 import { Sort, SortedAs, type Asked } from './SortChoice.js';
 import type { BreakLook } from './useBreakLook.js';
@@ -76,6 +79,13 @@ function About({ finding }: { finding: Finding }) {
       )}
     </>
   );
+}
+
+/** The part that breaks, in words. */
+function Part({ asked: { design, screen, finding } }: { asked: Asked }) {
+  const [first] = finding.anchors;
+  if (!first) return null;
+  return <PartName said={onPart(partName(design, first, profileOf(screen)), first.id)} id={first.id} />;
 }
 
 function Answer(props: {
@@ -155,6 +165,7 @@ export function FindingView(props: {
         </span>
         <h2>{finding.name}</h2>
       </div>
+      <Part asked={asked} />
       <Facts asked={{ ...asked, finding: breaks.openedHere ?? finding }} />
       <About finding={finding} />
       <Answer asked={asked} breaks={breaks} onSorted={sorted} onUndone={undone} />
