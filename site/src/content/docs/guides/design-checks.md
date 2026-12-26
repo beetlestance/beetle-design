@@ -27,6 +27,7 @@ Changing the state, skin, viewport or content checks again.
 | Formatting | Text a program left behind: `NaN`, `undefined`, `null`, `Invalid Date`, `{{name}}` |
 | Status tones | An element marked `data-tone="warning"` that does not use the colours `color.warning` |
 | Token drift | A colour, font size, radius, spacing, motion speed or easing that is not one of the design's tokens |
+| Reduced motion | Something that still slides, scales, turns or scrolls smoothly when a person has asked their computer for less motion. Fades and colour changes are fine |
 | Overflow | A page that scrolls sideways, or a list that scrolls both ways |
 | Clipping | Text that is cut off, without an ellipsis to say that there is more, or that spills out of its button, card or field |
 | Overlap | Text or a button that lies over another by accident, not because it is positioned there |

@@ -3,6 +3,11 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
+## Unreleased
+
+- Checks and Findings say what in a design still moves for a reader who asks for less motion: a motion, a transition
+  or smooth scrolling its styles do not turn off. Fades and colour changes are not reported.
+
 ## 0.59.0
 
 - Matrix starts drawing visible cells as soon as the grid mounts. Quick returns from Review

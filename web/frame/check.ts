@@ -9,6 +9,7 @@ import { once } from './checks/measures.js';
 import { overflow } from './checks/overflow.js';
 import { overlap } from './checks/overlap.js';
 import { gather, type Problem } from './checks/problem.js';
+import { stillMoving } from './checks/reduced.js';
 import { spill } from './checks/spill.js';
 import { computedTokens, statusTones, tokenDrift } from './checks/tokens.js';
 import { explain } from './fix/explain.js';
@@ -19,6 +20,8 @@ async function check(payload: LoadPayload, colourOnly: boolean) {
   const problems: Problem[] = await accessibility(colourOnly);
   // It puts an element on the page for a moment, so it comes before anything is measured.
   const tokens = computedTokens(payload);
+  // It changes what the page's styles answer for a moment, and puts them back.
+  if (!colourOnly) problems.push(...stillMoving());
   return once(() => {
     problems.push(...statusTones(tokens), ...tokenDrift(colourOnly, tokens));
     if (!colourOnly) {

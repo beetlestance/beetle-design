@@ -1,5 +1,6 @@
 /* Findings as they are read: one line per rule and element of a screen, with the combinations it
-   was seen in; a value no token gives is one line for every element that has it. */
+   was seen in; a value no token gives, and a motion that ignores "reduce motion", is one line for
+   every element that has it. */
 import { anchorKey, SEVERITIES, type Anchor, type FrameFinding } from '../../../frame/protocol.js';
 import { resultOf, type CheckJob, type Results } from './checkStore.js';
 import type { Design, ScreenDef } from './model.js';
@@ -17,7 +18,7 @@ export interface Finding extends FrameFinding {
 }
 
 function keyOf(f: FrameFinding): string {
-  if (f.check === 'Token drift') return `${f.rule}:${f.found}`;
+  if (f.check === 'Token drift' || f.check === 'Reduced motion') return `${f.rule}:${f.found}`;
   const at = `${f.rule}@${f.anchor ? anchorKey(f.anchor) : 'page'}`;
   return f.check === 'Formatting' ? `${at}:${f.message}` : at;
 }
