@@ -37,3 +37,26 @@ export function boundedCache<K, V>(maxWeight: number, weigh: (value: V) => numbe
     },
   };
 }
+
+/* What is computed once for a key: kept, and shared by everyone who asks while it is being made. */
+export function sharedCache<V>(maxWeight: number, weigh?: (value: V) => number) {
+  const kept = boundedCache<string, { value: V }>(maxWeight, weigh && (({ value }) => weigh(value)));
+  const underWay = new Map<string, Promise<V>>();
+  const get = (key: string, make: () => Promise<V>): Promise<V> => {
+    const found = kept.get(key);
+    if (found) return Promise.resolve(found.value);
+    const known =
+      underWay.get(key) ??
+      make()
+        .then((value) => {
+          kept.set(key, { value });
+          return value;
+        })
+        .finally(() => underWay.delete(key));
+    underWay.set(key, known);
+    return known;
+  };
+  /** Keeps a value that was made on the way to something else. */
+  const set = (key: string, value: V) => kept.set(key, { value });
+  return Object.assign(get, { set });
+}

@@ -2,8 +2,8 @@
    are, with a state gone from its own place that puts nearly all the same words on the page
    (state-words.ts). These are only candidates; a browser draws both and says whether they are the
    same. Pure. */
-import { partsOf, type Files } from './handoff-parts.js';
-import { readVersion, stateEntry, type Version } from './screen-differs.js';
+import type { Files } from './handoff-parts.js';
+import { newMemo, placedBy, readVersion, stateEntry, type Version } from './screen-differs.js';
 import { saidBy, type StateEntry } from './state-words.js';
 
 export interface Place {
@@ -57,11 +57,17 @@ function only(version: Version, other: Version): StateEntry[] {
   });
 }
 
-/** How often each word of each content profile is said. */
-function counted(words: string): Map<string, number> {
-  const count = new Map<string, number>();
-  for (const [profile, said] of JSON.parse(words) as [string, string[]][])
-    for (const word of said) count.set(`${profile} ${word}`, (count.get(`${profile} ${word}`) ?? 0) + 1);
+/** How often each word of each content profile is said; a word is known by its number in `known`,
+    which all the states of a comparison share. */
+function counted(words: ReturnType<typeof saidBy>['words'], known: Map<string, number>): Map<number, number> {
+  const count = new Map<number, number>();
+  for (const [profile, said] of words)
+    for (const word of said) {
+      const key = `${profile} ${word}`;
+      let id = known.get(key);
+      if (id === undefined) known.set(key, (id = known.size));
+      count.set(id, (count.get(id) ?? 0) + 1);
+    }
   return count;
 }
 
@@ -69,34 +75,51 @@ function counted(words: string): Map<string, number> {
 const namesOf = ({ screen, state }: Place) => new Set([...screen.split('-'), ...state.split('-')]);
 
 /** Each state with what it puts on the page. */
-function described(version: Version, entries: readonly StateEntry[]) {
+function describer(version: Version, known: Map<string, number>) {
   const sources = new Map<string, string[]>();
   const sourcesOf = (screen: string) => {
     let found = sources.get(screen);
     if (!found) {
-      const { components } = partsOf(version.files, screen, version.memo.elements);
+      const { components } = placedBy(version, screen);
       const paths = [`screens/${screen}.html`, ...[...components].sort()];
       sources.set(screen, (found = paths.flatMap((path) => version.files.get(path) ?? [])));
     }
     return found;
   };
-  return entries.map((entry) => {
+  return (entry: StateEntry) => {
     const place: Place = { screen: entry.screen, state: entry.state };
     const { words, opened } = saidBy(version, entry, sourcesOf(entry.screen));
-    const count = counted(words);
+    const count = counted(words, known);
     const total = [...count.values()].reduce((sum, n) => sum + n, 0);
     return { place, shape: shapeOf(version, entry.profiles), count, total, opened };
-  });
+  };
 }
 
-type Described = ReturnType<typeof described>[number];
+type Described = ReturnType<ReturnType<typeof describer>>;
+
+/** Each entry made something of, stopping after each: one screen may have hundreds of states. */
+function* oneByOne<T>(entries: readonly StateEntry[], make: (entry: StateEntry) => T): Generator<undefined, T[]> {
+  const out: T[] = [];
+  for (const entry of entries) {
+    out.push(make(entry));
+    yield;
+  }
+  return out;
+}
 
 /** How close a state gone is to a new one; undefined when it cannot be it. */
 function closeness(is: Described, was: Described): number[] | undefined {
   if (was.shape !== is.shape) return undefined;
+  const needed = enough * Math.min(is.total, was.total);
+  // Given up once the words the other lacks leave too few to be enough.
   let both = 0;
-  for (const [word, n] of is.count) both += Math.min(n, was.count.get(word) ?? 0);
-  if (both < enough * Math.min(is.total, was.total)) return undefined;
+  let lacking = 0;
+  for (const [word, n] of is.count) {
+    const shared = Math.min(n, was.count.get(word) ?? 0);
+    both += shared;
+    lacking += n - shared;
+    if (is.total - lacking < needed) return undefined;
+  }
   const [names, old] = [namesOf({ screen: '', state: is.place.state }), namesOf(was.place)];
   const shared = [...names].filter((name) => old.has(name)).length;
   const alike = shared / (names.size + old.size - shared);
@@ -117,14 +140,25 @@ function candidates(is: Described, gone: readonly Described[]): Place[] {
     .map((found) => found.place);
 }
 
-export function movedStates(before: Files, after: Files): Moved[] {
-  const [then, now] = [readVersion(before), readVersion(after)];
+/** The moved states, in steps: whoever asks may let other work run between them. */
+export function* movedSteps(before: Files, after: Files, memo = newMemo()): Generator<undefined, Moved[]> {
+  const [then, now] = [readVersion(before, memo), readVersion(after, memo)];
   const left = only(then, now);
   const came = only(now, then);
   if (left.length === 0 || came.length === 0) return [];
-  const gone = described(then, left);
-  return described(now, came).flatMap((is) => {
-    const from = candidates(is, gone);
-    return from.length > 0 ? [{ ...is.place, from }] : [];
+  const known = new Map<string, number>();
+  const gone = yield* oneByOne(left, describer(then, known));
+  const describe = describer(now, known);
+  const found = yield* oneByOne(came, (entry) => {
+    const is = describe(entry);
+    return { ...is.place, from: candidates(is, gone) };
   });
+  return found.filter((moved) => moved.from.length > 0);
+}
+
+export function movedStates(before: Files, after: Files): Moved[] {
+  const steps = movedSteps(before, after);
+  let step = steps.next();
+  while (!step.done) step = steps.next();
+  return step.value;
 }
