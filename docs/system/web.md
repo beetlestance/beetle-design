@@ -413,7 +413,9 @@ them, and let go five minutes after nothing does (`data.ts`).
   state on view, and the panel's foot approves it; nothing is commented on, inspected or played.
   Content offers the design's own alone: Break UI's sets and the conditions are not for two versions.
   **Changed in the files** lists elements (from
-  [`changes`](designs.md#editing-api-agents)), token values and files. **Looks different** lists what
+  [`changes`](designs.md#editing-api-agents)), token values and files that concern the screen on
+  view: all but other screens' own and components that neither version places on it, directly or
+  through another. **Show N on other screens** lists the rest too, and the tab does not count them. **Looks different** lists what
   the two pages on view draw differently, whatever changed it: size, place, colours, border, radius,
   text size and weight, shadow and opacity, and elements only one of them has. Left out is what only follows: an element moved by its parent or a neighbour, a text style
   taken from its parent. Choosing a line (`sel`: a number in the files, `file#id` in the second list; `j`/`k`) outlines the element in both; one from the
@@ -485,7 +487,8 @@ their settings; not with Ctrl, ⌘ or Alt, held down, or typed in a field or edi
 Space and the arrows stay the page's. Leaving Play gives the focus back to the viewer.
 
 The bar stays in one row: below 1100 px it leaves out the surround while Play is on, and below
-1000 px Fit, Width and 1:1 too.
+1000 px Fit, Width and 1:1 too. There a bar that also compares (on variants) leaves out the sizes
+(`v`), Focus, Pin and the flow's name.
 
 A comment started (`c` or the Comment button) right after a move stays on the paused page and keeps
 the move: from, to and motion (`move`, [designs](designs.md#prototype)). The box and the card say it,
@@ -941,7 +944,8 @@ links a bug's comment, and has **Undo**. A link to a sorted finding says how it 
 ### Components in Review
 
 A design with components has two [folding sections](#folding-sections) in its Review's side panel,
-**Screens** and **Components**. The Components list (`features/design/componentSection.tsx`) has
+**Screens** and **Components**, and a third, [Stylesheet](#stylesheet). Icons and artwork are not
+among them ([designs](designs.md#icons-and-artwork)). The Components list (`features/design/componentSection.tsx`) has
 a row for each component, the same row as a state's (`componentRows.ts`): a mark, red for an open
 comment, amber for a fix to check, blue for changed, hollow for nothing; at the end the word
 ("fixed", "changed") or the number of open comments, and only where there is neither the screens that
@@ -956,6 +960,36 @@ nearest, and only how many are listed is said. Opening the section changes nothi
 A component marked [`data-piece`](designs.md#components) has no row, no place in the top bar's menu
 and no Checks warning (`listedComponents`), and Inspect passes it over for the component around it.
 A link to a comment on one still puts it on the stage.
+
+#### Component sheets
+
+Components with the same [`data-sheet`](designs.md#components) label are one page
+(`componentSheets.ts`); one without it has its own, as above.
+
+- **List and menu**: one row and one entry, under the label. The row says how many components are on
+  it, its mark, filter and open count are theirs together, and **Most used** adds their uses. The
+  search also finds it by a component's name, and the row then goes to that component. Previous and
+  next step over a sheet as one.
+- **Stage**: each component's name over a thin rule, its kinds beside each other under it, each
+  kind's name under its drawing (`boardOf`), at most 12 kinds of each. The components stand side by
+  side from the top left and wrap to rows. The names are part of the drawn page, in its own ink and
+  sized against the scale, so they take their room and read the same when the sheet is drawn below
+  1:1; a component alone names its kinds the same way. Fit fits the width only, never above 1:1, and
+  the stage scrolls; `?component=<name>` brings that component's heading into view
+  (`SheetHeads.tsx`). One frame draws the whole sheet, not only what is near the view; to keep it
+  light it is asked for at most about 1000 elements' places.
+- **Hidden and floating components**: a sheet has no screen to open anything, so the frame shows
+  each kind in its own cell (`web/frame/shown.ts`): its outermost element is shown where the design
+  hides it until a state opens it, and on down while it still draws nothing; what is `position:
+  fixed`, and an absolute outermost element, is set into the cell, so that the cell takes its
+  height. What a `hidden` attribute hides stays hidden. A kind that still takes no room is said
+  under the component's heading ("draws nothing").
+- One frame draws the whole sheet, not only what is near the
+  view; to keep it light it is asked for at most about 1000 elements' places.
+- **Uses** lists the sheet's components, the named one open, each folding to its kinds and screens.
+- **Comments** are those of every component on the sheet, pinned where each is drawn. Each stays on
+  its own component: choosing one, or following its link, goes to `?component=<its component>`.
+- A sheet takes no approval yet. `ComponentPage.names` is what one would cover.
 
 A component picked (`?component=<name>`; a state picked takes the stage back) stands alone on the
 stage (`ComponentReview.tsx`, `componentBoard.ts`), live, in the theme, size and content chosen:
@@ -996,7 +1030,46 @@ page are outlined with a dashed line, and the chosen part is named "Button · us
 stand at the bottom of the panel above previous and next, those before it at the top, and only the
 open one's list scrolls. A heading has a chevron, the name, a count and its icons, open or folded:
 choosing a filter or an order in a folded one opens it. The open one is in the link (`?list=`). A design
-without components, screenshot Review and Compare on variants have no sections.
+with neither components nor a Stylesheet page, screenshot Review and Compare on variants have no
+sections.
+
+### Stylesheet
+
+The third section of a design's Review panel (`features/design/stylesheet/`), with the pages that
+hold something, in this order: **Colours**, **Type**, **Spacing**, **Radius**, **Shadow** (the tokens
+of `tokens.json` whose names start `color.`, `font.`/`text.`/`type.`, `space.`/`spacing.`, `radius.`
+and `shadow.`), **Motion** (the `motion.` tokens and the `@keyframes` of `styles/motion.css`),
+**Icons** and **Artwork** ([designs](designs.md#icons-and-artwork)). The heading counts the pages
+listed. A row is as a component's: its mark and word for the open comments and fixes of
+the page, else "changed" where it differs from the last named version's, else hollow with the number
+it holds. The heading's filter has **All**, **Open comments**, **Fixed, check it** and **Changed**. Previous, next, `j` and `k` go through the pages listed. The page is in the link
+(`?style=colours`).
+
+A page is drawn live on the stage by the frame, in the theme chosen and laid out as wide as the
+stage (or the size chosen where that is narrower) at 100 %, so its values, styles,
+icons and motions are the design's own; a long page scrolls inside. Each token says its value in that
+theme and how often the design reads it with `var()`; a dot marks what changed. Spacing and Radius
+run from small to large, the rest as the file has them. **Play** runs a motion on a sample: keyframes
+with the `animation` value a rule of the design uses them by (else 600 ms), a duration or easing token
+on a moving dot; with reduced motion nothing moves. Icons is a grid of every kind. Artwork is a grid
+of every drawing, one larger than its cell scaled down, what the design's styles hide outside its
+place revealed as on a [component sheet](#components-in-review) (`web/frame/shown.ts`), a drawing
+with a `viewBox` and no width taken from that, and one that still takes no room said to draw nothing;
+each is laid out and painted only when near the
+view (`content-visibility`). There is nothing to edit, inspect or approve on these pages. A link to
+an icon's or an artwork's component, or to a comment on one, opens its page.
+
+A page's comments ([designs](designs.md#comments-on-the-stylesheet)) work as a component's: the right
+panel, pins, the comment box, history, reply, fixed and reopen (`stylesheet/comments.ts`). A press on
+an item comments on it, a press beside them on the page; on Icons and Artwork only items take
+comments. A motion's **Play** starts no comment. A comment whose token or motion is gone is with the
+gone comments.
+
+The screens list may have named groups ([designs](designs.md#groups-of-screens),
+`components/ScreenGroups.tsx`): a heading that folds, with a rule around it, saying while folded the
+open comments and the mark inside. Folds are kept while the panel is made anew; going to a screen
+opens its group, and another filter or search opens all. Filter, search, counts and previous and next
+work through the groups.
 
 ### The Screens line
 

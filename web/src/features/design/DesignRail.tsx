@@ -1,6 +1,7 @@
 /* The side panel of a design's Review: theme and content, then every screen with its states, why
    each waits, and the comments on screens that are gone. In a project with screenshots too, the
    cases of a screen that the design does not have follow its states. */
+import { onAScreen } from '@beetle-design/contracts';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useTheme } from '../../components/Theme.js';
 import { ListChoice } from '../../components/PanelChoice.js';
@@ -25,7 +26,8 @@ import { stateName, type ScreenDef, type StateDef } from './model.js';
 import { useDesignReview } from './reviewData.js';
 import { standingsOf, type Standing, type Stood } from './standing.js';
 import { ContentSelect } from './breakUi/ContentSelect.js';
-import { useComponentSection, useHeld } from './componentSection.js';
+import { useHeld } from './componentSection.js';
+import { useSections } from './stylesheet/section.js';
 import { comboKey } from './useCoverage.js';
 import { carried, lookOf, screenPath, useQueryChange } from './view.js';
 import type { ReadyWorkspace } from './workspace.js';
@@ -173,6 +175,7 @@ function useRows(
     return {
       id: at.id,
       title: at.title,
+      group: at.group,
       tag: differing > 0 ? variantsSaid(differing) : undefined,
       open: at.id === screen,
       mark: whole.status,
@@ -224,10 +227,9 @@ export function useDesignList(props: RailProps) {
   const held = since && { ...since, unread: since.unread.size > 0 };
   const shown = choiceIn(screens, choice, held);
   const own = shown === 'all' || !props.steps ? props.steps : stepsThrough(screens, shown, true);
-  const components = useComponentSection(props.workspace);
-  const steps = components.steps ?? own;
-  const list = { screens, since: held, choice: shown, onChoice: setChoice, steps, sections: components.sections };
-  const parts = standings.gone.some((p) => p.comment.component !== undefined);
+  const { sections, steps = own } = useSections(props.workspace);
+  const list = { screens, since: held, choice: shown, onChoice: setChoice, steps, sections };
+  const parts = standings.gone.some((p) => !onAScreen(p.comment));
   return { ...list, gone: standings.gone.length, goneParts: parts };
 }
 
@@ -238,6 +240,7 @@ export function DesignRailOf({ workspace, goneOpen = false, onGone, list }: List
   return (
     <ScreenTree
       {...tree}
+      of={workspace.project}
       choices={CHOICES}
       badge
       selects={<Selects workspace={workspace} />}

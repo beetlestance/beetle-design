@@ -14,7 +14,7 @@ by small operations. Code:
 | --- | --- |
 | `design.json` | Name, entry screen, skins, viewports, content profiles, and `rtl: true` when the design supports right-to-left languages, and a default [`move`](#prototype) (`design-file`) |
 | `tokens.json` | Values per skin and for every skin; `color.bg` is `--color-bg` (`design-tokens`) |
-| `states.json` | Per screen: the profiles it claims and its states; a state may open one element by `data-id` or [address](#addresses); at most 200 states a screen (`design-states`) |
+| `states.json` | Per screen: the profiles it claims, an optional [`group`](#groups-of-screens) and its states; a state may open one element by `data-id` or [address](#addresses); at most 200 states a screen (`design-states`) |
 | `content.schema.json` | The content keys (a JSON object) |
 | `fixtures/<profile>.json` | Content for one profile |
 | `styles/<name>.css` | Shared classes; token variables only |
@@ -27,6 +27,16 @@ Names are lower case, digits and hyphens, up to 40 characters.
 
 An element that shows a status is marked `data-tone="<name>"` and uses that tone's tokens
 (`color.<name>`, `color.<name>-*`); the viewer's [checks](web.md#checks) compare the two.
+
+### Groups of screens
+
+A screen's entry of `states.json` may say `group`, up to 40 characters: one level, named as written.
+The viewer lists the screens of a group together under its name, at the place of the group's first
+screen; screens without one stay where they are. It only says where a screen is listed: setting,
+changing or removing it marks no state Changed and lapses no approval
+(`drawnEntry`, `domain/handoff-parts.ts`). Agents set it with
+`{ "setJson": { "file": "states.json", "pointer": "/screens/<id>/group", "value": "Account" } }`,
+and the outline gives each screen's.
 
 ## Components
 
@@ -60,8 +70,10 @@ and in the viewer `web/src/features/design/drawn.ts`.
   a page frame (`data-piece="artwork"` says it too). It is used and drawn as any component, but is
   not listed or counted as one, Checks say nothing of it, and Inspect names the nearest component
   around it that is not a piece. A comment on one still opens it.
-- **`<template data-sheet="Controls">`**: a label of 1 to 40 characters that small components share.
-  It is accepted and checked; nothing shows it yet.
+- **`<template data-sheet="Controls">`**: a label of 1 to 40 characters. Components with the same
+  one are shown together, as one [sheet](web.md#component-sheets), instead of each on its own page.
+  It changes nothing of how a component is used or drawn on a screen, and a comment stays on its own
+  component.
 
 Attributes of `<template>` itself never reach the page.
 
@@ -95,6 +107,20 @@ security policy holds for it as for every style. Both runtime stamps (`data-bd-f
   style by `#id` reaches the first only. `data-opens` names a `data-id` and already means its own use.
 - `data-mark-<name>="state:a b"` sets `data-<name>="true"` in those states, with the rules of
   `data-when` above. The name may not be one the runtime uses (`open`, `tone`, `prop-…`, `bind-…`).
+
+### Kinds
+
+Inside a component's `<template>`, an element with `data-kind="back"` (a space-separated list is
+allowed) is put on the page only when the use's `kind` is one of them. The others are left out as
+the component is expanded, not hidden, so a component of many shapes costs each use only its own. A
+use without a `kind`, or with one no element names, gets the elements without `data-kind`. The
+template's own element is always drawn, and `data-kind` itself does not reach the page. It reads the
+`kind` attribute as written on the `bd-use`, and applies to what the component writes, slot content
+it gives to components inside it too; what a screen writes is not touched. A kind that is left out
+has no address on that use. A change to it is no change to a screen that does not draw it: the
+server compares each component as the screen's uses draw it (`handoff-parts.ts`), so no approval of
+such a screen lapses. A design saved before this that styled `[data-kind]` inside a component now
+loses those elements.
 
 ### Addresses
 
@@ -136,6 +162,39 @@ are base styles and are not counted. The viewer does not show it.
 Review lists a design's components and shows one alone ([web](web.md#components-in-review)), and
 [Checks](web.md#checks) warns of one nothing uses and of markup copied by hand. A person or an agent
 may [comment on a component](#comments-on-a-component).
+
+### Icons and artwork
+
+Two kinds of component are pages of the [Stylesheet](web.md#stylesheet) and are not listed, counted
+or walked in Components.
+
+- **Icons** are one component named `icon`, whose kinds are the icons, chosen by the attribute
+  `kind`: `<bd-use name="icon" kind="back">`. Each icon's shapes are best marked
+  `data-kind="back"` ([Kinds](#kinds)), so that a use carries its own alone. The kinds are read from
+  `components/icon.html` alone: every name a `data-kind` of its template gives, then every attribute
+  selector of the exact form `[data-prop-kind="name"]`, the quotes double, single or left out, with `=` and no other operator,
+  where `name` is letters, digits, `-` and `_`. It is written in the component's `<style>`, beside or
+  inside the template; comments are not read, and neither are `styles/`. Each name is listed once, in
+  the order first written, used by a screen or not. With neither, or without the file, there is no
+  Icons page and `icon` is an ordinary component.
+- **Artwork** is a component whose `<template>`, or the template's element, has
+  `data-piece="artwork"`: a picture or a sample drawing.
+
+### Comments on the Stylesheet
+
+A comment with `style` (`{ page, name? }`) is on a page of the Stylesheet, `colours`, `type`,
+`spacing`, `radius`, `shadow` or `motion`, and with `name` on that token of `tokens.json` (such as
+`color.accent`) or motion of `styles/motion.css`. `element.file` is one of those two files and
+`element.id` is `style`; `screen` and `state` are required as for a component and say only where it
+was made from. It takes no `move` and no `component`, counts on no screen, and a fix's `place` does
+not move it. It is refused when the version has no such name on that page, or, without a name,
+nothing on the page. `gone` names it when the head version lacks it (`missing: "element"`), and the
+viewer lists it with the gone comments. `?screen=` leaves it out. A handoff lists every unresolved
+one, with the token or motion to change. Nothing is migrated; a release before this one refuses to
+show a review that holds such a comment.
+
+Icons and Artwork take [comments on a component](#comments-on-a-component) instead: `icon` with the
+variant `kind=<name>`, or the artwork's own, pinned in that component's file.
 
 ## Motions
 
@@ -205,7 +264,8 @@ names each file, and the line when one is to blame (up to 50):
 - Once everything above passes: a component's `<style>` has no attribute and only the grouping rules
   [above](#components); a slot has a name, once in its component, and is not the template's own
   element; a use gives only slots its component has, each once, and nothing outside a `<bd-slot>`
-  when that component has slots; a screen offers none; `data` is a dotted path, and the content
+  when that component has slots; a screen offers none; a component's `<template>` holds one
+  element and no text beside it (a stored version that holds more still opens, and draws the first); `data` is a dotted path, and the content
   schema or a fixture has an object there (for every use a screen reaches).
 - Markup has no `script`, `iframe`, `frame`, `object`, `embed`, `link`, `meta`, `base` or
   `form` element, no `on…` handler attribute and no `javascript:`, `vbscript:` or non-image

@@ -32,7 +32,7 @@ installation have different versions.
   flight, three attempts on a lost connection), then polls until it is published or refused.
   `--organisation <id>` says where a new project goes (`organisations` lists them), as on
   `design create`.
-- **`design create`** sends every file of a folder; a file that is not UTF-8 is refused, as it would
+- **`design create`** sends every file of a folder, hidden files and folders aside; a file that is not UTF-8 is refused, as it would
   be changed on the way. **`design pull`** writes to an empty folder only, and only paths a design may
   hold. **`design put`** adds or replaces one file as one checkpoint on the head it read, so a head
   that moved meanwhile is refused.

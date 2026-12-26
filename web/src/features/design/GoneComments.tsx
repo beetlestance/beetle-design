@@ -1,5 +1,6 @@
 /* The comments on screens the version on view no longer has: answered here, without opening an old
    version. */
+import { onAScreen } from '@beetle-design/contracts';
 import { ApproveFoot } from '../../components/ApproveFoot.js';
 import { ResolvedFold } from '../../components/Fold.js';
 import { tip } from '../../components/HoverLabel.js';
@@ -9,7 +10,7 @@ import type { Reviewing } from './useReviewing.js';
 import type { ReadyWorkspace } from './workspace.js';
 import { Message } from '../../components/Message.js';
 
-const NONE = 'Nothing is waiting on a screen that is gone.';
+const NONE = 'Nothing is waiting on anything that is gone.';
 
 function List({ workspace, reviewing, list }: { workspace: ReadyWorkspace; reviewing: Reviewing; list: Placed[] }) {
   return (
@@ -23,11 +24,11 @@ function List({ workspace, reviewing, list }: { workspace: ReadyWorkspace; revie
 
 export function GoneComments({ workspace, reviewing }: { workspace: ReadyWorkspace; reviewing: Reviewing }) {
   const { gone, goneResolved, writes, selected } = reviewing;
-  const parts = gone.some((p) => p.comment.component !== undefined);
+  const parts = gone.some((p) => !onAScreen(p.comment));
   return (
     <section
       className="rv-comments dz-comments"
-      aria-label={`Comments on ${parts ? 'screens or components' : 'screens'} that are gone`}
+      aria-label={`Comments on ${parts ? 'what' : 'screens that'} ${parts ? 'is' : 'are'} gone`}
     >
       <div className="thread-head">
         <h2>{parts ? 'Gone' : 'Gone screens'}</h2>

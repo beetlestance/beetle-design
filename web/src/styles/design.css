@@ -537,8 +537,8 @@
   text-overflow: ellipsis;
 }
 
-/* The surround the reader chose, shared with screenshot Review. The canvas behind takes it too, for
-   what a zoomed board's clip leaves out: the root element, since `html` has a background of its own
+/* The surround the reader chose, shared with screenshot Review. The page and the canvas behind take
+   it too, for what a zoomed board's clip or a sheet's leaves out: the root element, since `html` has a background of its own
    and `body` is no taller than nothing behind a fixed stage. */
 /* Messages on the stage are read in the surround's colours, as its captions are. */
 .dz-stage {
@@ -555,13 +555,16 @@
   --cap-dark: var(--cap-light);
   --cap-dark-strong: var(--cap-light-strong);
 }
-html:has(.dz-stage.surround-dark) {
+html:has(.dz-stage.surround-dark),
+.rv.dz:has(> .dz-stage.surround-dark) {
   background: var(--stage-dark);
 }
-html:has(.dz-stage.surround-mid) {
+html:has(.dz-stage.surround-mid),
+.rv.dz:has(> .dz-stage.surround-mid) {
   background: var(--stage-mid);
 }
-html:has(.dz-stage.surround-light) {
+html:has(.dz-stage.surround-light),
+.rv.dz:has(> .dz-stage.surround-light) {
   background: var(--stage-light);
 }
 .dz-stage.is-norail {
@@ -820,23 +823,14 @@ html:has(.dz-stage.surround-light) {
   position: absolute;
   top: 0;
 }
-/* What stands under each kind of a component on the stage (ComponentStage). */
-.cp-labels {
+/* Where a sheet's headings are, for a reader and for scrolling to one (SheetHeads). */
+.cp-heads {
   position: absolute;
   inset: 0;
-  margin: 0;
-  padding: 0;
-  list-style: none;
   pointer-events: none;
 }
-.cp-labels li {
+.cp-heads h2 {
   position: absolute;
-  transform: translateX(-50%);
-  padding: 2px var(--space-8);
-  border-radius: var(--pill);
-  background: var(--float);
-  box-shadow: 0 0 0 1px var(--ring);
-  color: var(--ink);
-  font: var(--weight-strong) var(--font-size-12) / 16px var(--sans);
-  white-space: nowrap;
+  /* Scrolled to, it stands clear of the top bar. */
+  scroll-margin-top: var(--stage-top);
 }

@@ -8,12 +8,34 @@ import { useFocusWhileOpen } from '../review/Composer.js';
 import { useBesideChosen } from '../review/useBesideChosen.js';
 import { tagOf } from './elements.js';
 import type { Reviewing } from './useReviewing.js';
-import type { Design } from './model.js';
+import { titleOf, type Design } from './model.js';
 import { partName } from './partName.js';
 import { MoveLine } from './MoveLine.js';
 
+/** How an element is listed: its name, and what stands beside it in grey. */
+export type Named = (anchor: Anchor) => { name: string; id: string };
+
+interface Picking {
+  design: Design;
+  reviewing: Reviewing;
+  elements: Anchor[];
+  /** In place of the parts' own names and ids. */
+  named?: Named | undefined;
+}
+
+/** Each element of a design's files, said with its component where a sheet has several. */
+function partsNamed(design: Design, elements: Anchor[]): Named {
+  // A sheet's components have names of parts in common, so each is said with its own.
+  const several = new Set(elements.map((a) => a.file)).size > 1;
+  return (anchor) => {
+    const part = partName(design, anchor) ?? tagOf(design, anchor) ?? 'Element';
+    const component = several ? /^components\/(.+)\.html$/.exec(anchor.file)?.[1] : undefined;
+    return { name: component ? `${titleOf(component)}: ${part}` : part, id: `el:${anchor.id}` };
+  };
+}
+
 /** What the comment is on: the element's name, its id beside it in grey, and the others in a menu. */
-function ElementPick({ design, reviewing, elements }: { design: Design; reviewing: Reviewing; elements: Anchor[] }) {
+function ElementPick({ design, reviewing, elements, named }: Picking) {
   const { draft, choose } = reviewing.writing;
   const hit = draft?.hit;
   // Before a press or a choice, the screen's first element stands for the screen.
@@ -22,13 +44,13 @@ function ElementPick({ design, reviewing, elements }: { design: Design; reviewin
     if (!hit && first) choose(first);
   });
   if (!hit) return null;
-  const nameOf = (anchor: Anchor) => partName(design, anchor) ?? tagOf(design, anchor) ?? 'Element';
+  const say = named ?? partsNamed(design, elements);
   const current = anchorKey(hit);
   const listed = elements.some((a) => anchorKey(a) === current) ? elements : [hit, ...elements];
   const entries = listed.map((a) => ({
     id: anchorKey(a),
-    name: nameOf(a),
-    status: `el:${a.id}`,
+    name: say(a).name,
+    status: say(a).id,
     checked: anchorKey(a) === current,
     // The one already chosen keeps the point that was pressed.
     onPick: () => anchorKey(a) !== current && choose(a),
@@ -36,11 +58,11 @@ function ElementPick({ design, reviewing, elements }: { design: Design; reviewin
   return (
     <MenuButton
       className="dz-on"
-      aria-label={`Element: ${nameOf(hit)}, el:${hit.id}`}
+      aria-label={`Element: ${say(hit).name}, ${say(hit).id}`}
       menu={{ heading: '', label: 'Element', entries, place: 'below' }}
     >
-      <span className="dz-on-name">{nameOf(hit)}</span>
-      <span className="dz-on-id">el:{hit.id}</span>
+      <span className="dz-on-name">{say(hit).name}</span>
+      <span className="dz-on-id">{say(hit).id}</span>
       <Icon name="down" />
     </MenuButton>
   );
@@ -73,7 +95,7 @@ function useText(hit: Hit | undefined) {
   return { text, setText, field };
 }
 
-export function DesignComposer(props: { design: Design; reviewing: Reviewing; elements: Anchor[] }) {
+export function DesignComposer(props: Picking) {
   const { reviewing, elements } = props;
   const { draft } = reviewing.writing;
   const hit = draft?.hit;
@@ -108,7 +130,7 @@ export function DesignComposer(props: { design: Design; reviewing: Reviewing; el
       <h2>New comment</h2>
       <Problems reviewing={reviewing} />
       {draft?.move && <MoveLine design={props.design} move={draft.move} play={reviewing.play} />}
-      <ElementPick design={props.design} reviewing={reviewing} elements={elements} />
+      <ElementPick design={props.design} reviewing={reviewing} elements={elements} named={props.named} />
       <label htmlFor="design-comment">What should change here?</label>
       <textarea
         id="design-comment"

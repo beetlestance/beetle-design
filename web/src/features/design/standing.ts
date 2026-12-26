@@ -1,6 +1,6 @@
 /* Where each screen and state stands, from the comments and approvals: the words of the side panel
    and Matrix. Pure. */
-import type { DesignReviewResponse } from '@beetle-design/contracts';
+import { onAScreen, type DesignReviewResponse } from '@beetle-design/contracts';
 import { MARK_WORDS } from '../../components/screenRows.js';
 import type { Design } from './model.js';
 import { isUnfixed, placedIn, type Placed } from './places.js';
@@ -42,8 +42,8 @@ const groupedBy = (comments: Placed[], key: (p: Placed) => string) => {
 /** Every comment is placed and indexed by screen and state once. */
 function standings(design: Design, review: DesignReviewResponse | undefined) {
   const all = (review?.comments ?? []).map((c) => placedIn(design, c));
-  // One on a component counts on no screen.
-  const here = all.filter((p) => p.lacks !== 'screen' && p.comment.component === undefined);
+  // One on a component or the Stylesheet counts on no screen.
+  const here = all.filter((p) => p.lacks !== 'screen' && onAScreen(p.comment));
   const onScreen = groupedBy(here, (p) => p.spot.screen);
   const inState = groupedBy(here, (p) => `${p.spot.screen}/${p.spot.state}`);
   const screen = (id: string): Stood => ({
@@ -58,7 +58,7 @@ function standings(design: Design, review: DesignReviewResponse | undefined) {
     if (review?.stateStatuses[id]?.[stateId] !== 'approved') return stood(comments);
     return { status: fails ? 'undecided' : 'approved', open: openIn(comments), fixed: fixedIn(comments) };
   };
-  /** Comments not resolved on screens this version no longer has. */
+  /** Comments not resolved on screens, components and tokens this version no longer has. */
   const gone = all.filter((p) => p.lacks === 'screen' && p.comment.status !== 'resolved');
   return { screen, state, gone };
 }
