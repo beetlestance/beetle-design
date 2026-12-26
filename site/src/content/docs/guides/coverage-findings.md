@@ -2,7 +2,7 @@
 title: Check screenshots
 description: See what is missing from a revision and what the scans found, in one table, and open any of it in Review.
 sidebar:
-  order: 8
+  order: 4
 ---
 
 **Checks** sits beside Review and Matrix. Open it with its tab at the top, or press `3`. The link

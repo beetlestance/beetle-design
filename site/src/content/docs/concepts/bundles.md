@@ -5,7 +5,8 @@ sidebar:
   order: 1
 ---
 
-A bundle is the only way screens get into Beetle Design. It is a folder with a
+A bundle is how screenshots get into Beetle Design (a live design is made of HTML and CSS
+files instead). It is a folder with a
 `manifest.json` and the PNG files the manifest names. Any tool can write one; the
 `playwright` adapter builds one from a Playwright test run's report.
 

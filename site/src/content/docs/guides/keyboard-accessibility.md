@@ -2,7 +2,7 @@
 title: Keyboard and accessibility
 description: Show labels under the icons, turn off or change the single-key shortcuts, and pin comments from the keyboard.
 sidebar:
-  order: 6
+  order: 9
 ---
 
 Review, Matrix and Checks work with a keyboard as well as a mouse or touch. Every
@@ -40,7 +40,7 @@ Matrix.
 - **Change** a shortcut, then press the letter you want instead. A letter another shortcut
   already has is refused and the list says which shortcut has it; press another, or `Escape` to
   keep the old one. Only letters `a` to `z` can be chosen.
-- Each shortcut's switch turns it off. The screen keys (`1` to `4`, three of them on screenshots) and the zoom keys (`+`, `−`,
+- Each shortcut's switch turns it off. The screen keys (`1` to `4`; screenshots use three) and the zoom keys (`+`, `−`,
   `0`) turn on and off together.
 - **Single-key shortcuts**, at the top, turns all of them off. The buttons still do everything,
   and each shortcut then works with `Alt` and `Shift` held (`Option` and `Shift` on a Mac):
@@ -60,7 +60,7 @@ A comment can be pinned to a point without a mouse:
 2. Choose **Place pin** (`Shift` `Tab` from the text, then `Enter`). A crosshair point appears
    in the middle of the screenshot's first screen, with a hint that names its place in
    screenshot pixels.
-3. The arrow keys move it 10 pixels; with `Shift` held, 50. It stops at the image's edges, and
+3. The arrow keys move it 10 pixels; with `Shift` held, 1. It stops at the image's edges, and
    a screen reader hears the new place after each move.
 4. `Enter` places the pin and returns to the text, which now says where the comment is pinned.
    `Escape` goes back to the comment box without a pin.
@@ -71,7 +71,8 @@ box says so. While the point has focus, the arrow keys move it instead of changi
 
 ## Keys
 
-The default keys in Review:
+The default keys in Review of screenshots. A design's Review uses the same ones where they apply,
+with `1` to `4` for its tabs:
 
 | Key | Does |
 | --- | --- |

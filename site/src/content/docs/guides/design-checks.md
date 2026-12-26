@@ -2,7 +2,7 @@
 title: Check a live design
 description: See accessibility, formatting, token and layout problems on a design's live pages, outlined on the element.
 sidebar:
-  order: 9
+  order: 3
 ---
 
 A design is HTML and CSS that Beetle Design draws live. While you look at it, your browser checks the

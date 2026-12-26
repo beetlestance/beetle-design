@@ -2,10 +2,10 @@
 title: Store files in S3-compatible storage
 description: Keep bundle files and thumbnails in an S3 bucket, and move an existing installation there.
 sidebar:
-  order: 10
+  order: 21
 ---
 
-By default Design keeps every bundle file and thumbnail on its data volume. It can keep
+By default Design keeps every bundle file, design file and thumbnail on its data volume. It can keep
 them in an S3 bucket or an S3-compatible service such as MinIO instead. The database and
 partly sent uploads stay on the data volume either way, so keep backing the volume up.
 

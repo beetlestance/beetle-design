@@ -2,10 +2,11 @@
 title: See every case in Matrix
 description: Look at all cases at once as thumbnails, and open any shot in Review.
 sidebar:
-  order: 7
+  order: 2
 ---
 
-**Matrix** shows a whole revision at once. Open it with the **Matrix** tab at the top,
+**Matrix** shows a whole revision at once. A live design has one too, described
+[below](#matrix-of-a-live-design). Open it with the **Matrix** tab at the top,
 or press `2` in Review. The link ends in `?view=matrix`, so a reload or a pasted link
 opens Matrix again.
 
@@ -34,8 +35,7 @@ opens Matrix again.
   not captured, known issues, cases not in the case list, shots scanned out of all
   shots, and findings. A count the bundle cannot have is left out: a run has no known
   issues or unlisted cases unless it says so, and a case list has no run. The problem
-  counts are links: findings open [Findings](/guides/coverage-findings/), the others
-  Checks.
+  counts and the scanned count are links to [Checks](/guides/coverage-findings/).
 
 Only the rows and columns on screen are drawn, so a revision with 20,000 shots scrolls
 as smoothly as a small one, with or without filters.
@@ -92,6 +92,15 @@ shows the tile under the pointer, or the focused tile. The magnifier never cover
 Click a tile, or move to it and press `Enter`, to open that case and shot in Review.
 See [Review cases](/guides/review-cases/) for that screen. Press `2` in Review to come back: Matrix starts on the shot you just looked at, with your filters.
 
+## Matrix of a live design
+
+A design's Matrix is where it opens. It has a section for each screen with a row for each state,
+and a column for each theme and size, all drawn live for one choice of content. **Crop** or
+**Whole** sets how a page sits in its cell, and `z` shows one cell at its own size. Select a cell
+to open it in Review. The panel on the left filters by screen, theme, size, content, review
+status and problems. Each row shows its review status, open comments, whether the state does not
+load and, once [checked](/guides/design-checks/) in this browser, what was found.
+
 ## Keys
 
 | Key | Does |
@@ -108,5 +117,5 @@ See [Review cases](/guides/review-cases/) for that screen. Press `2` in Review t
 | `Escape` | Close the magnifier; in the filter panel, back to the grid |
 | `g` | Next surround: dark, mid grey, light |
 | `1` | Back to Review |
-| `3` / `4` | [Findings / Checks](/guides/coverage-findings/) |
+| `3` | [Checks](/guides/coverage-findings/) |
 | `?` | The guide, from the screens step; also the help button beside the screens |

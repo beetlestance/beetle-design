@@ -2,8 +2,11 @@
 title: Compare revisions
 description: See what changed between two revisions of a project, in Review and in Matrix.
 sidebar:
-  order: 7
+  order: 5
 ---
+
+This page compares screenshots. For two versions of a live design, see
+[what changed between two versions](/guides/design-checks/#what-changed-between-two-versions).
 
 Every push or upload adds a revision to its project. To see what changed, compare the
 revision you are reviewing (**After**) with an earlier one (**Before**). Comments, pins and
@@ -19,6 +22,9 @@ reads "vs v1": open it to pick another revision or to choose **Stop comparing**.
 The link names both revisions by id, so a reload, Back and Forward, a pasted link or a new
 upload keep the same pair. With the keyboard: Tab to the button, `Enter` or `↓` to open it,
 `↑` `↓` `Home` `End` to move, `Enter` to pick and `Escape` to close.
+
+A version whose pictures were [cleared](/guides/installation/#old-screenshots) cannot be
+compared; the page says when they were cleared.
 
 ## In Review
 

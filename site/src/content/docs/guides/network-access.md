@@ -2,7 +2,7 @@
 title: Open from other machines
 description: Enable HTTPS and sign in through an OpenID Connect provider.
 sidebar:
-  order: 5
+  order: 18
 ---
 
 Design starts in loopback mode. To use it from other machines, set up an

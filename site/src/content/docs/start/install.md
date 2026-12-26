@@ -5,14 +5,13 @@ sidebar:
   order: 1
 ---
 
-Beetle Design runs as three Linux containers under Docker Compose. Install a release from
+Beetle Design runs as two Linux containers under Docker Compose. Install a release from
 its published images, or build from a copy of the source.
 
 ## Requirements
 
 - Docker with Compose v2, on amd64 or arm64.
-- Git and Node.js 24.12 or later, only to build from source or to build the
-  `beetle-design` command that pushes bundles.
+- Git, only to build from source.
 
 ## Install a release
 
@@ -54,8 +53,8 @@ docker compose up -d --build
 
 The first start builds both images, so it takes a few minutes. Either way, open
 [http://127.0.0.1:4570](http://127.0.0.1:4570). A new installation shows **Add project** and the
-sample, marked **Example**: a small made-up project to learn the viewer on,
-installed when the backend first starts.
+samples, marked **Example**: a small made-up app as screenshots and as a live design, to learn
+on, installed when the backend first starts.
 
 These docs are part of every installation, at `/docs/` on the same address.
 
@@ -63,7 +62,7 @@ These docs are part of every installation, at `/docs/` on the same address.
 
 | Service   | Does                                                                                                            |
 | --------- | --------------------------------------------------------------------------------------------------------------- |
-| `backend` | The API. Before it answers, it creates the data folders, updates the database and installs the sample.          |
+| `backend` | The API. Before it answers, it creates the data folders, updates the database and installs the samples.         |
 | `web`     | Nginx. Serves the app and these docs, and forwards `/api/` to the backend.                                      |
 
 Every container is read-only, drops all Linux capabilities and has CPU, memory and
@@ -92,7 +91,8 @@ Docker Compose reads `.env`. Every value in `.env.example` is the default.
 | `BEETLE_DESIGN_PORT`                | `4570`                  | The host port.                                                               |
 | `BEETLE_DESIGN_ORIGIN`              | `http://127.0.0.1:4570` | The exact address people open. The API answers only to it.                   |
 | `BEETLE_DESIGN_MCP_ORIGIN`          | the origin              | The address agents use, when it is another one.                              |
-| `BEETLE_DESIGN_SAMPLE`              | `on`                    | `off` stops the backend from installing the sample project.                  |
+| `BEETLE_DESIGN_ACCESS`              | `local`                 | `network` lets other machines in, with sign-in.                              |
+| `BEETLE_DESIGN_SAMPLE`              | `on`                    | `off` stops the backend from installing the samples.                         |
 | `BEETLE_DESIGN_BLOB_RETENTION_DAYS` | `7`                     | Days a stored file nothing uses is kept before the daily cleanup deletes it. |
 | `BEETLE_DESIGN_AUDIT_DAYS`          | `180`                   | Days the audit list of sign-ins and access changes is kept (30 to 730).      |
 
@@ -100,7 +100,10 @@ If you change the port, or open the installation under another name, set
 `BEETLE_DESIGN_ORIGIN` to exactly that address. Otherwise every API call answers
 403 `host_not_allowed`. This check blocks DNS rebinding attacks.
 
-## The sample project
+Settings for [PostgreSQL](/guides/postgresql/), [S3-compatible storage](/guides/s3-storage/),
+[Redis](/guides/redis/) and [sign-in](/guides/network-access/) are in their guides.
+
+## The samples
 
 The image carries a small sample: six cases of a made-up task app on two skins and two
 viewports, with boards, a contrast finding, a known issue, missing shots and shots that
@@ -108,10 +111,12 @@ were not scanned. The backend installs it as the project `_sample`, shown on Hom
 marked **Example**, with the same checks as a pushed bundle. No push can name it, so a project of your own may
 be called `sample`. Starting again adds nothing. An installation from an earlier release, where
 the sample was project `sample`, moves it to `_sample` at its first start, once; if you pushed to
-`sample` too, that project stays yours with its history. Once installed, it is never put back if its
+`sample` too, that project stays yours with its history. A second sample, **Sample: Mossy design** (project `_design`), is the same app as a live design.
+
+Once installed, a sample is never put back if its
 project is gone, for example after **Remove** on Home. If the sample fails a check, the backend
 logs a warning with the reason, removes what it sent, and the installation starts without it. Set
 `BEETLE_DESIGN_SAMPLE=off` in `.env` before the first start to skip it.
 
-The installation listens on your own machine only. Opening it to a network is not
-supported yet.
+By default the installation listens on your own machine only. To use it from other machines,
+see [Open from other machines](/guides/network-access/).
