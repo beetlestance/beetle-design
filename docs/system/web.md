@@ -970,9 +970,14 @@ Components with the same [`data-sheet`](designs.md#components) label are one pag
   it, its mark, filter and open count are theirs together, and **Most used** adds their uses. The
   search also finds it by a component's name, and the row then goes to that component. Previous and
   next step over a sheet as one.
-- **Stage**: each component under its heading, its kinds beside each other and wrapping
-  (`boardOf`), at most 12 kinds of each. Fit fits the width only, never above 1:1, and the stage
-  scrolls; `?component=<name>` brings that component's heading into view (`SheetHeads.tsx`).
+- **Stage**: each component's name over a thin rule, its kinds beside each other under it, each
+  kind's name under its drawing (`boardOf`), at most 12 kinds of each. The components stand side by
+  side from the top left and wrap to rows. The names are part of the drawn page, in its own ink and
+  sized against the scale, so they take their room and read the same when the sheet is drawn below
+  1:1; a component alone names its kinds the same way. Fit fits the width only, never above 1:1, and
+  the stage scrolls; `?component=<name>` brings that component's heading into view
+  (`SheetHeads.tsx`). One frame draws the whole sheet, not only what is near the view; to keep it
+  light it is asked for at most about 1000 elements' places.
 - **Hidden and floating components**: a sheet has no screen to open anything, so the frame shows
   each kind in its own cell (`web/frame/shown.ts`): its outermost element is shown where the design
   hides it until a state opens it, and on down while it still draws nothing; what is `position:
