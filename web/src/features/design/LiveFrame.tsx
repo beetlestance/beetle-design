@@ -42,6 +42,8 @@ export interface LiveFrameProps {
   onResult?: ((result: FrameResult) => void) | undefined;
   /** Run mode opened this data-id, or closed everything. */
   onOpened?: ((id: string | null) => void) | undefined;
+  /** Run mode: a link was pressed, and `takeMove` answers, once, what the next page arrives with. */
+  play?: { go: (to: string, move: string | null) => void; takeMove: () => string | undefined } | undefined;
   /** Elements to report the places of, again after each draw, scroll and resize. */
   anchors?: Anchor[] | undefined;
   /** Scrolled to once drawn, and when it changes. */
@@ -123,7 +125,8 @@ function answered(message: Answer, links: Links) {
   } else if (message.type === 'opened') {
     state.open = message.id;
     to.current.onOpened?.(message.id);
-  } else return isInspected(message) ? inspected(message, to.current) : placed(message, links);
+  } else if (message.type === 'went') return to.current.play?.go(message.to, message.move);
+  else return isInspected(message) ? inspected(message, to.current) : placed(message, links);
   ask();
 }
 
@@ -200,7 +203,8 @@ function useFrameLink(props: LiveFrameProps) {
     state.drawn = payload;
     if (same) return;
     Object.assign(state, { open: payload.open, key: state.key + 1 });
-    loads.load({ ...payload, still, key: state.key });
+    const move = latest.current.play?.takeMove();
+    loads.load({ ...payload, still, key: state.key, ...(move !== undefined && { move }) });
     clearTimeout(timer.current);
     timer.current = setTimeout(() => latest.current.onResult?.(silent), ANSWER_MS);
   });

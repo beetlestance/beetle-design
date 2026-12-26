@@ -4,11 +4,9 @@ import { useNavigate } from 'react-router-dom';
 import { useTheme } from '../../components/Theme.js';
 import { useReviewKeys } from '../review/useReviewKeys.js';
 import { stateName, type ScreenDef, type StateDef } from './model.js';
+import { defaultState, usePlay } from './usePlay.js';
 import { carried, lookOf, screenPath, toMode, useQueryChange } from './view.js';
 import type { ReadyWorkspace } from './workspace.js';
-
-const defaultState = (screen: ScreenDef) =>
-  screen.states.find((s) => s.open === null) ?? (screen.states[0] as StateDef);
 
 /** Every state of every screen, in order: where the previous and next arrows go. */
 function useSteps(workspace: ReadyWorkspace, screen: ScreenDef, state: StateDef) {
@@ -39,6 +37,11 @@ export function useReviewView(workspace: ReadyWorkspace, screen: ScreenDef) {
   const run = params.get('run') === '1';
   const inspect = !run && params.get('inspect') === '1';
   const steps = useSteps(workspace, screen, state);
+  const play = usePlay(workspace.design, (to) => {
+    const kept = { state: to.state.id, run: '1', panel: params.get('panel') ?? undefined };
+    const flow = params.get('flow') ?? undefined;
+    return screenPath(workspace.project, to.screen.id) + carried(params, { ...kept, flow });
+  });
   const reset = () => state.id !== defaultState(screen).id && steps.pick(defaultState(screen));
   const after = (list: readonly { id: string }[], current: string) =>
     list[(list.findIndex((x) => x.id === current) + 1) % list.length]?.id;
@@ -56,7 +59,7 @@ export function useReviewView(workspace: ReadyWorkspace, screen: ScreenDef) {
   };
   // Pressed again, a mode's key goes back to commenting.
   const toggle = (mode: 'inspect' | 'play') => change(toMode((mode === 'play' ? run : inspect) ? 'comment' : mode));
-  return { look, state, run, inspect, change, reset, opened, toggle, ...steps };
+  return { look, state, run, inspect, change, reset, opened, toggle, play, ...steps };
 }
 
 export type ReviewView = ReturnType<typeof useReviewView>;

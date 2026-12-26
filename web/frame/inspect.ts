@@ -250,7 +250,9 @@ function behaviourRows(el: Element, rules: CSSStyleRule[], named: Named, probe: 
     return [coloured(named, getComputedStyle(probe).color, 'Behaviour', label)];
   });
   const { animationName } = getComputedStyle(el);
+  const goes = el.closest('[data-go]')?.getAttribute('data-go');
   return [
+    ...(goes ? [row('Behaviour', 'Goes to', goes)] : []),
     ...(opens ? [row('Behaviour', 'Opens', opens)] : []),
     ...(animationName === 'none' ? [] : [row('Behaviour', 'Motion', animationName)]),
     ...states,

@@ -1,0 +1,8 @@
+/* A flow on a phone (features/prototype): the design fills the window, with nothing of the app. */
+.proto {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  color-scheme: light;
+  background: Canvas;
+}

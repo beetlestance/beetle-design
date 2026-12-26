@@ -1,12 +1,14 @@
 /* What Inspect says of a part from the design's files: the limits its content has, what it opens,
    and, for a component, where else it is used. */
+import { BACK } from '@beetle-design/contracts/links';
+import { defaultState, placeOf } from './usePlay.js';
 import { chainOf, FILE } from '../../../frame/expand.js';
 import type { Anchor } from '../../../frame/protocol.js';
 import type { PartDetail, PartRow } from '../../../frame/parts-protocol.js';
 import { drawnAt, inRow, listAround, under } from './drawn.js';
 import { elementIn } from './elements.js';
 import { parseMarkup } from './markup.js';
-import { titleOf, type Design } from './model.js';
+import { stateName, titleOf, type Design } from './model.js';
 import { partName } from './partName.js';
 
 const member = (from: unknown, name: string): unknown =>
@@ -55,10 +57,20 @@ function limitRows(design: Design, anchor: Anchor, screen: string): PartRow[] {
   return [limit('Most rows', member(schemaOf(design, under(chainOf(el), list), undefined), 'maxItems'), '')];
 }
 
+/** "Task detail", "Inbox, menu open", or "Back". */
+function goesTo(design: Design, written: string): string {
+  if (written === BACK) return 'Back';
+  const place = placeOf(design, written);
+  if (!place) return written;
+  const plain = place.state === defaultState(place.screen);
+  return plain ? place.screen.title : `${place.screen.title}, ${stateName(place.state.id)}`;
+}
+
 /** The frame's rows with the content's limits added, and what a press opens named. */
 export function inspectRows(design: Design, detail: PartDetail, screen: string, profile: string): PartRow[] {
   const { rows: drawn } = detail;
   const named = drawn.map((row) => {
+    if (row.label === 'Goes to') return { ...row, value: goesTo(design, row.value) };
     if (row.label !== 'Opens') return row;
     // A trigger in a component means its own use's element first.
     const file = `screens/${screen}.html`;

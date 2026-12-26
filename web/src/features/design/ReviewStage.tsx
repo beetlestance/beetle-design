@@ -6,7 +6,7 @@ import { PageCaption, sizeSaid } from '../../components/PageCaption.js';
 import { useSides } from '../sides/context.js';
 import type { Anchor, Condition, Hit, Rect } from '../../../frame/protocol.js';
 import { anchorsOf, FrameMarks, revealOf, type Marks } from './FrameMarks.js';
-import { LiveFrame, type FrameResult } from './LiveFrame.js';
+import { LiveFrame, type FrameResult, type LiveFrameProps } from './LiveFrame.js';
 import { InspectOverlay } from './InspectOverlay.js';
 import type { Inspecting } from './useInspect.js';
 import { drawingOf, stateName, type Design, type Drawing, type Look } from './model.js';
@@ -131,6 +131,7 @@ export function ReviewStage(props: {
   zoom: BoardZoom;
   onScale: (scale: number) => void;
   onOpened: (id: string | null) => void;
+  play: LiveFrameProps['play'];
   /** Pins and outlines over the page; undefined while it runs. */
   marks: Marks | undefined;
   onPick: (hit: Hit | null) => void;
@@ -173,6 +174,7 @@ export function ReviewStage(props: {
               title={`${look.screen.title}, ${stateName(look.state.id)}, live design`}
               onResult={setResult}
               onOpened={onOpened}
+              play={props.play}
               anchors={anchorsIn(marks, inspect)}
               reveal={revealOf(marks)}
               {...inspectLinks(inspect)}

@@ -86,8 +86,9 @@ function Stage(props: {
     >
       <h1 className="sr-only">{`${workspace.answer.project.name}: ${drawn.screen.title}`}</h1>
       <ReviewStage
-        // A new screen starts a new frame, without the last one's result.
-        key={drawn.screen.id}
+        // A new screen starts a new frame, without the last one's result; Play keeps its frame, so
+        // that one screen can move into the next.
+        key={run ? 'play' : drawn.screen.id}
         workspace={workspace}
         look={drawn}
         viewport={breaks.viewport}
@@ -96,6 +97,7 @@ function Stage(props: {
         zoom={zoom}
         onScale={onScale}
         onOpened={view.opened}
+        play={view.play}
         marks={marks}
         onPick={reviewing.writing.pick}
         onSelect={select}

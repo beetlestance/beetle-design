@@ -1,6 +1,8 @@
 /* The messages between the viewer and the design frame, checked on both sides: the frame is an
    opaque-origin sandbox running a design's markup, so neither side trusts the other's shape. */
 import { PART_ANSWERS, PART_COMMANDS, type PartsFromFrame, type PartsToFrame } from './parts-protocol.js';
+import { PLAY_ANSWERS, type Pinched, type PlayFromFrame } from './play-protocol.js';
+export type { Pinched };
 
 /** Everything the runtime needs to draw one screen in one state. */
 export interface LoadPayload {
@@ -18,8 +20,10 @@ export interface LoadPayload {
   /** What the state opens (address.ts), or null; `state`, its id, where `data-when` asks. */
   open: string | null;
   state?: string;
-  /** Run mode: `data-opens` triggers work. */
+  /** Run mode: `data-opens` and `data-go` work. */
   run: boolean;
+  /** The motion this page arrives with, where it is another than the one shown. */
+  move?: string;
   /** The data-ids this screen's states open: the only ones a trigger may open. */
   opens: string[];
   /** A press reports the element under it, for a comment's pin. */
@@ -209,6 +213,7 @@ export type ToFrame =
 
 export type FromFrame =
   | PartsFromFrame
+  | PlayFromFrame
   | { bd: 1; type: 'ready' }
   | { bd: 1; type: 'result'; key: number; ok: boolean; reason: string | null; ms: number }
   /** The load named shared content this frame does not hold: nothing is drawn until it is sent. */
@@ -228,13 +233,6 @@ export type FromFrame =
   /** Those asked for that are on the page and were reached in time: ask again for the others. */
   | { bd: 1; type: 'explained'; key: number; reason: string | null; findings: Explained[] }
   | Pinched;
-
-/** A pinch over the page, which the frame cancelled: the viewer zooms its board instead. `x` and
-    `y` are the pointer in the frame's own pixels. A `wheel` is a Ctrl/⌘ wheel event; a `gesture` is
-    Safari's, `scale` being relative to its start. */
-export type Pinched =
-  | { bd: 1; type: 'wheel'; delta: number; mode: number; x: number; y: number }
-  | { bd: 1; type: 'gesture'; start: boolean; scale: number; x: number; y: number };
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const isStrings = (v: unknown): v is string[] => Array.isArray(v) && v.every((s) => typeof s === 'string');
@@ -328,6 +326,7 @@ const PAGE: Shape = {
   open: isStringOrNull,
   state: (v) => v === undefined || typeof v === 'string',
   run: (v) => typeof v === 'boolean',
+  move: (v) => v === undefined || typeof v === 'string',
   opens: isStrings,
   pin: (v) => v === undefined || typeof v === 'boolean',
   inspect: (v) => v === undefined || typeof v === 'boolean',
@@ -355,6 +354,7 @@ export function parseToFrame(data: unknown): ToFrame | undefined {
 
 const ANSWERS: Record<FromFrame['type'], Shape> = {
   ...PART_ANSWERS,
+  ...PLAY_ANSWERS,
   ready: {},
   result: {
     key: Number.isInteger,
