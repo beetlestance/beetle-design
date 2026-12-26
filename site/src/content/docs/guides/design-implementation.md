@@ -26,7 +26,7 @@ project. You need to be an Admin of the project.
 
 ## Hand a version to whoever builds it
 
-In the design's Review, open the version menu (**⋯** on a phone) and choose **Hand off** under a named version. It shows
+In the design's Review, open the version menu and choose **Hand off** under a named version. It shows
 which screens are approved:
 
 - **Approved**: at this version, or earlier with nothing changed since.
@@ -79,7 +79,7 @@ show at the same size, one above the other in a window narrower than a desktop's
 - **Swipe**: drag the line, press where it should go, or use the arrow keys.
 - **Opacity**: fade the screenshot over the design, with the slider in the bar.
 
-**Diff** is off here: the design is a live page, not a picture, so its pixels cannot be compared.
+**Difference** is off here: the design is a live page, not a picture, so its pixels cannot be compared.
 The skin is the **Theme** menu of the left panel, and both sides follow it.
 
 To compare another state, choose it in the menu above the design. Both sides go to it, at the same

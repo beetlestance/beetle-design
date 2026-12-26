@@ -1,6 +1,5 @@
 /* The top bar of a design's views: home / design / version / screen at the left, then one pill
-   with the views, the view's own controls and the theme. At 760 px and under the views and the
-   version move into the "⋯" menu. A direction has its name in the path, and only
+   with the views, the view's own controls and the theme. A direction has its name in the path, and only
    Review and Directions. */
 import { useState, type ReactNode } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';

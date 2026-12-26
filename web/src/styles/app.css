@@ -234,8 +234,7 @@ code {
   height: 28px;
   color: var(--body);
 }
-/* The update notice stands over a failed load's own banner; on a phone at the top, clear of a sheet
-   being typed in. */
+/* The update notice stands over a failed load's own banner. */
 .banner.upgrade-notice {
   z-index: 21;
 }

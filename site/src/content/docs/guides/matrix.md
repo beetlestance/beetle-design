@@ -42,9 +42,7 @@ as smoothly as a small one, with or without filters.
 
 ## Filter and search
 
-The filter panel is on the left. On a wide window it is always open. On a narrow window
-it opens over the grid when you need it, with the **Filters** button at the start of the
-toolbar. `/` puts you in the search box, opening the panel if it is closed.
+The filter panel is on the left. `/` puts you in the search box.
 
 - **Search** finds cases by title, id, section, note or board; every word must match.
 - **Show**: **All cases**, or **Problems only**: cases with any problem the left column
@@ -67,8 +65,7 @@ Kinds of problem add to each other (findings *or* missing); groups narrow each o
 
 Filters are part of the link, so a reload keeps them and a pasted link shows the same
 cases. To see everything again, choose **All cases** and **Any**, and turn every skin and
-viewport back on. `Escape` in the panel returns you to the grid; on a narrow window it
-also closes the panel. If the focused tile is filtered out, focus moves to the nearest tile still
+viewport back on. `Escape` in the panel returns you to the grid. If the focused tile is filtered out, focus moves to the nearest tile still
 shown.
 
 ## Size

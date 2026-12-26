@@ -443,7 +443,7 @@ button.cmp-region-n:hover {
 .mx.has-changes .mx-empty {
   top: 76px;
 }
-/* Between the phone, which drops the counts, and a wide window, they take a second row. */
+/* Below a wide window the counts take a second row. */
 @container screen (width < 1240px) {
   .mx .mx-tools {
     height: 92px;

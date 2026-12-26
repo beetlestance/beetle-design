@@ -149,7 +149,7 @@
   left: 0;
 }
 
-/* A tablet's two and a phone's one are chosen here. */
+/* A tablet's two are chosen here. */
 .dr-switch {
   display: flex;
   flex: none;

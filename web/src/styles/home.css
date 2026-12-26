@@ -181,7 +181,7 @@
 .dialog.is-wide.add-dialog {
   width: min(1180px, 100%);
 }
-/* In the middle of the window where it fits; on a phone it starts near the top. */
+/* In the middle of the window where it fits. */
 .dialog-scrim.is-sheet:has(> .add-dialog) {
   padding-top: var(--space-48);
 }

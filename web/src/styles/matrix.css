@@ -158,7 +158,7 @@
 .mx-stacked .mx-colhead {
   padding-bottom: 0;
   align-items: center;
-  /* A phone's narrow column takes its name on two lines, inside the 30 px of the line. */
+  /* A narrow column takes its name on two lines, inside the 30 px of the line. */
   line-height: 15px;
 }
 .mx-stacked .mx-rowhead {

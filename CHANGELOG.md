@@ -5,14 +5,26 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
 
 ## Unreleased
 
-Every menu looks and works the same.
+Menus, window sizes and messages work one way everywhere.
 
 - One menu everywhere: a small heading, one line a row, the chosen one filled with a tick, anything
   extra on hover. Menus open below the top bar, above the bottom bar and beside the left panel, and
-  stay inside the window.
-- Arrow keys, Home, End, typing a first letter, Escape and Tab work in all of them.
-- In the left panel, Theme and Content are plain rows that open to the side. Theme is not shown when
-  a project has only one. **Break UI** is one row that opens its choices beside the menu.
+  stay inside the window. One menu is open at a time. Arrow keys, Home, End, typing a first letter,
+  Escape and Tab work in all of them.
+- In the left panel, Theme and Content are plain rows, and rows are filled from edge to edge. Theme
+  is not shown when a project has only one.
+- Content is one menu: the design's own contents, then under **Break UI** the four made contents and
+  **Text at 200 %**, **Right to left** and **320 px**, which can now be on together.
+- There is no phone layout any more: below 768 px one message says to open the app on a tablet or
+  computer, with **Copy link**. Sign-in and consent work at any size. Phone designs and screenshots
+  are shown as before.
+- From 768 px the screens have three arrangements (wide, medium, tablet upright), chosen by their own
+  width.
+- Every empty, loading, not-found and failed state is one centred message with shorter words. Sign-in,
+  consent, not-found and a refused upload are each one centred page.
+- **Approve** is the main button until a state is approved. Compare is one control that grows into the
+  ways of comparing; "Diff" is now **Difference**.
+- **Create token** is at the end of the Yours / Everyone's row.
 - Longer descriptions (what a role allows, version details, Break UI, Show labels) are now hover
   labels. A choice that is off says why in a few words on its row (**Owner only**).
 - Giving or removing the installation Admin role now asks first and says what the person loses.

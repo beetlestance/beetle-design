@@ -55,8 +55,8 @@ Kowalski's [break-ui skill](https://aiforui.dev/skills/break-ui) (MIT).
 
 ### Look at the content
 
-**Content**, at the left in Review, has the design's own contents under **From the design** and four more under
-**Break UI**. Choose one to look at it; nothing is run.
+**Content**, at the left in Review, lists the design's own contents and, under **Break UI**, four more and three
+conditions. Choose one to look at it; nothing is run.
 
 | Content | Shows |
 | --- | --- |

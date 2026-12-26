@@ -26,10 +26,10 @@ Open the menu with a click, or with `Enter` or `↓` on the button. `↑` and `�
 The icons in the top bars and the view dock have no words beside them, to keep the screenshot
 clear. Turn on **Show labels** in the Help menu to show a short name under each one: Projects,
 Compare, Theme, Help, Comments, Findings, Previous, Next, Approve, Screens, the viewport and comparison
-names, Fit, Width, Actual, Surround, Focus and Pin, and in the Matrix, Filters and Magnifier.
+names, Fit, Width, Actual, Surround, Focus and Pin, and in the Matrix, Magnifier.
 
 Use it on a touchscreen, where there is no pointer to rest on a control, or whenever the names
-help. On a narrow window the top bar and the dock take two rows. The setting is kept in this
+help. On a narrower window the top bar and the dock take two rows. The setting is kept in this
 browser until you turn it off.
 
 ## Keyboard shortcuts
@@ -66,7 +66,7 @@ A comment can be pinned to a point without a mouse:
    `Escape` goes back to the comment box without a pin.
 
 The placed pin is the same as one placed by a click: **Remove pin** takes it off. Pins are placed
-in the **Beside** and **Alone** comparisons, at any zoom; in Swipe, Diff and Both skins the comment
+in the **Beside** and **Alone** comparisons, at any zoom; in Swipe, Difference and Both skins the comment
 box says so. While the point has focus, the arrow keys move it instead of changing case.
 
 ## Keys
