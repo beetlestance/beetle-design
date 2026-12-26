@@ -131,12 +131,3 @@
   top: calc(100% + 6px);
   bottom: auto;
 }
-
-.dz-unchecked {
-  display: flex;
-  align-items: center;
-  gap: var(--space-10);
-  margin: 0 0 var(--space-12);
-  color: var(--body);
-  font-size: var(--font-size-13);
-}

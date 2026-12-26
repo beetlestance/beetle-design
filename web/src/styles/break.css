@@ -107,9 +107,7 @@
   font-weight: var(--weight-regular);
 }
 .bk-level ul,
-.bk-held,
-.bk-screens,
-.bk-screen ul {
+.bk-held {
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
@@ -167,10 +165,6 @@
 .bk-dot.is-ok {
   background: var(--ok);
 }
-.bk-dot.is-idle {
-  background: transparent;
-  box-shadow: inset 0 0 0 1px var(--mute);
-}
 .bk-fold {
   display: flex;
   align-items: center;
@@ -185,15 +179,6 @@
   font: inherit;
   font-size: var(--font-size-12);
   cursor: pointer;
-}
-.bk-fold.is-row {
-  align-self: stretch;
-  width: 100%;
-  min-height: 44px;
-  padding: 0 var(--space-12);
-  border-radius: 0;
-  background: var(--float);
-  box-shadow: inset 0 -1px 0 var(--ring);
 }
 .bk-chevron {
   flex: none;
@@ -336,115 +321,4 @@
 }
 .bk-bug label {
   align-self: stretch;
-}
-
-/* Checks: every screen, in the column under the table. The lines share one card. */
-.bk-title {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-16);
-  min-height: 28px;
-  margin-bottom: var(--space-8);
-}
-.ck-extra .bk-title h2 {
-  margin: 0;
-}
-.bk-lead {
-  margin: 0 0 var(--space-8);
-  color: var(--body);
-  font-size: var(--font-size-12);
-}
-.bk-screens {
-  gap: 0;
-  overflow: hidden;
-  border-radius: var(--radius-4);
-  background: var(--float);
-}
-.bk-screen {
-  box-shadow: inset 0 -1px 0 var(--ring);
-  font-size: var(--font-size-12);
-}
-.bk-screen > .bk-say {
-  padding: 0 var(--space-12) var(--space-8);
-}
-.bk-screenhead {
-  display: grid;
-  grid-template-columns: minmax(80px, 96px) minmax(0, 1fr) auto;
-  align-items: center;
-  gap: var(--space-12);
-  min-height: 44px;
-  padding: var(--space-6) var(--space-12);
-}
-/* With nothing to say but the field count, it follows the name. */
-.bk-screenhead:has(.is-untried) {
-  grid-template-columns: fit-content(50%) minmax(0, 1fr) auto;
-}
-.bk-screenhead h3 {
-  margin: 0;
-  font-size: var(--font-size-13);
-  overflow-wrap: anywhere;
-}
-.bk-screenhead .btn {
-  grid-column: 3;
-}
-.bk-said {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-self: start;
-  gap: var(--space-2) var(--space-8);
-  min-height: 28px;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--body);
-  font: inherit;
-  text-align: left;
-}
-button.bk-said {
-  cursor: pointer;
-}
-.bk-said.is-running {
-  justify-self: stretch;
-  align-content: center;
-}
-/* Beside its dot, however long: a screen that could not be tried says why. */
-.bk-why {
-  flex: 1;
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-.bk-count {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-4);
-  white-space: nowrap;
-}
-.bk-screen ul {
-  padding: 0 var(--space-12) var(--space-6);
-}
-.bk-card {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: var(--space-4) var(--space-12);
-  padding: var(--space-8) var(--space-10);
-  border-radius: var(--r-sm);
-  background: var(--track);
-  color: var(--body);
-  overflow-wrap: anywhere;
-}
-.bk-card > span {
-  grid-column: 1;
-}
-.bk-cardname {
-  display: flex;
-  align-items: center;
-  gap: var(--space-8);
-  color: var(--ink);
-}
-.bk-card .btn {
-  grid-row: 1 / 3;
-  grid-column: 2;
-  align-self: center;
 }

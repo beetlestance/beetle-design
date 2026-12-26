@@ -1,0 +1,130 @@
+/* A design's problem looked at in one of its places: the picture, the part, and Review there. */
+import { CONDITION_IDS, type ConditionId } from './breaking/findings.js';
+import { pageOf } from './breaking/store.js';
+import { profileOf } from './breaking/screen.js';
+import { ALL_SIZES, type BreakProblem } from './breakUi/breakProblems.js';
+import { drawnAt, findingLink } from './breakUi/link.js';
+import { NoPicture, type Shown } from '../checks/Detail.js';
+import { CopySelector } from '../review/FindingDetails.js';
+import type { CheckProblem, Unloaded } from './checkProblems.js';
+import { resultOf, type Results } from './checkStore.js';
+import { elementOf, type Finding } from './findings.js';
+import { LivePicture } from './LivePicture.js';
+import { drawingOf, stateName, type Design } from './model.js';
+import { carried, screenPath } from './view.js';
+import type { ReadyWorkspace } from './workspace.js';
+
+export type DesignProblem = CheckProblem | BreakProblem;
+
+export interface At {
+  workspace: ReadyWorkspace;
+  params: URLSearchParams;
+  results: Results;
+}
+
+const reviewAt = ({ workspace, params }: At, screen: string, change: Record<string, string | undefined>) =>
+  screenPath(workspace.project, screen) + carried(params, change);
+
+function showLoad(at: At, { screen, state, profile, reason }: Unloaded): Shown {
+  return {
+    at: `${screen.title} · ${stateName(state)}`,
+    picture: <NoPicture>There is no picture: the page does not load. {reason}</NoPicture>,
+    to: reviewAt(at, screen.id, { state, profile, panel: 'checks' }),
+  };
+}
+
+function Part({ finding: f }: { finding: Finding }) {
+  const [first] = f.anchors;
+  return (
+    <p className="ck-on">
+      On <code>{elementOf(f)}</code>
+      {first && <CopySelector selector={`[data-id="${first.id}"]`} />}
+    </p>
+  );
+}
+
+function showCheck(at: At, finding: Finding, place: string): Shown {
+  const { design } = at.workspace;
+  const job = finding.seen.find((j) => j.key === place) ?? (finding.seen[0] as Finding['seen'][number]);
+  const { screen, state, profile, skin, viewport } = job;
+  // The element this place has, where the finding is on more than one.
+  const found = resultOf(at.results, job)?.findings.find(
+    (f) => f.rule === finding.rule && f.message === finding.message,
+  );
+  const title = `${screen.title} · ${stateName(state.id)}`;
+  return {
+    at: title,
+    picture: (
+      <LivePicture
+        key={job.key}
+        drawing={drawingOf(design, { screen, state, profile, skin })}
+        viewport={viewport}
+        anchor={found?.anchor ?? finding.anchors[0]}
+        title={`${title}, with the part marked`}
+      />
+    ),
+    on: <Part finding={finding} />,
+    to: reviewAt(at, screen.id, {
+      state: state.id,
+      profile,
+      skin,
+      vp: viewport.id,
+      panel: 'checks',
+      finding: finding.key,
+    }),
+  };
+}
+
+/** A finding of Break UI at a size or condition: its page there, with what breaks it. */
+function breakPage(design: Design, { at: screen, finding }: BreakProblem, place: string) {
+  const state = screen.states.find((s) => s.id === finding.state) ?? (screen.states[0] as (typeof screen.states)[0]);
+  const page = pageOf(design, screen, finding, place);
+  const widest = [...design.file.viewports].sort((a, b) => b.width - a.width)[0] as Design['file']['viewports'][number];
+  const under = CONDITION_IDS.filter((c): c is ConditionId => c === place);
+  const picked = design.file.viewports.find((v) => v.id === place) ?? widest;
+  const drawn = drawnAt(design, picked, under);
+  const drawing = drawingOf(design, {
+    screen,
+    state,
+    profile: profileOf(screen),
+    skin: design.file.skins[0]?.id ?? '',
+    fixture: 'fixture' in page ? page.fixture : undefined,
+    conditions: drawn.conditions,
+  });
+  return { state, page, drawing, viewport: drawn.viewport, under, picked };
+}
+
+function showBreak(at: At, problem: BreakProblem, asked: string): Shown {
+  const { design } = at.workspace;
+  const { finding, at: screen } = problem;
+  const place = asked === ALL_SIZES ? (finding.places[0] ?? '') : asked;
+  const { state, page, drawing, viewport, under, picked } = breakPage(design, problem, place);
+  const change = findingLink(design, finding, page, at.params);
+  return {
+    at: `${screen.title} · ${stateName(state.id)}`,
+    picture: (
+      <LivePicture
+        key={place}
+        drawing={drawing}
+        viewport={viewport}
+        anchor={finding.anchors[0]}
+        row={finding.row}
+        title={`${screen.title} with the content that breaks it`}
+      />
+    ),
+    more: <p className="ck-more">{finding.happens}</p>,
+    to: reviewAt(at, screen.id, {
+      ...change,
+      profile: profileOf(screen),
+      // The size or condition chosen here, not the one Review would pick.
+      vp: picked.id,
+      at: under.join(',') || undefined,
+    }),
+  };
+}
+
+export function showProblem(at: At, problem: DesignProblem, place: string): Shown {
+  if (problem.source === 'load') return showLoad(at, problem.load);
+  if (problem.source === 'check') return showCheck(at, problem.finding, place);
+  return showBreak(at, problem, place);
+}

@@ -42,7 +42,11 @@ React Router 7, TanStack Query 5, Geist from `@fontsource-variable/geist`. No No
   `useReviewing.ts`, `DesignComments.tsx`, `DesignComposer.tsx`, `DesignTalk.tsx`, and
   `FrameMarks.tsx` for pins and outlines over a frame (`frame/marks.ts` finds the elements);
   Checks: `checkStore.ts` (jobs and results), `CheckRunner.tsx` (the hidden frame), `useChecks.tsx`,
-  `findings.ts` (merging), `DesignChecks.tsx` (the panel), `DesignFindings.tsx`, `DesignCoverage.tsx`;
+  `findings.ts` (merging), `DesignChecks.tsx` (the panel);
+  Checks' list, on both sides (`features/checks`): `ChecksView.tsx`, `ScreenRail.tsx`,
+  `ProblemList.tsx`, `Detail.tsx`, `problems.ts`; its data from designs (`DesignChecksScreen.tsx`,
+  `checkProblems.ts`, `breakUi/breakProblems.ts`, `showProblem.tsx`, `LivePicture.tsx`) and from
+  screenshots (`review/lists/`: `ChecksScreen.tsx`, `problems.ts`, `showShot.tsx`, `ShotPicture.tsx`);
   Remembered results: `stamp.ts` (what a result came from), `styles.ts`, `remembered.ts`;
   Content meant to break a screen: `breaking/` (pure: `catalog.ts` and `values.ts` say what a
   field is given, `sets.ts` and `rounds.ts` make whole fixtures, `limits.ts` names what has no limit, `screen.ts` and `bound.ts` say
@@ -51,7 +55,7 @@ React Router 7, TanStack Query 5, Geist from `@fontsource-variable/geist`. No No
   finding is and says, `findings.ts`, `held.ts`);
   Break UI's screens: `breakUi/` (`useBreakLook.ts` what Review's board shows, `link.ts`,
   `ContentSelect.tsx`, `BreakPart.tsx` and `FindingView.tsx` in Findings,
-  `BreakMarks.tsx` over the page, `BreakAll.tsx` and `rows.ts` on Checks, `sorting.ts`,
+  `BreakMarks.tsx` over the page, `DesignRun.tsx` and `rows.ts` on Checks, `sorting.ts`,
   `SortChoice.tsx`, `SortedList.tsx`);
   Hand off: `handoff/` (`data.ts`, `words.ts`, `HandoffDialog.tsx`);
   Compare: `DesignCompare.tsx`, `changes.ts` (from the files), `useLooks.ts` and `differences.ts` (as
