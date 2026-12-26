@@ -202,12 +202,14 @@ const widthOf = (label: string, room: number) => Math.ceil((label.length * LETTE
 
 /** A kind's cell, at least as wide as its label. One kind has no label and no room under it. */
 function cell(staged: Boarded, k: number, under: number, { widest, room }: Layout): string {
+  // A sheet's cell holds what its component would put over the page (frame/shown.ts).
+  const [mark, holds] = staged.sheet === undefined ? ['', ''] : [' data-bd-cell', 'contain:layout;'];
   const label = labelOf(staged, k);
   const least = Math.max(label ? widthOf(label, room) : 0, Math.ceil(NARROWEST * (label ? room : 1)));
   const style =
-    `position:relative;display:flex;flex-direction:column;align-items:center;flex:none;` +
+    `position:relative;display:flex;flex-direction:column;align-items:center;flex:none;${holds}` +
     `min-width:${least}px;max-width:${widest ? `${Math.max(least, widest)}px` : '100%'};padding-bottom:${under}px`;
-  return `<div data-id="bdw${k}" style="${style}">${staged.markup[k] ?? ''}</div>`;
+  return `<div data-id="bdw${k}"${mark} style="${style}">${staged.markup[k] ?? ''}</div>`;
 }
 
 function cellsOf(staged: Boarded, { from, count, several }: Group, layout: Layout): string {
@@ -260,6 +262,9 @@ export const onPage = (k: number, id: string): Anchor => ({ file: PAGE_FILE, id:
 
 /** A kind's own cell, which its label stands under. */
 export const cellOf = (k: number): Anchor => ({ file: PAGE_FILE, id: `bdw${k}` });
+
+/** A kind's own outermost element. */
+export const rootOfKind = (k: number): Anchor => ({ file: PAGE_FILE, id: `bdk${k}` });
 
 /** A component's part of a sheet, which its heading stands over. */
 export const sectionOf = (n: number): Anchor => ({ file: PAGE_FILE, id: `bdg${n}` });

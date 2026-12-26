@@ -972,8 +972,14 @@ Components with the same [`data-sheet`](designs.md#components) label are one pag
   next step over a sheet as one.
 - **Stage**: each component under its heading, its kinds beside each other and wrapping
   (`boardOf`), at most 12 kinds of each. Fit fits the width only, never above 1:1, and the stage
-  scrolls; `?component=<name>` brings that component's heading into view (`SheetHeads.tsx`). Nothing
-  a state opens is opened on a sheet. One frame draws the whole sheet, not only what is near the
+  scrolls; `?component=<name>` brings that component's heading into view (`SheetHeads.tsx`).
+- **Hidden and floating components**: a sheet has no screen to open anything, so the frame shows
+  each kind in its own cell (`web/frame/shown.ts`): its outermost element is shown where the design
+  hides it until a state opens it, and on down while it still draws nothing; what is `position:
+  fixed`, and an absolute outermost element, is set into the cell, so that the cell takes its
+  height. What a `hidden` attribute hides stays hidden. A kind that still takes no room is said
+  under the component's heading ("draws nothing").
+- One frame draws the whole sheet, not only what is near the
   view; to keep it light it is asked for at most about 1000 elements' places.
 - **Uses** lists the sheet's components, the named one open, each folding to its kinds and screens.
 - **Comments** are those of every component on the sheet, pinned where each is drawn. Each stays on

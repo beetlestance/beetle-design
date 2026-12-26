@@ -134,6 +134,8 @@ export interface Choices {
   /** What the menu lists; screens, unless said. */
   heading?: string;
   current: string;
+  /** The screen Review returns to, where `current` names no screen. */
+  under?: string;
   /** Shown on the menu's button; `current`, unless said. */
   label?: string;
   list: ScreenChoice[];
@@ -189,7 +191,7 @@ export function DesignTop(props: {
 }) {
   const { workspace, view, screen, at, children, screens } = props;
   const state = at?.key.split('/')[1];
-  const go = useGo(workspace, screen ?? screens?.current, state);
+  const go = useGo(workspace, screen ?? screens?.under ?? screens?.current, state);
   const compare = useCompare(workspace, screen);
   const handoff = useHandOff(workspace);
   const guide = useGuide(false, 0, DESIGN_STEPS);
