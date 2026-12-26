@@ -13,6 +13,8 @@ import {
   designLockRequestSchema,
   designNameRequestSchema,
   designOperationsRequestSchema,
+  designReopenRequestSchema,
+  designReplyRequestSchema,
   operations,
 } from '@beetle-design/contracts';
 import { allows, type Need, type Standing } from '../../../domain/access.js';
@@ -150,7 +152,7 @@ const reads: AgentTool[] = [
     name: 'read_review',
     operation: 'readDesignReview',
     description:
-      'A design’s comments and decisions; statuses, each screen’s (approved, changes, fixed or undecided), and stateStatuses, each state’s; gone, the comments whose screen or element is not in the head version; and under sorted what people said of content that broke a screen: a bug (see its comment’s status), expected, or never (the product cannot send it; a limit, when there is one, would rule it out). browser is where a person saw it. move, on a comment made while playing, says it is about that move: from a screen and state, to another, by a motion of styles/motion.css. A comment with component is on that component (variant: which kind), not on a screen: fix it in components/<component>.html.',
+      'A design’s comments, each with its history (fixes, reopenings, replies, resolved), and decisions; statuses, each screen’s (approved, changes, fixed or undecided), and stateStatuses, each state’s; gone, the comments whose screen or element is not in the head version; and under sorted what people said of content that broke a screen: a bug (see its comment’s status), expected, or never (the product cannot send it; a limit, when there is one, would rule it out). browser is where a person saw it. move, on a comment made while playing, says it is about that move: from a screen and state, to another, by a motion of styles/motion.css. A comment with component is on that component (variant: which kind), not on a screen: fix it in components/<component>.html.',
     query: { screen: { schema: text('Only this screen’s.'), optional: true }, direction },
   },
   {
@@ -257,7 +259,16 @@ const judging: AgentTool[] = [
   {
     name: 'reopen_comment',
     operation: 'reopenDesignComment',
-    description: 'Reopens a fixed comment.',
+    description: 'Reopens a fixed comment. text says what is still wrong.',
+    body: designReopenRequestSchema,
+    query: { direction },
+  },
+  {
+    name: 'reply_comment',
+    operation: 'replyDesignComment',
+    description:
+      'Replies to a comment that is not resolved; its status stays. While your reply is the last thing on it, the person is told you ask and wait for their answer.',
+    body: designReplyRequestSchema,
     query: { direction },
   },
   {

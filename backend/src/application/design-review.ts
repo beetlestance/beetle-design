@@ -1,11 +1,12 @@
 /* Comments, decisions (D2 step 4) and sorted content breaks (D4) on a design: small operations per item. The installation
    stamps ids, times and authors, and checks each anchor against the version it names. */
-import type {
-  DesignComment,
-  DesignCommentRequest,
-  DesignReviewResponse,
-  DesignSorted,
-  DesignSortRequest,
+import {
+  historyLimit,
+  type DesignComment,
+  type DesignCommentRequest,
+  type DesignReviewResponse,
+  type DesignSorted,
+  type DesignSortRequest,
 } from '@beetle-design/contracts';
 import {
   anchorProblems,
@@ -240,6 +241,8 @@ function stepRefusal(comment: DesignComment, kind: CommentStep['kind'] | 'delete
     return comment422(
       `comment ${comment.id} is ${comment.status}; only its author or an Admin, signed in, resolves it before it is fixed`,
     );
+  if (kind === 'reply' && comment.status !== 'resolved')
+    return comment422(`comment ${comment.id} has ${historyLimit} steps already; it takes no more replies`);
   return comment422(`comment ${comment.id} is ${comment.status}; it cannot be ${done}`);
 }
 
@@ -252,7 +255,7 @@ async function fixRefusal(deps: DesignReviewDeps, at: Place, step: CommentStep) 
   return problems.length ? refused('comment_refused', problems) : undefined;
 }
 
-/** Marks a comment fixed, resolved or reopened, or rewrites its words. */
+/** Marks a comment fixed, resolved or reopened, replies to it or rewrites its words. */
 export async function changeDesignComment(
   deps: DesignReviewDeps,
   at: Place,

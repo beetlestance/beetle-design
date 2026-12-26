@@ -3,6 +3,8 @@
    Pure: the caller reads and stores. */
 import {
   checkDesignStates,
+  repliesFull,
+  withSteps,
   type DesignComment,
   type DesignDecision,
   type DesignFixRequest,
@@ -92,18 +94,24 @@ export function moveProblems(
 }
 
 export type CommentStep =
-  ({ kind: 'fix' } & DesignFixRequest) | { kind: 'resolve' } | { kind: 'reopen' } | { kind: 'edit'; text: string };
+  | ({ kind: 'fix' } & DesignFixRequest)
+  | { kind: 'resolve' }
+  | { kind: 'reopen'; text?: string }
+  | { kind: 'reply'; text: string }
+  | { kind: 'edit'; text: string };
 
 const unfixed: readonly DesignComment['status'][] = ['open', 'reopened'];
 
 export const isUnfixed = (comment: DesignComment): boolean => unfixed.includes(comment.status);
 
 /** Who may take each step, from which statuses: a fix needs a writer that may fix; only the author
-    edits or deletes a comment that is not yet fixed, and the author or an Admin resolves it. */
+    edits or deletes a comment that is not yet fixed, and the author or an Admin resolves it. Anyone
+    who comments replies, until it is resolved. */
 export const commentSteps = {
   fix: 'marked fixed',
   resolve: 'resolved',
   reopen: 'reopened',
+  reply: 'replied to',
   edit: 'edited',
 } as const satisfies Record<CommentStep['kind'], string>;
 
@@ -113,11 +121,36 @@ const allowed: Record<CommentStep['kind'], (comment: DesignComment, by: Writer) 
   fix: isUnfixed,
   resolve: (c, by) => c.status === 'fixed' || (isUnfixed(c) && (by.settles || c.by === by.name)),
   reopen: (c) => c.status === 'fixed',
+  reply: (c) => c.status !== 'resolved' && !repliesFull(c),
   edit: (c, by) => isUnfixed(c) && c.by === by.name,
 };
 
 /** Only the author edits or deletes, and only while the comment is not fixed or resolved. */
 export const mayRewrite = allowed.edit;
+
+type Entry = NonNullable<DesignComment['history']>[number];
+type Said = Pick<Entry, 'at' | 'by'>;
+
+/** What the step changes of the comment, and what its history keeps of it. */
+function taken(step: Exclude<CommentStep, { kind: 'edit' }>, said: Said): [Partial<DesignComment>, Entry] {
+  const { at, by } = said;
+  if (step.kind === 'reply') return [{}, { kind: 'replied', ...said, text: step.text }];
+  if (step.kind === 'resolve')
+    return [
+      { status: 'resolved', resolvedAt: at, resolvedBy: by },
+      { kind: 'resolved', ...said },
+    ];
+  if (step.kind === 'reopen')
+    return [
+      { status: 'reopened', reopenedAt: at, reopenedBy: by },
+      { kind: 'reopened', ...said, ...(step.text !== undefined && { text: step.text }) },
+    ];
+  const { note, version, place } = step;
+  return [
+    { status: 'fixed', resolution: { note, version, at, by, ...(place && { place }) } },
+    { kind: 'fixed', ...said, text: note, version },
+  ];
+}
 
 /** The comment after a step; undefined when the step is not this writer's to take now. */
 export function stepComment(
@@ -127,12 +160,9 @@ export function stepComment(
   at: string,
 ): DesignComment | undefined {
   if (!allowed[step.kind](comment, writer)) return undefined;
-  const by = writer.name;
   if (step.kind === 'edit') return { ...comment, text: step.text };
-  if (step.kind === 'resolve') return { ...comment, status: 'resolved', resolvedAt: at, resolvedBy: by };
-  if (step.kind === 'reopen') return { ...comment, status: 'reopened', reopenedAt: at, reopenedBy: by };
-  const { note, version, place } = step;
-  return { ...comment, status: 'fixed', resolution: { note, version, at, by, ...(place && { place }) } };
+  const [changes, entry] = taken(step, { at, by: writer.name });
+  return { ...comment, ...changes, history: withSteps<Entry>(comment, entry) };
 }
 
 /** A comment on a component needs only the component: a fix may name another element of its file. */
@@ -268,7 +298,13 @@ export function reviewActors(
 ): Set<string> {
   const actors = new Set([...decisions.map((d) => d.decidedBy), ...sorted.map((s) => s.by)]);
   for (const comment of comments)
-    for (const actor of [comment.by, comment.resolution?.by, comment.reopenedBy, comment.resolvedBy])
+    for (const actor of [
+      comment.by,
+      comment.resolution?.by,
+      comment.reopenedBy,
+      comment.resolvedBy,
+      ...(comment.history ?? []).map((step) => step.by),
+    ])
       if (actor) actors.add(actor);
   return actors;
 }

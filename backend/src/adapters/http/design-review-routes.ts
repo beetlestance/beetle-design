@@ -6,6 +6,8 @@ import {
   checkDesignCommentRequest,
   checkDesignDecisionRequest,
   checkDesignFixRequest,
+  checkDesignReopenRequest,
+  checkDesignReplyRequest,
   checkDesignSortRequest,
 } from '@beetle-design/contracts';
 import {
@@ -124,7 +126,17 @@ function commentRoutes(scope: FastifyInstance, deps: DesignReviewDeps, actor: Ac
     return change(request, reply, { kind: 'fix', ...body.value });
   });
   scope.post<Item>(`${design}/comments/:id/resolve`, (request, reply) => change(request, reply, { kind: 'resolve' }));
-  scope.post<Item>(`${design}/comments/:id/reopen`, (request, reply) => change(request, reply, { kind: 'reopen' }));
+  // Reopen takes no body, or what is still wrong.
+  scope.post<Item>(`${design}/comments/:id/reopen`, async (request, reply) => {
+    const body = checkDesignReopenRequest(request.body ?? {});
+    if (!body.ok) return invalid(reply, body.errors);
+    return change(request, reply, { kind: 'reopen', ...body.value });
+  });
+  scope.post<Item>(`${design}/comments/:id/reply`, async (request, reply) => {
+    const body = checkDesignReplyRequest(request.body);
+    if (!body.ok) return invalid(reply, body.errors);
+    return change(request, reply, { kind: 'reply', text: body.value.text });
+  });
 }
 
 function decisionRoutes(scope: FastifyInstance, deps: DesignReviewDeps, actor: ActorOf): void {

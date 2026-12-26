@@ -141,7 +141,7 @@ export const routeAccess: Readonly<Record<string, Declaration>> = {
   // Comment export writes nothing: its POST only renders the report.
   [`GET ${project}/comment-export`]: read,
   [`POST ${project}/comment-export`]: read,
-  // Judging: comment, resolve, reopen, decide.
+  // Judging: comment, reply, resolve, reopen, decide.
   [`PUT ${project}/revisions/:revision/review.json`]: judge,
   [`POST ${design}/comments`]: judge,
   // The handler admits the comment's author only, while it is not fixed or resolved.
@@ -149,6 +149,7 @@ export const routeAccess: Readonly<Record<string, Declaration>> = {
   [`DELETE ${design}/comments/:id`]: judge,
   [`POST ${design}/comments/:id/resolve`]: judge,
   [`POST ${design}/comments/:id/reopen`]: judge,
+  [`POST ${design}/comments/:id/reply`]: judge,
   [`PUT ${design}/decisions/:screen`]: judge,
   [`DELETE ${design}/decisions/:screen`]: judge,
   // Sorting a content value that breaks a screen, and undoing it.

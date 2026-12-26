@@ -3,6 +3,7 @@
 import { fail, type Outcome } from './upload.js';
 import type { Anchors } from './review-anchors.js';
 import { mergeDecision, sameStamp, type DecisionContext } from './review-decision.js';
+import { withHistory } from './review-history.js';
 import {
   commentCount,
   reviewLimits,
@@ -138,8 +139,9 @@ function changedComment(ctx: Context, stored: ReviewComment, sent: ReviewComment
     ctx.problems.push(`Comment ${stored.id} changes text; only its author does, while it is open.`);
     return stored;
   }
-  if (sent.status === stored.status) return unchangedStatus(ctx, stored, sent, sent.text);
-  return movedComment(ctx, stored, sent);
+  const next =
+    sent.status === stored.status ? unchangedStatus(ctx, stored, sent, sent.text) : movedComment(ctx, stored, sent);
+  return withHistory(ctx, stored, sent, next);
 }
 
 /** Why a new comment does not point at a shot the named revision has, if it does not. */
@@ -155,8 +157,8 @@ function anchorProblem(ctx: Context, caseId: string, sent: ReviewComment): strin
 }
 
 function newComment(ctx: Context, caseId: string, sent: ReviewComment): ReviewComment | undefined {
-  if (sent.status !== 'open' || sent.resolution) {
-    ctx.problems.push(`New comment ${sent.id} must be open, with no resolution.`);
+  if (sent.status !== 'open' || sent.resolution || sent.history?.length) {
+    ctx.problems.push(`New comment ${sent.id} must be open, with no resolution and no history.`);
     return undefined;
   }
   const problem = anchorProblem(ctx, caseId, sent);

@@ -51,6 +51,7 @@ const directed = new Set(
     'POST /comments/:id/fix',
     'POST /comments/:id/resolve',
     'POST /comments/:id/reopen',
+    'POST /comments/:id/reply',
   ].map((entry) => entry.replace(' ', ` ${design}`)),
 );
 

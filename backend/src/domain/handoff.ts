@@ -5,6 +5,7 @@
 import { targetOf } from '@beetle-design/contracts/links';
 import {
   fingerprint,
+  historyOf,
   type DesignComment,
   type DesignFile,
   type DesignHandoffResponse,
@@ -14,6 +15,7 @@ import {
 import { componentFile, fieldSchema, screenStandings, spotOf, stateKey, type StateDecision } from './design-review.js';
 import { notesOf } from './handoff-notes.js';
 import { flowsOf } from './links.js';
+import { isPerson } from './review-status.js';
 import { changedFor, partsOf, whyNotLoading, type Files, type Parts } from './handoff-parts.js';
 import { motionsOf } from './motions.js';
 import { isOwnProjectId } from './project.js';
@@ -135,6 +137,20 @@ const pageOf = ({ viewer, project }: HandoffSource) => `${viewer}/projects/${enc
 const componentQuery = ({ component }: DesignComment): Record<string, string> =>
   component === undefined ? {} : { list: 'components', component };
 
+/** What was done with a comment, by a person or an agent but without saying who. */
+function historyListed(source: HandoffSource, c: DesignComment) {
+  const history = historyOf<Step>(c).map(({ kind, at, by, text, version }) => ({
+    kind,
+    ...(by !== undefined && { from: isPerson(by) ? ('person' as const) : ('agent' as const) }),
+    at,
+    ...(text !== undefined && { text }),
+    ...(version !== undefined && { fixedIn: source.names.get(version)?.name ?? null }),
+  }));
+  return history.length > 0 ? { history } : {};
+}
+
+type Step = NonNullable<DesignComment['history']>[number];
+
 /** A comment as the handoff lists it: where it is now, with a link that opens it there. */
 function listedComment(source: HandoffSource, c: DesignComment, n: number): HandoffData['comments'][number] {
   const nameOf = (id: string) => source.names.get(id)?.name ?? null;
@@ -156,6 +172,7 @@ function listedComment(source: HandoffSource, c: DesignComment, n: number): Hand
     ...(c.status === 'fixed' && c.resolution && { fixedIn: nameOf(c.resolution.version) }),
     ...(c.move && { move: c.move }),
     text: c.text,
+    ...historyListed(source, c),
     link: `${pageOf(source)}/${screen}?${new URLSearchParams({ ...at, ...componentQuery(c) }).toString()}`,
   };
 }

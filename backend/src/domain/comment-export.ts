@@ -47,9 +47,19 @@ function revisionNote(item: ExportItem, current: string): string | undefined {
   return item.removedRevision ? `${label} (removed)` : label;
 }
 
-/** The author's display name: from the list's people directory, else the owner. */
-export const authorOf = (list: Pick<ExportList, 'people'>, item: ExportItem): string =>
-  (Object.hasOwn(list.people, item.by) ? list.people[item.by]?.name : undefined) ?? 'Owner';
+/** An actor's display name: from the list's people directory, else the owner. */
+export const authorOf = (list: Pick<ExportList, 'people'>, { by }: { by?: string }): string =>
+  (by !== undefined && Object.hasOwn(list.people, by) ? list.people[by]?.name : undefined) ?? 'Owner';
+
+const STEP = { fixed: 'Marked fixed', reopened: 'Reopened', replied: 'Reply', resolved: 'Resolved' } as const;
+
+/** What was done with the comment since it was made, oldest first, under its words. */
+const historyLines = (item: ExportItem, list: ExportList): string[] =>
+  (item.history ?? []).flatMap((step) => [
+    `  ${STEP[step.kind]} by ${plainInline(authorOf(list, step))}`,
+    '',
+    ...(step.text === undefined ? [] : [...quotedLines(step.text), '']),
+  ]);
 
 interface ItemContext {
   list: ExportList;
@@ -73,7 +83,7 @@ function itemLines(item: ExportItem, { list, links }: ItemContext): string[] {
     lines.push(
       `  The capture is missing from revision ${plainInline(item.revision.label)}: the link opens the case without it.`,
     );
-  return [...lines, '', ...quotedLines(item.text), ''];
+  return [...lines, '', ...quotedLines(item.text), '', ...historyLines(item, list)];
 }
 
 const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
