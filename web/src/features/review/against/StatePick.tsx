@@ -18,7 +18,7 @@ export function StatePick(props: {
   const entries = units.map((unit) => ({
     id: unit.key,
     name: unit.name,
-    status: unit.item ? undefined : 'not implemented',
+    status: unit.item ? undefined : 'no screenshot',
     checked: unit.key === current,
     onPick: () => onOpen(unit),
   }));

@@ -1,6 +1,6 @@
 /* The screenshots' problems as Checks lists them: each finding of the uploaded scans once per
    screen, and each state with a screenshot missing. A shot without a scan record is "not scanned",
-   never clean, and a state not captured on purpose or not implemented is no problem. */
+   never clean, and a state not captured on purpose or with no screenshot is no problem. */
 import { placesSaid, statesSaid, type Problem, type ScreenRef, type Severity } from '../../checks/problems.js';
 import type { Group, Unit } from '../../sides/pairing.js';
 import type { Finding, Missing, ReviewModel, Shot } from '../model.js';

@@ -19,6 +19,8 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
   0.14 s instead of 1.2 s for a design of 360 files) and lets other requests be answered while it runs.
 - A state added since its screen was approved is no longer shown as approved when versions are compared.
   The review now answers one decision for each state a whole screen's approval covers.
+- A state with no screenshot says **no screenshot**, no longer "not implemented": the app cannot know
+  whether it is built.
 - On PostgreSQL a save writes its files in two statements, not two for every file.
 
 ## 0.60.0

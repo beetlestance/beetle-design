@@ -1,5 +1,5 @@
 /* The path's screen picker, and what Review adds in a project that also has a design: a frame for
-   what is not implemented or not captured, and the way into Compare with design. */
+   what has no screenshot or was not captured, and the way into Compare with design. */
 import { Link, useSearchParams } from 'react-router-dom';
 import { useRevisionName } from './revisions.js';
 import { tip } from '../../components/HoverLabel.js';
@@ -38,7 +38,7 @@ export function CaseScreens(props: { model: ReviewModel; sel: Selection; groups:
       screens={groups.map((g) => ({
         id: g.id,
         title: g.title,
-        absent: g.units.some((u) => u.item) ? undefined : 'not implemented',
+        absent: g.units.some((u) => u.item) ? undefined : 'no screenshot',
       }))}
       current={groups.find((g) => g.units.some((u) => u.key === key))?.id}
       label="Screens"
@@ -76,7 +76,7 @@ function missingOf({ side, sel, model }: Missing, version: string) {
   const seeClass = sel.absent ? 'btn' : 'btn ghost';
   return {
     name,
-    title: sel.absent ? 'Not implemented yet' : 'Not captured',
+    title: sel.absent ? 'No screenshot' : 'Not captured',
     text: `${version} has no screenshot of ${name}.`,
     see: first && (
       <button type="button" className={seeClass} onClick={() => sel.pickShot(first)}>
@@ -86,7 +86,7 @@ function missingOf({ side, sel, model }: Missing, version: string) {
   };
 }
 
-/** The frame for a state no case implements, or a case with no screenshot in the skin and viewport asked for. */
+/** The frame for a state no case shows, or a case with no screenshot in the skin and viewport asked for. */
 export function CaseMissing(props: Missing) {
   const [params] = useSearchParams();
   const { sides, at } = props.side;
@@ -118,7 +118,7 @@ export function CaseGap(props: Missing) {
 /** Why there is nothing to compare here. */
 export function whyNot(side: CaseSide, sel: Selection): string | undefined {
   const { sides } = side;
-  if (sel.absent) return 'this state is not implemented yet';
+  if (sel.absent) return 'this state has no screenshot';
   if (!sel.item || !sel.shot) return 'there is no screenshot here';
   if (!sides.pairing) return sides.failed ? 'the design could not be read' : 'the design is on its way';
   return sides.pairing.refOf(sel.item.id) !== undefined

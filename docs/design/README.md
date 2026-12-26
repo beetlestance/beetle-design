@@ -96,7 +96,7 @@ grouping, states), not the content.
 | A handoff's `preview.html` (390 px) (D6) | [handoff-preview-390-dark](reference/handoff-preview-390-dark.png) | [handoff-preview-390-light](reference/handoff-preview-390-light.png) |
 | Compare with design, the version built from (D6) | [sides-compare-built-dark](reference/sides-compare-built-dark.png) | [sides-compare-built-light](reference/sides-compare-built-light.png) |
 | Review of an implementation (D3) | [sides-review-dark](reference/sides-review-dark.png) | [sides-review-light](reference/sides-review-light.png) |
-| Review, a state not implemented (D3) | [sides-not-implemented-dark](reference/sides-not-implemented-dark.png) | [sides-not-implemented-light](reference/sides-not-implemented-light.png) |
+| Review, a state with no screenshot (D3) | [sides-not-implemented-dark](reference/sides-not-implemented-dark.png) | [sides-not-implemented-light](reference/sides-not-implemented-light.png) |
 | Design Review, a case not in the design (D3) | [sides-not-in-design-dark](reference/sides-not-in-design-dark.png) | [sides-not-in-design-light](reference/sides-not-in-design-light.png) |
 | Matrix of an implementation (D3) | [sides-matrix-dark](reference/sides-matrix-dark.png) | [sides-matrix-light](reference/sides-matrix-light.png) |
 | Coverage of an implementation (D3) | [sides-coverage-dark](reference/sides-coverage-dark.png) | [sides-coverage-light](reference/sides-coverage-light.png) |
