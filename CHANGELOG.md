@@ -5,6 +5,8 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
 
 ## Unreleased
 
+- Fixed: a component's page draws what a use's `data-` attributes ask for, as a screen does, and
+  shows a pressed or disabled use beside a plain one.
 - Changed: while comparing, "vs" stands between the two versions and each has its own picker, for
   designs and implementations. A design's earlier version can be changed there, or the comparison
   stopped.

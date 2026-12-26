@@ -1015,9 +1015,13 @@ stage (`ComponentReview.tsx`, `componentBoard.ts`), live, in the theme, size and
 each kind the design's screens use, at most 12, and how many more; where there is more than one,
 each with its name under it. A kind is what a use's properties change of the look: those that a style selects on
 (`[data-prop-…]`, by the values it names), and those the template writes into a state attribute
-such as `disabled`; `hidden` only hides, so it is no kind and a kind is drawn without it. A label is
-in words where the property and value read as words, else as written (`v5=13`). Other properties are
-content. A kind is drawn from one of its uses, resolved where it stands (`componentResolve.ts`):
+such as `disabled`; `hidden` only hides, so it is no kind and a kind is drawn without it. A use's
+`data-` attributes (all but `data-id`) reach the drawn component as a screen's do. They tell kinds
+apart only as a state the component's template writes (`data-attr-aria-pressed="prop:data-x"`: a
+`pressed` kind, and `false` is the plain one) or as a value its own `<style>` selects; a selector of
+their presence mostly says where a use is placed. Of one kind's uses, those with the fewest `data-`
+attributes are drawn first. A label is in words where the property and value read as words, else as
+written (`v5=13`). Other properties are content. A kind is drawn from one of its uses, resolved where it stands (`componentResolve.ts`):
 its `data`, its list row, what the component around it says and what its slots are given. A use that
 does not draw by itself gives way to the next; a kind none of whose uses draws is left out and
 counted in the caption. A state that opens it opens it. Comments are the
