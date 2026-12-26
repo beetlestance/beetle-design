@@ -50,6 +50,57 @@
 .mx-grid.surround-light {
   --surround: var(--stage-light);
 }
+/* The surround fills the window, behind the bars, the filter panel and the tools, as in Review. */
+html:has(.mx-main .surround-dark) {
+  background: var(--stage-dark);
+}
+html:has(.mx-main .surround-mid) {
+  background: var(--stage-mid);
+}
+html:has(.mx-main .surround-light) {
+  background: var(--stage-light);
+}
+.mx-grid {
+  background: var(--surround);
+  --cap: var(--cap-dark);
+  --cap-strong: var(--cap-dark-strong);
+}
+.mx-grid.surround-mid {
+  --cap: var(--cap-mid);
+  --cap-strong: var(--cap-mid-strong);
+}
+.mx-grid.surround-light {
+  --cap: var(--cap-light);
+  --cap-strong: var(--cap-light-strong);
+}
+/* The names and lines on the surround take its caption colours. */
+.mx-grid :is(.mx-head, .mx-section, .mx-row .mx-rowhead, .dz-mxhead, .dz-mxstate, .dz-mxscreen > h2) {
+  --ink: var(--cap-dark-strong);
+  --body: var(--cap-dark);
+  --mute: var(--cap-dark);
+  --ring: color-mix(in srgb, var(--cap-dark) 40%, transparent);
+  --fail: var(--stage-fail);
+  --warn: var(--stage-warn);
+  --ok: var(--cap-dark-strong);
+}
+.mx-grid.surround-mid :is(.mx-head, .mx-section, .mx-row .mx-rowhead, .dz-mxhead, .dz-mxstate, .dz-mxscreen > h2) {
+  --ink: var(--cap-mid-strong);
+  --body: var(--cap-mid-strong);
+  --mute: var(--cap-mid-strong);
+  --ring: color-mix(in srgb, var(--cap-mid) 40%, transparent);
+  --fail: var(--cap-mid-strong);
+  --warn: var(--cap-mid-strong);
+  --ok: var(--cap-mid-strong);
+}
+.mx-grid.surround-light :is(.mx-head, .mx-section, .mx-row .mx-rowhead, .dz-mxhead, .dz-mxstate, .dz-mxscreen > h2) {
+  --ink: var(--cap-light-strong);
+  --body: var(--cap-light-strong);
+  --mute: var(--cap-light-strong);
+  --ring: color-mix(in srgb, var(--cap-light) 40%, transparent);
+  --fail: var(--cap-light-strong);
+  --warn: var(--cap-light-strong);
+  --ok: var(--cap-light-strong);
+}
 .mx-sizer {
   position: relative;
 }
@@ -283,7 +334,8 @@
   position: absolute;
   top: 0;
   left: 0;
-  right: 0;
+  width: max-content;
+  max-width: calc(100% - var(--edge));
   display: flex;
   align-items: center;
   gap: var(--space-12);
@@ -291,7 +343,9 @@
   padding: 0 var(--space-12);
   overflow-x: auto;
   scrollbar-width: none;
-  background: var(--bg);
+  border-radius: var(--pill);
+  background: var(--panel);
+  box-shadow: var(--shadow-float);
 }
 .mx-tools > * {
   flex: none;

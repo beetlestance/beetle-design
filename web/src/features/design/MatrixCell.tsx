@@ -100,7 +100,7 @@ function Cell(props: CellProps) {
       style={frame ? undefined : cellSize(viewport)}
     >
       {!claimed && <span className="dz-ph">Not claimed</span>}
-      {claimed && !live && <span className="dz-ph">Not rendered</span>}
+      {claimed && !live && <span className="dz-ph">Drawn when scrolled to</span>}
       {live && <Page {...props} box={size.box} />}
       {claimed && <Link className="dz-open" to={to} aria-label={`Open ${label}`} />}
     </div>

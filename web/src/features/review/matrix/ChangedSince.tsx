@@ -5,9 +5,7 @@ import { CHANGES, KIND_WORD, type ChangeCounts } from '../compare/matching.js';
 import type { MatrixCompare } from './useMatrixCompare.js';
 
 const HINTS: Partial<Record<MatrixCompare['state'], string>> = {
-  only: 'This project has one revision: push another bundle to compare.',
   off: 'Picks the previous revision; change it in the path.',
-  ready: 'Pick another revision in the path.',
 };
 
 /** The link names no revision of this project, or the comparison failed: why, and a way on. */
@@ -36,7 +34,18 @@ function Trouble({ cmp }: { cmp: MatrixCompare }) {
   );
 }
 
-function Hint({ cmp }: { cmp: MatrixCompare }) {
+/** How many of this revision's shots differ from Before. */
+function Ready({ cmp, shots }: { cmp: MatrixCompare; shots: number }) {
+  if (!cmp.index) return null;
+  return (
+    <p className="cmp-hint">
+      {(shots - cmp.index.counts.unchanged).toLocaleString()} of {shots.toLocaleString()} shots changed since{' '}
+      {cmp.label}.
+    </p>
+  );
+}
+
+function Hint({ cmp, shots }: { cmp: MatrixCompare; shots: number }) {
   const plain = HINTS[cmp.state];
   if (plain) return <p className="cmp-hint">{plain}</p>;
   if (cmp.state === 'loading')
@@ -45,6 +54,7 @@ function Hint({ cmp }: { cmp: MatrixCompare }) {
         Comparing with {cmp.label}
       </p>
     );
+  if (cmp.state === 'ready') return <Ready cmp={cmp} shots={shots} />;
   return <Trouble cmp={cmp} />;
 }
 
@@ -68,15 +78,17 @@ function Legend({ counts }: { counts: ChangeCounts }) {
   );
 }
 
-/** The Revisions group: Changed since, a filter like Problems only. */
 /** Off with one revision, a Before that is not here, or nothing to pick. */
 function chipOff(cmp: MatrixCompare): boolean {
-  return cmp.state === 'only' || cmp.state === 'not-here' || (cmp.state === 'off' && !cmp.previous);
+  return cmp.state === 'not-here' || (cmp.state === 'off' && !cmp.previous);
 }
 
-export function ChangedSince({ cmp }: { cmp: MatrixCompare }) {
+/** The Revisions group: Changed since, a filter like Problems only. With one revision there is
+    nothing to compare, and no group. */
+export function ChangedSince({ cmp, shots }: { cmp: MatrixCompare; shots: number }) {
+  if (cmp.state === 'only') return null;
   const off = chipOff(cmp);
-  const name = cmp.state === 'only' ? 'Changed since: only one revision' : `Changed since ${cmp.label ?? '…'}`;
+  const name = `Changed since ${cmp.label ?? '…'}`;
   const n = off ? undefined : cmp.index?.changes;
   return (
     <fieldset className="mx-pgroup">
@@ -94,7 +106,7 @@ export function ChangedSince({ cmp }: { cmp: MatrixCompare }) {
           {n !== undefined && <span className="mx-chip-count"> {n.toLocaleString()}</span>}
         </button>
       </div>
-      <Hint cmp={cmp} />
+      <Hint cmp={cmp} shots={shots} />
       {cmp.on && cmp.index && <Legend counts={cmp.index.counts} />}
     </fieldset>
   );
