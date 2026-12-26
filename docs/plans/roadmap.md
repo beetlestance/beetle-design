@@ -20,7 +20,6 @@ Status on 26 Dec 2026. Each one ends with a release.
 
 ## Later
 
-- Combined decisions: a version approved only when the required reviewers agree.
 - Direct publishing of the comment report to a pull request or issue through a GitHub App
   (decision 021).
 
