@@ -763,11 +763,32 @@ sorted break keep the name.
 - Review checks the combination on view. Checks, while open, checks every
   combination that loads: at each viewport in the first skin, and colours only (contrast, tones,
   colour tokens) in each other skin at the widest viewport.
-- Two warnings are read from the files, not the page (`componentProblems.ts`): a component no
-  screen uses, listed under a **Components** row, and a screen's markup that copies a component
-  instead of using it. A copy is said only where the elements, their classes and their order are the
-  template's, the template's outermost element has a class, it has at least three elements or is a
-  control, it has no slot, and no second component fits.
+- The warnings of kind **Components** are read from the files, not the page
+  (`componentProblems.ts`), a turn of about 30 ms at a time after the page has drawn. None stops an
+  approval, and a design need not have none.
+  - A component no screen uses, listed under a **Components** row.
+  - A screen's markup that copies a component instead of using it. A copy is said only where the
+    elements, their classes and their order are the template's, the template's outermost element has
+    a class, it has at least three elements or is a control, it has no slot, and no second component
+    fits. What it says is not said again by the three below.
+  - **Controls written by hand** (`componentControls.ts`), one for each file: a button, input,
+    select, textarea, checkbox, radio button, tab, menu item, or a link drawn as a box, outside
+    every `<bd-use>` (what fills a use's slot is left to that use). The line names the design's
+    component for it, if one is it.
+  - **Rows written out one by one** (`componentRepeats.ts`), one for each file: `li`, `tr` or uses
+    of a component that is one, of the same shape, side by side and in the same states.
+  - **The same block** in three places or more, counted over all screens: at least three elements
+    with the same tags, classes (`is-` ones apart) and order, whatever their words, ids, content keys
+    and states. Only the largest is said. It has to draw a look (a control, heading, row, or a class
+    or `style` with a colour, font, border, shadow or padding) or hold words in a box of its own, so
+    layout around uses is not one; nor is a `<main>`, a screen's outermost box or a plain box around
+    one element. Where each fills a slot of one component, the line says that component needs named
+    places.
+
+  These read the screens, the components and the **parts of the interface**: `data-piece` components
+  that use a listed component or hold a control. Other pieces and artwork are pictures and are not
+  read; controls and rows are not looked for inside a listed component. At most 20 of each of the
+  three are listed, with a line counting the rest, and 12 places of each.
 - One line per rule and element of a screen; a value no token gives is one line for all its
   elements. An element without a `data-id` counts for the nearest one around it.
 - A tab in the background waits. A check that does not answer in 30 s is "not checked" with **Check again**, never clean.
