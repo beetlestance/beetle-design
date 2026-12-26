@@ -529,8 +529,9 @@ are held against the newest version.
   changes it and another of the screen's that one does; it then opens there. A link that names a state
   opens that state.
 - Each has its name, sentence, comment count for the screen (which puts it in focus) and, for a
-  project Admin, **Pick** where it changes the screen. A press on the page in focus comments on it; a press on any
-  other page, or on a name, shows that one alone, with **All variants** to go back.
+  project Admin, **Pick** where it changes the screen. **Open**, or a press on its page or name, shows it alone,
+  with **All variants** to go back. A press on a page comments only there, or beside the others once
+  `c` has started a comment on the one in focus.
 - The right panel is Review's Comments and Findings for the one in focus, on this screen. Its foot
   Approve is off there: a screen is approved in Review.
 - Alone, a variant also has **Close** (Admins).
@@ -902,6 +903,9 @@ beside the panel as Theme's does, by resting on the icon too: **All**, then **Op
 states. A choice with none is left out unless it is chosen. Filtered, the line reads
 "Screens · Changed". Unfiltered, a badge counts the states with an open comment or a fix to check,
 not the comments on screens that are gone. The choice is not in the link.
+
+A press on a screen whose states show folds them, and its row then stands for the state on view;
+another press, going to another state or choosing another filter opens them again.
 
 A state is listed under every choice that holds of it (`components/screenRows.ts`), so the numbers
 may add up to more than All: **Open comments** and **Fixed, check it** by its comments, approved or

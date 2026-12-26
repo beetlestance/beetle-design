@@ -12,6 +12,9 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
 - Each state in the list says why it waits, and previous, next, `j` and `k` go through what the
   filter shows. A state is under every filter that holds of it: Changed keeps one that also has a
   comment or is already approved.
+- Pressing the open screen in the side panel folds its states away; pressing it again brings them back.
+- Every design in Compare variants has an **Open** button, and pressing its picture opens it. A press
+  no longer starts a comment while several are shown; press `c` for that, or open the variant first.
 - `l` now switches between all screens and those with open comments.
 
 ## 0.49.0

@@ -216,6 +216,7 @@ function Stage(props: Props & { focused: InFocus; chrome: StageChrome; picking: 
         workspace={focused.reviewed}
         drawn={focused.drawn}
         name={view.direction?.name ?? 'Today’s design'}
+        alone={view.alone}
         place={{ screen: title, state: at.state }}
       />
     </>

@@ -21,6 +21,8 @@ export function VariantsPanels(props: {
   workspace: ReadyWorkspace;
   reviewing: Reviewing;
   checked: CheckedHere;
+  /** It is the only one on view. */
+  alone: boolean;
   /** The variant's page is there to be checked. */
   drawn: boolean;
   name: string;
@@ -46,7 +48,7 @@ export function VariantsPanels(props: {
           workspace={workspace}
           reviewing={reviewing}
           tabs={tabs}
-          variant={{ name, screen: place.screen }}
+          variant={{ name, screen: place.screen, alone: props.alone }}
         />
       )}
       {reviewing.panel === 'checks' && (

@@ -1,7 +1,8 @@
 /* The side panel of a review screen: its selects, the Screens line with its filter, and every screen
-   with its states. The screen on view is open; each other opens in one click. Rows carry a status
+   with its states. The screen on view is open; a press on an open one folds it, and on any other goes
+   to it. Rows carry a status
    mark, why they are listed and the number of open comments. Styles: styles/tree.css. */
-import type { ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Icon } from './Icon.js';
 import { Message } from './Message.js';
 import {
@@ -9,6 +10,7 @@ import {
   MARK_WORDS,
   NOTHING_SAID,
   pickChoice,
+  type Choice,
   type TreeMark,
   type TreeScreen,
   type TreeState,
@@ -63,15 +65,19 @@ function ScreenSaid({ screen: { open, noted, note, mark, count } }: { screen: Tr
   );
 }
 
-function Screen({ screen }: { screen: TreeScreen }) {
+/** The state on view shows on the screen's own row where its states do not. */
+const holdsCurrent = ({ open, folded, states }: Row) =>
+  folded ? states.some((s) => s.current) : open && states.length === 0;
+
+function Screen({ screen, onPress }: { screen: Row; onPress: () => void }) {
   return (
     <li>
       <button
         type="button"
         className="st-screen st-row"
         aria-expanded={screen.open}
-        aria-current={screen.open && screen.states.length === 0}
-        onClick={screen.onPick}
+        aria-current={holdsCurrent(screen)}
+        onClick={onPress}
       >
         <span className="st-chev">
           <Icon name="next" />
@@ -97,12 +103,32 @@ function Screen({ screen }: { screen: TreeScreen }) {
   );
 }
 
-function List({ screens, empty }: { screens: TreeScreen[]; empty: string | undefined }) {
+type Row = TreeScreen & { folded?: boolean };
+
+/** The screens the reader folded. Another place on view, or another choice, opens them again. */
+function useFolds(all: TreeScreen[], choice: Choice) {
+  const [folded, setFolded] = useState<ReadonlySet<string>>(new Set());
+  const states = all.flatMap((s) => s.states.map((x) => ({ id: `${s.id}/${x.key}`, current: x.current })));
+  const here = states.find((s) => s.current)?.id;
+  useEffect(() => setFolded(new Set()), [here, choice]);
+  const toggle = (id: string) =>
+    setFolded((was) => new Set(was.has(id) ? [...was].filter((x) => x !== id) : [...was, id]));
+  const rowOf = (screen: TreeScreen): Row =>
+    screen.open && folded.has(screen.id) ? { ...screen, open: false, folded: true } : screen;
+  /** A press folds or opens a screen that shows its states; any other is gone to. */
+  const press = (screen: TreeScreen) => (screen.open && screen.states.length > 0 ? toggle(screen.id) : screen.onPick());
+  return { rowOf, press };
+}
+
+type Folds = ReturnType<typeof useFolds>;
+
+function List(props: { screens: TreeScreen[]; folds: Folds; empty: string | undefined }) {
+  const { screens, folds, empty } = props;
   return (
     <>
       <ul className="st-list">
         {screens.map((s) => (
-          <Screen key={s.id} screen={s} />
+          <Screen key={s.id} screen={folds.rowOf(s)} onPress={() => folds.press(s)} />
         ))}
       </ul>
       {screens.length === 0 && empty && (
@@ -125,13 +151,14 @@ export function ScreenTree(
   },
 ) {
   const { screens, choice, since, selects, foot, steps, onChoice } = props;
+  const folds = useFolds(screens, choice);
   // Nothing is said while the comparison may still find something.
   const empty = choice === 'all' || (choice === 'changed' && since?.settling) ? undefined : NOTHING_SAID[choice];
   return (
     <aside className="dz-rail st-tree" aria-label="Screens">
       <div className="st-selects">{selects}</div>
       <ScreensLine {...props} onChoice={(to) => pickChoice(screens, to, onChoice)} />
-      <List screens={filtered(screens, choice)} empty={empty} />
+      <List screens={filtered(screens, choice)} folds={folds} empty={empty} />
       {foot}
       {steps && <StateSteps {...steps} />}
     </aside>

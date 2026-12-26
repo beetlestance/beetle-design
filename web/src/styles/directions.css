@@ -188,9 +188,9 @@
   background: transparent;
   cursor: pointer;
 }
-.vr-open:focus-visible {
-  outline: 2px solid var(--ink);
-  outline-offset: -4px;
+/* The pins stay above it. */
+.vr-page .dz-overlay {
+  z-index: 4;
 }
 .rv .vr-back,
 .rv .vr-closedbtn {
