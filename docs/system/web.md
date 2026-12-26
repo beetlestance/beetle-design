@@ -460,8 +460,7 @@ they scroll above the right panel, two across, one where a page of two would be 
 - **Picks** (`usePicks.ts`): one variant per screen; a screen without one keeps today's design. They
   are kept in this browser per design until used or removed, and one whose variant is closed, or no
   longer changes the screen, is left out. A picked screen has a tick in the left panel, and the
-  bottom bar says "N picked" (a menu that removes one) beside **Make next version** (inside that menu
-  under 600 px).
+  bottom bar says "N picked" (a menu that removes one) beside **Make next version**.
 - **Make next version** first asks what the picks would do (`dryRun`), then confirms: the version's
   name, each screen and its variant, the screens that keep today's layout, shared files that also
   change screens nobody picked, and that every open variant closes. It sends the heads the person

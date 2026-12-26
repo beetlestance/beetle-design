@@ -3,7 +3,7 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
-## Unreleased
+## 0.40.0
 
 - The bar ends with **Comment**, **Inspect** and **Play**. Play is the former Run button. Inspect and
   Play are for designs; screenshots show why they are off.
