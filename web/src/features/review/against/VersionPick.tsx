@@ -7,7 +7,10 @@ import { authorName, pickerRows, type VersionRow } from '../../design/versions.j
 import { when } from '../../home/when.js';
 import { Icon } from '../../../components/Icon.js';
 import { MenuButton, type MenuEntry } from '../../../components/Menu.js';
-import type { Against, DesignSide } from './useAgainst.js';
+import { useSides } from '../../sides/context.js';
+import type { ReviewModel } from '../model.js';
+import type { Selection } from '../useSelection.js';
+import { useAgainst, type Against, type DesignSide } from './useAgainst.js';
 
 type Decision = DesignReviewResponse['decisions'][number];
 
@@ -49,21 +52,37 @@ function useEntries({ answer, review, ref, usual }: Against, side: DesignSide): 
   });
 }
 
-export function VersionPick({ against, side }: { against: Against; side: DesignSide }) {
+export function VersionPick(props: { against: Against; side: DesignSide; inPath?: boolean }) {
+  const { against, side, inPath = false } = props;
+  const label = inPath ? `design ${side.label}` : side.label;
   const entries = useEntries(against, side);
   if (!against.answer) return null;
   return (
     <span className="dz-pickwrap">
       <MenuButton
         className="dz-pick"
-        aria-label={`Design version ${side.label}`}
+        aria-label={inPath ? `vs ${label}: compare with design version` : `Design version ${label}`}
         hover={noteOf(against)}
         menu={{ heading: 'Compare with design version', entries }}
       >
-        <span className="dz-dot" aria-hidden="true" />
-        {side.label}
+        {!inPath && <span className="dz-dot" aria-hidden="true" />}
+        {label}
         <Icon name="down" />
       </MenuButton>
     </span>
+  );
+}
+
+/** While comparing with the design: "vs" and the design's version, after the version in the path. */
+export function DesignVersionInPath({ model, sel }: { model: ReviewModel; sel: Selection }) {
+  const against = useAgainst(useSides(), model, sel);
+  if (!against.side) return null;
+  return (
+    <>
+      <span className="cmp-vs" aria-hidden="true">
+        vs
+      </span>
+      <VersionPick against={against} side={against.side} inPath />
+    </>
   );
 }

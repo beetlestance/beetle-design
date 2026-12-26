@@ -298,7 +298,8 @@ side, the other is off and says why. The design is `/projects/{p}/design…`, th
   so its top bar, panels and dock are Review's; `b` changes the mode, Escape or the pressed icon
   stops) shows the live page and the screenshot at one scale, below 1240 px one above the other. The design's version is the one
   its upload says it was built from, else the one approved for the state, else the newest named, else the
-  head (`version=`), drawn with the `ideal` profile. **Alone** is the screenshot by itself. **Difference**
+  head (`version=`), drawn with the `ideal` profile. It can be changed in the design's caption and in
+  the top bar, which reads the implementation's version, "vs", and `design v2`. **Alone** is the screenshot by itself. **Difference**
   is off: the design is a live page, so there are no pixels to compare. Opacity adds its slider to
   the dock. The caption names the version built from, and a newer one
   approved since. The swipe divider drags, jumps to a press and moves with the arrow keys. There is no

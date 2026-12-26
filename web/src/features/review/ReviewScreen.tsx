@@ -25,6 +25,7 @@ import { useComparing } from './compare/useComparing.js';
 import { useCompareLink } from './compare/link.js';
 import { Dock, IdleDock, nextCompare, useDockWake } from './Dock.js';
 import { useWithDesign } from './against/useWithDesign.js';
+import { DesignVersionInPath } from './against/VersionPick.js';
 import { comparingOf } from './comparingDock.js';
 import { sizeEndsZoom, useStageZoom, zoomKeys, type Boards } from './useStageZoom.js';
 import { ExportDialog } from './export/ExportDialog.js';
@@ -286,7 +287,7 @@ function Side({ screen }: { screen: Screen }) {
 export function ReviewScreen({ model, project }: { model: ReviewModel; project: string }) {
   const screen = useReviewScreen(model, project);
   const { state, order, awake, openGuide } = screen;
-  const { sel, side, layers, guide, zoom } = state;
+  const { sel, side, layers, guide, zoom, against } = state;
   const [, goScreen] = useScreen();
   const guiding = guide.step !== undefined;
   return (
@@ -301,6 +302,7 @@ export function ReviewScreen({ model, project }: { model: ReviewModel; project: 
           project={project}
           model={model}
           screens={<CaseScreens model={model} sel={sel} groups={order.groups} onMatrix={() => goScreen('matrix')} />}
+          beside={against.on && <DesignVersionInPath model={model} sel={sel} />}
         />
         <ScreenTabs
           onGuide={openGuide}
