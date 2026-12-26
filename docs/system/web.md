@@ -699,6 +699,11 @@ sorted break keep the name.
 - Review checks the combination on view. Checks, while open, checks every
   combination that loads: at each viewport in the first skin, and colours only (contrast, tones,
   colour tokens) in each other skin at the widest viewport.
+- Two warnings are read from the files, not the page (`componentProblems.ts`): a component no
+  screen uses, listed under a **Components** row, and a screen's markup that copies a component
+  instead of using it. A copy is said only where the elements, their classes and their order are the
+  template's, the template's outermost element has a class, it has at least three elements or is a
+  control, it has no slot, and no second component fits.
 - One line per rule and element of a screen; a value no token gives is one line for all its
   elements. An element without a `data-id` counts for the nearest one around it.
 - A tab in the background waits. A check that does not answer in 30 s is "not checked" with **Check again**, never clean.
@@ -926,10 +931,44 @@ descriptions, examples and defaults), or when a bug's comment is resolved. A fin
 is sorted alone. Checks' **Sorted** (`?sorted=1`) lists every answer, says which no longer hold,
 links a bug's comment, and has **Undo**. A link to a sorted finding says how it was sorted.
 
+### Components in Review
+
+A design with components has two [folding sections](#folding-sections) in its Review's side panel,
+**Screens** and **Components**. The Components list (`features/design/componentSection.tsx`) has
+each component with the screens that use it ("3 screens" or "unused") and its open comments, a
+search, and in its heading a sort by **Name** or **Most used** (`?sort=uses`). Previous, next, `j`
+and `k` go through the list. Opening the section changes nothing on the stage.
+
+A component picked (`?component=<name>`; a state picked takes the stage back) stands alone on the
+stage (`ComponentReview.tsx`, `componentBoard.ts`), live, in the theme, size and content chosen:
+each kind the design's screens use, with its label and number of uses, at most 12, and how many
+more. A kind is what a use's properties change of the look: those that a style selects on
+(`[data-prop-…]`, by the values it names), and those the template writes into a state attribute
+such as `disabled`. Other properties are content. Each kind is drawn from its first use, with that
+use's `data`, list item and slot content; a state that opens it opens it. Comments are the
+component's ([designs](designs.md#comments-on-a-component)). It has no status, **Approve**,
+findings, Inspect, Play or Compare.
+
+The uses are read from the screens' markup as the frame expands it (`componentUses.ts`), a list's
+rows counted from the profile's fixture, once for a version and profile, after the page has drawn.
+
+In Inspect a part a component draws names the component (press it to open it) and **Used on N
+screens**, which folds open to each screen with how often, a press opening it. The other uses on the
+page are outlined with a dashed line, and the chosen part is named "Button · used on 3 screens".
+
+### Folding sections
+
+`components/RailSections.tsx`: any number of sections in a fixed order, one open. Those after it
+stand at the bottom of the panel above previous and next, those before it at the top, and only the
+open one's list scrolls. A heading has a chevron, the name and a count, and its control only while
+open; Screens keeps its waiting badge when folded. The open one is in the link (`?list=`). A design
+without components, screenshot Review and Compare on variants have no sections.
+
 ### The Screens line
 
 The side panel of a design's Review, a screenshot Review and Compare on variants has one line over
-its list: **Screens** and a filter icon (`components/ScreensLine.tsx`). Its menu, **Show**, opens
+its list: **Screens** and a filter icon (`components/ScreensLine.tsx`), which in a design with
+components is that [section's heading](#folding-sections). Its menu, **Show**, opens
 beside the panel as Theme's does, by resting on the icon too: **All**, then **Open comments**,
 **Fixed, check it**, **Changed**, **Approve again** and **Not decided**, each with its number of
 states. A choice with none is left out unless it is chosen. Filtered, the line reads

@@ -123,6 +123,12 @@ element of a component, and of a list's rows, with up to five examples
 written, by one element's tag, classes, id and attributes. A bare tag (`button {}`), `body` and `*`
 are base styles and are not counted. The viewer does not show it.
 
+### Seen on their own
+
+Review lists a design's components and shows one alone ([web](web.md#components-in-review)), and
+[Checks](web.md#checks) warns of one nothing uses and of markup copied by hand. A person or an agent
+may [comment on a component](#comments-on-a-component).
+
 ## Motions
 
 A motion is written once, as `@keyframes <name>` in `styles/motion.css`, and used by that name with
@@ -535,7 +541,7 @@ file (decision 014). Code: `domain/design-review.ts`, `application/design-review
 fixed, a browser session is the reviewer.
 
 A comment is `{ id, screen, state, version, element: { file, id, fx, fy }, look: { skin,
-viewport, profile, browser? }, text, status, at, by, resolution?, reopenedAt?, reopenedBy?, resolvedAt?, resolvedBy? }`;
+viewport, profile, browser? }, component?, variant?, text, status, at, by, resolution?, reopenedAt?, reopenedBy?, resolvedAt?, resolvedBy? }`;
 `resolution` is `{ note, version, place?, at, by }`; `version`
 is the version it was made on (a checkpoint is allowed), `fx` and `fy` the 0..1 offset inside
 the element, `browser` what drew it ("Chrome 142 on macOS"; none on comments made before 0.26.0). A decision is `{ screen, state?, decision, version, comment?, decidedAt, decidedBy }`; `decision` is
@@ -544,6 +550,18 @@ that state's; without, the whole screen's, which covers the states the screen ha
 added since is not covered). Every decision stored before states were approved one by one is such a
 whole screen's. In `design_decisions`, keyed by `(project_id, screen)`, a state's row is under
 `screen/state`.
+
+### Comments on a component
+
+A comment with `component` (a name) is said once, of the component, wherever it is used. Its
+`element.file` is `components/<component>.html`, and `variant`, only beside it, says which kind was
+looked at: the properties that tell it apart, such as `kind=quiet`. `screen` and `state` are still
+required, and say only where the drawing it was made on took its content from (for a component
+nothing uses, the entry screen). It counts on no screen or state, so it changes no status and ends
+no approval. `?screen=` gives it with each screen that draws the component. `gone` names it when the
+component's file no longer has the element (`missing: "element"`). A handoff lists it when an
+included screen places the component. Nothing is migrated: rows hold the comment as JSON. A release
+before this one reads such a comment as one on its `screen`, and holds it against that state.
 
 Routes under `/api/v1/projects/{p}/design`:
 

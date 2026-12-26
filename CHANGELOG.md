@@ -3,6 +3,20 @@ carries its section of this file. A release starts when `package.json` on `main`
 plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z` section
 ([release pipeline](docs/system/release.md)).
 
+## Unreleased
+
+- A design's Review lists its components: **Components** is a section under **Screens** in the side
+  panel, one of the two open at a time. Each says how many screens use it and its open comments;
+  search it, or sort by name or use. A component picked stands alone on the page, live, in each kind
+  the screens use.
+- Comment on a component once, instead of on each screen that uses it. Such a comment has
+  `component` (and `variant`, the kind looked at), counts on no screen's status, and agents see it in
+  the review, over MCP, in the CLI and in a handoff. No database migration. An earlier release
+  reads it as a comment on the screen its content came from.
+- Inspect names the component a part comes from, lists the screens that use it, and outlines its
+  other uses on the page.
+- Checks warns of a component that nothing uses, and of markup that copies a component by hand.
+
 ## 0.52.0
 
 - While Play is on, the bottom bar has Back, Restart, the design's flows and Full screen; after a
