@@ -202,7 +202,8 @@ revision unless named, one case at a time. Nginx serves `index.html` for any pat
   Each saved comment's pin is a button ("Show comment N", every skin): it opens the comments
   panel on that comment, which takes focus, and the pin pulses once (`useCommentLinks.show`).
   A pin stands up and right of its point, its lower left edge touching it, kept on the picture.
-- **Comment box**: on a design, one field names the element, its id in grey beside it, and opens the
+- **Comment box**: 300 px wide, and what is wrong (a press with no element id, a failed save) is
+  said under its title. On a design, one field names the element, its id in grey beside it, and opens the
   menu of the others; on a screenshot the pin itself shows the place, so the box says nothing of it.
   It is at the bottom middle until something is chosen. Then it stands 8 px from it
   (right, else left, above, below) between the top and bottom bars, clear of the side panels

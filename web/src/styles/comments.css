@@ -364,11 +364,11 @@
   left: 50%;
   bottom: 96px;
   transform: translateX(-50%);
-  width: min(480px, calc(100% - 2 * var(--edge)));
+  width: min(300px, calc(100% - 2 * var(--edge)));
   display: flex;
   flex-direction: column;
   gap: var(--space-8);
-  padding: var(--space-12) var(--space-14);
+  padding: var(--space-16);
   border-radius: var(--r-lg);
   font-size: var(--font-size-13);
 }
@@ -379,7 +379,11 @@
 }
 .rv-composer h2 {
   margin: 0;
-  font-size: var(--font-size-14);
+  font-size: var(--font-size-13);
+}
+.rv-composer .cm-check {
+  margin: 0;
+  color: var(--fail);
 }
 .composer-at {
   display: flex;
