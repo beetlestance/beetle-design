@@ -8,6 +8,7 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
 - Changed: while comparing, "vs" stands between the two versions and each has its own picker, for
   designs and implementations. A design's earlier version can be changed there, or the comparison
   stopped.
+- Removed: sorting the Components list by use. It lists them by name.
 
 ## 0.56.0
 

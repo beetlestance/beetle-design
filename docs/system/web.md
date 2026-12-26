@@ -972,7 +972,7 @@ whose own file, or the file of one it places, differs from the last named versio
 screens are held against (`changed/components.ts`); styles and tokens do not mark it. **Approve
 again** and **Not decided** are as for states. Over the list a
 search, and in the heading the screens' filter (**All**, **Open comments**, **Fixed, check it**,
-**Changed**, **Approve again**, **Not decided**) and a sort by **Name** or **Most used** (`?sort=uses`). Previous, next, `j`
+**Changed**, **Approve again**, **Not decided**). The rows are by name. Previous, next, `j`
 and `k` go through what the filter and the search list: from a component not listed they go to the
 nearest, and only how many are listed is said. Opening the section changes nothing on the stage.
 
@@ -986,7 +986,7 @@ Components with the same [`data-sheet`](designs.md#components) label are one pag
 (`componentSheets.ts`); one without it has its own, as above.
 
 - **List and menu**: one row and one entry, under the label. The row says how many components are on
-  it, its mark, filter and open count are theirs together, and **Most used** adds their uses. The
+  it, its mark, filter and open count are theirs together. The
   search also finds it by a component's name, and the row then goes to that component. Previous and
   next step over a sheet as one.
 - **Stage**: each component's name over a thin rule, its kinds beside each other under it, each

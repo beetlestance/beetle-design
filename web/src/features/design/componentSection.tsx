@@ -1,10 +1,8 @@
-/* The Components section of a design's Review panel: every component, or the sheet it shares, marked
-   as a state is, filtered and sorted by name or by use; and the way through them. The open section (`list`),
-   the component on the stage (`component`) and the order (`sort`) are in the link. */
+/* The Components section of a design's Review panel: every component, or the sheet it shares, by
+   name, marked as a state is and filtered; and the way through them. The open section (`list`) and the
+   component on the stage (`component`) are in the link. */
 import { useEffect, useRef, useState } from 'react';
 import { useTheme } from '../../components/Theme.js';
-import { Icon } from '../../components/Icon.js';
-import { MenuButton } from '../../components/Menu.js';
 import { Message } from '../../components/Message.js';
 import type { RailSection } from '../../components/RailSections.js';
 import { emptySaid, Search, StateRow, type Folding } from '../../components/ScreenTree.js';
@@ -21,8 +19,8 @@ import { FilterButton, SectionName } from '../../components/ScreensLine.js';
 import type { Steps } from '../../components/StateSteps.js';
 import { useChangedHere } from './changed/context.js';
 import { componentRow, waitingBy } from './componentRows.js';
-import { componentPages, type ComponentPage } from './componentSheets.js';
-import { useComponentIndex, type ComponentIndex } from './componentUses.js';
+import { componentPages } from './componentSheets.js';
+import { useComponentIndex } from './componentUses.js';
 import { partsOfPage, standsOf, standTogether } from './partStands.js';
 import { useDesignReview } from './reviewData.js';
 import { titleOf } from './model.js';
@@ -41,33 +39,6 @@ export const toComponent = (name: string): Change => ({
   run: undefined,
   inspect: undefined,
 });
-
-const totalOf = ({ names }: ComponentPage, index: ComponentIndex | undefined) =>
-  names.reduce((sum, name) => sum + (index?.get(name)?.total ?? 0), 0);
-
-const ordered = (pages: ComponentPage[], index: ComponentIndex | undefined, byUse: boolean) =>
-  [...pages].sort((a, b) =>
-    byUse ? totalOf(b, index) - totalOf(a, index) || a.title.localeCompare(b.title) : a.title.localeCompare(b.title),
-  );
-
-function SortButton({ byUse, onSort }: { byUse: boolean; onSort: (sort: string | undefined) => void }) {
-  const row = (id: string, name: string, on: boolean, sort: string | undefined) => ({
-    id,
-    name,
-    checked: on,
-    onPick: () => onSort(sort),
-  });
-  const entries = [row('name', 'Name', !byUse, undefined), row('uses', 'Most used', byUse, 'uses')];
-  return (
-    <MenuButton
-      className="st-filter"
-      aria-label={`Sort components: ${byUse ? 'most used' : 'name'}`}
-      menu={{ heading: 'Sort', entries, place: 'side' }}
-    >
-      <Icon name="sort" />
-    </MenuButton>
-  );
-}
 
 /* A screen and a component are different pages, so the panel is made anew between them: what was
    searched for is kept, and the chosen row is shown again, with the focus if a press there chose
@@ -181,14 +152,14 @@ function useRows({ design, project }: ReadyWorkspace) {
   const waiting = waitingBy(review);
   const { since } = useChangedHere();
   const on = params.get('component') ?? undefined;
-  const byUse = params.get('sort') === 'uses';
   const goTo = (name: string) => {
     pressed = on === undefined;
     // A component opens on its uses, whichever tab the screen was left on; a closed panel stays.
     const reset = on === undefined && params.get('panel') !== 'none';
     change({ ...toComponent(name), ...(reset && { panel: undefined }) });
   };
-  const rows = ordered(pages, index, byUse).map((page): Listed => ({
+  const byName = [...pages].sort((a, b) => a.title.localeCompare(b.title));
+  const rows = byName.map((page): Listed => ({
     ...componentRow(page, {
       // Said only of a component alone.
       screens: index?.get(page.names[0] ?? '')?.screens.length,
@@ -202,7 +173,7 @@ function useRows({ design, project }: ReadyWorkspace) {
     onPick: () => goTo(page.names[0] ?? ''),
   }));
   const held = since && { label: since.label, settling: since.components === undefined };
-  return { rows, since: held, on, byUse };
+  return { rows, since: held, on };
 }
 
 /** The rows as the filter reads them: one group of states. */
@@ -215,7 +186,7 @@ export function useComponentSection(workspace: ReadyWorkspace): ComponentSection
   const [params, change] = useQueryChange();
   const [query, onQuery] = useHeld(searches, project, '');
   const [chosen, onChoice] = useHeld<Choice>(choices, project, 'all');
-  const { rows, since, on, byUse } = useRows(workspace);
+  const { rows, since, on } = useRows(workspace);
   if (rows.length === 0) return { sections: undefined, steps: undefined };
   const open = params.get('list') ?? (on === undefined ? 'screens' : 'components');
   const screens = grouped(rows);
@@ -241,7 +212,6 @@ export function useComponentSection(workspace: ReadyWorkspace): ComponentSection
     action: (
       <span className="st-acts">
         <FilterButton {...filter} />
-        <SortButton byUse={byUse} onSort={(sort) => change({ sort, list: 'components' })} />
       </span>
     ),
     children: <ComponentList {...{ found, query, onQuery }} empty={emptySaid(query, choice, since, 'component')} />,
