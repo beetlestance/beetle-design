@@ -2,6 +2,7 @@
    the state that shows it and the elements it is in: what a state opens is looked at with it open.
    Keys are read as the frame reads them: under the `data` of the uses around them, and what fills a
    slot where it is written (frame/render.ts). */
+import { statesNamed } from '@beetle-design/contracts/address';
 import type { Anchor } from '../../../../frame/protocol.js';
 import { under } from '../drawn.js';
 import { parseMarkup } from '../markup.js';
@@ -30,6 +31,9 @@ const keysOf = (el: Element) =>
 /** Where markup is written: its file, the `data` around it, and the list whose rows it is in. */
 interface Writing {
   file: string;
+  /** What comes before an element's id in its address (address.ts): '' in the screen, `m1/` in a
+      use, null under a use without an id. */
+  use: string | null;
   chain: string[];
   row: { list: string; chain: string[] } | null;
   /** What the use of this component gives its slots. */
@@ -42,13 +46,24 @@ interface Place extends Writing {
   at: Anchor[];
 }
 
-/** The states of a screen: the plain one, and which element each other one opens. */
-function statesOf(screen: ScreenDef) {
-  const plain = screen.states.find((s) => s.open === null) ?? (screen.states[0] as StateDef);
-  return { plain, opening: new Map(screen.states.flatMap((s) => (s.open === null ? [] : [[s.open, s] as const]))) };
+const within = (outer: readonly string[], chain: readonly string[]) => outer.every((step, i) => chain[i] === step);
+
+/** The address of an element with this id, written here. */
+function anchorAt({ file, use }: Writing, screenPath: string, id: string): Anchor {
+  if (use === null || use === '') return { file, id };
+  return { file: screenPath, id: `${use}${id}` };
 }
 
-const within = (outer: readonly string[], chain: readonly string[]) => outer.every((step, i) => chain[i] === step);
+/** The state an element is looked at in: the one that opens it, else, when `data-when` leaves out
+    the one so far, the first it names. */
+function stateAt(el: Element, address: string | undefined, screen: ScreenDef, at: StateDef): StateDef {
+  const id = el.getAttribute('data-id');
+  const opened = screen.states.find((s) => s.open !== null && (s.open === address || s.open === id));
+  const named = statesNamed(el.getAttribute('data-when') ?? '');
+  const state = opened ?? at;
+  if (!named || named.includes(state.id)) return state;
+  return screen.states.find((s) => named.includes(s.id)) ?? state;
+}
 
 /** A key bound here: a row's own, or one outside any list. */
 function bindingOf({ row, chain }: Place, key: string): Pick<Bound, 'key' | 'full' | 'list'> {
@@ -66,7 +81,8 @@ const slotsOf = (use: Element, from: Writing) =>
 
 /** Every binding in the order it is met; a list bound twice is met twice. */
 export function boundOn(design: Design, screen: ScreenDef): Bound[] {
-  const { plain, opening } = statesOf(screen);
+  const plain = screen.states.find((s) => s.open === null) ?? (screen.states[0] as StateDef);
+  const screenPath = `screens/${screen.id}.html`;
   const out: Bound[] = [];
   const place = (use: Element, at: Place) => {
     const name = use.getAttribute('name') ?? '';
@@ -74,26 +90,32 @@ export function boundOn(design: Design, screen: ScreenDef): Bound[] {
     if (html === undefined || at.depth >= 8) return;
     const data = use.getAttribute('data');
     const chain = data === null ? at.chain : [...at.chain, data];
-    const inside = { file: `components/${name}.html`, chain, depth: at.depth + 1, given: slotsOf(use, at) };
-    walk(parse(html), { ...at, ...inside });
+    const id = use.getAttribute('data-id');
+    const address = at.use === null || id === null ? null : `${at.use}${id}`;
+    // A state may open the use itself: everything its component draws.
+    const state = screen.states.find((s) => address !== null && s.open === address) ?? at.state;
+    const path = address === null ? null : `${address}/`;
+    const inside = { file: `components/${name}.html`, use: path, chain, state, depth: at.depth + 1 };
+    walk(parse(html), { ...at, ...inside, given: slotsOf(use, at) });
   };
   /** A slot's place in a component: what the use gives it, else its own content. */
   const slot = (el: Element, at: Place) => {
     const found = at.given.get(el.getAttribute('name') ?? '');
     if (!found) return walk(el, at);
-    const { file, chain, given } = found.from;
+    const { file, use, chain, given } = found.from;
     // A list around the slot is around what fills it, unless that is written outside its `data`.
     const row = at.row && within(at.row.chain, chain) ? at.row : found.from.row;
-    return walk(found.slot, { ...at, file, chain, given, row });
+    return walk(found.slot, { ...at, file, use, chain, given, row });
   };
   const enter = (el: Element, at: Place): void => {
     if (el.localName === 'bd-use') return place(el, at);
     if (el.localName === 'bd-slot') return slot(el, at);
     const id = el.getAttribute('data-id');
+    const anchor = id === null ? undefined : anchorAt(at, screenPath, id);
     const here = {
       ...at,
-      state: opening.get(id ?? '') ?? at.state,
-      at: id === null ? at.at : [{ file: at.file, id }, ...at.at],
+      state: stateAt(el, anchor?.id, screen, at.state),
+      at: anchor ? [anchor, ...at.at] : at.at,
     };
     const each = el.getAttribute('data-each');
     for (const key of keysOf(el)) out.push({ ...bindingOf(here, key), state: here.state, at: here.at });
@@ -106,7 +128,7 @@ export function boundOn(design: Design, screen: ScreenDef): Bound[] {
     for (const el of parent.children) enter(el, at);
   };
   const html = design.html[screen.id];
-  const start = { chain: [], row: null, given: new Map(), depth: 0, at: [] };
-  if (html !== undefined) walk(parse(html), { ...start, state: plain, file: `screens/${screen.id}.html` });
+  const start = { use: '', chain: [], row: null, given: new Map(), depth: 0, at: [] };
+  if (html !== undefined) walk(parse(html), { ...start, state: plain, file: screenPath });
   return out;
 }

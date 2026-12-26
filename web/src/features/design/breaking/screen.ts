@@ -1,8 +1,9 @@
 /* One screen's content: its Demo fixture, the fields it shows, the state that shows each and where
    on the page each is. */
 import { contentFields, type ContentField } from '@beetle-design/contracts';
+import { anchorFor } from '../../../../frame/address.js';
 import { anchorKey, type Anchor } from '../../../../frame/protocol.js';
-import { parseMarkup } from '../markup.js';
+import { drawnScreen } from '../drawn.js';
 import type { Design, ScreenDef, StateDef } from '../model.js';
 import { boundOn } from './bound.js';
 import type { Content } from './fixture.js';
@@ -48,15 +49,10 @@ export function screenContent(design: Design, screen: ScreenDef, profile: string
 function marksOn(design: Design, screen: ScreenDef): Pick<ScreenContent, 'alike' | 'navigation'> {
   const alike = new Map<string, string>();
   const navigation = new Set<string>();
-  const read = (file: string, html: string) => {
-    const page = parseMarkup(html);
-    for (const el of (page.querySelector('template')?.content ?? page.body).querySelectorAll('[data-id]')) {
-      const key = anchorKey({ file, id: el.getAttribute('data-id') ?? '' });
-      if (el.hasAttribute('class')) alike.set(key, `${el.localName}.${el.className}`);
-      if (el.closest('nav')) navigation.add(key);
-    }
-  };
-  read(`screens/${screen.id}.html`, design.html[screen.id] ?? '');
-  for (const [name, html] of Object.entries(design.components)) read(`components/${name}.html`, html);
+  for (const el of drawnScreen(design, screen.id).querySelectorAll('[data-id]')) {
+    const key = anchorKey(anchorFor(el, `screens/${screen.id}.html`));
+    if (el.hasAttribute('class')) alike.set(key, `${el.localName}.${el.className}`);
+    if (el.closest('nav')) navigation.add(key);
+  }
   return { alike, navigation };
 }

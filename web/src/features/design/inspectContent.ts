@@ -1,6 +1,6 @@
 /* What Inspect says of a part from the design's files: the limits its content has, what it opens,
    and, for a component, where else it is used. */
-import { chainOf } from '../../../frame/expand.js';
+import { chainOf, FILE } from '../../../frame/expand.js';
 import type { Anchor } from '../../../frame/protocol.js';
 import type { PartDetail, PartRow } from '../../../frame/parts-protocol.js';
 import { drawnAt, inRow, listAround, under } from './drawn.js';
@@ -60,7 +60,11 @@ export function inspectRows(design: Design, detail: PartDetail, screen: string, 
   const { rows: drawn } = detail;
   const named = drawn.map((row) => {
     if (row.label !== 'Opens') return row;
-    const name = partName(design, { file: `screens/${screen}.html`, id: row.value }, profile, screen);
+    // A trigger in a component means its own use's element first.
+    const file = `screens/${screen}.html`;
+    const use = detail.id.includes('/') ? detail.id.slice(0, detail.id.lastIndexOf('/') + 1) : '';
+    const near = partName(design, { file, id: `${use}${row.value}` }, profile, screen);
+    const name = near ?? partName(design, { file, id: row.value }, profile, screen);
     return { ...row, value: name ?? `el:${row.value}` };
   });
   return [...named, ...limitRows(design, detail, screen)];
@@ -84,7 +88,8 @@ function usesIn(design: Design, html: string, component: string, profile: string
 }
 
 export function usesOf(design: Design, anchor: Anchor, profile: string): Uses | undefined {
-  const component = /^components\/(.+)\.html$/.exec(anchor.file)?.[1];
+  const file = elementIn(design, anchor)?.getAttribute(FILE) ?? anchor.file;
+  const component = /^components\/(.+)\.html$/.exec(file)?.[1];
   if (!component) return undefined;
   const screens = Object.entries(design.html)
     .map(([id, html]) => ({ title: titleOf(id), places: usesIn(design, html, component, profile) }))
