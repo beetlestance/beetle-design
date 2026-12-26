@@ -1,11 +1,20 @@
 /* The card of a menu. It is drawn in the browser's top layer, so no panel, bar or dialog cuts it
    off, while it stays in the page where its button is. Keys: ↑ ↓ Home End and a letter move;
    Escape and Tab close. */
-import { useEffect, useLayoutEffect, useRef, type KeyboardEvent, type ReactNode, type RefObject } from 'react';
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  type HTMLAttributes,
+  type KeyboardEvent,
+  type ReactNode,
+  type RefObject,
+} from 'react';
 import { isRow, Row, type MenuEntry, type MenuRow } from './MenuRows.js';
 
-/** Which row takes focus as a card opens: the chosen one or the first, the last, or none. */
-export type Start = 'first' | 'last' | 'none';
+/** Which row takes focus as a card opens: the chosen one or the first, the last, or none. A card the
+    mouse opened by resting on its row (hoverOpen) takes none either. */
+export type Start = 'first' | 'last' | 'none' | 'hover';
 
 const rowsOf = (card: HTMLElement | null) =>
   [...(card?.querySelectorAll<HTMLElement>(':scope > [role^="menuitem"]') ?? [])].filter(
@@ -13,7 +22,7 @@ const rowsOf = (card: HTMLElement | null) =>
   );
 
 function focusStart(card: HTMLElement | null, start: Start) {
-  if (start === 'none') return;
+  if (start === 'none' || start === 'hover') return;
   const rows = rowsOf(card);
   const chosen = rows.find((row) => row.getAttribute('aria-checked') === 'true' && row.role === 'menuitemradio');
   (start === 'last' ? rows.at(-1) : (chosen ?? rows[0]))?.focus();
@@ -75,6 +84,8 @@ export interface CardProps {
   place: () => void;
   cardRef?: RefObject<HTMLDivElement | null> | undefined;
   opener: RefObject<HTMLButtonElement | null>;
+  /** Told as the mouse comes and goes, for a card that closes by itself. */
+  pointer?: Pick<HTMLAttributes<HTMLDivElement>, 'onPointerEnter' | 'onPointerLeave'> | undefined;
   /** Closes the menu, with `refocus` back on its button. */
   onClose: (refocus: boolean) => void;
 }
@@ -131,6 +142,7 @@ export function MenuCard(props: CardProps) {
       tabIndex={-1}
       aria-label={props.label ?? heading}
       onKeyDown={onKeyDown}
+      {...props.pointer}
     >
       {props.top}
       {heading && (

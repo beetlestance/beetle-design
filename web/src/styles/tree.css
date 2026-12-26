@@ -83,6 +83,21 @@
   padding-inline: calc(var(--rail-pad) + var(--row-start)) calc(var(--rail-pad) + var(--row-end));
   border-radius: 0;
 }
+/* The panel's first row fills up to its top edge, its words staying where they are, and the last one
+   down to the bottom edge or the foot. */
+.st-tree > :first-child > .st-pick:first-child,
+.st-tree > ul:first-child > li:first-child > .st-row {
+  height: calc(34px + var(--rail-pad));
+  margin-top: calc(-1 * var(--rail-pad));
+  padding-top: var(--rail-pad);
+  border-radius: var(--r-lg) var(--r-lg) 0 0;
+}
+.st-tree:has(> :is(ul, .dz-gone):last-child) {
+  padding-bottom: 0;
+}
+.st-list:has(+ .st-steps) {
+  margin-bottom: calc(-1 * var(--space-8));
+}
 .dz-rail .st-row[aria-current='true'] {
   background: var(--press);
   box-shadow: none;

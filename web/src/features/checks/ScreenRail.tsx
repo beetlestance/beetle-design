@@ -61,7 +61,7 @@ export function ScreenRail(props: {
             </span>
             {`${counted(clean.length, 'screen')} with nothing found${pending ? ' so far' : ''}`}
           </button>
-          <ul>{folded.map(row)}</ul>
+          {folded.length > 0 && <ul>{folded.map(row)}</ul>}
         </>
       )}
     </aside>
