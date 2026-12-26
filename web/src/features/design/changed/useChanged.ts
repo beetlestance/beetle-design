@@ -159,7 +159,7 @@ function inOrder<T extends { screen: string; units: Unit[] }>(all: T[], viewed: 
   const place = `${viewed.screen}/${viewed.state}`;
   const rank = ({ screen, units }: T) =>
     units[0]?.place === place ? -1 : screen === viewed.screen ? 0 : earlier.has(screen) ? 1 : 2;
-  return all.sort((a, b) => rank(a) - rank(b));
+  return all.map((item) => ({ ...item, priority: rank(item) })).sort((a, b) => a.priority - b.priority);
 }
 
 interface Asked {
@@ -191,7 +191,7 @@ export function useDrawing(asker: Asker, { project, plans, approved = '', state 
       all.flatMap(({ units }) => units.flatMap((u: Unit) => u.drawings.map((d) => d.name))),
     );
     compareAll(
-      all.flatMap(({ units }) => units.map((unit) => ({ project, unit, state: units }))),
+      all.flatMap(({ units, priority }) => units.map((unit) => ({ project, unit, state: units, priority }))),
       asker,
     );
   }, [asker, project, plans, kept, viewed, state, approved]);

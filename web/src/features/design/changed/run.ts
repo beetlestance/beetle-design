@@ -1,4 +1,4 @@
-/* Draws what is not known yet, one state at a time in idle moments while the tab is looked at and
+/* Draws what is not known yet, one pair at a time in idle moments while the tab is looked at and
    the reader is still (../quiet.ts): the earlier version in one hidden frame and the later in another. What is found is kept (../results.ts),
    so no version pair is drawn twice. */
 import { thisBrowser } from '../../../app/browser.js';
@@ -73,13 +73,44 @@ export function takenIn(project: string, plan: Plan): Set<string> {
 interface Job {
   project: string;
   unit: Unit;
+  priority: number;
   /** Every unit of the same state: one difference settles it. */
   state: readonly Unit[];
 }
 
-let queue: Job[] = [];
-/** Those before it in the queue have nothing left to draw. */
-let at = 0;
+interface Step {
+  job: Job;
+  drawing: Drawing;
+}
+
+// Resizing a sandbox waits for a browser layout. Keep the viewport steady
+// across nearby states, without delaying progress until the last screen.
+const BATCH_STATES = 16;
+function* steps(jobs: Job[]): Generator<Step> {
+  const states = new Set<Job['state']>();
+  const sizes = new Map<string, Step[]>();
+  let priority: number | undefined;
+  for (const job of jobs) {
+    if (job.priority !== priority || (states.size >= BATCH_STATES && !states.has(job.state))) {
+      for (const group of sizes.values()) yield* group;
+      sizes.clear();
+      states.clear();
+    }
+    priority = job.priority;
+    states.add(job.state);
+    for (const drawing of job.unit.drawings) {
+      const { width, height } = drawing.viewport;
+      const size = width + 'x' + height;
+      const group = sizes.get(size) ?? [];
+      group.push({ job, drawing });
+      sizes.set(size, group);
+    }
+  }
+  for (const group of sizes.values()) yield* group;
+}
+
+let pending = steps([]);
+let current: Step | undefined;
 let going = false;
 let active: { id: string; abort: AbortController } | undefined;
 const identity = ({ project, unit }: Job) => JSON.stringify([project, unit.drawings[0]?.name]);
@@ -109,9 +140,8 @@ const tellSoon = () => {
   telling ??= setTimeout(tell, Math.max(0, told + TELL_MS - performance.now()));
 };
 
-const wanted = ({ project, unit, state }: Job) =>
-  sameState(project, state) === undefined &&
-  unit.drawings.some((d) => isKnown(project, d.name) && open(project, d.name));
+const wanted = ({ job: { project, state }, drawing: { name } }: Step) =>
+  isKnown(project, name) && open(project, name) && sameState(project, state) === undefined;
 
 const say = (project: string, name: string, same: boolean) =>
   keep(project, name, { browser: thisBrowser, result: { same } });
@@ -161,22 +191,17 @@ function sideOf(unit: Unit, drawing: Drawing, page: Page, side: 'before' | 'afte
 }
 
 // Stop at the first difference. Never leave sibling draws running after a failed attempt.
-async function compare({ project, unit }: Job, signal: AbortSignal) {
+async function compare({ job: { project, unit }, drawing }: Step, signal: AbortSignal) {
   const [before, after] = [unit.from, unit.to].map(({ design, screen, state }) =>
     drawingOf(design, { screen, state, profile: unit.profile, skin: unit.skin }),
   ) as [Page, Page];
-  for (const drawing of unit.drawings) {
-    signal.throwIfAborted();
-    if (!isKnown(project, drawing.name) || !open(project, drawing.name)) continue;
-    const [a, b] = await Promise.all([
-      readSide(project, sideOf(unit, drawing, before, 'before'), before, drawing, signal),
-      readSide(project, sideOf(unit, drawing, after, 'after'), after, drawing, signal),
-    ]);
-    signal.throwIfAborted();
-    const same = a.reason === null && b.reason === null ? a.hash === b.hash : a.reason === b.reason;
-    say(project, drawing.name, same);
-    if (!same) break;
-  }
+  const [a, b] = await Promise.all([
+    readSide(project, sideOf(unit, drawing, before, 'before'), before, drawing, signal),
+    readSide(project, sideOf(unit, drawing, after, 'after'), after, drawing, signal),
+  ]);
+  signal.throwIfAborted();
+  const same = a.reason === null && b.reason === null ? a.hash === b.hash : a.reason === b.reason;
+  say(project, drawing.name, same);
 }
 
 const giveUpOn = ({ unit }: Job) => {
@@ -193,12 +218,13 @@ document.addEventListener('visibilitychange', () => {
   }
 });
 
-async function attempt(job: Job) {
+async function attempt(step: Step) {
+  const { job } = step;
   const before = hidden;
   const abort = new AbortController();
   active = { id: identity(job), abort };
   try {
-    await compare(job, abort.signal);
+    await compare(step, abort.signal);
     failures = 0;
   } catch {
     if (abort.signal.aborted) return;
@@ -207,7 +233,8 @@ async function attempt(job: Job) {
     giveUpOn(job);
     failures += 1;
     if (failures < GIVE_UP) return;
-    queue.forEach(giveUpOn);
+    asked.variants.forEach(giveUpOn);
+    asked.design.forEach(giveUpOn);
     failures = 0;
   } finally {
     active = undefined;
@@ -226,13 +253,15 @@ async function pump() {
       yieldAt = performance.now() + 5;
     }
     await quiet();
-    const job = queue[at];
-    if (!job) break;
-    if (!wanted(job)) {
-      at++;
+    // Recheck each drawing after every await. A sibling may already
+    // have settled the state, or the selected draft may have changed.
+    current ??= pending.next().value;
+    if (!current) break;
+    if (!wanted(current)) {
+      current = undefined;
       continue;
     }
-    await attempt(job);
+    await attempt(current);
     tellSoon();
   }
   going = false;
@@ -249,13 +278,21 @@ const asked: Record<Asker, Job[]> = { variants: [], design: [] };
 export function compareAll(jobs: Job[], asker: Asker) {
   asked[asker] = jobs;
   const seen = new Set<string>();
-  queue = [...asked.variants, ...asked.design].filter((job) => {
+  function unique(job: Job) {
     const name = identity(job);
     if (seen.has(name)) return false;
     seen.add(name);
     return true;
-  });
+  }
+  const variants = asked.variants.filter(unique);
+  const design = asked.design.filter(unique);
   if (active && !seen.has(active.id)) active.abort.abort();
-  at = 0;
-  if (queue.some(wanted)) void pump();
+  current = undefined;
+  pending = ordered(variants, design);
+  if (seen.size) void pump();
+}
+
+function* ordered(variants: Job[], design: Job[]) {
+  yield* steps(variants);
+  yield* steps(design);
 }

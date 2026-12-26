@@ -5,6 +5,7 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
 
 ## Unreleased
 
+- Comparing versions groups up to 16 states by viewport to spend less time resizing hidden frames.
 - Review, Checks and Break UI share up to two hidden pages. A new draft cancels obsolete
   drawings. Matrix gives visible cells in the scroll direction priority.
 - Coverage reads components, lists and bound content in a background worker. Checks can

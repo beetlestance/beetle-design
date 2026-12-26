@@ -994,6 +994,10 @@ reads "?"), and an approval waiting on it says it could not be compared. After t
 the rest are not tried. Nothing is kept of them, so a reload tries again.
 
 The selected state is drawn first, then its screen, screens approved earlier and the rest.
+Within each priority, the queue groups up to 16 states by viewport width and height.
+Variants run before the design queue. Only the current batch expands into individual
+drawings. Before each drawing the queue checks for a saved answer or a difference already
+found at another size. Changing drafts replaces the pending batch.
 Progress is published at most four times a second, and the end at once. A bounded cache reuses
 the hashes of either side when comparing several versions.
 
