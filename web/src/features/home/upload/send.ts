@@ -23,7 +23,7 @@ export interface Sending {
   started: (id: string) => void;
   /** Whole files only: bytes of the files the installation has stored, of the total to send. */
   sent: (bytes: number, total: number) => void;
-  /** Aborted when the person cancels: no further request is made. */
+  /** Aborted when the person cancels: files under way stop, and no further request is made. */
   signal?: AbortSignal;
   /** Milliseconds between polls while the installation checks images. */
   every?: number;
@@ -70,7 +70,8 @@ async function unpacked(source: ZipSource, file: BundleFile): Promise<Uint8Array
 async function sendChunks(source: ZipSource, file: BundleFile, at: At) {
   const bytes = await unpacked(source, file);
   for (let offset = 0; offset < bytes.length; offset += at.chunk) {
-    const init = { method: 'PUT', csrf: at.csrf, body: bytes.subarray(offset, offset + at.chunk), headers: octets };
+    const body = bytes.subarray(offset, offset + at.chunk);
+    const init = { method: 'PUT', csrf: at.csrf, body, headers: octets, signal: at.signal ?? null };
     const path = `/uploads/${at.id}/blobs/${file.sha256}?offset=${offset}`;
     await attempts(at, () => write(path, init, checkChunkResponse));
   }
@@ -79,7 +80,8 @@ async function sendChunks(source: ZipSource, file: BundleFile, at: At) {
 async function sendBatch(source: ZipSource, files: BundleFile[], at: At) {
   const parts = [];
   for (const file of files) parts.push({ sha256: file.sha256, bytes: await unpacked(source, file) });
-  const init = { method: 'POST', csrf: at.csrf, body: encodeBatch(parts), headers: octets };
+  const body = encodeBatch(parts);
+  const init = { method: 'POST', csrf: at.csrf, body, headers: octets, signal: at.signal ?? null };
   const answer = await attempts(at, () => write(`/uploads/${at.id}/batch`, init, checkBatchResponse));
   if (answer.files !== files.length)
     throw new ApiError('bad_response', `The installation stored ${answer.files} of ${files.length} files.`);

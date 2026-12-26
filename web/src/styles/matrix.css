@@ -60,8 +60,13 @@ html:has(.mx-main .surround-mid) {
 html:has(.mx-main .surround-light) {
   background: var(--stage-light);
 }
+html:has(.mx-main [class*='surround-']) body {
+  background: transparent;
+}
 .mx-grid {
   background: var(--surround);
+  /* The names and column heads that stay while the grid scrolls lie on the surround too. */
+  --bg: var(--surround);
   --cap: var(--cap-dark);
   --cap-strong: var(--cap-dark-strong);
 }

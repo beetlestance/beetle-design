@@ -116,7 +116,7 @@ button.dz-back {
   padding-left: var(--space-24);
 }
 @container screen (width >= 1240px) {
-  .rv:has(.rv-comments) .rv-stage {
+  .rv:not(.is-focus):has(.rv-comments) .rv-stage {
     padding-right: 388px;
   }
 }

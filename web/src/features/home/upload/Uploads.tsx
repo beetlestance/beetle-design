@@ -2,6 +2,7 @@
    moves between them. */
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
+import { useLocation } from 'react-router-dom';
 import { addsProjects, useAccount } from '../../../app/account.js';
 import { useOpenOrganisation } from '../../../app/organisations.js';
 import { inProgress, useActivity, type UploadItem } from '../useActivity.js';
@@ -29,7 +30,8 @@ function useProjectsFollow(uploads: readonly UploadItem[] | undefined) {
 }
 
 /** This page's upload first, then what else the installation lists, then what has finished;
-    without those closed here. */
+    without those closed here. Away from Home only this page's own upload is shown, so that an old
+    refused one does not lie over every review. */
 function useRows(upload: BundleUpload) {
   const session = useAccount().data;
   const may = addsProjects(session);
@@ -40,7 +42,8 @@ function useRows(upload: BundleUpload) {
   const [closed, setClosed] = useState<ReadonlySet<string>>(new Set());
   const own = ownRow(upload, activity ?? []);
   const others = [...(activity ?? []).map(listedRow), ...finished].filter((row) => row.id !== own?.id);
-  const all: Row[] = own ? [own, ...others] : others;
+  const home = useLocation().pathname === '/';
+  const all: Row[] = [...(own ? [own] : []), ...(home ? others : [])];
   const rows = may ? all.filter((row) => !closed.has(row.key)) : [];
   const close = () => setClosed(new Set([...closed, ...all.flatMap((row) => [row.key, row.id ?? row.key])]));
   return { rows, close };

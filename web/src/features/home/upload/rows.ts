@@ -79,7 +79,7 @@ export function ownRow(upload: BundleUpload, listed: readonly UploadItem[]): Row
   const id = 'id' in state ? state.id : undefined;
   const found = listed.find((u) => u.id === id);
   const key = `own-${upload.turn}`;
-  const name = found ? nameOf(found) : state.name;
+  const name = found?.product || found?.project ? nameOf(found) : state.name;
   if (state.step === 'published') {
     const made = `${state.project.name} · revision ${state.revision}`;
     return { key, id, name: made, said: 'Uploaded', state: 'done', open: state.project.id };

@@ -24,7 +24,8 @@ neither.
   answering"; an answer that breaks its contract: what is wrong with it. Both with **Retry**, never
   an empty list. A moving bar runs while it opens (still under reduced motion). With nothing to
   show this is the centred message; with projects already shown it is a banner.
-- Uploads not yet published float at the bottom right of every page (`home/upload/UploadPanel.tsx`,
+- Uploads not yet published float at the bottom right of Home, and this page's own upload on every
+  page (`home/upload/UploadPanel.tsx`,
   state in `Uploads.tsx` above the routes): open with bytes and files sent, checking with images
   checked, polled every 2 s; refused with **Remove** and **Details** at `/uploads/{id}`. This
   browser's own upload can be cancelled while it is read or sent, and tried again when it failed.

@@ -18,7 +18,7 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
 - In Checks, a screen not all scanned opens in Review.
 - Shorter words in the guide, variants, the Matrix and elsewhere; a fix that did not show reads
   "Fixed · check it".
-- Uploads float at the bottom right of every page. An upload you started can be cancelled while it
+- Uploads float at the bottom right of Home, and your own upload on every page. An upload you started can be cancelled while it
   is sent, and tried again when it failed.
 - Home shows an opening bar, and a centred message when the server cannot be reached and there is
   nothing to show.
