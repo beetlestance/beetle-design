@@ -217,7 +217,7 @@ function cell(staged: Boarded, k: number, { widest, room }: Layout): string {
   const name = label
     ? `<div style="margin-top:${10 * room}px;opacity:0.7;${type(12, 16, room)}">${escaped(label)}</div>`
     : '';
-  return `<div data-id="bdw${k}"${mark} style="${style}">${staged.markup[k] ?? ''}${name}</div>`;
+  return `<div data-id="bdw${k}" data-bd-held${mark} style="${style}">${staged.markup[k] ?? ''}${name}</div>`;
 }
 
 const cellsOf = (staged: Boarded, { from, count }: Group, layout: Layout): string =>

@@ -164,7 +164,7 @@ revision unless named, one case at a time. Nginx serves `index.html` for any pat
   (pinch or Ctrl/⌘ + wheel around the pointer, not stored), on the chosen surround; images
   by hash, thumbnail first. Captions name only what path and dock do not.
 - **Top** (the same on both sides; `sides/ViewBar.tsx`): the path (home icon, project, version,
-  while comparing **vs v1**, screen) and one pill: the Design / Implementation switch, the views,
+  while comparing "vs" and the earlier one, screen) and one pill: the Design / Implementation switch, the views,
   comments and findings, theme and Help. What a view or a side cannot open keeps its place, off,
   and says why.
 - **Previous, place among all states, next** (`j`/`k`, arrows) stand at the foot of the left panel
@@ -298,7 +298,8 @@ side, the other is off and says why. The design is `/projects/{p}/design…`, th
   so its top bar, panels and dock are Review's; `b` changes the mode, Escape or the pressed icon
   stops) shows the live page and the screenshot at one scale, below 1240 px one above the other. The design's version is the one
   its upload says it was built from, else the one approved for the state, else the newest named, else the
-  head (`version=`), drawn with the `ideal` profile. **Alone** is the screenshot by itself. **Difference**
+  head (`version=`), drawn with the `ideal` profile. It can be changed in the design's caption and in
+  the top bar, which reads the implementation's version, "vs", and `design v2`. **Alone** is the screenshot by itself. **Difference**
   is off: the design is a live page, so there are no pixels to compare. Opacity adds its slider to
   the dock. The caption names the version built from, and a newer one
   approved since. The swipe divider drags, jumps to a press and moves with the arrow keys. There is no
@@ -360,7 +361,7 @@ them, and let go five minutes after nothing does (`data.ts`).
 - **Review** (`/design/screens/{screen}?state=&run=1`): one frame draws every state and screen
   stepped to, so a step is one drawing (`ReviewStage.tsx`). At the left (`s`; `components/ScreenTree`)
   the theme and content rows ([below](#content-and-conditions)), the
-  [Screens line and its filter](#the-screens-line), and
+  [search and filter](#the-screens-line), and
   every screen with its states, status marks and open comment counts. Previous, place and next, at
   the foot of that panel, go through every state of every screen, or those the filter lists. Each approved state is marked approved, with its open
   comment count, and its screen only when every state is; one that does not load is not decided. The dock has the panel, sizes, zoom, surround, Focus (`f`) and Pin
@@ -970,9 +971,8 @@ comment, amber for a fix to check, blue for changed, the approved mark once appr
 use it ("3 screens" or "unused"), which are else in the row's hover label. **Changed** is a component
 whose own file, or the file of one it places, differs from the last named version's, the version the
 screens are held against (`changed/components.ts`); styles and tokens do not mark it. **Approve
-again** and **Not decided** are as for states. Over the list a
-search, and in the heading the screens' filter (**All**, **Open comments**, **Fixed, check it**,
-**Changed**, **Approve again**, **Not decided**) and a sort by **Name** or **Most used** (`?sort=uses`). Previous, next, `j`
+again** and **Not decided** are as for states. The panel's
+[one search and filter](#the-screens-line) leave what is listed. The rows are by name. Previous, next, `j`
 and `k` go through what the filter and the search list: from a component not listed they go to the
 nearest, and only how many are listed is said. Opening the section changes nothing on the stage.
 
@@ -986,7 +986,7 @@ Components with the same [`data-sheet`](designs.md#components) label are one pag
 (`componentSheets.ts`); one without it has its own, as above.
 
 - **List and menu**: one row and one entry, under the label. The row says how many components are on
-  it, its mark, filter and open count are theirs together, and **Most used** adds their uses. The
+  it, its mark, filter and open count are theirs together. The
   search also finds it by a component's name, and the row then goes to that component. Previous and
   next step over a sheet as one.
 - **Stage**: each component's name over a thin rule, its kinds beside each other under it, each
@@ -1016,17 +1016,22 @@ stage (`ComponentReview.tsx`, `componentBoard.ts`), live, in the theme, size and
 each kind the design's screens use, at most 12, and how many more; where there is more than one,
 each with its name under it. A kind is what a use's properties change of the look: those that a style selects on
 (`[data-prop-…]`, by the values it names), and those the template writes into a state attribute
-such as `disabled`; `hidden` only hides, so it is no kind and a kind is drawn without it. A label is
-in words where the property and value read as words, else as written (`v5=13`). Other properties are
-content. A kind is drawn from one of its uses, resolved where it stands (`componentResolve.ts`):
+such as `disabled`; `hidden` only hides, so it is no kind and a kind is drawn without it. A use's
+`data-` attributes (all but `data-id`) reach the drawn component as a screen's do. They tell kinds
+apart only as a state the component's template writes (`data-attr-aria-pressed="prop:data-x"`: a
+`pressed` kind, and `false` is the plain one) or as a value its own `<style>` selects; a selector of
+their presence mostly says where a use is placed. Of one kind's uses, those with the fewest `data-`
+attributes are drawn first. A label is in words where the property and value read as words, else as
+written (`v5=13`). Other properties are content. A kind is drawn from one of its uses, resolved where it stands (`componentResolve.ts`):
 its `data`, its list row, what the component around it says and what its slots are given. A use that
 does not draw by itself gives way to the next; a kind none of whose uses draws is left out and
 counted in the caption. A state that opens it opens it. Comments are the
 component's ([designs](designs.md#comments-on-a-component)). **Approve** and Undo stand at the
 foot of the right panel, under both tabs (`partApproval.tsx`; [designs](designs.md#approving-components-and-pages)),
-also with `a`: after a change it says who approved before and which files differ, and how many states
-approving settles. On a component with a `data-sheet` it covers the whole sheet and says so
-("Approve Controls · 4"). It has no findings, Inspect, Play or Compare.
+also with `a`: after a change it says who approved before and which files differ, and where approving
+would settle states it [asks what to approve](#changed-by-one-part). On a component with a `data-sheet` it covers the whole sheet and says so
+("Approve Controls · 4"). It has no findings, Inspect or Play; for Compare see
+[changed by one part](#changed-by-one-part).
 
 Its right panel has two tabs (`ComponentPanel.tsx`): **Uses** and **Comments**. Uses is open when a
 component is opened, unless the link names a comment or another panel; a closed panel stays closed
@@ -1051,8 +1056,8 @@ page are outlined with a dashed line, and the chosen part is named "Button · us
 
 `components/RailSections.tsx`: any number of sections in a fixed order, one open. Those after it
 stand at the bottom of the panel above previous and next, those before it at the top, and only the
-open one's list scrolls. A heading has a chevron, the name, a count and its icons, open or folded:
-choosing a filter or an order in a folded one opens it. The open one is in the link (`?list=`). A design
+open one's list scrolls. A heading has a chevron, the name and how many rows it lists. The open one
+is in the link (`?list=`). A design
 with neither components nor a Stylesheet page, screenshot Review and Compare on variants have no
 sections.
 
@@ -1065,8 +1070,8 @@ and `shadow.`), **Motion** (the `motion.` tokens and the `@keyframes` of `styles
 **Icons** and **Artwork** ([designs](designs.md#icons-and-artwork)). The heading counts the pages
 listed. A row is as a component's: the approved mark once approved, else an open comment,
 a fix to check, "changed" where the page differs from the last named version's, "approve again", else
-hollow; at the end that word or the number of open comments, else the number it holds. The heading's
-filter has the choices of the screens'. Previous, next, `j` and `k` go through the pages listed. The page is in the link
+hollow; at the end that word or the number of open comments, else the number it holds. The panel's
+[one search and filter](#the-screens-line) leave what is listed. Previous, next, `j` and `k` go through the pages listed. The page is in the link
 (`?style=colours`).
 
 A page is drawn live on the stage by the frame, in the theme chosen and laid out as wide as the
@@ -1096,20 +1101,49 @@ open comments and the mark inside. Folds are kept while the panel is made anew; 
 opens its group, and another filter or search opens all. Filter, search, counts and previous and next
 work through the groups.
 
+### Changed by one part
+
+A state whose approval does not carry and that one component or Stylesheet page alone changed
+([designs](designs.md#approving-components-and-pages)) is looked at on that part, not on its screen.
+Under **Changed**, Screens does not list it; a link at the end of the list, "5 more changed only by
+Button", opens the part in its section, where its row says "5 states" (`partStands.ts`), and
+"approved" once the part is. A state the
+screen itself changed, or that two or more parts did ("changed by Button and Tag"), stays listed. So
+does one never approved, and each state of a part approved alone ("changed by Button"). The row's count
+and the link leave out states whose approval stands again, so both go once the part is approved with
+them; those states stay off Screens.
+
+While comparing, a component or Stylesheet page is drawn as both versions have it
+(`PartCompare.tsx`): the component or its sheet at one scale, side by side, alone, swipe or
+difference; a page side by side or alone. Its panel is the part's own, with **Uses** (components),
+**Comments** and **Approve**. Previous, next, `j` and `k` go through the open section. **Approve** on
+a part that would settle states asks first: **Only Button** approves it alone, **Button and 5
+states** settles them too. **Undo** takes back either.
+
 ### The Screens line
 
-The side panel of a design's Review, a screenshot Review and Compare on variants has one line over
-its list: **Screens** and a filter icon (`components/ScreensLine.tsx`), which in a design with
-components is that [section's heading](#folding-sections). Its menu, **Show**, opens
+A design's Review has one search field under **Theme** and **Content**, over every section, with the
+filter icon inside it at its right end (`features/design/useRail.ts`). What is typed and chosen
+applies to Screens, Components and Stylesheet together, is kept from page to page and is not in the
+link. Its menu counts the rows of all three, and there is no badge; filtered, the icon looks pressed
+and the field says "Search in Changed". A section without a match shows 0 and, open, says so.
+Each heading's number is of the rows it lists, a screen's states each counted.
+The count at the panel's foot goes through the rows listed in the open section: `0`, with both
+arrows off, when there is none. A screen's compare view has this foot too; `j` and `k` walk the
+changes there, so its labels do not name them.
+
+A screenshot Review and Compare on variants have instead a line over their list: **Screens** and a
+filter icon (`components/ScreensLine.tsx`). The filter's menu, **Show**, opens
 beside the panel as Theme's does, by resting on the icon too: **All**, then **Open comments**,
 **Fixed, check it**, **Changed**, **Approve again** and **Not decided**, each with its number of
-states. A choice with none is left out unless it is chosen. Filtered, the line reads
-"Screens · Changed". Unfiltered, a badge counts the states with an open comment or a fix to check,
+states. A choice with none is left out unless it is chosen. There, filtered, the line reads
+"Screens · Changed", and unfiltered, a badge counts the states with an open comment or a fix to check,
 not the comments on screens that are gone. The choice is not in the link.
 
-Under the line a search leaves the screens and states whose names hold every word typed, within the
+Under that line, as in the one field, a search leaves the screens and states whose names hold every word typed, within the
 choice: a screen's name brings all its states, and "home add" its state. Enter goes to the first and
-Escape clears. Previous and next still go through the choice, not the search. The search is not kept.
+Escape clears. Under the line, previous and next go through the choice, not the search, and the
+search is not kept.
 Pointing at the place between previous and next says what it counts: "over every screen", or "in this
 list" where the filter is on.
 

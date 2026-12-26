@@ -109,11 +109,11 @@ export async function partStands(
     const decision = holds ? { decision: 'approved' as const, decidedAt: found.approval.decidedAt } : undefined;
     const status = reviewStatus(decision, commentsOf(now, ref, comments));
     if (!found) return { ...ref, status };
-    const { version: at, decidedAt, decidedBy } = found.approval;
+    const { version: at, decidedAt, decidedBy, alone } = found.approval;
     return {
       ...ref,
       status,
-      approval: { version: at, decidedAt, decidedBy },
+      approval: { version: at, decidedAt, decidedBy, ...(alone && { alone }) },
       ...(found.changed.length > 0 && { changed: found.changed }),
     };
   });
@@ -234,7 +234,8 @@ export interface PartChange {
   screen: string;
   state: string;
   by: PartRef[];
-  /** Those of `by` not approved as they are; none: the state's approval holds. */
+  /** Those of `by` not approved as they are, or approved by themselves; none: the state's approval
+      holds. */
   needs: PartRef[];
 }
 
@@ -255,14 +256,18 @@ export async function partChanges(
   if (lapsed.size === 0) return [];
   const read = reader(deps, project);
   const held = await heldAt(read, project, shown, approvals);
-  const holds = (ref: PartRef) => held.get(partKey(ref))?.changed.length === 0;
+  // One approved by itself settles no state.
+  const settles = (ref: PartRef) => {
+    const found = held.get(partKey(ref));
+    return found?.changed.length === 0 && !found.approval.alone;
+  };
   const out: PartChange[] = [];
   for (const key of lapsed) {
     const decision = decisions.get(key);
     if (decision?.decision !== 'approved') continue;
     const { screen, state, version } = decision;
     const by = await behind(read, project, { from: version, to: shown }, { screen, state });
-    if (by) out.push({ screen, state, by, needs: by.filter((ref) => !holds(ref)) });
+    if (by) out.push({ screen, state, by, needs: by.filter((ref) => !settles(ref)) });
   }
   return out;
 }

@@ -53,6 +53,8 @@ export interface StageProps {
   onPick: (hit: Hit | null) => void;
   onSelect: (comment: string) => void;
   onScale: (percent: number) => void;
+  /** The caption, in place of the page's own. */
+  said?: { what: string; note?: string | undefined } | undefined;
 }
 
 /** The design with the board as one more screen. */
@@ -125,7 +127,10 @@ export function StylesheetStage(props: StageProps) {
   return (
     <div className="dz-fit" ref={ref}>
       <figure className="dz-fig" style={{ width: width * scale }}>
-        <PageCaption what={[page.title, look.skin.label].join(' · ')} from={liveWords(workspace, both)} />
+        <PageCaption
+          what={props.said?.what ?? [page.title, look.skin.label].join(' · ')}
+          from={props.said ? props.said.note : liveWords(workspace, both)}
+        />
         {/* The frame fills the stage, and a long page scrolls inside it. */}
         <Board {...props} {...art} width={width} scale={scale} height={Math.max(1, room.height)} />
       </figure>

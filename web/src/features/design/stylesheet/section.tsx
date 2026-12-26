@@ -3,23 +3,13 @@
 import type { DesignPartStand } from '@beetle-design/contracts';
 import { useTheme } from '../../../components/Theme.js';
 import type { RailSection } from '../../../components/RailSections.js';
-import { StateRow, type Folding } from '../../../components/ScreenTree.js';
-import {
-  choiceIn,
-  filtered,
-  NOTHING_SAID,
-  pickChoice,
-  type Choice,
-  type Reason,
-  type TreeScreen,
-  type TreeState,
-} from '../../../components/screenRows.js';
-import { FilterButton, SectionName } from '../../../components/ScreensLine.js';
+import { emptySaid, StateRow } from '../../../components/ScreenTree.js';
+import { filtered, statesSaid, type TreeState } from '../../../components/screenRows.js';
 import type { Steps } from '../../../components/StateSteps.js';
 import { Message } from '../../../components/Message.js';
 import { rowSaid, waitingBy, type Waiting } from '../componentRows.js';
-import { useComponentSection, useHeld } from '../componentSection.js';
-import { standsOf } from '../partStands.js';
+import { asGroup, type Found } from '../railRows.js';
+import { standsOf, statesUnder } from '../partStands.js';
 import { useDesignReview } from '../reviewData.js';
 import { pageOfComment } from './comments.js';
 import { lookOf, NO_COMPARE, useQueryChange, type Change } from '../view.js';
@@ -39,8 +29,12 @@ export const toPage = (page: PageId): Change => ({
   break: undefined,
 });
 
-const choices = new Map<string, Choice>();
-const CHOICES: Reason[] = ['comment', 'fixed', 'changed', 'again', 'undecided'];
+/** As `toPage`, and a comparison goes on, on the page. */
+export const openPage = (params: URLSearchParams, page: PageId): Change => ({
+  ...toPage(page),
+  against: params.get('against') ?? undefined,
+  way: params.get('way') ?? undefined,
+});
 
 function rowOf(page: Page, said: RowSaid, current: boolean, onPick: () => void): TreeState {
   const size = String(page.items.length);
@@ -55,21 +49,24 @@ interface RowSaid {
 }
 
 /** Each page's row, with what waits on its comments and its approval. */
-function useRows(workspace: ReadyWorkspace) {
+export function useStyleRows(workspace: ReadyWorkspace) {
   const [params, change] = useQueryChange();
   const look = lookOf(workspace.design, params, useTheme());
   const { pages, before, since } = usePages(workspace, look.skin.id);
   const review = useDesignReview(workspace.project).data;
   const waiting = waitingBy(review, (c) => pageOfComment(workspace.design, c));
   const on = params.get('style');
+  const under = statesUnder(review);
   const rows = pages.map((page) => {
     const was = before?.find((p) => p.id === page.id);
+    const states = under.get(`page/${page.id}`) ?? 0;
     const said = {
       waiting: waiting.get(page.id) ?? { open: 0, fixed: false },
-      changed: before !== undefined && pageChanged(page, was),
+      changed: states > 0 || (before !== undefined && pageChanged(page, was)),
       stand: standsOf(review, [{ kind: 'page', name: page.id }])[0],
     };
-    return rowOf(page, said, page.id === on, () => change(toPage(page.id)));
+    const row = rowOf(page, said, page.id === on, () => change(openPage(params, page.id)));
+    return { ...row, states };
   });
   return { pages, rows, since };
 }
@@ -106,57 +103,23 @@ function PageList({ rows, empty }: { rows: TreeState[]; empty: string | undefine
   );
 }
 
-export interface StyleSection {
-  /** Undefined where the design has no page to show: the panel then has no such section. */
-  section: RailSection | undefined;
-  steps: Steps | undefined;
-}
-
-export function useStyleSection(workspace: ReadyWorkspace): StyleSection {
-  const [params, change] = useQueryChange();
-  const { pages, rows, since } = useRows(workspace);
-  const [chosen, onChoice] = useHeld<Choice>(choices, workspace.project, 'all');
-  if (pages.length === 0) return { section: undefined, steps: undefined };
-  const screens: TreeScreen[] = [
-    { id: 'stylesheet', title: 'Stylesheet', open: true, states: rows, onPick: () => undefined },
-  ];
-  const choice = choiceIn(screens, chosen, since);
-  const listed = filtered(screens, choice)[0]?.states ?? [];
-  const filter = {
-    screens,
+/** The section of the pages that the filter and the search leave, and the way through them; none
+    where the design has no page. */
+export function styleSection(rows: TreeState[], { choice, query, since }: Found) {
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+  const listed = filtered(asGroup('stylesheet', rows), choice)[0]?.states ?? [];
+  const found = statesSaid(
+    listed.filter((row) => words.every((w) => row.title.toLowerCase().includes(w))),
     choice,
-    since,
-    choices: CHOICES,
-    of: 'stylesheet',
-    onChoice: (to: Choice) => {
-      if (params.get('list') !== 'stylesheet') change({ list: 'stylesheet' });
-      pickChoice(screens, to, onChoice);
-    },
-  };
-  const section: RailSection = {
-    id: 'stylesheet',
-    name: <SectionName name="Stylesheet" choice={choice} />,
-    count: listed.length,
-    action: (
-      <span className="st-acts">
-        <FilterButton {...filter} />
-      </span>
-    ),
-    children: <PageList rows={listed} empty={choice === 'all' ? undefined : NOTHING_SAID[choice]} />,
-  };
-  return { section, steps: stepsOf(listed.length > 0 ? listed : rows) };
-}
-
-/** The sections under Screens and the way through the open one's list; neither where the design has
-    only screens. */
-export function useSections(workspace: ReadyWorkspace): { sections: Folding | undefined; steps: Steps | undefined } {
-  const [params, change] = useQueryChange();
-  const components = useComponentSection(workspace);
-  const style = useStyleSection(workspace);
-  const others = [...(components.sections?.others ?? []), ...(style.section ? [style.section] : [])];
-  const onStage = params.has('style') ? 'stylesheet' : params.has('component') ? 'components' : 'screens';
-  const asked = params.get('list') ?? onStage;
-  const open = others.some((s) => s.id === asked) ? asked : 'screens';
-  const sections = others.length > 0 ? { open, others, onOpen: (id: string) => change({ list: id }) } : undefined;
-  return { sections, steps: open === 'stylesheet' ? style.steps : components.steps };
+  );
+  const section: RailSection | undefined =
+    rows.length === 0
+      ? undefined
+      : {
+          id: 'stylesheet',
+          name: 'Stylesheet',
+          count: found.length,
+          children: <PageList rows={found} empty={emptySaid(query, choice, since, 'page')} />,
+        };
+  return { section, found, steps: stepsOf(found.length > 0 ? found : rows) };
 }

@@ -49,6 +49,10 @@ export const designApprovalsResponseSchema = {
           "decidedBy": {
             "type": "string",
             "pattern": "^(local|user:[0-9a-f]{16}|token:[a-z0-9-]{1,40})$"
+          },
+          "alone": {
+            "type": "boolean",
+            "description": "Approved by itself: it settles no state."
           }
         }
       }

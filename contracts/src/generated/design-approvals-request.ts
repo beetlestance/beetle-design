@@ -18,6 +18,10 @@ export const designApprovalsRequestSchema = {
       "type": "string",
       "pattern": "^[0-9a-f]{32}$"
     },
+    "alone": {
+      "type": "boolean",
+      "description": "Approve the parts by themselves: no state that changed only by them keeps its approval through this. Without it, or false, such states do."
+    },
     "components": {
       "type": "array",
       "maxItems": 500,

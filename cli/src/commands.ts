@@ -184,7 +184,8 @@ export const commands: readonly Command[] = [
     words: 'design approve',
     operation: 'approveDesignParts',
     body: designApprovalsRequestSchema,
-    about: 'Approves components (--components ["button"]) and Stylesheet pages (--pages ["colours"])',
+    about:
+      'Approves components (--components ["button"]) and Stylesheet pages (--pages ["colours"]); --alone true settles no state',
   },
   {
     words: 'design unapprove',
