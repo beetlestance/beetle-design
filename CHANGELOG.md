@@ -16,6 +16,9 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
   the others.
 - Its side panel lists the states any variant changes and says which variant; a screen or state that
   looks the same says so.
+- Scrolling the Matrix of a large design takes much less memory and processor time: the same pages are
+  used again as cells come into view. A cell may show **Drawn when scrolled to** a moment longer, and
+  while you scroll very fast, new cells are drawn once you slow down.
 
 ## 0.48.2
 

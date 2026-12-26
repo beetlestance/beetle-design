@@ -21,16 +21,17 @@ import {
   type Shared,
   type Wanted,
 } from './protocol.js';
-import { drawnAnew, patch, watchHands } from './patch.js';
-import { draw, type Read } from './render.js';
+import { drawnAnew, patch, rebind, watchHands } from './patch.js';
+import { draw, type ByState, type Read } from './render.js';
 import { calm, fontsReady, hold, settle, still } from './still.js';
 import { moveIn } from './transition.js';
 
 let shown: LoadPayload | undefined;
 /** The shared content this frame holds (protocol.ts). */
 let held: { id: number; content: Shared } | undefined;
-/** The page on screen, when it was drawn whole: from which shared content, and what it read. */
-let drawn: { shared: number; reads: Read[] } | undefined;
+/** The page on screen, when it was drawn whole: from which shared content, what it read and what it
+    did for its state. */
+let drawn: { shared: number; reads: Read[]; byState: ByState | null } | undefined;
 
 const say = (message: FromFrame) => window.parent.postMessage(message, window.location.origin);
 
@@ -91,7 +92,10 @@ function points() {
     waiting = false;
     if (!shown?.inspect) return;
     const part = target && pointedAt(shown.screenPath, target);
-    if ((part ? `${part.file}#${part.id} ${part.copy}` : '') !== over) pointed(shown, target, false);
+    // Not kept: it would hold its whole page after the next is drawn.
+    const at = target;
+    target = null;
+    if ((part ? `${part.file}#${part.id} ${part.copy}` : '') !== over) pointed(shown, at, false);
   };
   const to = (next: EventTarget | null) => {
     target = next instanceof Element ? next : null;
@@ -150,9 +154,10 @@ function unheld(key: number) {
   say({ bd: 1, type: 'unshared', key });
 }
 
-/** The page on screen was made into the one asked for by changing text alone. */
+/** The page on screen was made into the one asked for where it is. */
 function changed(payload: LoadPayload, shared: number): boolean {
-  return drawn?.shared === shared && shown !== undefined && patch(shown, payload, drawn.reads);
+  if (drawn?.shared !== shared || !shown) return false;
+  return patch(shown, payload, drawn.reads) || rebind(shown, payload, drawn);
 }
 
 function redrawn(payload: LoadPayload, shared: number): string | null {
@@ -160,11 +165,11 @@ function redrawn(payload: LoadPayload, shared: number): string | null {
   const motion = still(payload.still === true);
   // Before the page is drawn again: the body outlives a drawing.
   clearConditions();
-  const { reason, reads } = draw(payload);
+  const { reason, reads, byState } = draw(payload);
   applyConditions(payload.conditions);
   motion.held();
   drawnAnew();
-  drawn = reason === null ? { shared, reads } : undefined;
+  drawn = reason === null ? { shared, reads, byState } : undefined;
   window.scrollTo(0, scroll);
   over = '';
   document.documentElement.style.cursor = payload.pin ? 'crosshair' : payload.inspect ? 'default' : '';

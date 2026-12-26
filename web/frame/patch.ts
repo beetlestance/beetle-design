@@ -1,8 +1,10 @@
-/* A load that differs from the page on screen only in bound text changes that text where it is.
-   Anything else, or any doubt that the page is still as it was drawn, is left to a new drawing,
+/* A load that differs from the page on screen only in bound text changes that text where it is, and
+   a thumbnail's that differs only in state, what is open or theme is shown so in place. Anything
+   else, or any doubt that the page is still as it was drawn, is left to a new drawing,
    which must give the same page. */
 import type { LoadPayload } from './protocol.js';
-import { contentOf, type Read } from './render.js';
+import { contentOf, restate, type ByState, type Read } from './render.js';
+import { hold } from './still.js';
 
 /** Someone used the page since it was drawn: a box ticked, something typed or opened. */
 let used = false;
@@ -15,10 +17,13 @@ export function watchHands() {
 /** The inputs whose value is only the text in them. */
 const TEXT_INPUTS = /^(text|search|email|url|tel|password)$/;
 
-const sameLook = (a: LoadPayload, b: LoadPayload) =>
-  (['skin', 'screen', 'screenPath', 'open', 'state', 'run', 'pin', 'still'] as const).every((k) => a[k] === b[k]) &&
+const samePage = (a: LoadPayload, b: LoadPayload) =>
+  (['screen', 'screenPath', 'run', 'pin', 'still'] as const).every((k) => a[k] === b[k]) &&
   a.opens.join('\n') === b.opens.join('\n') &&
   String(a.conditions ?? '') === String(b.conditions ?? '');
+
+const sameLook = (a: LoadPayload, b: LoadPayload) =>
+  samePage(a, b) && (['skin', 'open', 'state'] as const).every((k) => a[k] === b[k]);
 
 /** Something on the page is moving or has moved, so it would not start again as a new one would. */
 const moves = () =>
@@ -30,7 +35,9 @@ const scrolled = () =>
   window.scrollY !== 0 ||
   [...document.body.querySelectorAll('*')].some((el) => el.scrollTop !== 0 || el.scrollLeft !== 0);
 
-const asDrawn = () => !used && document.activeElement === document.body && !moves() && !scrolled();
+const untouched = () => !used && document.activeElement === document.body && !scrolled();
+
+const asDrawn = () => untouched() && !moves();
 
 type Change = () => void;
 
@@ -69,6 +76,25 @@ export function patch(last: LoadPayload, next: LoadPayload, reads: Read[]): bool
   if (moves()) return false;
   // Later changes are told from what was read last.
   for (const read of reads) read.value = contentOf(next, read.key, read.at);
+  return true;
+}
+
+/** Only a page that is looked at and nothing else, drawn as written. */
+const thumbnail = (p: LoadPayload) => p.still === true && !p.run && !p.pin && !p.inspect && !p.conditions?.length;
+
+const same = (next: LoadPayload, { key, at, value }: Read) =>
+  JSON.stringify(contentOf(next, key, at)) === JSON.stringify(value);
+
+/** Shows the thumbnail drawn for `last` in the state and theme `next` asks for, and says whether it
+    did; its content must be the same. Both name the same shared content. */
+export function rebind(last: LoadPayload, next: LoadPayload, drawn: { reads: Read[]; byState: ByState | null }) {
+  const { reads, byState } = drawn;
+  if (!byState || !thumbnail(next) || !samePage(last, next) || !untouched()) return false;
+  if (!reads.every((read) => same(next, read))) return false;
+  document.documentElement.setAttribute('data-skin', next.skin);
+  if (!restate(next, byState)) return false;
+  // What the change set moving is shown ended, as on a page just drawn.
+  hold();
   return true;
 }
 
