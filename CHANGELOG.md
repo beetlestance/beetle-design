@@ -16,6 +16,11 @@ plain `X.Y.Z` version that has no `vX.Y.Z` release and this file has a `## X.Y.Z
   under the After picture.
 - The bar's menu for Text at 200 %, Right to left and 320 px is gone; they are under **Content**.
 - The **Viewer · read only** and **Reviewer** chips are gone.
+- A screenshot has the caption a live design has, and stands where its page does.
+- A size only one side has keeps its place on the other, off. Both Matrix grids have the same
+  columns, names and rows; the open-comments filter and the case ids under names are gone.
+- The bar shows only **Compare** until something is compared.
+- Comparing two design versions says how much changed under the After page.
 
 ## 0.36.0
 

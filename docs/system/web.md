@@ -351,7 +351,8 @@ Review. The link carries `version`, `profile`, `content`, `skin`, `vp`, `at` and
   **Download .zip**. **Include the N screens not approved** asks for `screens=all`. Every role has it.
   Above 600 px what follows the list has its heading beside it, so the dialog keeps its height.
 - **Compare** (`?against=<version>`): from "Compare with vN" under a named version in the picker,
-  the two versions live side by side with a rail. **Changed in the files** lists elements (from
+  the two versions live side by side with a rail. After's caption ends with what the pages draw differently
+  (**Changed · N regions**). **Changed in the files** lists elements (from
   [`changes`](designs.md#editing-api-agents)), token values and files. **Looks different** lists what
   the two pages on view draw differently, whatever changed it: size, place, colours, border, radius,
   text size and weight, shadow and opacity, and elements only one of them has. Below 1240 px the
