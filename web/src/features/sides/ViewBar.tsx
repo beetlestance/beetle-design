@@ -13,6 +13,8 @@ export function ViewBar<V extends string>(props: {
   stays?: string | undefined;
   views: readonly (readonly [V, string, string])[];
   view: V;
+  /** The views this one cannot open, each with why: it keeps its place. */
+  off?: Partial<Record<V, string>> | undefined;
   onView: (view: V) => void;
   /** The id of what the views show. */
   main: string;
@@ -21,7 +23,7 @@ export function ViewBar<V extends string>(props: {
   /** Comments and findings with what they open; without it both are off. */
   talk?: ReactNode;
 }) {
-  const { place, stays, views, view, onView, main, onGuide, talk } = props;
+  const { place, stays, views, view, off = {} as Partial<Record<V, string>>, onView, main, onGuide, talk } = props;
   return (
     <div className="rv-bar">
       <div className="rv-tabs" data-part="tabs">
@@ -35,8 +37,9 @@ export function ViewBar<V extends string>(props: {
               aria-selected={view === id}
               aria-controls={main}
               className="tab"
-              {...tip(title)}
-              onClick={() => view !== id && onView(id)}
+              aria-disabled={off[id] === undefined ? undefined : true}
+              {...tip(off[id] === undefined ? title : `${name}: ${off[id]}`)}
+              onClick={() => view !== id && off[id] === undefined && onView(id)}
             >
               {name}
             </button>

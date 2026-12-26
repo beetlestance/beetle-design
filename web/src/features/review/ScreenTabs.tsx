@@ -69,9 +69,10 @@ export function ScreenTabs(props: {
   return (
     <ViewBar
       place={{ side: 'implementation', view: screen, at }}
-      views={SCREENS}
+      views={VIEWS}
       view={screen}
-      onView={go}
+      off={{ directions: 'they are of the design alone' }}
+      onView={(view) => view !== 'directions' && go(view)}
       main="review-main"
       onGuide={onGuide}
       talk={talk}

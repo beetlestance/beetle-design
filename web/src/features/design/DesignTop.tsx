@@ -16,12 +16,15 @@ import { ScreenMenu, type ScreenChoice } from '../sides/ScreenMenu.js';
 import { ViewBar } from '../sides/ViewBar.js';
 import { HandoffDialog } from './handoff/HandoffDialog.js';
 import { useVersionEntries } from './versionMenu.js';
-import { keyOf, viewsOf, type View } from './views.js';
+import { keyOf, VIEWS, viewsOf, type View } from './views.js';
 import { carried, checksPath, designPath, directionsPath, screenPath, useQueryChange } from './view.js';
 import { versionLabel, type NamedVersion, type Version } from './versions.js';
 import type { Workspace } from './workspace.js';
 
 const PATHS = { matrix: designPath, checks: checksPath };
+
+const NOT_IN_A_DIRECTION = 'a direction has only Review';
+const DIRECTION_HAS_NOT = { matrix: NOT_IN_A_DIRECTION, checks: NOT_IN_A_DIRECTION };
 
 const entryOf = (design: Workspace['design']) =>
   design?.screens.find((s) => s.id === design.file.entry)?.id ?? design?.screens[0]?.id;
@@ -252,8 +255,9 @@ export function DesignTop(props: {
       <ViewBar
         place={{ side: 'design', view: view === 'directions' ? 'review' : view, at }}
         stays={view === 'directions' || direction ? 'Directions are of the design alone' : undefined}
-        views={viewsOf(direction)}
+        views={VIEWS}
         view={view}
+        off={direction ? DIRECTION_HAS_NOT : undefined}
         onView={go}
         main="design-main"
         onGuide={guide.open}
